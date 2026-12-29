@@ -10,8 +10,10 @@ import { advanceBreach } from '../acts/breach.ts'
 import { inItsPeace, metOnRoad, offFence } from '../breach/dear.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import { DEAR } from '../data/dear.ts'
-import { wayBetween, waysFor } from './place.ts'
+import { areaOf } from '../areas/state.ts'
+import { DEAR, SHUT_GATE } from '../data/dear.ts'
+import { goesBy, wayBetween, waysFor } from './place.ts'
+import { offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -22,7 +24,7 @@ import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
 import { roadFrom, startJourney } from './areas.ts'
 import { roadNight } from './road.ts'
-import { behindGate, byGate } from './shutGates.ts'
+import { behindGate, byGate, inGateFrame, offItsPlace } from './shutGates.ts'
 
 const from = oneNight('compact')
 const BRAMBLE = { species: 'triceratops', name: 'Bramble', coat: 'plum', genes: { size: ['big', 'big'], marking: ['stripes', 'stripes'] } } as const
@@ -113,9 +115,115 @@ describe('the one of his behind it', () => {
   }, 120_000)
 })
 
+/** A road that goes past a zone he has seen to, and he on it, so far before the gate along the road; `hunter`: one stands there, in the gate's frame, that knows nothing of him. */
+function goesPast(before_: number, hunter?: readonly [x: number, z: number]): BreachAct {
+  const act = roadNight(specOf(1, AT.townroad, ['landing'], [{ area: AT.aviary, dear: BRAMBLE, near: true }]), from), g = act.level.road!.shut![0]!, b = act.breach, p = pointAlong(act.level.road!.lines[g.arm]!, g.along - before_), one = b.actors.find((a) => a.pack !== null)!
+  const player = { ...stood(b.player, act, p.at, 0), yaw: yawAlong(p.along) }
+  return { ...act, breach: { ...b, tick: 4000 as Tick, opening: null, armed: true, prowl: undefined as never, actors: b.actors.map((a) => (hunter !== undefined && a.id === one.id ? { ...a, at: byGate(g, ...hunter) } : { ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' }, player } }
+}
+/** He walks on along the road's middle for so long, and does not stop. */
+function along(act: BreachAct, seconds: number, each: (a: BreachAct) => void = () => {}): BreachAct {
+  const road = act.level.road!, line = road.lines[road.shut![0]!.arm]!
+  let now = act
+  for (let i = 0; i < seconds * TICK_HZ; i++) {
+    const you = now.breach.player.at, to = pointAlong(line, offLine(line, you).along + 4).at
+    now = run({ ...now, breach: { ...now.breach, player: { ...now.breach.player, yaw: yawAlong({ x: to.x - you.x, z: to.z - you.z }) } } }, 1 / TICK_HZ, { moveZ: 1 })
+    each(now)
+  }
+  return now
+}
+
+describe('the entrance of a zone he has seen to', () => {
+  // 689: with several to one road one stood 431 m of the map off; and by the road from the hatchery the cliffs' has no place nearer than 206.
+  it.each([1, 2, 3, 4])('%i: one on a road at the most, close by where his map has it, or none', (seed) => {
+    for (const [of, to, areas] of ROADS) {
+      const { spec, lines, fork, prints, shut = [] } = roadNight(specOf(seed, of, to, [...areas, ...areas].map((area) => ({ area, near: true as const }))), from).level.road!, arms = armsOnIsle(lines, fork, to.map((t) => wayBetween(spec, t)), prints)
+      expect(shut, `${of} to ${to.join()}`).toHaveLength(of === AT.hatchery ? 0 : 1)
+      for (const g of shut) expect(offItsPlace(arms, goesBy(spec, g.area).find((o) => o.arm === g.arm)!, g)).toBeLessThanOrEqual(SHUT_GATE.near)
+    }
+  }, 240_000)
+
+  it('it is at its fence before he is, goes the length of it beside him who only walks by, past the gate too, and looks after him; without a call and without a word', () => {
+    const start = goesPast(60), g = start.level.road!.shut![0]!, x = (p: Vec2): number => inGateFrame(g, p).x * -g.from, heard = new Set<string>(), beside: number[] = []
+    let first: number | undefined
+    const by = along(start, 40, (a) => {
+      const d = a.breach.dears?.[0], you = a.breach.player.at
+      if (d === undefined) return
+      if (d.does === 'stands') first ??= x(you)
+      if (Math.abs(x(you)) < 16) beside.push(Math.abs(x(d.at) - x(you)))
+      breachView(a, []).opening?.moments.forEach((m) => { if (m.key.startsWith('dear:0:')) heard.add(m.key.split(':')[2]!) })
+    }), d = by.breach.dears![0]!
+    expect(first, 'it stands there while he is still short of its ground').toBeLessThan(-23)
+    expect(Math.max(...beside), 'metres of the fence between them as he goes by').toBeLessThan(7)
+    expect([d.does, d.called, x(d.at) > 12]).toEqual(['stands', undefined, true])
+    expect(metOnRoad(by.level, by.breach)).toEqual([AT.aviary])
+    expect([...heard].filter((k) => k !== 'breath')).toEqual([])
+  }, 120_000)
+
+  it('stays away from a hunter that has not seen him, and leaves him as one comes near: nothing walks up to him unseen in its peace', () => {
+    expect(along(goesPast(30, [5, 8]), 4).breach.dears?.[0]?.does ?? 'waits').toBe('waits')
+    const quiet = along(goesPast(30), 12), g = quiet.level.road!.shut![0]!, near = goesPast(30, [-g.from * 20, 20])
+    expect(quiet.breach.dears![0]!.does).toMatch(/comes|stands/)
+    expect(run({ ...near, breach: { ...quiet.breach, actors: near.breach.actors } }, 0.2).breach.dears![0]!.does).toBe('runs')
+  }, 120_000)
+})
+
+describe('on which road of the night', () => {
+  const played = playIsle(8, landingZoo(8), 'squares', 16, { breeds: 'none' }).isle, begun = startJourney(played)
+  /** The night's roads by one order of the zones; whoever is behind an entrance has come to him. */
+  const roads = (j0: Journey, order: readonly RoadSpec['from'][]): readonly { readonly nth: number; readonly spec: RoadSpec }[] => {
+    let met: Journey['met'] = []
+    return order.map((_, i) => {
+      const seen = order.slice(0, i + 1), spec = roadFrom(played, { ...j0, seen, done: seen, met })
+      met = [...met!, ...(spec.shut ?? []).flatMap((s) => (s.dear === undefined ? [] : [s.area]))]
+      return { nth: i + 1, spec }
+    })
+  }
+  const orders = begun.areas.slice(1).map((_, k) => ['landing' as const, ...begun.areas.slice(1 + k), ...begun.areas.slice(1, 1 + k)])
+
+  it('once, not on his first, behind a zone he has seen to and never the one he comes out of; none that hunts, and none that is dead or that he shot at', () => {
+    let came = 0
+    for (const order of orders) {
+      const all = roads(begun, order), dears = all.flatMap(({ nth, spec }) => (spec.shut ?? []).flatMap((s) => (s.dear === undefined ? [] : [{ nth, s, spec }])))
+      for (const { nth, spec } of all) {
+        expect(spec.shut?.length ?? 0).toBeLessThanOrEqual(1)
+        for (const s of spec.shut ?? []) { expect(s.near).toBe(true); expect(s.area).not.toBe(spec.from); expect(order.slice(0, nth)).toContain(s.area) }
+      }
+      came += dears.length
+      expect(dears.length).toBeLessThanOrEqual(1)
+      for (const { nth, s, spec } of dears) {
+        expect(nth).toBeGreaterThan(1)
+        expect(['gallimimus', 'triceratops', 'stegosaurus', 'diplodocus']).toContain(s.dear!.species)
+        // All of that zone are dead, or he shot at them: somebody else comes, or nobody.
+        const pens = areaOf(played, s.area)!.site.pens.map((p) => p.id), seen = order.slice(0, nth)
+        for (const left of [{ dead: pens.map((home) => ({ home, count: 1 })) }, { dead: [], struck: pens }]) expect(roadFrom(played, { ...begun, seen, done: seen, past: [{ area: s.area, broken: [], fallen: [], ...left }] }).shut!.some((q) => q.area === s.area && q.dear !== undefined), `${spec.from}`).toBe(false)
+      }
+    }
+    expect(came, 'on most of the ways through them').toBeGreaterThan(orders.length / 2)
+  }, 120_000)
+
+  it('in a night of ten zones and more a second time, another one, not before half of it', () => {
+    let twice = 0
+    for (const order of orders) {
+      const long = roads({ ...begun, areas: [...begun.areas, ...Array.from({ length: Math.max(0, DEAR.twice - begun.areas.length) }, () => begun.areas.at(-1)!)] }, order), came = long.flatMap(({ nth, spec }) => (spec.shut ?? []).flatMap((s) => (s.dear === undefined ? [] : [{ nth, area: s.area }])))
+      expect(came.length).toBeLessThanOrEqual(2)
+      if (came.length < 2) continue
+      twice++
+      expect(came[1]!.area).not.toBe(came[0]!.area)
+      expect(2 * came[1]!.nth).toBeGreaterThanOrEqual(DEAR.twice)
+    }
+    expect(twice).toBeGreaterThan(0)
+  }, 120_000)
+
+  it('and in a night kept from before this none of them', () => {
+    const { seenTo: _, ...old } = begun
+    for (const { spec } of roads(old, orders[0]!)) expect((spec.shut ?? []).filter((s) => begun.areas.includes(s.area))).toEqual([])
+  }, 120_000)
+})
+
 // Of a night begun before 2026-12-28, which went through four areas at the most: since then every one with an animal in it is the night's.
 it('it is the one he has done most for; and one that has come tonight stands on no later road', () => {
-  const played = playIsle(8, landingZoo(8), 'squares', 16, { breeds: 'none' }).isle, all = startJourney(played), j: Journey = { ...all, areas: all.areas.slice(0, 4), done: ['landing'] }, out = played.areas.filter((a) => !j.areas.includes(a.id) && a.site.pens.length > 0)
+  const played = playIsle(8, landingZoo(8), 'squares', 16, { breeds: 'none' }).isle, { seenTo: _, ...all } = startJourney(played), j: Journey = { ...all, areas: all.areas.slice(0, 4), done: ['landing'] }, out = played.areas.filter((a) => !j.areas.includes(a.id) && a.site.pens.length > 0)
   expect(out.length).toBeGreaterThan(0)
   const id = out[0]!.id, loved = out[0]!.site.pens.at(-1)!
   const isle = { ...played, areas: played.areas.map((a) => (a.id !== id ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((p) => (p.id === loved.id ? { ...p, name: 'Bramble', named: true as const, coat: 'plum' } : { ...p, named: undefined as never, coat: undefined as never, zoo: undefined as never, tower: undefined as never })) } })) }

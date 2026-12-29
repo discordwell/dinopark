@@ -1,7 +1,7 @@
 // Usage: node tools/look/comes-frames.ts OUT --nights=1/20/2.0.0;3/42/1.0 [--player=squares] [--keep=DIR] [--size=800x450] [--stance=walk|crouch] [--stops] [--dry]
 // The animal that comes along its fence as he goes by the shut entrance of a zone of his (R381; core/breach/dear.ts), from the road, by the light the night has. Each night: ISLAND/MONTH/ARMS, the arm he takes on each road till one
-// has it behind an entrance. He walks that road (`--stops`: and stands still where he has it beside him), every hunter dead; three pictures: the entrance from where he first has it well before him, the animal as it comes, the animal
-// nearest to him, each with its draw calls and triangles. `--dry`: no pictures, a line a second of where both are.
+// has it behind an entrance. He walks that road (`--stops`: and stands still where he has it beside him), every hunter dead; four pictures: the entrance from where he first has it well before him, the animal as he comes up to its
+// fence, the animal nearest to him before the gate's wall and past it, each with its draw calls and triangles. `--dry`: no pictures, a line a second of where both are.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
@@ -11,6 +11,7 @@ import type { ShutGate } from '../../src/contract/journey.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { offFence } from '../../src/core/breach/dear.ts'
+import { SHUT_GATE } from '../../src/core/data/dear.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
@@ -61,10 +62,12 @@ function walked({ act, gate, at, name }: ReturnType<typeof roadOf>): readonly Sh
     seen.push({ act: now, far: distance(d.at, p), does: d.does, since: (now.breach.tick - d.since) / TICK_HZ })
     if (i % TICK_HZ === 0 && flags.has('dry')) { const [q, e] = [inGateFrame(gate, p), inGateFrame(gate, d.at)]; console.log(`  ${i / TICK_HZ} s: he ${q.x.toFixed(1)}, ${q.z.toFixed(1)}, ${offFence(gate, p).toFixed(1)} from the fence; it ${d.does} at ${e.x.toFixed(1)}, ${e.z.toFixed(1)}, ${distance(d.at, p).toFixed(1)} from him`) }
   }
-  const first = seen.find((x) => offFence(gate, x.act.breach.player.at) < 34) ?? seen[0]!, comes = seen.find((x) => x.does === 'comes' && x.since > 2.5) ?? seen.find((x) => x.does === 'comes'), near = [...seen].filter((x) => x.does === 'comes' || x.does === 'stands').sort((a, b) => a.far - b.far)[0]
-  console.log(`  nearest ${near?.far.toFixed(1)} m; ${(['comes', 'stands'] as const).map((w) => `${w} ${(seen.filter((x) => x.does === w).length / TICK_HZ).toFixed(0)} s`).join(', ')}`)
-  const it = (x: (typeof seen)[number]): Vec2 => x.act.breach.dears![0]!.at
-  return [{ act: first.act, to: gate.at, high: 3, what: 'entrance' }, ...(comes === undefined ? [] : [{ act: comes.act, to: it(comes), high: 2, what: 'comes' }]), ...(near === undefined ? [] : [{ act: near.act, to: it(near), high: 2, what: 'beside' }])].map((x) => ({ ...x, what: `${name}-${x.what}` }))
+  // Along the fence, toward the way he came from: before the gate's wall, behind it, past it.
+  const it = (x: (typeof seen)[number]): Vec2 => x.act.breach.dears![0]!.at, across = (x: (typeof seen)[number]): number => inGateFrame(gate, it(x)).x * gate.from, away = (x: (typeof seen)[number]): number => offFence(gate, x.act.breach.player.at)
+  const out_ = seen.filter((x) => x.does === 'comes' || x.does === 'stands'), nearest = (of: typeof seen): (typeof seen)[number] | undefined => [...of].sort((a, b) => a.far - b.far)[0], open = SHUT_GATE.wing + 1
+  const at4: readonly (readonly [string, (typeof seen)[number] | undefined])[] = [['entrance', seen.find((x) => away(x) < 34) ?? seen[0]], ['comes', out_.find((x) => away(x) < 26)], ['beside', nearest(out_.filter((x) => across(x) > open))], ['after', nearest(out_.filter((x) => across(x) < -open))]]
+  console.log(`  nearest ${nearest(out_)?.far.toFixed(1)} m; ${(['comes', 'stands'] as const).map((w) => `${w} ${(seen.filter((x) => x.does === w).length / TICK_HZ).toFixed(0)} s`).join(', ')}`)
+  return at4.flatMap(([what, x]) => (x === undefined ? [] : [{ act: x.act, to: what === 'entrance' ? gate.at : it(x), high: what === 'entrance' ? 3 : 2, what: `${name}-${what}` }]))
 }
 /** His eyes on it. */
 function looks({ act, to, high }: Shot): BreachAct {
