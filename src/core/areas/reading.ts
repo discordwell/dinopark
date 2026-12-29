@@ -438,9 +438,11 @@ export function readIsle(isle: Isle): IsleReading {
   // Whoever comes for an area sleeps in the rooms nearest to it, and those left over a middling way off: so a resort
   // never sends a guest away wherever it stands, and one near what people come for brings more.
   const { steps } = waysOn(isle), goOn = sharesOn(isle, (from, to) => roadShare(steps(from, to))), roadTo = (id: HeartId, need: number): number => {
-    if (rooms === 0 || need <= 0) return goOn('landing', id)
+    if (rooms === 0) return goOn('landing', id)
     const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: goOn(a.area.id, id) }))
     near.sort((a, b) => b.share - a.share)
+    // Where nobody comes yet, the first who does sleeps in the rooms that are nearest: a zone that is a hotel and nothing else was "15% fewer: too far from hotel rooms" (jobs-3, 2026-12-29).
+    if (need <= 0) return near.find((n) => n.rooms > 0)!.share
     let left = need, sum = 0
     for (const n of near) {
       const take = Math.min(left, n.rooms)

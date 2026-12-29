@@ -46,7 +46,7 @@ import { viewHelpsHtml } from './viewUi.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { BUTTON, PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
-import { RESORT_NAME_MAX } from '../../core/areas/resortNames.ts'
+import { RESORT_NAME_MAX, houseName } from '../../core/areas/resortNames.ts'
 import { roomHere } from '../../core/areas/roomHere.ts'
 import { roomLacks } from '../../core/areas/hatchery.ts'
 import type { Part } from '../../core/areas/fits.ts'
@@ -747,9 +747,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const c = r.resort.corner, k = r.resort.side / 2
           const p = on3(((c % 30) + k) * 24, (Math.floor(c / 30) + k) * 24, 44)
           const full = m.reading.heldBy === 'beds', wrong = ROOMS_EMPTY_OF(a.area, r)
-          // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left. The sign stands on the house, and does not name it.
+          // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left. What is wrong it says by its name: "20 of 40 rooms empty" was looked for in the wrong one (jobs-3, 2026-12-29).
           if (r.joined && !full && (!wrong || !m.rooms)) continue
-          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${esc(wrong ?? `${r.rooms} rooms, full`)}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${wrong ? `<b>${esc(houseName(r.resort))}</b> ${esc(wrong)}` : `${r.rooms} rooms, full`}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
         }
         for (const r of a.ranges) {
           const c = r.ground.cells

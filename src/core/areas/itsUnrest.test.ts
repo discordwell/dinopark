@@ -42,7 +42,7 @@ it('is as restless after a move to another zone as before it, by the van and by 
       moved++
       expect(ofIt(by, to.id, newest(by, to.id))).toEqual({ ...was, area: to.id, pen: newest(by, to.id) })
       expect(ofIt(by, from.id, pen.id)).toBeUndefined()
-      // A month in its crate, in which the window names nobody of it.
+      // A month in its crate, in which the Threat list does not name it.
       const key = isle.nextCrate, packed = did(isle, { do: 'crate', area: from.id, pen: pen.id })!, late = TICK + MONTH_TICKS
       const out = somewhere(packed, (corner, turn) => ({ do: 'uncrate', area: to.id, crate: key, corner, turn }), late)!
       expect(ofIt(out, to.id, newest(out, to.id))).toEqual({ area: to.id, pen: newest(out, to.id), at: was.at, since: was.since! + MONTH_TICKS })
