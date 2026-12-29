@@ -8,14 +8,14 @@ import { LINE } from '../data/gondola.ts'
 import * as exact from '../geom/exactMath.ts'
 import { penId } from '../ids.ts'
 import { herdKey } from './answers.ts'
-import { postAt } from './line.ts'
+import { elsewhere, postAt } from './line.ts'
 import { WAY, endsOfStation, trainRests } from './coaster.ts'
 import { postsOf, stationCells } from './coasterAct.ts'
 import { readCoasters } from './coasterRead.ts'
 import { pavingCode } from '../data/corners.ts'
 import { GLASS_ANSWERS } from '../data/tunnel.ts'
 import { cornersOf, pavingAt, wearsAt } from './corners.ts'
-import { N, W, cellOf, isPath, penById, squareCells, xOf, yOf, type FbPark } from './park.ts'
+import { N, W, cellOf, isPath, linesHere, penById, squareCells, xOf, yOf, type FbLine, type FbPark } from './park.ts'
 import { tunnelsOf } from './tunnel.ts'
 import { cellOfSpot, joinsOf, kindOn, middleOf, penAround, spotsOf, statueOf } from './pieces.ts'
 
@@ -28,12 +28,13 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
       ...(of === null ? {} : { of: { species: of.species, name: of.name, ...(of.coat ? { coat: of.coat } : {}), ...(of.genes ? { genes: of.genes } : {}), ...(of.moment ? { moment: of.moment } : {}) } }), ...(pen === undefined ? {} : { pen: penId(pen.id) }),
     }
   })
-  const lines = (park.lines ?? []).map((l): OwnLine => ({
+  const lineOf = (l: FbLine): OwnLine => ({
     id: l.id, name: l.name, ring: l.ring, cabin: l.cabin, cabins: l.cabins, ink: l.ink,
-    posts: l.posts.filter((p) => p.what !== 'mouth').map((p) => { const at = postAt(p), here = { x: at.x * M, z: at.y * M }; return p.what === 'station' ? { what: 'station', ...here, turn: p.turn } : { what: p.what === 'mast' && p.high ? 'high' : 'low', ...here } }),
-  }))
-  const tunnels = ownTunnelsOf(park)
-  return pieces.length === 0 && lines.length === 0 && !park.coasters?.length ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), ...(tunnels.length === 0 ? {} : { tunnels }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
+    posts: l.posts.filter((p) => p.what !== 'mouth').map((p) => { const at = postAt(p), here = { x: at.x * M, z: at.y * M, ...(elsewhere(p) ? { away: true as const } : {}) }; return p.what === 'station' ? { what: 'station', ...here, turn: p.turn } : { what: p.what === 'mast' && p.high ? 'high' : 'low', ...here } }),
+  })
+  const lines = (park.lines ?? []).map(lineOf), within = (park.squares ?? [0, 1, 2, 3, 4, 5]).map((q) => ({ min: { x: (q % 3) * 10 * M, z: Math.floor(q / 3) * 10 * M }, max: { x: ((q % 3) + 1) * 10 * M, z: (Math.floor(q / 3) + 1) * 10 * M } }))
+  const tunnels = ownTunnelsOf(park), passing = (park.farLines ?? []).map((l): OwnLine => ({ ...lineOf(l), within }))
+  return pieces.length === 0 && lines.length === 0 && passing.length === 0 && !park.coasters?.length ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), ...(passing.length === 0 ? {} : { passing }), ...(tunnels.length === 0 ? {} : { tunnels }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
 }
 
 type Pt = { readonly x: number; readonly y: number }
@@ -111,6 +112,6 @@ export function ownCoastersOf(park: FbPark): readonly OwnCoaster[] | undefined {
 /** The cells his gondolas, his coasters' stations and posts, and his largest things (a statue, a fountain, an arch) stand on: what the night adds to a park goes elsewhere. A hedge gives way to it (ownScenery.ts `ownStands`). */
 export const ownCells = (park: FbPark): Set<number> => new Set([
   ...(park.decor ?? []).flatMap((p) => (Math.max(...SCENERY[p.kind].spots) > 1 ? (spotsOf(p) ?? []).map(cellOfSpot) : [])),
-  ...(park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? squareCells(p.corner, LINE.side)! : [p.cell]))),
+  ...linesHere(park).flatMap((l) => l.posts.flatMap((p) => (elsewhere(p) ? [] : p.what === 'station' ? squareCells(p.corner, LINE.side)! : [p.cell]))),
   ...(park.coasters ?? []).flatMap((c) => [...stationCells(c.station), ...postsOf(park, c)]),
 ])

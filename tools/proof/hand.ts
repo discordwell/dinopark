@@ -327,10 +327,13 @@ const PRESS_TICKS = Math.round(PRESS_MS / TICK_MS), BETWEEN_TICKS = 2
  * A click as a person makes it: the button stays down while the page draws some frames. Down and up between two frames, it never met a panel that was
  * written anew in between and lost every real click on it (2026-12-25: 10 of 12 on the buttons for time, and no play-test had seen it).
  */
+/** The frame at which the last click let go. The page answers a press in the frame after it; a second one sent before that fell on the page as it had been (2026-12-29: a tab and then an egg in it, "three clicks, and nothing was marked"). No person is so quick. */
+let letGo = -1
 async function clickAt(x: number, y: number, button: 'left' | 'right', times: 1 | 2): Promise<string> {
   const m = page.mouse
   await m.move(x, y)
   const seen = stepMode ? await toDraw() : 0, start = stepMode ? await frameNow() : 0
+  if (stepMode && start === letGo) await runTo(start, start + 1, seen)
   const passes = async (ticks: number): Promise<void> => {
     if (!stepMode) return void (await page.waitForTimeout(ticks * TICK_MS))
     const at = await frameNow()
@@ -343,7 +346,8 @@ async function clickAt(x: number, y: number, button: 'left' | 'right', times: 1 
     await m.up({ button, clickCount })
   }
   if (!stepMode) return 'ok'
-  const ticks = (await frameNow()) - start
+  letGo = await frameNow()
+  const ticks = letGo - start
   return `ok, the button was down for ${PRESS_TICKS} ticks${times > 1 ? ' each time' : ''}: the game went on by ${ticks} (${(ticks * TICK_SECONDS).toFixed(3)} s)`
 }
 

@@ -11,7 +11,9 @@ import { linesClear } from '../frontback/lineAct.ts'
 import { laidOn, cellOfSpot } from '../frontback/pieces.ts'
 import { groundsOf } from '../squares/ground.ts'
 import { housesMore } from '../squares/heart.ts'
-import { besides, blockFor, canAdd, closesRoad, inBlock, joined, lacksFor, mostly, squareOfCell, squaresM, squaresRefused, type SquaresNo } from '../squares/zones.ts'
+import { besides, blockFor, blockOf, canAdd, closesRoad, inBlock, joined, lacksFor, mostly, squareOfCell, squaresM, squaresRefused, type SquaresNo } from '../squares/zones.ts'
+import { hungOver } from './farGround.ts'
+import { farOff } from './farLine.ts'
 import { goodName } from './hatchery.ts'
 import { rocksInReach } from './net.ts'
 import { NOT_HIS, PIECE_ID, lent, newZone, pieceCells } from './site.ts'
@@ -75,7 +77,7 @@ export function zoneFrom(isle: Pick<Isle, 'seed' | 'areas' | 'day'>, a: Extract<
   const { lacks, priceM } = says.uses.find((u) => u.use === a.use)!
   if (lacks !== null) return 'least' in lacks ? { why: 'few', least: lacks.least } : { why: 'rock' }
   const all = owned(isle), squares = [...a.squares].sort((p, q) => p - q), block = blockFor(squares, all), id = zoneId(kindFor(a.use, mostly(says.grounds)), nextNumber(isle, a.use), block.x, block.y)
-  const area = newZone(isle.seed, id, isle.day, squares, all), name = a.name === undefined ? null : goodName(a.name, ZONE_NAME)
+  const area = newZone(isle.seed, id, isle.day, squares, all, hungOver(isle, block)), name = a.name === undefined ? null : goodName(a.name, ZONE_NAME)
   if (area === null) return { why: 'house' }
   return { area: name === null || name === nameFor(isle, a.use) ? area : { ...area, name }, priceM }
 }
@@ -95,8 +97,8 @@ export function withMore(isle: Pick<Isle, 'areas'>, area: Area, squares: readonl
   const kind = area.site.kind.slice(), owner = area.site.owner.slice()
   for (const c of cellsOn(area, squares)) { kind[c] = KIND.free; owner[c] = -1 }
   // A breeding zone grown to four squares, and to six, is given the nest house that one bought so large has.
-  const here = inBlock(area.id, all), fresh = new Set(cellsOn(area, squares)), over = !!area.site.lines?.length || !!area.site.coasters?.length, laid = new Set([...laidOn(area.site.decor).keys()].map(cellOfSpot))
-  const bare = (c: number): boolean => fresh.has(c) || (!over && kind[c] === KIND.free && !laid.has(c) && !area.ride?.includes(c))
+  const here = inBlock(area.id, all), fresh = new Set(cellsOn(area, squares)), over = !!area.site.lines?.length || !!area.site.coasters?.length, laid = new Set([...laidOn(area.site.decor).keys()].map(cellOfSpot)), hung = hungOver(isle, blockOf(area.id))
+  const bare = (c: number): boolean => !hung.has(c) && (fresh.has(c) || !over && kind[c] === KIND.free && !laid.has(c) && !area.ride?.includes(c))
   const grown = area.heart === undefined ? null : housesMore(kindOf(area.id), area.heart, here, area.site.terrain, bare)
   grown?.heart.pieces.forEach((p, i) => { if (i >= area.heart!.pieces.length) for (const c of pieceCells(p)) { kind[c] = KIND.building; owner[c] = PIECE_ID + i } })
   return { area: { ...area, squares: all, ...(grown === null ? {} : { heart: grown.heart }), site: { ...area.site, kind, owner, squares: here, ...(grown === null ? {} : { terrain: [...grown.terrain] }) } }, priceM: squaresM(squares, bought(isle)) }
@@ -127,14 +129,15 @@ export function isUntouched(area: Area): boolean {
 }
 
 const half = (n: number): number => Math.round(n * LAND_M.back * 10) / 10
-/** The zone with less land, or none of it (`area` null: it is sold whole), and what comes back for it. */
-export function withLess(isle: Pick<Isle, 'areas' | 'lost' | 'crates'>, area: Area, squares: readonly number[]): { readonly area: Area | null; readonly backM: number } | { readonly why: LandNo; readonly least?: number } {
+/** The zone with less land, or none of it (`area` null: it is sold whole, and the lines from zone to zone that stand in it are taken down), and what comes back for it. */
+export function withLess(isle: Isle, area: Area, squares: readonly number[]): { readonly area: Area | null; readonly backM: number } | { readonly why: LandNo; readonly least?: number } {
   const use = useOf(zoneOf(area.id).kind)
   if (use === null || area.squares === undefined || squares.length === 0 || squares.some((q) => !area.squares!.includes(q))) return { why: 'far' }
   const left = area.squares.filter((q) => !squares.includes(q)), landM = half(squaresM(squares, Math.max(0, bought(isle) - squares.length)))
   if (left.length === 0) {
     const waits = isle.lost?.some((l) => l.from.area === area.id) === true || isle.crates.some((c) => c.at === area.id)
-    return isUntouched(area) && !waits ? { area: null, backM: Math.round((landM + half(USE[use].houseM)) * 10) / 10 } : { why: 'built' }
+    const lines = farOff(isle, area.id)
+    return isUntouched(lines.isle.areas.find((a) => a.id === area.id)!) && !waits ? { area: null, backM: Math.round((landM + half(USE[use].houseM) + lines.backM) * 10) / 10 } : { why: 'built' }
   }
   if (!isBare(area, squares)) return { why: 'built' }
   if (!joined(left)) return { why: 'apart' }
@@ -153,6 +156,17 @@ export function withoutZone(isle: Isle, id: HeartId): Isle {
 
 /** Squares nobody has, that are for sale. */
 export const forSaleNow = (isle: Pick<Isle, 'areas'>): readonly number[] => { const all = owned(isle); return SQUARES.filter((q) => squareIs(q) === 'land' && !all.has(q)) }
+const least = new WeakMap<Isle['areas'], number | null>()
+/** What the cheapest thing costs that he can have on land now, whatever it is for: a hotel wants one square and a zoo two. "Plots from $47.1M" had stood over a hotel for $36.8M (2026-12-29). */
+export function leastLandM(isle: Pick<Isle, 'seed' | 'areas'>): number | null {
+  let out = least.get(isle.areas)
+  if (out === undefined) {
+    const single = USES.filter((u) => USE[u].least === 1), all = forSaleNow(isle).flatMap((q) => (squaresRefused([q], owned(isle)) === null ? single.map((u) => squaresM([q], bought(isle)) + USE[u].houseM) : [])), zoo = nextLandM(isle)
+    if (zoo !== null) all.push(zoo)
+    least.set(isle.areas, (out = all.length === 0 ? null : Math.min(...all)))
+  }
+  return out
+}
 const cheapest = new WeakMap<Isle['areas'], number | null>()
 /** What the cheapest zone there is costs now: two squares that touch, and a keepers' house; null with no such two left. */
 export function nextLandM(isle: Pick<Isle, 'areas'>): number | null {

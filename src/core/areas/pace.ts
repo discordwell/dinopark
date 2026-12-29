@@ -58,7 +58,7 @@ export function thingsReady(isle: Isle, at: HeartId | null): Thing[] {
   if (area && !brood && isle.cashM >= NURSERY.priceM + 1 && (freePair(isle, area.id) || (!isle.crates.length && area.site.pens.length > 3))) out.push('nursery')
   if (site && hidesWanted(site)) out.push('hedge')
   if (settled && isle.drawings?.length && isle.cashM > PACE.drawingFromM && !rides) out.push('drawing')
-  if (settled && isle.day >= 2 && isle.cashM > PACE.gondolaFromM && !isle.areas.some((a) => a.site.lines?.length)) out.push('gondola')
+  if (settled && isle.day >= 2 && isle.cashM > PACE.gondolaFromM && !isle.far?.length && !isle.areas.some((a) => a.site.lines?.length)) out.push('gondola')
   if (nextM !== null && isle.cashM > nextM + PACE.areaOverM && isle.crates.length === 0) out.push('area')
   return out
 }

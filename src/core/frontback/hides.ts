@@ -10,7 +10,7 @@ import { LOOKS, SCENERY, SPOT, STANDS_M } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { createRng } from '../rng.ts'
-import { H, KIND, W, cellOf, isLane, xOf, yOf, type FbPark, type FbPiece, type Turn } from './park.ts'
+import { H, KIND, W, cellOf, isLane, linesHere, xOf, yOf, type FbPark, type FbPiece, type Turn } from './park.ts'
 import { boxesOf, joinsOf, kindOn, middleOf, pieceAt, spanOf, spotAt, sxOf, syOf, trimmedFrom } from './pieces.ts'
 
 const M = CELL_WORLD_METRES
@@ -170,7 +170,7 @@ export function gardenOf({ decor }: Pick<FbPark, 'decor'>): { readonly whole: re
 }
 
 /** What `hides` reads of a park. */
-export type Seen = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'owner' | 'buildings' | 'decor' | 'lines' | 'coasters'>
+export type Seen = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'owner' | 'buildings' | 'decor' | 'lines' | 'farLines' | 'coasters'>
 
 /** What stands on a cell and stops a look: a building whole, a ridge, a wood nothing was cleared from, what the player laid. Pens are looked through. */
 export function bodiesOn(park: Seen, cell: number): readonly Body[] {
@@ -181,7 +181,7 @@ function landOn(park: Seen, cell: number): readonly Body[] {
   const k = park.kind[cell]!, t = park.terrain[cell]
   if (k === KIND.building) {
     // One looks between the legs of a gondola's towers and under its decks, and through a coaster's.
-    if (park.lines?.some((l) => l.id === park.owner[cell]) || park.coasters?.some((c) => c.id === park.owner[cell])) return NONE
+    if (linesHere(park).some((l) => l.id === park.owner[cell]) || park.coasters?.some((c) => c.id === park.owner[cell])) return NONE
     const b = park.buildings.find((x) => x.id === park.owner[cell])
     const side = b ? BUILDING_SIDE : 1, corner = b ? b.corner : cell
     const x0 = xOf(corner) * M, z0 = yOf(corner) * M

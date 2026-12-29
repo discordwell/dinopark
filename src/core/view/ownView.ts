@@ -7,7 +7,7 @@ import { CABLE, COASTER_STANDS as K } from '../data/ownNight.ts'
 /** What of his keeps the rain off whoever stands under it: a stall's awning, a planted roof, a station's, a coaster's. */
 export function ownRoofs(own: OwnLevel): NonNullable<SceneryView['roofs']>[number][] {
   const H = CABLE.deck.half + 0.4
-  return [...(own.lines ?? []).flatMap((c) => c.stations.map((s) => ({ min: { x: s.at.x - H, z: s.at.z - H }, max: { x: s.at.x + H, z: s.at.z + H }, top: s.deck + 4.2 }))), ...(own.coasters ?? []).map(({ station: s }) => {
+  return [...[...(own.lines ?? []), ...(own.passing ?? [])].flatMap((c) => c.stations.map((s) => ({ min: { x: s.at.x - H, z: s.at.z - H }, max: { x: s.at.x + H, z: s.at.z + H }, top: s.deck + 4.2 }))), ...(own.coasters ?? []).map(({ station: s }) => {
     // The day's three hills at half their size (coaster/station.ts awning).
     const [a, b] = [onPlan(s, -K.platform.half - 0.4, -4.4), onPlan(s, K.platform.half + 0.4, 6.7)]
     return { min: { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, max: { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) }, top: s.deck + 4 }

@@ -251,7 +251,7 @@ export function pieceUnder(park: FbPark, x: number, z: number): FbPiece | null {
   return null
 }
 /** How high each is drawn, for a click on it. */
-const TALL: Readonly<Record<SceneryKind, number>> = {
+export const TALL: Readonly<Record<SceneryKind, number>> = {
   flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, swing: 3.6, seesaw: 1.4, sandpit: 2.6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 5.5, statue: 10, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4, stone: 2.4,
   easel: 3, telescope: 3.4, bandstand: 6, kites: 2, phone: 2.8, tap: 1.4, shelter: 3, cycles: 1, fireplace: 1,
 }

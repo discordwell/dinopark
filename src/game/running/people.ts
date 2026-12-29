@@ -14,9 +14,8 @@ import { COASTER_ART } from '../../assets/looks/brochure/coaster/index.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { coasterById } from '../../core/frontback/coasterRead.ts'
 import { stationPost } from '../../core/frontback/coasterAct.ts'
-import { lineById } from '../../core/frontback/line.ts'
 import { rideById } from '../../core/frontback/rides.ts'
-import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { linesHere, penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { isFolkThing } from '../../core/data/folk.ts'
@@ -347,7 +346,7 @@ export function laneKeeper(run: Run, k: Run['keepers'][number], frac: number): {
 
 /** Where a party waits for its cabin: on the station's deck, the first of the line nearest the wheel; null once the deck is full. */
 function stationDeck(park: FbPark, p: Party, k: number): { x: number; y: number; z: number; facing: number } | null {
-  const coaster = coasterById(park, p.ride!.line), post = coaster ? stationPost(coaster.station) : lineById(park, p.ride!.line)?.posts[p.ride!.from]
+  const coaster = coasterById(park, p.ride!.line), post = coaster ? stationPost(coaster.station) : linesHere(park).find((l) => l.id === p.ride!.line)?.posts[p.ride!.from]
   if (post?.what !== 'station' || p.slot >= (coaster ? 20 : 12)) return null
   const yaw = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[post.turn], cx = (xOf(post.corner) + 1) * M, cz = (yOf(post.corner) + 1) * M
   if (coaster) {

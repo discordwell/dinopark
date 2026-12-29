@@ -23,6 +23,7 @@ import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import { DAY_TICKS } from '../src/core/running/clock.ts'
 import { playRunning } from '../src/core/running/play.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../src/core/scripted/sneakBot.ts'
+import { withFar } from './areas/farOn.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { encodeGame } from '../src/game/app/gameSave.ts'
 
@@ -34,9 +35,10 @@ const zooAt = (n: number, fight?: Parameters<typeof keepZoo>[0]['fight']): Kept 
 }
 const FIGHT = { orders: [{ tick: 20, order: { kind: 'send', unit: 0, aim: { beast: 0 } } }], tick: 50 } as const
 const isleAt = (run: IsleRun, fight?: typeof FIGHT): Kept => ({ save: encodeGame({ at: 'island', isle: encodeIsle({ run, fight }, 0) }, 0), facts: factsOfIsle(run) })
-const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(SEED), 'squares', days, { breeds: 'goal', host: true }).isle)
+/** `far`: with a gondola from zone to zone. */
+const islandOn = (days: number, far = false): IsleRun => { const { isle } = playIsle(SEED, landingZoo(SEED), 'squares', days, { breeds: 'goal', host: true }), has = far ? withFar(isle).isle : isle; if (far && !has.far?.length) throw new Error('no gondola from zone to zone'); return startIsle(has) }
 
-const noon = islandOn(12)
+const noon = islandOn(12, true)
 actOn(noon, { do: 'spotters', area: 'landing', resort: noon.isle.areas[0]!.resorts.find((r) => r.given)!.id, on: true })
 for (let i = 0; i < DAY_TICKS - 150; i++) tickIsle(noon)
 // R439: a swing by the square of walk most people have come over that day, and the next noon a child on it, or waiting for it, as the game is put away.
@@ -56,7 +58,7 @@ const atPlay = (): boolean => [...noon.walks.values()].some(({ run }) => run.par
 for (let i = 0; i < 650 || !atPlay(); i++) { if (i > 950 + 2 * DAY_TICKS) throw new Error('no child came by the swing'); tickIsle(noon) }
 const loose = islandOn(6)
 while (!loose.escape) { tickIsle(loose); const due = dueOut(loose); if (due) enterIsle(loose, { tick: loose.tick, kind: 'out', ...due }) }
-const evening = ((r) => startIsle({ ...r.isle, outs: 1, big: { on: r.isle.day + 1, came: null }, lastOver: r.isle.day * DAY_TICKS }))(islandOn(16))
+const evening = ((r) => startIsle({ ...r.isle, outs: 1, big: { on: r.isle.day + 1, came: null }, lastOver: r.isle.day * DAY_TICKS }))(islandOn(16, true))
 while (!evening.cut) { tickIsle(evening); if (bigNow(evening)) enterIsle(evening, { tick: evening.tick, kind: 'big' }) }
 while (isleRuns(evening)) tickIsle(evening)
 const { act: cut, park } = cutArea(evening.isle, chairIn(evening.isle))!

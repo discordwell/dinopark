@@ -23,8 +23,8 @@ const ROCKS = 3, NO_ROCK = 1000
 
 export interface Fitted { readonly heart: HeartSpec; readonly terrain: readonly Terrain[] }
 
-/** `squares`: the zone's, by their place in the block (0 to 5); `free`: of the squares round and in the block, by column and row of the block, whether nobody owns it and one can stand on it. */
-export function fitHeart(kind: Kind, squares: readonly number[], terrain: readonly Terrain[], free: (x: number, y: number) => boolean): Fitted | null {
+/** `squares`: the zone's, by their place in the block (0 to 5); `free`: of the squares round and in the block, by column and row of the block, whether nobody owns it and one can stand on it; `hung`: cells no house is set on, for cabins pass over them. */
+export function fitHeart(kind: Kind, squares: readonly number[], terrain: readonly Terrain[], free: (x: number, y: number) => boolean, hung: ReadonlySet<number> = new Set()): Fitted | null {
   const plan = HEART_PLANS[kind], has = new Set(squares), ours = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && has.has(squareOfCell(x, y))
   const taken = new Set<number>()
   const box = (x: number, y: number, w: number, d: number): Cell[] => Array.from({ length: w * d }, (_, i): Cell => [x + (i % w), y + Math.floor(i / w)])
@@ -34,7 +34,7 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
     let best: { readonly at: Cell; readonly worth: number } | null = null
     for (let y = 0; y + d <= H; y++) for (let x = 0; x + w <= W; x++) {
       const cells = box(x, y, w, d)
-      if (!cells.every(([a, b]) => ours(a, b) && !taken.has(cellOf(a, b)))) continue
+      if (!cells.every(([a, b]) => ours(a, b) && !taken.has(cellOf(a, b)) && !hung.has(cellOf(a, b)))) continue
       const worth = bad(cells) + less(x, y)
       if (best === null || worth < best.worth - 1e-9) best = { at: [x, y], worth }
     }
@@ -71,7 +71,7 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
     for (let y = 0; y + 2 <= H; y++) for (let x = 0; x + 2 <= W; x++) for (const turn of TURNS) {
       const cells = box(x, y, 2, 2)
       // Whole within one square along its side: which stretch of the grid its road comes by is then plain.
-      if (!cells.every(([a, b]) => ours(a, b) && !taken.has(cellOf(a, b)) && !walked.has(cellOf(a, b))) || squareOfCell(x, y) !== squareOfCell(x + 1, y + 1)) continue
+      if (!cells.every(([a, b]) => ours(a, b) && !taken.has(cellOf(a, b)) && !walked.has(cellOf(a, b)) && !hung.has(cellOf(a, b))) || squareOfCell(x, y) !== squareOfCell(x + 1, y + 1)) continue
       const behind: readonly Cell[] = turn === 'south' ? [[x, y - 1], [x + 1, y - 1]] : turn === 'north' ? [[x, y + 2], [x + 1, y + 2]] : turn === 'east' ? [[x - 1, y], [x - 1, y + 1]] : [[x + 2, y], [x + 2, y + 1]]
       if (behind.some(([a, b]) => ours(a, b))) continue
       const door = endsOf(cellOf(x, y), 2, turn).front

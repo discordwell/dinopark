@@ -1,0 +1,57 @@
+/** Why not more guests come to the island (e12 of the fifteen jobs, 2026-12-29: "434 rooms, only 282 guests want to come", and nothing about any one thing): what a row costs is what comes back once it is mended. */
+import { describe, expect, it } from 'vitest'
+import { FB_FENCE } from '../data/frontBack.ts'
+import { screenFor } from '../frontback/screen.ts'
+import { largest } from '../view/whyGuests.ts'
+import { areaAct, tryAct } from './acts.ts'
+import { playIsle } from './play.ts'
+import { readIsle } from './reading.ts'
+import { areaOf, type Isle } from './state.ts'
+import { goesFrom, goesTo, lossesOn, pensOn } from './whyFew.ts'
+import { landingZoo } from './zoo.ts'
+
+const isle = playIsle(7, landingZoo(7), 'squares', 20).isle, rich: Isle = { ...isle, cashM: 1e6 }
+
+describe('why not more guests come to the island', () => {
+  it('counts for staff areas in view what a hedge between brings', () => {
+    let mended = 0
+    for (const l of lossesOn(isle)) {
+      if (l.why !== 'works') continue
+      const { area, id } = goesFrom(l.to!), put = screenFor(areaOf(isle, area)!.site, id)
+      const out = put && tryAct(rich, { do: 'site', area, action: put })
+      if (!out?.ok) continue
+      mended++
+      expect(out.wanted, l.who!).toBeGreaterThan(l.guests * 0.7)
+      expect(out.wanted, l.who!).toBeLessThan(l.guests * 1.5 + 0.5)
+    }
+    expect(mended).toBeGreaterThan(0)
+  })
+
+  it('names rooms alone while they are what holds everybody back, and seats after them', () => {
+    const few: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, resorts: a.resorts.filter((h) => h.given) })) }, r = readIsle(few), all = lossesOn(few)
+    expect(r.heldBy).toBe('beds')
+    expect(all.every((l) => ['beds', 'empty', 'seats'].includes(l.why))).toBe(true)
+    expect(all.filter((l) => l.why !== 'seats').reduce((n, l) => n + l.guests, 0)).toBeCloseTo(Math.min(r.wanted, r.seats) - r.rooms, 6)
+  })
+
+  // isle-1 and isle-3: "11 guests keep away: the landing is too safe to be a thrill" stood for a week after two were carried off there.
+  it('does not call a zone too safe while people talk of somebody hurt', () => {
+    const a = isle.areas.find((x) => x.site.pens.length > 2)!, site = { ...a.site, pens: a.site.pens.map((p) => ({ ...p, fence: 'electric' as const })) }
+    expect(FB_FENCE.electric.priceM).toBeGreaterThan(0)
+    let safe: Isle = { ...rich, areas: rich.areas.map((x) => (x === a ? { ...a, site, ranges: [] } : x)) }
+    for (let n = 0, corner = 0; n < 2 && corner < 600; corner++) { const out = areaAct(safe, { do: 'site', area: a.id, action: { type: 'building', kind: 'station', corner, turn: 'south' } }); if (out.ok) { safe = { ...out.isle, cashM: 1e6 }; n++ } }
+    const dull = (hurt: boolean): boolean => lossesOn(safe, hurt).some((l) => l.why === 'dull')
+    expect(readIsle(safe).areas.find((x) => x.area.id === a.id)!.rating).toBeGreaterThan(7)
+    expect([dull(false), dull(true)]).toEqual([true, false])
+  })
+
+  it('has at most three rows, the largest first, and all his pens in the list, fewest stars first', () => {
+    const rows = largest(lossesOn(isle), new Proxy({}, { get: () => (who: readonly string[]) => who.join() }) as never), pens = pensOn(isle)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.length).toBeLessThanOrEqual(3)
+    expect(rows.map((r) => r.guests)).toEqual(rows.map((r) => r.guests).sort((a, b) => b - a))
+    expect(pens).toHaveLength(isle.areas.reduce((n, a) => n + a.site.pens.length, 0))
+    expect(pens.map((p) => p.stars)).toEqual(pens.map((p) => p.stars).sort((a, b) => a - b))
+    for (const p of pens) expect(goesTo(goesFrom(p.to))).toBe(p.to)
+  })
+})

@@ -18,9 +18,11 @@ import { coasterById, readCoastersAs } from '../frontback/coasterRead.ts'
 import { runFor } from '../frontback/coaster.ts'
 import { lineById, readLinesAs, ropeOf, samplesOf } from '../frontback/line.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
+import type { RideReading as RideShows } from '../frontback/rideSight.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn, type FbPark } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
+import { farRows, sharesOn } from './farRows.ts'
 import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
 import { atJeepGate, herdLook, holds, landLeft, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
@@ -144,6 +146,8 @@ export interface AreaReading {
   readonly rail: readonly RailRow[]
   readonly sky: SkyReading | null
   readonly lines: readonly LineRow[]
+  /** What the lines from zone to zone that have a station here show, by their numbers; absent with none. */
+  readonly farReads?: ReadonlyMap<number, RideShows>
   /** The ride the place is known for, and the share it brings back of those the road keeps away (R358); null with none. */
   readonly knownFor: { readonly id: number; readonly name: string; readonly share: number } | null
   /** The lookouts a path reaches: the foot of the stairs, those who want to go up it, and the share whose legs last. */
@@ -205,6 +209,7 @@ function ridesOver(area: Area): ReadonlyMap<number, ReadonlySet<string>> {
     const line = lineById(area.site, r.id), c = coasterById(area.site, r.id)
     for (const p of line ? samplesOf(ropeOf(area.site, line)) : c ? runFor(c)!.points : []) { const n = cellOf(Math.floor(p.x), Math.floor(p.y)); if (n >= 0) (out.get(n) ?? out.set(n, new Set()).get(n)!).add(r.name) }
   }
+  for (const l of area.site.farLines ?? []) if (l.open) for (const p of samplesOf(ropeOf(area.site, l))) { const n = cellOf(Math.floor(p.x), Math.floor(p.y)); if (n >= 0) (out.get(n) ?? out.set(n, new Set()).get(n)!).add(l.name) }
   return out
 }
 
@@ -295,7 +300,23 @@ export function ratingOf(area: Area): number {
 }
 
 /** What an area is by itself, before the roads and the beds of the rest: kept once an area value. */
-const kept = new WeakMap<Area, { readonly drawn: SpeciesId | null; readonly seen: string; readonly breeds: readonly Breed[]; readonly got: Bred['got']; readonly r: Omit<AreaReading, 'road' | 'guests' | 'takesM'> & { readonly plain: number; readonly feesM: number } }>()
+const kept = new WeakMap<Area, { readonly drawn: SpeciesId | null; readonly seen: string; readonly breeds: readonly Breed[]; readonly got: Bred['got']; readonly r: ByItself }>()
+type ByItself = Omit<AreaReading, 'road' | 'guests' | 'takesM'> & { readonly plain: number; readonly feesM: number; /** For each cell of path, how far it is from the nearest beds. */ readonly steps: Int16Array }
+/** The ride a place is known for: of these the one most come for. */
+function knownBy(lines: readonly LineRow[], nameOf: (id: number) => string): AreaReading['knownFor'] {
+  const best = lines.reduce<LineRow | null>((a, l) => (l.guests > (a?.guests ?? 0) ? l : a), null)
+  return best && { id: best.id, name: nameOf(best.id), share: Math.min(RIDES_GIVE.knownMost, RIDES_GIVE.knownBy * best.guests) }
+}
+/** The same with what the lines from zone to zone bring it (farRows.ts). */
+function withFarRows(isle: Isle, a: ByItself): ByItself {
+  const far = a.area.site.farLines ? farRows(isle, a.area.id, a.steps) : []
+  if (!far.length) return a
+  const rows = far.flatMap((f) => f.row ?? []), lines = [...a.lines, ...rows], plain = a.plain + rows.reduce((n, x) => n + x.guests, 0)
+  return {
+    ...a, lines, plain, wanted: plain * a.comfort, feesM: a.feesM + rows.reduce((n, x) => n + x.guests * x.feeM * x.walk, 0), costsM: a.costsM + far.reduce((n, f) => n + f.costM, 0),
+    knownFor: knownBy(lines, (id) => far.find((f) => f.row?.id === id)?.name ?? ridesOf(a.area.site).find((r) => r.id === id)!.name), farReads: new Map(far.map((f) => [f.read.id, f.read])),
+  }
+}
 /** Each lookout's share of those who come to see them fly: by the net it is the first to see. */
 function decksOf(sky: SkyReading, steps: Int16Array): DeckRow[] {
   const all = sky.lookouts.reduce((n, l) => n + l.fresh, 0)
@@ -370,8 +391,7 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
     const front = l.stops.map((s) => s.door).filter((d) => steps[d]! >= 0).sort((p, q) => steps[p]! - steps[q]!)[0] ?? -1, r = readingOf(area.site, l.id)!, walk = front >= 0 ? reachShare(steps[front]!) : 0
     return { id: l.id, front, walk, guests: (r.guests / PEN.per) * wordShare(walk) * (front >= 0 ? 1 : 0), feeM: r.fareM * PEN.per }
   })
-  const best = lines.reduce<LineRow | null>((a, l) => (l.guests > (a?.guests ?? 0) ? l : a), null)
-  const knownFor = best && { id: best.id, name: rides.find((r) => r.id === best.id)!.name, share: Math.min(RIDES_GIVE.knownMost, RIDES_GIVE.knownBy * best.guests) }
+  const knownFor = knownBy(lines, (id) => rides.find((r) => r.id === id)!.name)
   const riders = ride ? Math.min(ride.wanted, ride.saddles) : 0
   const rideFront = ride ? boardAt(area, 'rideYard', steps) : -1
   const rating = ratingOf(area)
@@ -394,32 +414,32 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
     + foodM
     + rides.reduce((n, l) => n + l.upkeepM, 0)
     + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
-  const r = { area, site, pens, resorts, ranges, ride, sky, lines, knownFor, decks, brood, breeds: brood ? breeds : NONE_NAMED, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, guardsM, wagesM, plain, feesM }
+  const r = { area, site, pens, resorts, ranges, ride, sky, lines, knownFor, decks, brood, breeds: brood ? breeds : NONE_NAMED, rail, riders, rideFront, homes: door, steps, rating, comfort, wanted: plain * comfort, costsM, guardsM, wagesM, plain, feesM }
   kept.set(area, { drawn, seen, breeds, got, r })
   return r
 }
 
 /** One area read by itself, for whoever draws it and asks nothing of the rest of the island: no guest and no money is in it. */
 export function readAlone(area: Area, breeds: readonly Breed[]): AreaReading {
-  const { plain: _p, feesM: _f, ...rest } = readArea(area, null, breeds, [], new Map())
+  const { plain: _p, feesM: _f, steps: _s, ...rest } = readArea(area, null, breeds, [], new Map())
   return { ...rest, road: 0, guests: 0, takesM: 0 }
 }
 
 export const seatsOf = (planes: number): number => (planes <= 0 ? PLANES.seats : PLANES.bigger[Math.min(planes, PLANES.bigger.length) - 1]!.seats)
 
 /** Kept by the areas themselves: money moves many times a second and changes nothing here but the lease and the bank's share. */
-const isles = new WeakMap<readonly Area[], { readonly planes: number; readonly loanM: number; readonly town: boolean; readonly drawn: SpeciesId | null; readonly breeds: readonly Breed[]; readonly got: Bred['got']; readonly read: IsleReading }>()
+const isles = new WeakMap<readonly Area[], { readonly planes: number; readonly loanM: number; readonly town: boolean; readonly drawn: SpeciesId | null; readonly breeds: readonly Breed[]; readonly got: Bred['got']; readonly far: Isle['far']; readonly read: IsleReading }>()
 export function readIsle(isle: Isle): IsleReading {
   const known = isles.get(isle.areas), drawn = isle.bred.want?.species ?? null, { breeds, got } = isle.bred
-  if (known && known.drawn === drawn && known.breeds === breeds && known.got === got && known.planes === isle.planes && known.loanM === isle.loanM && known.town === isle.town) return known.read
-  const seen = seenBefore(isle.areas, breeds), rows = isle.areas.map((a, i) => readArea(a, drawn, breeds, got, seen[i]!))
+  if (known && known.far === isle.far && known.drawn === drawn && known.breeds === breeds && known.got === got && known.planes === isle.planes && known.loanM === isle.loanM && known.town === isle.town) return known.read
+  const seen = seenBefore(isle.areas, breeds), rows = isle.areas.map((a, i) => withFarRows(isle, readArea(a, drawn, breeds, got, seen[i]!)))
   const beds = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.beds, 0), 0)
   const rooms = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms, 0), 0)
   // Whoever comes for an area sleeps in the rooms nearest to it, and those left over a middling way off: so a resort
   // never sends a guest away wherever it stands, and one near what people come for brings more.
-  const { steps } = waysOn(isle), roadTo = (id: HeartId, need: number): number => {
-    if (rooms === 0 || need <= 0) return roadShare(steps('landing', id))
-    const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: roadShare(steps(a.area.id, id)) }))
+  const { steps } = waysOn(isle), goOn = sharesOn(isle, (from, to) => roadShare(steps(from, to))), roadTo = (id: HeartId, need: number): number => {
+    if (rooms === 0 || need <= 0) return goOn('landing', id)
+    const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: goOn(a.area.id, id) }))
     near.sort((a, b) => b.share - a.share)
     let left = need, sum = 0
     for (const n of near) {
@@ -437,7 +457,7 @@ export function readIsle(isle: Isle): IsleReading {
   const share = wanted > 0 ? guests / wanted : 0
   const areas = rows.map((a, i): AreaReading => {
     const come = wants[i]! * share
-    const { plain, feesM, ...rest } = a
+    const { plain, feesM, steps: _s, ...rest } = a
     // What its rooms let is the area's the rooms stand in.
     const let$ = rooms > 0 ? a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0) * (guests / rooms) : 0
     return { ...rest, road: roads[i]!, wanted: wants[i]!, guests: come, takesM: (plain > 0 ? come * (feesM / plain) : 0) + let$ }
@@ -449,7 +469,7 @@ export function readIsle(isle: Isle): IsleReading {
     areas, seats, beds, rooms, wanted, guests, heldBy: guests >= wanted - 1e-9 ? 'wanted' : rooms <= seats ? 'beds' : 'seats',
     takesM, costsM, leaseM, roomM,
   }
-  isles.set(isle.areas, { planes: isle.planes, loanM: isle.loanM, town: isle.town, drawn, breeds, got, read })
+  isles.set(isle.areas, { far: isle.far, planes: isle.planes, loanM: isle.loanM, town: isle.town, drawn, breeds, got, read })
   return read
 }
 

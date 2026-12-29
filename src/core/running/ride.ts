@@ -5,7 +5,8 @@
 import { COASTER_TASTE } from '../data/coaster.ts'
 import { LINE_CABINS, LINE_CARRIES, RIDE_TASTE } from '../data/gondola.ts'
 import type { FbPark } from '../frontback/park.ts'
-import { readingOf, rideById, ridesOf, type Ride } from '../frontback/rides.ts'
+import { boardedHere, readingOf, rideById, type Ride } from '../frontback/rides.ts'
+import type { RideReading } from '../frontback/rideSight.ts'
 import { createRng } from '../rng.ts'
 import { linksOf } from './sights.ts'
 import { pay, penDay, type Party, type Run } from './state.ts'
@@ -34,10 +35,21 @@ export function joinTour(run: Run, p: Party, line: Ride): 'waits' | 'full' | 'sh
   const stations = line.stops, here = stations.findIndex((s) => s.door === p.at)
   if (here < 0) return 'shut'
   if (crowded(run, line, stations[here]!.post, line.lineFor.tour)) return 'full'
-  // To the end it is farther from; round and back where the line is a ring.
-  const to = line.ring ? here : here >= stations.length / 2 ? 0 : stations.length - 1
+  // To the end it is farther from; round and back where the line is a ring, or ends in another zone.
+  const end = line.ring ? here : here >= stations.length / 2 ? 0 : stations.length - 1, to = stations[end]!.door < 0 ? here : end
   wait(run, p, line, stations[here]!.post, stations[to]!.post, true)
   return 'waits'
+}
+/** What a ride shows: of one from zone to zone what the island has read of it. */
+export const rideRead = (run: Pick<Run, 'park' | 'offers'>, id: number): RideReading | undefined => run.offers?.far?.get(id) ?? readingOf(run.park, id)
+/** So many times a wait's patience one has who rides to another zone: the road is behind him. */
+const TO_ZONE = 4
+/** Whether there is room in the line for the cabin at a station of a line from zone to zone; and a party that stands at its door put there, to ride to its stop `to`. It is out of this zone as it gets off (areas/crossOver.ts). */
+export const roomFor = (run: Run, line: Ride, from: number): boolean => !crowded(run, line, from, line.lineFor.hop)
+export function ridesOver(run: Run, p: Party, line: Ride, from: number, to: number): void {
+  wait(run, p, line, from, to, false)
+  p.until = run.tick + TO_ZONE * line.patience
+  run.parties.push(p)
 }
 /** So many cabins' worth of people wait at a station already. */
 const crowded = (run: Run, line: Ride, from: number, cabins: number): boolean =>
@@ -72,7 +84,7 @@ export function joinHop(run: Run, p: Party, field: Int16Array): 'waits' | 'walks
 /** Every cabin that stands at a station now lets out who has arrived and takes in who waits, as many as it seats. */
 export function rideTick(run: Run): void {
   const { park } = run
-  const rides = ridesOf(park)
+  const rides = boardedHere(park)
   for (const line of rides) {
     if (!line.open) continue
     const riders = run.parties.filter((p) => p.ride?.line === line.id)
@@ -87,14 +99,14 @@ export function rideTick(run: Run): void {
       }
       if (c.boards === false) continue
       let room = seats - riders.reduce((n, p) => n + (p.doing === 'ride' && p.ride?.cabin === k ? p.size : 0), 0)
-      const waiting = riders.filter((p) => p.doing === 'wait' && p.ride!.from === c.stand && (line.ring || c.turns || Math.sign(p.ride!.to - p.ride!.from) === c.way)).sort((a, b) => a.slot - b.slot)
+      const waiting = riders.filter((p) => p.doing === 'wait' && p.ride!.from === c.stand && (line.ring || c.turns || p.ride!.to === p.ride!.from || Math.sign(p.ride!.to - p.ride!.from) === c.way)).sort((a, b) => a.slot - b.slot)
       for (const p of waiting) {
         // A party goes together; one larger than the cabin takes an empty one.
         if (p.size > room && room < seats) break
         p.doing = 'ride'
         p.ride = { ...p.ride!, cabin: k, on: run.tick }
         room -= p.size
-        const m = p.size * (readingOf(park, line.id)?.fareM ?? 0) * (run.offers?.fares ?? 1)
+        const m = p.size * (rideRead(run, line.id)?.fareM ?? 0) * (run.offers?.fares ?? 1)
         if (m > 0) { p.spentM += m; penDay(run.today, line.id).earnedM += m; pay(run, m, doorAt(line, p.ride.from), 'rides') }
         if (room <= 0) break
       }
@@ -107,6 +119,12 @@ function getOff(run: Run, p: Party, line: Ride): void {
   const { to, tour } = p.ride!
   const day = penDay(run.today, line.id)
   day.looked += p.size
+  if (doorAt(line, to) < 0) {
+    // In the next zone, where he is somebody of that one's.
+    p.ride = { ...p.ride!, cabin: -1, done: true }
+    run.parties.splice(run.parties.indexOf(p), 1)
+    return
+  }
   if (!tour) {
     const for_ = p.pen < 0 ? -1 : p.pen, carried = (run.today.carried ??= new Map())
     const of = carried.get(line.id) ?? new Map<number, number>()

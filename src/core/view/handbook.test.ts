@@ -13,6 +13,7 @@ import { WILD } from '../data/control.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { TRAIT_DOES, eggsMay, statsOf } from '../data/genes.ts'
 import { LINE_DRAW } from '../data/gondola.ts'
+import { lineUpkeepM } from '../frontback/rides.ts'
 import { HATCHERY } from '../data/hatchery.ts'
 import { PREY } from '../data/island.ts'
 import { GLASS_ANSWERS } from '../data/tunnel.ts'
@@ -73,6 +74,7 @@ describe('the handbook takes its numbers from the tables', () => {
   const SO: readonly (readonly [says: string, is: boolean])[] = [
     ['Half what the ride is worth', fareShare(0.5, 1) === LINE_DRAW.good && fareShare(0.51, 1) < LINE_DRAW.good],
     ['Twice what it is worth', fareShare(2, 1) === 0 && fareShare(1.99, 1) > 0],
+    ['its cabins cost nothing to run', lineUpkeepM(20, true) === lineUpkeepM(4, true)],
     ['Half of the hungry predators starve', herdNight(null, { kind: 'velociraptor', n: 10 }, { feeds: 0, cover: 0, water: false, cells: 0 }).starved === 5],
     ['and half of the rest', Math.abs((weak.food - 1) / (full.food - 1) - 0.5) < 1e-9],
     ['and half of the babies get it', eggsMay({ marking: ['stripes', null] }, {}, 'marking').filter((p) => p.includes('stripes')).length === 2],

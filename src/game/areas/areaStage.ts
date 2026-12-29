@@ -44,6 +44,7 @@ import { boardOf } from './breedBoard.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
 import { chasedBy, createCliffs } from './cliffs.ts'
 import { amongWashes } from './heldLook.ts'
+import { paled } from './trailStart.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createSmallOnes } from './smallOnes.ts'
@@ -67,7 +68,7 @@ export interface Held {
   /** The coat of the animal among them. */
   readonly coat?: string | undefined
   readonly pieces: readonly PlacedPiece[]
-  /** The riders' line being drawn, in place of the one laid. */
+  /** The riders' line being drawn, over the one laid, which is pale meanwhile. */
   readonly trail?: { readonly line: readonly number[]; readonly home: boolean }
   /** A thing that would hide the ground it stands on: over the red of what it has moved aside for, and seen through where something stands in its way (heldLook.ts). */
   readonly look?: 'whole' | 'glass'
@@ -194,15 +195,16 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   /** The held thing its materials were changed for, and the way back. */
   let looked: { readonly of: Held | null; readonly back: (() => void) | null } = { of: null, back: null }
   /** The riders' way, laid and in the hand. */
-  const trail = (parent: Group): ((line: readonly number[] | null, home: boolean) => boolean) => {
+  const trail = (parent: Group): ((line: readonly number[] | null, home: boolean, pale?: boolean) => boolean) => {
     let key = '', made: AssetInstance | null = null
-    return (line, home) => {
-      const next = line && line.length > 1 ? `${line.join()}:${home}` : ''
+    return (line, home, pale = false) => {
+      const next = line && line.length > 1 ? `${line.join()}:${home}:${pale}` : ''
       if (next === key) return false
       key = next
       made?.root.removeFromParent()
       made?.dispose()
       made = next ? bridlePath(rideLine(line!, home)) : null
+      if (made && pale) paled(made.root)
       if (made) parent.add(made.root)
       return true
     }
@@ -369,7 +371,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       heldPieces(held?.pieces ?? [])
       heldRoot.position.set(heldOff?.x ?? 0, 0, heldOff?.z ?? 0)
       if (looked.of !== held) looked = { of: held, back: held?.look ? amongWashes(heldRoot, held.look === 'glass') : null }
-      laidTrail(held?.trail && !heldOff ? null : a.area.ride, true)
+      // The trail there is lies there till the new one is closed, pale (2026-12-29).
+      laidTrail(a.area.ride, true, held?.trail !== undefined && !heldOff)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       herds.makeWay(foot ? jeeps.goes() : null)

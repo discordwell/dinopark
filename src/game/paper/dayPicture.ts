@@ -189,7 +189,7 @@ export async function islePicture(press: Press, isle: IslePaper, shape: SheetSha
   for (const a of [...isle.asLeft ?? []].map((day) => ({ day, at: isle.areas.find((q) => q.id === day.area.id)!.at })).sort((p, q) => p.at.x + p.at.z - q.at.x - q.at.z)) {
     const [x, y] = onSheet(shape)(a.at), left = Math.floor(x * across + (box.left - room) * scale), top = Math.floor(y * across - PRINT.high * scale)
     const own: Taken = { left: (left - x * across) / scale, top: (top - y * across) / scale, wide: box.right - box.left + 2 * room, high: box.foot + PRINT.high + room, scale }
-    await printed(press, await areaScene(a.day, own.high * scale, press.ground), own, (bit, bx, by) => came(bit, left + bx, top + by))
+    await printed(press, await areaScene(a.day, own.high * scale, press.ground, false), own, (bit, bx, by) => came(bit, left + bx, top + by))
   }
 }
 

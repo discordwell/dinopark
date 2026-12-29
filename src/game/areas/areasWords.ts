@@ -8,6 +8,7 @@ import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
+import { FITS_ASIDE } from '../../core/view/refusals.ts'
 import type { RideReading, Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
@@ -15,15 +16,17 @@ import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
 import { looseBy } from '../../core/areas/roamers.ts'
 import { houseName } from '../../core/areas/resortNames.ts'
-import { inWords, nameOf, type Area, type Range } from '../../core/areas/state.ts'
+import { inWords, type Area, type Range } from '../../core/areas/state.ts'
 import { HOLD, LOUD, NET, WISH, heartOf, kindOf, type HeartId, type LetterId, type PieceKind, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Where } from '../../core/areas/where.ts'
-import type { FbPen } from '../../core/frontback/park.ts'
+import { linesHere, type FbPen } from '../../core/frontback/park.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
+import { WHY_FEW } from '../../core/view/whyWords.ts'
+import type { IsleWhy } from '../../core/areas/whyFew.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The TV station', cruise: 'The cruise line', record: 'The Book of Records' }
@@ -60,8 +63,8 @@ export const ANIMAL_NOTE = {
     return `That night it ${n.out ? 'escaped' : 'stayed in its pen'}${was}.`
   },
   drawn: 'Your design: +50% guests',
-  loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? '40% fewer guests: too close to the airstrip' : '40% fewer guests: too close to hunting'),
-  walk: (back: number): string => `${Math.round(back * 100)}% fewer guests: too far from hotel rooms`,
+  loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? '40% fewer: too close to the airstrip' : '40% fewer: too close to hunting'),
+  walk: (back: number): string => `${Math.round(back * 100)}% fewer: too far from hotel rooms`,
 } as const
 
 /** On the card of one that runs loose on a range (R425). */
@@ -96,12 +99,6 @@ export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill
   const names = cure === 'fence' ? wired : all, who = two(names)
   return cure === 'feed' ? `${who} ${names.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard${names.length > 1 ? '' : ' nearer'}.`
     : `${who} may escape soon${cure === 'station' ? ': no security station in the zone' : ''}.`
-}
-/** Why fewer want to come than as the month began, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
-export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' | 'worse', (n: number, name: string, /** The zone's safety now. */ rating: number) => string>> = {
-  young: (n) => `${n} fewer want to come: fewer babies to see`, hungry: (n, name) => `${n} fewer want to come: ${name} is hungry`,
-  gone: (n, name) => `${n} fewer want to come: ${name} is not in its pen`, rating: (n, name, rating) => `${n} fewer want to come: ${name.replace(/^The /, 'the ')} is now ${rating < 5 ? 'too dangerous' : 'too safe'}`,
-  worse: (n, name) => `${n} fewer want to come: ${name} brings fewer`,
 }
 
 /** Where a jeep range is opened for hunting, with somebody on it who has a name: before anything else (day-7, D395: "'Hunting: guests come to shoot' under the names of Basil's children: shuddered"). */
@@ -173,21 +170,19 @@ export const EMPTY_ROOMS = (area: Area, h: ResortReading): { readonly n: number;
 /** On its sign and beside the hand, as a line of its own; null: nothing is wrong there. */
 export const ROOMS_EMPTY_OF = (area: Area, h: ResortReading): string | null => { const e = EMPTY_ROOMS(area, h); return !e ? null : h.joined ? `${e.n} of ${h.beds} rooms empty: ${e.why}` : 'No path' }
 
-export const HELD_BY = (r: IsleReading): string => {
-  const want = Math.round(r.wanted)
-  if (r.heldBy === 'beds') {
-    if (r.rooms >= r.beds) return `Only ${r.rooms} rooms, ${want} guests want to come`
-    // Why the rest are not let: breeds-2 read "180 rooms let, of 200", took it for the planes' seats and paid $28M for larger ones. The one house and the one reason with the most of them (day-4, D223: "which hotel, and what to do, never understood"); what would help is on its card, one click on this away.
-    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => { const e = EMPTY_ROOMS(a.area, h); return e ? [{ ...e, at: `${houseName(h.resort)} at ${inWords(nameOf(a.area))}` }] : [] })).sort((p, q) => q.n - p.n)[0]
-    return empty ? `${empty.n} rooms empty in ${empty.at}: ${empty.why}` : `${r.beds - r.rooms} rooms empty`
-  }
-  if (r.heldBy === 'seats') return `Only ${r.seats} plane seats, ${want} guests want to come`
-  return `${r.rooms} rooms, only ${want} guests want to come`
+
+/** Why not more guests come, as the Guests window says it (core/areas/whyFew.ts); what each costs stands beside it. */
+const areIn = (who: readonly string[], is: string): string => (who.length === 1 ? `${who[0]!.charAt(0).toUpperCase()}${who[0]!.slice(1)} is ${is}` : `${who.length} zones are ${is}`)
+export const WHY_FEWER: Readonly<Record<IsleWhy, (who: readonly string[]) => string>> = {
+  ...WHY_FEW,
+  loud: (who) => `Too noisy: ${who.length === 1 ? who[0]! : `${who.length} pens`}`,
+  beds: () => 'Too few hotel rooms', empty: () => 'Empty rooms in noisy hotels', seats: () => 'Too few plane seats',
+  road: (who) => areIn(who, 'far from hotels'), danger: (who) => areIn(who, 'too dangerous'), dull: (who) => areIn(who, 'too safe to thrill'),
+  crossed: () => 'Paths cross the trail',
 }
 
 /** Why a zone's safety keeps guests away, behind a colon: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
 export const NOT_SAFE_SO = (rating: number): string => `safety ${rating}/10, they like 3 to 7`
-export const KEPT_AWAY = (area: string, guests: number, rating: number): string => `${guests} fewer guests at ${area.replace(/^The /, 'the ')}: ${NOT_SAFE_SO(rating)}`
 
 /** What stands in a heart, as somebody points at it. */
 const PIECE: Readonly<Record<PieceKind, string>> = {
@@ -207,7 +202,7 @@ export function THING(area: Area, id: number): string {
   if (hotel) return houseName(hotel)
   if (range) return RANGE_OF(range)
   if (area.sky?.lookouts.some((l) => l.id === id)) return 'the lookout'
-  if (site.lines?.some((l) => l.id === id)) return 'the gondola'
+  if (linesHere(site).some((l) => l.id === id)) return 'the gondola'
   if (site.coasters?.some((l) => l.id === id)) return 'the coaster'
   const piece = heartOf(area).pieces[id - PIECE_ID]
   return piece ? PIECE[piece.what] : 'a building'
@@ -215,7 +210,7 @@ export function THING(area: Area, id: number): string {
 const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
 /** On the row of what fits nowhere in the area in view: where it would, and that a press goes there. "Room in the Stables zone" said the good half only (25, 27, 53 of the strangers' pictures, 2026-12-29). */
-export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here: more land costs ${money(no.nextM)}` : no.in ? `No room here.\nGo to ${called(no.in).replace(/^The /, 'the ')} ▸` : 'No room here')
+export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here: more land costs ${money(no.nextM)}` : no.in ? `No room here.\n${SAY.goTo(called(no.in))}` : 'No room here')
 /** What stands under a thing in hand of its place here: a line, or none where the button says all of it; `good`: the gold squares are lit, and the button takes the view there. */
 export interface RoomSays { readonly text: string; readonly button: string | null; readonly good: boolean }
 /**
@@ -334,15 +329,20 @@ export const SAY = {
   toLight: 'Place it on the light squares.',
   /** What is in his hand is for this zone, and he holds it over the line into another of his: a ride or a field he has begun there, a house that is moved, a pen that sticks out. */
   inside: (zone: string): string => `Must be inside ${inWords(zone)}.`,
-  /** Over a zone of his whose tray has none of the kind (handZone.ts): a garden and rides come with its animals, a trail and a net never. */
-  noneIn: {
-    animals: (zone: string, wants: number): string => `${zone} needs ${wants === 1 ? 'an animal' : `${wants} animals`} first.`,
-    kind: (tab: 'loop' | 'net', zone: string): string => `No ${SHELF_NAME[tab].toLowerCase()} in ${inWords(zone)}.`,
-  },
+  /** Over a zone of his that has no house for it (handZone.ts): a trail and a net. */
+  noneIn: (tab: 'loop' | 'net', zone: string): string => `No ${SHELF_NAME[tab].toLowerCase()} in ${inWords(zone)}.`,
+  /** On the tile of what only one kind of zone has a house for, when he has none of the kind: a press opens the land, with it picked. */
+  needsZone: (kind: string): string => `Needs ${low(kind)} ▸`,
+  /** On a tile whose things are in another zone of his. */
+  goTo: (zone: string): string => `Go to ${zone.replace(/^The /, 'the ')} ▸`,
+  /** Its tile, its window and the button that leads there; and the tile of the planes. */
+  trail: 'Riding trail', planes: 'Larger planes',
+  /** What is wrong with a lookout, on its sign and in its window: what helps are the buttons under it. */
+  underNet: 'No view: under the net', noNet: 'No view of the net',
   /** With a new one in the hand, over a zone where another lies half laid: a zone has one at a time. */
   rideBegun: (zone: string): string => `Finish the ride in ${inWords(zone)} first.`,
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
-  aside: 'Nearest place where it fits',
+  aside: FITS_ASIDE,
   /** With a hedge, a wall or trees in hand, for every violet spot at once. */
   layRow: 'Fill all marked squares',
 

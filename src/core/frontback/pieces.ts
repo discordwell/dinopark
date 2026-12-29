@@ -11,7 +11,7 @@ import type { Genes } from '../data/genes.ts'
 import { GIVEN, SCENERY, SCENERY_SELLS, SHED, SPOT, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { inGlassWay } from './tunnel.ts'
 import {
-  H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type Cast, type Draft, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
+  H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, linesHere, penEnds, sideOf, xOf, yOf, type Cast, type Draft, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
 } from './park.ts'
 
 /** Spots across the site and down it. */
@@ -85,7 +85,7 @@ interface Ways {
   /** Spots of each cell that are a walk's own paving, clear of platforms and lanes: what an arch goes over. */
   readonly walk: Uint16Array
 }
-type Paved = Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'coasters'>
+type Paved = Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'farLines' | 'coasters'>
 /** The spots of a cell ways run over that are theirs: a pen tried in a garden asks it of the few squares beside it, and not of the whole site (D217). */
 function waysOn(park: Paved, c: number): { readonly taken: number; readonly walk: number } {
   const { kind } = park, k = kind[c]!
@@ -102,7 +102,7 @@ function waysOn(park: Paved, c: number): { readonly taken: number; readonly walk
     // Of two doors on one square, the last one's.
     const door = park.buildings.findLast((b) => doorOf(b) === c)
     if (door) { if (door === park.buildings.find((b) => b.kind === 'visitorCenter')) path |= ARM[across(door.turn)]; else lane |= ARM[across(door.turn)] }
-    for (const l of park.lines ?? []) for (const p of l.posts) if (p.what === 'station' && p.door === c) path |= ARM[across(p.turn)]
+    for (const l of linesHere(park)) for (const p of l.posts) if (p.what === 'station' && p.door === c) path |= ARM[across(p.turn)]
     for (const { station } of park.coasters ?? []) if (station.door === c) path |= ARM[across(station.turn)]
   }
   let taken = path | lane, walk = isLane(k) ? 0 : path
@@ -151,7 +151,7 @@ export type Unfit =
   /** It stands only over a walk, over the works, or inside a pen. */
   | { readonly code: 'wants'; readonly what: 'walk' | 'works' | 'pen' }
 
-type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'coasters' | 'round' | 'bridged' | 'late' | 'bought'>
+type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'farLines' | 'coasters' | 'round' | 'bridged' | 'late' | 'bought'>
 
 /** The pen a piece of furniture stands in, one that stands empty too (R331), or undefined. */
 export const penAround = (park: Pick<FbPark, 'kind' | 'owner' | 'pens' | 'grounds'>, spot: number): FbPen | undefined => {
@@ -198,7 +198,7 @@ export function unfit(park: Ground, p: Placed): Unfit | null {
     }
     if (t === 'water' || t === 'ridge') return { code: 'ground', cell }
     // A gondola's tower has the middle of its square; what is laid round its foot stays there.
-    if (k === KIND.building && !(spotBit(s) & MIDDLE) && park.lines?.some((l) => l.posts.some((q) => q.what === 'mast' && q.cell === cell))) continue
+    if (k === KIND.building && !(spotBit(s) & MIDDLE) && linesHere(park).some((l) => l.posts.some((q) => q.what === 'mast' && q.cell === cell))) continue
     if (k === KIND.pen || k === KIND.building || k === KIND.plot) return { code: 'occupied', cell }
     if (waysAt(park, cell).taken[cell]! & spotBit(s)) return { code: 'way', cell }
   }

@@ -22,12 +22,12 @@ export const USE_SAYS: Readonly<Record<Use, string>> = {
   zoo: 'Animals in pens.', stables: 'Guests ride dinosaurs.', safari: 'Herds, seen from jeeps.', aviary: 'Pteranodons under a net.', hatchery: 'Breed animals.', resort: 'Hotels.',
 }
 export const LAND = {
-  title: 'Land', squaresTile: 'Plots', from: (m: string): string => `from ${m}`, drag: 'Drag over plots.', name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
+  title: 'Land', squaresTile: 'Plots', from: (m: string): string => `from ${m}`, /** Beside a price that is more than he has. */ has: (m: string): string => `you have ${m}`, drag: 'Drag over plots.', name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
   needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} plots, one with rock` : `${USE[use].least} plots`),
   squares: (n: number): string => (n === 1 ? '1 plot' : `${n} plots`),
   back: (m: string): string => `Sell +${m}`,
   /** On a zone he has pressed: the squares it can take are lit. */
-  grows: 'Drag over marked plots to add them.',
+  grows: 'Drag over marked plots.',
   /** In a breeding zone, on the row of a kind that lays only in a larger one. */
   breeds: (n: number): string => `Breeds in zones of ${n}+ plots`,
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */

@@ -4,7 +4,7 @@ import { HEARTS, WISHES } from '../../core/data/areas.ts'
 import { ofDay } from '../../core/running/clock.ts'
 import { act } from '../../core/frontback/actions.ts'
 import { SHELF_NAME, WISH_RULE } from './areasWords.ts'
-import { tabsOf } from './areasUi.ts'
+import { tabOfShelf, tabsOf } from './areasUi.ts'
 import { areaAct, landIsle } from '../../core/areas/acts.ts'
 import { askable } from '../../core/areas/day.ts'
 import { nextClick } from '../../core/areas/players.ts'
@@ -38,7 +38,7 @@ describe('what each heart asks for', () => {
         if (!w || w.done) continue
         const at = whereOf(r.isle, id, w.id), a = readIsle(r.isle).areas.find((x) => x.area.id === id)!
         expect(at, `${id} asks for ${w.id} on day ${r.isle.day}`).not.toBeNull()
-        if (at!.on === 'shelf') expect(tabsOf(r.isle, a)).toContain(at!.shelf)
+        if (at!.on === 'shelf') expect(tabsOf(r.isle)).toContain(tabOfShelf(at!.shelf))
         if (at!.on === 'pen') expect(a.area.site.pens.map((p) => p.id)).toContain(at!.pen)
         if (at!.on === 'range') expect(a.ranges.map((x) => x.range.id)).toContain(at!.range)
 
@@ -52,9 +52,9 @@ describe('what each heart asks for', () => {
     const isle = all(landIsle(5, landingZoo(5)))
     for (const kind of HEARTS) for (const w of WISHES[kind]) {
       if (w.id === 'tower') continue
-      const h = hisZone(isle, kind).id, at = whereOf(isle, h, w.id), a = readIsle(isle).areas.find((x) => x.area.id === h)!
+      const h = hisZone(isle, kind).id, at = whereOf(isle, h, w.id)
       expect(at, w.id).not.toBeNull()
-      if (at!.on === 'shelf') { expect(tabsOf(isle, a), w.id).toContain(at!.shelf); expect(SHELF_NAME[at!.shelf]).toBeTruthy() }
+      if (at!.on === 'shelf') { expect(tabsOf(isle), w.id).toContain(tabOfShelf(at!.shelf)); expect(SHELF_NAME[at!.shelf]).toBeTruthy() }
     }
   })
 })

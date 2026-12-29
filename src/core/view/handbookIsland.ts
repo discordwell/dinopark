@@ -29,7 +29,7 @@ const BREEDING = [
   article('breeding', 'Breeding',
     `Two animals of a kind lay eggs if they see each other (up to ${HATCHERY.sight} squares, no building, trees or rocks between), both are fed, and no predator of another kind sees them. Stegosaurus and triceratops need a zone of ${BREEDS_FROM.triceratops} plots, diplodocus and tyrannosaurus ${BREEDS_FROM.tyrannosaurus}.`,
     table(['', 'Pairs', 'Incubators', 'Babies'], ['Nursery', NURSERY.nests, NURSERY.lamps, NURSERY.room], ['Breeding zone', `1 for every ${SQUARES_MOST / HATCHERY.nests} plots`, HATCHERY.lamps, HATCHERY.room]),
-    `A new pair lays after a month, then every ${HATCHERY.seasonDays} months. Eggs hatch after ${HATCHERY.hatchDays}, babies grow for ${HATCHERY.growDays}. While the nursery is full, pairs wait.`,
+    `A new pair lays after a month, then every ${HATCHERY.seasonDays} months. Eggs hatch after ${HATCHERY.hatchDays}, babies grow for ${HATCHERY.growDays}. Eggs you have not chosen from wait ${EGGS.waits === 1 ? 'a month' : `${EGGS.waits} months`} longer, then the nurse chooses. While the nursery is full, pairs wait.`,
     points(
       `A baby brings ${percent(HATCHERY.draw)} of a grown animal's guests, ${percent(HATCHERY.calls - 1)} more while a grown one of its kind sees the nursery from its pen.`,
       `The second of a breeding pair brings ${share(HATCHERY.couple)} of the first one's guests.`,
@@ -113,7 +113,8 @@ const ISLAND = [
   article('money-on-the-island', 'Money on the island',
     table(['*Lease*', 'Each month'], ['In any case', millions(HOLD.leaseM)], [`Of income between ${millions(HOLD.clearM)} and ${millions(HOLD.richM)}`, percent(HOLD.leaseShare)], ['Of all above', percent(HOLD.richShare)], ['Once you own the town', 'none']),
     table(['*Prices*: each one you have', 'The next costs more'], ['Animal of a kind', change(DEARER.animal)], ['Resort', `+${millions(DEARER.resortM)}`], ['Plot', change(LAND_M.more)]),
-    `An empty plot sells for ${share(LAND_M.back)}.`),
+    `An empty plot sells for ${share(LAND_M.back)}.`,
+    'In the table of zones a thing *brings* what the island would earn less each month without it, rooms and all.'),
 ] as const
 export type IslandArticle = (typeof BREEDING)[number]['id'] | (typeof ISLAND)[number]['id']
 
@@ -125,7 +126,8 @@ export const ISLAND_STAGE: Stage = {
     garden: lines(`On the island feeder, pool, shade tree and scratching post bring no more guests. What somebody wants at a pen counts up to ${andHalf(SETS.byPenM / CELL_WORLD_METRES)} squares from its fence.`),
     gondolas: lines(
       table(['*View* on the island', 'From a low cable', 'From a high one'], ['Herd in a [field](#fields)', roams.herd.close, roams.herd.far], ['Predators in a field', roams.pack.close, roams.pack.far], ['Pteranodons', roams.flock.close, roams.flock.far]),
-      `Glass floors: Thrill ${signed(RIDE_THRILL.cabin.glass)}.`),
+      `Glass floors: Thrill ${signed(RIDE_THRILL.cabin.glass)}.`,
+      `Between zones a gondola brings ${percent(ROAD.line)} of guests, however far, and its cabins cost nothing to run.`),
     coasters: lines(table(['On the island', 'Thrill up to', 'In a tunnel', 'Trains a month it bears'], ['Pteranodon', r1(flies.worth + flies.aSquare * flies.squares), GLASS_ANSWERS.pteranodon.worth, Math.round(GLASS_ANSWERS.pteranodon.bears)]), 'Pteranodons give more the longer they fly along.'),
     goals: lines(`On the island a goal counts the guests there now. Short by less than ${percent(LATE.near)}, you have ${months(LATE.days)} more, and it pays ${percent(LATE.share)}.`),
     'keepers-and-hunger': lines(`On the island food comes from keeper yards only, and the vet costs ${millions(HOLD.vetM)}. Security stations and the command center are staff areas too.`),

@@ -7,11 +7,12 @@ import { DAY_TICKS, ofDay } from '../running/clock.ts'
 import { landIsle, type AreaAct } from './acts.ts'
 import { bigNow } from './bigOne.ts'
 import { dueOut } from './escapes.ts'
+import { farClick } from './farPlayers.ts'
 import { fieldOf } from './night.ts'
 import type { Breeds } from './breeders.ts'
 import { hostMayAsk } from './host.ts'
 import type { LooksFor } from './looksFor.ts'
-import { nextClick, type IslePlayer } from './players.ts'
+import { nextClick, type Hotels, type IslePlayer } from './players.ts'
 import { readIsle, type HeldBy } from './reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
 import { areaOf, type Happened, type Isle, type ZooLeft } from './state.ts'
@@ -37,6 +38,10 @@ export interface PlayOptions {
   readonly tells?: { readonly day: number; readonly looks: LooksFor }
   /** He tells the hotel manager yes as he asks (host.ts, R422). */
   readonly host?: boolean
+  /** He looks once a month for a gondola from zone to zone that pays (farPlayers.ts), and buys it before anything else. */
+  readonly far?: boolean
+  /** Where his hotels stand (players.ts); he sees to rooms and planes himself then, so without `host`. */
+  readonly hotels?: Hotels
   /** Hears the island after every tick. */
   readonly onTick?: (r: IsleRun) => void
 }
@@ -44,16 +49,18 @@ export interface PlayOptions {
 export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
 
 /** The same from an island that stands already, so many days on: a player's own, kept. */
-export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, onTick }: PlayOptions = {}): IsleGame {
+export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, onTick }: PlayOptions = {}): IsleGame {
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
-  let told = r.told, cutAt: number | null = null
+  let told = r.told, cutAt: number | null = null, lookedOn = -1
   let free = r.tick
   const until = r.tick + days * DAY_TICKS
   while (r.tick < until) {
     if (tells && r.isle.day >= tells.day && !r.isle.bred.looks) actOn(r, { do: 'looks', looks: tells.looks })
     if (host && hostMayAsk(r.isle)) { actOn(r, { do: 'host', says: 'asks' }); actOn(r, { do: 'host', says: 'yes' }) }
     if (r.tick >= free && r.tick % RUN_CLOCK.ticksASecond === 0) {
-      const act = nextClick(r.isle, player, breeds)
+      const looks = far && r.isle.day !== lookedOn
+      if (looks) lookedOn = r.isle.day
+      const act = (looks ? farClick(r.isle) : null) ?? nextClick(r.isle, player, breeds, hotels)
       const out = act && actOn(r, act)
       if (act && out?.ok) acts.push({ tick: r.tick, act, priceM: out.priceM })
       free = r.tick + (act && isChoice(act) ? SECONDS_A_CHOICE : SECONDS_A_CLICK) * RUN_CLOCK.ticksASecond

@@ -8,15 +8,31 @@ import { SIGNS } from '../bar/look.ts'
 import { LETTER_FROM } from './areasWords.ts'
 import { tabsOf } from './areasUi.ts'
 import { isleLetters, islePages } from './isleBar.ts'
+import { forSaleNow, landSays, leastLandM } from '../../core/areas/landActs.ts'
+import { money } from '../builder/panels.ts'
+import { LAND } from './landWords.ts'
 
 const { isle } = playIsle(1, landingZoo(1), 'sensible', 9)
 
 describe('what lies under a sign on the island', () => {
-  it('has every tab of every area’s list under one sign, and each only once', () => {
+  // 2026-12-29: whoever looked for the riding trail in a zone without stables found another tray than whoever stood in them.
+  it('has every tab of the island’s list under one sign, each only once, and the same in every zone', () => {
     for (const area of readIsle(isle).areas) {
       const under = SIGNS.flatMap((s) => islePages(s, isle, area, null).filter((p) => !p.tiles).map((p) => p.id))
-      expect([...under].sort()).toEqual([...tabsOf(isle, area)].sort())
+      expect([...under].sort()).toEqual([...tabsOf(isle)].sort())
     }
+  })
+
+  // 2026-12-29: "Plots from $47.1M" stood over a hotel for $36.8M.
+  it('says of the land what the cheapest thing costs that he can have there, and red what he cannot pay', () => {
+    const tile = (cashM: number) => islePages('land', { ...isle, cashM }, undefined, null)[0]!.tiles![0]!
+    const all = forSaleNow(isle).map((q) => landSays(isle, [q])).flatMap((s) => (s.no === null ? s.uses.filter((u) => u.lacks === null).map((u) => u.priceM) : []))
+    const least = Math.min(...all)
+    expect(all.length).toBeGreaterThan(0)
+    expect(leastLandM(isle)).toBeLessThanOrEqual(least + 0.05)
+    expect(tile(9999)).toMatchObject({ price: LAND.from(money(leastLandM(isle)!)) })
+    expect(tile(9999).low).toBeUndefined()
+    expect(tile(1)).toMatchObject({ price: `${money(leastLandM(isle)!)}, you have $1.0M`, low: true })
   })
 
   it('has the squares with what the cheapest cost, to be looked at whatever is in the purse, and the town, grey while it is too dear', () => {

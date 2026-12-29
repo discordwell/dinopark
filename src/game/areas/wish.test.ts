@@ -17,7 +17,7 @@ describe('what he breeds toward', () => {
   const bare = { ...landIsle(4, { cashM: 0, crates: [] }), cashM: 200 }, bought = areaAct(bare, { do: 'zone', use: 'hatchery', squares: [squareAt(3, 2), squareAt(4, 2), squareAt(5, 2)] })
   if (!bought.ok) throw new Error(JSON.stringify(bought.refusal))
   const { isle } = bought, zone = readIsle(isle).areas.find((a) => a.brood)!
-  const use = { near: () => '', spare: () => [], calls: () => false, looks: () => null, pages: () => false, rests: () => null }
+  const use = { near: () => '', spare: () => [], calls: () => false, looks: () => null, month: () => 'May', pages: () => false, rests: () => null }
 
   it('can be chosen from the day his breeding zone is bought, before there is an egg, and first of all in the zone’s list', () => {
     expect([mayChoose(bare), mayChoose(isle)]).toEqual([false, true])
@@ -38,7 +38,7 @@ it('says what to do now with one number, and the steps after it only for whoever
   const both: Genes = { crown: ['horns', null], marking: ['stripes', null] }
   const isle = landIsle(1, { cashM: 100, crates: [{ species: 'tyrannosaurus', name: 'Sprout', genes: both }, { species: 'tyrannosaurus', name: 'Moss', genes: both }] })
   const alone = stepSays(nextStep(isle, { ...KEVZILLA, genes: { crown: ['horns', 'horns'] } }), 'tyrannosaurus', false), whole = stepSays(nextStep(isle, KEVZILLA), 'tyrannosaurus', false)
-  expect(alone).toEqual({ now: 'Breed Sprout with Moss: 1 egg in 4.', then: [] })
+  expect(alone).toEqual({ wants: '', now: 'Breed Sprout with Moss: 1 egg in 4.', then: [] })
   expect(whole.now).toMatch(/^Breed Sprout with Moss/)
   expect(whole.now.match(/\d+ egg in \d+/g)).toHaveLength(1)
   expect(whole.then.length).toBeGreaterThan(0)

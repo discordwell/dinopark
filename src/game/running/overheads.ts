@@ -27,8 +27,6 @@ const CSS = `
 .run-said svg{width:28px;height:28px;flex:none}.run-said i svg{display:block;width:44px;height:44px}
 .run-said::after{content:'';position:absolute;left:var(--at,50%);bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
 .run-said.under::after{bottom:auto;top:-9px;border-width:0 7px 7px;border-top-color:transparent;border-bottom-color:#123849}
-.run-held{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
-.run-held svg{width:24px;height:24px;flex:none}
 .run-count{font-size:12px;color:#45616a}
 .run-hand{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;gap:2px;background:#fff5d5f2;color:#123849;border:2px solid #123849;border-radius:9px;padding:5px 9px 6px;font:700 13px/1.25 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-hand[hidden]{display:none}

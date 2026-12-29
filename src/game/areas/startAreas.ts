@@ -28,6 +28,7 @@ import type { HeartId } from '../../core/data/areas.ts'
 import { isKind } from '../../core/squares/zones.ts'
 import type { Breeds } from '../../core/areas/breeders.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
+import { eggsForHim } from '../../core/areas/hatchery.ts'
 import { TOWN_KEEPS } from '../../core/view/broughtWords.ts'
 import { WHERE_ISLE } from './areasWords.ts'
 import { playIsleDay, type IsleKeeper } from './isleDay.ts'
@@ -73,6 +74,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   const zoo = cash === null ? left : { ...left, cashM: Number(cash), councilM: 0 }
   // `&many=1`: with a second stables and three zoos from the first day (core/testing/manyOfAKind.ts).
   let built: Isle | undefined = params.get('many') === '1' ? manyOfAKind(seed, days) : days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'squares') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
+  if (built) built = eggsForHim(built)
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   // `&bred=1`: its animals bred with care, to look at (core/testing/wellBred.ts).
   if (built && params.get('bred') === '1') built = wellBred(built)

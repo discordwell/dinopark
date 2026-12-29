@@ -19,7 +19,7 @@ import { CRATE_WOODS } from '../../core/data/theMove.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 
 import { HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, heartOf, kindOf, areaOrder, type AreaId, type HeartId, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
-import { FB_BUILDING, FB_PLAYERS, FB_SPECIES, MOVE } from '../../core/data/frontBack.ts'
+import { FB_BUILDING, FB_PLAYERS, FB_SPECIES, MOVE, TOWER } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
@@ -27,8 +27,10 @@ import { jeepGateCells, rangeNight, starvesIn } from '../../core/areas/range.ts'
 import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { billsM, leaseShareOf } from '../../core/areas/day.ts'
-import { areaName, areaOf, inWords, nameOf, waysOn, type Isle, type Range } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, waysOn, type Area, type Isle, type Range } from '../../core/areas/state.ts'
 import { placeOnIsle } from '../../core/journey/place.ts'
+import { USE, type Use } from '../../core/data/squares.ts'
+import { TOWER_ICON } from '../builder/towerIcon.ts'
 import { LAND } from './landWords.ts'
 import { forSale, kinOf, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
@@ -36,8 +38,9 @@ import type { Genes } from '../../core/data/genes.ts'
 import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
 import { emptyOf, emptyPens } from '../../core/areas/empty.ts'
 import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
+import type { Holding } from '../../core/areas/eachBrings.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
-import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
+import { BUTTON, PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { RESORT_NAME_MAX } from '../../core/areas/resortNames.ts'
 import { roomHere } from '../../core/areas/roomHere.ts'
@@ -52,18 +55,22 @@ import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
 import { boxOf, windowPlace } from '../bar/window.ts'
+import { ASIDE } from '../bar/style.ts'
 import { clearOf } from './clearOf.ts'
 import { cardArticle } from './cardArticle.ts'
+import { houseBy, houseHtml } from './houseCard.ts'
 import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
-import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
+import { BROOD_CSS, EGG, hallCard, youngCard, youngTab, type YoungUse } from './broodUi.ts'
+import { broodSigns, hallAt } from './eggsWait.ts'
 
-import { SAY_BROOD, when } from './broodWords.ts'
+import { when } from './broodWords.ts'
 import { folkHtml } from '../running/folkCard.ts'
 import type { Folk } from '../../core/data/folk.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { emptyCard, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, roomsHtml } from './hostUi.ts'
+import { MONEY_CSS, createMoneyTable } from './moneyTable.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_WORDS } from './townPost.ts'
@@ -72,18 +79,24 @@ import type { RideReading } from '../../core/areas/ride.ts'
 import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 
-export type Tab = OwnShelf | 'garden' | 'rides'
-/** So many animals a zone has before it has a garden; and before it has rides: three to look down on, and at the cliffs one, for there is the net as well. */
-export const ANIMALS_FOR = { garden: 1, rides: (a: AreaReading): number => (a.sky ? 1 : 3) } as const
-/** The shelves of an area's tools, in their order: what an area has no use for has no tab. */
-export function tabsOf(isle: Isle, a: AreaReading): Tab[] {
-  const { site, id } = a.area, pens = site.pens.length
-  return [
-    'animals', 'build', 'range', ...(heartOf(a.area).ride ? ['loop' as const] : []), ...(a.sky ? ['net' as const] : []), ...(a.brood ? ['young' as const] : []), ...(pens >= ANIMALS_FOR.garden ? ['garden' as const] : []),
-    // A herd is as good to look down on as three pens are (R383).
-    ...(pens >= ANIMALS_FOR.rides(a) || a.ranges.some((r) => r.range.prey || r.range.pack) || isle.drawings?.length || site.lines?.length || site.coasters?.length ? ['rides' as const] : []),
-  ]
+export type Tab = Exclude<OwnShelf, 'loop'> | 'garden' | 'rides'
+/** The tab on which lies what an ask is about: the riding trail lies with the other rides. */
+export const tabOfShelf = (s: OwnShelf): Tab => (s === 'loop' ? 'rides' : s)
+/**
+ * The shelves of the island's tools, in their order: the same in every zone (2026-12-29: whoever looked for the riding trail in a zone without stables found none and went through three trays more). What a zone
+ * has no house for says so on its tile (`noRoomOn`). They come once somewhere on his land is a use for them: a garden with his first animal, rides with three in a zone, or at the cliffs one, for there is the net as well.
+ */
+export function tabsOf(isle: Isle): Tab[] {
+  const some = (is: (a: Area) => unknown): boolean => isle.areas.some((a) => Boolean(is(a)))
+  // A herd is as good to look down on as three pens are (R383).
+  const rides = some((a) => a.site.pens.length >= (a.sky ? 1 : 3) || a.ranges.some((r) => r.prey || r.pack) || a.site.lines?.length || a.site.coasters?.length || heartOf(a).ride) || Boolean(isle.drawings?.length || isle.far?.length)
+  return ['animals', 'build', 'range', ...(rides || some((a) => a.sky) ? ['net' as const] : []), ...(some((a) => a.brood) ? ['young' as const] : []), ...(some((a) => a.site.pens.length) ? ['garden' as const] : []), ...(rides ? ['rides' as const] : [])]
 }
+/** What only one kind of zone has a house for: the trail goes out from the stables' gate, the net hangs from the cliffs. */
+interface HouseFor { readonly use: Use; readonly has: (a: Area) => boolean }
+const CLIFFS: HouseFor = { use: 'aviary', has: (a) => Boolean(a.sky) }, STABLES: HouseFor = { use: 'stables', has: (a) => Boolean(heartOf(a).ride) }
+const HOUSE_FOR: Readonly<Partial<Record<Tool['kind'] | 'flyer', HouseFor>>> = { loop: STABLES, mast: CLIFFS, lookout: CLIFFS, flyer: CLIFFS }
+export const hasHouseFor = (a: Area, kind: Tool['kind'] | 'flyer'): boolean => HOUSE_FOR[kind]?.has(a) ?? true
 /** What a thing in hand is on its shelf. */
 const tileOf = (t: Tool): Tile | null => (t.kind === 'building' ? (t.what === 'station' ? 'station' : null) : t.kind === 'range' ? (t.id === null ? 'fence' : null) : t.kind === 'resort' || t.kind === 'loop' || t.kind === 'mast' || t.kind === 'lookout' ? t.kind : null)
 /** An ask, with where it is done. */
@@ -92,6 +105,8 @@ export type Tool =
   | { readonly kind: 'crate'; readonly key: number }
   | { readonly kind: 'pen'; readonly species: SpeciesId }
   | { readonly kind: 'building'; readonly what: 'yard' | 'station' }
+  /** On a pen's platform (towerInHand.ts). */
+  | { readonly kind: 'tower' }
   | { readonly kind: 'resort'; readonly moving?: number }
   | { readonly kind: 'nursery'; readonly moving?: number }
   /** Taken up to stand elsewhere; `from`: the area it stands in. A pen may go to another area, by road. */
@@ -157,7 +172,7 @@ export interface UiModel {
   /** The animal he breeds toward, for his breeding zone's sign on the island's map (breedUi.ts wishSignHtml). */
   readonly wishSign: () => string
   /** What he breeds toward, and the way to choose it (breedUi.ts goalHtml). */
-  readonly goal: () => string
+  readonly goal: (hall?: boolean) => string
   /** Until when the animals for sale are those, and what is said under one of them in hand (breedGame.ts). */
   readonly saleTill: () => string
   readonly saleFoot: (species: SpeciesId) => string
@@ -181,10 +196,12 @@ export interface UiHandlers {
   hold(t: Tool | null): void
   whole(): void
   enter(id: AreaId): void
-  /** The grid over the island (landTool.ts), or away with it. */
-  land(): void
+  /** The grid over the island (landTool.ts), or away with it; `use`: up, with this kind picked. */
+  land(use?: Use): void
   /** An animal of the player's looked for: the view goes to it. */
   find(area: HeartId, pen: number): void
+  /** To a thing of a zone, whatever it is, with its window open. */
+  goes(to: Holding): void
   close(): void
   act(name: string, data: DOMStringMap): void
   /** A click in the garden's tab. */
@@ -206,7 +223,7 @@ const CSS = `
 /* What is chosen is seen to be with the pointer still on it, too. */
 .ar button.on,.ar button.on:hover:not(:disabled){background:var(--gold);border-color:var(--ink)}
 /* On the main colour the words have its own ink: in look A they stood dark on red. */
-.ar button.on,.ar .room button,.ar .room button:hover:not(:disabled),.ar .chip.eggs,.ar .chips .chip.here.gold{color:var(--b-act-on-ink,var(--ink))}
+.ar button.on,.ar .room button,.ar .room button:hover:not(:disabled),.ar .chips .chip.here.gold{color:var(--b-act-on-ink,var(--ink))}
 .ar svg{display:block;width:100%;height:100%}
 .ar .n{font-variant-numeric:tabular-nums}
 .ar .bad{color:var(--bad)}.ar .warn{color:#9a5b00}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
@@ -279,7 +296,7 @@ const CSS = `
 .ar .just{background:#ffe2ad;animation:ar-just .55s ease-out;left:8px;width:214px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ar .just small{flex:1 0 100%;font-weight:700;color:#45616a}.ar .just button{padding:3px 8px;font-size:13px;min-height:0}.ar .just.held{background:var(--stock);animation:none}.ar .just .room{flex:1 0 100%;box-sizing:border-box}.ar .just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
 .ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
 .ar .chip .ic{width:20px;height:20px}
-.ar .chip.eggs{background:var(--gold);font-size:14px;padding:3px 9px}
+.ar .chip.eggs{font-size:14px;padding:3px 9px}
 .ar .chip.rider{font-size:11px;padding:0 6px 0 3px;gap:2px;border-width:1.5px;border-radius:9px}.ar .chip.rider .ic{width:15px;height:15px}
 .ar .chip.named{padding:0 7px;text-transform:uppercase;letter-spacing:.2px}
 .ar .chip.warn{border-color:var(--bad);color:var(--bad)}
@@ -293,11 +310,7 @@ const CSS = `
 .ar .area button{background:var(--gold);border:2px solid var(--ink);box-shadow:1px 2px 0 #0326334d;font-size:15px}
 .ar .float{position:absolute;transform:translate(-50%,-50%);font:900 18px system-ui;color:#fff;background:var(--bad);border-radius:7px;padding:1px 9px;white-space:nowrap}
 .ar .float.good{background:var(--good)}
-.ar .acct{right:8px;bottom:56px;width:300px;padding:8px 10px}
-.ar .acct table{border-collapse:collapse;width:100%}.ar .acct td{padding:1px 2px}.ar .acct td.n{text-align:right}
-.ar .acct small{display:block;font-size:11.5px;line-height:1.25}
 .ar .card .men{display:flex;align-items:center;gap:5px;margin:5px 0}.ar .card .men .face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--ink);background:#d6edb0}.ar .card .men .face svg{width:100%;height:100%;display:block}
-.ar .acct tr.sum td{border-top:1.5px solid var(--ink);font-weight:800}
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
 @container page (max-width:1100px){
   .ar .tools{top:120px;max-height:calc(100% - 212px)}
@@ -334,7 +347,7 @@ const TURNED: ReadonlySet<Tool['kind']> = new Set(['crate', 'pen', 'building', '
 export interface AreasUi {
   draw(m: UiModel): void
   /** What each area brings and costs, shown or put away. */
-  account(): void
+  account(show?: boolean): void
   readonly el: HTMLElement
   /** What stands over the ground on the left and by a clicked thing: nothing said over a head is drawn across it. */
   readonly panels: readonly HTMLElement[]
@@ -358,14 +371,12 @@ export function placesKept(was: readonly (number | null)[], keys: readonly numbe
 export const ridersOf = (a: Pick<AreaReading, 'comfort' | 'road'>, r: Pick<RideReading, 'wanted' | 'saddles'>): number => Math.round(Math.min(r.wanted, r.saddles) * a.comfort * a.road)
 /** What keeps guests from seeing the pteranodons; null while they do. */
 const netLacks = (s: SkyReading, flyers: number): string | null => (s.wanted > 0 ? null : !flyers ? 'No pteranodons' : !s.lookouts.length ? 'Needs a lookout' : s.lookouts.some((l) => l.joined) ? 'No lookout sees the net' : 'No path to the lookout')
-/** What a month costs for guards and strong fences over the whole island, $M: a row of its own wherever the bills stand (R373). */
-const guardsOf = (r: IsleReading): number => r.areas.reduce((n, a) => n + a.guardsM, 0)
 /** The island's rows under the zoo's clock: what a month costs and brings, which opens the account, and the bank. `inM`: what has come in over the last month. */
 export const footOf = (isle: Isle, r: IsleReading): string => {
   // What went out by its lines stands over it (bar/books.ts); here what is still to come, and the bank.
   const net = r.takesM - r.costsM, larger = hostBill(isle)
   return `<div class="isle-foot">${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each zone brings and costs">If nothing changes: ${moneyDelta(net)} a month &#9656;</button>` +
-    `<div class="loan"><span title="${`Interest: ${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a month per $${LOAN.stepM}M`}">Loan <b>$${isle.loanM}M</b></span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
+    `<div class="loan"><span title="${`Interest: ${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a month per $${LOAN.stepM}M`}">Loan <b>$${isle.loanM}M</b>${isle.loanM >= loanMostM(isle) ? ' (limit)' : ''}</span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 
 /** The same in the first month, for whoever looks for it. */
@@ -375,7 +386,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const el = document.createElement('div')
   el.className = 'ar'
   const style = document.createElement('style')
-  style.textContent = CSS + BROOD_CSS + HOST_CSS
+  style.textContent = CSS + BROOD_CSS + HOST_CSS + MONEY_CSS
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
@@ -391,6 +402,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const stands = windowPlace(card, '.h', true, () => asked)
   acct.hidden = true
   let acctOpen = false
+  const table = createMoneyTable((t) => on.goes(t))
   // It lay over the letters and stayed there (day-4, D154): it goes with the next press on anything else.
   window.addEventListener('pointerdown', onElsewhere, { capture: true })
   function onElsewhere(e: PointerEvent): void { if (acctOpen && !(e.target instanceof Element && (acct.contains(e.target) || e.target.closest('[data-do="acct"]')))) acctOpen = false }
@@ -427,6 +439,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     // The garden's tiles are the zoo's own, and name their clicks as its palette does.
     const g = e.target instanceof Element ? e.target.closest<HTMLElement>('.tools [data-action]') : null
     if (g) return on.garden(g.dataset.action!, g.dataset)
+    const inTable = e.target instanceof Element ? e.target.closest<HTMLElement>('.acct [data-money]') : null
+    if (inTable) return table.press(inTable.dataset)
     // Between two tiles of the list lies a strip of four pixels: a click on it is the nearer tile's (day-2, 2026-12-24: "a click on an animal in the list does nothing and says nothing", twice at one place).
     const under = (dx: number, dy: number): HTMLElement | null => document.elementFromPoint(e.clientX + dx, e.clientY + dy)?.closest<HTMLElement>('.tools .tile[data-a]') ?? null
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') ?? (e.target.closest('.tools') && e.isTrusted ? under(0, -4) ?? under(0, 4) ?? under(-4, 0) ?? under(4, 0) : null) : null
@@ -440,7 +454,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (a === 'hold') { if (d.in) { on.enter(d.in as HeartId); if (t.classList.contains('on')) return } return on.hold(JSON.parse(d.v!) as Tool) }
     if (a === 'whole') return on.whole()
     if (a === 'enter') return on.enter(d.v as AreaId)
-    if (a === 'land') return on.land()
+    if (a === 'land') return on.land(d.v as Use | undefined)
     if (a === 'x') return on.close()
     if (a === 'find') return on.find(d.area as HeartId, Number(d.id))
     on.act(a, d)
@@ -463,9 +477,17 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   /** The ring round the tile an ask is about. */
   const rung = (m: UiModel, t: Tile | null): string => (t !== null && m.ring?.on === 'shelf' && m.ring.tile === t ? ' wanted' : '')
   /** Said on the row of what has no ground here, before it is saved for (D112). A row grows by a line for it, so while the pointer is on the list it stays as it was. */
-  interface Roomless { readonly html: string; /** Where there is room: a press goes there, and has it in the hand. */ readonly in?: HeartId }
+  interface Roomless { readonly html: string; /** Where there is room: a press goes there, and has it in the hand. */ readonly in?: HeartId; /** He has no such zone: a press opens the land, with that kind picked. */ readonly land?: Use; /** It cannot be had here at all. */ readonly no?: string }
   const ROOM: Roomless = { html: '' }, roomless = new Map<string, Roomless>()
-  const noRoomOn = (t: Tool, m: UiModel): Roomless => {
+  const small = (cls: string, text: string): string => `<small class="${cls}" style="display:block;line-height:1.2">${esc(text)}</small>`
+  const noRoomOn = (t: Tool | { readonly kind: 'flyer' }, m: UiModel): Roomless => {
+    const here = areaOf(m.isle, m.active), house = HOUSE_FOR[t.kind]
+    if (house && here && !house.has(here)) {
+      const there = m.isle.areas.find((a) => house.has(a))?.id
+      return there ? { html: small('says', NO_ROOM_HERE({ in: there }, (id) => areaName(m.isle, id))), in: there } : { html: small('says', SAY.needsZone(USE[house.use].name)), land: house.use }
+    }
+    if (t.kind === 'flyer') return ROOM
+    if (t.kind === 'nursery' && t.moving === undefined && here?.brood) { const no = isleNo(m.isle, { do: 'nursery', area: here.id, corner: 0, turn: 'south' }, { code: 'has-nursery' }); return { html: small('says', no), no } }
     const part: Part | null = t.kind === 'pen' ? { pen: t.species, genes: forSale(m.isle, t.species) } : t.kind === 'building' ? { building: true } : t.kind === 'resort' && t.moving === undefined ? { resort: true } : t.kind === 'nursery' && t.moving === undefined ? { nursery: true } : t.kind === 'lookout' && t.moving === undefined ? { lookout: true } : null
     const area = part && areaOf(m.isle, m.active), key = `${m.active}:${JSON.stringify(t)}`
     if (!part || !area) return ROOM
@@ -477,7 +499,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
   const tile = (t: Tool, icon: string, name: string, priceM: number | null, m: UiModel, cls = '', about = ''): string => {
     const no = noRoomOn(t, m)
-    return `<button class="tile ${cls}${rung(m, tileOf(t))}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM && !no.in ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}'${no.in ? ` data-in="${no.in}"` : ''} title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}${no.html}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
+    return `<button class="tile ${cls}${rung(m, tileOf(t))}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM && !no.in ? ' poor' : ''}" ${no.land ? `data-a="land" data-v="${no.land}"` : `data-a="hold" data-v='${JSON.stringify(t)}'`}${no.in ? ` data-in="${no.in}"` : ''}${no.no ? ` ${cannot(no.no)}` : ''} title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}${no.html}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
   }
 
   /** What is for sale, those he can pay for first; while the pointer is on the list each keeps its place. */
@@ -518,7 +540,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (shut) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
     if (!a) return hidden(tools, true)
-    const wanted = m.ring?.on === 'shelf' ? m.ring.shelf : m.wanted
+    const wanted = m.ring?.on === 'shelf' ? tabOfShelf(m.ring.shelf) : m.wanted
     let body = ''
     if (m.tab === 'animals') {
       const held = m.tool?.kind === 'crate' ? m.isle.crates.find((c) => c.key === (m.tool as { key: number }).key) : undefined
@@ -534,9 +556,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const finds = (area: HeartId, who: Pick<FbPen, 'id' | 'species' | 'coat' | 'genes' | 'name'>): string => `<button class="tile" data-a="find" data-area="${area}" data-id="${who.id}" title="${esc(`${names(who.species)}${area === m.active ? '' : `, at ${inWords(areaName(m.isle, area))}`}`)}"><div class="ic">${head(who.species, who.coat, who.genes)}</div><span>${esc(who.name)}</span></button>`
       if (ours.length || free.length) body += `<div class="sub">Find your animals</div><div class="crates">${zooPlaces(m.isle).map((o) => (o === null ? '<div class="tile gone"></div>' : finds(o.area, o.pen))).join('')}${free.map((l) => finds(l.area.id, l.who)).join('')}</div>`
     } else if (m.tab === 'build') {
-      body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.yard, PART_NAME.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
+      body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m) + tile({ kind: 'tower' }, TOWER_ICON, BUTTON.tower, TOWER.priceM[0], m) + tile({ kind: 'building', what: 'yard' }, icons.yard, PART_NAME.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
       const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
-      if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : 'Larger planes'} ${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
+      if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : SAY.planes}${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
       body += hostSwitch(m.isle)
     } else if (m.tab === 'range') {
       body = tile({ kind: 'range', id: null, give: false }, FENCE, 'New field', null, m, '', about(SAY.rangeCosts(RANGE.fenceM)))
@@ -544,20 +566,20 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         body += `<div class="sub">${r.jeeps ? 'Safari field' : 'Field'}, ${r.land.cells} squares</div>` + tile({ kind: 'range', id: r.range.id, give: false }, FENCE, 'Make bigger', null, m) +
           LOTS.filter((l) => !l.led || r.range.prey?.kind === l.kind).map((l) => lotTile(m, r, l.kind, l.heads)).join('') + (r.jeeps ? huntRow(m, r) : '')
       }
-    } else if (m.tab === 'net' && a.sky) {
+    } else if (m.tab === 'net') {
       body = netTools(m, a)
     } else if (m.tab === 'rides') {
-      if (m.garden) body = `<div class="rd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
+      if (m.garden) body = `<div class="rd">${shelfTiles(m.garden)}</div>${tile({ kind: 'loop' }, LOOP, SAY.trail, null, m)}${m.garden.under ?? ''}`
     } else if (m.tab === 'garden') {
       if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ? `<div class="beneath">${m.garden.under}</div>` : ''}`
-    } else if (m.tab === 'young') {
-      if (a.brood) body = youngTab(a, m.young, youngSlots(a), m.goal())
     } else {
-      body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Redraw' : 'Riding trail', null, m)
-      if (a.ride) body += `<div class="dim">${rideRows(a)}</div>`
+      // The babies are where they were born: from any other zone a press goes there.
+      const there = m.isle.areas.find((x) => x.brood)
+      if (a.brood) body = youngTab(a, m.young, youngSlots(a), m.goal())
+      else if (there) body = `<button class="tile" data-a="enter" data-v="${there.id}"><div class="ic">${EGG}</div><span>${SHELF_NAME.young}${small('says', SAY.goTo(areaName(m.isle, there.id)))}</span></button>`
     }
     const sale = m.tool?.kind === 'pen' ? m.saleFoot(m.tool.species) : ''
-    setList(tools, m.tab, `<div class="tabs">${tabsOf(m.isle, a).map((v) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === wanted ? 'wanted' : ''}">${SHELF_NAME[v]}</button>`).join('')}</div>${body}${sale && `<div class="foot">${sale}</div>`}`)
+    setList(tools, m.tab, `<div class="tabs">${tabsOf(m.isle).map((v) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === wanted ? 'wanted' : ''}">${SHELF_NAME[v]}</button>`).join('')}</div>${body}${sale && `<div class="foot">${sale}</div>`}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */
@@ -590,10 +612,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       (s.lookouts.length && s.seen < 0.995 ? `<div class="dim">Lookouts see ${Math.round(s.seen * 100)}% of the net.</div>` : '')
   }
   const netTools = (m: UiModel, a: AreaReading): string => {
-    const sky = a.area.sky!, full = sky.flyers.length >= a.sky!.room, p = flyerPriceM(m.isle), noMore = MAST_BRINGS(a.sky!.room)
-    return tile({ kind: 'mast' }, MAST_ICON, 'Mast', NET.mastM, m, '', noMore ? `<small class="says">${esc(noMore)}</small>` : '') + tile({ kind: 'lookout' }, LOOKOUT_ICON, 'Lookout', NET.lookoutM, m) +
-      `<button class="tile${rung(m, 'flyer')}${p > m.isle.cashM ? ' poor' : ''}" data-a="flyer" data-asks="flyer" data-sure="1" ${full ? cannot(isleNo(m.isle, { do: 'flyer', area: a.area.id }, { code: 'room', room: a.sky!.room, have: sky.flyers.length })) : p > m.isle.cashM ? unpaid(p) : ''}><div class="ic">${flyerHead()}</div><span>${twice.asks('flyer') ? SAY.buyFor(p) : 'Pteranodon'}${full ? `<br><span class="bad">${sky.flyers.length >= NET.flyersMost ? FLYERS_LIMIT : `Full: ${sky.flyers.length} of ${a.sky!.room}`}</span>` : ''}</span><span class="pr n">$${p}M</span></button>` +
-      `<div class="dim">${netRows(a)}</div><div class="crates">${sky.flyers.map((f) => `<button class="tile${m.inspect?.kind === 'flyer' && m.inspect.id === f.id ? ' on' : ''}" data-a="inspect" data-kind="flyer" data-id="${f.id}"><div class="ic">${flyerHead(f.coat)}</div><span>${esc(f.name)}</span></button>`).join('')}</div>`
+    const { sky } = a.area, room = a.sky?.room ?? 0, have = sky?.flyers.length ?? 0, full = sky !== null && have >= room, p = flyerPriceM(m.isle), noMore = sky ? MAST_BRINGS(room) : '', no = noRoomOn({ kind: 'flyer' }, m)
+    const flyer = no.land ? `data-a="land" data-v="${no.land}"` : no.in ? `data-a="enter" data-v="${no.in}"` : `data-a="flyer" data-asks="flyer" data-sure="1" ${full ? cannot(isleNo(m.isle, { do: 'flyer', area: a.area.id }, { code: 'room', room, have })) : p > m.isle.cashM ? unpaid(p) : ''}`
+    const tiles = tile({ kind: 'mast' }, MAST_ICON, 'Mast', NET.mastM, m, '', noMore ? `<small class="says">${esc(noMore)}</small>` : '') + tile({ kind: 'lookout' }, LOOKOUT_ICON, 'Lookout', NET.lookoutM, m) +
+      `<button class="tile${rung(m, 'flyer')}${p > m.isle.cashM ? ' poor' : ''}" ${flyer}><div class="ic">${flyerHead()}</div><span>${twice.asks('flyer') ? SAY.buyFor(p) : 'Pteranodon'}${no.html}${full ? `<br><span class="bad">${have >= NET.flyersMost ? FLYERS_LIMIT : `Full: ${have} of ${room}`}</span>` : ''}</span><span class="pr n">$${p}M</span></button>`
+    return !sky ? tiles : tiles + `<div class="dim">${netRows(a)}</div><div class="crates">${sky.flyers.map((f) => `<button class="tile${m.inspect?.kind === 'flyer' && m.inspect.id === f.id ? ' on' : ''}" data-a="inspect" data-kind="flyer" data-id="${f.id}"><div class="ic">${flyerHead(f.coat)}</div><span>${esc(f.name)}</span></button>`).join('')}</div>`
   }
 
   const rideRows = (a: AreaReading): string => {
@@ -604,10 +627,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const drawAcct = (m: UiModel): void => {
     hidden(acct, !acctOpen)
+    ASIDE.wide = acctOpen ? acct.offsetWidth + 8 : 0
     if (!acctOpen) return
-    const r = m.reading
-    const row = (name: string, inM: number, outM: number, extra = ''): string => `<tr class="${extra}"><td>${name}</td><td class="n good">${inM ? `+${inM.toFixed(1)}` : ''}</td><td class="n bad">${outM ? `-${outM.toFixed(1)}` : ''}</td><td class="n"><b>${moneyDelta(inM - outM).replace('$', '').replace('M', '')}</b></td></tr>`
-    set(acct, `<b>$M a month</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${nameOf(a.area)}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM - a.guardsM)).join('')}${guardsOf(r) > 0 ? row(SAY.guards, 0, guardsOf(r)) : ''}${row('The lease', 0, r.leaseM)}${m.isle.loanM ? row('Loan interest', 0, m.isle.loanM * LOAN.dayShare) : ''}${row('Total', r.takesM, r.costsM, 'sum')}</table>`)
+    set(acct, table.draw(m.isle, m.reading))
   }
 
   /**
@@ -616,12 +638,12 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
    */
   const drawJust = (m: UiModel): void => {
     // With something in the hand its place here, and the way it is turned: beside the list and not in it, where they stood past its end and nobody saw them (2026-12-28).
-    if (m.tool && TURNED.has(m.tool.kind) && !tools.hidden) {
+    if (m.tool && (TURNED.has(m.tool.kind) || m.tool.kind === 'tower') && !tools.hidden) {
       setNow = m.justSet?.key ?? null
       hidden(just, false)
       just.classList.add('held')
       const r = m.room
-      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`)
+      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.tool.kind === 'tower' ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
       just.style.top = px(tools.getBoundingClientRect().bottom + 8)
       return
     }
@@ -668,6 +690,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
     for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
+    // The eggs that wait for him, over their house in every zone; not while he draws land.
+    if (!m.opens && !m.looking && !m.land) for (const s of broodSigns(m.reading.areas, m.active, m.whole, m.young.calls)) { const at = m.toScreen(s.at.x, s.at.z, s.at.y); pin(s.key, s.cls, s.html, { x: at.x, y: at.y - s.up }, s.does) }
     // As the page opens he sees his island, and not what the rest of it costs.
     if (m.opens) { /* nothing on it yet */ } else if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
@@ -713,17 +737,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         }
         // Its little sign goes where it goes.
         for (const [id, at] of m.roaming) { const l = looseBy(a.area, id); if (l) pin(`loose:${id}`, 'chip rider named', esc(l.who.name), on3(at.x, at.z, at.tall + 1.5), { a: 'inspect', kind: 'pen', id: String(id) }) }
-        const yard = a.brood && yardChip(a), lamp = a.brood && lampChip(a, m.young.calls), n = a.area.nursery
-        const over = n ? on3(((n.corner % 30) + 1.5) * 24, (Math.floor(n.corner / 30) + 0.8) * 24, 26) : on3(14.5 * 24, 7.4 * 24, 12)
-        if (yard) pin('yard', `chip${yard.warn ? ' warn' : ''}`, `<div class="ic">${EGG}</div>${yard.html}`, over, { a: 'tab', v: 'young' })
-        // Eggs to choose from: a click on the sign holds them to the lamp.
-        if (lamp) pin('lamp', lamp.quiet ? 'chip' : 'chip eggs', lamp.html, { x: over.x, y: over.y - (yard ? 30 : 0) }, { b: 'lamp', area: a.area.id, id: String(lamp.clutch) })
         if (a.sky) {
           const c = a.sky.cells, lacks = netLacks(a.sky, a.area.sky!.flyers.length), x = c.reduce((t, q) => t + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin('sky', `chip${lacks ? ' warn' : ''}`, `<div class="ic">${flyerHead()}</div><span class="n">${lacks ?? `${skyGuests(a)} guests a month`}</span>`, on3(x * 24, z * 24, 64), { a: 'tab', v: 'net' })
-          for (const l of a.sky.lookouts) if (l.under || !l.sees.length) { const q = l.lookout.corner; pin(`deck:${l.lookout.id}`, 'chip warn', `<span>${l.under ? 'No view: under the net' : l.joined ? 'No view of the net' : 'No path'}</span>`, on3(((q % 30) + 1) * 24, (Math.floor(q / 30) + 1) * 24, 30), { a: 'inspect', kind: 'lookout', id: String(l.lookout.id) }) }
+          for (const l of a.sky.lookouts) if (l.under || !l.sees.length) { const q = l.lookout.corner; pin(`deck:${l.lookout.id}`, 'chip warn', `<span>${l.under ? SAY.underNet : l.joined ? SAY.noNet : 'No path'}</span>`, on3(((q % 30) + 1) * 24, (Math.floor(q / 30) + 1) * 24, 30), { a: 'inspect', kind: 'lookout', id: String(l.lookout.id) }) }
         }
-        if (a.ride) {
+        // Not while he draws it: it lay over the arch he begins at.
+        if (a.ride && m.tool?.kind !== 'loop') {
           const n = ridersOf(a, a.ride)
           const g = a.area.ride![0]!
           pin('ride', `chip${a.ride.crossings ? ' warn' : ''}`, `<div class="ic">${LOOP}</div><span class="n">${a.ride.crossings ? SAY.fewRiders(a.ride.crossings) : `${SAY.riders(n)}${a.ride.saddles < a.ride.wanted - 1 ? ', full' : ''}`}</span>`, on3(((g % 30) + 2) * 24, (Math.floor(g / 30) - 1) * 24, 10), { a: 'inspect', kind: 'loop', id: '0' })
@@ -777,14 +797,14 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const g = emptyOf(a.area.site, i.id)
         if (g) { place(g.empty.pen.corner, sideOf(g.empty.pen)); html = emptyCard(m.isle, a.area.id, g, x, twice.asks) }
       } else if (i.kind === 'nursery' && a.brood) {
-        const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
-        place(n ? n.corner : 7 * 30 + 15, NURSERY.side)
-        html = `<div class="h"><div class="ic">${EGG}</div><b>Nursery</b>${x}</div><div>${esc(SAY_BROOD.about)}</div>${m.goal()}${!n ? '' : `<div class="r">${justSetRow(m, n.id) ?? `<button data-a="moveNursery" data-id="${n.id}">Move $1M</button><button data-a="pullDown" data-id="${n.id}" ${empty ? '' : cannot(isleNo(m.isle, { do: 'pullDown', area: a.area.id, resort: n.id }, { code: 'lived-in' }))}>Sell +$${(NURSERY.priceM * NURSERY.back).toFixed(1)}M</button>`}</div>`}`
+        const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length, { corner, side } = hallAt(a)
+        place(corner, side)
+        html = hallCard(a, m.young, x, m.goal(true), !n ? '' : `<div class="r">${justSetRow(m, n.id) ?? `<button data-a="moveNursery" data-id="${n.id}">Move $1M</button><button data-a="pullDown" data-id="${n.id}" ${empty ? '' : cannot(isleNo(m.isle, { do: 'pullDown', area: a.area.id, resort: n.id }, { code: 'lived-in' }))}>Sell +$${(NURSERY.priceM * NURSERY.back).toFixed(1)}M</button>`}</div>`)
       } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {
           place(r.resort.corner, r.resort.side)
-          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'Hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${r.beds} rooms, $${r.roomM.toFixed(2)}M a month each</div>` +
+          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'Hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${Math.round((r.rooms * m.reading.guests) / Math.max(1, m.reading.rooms))} of ${r.beds} rooms taken, $${r.roomM.toFixed(2)}M each</div>` +
             roomsHtml(m.isle, a, r) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.rooms * RESORT.viewM)}</div>` : ''}` +
             (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
@@ -827,13 +847,16 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (l) {
           place(l.lookout.corner, NET.lookoutSide)
 
-          html = `<div class="h"><div class="ic">${LOOKOUT_ICON}</div><b>Lookout</b>${x}</div>` + (l.under ? '<div class="bad">No view: under the net. Move it.</div>' : !l.joined ? '<div class="bad">No path</div>' : l.sees.length ? `<div class="n">Sees ${l.sees.length} of ${a.sky.cells.length} squares of net.</div>` : '<div class="bad">No view of the net: turn or move it.</div>') +
+          html = `<div class="h"><div class="ic">${LOOKOUT_ICON}</div><b>Lookout</b>${x}</div>` + (l.under ? `<div class="bad">${SAY.underNet}</div>` : !l.joined ? '<div class="bad">No path</div>' : l.sees.length ? `<div class="n">Sees ${l.sees.length} of ${a.sky.cells.length} squares of net.</div>` : `<div class="bad">${SAY.noNet}</div>`) +
             `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveLookout" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${NET.lookoutM / 2}M</button>`}</div>`
         }
+      } else if (i.kind === 'heart') {
+        const p = houseBy(a.area, i.key)
+        if (p) { place(p.y * 30 + p.x, p.w, p.d); html = houseHtml(a.area, i.key, x) }
       } else if (i.kind === 'loop' && a.ride) {
         const g = a.area.ride![0]!
         place(g, 4)
-        html = `<div class="h"><div class="ic">${LOOP}</div><b>Riding trail</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button></div>`
+        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button></div>`
       } else if (i.kind === 'building') {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {
@@ -870,8 +893,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         tip.style.top = px(Math.round(to.y))
       } else tipSide = 0
     },
-    account() { acctOpen = !acctOpen },
-    dispose() { window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
+    account(show = !acctOpen) { acctOpen = show },
+    dispose() { ASIDE.wide = 0; window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

@@ -24,7 +24,8 @@ import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { askMark } from '../bar/ask.ts'
-import { bringsHtml } from '../bar/brings.ts'
+import { bringsHtml, comesHtml } from '../bar/brings.ts'
+import { starsHtml } from '../bar/stars.ts'
 import { windowPlace } from '../bar/window.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { MOST } from '../../core/view/noWords.ts'
@@ -40,7 +41,7 @@ export const CARD_CSS = `
 .run-animal .glass{position:absolute;left:0;right:0;height:118px;cursor:zoom-in;background:none;border:0;border-radius:0;padding:0}
 .run-animal .glass:hover{box-shadow:inset 0 0 0 3px var(--b-act-on)}
 .run-animal .glass i{position:absolute;left:8px;bottom:7px;font:600 var(--b-small)/1.3 var(--b-type);color:var(--b-tip-ink);background:var(--b-tip);border-radius:var(--b-round-key);padding:2px 8px}
-.run-animal .glass .stars{position:absolute;right:8px;bottom:4px}
+.run-animal .glass .b-stars{position:absolute;right:6px;bottom:6px}
 .run-animal.near{background:var(--stock)!important}
 .run-animal.near .live,.run-animal.near .glass{display:none}
 .run-animal .leaves{flex:none;position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--b-sunk);box-shadow:inset 0 -1px 0 var(--b-rule)}
@@ -51,12 +52,12 @@ export const CARD_CSS = `
 .run-animal .paper>*{flex-shrink:0}
 .run-animal .does{font-weight:700}
 .run-animal .row{display:flex;align-items:center;gap:8px}
-.run-animal .stars{font-size:19px;letter-spacing:1px;color:#fff;line-height:1;-webkit-text-stroke:1px #13272f}
-.run-animal .stars b{color:#ffca28}
+.run-animal .paper>.b-stars{align-self:flex-start}
 .run-animal .eater{display:flex;justify-content:space-between;align-items:center;margin:-8px -10px 2px;padding:5px 10px;background:var(--b-alarm);color:var(--b-alarm-ink);font-weight:600}
 .run-animal .eater b{font-weight:700;font-size:var(--b-large)}
-/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines of guests, and two of what holds it back. */
-.run-animal .run-word{color:var(--b-dim);margin-bottom:-3px}.run-animal .run-held{display:flex;align-items:center;gap:7px;height:36px;overflow:hidden}.run-animal .run-held svg{width:24px;height:24px;flex:none}
+/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines, whether it is fed and who comes, and what holds it back. */
+.run-animal .run-word{color:var(--b-dim);margin-bottom:-3px}.run-animal .run-fed{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:2px 7px;min-height:42px;align-content:start}.run-animal .run-fed svg{display:block;width:20px;height:20px}
+.run-animal .run-fed b{font-weight:700}.run-animal .run-fed .no{font-weight:600;color:var(--b-low)}.run-animal .run-fed>i:first-child{align-self:start}.run-animal .run-fed .no+.brings,.run-animal .run-fed b+.brings{align-self:start;font-weight:600}.run-animal .run-fed .brings svg{width:100%;height:100%}.run-animal .run-fed p{grid-column:2/4;margin:0}.run-animal .run-fed i.off{filter:grayscale(1);opacity:.55}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font-style:normal;color:var(--b-dim);flex:1 1 100%}
 .run-animal .run-by button{display:flex;align-items:center;gap:7px}
 .run-animal .run-by svg{display:block;width:26px;height:26px;flex:none}
@@ -122,7 +123,7 @@ export interface AnimalCard {
   /** What a button that is pointed at would do, seen before the click: the look to draw a pen in (R350), or with none its rail furnished (R376); null: as it is. */
   tries(): { readonly pen: number; readonly look?: PenLook } | null
   /** `of`: its pen's box on the page; `near`: the view itself is close to the animal; `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts). */
-  frame(view: AnimalView | null, of: Rect | null, near: boolean, naming: boolean, seconds: number, born?: { readonly shows: string; readonly mates: string }): void
+  frame(view: AnimalView | null, of: Rect | null, near: boolean, naming: boolean, seconds: number, born?: { readonly shows: string; readonly mates: string; /** Its mate, as a button that leads there: near the top, where a heart is looked for (2026-12-29). */ readonly mate: string }): void
   /** The window's place on the page while it shows, or null. */
   window(): DOMRect | null
   dispose(): void
@@ -215,7 +216,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       on.dress(pen, { ...look, walk: { ...others, ...(data.n === '' ? {} : { [piece]: Number(data.n) }) } as WalkLook })
     } else if (action === 'sell') on.sell(pen)
   })
-  const { el } = panel, place = windowPlace(el, '.top', false, 'why-guests-come')
+  const { el } = panel, place = windowPlace(el, '.top', false, 'keepers-and-hunger')
   el.hidden = true
   // The head stands still while the rest changes under it, so a name being typed is never drawn over.
   const top = Object.assign(document.createElement('div'), { className: 'top' })
@@ -288,9 +289,11 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         field?.select()
       }
       el.classList.toggle('near', near)
-            const stars = v.broken || v.loose ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9733;')).join('')}</span>`
+      const stars = v.broken || v.loose ? '' : starsHtml(v.stars)
       set(glass, `${v.does ? `<i>${esc(v.does)}</i>` : ''}${stars}`)
-      const held = `<div class="run-held">${picture(v.held.icon)}<span>${v.count ? `<b>${esc(v.count)}</b> ` : ''}${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
+      // Whether it is fed stands first on every card, always; who comes for it beside that; and under it the one thing that keeps more away, with its sign.
+      const holds = v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text
+      const held = `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}</b>` : `<span class="no">${esc(v.fed.text)}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture(v.held.icon)}</i><p>${esc(holds)}</p>` : ''}</div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN
@@ -325,7 +328,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>“${esc(v.carer.text)}”</p>` : ''}</div>`
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
-      else set(paper, `${near && v.does ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      else set(paper, `${near && v.does ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false

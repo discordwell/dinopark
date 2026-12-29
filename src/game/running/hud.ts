@@ -5,8 +5,10 @@
 import { councilSeal, cruiseSeal, paperSeal, parties, recordSeal, seal, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
 import type { AskView, BillRow, ClosingView, Why } from '../../core/view/runView.ts'
 import type { FurtherRow } from '../../core/view/furtherWords.ts'
-import type { GuestMonth, MoneyMonth, Said } from '../bar/books.ts'
+import type { Short } from '../../core/view/whyGuests.ts'
+import type { GuestMonth, MoneyMonth, PenView } from '../bar/books.ts'
 import type { Letter, Plain } from '../bar/inbox.ts'
+import type { News } from '../bar/seam.ts'
 
 /** Whose seals there are. */
 export const SEALS: ReadonlySet<string> = new Set([...parties, 'council', 'cruise', 'record', 'paper', 'television', 'airline'])
@@ -36,12 +38,16 @@ export interface HudView {
   /** -1 paused, else the speed's place. */
   readonly speed: number
   readonly closing: ClosingView | null
+  /** What waits for him: said while nobody speaks, last of all there is. */
+  readonly waits?: News | null
   /** Money that came with the post, for as long as it is said. */
   readonly came: { readonly m: string; readonly for: string } | null
-  /** The months of the money and of the guests, the one that runs last; and what guests thought in it, counted. */
+  /** The months of the money and of the guests, the one that runs last; the one that runs last. */
   readonly money: readonly MoneyMonth[]
   readonly guests: readonly GuestMonth[]
-  readonly thoughts: readonly Said[]
+  /** Why not more of them come, the largest reason first, and his pens by their stars: worked out while the window is open. */
+  short(): readonly Short[]
+  pens(): readonly PenView[]
   /** What the clock will take besides its bills, said before it goes (R327). */
   readonly bills?: readonly BillRow[]
   /** A party he has asked to come: the day, what for, and how much of it is there. */
@@ -49,8 +55,6 @@ export interface HudView {
   /** What stands in the inbox now, and the park's rating of 100. */
   readonly letters: readonly Letter[]
   readonly rating: number | null
-  /** What would raise it most (core/view/ratingView.ts). */
-  readonly raises?: string | null
   /** The month runs to its end at once (HudHandlers.pass). */
   readonly passing: boolean
   /** Who goes for its fence just now, with the place over its pen on the page. */
@@ -60,7 +64,8 @@ export interface HudView {
 export interface HudHandlers {
   pause(): void
   speed(i: number): void
-  why(pen: number): void
+  /** To what a row of the guests' window is about, by its `to` (view/whyGuests.ts). */
+  why(to: string): void
   /** The shield clicked: which animal it means. */
   threat(): void
   walk?(): void

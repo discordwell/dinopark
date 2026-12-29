@@ -48,6 +48,20 @@ export function rideGives(t: Ok, area: HeartId, id: number): RideGives {
     shy: guests >= 2 ? null : !row || row.front < 0 ? 'path' : row.walk < 0.5 ? 'walk' : is.comfort < 0.6 ? 'safety' : read && read.taste < 0.5 ? 'taste' : 'dull',
   }
 }
+/** The same of a line from zone to zone: to every zone it has a station in, and past whose windows it goes, together. */
+export function farGives(t: Ok, id: number): RideGives {
+  const each = t.after.areas.filter((a) => a.area.site.farLines?.some((l) => l.id === id)), was = (a: AreaReading): AreaReading | undefined => t.before.areas.find((b) => b.area.id === a.area.id), rows = each.flatMap((a) => a.lines.filter((l) => l.id === id))
+  const seen = each.map((a) => windows(a, a.area.site.farLines!.find((l) => l.id === id)!.name, was(a))), read = each.map((a) => a.farReads?.get(id)).find((r) => r !== undefined), guests = Math.round(t.wanted)
+  return {
+    guests, rooms: seen.reduce((n, w) => n + w.rooms, 0), roomsM: seen.reduce((n, w) => n + w.roomsM, 0), far: Math.round(each.reduce((n, a) => { const b = was(a); return n + farOf(a) - (b ? farOf(b) : 0) }, 0)),
+    held: guests >= 1 && t.guests < t.wanted * 0.4 && t.after.heldBy !== 'wanted' ? t.after.heldBy : null,
+    shy: guests >= 2 ? null : !rows.some((r) => r.front >= 0) ? 'path' : rows.every((r) => r.walk < 0.5) ? 'walk' : read && read.taste < 0.5 ? 'taste' : 'dull',
+  }
+}
+export function farStands(isle: IsleReading, id: number): { readonly guests: number; readonly rooms: number } {
+  const each = isle.areas.filter((a) => a.area.site.farLines?.some((l) => l.id === id))
+  return { guests: Math.round(each.reduce((n, a) => n + (a.lines.find((l) => l.id === id)?.guests ?? 0) * a.comfort * a.road, 0)), rooms: each.reduce((n, a) => n + windows(a, a.area.site.farLines!.find((l) => l.id === id)!.name).rooms, 0) }
+}
 /** The same of one that stands: who comes to ride it, the rooms that look out on it, and whether the place is known for it. */
 export function rideStands(isle: IsleReading, area: HeartId, id: number, name: string): { readonly guests: number; readonly rooms: number; readonly known: number } {
   const a = isle.areas.find((x) => x.area.id === area)!, row = a.lines.find((l) => l.id === id)

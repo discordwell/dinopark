@@ -9,7 +9,6 @@ import { wishNow } from '../../core/areas/wishes.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { LOUD, PLANES, RESORT } from '../../core/data/areas.ts'
 import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
-import { HELD_BY } from './areasWords.ts'
 import { SAY_ROOMS, createOfferSeek, hostAsk, hostBill, hostSwitch, offerRow, roomsHtml, seatsToo } from './hostUi.ts'
 
 type Ok = Extract<Tried, { ok: true }>
@@ -60,9 +59,6 @@ it('a deep voice near a house is named, with the rooms it empties and how far wo
     expect(r.emptied.voice).toBe(6)
     expect(r.rooms + r.emptied.noise + r.emptied.voice).toBe(r.beds)
     expect(card(isle)).toContain(SAY_ROOMS.voice('Rook', 6))
-    // Two causes in one house, and the greater of them is the one named over the strip.
-    expect(HELD_BY({ ...readIsle(isle), heldBy: 'beds' })).toContain('20 rooms empty in the hotel at the landing: too close to the airstrip')
-    expect(HELD_BY({ ...readIsle(letTo(isle, true)), heldBy: 'beds' })).toMatch(/^\d+ rooms empty in the hotel at the landing: too close to Rook’s deep voice$/)
   }
   expect([...said].sort()).toEqual([false, true])
 })

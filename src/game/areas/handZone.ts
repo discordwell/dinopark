@@ -7,7 +7,7 @@ import { areaName, areaUnder, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import type { SceneryKind } from '../../core/data/scenery.ts'
 import { SAY } from './areasWords.ts'
-import { ANIMALS_FOR, tabsOf, type Tab, type Tool } from './areasUi.ts'
+import { hasHouseFor, type Tool } from './areasUi.ts'
 
 export interface HandZone {
   readonly on: HeartId
@@ -30,12 +30,7 @@ export function keptIn(isle: Isle, t: Tool, tray: HeartId, on: HeartId, begun: b
   return (t.kind === 'range' && t.id !== null) || ('moving' in t && t.moving !== undefined) ? tray : null
 }
 
-/** The tab its tray would have to have there; null: every zone's has it. */
-const tabOf = (t: Tool | SceneryKind | 'ride'): Extract<Tab, 'loop' | 'net' | 'garden' | 'rides'> | null =>
-  t === 'ride' ? 'rides' : typeof t === 'string' ? 'garden' : t.kind === 'loop' ? 'loop' : t.kind === 'mast' || t.kind === 'lookout' ? 'net' : null
-/** Why a zone cannot have such a thing at all, where its own tray has none of the kind; null: it can. */
+/** Why a zone cannot have such a thing at all, having no house for it; null: it can. The garden and the rides are for any. */
 export function noneThere(isle: Isle, there: AreaReading, t: Tool | SceneryKind | 'ride'): string | null {
-  const tab = tabOf(t), zone = areaName(isle, there.area.id)
-  if (tab === null || tabsOf(isle, there).includes(tab)) return null
-  return tab === 'garden' ? SAY.noneIn.animals(zone, ANIMALS_FOR.garden) : tab === 'rides' ? SAY.noneIn.animals(zone, ANIMALS_FOR.rides(there)) : SAY.noneIn.kind(tab, zone)
+  return typeof t === 'string' || hasHouseFor(there.area, t.kind) ? null : SAY.noneIn(t.kind === 'loop' ? 'loop' : 'net', areaName(isle, there.area.id))
 }

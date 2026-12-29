@@ -3,7 +3,7 @@
  * on a map that is still on its way to where he will build (D379: a pen for $5.2M on the wrong spot).
  */
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { calls } from '../../core/areas/looksFor.ts'
+import { toChoose } from '../../core/areas/looksFor.ts'
 import { areaOf, type Happened, type Isle } from '../../core/areas/state.ts'
 import type { IslandView } from './areasScene.ts'
 
@@ -11,7 +11,7 @@ import type { IslandView } from './areasScene.ts'
 export function asksHim(isle: Isle, h: Happened): boolean {
   if (h.kind === 'party') return h.how === 'comes' && h.party.who.length > 0
   const clutch = h.kind === 'laid' ? areaOf(isle, h.area)?.brood?.clutches.find((c) => c.key === h.key) : undefined
-  return clutch !== undefined && clutch.eggs.length > clutch.keep && calls(isle, clutch)
+  return clutch !== undefined && toChoose(isle, clutch)
 }
 
 /** Metres of ground that may still go by under the pointer when he presses: less than half a square, for the last of a glide is slow, and he sees where it ends. */

@@ -20,6 +20,7 @@ import { nthOfKind } from './brochure/animal.ts'
 import { INK, LEAST_TYPE, SHEET_FACES, TYPE, linesOf, say, sizeOf, type Ctx, type Set as Setting } from './brochure/ink.ts'
 import { nthMark } from './brochure/marks.ts'
 import { wear } from './brochure/wear.ts'
+import { printCableways, signsOnZone } from './cablewaySign.ts'
 import { around, boxesOf, grown, placeWords, plainly, type Spot, type Wish } from './labels.ts'
 import { drawKit, FOLDS, lie, offSheet, SIZE, type Box, type PrintedThing, type PrintedWord, type SheetDrawing, type SheetShape } from './sheet.ts'
 
@@ -103,6 +104,12 @@ export function areaSheet(paper: ParkPaper): SheetDrawing {
     draw({ ctx, at }, day) {
       const words: PrintedWord[] = [], things: PrintedThing[] = []
       bare({ ctx, at })
+      // On the picture itself: the names keep off it as off whatever else is inked there.
+      const picture = day.getContext('2d')!
+      picture.save()
+      picture.scale(day.width / SIZE.width, day.height / SIZE.height)
+      printCableways(picture, signsOnZone(left, at))
+      picture.restore()
       ctx.drawImage(day, 0, 0, SIZE.width, SIZE.height)
       const under = inkUnder(day), off = offSheet(AREA_SHAPE)
       const corners = (p: Vec2, size: Vec2, up = 0): Point[] => [at(p, up), at({ x: p.x + size.x, z: p.z }, up), at({ x: p.x + size.x, z: p.z + size.z }, up), at({ x: p.x, z: p.z + size.z }, up)]

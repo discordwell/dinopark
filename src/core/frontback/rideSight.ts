@@ -52,6 +52,8 @@ export interface Thing {
   readonly piece?: number
   /** How many of them go about there; absent for what stays in its place. */
   readonly heads?: number
+  /** Seen on a line from zone to zone: what it is called where it stands, for whoever asks by another ground (areas/farRead.ts). */
+  readonly name?: string
 }
 /** Its ground in squares: from the west and north edges to the east and south. */
 type Box = readonly [number, number, number, number]
@@ -253,7 +255,9 @@ export interface WorksMark {
   readonly from: number
   readonly to: number
   readonly worth: number
+  /** The square of it that is nearest; on a line from zone to zone -1, and `spot` is its middle by the squares of whoever asks. */
   readonly cell: number
+  readonly spot?: At
   /** Every square of them that is seen: what a roof would have to go over. */
   readonly cells: readonly number[]
   readonly what: BuildingKind | 'lane'
@@ -463,19 +467,25 @@ export interface Shows {
   readonly worst: WorksMark | DullMark | null
   readonly view: number
 }
-export function showsOf(park: FbPark, samples: readonly Sample[], long: number, look: RideLook): Shows {
-  const { seen, behind } = looks(park, samples, look.glass === true, look.share, look.bearing)
+/** What a ride passes on one ground, before it is weighed: a line from zone to zone goes over several (areas/farRead.ts). `beds`: where along it samples lie over beds laid out together. */
+export interface Passing { readonly seen: readonly Omit<SightMark, 'nth' | 'sold'>[]; readonly behind: Shows['hidden']; readonly works: readonly WorksMark[]; readonly beds: readonly number[] }
+export function passingOn(park: FbPark, samples: readonly Sample[], look: Omit<RideLook, 'ring' | 'older'>): Passing {
+  const { seen, behind } = looks(park, samples, look.glass === true, look.share, look.bearing), beds = thingsOf(park).find((t) => t.kind === 'garden')
+  return { seen, behind, works: spoils(park, samples, look.glass === true), beds: beds ? passesBy(samples, beds).map(({ i }) => samples[i]!.s) : [] }
+}
+export const showsOf = (park: FbPark, samples: readonly Sample[], long: number, look: RideLook): Shows => weighed(passingOn(park, samples, look), long, look)
+/** All that a ride passes from one end to the other, weighed against each other. */
+export function weighed({ seen, behind, works, beds }: Passing, long: number, look: Pick<RideLook, 'ring' | 'older'>): Shows {
   const count = new Map<string, number>()
   const sights = seen.map((m): SightMark => {
     const nth = (count.get(m.thing.sort) ?? 0) + 1, sold = look.older?.has(m.thing.key) === true
     count.set(m.thing.sort, nth)
     return { ...m, nth, sold, worth: round2(m.worth * RIDE_SEES.again[Math.min(nth, RIDE_SEES.again.length) - 1]! * (sold ? RIDE_SEES.sold : 1)) }
   })
-  const marks: Mark[] = [...sights, ...spoils(park, samples, look.glass === true)]
+  const marks: Mark[] = [...sights, ...works]
   // Nothing new for a while: between the stations, whatever is seen again. Going over beds he has laid out together is something for as long as it lasts, though a
   // garden counts once (day-5, D186: her fields lay right under a stretch, and the card still said "nothing new after the first tower").
-  const beds = thingsOf(park).find((t) => t.kind === 'garden'), overBeds = (from: number, to: number): number =>
-    (beds ? passesBy(samples, beds).filter(({ i }) => samples[i]!.s > from && samples[i]!.s < to).length * STEP : 0)
+  const overBeds = (from: number, to: number): number => beds.filter((s) => s > from && s < to).length * STEP
   const fresh = [0, ...sights.map((m) => m.at), long]
   for (let i = 1; i < fresh.length; i++) {
     const from = fresh[i - 1]!, to = fresh[i]!, over = to - from - RIDE_SEES.dullAfter - Math.min(RIDE_SEES.roams.holds, inSight(sights, from, to)) - overBeds(from, to)

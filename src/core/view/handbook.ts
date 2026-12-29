@@ -64,11 +64,12 @@ const ZOO = [
     table(['Pen', 'Room for guests at once'], ['As it is', atOnce(RUN_GUESTS.room.plain)], ['With a [viewing tower](#viewing-towers)', atOnce(RUN_GUESTS.room[3])], ['Tower upgraded', atOnce(RUN_GUESTS.room[5])])),
 
   article('viewing-towers', 'Viewing towers',
-    `A viewing tower needs ${SCENE_SPECIES} different animals of one theme: ${themes.map((t) => THEME[t][1]).join(', ')}.`,
+    `You find it under Buildings. A viewing tower needs ${SCENE_SPECIES} different animals of one theme: ${themes.map((t) => THEME[t][1]).join(', ')}.`,
     table(['', 'Animals it shows', 'Fronts of their pens within', 'They bring'], ['Viewing tower', SCENE_SPECIES, `${TOWER.view[0]} squares`, `${change(TOWER.bonus[0])} guests`], ['Upgraded', TOWER.five, `${TOWER.view[1]} squares`, `${change(TOWER.bonus[1])} guests`]),
     `Only animals with a path and a whole fence count. Two towers cannot count the same ${inWords(SCENE_SPECIES)} animals. If they share ${inWords(TOWER.sharedAnimals)}, each brings ${share(1 - TOWER.sharedShare)} fewer extra guests.`),
 
   article('garden', 'Garden',
+    'Click a thing to move, turn or remove it.',
     table(['Thing', 'What it does'],
       ['Fountain, arch, topiary, statue', `In sight of a path, within ${SCENERY_DOES.seenCells} squares: ${percent(SCENERY_DOES.worthShare)} more guests for each pen on it. Each kind counts once`],
       [`${SCENERY_DOES.gardenBeds} flower beds by a path`, 'The same, and guests rest there'],

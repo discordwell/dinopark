@@ -56,6 +56,8 @@ export interface Found {
   readonly elsewhere: { readonly area: HeartId; readonly ours: boolean; readonly place: Place } | null
   /** Asked for beside another, and not to be had here: an area of ours with ground for the two of them. */
   readonly both?: HeartId
+  /** A nursery would stand here, and no two would breed by it: there is no best place then, and the hand says why (2026-12-29: "Best place" over "Not breeding: Archie can see Ruby"). */
+  readonly idle?: true
 }
 
 /** Whether an animal of this kind would be fed in a pen that stands: how far its food is carried is its kind's own. */
@@ -126,6 +128,8 @@ function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): numbe
 }
 /** Whether a place will do: for an animal, that it is fed there. */
 const does = (hand: InHand, p: Place | null): p is Place => p !== null && (!('pen' in hand.part) || p.way.fed > 0)
+/** Whether two breed in an area with a nursery set down there. */
+const breeds = (p: Place, id: HeartId): boolean => p.way.tried.after.areas.find((a) => a.area.id === id)?.brood?.pairs.some((q) => q.lays) ?? false
 
 /** The best of the `n` likeliest places in an area for what is in hand. */
 export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null): Generator<void, Place | null> {
@@ -222,6 +226,7 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   if (!area) return { best: null, makes: null, elsewhere: null }
   const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
   const best = yield* bestOf(isle, id, hand, LOOKS.best, own)
+  if (best && 'nursery' in hand.part && !breeds(best, id)) return { best: null, idle: true, makes: null, elsewhere: null }
   if (does(hand, best)) return { best, makes: null, elsewhere: null }
   let makes = yield* makesRoom(isle, id, hand)
   if (hand.asks) {

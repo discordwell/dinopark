@@ -91,11 +91,13 @@ export interface OneRideHost extends RideHost {
 export interface Tuned { readonly tune: LineTune; readonly at: { readonly x: number; readonly z: number } }
 
 /** A new ride in the hand, before its first station stands: as he has turned it, and the drawing it is after. */
-export type FreshRide = { readonly kind: 'line'; readonly hold: Hold } | { readonly kind: 'coaster'; readonly hold: CoasterHold }
+export type FreshRide = { readonly kind: 'line'; readonly hold: Hold; /** The drawing as it was before each thing done to it, where one is begun. */ readonly earlier?: readonly Hold[] } | { readonly kind: 'coaster'; readonly hold: CoasterHold }
 
 export interface RideHand {
   /** On the island: the new ride in this hand, for the same hand over the ground beside this one; null with none, and with one that is begun. */
   fresh(): FreshRide | null
+  /** What of this hand goes over with the pointer onto the ground beside this one: a new ride, or a gondola that is begun, for that goes on from zone to zone; null where it stays. */
+  goes(): FreshRide | null
   /** It has gone over there, without a word. */
   gives(): void
   /** It has come over here; false where one of its kind lies half laid on this ground, for there is one at a time. */
@@ -155,11 +157,15 @@ export interface OneRideHand extends RideHand {
   /** The squares of what is drawn and not built. */
   drawnOn(): Iterable<number>
   has(id: number): boolean
+  /** The standing ride this hand draws itself just now, for a post of it is taken up or it is gone on with; null with none. */
+  held(): number | null
   tunes(): readonly Tuned[]
   /** The empty one goes round, and the tunes wait. */
   tests(): boolean
 }
 export interface AllRides extends RideHand {
+  /** The standing gondola its hand draws itself just now; null with none. */
+  held(): number | null
   /** The squares of whatever is drawn and not built yet (R360). */
   drawnOn(): ReadonlySet<number>
   /** An empty one goes round on its test ride, or has come home so lately that what it came to is still being read: nothing gets out meanwhile. */
@@ -196,6 +202,8 @@ export function createRideHand(host: RideHost): AllRides {
   return {
     drawnOn: () => new Set([...line.drawnOn(), ...coaster.drawnOn()]),
     fresh: () => line.fresh() ?? coaster.fresh(),
+    goes: () => line.goes() ?? coaster.goes(),
+    held: () => line.held(),
     gives() { for (const h of both) h.gives() },
     takes: (ride) => (ride.kind === 'line' ? line : coaster).takes(ride),
     shelf() {

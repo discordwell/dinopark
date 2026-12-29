@@ -22,7 +22,7 @@ import type { GoneTo } from '../frontback/left.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
-import type { Attention, Brought, Cast, Drawing, FbPark, FbPen, FbPiece, Had, Killed, PenLook, Turn } from '../frontback/park.ts'
+import type { Attention, Brought, Cast, Drawing, FbLine, FbPark, FbPen, FbPiece, Had, Killed, LinePost, PenLook, Turn } from '../frontback/park.ts'
 import { dateOf } from '../running/clock.ts'
 import type { Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -336,6 +336,19 @@ export interface ZooLeft {
   readonly gone?: readonly string[]
 }
 
+/** A post of a line from zone to zone: whose ground it stands on, and there as any line's post does. */
+export interface FarPost { readonly zone: HeartId; readonly post: Exclude<LinePost, { readonly what: 'mouth' }> }
+/** A gondola from zone to zone (farLine.ts): the island's, with its posts by the zones they stand in. Its name is his, or '' while it is called by where it goes. */
+export interface FarLine extends Omit<FbLine, 'posts' | 'glass' | 'theme'> { readonly posts: readonly FarPost[] }
+/** What the last thing done to one changed, to be had back whole while nothing else has been done: the ground of the zones it touches, the lines, and what was paid. Not kept: a game that is opened begins anew. */
+export interface FarBack {
+  readonly id: number
+  readonly priceM: number
+  readonly far: readonly FarLine[]
+  readonly grounds: readonly { readonly zone: HeartId; readonly was: Pick<FbPark, 'kind' | 'owner' | 'pathParent' | 'laneParent' | 'decor' | 'crated' | 'lines'> }[]
+  readonly before?: FarBack
+}
+
 export interface Isle {
   readonly seed: number
   /** Days gone by since the landing. */
@@ -357,6 +370,9 @@ export interface Isle {
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number
+  /** The gondolas from zone to zone, in the order they were built; absent while there never was one. */
+  readonly far?: readonly FarLine[]
+  readonly farBack?: FarBack
   /** The gondola's crate from the zoo, until a line is laid; absent: none came. */
   readonly gondola?: LineCrate
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */

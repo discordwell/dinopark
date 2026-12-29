@@ -8,7 +8,7 @@ import { OPEN_DECK } from '../../assets/looks/brochure/index.ts'
 import { TUNNEL_ART } from '../../assets/looks/brochure/tunnel/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, RideRoom } from '../../contract/view.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { linesHere, type FbPark } from '../../core/frontback/park.ts'
 import { slotsOf, type Slot } from './rideWays.ts'
 
 const GRID = 12
@@ -33,8 +33,8 @@ const high = (s: Slot): number => s.half.y * Math.abs(s.y.y) + s.half.x * Math.a
 const kept = new WeakMap<object, { readonly lines: FbPark['lines']; readonly terrain: FbPark['terrain']; readonly room: RideRoom }>(), NO_COASTERS = {}
 /** The room of all rides that stand on a site; null where none does. */
 export function rideRoomOf(park: FbPark): RideRoom | null {
-  const { coasters, lines, terrain } = park
-  if (!coasters?.length && !lines?.length) return null
+  const { coasters, terrain } = park, lines = linesHere(park)
+  if (!coasters?.length && !lines.length) return null
   const by = coasters?.length ? coasters : NO_COASTERS, known = kept.get(by)
   if (known && known.lines === lines && known.terrain === terrain) return known.room
   const room = made(park)
@@ -86,7 +86,7 @@ function made(park: FbPark): RideRoom {
   const seen = new WeakMap<EntityView, readonly EntityView[]>()
   const HOUSE = /^(building|station)\./, FENCE = /^fence\./, STEPS = /^(plant|prop|corner|garden)\./
   return {
-    key: `${(park.coasters ?? []).map((c) => JSON.stringify(c.track)).join()}|${(park.lines ?? []).map((l) => `${JSON.stringify(l.posts)}${l.ring}`).join()}`,
+    key: `${(park.coasters ?? []).map((c) => JSON.stringify(c.track)).join()}|${linesHere(park).map((l) => `${JSON.stringify(l.posts)}${l.ring}`).join()}`,
     strikes,
     clears: (all) => all.flatMap((e) => { let as = seen.get(e); if (!as) seen.set(e, (as = cleared(e))); return as }),
   }

@@ -9,7 +9,8 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { laidByDay } from '../frontback/meadow.ts'
-import { sideOf, xOf, yOf } from '../frontback/park.ts'
+import { elsewhere } from '../frontback/line.ts'
+import { linesHere, sideOf, xOf, yOf } from '../frontback/park.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { alongWay } from '../land/ground.ts'
@@ -54,7 +55,7 @@ export function dayOf(area: Area): Thing[] {
     ...laid.walk.map((c) => ({ kind: 'walk', at: centre(c) })),
     ...laid.lane.filter((c) => !laid.walk.includes(c)).map((c) => ({ kind: 'lane', at: centre(c) })),
     ...laid.ride.map((at) => ({ kind: 'trail', at })),
-    ...(site.lines ?? []).flatMap((l) => l.posts.map((p) => ({ kind: 'gondola post', at: p.what === 'station' ? square(p.corner, 2) : centre(p.cell) }))),
+    ...linesHere(site).flatMap((l) => l.posts.filter((p) => !elsewhere(p)).map((p) => ({ kind: 'gondola post', at: p.what === 'station' ? square(p.corner, 2) : centre(p.cell) }))),
     ...(site.coasters ?? []).map((c) => ({ kind: 'coaster', at: square(c.station.corner, 2) })),
   ]
 }
@@ -84,7 +85,7 @@ function nightOf(level: BreachLevel, park: ParkState): (Thing & { readonly from:
     ...(laid?.walk ?? []).filter((c) => lies('walk', centre(c)) || (laid!.lane.includes(c) && lies('road', centre(c)))).map((c) => of('his', 'walk', centre(c))),
     ...(laid?.lane ?? []).filter((c) => !laid!.walk.includes(c) && (lies('road', centre(c)) || lies('drive', centre(c)))).map((c) => of('his', 'lane', centre(c))),
     ...(laid?.ride ?? []).filter((at) => lies('track', at, 'ride:')).map((at) => of('his', 'trail', at)),
-    ...(park.own?.lines ?? []).filter((l) => l.id >= 0).flatMap((l) => l.posts.map((p) => of('his', 'gondola post', p))),
+    ...[...(park.own?.lines ?? []), ...(park.own?.passing ?? [])].filter((l) => l.id >= 0).flatMap((l) => l.posts.filter((p) => !p.away).map((p) => of('his', 'gondola post', p))),
     ...(own?.coasters === undefined ? [] : (park.coasters ?? []).map((c) => of('his', 'coaster', { x: c.station.x, z: c.station.z }))),
     // What has a wall or a place and is the night's alone.
     ...(land?.ways ?? []).filter((w) => w.kind === 'walk' && laid !== undefined && w.at.some(([x, z]) => !laid.walk.some((c) => Math.abs(centre(c).x - x) <= M / 2 + 0.1 && Math.abs(centre(c).z - z) <= M / 2 + 0.1))).map((w) => of('night', 'walk he never laid', { x: w.at[0]![0], z: w.at[0]![1] })),

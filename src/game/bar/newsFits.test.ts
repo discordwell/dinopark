@@ -23,8 +23,8 @@ import { PAGE } from '../../core/view/pageWords.ts'
 import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LANES_COME, LOBBY_SAYS, NO_ROOM, OWN_WAY, PACK_READY, PASS, RUN_FIRST, RUN_NEED, SALE_SAYS, SHORT_DRAW, THREAT_ALOUD, THREAT_IS, TOWER_WORDS, WHY_LINE, WITH_THE_POST, WOULD_BRING } from '../../core/view/runWords.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { SAY, THREAT_WARNS } from '../areas/areasWords.ts'
-import { SAY_OWN } from '../areas/breedWords.ts'
-import { SAY_BROOD } from '../areas/broodWords.ts'
+import { SAY_BREED, SAY_OWN } from '../areas/breedWords.ts'
+import { EGGS_WAIT, SAY_BROOD } from '../areas/broodWords.ts'
 import { SAY_HOST } from '../areas/hostUi.ts'
 import { PHOTO } from '../areas/keepsake.ts'
 import { LAND } from '../areas/landWords.ts'
@@ -68,7 +68,7 @@ const LINES: Readonly<Record<string, readonly (string | null | undefined)[]>> = 
   stars: [STAR_EARNED[1](NAME), STAR_EARNED[2](NAME), STAR_EARNED[3](NAME)],
   lacks: [LACK_FIRST.path(NAME), LACK_FIRST.bowl(NAME), LACK_FIRST.eye(NAME), ...(['hedge', 'wall', 'trees'] as const).map((by) => HEDGE_FIRST(NAME, by)), MEND_PATH(NAME), MEND_BOWL(NAME), ...[null, 0.2, 1, 2.4].flatMap((months) => [HAMMER_SAYS(NAME, months, true), HAMMER_SAYS(NAME, months, false)])],
   towers: TAGS.filter((t) => t !== 'colossal').flatMap((tag) => [TOWER_MOVE(NAME, tag), TOWER_TURN(NAME, tag), TOWER_WORDS.next(KIND, tag)]),
-  keepers: [LANES_COME('', null), LANES_COME(NAME, null), LANES_COME('', 'your bench'), LANES_LAID([NAME]), LANES_LAID([NAME, SECOND]), CARERS.there(true), CARERS.there(false)],
+  keepers: [LANES_COME('', null), LANES_COME(NAME, null), LANES_COME('', 'your bench'), LANES_LAID([NAME]), LANES_LAID([NAME, SECOND]), LANES_LAID([NAME], [SECOND]), LANES_LAID([NAME, SECOND], [NAME, SECOND]), LANES_LAID([], [NAME, SECOND]), CARERS.there(true), CARERS.there(false)],
   draw: [SHORT_DRAW(crowd, crowd, ''), SHORT_DRAW(crowd, crowd, WHY_LINE.far(NAME)), SHORT_DRAW(crowd, crowd, WOULD_BRING(KIND, 280))],
   rides: [COASTER_COMES, COASTER_AGAIN(false), COASTER_AGAIN(true), LINE_COMES, CHAIRS_COME, LINE_FOR_FAR(NAME)],
   garden: [CRATED.did('two benches', 2), PLATE.offer(`${NAME}’s statue`)],
@@ -85,7 +85,7 @@ const LINES: Readonly<Record<string, readonly (string | null | undefined)[]>> = 
   planes: [SAY_HOST.landed(1240), SAY_HOST.notNow],
   parades: [OWN_DAY_SAYS.now(any({ name: NAME, walk: [{ name: NAME }] })), OWN_DAY_SAYS.off, OWN_DAY_SAYS.over(any({ guests: crowd })), OWN_DAY_SAYS.over(any({ guests: crowd }), false)],
   parties: [PARTY_ENDS.missed('The engaged couple', ''), PARTY_ENDS.gone('The engaged couple', NAME), PARTY_GROUND('The engaged couple'), DUSK_FILM(any([{ how: 'met', day: 1, said: 'great:television', who: [1] }]), 1, () => NAME)[0]!.text],
-  brood: [SAY_BROOD.crate(NAME), SAY_BROOD.road(NAME, 'Breeding 2'), SAY_OWN.written],
+  brood: [SAY_BROOD.crate(NAME), SAY_BROOD.road(NAME, 'Breeding 2'), SAY_OWN.written, EGGS_WAIT({ eggs: [{ genes: {} }, { genes: {} }, { genes: {} }, { genes: {} }], keep: 2 }), SAY_BREED.lamp.chosen(NAME, NAME, 2, 'September')],
   men: [...broughtHome([any({ men: [MAN, 'Okafor'], animals: [NAME], how: 'brought' })]), ...broughtHome([any({ men: [MAN, 'Okafor'], animals: [NAME], how: 'stunned' })]), goodMorning(any({ men: [{ name: MAN }, { name: 'Okafor' }], lost: [] }), 0)!.text],
   morning: [SEEN_TO, AT_THE_BOTTLES, SEAT_WORDS.caught, SEAT_WORDS.told, PHOTO.back, ON_ITS_WAY],
 }

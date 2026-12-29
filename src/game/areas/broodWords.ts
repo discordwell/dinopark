@@ -5,7 +5,7 @@ import { coatParts, isMixed } from '../../core/data/coatMix.ts'
 import { USE } from '../../core/data/squares.ts'
 import { isHunter, roomLacks, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import type { Area } from '../../core/areas/state.ts'
+import type { Area, Clutch } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 
 export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
@@ -104,18 +104,25 @@ export const pairSays = (a: AreaReading, p: PairReading, full = false): Line => 
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return full ? dim(SAY_REST.full) : p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
     : p.why === 'hunter' ? bad(`Not breeding: ${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
-      : p.why === 'hungry' ? bad('Not breeding: one has no food or no path') : p.why === 'lamps' ? bad('Waiting for an incubator') : p.why === 'small' ? bad(SMALL(a, p.species).replace(/^./, (c) => c.toUpperCase())) : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('You stopped them breeding') : bad(`Not breeding: ${TAKEN(a.brood!)}`)
+      : p.why === 'hungry' ? bad(`Not breeding: ${a.site.pens.filter((x) => p.pens.includes(x.pen.id) && !x.kept).map((x) => x.pen.name).join(' and ')} without food or path`) : p.why === 'lamps' ? bad('Waiting for an incubator') : p.why === 'small' ? bad(SMALL(a, p.species).replace(/^./, (c) => c.toUpperCase())) : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('You stopped them breeding') : bad(`Not breeding: ${TAKEN(a.brood!)}`)
+}
+
+/** With a nursery in the hand: whom it would give eggs, or why nobody. */
+export function nestsSay(a: AreaReading): Line {
+  const b = a.brood!, lay = b.pairs.filter((p) => p.lays), apart = b.parents.find((p) => p.unseen !== null)
+  return lay.length ? good(`${lay.map((p) => both(a, p)).join(', ')} would lay eggs`) : b.pairs[0] ? pairSays(a, b.pairs[0])
+    : apart ? bad(`${whoIs(a, apart.pen)} and ${whoIs(a, apart.unseen!)} cannot see each other: no eggs`) : dim(SAY_BROOD.about.replace(/\.$/, ''))
 }
 
 /** A pen's card: what it is to the nests. */
-export function parentSays(a: AreaReading, id: number, full: (p: PairReading) => boolean = () => false): Line[] {
-  const b = a.brood!, me = b.parents.find((p) => p.pen === id), pair = b.pairs.find((p) => p.pens.includes(id))
+export function parentSays(a: AreaReading, id: number): Line[] {
+  const b = a.brood!, me = b.parents.find((p) => p.pen === id)
   if (!me) return []
   const out: Line[] = []
-  if (pair) { const s = pairSays(a, pair, full(pair)); out.push({ ...s, text: `Mate: ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }) }
-  else if (me.unseen !== null) out.push(bad(`Cannot see ${whoIs(a, me.unseen)}: no eggs.`))
+  // One that has a mate has a button there that leads to it (breedGame.ts mates).
+  if (me.mate === null && me.unseen !== null) out.push(bad(`Cannot see ${whoIs(a, me.unseen)}: no eggs.`))
   // Those it could pair with have mates: two stood two pens off a newcomer whose card said there were none (isle-3).
-  else out.push(dim(b.parents.some((p) => p.pen !== id && kindOf(a, p.pen) === kindOf(a, id)) ? 'No free mate here.' : 'No mate here.'))
+  else if (me.mate === null) out.push(dim(b.parents.some((p) => p.pen !== id && kindOf(a, p.pen) === kindOf(a, id)) ? 'No free mate here.' : 'No mate here.'))
   if (b.young.some((y) => y.calls === id)) out.push(good(SEES_BABIES))
   return out
 }
@@ -124,6 +131,13 @@ export function parentSays(a: AreaReading, id: number, full: (p: PairReading) =>
 export const youngSays = (a: AreaReading, y: YoungReading, his = false): Line =>
   y.hides !== null ? bad(`Hiding from ${whoIs(a, y.hides)}: no guests see it`)
     : y.grown ? dim(his ? 'Grown up: needs a pen' : 'Grown up: sell or move') : good(`Grown up ${when((1 - y.age) * HATCHERY.growDays)}`)
+
+/** Eggs that wait for him, by the house they lie in, in his letters, in the bar and in the list alike. */
+export const EGGS_WAIT = (c: Pick<Clutch, 'eggs' | 'keep'>): string => `${c.eggs.length} eggs: choose ${c.keep > 1 ? 'two' : 'one'}`
+/** More clutches than two, told as one. */
+export const EGGS_MANY = (clutches: number): string => `${clutches} clutches: choose eggs`
+/** `month`: by its name. */
+export const HATCHES = (month: string): string => `Hatches in ${month}`
 
 export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} babies, ${Math.round(b.wanted)} guests${b.room <= 0 ? ', full' : ''}`
 

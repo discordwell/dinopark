@@ -21,7 +21,7 @@ import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
 import { COASTER_BRAKE, COASTER_HAND, COASTER_SAYS, THRILL_SAYS, WILL_NOT } from './coasterWords.ts'
 import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
-import { NO_WHY, after, bare, handNo, partNo } from './refusals.ts'
+import { FITS_ASIDE, NO_WHY, after, bare, handNo, partNo } from './refusals.ts'
 import { coasterUpkeepM, rideById } from '../frontback/rides.ts'
 import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
@@ -69,6 +69,8 @@ export interface CoasterAim {
   /** The track would be whole. */
   readonly closes: boolean
   readonly fault: Refusal | null
+  /** The station stands beside the pointer, the nearest place where it fits: the hand says so. */
+  readonly aside?: true
   /** A drawing where it would lie: as far as it fits from the station on, the rest of it, and what does not fit. */
   readonly laid?: SetDown
   /** *Bring it home* was pressed: the whole way there, wherever the pointer is. */
@@ -155,7 +157,7 @@ function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; read
     const s = stationNear(park, at, -1, [], hold.face ?? null)
     if (!s || s.post.what !== 'station') return { station: null, add: [], closes: false, fault: { code: 'occupied', cell: under } }
     const { corner, turn, door } = s.post, station: CoasterStation = { corner, turn, door, flip: hold.paper?.flip ?? hold.flip }, on = s.fault ? s.fault : stood(park, station), fault = s.fault ?? ('code' in on ? on : comesHome(park, station) ? null : { code: 'half-track' as const })
-    if (!hold.paper || fault) return { station, add: [], closes: false, fault }
+    if (!hold.paper || fault) return { station, add: [], closes: false, fault, ...(s.aside ? { aside: true as const } : {}) }
     const laid = setDown(park, hold.paper, station)
     return { station, add: laid.before, closes: laid.after.length === 0, fault: null, laid }
   }
@@ -307,7 +309,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     }
     // In the zoo people walk there from the gate and home again.
     const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
-    return [row(null, COASTER_HAND.first), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : []), ...cutRows(st && !('code' in st) ? cutUnder(park, st.park, [], { path: st.path, lane: [] }) : null)]
+    return [row(null, COASTER_HAND.first), ...(aim.aside ? [row(null, FITS_ASIDE)] : []), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : []), ...cutRows(st && !('code' in st) ? cutUnder(park, st.park, [], { path: st.path, lane: [] }) : null)]
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out

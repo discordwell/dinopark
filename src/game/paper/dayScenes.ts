@@ -12,7 +12,7 @@ import type { EntityView } from '../../contract/view.ts'
 import { readAlone } from '../../core/areas/reading.ts'
 import { waysOn } from '../../core/areas/state.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { linesHere, type FbPark } from '../../core/frontback/park.ts'
 import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 import { createAreaStage } from '../areas/areaStage.ts'
 import { groundOf } from '../../core/squares/ground.ts'
@@ -48,17 +48,17 @@ export const SITE_BOUNDS: Bounds = { min: { x: 0, z: 0 }, max: { x: SITE.width *
 /** Half the view's height, metres, that a place is drawn for: its animals are as large as they are from there. */
 const HALF = 210
 
-/** His rides, standing. */
-function ridesOf(site: FbPark): { readonly still: Group; readonly moving: Group; dispose(): void } {
-  const still = new Group(), moving = new Group(), drops: (() => void)[] = [], common = { park: site, drawn: null, clock: 0, test: null, half: HALF, mpp: 0.3 }
-  if (site.lines?.length) { const s = createGondolaScene(); s.frame({ ...common, lines: site.lines, resting: new Set(site.lines.map((l) => l.id)) }, 0); still.add(s.still); moving.add(s.moving); drops.push(() => s.dispose()) }
+/** His rides, standing; `far`: what stands here of those from zone to zone with them (their cable is a sign on the sheet, cablewaySign.ts). */
+function ridesOf(site: FbPark, far = false): { readonly still: Group; readonly moving: Group; dispose(): void } {
+  const still = new Group(), moving = new Group(), drops: (() => void)[] = [], common = { park: site, drawn: null, clock: 0, test: null, half: HALF, mpp: 0.3 }, lines = far ? linesHere(site) : site.lines ?? []
+  if (lines.length) { const s = createGondolaScene(); s.frame({ ...common, lines, postsOnly: true, resting: new Set(lines.map((l) => l.id)) }, 0); still.add(s.still); moving.add(s.moving); drops.push(() => s.dispose()) }
   if (site.coasters?.length) { const s = createCoasterScene(); s.frame({ ...common, coasters: site.coasters, resting: new Set(site.coasters.map((c) => c.id)) }, 0); still.add(s.still); moving.add(s.moving); drops.push(() => s.dispose()) }
   return { still, moving, dispose: () => { for (const drop of drops) drop() } }
 }
 
-/** An area as he left it. `high`: pixels of the whole picture's height. */
-export async function areaScene({ area, seed, breeds }: AreaDay, high: number, groundOf: Press['ground']): Promise<DayScene> {
-  const ground = await groundOf({ seed, area }), stage = createAreaStage(area.id, () => ground), rides = ridesOf(area.site)
+/** An area as he left it. `high`: pixels of the whole picture's height; `alone`: on a sheet of its own, with what passes over it from zone to zone. */
+export async function areaScene({ area, seed, breeds }: AreaDay, high: number, groundOf: Press['ground'], alone = true): Promise<DayScene> {
+  const ground = await groundOf({ seed, area }), stage = createAreaStage(area.id, () => ground), rides = ridesOf(area.site, alone)
   stage.draw(readAlone(area, breeds), 0, HALF, high, { full: true, skip: -1, held: null, occupied: false, crates: [], also: { ...rides, keys: { still: 'printed', moving: 'printed' } } })
   // The boards over the pens: their names are printed.
   for (const b of stage.boards()) if (b.name === 'prop.sign.gate') b.visible = false

@@ -11,15 +11,23 @@ import { atTheGlass, type Answer, type Quiet } from './answers.ts'
 import { bearingOf, inGlass, lineWays } from './tunnel.ts'
 import { FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { herdName, xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
-import { STEP, apart, lifeOf, showsOf, type At, type RideReading, type Sample } from './rideSight.ts'
+import { herdName, xOf, yOf, type Elsewhere, type FbLine, type FbPark, type LinePost } from './park.ts'
+import { STEP, apart, lifeOf, showsOf, type At, type RideReading, type Sample, type SightMark } from './rideSight.ts'
 
 // ------------------------------------------------------------------ the cable
 
 /** Where the cable passes over a post: the middle of its ground. */
-export const postAt = (p: LinePost): At => (p.what === 'station' ? { x: xOf(p.corner) + LINE.side / 2, y: yOf(p.corner) + LINE.side / 2 } : { x: xOf(p.cell) + 0.5, y: yOf(p.cell) + 0.5 })
+export const postAt = (p: LinePost): At => { const at = elsewhere(p); return at ? { x: at.x, y: at.y } : p.what === 'station' ? { x: xOf(p.corner) + LINE.side / 2, y: yOf(p.corner) + LINE.side / 2 } : { x: xOf(p.cell) + 0.5, y: yOf(p.cell) + 0.5 } }
+/** Metres over the ground a hand holds the end of a cable. */
+const HELD_M = 1.5
 export const headM = (park: Pick<FbPark, 'terrain'>, p: LinePost): number =>
-  p.what === 'station' ? LINE.headM.station : p.what === 'mouth' ? LINE.hangM + TUNNEL.floorM : (p.high ? LINE.headM.high : LINE.headM.low) + (park.terrain[p.cell] === 'ridge' ? LINE.ridgeM : 0)
+  elsewhere(p)?.hand ? HELD_M : p.what === 'station' ? LINE.headM.station : p.what === 'mouth' ? LINE.hangM + TUNNEL.floorM : (p.high ? LINE.headM.high : LINE.headM.low) + (onRidge(park, p) ? LINE.ridgeM : 0)
+/** Where a post stands that is on other ground than this; undefined for one that stands here. */
+export const elsewhere = (p: LinePost): Elsewhere | undefined => (p.what === 'mouth' ? undefined : p.at)
+/** Whether a line goes from one zone to another. */
+export const goesOut = (posts: readonly LinePost[]): boolean => posts.some((p) => elsewhere(p) !== undefined)
+/** Whether a tower has a ridge under it, wherever it stands. */
+export const onRidge = (park: Pick<FbPark, 'terrain'>, p: Extract<LinePost, { what: 'mast' }>): boolean => (p.at ? p.at.ridge : park.terrain[p.cell] === 'ridge')
 
 /** Squares from one post to another, middle to middle. */
 export const spanOf = (a: LinePost, b: LinePost): number => apart(postAt(a), postAt(b))
@@ -42,7 +50,8 @@ export function ropeOf(park: Pick<FbPark, 'terrain'>, line: Shape): Rope {
 
 /** Metres a cable's middle hangs below a straight line, from post `i` on: none in glass, where it lies on its rollers, and little where it comes down to that. */
 export function sagOf(posts: readonly LinePost[], i: number, long: number): number {
-  const full = LINE.sagM * (long / LINE.reach) * (long / LINE.reach)
+  // One that goes on farther than the longest over a herd is drawn tighter: by its length it had hung through the ground.
+  const as = Math.min(long, LINE.overHerd) / LINE.reach, full = LINE.sagM * as * as
   if (inGlass(posts, i)) return 0
   return posts[i]!.what === 'mouth' || posts[(i + 1) % posts.length]!.what === 'mouth' ? full * TUNNEL.sag : full
 }
@@ -164,18 +173,27 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
   for (const l of park.lines ?? []) if (l.id < (line.id ?? Infinity)) for (const m of readLines(park).get(l.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
   const { marks, sights, hidden: behind, best, worst, view } = showsOf(park, samples, rope.long, { glass: line.cabin === 'glass', ring: line.ring, older, bearing })
 
-  const thrills: ThrillMark[] = []
-  const T = RIDE_THRILL
   const { answers, quiet } = glass.length ? atTheGlass(park, samples.map((p) => ({ ...p, v: 0 })), bearing) : NOBODY
-  for (const answer of answers) thrills.push({ why: 'glass', at: answer.at, worth: round2(answer.worth * TUNNEL.lineThrill), pen: answer.pen, answer })
-  for (const m of sights) {
+  const thrills = [...answers.map((answer): ThrillMark => ({ why: 'glass', at: answer.at, worth: round2(answer.worth * TUNNEL.lineThrill), pen: answer.pen, answer })), ...thrillsUnder(park, sights), ...thrillsOf(rope, line)].sort((a, b) => a.at - b.at)
+  const species = new Set(sights.flatMap((m) => (m.thing.species ? [m.thing.species] : [])))
+  const themes = TAGS.filter((t) => [...species].filter((s) => FB_SPECIES[s].tags.includes(t)).length >= 3)
+  return { id: line.id ?? -1, long: rope.long, view, marks, thrills, hidden: behind, best, worst, themes, answers, quiet, ...drawsBy(line, rope.long, view, thrills, park.day, themes, park.about?.per ?? 1) }
+}
+/** Whom its riders are afraid over: those it goes low and right over. */
+export function thrillsUnder(park: FbPark, sights: readonly Pick<SightMark, 'thing' | 'close' | 'over' | 'within' | 'at'>[]): ThrillMark[] {
+  const T = RIDE_THRILL
+  return sights.flatMap((m): ThrillMark[] => {
     const life = lifeOf(park, m.thing), of = m.thing.kind === 'pack' ? 'pack' as const : 'herd' as const, species = m.thing.species ?? (m.thing.kind === 'hunt' ? undefined : life?.[of]?.species)
-    if (!m.close || !m.over || !species || m.within) continue
+    if (!m.close || !m.over || !species || m.within) return []
     const { tags } = FB_SPECIES[species], hunter = tags.includes('hunter'), large = tags.includes('large')
     // Small plant-eaters on their range are a thing to look at, not to be afraid over.
-    if (life && !hunter && !large) continue
-    thrills.push({ why: 'over', at: m.at, worth: hunter ? (large ? T.over.largeHunter : T.over.hunter) : large ? T.over.large : T.over.other, pen: m.thing.pen, ...(life ? { name: herdName(life, of) } : {}) })
-  }
+    if (life && !hunter && !large) return []
+    return [{ why: 'over', at: m.at, worth: hunter ? (large ? T.over.largeHunter : T.over.hunter) : large ? T.over.large : T.over.other, pen: m.thing.pen, ...(life ? { name: herdName(life, of) } : {}) }]
+  })
+}
+/** What of the Thrill is the line's own: its long high spans, its falls and its cabins. */
+export function thrillsOf(rope: Rope, line: Pick<Drawn, 'posts' | 'cabin'>): ThrillMark[] {
+  const thrills: ThrillMark[] = [], T = RIDE_THRILL
   for (const q of rope.spans) {
     const a = line.posts[q.from]!, b = line.posts[q.to]!
     // One that goes further than that hangs low over a herd: what is under it is its thrill. (Drawn there and back over a pack it had been 5.0, too much for families and too tame for the bold.)
@@ -183,19 +201,19 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
     if ((a.what === 'mast' && a.high) !== (b.what === 'mast' && b.high)) thrills.push({ why: 'fall', at: q.s + q.long / 2, worth: T.fall, pen: null })
   }
   if (T.cabin[line.cabin] > 0) thrills.push({ why: 'cabin', at: 0, worth: T.cabin[line.cabin], pen: null })
-  thrills.sort((a, b) => a.at - b.at)
-  const thrill = Math.min(T.most, round2(T.base + thrills.reduce((n, t) => n + t.worth, 0)))
-
-  const species = new Set(sights.flatMap((m) => (m.thing.species ? [m.thing.species] : [])))
-  const themes = TAGS.filter((t) => [...species].filter((s) => FB_SPECIES[s].tags.includes(t)).length >= 3)
-  const riders = ridersAMonth(line, rope.long)
+  return thrills
+}
+/** Who rides it, for what it shows and how it feels, and for what: `day` the park's, `per` how many of the zoo's guests one there stands for. */
+export function drawsBy(line: Drawn, long: number, view: number, thrills: readonly ThrillMark[], day: number, themes: readonly Tag[], per: number): Pick<LineReading, 'thrill' | 'riders' | 'worthM' | 'fareM' | 'taste' | 'guests'> {
+  const thrill = Math.min(RIDE_THRILL.most, round2(RIDE_THRILL.base + thrills.reduce((n, t) => n + t.worth, 0)))
+  const riders = ridersAMonth(line, long)
   const worthM = view * LINE_DRAW.worthM.view + thrill * LINE_DRAW.worthM.thrill
   const fareM = line.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
   const taste = tasteOf(thrill)
-  const news = line.news !== undefined && park.day - line.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
+  const news = line.news !== undefined && day - line.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const theme = line.theme && themes.includes(line.theme) ? 1 + LINE_DRAW.theme : 1
   const wanted = LINE_DRAW.aPoint * view * taste * fareShare(fareM, worthM) * news * theme * (line.zoo ? 1 + LINE_DRAW.fromZoo : 1)
-  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden: behind, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * LINE_DRAW.full * (park.about?.per ?? 1))), themes, answers, quiet }
+  return { thrill, riders, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * LINE_DRAW.full * per)) }
 }
 const NOBODY: { readonly answers: readonly Answer[]; readonly quiet: readonly Quiet[] } = { answers: [], quiet: [] }
 

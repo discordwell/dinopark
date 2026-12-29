@@ -45,13 +45,14 @@ export function standsIn(park: Pick<PublicPark, 'stands' | 'coasters' | 'own' | 
       if (i % Math.round(K.posts.every / K.rails.every) === 0 && at(i)[1] > 3) out.bars.push({ a: [at(i)[0], 0, at(i)[2]], b: at(i), thick: K.posts.thick })
     }
   }
-  for (const l of park.own?.lines ?? []) {
-    const head = l.posts.map((p): Spot3 => [p.x, CABLE.floorM[p.what] + K.cable.over, p.z])
+  for (const l of [...(park.own?.lines ?? []), ...(park.own?.passing ?? [])]) {
+    // Of one from zone to zone what stands in this one, and its cable to where the zone ends.
+    const head = l.posts.map((p): Spot3 => [p.x, CABLE.floorM[p.what] + K.cable.over, p.z]), here = ({ a, b }: Raw['bars'][number]): boolean => l.within === undefined || l.within.some((q) => [a, b].every(([x, , z]) => x >= q.min.x && x <= q.max.x && z >= q.min.z && z <= q.max.z))
     head.forEach((h, i) => {
-      out.bars.push({ a: [h[0], 0, h[2]], b: h, thick: K.mast.thick * (l.posts[i]!.what === 'station' ? 1.6 : 0.8) })
-      const on = head[i + 1] ?? (l.ring ? head[0] : undefined)
-      if (on !== undefined) out.bars.push(...hung(h, on, K.cable.thick))
-      if (l.posts[i]!.what === 'station') out.lights.push({ at: [h[0], h[1] - 1.5, h[2]], window: false })
+      const { what, away } = l.posts[i]!, on = head[i + 1] ?? (l.ring ? head[0] : undefined)
+      if (!away) out.bars.push({ a: [h[0], 0, h[2]], b: h, thick: K.mast.thick * (what === 'station' ? 1.6 : 0.8) })
+      if (on !== undefined) out.bars.push(...hung(h, on, K.cable.thick).filter(here))
+      if (what === 'station' && !away) out.lights.push({ at: [h[0], h[1] - 1.5, h[2]], window: false })
     })
   }
   // The decks he set by his pens, every so many with its lamp.

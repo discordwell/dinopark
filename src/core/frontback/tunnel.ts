@@ -15,7 +15,7 @@ import { LINE } from '../data/gondola.ts'
 import { runFor, type TrackPoint } from './coaster.ts'
 import { ropeAt, ropeOf } from './line.ts'
 import { cableOver, lowOver } from './overhead.ts'
-import { KIND, N, cellOf, herdName, isLane, isPath, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
+import { KIND, N, cellOf, herdName, isLane, isPath, linesHere, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
 
 // ------------------------------------------------------------------ what one goes through
 
@@ -44,7 +44,7 @@ export function placesOf(park: FbPark): ReadonlyMap<number, Place> {
   // A pen whose animal has gone keeps its fence, and what goes through it.
   for (const g of park.grounds) if (g.empty) put({ key: `pen:${g.empty.pen.id}`, kind: 'pen', id: g.id, name: g.name, lives: null, cells: new Set(g.cells) })
   const net = park.about?.net, over = new Set(net?.cells)
-  const rides = new Set([...(park.lines ?? []), ...(park.coasters ?? [])].map((r) => r.id))
+  const rides = new Set([...linesHere(park), ...(park.coasters ?? [])].map((r) => r.id))
   /** Nothing stands there but, at most, a ride's own glass. */
   const bare = (c: number): boolean => park.kind[c] === KIND.free || (park.kind[c] === KIND.building && rides.has(park.owner[c]!))
   if (net) put({ key: 'net', kind: 'net', id: -1, name: '', lives: 'pteranodon', cells: new Set(net.cells.filter((c) => bare(c) && park.terrain[c] !== 'ridge')) })

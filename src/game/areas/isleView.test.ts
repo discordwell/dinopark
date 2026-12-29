@@ -1,7 +1,6 @@
 /** What the island's lines, cards and heads say is so. */
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { areaAct, landIsle, type AreaAct } from '../../core/areas/acts.ts'
-import * as reading from '../../core/areas/reading.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { actOn, startIsle } from '../../core/areas/run.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
@@ -9,8 +8,7 @@ import type { HeartId } from '../../core/data/areas.ts'
 import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
 import { withKind, withPen, type ZoneThere } from '../../core/testing/isleWith.ts'
 import { parentSays } from './broodWords.ts'
-import { HELD_BY } from './areasWords.ts'
-import { fewerOf, headsOf, threatOf, whyOf } from './isleView.ts'
+import { headsOf, threatOf, whyOf } from './isleView.ts'
 
 // breeds-1 to breeds-3: three animals lost, and nobody had named one of them or said what would hold it (R332).
 it('names who goes next, where, and what would hold it, and says so aloud only as it is about to', () => {
@@ -36,20 +34,6 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   expect(now.says).toMatch(/Build a security station there\.|Electric fence already\./)
 })
 
-// breeds-1: 255 wanted to come and a day later 247, "I never learned why". breeds-2: "180 rooms let, of 200", and $28M for larger planes that changed nothing.
-it('says why fewer want to come, and why rooms stand empty', () => {
-  const crates = Array.from({ length: 4 }, (_, i) => ({ species: (['stegosaurus', 'triceratops', 'diplodocus', 'gallimimus'] as const)[i]!, name: ['Ada', 'Bo', 'Cleo', 'Dot'][i]! }))
-  const isle = landIsle(3, { cashM: 900, crates })
-  const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
-  for (const [i, [x, y]] of ([[8, 3], [13, 3], [18, 3], [4, 9]] as const).entries()) actOn(r, { do: 'uncrate', area: 'landing', crate: i + 1, corner: cellOf(x, y), turn: 'west' })
-  const morning = readIsle(r.isle), site = areaOf(r.isle, 'landing')!.site, [best, , , least] = [...morning.areas[0]!.pens].sort((a, b) => b.guests - a.guests), name = site.pens.find((p) => p.id === best!.pen)!.name
-  const without = (i: Isle, pen: number): Isle => { const out = areaAct(i, { do: 'crate', area: 'landing', pen }); if (!out.ok) throw new Error(out.refusal.code); return out.isle }
-  expect(fewerOf(morning, readIsle(without(without(r.isle, best!.pen), least!.pen)))).toContain(`${name} is not in its pen`)
-  expect(fewerOf(morning, morning)).toBeNull()
-  // The landing's own hotel stands beside the runway.
-  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toBe('20 rooms empty in the hotel at the landing: too close to the airstrip')
-})
-
 const RICH = { cashM: 900, crates: [] } as const
 /** An island with a zone of this kind on six squares, rich, its land open. */
 function owning(kind: 'hatchery' | 'aviary'): ZoneThere {
@@ -70,7 +54,7 @@ it('says of an animal whose kind is paired already that they are, not that there
   const said = (i: Isle): string => { const a = brood(i); return parentSays(a, a.area.site.pens.at(-1)!.id).map((l) => l.text).join(' ') }
   let two = null as Isle | null
   const one = more(bare, (i) => (two = more(i, paired)) !== null)!
-  expect(said(two!)).toContain(brood(one).area.site.pens.at(-1)!.name)
+  expect(said(two!)).toBe('')
   // What a third is told is not what the first was told, who had none to pair with.
   expect(said(more(two!, paired)!)).not.toBe(said(one))
 })
@@ -82,22 +66,11 @@ it('puts a head over an area for all that lives there', () => {
   expect(heads(buys(cliffs.isle, { do: 'flyer', area: cliffs.id }), cliffs.id)).toEqual([['pteranodon', 3]])
 })
 
-// isle-1 and isle-3: "11 guests keep away: the landing is too safe to be a thrill" stood for a week after two were carried off there.
-it('says once that an area is too safe, and not while people talk of the hurt', () => {
-  const isle = landIsle(3, { cashM: 900, crates: Array.from({ length: 5 }, (_, i) => ({ species: (['stegosaurus', 'triceratops', 'diplodocus', 'gallimimus', 'dilophosaurus'] as const)[i]!, name: `N${i}` })) })
-  const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
-  const places: [number, number][] = [[8, 3], [13, 3], [18, 3], [4, 9], [8, 9]]
-  places.forEach(([x, y], i) => actOn(r, { do: 'uncrate', area: 'landing', crate: i + 1, corner: cellOf(x, y), turn: 'west' }))
-  const read = readIsle(r.isle), landing = read.areas[0]!
-  // The same island with guards enough to put everybody to sleep, and beds for all who would come.
-  const dull = { ...landing, rating: 9, comfort: 0.7, wanted: 60 }
-  vi.spyOn(reading, 'readIsle').mockReturnValue({ ...read, areas: [dull], heldBy: 'wanted', wanted: 60, rooms: 200 })
-  const safe = new Map()
-  expect(whyOf(r, safe).text).toContain('safety 9/10')
-  r.isle = { ...r.isle, day: r.isle.day + 1 }
-  expect(whyOf(r, safe).text).not.toContain('safety')
-  r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick, ticks: 1e5, pen: 0, name: 'Pippin' } }
+it('says what people talk of while somebody was hurt, and nothing else', () => {
+  const r = startIsle(landIsle(3, RICH)), talk = { share: -0.3, from: r.tick, ticks: 1e5, pen: 0, name: 'Pippin' }
+  expect(whyOf(r).text).toBe('')
+  r.isle = { ...r.isle, talk }
   expect(whyOf(r).text).toMatch(/Pippin and the dead/)
-  r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick - 95000, ticks: 1e5, pen: 0, name: 'Pippin' } }
-  expect(whyOf(r).text).not.toContain('safety')
+  r.isle = { ...r.isle, talk: { ...talk, share: 0.3 } }
+  expect(whyOf(r).text).toBe('')
 })

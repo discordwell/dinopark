@@ -32,6 +32,8 @@ export const RIDE_GROUPS = { his: 'Yours', fresh: 'New' } as const
 
 export const LINE_TILES = {
   start: 'Gondola',
+  /** What the cheapest one costs: it had said $8M beside a hint of $3.0M and a plan of $7.2M (a stranger, 2026-12-29). */
+  from: (m: string): string => `from ${m}`,
   go: 'Keep editing',
   /** A line that is whole and only drawn: the tile opens its card, and there a button builds it, with its price. */
   drawn: 'Your plan', toBuild: (m: string): string => `${m} to build`,
@@ -42,6 +44,7 @@ export const LINE_TILES = {
 /** What each post is good for, under its tile's name. */
 export const POST_SAYS = { low: 'Close view. Cannot cross roofs.', high: 'Wide view, staff areas too.', station: '', glass: '' } as const
 
+const UNDOES = 'Right click: undo'
 /** What the hand says, first line first. */
 export const LINE_HAND = {
   first: 'Click beside a path to start.',
@@ -54,19 +57,23 @@ export const LINE_HAND = {
   runs: (m: number): string => `Upkeep ${sum(m)} a month`,
   path: (m: number): string => `Includes ${sum(m)} for a path`,
   loses: (names: string): string => `${names}’s guests will see staff areas`,
-  back: 'Right click: undo',
+  back: UNDOES,
   /** Under the pointer, before the press: what it would take up, or that it adds a tower (day-6 pulled at a tower and had a second one). */
   takes: (station: boolean): string => `Drag to move this ${station ? 'station' : 'pylon'}.`,
   takesCable: (m: number): string => `Drag to add a pylon here: ${sum(m)}.`,
   /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
   onPath: 'No room here.',
   /** Over a path, before the first press and before the second (day-7, D372: "a press near a path ends the line as a station"). */
-  beside: 'Click twice to end with a station here.',
+  beside: 'Click twice to end with a station.',
   /** Where none stands as he points: the nearest that would, shown there; or that none would. */
   gold: 'Click the gold pylon instead.',
-  nowhere: 'No pylon fits within reach. Right click: undo.',
+  /** Over land that is not his, the cable still long enough (the coordinator's words, 2026-12-29). */
+  onward: 'Next pylon on your own land.',
+  nowhere: `No pylon fits within reach. ${UNDOES}.`,
   /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */
-  noStation: (why: string, gold: boolean): string => `${why} ${gold ? 'Click the gold squares instead.' : 'No station fits on your land.'}`,
+  goldSquares: 'Click the gold squares instead.',
+  /** `gold` null: one fits, and no cable comes there. */
+  noStation: (why: string, gold: boolean | null): string => (gold === null ? why : `${why} ${gold ? LINE_HAND.goldSquares : 'No station fits on your land.'}`),
   itself: 'this gondola',
   /** What the click that ends a new line does, and that ends what is added to a standing one: the first is still only drawn. */
   whole: 'Click to finish the plan. Nothing is paid yet.',
@@ -76,8 +83,8 @@ export const LINE_HAND = {
   dull: 'Nothing new',
 } as const
 
-/** Why one cable cannot go so far; `herd`: there is one here, over which it goes further. */
-export const TOO_FAR = (herd: boolean): string => `Too far: a cable reaches ${LINE.reach} squares${herd ? `, or ${LINE.overHerd} between high pylons over a herd` : ''}.`
+/** Why one cable cannot go so far (the coordinator's words, 2026-12-29); `herd`: there is one here, over which it goes further. */
+export const TOO_FAR = (most: number, herd = false): string => `Too far: ${most} squares at most${herd && most < LINE.overHerd ? `, ${LINE.overHerd} between high pylons over a herd` : ''}.`
 
 /** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
 export const LINE_STUCK = {
@@ -107,7 +114,6 @@ export const RIDE_SAYS = {
   start: (what: string): string => `${what} at the start`,
   dull: 'nothing new',
   after: (what: string, n: number): string => `${what} after the ${nth(n)} pylon`,
-  leaving: (what: string): string => `${what} at the start`,
 } as const
 
 /** Where the player's own things have it, as the cabin passes. */

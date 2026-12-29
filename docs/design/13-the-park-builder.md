@@ -17,6 +17,13 @@ At rest one bar at the foot, 44 px, about 6 % of the picture (it was 22 to 39 %)
 
 A sign opens one tray of tiles. A click on a thing opens one window beside it. Never more than 30 %. Letters and offers wait in the inbox for at least two months. Nothing slows the clock, covers the park or moves the view, but for an animal about to try its fence (its sign over the pen shakes red, first speed) and one that is out (the control screen).
 
+After five people who had never seen it (2026-12-29):
+
+- **Whatever is drawn on his land answers a click**: what the pointer is over in the picture, not the ground behind it (`underPointer.ts`). A house that came with its zone has a window with its name, a line and the way to its business. A click on the zone next door makes that one the one in view and opens the thing; the map stays.
+- **A tray holds the same in every zone** (`areasUi.ts` `tabsOf`). What cannot stand here says so on its tile and leads to the zone that has the house for it, or to the land with that kind picked.
+- **The viewing tower is a building** with a tile: in the hand it rings every platform he has and says how many of three kinds are seen there.
+- **A piece of the garden** is taken up by a click, also in a pen, and pulled along while the Garden's tray is open. All of them stay in the hand until Escape.
+
 Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
 
 ## Time
@@ -51,6 +58,19 @@ Paths, rides, gardens and guard posts go into any of them.
 ## From zone to zone
 
 A fence runs round each zone by itself. Where his path crosses into the next one stands an arch with its name. Over land he has not bought goes a road with buses. He can lay a gondola over anything, and a railway on the ground (his: "transport between the park areas"). On foot and by bus 85 of 100 guests go on at each step, by gondola or train 95.
+
+The gondola, as built (home/far-line, 2026-12-29):
+
+- No new tool: the gondola's drawing goes on over the zone's line. Its stations and pylons stand on his land in any zone; between two high pylons the cable goes up to 22 squares (`LINE.beyond`) where the ground below is not his. Over his land spans, roofs, nets and other rides are as they are for a gondola of one zone.
+- It is kept once, with the island (`Isle.far`, posts by zone and cell); every zone it touches sees the part over it, by its own squares (`site.farLines`, derived and never saved). One frame a zone stays true everywhere else.
+- It is one step at 95 (`ROAD.line`), however long it is and however many stations it has, with at most one step by road before it and one after; two lines one after the other are two such steps. Riders, view, thrill, fare and upkeep are today's over the whole length, shared evenly by the zones with a station.
+- Its own numbers (`tools/areas/far-table.ts`, 2026-12-29): a square of its cable costs $0.02M and its cabins nothing to run, or their upkeep alone ate a long one.
+- Over nobody's land the hand holds the cable's end, white for as long as it reaches, with "Next pylon on your own land."; red only where it cannot go on.
+- From far off its two cables are drawn as one thin gray-blue line and its cabins as drops in their own colour under a white roof, never under six pixels: the cabins are what one sees.
+- For every gondola: a gold square is one whose click is taken, with reach, turns, roofs and the station's own path reckoned in (`stationsTaken`; `src/core/areas/goldIsTrue.test.ts` asks 20 islands). What is in the hand stands under the pointer, or within two squares of it with "Nearest place where it fits", or is refused.
+- Its window opens from either station and names both ends. It has no themes, no glass and no posters yet. A zone that is sold takes a line with a station in it along, for half its price.
+- By night its stations, pylons and cables stand in each zone to the zone's edge, still, with no lever and no ladder; the printed maps have the line as a hiking map has it, dark with small strokes across and a mark at each station. Over the roads between zones no cable is seen: a road's leg is laid in a place of its own, not at its true place on the island.
+- To come: riding it by day from zone to zone, and by night.
 
 ## People
 

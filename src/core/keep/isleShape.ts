@@ -12,7 +12,7 @@ import type { Home } from '../areas/homes.ts'
 import type { SeatTold } from '../areas/seatTold.ts'
 import type { StoneAsked } from '../areas/stone.ts'
 import {
-  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Calf, type Clutch, type Courting, type Crate, type Egg, type FirstKey, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
+  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Calf, type Clutch, type Courting, type Crate, type Egg, type FarLine, type FarPost, type FirstKey, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
   type Resort, type Roamer, type Said, type Sky, type Want, type Young,
   type SmallOne,
 } from '../areas/state.ts'
@@ -26,9 +26,9 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
 import { BEFORE_ISLE, isleDated } from './dated.ts'
-import { attention, brought, cast, copy, drawing, fence, genes, had, killed, lately, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
+import { anyLine, attention, brought, cast, copy, drawing, farPost, fence, genes, had, killed, lately, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
 import { books, caseKind, caseShape, offerKind, talk, walkShape, type WalkKept } from './runShape.ts'
-import { bool, either, flag, later, list, mapOf, maybe, namesOf, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, Unread, type Shape } from './shape.ts'
+import { bool, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, Unread, type Shape } from './shape.ts'
 
 /** A zone's id: a kind, or a kind with its number and place. */
 const heart: Shape<HeartId> = { is: 'zone', read: (raw) => { if (typeof raw !== 'string' || !isZone(raw)) throw new Unread(`${JSON.stringify(raw)} is no zone`); return raw }, write: (v) => v }
@@ -107,8 +107,9 @@ const wrote = str as Shape<Said | FirstKey>
 const sets = thing<Sets>({ piece: oneOf<Sets['piece']>('ride', ...(Object.keys(SCENERY) as SceneryKind[])), n: num, at: oneOf('pen', 'landing') })
 const friend = thing<Friend>({ kind: offerKind, nth: num })
 const party = thing<Party>({ friend: maybe(friend), kind: partyKind, nth: num, on: num, by: num, paysM: num, who: whole(num), how: maybe(oneOf('water', 'window', 'rail', 'loop')), sets: maybe(sets), said: maybe(said), ride: maybe(str), way: maybe(oneOf('animal', 'resort', 'built', 'set')), costM: num, fewer: maybe(num), most: maybe(num), yes: flag })
+const farLine = thing<FarLine>({ ...anyLine, posts: whole(thing<FarPost>({ zone: heart, post: farPost })) })
 export const isleShape: Shape<Isle> = thing<Isle>({
-  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), sat: maybe(num), brought: maybe(list(brought)), asked: maybe(list(namesOf(SCENERY))), seat:maybe(thing<SeatTold>({ since: num, on: maybe(num), said: flag })), hatch: maybe(num), town: bool, townIs: maybe(thing<TownIs>({ name: maybe(str), roofs: maybe(str), statue: maybe(thing<NonNullable<TownIs['statue']>>({ species, name: str, coat: maybe(str), genes: maybe(genes) })) })), areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
+  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), sat: maybe(num), brought: maybe(list(brought)), asked: maybe(list(namesOf(SCENERY))), seat:maybe(thing<SeatTold>({ since: num, on: maybe(num), said: flag })), hatch: maybe(num), town: bool, townIs: maybe(thing<TownIs>({ name: maybe(str), roofs: maybe(str), statue: maybe(thing<NonNullable<TownIs['statue']>>({ species, name: str, coat: maybe(str), genes: maybe(genes) })) })), areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, far: maybe(list(priced(farLine, (l) => l.costM), 'gondola')), farBack: notKept, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
   since: later(num, BEFORE_ISLE),
   letter: thing<Isle['letter']>({ open: num, by: num, late: bool, waits: flag, at: maybe(num), decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),
   ownDays: maybe(list(thing<OwnDay>({
