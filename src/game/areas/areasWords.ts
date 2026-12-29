@@ -295,7 +295,8 @@ export const SAY = {
   mending: 'Keepers are repairing the fences.',
   /** The first words after a night from before the men were kept: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
   morning: (fallen: NightReport['fallen']): string => {
-    return fallen.length ? `Keepers are repairing the fences, and ${inARow(fallen.map((f) => f.name))} died.` : SAY.mending
+    const [died, before] = [fallen.filter((f) => !f.cut), fallen.filter((f) => f.cut)].map((of) => inARow(of.map((f) => f.name)))
+    return `${SAY.mending}${died && before ? ` ${died} died in the night, and ${before} as it began.` : died ? ` ${died} died.` : before ? ` ${before} died as the night began.` : ''}`
   },
   starved: (n: number, what: string): string => `${n} ${what} starved: too few plant-eaters.`,
   tooMany: (what: string, months: number): string => `Too many ${what} for this herd: some starve ${months <= 0 ? 'this month' : months === 1 ? 'next month' : `in ${months} months`}.`,
