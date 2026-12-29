@@ -74,7 +74,7 @@ export function handsOf(ways: readonly (readonly Vec2[])[]): readonly number[] {
 
 /** One way to lay an arm: its corners, its line from where it sets out, how it does so (radians from east to south), and places along it a few metres apart. */
 interface Way { readonly points: readonly Laid[]; readonly line: readonly Vec2[]; readonly spots: readonly Vec2[]; readonly inward: Vec2; readonly out: number; readonly cost: number }
-type Room = (typeof A.rooms)[number]
+type Room = (typeof A.rooms)[number] | typeof A.lastRoom
 /** A whole road laid, and what it costs. */
 interface Found { readonly cost: number; readonly start: Shape['start']; readonly trunk: readonly Laid[]; readonly arms: readonly Way[] }
 
@@ -161,8 +161,13 @@ function over(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
   return hand(a, b, c) * hand(a, b, d) < 0 && hand(c, d, a) * hand(c, d, b) < 0
 }
 const crossesItself = (line: readonly Vec2[]): boolean => line.some((_, i) => i > 0 && line.some((_, k) => k > i + 1 && over(line[i - 1]!, line[i]!, line[k - 1]!, line[k]!)))
-/** What it costs that two arms run near one another past the fork, or end at one gate; that they cross is out of the question. */
-function besides(a: Way, b: Way): number {
+/** Whether two gates stand on one side of the ground nearer than AS_PRINTED.gatesLeast, one in the other's wall (703: island 701, 8 m; one went through beside the middle of both). */
+const inOneAnother = (a: Gate, b: Gate): boolean => a.inward.x === b.inward.x && a.inward.z === b.inward.z && distance(a.at, b.at) < A.gatesLeast
+interface Gate { readonly at: Vec2; readonly inward: Vec2 }
+const gateOf = (w: Way): Gate => ({ at: w.line.at(-1)!, inward: w.inward })
+/** What it costs that two arms run near one another past the fork, or end at one gate; that they cross, or that the one's gate stands in the other's, is out of the question. */
+function besides(a: Way, b: Way, apart: boolean): number {
+  if (apart && inOneAnother(gateOf(a), gateOf(b))) return Infinity
   for (let i = 1; i < a.line.length; i++) for (let k = 1; k < b.line.length; k++) if (over(a.line[i - 1]!, a.line[i]!, b.line[k - 1]!, b.line[k]!)) return Infinity
   const off = (p: Vec2, spots: readonly Vec2[]): number => { let d2 = Infinity; for (let k = 2; k < spots.length; k++) d2 = Math.min(d2, exact.square(p.x - spots[k]!.x) + exact.square(p.z - spots[k]!.z)); return Math.sqrt(d2) }
   const near = ([x, y]: readonly [Way, Way]): number => x.spots.reduce((s, p, i) => (i < 3 ? s : s + nearer(Math.min(A.apart, i * A.spots * 0.75) - off(p, y.spots))), 0)
@@ -173,21 +178,23 @@ const laid = new Map<string, Shape | null>()
 
 /**
  * How the road from one place to others lies on its ground, from the printed ways to each: with every turn of theirs, or, where that is more than there is room for, with those next to the fork (AS_PRINTED.corners),
- * so that whoever goes left there goes left on the paper all the same. Null: there is no room for it even so.
+ * so that whoever goes left there goes left on the paper all the same. Null: there is no room for it even so. `apart` false: a road begun before 2026-12-29, two of whose gates may stand in one another.
  */
-export function shapeOf(from: Goal, to: readonly Goal[], ways: readonly (readonly Vec2[])[]): Shape | null {
+export function shapeOf(from: Goal, to: readonly Goal[], ways: readonly (readonly Vec2[])[], apart = true): Shape | null {
   // By the printed ways themselves: the same two zones have other roads between them on another island, and on this one once he has bought more.
-  const key = `${from}>${to.join()}|${ways.map((w) => w.map((p) => `${p.x},${p.z}`).join(' ')).join('|')}`, known = laid.get(key)
+  const key = `${apart ? '' : 'near:'}${from}>${to.join()}|${ways.map((w) => w.map((p) => `${p.x},${p.z}`).join(' ')).join('|')}`, known = laid.get(key)
   if (laid.size > 400) laid.clear()
   if (known !== undefined) return known
   let best: Found | null = null
+  const laidIn = (room: Room, corners: number, than: Found | null): Found | null => (ways.length === 1 ? alone(ways[0]!, room, corners, than, apart) : parting(ways, room, corners, than, apart)) ?? than
   // With fewer only where that makes it another road.
   const most = Math.max(...partsOf(ways).map((p) => p.corners.length))
   for (const [i, corners] of A.corners.entries()) {
     if (best !== null && best.cost < A.poor) break
     if (i > 0 && corners >= most) continue
-    for (const room of A.rooms) { best = (ways.length === 1 ? alone(ways[0]!, room, corners, best) : parting(ways, room, corners, best)) ?? best; if (best !== null && best.cost < A.good) break }
+    for (const room of A.rooms) { best = laidIn(room, corners, best); if (best !== null && best.cost < A.good) break }
   }
+  if (apart) for (const corners of A.corners) best ??= laidIn(A.lastRoom, corners, null)
   const shape: Shape | null = best === null ? null : { start: best.start, trunk: best.trunk, arms: best.arms.map((w) => ({ corners: w.points, inward: w.inward })) }
   laid.set(key, shape)
   return shape
@@ -207,17 +214,17 @@ function startsOf(way: readonly Vec2[], shared: number): readonly (Laid & { read
 }
 
 /** A road with one arm and at most so many corners, if one is cheaper than `than`. */
-function alone(way: readonly Vec2[], room: Room, most: number, than: Found | null): Found | null {
+function alone(way: readonly Vec2[], room: Room, most: number, than: Found | null, apart: boolean): Found | null {
   const long = metresOf(way), corners = partsOf([way])[0]!.corners.slice(0, most)
   let best = than
-  for (const start of startsOf(way, long)) { const arm = waysOn(room, [start], heading(NOWHERE, start.inward), corners, long, [0], best?.cost ?? Infinity)[0]; if (arm !== undefined) best = { cost: arm.cost, start, trunk: [], arms: [arm] } }
+  for (const start of startsOf(way, long)) { const arm = waysOn(room, [start], heading(NOWHERE, start.inward), corners, long, [0], best?.cost ?? Infinity).find((w) => !apart || !inOneAnother(start, gateOf(w))); if (arm !== undefined) best = { cost: arm.cost, start, trunk: [], arms: [arm] } }
   return best
 }
 
 /** What an arm may give or take as it goes off: one that turns off on the paper turns off to that hand here too, though another goes there as well. */
 const offsOf = (turn: number, room: Room): readonly number[] => (Math.abs(turn) < A.least * DEG ? room.offs : room.offs.filter((off) => ((turn * A.fork.eases) / DEG + off) * Math.sign(turn) >= A.fork.least))
 /** One whose arms part, each part of it with at most so many corners. */
-function parting(ways: readonly (readonly Vec2[])[], room: Room, most: number, than: Found | null): Found | null {
+function parting(ways: readonly (readonly Vec2[])[], room: Room, most: number, than: Found | null, apart: boolean): Found | null {
   const shared = together(ways)
   // They part at the gate itself, whose halt lies on the road: the paper has no way up to a fork.
   if (shared < 1) return than
@@ -248,14 +255,14 @@ function parting(ways: readonly (readonly Vec2[])[], room: Room, most: number, t
     }
     if (each.length < arms.length) continue
     const near = new Map<Way, Map<Way, number>>()
-    const nextTo = (a: Way, b: Way): number => { let row = near.get(a); if (row === undefined) near.set(a, (row = new Map())); let c = row.get(b); if (c === undefined) row.set(b, (c = besides(a, b))); return c }
+    const nextTo = (a: Way, b: Way): number => { let row = near.get(a); if (row === undefined) near.set(a, (row = new Map())); let c = row.get(b); if (c === undefined) row.set(b, (c = besides(a, b, apart))); return c }
     const pick = (taken: readonly Way[], cost: number): void => {
       if (taken.length === order.length) { best = { cost, start, trunk: points, arms: ways.map((_, i) => taken[order.indexOf(i)]!) }; return }
       const last = taken.at(-1)
       for (const w of each[order[taken.length]!]!) {
         // From the left to the right, each so far from the one before it that one sees which is which; the dearer ones of an arm come later.
         if (cost + w.cost >= (best?.cost ?? Infinity)) return
-        if (last !== undefined && w.out - last.out < room.fork * DEG) continue
+        if ((last !== undefined && w.out - last.out < room.fork * DEG) || (apart && inOneAnother(start, gateOf(w)))) continue
         const sum = cost + w.cost + taken.reduce((s, t) => s + nextTo(t, w), 0)
         if (sum < (best?.cost ?? Infinity)) pick([...taken, w], sum)
       }

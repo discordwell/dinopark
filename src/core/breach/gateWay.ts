@@ -7,7 +7,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import type { Bounds, Vec2 } from '../geom/vec2.ts'
 import { shapeBounds, type Collider } from '../geom/shapes.ts'
 import { PLAYER } from '../data/breach.ts'
 import { GATE_WARNS, MAP_LIE, TOWN_GATE } from '../data/mapNight.ts'
@@ -20,6 +20,12 @@ export function gateFrame(way: Pick<WayLevel, 'town'>, p: Vec2): { readonly acro
   const dx = p.x - at.x
   const dz = p.z - at.z
   return { across: dx * exact.cos(yaw) - dz * exact.sin(yaw), out: -dx * exact.sin(yaw) - dz * exact.cos(yaw) }
+}
+
+/** The gate's way before it (TOWN_GATE.way), on the park's side, as a box: a gate looks along the squares. */
+export function gatesWay({ town: { gate: { at, yaw } } }: Pick<WayLevel, 'town'>): Bounds {
+  const { half, out } = TOWN_GATE.way, f = { x: -exact.sin(yaw), z: -exact.cos(yaw) }, a = { x: at.x - f.z * half, z: at.z + f.x * half }, b = { x: at.x + f.z * half + f.x * out, z: at.z - f.x * half + f.z * out }
+  return { min: { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, max: { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) } }
 }
 
 /** How far the town's gate has parted since it began to: 0 shut, 1 its leaves in the piers. */
