@@ -18,7 +18,7 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { keepsPlace } from './dear.ts'
 import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
-import { loudCells, readIsle, viewCells } from './reading.ts'
+import { loudCells, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { screens, sees } from './sight.ts'
 import { LENT_M, dropGround, fromDraft, lent, siteDraft } from './site.ts'
 import { areaOf, withArea, inOrder, type Area, type Isle } from './state.ts'
@@ -36,6 +36,8 @@ export interface InHand {
   /** Only there would it be as somebody wants it who has written about it (partyAsks.ts), in an area as that then is; and whether, with it standing there, the other animal the letter names has a place beside it. */
   readonly asks?: (isle: Isle, area: Area) => readonly { readonly corner: number; readonly turn: Turn }[]
   readonly both?: (after: Isle, area: Area) => boolean
+  /** It is set down to breed (newPairs.ts): what makes room for it takes no pair apart that lays. */
+  readonly lays?: true
 }
 export interface Place { readonly corner: number; readonly turn: Turn; readonly way: IsleWay }
 /** The one click that makes room: what it does to what, where that would stand then (null: it leaves), what it costs, and the place there is then. */
@@ -128,8 +130,10 @@ function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): numbe
 }
 /** Whether a place will do: for an animal, that it is fed there. */
 const does = (hand: InHand, p: Place | null): p is Place => p !== null && (!('pen' in hand.part) || p.way.fed > 0)
+/** Pairs that lay in an area. */
+export const laying = (read: IsleReading, id: HeartId): number => read.areas.find((a) => a.area.id === id)?.brood?.pairs.filter((q) => q.lays).length ?? 0
 /** Whether two breed in an area with a nursery set down there. */
-const breeds = (p: Place, id: HeartId): boolean => p.way.tried.after.areas.find((a) => a.area.id === id)?.brood?.pairs.some((q) => q.lays) ?? false
+const breeds = (p: Place, id: HeartId): boolean => laying(p.way.tried.after, id) > 0
 
 /** The best of the `n` likeliest places in an area for what is in hand. */
 export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null): Generator<void, Place | null> {
@@ -181,7 +185,8 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
     if (isPen && !all[0]?.near) return
     let then: Place | null = null
     for (const s of spread(all, LOOKS.then)) { const p = wayAt(out.isle, id, hand, s); yield; if (does(hand, p) && (!then || better(p.way, then.way) > 0)) then = p }
-    if (then && (!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: then.way.tried.after.wanted - readIsle(isle).wanted }
+    if (then && hand.lays && laying(then.way.tried.after, id) <= laying(readIsle(isle), id)) return
+    if (then &&(!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: then.way.tried.after.wanted - readIsle(isle).wanted }
   }
   // The one that leaves is the one fewest come for, and nobody he has made something of.
   if (leaves) {
