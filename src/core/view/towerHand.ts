@@ -17,8 +17,9 @@ import { GUESTS_MORE } from './runWords.ts'
 export interface TowerAt {
   readonly pen: number
   readonly cell: number
-  /** Kinds of its best theme in view, three at the most, and which theme that is; null: what three share is another tower's already. */
+  /** Kinds of its best theme in view, of the three it wants, or animals of the five a tower that stands wants to be larger; and which theme that is; null: what three share is another tower's already. */
   readonly have: number
+  readonly of: number
   readonly tag: Tag | null
   /** What a click would pay, $M; null: none can stand there now. */
   readonly priceM: number | null
@@ -39,8 +40,8 @@ export function towerPlaces(park: FbPark): readonly TowerAt[] {
     all = park.pens.flatMap((p): TowerAt[] => {
       const cell = penEnds(p).front, short = p.tower ? null : towerShort(park, p), { offer } = towerCard(park, p.id)
       if (cell < 0 || (p.tower && !offer)) return []
-      const built = offer ? reading(withTower(park, p.id)).towers.find((t) => t.pen === p.id) : undefined
-      return [{ pen: p.id, cell, have: short?.have ?? SCENE_SPECIES, tag: built?.tag ?? short?.tag ?? null, priceM: offer?.priceM ?? null }]
+      const built = offer ? reading(withTower(park, p.id)).towers.find((t) => t.pen === p.id) : undefined, of = p.tower ? TOWER.five : SCENE_SPECIES
+      return [{ pen: p.id, cell, have: short?.have ?? of, of, tag: built?.tag ?? short?.tag ?? null, priceM: offer?.priceM ?? null }]
     })
     places.set(park, all)
   }
@@ -65,7 +66,7 @@ export function towerRows(park: FbPark, at: TowerAt | null): readonly HandLine[]
 /** What stands by the pointer over a platform that cannot have one, or over none; over one that can, what is in view there: its price and its guests are the game's own to say. */
 export function towerSays(park: FbPark, at: TowerAt | null): HandLine {
   if (!at) return { icon: null, text: TOWER_HAND.where, bad: false }
-  if (at.priceM !== null) return { icon: 'view', text: TOWER_HAND.sees(park.pens.find((p) => p.id === at.pen)!.tower ? TOWER.five : SCENE_SPECIES, at.tag!), bad: false }
+  if (at.priceM !== null) return { icon: 'view', text: TOWER_HAND.sees(at.of, at.tag!), bad: false }
   const lone = reading(park).pens.find((p) => p.pen.id === at.pen)?.seen !== true
   return { icon: 'view', text: at.have < SCENE_SPECIES && at.tag ? TOWER_HAND.short(SCENE_SPECIES - at.have, at.tag) : lone ? NO_WHY.path : TOWER_HAND.taken, bad: true }
 }

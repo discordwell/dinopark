@@ -31,7 +31,7 @@ const placed = (isle: Isle): readonly { readonly area: HeartId; readonly at: Tow
   isle.areas.flatMap((a) => { const s = areaSpec(a.id); return towerPlaces(parkOf(isle, a)).map((at) => { const p = mid(at.cell); return { area: a.id, at, x: s.x + p.x, z: s.z + p.z } }) })
 /** Over the platforms from which the most is seen: how many of the three kinds. */
 export const towerSigns = (isle: Isle): readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[] =>
-  placed(isle).filter(({ at }) => at.priceM !== null || at.have === SCENE_SPECIES - 1).map(({ area, at, x, z }) => ({ key: `tower:${area}:${at.pen}`, text: `${at.have}/${SCENE_SPECIES}`, gold: at.priceM !== null, x: x - SIGN_M, z: z - SIGN_M }))
+  placed(isle).filter(({ at }) => at.priceM !== null || at.have === SCENE_SPECIES - 1).map(({ area, at, x, z }) => ({ key: `tower:${area}:${at.pen}`, text: `${at.have}/${at.of}`, gold: at.priceM !== null, x: x - SIGN_M, z: z - SIGN_M }))
 /** The best place on all of his land: where one can stand, else where one animal more would make one and there is ground for it, else where the least is missing; of two alike the one in the zone in view (`on`). */
 export function bestTower(isle: Isle, on: HeartId): { readonly area: HeartId; readonly at: TowerAt } | null {
   const worth = (x: { readonly area: HeartId; readonly at: TowerAt }): number => (x.at.priceM !== null ? 10 : x.at.have + (x.at.have === SCENE_SPECIES - 1 && towerNext(isle, x.area)?.pen === x.at.pen ? 2 : 0)) + (x.area === on ? 0.5 : 0)
