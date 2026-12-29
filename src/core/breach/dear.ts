@@ -72,7 +72,7 @@ const hunterBy = (b: BreachState, it: Vec2): boolean => bigOneNear(b) || b.actor
 function goesAlong(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
   const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined, flees = shot || !nothingAfterHim(b) || hunterBy(b, d.at), by = DEAR.by
   if (d.does === 'waits') return away > by.comes || !onFoot || flees || heartUp(b) ? d : { ...d, does: 'comes', since: b.tick }
-  if (d.does === 'goes' || d.does === 'runs') return away_(g, d, b, shot)
+  if (d.does === 'goes' || d.does === 'runs') return goesBack(g, d, b, shot)
   if (flees) return { ...d, does: 'runs', since: b.tick }
   if (away > by.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick }
   const to = placeBy(g, you), left = distance(d.at, to)
@@ -86,7 +86,7 @@ function looksFrom(g: ShutGate, at: Vec2, you: Vec2): number {
   return g.small === true ? to + (exact.sin(on - to) >= 0 ? 1 : -1) * DEAR.by.small.turned : to
 }
 /** Back to where it stood in the dark. */
-function away_(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
+function goesBack(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
   const to = waitsAt(g).at
   return distance(d.at, to) < 0.6 ? { ...d, does: 'gone', since: b.tick } : walked(d, to, shot ? 'runs' : d.does, b)
 }
@@ -99,7 +99,7 @@ function stepped(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): Dear
     if (d.called === undefined) return { ...d, called: b.tick }
     return away <= DEAR.comes && b.tick - d.called > 1.5 * TICK_HZ ? { ...d, does: 'comes', since: b.tick } : d
   }
-  if (d.does === 'goes' || d.does === 'runs') return away_(g, d, b, shot)
+  if (d.does === 'goes' || d.does === 'runs') return goesBack(g, d, b, shot)
   const to = placeBy(g, you), left = distance(d.at, to)
   if (shot || !nothingAfterHim(b)) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
   if (away > DEAR.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick, came: d.came ?? b.tick }

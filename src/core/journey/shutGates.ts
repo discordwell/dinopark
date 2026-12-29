@@ -75,7 +75,7 @@ export const keptByGates = (gates: readonly ShutGate[]): Kept[] => gates.flatMap
   // Nor anything between the road and the fence of one that he only goes by, or he would not see who is behind it.
   ...(g.near === true ? [...steps(...sidesOf(g), 6), ...steps(6, S.sees, 6).map((m) => nearEnd(g) + g.from * m)].map((x) => ({ at: byGate(g, x, (g.off - 3) / 2), radius: Math.max(2.6, (g.off - 3) / 2) })) : []),
 ])
-/** The lamp of its own that burns still behind the fence of one that is `near`, by the end he comes to first: whoever is behind it stands in its light as he comes up the road. It does not reach the road. */
+/** The lamp of its own that burns still by the fence of one that is `near`, at the end he comes to first, or the two of one with a small animal: whoever is behind it stands in their light. They do not reach the road. */
 export const gateLamps = (gates: readonly ShutGate[]): LandLamp[] => gates.flatMap((g) => lampsOf(g).map(({ x, z }) => ({ at: byGate(g, x, z), on: true, ...(g.small === true ? { wide: true as const } : {}) })))
 /** The same in the gate's own frame; none before its wall, where the fence is a short one. */
 export const lampsOf = (g: Pick<ShutGate, 'near' | 'small' | 'from' | 'side'>): readonly { readonly x: number; readonly z: number }[] =>
