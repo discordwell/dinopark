@@ -55,6 +55,6 @@ export function shinesOf(draw: (m: Cut) => void): readonly Shine[] {
   return all.map(({ x, y, z, r }) => [x, y, z, r] as const)
 }
 
-export const runOf = (variant: number): { readonly look: Staffway; readonly run: Run } => { const { look, lit, own } = read(variant); return { look, run: { joins: (own % 16) as Run['joins'], over: OVER[Math.floor(own / 16)] ?? 'grass', sky: skyOf(Math.floor(variant / 10_000)), lit } } }
+export const runOf = (variant: number): { readonly look: Staffway; readonly run: Run } => { const v = Math.max(0, variant), { look, lit, own } = read(v); return { look, run: { joins: (own % 16) as Run['joins'], over: OVER[Math.floor(own / 16)] ?? 'grass', sky: skyOf(Math.floor(v / 10_000)), lit } } }
 export const doorOf = (variant: number): { readonly look: Staffway; readonly door: Door } => { const { look, lit, own } = read(variant); return { look, door: { from: FROM[own] ?? 'behind', lit } } }
 export const mouthOf = (variant: number): { readonly look: Staffway; readonly mouth: Mouth } => { const { look, lit, own } = read(variant); return { look, mouth: { yard: YARD[own] ?? 'front', lit } } }

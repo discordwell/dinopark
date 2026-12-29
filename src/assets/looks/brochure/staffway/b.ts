@@ -549,10 +549,12 @@ function way(roof: Roof): Staffway {
 
 export const ways = { ribs: way('ribs'), cut: way('cut'), seam: way('seam') }
 
-// A shallow concrete vault. The crown is open for 6.72 m in every
-// eight. Only a saddle of the same concrete interrupts the glazing.
-const crown = '#cfccb8', haunch = '#b2afa2', slope = '#939488', ribInk = '#cfb88c'
-const top = 0.4, glassX = 1.1, bay = 3.36
+// A shallow vault in the doors' own blue green, so that it is neither a walk nor a road from afar.
+// In every eight metres one skylight of five, in a dark frame: longer ones ran together into a lit track, and brighter ones were
+// the yellow dashes of a road (four who had never seen it, 2026-12-29). So by day a lamp's glimmer on a dim floor, no more.
+const crown = '#4fa3a4', haunch = '#31818b', slope = '#1c5f6f', ribInk = crown, frame = '#1a5363'
+const dim = '#5f8f8b', wall = '#2a6470', mark = '#33616a', glimmer = '#e9b259'
+const top = 0.4, glassX = 1.1, bay = 3.36, light = 2.5
 type Course = (x: number, y: number, d: number) => V
 const straight: Course = (x, y, d) => [x, y, -d]
 
@@ -578,27 +580,31 @@ function skylight(m: Cut, at: Course, a: number, b: number, kind: 'plain' | 'ben
   }
   for (const s of [-1, 1]) {
     const z = s * halfLength
-    m.quad('#ffc362', pane(-glassX, top, z), pane(glassX, top, z), pane(1.02, 0.03, z), pane(-1.02, 0.03, z))
-    ribbon('#bb8547', s * glassX, top, s * 1.02, 0.03, halfLength)
+    m.quad(wall, pane(-glassX, top, z), pane(glassX, top, z), pane(1.02, 0.03, z), pane(-1.02, 0.03, z))
+    ribbon(wall, s * glassX, top, s * 1.02, 0.03, halfLength)
+    if (!flush) {
+      ribbon(frame, s * glassX, top + 0.03, s * (glassX + 0.24), top + 0.03, halfLength + 0.24)
+      m.quad(frame, pane(-glassX, top + 0.03, z), pane(glassX, top + 0.03, z), pane(glassX, top + 0.03, z + s * 0.24), pane(-glassX, top + 0.03, z + s * 0.24))
+    }
   }
 
   // A single pool of light, with a little reflected amber further
   // along the floor. Below the yard apron the wheel marks are inlaid.
   const glow = Math.min(1.76, halfLength * 0.64)
-  const w = flush ? 0.38 : 1.02
-  lamp(m, () => ribbon('#ffcf54', -w, 0.03, w, 0.03, glow))
+  const w = flush ? 0.38 : 1.02, lampX = flush ? w : 0.36
+  lamp(m, () => ribbon(glimmer, -lampX, 0.03, lampX, 0.03, glow))
   for (const s of [-1, 1]) {
     const h = flush ? 0.03 : 0.055, z = s * halfLength
-    m.quad('#ffcb58', pane(-w, 0.03, s * glow), pane(w, 0.03, s * glow), pane(w, 0.03, z), pane(-w, 0.03, z))
-    ribbon('#bb782a', s * 0.38, h, s * 0.6, h, halfLength)
-    if (flush) ribbon('#ffcb58', s * 0.6, 0.03, s * 1.02, 0.03, halfLength)
+    m.quad(dim, pane(-w, 0.03, s * glow), pane(w, 0.03, s * glow), pane(w, 0.03, z), pane(-w, 0.03, z))
+    if (!flush) ribbon(dim, s * lampX, 0.03, s * w, 0.03, glow)
+    ribbon(mark, s * 0.38, h, s * 0.6, h, halfLength)
+    if (flush) ribbon(dim, s * 0.6, 0.03, s * 1.02, 0.03, halfLength)
     else {
-      ribbon(lemon, s * 1.024, 0.16, s * 1.024, 0.25, halfLength - 0.08)
       const glint = z * 0.69
       m.tri(paper, pane(-1.01, 0.37, glint - 0.38), pane(-1.01, 0.37, glint), pane(-0.19, 0.37, glint + 0.74))
     }
     const bar = s * halfLength * 0.39
-    m.quad('#ffe691', pane(-glassX, top, bar - 0.046), pane(glassX, top, bar - 0.046),
+    m.quad(crown, pane(-glassX, top, bar - 0.046), pane(glassX, top, bar - 0.046),
       pane(glassX, top, bar + 0.046), pane(-glassX, top, bar + 0.046))
   }
 }
@@ -687,7 +693,7 @@ function turn(m: Cut) {
   const pitch = length / 3
   let prev = 0
   for (let i = 0; i < 3; i++) {
-    const d = pitch * (i + 0.5), a = d - 3.24, b = d + 3.24
+    const d = pitch * (i + 0.5), a = d - light, b = d + light
     saddle(m, around, prev, a)
     skylight(m, around, a, b, 'bend')
     if (i === 0) keeper(m, around(-0.05, 0.079, d), 0.09)
@@ -709,8 +715,7 @@ function turn(m: Cut) {
 // At the centre of a fork, carry the cross section of each branch
 // right up to the long sides of the central pane.
 function landingLight(m: Cut, joins: Run['joins']) {
-  const a = joins ? -bay : -3.2
-  const b = joins & 4 ? bay : 3.2
+  const a = -light, b = light
   if (a > -bay) saddle(m, straight, -bay, a)
   skylight(m, straight, a, b)
   if (b < bay) saddle(m, straight, b, bay)
@@ -792,8 +797,8 @@ function branch(m: Cut, open: Run['sky'], i: number, middle: boolean, mouth: boo
   }
   const mitre = !mouth && !middle && !from && (open[(i + 3) % 4]?.[0] === 0 || open[(i + 1) % 4]?.[0] === 0)
   const lit = to === half || (!mouth && !middle && !mitre)
-  const a = mouth ? start + 0.06 : Math.max(start + 0.45, to < half ? 0 : 8 - bay)
-  const b = to === half ? (mouth ? apronEnd : 8 + bay) : to - 0.45
+  const a = mouth ? start + 0.06 : Math.max(start + 0.45, to < half ? 0 : 8 - light)
+  const b = to === half ? (mouth ? apronEnd : 8 + light) : to - 0.45
   if (lit) {
     saddle(m, bed, start, a)
     skylight(m, bed, a, b, mouth ? 'flush' : 'plain')
