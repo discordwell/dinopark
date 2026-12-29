@@ -19,6 +19,12 @@ import { scriptedInput } from '../scripted/run.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI, screenOf, viewOf } from './screen.ts'
 import { spoilersIn } from './spoilers.ts'
+import { HANDBOOK } from './handbook.ts'
+import { CLOSING_STAGE } from './handbookClosing.ts'
+import { FOUND_STAGE } from './handbookFound.ts'
+import { ISLAND_STAGE } from './handbookIsland.ts'
+import { NIGHT_STAGE } from './handbookNight.ts'
+import { bound, type Stage } from './handbookSays.ts'
 
 /** R37: any member of the detail by name. */
 const NAMED = new RegExp(`\\b(${ROSTER.join('|')})\\b`)
@@ -134,6 +140,35 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
     const lines = [OWNER_LINES, STEP_LINES, ARRIVAL_LINES, ASK_ANIMAL_LINES, REACTION_LINES, CONSOLE_LINES].flatMap((table) => Object.values(table) as string[])
     expect(lines.length).toBeGreaterThan(30)
     expect(lines.filter((l) => spoilersIn(l).length > 0 || NAMED.test(l))).toEqual([])
+  })
+
+  describe('the handbook, at each of its stages (view/handbookSays.ts Stage): nothing of what comes after it', () => {
+    /** What tells that the zoo has to close; that there is an island, and what is only there; that there is a night. */
+    const CLOSES = /\b(farewell|goodbye|parade|late opening|last year|the notice|the news|council|has to close|must close|good looks)\b/i
+    const ISLAND = /\b(island|tuvalu|lease|zones?|hotels?|resorts?|airstrip|arrivals|planes?|plots?|nursery|breed\w*|eggs?|baby|babies|incubators?|DNA|dealer|orders|traits?|pteranodons?|nets?|lookouts?|jeeps?|hunters?|hunting|herds?|fields?|riding|security stations?|command center|glass floors?|in the zoo)\b/i
+    const NIGHT = /\b(nights?|dark\w*|on foot|part (one|two)|bandage\w*|rounds|flashlight|wounds?|terminal|sensor|bites?|you (run|walk|crouch))\b/i
+    const STAGES = [
+      ['from the first day', [], [CLOSES, ISLAND, NIGHT]],
+      ['with the notice', [CLOSING_STAGE], [ISLAND, NIGHT]],
+      ['on the island', [CLOSING_STAGE, FOUND_STAGE, ISLAND_STAGE], [NIGHT]],
+    ] as const
+    it.each(STAGES)('%s', (_, stages, hidden) => {
+      // The one article that has to be called so where there is only one zoo; by day hunters shoot, and so do guards; and a manager buys planes "with your money".
+      const texts = bound(HANDBOOK, stages).flatMap((p) => p.articles.map((a) => `${p.title}\n${a.title === 'Money in the zoo' ? '' : a.title}\n${a.text}`.replaceAll('with your money', '')))
+      expect(texts.length).toBeGreaterThan(11)
+      expect(texts.flatMap((t) => [...hidden.flatMap((of) => t.match(of)?.[0] ?? []), ...spoilersIn(t).filter((s) => s !== 'shoot'), ...(t.match(NAMED) ?? [])])).toEqual([])
+    })
+    it('and the lists know their stages', () => {
+      const of = (stages: readonly Stage[]): string => bound([], stages).map((p) => `${p.title} ${p.articles.map((a) => a.title + a.text).join(' ')}`).join(' ') + stages.map((s) => Object.values(s.more).join(' ')).join(' ')
+      expect([CLOSES.test(of([CLOSING_STAGE])), CLOSES.test(of([FOUND_STAGE])) && ISLAND.test(of([FOUND_STAGE])), ISLAND.test(of([ISLAND_STAGE])), NIGHT.test(of([NIGHT_STAGE]))]).toEqual([true, true, true, true])
+    })
+    it('what stands in the code of the page and of its first part is not of a later one either: it can be found there', () => {
+      const code = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|^import .*$/gm, '')
+      // A hunter there is a predator, by the name the rules have for it (data/frontBack.ts TAGS).
+      for (const f of ['./handbook.ts', './handbookSays.ts', '../../game/front/handbookPage.ts', '../../game/front/handbookHtml.ts', '../../game/front/handbookWords.ts', '../../game/bar/ask.ts']) expect([CLOSES, ISLAND, /night/i].flatMap((of) => code(f).replace(/money-in-the-zoo|Money in the zoo|\bhunter\b/g, '').match(of)?.[0] ?? []), f).toEqual([])
+      expect(code('./handbookClosing.ts')).not.toMatch(ISLAND)
+      for (const f of ['./handbookClosing.ts', './handbookFound.ts', './handbookIsland.ts', '../../game/front/handbookSoFar.ts']) expect(code(f), f).not.toMatch(/\bnight/i)
+    })
   })
 
   it('index.html: the title, the loading line and the page itself', () => {

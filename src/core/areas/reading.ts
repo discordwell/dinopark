@@ -4,7 +4,7 @@
  * resort, goes by road to an area and does one thing there; so the guests are the least of the seats, the rooms and
  * those who want to come. A pure function of the island, kept once a value.
  */
-import { BREED, HATCHERY, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, heartOf, type HeartId } from '../data/areas.ts'
+import { BREED, HATCHERY, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, VOICE, heartOf, type HeartId } from '../data/areas.ts'
 import { FURNITURE, SCENERY } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { middleOf } from '../frontback/pieces.ts'
@@ -32,9 +32,6 @@ import { RAIL_ID, boardAt, setsOut } from './walks.ts'
 import { breedOf } from './bred.ts'
 import { countsAs, drawsStill, seenBefore, type Seen } from './variety.ts'
 import { waysOn, type Area, type Bred, type Breed, type Isle, type Range, type Resort } from './state.ts'
-
-/** How far a voice carries to a resort's windows, squares, and the share of its rooms a deep one empties, two copies (R290). [guess] */
-const VOICE = { cells: 3, empties: 0.3 } as const
 
 const roadShare = (hops: number): number => ROAD.share[Math.min(hops, ROAD.share.length - 1)]!
 

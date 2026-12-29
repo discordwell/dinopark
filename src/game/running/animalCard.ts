@@ -23,6 +23,7 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
 import type { Rect } from '../builder/boxPlace.ts'
+import { askMark } from '../bar/ask.ts'
 import { windowPlace } from '../bar/window.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { MOST } from '../../core/view/noWords.ts'
@@ -213,7 +214,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       on.dress(pen, { ...look, walk: { ...others, ...(data.n === '' ? {} : { [piece]: Number(data.n) }) } as WalkLook })
     } else if (action === 'sell') on.sell(pen)
   })
-  const { el } = panel, place = windowPlace(el, '.top')
+  const { el } = panel, place = windowPlace(el, '.top', false, 'why-guests-come')
   el.hidden = true
   // The head stands still while the rest changes under it, so a name being typed is never drawn over.
   const top = Object.assign(document.createElement('div'), { className: 'top' })
@@ -315,7 +316,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${tip(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}>${esc(CARD_WORDS.crate)}${price(money(v.crateM))}</button>`,
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(BUTTON.moveSure)}${price(money(v.moveM))}</button>`]),
         v.justSet ? '' : `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)}${price(`+${money(v.sellM)}`)}</button>`,
-        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${tip(CARD_WORDS.towerDoes(v.towerBrings))} ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}>${esc(v.tower.offer.label)}${price(money(v.tower.offer.priceM))}</button>` : spent('tower'),
+        !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${tip(CARD_WORDS.towerDoes(v.towerBrings))} ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}>${esc(v.tower.offer.label)}${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
         v.hatch ? `<button class="wide" data-action="hatch">${esc(v.hatch)}</button>` : '',
       ].join('')
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.

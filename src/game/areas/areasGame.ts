@@ -140,6 +140,7 @@ import { PRINT, createHisCamera } from './hisWall.ts'
 import { BESIDE, PHOTO, createKeepsake, photoAt, photoFits, type KeepsakeWall, type PhotoAt } from './keepsake.ts'
 import { createOwnDayPage } from './ownDayPage.ts'
 import { FEET, hasSeat } from '../../core/areas/frontSeat.ts'
+import { handbookSoFar } from '../front/handbookSoFar.ts'
 import { seatToTell } from '../../core/areas/seatTold.ts'
 import { SEAT_TOLD } from '../../core/view/seatTold.ts'
 import type { PenWays } from '../../core/areas/hatches.ts'
@@ -1494,6 +1495,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The tab of the area's list on which lies what was just spoken of (UiModel.wanted). */
   let wantsNow: Tab | null = null
   const barDoes: BarHandlers = {
+    articles: { money: 'money-on-the-island', guests: 'guests-on-the-island', goals: 'goals' },
+    further: () => Promise.all([handbookSoFar({ closes: true, found: true, there: true }), hasSeat(r) ? import('../../core/view/handbookNight.ts').then((m) => [m.NIGHT_STAGE]) : []]).then((of) => of.flat()),
     pages: (sign) => (r.escape || r.cut || control ? [] : islePages(sign, r.isle, readIsle(r.isle).areas.find((a) => a.area.id === active), ownDay.line())),
     when: (sign) => (r.escape || r.cut || control ? null : isleWhen(sign)),
     at: () => tab,

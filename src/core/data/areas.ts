@@ -192,6 +192,8 @@ export const LOUD = {
   /** Beside the runway the other half are let as well, all of them at this share of the price, to people who love planes, where he says so (D352). */
   spottersPay: 0.5,
 } as const
+/** How far a voice carries to a resort's windows, squares, and the share of its rooms a deep one empties, two copies (R290). [guess] */
+export const VOICE = { cells: 3, empties: 0.3 } as const
 
 /** A resort: a square of cells with a door, on the path (07 rule 7: 40 beds, $12M). */
 export const RESORT = {

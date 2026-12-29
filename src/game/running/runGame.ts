@@ -73,7 +73,7 @@ import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
 import { cellCentre, gateSignEntity, wornBy } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbModel, type FbPhase } from '../builder/fbScreen.ts'
 import type { Walker } from '../builder/crowd.ts'
-import { landingOf } from '../../core/frontback/move.ts'
+import { landingOf, stageOf } from '../../core/frontback/move.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { saidInOrder } from '../move/said.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
@@ -150,6 +150,7 @@ import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
 import { createVoice } from './voice.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
+import { handbookSoFar } from '../front/handbookSoFar.ts'
 import { isAlive, isStopped, isWaiting } from '../front/stopped.ts'
 
 export interface RunGameOptions {
@@ -1025,6 +1026,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     sound?.play('ui.card', 0.7)
   }
   const barDoes: BarHandlers = {
+    articles: { money: 'money-in-the-zoo', guests: 'why-guests-come', goals: 'goals' },
+    // What is said a while into the month is not in the book before (rounds.ts yearGoes).
+    further: () => handbookSoFar({ closes: run.stage !== 'rounds', found: !!run.move && stageOf(run.move) !== 'clock' && !run.toSay?.includes('lease') }),
     pages: (sign) => (building() ? zooPages(sign, parkNow(), shelvesLast(), housesNow(), given) : []),
     when: (sign) => (building() ? zooWhen(sign, parkNow()) : null),
     at: () => tab,

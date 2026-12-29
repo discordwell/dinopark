@@ -4,6 +4,7 @@
  */
 import { px } from '../front/words.ts'
 import { pageHigh } from '../bar/style.ts'
+import { askMark } from '../bar/ask.ts'
 import { pageFrame } from '../bar/window.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
@@ -54,7 +55,7 @@ export const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRati
 export const eveningHead = (on: 'lamps' | 'town', both: boolean): string => {
   const titles = { lamps: T.title, town: LAST_DAY_WORDS.title } as const
   const kind = (k: 'lamps' | 'town'): string => `<button class="kind${k === on ? ' on' : ''}" ${k === on ? 'aria-current="true"' : 'data-action="other"'}>${esc(titles[k])}</button>`
-  return `<div class="head"><span${both ? ' class="both"' : ''}>${both ? `${kind('lamps')}${kind('town')}` : esc(titles[on])}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
+  return `<div class="head"><span${both ? ' class="both"' : ''}>${both ? `${kind('lamps')}${kind('town')}` : esc(titles[on])}</span>${askMark('the-zoos-last-year')}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
 }
 /** All that stands on the card. `both`: the town's last evening can be had as well. */
 export function eveningHtml(v: EveningView, notHung = false, both = false): string {

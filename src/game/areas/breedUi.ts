@@ -15,6 +15,8 @@ import { orderPaysM } from '../../core/areas/orders.ts'
 import type { Breed, Clutch, Jar, Kin, Order, Want } from '../../core/areas/state.ts'
 import { BREED, type Asked } from '../../core/data/breeding.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import type { ArticleId } from '../../core/view/handbookIds.ts'
+import { askMark } from '../bar/ask.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
@@ -41,6 +43,8 @@ export const BREED_CSS = `
 .breed button:hover:not(:disabled){border-color:#ffb928;background:#fff}.breed button:disabled{opacity:.42;cursor:default}
 .breed button.on{background:#ffb928;border-color:#123849}.breed button.on:hover:not(:disabled){background:#ffcb5c;border-color:#123849}
 .breed .x{border:0;background:none;font-size:16px;padding:0 5px;margin-left:auto}
+/* The "?" before it (bar/ask.ts) keeps to the right edge with it. */
+.breed .b-ask.b-ask.b-ask{margin-left:auto}.breed .b-ask+.x{margin-left:0}
 .breed .good{color:var(--good)}.breed .bad{color:var(--bad)}.breed .dim{color:var(--b-dim)}
 .breed h3{margin:0;font:700 19px var(--b-type)}
 .breed .hd{display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
@@ -184,7 +188,7 @@ export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owne
   const one = (o: Owned): string => `<div class="one">${img(picture(o.species, o.genes, o.coat ?? null))}<button data-b="fly" data-at='${JSON.stringify(o.at)}' title="Go to ${esc(o.name)}">${esc(o.name)}</button>${bornHtml(o.species, o.genes, met, want, null)}</div>`
   const rows = TRAITS.filter((t) => met.includes(t) && [...copiesOf(givesOf(a), t), ...copiesOf(givesOf(b), t)].some((c) => c !== null))
   const wanted = (t: Trait, p: Pair): boolean => !!want && want.species === a.species && want.genes[t] !== undefined && lacks(copiesOf(want.genes, t), p, t) === 0
-  return `<div class="hd"><h3>${esc(a.name)} and ${esc(b.name)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
+  return `<div class="hd"><h3>${esc(a.name)} and ${esc(b.name)}</h3>${askMark('traits')}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
     (mates.length > 1 ? `<div class="mates"><span class="dim" style="align-self:center;font-weight:600">${esc(a.name)} can pair with:</span>${mates.map((m) => `<button data-b="mate" data-id="${m.o.at.kind === 'pen' ? m.o.at.pen : ''}" class="${m.o === b ? 'on' : ''}">${esc(m.o.name)}${m.now ? ' &#9829;' : ''} ${nearHtml(towards(want, m.o.species, m.o.genes))}</button>`).join('')}</div>` : '') +
     `<div class="two">${one(a)}${one(b)}</div>` +
     `<table><tr><td style="border:0"></td><td class="dim" style="border:0">Each egg gets one at random</td></tr>${rows.map((t) => `<tr><td>${TRAIT_NAME[t]}</td><td><div class="four">${eggsMay(givesOf(a), givesOf(b), t).map((p) => `<span class="${wanted(t, p) ? 'w' : ''}">${esc(pairSays(a.species, t, p))}</span>`).join('')}</div>${paired && lab && !lab.nudge ? lab.may.filter((w) => w[0] === t).map((w) => `<button style="font-size:12px;padding:1px 7px;margin:4px 4px 0 0" data-b="nudge" data-t="${w[0]}" data-v="${w[1]}" ${lab.affordable ? '' : unpaid(lab.priceM)} title="The lab does it once">${want?.species === a.species && copiesOf(want.genes, w[0]).includes(w[1]) ? '<b class="toward"><i class="f"></i></b> ' : ''}Next eggs only: ${esc(nudgeSays(a, b, w))}, guaranteed ${money(lab.priceM)}</button>`).join('') : ''}${lab?.nudge?.[0] === t ? `<div class="good" style="font-size:12px;margin-top:3px">${esc(SAY_LAB.nudge(nudgeSays(a, b, lab.nudge)))}</div>` : ''}</td></tr>`).join('') || '<tr><td></td><td class="dim">Nothing special to pass on.</td></tr>'}</table>` +
@@ -252,11 +256,13 @@ export const tinned = (g: Genes, side: 0 | 1, tin: string): Genes => {
   const was = copiesOf(g, 'coat'), to = (tin || null) as Copy | null, pair: Pair = side ? [was[0], to] : [to, g.coat ? was[1] : to]
   return pair[0] === null && pair[1] === null ? withCopies(g, 'coat', [null, null]) : ({ ...g, coat: pair } as Genes)
 }
+/** What the "?" of a page opens of the handbook. */
+const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-orders', lab: 'lab-dealer-and-orders' }
 /** The pages of the book, a tab each from the time there is something on it. The page stands still whatever is clicked. */
 export type Tab = 'want' | 'orders' | 'lab' | 'family' | 'wall'
 export const TAB: Readonly<Record<Tab, string>> = { want: 'Design an animal', orders: 'Orders', lab: 'Lab', family: 'Family tree', wall: 'Pictures' }
 export const bookHtml = (tab: Tab, tabs: readonly { readonly tab: Tab; readonly n: number }[], body: string): string =>
-  `<div class="tabs">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}" class="${t.tab === tab ? 'on' : ''}">${TAB[t.tab]}${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="bd">${body}</div>`
+  `<div class="tabs">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}" class="${t.tab === tab ? 'on' : ''}">${TAB[t.tab]}${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}${ARTICLE[tab] ? askMark(ARTICLE[tab]) : ''}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="bd">${body}</div>`
 
 /** The board: each order with who would do for it, and what it would bring now; `picture`: one like what is asked for, as he would draw it. */
 export function ordersHtml(rows: readonly { readonly o: Order; readonly picture: string | null; /** The animal he has drawn, by its name, where it would do. */ readonly drawn: string | null; /** One that has it all and is not offered, for it is his own (core/areas/orders.ts keptBack). */ readonly kept: string | null; readonly who: readonly { readonly who: Owned; readonly paysM: number; readonly share: number }[] }[], sure: string | null): string {

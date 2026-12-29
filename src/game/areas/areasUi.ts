@@ -53,6 +53,7 @@ import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
 import { boxOf, windowPlace } from '../bar/window.ts'
 import { clearOf } from './clearOf.ts'
+import { cardArticle } from './cardArticle.ts'
 import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
@@ -384,7 +385,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!(e.target instanceof Element && e.target.closest('[data-asks]'))) twice.letGo()
   }
   window.addEventListener('pointerdown', turnsAway, { capture: true })
-  const stands = windowPlace(card, '.h', true)
+  const stands = windowPlace(card, '.h', true, () => asked)
   acct.hidden = true
   let acctOpen = false
   // It lay over the letters and stayed there (day-4, D154): it goes with the next press on anything else.
@@ -746,6 +747,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   // ---------------------------------------------------------------- the card beside a thing
 
+  /** What the "?" of the card opens. */
+  let asked: ReturnType<typeof cardArticle> = null
   const drawCard = (m: UiModel): void => {
     const a = m.reading.areas.find((x) => x.area.id === m.active), i = m.inspect
     const s = areaSpec(m.active)
@@ -832,6 +835,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!html) return stands.shut()
     // While he writes a name on it, it is not written anew under his letters: the rooms let change with every plane.
     if (!(card.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement)) set(card, html)
+    asked = i ? cardArticle(i.kind, i.kind === 'building' ? a?.area.site.buildings.find((q) => q.id === i.id)?.kind : undefined) : null
     // Drawn once a frame.
     stands.at(`${m.active}:${JSON.stringify(i)}`, at, 1 / 60)
   }

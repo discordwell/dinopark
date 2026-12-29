@@ -97,7 +97,7 @@ export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], ho
     case 'animals': return [list('animals', 'Animals')]
     case 'houses': return houses ? [list('animals', 'Buildings')] : []
     case 'rides': return full('rides') ? [list('rides', 'Rides')] : []
-    case 'garden': return full('garden') ? [list('garden', 'Garden')] : []
+    case 'garden': return full('garden') ? [{ ...list('garden', 'Garden'), article: 'garden' }] : []
     case 'evenings': {
       // One way to call one: which of them is chosen on its card.
       return eveningPage('evening', CALL_EVENING, look().signs.evenings, evening)
