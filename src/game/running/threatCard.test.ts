@@ -3,7 +3,7 @@
  * pointer, and near that place the window took no click any more for as long as it was open.
  */
 import { afterEach, expect, it, vi } from 'vitest'
-import type { ThreatRow } from '../../core/view/threatRows.ts'
+import type { StormRow, ThreatRow } from '../../core/view/threatRows.ts'
 import { createThreatCard, type ThreatCardView } from './threatCard.ts'
 
 interface Fake { innerHTML: string; matches(s: string): boolean; readonly heard: Map<string, ((e: unknown) => void)[]> }
@@ -37,9 +37,10 @@ const row = (key: string, more: Partial<ThreatRow> = {}): ThreatRow => ({ key, n
 /** The window over a ground whose animals can be fenced, and what there is to press on it. */
 function opened(names: string[], cashM = 60) {
   const wired = new Set<string>(), helped: string[] = [], overlay = fakePage()
-  const card = createThreatCard(overlay, { fence: (keys) => { for (const k of keys) { wired.add(k); cashM -= 1 } }, open() {}, helps: (key, how) => void helped.push(`${key}:${how}`) })
+  let storm: StormRow | null = null
+  const card = createThreatCard(overlay, { fence: (keys) => { for (const k of keys) { wired.add(k); cashM -= 1 } }, open() {}, helps: (key, how) => void helped.push(`${key}:${how}`), closes(shut) { storm = storm && { ...storm, shut } }, station: () => void helped.push('station') })
   const of = (key: string): ThreatRow => (wired.has(key) ? row(key, { fence: null, fenced: true, when: null, soon: false }) : row(key, { fence: { priceM: 1, affordable: cashM >= 1 } }))
-  const draw = (): void => { const view: ThreatCardView = { rows: names.filter((n) => !wired.has(n)).map(of), of, cashM }; card.frame(view, 0.1) }
+  const draw = (): void => { const view: ThreatCardView = { rows: names.filter((n) => !wired.has(n)).map(of), of, cashM, storm }; card.frame(view, 0.1) }
   const el = card.el as unknown as Fake
   card.toggle()
   draw()
@@ -52,7 +53,7 @@ function opened(names: string[], cashM = 60) {
     for (const f of el.heard.get('click') ?? []) f({ target })
     draw()
   }
-  return { card, el, wired, helped, names, draw, buttons, press, rows: () => [...el.innerHTML.matchAll(/data-action="open" data-key="([^"]*)"/g)].map((m) => m[1]) }
+  return { card, el, wired, helped, names, draw, buttons, press, storms(s: StormRow | null) { storm = s; draw() }, rows: () => [...el.innerHTML.matchAll(/data-action="open" data-key="([^"]*)"/g)].map((m) => m[1]) }
 }
 
 it('answers every live button it has, wherever the pointer stands and whatever has come to it since', () => {
@@ -88,6 +89,24 @@ it('moves no row under the pointer: the fenced keep theirs, and whoever comes wa
   w.card.toggle()
   w.draw()
   expect(w.rows()).toEqual(['Louie', 'Otto'])
+})
+
+it('has the storm over all of them, with the zone to close, and to open again, and a station where none stands', () => {
+  const w = opened([]), of = (action: string) => w.buttons().find((b) => b.data.action === action)
+  expect(w.el.innerHTML).toContain('All fences hold.')
+  w.storms({ where: 'Stables', month: 'June', station: false, shut: false })
+  expect(w.el.innerHTML).toContain('Storm in June: fences without power')
+  expect(w.el.innerHTML).not.toContain('All fences hold.')
+  w.press(of('closes')!)
+  expect(of('closes')).toMatchObject({ text: 'Closed &#10003;', data: { shut: 'yes' } })
+  w.press(of('closes')!)
+  expect(of('closes')).toMatchObject({ text: 'Close it', data: { shut: 'no' } })
+  w.storms({ where: 'The zoo', month: null, station: null, shut: false })
+  expect(of('station')).toBeUndefined()
+  w.storms({ where: 'Stables', month: null, station: false, shut: false })
+  w.press(of('station')!)
+  expect(w.helped).toEqual(['station'])
+  expect(w.card.isOpen()).toBe(false)
 })
 
 it('fences all of them with one button, whose price is theirs together, and says what is missing where it cannot be paid', () => {

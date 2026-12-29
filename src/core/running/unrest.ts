@@ -25,6 +25,8 @@ export interface Stirs {
   /** How high its fence lets it climb. */
   readonly top: number
   readonly why: Restless
+  /** Its temper alone, whatever it lacks and whatever is round it. */
+  readonly temper: number
 }
 /** How much a ride has to stir one for it to count. */
 const STIRRED = 0.4
@@ -43,9 +45,10 @@ export function stirsOf(park: FbPark): readonly Stirs[] {
 function stirsAt(park: FbPark, pen: FbPen, hungry: boolean): Stirs {
   const watched = buildingsOf(park, 'control').some((b) => squareGap(b.corner, BUILDING_SIDE, pen.corner, sideOf(pen)) <= DAY.controlWatchCells)
   const stirred = stirredBy(park, pen.id) >= STIRRED, ate = isManeater(pen), lacks = hungry || stirred
+  const { nature } = WILD[pen.species], calms = nature === 'hunter' || nature === 'tyrant' ? 0 : UNREST.calms
   const temper = UNREST.temper[pen.species] * (pen.genes ? statsOf(pen.species, pen.genes, true).out : 1) * (ate ? UNREST.maneater : 1) * (watched ? UNREST.watched : 1)
   return {
-    pen: pen.id, top: UNREST.height[pen.fence], rise: lacks ? temper * (hungry ? UNREST.hungry : 1) * (stirred ? UNREST.stirred : 1) : pen.fence === 'wire' ? temper - UNREST.calms : -UNREST.calms,
+    pen: pen.id, temper, top: UNREST.height[pen.fence], rise: lacks ? temper * (hungry ? UNREST.hungry : 1) * (stirred ? UNREST.stirred : 1) : pen.fence === 'wire' ? temper - calms : -UNREST.calms,
     why: hungry ? 'hungry' : stirred ? (trainStirs(park, pen.id) ? 'stirred' : 'cabins') : ate ? 'maneater' : pen.fence === 'wire' ? 'wire' : 'strong',
   }
 }
@@ -87,6 +90,8 @@ export interface Goes {
   /** How near it is, 0 to 1. */
   readonly near: number
   readonly why: Restless
+  /** In a storm, whatever its fence (storm.ts). */
+  readonly storm?: true
 }
 type Goer = Goes & Stirs & { /** Months until it has been named for long enough. */ readonly waits: number }
 /** Everybody whose unrest climbs, the soonest first. */
@@ -110,6 +115,7 @@ export interface Next {
   readonly near: number
   /** Why, as far as it is so of every one of them. */
   readonly why: Restless | null
+  readonly storm?: true
 }
 /** Who is next: the very one that will go (R283), as long as they are kept as they are. Null where nobody's unrest climbs. */
 export function nextOf(h: Herd): Next | null {
@@ -126,19 +132,18 @@ export const moment = (seed: number, nth: number): number => createRng(seed).for
 /** Ticks until these go, as they are kept: once they are past the top by their moment, and the rest since the last one, `since` ticks ago (null: there was none), is over by as much. */
 export const ticksTo = (next: Next, late: number, since: number | null): number => Math.max(0, MONTH_TICKS * Math.max(next.months + late, since === null ? 0 : UNREST.rests + late - since / MONTH_TICKS))
 
-/** The break that these pens give (control/cases.ts), and its weather by the seed. */
-export function breakOf(park: FbPark, pens: readonly number[], seed: number): Case {
+/** The break that these pens give (control/cases.ts); `rain`: it is a storm's (storm.ts), and there is no other rain by day. */
+export function breakOf(park: FbPark, pens: readonly number[], seed: number, rain = false): Case {
   const natures = pens.map((id) => WILD[penById(park, id)!.species].nature), hunters = natures.filter((n) => n === 'hunter').length
-  const rain = createRng(seed).fork('rain').next() < UNREST.rain
   const kind: CaseKind = natures.includes('tyrant') ? 'large' : pens.length > 1 ? (hunters > 1 ? 'pair' : 'two') : hunters ? (rain ? 'rain' : 'hunter') : natures[0] === 'runner' ? 'runner' : 'first'
   return { kind, pens, rain, seed }
 }
 /**
- * The one that goes where a first is owed, and how well it does for one: a quiet animal, else a runner, else whoever there is; of those the most restless. Nobody behind a strong fence.
- * It is chosen once and kept (`Run.first`, `Isle.first`): with a strong fence round it nobody is owed any more, or each fence he bought would send the next one to its own.
+ * The one that goes where a first is owed, and how well it does for one: a quiet animal, else a runner, else whoever there is; of those the most restless. Nobody behind a strong fence, but in a storm (`any`).
+ * It is chosen once and kept (`Run.first`, `Isle.first`): with a strong fence round it nobody goes for it any more, or each fence he bought would send the next one to its own; in the zoo a storm comes instead (storm.ts).
  */
-export function owedOf(h: Pick<Herd, 'park' | 'unrest' | 'shut'>): { readonly pen: number; readonly rank: number } | null {
-  const of = stirsOf(h.park).filter((s) => !h.shut(s.pen) && penById(h.park, s.pen)!.fence === 'wire').map((s) => {
+export function owedOf(h: Pick<Herd, 'park' | 'unrest' | 'shut'>, any = false): { readonly pen: number; readonly rank: number } | null {
+  const of = stirsOf(h.park).filter((s) => !h.shut(s.pen) && (any || penById(h.park, s.pen)!.fence === 'wire')).map((s) => {
     const { species } = penById(h.park, s.pen)!
     return { pen: s.pen, rank: { grazer: species === 'diplodocus' ? 1 : 0, runner: 2, hunter: 4, tyrant: 6 }[WILD[species].nature], at: h.unrest.get(s.pen) ?? 0, rise: s.rise }
   })

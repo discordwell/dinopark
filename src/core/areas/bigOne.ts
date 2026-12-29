@@ -15,7 +15,7 @@ import { scatter } from '../running/guests.ts'
 import { createRng } from '../rng.ts'
 import { MONTH_TICKS, months } from '../running/clock.ts'
 import { UNREST } from '../data/breaks.ts'
-import { owesOne, roadTo, unrestIn, withUnrest } from './escapes.ts'
+import { bigAfter, owesOne, roadTo, unrestIn, withUnrest } from './escapes.ts'
 import { happenedTo } from '../frontback/moments.ts'
 import { isleLight, ownDayNow } from './ownDay.ts'
 import { stoneFor } from './stone.ts'
@@ -59,7 +59,7 @@ export function bigSettled(isle: Isle): Isle {
   if (isle.big && bigDue(isle) && owesOne(isle, isle.day * MONTH_TICKS)) return { ...isle, big: { ...isle.big, on: isle.day + 2 } }
   if (isle.big || !ripe(isle)) return isle
   const nears = (isle.nears ?? 0) + nearer(isle)
-  return nears >= BIG_ONE.count ? { ...isle, nears, big: { on: isle.day + 2, came: null } } : { ...isle, nears }
+  return nears >= BIG_ONE.count ? { ...isle, nears, big: { on: bigAfter(isle.day + 2, isle.storms), came: null } } : { ...isle, nears }
 }
 
 /** The area where the player's chair is: the command center's. */

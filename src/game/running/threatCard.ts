@@ -7,7 +7,7 @@
  */
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
-import { THREAT_WORDS as SAYS, type ThreatRow } from '../../core/view/threatRows.ts'
+import { THREAT_WORDS as SAYS, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import { windowPlace } from '../bar/window.ts'
 import { unpaid } from '../builder/no.ts'
@@ -26,10 +26,17 @@ const CSS = `
 .run-threatens .who .is :is(.soon,.eater){color:var(--b-low);font-weight:600}
 .run-threatens .who .pay{grid-column:3;grid-row:1/3;min-width:92px}
 .run-threatens .who .pay small{display:block;opacity:.85}
+.run-threatens .storm{flex:none}
+.run-threatens .storm>svg{color:var(--b-dim)}
+.run-threatens .storm .is{grid-column:2/4}
+.run-threatens .storm .two{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;padding-top:5px}
 .run-threatens .foot{flex:none;display:flex;flex-direction:column;gap:7px;padding-top:8px}
 .run-threatens .foot button{width:100%}
 .run-threatens .calm{padding-top:8px;font-weight:600}
 `
+
+/** A cloud with its lightning. */
+const CLOUD = '<svg viewBox="0 0 34 28" fill="currentColor"><path d="M9 18a6 6 0 0 1 .6-12A8.5 8.5 0 0 1 26 7.6 5.3 5.3 0 0 1 26 18z"/><path d="M18.5 14l-5 7h4l-2 6 6.5-8h-4l2-5z" fill="#e9a800"/></svg>'
 
 export interface ThreatCardView {
   /** Everybody it names now, the soonest first. */
@@ -37,6 +44,8 @@ export interface ThreatCardView {
   /** One that it named before, by its key; null once it is gone. */
   of(key: string): ThreatRow | null
   readonly cashM: number
+  /** The storm that is told, over all of them. */
+  readonly storm: StormRow | null
 }
 
 export interface ThreatCard {
@@ -56,6 +65,9 @@ export interface ThreatCardDoes {
   open(key: string): void
   /** What ends its danger where no fence does: a keeper yard in the hand, or its own card, on which it is moved. */
   helps(key: string, how: 'feed' | 'move'): void
+  /** The zone of the storm closed for it, or open again; and a security station for it in the hand. */
+  closes(shut: boolean): void
+  station(): void
 }
 
 export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): ThreatCard {
@@ -74,6 +86,8 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
     else if (action === 'helps') { shut(); on.helps(data.key!, data.how as 'feed' | 'move') }
     else if (action === 'fence') on.fence([data.key!])
     else if (action === 'all') on.fence(wired)
+    else if (action === 'closes') on.closes(data.shut === 'no')
+    else if (action === 'station') { shut(); on.station() }
   })
   panel.el.hidden = true
   const place = windowPlace(panel.el, '.head', true, 'when-animals-escape')
@@ -84,6 +98,9 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
     const pay = r.fence ? `<button class="pay${only ? ' buy' : ''}" data-action="fence" ${key} data-tip="${esc(CARD_WORDS.fence)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(SAYS.fence)} ${money(r.fence.priceM)}${guests}</button>` : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
     return `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<button class="name" data-action="open" ${key}>${esc(r.name)}</button><div class="is">${r.where ? `<span class="zone">${esc(r.where)}</span>` : ''}${r.when ? `<span class="when${r.soon ? ' soon' : ''}">${esc(r.when)}</span>` : ''}${lacks}</div>${pay}</div>`
   }
+  const storm = (s: StormRow): string => `<div class="who storm">${CLOUD}<b class="name">${esc(s.where)}</b><div class="is"><span class="soon">${esc(SAYS.storm(s.month))}</span></div><div class="two">` +
+    (s.station === null ? '' : s.station ? `<button disabled>${esc(SAYS.station)} &#10003;</button>` : `<button data-action="station" data-tip="${esc(SAYS.stationDoes)}">${esc(SAYS.station)}</button>`) +
+    `<button class="${s.shut ? 'on' : ''}" data-action="closes" data-shut="${s.shut ? 'yes' : 'no'}" data-tip="${esc(SAYS.closeDoes)}">${s.shut ? `${esc(SAYS.closed)} &#10003;` : esc(SAYS.close)}</button></div></div>`
   return {
     el: panel.el,
     toggle() { if (open) shut(); else { shut(); open = true } },
@@ -101,7 +118,7 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
       all ||= wires.length > 1
       const button = !all ? '' : wires.length ? `<button class="buy" data-action="all" ${priceM <= v.cashM + 1e-9 ? '' : unpaid(priceM)}>${esc(SAYS.all)}: ${money(priceM)}</button>` : `<button disabled>${esc(SAYS.all)} &#10003;</button>`
       panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        (rows.length ? `<div class="rows" data-scrolls="threat">${rows.map((r) => row(r, !all)).join('')}</div>` : `<p class="calm">${esc(SAYS.calm)}</p>`) +
+        (v.storm ? storm(v.storm) : '') + (rows.length ? `<div class="rows" data-scrolls="threat">${rows.map((r) => row(r, !all)).join('')}</div>` : v.storm ? '' : `<p class="calm">${esc(SAYS.calm)}</p>`) +
         (rows.some((r) => r.fence || r.fenced) ? `<div class="foot">${button}<small>${esc(CARD_WORDS.fenceDoes)}</small></div>` : ''))
       place.at('threat', overlay.querySelector('.b-shield')?.getBoundingClientRect() ?? null, seconds, true)
     },

@@ -22,7 +22,7 @@ export const UNREST = {
   stirred: 2,
   /** A Maneater's. */
   maneater: 2,
-  /** What it loses in a month in which it lacks nothing: a plant-eater all of its temper. */
+  /** What a plant-eater, or whoever is behind a strong fence, loses in a month in which it lacks nothing: all of a plant-eater's temper. Food does not calm what hunts. */
   calms: 0.1,
   /** The command center close by: its people see it at the fence, and are there. */
   watched: 0.5,
@@ -40,8 +40,6 @@ export const UNREST = {
   /** After a break nobody goes for so many months, and the others are so much quieter. */
   rests: 1,
   quieter: 0.7,
-  /** The share of those that come in the rain. */
-  rain: 0.25,
   /** It is reckoned so many times a month. */
   steps: 30,
   /** On the island, for whoever has met none there: one that hurts nobody by itself goes in this month, so that nobody comes to the great one without having sat at the screen (the coordinating session, 2026-12-27). */

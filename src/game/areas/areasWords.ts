@@ -78,6 +78,8 @@ export type Cure = 'feed' | 'fence' | 'thrill' | 'station' | 'none'
 const two = (names: readonly string[]): string => names.join(' and ')
 /** Under what makes a place safer, before the click: guests like it from 3 to 7 (RATING.comfort). `more`: guests more or fewer for the safety alone; a station costs guests for its place as well, and says the rating and no more. */
 export const SAFER = (now: number, then: number, more = 0): string => `Safety ${now} → ${then}/10${more ? `: ${Math.abs(more)} ${more < 0 ? 'fewer' : 'more'} ${Math.abs(more) === 1 ? 'guest' : 'guests'}` : ''}`
+/** A storm that is told, aloud once: in which zone. */
+export const STORM_WARNS = (area: string): string => `Storm coming at ${area.replace(/^The /, 'the ')}. Click the shield.`
 /** The button in the warning where a fence is what holds them, for as many as go behind wire (31 of the strangers' pictures, 2026-12-29: both wanted to press the sentence that named it). */
 export const FENCE_BUYS = (n: number, m: number): string => `${CARD_WORDS.fence}${n > 1 ? 's' : ''} ${money(m)}`
 /** Whoever looks after it, aloud, once, as it begins. */

@@ -37,7 +37,7 @@ function until(run: Run, fence: FenceKind, fed: boolean): Map<string, number> {
 }
 
 describe('unrest', () => {
-  it('takes a hungry hunter over wire in little more than a month, a fed one in five, and a fed plant-eater never; a better fence holds as much longer as it is higher', () => {
+  it('takes a hungry hunter over wire in little more than a month, a fed one in four, and a fed plant-eater never; a better fence holds as much longer as it is higher', () => {
     const run = playRunning(4, 'careful', { days: 9, leaves: true }).run, hungry = until(run, 'wire', false), fed = until(run, 'wire', true)
     expect(hungry.size).toBeGreaterThan(1)
     for (const [species, months] of hungry) if (WILD[species as keyof typeof WILD].nature === 'hunter') expect(months).toBeLessThan(2.5)
@@ -45,7 +45,7 @@ describe('unrest', () => {
     // Behind a strong fence whoever is fed stays.
     for (const months of until(run, 'electric', true).values()) expect(months).toBe(Infinity)
     for (const [species, months] of hungry) {
-      expect(fed.get(species) ?? Infinity).toBeGreaterThan(3 * months)
+      expect(fed.get(species) ?? Infinity).toBeGreaterThan(2.9 * months)
       expect(until(run, 'electric', false).get(species)).toBeCloseTo(2 * months, 9)
       expect(until(run, 'moat', false).get(species)).toBeCloseTo(3 * months, 9)
     }
@@ -79,14 +79,16 @@ describe('who THREAT names', () => {
   it('is whoever goes, and it had said "any time now" of it for a good while', () => {
     let out = 0
     for (const seed of [101, 102, 103, 104]) {
-      let since = 0, soon: string | null = null
+      let since = 0, soon: number | null = null, named: readonly number[] = []
       playRunning(seed, 'follower', { leaves: true, days: 26, onTick(run) {
         if (run.escape) {
-          if (soon !== null) { expect(run.escape.case.pens.map(String).join()).toBe(soon); expect(run.tick - since).toBeGreaterThan(MONTH_TICKS / 20); out++ }
+          // Another that is at its top by then may go with it, whom the window has as well.
+          if (soon !== null) { expect(run.escape.case.pens[0]).toBe(soon); expect(named).toEqual(expect.arrayContaining([...run.escape.case.pens])); expect(run.tick - since).toBeGreaterThan(MONTH_TICKS / 20); out++ }
           soon = null
           return
         }
-        const t = threatView(run), now = t?.soon ? t.pens.join() : null
+        const t = threatView(run), now = t?.soon ? t.pens[0]! : null
+        named = comingNow(run).map((g) => g.pen)
         if (now !== null) expect(threatRows(run).filter((r) => r.soon).map((r) => r.name)).toEqual(expect.arrayContaining(t!.pens.map((id) => penById(run.park, id)!.name)))
         if (now !== soon) { soon = now; since = run.tick }
       } })
@@ -148,7 +150,7 @@ describe('who THREAT names', () => {
 })
 
 describe('a fence he has paid for', () => {
-  it('takes whoever it is round off the window and off the bar at once, and for good while it is fed; the first of all as well, and nobody is owed in its place', () => {
+  it('takes whoever it is round off the window and off the bar at once, and for good while it is fed, but in a storm; the first of all as well, and no other goes in its place', () => {
     for (const seed of [101, 102, 103]) {
       const run = zoo(seed)
       while (!nearInZoo(run).length) tickRun(run)
@@ -161,7 +163,7 @@ describe('a fence he has paid for', () => {
       expect(threatRows(run).map((r) => r.key)).toEqual(before.filter((k) => k !== String(first)))
       for (let i = 0; i < 2 * DAY_TICKS; i++) {
         tickRun(run)
-        expect(comingNow(run).filter((g) => g.pen === first && g.why !== 'hungry')).toEqual([])
+        expect(comingNow(run).filter((g) => g.pen === first && g.why !== 'hungry' && !g.storm)).toEqual([])
       }
     }
   }, 60_000)

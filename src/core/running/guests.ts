@@ -25,6 +25,7 @@ import { childrenOf, playFor } from './playground.ts'
 import { strollFor, type Stroll } from './stroll.ts'
 import { MANEATER } from '../data/breaks.ts'
 import { maneatersOf, talkShare, thrillFor } from './weight.ts'
+import { isClosed } from './storm.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -86,6 +87,8 @@ export function arrivals(run: Run): void {
   const slot = ofMonth(run.tick), sizes = RUN_GUESTS.party
   run.came -= run.cameAt[slot]!
   run.cameAt[slot] = 0
+  // Closed for a storm nobody comes, and nobody is made up for.
+  if (isClosed(run.storms?.now, run.tick)) return sendHome(run)
   const eaters = maneatersOf(run.park)
   if (eaters.length) {
     run.thrills += (sightsOf(run.park).reduce((n, s) => n + s.guests, 0) * staysOn(run) * thrillFor(eaters.length)) / MONTH_TICKS
@@ -159,6 +162,11 @@ function goHome(run: Run, p: Party, thought: Thought = 'home'): void {
   p.play = undefined
   p.pen = -1
   think(run, p, thought)
+}
+
+/** Everybody on his feet turns for the gate. */
+export function sendHome(run: Run): void {
+  for (const p of run.parties) if (p.doing !== 'ride' && p.pen >= 0) goHome(run, p)
 }
 
 function giveUp(run: Run, p: Party, why: GaveUp): void {

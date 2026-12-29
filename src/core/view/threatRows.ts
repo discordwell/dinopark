@@ -4,11 +4,14 @@
  * The words of the window, and the zoo's rows; the island's are game/areas/isleView.ts's.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_FENCE } from '../data/frontBack.ts'
+import { FB_BUILDING, FB_FENCE } from '../data/frontBack.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { penById, type FbPen } from '../frontback/park.ts'
+import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
 import { comingNow } from '../running/escapes.ts'
 import { cashOf, type Run } from '../running/state.ts'
+import { monthOf } from '../running/clock.ts'
+import { MONTH_TICKS } from '../data/breaks.ts'
+import type { Storm } from '../running/storm.ts'
 import type { Goes, Restless } from '../running/unrest.ts'
 import type { Doing } from './runView.ts'
 import { DOING_SAYS, whenSays } from './runWords.ts'
@@ -32,7 +35,28 @@ export interface ThreatRow {
   readonly fenced: boolean
 }
 
+/** Over the rows, while a storm is told: where the fences lose their power, and what helps, for no fence does. */
+export interface StormRow {
+  readonly where: string
+  /** The month it comes in; null once it is there. */
+  readonly month: string | null
+  /** Whether a security station stands there; null where none can be had yet. */
+  readonly station: boolean | null
+  readonly shut: boolean
+}
+/** `since`: months gone by before the first of this ground's. */
+export const stormRow = (s: Storm, tick: number, since: number, own: Pick<StormRow, 'where' | 'station'>): StormRow => ({ ...own, month: tick < s.on ? monthOf(since + Math.floor(s.on / MONTH_TICKS)) : null, shut: s.shut === true })
+
 export const THREAT_WORDS = {
+  zoo: 'The zoo',
+  storm: (month: string | null): string => `Storm${month ? ` in ${month}` : ''}: fences without power`,
+  /** When the animal goes that it lets out. */
+  inIt: 'in the storm',
+  station: 'Security station',
+  stationDoes: 'Guards there in seconds',
+  close: 'Close it',
+  closed: 'Closed',
+  closeDoes: 'No guests, no takings during the storm',
   fence: 'Fence',
   all: 'Fence all',
   /** Nobody may go within two months. */
@@ -50,7 +74,7 @@ const WHY: Readonly<Partial<Record<Restless, string>>> = { hungry: 'Hungry', sti
 /** What the window says of an animal, and what can be done: `goes` is null for one that stays. */
 export const threatRow = (p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence'>): ThreatRow => ({
   ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
-  when: goes && whenSays(goes.months), soon: goes !== null && whenSays(goes.months) === whenSays(0),
+  when: goes && (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)), soon: goes !== null && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
   lacks: goes?.why === 'hungry' ? 'feed' : goes?.why === 'stirred' || goes?.why === 'cabins' ? 'move' : null, why: (goes && WHY[goes.why]) ?? null,
 })
 
@@ -62,6 +86,11 @@ export function isAbout(what: Doing | undefined, goes: ThreatRow | null): { read
   return goes?.when && helps ? { does, doesWhy: THREAT_WORDS.restless(goes.when, goes.lacks && goes.why, helps) } : { does: '' }
 }
 
+/** The zoo's storm. */
+export function stormIn(run: Run): StormRow | null {
+  const s = run.storms?.now
+  return s && !s.went ? stormRow(s, run.tick, 0, { where: THREAT_WORDS.zoo, station: run.park.round >= FB_BUILDING.station.round ? buildingsOf(run.park, 'station').length > 0 : null }) : null
+}
 /** The zoo's: everybody the window names, and one of them by its pen, named or not. */
 export const threatRows = (run: Run): readonly ThreatRow[] => comingNow(run).flatMap((g) => rowOf(run, g.pen) ?? [])
 export function rowOf(run: Run, pen: number): ThreatRow | null {

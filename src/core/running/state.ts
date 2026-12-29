@@ -19,6 +19,7 @@ import type { Lack } from '../frontback/rules.ts'
 import type { Sight } from './sights.ts'
 import type { Play } from './playground.ts'
 import type { Stroll } from './stroll.ts'
+import type { Storms } from './storm.ts'
 import type { SceneryKind, Worth } from '../data/scenery.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
@@ -414,6 +415,8 @@ export interface Run {
   unrest: ReadonlyMap<number, number>
   named?: ReadonlyMap<number, number> | undefined
   first?: number | undefined
+  /** The storms (storm.ts); absent until the first escape is behind him or is to be one. */
+  storms?: Storms | undefined
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]

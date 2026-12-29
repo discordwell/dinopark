@@ -223,7 +223,8 @@ import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 import { amongWashes } from './heldLook.ts'
-import { animalOf, askOf, looseOf, threatOf, threatRowOf, whyOf } from './isleView.ts'
+import { animalOf, askOf, looseOf, stormTold, threatOf, threatRowOf, whyOf } from './isleView.ts'
+import { isStorming } from '../../core/running/storm.ts'
 
 export interface AreasStart {
   readonly seed: number
@@ -603,6 +604,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Whoever looks after the one that goes next has seen it begin, and says so once for each animal and cure, on no two days running (R332: three in a row got out before anybody named one). */
   let warned = -9, leansAt = 0
   const warnNow = (): void => {
+    const storm = stormTold(r), told = `storm:${storm?.on}`
+    if (storm && !said.has(told)) { said.add(told); return say(storm.area, () => (r.escape ? null : stormTold(r)?.warns ?? null), 14, undefined, undefined, 'Head keeper') }
     const t = threatOf(r)
     if (!t?.warns || !t.at || r.isle.day < warned + 2 || said.has(`warns:${t.why}`)) return
     said.add(`warns:${t.why}`)
@@ -1679,6 +1682,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     fence(keys) { if (keys.map(goer).map(({ area, pen }) => doAct({ do: 'site', area, action: { type: 'fence', id: pen, fence: 'electric' } })).includes(true)) sound('ui.place') },
     open(key) { const { area, pen } = goer(key); find(area, pen) },
     helps(key, how) { const { area, pen } = goer(key); find(area, pen); if (how === 'feed') { tab = 'build'; hold({ kind: 'building', what: 'yard' }) } },
+    closes(shut) { if (doAct({ do: 'storm', shut })) sound('ui.click') },
+    station() { const s = stormTold(r); if (!s) return; enter(s.area); tab = 'build'; hold({ kind: 'building', what: 'station' }) },
   })
   const card = createAnimalCard(overlay, {
     rename: (id, name) => void site$({ type: 'rename', id, name }),
@@ -3089,7 +3094,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     { const s = control || r.escape ? null : soldNow(); sold.frame(s, soldM, seconds) }
     if (inspect || tool || roped?.showing() || breed.isOpen() || ownDay.isOpen()) threatens.close()
     threatens.frame(control || r.escape || r.cut || !threat ? null : {
-      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM,
+      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM, storm: stormTold(r)?.row ?? null,
     }, seconds)
     if (roped) roped.card(!control && !r.escape, seconds)
     else if (lines.has(active)) lines.now().card(false, 0)
@@ -3097,6 +3102,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel(lying, x, y), [], whole ? 99 : paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
+    else if (isStorming(isle.storms?.now, r.tick)) dryAt = Math.max(dryAt, clock + 1)
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
     const light = ownDay.light(film.on() ? FILM_HOUR : hourSeen(), lights(), seconds)
     // The town's as well (D288): from the hour its first window lights, else its gate's lamp alone.

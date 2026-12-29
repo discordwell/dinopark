@@ -12,6 +12,7 @@ import { act, type Action, type Laid, type Put, type Refusal } from '../frontbac
 import { lastSold } from '../frontback/sold.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import { DAY_TICKS } from '../running/clock.ts'
+import { stormShut } from '../running/storm.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type FbPiece, type Turn } from '../frontback/park.ts'
 import { cornerSpot, isBound, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { layGates } from '../frontback/grounds.ts'
@@ -106,6 +107,8 @@ export type AreaAct =
   | { readonly do: 'replant'; readonly area: HeartId; readonly from: HeartId; readonly piece: number; readonly put: Put }
   /** Men sent for one that got away and has been seen (R331): they are back the morning after, with it or without. */
   | { readonly do: 'fetch'; readonly lost: number }
+  /** The zone the storm is told for closed while it lasts, or open again (running/storm.ts). */
+  | { readonly do: 'storm'; readonly shut: boolean }
   /** One in its crate sold, for what a pen's animal sells for. */
   | { readonly do: 'sellCrate'; readonly crate: number }
   /** The dealer asked for one of a kind that shows a thing it has by nature (MARKET.askM); he looks for one at a time. */
@@ -367,6 +370,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     return pay({ ...isle, bred: { ...isle.bred, ...(looks && a.want ? { looks: { ...looks, drawn: true } } : {}), want: a.want && { ...a.want, name: name! } } }, 0)
   }
   if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
+  if (a.do === 'storm') { const storms = stormShut(isle.storms, a.shut, tick); return storms ? pay({ ...isle, storms }, 0) : no({ code: 'same' }) }
   if (a.do === 'seenWhy') { const said = saidWhy(isle, a.what); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'toldSeat') { const said = seatSaid(isle); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'byRoad') { const set = roadAfter(isle, a); return set ? pay(set.isle, set.priceM) : no({ code: 'same' }) }

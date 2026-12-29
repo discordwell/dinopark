@@ -27,7 +27,7 @@ import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
 import { BEFORE_ISLE, isleDated } from './dated.ts'
 import { attention, brought, cast, copy, drawing, fence, genes, had, killed, lately, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
-import { books, caseKind, caseShape, offerKind, talk, walkShape, type WalkKept } from './runShape.ts'
+import { books, caseKind, caseShape, offerKind, stormsShape, talk, walkShape, type WalkKept } from './runShape.ts'
 import { bool, either, flag, later, list, mapOf, maybe, namesOf, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, Unread, type Shape } from './shape.ts'
 
 /** A zone's id: a kind, or a kind with its number and place. */
@@ -118,7 +118,7 @@ export const isleShape: Shape<Isle> = thing<Isle>({
   camps: maybe(list(camp)), byRoad: maybe(list(roadThing)),
   host: maybe(thing<Host>({ says: oneOf('asks', 'later', 'yes', 'no'), on: num, planes: flag, left: maybe(num) })), stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), litter: maybe(list(thing<Litter>({ what: oneOf('helicopter', 'jeep', 'tree'), x: num, z: num, turn: num, day: num }))), crew: maybe(crew), deeds: maybe(list(deed)), seenWhy: maybe(list(namesOf<DeedKind>(DEEDS.days))), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
   wishes: recordOf(heart, num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num, by: maybe(books) })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
-  talk: later(orNull(talk), null), met: list(caseKind), outs: num, unrest: maybe(list(unrest)), first: maybe(thing<NonNullable<Isle['first']>>({ area: heart, pen: num })), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), nears: maybe(num), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
+  talk: later(orNull(talk), null), met: list(caseKind), outs: num, unrest: maybe(list(unrest)), first: maybe(thing<NonNullable<Isle['first']>>({ area: heart, pen: num })), storms: maybe(stormsShape(maybe(heart))), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), nears: maybe(num), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
   given: maybe(list(thing<Given>({ kind: givenKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),
 }, isleDated)
 

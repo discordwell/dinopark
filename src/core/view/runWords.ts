@@ -174,7 +174,7 @@ export const CARD_WORDS = {
   colour: 'Color',
   fence: 'Electric fence',
   /** Said where it is bought, and true to the rule (running/unrest.ts stirsAt): two strangers paid for it again and again, and saw the very animal get out. */
-  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month. Holds fed animals for good.`,
+  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month. Holds fed animals, but not in a storm.`,
   crate: 'Move to another zone', here: 'Move within this zone',
   crateDoes: 'Waits in a crate until you place it in the other zone.',
   /** R425: one that runs on a range, off it and into the hand. */
@@ -351,6 +351,8 @@ export const THREAT_ALOUD = {
  * R387: what a keeper says of two that go for their fence together where nothing is wrong with them, and no more than that (R442). Of one alone: carerWords.ts `wellSays`.
  */
 export const WELL_BOTH = (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are not hungry. Only a strong fence helps.”`
+/** A storm that is told, aloud once (running/storm.ts); the island's names the zone (areasWords.ts STORM_WARNS). */
+export const STORM_ALOUD = 'Storm coming. Click the shield.'
 /** The shield in its own few words: the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'Click the shield to see which animals may escape.'
 

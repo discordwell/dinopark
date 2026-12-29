@@ -25,6 +25,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Brought, Cast, Drawing, FbPark, FbPen, FbPiece, Had, Killed, PenLook, Turn } from '../frontback/park.ts'
 import { dateOf } from '../running/clock.ts'
 import type { Offer, Talk } from '../running/state.ts'
+import type { Storms } from '../running/storm.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
 import type { Home } from './homes.ts'
@@ -408,6 +409,8 @@ export interface Isle {
   readonly unrest?: readonly { readonly area: HeartId; readonly pen: number; readonly at: number; readonly since?: number | undefined }[]
   /** The one that was owed him as the first of the island, once it has been chosen (areas/escapes.ts). */
   readonly first?: { readonly area: HeartId; readonly pen: number } | undefined
+  /** The storms (running/storm.ts), counted from the landing; absent till a month begins. */
+  readonly storms?: Storms | undefined
   readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
   readonly lastOver: number
   /** The big one (R274): the month it is to come in, from 1, once that is settled; and the one it came in. */

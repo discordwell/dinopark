@@ -14,7 +14,7 @@ import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { FALLS, MONTH_TICKS, isAt, isLast, isStep, months, ofMonth } from '../running/clock.ts'
-import { walkTick } from '../running/guests.ts'
+import { sendHome, walkTick } from '../running/guests.ts'
 import { ridesChanged, rideTick } from '../running/ride.ts'
 import { keepersTick } from '../running/keepers.ts'
 import { mendTick } from '../running/mends.ts'
@@ -26,7 +26,7 @@ import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { carersMet } from './carers.ts'
 import { askable, billsBy, billsM, guns, herds, leaseTakes, letterComes, letterDue, lettersMet, recordComes, wishesMet, type Passed } from './day.ts'
-import { escapeOver, isOut, talkOf, unrestOn } from './escapes.ts'
+import { closedFor, escapeOver, isOut, talkOf, unrestOn } from './escapes.ts'
 import { givenComes } from './given.ts'
 import { hostDawn, hostPays } from './host.ts'
 import { lostHour } from './lost.ts'
@@ -156,7 +156,9 @@ export function tickIsle(r: IsleRun): void {
     for (const [pen, until] of run.shut) if (tick >= until) run.shut.delete(pen)
     if (landed > 0 && read.guests > 0) run.owed += (landed * a.guests) / read.guests
     const ways = over.get(a.area.id)
-    setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a), own?.area === a.area.id, ways && ((p, roll) => setsOver(r.walks, a.area.id, ways, p, roll, shareOver(a, ways), read.roomM)))
+    // Closed for a storm nobody sets out there, and whoever is there goes home.
+    if (closedFor(r.isle, a.area.id, tick)) sendHome(run)
+    else setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a), own?.area === a.area.id, ways && ((p, roll) => setsOver(r.walks, a.area.id, ways, p, roll, shareOver(a, ways), read.roomM)))
     rideTick(run)
     walkTick(run)
     keepersTick(run)

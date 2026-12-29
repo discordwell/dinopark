@@ -12,13 +12,14 @@ import type { Case, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, breakOf, comingOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, steppedOn, ticksTo, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { STEP_TICKS, breakOf, comingOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, steppedOn, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { canGo, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
 import { huntOf } from './hunt.ts'
 import { fieldOf } from './night.ts'
-import { ownDayNow } from './ownDay.ts'
+import { ownDayAhead, ownDayNow } from './ownDay.ts'
 import { parted } from './names.ts'
 import { underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
@@ -53,9 +54,34 @@ function herdsOf(isle: Isle, tick: number): readonly { readonly area: HeartId; r
   return all.map((x) => (x.area === owed?.area ? { ...x, herd: { ...x.herd, owed: owed.pen } } : x))
 }
 
+/** The storm that is told, over its zone. */
+export type StormOn = Storm & { readonly area: HeartId }
+export const stormOn = (isle: Pick<Isle, 'storms'>): StormOn | undefined => { const s = isle.storms?.now; return s?.area === undefined ? undefined : { ...s, area: s.area } }
+/** Whether a zone is closed for it just now. */
+export const closedFor = (isle: Pick<Isle, 'storms'>, area: HeartId, tick: number): boolean => isle.storms?.now?.area === area && isClosed(isle.storms.now, tick)
+/**
+ * The storms, counted from the landing: the current fails in a zone with a strong fence. None is told while the great night is on its way; and one that is told before that is known has a month
+ * between it and that night, which waits for it (bigOne.ts bigSettled).
+ */
+function stormsIn(isle: Isle, tick: number, herds: ReturnType<typeof herdsOf>): Isle {
+  const { seed } = isle, kept = isle.storms ?? { n: 0, since: tick }, coming = isle.big?.came === null, herdAt = (area: HeartId | undefined): Herd | undefined => herds.find((x) => x.area === area)?.herd
+  const storms = stormsOn(kept, {
+    seed, tick, first: null,
+    soonest: (on, told) => (coming && !told ? Infinity : outOfMonth(Math.max(on, isle.outs > 0 ? isle.lastOver + UNREST.rests * MONTH_TICKS : 0), ownDayAhead(isle)?.on ?? null)),
+    pick(n) {
+      const zones = herds.filter(({ herd }) => hasCurrent(herd)), at = zones.length ? zones[createRng(seed).fork(`storm:${n}:where`).int(zones.length)]! : null, pen = at && stirsMost(at.herd, false)
+      return at && pen !== null ? { area: at.area, pen } : null
+    },
+    stands(s) { const h = herdAt(s.area); return h !== undefined && hasCurrent(h) && canGo(h, s.pen) },
+  })
+  return storms === isle.storms ? isle : { ...isle, storms, ...(isle.big?.came === null ? { big: { ...isle.big, on: bigAfter(isle.big.on, storms) } } : {}) }
+}
+/** The month, from 1, in which the great one may come at the soonest with these storms: none in the month before it. */
+export const bigAfter = (on: number, storms: Storms | undefined): number => (storms?.now ? Math.max(on, Math.floor(storms.now.on / MONTH_TICKS) + 3) : on)
+
 export interface NextOut extends Next { readonly area: HeartId }
 export interface GoesOut extends Goes { readonly area: HeartId }
-interface Comes { readonly tick: number; readonly next: NextOut | null; /** Whom the Threat window names (unrest.ts `comingOf`), over all the areas. */ readonly all: readonly GoesOut[]; /** One is owed yet. */ readonly owed: boolean }
+interface Comes { readonly tick: number; readonly next: NextOut | null; /** In how many ticks. */ readonly ticks: number; /** Whom the Threat window names (unrest.ts `comingOf`), over all the areas. */ readonly all: readonly GoesOut[]; /** One is owed yet. */ readonly owed: boolean }
 const comes = new WeakMap<Isle, Comes>()
 function comesOn(isle: Isle, tick: number): Comes {
   const was = comes.get(isle)
@@ -64,7 +90,9 @@ function comesOn(isle: Isle, tick: number): Comes {
   const herds = herdsOf(isle, tick), soonest = (p: { readonly months: number; readonly near: number }, q: { readonly months: number; readonly near: number }): number => p.months - q.months || q.near - p.near
   const rested = <T extends { readonly months: number }>(g: T): T => (rest > 0 && g.months < rest ? { ...g, months: rest } : g)
   const first = herds.flatMap(({ area, herd }): NextOut[] => { const n = nextOf(herd); return n ? [{ ...n, area }] : [] }).sort(soonest)[0]
-  const now: Comes = { tick, next: first ? rested(first) : null, all: herds.flatMap(({ area, herd }) => comingOf(herd).map((g): GoesOut => ({ ...g, area }))).sort(soonest).map(rested), owed: herds.some(({ herd }) => herd.owed !== null) }
+  const storm = stormOn(isle), all = herds.flatMap(({ area, herd }) => comingOf(herd).map((g): GoesOut => ({ ...g, area }))).sort(soonest).map(rested)
+  const { next, ticks } = soonerOf(first ? rested(first) : null, storm, tick, moment(isle.seed, isle.outs), isle.outs > 0 ? tick - isle.lastOver : null, (_, n): NextOut => ({ ...n, area: storm!.area }))
+  const now: Comes = { tick, next, ticks, all: withStorm(all, storm, tick, (g) => g.area === storm!.area && g.pen === storm!.pen, (_, g): GoesOut => ({ ...g, area: storm!.area })), owed: herds.some(({ herd }) => herd.owed !== null) }
   comes.set(isle, now)
   return now
 }
@@ -75,7 +103,7 @@ export const comingOn = (isle: Isle, tick: number): readonly GoesOut[] => comesO
 /** The break the island would have now, by its pens, its fences and how they are fed. */
 export function nextOut(isle: Isle, tick: number): { readonly area: HeartId; readonly case: Case } | null {
   const next = nextOn(isle, tick)
-  return next && { area: next.area, case: { ...breakOf(areaOf(isle, next.area)!.site, next.pens, createRng(isle.seed).fork(`case:${isle.outs}`).int(2147483648)), road: roadTo(isle, next.area) } }
+  return next && { area: next.area, case: { ...breakOf(areaOf(isle, next.area)!.site, next.pens, createRng(isle.seed).fork(`case:${isle.outs}`).int(2147483648), next.storm), road: roadTo(isle, next.area), ...(closedFor(isle, next.area, tick) ? { empty: true as const } : {}) } }
 }
 /** Each step of the clock: every animal of the island grows more restless, or less. In the month of a day of his own none does. */
 export function unrestOn(r: IsleRun): void {
@@ -83,15 +111,17 @@ export function unrestOn(r: IsleRun): void {
   const herds = herdsOf(r.isle, r.tick), owed = herds.find(({ herd }) => herd.owed !== null)
   r.isle = herds.reduce((isle, { area, herd }) => { const unrest = steppedOn(herd); return withUnrest(isle, area, unrest, namedOn({ ...herd, unrest }, namedIn(isle, area), r.tick)) }, r.isle)
   if (!r.isle.first && owed) r.isle = { ...r.isle, first: { area: owed.area, pen: owed.herd.owed! } }
+  r.isle = stormsIn(r.isle, r.tick, herds)
 }
 /** Ticks until the next one goes, as the island stands; Infinity where nobody ever does. */
 export function goesIn(r: Pick<IsleRun, 'isle' | 'tick' | 'escape' | 'cut'>): number {
-  const { isle, tick } = r, next = r.escape || r.cut || ownDayNow(isle) ? null : nextOn(isle, tick)
-  return next ? ticksTo(next, moment(isle.seed, isle.outs), isle.outs > 0 ? tick - isle.lastOver : null) : Infinity
+  return r.escape || r.cut || ownDayNow(r.isle) ? Infinity : comesOn(r.isle, r.tick).ticks
 }
-/** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, and only while there are people there. */
+/** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, and only while there are people there, or in a storm. */
 export function dueOut(r: IsleRun): { readonly area: HeartId; readonly case: Case } | null {
-  return r.tick % STEP_TICKS === 0 && goesIn(r) === 0 && walkOf(r, nextOn(r.isle, r.tick)!.area)?.parties.length ? nextOut(r.isle, r.tick) : null
+  if (r.tick % STEP_TICKS !== 0 || goesIn(r) !== 0) return null
+  const next = nextOn(r.isle, r.tick)!
+  return next.storm || walkOf(r, next.area)?.parties.length ? nextOut(r.isle, r.tick) : null
 }
 /** Whether he is to meet a small one yet before the great one comes: none has been out on the island, and one is owed, or will be in the third month. */
 export const owesOne = (isle: Isle, tick: number): boolean => isle.outs === 0 && (tick < UNREST.islandFirst * MONTH_TICKS ? isle.areas.some((a) => a.site.pens.length > 0) : comesOn(isle, tick).owed)
@@ -113,6 +143,7 @@ export function isOut(r: IsleRun, area: HeartId, c: Case): boolean {
   if (r.escape || r.cut || !run || !breakOut(run, c)) return false
   r.escape = { area, case: c, tick: r.tick }
   r.isle = { ...r.isle, met: [...r.isle.met, c.kind], outs: r.isle.outs + 1, lastOut: { area, pen: c.pens[0]! } }
+  if (c.rain && r.isle.storms?.now) r.isle = { ...r.isle, storms: { ...r.isle.storms, now: { ...r.isle.storms.now, went: true } } }
   tell(r, { kind: 'out', area, pens: c.pens })
   return true
 }
