@@ -75,7 +75,7 @@ export function ownDayHtml(v: OwnDayView, points: Points, sure = false): string 
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(OWN_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>`
   return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
-    + dayCard(`${bill}${tools}${from}<h4>${esc(T.who)}</h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.till ? ` ${esc(v.till)}` : ''}</div>`, go, v.named ? offButton(T.off(money(v.named.paidM)), sure) : '')
+    + dayCard(`${bill}${tools}${from}<h4>${esc(T.who)}<small>${esc(T.base(money(v.prices.base)))}</small></h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))} ${esc(v.till)}</div>`, go, v.named ? offButton(T.off(money(v.named.paidM)), sure) : '')
 }
 
 export interface OwnDayCard {

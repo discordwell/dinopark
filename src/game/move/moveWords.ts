@@ -24,7 +24,7 @@ export const MOVE_NOTE = {
 
 export const MOVE_WORDS = {
   // R259 (play-run-2, play-run-3: "no hint of the odds", "felt like being tricked"): the odds are said before the money goes, over the button that spends it (bar/bar.ts).
-  lobbyDoes: 'Lobbyists: a long shot, no refund.',
+  lobbyDoes: 'Lobbyists try to keep the zoo open: a long shot, no refund.',
   goOn: 'Next',
   lobby: 'Lobbyists',
   move: 'Move to the island',

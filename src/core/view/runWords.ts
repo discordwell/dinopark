@@ -81,7 +81,7 @@ export const PACK_WORDS = {
   saleDoes: 'Comes in a crate, needs no pen.',
   take: (m: string): string => `Buy ${m}`,
   /** A coaster: what the money does now, and what the same costs from its blueprint afterwards. */
-  shipDoes: (later: string): string => `Pay now, rebuild it free on the island. Later it costs ${later}.`,
+  shipDoes: (later: string): string => `Rebuild it free on the island. Not packed, it costs ${later} there.`,
   ship: (m: string): string => `Pack it ${m}`,
   shipped: 'packed',
   rest: (gondola: string | null, garden: boolean): string => `Also: pen styles${gondola ? `${garden ? ',' : ' and'} the cabins of ${gondola}` : ''}${garden ? ' and the garden' : ''}.`,

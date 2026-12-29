@@ -29,11 +29,9 @@ export const COUNCIL_SAYS = {
   /** The council's people have been, as the island is named; and in the first part of every month after it. */
   been: (c: Council): string => `${c.liked ? `The island council liked ${likedIs(c.liked)} best.` : 'The island council visited your zoo.'} ${missedIs(c)}`.trim(),
   still: (c: Council, bare = false): string => `The council pays ${sum(c)} if you move now. ${bare ? '' : missedIs(c)}`.trim(),
-  /** On the last card, beside the sum: whose it is and what for. */
+  /** On the last card, beside the sum: whose it is and what for. How many came stands over it. */
   paidFor: (c: Council): string => {
-    // Most often the fullest month is that of the farewell: said once.
-    const days = [`${guests(c.best)} guests in your best month`, ...(c.goodbye && c.goodbye !== c.best ? [`${guests(c.goodbye)} guests at the farewell`] : [])]
-    const all = [...days, ...(c.liked ? [likedIs(c.liked)] : [])]
+    const all = ['your best month', ...(c.goodbye ? ['the farewell'] : []), ...(c.liked ? [likedIs(c.liked)] : [])]
     return `from the island council, for ${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}`
   },
 } as const

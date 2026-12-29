@@ -42,11 +42,12 @@ export interface OwnDayView {
   readonly more: number
   readonly costM: number
   readonly moreM: number
-  readonly prices: { readonly foot: (s: SpeciesId) => number; readonly sky: number; readonly water: number; readonly ride: number }
+  /** `base`: the parade itself, before anybody is in it. */
+  readonly prices: { readonly base: number; readonly foot: (s: SpeciesId) => number; readonly sky: number; readonly water: number; readonly ride: number }
   readonly refused: OwnDayRefused | null
   readonly named: OwnDay | null
-  /** Until when the one that is named can be changed. */
-  readonly till: string | null
+  /** Until when it can be changed. */
+  readonly till: string
   readonly same: boolean
   readonly way: readonly number[]
   /** What he has pointed at for them to go past, by its number in `asked.past`, and whether they do: `far` is more than one walk takes in, `cut` has no walk to it. */
@@ -112,8 +113,8 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
     places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, name: nameOf(a), way: a === area || walkWay(a.site) !== null })),
     days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more),
-    costM, moreM: costM - (named?.paidM ?? 0), prices: { foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
-    refused: ownDayRefused(isle, tick, asked), named, till: named && T.till(monthNamed(isle.since + named.on + 1)), same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
+    costM, moreM: costM - (named?.paidM ?? 0), prices: { base: cost, foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
+    refused: ownDayRefused(isle, tick, asked), named, till: T.till(monthNamed(isle.since + (named?.on ?? isle.day + asked.ahead) + 1)), same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
     stops: stopsOf(area, asked.past, way?.met ?? []), hides: before.map((h) => middleOfHouse(site, h.id)),
   }
 }
@@ -158,15 +159,15 @@ const T = {
   name: 'Name',
   words: 'Your words (optional)',
   who: 'In the parade',
-  where: 'Where',
-  hint: { who: 'Click animals, here or on the island.', past: 'Click pens, rides or statues to pass.', sky: 'Click pens or rides for fireworks.', water: 'Click water for floating lanterns.' },
+  where: 'Zone',
+  hint: { who: 'Click animals, here or on the island.', past: 'Click pens, rides or statues to walk past.', sky: 'Click pens or rides for fireworks.', water: 'Click water for floating lanterns.' },
   tools: { who: 'Animals', past: 'Route', sky: 'Fireworks', water: 'Lanterns' },
   /** What a thing he has pointed at does to the way, beside its name and over it on the island. */
   stop: { past: (name: string): string => `Passes ${name}`, far: (name: string): string => `${great(name)}: too far`, cut: (name: string): string => `${great(name)}: no path there` },
   /** Over a house that stands before the way. */
-  behind: 'Hides the parade from you',
-  each: (m: string): string => `${m} each`,
-  free: 'free',
+  behind: 'Blocks your view',
+  /** Beside who goes: what the parade costs before anybody is in it. One who added up its prices missed $10M (2026-12-29). */
+  base: (m: string): string => `${m} plus each animal`,
   foot: LAST_DAY_WORDS.foot,
   float: LAST_DAY_WORDS.float,
   sooner: (name: string): string => `Move ${name} up`,
