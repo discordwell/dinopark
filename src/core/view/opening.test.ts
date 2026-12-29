@@ -271,7 +271,7 @@ describe('R51 a death in the opening', () => {
     expect(caught.view.opening!.caught).toBeGreaterThan(0.9)
     // R71 (gameplay, 2026-12-17): after a catch the rules turn you to face the tunnel, so the line says it is ahead.
     expect(caught.line).toBe('Hold Shift W')
-    expect(helpLine(caught.act, IDLE_UI, 'touch')).toMatch(/push the stick under your left thumb all the way to run/)
+    expect(helpLine(caught.act, IDLE_UI, 'touch')).toMatch(/drag your left thumb far to run/)
     const later = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0 && s.view.opening!.caught === 0)
     expect(later).toBeDefined()
   })

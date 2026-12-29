@@ -53,7 +53,8 @@ const CSS = `
 .mv .card.pair{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px;align-items:center;left:50%;width:min(1040px,calc(100% - 56px));padding:20px 20px 16px 24px}
 .mv .card.pair .photo{padding:12px 12px 34px}
 .mv .card.pair .photo img{max-width:none}
-.mv .card.pair .foot{margin:0;padding:8px 0 0;bottom:0}
+/* What is scrolled goes under the foot, and not out again below it (2026-12-29, with large words). */
+.mv .card.pair .foot{margin:0 0 -16px;padding:8px 0 16px;bottom:-16px}
 }
 /* It is seen from the first moment: it faded in, and the card stood with an empty space (day-1, 1367). */
 @keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg)}to{transform:rotate(-1.6deg)}}
