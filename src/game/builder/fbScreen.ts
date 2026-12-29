@@ -24,7 +24,7 @@ import { isStopped } from '../front/stopped.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import { withEmpty } from '../../core/frontback/left.ts'
-import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, maxXOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
 import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
@@ -1402,6 +1402,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         pens: fbPenPlans(m.park),
         marks: m.running.garden ? [...marks, ...m.running.garden.marks] : marks,
         opening: fbOpening(m.park),
+        land: maxXOf(m.park),
         // art/morning2: the opening frames the park in the room beside the palette.
         roomTop: topRoom(),
         quiet: [...quiet.values()],

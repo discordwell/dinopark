@@ -8,18 +8,35 @@ import { createIsoPointer, drawTo, panBy } from './isoPointer.ts'
 // While the view goes along with somebody (the town's last evening) a mouse put out of the way, at the window's edge, took it off them for good.
 describe('a mouse at the window\'s edge', () => {
   afterEach(() => void vi.unstubAllGlobals())
-  it('moves the view, but not while the view goes along with something', () => {
+  /** A pointer over a map whose window has `over` under the mouse. */
+  const atEdge = (over: (canvas: HTMLCanvasElement) => unknown) => {
     const heard = new Map<string, (e: unknown) => void>(), on = { addEventListener: (type: string, f: (e: unknown) => void) => heard.set(type, f), removeEventListener: () => {} }
     vi.stubGlobal('window', { ...on, innerWidth: 1280, innerHeight: 720 })
-    vi.stubGlobal('document', on)
     const canvas = { addEventListener: () => {}, removeEventListener: () => {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), style: {} } as unknown as HTMLCanvasElement
+    vi.stubGlobal('document', { ...on, elementFromPoint: () => over(canvas) })
     const p = createIsoPointer({ canvas, camera: createIsoCamera(), scene: new Scene(), grid: { cellSize: 24, origin: { x: 0, z: 0 }, width: 30, height: 20 } as never, bounds: { min: { x: 0, z: 0 }, max: { x: 720, z: 480 } }, view: { target: { x: 300, z: 200 }, step: 3 } })
-    heard.get('pointermove')!({ clientX: 1279, clientY: 400, pointerType: 'mouse' })
-    const was = p.view()
-    p.frame(0.1, false)
+    return { p, move: (clientX: number) => heard.get('pointermove')!({ clientX, clientY: 400, pointerType: 'mouse' }), rests: (seconds: number, atEdges?: boolean) => { for (let t = 0; t < seconds; t += 0.05) p.frame(0.05, atEdges) } }
+  }
+  it('moves the view once it has rested there, but not while the view goes along with something', () => {
+    const { p, move, rests } = atEdge((canvas) => canvas), was = p.view()
+    move(1279)
+    rests(1, false)
     expect(p.view()).toEqual(was)
-    p.frame(0.1)
+    rests(0.25)
+    move(1200)
+    rests(1)
+    move(1279)
+    rests(0.25)
+    expect(p.view()).toEqual(was)
+    rests(0.25)
     expect(p.view().target.x).toBeGreaterThan(was.target.x)
+  })
+  // 2026-12-29: "the map stays where it is while I use the button in the bottom left corner".
+  it('leaves the view where it is while a bar, a tray or a window is under it', () => {
+    const { p, move, rests } = atEdge(() => ({})), was = p.view()
+    move(1279)
+    rests(3)
+    expect(p.view()).toEqual(was)
   })
 })
 

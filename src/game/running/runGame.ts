@@ -42,7 +42,7 @@ import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import { createCarerStands } from './carerStands.ts'
 import { PAGE_PRINT, createFrontPage } from './frontPage.ts'
 import { createPageBoard } from './pageBoard.ts'
-import { SCREEN_UP } from '../../gfx/rigs/iso.ts'
+import { SCREEN_UP, stepFor } from '../../gfx/rigs/iso.ts'
 import { pageAsks } from '../../core/running/firstPage.ts'
 import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
@@ -152,7 +152,7 @@ import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { HEDGE_NEED, PLATE } from '../../core/view/gardenWords.ts'
 import { bareOfPlate } from '../../core/frontback/scenery.ts'
-import { createGardenHand } from './gardenHand.ts'
+import { HEDGE_VIEW, createGardenHand } from './gardenHand.ts'
 import { besidePanel, createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
@@ -772,6 +772,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     carer: (pen, who) => { if (penById(run.park, pen)?.carer !== who) doAct({ type: 'carer', id: pen, who }) },
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
+    hides(pen, kind) { inspecting = null; tab = 'garden'; const at = garden.hides(kind, pen); if (at) screen.look(at.x, at.z, stepFor(HEDGE_VIEW)) },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {

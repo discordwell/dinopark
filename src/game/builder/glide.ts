@@ -15,9 +15,9 @@ export interface Glide {
 /** What the view last framed: the way in or the ground that stands, and the word that asks for it anew. */
 export interface Framed { readonly key: string; readonly again: string }
 /** What there is to frame. */
-export interface ToFrame { /** The way in, where the zoo opens on it: its place. */ readonly hall: number | null; readonly ground: unknown; readonly again: string; /** Pixels the panels keep at the left and the top. */ readonly room: number; readonly top: number }
+export interface ToFrame { /** The way in, where the zoo opens on it: its place. */ readonly hall: number | null; /** The land of his, by whatever tells it from what it was before: what he builds on it moves nothing, for he sees where he builds (2026-12-29). */ readonly ground: unknown; readonly again: string; /** Pixels the panels keep at the left and the top. */ readonly room: number; readonly top: number }
 /**
- * Whether the view goes to frame what stands (`go`), now that `framed` was the last and the player has `moved` the view or not. A panel
+ * Whether the view goes to frame his land (`go`), now that `framed` was the last and the player has `moved` the view or not. A panel
  * that comes, goes or grows is no reason: under a line that came below the calendar the whole zoo slid, with the open card on it, while
  * its colours were being clicked (co-new-2, steps 104 to 117). `still`: something is in his hand, or on its way to a click (D263): it waits, and goes after.
  * `asked`: he has asked for another view since, and that takes the place of what waited: on a new morning a press on the assistant's words set out for the keepers'

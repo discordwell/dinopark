@@ -58,7 +58,7 @@ import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, t
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, type PenReading } from '../frontback/rules.ts'
 import { guestsOf } from './whyGuests.ts'
-import { screenKind } from '../frontback/screen.ts'
+import { screenKind, type Screen } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays, wellSays } from './carerWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
@@ -372,12 +372,14 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
 export interface Fed { readonly is: boolean; readonly text: string }
+/** `hides`: what would hide the works from its guests. */
+export type HeldBack = Says & { readonly hides?: Screen }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
   readonly fed: Fed
   /** The one thing besides that holds it back; no words where nothing does. */
-  readonly held: Says
+  readonly held: HeldBack
 }
 
 /** Nothing keeps anybody away. */
@@ -405,7 +407,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   if (r.broken) return { ...count, held: !r.seen ? { icon: 'path', text: PEN_SAYS.downUnseen } : { icon: 'shut', text: r.kept ? PEN_SAYS.down : PEN_SAYS.downHungry } }
   if (r.lack === 'path' || !s) return { ...count, held: { icon: 'path', text: PEN_SAYS.path } }
   const by = s.lack === 'eye' ? screenKind(park, pen) : null
-  if (s.lack === 'eye') return { ...count, held: { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null) } }
+  if (s.lack === 'eye') return { ...count, held: { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null), ...(by ? { hides: by } : {}) } }
   const worst = now ? worstOf(now.gaveUp) : null
   if (worst && now && worst.n * 10 > now.looked) return { ...count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' ') } }
   if (s.nth > 1) return { ...count, held: { icon: 'same', text: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } }
@@ -584,7 +586,7 @@ export interface AnimalView {
   readonly guests: number | null
   readonly fed: Fed | null
   readonly where?: string
-  readonly held: Says
+  readonly held: HeldBack
   /** What one of those at its rail says now. */
   readonly quote: string | null
   readonly broken: boolean

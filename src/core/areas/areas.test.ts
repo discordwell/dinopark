@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { HEARTS, LOUD, RANGE, RESORT, RIDE, heartOf } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { USE, USES, type Use } from '../data/squares.ts'
-import { N, TURNS, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
+import { N, TURNS, W, cellOf, cheb, doorOf, isPath, isSolid } from '../frontback/park.ts'
 import { areasOfTheNight } from '../journey/areas.ts'
 import { isleWith, withKind, withPen } from '../testing/isleWith.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
@@ -16,7 +16,7 @@ import { cutArea, standsOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { fenceSides, herdNight, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
-import { isLoop, readRide, rideGates, rideOn } from './ride.ts'
+import { inOwnWay, isLoop, readRide, rideAim, rideGates, rideOn } from './ride.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { squareSets } from './landPlayers.ts'
 import { groundOf } from './site.ts'
@@ -104,6 +104,27 @@ describe('the riding loop', () => {
     expect(isLoop(area, line.slice(0, -1))).toBe(false)
     expect(isLoop(area, [...line.slice(0, 3), line[1]!, ...line.slice(3)])).toBe(false)
     expect(code(isle, { do: 'ride', area: STABLES, line: line.slice(0, -1) })).toBe('open-loop')
+  })
+
+  // 2026-12-29: "No way through" on the ring he was to begin at and on the arch he was to end at, and beside it no more stretches from eight squares on: three trails laid for one.
+  it('means an arch by the arch and the yard behind it, and by the ground beside it only once that closes a trail that is long enough', () => {
+    const stands = (c: number): boolean => area.site.terrain[c] === 'ridge' || isSolid(area.site.kind[c]!)
+    const round = (gate: number): number[] => Array.from({ length: N }, (_, c) => c).filter((c) => c !== gate && cheb(c, gate) <= 2)
+    for (const gate of [g.out, g.home]) {
+      const behind = round(gate).filter(stands)
+      expect(behind.length).toBeGreaterThan(0)
+      for (const c of behind) expect([g.out, g.home]).toContain(rideAim(area, [g.out], c))
+    }
+    expect(rideAim(area, [g.out], g.out)).toBe(g.out)
+    const beside = round(g.home).filter((c) => !stands(c) && !line.includes(c)), short = [g.out, ...rideOn(area, [g.out], g.home)!].slice(0, -1)
+    expect(short.length).toBeLessThan(RIDE.least)
+    for (const c of beside) { expect(rideAim(area, short, c)).toBe(c); expect(rideAim(area, line.slice(0, -1), c)).toBe(g.home) }
+    for (const c of round(g.home).filter(stands)) expect(rideAim(area, short, c)).toBe(g.home)
+  })
+
+  it('knows its own line from what else is in the way', () => {
+    expect(inOwnWay(area, line, line[3]!)).toBe(true)
+    expect(inOwnWay(area, [g.out], area.site.owner.findIndex((_, c) => isSolid(area.site.kind[c]!)))).toBe(false)
   })
 
   it('keeps pens and resorts off it, and lets a path across for the price of a bridge', () => {
