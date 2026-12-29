@@ -230,7 +230,7 @@ describe('clearing a part of the park', () => {
     expect(far_).toBeGreaterThan(350)
   })
   // Two strangers of 2026-12-29 pressed the button and waited: it had only asked for a second click, on the guests, and one of them died of it.
-  it('sends away with one press those the soonest danger is about to reach, and saves some by that alone', () => {
+  it('sends away with one press those the soonest danger is about to reach; pressed whenever it can be, nobody dies of a quiet one', () => {
     const kinds: readonly CaseKind[] = ['hunter', 'first', 'rain'], all = each(kinds, PARKS, [1, 2]), after = ticks(4)
     for (const { park, c } of all) {
       const e = startEscape(park, c)
@@ -244,8 +244,10 @@ describe('clearing a part of the park', () => {
       const next = clearsFirst(e)
       if (next) expect(far(next, at)).toBeGreaterThanOrEqual(CLEAR.metres / 2)
     }
-    const once = all.map(({ park, c }) => resultOf(playEscape(park, c, (e) => { const at = e.tick === after ? clearsFirst(e) : null; return at ? [{ kind: 'clear', at }] : [] })))
-    expect(mean(once, killed)).toBeLessThan(0.8 * mean(played('idle', kinds, PARKS, [1, 2]), killed))
+    const pressed = (kind: CaseKind): number => mean(each([kind], PARKS, [1, 2]).map(({ park, c }) => resultOf(playEscape(park, c, (e) => { const at = e.tick >= after && e.tick % 5 === 0 ? clearsFirst(e) : null; return at ? [{ kind: 'clear', at }] : [] }))), killed)
+    const nobody = (kind: CaseKind): number => mean(played('idle', [kind], PARKS, [1, 2]), killed)
+    expect([pressed('first'), nobody('first') > 0.4]).toEqual([0, true])
+    expect(pressed('hunter')).toBeLessThan(nobody('hunter'))
   })
   it('is one place at a time, and none twice', () => {
     const { park, c } = each(['hunter'], LATE, [1])[0]!, e = startEscape(park, c)
