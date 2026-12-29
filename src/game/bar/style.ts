@@ -145,6 +145,7 @@ export const BAR_CSS = `
 .b .b-goalrow.b-key:hover{background:var(--b-sunk);color:inherit}.b-goalrow .who{font-weight:700}.b-goalrow .pays{color:var(--b-dim)}.b-goalrow .says{grid-column:2/4}.b-goalrow .run{grid-column:2/4;margin:4px 0 0}
 /* What is agreed: below what is open, and nothing in it is a key. */
 .b .b-agreed{margin:0;padding:12px 12px 2px;border-top:1px solid var(--b-rule);font:700 var(--b-small)/1.3 var(--b-type);color:var(--b-dim)}.b div.b-goalrow{box-sizing:border-box}.b .b-agreed+.b-goalrow{border-top:0!important}.b div.b-goalrow .who{font-weight:500;color:var(--b-dim)}
+.b .b-letter~.b-goalrow{padding-left:14px!important}.b-win :is(.b-letter,.b-goalrow)+.foot{margin-top:8px}
 .b-list button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 12px;font-weight:600}.b-list span{margin-left:auto;color:var(--b-dim);font-weight:500}
 
 .b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}
@@ -168,7 +169,7 @@ export const BAR_CSS = `
 .with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
 .with-bar .ar .tools .tile small:not(.bad,.says),.with-bar .ar .tools .tile br{display:none!important}
 /* What one should know of a thing that can be had all the same. */
-.with-bar .ar .tools .tile small.says{display:block;font:500 11.5px/12px var(--b-type)}
+.with-bar .ar .tools .tile small.says{display:block;white-space:pre-line;font:500 11.5px/12px var(--b-type)}
 /* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"). */
 .with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr,.with-bar .ar .tools .tile[data-in] .pr{display:none!important}
 .with-bar .fb-pal .dp-tile .no-room,.with-bar .ar .tools .tile small.bad{display:block!important;font:500 11.5px/12px var(--b-type)!important;color:inherit;opacity:1}

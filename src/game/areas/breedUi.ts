@@ -257,7 +257,7 @@ export const tinned = (g: Genes, side: 0 | 1, tin: string): Genes => {
   return pair[0] === null && pair[1] === null ? withCopies(g, 'coat', [null, null]) : ({ ...g, coat: pair } as Genes)
 }
 /** What the "?" of a page opens of the handbook. */
-const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-orders', lab: 'lab-dealer-and-orders' }
+const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-buyers', lab: 'lab-dealer-and-buyers' }
 /** The pages of the book, a tab each from the time there is something on it. The page stands still whatever is clicked. */
 export type Tab = 'want' | 'orders' | 'lab' | 'family' | 'wall'
 export const TAB: Readonly<Record<Tab, string>> = { want: 'Design an animal', orders: 'Sell animals', lab: 'Lab', family: 'Family tree', wall: 'Pictures' }

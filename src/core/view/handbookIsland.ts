@@ -55,7 +55,7 @@ const BREEDING = [
       `A baby takes the color of its body from one parent, that of its back from the other, painted colors too. 1 egg in ${Math.round(1 / EGGS.luck)} has a trait neither parent has.`,
       `An animal brings as many guests as the first of its kind if no other in the zone has its two colors, or its full size, pattern, crest or belly. So do up to ${BREED.most} animals of a breed you named (${inWords(BREED.animals)} that share ${BREED.traits} traits).`)),
 
-  article('lab-dealer-and-orders', 'Lab, dealer and buyers',
+  article('lab-dealer-and-buyers', 'Lab, dealer and buyers',
     points(
       `The lab adds a trait to an egg, which then takes a month longer. A trait its kind never has costs ${millions(LAB.borrowM)} instead of ${millions(LAB.writeM)}. All but colors need a DNA sample, left by a baby that grows up with the full trait.`,
       `The dealer's animals change every ${MARKET.days} months, with random traits. For a fee he finds one with a trait its kind can have; it stays until you buy it.`,
