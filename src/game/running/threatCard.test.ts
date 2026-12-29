@@ -124,14 +124,14 @@ it('lists the pens while nobody is named, and the one he fences keeps its row', 
 it('has two that go together in one row, by both names, and fences both with one key', () => {
   const w = opened(['Archie', 'Penny', 'Otto'], 60, [], ['Archie', 'Penny'])
   expect(w.rows()).toEqual(['Archie', 'Penny', 'Otto'])
-  expect(w.el.innerHTML.match(/class="who/g)).toHaveLength(2)
+  expect(w.el.innerHTML.match(/class="who[ "]/g)).toHaveLength(2)
   expect(w.el.innerHTML.match(/>Next</g)).toHaveLength(1)
   const key = w.buttons().find((b) => b.data.action === 'both')!
   expect(key).toMatchObject({ live: true, text: 'Fence both $2.0M' })
   w.press(key)
   expect([...w.wired]).toEqual(['Archie', 'Penny'])
   // They keep their row under the pointer, with a tick; and one alone is what the window is for.
-  expect(w.el.innerHTML.match(/class="who/g)).toHaveLength(2)
+  expect(w.el.innerHTML.match(/class="who[ "]/g)).toHaveLength(2)
   expect(w.buttons().some((b) => b.data.action === 'both')).toBe(false)
   const poor = opened(['Archie', 'Penny'], 1, [], ['Archie', 'Penny'])
   expect(poor.buttons().find((b) => b.data.action === 'both')).toMatchObject({ live: false })

@@ -33,16 +33,16 @@ export const guestsAt = (r: IsleReading, a: AreaReading, p: PenRow): number => M
 const LIKED = [3, 7] as const
 const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 /** The best place in a zone for a new animal of a kind, as the hand looks for it, though not at so many: what is said of it is what its sign says there. */
-const LOOKS = 12
+const LOOKS = 12, TRIED = 10
 function moreOf(isle: Isle, area: HeartId, species: SpeciesId): number {
   const hand: InHand = { part: { pen: species, genes: forSale(isle, species) }, ignore: -1, act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) }
   const steps = bestOf({ ...isle, cashM: LENT_M }, area, hand, LOOKS)
   for (;;) { const s = steps.next(); if (s.done) return s.value?.way.tried.wanted ?? 0 }
 }
 const mores = new WeakMap<Isle['areas'], Map<string, Loss<IsleWhy> | null>>()
-/** One more animal, of the kind and in the zone where it would draw most and has ground to stand on, of those he has the money for while there are any; where none has, land is what is missing. */
+/** One more animal, of the kind and in the zone where it would draw most and has ground to stand on, of those he has the money for, or of the cheapest while he has it for none; where none has, land is what is missing. */
 function oneMore(isle: Isle, r: IsleReading): Loss<IsleWhy> | null {
-  const can = KINDS.filter((s) => animalPriceM(isle, s) <= isle.cashM), of = can.length ? can : KINDS, key = of.join()
+  const hasM = Math.max(isle.cashM, Math.min(...KINDS.map((s) => animalPriceM(isle, s)))), of = KINDS.filter((s) => animalPriceM(isle, s) <= hasM), key = of.join()
   let known = mores.get(isle.areas)
   if (!known) mores.set(isle.areas, (known = new Map()))
   const was = known.get(key)
@@ -51,8 +51,15 @@ function oneMore(isle: Isle, r: IsleReading): Loss<IsleWhy> | null {
   const all = r.areas.flatMap((a, i) => of.map((species) => ({
     species, area: a.area, guests: (crowdOf(species, a.area.site.pens.filter((p) => p.species === species).length + 1) / PEN.per) * a.comfort * a.road * drawsStill(new Map([[species, shown.slice(0, i).filter((s) => s.has(species)).length]]), species),
   }))).sort((p, q) => q.guests - p.guests)
-  const best = all.find((x) => TURNS.some((turn) => fitCorners(x.area, { pen: x.species }, turn).length > 0))
-  const out: Loss<IsleWhy> | null = best ? { why: shown.some((s) => s.has(best.species)) ? 'animals' : 'kinds', who: animalName(best.species).toLowerCase(), species: best.species, guests: moreOf(isle, best.area.id, best.species), to: goesTo({ area: best.area.id, kind: 'zone', id: 0 }), tray: 'animals' } : all[0] ? { why: 'room', guests: all[0].guests, tray: 'land' } : null
+  const fit = all.filter((x) => TURNS.some((turn) => fitCorners(x.area, { pen: x.species }, turn).length > 0))
+  // What its kind draws by itself is the most it can bring: one that hunts frightens others away, and brought less than nothing where it had been named (2026-12-29).
+  let best: ((typeof fit)[number] & { readonly brings: number }) | null = null
+  for (const x of fit.slice(0, TRIED)) {
+    if (best && best.brings >= x.guests) break
+    const brings = moreOf(isle, x.area.id, x.species)
+    if (brings > (best?.brings ?? 0)) best = { ...x, brings }
+  }
+  const out: Loss<IsleWhy> | null = best ? { why: shown.some((s) => s.has(best.species)) ? 'animals' : 'kinds', who: animalName(best.species).toLowerCase(), species: best.species, guests: best.brings, to: goesTo({ area: best.area.id, kind: 'zone', id: 0 }), tray: 'animals' } : all[0] && !fit.length ? { why: 'room', guests: all[0].guests, tray: 'land' } : null
   known.set(key, out)
   return out
 }

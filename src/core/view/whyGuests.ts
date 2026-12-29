@@ -64,7 +64,7 @@ function moreOf(park: FbPark, species: SpeciesId): More | null {
   }
   return out
 }
-/** One more animal: of the kinds he has the money for the one that brings most, or of all of them while he has it for none. Where none fits, land is what is missing. */
+/** One more animal: of the kinds he has the money for the one that brings most, or the cheapest while he has it for none. Where none fits, land is what is missing. */
 function oneMore(park: FbPark, cashM: number): Loss<'kinds' | 'animals' | 'room'> | null {
   const had = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length, most = mostStars(park)
   // Those that could bring most first, so that the places of a few answer for all of them.
@@ -80,7 +80,7 @@ function oneMore(park: FbPark, cashM: number): Loss<'kinds' | 'animals' | 'room'
     }
     return top
   }
-  const top = best(kinds.filter(({ s }) => animalPriceM(park, s) <= cashM), true) ?? best(kinds, false)
+  const top = best(kinds.filter(({ s }) => animalPriceM(park, s) <= cashM), true) ?? best([...kinds].sort((a, b) => animalPriceM(park, a.s) - animalPriceM(park, b.s)).slice(0, 1), false)
   return top ? { why: had(top.s) ? 'animals' : 'kinds', who: animalName(top.s).toLowerCase(), guests: top.guests, tray: 'animals', species: top.s } : fits || !kinds[0] ? null : { why: 'room', guests: kinds[0].most, ...(saleSign(park) ? { tray: 'land' as const } : {}) }
 }
 

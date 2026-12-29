@@ -12,7 +12,7 @@ const isle = isleWith((i) => / loses? money/.test(createMoneyTable(() => {}).dra
 const keys = (html: string): DOMStringMap[] => [...html.matchAll(/<button ([^>]*data-money="[^>]*)>/g)].map((b) => Object.fromEntries([...b[1]!.matchAll(/data-(\w+)="([^"]*)"/g)].map((d) => [d[1]!, d[2]!])))
 
 /** The lines of the table as they are read: what a line is called, and its numbers. */
-const lines = (html: string): { readonly name: string; readonly brings: number; readonly costs: number; readonly leaves: number }[] => [...html.matchAll(/class="line (?!head)[^>]*>(?:<i>.*?<\/i>)?<span>([^<]*)<\/span><span>([^<]*)<\/span><span>([^<]*)<\/span><b[^>]*>([^<]*)<\/b>/g)].map(([, name, ...n]) => { const [brings, costs, leaves] = n.map((s) => Number(s.replace('−', '-').replace('+', '') || 0)) as [number, number, number]; return { name: name!, brings, costs, leaves } })
+const lines = (html: string): { readonly name: string; readonly brings: number; readonly costs: number; readonly leaves: number }[] => [...html.matchAll(/class="line(?! head)[^>]*>(?:<i>.*?<\/i>)?<span>([^<]*)<\/span><span>([^<]*)<\/span><span>([^<]*)<\/span><b[^>]*>([^<]*)<\/b>/g)].map(([, name, ...n]) => { const [brings, costs, leaves] = n.map((s) => Number(s.replace('−', '-').replace('+', '') || 0)) as [number, number, number]; return { name: name!, brings, costs, leaves } })
 
 // "Security station 1.0 0.5 −1.5": the sign of the first was lost, and other rows were a tenth out (e13 of the fifteen jobs, 2026-12-29).
 it('adds up as it is read: along every row, and down the zones to the total', () => {

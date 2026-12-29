@@ -135,7 +135,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       for (const p of e.cleared) clearing(p.at, false, (e.tick - p.tick) / CONTROL_TICKS)
       if (hand.clears && hand.at) clearing(hand.at, true, 0)
       // What the button would clear, before he goes near it: "Clear the guests around Archie" stood over one that cleared round Nell (2026-12-29).
-      else if (clears) { ring(c, v, clears, CLEAR.metres); c.setLineDash([3 * ui, 6 * ui]); c.strokeStyle = rgba(LOOK.gate, 0.6); c.lineWidth = 1.8 * ui; c.stroke(); c.setLineDash([]) }
+      else if (clears) { ring(c, v, clears, CLEAR.metres); c.setLineDash([3 * ui, 6 * ui]); c.strokeStyle = rgba(LOOK.gate, 0.85); c.lineWidth = 2 * ui; c.stroke(); c.setLineDash([]) }
 
       // ---- the gates.
       e.gates.forEach((g, n) => {

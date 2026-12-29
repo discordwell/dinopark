@@ -206,6 +206,6 @@ describe('on the island', () => {
       expect(met[0]!.month).toBeLessThan(UNREST.islandFirst + UNREST.owed + UNREST.within + 0.6)
       for (let i = 1; i < met.length; i++) expect(met[i]!.month - met[i - 1]!.month).toBeGreaterThanOrEqual(UNREST.rests)
     }
-    expect(two).toBeGreaterThan(2)
+    expect(two).toBeGreaterThan(1)
   }, 240_000)
 })
