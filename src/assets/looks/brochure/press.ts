@@ -11,6 +11,7 @@ import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { HOLDS, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
+import { ROW } from './places.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
@@ -111,6 +112,15 @@ function printShop(night: boolean) {
     viewport: { value: viewport },
   }
   const printInk = { value: true }
+  /** Where each of the things drawn together is, by the number each corner bears (places.ts). */
+  const placeOf = `
+          attribute float of;
+          uniform highp sampler2D places;
+          mat4 placeOf(){
+            int which=int(of+.5);
+            ivec2 its=ivec2((which%${ROW})*4,which/${ROW});
+            return mat4(texelFetch(places,its,0),texelFetch(places,its+ivec2(1,0),0),texelFetch(places,its+ivec2(2,0),0),texelFetch(places,its+ivec2(3,0),0));
+          }`
   // Pens whose ground lies under the lawn's (R444): as rectangles, how deep, and how many. Nothing that lies flat on the lawn is printed over one.
   const holes = { holes: { value: Array.from({ length: HOLES }, () => new T.Vector4()) }, holeDeep: { value: new Float32Array(HOLES) }, holeCount: { value: 0 } }
   const stock = new T.ShaderMaterial({
@@ -133,8 +143,14 @@ function printShop(night: boolean) {
       varying vec2 st, printUV;
       uniform vec2 viewport;
       ${wornTin}
+      #ifdef MOVES
+      ${placeOf}
+      #endif
       void main() {
         mat4 transform=modelMatrix;
+        #ifdef MOVES
+          transform*=placeOf();
+        #endif
         #ifdef USE_INSTANCING
           transform*=instanceMatrix;
         #endif
@@ -909,6 +925,14 @@ function printShop(night: boolean) {
   })
   // Every other cut has no hide of its own and is not given one.
   Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
+  /** The same for things drawn together, each where a picture of places says it is (joined-movers.ts). */
+  const stockAt = night ? undefined : (places: T.Texture): T.ShaderMaterial => {
+    const m = stock.clone()
+    m.uniforms = { ...stock.uniforms, places: { value: places } }
+    m.defines = { ...stock.defines, MOVES: 1 }
+    m.defaultAttributeValues = stock.defaultAttributeValues
+    return m
+  }
   // The far painting of a building over the near one (frontage.ts selectFrontage): the same print, mixed with what is under it.
   const fades = night ? stock.clone() : undefined
   if (fades) {
@@ -934,16 +958,13 @@ function printShop(night: boolean) {
           uniform vec3 sun;
           ${holesGLSL}
           #ifdef MOVES
-          attribute float of;
-          uniform highp sampler2D places;
+          ${placeOf}
           #endif
           void main(){
             vec2 fall=sun.xz*.49/max(.26,sun.y);
             vec3 p=position;
             #ifdef MOVES
-              int which=int(of+.5);
-              ivec2 its=ivec2((which%64)*4,which/64);
-              p=(mat4(texelFetch(places,its,0),texelFetch(places,its+ivec2(1,0),0),texelFetch(places,its+ivec2(2,0),0),texelFetch(places,its+ivec2(3,0),0))*vec4(p,1.)).xyz;
+              p=(placeOf()*vec4(p,1.)).xyz;
             #endif
             float deep=0.;
             if(holeCount>0){
@@ -1041,5 +1062,5 @@ function printShop(night: boolean) {
     const n = (holes.holeCount.value = Math.min(HOLES, of.length))
     for (let i = 0; i < n; i++) { const h = of[i]!; holes.holes.value[i]!.set(h.x0, h.z0, h.x1, h.z1); holes.holeDeep.value[i] = h.deep }
   }
-  return { night, stock, fades, shadow, shadowAt, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
+  return { night, stock, stockAt, fades, shadow, shadowAt, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
 }

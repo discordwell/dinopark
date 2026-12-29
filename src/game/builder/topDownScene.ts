@@ -10,7 +10,7 @@ import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { boardsOnPage, type DrawnBoard } from './boards.ts'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { type Sees, arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
+import { type Sees, arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, joinMovers, lookStock, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
@@ -496,6 +496,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const lens = createIsoCamera()
   /** What is seen in this picture, and what was looked at through that lens after the last one; and whoever was left out of this one, drawn after all. */
   const sight = createSight()
+  let joined: ReturnType<typeof joinMovers> = null
   let looked: readonly Spot[] = [], looks: readonly Spot[] = [], everybody: (() => void) | null = null
   let staying: { pen: string; since: number } | null = null
   /** What the view goes along with, and how near: until his own wheel says otherwise. */
@@ -639,8 +640,16 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, movingShadows, [movingRoot])
+        joined?.dispose()
+        joined = null
       }
       passes.moving?.update(sight.sees)
+      // All that moves part by part is one call; made again when who is there changes, or one of them is another cut now.
+      if (!joined?.update()) {
+        joined?.dispose()
+        joined = joinMovers(movingRoot)
+        if (joined) root.add(joined.mesh)
+      }
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const boards = laidRoot.children.filter((o) => SEATED.has(o.name)), signs = [...boards, ...movingRoot.children.filter((o) => SEATED.has(o.name))]
       laidRoot.loose(boards)
@@ -731,6 +740,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         pass?.dispose()
       }
       ways?.batch.dispose()
+      joined?.dispose()
       layer.dispose()
       island.dispose()
       movers.dispose()

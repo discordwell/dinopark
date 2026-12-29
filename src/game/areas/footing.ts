@@ -3,11 +3,11 @@
  * It takes some tens of milliseconds for a full area, so it is done a little in each picture while he comes down.
  */
 import { InstancedMesh, Matrix4, Mesh, type BufferAttribute, type InterleavedBufferAttribute, type Object3D } from 'three'
-import { JOINED, tile } from '../../assets/looks/brochure/index.ts'
+import { JOINED, MOVES_JOINED, tile } from '../../assets/looks/brochure/index.ts'
 import { SORT, worldMaker, type DrawnWorld, type Sort, type WorldMaker } from '../../core/geom/drawnWorld.ts'
 
 /** What lies on the ground or is only shown there, by the names the stage gives; and what is read piece by piece already, each by its own name. */
-const NOT: ReadonlySet<string> = new Set(['shadows', 'flowers and stones', 'lit', JOINED])
+const NOT: ReadonlySet<string> = new Set(['shadows', 'flowers and stones', 'lit', JOINED, MOVES_JOINED])
 /** Of what the stage moves or poses, these stand where they are. */
 const STANDS = /^(gate|building|station|platform|prop)\./
 const GROWS = /^(plant\.|corner\.plant|garden\.(flowers|trees)|prop\.flowerbed)/

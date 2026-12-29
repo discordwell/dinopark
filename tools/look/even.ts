@@ -22,9 +22,10 @@ const [width, height] = flag('size', '1512x860').split('x').map(Number) as [numb
 interface Drawn { readonly calls: number; readonly triangles: number }
 /** What the page is given before its own scripts: the renderer and its scenes by three's own word to its tools, and the card's clock. */
 type Watched = Hooked & {
-  __three: { renderer: Renderer | null; scenes: Thing[]; card: number[]; own: number; drawn: Drawn; leave: ((o: Thing) => boolean) | null }
+  __three: { times: number; renderer: Renderer | null; scenes: Thing[]; card: number[]; own: number; drawn: Drawn; leave: ((o: Thing) => boolean) | null }
   __timed: { begin(): void; end(): void; all(): Promise<number[]> }
-  __even?: () => unknown
+  __evenly?: { told(): unknown; hold(steps: { readonly page: number; readonly card: number } | null): void }
+  __loop: { from: number; to: number; at: number }
 }
 interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
 interface Renderer { isWebGLRenderer?: true; render(scene: Thing, camera: unknown): void; setPixelRatio(r: number): void; getPixelRatio(): number; readonly info: { render: { calls: number; triangles: number } }; getContext(): WebGL2RenderingContext }
@@ -33,7 +34,7 @@ function watches({ dots, smooth }: { dots: number; smooth: boolean }): void {
   const w = window as unknown as Watched, tools = new EventTarget(), context = HTMLCanvasElement.prototype.getContext
   if (!smooth) HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, how?: object) { return context.call(this, kind as 'webgl2', kind === 'webgl2' ? { ...how, antialias: false } : how) } as typeof context
   ;(window as unknown as { __THREE_DEVTOOLS__: EventTarget }).__THREE_DEVTOOLS__ = tools
-  const it: Watched['__three'] = (w.__three = { renderer: null, scenes: [], card: [], own: 0, drawn: { calls: 0, triangles: 0 }, leave: null })
+  const it: Watched['__three'] = (w.__three = { times: 0, renderer: null, scenes: [], card: [], own: 0, drawn: { calls: 0, triangles: 0 }, leave: null })
   tools.addEventListener('observe', (e) => {
     const { detail } = e as CustomEvent<Renderer & Thing>
     if (!detail.isWebGLRenderer) { it.scenes.push(detail); return }
@@ -47,9 +48,13 @@ function watches({ dots, smooth }: { dots: number; smooth: boolean }): void {
       render(scene, camera)
       for (const o of hidden) o.visible = true
       it.own += performance.now() - from
+      it.times++
       it.drawn = { calls: it.drawn.calls + detail.info.render.calls, triangles: it.drawn.triangles + detail.info.render.triangles }
     }
   })
+  // How long the page's thread is at one of the browser's pictures, by whichever of its loops.
+  const asks = window.requestAnimationFrame.bind(window), loop: Watched['__loop'] = (w.__loop = { from: 0, to: 0, at: -1 })
+  window.requestAnimationFrame = (cb) => asks((now) => { if (loop.at !== now) { loop.at = now; loop.from = performance.now() } cb(now); loop.to = performance.now() })
   // The card's own clock, a question a picture; an answer comes some pictures later.
   let gl: WebGL2RenderingContext | null = null, ext: { TIME_ELAPSED_EXT: number } | null = null, now: WebGLQuery | null = null
   const asked: WebGLQuery[] = []
@@ -89,7 +94,8 @@ async function open(place: EvenPlace): Promise<{ page: Page; cdp: CDPSession; sa
   page.on('requestfailed', (r) => say(`NOT FETCHED ${r.url()}`))
   await page.addInitScript(keepPointerInPage)
   await page.addInitScript(watches, { dots, smooth: flag('edges', '1') === '1' })
-  await page.goto(`${base}?${place.query}${ask ? `&${ask}` : ''}`)
+  // A minute is played by the page's own loop.
+  await page.goto(`${base}?${does === 'minute' ? place.query.replace('&headless=1', '').replace('headless=1&', '') : place.query}${ask ? `&${ask}` : ''}`)
   const says = await place.stand(page)
   return { page, cdp: await page.context().newCDPSession(page), says }
 }
@@ -213,15 +219,14 @@ const PARTS = flag('without', 'what stands|ground.exhibit|platform|patch:|buildi
 const minute = (page: Page): Promise<{ gaps: number[]; busy: number[]; levels: { at: number; is: unknown }[] }> => page.evaluate((s) => new Promise((done) => {
   const w = window as unknown as Watched, gaps: number[] = [], busy: number[] = [], levels: { at: number; is: unknown }[] = [], gl = w.__three.renderer!.getContext()
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-  let last = 0, began = 0, was = ''
+  let last = 0, began = 0, was = '', beat = 0, drawn = w.__three.times
+  // The page goes by itself, by its own loop, as in play; here only the hand is moved, and what it drew since the last time is told.
   const tick = (now: number): void => {
-    if (!began) { began = last = now; requestAnimationFrame(tick); return }
-    const gap = now - last, from = performance.now()
-    last = now
-    gaps.push(gap)
-    w.__hand(Math.min(0.1, gap / 1000)); w.__step(Math.min(0.1, gap / 1000))
-    busy.push(performance.now() - from)
-    const is = w.__even?.(), said = JSON.stringify(is)
+    if (!began) { began = last = beat = now; drawn = w.__three.times; requestAnimationFrame(tick); return }
+    if (w.__three.times !== drawn) { drawn = w.__three.times; gaps.push(now - last); last = now; busy.push(w.__loop.to - w.__loop.from) }
+    w.__hand(Math.min(0.1, (now - beat) / 1000))
+    beat = now
+    const is = w.__evenly?.told(), said = JSON.stringify(is)
     if (said !== was) { was = said; levels.push({ at: (now - began) / 1000, is }) }
     if (now - began < s * 1000) requestAnimationFrame(tick); else done({ gaps, busy, levels })
   }
@@ -286,7 +291,7 @@ try {
       Object.assign(kept, { dotted: d, switches: g, cpu, own: mid(a.own), own99: mid(a.own, 0.99), draw: mid(a.draw), card: mid(a.card), card99: mid(a.card, 0.99), whole: mid(b.whole), whole99: mid(b.whole, 0.99), calls: a.calls, triangles: a.triangles, by: p, without: w })
     }
     if (does === 'minute') {
-      const r = await minute(page), gaps = r.gaps.slice(2), late = gaps.filter((g) => g > 17.5).length, last = r.levels.at(-1)
+      const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = (last?.is as { slow?: boolean } | undefined)?.slow ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length
       say(`${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second; late ${late} of ${gaps.length}; the middle ${f(mid(gaps))}, 99th ${f(mid(gaps, 0.99))}, longest ${f(Math.max(...gaps))}; the page ${f(mid(r.busy))}, 99th ${f(mid(r.busy, 0.99))}${last ? `; at rest since ${f(last.at)} s, ${r.levels.length - 1} changes: ${JSON.stringify(last.is)}` : ''}; load ${load()}`)
       for (const l of r.levels.slice(0, 40)) say(`   ${f(l.at)} s  ${JSON.stringify(l.is)}`)
       Object.assign(kept, { fps: (1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0), late, of: gaps.length, gap99: mid(gaps, 0.99), longest: Math.max(...gaps), busy: mid(r.busy), busy99: mid(r.busy, 0.99), levels: r.levels })

@@ -6,7 +6,7 @@
  */
 import { Group, type Mesh, type Object3D, type Raycaster } from 'three'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { batchWays, commandGlow, guestOutfits, guestScale, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, type Sees } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, joinMovers, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, type Sees } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -250,7 +250,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let everybody: (() => void) | null = null
   let seated: readonly Object3D[] = []
   let bodies = new Map<string, Body>()
-  let watched: string | null = null
+  let watched: string | null = null, joined: ReturnType<typeof joinMovers> = null
   /** The metres each has gone while it is drawn as large as life. */
   const went = new Map<string, { x: number; z: number; metres: number }>()
   const gone = (key: string, at: AnimalPose): number => {
@@ -437,8 +437,16 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingShadows, movingRoot)
+        joined?.dispose()
+        joined = null
       }
       pass.moving?.update(sees)
+      // All that moves part by part is one call; made again when who is there changes, or one of them is another cut now.
+      if (!joined?.update()) {
+        joined?.dispose()
+        joined = joinMovers(movingRoot)
+        if (joined) root.add(joined.mesh)
+      }
       const boards = laidRoot.children.filter((o) => SEATED.has(o.name))
       laidRoot.loose(boards)
       seated = [...boards, ...movingRoot.children.filter((o) => SEATED.has(o.name))]
@@ -496,6 +504,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     boards: () => seated,
     dispose() {
       looked.back?.()
+      joined?.dispose()
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()

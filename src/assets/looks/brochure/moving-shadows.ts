@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createPlaces } from './places.ts'
 import { lookStock } from './press.ts'
 
 /** Whether anything within `r` metres of a place on the ground can be seen now, in the metres of the zone it stands in. */
@@ -6,8 +7,6 @@ export type Sees = (x: number, z: number, r: number) => boolean
 
 /** Metres of ground a shadow goes out for each metre of height, at the most (the shadow's own shader, with the sun as it stands by day). */
 const FALL = 0.8
-/** Places in one row of the picture that tells the card where each thing is: four dots of it a place. */
-const ROW = 64
 
 interface Caster {
   readonly source: T.Mesh
@@ -41,32 +40,28 @@ export function movingShadows(roots: readonly T.Object3D[]) {
   geometry.setAttribute('of', of)
   const take = ({ from, at, casts, copies }: Caster): void => { const own = (from.array as Float32Array).subarray(0, casts * 3); for (let i = 0; i < copies; i++) (position.array as Float32Array).set(own, (at + i * casts) * 3) }
   for (const c of casters) { take(c); for (let i = 0; i < c.copies; i++) (of.array as Float32Array).fill(c.first + i, c.at + i * c.casts, c.at + (i + 1) * c.casts) }
-  const rows = Math.max(1, Math.ceil(count / ROW)), places = new Float32Array(ROW * rows * 16), picture = new T.DataTexture(places, ROW * 4, rows, T.RGBAFormat, T.FloatType)
-  const material = lookStock('builder').shadowAt!(picture), mesh = new T.Mesh(geometry, material)
+  const places = createPlaces(count), material = lookStock('builder').shadowAt!(places.picture), mesh = new T.Mesh(geometry, material)
   mesh.renderOrder = 2
   mesh.frustumCulled = false
   const at = new T.Matrix4(), one = new T.Matrix4(), reach = new T.Sphere()
   let sees: Sees | undefined
   mesh.onBeforeRender = () => {
-    // By the metres of whatever the shadow hangs in, which stands somewhere and is not turned.
-    const home = mesh.matrixWorld.elements, x = home[12]!, z = home[14]!
+    const from = places.from(mesh)
     for (const { source, first, copies } of casters) {
-      at.copy(source.matrixWorld)
-      at.elements[12]! -= x
-      at.elements[14]! -= z
+      from(at, source.matrixWorld)
       if (source instanceof T.InstancedMesh) {
-        for (let i = 0; i < copies; i++) { source.getMatrixAt(i, one); one.premultiply(at).toArray(places, (first + i) * 16) }
+        for (let i = 0; i < copies; i++) { source.getMatrixAt(i, one); places.set(first + i, one.premultiply(at)) }
         continue
       }
       if (sees) {
         const g = source.geometry
         if (!g.boundingSphere) g.computeBoundingSphere()
         reach.copy(g.boundingSphere!).applyMatrix4(at)
-        if (!sees(reach.center.x, reach.center.z, reach.radius + FALL * (Math.max(0, reach.center.y) + reach.radius))) { places.fill(0, first * 16, first * 16 + 16); continue }
+        if (!sees(reach.center.x, reach.center.z, reach.radius + FALL * (Math.max(0, reach.center.y) + reach.radius))) { places.none(first); continue }
       }
-      at.toArray(places, first * 16)
+      places.set(first, at)
     }
-    picture.needsUpdate = true
+    places.told()
   }
   return {
     mesh,
@@ -79,6 +74,6 @@ export function movingShadows(roots: readonly T.Object3D[]) {
         position.needsUpdate = true
       }
     },
-    dispose(): void { geometry.dispose(); material.dispose(); picture.dispose() },
+    dispose(): void { geometry.dispose(); material.dispose(); places.dispose() },
   }
 }
