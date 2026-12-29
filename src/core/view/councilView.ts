@@ -11,11 +11,11 @@ const guests = (n: number): string => n.toLocaleString('en-US')
 const likedIs = (l: Liked): string => (l.what === 'walk' ? `${PIECE_IS[l.piece]} on the path to ${l.name}` : l.what === 'look' ? `${of(l.name)} pen` : l.name)
 function missedIs({ missed: m, best }: Pick<Council, 'missed' | 'best'>): string {
   switch (m?.what) {
-    case 'works': return `For more money: hide the staff areas at ${of(m.name)} pen.`
-    case 'bare': case 'few': return `For more money: add statues, fountains or arches by the path to ${m.name}.`
-    case 'plain': return `For more money: give ${of(m.name)} pen its own look.`
-    case 'ride': return 'For more money: open a ride.'
-    case 'full': return `For more money: over ${guests(best)} guests in one month.`
+    case 'works': return `hide staff areas at ${of(m.name)} pen`
+    case 'bare': case 'few': return `decorate the path to ${m.name}`
+    case 'plain': return `style ${of(m.name)} pen`
+    case 'ride': return 'open a ride'
+    case 'full': return `over ${guests(best)} guests in a month`
     case undefined: return ''
   }
 }
@@ -24,11 +24,10 @@ const sum = (c: Council): string => `$${c.m.toFixed(1)}M`
 export const COUNCIL_SAYS = {
   /** The assistant, the first time anybody speaks of the money: after his "I'm looking into other options", months ahead of the move. */
   first: 'You will be paid for moving: more for a busy, good-looking zoo.',
-  /** In the first part of every month after that, while there is no island. */
-  now: (c: Council, bare = false): string => `Moving now brings ${sum(c)}. ${bare ? '' : missedIs(c)}`.trim(),
-  /** The council's people have been, as the island is named; and in the first part of every month after it. */
-  been: (c: Council): string => `${c.liked ? `The island council liked ${likedIs(c.liked)} best.` : 'The island council visited your zoo.'} ${missedIs(c)}`.trim(),
-  still: (c: Council, bare = false): string => `The council pays ${sum(c)} if you move now. ${bare ? '' : missedIs(c)}`.trim(),
+  /** In the first part of every month after that: what is still missing, and where nothing is or that was said (`bare`), the sum. Both at once did not fit the bar. */
+  now: (c: Council, bare = false): string => { const more = bare ? '' : missedIs(c); return more ? `For more money when you move: ${more}.` : `Moving now pays ${sum(c)}.` },
+  /** The council's people have been, as the island is named. */
+  been: (c: Council): string => `${c.liked ? `The island council liked ${likedIs(c.liked)} best.` : 'The island council visited your zoo.'}`,
   /** On the last card, beside the sum: whose it is and what for. How many came stands over it. */
   paidFor: (c: Council): string => {
     const all = ['your best month', ...(c.goodbye ? ['the farewell'] : []), ...(c.liked ? [likedIs(c.liked)] : [])]
@@ -52,5 +51,5 @@ export function closingSays(run: Run, told: Told = new Map()): string {
   const packs = ofMonth(run.tick) >= PACKS_FROM ? packSays(run) : ''
   if (packs) return packs
   const c = councilOf(run)
-  return COUNCIL_SAYS[run.move!.said.includes('lease') ? 'still' : 'now'](c, said(c, run.park.day, told))
+  return COUNCIL_SAYS.now(c, said(c, run.park.day, told))
 }

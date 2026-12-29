@@ -14,7 +14,7 @@ describe('what stands in the zoo’s inbox', () => {
   it('has the ask of whoever asks now, with how many and by when', () => {
     const run = zoo(1), ask = zooLetters(run).find((l) => l.key.startsWith('ask:'))!
     expect(ask.from).toBe(LETTER[ROUNDS[run.park.round]!.partyId].from)
-    expect(ask.says).toMatch(/^[\d,]+ guests a month by \w+\.$/)
+    expect(ask.says).toMatch(/^[\d,]+ guests a month by the end of \w+\.$/)
     expect(ask.answers).toBeUndefined()
   })
 

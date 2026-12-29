@@ -64,7 +64,8 @@ function writerOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): W
 }
 export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): string => writerOf(p).from
 /** What he wants, as he asks for it: the same words his row has till it is done. `since`: the months of the calendar before the island's first (Isle.since). */
-export const PARTY_ASKS = (p: Party, names: readonly string[], since: number): string => (p.kind === 'rail' ? `A private visit to ${names[0]} in ${monthNamed(since + p.by)}.` : `${PARTY_SHORT(p, names, 0, since)}.`)
+export const PARTY_ASKS = (p: Party, names: readonly string[], since: number): string => (p.kind === 'rail' ? `A private visit to ${names[0]} in ${monthNamed(since + p.by)}.`
+  : p.kind === 'quiet' ? `At most ${p.most} guests in ${monthNamed(since + p.by)} and ${monthNamed(since + lastDayOf(p))}.` : `${PARTY_SHORT(p, names, 0, since)}.`)
 /**
  * What of it is no money and can be seen (R419), said before the money: the plane's tail, a film of it at dusk, those who come and stand there, or a picture that he keeps. Null where a day of
  * his is paid for: he had that himself.
@@ -128,7 +129,7 @@ export function PARTY_COSTS(p: Party, letter: Counts | null, since: number): str
     case 'quiet': return `${p.fewer} fewer guests and about ${sum(p.costM)} less in two months.${letter && letter.by <= lastDayOf(p) ? BUT(letter, since) : ''}`
   }
 }
-const BUT = (goal: Counts, since: number): string => ` But your goal needs ${goal.ask} guests by ${monthNamed(since + goal.by)}.`
+const BUT = (goal: Counts, since: number): string => ` But your goal needs ${goal.ask} guests by the end of ${monthNamed(since + goal.by)}.`
 /** Yes and no to one who asks for a month. */
 export const PARTY_YES = (p: Party): string => `Yes +${sum(p.paysM)}`
 export const PARTY_NO = 'No'
@@ -136,10 +137,10 @@ export const PARTY_NO = 'No'
 export function PARTY_SHORT(p: Party, names: readonly string[], now: number, since: number): string {
   const [a, b] = names, by = monthNamed(since + p.by), last = monthNamed(since + lastDayOf(p))
   switch (p.kind) {
-    case 'sets': return p.sets!.piece === 'ride' ? `A ride past ${a}, by ${by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)}, by ${by}`
-    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `${a}’s and ${b}’s pen fronts side by side`}, by ${by}`
-    case 'rail': return now === p.by ? `Private visit to ${a} this month` : `Private visit to ${a} in ${by}`
-    case 'quiet': return now < p.by ? `Quiet island in ${by} and ${last}: only ${p.most} guests let in` : `${PARTY_QUIET(last)}: only ${p.most} guests let in`
+    case 'sets': return p.sets!.piece === 'ride' ? `A ride past ${a} by the end of ${by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)} by the end of ${by}`
+    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `${a}’s and ${b}’s pen fronts side by side`} by the end of ${by}`
+    case 'rail': return now === p.by ? `On now: private visit to ${a}` : `Agreed: private visit to ${a} in ${by}`
+    case 'quiet': return now < p.by ? `Agreed: at most ${p.most} guests in ${by} and ${last}` : `On now: at most ${p.most} guests until ${last} ends`
   }
 }
 /** Where it did not come to be. */

@@ -1412,7 +1412,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (bill) return bill.getAttribute('title')
     const said = pointer.on?.closest('[data-says]')
     if (said) return said.getAttribute('data-says')
-    if (!pointer.plan || held || rides.holding() || !building()) return null
+    // Nor while a piece for the garden is in his hand: a guest's heart was explained over the lower edge of what the hand says.
+    if (!pointer.plan || held || rides.holding() || garden.holding() !== null || !building()) return null
     // The signs over what a ride sees and what spoils it (day-3: a crossed eye and a minus, and no words).
     const sign = rides.saysAt(pointer.x, pointer.y)
     if (sign) return sign

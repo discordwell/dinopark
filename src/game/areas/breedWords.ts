@@ -132,6 +132,9 @@ function lends({ copy, donor }: Missing, species: SpeciesId): string {
  * The way to the animal he wants. `now`: the next step and one number, which is all that stands there; `then`: what else there is to know of it, for whoever presses for it (four strangers had the
  * whole of it in one sentence: one understood half, three gave up). `lab`: the breeding zone is his, and the lab in it.
  */
+/** On the lab's button, before its price: what it does to the next eggs of this pair. A trait is a word for the animal ("slightly smaller than usual") or a thing it has ("a dark back"). */
+export const nextEggs = (trait: string): string => (/^(a|an|some|the) |\b(horns|plates|rings)$/.test(trait) ? `Give the next eggs ${trait}` : `Make the next eggs ${trait.replace(/ than usual$/, '')}`)
+
 export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly now: string; readonly then: readonly string[] } {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
@@ -146,7 +149,8 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly 
     case 'two': return only(`Needs a pair: buy a ${kind}.`)
     case 'missing': return only(lacks(s.what))
     case 'pair': {
-      const pair = `Breed ${s.a.name} with ${s.b.name}${[s.a, s.b].some((o) => o.wait > 0) ? ', once grown up' : ''}`
+      const waits = [s.a, s.b].filter((o) => o.wait > 0).map((o) => o.name)
+      const pair = `${s.first ? 'First breed' : 'Breed'} ${s.a.name} with ${s.b.name}${waits.length ? `, once ${waits.join(' and ')} ${waits.length > 1 ? 'are' : 'is'} grown up` : ''}`
       // What nobody here has is said first where it is for sale now, for one click brings it; the pair is what goes on meanwhile.
       const sale = s.besides?.from === 'sale' ? `${lacks(s.besides)} ` : '', then = [...(s.besides && !sale ? [lacks(s.besides)] : []), ...(s.help ? [`With the lab: ${oneIn(s.help.oneIn)}.`] : [])]
       // The chance of all of it at once gets smaller the more is asked for: what stands there is the egg that comes nearer (breeds-1, breeds-3: "one in 16", then "one in 60", after things had got better).

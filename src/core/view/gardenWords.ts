@@ -9,7 +9,7 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
   flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', swing: 'Swing', seesaw: 'See-saw', sandpit: 'Sandpit', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
-  topiary: 'Topiary', statue: 'Statue', roof: 'Staff path roof', rack: 'Feeder', pool: 'Pool', shade: 'Shade tree', post: 'Scratching post', stone: 'Memorial stone',
+  topiary: 'Topiary', statue: 'Statue', roof: 'Roof for staff paths', rack: 'Feeder', pool: 'Pool', shade: 'Shade tree', post: 'Scratching post', stone: 'Memorial stone',
   easel: 'Easel', telescope: 'Telescope', bandstand: 'Bandstand', kites: 'Kite meadow', phone: 'Phone booth', tap: 'Garden tap', shelter: 'Shelter', cycles: 'Bike rack', fireplace: 'Fireplace',
 }
 /** Its styles, in the order they are drawn. */
@@ -97,9 +97,9 @@ export const PIECE_SAYS = {
 
 export const SCREENS: Readonly<Record<Screen, string>> = { hedge: 'a hedge', wall: 'a wall', trees: 'trees' }
 /** The assistant, once: the first time guests see the works, with what would hide them ringed on the palette: he said a hedge, and with one in hand it was too low and the gold wanted trees. */
-export const HEDGE_FIRST = (pen: string, by: Screen): string => `Guests at ${pen}’s pen see staff areas: put ${SCREENS[by]} between.`
+export const HEDGE_FIRST = (pen: string, by: Screen): string => `${pen}’s guests see staff areas: put ${SCREENS[by]} between.`
 /** His need while a view is spoilt, after that. */
-export const HEDGE_NEED = (pen: string, by: Screen): string => `Guests at ${pen}’s pen see staff areas: put ${SCREENS[by]} between.`
+export const HEDGE_NEED = (pen: string, by: Screen): string => `${pen}’s guests see staff areas: put ${SCREENS[by]} between.`
 
 /** The pen's own look, on its animal's card (R301). */
 export const PEN_WORDS = {

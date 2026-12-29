@@ -2,7 +2,8 @@
  * The control screen's own furniture: along the bottom a card for each team, the switch between darts and live rounds, the button that
  * clears a part of the park; at the top who has died and what it has cost. All of it answers on the press, and has a key.
  */
-import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, DEATH_SAYS, GUESTS_AWAY, LEAVE_REST, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
+import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, GUESTS_AWAY, LEAVE_REST, TEAM_IS, TEAM_WORD, THERE_IN } from '../../core/view/controlWords.ts'
+import { deathLines } from '../../core/view/deathLines.ts'
 import { CLEAR as CLEARS, CONTROL_TICKS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
@@ -190,7 +191,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         const card = cards.get(u.id)!, off = !armed(u), aimed = u.aim && 'beast' in u.aim ? s.beasts[u.aim.beast]! : null
         // On its way: when it can fire, the same number as over its truck; with nobody to go to, when it is here. The men who are hurt are empty.
         const left = off ? null : aimed && loose(aimed) && u.mode !== 'stand' ? arrives(s, u, aimed) : u.comesAt > s.tick ? (u.comesAt - s.tick) / CONTROL_TICKS : null
-        const seconds = off ? TEAM_IS.nobody : left === null ? '' : Number.isFinite(left) ? `${clock(left)}${saidIn(left)}` : TEAM_IS.noWay
+        const seconds = off ? TEAM_IS.nobody : left === null ? '' : Number.isFinite(left) ? `${THERE_IN} ${clock(left)}${saidIn(left)}` : TEAM_IS.noWay
         const under = `${Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}>${MAN}</s>`).join('')}${seconds ? `<em>${seconds}</em>` : ''}`, key = `${off}|${chosen === u.id}|${u.arms}|${under}`
         if (was.get(u.id) === key) continue
         was.set(u.id, key)
@@ -228,10 +229,10 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         animals.append(box)
       })
       const people = make('', `<span style="color:${r.killed ? LOOK.people : LOOK.dim}">${ICON.dead}${r.killed} ${COUNT_WORD.dead}</span>${r.menHurt ? `<span style="color:${LOOK.crew}">${ICON.man}${r.menHurt} ${COUNT_WORD.men(r.menHurt)}</span>` : ''}`)
-      // Whose fault each was, a line for each; two that were alike in one, for how many died stands over it.
-      const says = [...new Set((r.deaths ?? []).map((d) => DEATH_SAYS(d, r.animals.find((a) => a.pen === d.pen)?.name ?? '', ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === d.team)))))]
+      // Whose fault each was; those that were alike in one line, with how many they were, for the lines are to add up to the number over them.
+      const says = deathLines(r.deaths ?? [], (pen) => r.animals.find((a) => a.pen === pen)?.name ?? '', (building) => ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === building)))
       const lines = make('ctl-deaths'), weighs = weightOf((r.deaths ?? []).map((d) => d.fault))
-      for (const text of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
+      for (const { text } of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
       bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'), ...(r.killed ? [make('away', GUESTS_AWAY(weighs.share, weighs.months), 'strong')] : []))
     },
   }

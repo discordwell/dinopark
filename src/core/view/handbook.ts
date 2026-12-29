@@ -48,7 +48,7 @@ const ZOO = [
       ['★', 'a path to its front', percent(STAR_SHARE[1])],
       ['★★', 'also food from a [keeper yard](#keepers-and-hunger)', percent(STAR_SHARE[2])],
       ['★★★', 'also no staff areas in sight', percent(STAR_SHARE[3])]),
-    `The second star counts from the ${NTH[STAR_ROUND.kept]!.toLowerCase()} goal on, the third from the ${NTH[STAR_ROUND.unspoilt]!.toLowerCase()}.`,
+    `★★ counts from the ${NTH[STAR_ROUND.kept]!.toLowerCase()} goal, ★★★ from the ${NTH[STAR_ROUND.unspoilt]!.toLowerCase()}.`,
     table(['Animal', 'Guests a month at ★★★', 'Themes'], ...ANIMALS.map((s) => [kinds(s), FB_SPECIES[s].crowd, themes.filter((t) => FB_SPECIES[s].tags.includes(t)).map((t) => THEME[t][0]).join(', ')])),
     points(
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}.`,
@@ -128,7 +128,8 @@ const BEASTS = [
       `A hungry animal brings fewer guests, [escapes sooner](#when-animals-escape) and costs ${millions(RUN_KEEPERS.vetM)} a month for the vet.`,
       `Staff paths, keeper yards and the lab are staff areas. Within ${STARS.unspoiltCells} squares of a pen's front they spoil the view.`,
       "The first staff paths come with the keepers. Their price is already off that goal's pay.",
-      `Each yard repairs one fence at a time, in ${share(RUN_MENDS.months)} a month, if the pen has a path and is in reach.`)),
+      `Each yard repairs one fence at a time, in ${share(RUN_MENDS.months)} a month, if the pen has a path and is in reach.`,
+      'It does not matter which keeper looks after an animal.')),
 
   article('when-animals-escape', 'When animals escape',
     `*Threat* shows how near the next escape is. A wire fence holds an animal for so many months, an electric fence ${times(UNREST.height.electric / UNREST.height.wire)} as long:`,

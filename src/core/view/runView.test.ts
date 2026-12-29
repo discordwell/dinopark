@@ -120,8 +120,8 @@ it('counts who looked at a pen in the last month, and in this one only until the
     if (!isAt(run.tick, 0.4) || run.escape || run.stage !== 'rounds') return
     for (const p of run.park.pens) {
       const { count } = penSays(run, p.id)!, last = run.past.at(-1)?.pens.get(p.id)?.looked
-      expect(count.match(/\d+/g)).toHaveLength(1)
-      if (last === undefined) { first++; expect(count).toMatch(/^\d+ guests? so far this month\.$/) } else { later++; expect(count).toBe(`${last} ${last === 1 ? 'guest' : 'guests'} last month.`) }
+      // Of a new pen nobody has come to yet there is no number: "0 guests so far this month. Guests see staff areas" was read as the one because of the other (2026-12-29).
+      if (last === undefined) { if (count) { first++; expect(count).toMatch(/^[1-9]\d* guests? so far this month\.$/) } } else { later++; expect(count).toBe(`${last} ${last === 1 ? 'guest' : 'guests'} last month.`) }
     }
   } })
   expect(Math.min(first, later)).toBeGreaterThan(0)

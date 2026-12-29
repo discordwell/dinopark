@@ -12,6 +12,7 @@ import type { Thought } from '../../core/running/state.ts'
 import { esc } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
+import { BOWL } from '../../assets/looks/brochure/ui/icons.ts'
 
 const CSS = `
 .run-over{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -69,7 +70,7 @@ const CSS = `
 const PICTURE: Readonly<Record<Exclude<SaysIcon, null>, string>> = {
   paw: PAW,
   path: '<rect width="30" height="30" rx="6" fill="#ffb928"/><path d="M5 14q10 9 20 0" fill="none" stroke="#123849" stroke-width="3"/><path d="M8 18l-2 4M15 20v4M22 18l2 4" stroke="#123849" stroke-width="2.5"/>',
-  bowl: '<rect width="30" height="30" rx="6" fill="#2aa5b5"/><path d="M5 13h20q-1 10-10 10T5 13z" fill="#123849"/><ellipse cx="15" cy="13" rx="10" ry="3.5" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
+  bowl: BOWL,
   eye: '<rect width="30" height="30" rx="6" fill="#ed4034"/><path d="M3 15q12-12 24 0q-12 12-24 0z" fill="#fff5d5"/><circle cx="15" cy="15" r="4" fill="#123849"/><path d="M6 25L24 5" stroke="#123849" stroke-width="3"/>',
   view: '<rect width="30" height="30" rx="6" fill="#2f9e6b"/><path d="M3 15q12-12 24 0q-12 12-24 0z" fill="#fff5d5"/><circle cx="15" cy="15" r="4.500" fill="#123849"/>',
   far: '<rect width="30" height="30" rx="6" fill="#e0803a"/><path d="M7 6h7v9l9 4q2 1 2 5H7z" fill="#fff5d5" stroke="#123849" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 25h20" stroke="#123849" stroke-width="3"/><path d="M8 9h4M8 12h4" stroke="#123849" stroke-width="1.8"/>',

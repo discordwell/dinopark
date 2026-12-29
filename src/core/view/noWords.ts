@@ -16,7 +16,7 @@ import { cashOf, type Run } from '../running/state.ts'
 import { NOT_HERE } from './gardenWords.ts'
 import { TOO_FAR } from './lineWords.ts'
 import { glassSays, thingAt } from './lineView.ts'
-import { NO_WHY } from './refusals.ts'
+import { NO_WHY, partNo } from './refusals.ts'
 
 /** What there is to spend, and what the last whole month brought, its costs taken off; null while none is over. */
 export interface Purse { readonly cashM: number; readonly monthM: number | null }
@@ -85,8 +85,9 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   cash: (r, { purse }) => shortOf(r.priceM, { ...purse, cashM: r.cashM }),
   'not-yet': () => 'Not available yet.',
   'off-site': () => NO_WHY.land,
-  'parcel-closed': () => NO_WHY.landYet,
+  'parcel-closed': (r, { park }) => partNo(park, r) ?? NO_WHY.landYet,
   ground: () => NO_WHY.ground,
+  wood: () => NO_WHY.wood,
   occupied: (r, { park }) => taken(park, r.cell),
   'touches-pen': () => NO_WHY.pens,
   'front-blocked': () => NO_WHY.front,

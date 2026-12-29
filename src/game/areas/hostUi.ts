@@ -105,7 +105,8 @@ export function roomsHtml(isle: Isle, a: AreaReading, r: ResortReading): string 
   if (r.spotters) out.push(`<div class="good">${esc(SAY_ROOMS.spotters)}</div>`)
   if (r.loud === 'strip' || r.spotters) {
     const w = worthOf(isle, a.area.id, r)
-    if (w) out.push(`<div class="r"><button data-a="spotters" data-id="${r.resort.id}" data-v="${r.spotters ? '' : '1'}">${esc(r.spotters ? SAY_ROOMS.back : SAY_ROOMS.let)}<small class="dim n" style="display:block;font-weight:600">${esc(SAY_ROOMS.would(w.rooms, w.m))}</small></button></div>`)
+    // Offered where it brings more than it costs; whoever has let them so can always take it back.
+    if (w && (r.spotters || w.m >= 0.05)) out.push(`<div class="r"><button data-a="spotters" data-id="${r.resort.id}" data-v="${r.spotters ? '' : '1'}">${esc(r.spotters ? SAY_ROOMS.back : SAY_ROOMS.let)}<small class="dim n" style="display:block;font-weight:600">${esc(SAY_ROOMS.would(w.rooms, w.m))}</small></button></div>`)
   }
   if (name && r.emptied.voice > 0) out.push(`<div class="bad">${esc(SAY_ROOMS.voice(name, r.emptied.voice))}</div><div class="r"><button data-a="find" data-area="${a.area.id}" data-id="${r.bellows}">${esc(SAY_ROOMS.goTo(name))}</button></div>`)
   return out.join('')

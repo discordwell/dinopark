@@ -58,7 +58,7 @@ import { playEscape } from '../../core/control/escape.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
-import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, isSolid, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
 import { gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
@@ -81,7 +81,7 @@ import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { createNo, unpaid } from '../builder/no.ts'
 import { BACK_STUCK, MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
-import { NO_WHY } from '../../core/view/refusals.ts'
+import { NO_WHY, bare as unstopped } from '../../core/view/refusals.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { handNo, isleNo, islePurse } from './isleNo.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
@@ -1896,7 +1896,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   /** Round the pointer, for a piece small beside its words. */
   const around = (p: { x: number; y: number }): Rect => ({ left: p.x - 26, top: p.y - 26, right: p.x + 26, bottom: p.y + 26 })
-  const panelsNow = (): Rect[] => [...hud.panels, ...ui.panels, ...breed.panels].map((p) => p.getBoundingClientRect())
+  /** The bar's news as well, which on a small page lies on the bar and over whatever is said there (seen at 1100 by 700 with the largest words, 2026-12-29). */
+  const panelsNow = (): Rect[] => [...hud.panels, ...ui.panels, ...breed.panels, ...overlay.querySelectorAll('.b-news')].map((p) => p.getBoundingClientRect())
   /** What a square of ground and all that stands on it cover on the page, with the row round it where its ways and their prices are. */
   const onPage = (corner: number, side: number): Rect => {
     const s = areaSpec(active), at = [-1, side + 1].flatMap((i) => [-1, side + 1].flatMap((j) => [0, TALL].map((y) => scene.toScreen(s.x + (xOf(corner) + i) * M, s.z + (yOf(corner) + j) * M, y))))
@@ -2033,7 +2034,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The square that is in the way.
     if (!t.ok && 'cell' in t.refusal) washes.push({ cells: [t.refusal.cell], colour: '#b3261e', opacity: 0.85, size: 1 })
     // The square its guests look from and the one its food comes by, where the player has turned it himself or it cannot stand (breeds-3: "which side is the front?").
-    if ('pen' in p.part && (turned || !t.ok)) { const e = endsOf(corner, side, turn); washes.push({ cells: [e.front].filter((c) => c >= 0), colour: '#fffbe6', opacity: 0.95 }, { cells: [e.back].filter((c) => c >= 0), colour: '#7a4a21', opacity: 0.8 }) }
+    if ('pen' in p.part && (turned || !t.ok)) { const e = endsOf(corner, side, turn); washes.push({ cells: [e.front].filter((c) => c >= 0), colour: '#fffbe6', opacity: 0.95 }, { cells: [e.back].filter((c) => c >= 0), colour: '#7a4a21', opacity: 0.8 })
+      // Of the two the one that has no room is red, and not only the whole pen (63 of the strangers' pictures, 2026-12-29).
+      if (!t.ok && (t.refusal.code === 'front-blocked' || t.refusal.code === 'back-blocked')) { const { cell } = t.refusal; washes.push({ cells: [e.front, e.back].filter((c) => c >= 0 && (c === cell || isSolid(area.site.kind[c]!) || area.site.terrain[c] === 'ridge' || area.site.terrain[c] === 'water')), colour: '#b3261e', opacity: 0.95, size: 1 }) } }
     // What its rooms would look over.
     if ('resort' in p.part) {
       const looks = lookedAt(after ?? area), over = viewCells({ corner, side, turn }), all = Array.from({ length: N }, (_, c) => c).filter((c) => looks(c).length > 0)
@@ -2098,18 +2101,20 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const apart = b.parents.find((q) => q.unseen !== null)
         const pairs = b.pairs.filter((q) => q.lays).map((q) => q.pens.map((id) => after!.site.pens.find((o) => o.id === id)!.name).join(' and '))
         lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay eggs</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0]))
-          : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} cannot see each other: no eggs</span>` : '<span class="dim">Eggs need 2 of a kind in view of each other</span>')
+          : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} cannot see each other: no eggs</span>` : `<span class="dim">${unstopped(SAY_BROOD.about)}</span>`)
         if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} would see the nursery: babies of other kinds hide</span>`)
       } else if ('resort' in p.part) {
         const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!, asks = r.isle.party, seated = p.ignore < 0 && !short ? seatsToo(r.isle, t) : null
         // Somebody waits for such a window (D317), and this is not it; where it is, `done` says so.
         const not = asks?.kind === 'sees' && seenAt.length && !seenSo(t.isle, asks) ? [`<span class="dim">${esc(PARTY_HAND.not(PARTY_FROM(asks)))}</span>`] : []
+        // Whoever has rooms enough is told that, and not of those that would be too loud besides: the two spoke against each other.
+        const enough = p.ignore < 0 && t.guests < 3
         const over = windowOver(area, { corner, turn }, turnsItself ? TURNS : [turn], (c, way) => fits!.at.get(way)?.includes(c) === true)
         if (over) washes.push({ cells: squareCells(over.corner, side) ?? [], colour: '#ffb928', opacity: 0.3, size: 1 })
-        lines.push(money2(t), ...(seated ? [`<span class="n">${seated}</span>`] : []), ((why) => (why ? `<span class="n bad">${esc(why)}</span>` : `<span class="n good">${rs.rooms} rooms</span>`))(ROOMS_EMPTY_OF(after!, rs)), rs.views.length ? `<span class="good">${VIEW_SAYS(after!, rs)}</span>` : `<span class="bad">${SAY.blindResort}</span>`,
+        lines.push(money2(t), ...(seated ? [`<span class="n">${seated}</span>`] : []), ((why) => (why ? `<span class="n bad">${esc(why)}</span>` : `<span class="n good">${rs.rooms} rooms</span>`))(enough ? null : ROOMS_EMPTY_OF(after!, rs)), rs.views.length ? `<span class="good">${VIEW_SAYS(after!, rs)}</span>` : `<span class="bad">${SAY.blindResort}</span>`,
           // What more would bring is said where there is a view already, and somebody to fill the rooms.
           ...not, ...(over ? [`<span class="good">${WINDOW_OVER(rs.views.length, WINDOWS(area, over).join(', '))}</span>`] : rs.views.length > 0 && rs.views.length < RESORT.viewsMost && t.guests >= 3 ? [`<span class="dim">${WINDOW_WANTS(rs.rooms * RESORT.viewM)}</span>`] : []), ...worth(t).filter((l) => !l.includes('rooms')),
-          ...(p.ignore < 0 && t.guests < 3 ? [`<span class="bad">${ROOMS_EMPTY(t.after.heldBy, Math.round(t.before.wanted), t.before.rooms)}</span>`] : []))
+          ...(enough ? [`<span class="bad">${ROOMS_EMPTY(t.after.heldBy, Math.round(t.before.wanted), t.before.rooms)}</span>`] : []))
         if (read.brood) lines.push(...others(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read).map(tipHtml))
       } else {
         lines.push(money2(t), ...worth(t))

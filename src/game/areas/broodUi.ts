@@ -78,7 +78,7 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   const laying = b.pairs.filter((p) => p.lays && use.rests(a, p)?.now !== 'full').length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
   const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
-  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seen ? '<button class="tile" data-a="hide"><span>Plant a hedge</span></button>' : ''}` +
+  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seen ? `<button class="tile" data-a="hide"><span>Hide ${b.young.some((y) => y.hides !== null) ? 'babies' : 'the pair'} with a hedge</span></button>` : ''}` +
     // Only with something under it: in the tray a heading with nothing after it lies under the next.
     (eggs.length || looks !== null ? `<div class="sub">Incubators: ${b.clutches.length} of ${b.holds.lamps}</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
     `<div class="sub">Babies: ${b.young.length} of ${b.holds.room}</div>${young.join('')}${sell}`

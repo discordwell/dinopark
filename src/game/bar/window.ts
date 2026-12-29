@@ -126,7 +126,7 @@ export const WINDOW_CSS = `
 [data-win] ${HEAD}>button:last-child:hover{background:var(--b-head-over)}
 [data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button){min-height:30px;padding:4px 10px;border:0;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font:600 var(--b-size)/1.2 var(--b-type);cursor:pointer}
 [data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button):hover:not(:disabled){background:var(--b-act-over)}
-[data-win] button:is(.on,.sure,.yes,.buy,.go):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
+[data-win] button:is(.on,.sure,.yes,.buy,.go,.open):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
 [data-win] button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
 [data-win=whole]:not([data-win=page]){overflow:hidden auto!important;scrollbar-width:thin;padding:0 10px 10px!important;gap:7px!important}
 [data-win=whole]>*{flex-shrink:0}[data-win=whole]>p{margin:0}
@@ -136,7 +136,7 @@ export const WINDOW_CSS = `
 /* What it does, and what it costs at the right; the sentence to it is on the pointer. */
 [data-win] .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 [data-win] .do>button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
-[data-win] .do .wide{grid-column:1/-1}
+[data-win] .do :is(.wide,.open:only-child){grid-column:1/-1}[data-win] .do>button.open{justify-content:center;text-align:center}
 [data-win] .pr{margin-left:auto;font-weight:500;white-space:nowrap;opacity:.8}
 [data-win] :is(.dim,small){color:var(--b-dim)}
 [data-win] button :is(.dim,small){color:inherit;opacity:.8}

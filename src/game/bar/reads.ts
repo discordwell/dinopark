@@ -3,10 +3,11 @@ import { dateOf, monthNamed } from '../../core/running/clock.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { HudView } from '../running/hud.ts'
 
-/** The month it is, `n` counted from 1 from the first of the zoo, on the island as well; `short` where there is no room for all of it. */
-export function dateNow(n: number): { readonly long: string; readonly short: string } {
+/** The month it is, `n` counted from 1 from the first of the zoo, on the island as well; `short` where there is no room for all of it, and `least` where there is none for that. */
+export function dateNow(n: number): { readonly long: string; readonly short: string; readonly least: string } {
   const long = dateOf(n - 1), [name, year] = long.split(', year ')
-  return { long, short: `${name!.slice(0, 3)}, yr ${year}` }
+  const is = name!.slice(0, 3)
+  return { long, short: `${is}, year ${year}`, least: `${is}, yr ${year}` }
 }
 
 /** $44.9M, -$1.2M, $253M: three figures say it. */

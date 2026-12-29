@@ -18,7 +18,7 @@ export const TUNNEL_HAND = {
   tile: 'Glass tunnel',
   /** Under it, once it is chosen. */
   says: 'Point at a pen, a herd or water.',
-  get offer() { return `Glass tunnel: press ${KEY.glass}` },
+  get offer() { return `To go through: glass tunnel (${KEY.glass})` },
   through: (name: string, squares: number, m: number): string => `${name ? `Glass tunnel at ${name}` : 'Glass tunnel'}: ${Math.max(1, Math.round(squares))} ${Math.round(squares) > 1 ? 'squares' : 'square'}, ${sum(m)}`,
   empty: 'This pen is empty.',
   takes: (what: readonly SceneryKind[]): string => {

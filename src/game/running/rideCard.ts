@@ -40,6 +40,7 @@ const CSS = `
 .run-ride .nums div{background:var(--b-paper);border:1.5px solid var(--rule);border-radius:7px;padding:3px 5px 4px 7px;white-space:nowrap}
 .run-ride .nums small{display:block;font-size:11px;font-weight:700;color:var(--b-dim);white-space:nowrap}
 .run-ride .nums b{font-size:20px;line-height:1.05;font-variant-numeric:tabular-nums}
+.run-ride .nums .of{display:inline;font-size:12px;font-weight:600}
 .run-ride .nums i{font:700 11.5px var(--b-type);margin-left:3px}
 .run-ride .nums i.up{color:#0b6b3a}.run-ride .nums i.down{color:#c0341f}
 .run-ride .said{font:italic 600 14px/1.3 var(--b-type);margin:0}
@@ -48,7 +49,6 @@ const CSS = `
 .run-ride .dim{font-size:12px;line-height:1.3;color:var(--b-dim)}
 .run-ride .do{display:flex;gap:6px}
 .run-ride .do button{flex:1;min-height:32px}
-.run-ride .do .open{background:var(--gold);border-color:var(--ink);font-size:15px}
 .run-ride .set{display:grid;grid-template-columns:62px 1fr;gap:5px 8px;align-items:center;font-size:13px}
 .run-ride .set>span{font-weight:700}
 /* A row keeps its height whatever is said in it: with "Nobody pays that" all under it went down (D113). */
@@ -101,9 +101,9 @@ export interface RideCardHandlers {
 
 /** One of the three numbers, with how it has changed since `was`. */
 /** `made`: what the number is made of, pointed at. */
-export const num = (label: string, now: number, was: number | null, digits: number, made = ''): string => {
+export const num = (label: string, now: number, was: number | null, digits: number, made = '', of?: number): string => {
   const d = was === null ? 0 : now - was, moved = Math.abs(d) >= 0.05
-  return `<div${made ? ` title="${esc(made)}"` : ''}><small>${esc(label)}</small><b>${now.toFixed(digits)}</b>${moved ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(digits)}</i>` : ''}</div>`
+  return `<div${made ? ` title="${esc(made)}"` : ''}><small>${esc(label)}</small><b>${now.toFixed(digits)}${of ? `<small class="of">/${of}</small>` : ''}</b>${moved ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(digits)}</i>` : ''}</div>`
 }
 export const setRow = (name: string, body: string): string => `<span>${esc(name)}</span><div class="step">${body}</div>`
 export const inkRow = (name: string, part: string, worn: LineInk): string =>

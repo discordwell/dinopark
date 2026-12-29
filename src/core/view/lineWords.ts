@@ -41,13 +41,15 @@ export const LINE_TILES = {
   glass: 'Glass tunnel',
 } as const
 /** What each post is good for, under its tile's name. */
-export const POST_SAYS = { low: 'Close view. Cannot cross roofs.', high: 'Wide view, staff areas too.', station: '', glass: 'Goes through a pen.' } as const
+export const POST_SAYS = { low: 'Close view. Cannot cross roofs.', high: 'Wide view, staff areas too.', station: '', glass: 'Through a pen or water.' } as const
 
 /** What the hand says, first line first. */
 export const LINE_HAND = {
   first: 'Click beside a path to start.',
   ring: 'Click for a round trip.',
   soFar: (m: number): string => `${sum(m)} so far, not paid yet`,
+  /** On its tile, which is as wide as a hand is not. */
+  begun: (m: number): string => `${sum(m)} so far`,
   inAll: (m: number, guests: number): string => `${sum(m)}, ${guestsAMonth(guests)}`,
   short: (m: number, have: number): string => `Costs ${sum(m)}, you have ${sum(have)}.`,
   /** By the day, before it is paid for (co-new-2: the bills went from $200K to $920K and nothing had said so). */

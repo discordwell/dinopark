@@ -9,6 +9,8 @@ import type { FbPark } from '../frontback/park.ts'
 import { playRunning } from '../running/play.ts'
 import { commander } from './commanders.ts'
 import { playEscape, startEscape, stepEscape } from './escape.ts'
+import { DEATH_SAYS } from '../view/controlWords.ts'
+import { deathLines } from '../view/deathLines.ts'
 import { drops, faultOf, soonest } from './fault.ts'
 import type { Escape } from './state.ts'
 
@@ -58,5 +60,17 @@ describe('whose fault a death was', () => {
     const faults = Array.from({ length: 8 }, (_, seed) => playEscape(park, { kind: 'hunter', pens: [pen], rain: false, seed }, commander('idle'))).flatMap((e) => { expect(e.deaths).toHaveLength(e.killed); return e.deaths.map((d) => d.fault) })
     expect(faults.length).toBeGreaterThan(8)
     expect(new Set(faults).size).toBeGreaterThan(1)
+  }, 60_000)
+
+  it('and the bill\'s lines, as they are read, add up to the number of the dead over them ("4 DEAD" over three lines of one each, 2026-12-29)', () => {
+    let several = 0
+    for (let seed = 0; seed < 12; seed++) {
+      const e = playEscape(park, { kind: 'hunter', pens: [pen], rain: false, seed }, commander('idle')), lines = deathLines(e.deaths, () => 'Hugo', () => 'Guards')
+      expect(lines.reduce((n, l) => n + Number(/killed (a|\d+) guests?\b/.exec(l.text)![1]!.replace('a', '1')), 0)).toBe(e.killed)
+      expect(new Set(lines.map((l) => l.text)).size).toBe(lines.length)
+      if (lines.some((l) => l.n > 1)) several++
+    }
+    expect(several).toBeGreaterThan(0)
+    expect(DEATH_SAYS({ pen, fault: 'moderate', metres: 200 }, 'Hugo', '', 2)).toMatch(/^Hugo killed 2 guests\. Nearest guards: \d+ squares away\.$/)
   }, 60_000)
 })

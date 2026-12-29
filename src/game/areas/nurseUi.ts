@@ -20,16 +20,16 @@ export const SAY_NURSE = {
   says: 'Other eggs are sold, unless they have a new trait.',
   /** She asks for it, once, when he has had a good many clutches. */
   offer: 'Tell me which eggs you want, and I sell the rest.',
-  every: 'All eggs', only: 'Only these',
+  every: 'Ask me every time', only: 'Only these',
   /** Under the pointer on a picture: what the egg has to have. */
   drawn: 'Your design, or the closest so far', letters: 'Fits an order', pair: (a: string, b: string): string => `All eggs from ${a} and ${b}`,
-  grown: 'When grown up', homes: 'Sell spare ones', stay: 'Keep', rest: 'Stop breeding',
+  grown: 'When grown up', homes: 'Sell spare ones', homesNot: 'Never one you named, painted or designed.', stay: 'Keep', rest: 'Stop breeding',
   /** On the button that opens her card: what he has told her. */
   short: (l: LooksFor, drawn: string | null, couples: readonly Couple[]): string => {
     const all = [...(l.drawn && drawn ? [drawn] : []), ...l.coats.map((c) => COPY_NAME[c]), ...l.sizes, ...(l.letters ? ['orders'] : []), ...l.pairs.flatMap((p) => couples.filter((c) => c.who[0] === p[0] && c.who[1] === p[1]).map((c) => `${c.names[0]} and ${c.names[1]}'s`))]
     return all.length ? list(all) : 'Only new traits'
   },
-  button: 'Say which eggs you want',
+  button: 'Sort eggs automatically',
 
   /** A clutch he is called to, by what is in it. */
   calls: (a: string, b: string, why: Reason, species: SpeciesId): string => {
@@ -75,14 +75,14 @@ export function nurseHtml(looks: LooksFor | null, drawn: string | null, letters:
   const on = (b: boolean): string => (b ? ' class="on" aria-pressed="true"' : ''), line = (name: string, opts: string): string => `<div class="ln"><b>${esc(name)}</b><div class="opts">${opts}</div></div>`
   const pick = (of: string, v: string, is: boolean, says: string, picture: string, look = ''): string => `<button class="${look ? 'tin' : ''}${is ? ' on' : ''}" data-b="looks" data-of="${of}" data-v="${v}"${look} title="${esc(says)}" aria-label="${esc(says)}" aria-pressed="${is}">${picture}</button>`
   const cap = (t: string): string => t.replace(/^./, (x) => x.toUpperCase()), one = couples[0]?.species ?? 'triceratops'
-  return `<div class="hd"><h3>${esc(SAY_NURSE.title)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="q">&ldquo;${esc(SAY_NURSE.says)}&rdquo;</div>` +
+  return `<div class="hd"><h3>${esc(SAY_NURSE.title)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>${looks ? `<div class="q">&ldquo;${esc(SAY_NURSE.says)}&rdquo;</div>` : ''}` +
     `<div class="how"><button data-b="looks" data-of="every"${on(!looks)}>${esc(SAY_NURSE.every)}</button><button data-b="looks" data-of="only"${on(!!looks)}>${esc(SAY_NURSE.only)}</button></div><div class="in${looks ? '' : ' off'}"><div class="picks">` +
     (drawn ? pick('drawn', '', looks?.drawn === true, SAY_NURSE.drawn, `<img src="${drawn}" alt="">`) : '') +
     COPIES.size.map((s) => pick('size', s, looks?.sizes.includes(s) === true, cap(COPY_NAME[s]), `<span class="sz" style="width:${SIZE_PX[s as 'small' | 'big']}px">${animalHead(one)}</span>`)).join('') +
     (letters ? pick('letters', '', looks?.letters === true, SAY_NURSE.letters, ORDER_ICON) : '') +
     COPIES.coat.map((c) => pick('coat', c, looks?.coats.includes(c) === true, cap(COPY_NAME[c]), '', ` style="background:${coatInk[c as Coat]}"`)).join('') +
     couples.map((c) => pick('pair', c.who.join(), looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true, SAY_NURSE.pair(...c.names), c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join(''))).join('') + '</div>' +
-    line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go"${on(looks?.homes === true)}>${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
+    line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go"${on(looks?.homes === true)} title="${esc(SAY_NURSE.homesNot)}">${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
     // Whether she calls him or not: two that lay may be let rest.
     (couples.length ? `<div class="in">${line(SAY_NURSE.rest, couples.map((c) => `<button data-b="rest" data-v="${c.who.join()}" data-on="${c.rests}"${on(c.rests)}>${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join(''))}</div>` : '')
 }

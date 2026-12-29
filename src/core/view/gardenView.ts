@@ -21,7 +21,7 @@ import { drawsOf } from '../running/sights.ts'
 import type { Run } from '../running/state.ts'
 import { COMES_TO, GARDEN_SAYS, NO_CASH, PIECE_NAME, PIECE_SAYS } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
-import { handNo } from './refusals.ts'
+import { handNo, partNo } from './refusals.ts'
 import type { HandLine } from './runView.ts'
 import { HAND_SAYS, namesOf } from './runWords.ts'
 
@@ -129,7 +129,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   if (!out.ok) {
     const r = out.refusal
     if (r.code === 'cash') return [line('money', NO_CASH(small(r.priceM), small(r.cashM)), true)]
-    return [line(null, handNo(r.code) ?? noSays(park, action, r, { cashM: park.cashM, monthM: null }), true)]
+    return [line(null, partNo(park, r) ?? handNo(r.code) ?? noSays(park, action, r, { cashM: park.cashM, monthM: null }), true)]
   }
   const { park: after } = out
   const gain = Math.round(drawsOf(after) - drawsOf(park))
