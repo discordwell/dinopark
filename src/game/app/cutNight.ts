@@ -71,7 +71,12 @@ function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise
     }
     worker.onerror = () => (worker.terminate(), fail(new Error('the night could not be laid off the page')))
     worker.postMessage((had !== null && isSame(had.ask, ask) ? { kept: true } : { ask }) satisfies LayWord)
-  }).catch(here)
+  }).catch(here).then(logged)
+}
+/** The night as it came, and in the log what of his park the conversion could not say (core/convert). */
+function logged<T extends BreachAct | null>(night: T): T {
+  for (const what of night?.park.unsaid ?? []) console.error('the night was laid without', what)
+  return night
 }
 
 /** Enough of the builder's park for the paper (core/paper/survey.ts); a zoo goes whole, for the sheet is a picture of it. */
