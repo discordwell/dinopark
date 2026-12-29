@@ -43,8 +43,8 @@ export function pairsHtml(rows: readonly NewPair[] | null, only: boolean, cashM:
     `<button data-b="pairGo" data-v="${keyOf(p)}" ${p.priceM > cashM ? unpaid(p.priceM) : ''}><i>${p.two.map((o) => animalHead(o.species, o.coat ?? null, o.genes)).join('')}</i><span>${p.two.map((o) => esc(o.name)).join(', ')}<small>${esc(what(p))}</small></span><span class="pr">${money(p.priceM)}</span></button>`).join('') || `<div class="dim">${esc(SAY_BROOD.about)}</div>`}</div>`
 }
 
-/** Milliseconds of a frame it may take. */
-const MS = 7
+/** Milliseconds of a frame it may take: some hundred in all, while he waits for the list and nothing on the page moves. */
+const MS = 20
 export interface PairSeek { /** The pairs as they are now, or null while they are looked for: anew when anything on the island has changed. */ look(isle: Isle, only: number | null): readonly NewPair[] | null }
 export function createPairSeek(now: () => number = () => performance.now()): PairSeek {
   let of: { readonly areas: Isle['areas']; readonly crates: Isle['crates']; readonly only: number | null } | null = null, steps: ReturnType<typeof newPairs> | null = null, found: readonly NewPair[] | null = null, was: readonly NewPair[] | null = null
