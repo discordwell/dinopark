@@ -13,7 +13,6 @@ export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
   easel: 'Easel', telescope: 'Telescope', bandstand: 'Bandstand', kites: 'Kite meadow', phone: 'Phone booth', tap: 'Garden tap', shelter: 'Shelter', cycles: 'Bike rack', fireplace: 'Fireplace',
 }
 /** On its tile: what it is for, where neither its name nor its picture says it (33 of the strangers' pictures, 2026-12-29: a table with flowers). */
-export const TILE_NAME = (k: SceneryKind): string => (k === 'roof' ? 'Hides staff paths' : PIECE_NAME[k])
 /** Its styles, in the order they are drawn. */
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
   trees: ['Poplars', 'Palms', 'Blossom', 'Copper'], wall: ['Boards', 'Jungle', 'Beasts'], stall: ['Ice cream', 'Toys', 'Drinks'], fountain: ['Tiers', 'Beast'],
@@ -57,10 +56,7 @@ export const GARDEN_SAYS = {
   behind: { trees: 'Trees hide it from the path.', building: 'A building hides it from the path.', ridge: 'Rocks hide it from the path.', piece: 'A garden piece hides it from the path.' },
   looks: 'Decoration only.',
   /** Beside a lane or a yard the riders look down on: what is only high beside it hides nothing from them. */
-  notFromAbove: (ride: string, roof: boolean): string => `${ride}’s riders still see staff areas${roof ? ': use a roof' : ''}.`,
-  /** A roof in hand off the squares its riders look down on, which are gold. */
-  roofGold: (ride: string): string => `Fill the gold squares to hide staff areas from ${ride}’s riders.`,
-  roofMore: (n: number, ride: string): string => `${count(n, 'more roof')} on the gold squares to raise ${ride}’s View.`,
+  notFromAbove: (ride: string): string => `${ride}’s riders still see staff areas.`,
   beds: (n: number): string => `${n} of ${SCENERY_DOES.gardenBeds} flower beds for a garden.`,
   garden: 'A garden: guests rest here.',
   rests: (names: string): string => `Guests going to ${names} rest here.`,

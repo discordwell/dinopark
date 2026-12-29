@@ -31,7 +31,7 @@ import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
 import { mendTick } from './mends.ts'
 import { giftGoes, leftOpen, offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
-import { shedBrings, shedNow } from './shed.ts'
+import { shedBrings } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 const SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
@@ -324,11 +324,6 @@ export function actNow(run: Run, action: Action): Outcome {
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
   // One a month goes straight into a crate; one that is given a pen makes way for the next.
   if (before && !out.park.sale && action.type !== 'ahead') tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })
-  const piece = shedNow(run.park)
-  if (piece) {
-    setPark(run, { ...run.park, shed: [...run.park.shed!, piece] })
-    tell(run, { kind: 'shed', piece })
-  }
   didNow(run, action, from)
   if (nightAhead(run.park)) cutNow(run)
   return out

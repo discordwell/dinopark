@@ -155,7 +155,7 @@ export const FIRST_STAR_IS = (pen: string): string => `${pen}’s first star. Mo
 
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
 /** How keepers come to a pen, and the walk round it: on the plates by the hand (their pictures say it, this is for who rests on one) and on the button of a pen that stands. */
-export const WAY_NAMES = { tunnel: 'Tunnel', back: 'Back area', round: 'Walk all round' } as const
+export const WAY_NAMES = { tunnel: 'Tunnel', back: 'Staff path', round: 'Walk all round' } as const
 export const CARD_WORDS = {
   closer: 'Closer',
   unpaint: 'Original color',

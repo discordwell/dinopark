@@ -29,7 +29,7 @@ import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/vi
 import { isFolkThing } from '../../core/data/folk.ts'
 import { darkWalk, gardenList, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
-import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, STATUE_STANDS, TAKE_UP, TILE_NAME } from '../../core/view/gardenWords.ts'
+import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, STATUE_STANDS, TAKE_UP, PIECE_NAME } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { BEST_PLACE } from '../../core/view/runWords.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
@@ -250,7 +250,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The square of this ground where it happened. */
   const happened = (park: FbPark): number | null => { const h = held === 'statue' ? chosen(park) : null; return h && h.on === host.ground() && h.at !== undefined && h.at >= 0 ? h.at : null }
 
-  const ready = (park: FbPark): SceneryKind[] => SCENERY_KINDS.filter((k) => ((park.pens.length > 0 || (host.others?.().length ?? 0) > 0) && hasCome(park, k)) || (GIVEN.has(k) && boxes(park, k).length > 0))
+  const ready = (park: FbPark): SceneryKind[] => SCENERY_KINDS.filter((k) => (k !== 'roof' && (park.pens.length > 0 || (host.others?.().length ?? 0) > 0) && hasCome(park, k)) || ((GIVEN.has(k) || k === 'roof') && boxes(park, k).length > 0))
 
   // ---------------------------------------------------------------- where it would stand
 
@@ -570,7 +570,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set([...(park.shed ?? SCENERY_KINDS), ...SHED.first]))
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
-      const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, TILE_NAME(k), CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, TILE_NAME(k), CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, TILE_NAME(k), CAME_ALONG) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
+      const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, PIECE_NAME[k], CAME_ALONG) : forLooks(park, k) ? tile(k, PIECE_NAME[k], FOR_LOOKS.price) : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
       const tiles = gardenList(kinds).map((id) => (id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
       let under = ''

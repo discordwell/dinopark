@@ -664,7 +664,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     way(is) {
       if (control || !held || held.kind === 'stake' || run.park.round < STAR_ROUND.kept) return
-      const now = held, own = turned === held, at = drawnLast?.frame.hand?.held, way = heldWay(run.park, at && at.kind !== 'stake' ? at : now), { round, ...rest } = now
+      const now = held, own = turned === held, at = drawnLast?.frame.hand?.held, way = heldWay(run.park, at && at.kind !== 'stake' && !now.said ? at : now), { round, ...rest } = now
       held = is === 'round' ? { ...rest, way, ...(round ? {} : { round: true as const }), said: true } : { ...now, way: is ?? (way === 'tunnel' ? 'back' : 'tunnel'), said: true }
       if (own) turned = held
       sound?.play('ui.pick', 0.7)

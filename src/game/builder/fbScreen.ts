@@ -35,7 +35,7 @@ import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { boardHangs, buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, gateRound, heldPaid, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { armouryOutOfReachM, gateRound, heldPaid, heldWay, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { YARD_DOES, ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -414,9 +414,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   /** Those of the last place it was held over, while the pointer is on them. */
   let plates: readonly WayPlate[] = []
+  const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v as 'tunnel' | 'back' | 'round') })
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
-    if (action === 'way') return on.way?.(data.v as 'tunnel' | 'back' | 'round')
     if (action === 'ask') return on.ask?.()
     if (action === 'stake') return on.stake()
     if (action === 'tower') return on.tower?.()
@@ -498,7 +498,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (h.held.kind === 'part') {
       const part = h.held.part
       if (part.type === 'pen') {
-        const pen = { id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }
+        const pen = { id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence, ...(heldWay(park, h.held) === 'tunnel' ? { tunnel: true as const } : {}) }
         return ghostly(penEntities(pen, tint))
       }
       // R179: a control room comes with its guard post at the tunnel's exit; the ghost shows where it will stand.
@@ -507,7 +507,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     if (h.held.kind === 'stake') return ghostly([{ ...plotEntity({ id: -1, corner: h.corner, side: h.side, part: park.plots.length }), tint }])
     const pen = penById(park, h.held.id)
-    if (pen) return ghostly(penEntities({ ...pen, corner: h.corner, turn: h.turn }, tint))
+    if (pen) { const { tunnel: _, ...its } = pen; return ghostly(penEntities({ ...its, corner: h.corner, turn: h.turn, ...(heldWay(park, h.held) === 'tunnel' ? { tunnel: true as const } : {}) }, tint)) }
     const b = buildingById(park, h.held.id)
     const moved = b ? { ...b, corner: h.corner, turn: h.turn } : null
     return moved ? ghostly(builtEntities(moved, tint)) : []
@@ -558,7 +558,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** Whether a screen point lies within `pad` pixels of a panel that is showing (the palette, the advisor, a card, the zoo's own). */
   const covered = (x: number, y: number, pad: number): boolean => {
     // While something is in hand his words are seen through, and clicked through (advisor.ts): they cover nothing.
-    for (const el of [pal.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor:not(.through)'), ...running]) {
+    for (const el of [pal.el, waysAt.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor:not(.through)'), ...running]) {
       if (!el || el.hidden) continue
       const r = el.getBoundingClientRect()
       if (r.width > 0 && x + pad > r.left && x - pad < r.right && y + pad > r.top && y - pad < r.bottom) return true
@@ -743,7 +743,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** What has no ground on our land, said on its row (D112). A row grows by a line for it, so while the pointer is on the list it stays as it was (R380). */
   const rooms = createRoomWatch(() => performance.now()), noRoom = new Map<string, NoRoom | null>()
   const roomOf = (park: FbPark, part: Part): NoRoom | null => rooms.of(park, part.type === 'pen' ? { pen: part.species } : { house: part.kind })
+  /** Over the tray and not in it, where they would lie past its end; nor by the pointer, for what is in the hand goes with that. */
+  const drawWays = (m: FbModel): void => {
+    if (!m.held) plates = []
+    else if (m.frame.hand) plates = handPlates(m.park, m.frame.hand)
+    waysAt.el.hidden = m.phase.kind !== 'build' || !plates.length
+    if (!waysAt.el.hidden) waysAt.set(platesHtml(plates, 'data-action', KEY.way))
+  }
   const drawPalette = (m: FbModel) => {
+    drawWays(m)
     const f = m.frame
     shownTiles = f.palette
     const held = heldId(m.held)
@@ -769,7 +777,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" ${t.part.type === 'building' && t.part.kind === 'yard' && !noRoom.get(t.id) ? `data-tip="${esc(YARD_DOES)}" ` : ''}data-sort="${t.part.type === 'pen' ? 'pen' : 'house'}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${money(t.priceM)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${money(t.priceM)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
-    const turn = m.held ? `${f.hand ? platesHtml((plates = handPlates(m.park, f.hand)), 'data-action', KEY.way) : platesHtml(plates, 'data-action', KEY.way)}<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
+    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     const ask = m.running.ask ? `<button class="turn ask" data-action="ask"><b>${esc(m.running.ask)}</b>${m.running.ask === OWN_WAY.always ? '' : `<kbd>${esc(KEY.ask)}</kbd>`}</button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).

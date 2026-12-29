@@ -30,7 +30,8 @@ import { areaUnder, zonesOn, type Area, type FarLine, type FarPost, type Isle } 
 import { KINDS, NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { SCENERY, type SceneryKind } from '../../src/core/data/scenery.ts'
 import { USE, colOf, kindFor, rowOf, useOf } from '../../src/core/data/squares.ts'
-import { H, KIND, TURNS, W, cellOf, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
+import { H, KIND, TURNS, W, cellOf, keepersAt, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
+import { isBelow } from '../../src/core/frontback/ways.ts'
 import { SH, SW, middleOf, sxOf, syOf, type Placed } from '../../src/core/frontback/pieces.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { MONTH_TICKS } from '../../src/core/running/clock.ts'
@@ -541,7 +542,7 @@ await driveBuild(6000, async (page, url) => {
           heard = await hand()
           if (c === at.at(-1)) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); console.log(`      in the hand: ${await page.evaluate(() => document.querySelector<HTMLElement>('.ar .tools .tile.on')?.innerText ?? 'nothing')}; the page says: ${await words('.b-news p')}`) }
         }
-        const after = await area(id), pen = after.site.pens.at(-1), reaches = pen && after.site.pens.length > a.site.pens.length ? `; a walk to it ${after.site.pathParent[penEnds(pen).front] === -2 ? 'NO' : 'yes'}, a lane ${after.site.laneParent[penEnds(pen).back] === -2 ? 'no' : 'yes'}` : ''
+        const after = await area(id), pen = after.site.pens.at(-1), reaches = pen && after.site.pens.length > a.site.pens.length ? `; a walk to it ${after.site.pathParent[penEnds(pen).front] === -2 ? 'NO' : 'yes'}, ${pen.tunnel ? `a tunnel ${isBelow(after.site, keepersAt(pen)) ? 'yes' : 'NO'}` : `a lane ${after.site.laneParent[penEnds(pen).back] === -2 ? 'no' : 'yes'}`}` : ''
         if (from) await shot(`over-${kind}-${what.replace(/\W+/g, '-')}`)
         if ((await tells(what, a, reaches, heard)) && from) await wasOver(what)
         // The whole zone again: what is drawn over it next would begin outside the window.

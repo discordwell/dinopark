@@ -1891,7 +1891,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The other way for him, or the walk all round it. */
   const setWay = (is?: string): void => {
     if (!tool || !ways.length) return
-    const { round, ...rest } = serves, way = ways.find((w) => w.on && w.is !== 'round')?.is === 'back' ? 'back' as const : 'tunnel' as const
+    // What he chose a moment ago, though it is not drawn yet; else what is drawn, which may be a back area where no tunnel goes.
+    const { round, ...rest } = serves, way = serves.said && serves.way ? serves.way : ways.find((w) => w.on && w.is !== 'round')?.is === 'back' ? 'back' as const : 'tunnel' as const
     serves = is === 'round' ? { ...rest, way, ...(round ? {} : { round: true as const }), said: true } : { ...serves, way: is === 'tunnel' || is === 'back' ? is : way === 'tunnel' ? 'back' : 'tunnel', said: true }
     hand = null
     sound('ui.pick', 0.7)
@@ -2076,10 +2077,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const ghost = (e: readonly EntityView[], ok: boolean): EntityView[] => e.map((x) => ({ ...x, key: `held:${x.key}`, tint: ok ? 'ghostOk' : 'ghostBad', clip: x.clip === 'idle' ? null : x.clip }))
   /** A pen in the hand with its animal in it, as large as the plan draws one there and in its own coat: who it is, before the click. */
-  const penInHand = (species: SpeciesId, genes: Genes | undefined, corner: number, ok: boolean, way = turn): EntityView[] => {
+  const penInHand = (species: SpeciesId, genes: Genes | undefined, corner: number, ok: boolean, way = turn, below = false): EntityView[] => {
     const own = { species, ...(genes ? { genes } : {}) }, span = sideOf(own) * M, pen = { x: xOf(corner) * M, z: yOf(corner) * M, span }
     const d = penDisplay(species, pen, { x: pen.x + span / 2, z: pen.z + span / 2, facing: 0.5 }, view.half, false, drawnScale(genes))
-    return ghost(penEntities({ id: 998, corner, ...own, turn: way, fence: 'wire' }), ok).map((e) => (!e.asset.startsWith('animal.') ? e : { ...e, scale: e.scale * d.scale, facing: d.facing, variant: d.variant, ...(ok ? { tint: 'none' as const, clip: 'idle' as const, clipTime: 0 } : {}) }))
+    return ghost(penEntities({ id: 998, corner, ...own, turn: way, fence: 'wire', ...(below ? { tunnel: true as const } : {}) }), ok).map((e) => (!e.asset.startsWith('animal.') ? e : { ...e, scale: e.scale * d.scale, facing: d.facing, variant: d.variant, ...(ok ? { tint: 'none' as const, clip: 'idle' as const, clipTime: 0 } : {}) }))
   }
 
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number): { x: number; z: number; y: number }[] | null => {
@@ -2253,7 +2254,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       washes.push({ cells: over, colour: '#1fb6e0', opacity: 0.42, size: 1 }, { cells: all.filter((c) => !over.includes(c)), colour: '#ffb928', opacity: 0.22, size: 1 }, { cells: all.filter((c) => over.includes(c)), colour: '#ffb928', opacity: 0.8, size: 1 })
     }
     const entities: EntityView[] = 'pen' in p.part
-      ? penInHand(p.part.pen, p.part.genes, corner, t.ok)
+      ? penInHand(p.part.pen, p.part.genes, corner, t.ok, turn, now.way === 'tunnel')
       : 'building' in p.part ? ghost(builtEntities({ id: 998, kind: tool.kind === 'building' ? tool.what : area.site.buildings.find((b) => b.id === p.ignore)!.kind, corner, turn, armoury: false }), t.ok) : []
     const pieces = 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : []
     let three: HandNow['three'] = null

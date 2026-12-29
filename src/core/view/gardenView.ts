@@ -101,29 +101,6 @@ function stallTakesM(park: FbPark, after: FbPark, put: Decor['put']): number {
   return buy * SCENERY_DOES.stallM
 }
 
-/** The most roofs that are counted out for him. */
-const ROOFS = 8
-/**
- * Where a roof goes over works that riders look down on, and enough of them still show that it changes nothing yet: how many more it takes, laid on from
- * this one, and whose riders they are (day-3: three minutes over the gold with "Over the gold it would hide the works", until he bought two in a row).
- */
-function roofsMore(park: FbPark, after: FbPark, put: Decor['put']): { readonly n: number; readonly ride: string } | null {
-  const over = put.map((p) => cellOfSpot(p.spot)), far = (c: number): number => Math.min(...over.map((o) => hypot2(xOf(c) - xOf(o), yOf(c) - yOf(o))))
-  for (const l of ridesOf(park)) {
-    const was = l.open ? readingOf(park, l.id) : null, mark = was?.marks.find((m) => m.mark === 'works' && m.cells.some((c) => over.includes(c)))
-    if (!was || mark?.mark !== 'works') continue
-    let now: FbPark = { ...after, cashM: 1e6 }
-    const left = mark.cells.filter((c) => !over.includes(c)).sort((a, b) => far(a) - far(b) || a - b)
-    for (let n = 1; n <= Math.min(ROOFS, left.length); n++) {
-      const out = act(now, { type: 'decor', put: [{ ...put[0]!, spot: cornerSpot(left[n - 1]!) }], take: [] })
-      if (!out.ok) break
-      now = { ...out.park, cashM: 1e6 }
-      if (Math.round((readingOf(now, l.id)!.view - was.view) * 10) > 0) return { n, ride: l.name }
-    }
-  }
-  return null
-}
-
 /** The lines beside scenery in hand: `kind` is what is in hand, `out` what the click would do. */
 export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: Outcome): HandLine[] {
   if (!out.ok) {
@@ -163,7 +140,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   }
   // What a rail sees from the side a cabin sees from above.
   const over = kind === 'hedge' || kind === 'wall' || kind === 'trees' || kind === 'flowers' ? seenBelow(after, put) : null
-  if (over) said.push(line('eye', GARDEN_SAYS.notFromAbove(over, hasCome(park, 'roof')), true))
+  if (over) said.push(line('eye', GARDEN_SAYS.notFromAbove(over), true))
   const worth = (SCENERY_DOES.worth as readonly string[]).includes(kind) ? (kind as Worth) : null
   const carved = kind === 'statue' ? after.decor?.at(-1) : undefined
   if (carved?.of?.moment?.at !== undefined) said.push(onTheSpot(carved) ? line('flower', MASON.here) : line('walk', MASON.lit))
@@ -209,12 +186,6 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     else if (pen && does) { serves = true; if (!park.about && !nearRail(pen, middleOf(put[0]))) said.push(line(null, GARDEN_SAYS.farOff)) }
   }
   said.push(...fromTheRides(park, after))
-  // Off the squares its riders see from above, a roof does nothing: said, and where it would.
-  const below = kind === 'roof' && said.length === 1 ? (after.lines ?? []).find((l) => l.open && readingOf(after, l.id)?.marks.some((m) => m.mark === 'works')) : undefined
-  if (below) {
-    const more = roofsMore(park, after, put)
-    said.push(more ? line('eye', GARDEN_SAYS.roofMore(more.n, more.ride)) : line('eye', GARDEN_SAYS.roofGold(below.name)))
-  }
   // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees). What children play on says nothing of itself: who looks sees them on it (R439, R443).
   if (!serves && said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind) && !isPlay(kind) && !isFolkThing(kind)) said.push(line(null, GARDEN_SAYS.looks))
   return said
