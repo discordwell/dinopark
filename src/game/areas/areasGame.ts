@@ -2104,7 +2104,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const over = windowOver(area, { corner, turn }, turnsItself ? TURNS : [turn], (c, way) => fits!.at.get(way)?.includes(c) === true)
         if (over) washes.push({ cells: squareCells(over.corner, side) ?? [], colour: '#ffb928', opacity: 0.3, size: 1 })
         lines.push(money2(t), ...(seated ? [`<span class="n">${seated}</span>`] : []), ((why) => (why ? `<span class="n bad">${esc(why)}</span>` : `<span class="n good">${rs.rooms} rooms</span>`))(ROOMS_EMPTY_OF(after!, rs)), rs.views.length ? `<span class="good">${VIEW_SAYS(after!, rs)}</span>` : `<span class="bad">${SAY.blindResort}</span>`,
-          ...not, ...(over ? [`<span class="good">${WINDOW_OVER(rs.views.length, WINDOWS(area, over).join(', '))}</span>`] : rs.views.length < RESORT.viewsMost ? [`<span class="dim">${WINDOW_WANTS(rs.rooms * RESORT.viewM)}</span>`] : []), ...worth(t).filter((l) => !l.includes('rooms')),
+          // What more would bring is said where there is a view already, and somebody to fill the rooms.
+          ...not, ...(over ? [`<span class="good">${WINDOW_OVER(rs.views.length, WINDOWS(area, over).join(', '))}</span>`] : rs.views.length > 0 && rs.views.length < RESORT.viewsMost && t.guests >= 3 ? [`<span class="dim">${WINDOW_WANTS(rs.rooms * RESORT.viewM)}</span>`] : []), ...worth(t).filter((l) => !l.includes('rooms')),
           ...(p.ignore < 0 && t.guests < 3 ? [`<span class="bad">${ROOMS_EMPTY(t.after.heldBy, Math.round(t.before.wanted), t.before.rooms)}</span>`] : []))
         if (read.brood) lines.push(...others(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read).map(tipHtml))
       } else {
