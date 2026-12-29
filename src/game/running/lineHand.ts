@@ -9,10 +9,10 @@ import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, type CabinKind 
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinsFirst, cabinsMost, divesOf, elsewhere, goesOut, postersOf, headM, lineById, postAt, readLine, readLines, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
-import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
+import { LEAST_LINE_M, lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { cellOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stationsFor, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
@@ -156,7 +156,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   let parkOf: FbPark | null = null
   let aimedAt: { x: number; y: number } | null = null
   /** Where nothing stands as he points, the nearest that would: a tower, or with a station in the hand its ground. */
-  const goldNow = (a: Aim | null): LinePost | null => (a?.off ? a.would ?? null : !a?.fault || !aimedAt ? null : a.would ?? (a.station && !a.onPath ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts)?.post ?? null : null))
+  const goldNow = (a: Aim | null): LinePost | null => (a?.off ? a.would ?? null : !a?.fault || !aimedAt ? null : a.would ?? (a.station && !a.onPath ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts, stationsFor(host.park(), draft))?.post ?? null : null))
 
   /** What is drawn as the act that lays it: a new line, or the standing one that is gone on with. */
   const layOf = (posts: readonly LinePost[], ring: boolean): Extract<Action, { type: 'line'; do: 'lay' }> => ({ type: 'line', do: 'lay', id: draft.of && draft.of.id >= 0 ? draft.of.id : null, ...(draft.of?.home ? { home: draft.of.home } : {}), posts, ring })
@@ -512,7 +512,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const park = host.park(), tiles: ShelfTile[] = []
       const costs = draft.posts.length ? drawnPriceM(park, draft.posts, draft.closed === 'ring', draft.of) : 0
       if (draft.closed) tiles.push({ id: 'drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck() === null && !does(park, draft.posts, draft.closed === 'ring').no })
-      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : noStation(park) ?? '$8M', on: inHand })
+      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : noStation(park) ?? LINE_TILES.from(money(LEAST_LINE_M)), on: inHand })
       for (const l of standing()) tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? '' : LINE_CARD.notOpen, on: card === l.id, his: true })
       const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.filter((n) => n !== 'glass' || !goesOut(draft.posts)).map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" ${POST_SAYS[n] ? `title="${esc(POST_SAYS[n])}"` : ''}>${n === 'glass' ? `${esc(TUNNEL_HAND.tile)}<small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}` : `${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}`}</small></button>`).join('')}</div>${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }

@@ -201,10 +201,10 @@ await driveBuild(6000, async (page, url) => {
           // On the way over: beyond the line, on land that is not his.
           const from = place(was)
           await pointAt({ x: (from.x + q.x) / 2, z: (from.z + q.z) / 2 })
-          says(/Not your land/.test(await hand()), `over land that is not his the hand says: ${await hand()}`)
+          says((await hand()) === 'Next pylon on your own land.', `over land that is not his the hand says: ${await hand()}`)
           await shot('far-between')
           await pointAt(q)
-          says(!/Not your land|Finish the ride|Too far/.test(await hand()), `over the next zone it goes on: ${await hand()}`)
+          says(!/your own land|Finish the ride|Too far/.test(await hand()), `over the next zone it goes on: ${await hand()}`)
           await shot('far-over')
         } else await pointAt(q)
         if (k === posts.length - 1) { console.log(`      the hint at its last station: ${await hand()}`); await shot('far-last') }

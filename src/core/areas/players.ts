@@ -4,7 +4,7 @@
  * screen's hand shows (`tryAct`). Deterministic: the seed, the player and the day give the same clicks.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { HOST, LOAN, PLANES, RANGE, RESORT, heartOf, type HeartId, type WishId } from '../data/areas.ts'
+import { HOST, LOAN, PLANES, RANGE, RESORT, heartOf, kindOf, type HeartId, type WishId } from '../data/areas.ts'
 import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -33,14 +33,14 @@ import { wishNow } from './wishes.ts'
 export type IslePlayer = 'sensible' | 'zookeeper' | 'hasty' | LandPlayer
 export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'hasty']
 /**
- * Where he puts his hotels: in the landing and the zones that touch it, as near it as there is room, or one in every zone or in one beside it. Absent: wherever the most rooms are let, as he always has.
- * [tools/areas/hotels-table.ts]
+ * Where he puts his hotels: in the landing and in zones for hotels, bought as near it as there is ground, and in no zone people come to see; or one in every zone or in one beside it. Absent: wherever the
+ * most rooms are let, as he always has. [tools/areas/hotels-table.ts] (Nearly every zone touches the landing: one who might build in all that do had one in nearly every zone, 2026-12-29.)
  */
 export type Hotels = 'landing' | 'beside'
 /** The next land for him, squares of his own choosing: something of each, but for those who are out for zoos or for breeding. */
 const nextFor = (isle: Isle, player: IslePlayer, hotels?: Hotels): { readonly act: AreaAct; readonly priceM: number } | undefined => nextLand(isle, isLandPlayer(player) ? player : 'squares', hotels === 'landing') ?? undefined
 /** Whether he would have a hotel there. */
-const mayHave = (isle: Isle, id: HeartId, hotels?: Hotels): boolean => hotels !== 'landing' || waysOn(isle).steps('landing', id) <= 1
+const mayHave = (id: HeartId, hotels?: Hotels): boolean => hotels !== 'landing' || id === 'landing' || kindOf(id) === 'resort'
 
 type Ok = Extract<Tried, { ok: true }>
 export interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
@@ -84,7 +84,7 @@ export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, ag
     }
     if (a.site.pens.length >= 2 && FB_BUILDING.yard.priceM <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }), penWorth))
     // Beds where the walk is long bring the far pens their guests.
-    if (a.site.pens.length >= 3 && resortPriceM(isle) <= isle.cashM - spare && mayHave(isle, id, hotels)) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'resort', area: id, corner, turn }), penWorth))
+    if (a.site.pens.length >= 3 && resortPriceM(isle) <= isle.cashM - spare && mayHave(id, hotels)) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'resort', area: id, corner, turn }), penWorth))
   }
   const top = best(out)
   return top && top.tried.wanted > 1 && top.worth > 0 ? top : null
@@ -122,8 +122,8 @@ function beds(isle: Isle, rng: Rng, tries: number, hotels?: Hotels, where: reado
   const of = (areas: readonly Area[]): Choice | null => best(areas.map((a) =>
     look(isle, rng, tries, (corner, turn) => ({ do: 'resort', area: a.id, corner, turn }), (t) => t.rooms + t.netM - t.priceM * 0.5 + (a.id === 'landing' ? 0 : 1))))
   if (hotels !== 'landing') return of(where)
-  const { steps } = waysOn(isle), far = [...new Set(where.map((a) => steps('landing', a.id)))].sort((a, b) => a - b)
-  for (const n of far) { const c = of(where.filter((a) => steps('landing', a.id) === n)); if (c) return c }
+  const { steps } = waysOn(isle), his = where.filter((a) => mayHave(a.id, hotels)), far = [...new Set(his.map((a) => steps('landing', a.id)))].sort((a, b) => a - b)
+  for (const n of far) { const c = of(his.filter((a) => steps('landing', a.id) === n)); if (c) return c }
   return null
 }
 /** For one who has a hotel beside every zone: the next, in the first zone with three pens or a range that has none in it or in a zone it touches. */
@@ -224,7 +224,7 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number, 
         const r = readIsle(isle), own = area.resorts.filter((x) => !x.given)
         // One that stands is moved for a million where new rooms are not wanted.
         return best([
-          ...(r.rooms < r.wanted * 1.2 && resortPriceM(isle) + 2 <= isle.cashM && mayHave(isle, id, hotels) ? [look(isle, rng, tries, (corner, turn) => ({ do: 'resort', area: id, corner, turn }), worth)] : []),
+          ...(r.rooms < r.wanted * 1.2 && resortPriceM(isle) + 2 <= isle.cashM && mayHave(id, hotels) ? [look(isle, rng, tries, (corner, turn) => ({ do: 'resort', area: id, corner, turn }), worth)] : []),
           ...own.slice(-3).map((x) => look(isle, rng, tries, (corner, turn) => ({ do: 'resort', area: id, corner, turn, moving: x.id }), worth)),
         ])
       }

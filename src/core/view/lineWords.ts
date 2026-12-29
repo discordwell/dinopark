@@ -32,6 +32,8 @@ export const RIDE_GROUPS = { his: 'Yours', fresh: 'New' } as const
 
 export const LINE_TILES = {
   start: 'Gondola',
+  /** What the cheapest one costs: it had said $8M beside a hint of $3.0M and a plan of $7.2M (a stranger, 2026-12-29). */
+  from: (m: string): string => `from ${m}`,
   go: 'Keep editing',
   /** A line that is whole and only drawn: the tile opens its card, and there a button builds it, with its price. */
   drawn: 'Your plan', toBuild: (m: string): string => `${m} to build`,
@@ -42,6 +44,7 @@ export const LINE_TILES = {
 /** What each post is good for, under its tile's name. */
 export const POST_SAYS = { low: 'Close view. Cannot cross roofs.', high: 'Wide view, staff areas too.', station: '', glass: '' } as const
 
+const UNDOES = 'Right click: undo'
 /** What the hand says, first line first. */
 export const LINE_HAND = {
   first: 'Click beside a path to start.',
@@ -54,7 +57,7 @@ export const LINE_HAND = {
   runs: (m: number): string => `Upkeep ${sum(m)} a month`,
   path: (m: number): string => `Includes ${sum(m)} for a path`,
   loses: (names: string): string => `${names}’s guests will see staff areas`,
-  back: 'Right click: undo',
+  back: UNDOES,
   /** Under the pointer, before the press: what it would take up, or that it adds a tower (day-6 pulled at a tower and had a second one). */
   takes: (station: boolean): string => `Drag to move this ${station ? 'station' : 'pylon'}.`,
   takesCable: (m: number): string => `Drag to add a pylon here: ${sum(m)}.`,
@@ -66,9 +69,11 @@ export const LINE_HAND = {
   gold: 'Click the gold pylon instead.',
   /** Over land that is not his, the cable still long enough (the coordinator's words, 2026-12-29). */
   onward: 'Next pylon on your own land.',
-  nowhere: 'No pylon fits within reach. Right click: undo.',
+  nowhere: `No pylon fits within reach. ${UNDOES}.`,
   /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */
-  noStation: (why: string, gold: boolean): string => `${why} ${gold ? 'Click the gold squares instead.' : 'No station fits on your land.'}`,
+  goldSquares: 'Click the gold squares instead.',
+  /** `gold` null: one fits, and no cable comes there. */
+  noStation: (why: string, gold: boolean | null): string => (gold === null ? why : `${why} ${gold ? LINE_HAND.goldSquares : 'No station fits on your land.'}`),
   itself: 'this gondola',
   /** What the click that ends a new line does, and that ends what is added to a standing one: the first is still only drawn. */
   whole: 'Click to finish the plan. Nothing is paid yet.',

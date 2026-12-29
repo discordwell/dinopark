@@ -63,9 +63,10 @@ const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north
 const THIN = 0.09
 /**
  * A line from far off (the coordinator, 2026-12-29: "the CABINS are what one sees", the cable "a thin gray-blue line, thinner than the edge of a road"): once its two cables run together to the eye they are one,
- * so many CSS pixels thick and in this ink, and a cabin is a drop of its own colour under a white roof, so many metres across and never less than so many pixels.
+ * so many CSS pixels thick and in this ink, and a cabin is a drop of its own colour under a white roof, so many metres across and never less than so many pixels. Those that go out hang to one side of it
+ * and those that come home to the other, by so many pixels: each row keeps even distances, and two that pass are two.
  */
-const AFAR = { ink: '#8ea3b3', px: 0.75, cabinM: 2.6, cabinPx: 6 }
+const AFAR = { ink: '#64809a', px: 1.1, cabinM: 2.6, cabinPx: 6, asidePx: 3 }
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
 const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
@@ -150,7 +151,7 @@ export function createGondolaScene(): GondolaScene {
     for (let i = 0; i < (ring ? n : n - 1); i++) {
       const j = (i + 1) % n, long = Math.hypot(hung[i]!.x - hung[j]!.x, hung[i]!.z - hung[j]!.z) / M, bits = Math.max(6, Math.ceil(long * 5))
       // Where its cabins hang from it, all along.
-      for (const way of ring || one ? [1] as const : [1, -1] as const) run(m, inkOf(i, j), wide, Array.from({ length: bits + 1 }, (_, k) => { const p = cabinPlace(land, line, { s: s + (long * k) / bits, way, stand: null, turns: false, t: 0 }); return [p.x, p.y, p.z] }))
+      for (const way of ring || one ? [1] as const : [1, -1] as const) run(m, inkOf(i, j), wide, Array.from({ length: bits + 1 }, (_, k) => { const c = { s: s + (long * k) / bits, stand: null, turns: false, t: 0 }, p = cabinPlace(land, line, { ...c, way }), q = one && !ring ? cabinPlace(land, line, { ...c, way: -1 }) : p; return [(p.x + q.x) / 2, p.y, (p.z + q.z) / 2] }))
       s += long
     }
   }
@@ -244,7 +245,10 @@ export function createGondolaScene(): GondolaScene {
         for (let i = 0; i < l.cabins; i++) {
           const c = cabinAt(round, l, i, m.clock), p = cabinPlace(park, l, c), o = cars!.copies[k++]!.root
           at.push(p)
-          o.position.set(p.x, p.y, p.z)
+          if (afar && !l.ring) {
+            const q = cabinPlace(park, l, { ...c, way: c.way === 1 ? -1 : 1 }), [dx, dz] = [p.x - q.x, p.z - q.z], long = Math.hypot(dx, dz), k_ = long > 0.01 ? (AFAR.asidePx * m.mpp) / long : 0
+            o.position.set((p.x + q.x) / 2 + dx * k_, p.y, (p.z + q.z) / 2 + dz * k_)
+          } else o.position.set(p.x, p.y, p.z)
           // It swings a little as it goes, and stands still in a station.
           o.rotation.set(0, p.facing, c.stand === null ? 0.035 * Math.sin(time * 1.7 + i * 2.1) : 0, 'YXZ')
           // Between its panes a cabin is no larger than fits.

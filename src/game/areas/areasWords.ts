@@ -8,6 +8,7 @@ import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
+import { FITS_ASIDE } from '../../core/view/refusals.ts'
 import type { RideReading, Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
@@ -342,7 +343,7 @@ export const SAY = {
   /** With a new one in the hand, over a zone where another lies half laid: a zone has one at a time. */
   rideBegun: (zone: string): string => `Finish the ride in ${inWords(zone)} first.`,
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
-  aside: 'Nearest place where it fits',
+  aside: FITS_ASIDE,
   /** With a hedge, a wall or trees in hand, for every violet spot at once. */
   layRow: 'Fill all marked squares',
 

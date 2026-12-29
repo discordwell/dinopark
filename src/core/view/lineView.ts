@@ -12,7 +12,7 @@ import { lifeOf, thingsOf, type Mark, type SightMark, type WorksMark } from '../
 import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
-import { towersToward } from '../frontback/lineWay.ts'
+import { endsFault, stationsTaken, towersToward, type StationTaken } from '../frontback/lineWay.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { H, W, buildingById, cellOf, herdName, inParcel, isLane, isPath, penById, xOf, yOf, type Beyond, type FbLine, type FbPark, type GoneOn, type LinePost } from '../frontback/park.ts'
 import { middleOf, plantedOn, statueOf } from '../frontback/pieces.ts'
@@ -25,7 +25,7 @@ import { furnitureOf } from '../frontback/scenery.ts'
 import { stirs } from '../frontback/coasterRead.ts'
 import { cableBy } from '../frontback/overhead.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
-import { after, handNo, partNo } from './refusals.ts'
+import { FITS_ASIDE, after, handNo, partNo } from './refusals.ts'
 import { NO_ROOM_FOR, roomLost } from './roomFor.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { animalName } from './fbWords.ts'
@@ -60,6 +60,8 @@ export interface Aim {
   readonly instead?: true
   /** With a fault, and over land that is not his: the tower nearest the pointer that would do, for the hand to show in gold; null where none in reach does. */
   readonly would?: LinePost | null
+  /** It stands beside the pointer and not under it, the nearest place where it fits: the hand says so. */
+  readonly aside?: true
   /** The pointer is over land that is not his: the last of `add` is the cable's end in the hand, and a press sets nothing. */
   readonly off?: true
   /** With a fault: the pointer is over something the cable could go right through instead (R351), and what that is. */
@@ -71,10 +73,10 @@ export const withAim = (posts: readonly LinePost[], a: Pick<Aim, 'add' | 'instea
 
 /** Squares between two presses that are on the same place. */
 const SAME = 1.2
-/** Squares off the pointer a tower may stand and still be the one pointed at. */
-const SNAP = 3.2
-/** And beside what he planted himself, where the square pointed at would take that up. */
-const BESIDE = 2.4
+/** Squares off the pointer a tower may stand and still be the one pointed at; and beside what he planted himself, where the square pointed at would take that up. */
+const SNAP = 2, BESIDE = 2
+/** Every place a click with a station in the hand is taken on, or those about a pointer. */
+export const stationsFor = (park: FbPark, hold: Pick<Hold, 'posts' | 'of' | 'next'>, at?: { readonly x: number; readonly y: number }): readonly StationTaken[] => stationsTaken(park, hold.posts, hold.next === 'high', hold.of?.id ?? -1, at)
 const litKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /** The squares the next tower can stand on, for the plan to light; none before the first station. */
 export function litFor(park: FbPark, hold: Hold): readonly number[] {
@@ -83,8 +85,8 @@ export function litFor(park: FbPark, hold: Hold): readonly number[] {
   if (!of) litKept.set(park, (of = new Map()))
   const key = `${hold.next}:${JSON.stringify(hold.posts)}`
   let out = of.get(key)
-  // Before the first of them, and with a station chosen: the ground a station fits on.
-  if (!out && (!last || hold.next === 'station')) of.set(key, (out = [...new Set(stationSpots(park, ownOf(hold), hold.posts).flatMap((s) => postCells(s.post)))]))
+  // Before the first of them, and with a station chosen: the ground a station takes, and the cable to it.
+  if (!out && (!last || hold.next === 'station')) of.set(key, (out = [...new Set(stationsFor(park, hold).flatMap((s) => postCells(s.post)))]))
   if (!out && hold.next === 'glass') of.set(key, (out = []))
   if (!out) of.set(key, (out = squaresInReach(park, last!, hold.next === 'high', ownOf(hold), hold.posts)))
   return out
@@ -166,13 +168,18 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
   const path = isPath(park.kind[under]!), high = next === 'high'
   /** A station near the pointer: the first of the line, or its last, after the posts in `kept`. */
   const station = (kept: readonly LinePost[]): Aim => {
-    const from = kept.at(-1), s = stationNear(park, at, own, kept), tower = from !== undefined && next !== 'station' ? ({ onPath: true } as const) : {}, again = kept === posts ? {} : ({ instead: true } as const)
+    const from = kept.at(-1), s = stationNear(park, at, own, kept, null, stationsFor(park, { ...hold, posts: kept }, at)), tower = from !== undefined && next !== 'station' ? ({ onPath: true } as const) : {}, again = kept === posts ? {} : ({ instead: true } as const)
     if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true, ...tower }
-    if (!from || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower }
-    const way = towersToward(park, from, s.post, high, own, kept)
-    // Said here and not first on its card, where the button to build it was shut (looked at, 2026-12-24).
-    if (way && ropeOf(park, { posts: [...kept, ...way, s.post], ring: false }).long < LINE.least) return { add: [s.post], closes: null, fault: { code: 'half-line' }, station: false }
-    return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true, ...again }
+    const near = s.aside ? ({ aside: true } as const) : {}
+    if (from && !s.spot) {
+      // It would stand here, and no cable comes to it, or none that is long enough to be a ride.
+      const bare = stationNear(park, at, own, kept), close = bare?.spot && reaches(from, bare.post, park) && ropeOf(park, { posts: [...kept, bare.post], ring: false }).long < LINE.least
+      return { add: [(bare ?? s).post], closes: null, fault: close ? { code: 'half-line' } : bare?.spot ? { code: 'span', cell: under } : s.fault, station: !close, ...tower }
+    }
+    if (!from || !s.spot) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower, ...near }
+    // The way a cable finds by itself is the fairer one; where the whole line would not be laid so, the one that is known to do.
+    const fair = towersToward(park, from, s.post, high, own, kept), way = fair && !endsFault(park, [...kept, ...fair, s.post], own) ? fair : s.spot.way
+    return { add: [...way, s.post], closes: 'station', fault: null, station: true, ...again, ...near }
   }
   if (!last || next === 'station') return station(posts)
   // Over a path a press sets a tower beside it and the line goes on; pressed again on the same place, that tower is its last station (day-7, D372: a press near a path had ended a line he was going on with).
@@ -193,12 +200,13 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
     if (free === null) return path ? station(posts) : { add: [stands(under)], closes: null, fault, station: false }
     cell = free
   }
+  const aside = cell === under ? {} : ({ aside: true } as const)
   // Said only where a second press would do it.
   const post = stands(cell), beside = path && !station(posts).fault ? ({ beside: true } as const) : {}
-  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post, own) ?? turnFault(park, posts, post, own), station: false, ...beside }
+  if (reaches(last, post, park)) return { add: [post], closes: null, fault: cableFault(park, last, post, own) ?? turnFault(park, posts, post, own), station: false, ...beside, ...aside }
   // Farther than one cable: the towers on the way lay themselves, as a path does.
   const way = towersToward(park, last, post, high, own, posts)
-  return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false, ...beside }
+  return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false, ...beside, ...aside }
 }
 const freeKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /** Every square a tower could stand on, reach aside. */
@@ -324,11 +332,12 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(hold.posts.length && elsewhere(hold.posts.at(-1)!) ? LINE.beyond : LINE.reach, (park.about?.herds.length ?? 0) > 0) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? [] : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
-    return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(hold.posts.length && elsewhere(hold.posts.at(-1)!) ? LINE.beyond : LINE.reach, (park.about?.herds.length ?? 0) > 0) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? (hold.next === 'station' && stationsFor(park, hold).length ? [row(null, LINE_HAND.goldSquares)] : []) : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
+    return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationsFor(park, hold).length > 0 || (stationSpots(park, ownOf(hold), hold.posts).length > 0 ? null : false)), true)]
   }
   const posts = withAim(hold.posts, aim), priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = [...glassRows(park, hold, aim)]
+  if (aim.aside) out.push(row(null, FITS_ASIDE))
   if (aim.beside) out.push(row(null, LINE_HAND.beside))
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
@@ -441,7 +450,8 @@ export interface Setting { readonly cells: readonly number[]; readonly x: number
 export function settingsFor(park: FbPark, line: Shape, own: number, i: number, fresh: boolean, high: boolean): readonly Setting[] {
   const n = line.posts.length, was = line.posts[i]!, rest = line.posts.filter((_, k) => fresh || k !== i)
   const near = [fresh ? was : i > 0 ? line.posts[i - 1] : line.ring ? line.posts[n - 1] : undefined, i < n - 1 ? line.posts[i + 1] : line.ring ? line.posts[0] : undefined].filter((p): p is LinePost => p !== undefined)
-  const joins = (post: LinePost): boolean => near.every((q) => reaches(q, post, park) && !cableFault(park, q, post, own))
+  // What is lit is taken: the whole line with it there is one the act lays, its turns too.
+  const joins = (post: LinePost): boolean => near.every((q) => reaches(q, post, park) && !cableFault(park, q, post, own)) && isTaken(park, line, own, fresh ? [...line.posts.slice(0, i + 1), post, ...line.posts.slice(i + 1)] : line.posts.map((p, k) => (k === i ? post : p)))
   if (!fresh && was.what === 'station') {
     return stationSpots(park, own, rest).filter((s) => joins(s.post)).map((s) => ({ cells: postCells(s.post), x: postAt(s.post).x, y: postAt(s.post).y, post: s.post }))
   }
@@ -452,6 +462,8 @@ export function settingsFor(park: FbPark, line: Shape, own: number, i: number, f
   }
   return out
 }
+/** Whether the act takes these in place of a line's posts; of one that is not whole yet nobody asks. */
+const isTaken = (park: FbPark, line: Shape, own: number, posts: readonly LinePost[]): boolean => !(line.ring || (line.posts.length > 1 && line.posts.at(-1)!.what === 'station')) || !endsFault(park, posts, own, line.ring)
 /** The setting nearest a point of the plan. */
 function nearestSetting(settings: readonly Setting[], at: { readonly x: number; readonly y: number }): Setting | null {
   let best: Setting | null = null, rank = Infinity
@@ -475,7 +487,8 @@ export function bringTo(park: FbPark, line: Shape, own: number, i: number, fresh
     const one = prev ? towersToward(park, prev, post, high, own, rest) : [], two = one && next ? towersToward(park, post, next, high, own, [...rest, ...one]) : one ? [] : null
     if (!one || !two) return null
     // The first post keeps its place at the head of a ring: what comes before it goes to the end.
-    return before.length ? { posts: [...before, ...one, post, ...two, ...after], at: before.length + one.length } : { posts: [post, ...two, ...after, ...one], at: 0 }
+    const out = before.length ? { posts: [...before, ...one, post, ...two, ...after], at: before.length + one.length } : { posts: [post, ...two, ...after, ...one], at: 0 }
+    return isTaken(park, line, own, out.posts) ? out : null
   }
   if (!fresh && line.posts[i]!.what === 'station') {
     const s = stationNear(park, at, own, rest), out = s && !s.fault ? whole(s.post) : null
