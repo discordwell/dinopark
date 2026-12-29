@@ -149,8 +149,6 @@ export const SAY_REST = {
 
 export const SAY_BROOD = {
   about: 'For eggs: 2 animals of one kind, pens in view of each other.',
-  /** With a nursery in the hand where no two would breed: another zone of his where two would. */
-  nestIn: (zone: string): string => `Two would breed in ${zone}.`,
   /** The button that takes a hedge into the hand; without a name it is the predators of a field that look in. */
   block: (name?: string): string => `Block ${name === undefined ? 'the field’s' : `${name}’s`} view with a hedge`,
   gold: (name: string, b: BroodReading): string => `On the gold squares it breeds with ${name}${nestsFull(b) ? `, but ${TAKEN(b)}` : ''}.`,

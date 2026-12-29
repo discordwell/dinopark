@@ -56,8 +56,8 @@ export interface Found {
   readonly elsewhere: { readonly area: HeartId; readonly ours: boolean; readonly place: Place } | null
   /** Asked for beside another, and not to be had here: an area of ours with ground for the two of them. */
   readonly both?: HeartId
-  /** A nursery would stand here, and no two would breed: there is no best place then, and with it standing there one reads why (2026-12-29: "Best place" over "Not breeding: Archie can see Ruby"). */
-  readonly idle?: Place
+  /** A nursery would stand here, and no two would breed by it: there is no best place then, and the hand says why (2026-12-29: "Best place" over "Not breeding: Archie can see Ruby"). */
+  readonly idle?: true
 }
 
 /** Whether an animal of this kind would be fed in a pen that stands: how far its food is carried is its kind's own. */
@@ -226,13 +226,7 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   if (!area) return { best: null, makes: null, elsewhere: null }
   const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
   const best = yield* bestOf(isle, id, hand, LOOKS.best, own)
-  if (best && 'nursery' in hand.part && !breeds(best, id)) {
-    if (hand.ignore < 0) for (const { id: other } of inOrder(isle)) {
-      const place = other === id ? null : yield* bestOf(isle, other, hand, LOOKS.then)
-      if (place && breeds(place, other)) return { best: null, idle: best, makes: null, elsewhere: { area: other, ours: true, place } }
-    }
-    return { best: null, idle: best, makes: null, elsewhere: null }
-  }
+  if (best && 'nursery' in hand.part && !breeds(best, id)) return { best: null, idle: true, makes: null, elsewhere: null }
   if (does(hand, best)) return { best, makes: null, elsewhere: null }
   let makes = yield* makesRoom(isle, id, hand)
   if (hand.asks) {

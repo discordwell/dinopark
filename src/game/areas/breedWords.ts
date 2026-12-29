@@ -120,13 +120,12 @@ export const TRAIT_FOR: Readonly<Partial<Record<Trait, string>>> = {
 export const oneIn = (n: number): string => n === 1 ? 'every egg' : `1 egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
 /** What is another kind's by nature: whose, and how one of them comes to show it all over, which is what the laboratory's jar is filled from. */
-function lends({ copy, donor }: Missing, species: SpeciesId): string {
-  const what = copySays(species, copy, 2)
-  if (!donor) return `For ${what}: get the DNA sample from an order.`
+export function lends({ donor }: Pick<Missing, 'donor'>): string {
+  if (!donor) return 'get the DNA sample from an order.'
   const other = animalName(donor.species).toLowerCase(), [a, b] = donor.have
-  return a && b ? `For ${what}: breed ${a} with ${b} for the DNA sample.`
-    : a ? `For ${what}: breed ${a} with a ${other} that has it.`
-      : `For ${what}: breed a ${other} that has it, for the DNA sample.`
+  return a && b ? `breed ${a} with ${b} for the DNA sample.`
+    : a ? `breed ${a} with a ${other} that has it.`
+      : `breed a ${other} that has it, for the DNA sample.`
 }
 /**
  * The way to the animal he wants. `now`: the next step and one number, which is all that stands there; `then`: what else there is to know of it, for whoever presses for it (four strangers had the
@@ -141,7 +140,7 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: (o: P
     const is = m.trait === 'coat' ? `has some ${COPY_NAME[m.copy]}` : does(species, m.copy, 1)
     return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${lab ? 'The lab' : 'A breeding zone’s lab'} can make one that ${is}.`
       : m.from === 'sent' ? `For sale next month: a ${kind} that ${is}.`
-      : m.from === 'kind' ? `Let the dealer find a ${kind} that ${is}.` : lends(m, species)
+      : m.from === 'kind' ? `Let the dealer find a ${kind} that ${is}.` : `For ${copySays(species, m.copy, 2)}: ${lends(m)}`
   }
   const only = (now: string): ReturnType<typeof stepSays> => ({ now, then: [] })
   switch (s.kind) {
@@ -213,16 +212,12 @@ export const SAY_BREED = {
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `Build a nursery: ${a} and ${b} can breed.`,
 
-  /** Two of a kind and a nursery, and a house or a wood between the two. */
-  apart: (a: string, b: string): string => `To breed, ${a} and ${b} must be in view of each other.`,
   noPair: 'A nursery lets 2 of a kind have babies.',
-  /** The first clutch: they differ in size alone. */
-  first: (a: string, b: string): string => `${a} and ${b} laid 3 eggs: choose 1 to hatch.`,
   /** The rule, once, when the first marking shows (11 section 4). */
   rule: 'Breed two with a weak pattern to get a full one.',
   /** The one trait that can cost him guests, as it shows in a shell for the first time; the eggs' own words tell of the others. */
   deep: 'One egg has a deep voice: keep it away from resorts.',
-  lamp: { title: (a: string, b: string): string => `${a} and ${b}’s eggs`, keep: 'Keep', others: (paid: string, n: number): string => (n === 1 ? `The other is sold for ${paid}.` : `The others are sold for ${paid} each.`), twice: 'Keep 2.', waits: 'Choose before they hatch, or the nurse will.', /** Once he has chosen. */ chosen: (a: string, b: string, n: number, month: string): string => `${a} and ${b}’s ${n === 1 ? 'egg hatches' : 'eggs hatch'} in ${month}.` },
+  lamp: { title: (a: string, b: string): string => `${a} and ${b}’s eggs`, keep: 'Keep', others: (paid: string, n: number): string => (n === 1 ? `The other is sold for ${paid}.` : `The others are sold for ${paid} each.`), twice: 'Keep 2.', /** While he has not chosen: when she does it for him. */ waits: (month: string): string => `The nurse chooses in ${month}.`, /** Once he has chosen. */ chosen: (a: string, b: string, n: number, month: string): string => `${a} and ${b}’s ${n === 1 ? 'egg hatches' : 'eggs hatch'} in ${month}.` },
   swap: (name: string): string => `${name} moves into a crate.`,
   nurse: (n: number, paid: string): string => `I chose for you and sold ${n === 1 ? 'the other' : 'the others'} for ${paid}.`,
   nearest: (name: string): string => `${name} is the closest to your design so far.`,

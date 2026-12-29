@@ -255,6 +255,13 @@ export function settledWith(clutch: Clutch, kept: readonly number[]): { readonly
   return { clutch: { ...clutch, eggs, kept: eggs.map((_, i) => i), settled: true }, paidM: (clutch.eggs.length - eggs.length) * eggPriceM(clutch.species) }
 }
 
+/** Why so many of a clutch could not hatch now: the yard is full, or its last places are kept for the kind of the animal he wants. Null where there is room. */
+export function noRoom({ holds, first }: Pick<BroodReading, 'holds' | 'first'>, c: Pick<Clutch, 'species' | 'now'>, n: number, young: readonly Pick<Young, 'species'>[]): 'full' | 'saved' | null {
+  if (n === 0) return null
+  if (young.length + n > holds.room) return 'full'
+  return first !== null && c.species !== first && !c.now && young.filter((y) => y.species !== first).length + n > holds.room - EGGS.saves.room ? 'saved' : null
+}
+
 /** What a step of one area's brood reads and changes of the whole island. */
 export interface Tally { bred: Bred; /** Which eggs of a clutch nobody has chosen from are raised (looksFor.ts). */ readonly keeps: (c: Clutch) => readonly number[]; /** Whether he is to choose from it: it waits for him (EGGS.waits). */ readonly asks: (c: Clutch) => boolean; readonly seed: number; readonly day: number; readonly worn: Set<string>; paidM: number; readonly happened: Happened[] }
 /** One step of a brood's life. `worn` holds every name on the island, and takes the names given here. */
@@ -289,8 +296,7 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
   for (const c of was.clutches) {
     // With no room in the yard for all that hatch, they wait on their lamp. Where he looks for none of them nobody hatches, and it waits for nothing.
     const till = c.needs + (tally.asks(c) ? EGGS.waits : 0), due = c.days + STEP >= till, keeps = c.settled || !due ? null : tally.keeps(c), hatch = c.settled ? c.eggs.length : keeps?.length ?? 0
-    const other = read.first !== null && c.species !== read.first
-    if (!due || (hatch > 0 && young.length + hatch > read.holds.room) || (hatch > 0 && other && !c.now && young.filter((y) => y.species !== read.first).length + hatch > read.holds.room - EGGS.saves.room)) { lie.push({ ...c, days: Math.min(till, c.days + STEP) }); continue }
+    if (!due || noRoom(read, c, hatch, young)) { lie.push({ ...c, days: Math.min(till, c.days + STEP) }); continue }
     let now = c
     if (keeps) {
       const s = settledWith(c, keeps)

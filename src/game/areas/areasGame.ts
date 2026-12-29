@@ -26,7 +26,7 @@ import { FB_SPECIES, NOVELTY } from '../../core/data/frontBack.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
-import { areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
+import { animalPriceM, areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
 import { bigNow, lightOn } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
@@ -1609,7 +1609,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const breed = createBreedGame(overlay, {
     wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),
-    isle: () => r.isle, active: () => active, hatches: (c) => monthNamed(r.isle.since + hatchesIn(r.tick, c)), act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads: (text, go) => { leads = { text, go } }, hush, sound,
+    isle: () => r.isle, active: () => active, hatches: (c) => monthNamed(r.isle.since + hatchesIn(r.tick, c)), buyM: (species) => animalPriceM(r.isle, species), act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads: (text, go) => { leads = { text, go } }, hush, sound,
     hear: (species, genes, small) => void cues.push({ sound: 'animal.call', at: null, volume: small ? 0.2 : 0.28, by: species, cents: voiceCents(genes) + (small ? YOUNG_CENTS : 0) }),
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
     door() {
@@ -1623,6 +1623,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         glideTo({ x: s.x + at.x, z: s.z + at.z, half: Math.max(FOUND, at.half) }, 1.1)
         sound('ui.card', 0.7)
       }
+    },
+    buys(species) {
+      if (view.half > WHOLE_FROM) enter(active)
+      tab = 'animals'
+      hold({ kind: 'pen', species })
     },
     written() {
       // The last of it is in the egg: said over everybody else, and nobody after it for a while.
@@ -1896,8 +1901,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (area && tool && p && nearBy?.to && place?.best && place.best === nearBy.found) {
       return NEAREST_SAYS
     }
-    // No two would breed by it here: why is said where he holds it, and here only of a zone where two would.
-    if (place?.idle) return place.elsewhere && { text: SAY_BROOD.nestIn(inWords(areaName(r.isle, place.elsewhere.area))), button: 'Show me', good: false }
+    // No two would breed by it here: why is said where he holds it.
+    if (place?.idle) return null
     return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, (id) => areaName(r.isle, id), place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), ((to) => to && SAY.runsOn(to.area === handOn ? null : inWords(areaName(r.isle, to.area))))(rangeFor(tool)), askedRoom(tool)) : null
   }
   /** Whoever has written about what is in hand, for what the panel says of its place. */
@@ -2893,7 +2898,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     const opens = clicked && shownPen && r.escape === null && !ownDay.shows() && hatchOf(shownPen.id) ? { ...clicked, hatch: SEAT_WORDS.lid } : clicked
-    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox, staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '' } : undefined)
+    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox, staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '' } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.
     if (shownWho?.id !== heardOn) {
       heardOn = shownWho?.id

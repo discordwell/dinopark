@@ -41,22 +41,20 @@ describe('what is in hand', () => {
 })
 
 /** 2026-12-29: "Best place" stood over a nursery in the hand, and under it in red "Not breeding: Archie can see Ruby". */
-it('has a best place for a nursery only where two would breed by it; else it says where they would, or nothing, and has the reading to tell why', () => {
+it('has a best place for a nursery only where two would breed by it, and else none', () => {
   const nursery: InHand = { part: { nursery: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'nursery', area, corner, turn }) }
   const breeds = (isle: Isle, id: HeartId, p: { readonly corner: number; readonly turn: Turn }): boolean => readIsle(does(isle, nursery.act(id, p.corner, p.turn))).areas.find((a) => a.area.id === id)!.brood!.pairs.some((q) => q.lays)
-  const said = { best: 0, elsewhere: 0, none: 0 }
+  const said = { best: 0, none: 0 }
   for (const [seed, isle] of [twoOn('triceratops'), ...[3, 5].map((s) => playIsle(s, landingZoo(s), 'sensible', 12, { breeds: 'goal' }).isle)].entries()) {
     for (const { id, brood } of isle.areas) {
       if (brood) continue
       const f = placeFor(isle, id, nursery)
       if (f.best) { said.best++; expect(breeds(isle, id, f.best), `${id} of ${seed}`).toBe(true) }
-      if (!f.idle) continue
-      expect([f.best, f.makes, breeds(isle, id, f.idle)], `${id} of ${seed}`).toEqual([null, null, false])
-      if (f.elsewhere) { said.elsewhere++; expect(breeds(isle, f.elsewhere.area, f.elsewhere.place)).toBe(true) } else said.none++
+      if (f.idle) { said.none++; expect([f.best, f.makes, f.elsewhere], `${id} of ${seed}`).toEqual([null, null, null]) }
     }
   }
   expect(said.best, JSON.stringify(said)).toBeGreaterThan(0)
-  expect(said.elsewhere + said.none, JSON.stringify(said)).toBeGreaterThan(0)
+  expect(said.none, JSON.stringify(said)).toBeGreaterThan(0)
 }, 120_000)
 
 /** day-6 (D350): a raptor in the hand refused at twenty places with four words each, "On the keepers' lane", a quarter of an hour. */

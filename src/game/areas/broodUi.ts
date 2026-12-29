@@ -11,7 +11,7 @@ import { animalName } from '../../core/view/fbWords.ts'
 
 import { SAY_NURSE } from './nurseUi.ts'
 import { esc, money } from '../builder/panels.ts'
-import type { PairReading } from '../../core/areas/hatchery.ts'
+import { noRoom, type PairReading } from '../../core/areas/hatchery.ts'
 import { EGGS_WAIT, HATCHES, SAY_BROOD, SAY_REST, YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
 
 export const EGG = `<svg viewBox="0 0 32 32"><path d="M3 24Q7 18 16 18t13 6q-3 6-13 6T3 24Z" fill="#edb635" stroke="#123849" stroke-width="2"/><path d="M16 3q8 7 8 14t-8 8-8-8 8-14Z" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="13" cy="13" r="2" fill="#ac44b7"/><circle cx="19" cy="17" r="2.4" fill="#ac44b7"/><circle cx="14" cy="20" r="1.5" fill="#ac44b7"/><path d="M4 25q12-4 24 0" fill="none" stroke="#123849" stroke-width="1.6"/></svg>`
@@ -55,17 +55,19 @@ export const restButton = (r: Resting, cls: 'wide' | 'lets' | ''): string => {
   return `<button class="${cls}" data-b="rest" data-v="${r.who}" data-on="${r.now !== null}" title="${SAY_REST[what]}">${cls === 'lets' ? SAY_REST.short[what] : SAY_REST[what]}</button>`
 }
 
+/** Why eggs that are ready do not hatch. */
+const shutOut = (a: AreaReading) => (c: Clutch): ReturnType<typeof noRoom> => noRoom(a.brood!, c, c.eggs.length, a.area.brood!.young)
 /** A row for each two that lay together and for each clutch: in the zone's list, and in the window of the house they lie in. */
 function broodRows(a: AreaReading, use: YoungUse): { readonly pairs: readonly string[]; readonly eggs: readonly string[] } {
-  const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
+  const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p])), shut = shutOut(a)
   const pairs = b.pairs.map((p) => {
     const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], rests = use.rests(a, p), full = rests?.now === 'full', s = pairSays(a, p, full)
     // A row of two opens the page of the two (day-6, D310), once there has been a clutch to know anything of eggs by.
     return `<div class="couple"><button class="brood"${use.pages() ? `data-b="match" data-area="${a.area.id}" data-id="${x.id}" data-mate="${y.id}"` : `data-a="inspect" data-kind="pen" data-id="${x.id}"`}><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays && !full ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>${rests ? restButton(rests, 'lets') : ''}</div>`
   })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
-    const n = c.eggs.length, todo = !c.settled && use.calls(c)
-    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? EGGS_WAIT(c) : !c.settled ? SAY_NURSE.quiet(n, when((1 - warm) * c.needs)) : warm >= 1 ? (c.now && b.room > 0 ? 'Hatches now' : b.first && c.species !== b.first && b.room > 0 ? `Waiting: room is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the nursery') : HATCHES(use.month(c))}</small>${bar(warm)}</span></button>`
+    const n = c.eggs.length, todo = !c.settled && use.calls(c), waits = c.settled && warm >= 1 ? shut(c) : null
+    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? EGGS_WAIT(c) : !c.settled ? SAY_NURSE.quiet(n, when((1 - warm) * c.needs)) : waits === 'saved' ? `Waiting: room is kept for a ${animalName(b.first!).toLowerCase()}` : waits ? 'Waiting for room in the nursery' : HATCHES(use.month(c))}</small>${bar(warm)}</span></button>`
   })
   return { pairs, eggs }
 }
@@ -74,7 +76,7 @@ function broodRows(a: AreaReading, use: YoungUse): { readonly pairs: readonly st
 export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number | null)[], goal = ''): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p])), { pairs, eggs } = broodRows(a, use)
   // What waits for the place that is kept may have it, if he says so (day-2, 2026-12-24: two eggs waited two days, and he could not say otherwise).
-  const anyway = b.clutches.filter(({ clutch: c, warm }) => warm >= 1 && c.settled && !c.now && b.first !== null && c.species !== b.first && b.room > 0).map(({ clutch: c }) => `<button class="tile do" data-a="hatch"data-id="${c.key}"><span>Hatch ${esc(c.parents[0])} and ${esc(c.parents[1])}'s anyway</span></button>`)
+  const anyway = b.clutches.filter(({ clutch: c, warm }) => warm >= 1 && c.settled && shutOut(a)(c) === 'saved').map(({ clutch: c }) => `<button class="tile do" data-a="hatch"data-id="${c.key}"><span>Hatch ${esc(c.parents[0])} and ${esc(c.parents[1])}'s anyway</span></button>`)
   const young = places.map((key) => { const y = b.young.find((q) => q.young.key === key); if (!y) return '<div class="brood gone"></div>'; const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown up: sell or move' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)} ${use.near(y.young.species, y.young.genes)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
   // A clutch every other day is a buyer every other day: those nobody has a use for go with one click.
   const spare = use.spare(a).flatMap((k) => b.young.find((y) => y.young.key === k) ?? []), names = spare.map((y) => y.young.name)
@@ -130,6 +132,6 @@ export const yardChip = (a: AreaReading): { readonly html: string; readonly warn
 
 /** Over the lamp: eggs nobody has chosen from yet, those he is called to first; `quiet`: only to be looked at. `far`: seen from over the whole island. */
 export const lampChip = (a: AreaReading, calls: YoungUse['calls'], far = false): { readonly html: string; readonly clutch: number; readonly quiet: boolean } | null => {
-  const all = a.brood!.clutches.flatMap((x) => (x.clutch.settled ? [] : [x.clutch])), called = all.find(calls), c = called ?? all[0]
-  return c ? { clutch: c.key, quiet: !called, html: `<div class="ic">${EGG}</div><span>${called && !far ? EGGS_WAIT(c) : `${c.eggs.length} eggs`}</span>` } : null
+  const all = a.brood!.clutches.flatMap((x) => (x.clutch.settled ? [] : [x.clutch])), called = all.find(calls), c = called ?? all[0], n = far ? all.filter(calls).reduce((sum, x) => sum + x.eggs.length, 0) : c?.eggs.length
+  return c ? { clutch: c.key, quiet: !called, html: `<div class="ic">${EGG}</div><span>${called && !far ? EGGS_WAIT(c) : `${n} eggs`}</span>` } : null
 }

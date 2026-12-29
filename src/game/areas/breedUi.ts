@@ -22,7 +22,7 @@ import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { HATCHES, cap } from './broodWords.ts'
 import { EGG } from './broodUi.ts'
-import { howHtml, leading } from './howTo.ts'
+import { howHtml, leading, type HowNow } from './howTo.ts'
 import { SAY_NURSE } from './nurseUi.ts'
 import { COPY_NAME, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, figuresOf, jarSays, lookSays, nextEggs, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
@@ -153,7 +153,7 @@ const listOf = (species: SpeciesId, genes: Genes, met: readonly Trait[], why = f
 
 /** The eggs of one clutch, to choose from. */
 /** `told`: what he has told the nurse stands, and whether she called him for this clutch; null: she calls for every one. `button`: the way to tell her. */
-/** `month`: that in which it hatches, by its name. */
+/** `month`: that in which it hatches, by its name; or, while he has not chosen, in which the nurse does it for him. */
 export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: Want | null, picture: Picture, month: string, told: { readonly called: boolean } | null = null, button = ''): string {
   const { lamp } = SAY_BREED, left = c.keep - c.kept.length, gone = c.eggs.length - c.keep
   // What shines through a shell has its word under it, met before or not: a red light with none was "the red eye in one egg", and never understood (day-5, D259).
@@ -162,7 +162,7 @@ export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: W
   const near = c.eggs.map((e) => { const t = towards(want, c.species, e.genes); return t?.it ? Infinity : t?.has ?? 0 }), most = Math.max(...near)
   return `<div class="hd"><h3>${esc(lamp.title(c.parents[0], c.parents[1]))}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
     `<div class="eggs">${c.eggs.map((e, i) => { const kept = c.settled || c.kept.includes(i); return `<div class="e${kept ? ' kept' : ''}" data-hear="${area}:${c.key}:${i}" ${c.settled ? '' : `data-b="keepEgg" data-clutch="${c.key}" data-egg="${i}"`}>${shellHtml(c.species, e.genes, picture)}<ul>${listOf(c.species, e.genes, named, true)}</ul>${nearHtml(towards(want, c.species, e.genes))}${most > 0 && near.indexOf(most) === i ? `<div><span class="step">${esc(SALE_SAYS.step(most === Infinity))}</span></div>` : told && c.news?.some((n) => n.egg === i) ? `<div><span class="step">${esc(SAY_NURSE.unseen)}</span></div>` : ''}${c.settled ? '' : `<button>${kept ? 'Kept' : lamp.keep}</button>`}</div>` }).join('')}</div>` +
-    `<div class="ft dim"><span>${c.settled ? `${HATCHES(month)}.` : told && !told.called ? esc(SAY_NURSE.others(money(eggPriceM(c.species)))) : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits}`}</span>${button}</div>`
+    `<div class="ft dim"><span>${c.settled ? `${HATCHES(month)}.` : told && !told.called ? esc(SAY_NURSE.others(money(eggPriceM(c.species)))) : `${c.keep > 1 && left > 0 ? `${lamp.twice} ` : ''}${esc(lamp.others(money(eggPriceM(c.species)), gone))} ${lamp.waits(month)}`}</span>${button}</div>`
 }
 
 const ARROW = { 1: '&#9650;', 0: '&#8211;', '-1': '&#9660;' } as const
@@ -205,10 +205,10 @@ const askButton = (species: SpeciesId, s: Step | null, cashM: number): string =>
   return m && whose ? `<button data-b="ask" data-s="${whose}" data-t="${m.trait}" data-v="${m.copy}" ${cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)} title="It is for sale next month">Let the dealer find ${whose === species ? 'one' : `a ${esc(animalName(whose).toLowerCase())}`} ${money(MARKET.askM)}</button>` : ''
 }
 /** The page of the animal he wants: click its traits and it is drawn as it would be. `lab`: it may have what only the laboratory gives; `hall`: that is ours. */
-export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, hall: boolean, hand: number, days = '', nest = '', had: readonly HadBy[] = [], way = ''): string {
-  const { species, genes } = d, lead = leading()
+export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, now: HowNow, had: readonly HadBy[], days = '', nest = '', way = ''): string {
+  const { species, genes } = d, lead = leading(), { hall, cashM: hand } = now
   /** What it is for, or once he has chosen it how it is had. */
-  const under = (t: Trait): string => howHtml(species, t, had, { hall, cashM: hand }) || (TRAIT_FOR[t] ? `<small>${TRAIT_FOR[t]}</small>` : '')
+  const under = (t: Trait): string => howHtml(species, t, had, now) || (TRAIT_FOR[t] ? `<small>${TRAIT_FOR[t]}</small>` : '')
   const button = (t: Trait, copy: Copy, n: 0 | 1 | 2): string => {
     const own = ofItsKind(species, t).includes(copy) || t === 'coat'
     return `<button class="${n ? 'on' : ''}" data-b="copy" data-t="${t}" data-v="${copy}" title="${esc(cap(copySays(species, copy, 2)))}${own ? '' : '. Only the lab can add this'}">${esc(COPY_NAME[copy])}${n ? dots(n) : ''}${own ? '' : ' <span title="Only the lab can add this">&#9879;</span>'}</button>`
