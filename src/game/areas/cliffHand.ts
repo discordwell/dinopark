@@ -12,7 +12,7 @@ import type { Area, Isle } from '../../core/areas/state.ts'
 import { NET } from '../../core/data/areas.ts'
 import { N, TURNS, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { money } from '../builder/panels.ts'
-import { SHOW_SAYS } from './areasWords.ts'
+import { COME, SHOW_SAYS } from './areasWords.ts'
 import { handNo } from './isleNo.ts'
 import { netInHand } from './cliffs.ts'
 import type { Wash } from './groundMarks.ts'
@@ -27,7 +27,7 @@ export interface MastHand {
 }
 
 const good = (s: string): string => `<span class="good">${s}</span>`, bad = (s: string): string => `<span class="bad">${s}</span>`
-const guests = (n: number): string => `<span class="n ${n > 0 ? 'good' : 'bad'}">${n > 0 ? '+' : ''}${n} ${Math.abs(n) === 1 ? 'guest wants' : 'guests want'} to come</span>`
+const guests = (n: number): string => `<span class="n ${n > 0 ? 'good' : 'bad'}">${COME(n)}</span>`
 
 /** The rock nearest the pointer that a mast could stand on: within two squares and a half, or none. */
 function rockUnder(area: Area, hover: number, rocks: readonly number[]): number | null {
