@@ -1,7 +1,8 @@
-// Usage: node tools/look/comes-film.ts OUT --night=6/20/0.0.0.0.0.0 --name=large [--player=squares] [--keep=DIR] [--parts=3] [--dry]
+// Usage: node tools/look/comes-film.ts OUT --night=6/20/0.0.0.0.0.0 --name=large [--player=squares] [--keep=DIR] [--parts=3] [--states=310,315] [--dry]
 // The animal that comes along its fence (R381), filmed as a player has it: he comes up the road at a walk, looks over to the fence, goes by with it beside him, and looks back once. The walk is directed here by the game's own rules and its
 // own reading of keys and mouse, and written down as a take of tools/film/film.ts, which plays it on the built page and films it; the page must end where the rules here did, or the film is of something else, and it says so. Nobody hunts on
-// that road. Into OUT: film-NAME.mp4, with the game's sound, and film-NAME.txt, a line for each half second: where he is, where it is and what it does, how fast it went and how fast it turned. `--dry`: that alone.
+// that road. Into OUT: film-NAME.mp4, with the game's sound, and film-NAME.txt, a line for each half second: where he is, where it is and what it does, how fast it went and how fast it turned. `--dry`: that alone. `--states`: the night as it stands at those ticks, into dist/look-states/film-NAME-TICK.json, to
+// look at one picture of the film on the page.
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -41,7 +42,7 @@ const step = (): void => {
   act = r.state
 }
 for (let i = 0; i < LEAD; i++) step()
-const log: string[] = []
+const log: string[] = [], stills = (flags.get('states') ?? '').split(',').map(Number)
 let [vy, vp, ry, rp] = [0, 0, 0, 0], was = act.breach.dears?.[0], [went, turned, most] = [0, 0, 0]
 for (let i = 0; i < 40 * 30; i++) {
   const { player } = act.breach, { at } = player, me = yourEye(act.level, player), d = act.breach.dears?.[0], far = x(at)
@@ -65,6 +66,7 @@ for (let i = 0; i < 40 * 30; i++) {
   if (dx !== 0 || dy !== 0) input.look(dx, dy)
   step()
   ticks++
+  if (stills.includes(ticks)) { mkdirSync(join(root, 'dist', 'look-states'), { recursive: true }); writeFileSync(join(root, 'dist', 'look-states', `film-${name}-${ticks}.json`), JSON.stringify(act, plain)) }
   const now = act.breach.dears?.[0]
   if (now !== undefined && was !== undefined) { went += Math.hypot(now.at.x - was.at.x, now.at.z - was.at.z); const t = Math.abs(wrap(now.facing - was.facing)); turned += t; most = Math.max(most, t * 30) }
   was = now

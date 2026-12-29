@@ -258,7 +258,12 @@ export class Cut {
       [x - w / 2, y + h / 2, z],
     )
   }
-  box(color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+  /**
+   * Without its `under` face, a thin board at eye height keeps still at night: corners snap to quarters of a printed pixel, so its lower
+   * edge often lies on the very middle of a row, where front and under-face are equally deep. The one cut last is printed there, and an
+   * under-face seen from behind is lit as if it lay on top: a row of lamplight along the whole board, for one picture.
+   */
+  box(color: string, x: number, y: number, z: number, w: number, h: number, d: number, under = true) {
     const a = x - w / 2,
       b = x + w / 2,
       l = y - h / 2,
@@ -270,7 +275,7 @@ export class Cut {
     this.quad(color, [a, l, k], [a, l, f], [a, t, f], [a, t, k])
     this.quad(color, [b, l, f], [b, l, k], [b, t, k], [b, t, f])
     this.quad(color, [a, t, f], [b, t, f], [b, t, k], [a, t, k])
-    this.quad(color, [a, l, k], [b, l, k], [b, l, f], [a, l, f])
+    if (under) this.quad(color, [a, l, k], [b, l, k], [b, l, f], [a, l, f])
   }
   // Join horizontal rings from bottom up. A strip can be inked per sector.
   lathe(

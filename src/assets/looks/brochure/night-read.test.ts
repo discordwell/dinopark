@@ -1,8 +1,9 @@
-import { Box3, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three'
+import { Box3, Mesh, PerspectiveCamera, Raycaster, Triangle, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { Cut, lookStock, tile, worldLights } from './index.ts'
+import { NIGHT_PRINT } from '../../../core/data/look.ts'
 import { OWN_CYPRESS, OWN_SOLIDS } from '../../../core/data/ownNight.ts'
 import { PROWLERS } from '../../../core/data/prowl.ts'
 import { garden } from './garden/hand.ts'
@@ -60,6 +61,39 @@ it('roots the wide parts of the night clumps and keeps the longest leaves low', 
     expect(p.count/3).toBeLessThanOrEqual(name === 'plant.rosette' ? 60 : 398)
     a.dispose()
   }
+})
+
+// The boards' under-faces flashed as a bright line for single pictures (2026-12-29): printed over their fronts where the lower edge lay on the middle of a row.
+it.each([0, 1])('never prints the under-face of the low rail %i over its front, however far he stands', (variant) => {
+  const { rows, fovDegrees, near, far, snap } = NIGHT_PRINT, rail = specimen('fence.light', variant), camera = new PerspectiveCamera(fovDegrees, 320 / rows, near, far)
+  const faces = rail.parts('').flatMap((part) => {
+    const at = part.geometry.getAttribute('position')
+    return Array.from({ length: at.count / 3 }, (_, i) => new Triangle(...([0, 1, 2].map((k) => new Vector3().fromBufferAttribute(at, 3 * i + k).applyMatrix4(part.matrixWorld)) as [Vector3, Vector3, Vector3])))
+  }).filter((f) => Math.min(f.a.y, f.b.y, f.c.y) > 1.2).map((f) => ({ f, under: f.getNormal(new Vector3()).y < -0.9 }))
+  const middle = new Vector3(), weights = new Vector3(), flashes: string[] = []
+  for (let metres = 4; metres < 12; metres += 0.05) {
+    camera.position.set(0, 1.65, metres)
+    camera.updateMatrixWorld()
+    const printed = new Map<number, { depth: number; under: boolean }>()
+    for (const { f, under } of faces) {
+      const [a, b, c] = [f.a, f.b, f.c].map((v) => {
+        const p = v.clone().project(camera)
+        return new Vector3(Math.round(160 * (1 + p.x) * snap.perPixel) / snap.perPixel, Math.round((rows / 2) * (1 + p.y) * snap.perPixel) / snap.perPixel, p.z)
+      }) as [Vector3, Vector3, Vector3]
+      const flat = new Triangle(a.clone().setZ(0), b.clone().setZ(0), c.clone().setZ(0))
+      if (flat.getArea() === 0) continue
+      for (let y = Math.floor(Math.min(a.y, b.y, c.y)); y <= Math.max(a.y, b.y, c.y); y++) for (const x of [90, 130, 200, 240]) {
+        if (!flat.containsPoint(middle.set(x + 0.5, y + 0.5, 0))) continue
+        flat.getBarycoord(middle, weights)
+        const depth = weights.x * a.z + weights.y * b.z + weights.z * c.z, was = printed.get(y * 320 + x)
+        if (was === undefined || depth <= was.depth + 1e-9) printed.set(y * 320 + x, { depth, under })
+      }
+    }
+    expect(printed.size).toBeGreaterThan(0)
+    if ([...printed.values()].some((p) => p.under)) flashes.push(metres.toFixed(2))
+  }
+  expect(flashes, 'metres off').toEqual([])
+  rail.dispose()
 })
 
 it('keeps the fallen plate and all three sheared rails clear of the gate-width passage', () => {

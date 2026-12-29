@@ -10,11 +10,11 @@ export default define('fence.light', (press, variant) => {
     m.box(sea, x, 0.71, 0, m.night ? .21 : .396, 1.42, m.night ? .22 : .37)
     m.surface = tile.enamel
     m.box(ink, x, 0.14, 0, 0.28, 0.28, 0.39)
-    m.box(gold, x, 1.45, 0, m.night ? .28 : .42, .2, m.night ? .32 : .4)
+    m.box(gold, x, 1.45, 0, m.night ? .28 : .42, .2, m.night ? .32 : .4, !m.night)
   }
-  m.box(paper, 0, m.night ? 1.31 : 1.09, 0, 8, m.night ? .13 : .18, m.night ? .21 : .35)
+  m.box(paper, 0, m.night ? 1.31 : 1.09, 0, 8, m.night ? .13 : .18, m.night ? .21 : .35, !m.night)
   if (m.night) m.surface = tile.rail
-  m.box(red, 0, m.night ? 1.43 : 1.335, 0, 8, m.night ? .13 : .355, m.night ? .25 : .392)
+  m.box(red, 0, m.night ? 1.43 : 1.335, 0, 8, m.night ? .13 : .355, m.night ? .25 : .392, !m.night)
   m.surface = tile.enamel
   for (const s of [-1, 1]) {
     const y = m.night && s < 0 ? 0.11 : 0.51
