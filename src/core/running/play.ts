@@ -26,6 +26,7 @@ import { drawsOf } from './sights.ts'
 import { enter, runs, startRun, tickRun, type Entry } from './step.ts'
 import { towards } from './furtherPlayers.ts'
 import { cashOf, type Escape, type Further, type Offer, type Run } from './state.ts'
+import { betterZoo, servedBest, type Keeping } from '../frontback/serves.ts'
 
 export interface Pace {
   /** Seconds a person takes over a click, at least and at most; the choice is made when they are up. */
@@ -94,6 +95,8 @@ export interface PlayRunning {
   readonly further?: (further: Further, run: Run) => boolean
   /** Whether he furnishes the zoo (gardener.ts): hedges and one garden, the same strewn about, or nothing. */
   readonly gardens?: Gardens
+  /** How he has his animals served (frontback/serves.ts): by tunnels and with a walk all round where that pays, or as before there were any. */
+  readonly keepers?: Keeping
   /** Hears each tick, for the measures. */
   readonly onTick?: (run: Run) => void
 }
@@ -137,7 +140,12 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   }
   let offered: Further | null = null, lookedWith = ''
   const wished = createRng(seed).fork(`further:${player}`)
+  const knows = (options.keepers ?? (player === 'careless' ? 'back' : 'tunnel')) === 'tunnel'
   const decide = (park: FbPark): Action | null => {
+    const a = choose(park)
+    return !knows ? a : a ? servedBest(park, a) : betterZoo(park)
+  }
+  const choose = (park: FbPark): Action | null => {
     const { further } = run, purse = `${park.nextId}:${Math.floor(park.cashM)}`
     // Asked again only when the purse or what stands has changed.
     if (further?.goes && further.shown === undefined && purse !== lookedWith) {

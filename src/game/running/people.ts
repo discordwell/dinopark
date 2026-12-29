@@ -28,7 +28,7 @@ import type { Party, Run } from '../../core/running/state.ts'
 import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
-import { atRails, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
+import { doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
 import { childrenOf } from '../../core/running/playground.ts'
@@ -192,13 +192,15 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       return seat(p.ride.line, p.ride.cabin, others * 2 + k) ?? { ...cellCentre(p.at), y: 0, facing: null }
     }
     const s = p.ride ? undefined : sightsIn(run).find((x) => x.pen === p.pen)
-    const front = cellCentre(s ? s.front : p.at)
-    const to = s?.look ? { x: s.look[0], z: s.look[1] } : towards(park, p.pen, front)
+    // At the platform, or along one of the rails round a pen.
+    const rail = s?.rails?.find((r) => r.cell === p.at), look = rail?.look ?? s?.look
+    const front = cellCentre(s && !rail ? s.front : p.at)
+    const to = look ? { x: look[0], z: look[1] } : towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.
     const ax = -to.z, az = to.x
     if (p.doing === 'look') {
       const facing = Math.atan2(to.x, to.z)
-      if (s?.look) {
+      if (look) {
         const row = Math.floor(p.slot / 5), col = p.slot % 5
         const across = (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 4.4 + (k - 0.5) * 1.3, in_ = RAIL_ROWS[Math.min(row, 1)]! - (k === 2 ? 1.4 : 0)
         return { x: front.x + ax * across + to.x * in_, y: 0, z: front.z + az * across + to.z * in_, facing }
@@ -217,7 +219,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
     const deck = p.ride && stationDeck(park, p, k)
     if (deck) return deck
     // The line: back along the way they came, two by two.
-    let cell = s ? s.front : p.at
+    let cell = s && !rail ? s.front : p.at
     const home = stepsTo(park, p.home)
     let metres = 12 + Math.floor(p.slot / 2) * 3
     while (metres > M * 0.5) {
@@ -326,7 +328,6 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       // The six by name are one figure each, on the lane and off it (sixByDay.ts).
       const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) })).filter((k) => seenThere(run.park, k.x, k.z))
-      people.push(...atRails(run.park).map((g) => ({ ...g, y: 0 })))
       return { guests: people, keepers: [...keepers, ...crew(run)], play }
     },
     at: () => places,

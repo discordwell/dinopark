@@ -13,6 +13,8 @@ import type { Breeds } from './breeders.ts'
 import { hostMayAsk } from './host.ts'
 import type { LooksFor } from './looksFor.ts'
 import { nextClick, type Hotels, type IslePlayer } from './players.ts'
+import { betterIsle, servedOn } from './servedOn.ts'
+import type { Keeping } from '../frontback/serves.ts'
 import { readIsle, type HeldBy } from './reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
 import { areaOf, type Happened, type Isle, type ZooLeft } from './state.ts'
@@ -42,6 +44,8 @@ export interface PlayOptions {
   readonly far?: boolean
   /** Where his hotels stand (players.ts); he sees to rooms and planes himself then, so without `host`. */
   readonly hotels?: Hotels
+  /** How he has his animals served (frontback/serves.ts); absent: by tunnels, with a walk all round, where that pays. */
+  readonly keepers?: Keeping
   /** Hears the island after every tick. */
   readonly onTick?: (r: IsleRun) => void
 }
@@ -49,9 +53,9 @@ export interface PlayOptions {
 export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
 
 /** The same from an island that stands already, so many days on: a player's own, kept. */
-export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, onTick }: PlayOptions = {}): IsleGame {
+export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, keepers = 'tunnel', onTick }: PlayOptions = {}): IsleGame {
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
-  let told = r.told, cutAt: number | null = null, lookedOn = -1
+  let told = r.told, cutAt: number | null = null, lookedOn = -1, servedOnDay = -1
   let free = r.tick
   const until = r.tick + days * DAY_TICKS
   while (r.tick < until) {
@@ -60,7 +64,10 @@ export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = nu
     if (r.tick >= free && r.tick % RUN_CLOCK.ticksASecond === 0) {
       const looks = far && r.isle.day !== lookedOn
       if (looks) lookedOn = r.isle.day
-      const act = (looks ? farClick(r.isle) : null) ?? nextClick(r.isle, player, breeds, hotels)
+      // Once a month he goes over what stands.
+      const goesOver = keepers === 'tunnel' && r.isle.day !== servedOnDay
+      if (goesOver) servedOnDay = r.isle.day
+      const chosen = (looks ? farClick(r.isle) : null) ?? (goesOver ? betterIsle(r.isle) : null) ?? nextClick(r.isle, player, breeds, hotels), act = chosen && keepers === 'tunnel' ? servedOn(r.isle, chosen) : chosen
       const out = act && actOn(r, act)
       if (act && out?.ok) acts.push({ tick: r.tick, act, priceM: out.priceM })
       free = r.tick + (act && isChoice(act) ? SECONDS_A_CHOICE : SECONDS_A_CLICK) * RUN_CLOCK.ticksASecond
