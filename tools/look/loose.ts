@@ -63,7 +63,7 @@ await driveBuild(3000, async (page, url) => {
     await press('.ar .crates .tile', name); await step(2.5)
     await shot('22-seen')
     await press('.run-animal [data-action="home"]'); await step(4)
-    console.log('room:', await words('.ar .tools .room'))
+    console.log('room:', await words('.ar .just .room'))
     await shot('23-in-the-hand')
     return
   }

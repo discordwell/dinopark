@@ -202,6 +202,8 @@ const CSS = `
 .ar button:disabled{opacity:.42;cursor:default}
 /* What is chosen is seen to be with the pointer still on it, too. */
 .ar button.on,.ar button.on:hover:not(:disabled){background:var(--gold);border-color:var(--ink)}
+/* On the main colour the words have its own ink: in look A they stood dark on red. */
+.ar button.on,.ar .room button,.ar .room button:hover:not(:disabled),.ar .chip.eggs,.ar .chips .chip.here.gold{color:var(--b-act-on-ink,var(--ink))}
 .ar svg{display:block;width:100%;height:100%}
 .ar .n{font-variant-numeric:tabular-nums}
 .ar .bad{color:var(--bad)}.ar .warn{color:#9a5b00}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
@@ -271,7 +273,7 @@ const CSS = `
 .ar .chip.empty{border-style:dashed}
 /* It is seen as it comes: "clicked before I read", and $9.7M back stood there for him (day-4, D137). */
 @keyframes ar-just{0%{transform:translateX(-24px)}55%{transform:translateX(7px)}100%{transform:none}}
-.ar .just{background:#ffe2ad;animation:ar-just .55s ease-out;left:8px;width:214px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ar .just small{flex:1 0 100%;font-weight:700;color:#45616a}.ar .just button{padding:3px 8px;font-size:13px;min-height:0}.ar .just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
+.ar .just{background:#ffe2ad;animation:ar-just .55s ease-out;left:8px;width:214px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ar .just small{flex:1 0 100%;font-weight:700;color:#45616a}.ar .just button{padding:3px 8px;font-size:13px;min-height:0}.ar .just.held{background:var(--stock);animation:none}.ar .just .room{flex:1 0 100%;box-sizing:border-box}.ar .just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
 .ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
 .ar .chip .ic{width:20px;height:20px}
 .ar .chip.eggs{background:var(--gold);font-size:14px;padding:3px 9px}
@@ -307,7 +309,7 @@ const LOOP = `<svg viewBox="0 0 32 32"><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4
 /** So many zones have their names on them from far; of more, only the one under the pointer. */
 const NAMED_FROM_FAR = 7
 export const HERO: Readonly<Record<Kind, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND, resort: buildIcon('resort') }
-const TURN = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 12a8 8 0 1 1 3 6" fill="none" stroke="#123849" stroke-width="2.6"/><path d="M3 21l3-5 4 4z" fill="#123849"/></svg>`
+
 
 
 const names = (species: SpeciesId): string => animalName(species)
@@ -324,6 +326,8 @@ export function herdSaleHtml(range: Range, what: 'prey' | 'pack', wants: number 
   return `<div class="r">${step(n - 1, '−')}<b class="n">${n}</b>${step(n + 1, '+')}${most > 1 ? `<button data-a="goes" data-key="${key}" data-v="${most}" class="${n === most ? 'on' : ''}">${SAY.herd.all(most)}</button>` : ''}<button data-a="clear" data-id="${range.id}" data-v="${what}" data-n="${n}" data-asks="clear:${key}" data-sure="1" class="${sure ? 'on' : ''}">${sure ? steady(esc(SURE(sum)), esc(sells)) : steady(esc(sells), esc(SURE(sum)))}</button></div>${most < h.n ? `<div class="dim">${esc(SAY.herd.named)}</div>` : ''}`
 }
 
+/** What in the hand has a front, and can be turned. */
+const TURNED: ReadonlySet<Tool['kind']> = new Set(['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'])
 export interface AreasUi {
   draw(m: UiModel): void
   /** What each area brings and costs, shown or put away. */
@@ -542,8 +546,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Redraw' : 'Riding trail', null, m)
       if (a.ride) body += `<div class="dim">${rideRows(a)}</div>`
     }
-    const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    setList(tools, m.tab, `<div class="tabs">${tabsOf(m.isle, a).map((v) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === wanted ? 'wanted' : ''}">${SHELF_NAME[v]}</button>`).join('')}</div>${body}${turns ? `<div class="foot">${m.tool?.kind === 'pen' ? m.saleFoot(m.tool.species) : ''}${m.room ? `<div class="room${m.room.good ? ' good' : ''}">${m.room.text ? `<span>${esc(m.room.text)}</span>` : ''}${m.room.good || m.room.button ? `<button data-a="${m.room.good ? 'showRoom' : 'makeRoom'}">${esc(m.room.button ?? 'Show me')}</button>` : ''}</div>` : ''}<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn</span><kbd>${esc(KEY.turn)}</kbd></button></div>` : ''}`)
+    const sale = m.tool?.kind === 'pen' ? m.saleFoot(m.tool.species) : ''
+    setList(tools, m.tab, `<div class="tabs">${tabsOf(m.isle, a).map((v) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === wanted ? 'wanted' : ''}">${SHELF_NAME[v]}</button>`).join('')}</div>${body}${sale && `<div class="foot">${sale}</div>`}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */
@@ -599,6 +603,17 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
    * meant for who lives there sold the other back (day-3, D99). So it lies over nothing that is clicked, and goes with the first press on anything else.
    */
   const drawJust = (m: UiModel): void => {
+    // With something in the hand its place here, and the way it is turned: beside the list and not in it, where they stood past its end and nobody saw them (2026-12-28).
+    if (m.tool && TURNED.has(m.tool.kind) && !tools.hidden) {
+      setNow = m.justSet?.key ?? null
+      hidden(just, false)
+      just.classList.add('held')
+      const r = m.room
+      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`)
+      just.style.top = px(tools.getBoundingClientRect().bottom + 8)
+      return
+    }
+    just.classList.remove('held')
     const s = m.justSet, own = m.inspect && 'id' in m.inspect && m.inspect.id === s?.id
     setNow = s?.key ?? null
     hidden(just, !s || s.key === leftAlone || m.tool !== null || m.whole || m.looking !== null || own === true)
@@ -823,7 +838,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
 
   return {
-    el, panels: [tools, card, acct],
+    el, panels: [tools, card, acct, just],
     draw(m) {
       cashNow = m.isle.cashM
       drawTools(m); drawJust(m); drawAcct(m); drawSay(m); drawPins(m); drawCard(m)
