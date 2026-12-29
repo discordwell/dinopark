@@ -93,6 +93,8 @@ function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
     return { corner, turn, guess, near }
   })).filter((s) => s.guess > -Infinity).sort((a, b) => b.guess - a.guess || a.corner - b.corner)
 }
+/** Whether there is ground for an animal in a zone where keepers would bring its food, whatever a way there costs. */
+export const fitsFed = (isle: Isle, area: Area, hand: InHand): boolean => spots(isle, area, hand).some((s) => s.near)
 /** How far a station at a corner is from those it is called to, in the middle. */
 const callsOf = (calls: readonly number[], corner: number): number => calls.reduce((n, c) => n + cheb(c, corner), 0) / calls.length
 /** The first so many of these, no more than two from one small piece of ground, so that they are not all one place. */

@@ -63,6 +63,7 @@ import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, hallCard, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { broodSigns, hallAt } from './eggsWait.ts'
+import { CARRY_CSS } from './carry.ts'
 
 import { when } from './broodWords.ts'
 import { folkHtml } from '../running/folkCard.ts'
@@ -102,15 +103,16 @@ const tileOf = (t: Tool): Tile | null => (t.kind === 'building' ? (t.what === 's
 /** An ask, with where it is done. */
 export type Ask = Wish & { readonly at: Where }
 export type Tool =
-  | { readonly kind: 'crate'; readonly key: number }
-  | { readonly kind: 'pen'; readonly species: SpeciesId }
+  /** `by`: to be set down beside this one of his, by its number among the kin, where the two breed; `then`: and after it this one comes into the hand, to go beside it. */
+  | { readonly kind: 'crate'; readonly key: number; readonly by?: number; readonly then?: number }
+  | { readonly kind: 'pen'; readonly species: SpeciesId; readonly by?: number }
   | { readonly kind: 'building'; readonly what: 'yard' | 'station' }
   /** On a pen's platform (towerInHand.ts). */
   | { readonly kind: 'tower' }
   | { readonly kind: 'resort'; readonly moving?: number }
   | { readonly kind: 'nursery'; readonly moving?: number }
   /** Taken up to stand elsewhere; `from`: the area it stands in. A pen may go to another area, by road. */
-  | { readonly kind: 'move'; readonly id: number; readonly from: HeartId }
+  | { readonly kind: 'move'; readonly id: number; readonly from: HeartId; readonly by?: number; readonly then?: number; /** To another zone: its place is looked for there, and put away it waits in a crate. */ readonly away?: true }
   | { readonly kind: 'range'; readonly id: number | null; readonly give: boolean }
   | { readonly kind: 'loop' }
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
@@ -311,6 +313,7 @@ const CSS = `
 .ar .float{position:absolute;transform:translate(-50%,-50%);font:900 18px system-ui;color:#fff;background:var(--bad);border-radius:7px;padding:1px 9px;white-space:nowrap}
 .ar .float.good{background:var(--good)}
 .ar .card .men{display:flex;align-items:center;gap:5px;margin:5px 0}.ar .card .men .face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--ink);background:#d6edb0}.ar .card .men .face svg{width:100%;height:100%;display:block}
+${CARRY_CSS}
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
 @container page (max-width:1100px){
   .ar .tools{top:120px;max-height:calc(100% - 212px)}
@@ -638,12 +641,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
    */
   const drawJust = (m: UiModel): void => {
     // With something in the hand its place here, and the way it is turned: beside the list and not in it, where they stood past its end and nobody saw them (2026-12-28).
-    if (m.tool && (TURNED.has(m.tool.kind) || m.tool.kind === 'tower') && !tools.hidden) {
+    // From over the whole island there is only the way to another zone.
+    if (m.tool && (TURNED.has(m.tool.kind) || m.tool.kind === 'tower') && (!tools.hidden || (m.whole && m.room))) {
       setNow = m.justSet?.key ?? null
       hidden(just, false)
       just.classList.add('held')
       const r = m.room
-      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.tool.kind === 'tower' ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
+      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
       just.style.top = px(tools.getBoundingClientRect().bottom + 8)
       return
     }

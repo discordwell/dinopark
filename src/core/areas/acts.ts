@@ -107,6 +107,10 @@ export type AreaAct =
   | { readonly do: 'refill'; readonly area: HeartId; readonly pen: number; readonly species: SpeciesId }
   /** A pen's animal by road from one area to a new pen in another, in one click: crated up there and let out here. */
   | { readonly do: 'rehouse'; readonly area: HeartId; readonly from: HeartId; readonly pen: number; readonly corner: number; readonly turn: Turn }
+  /** The same into a field, or into a pen that stands empty. */
+  | { readonly do: 'carry'; readonly area: HeartId; readonly from: HeartId; readonly pen: number; readonly into: { readonly range: number } | { readonly empty: number } }
+  /** One of his that runs in a field (its number on the site) sold from there, as one out of its crate is. */
+  | { readonly do: 'sellLoose'; readonly area: HeartId; readonly id: number }
   /** A piece of the garden taken up in one area and set down in another, in one click: what the two cost one after the other. */
   | { readonly do: 'replant'; readonly area: HeartId; readonly from: HeartId; readonly piece: number; readonly put: Put }
   /** Men sent for one that got away and has been seen (R331): they are back the morning after, with it or without. */
@@ -344,6 +348,12 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
     const out = areaAct({ ...crated.isle, cashM: LENT_M }, { do: 'uncrate', area: a.area, crate: key, corner: a.corner, turn: a.turn })
     // One opening of one crate: it is packed and unpacked in the same hour.
     return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, crated.priceM + out.priceM - MOVE_IN.crateM, out.laid) : out
+  }
+  if (a.do === 'carry') {
+    const key = isle.nextCrate, crated = areaAct({ ...isle, cashM: LENT_M }, { do: 'crate', area: a.from, pen: a.pen })
+    if (!crated.ok) return crated
+    const out = areaAct({ ...crated.isle, cashM: LENT_M }, 'range' in a.into ? { do: 'found', area: a.area, range: a.into.range, crate: key } : { do: 'swap', area: a.area, pen: a.into.empty, from: { kind: 'crate', key } })
+    return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, crated.priceM + out.priceM - ('range' in a.into ? 0 : MOVE_IN.crateM), out.laid) : out
   }
   if (a.do === 'replant') {
     const piece = areaOf(isle, a.from)?.site.decor?.find((p) => p.id === a.piece)
@@ -666,8 +676,11 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
       // A hunter wants something of its size to hunt there that nobody knows by name.
       if (isHunterKind(c.species) && !(huntsIn(c.species, r.prey) && namelessIn(r, 'prey') > 0)) return no({ code: 'nothing-to-eat' })
       if (c.species === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
-      return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, c, isle.day)), crates: isle.crates.filter((x) => x !== c) }, 0)
+      // A field has a fence of its own: the one that was paid for round its pen brings back what it cost, and it is offered the like when it has a pen again.
+      const { fence, ...animal } = c
+      return pay({ ...withArea(countedAway(isle, c, a.area), letLoose(area, r, fence === 'electric' ? { ...animal, strong: true } : animal, isle.day)), crates: isle.crates.filter((x) => x !== c) }, -fenceM(fence))
     }
+    case 'sellLoose': { const off = offRange(area, a.id); return off ? pay(withArea(isle, off.area), -crateSellsM(off.animal)) : no({ code: 'unknown', id: a.id }) }
     case 'nameCalf': {
       const name = goodName(a.name)
       if (!name) return no({ code: 'name' })

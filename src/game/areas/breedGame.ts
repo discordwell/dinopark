@@ -34,6 +34,8 @@ import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
 import { NURSE_CSS, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
 import { BREED_CSS, TAB, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, tabCounts, tabSays, type Tab } from './breedUi.ts'
+import { hasNest, type NewPair } from '../../core/areas/newPairs.ts'
+import { PAIRS_CSS, PAIR_SAYS, createPairSeek, keyOf, pairsHtml } from './pairsUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
@@ -75,6 +77,8 @@ export interface BreedHost {
   readonly written: () => void
   /** The view goes to an animal of his, wherever it is. */
   readonly find: (at: Owned['at']) => void
+  /** A new pair begun: whoever has to move for it comes into his hand. */
+  readonly pair: (p: NewPair) => void
   /** What takes the view to the nurse's door, over which the breeds stand painted (D390); null while no nursery stands. */
   readonly door: () => (() => void) | null
 }
@@ -83,7 +87,7 @@ export interface BreedHost {
 const freeBreedName = (who: readonly { readonly name: string }[], worn: readonly { readonly name: string }[]): string => { const all = who.map((o) => BREED_CALLED(o.name)); return all.find((n) => !worn.some((b) => b.name === n)) ?? all[0]! }
 const genesOfShown = (shows: readonly Asked[]): Genes => Object.fromEntries(shows.map(([t, c]) => [t, [c, c]])) as unknown as Genes
 type EggAt = { readonly area: HeartId; readonly clutch: number; readonly egg: number }
-type Page = { readonly kind: 'nurse' } | { readonly kind: 'lamp'; readonly area: HeartId; readonly clutch: number } | { readonly kind: 'book'; readonly tab: Tab } | { readonly kind: 'match'; readonly area: HeartId; readonly a: number; readonly b: number }
+type Page = { readonly kind: 'nurse' } | /** Two by two whom he could breed; `of`: with this one alone, by its number among the kin. */ { readonly kind: 'pairs'; readonly of: number | null } |{ readonly kind: 'lamp'; readonly area: HeartId; readonly clutch: number } | { readonly kind: 'book'; readonly tab: Tab } | { readonly kind: 'match'; readonly area: HeartId; readonly a: number; readonly b: number }
 
 export interface BreedGame {
   /** One of the island's events: true when it was breeding's to tell. */
@@ -135,8 +139,8 @@ export interface BreedGame {
 }
 
 export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame {
-  const style = Object.assign(document.createElement('style'), { textContent: BREED_CSS + NURSE_CSS + WALL_CSS })
-  const twice = createTwice()
+  const style = Object.assign(document.createElement('style'), { textContent: BREED_CSS + NURSE_CSS + WALL_CSS + PAIRS_CSS })
+  const twice = createTwice(), seekPairs = createPairSeek()
   const sheet = Object.assign(document.createElement('div'), { className: 'breed' }), strip = Object.assign(document.createElement('div'), { className: 'breed wantstrip' })
   pageFrame(sheet)
   // The strip lies on the page's floor: a card, or what the hand says, is over it.
@@ -207,10 +211,11 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const [x, y] = p.pens.map((id) => penById(a.area.site, id)?.who)
     return x === undefined || y === undefined ? null : { who: coupleOf(x, y).join(), now: p.why === 'rests' ? 'his' : restsNow(bred(), a.area, p) ? 'full' : null }
   }
-  /** On an animal's card: its mate by name, under it when their eggs come or what keeps them, and a press goes there. */
+  /** On an animal's card: its mate by name, under it when their eggs come or what keeps them, and a press goes there; for one that has none, the way to one. */
   const mateOf = (area: HeartId, pen: number): string => {
     const a = readingOf(area), p = a?.brood?.pairs.find((q) => q.pens.includes(pen))
-    if (!a || !p) return ''
+    if (!a?.brood) return ''
+    if (!p) return hasNest(isle(), area) ? `<button class="wide" data-b="pairs" data-v="${penById(a.area.site, pen)?.who ?? ''}"><span>&#9825; ${PAIR_SAYS.mate}</span></button>` : ''
     const id = p.pens[0] === pen ? p.pens[1] : p.pens[0], name = penById(a.area.site, id)!.name, s = pairSays(a, p, restsOf(a, p)?.now === 'full')
     return `<button class="wide" data-b="fly" data-at='${JSON.stringify({ kind: 'pen', area, pen: id })}' data-tip="${esc(`Its mate, ${name}`)}"><span>&#9829; ${esc(name)}<small class="${s.good === null ? '' : s.good ? 'good' : 'warn'}">${esc(s.text)}</small></span></button>`
   }
@@ -265,6 +270,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         break
       }
       case 'nurse': open({ kind: 'nurse' }); break
+      case 'pairs': open({ kind: 'pairs', of: d.v ? Number(d.v) : null }); break
+      case 'pairGo': { const p = page?.kind === 'pairs' ? seekPairs.look(isle(), page.of)?.find((x) => keyOf(x) === d.v) : undefined; if (p) { open(null); on.pair(p) } break }
       case 'wallFrame': open(null); on.camera(); break
       case 'wallOne': hangsNear = d.v ? Number(d.v) : null; twice.letGo(); on.sound('ui.click'); break
       case 'wallDown': if (twice.pressed('wall', true)) { on.hangs(on.wall().filter((_, i) => i !== Number(d.v))); hangsNear = null; on.sound('ui.click') } break
@@ -471,6 +478,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const { clutch } = page, c = areaOf(isle(), page.area)?.brood?.clutches.find((x) => x.key === clutch)
       return c ? ['breed lampcard', lampHtml(page.area, c, names, want, on.portraits.curled, on.hatches(c.settled ? c : { days: c.days, needs: c.needs + EGGS.waits }), looks ? { called: calls(isle(), c) } : null, c.settled || !mayTell() ? '' : `<button data-b="nurse">${esc(SAY_NURSE.button)}</button>`)] : null
     }
+    if (page.kind === 'pairs') return ['breed pairs', pairsHtml(seekPairs.look(isle(), page.of), page.of !== null, isle().cashM)]
     if (page.kind === 'nurse') {
       return ['breed nursecard', nurseHtml(looks ?? null, want && picture(want.species, want.genes), bred().lastOrder > 0, couples())]
     }

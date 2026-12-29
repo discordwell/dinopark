@@ -45,7 +45,7 @@ function owning(kind: 'hatchery' | 'aviary'): ZoneThere {
 const buys = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(`${act.do}: ${out.refusal.code}`); return { ...out.isle, cashM: 900 } }
 
 // isle-3, 575.jpg: "No other of its kind here", with a pair of its kind two pens away.
-it('says of an animal whose kind is paired already that they are, not that there are none', () => {
+it('says nothing false of an animal whose kind is paired already, and of a zone with every nest taken that it is', () => {
   const { isle: bare, id } = owning('hatchery'), brood = (i: Isle) => readIsle(i).areas.find((q) => q.area.id === id)!
   const paired = (i: Isle): boolean => brood(i).brood!.pairs.length === 1
   /** One more stegosaurus, at the first place after which `want` holds; null: there is none. */
@@ -57,8 +57,10 @@ it('says of an animal whose kind is paired already that they are, not that there
   let two = null as Isle | null
   const one = more(bare, (i) => (two = more(i, paired)) !== null)!
   expect(said(two!)).toBe('')
-  // What a third is told is not what the first was told, who had none to pair with.
-  expect(said(more(two!, paired)!)).not.toBe(said(one))
+  // One without a mate has a button that finds one, and no sentence (2026-12-29: "No mate here." at the foot of the card, and nothing to press); but where no pair more could lay it is told so.
+  const third = more(two!, paired)!, full = { ...brood(third), brood: { ...brood(third).brood!, holds: { ...brood(third).brood!.holds, nests: 1 } } }
+  expect([said(one), said(third)]).toEqual(['', ''])
+  expect(parentSays(full, full.area.site.pens.at(-1)!.id).map((l) => l.text)).toEqual(['The nursery only takes 1 pair.'])
 })
 
 // isle-3, 827.jpg: one head over the stables' four animals, none over the cliffs' ten.
