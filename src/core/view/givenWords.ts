@@ -13,7 +13,7 @@ const COMES: Readonly<Record<Given['kind'], readonly [Comes, ...Comes[]]>> = {
   sign: [(n) => `The engaged couple is here to see ${n}.`],
   film: [(n) => `${n}’s film is out.`, null],
   museum: [(n) => `New in Garden: a gold statue of ${n} from the museum.`],
-  class: [(n) => `Class 3b is here to see ${n}.`, (n) => `The old couple is here to see ${n}.`],
+  class: [(n) => `The school class is here to see ${n}.`, (n) => `The old couple is here to see ${n}.`],
   camp: [(n) => `The campers are here to see ${n}.`, (n) => `The choir is here to see ${n}.`],
 }
 /** Where one he made something of lives now, for the card of the place it left. */

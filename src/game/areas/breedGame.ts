@@ -34,7 +34,7 @@ import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
 import { NURSE_CSS, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
-import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, tabSays, type Tab } from './breedUi.ts'
+import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, tabCounts, tabSays, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
@@ -440,7 +440,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const tabs = (): readonly { tab: Tab; n: number }[] => {
     const { orders, lastOrder, jars } = bred()
     // Whoever has no place to breed comes here from the hotel, for the town's picture, and there is nothing else in it (R420).
-    return [...(wantOpen() ? [{ tab: 'want' as const, n: 0 }] : []), ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(familyOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() || hangsAny() ? [{ tab: 'wall' as const, n: 0 }] : [])]
+    return [...(wantOpen() ? [{ tab: 'want' as const, n: 0 }] : []), ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(familyOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() || hangsAny() ? [{ tab: 'wall' as const, n: 0 }] : [])]
   }
   /** Since the first he drew is grown (R400): what hangs there, and the frame beside it. */
   const hasWall = (): boolean => bred().got.some((g) => isle().day + 1 - g.day >= HATCHERY.growDays)
@@ -646,7 +646,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       }
     },
     wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),
-    open, book: () => tabs().map(({ tab, n }) => ({ id: tab, name: tabSays(tab, n), n })), isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
+    open, book: () => tabs().map(({ tab, n }) => ({ id: tab, name: tabSays(tab, n), n: tabCounts(tab, n) })), isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
     panels: [sheet, strip],
     dispose() { overlay.removeEventListener('click', onClick); for (const el of [style, sheet, strip]) el.remove(); on.portraits.dispose() },
   }

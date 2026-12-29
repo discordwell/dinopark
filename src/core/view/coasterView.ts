@@ -26,7 +26,7 @@ import { coasterUpkeepM, rideById } from '../frontback/rides.ts'
 import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
 import { glassTo, placeBy, placeFault, waysOut } from '../frontback/tunnelWay.ts'
-import { glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels } from '../frontback/tunnel.ts'
+import { glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels, type Place } from '../frontback/tunnel.ts'
 import { furnitureOf } from '../frontback/scenery.ts'
 import { TUNNEL_HAND, capital } from './tunnelWords.ts'
 
@@ -79,8 +79,8 @@ export interface CoasterAim {
   readonly stuck?: number
   /** Laid on what is left once the last `pieces` are given up, since nothing can follow them. */
   readonly back?: { readonly before: readonly TrackNode[]; readonly pieces: number }
-  /** The pointer is over a home it could go right through instead (R351). */
-  readonly offers?: true
+  /** With a fault: the pointer is over something it could go right through instead (R351), and what that is. */
+  readonly offers?: Place['kind']
   /** The pointer is over land that is not ours, where nothing is lit; and whether that is for sale. */
   readonly shut?: 'sale' | 'later'
 }
@@ -139,8 +139,8 @@ export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: nu
     const near = aimOver(park, hold, at), sale = plotOnOffer(park), on = sale !== null && xOf(under) >= sale.x && xOf(under) < sale.x + sale.columns
     return near && { ...near, shut: on ? 'sale' : 'later' }
   }
-  const aim = aimOver(park, hold, at), place = aim && hold.station ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
-  return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, hold.of?.id ?? -1) && !hold.before.some((n) => n.glass && place.cells.has(n.cell)) ? { ...aim, offers: true } : aim
+  const aim = aimOver(park, hold, at), place = aim?.fault && hold.station ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
+  return aim && place && (place.lives || place.kind === 'water') && !aim.closes && !placeFault(park, place, 0, hold.of?.id ?? -1) && !hold.before.some((n) => n.glass && place.cells.has(n.cell)) ? { ...aim, offers: place.kind } : aim
 }
 /** What is wrong with the glass of what is laid so far, or null. */
 function glassFault(park: FbPark, station: CoasterStation, before: readonly TrackNode[], own: number): Refusal | null {
@@ -286,7 +286,7 @@ function glassOf(on: Stood, hold: CoasterHold, aim: CoasterAim, run: TrackRun): 
 /** The lines under the hand: how high and how fast there, who will answer and what for, what it costs; or why it cannot be. */
 export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
   if (aim.shut) { const { shut, ...near } = aim; return [row(null, COASTER_HAND.notOurs[shut], true), ...coasterSays(park, hold, near, on, now, before, does, cashM)] }
-  const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
+  const through = aim.offers ? [row(null, TUNNEL_HAND.offer(aim.offers))] : []
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.fault.code === 'glass') return [row(null, glassSays(on?.park ?? park, aim.fault), true)]
@@ -339,7 +339,6 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))
-  out.push(...through)
   if (aim.closes && does.takes) out.push(row(null, does.takes, true))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   out.push(...cutRows(aim.closes ? does.cuts : cutUnder(park, on.park, trackGround(on.park, run, on.id, hold.station).cells, { path: on.path, lane: [] })))

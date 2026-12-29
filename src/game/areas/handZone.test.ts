@@ -1,4 +1,4 @@
-/** Which of his zones the pointer means for what is in his hand (far-faults 696: "Part of Cliffs. Move the map there to build.", of land before his eyes). */
+/** Which of his zones the pointer means for what is in his hand (far-faults 696: he was sent to move the map to land that lay before his eyes). */
 import { describe, expect, it } from 'vitest'
 import { areaAct, tryAct, type AreaAct } from '../../core/areas/acts.ts'
 import { readIsle } from '../../core/areas/reading.ts'

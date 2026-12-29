@@ -9,9 +9,11 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
   flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', swing: 'Swing', seesaw: 'See-saw', sandpit: 'Sandpit', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
-  topiary: 'Topiary', statue: 'Statue', roof: 'Roof for staff paths', rack: 'Feeder', pool: 'Pool', shade: 'Shade tree', post: 'Scratching post', stone: 'Memorial stone',
+  topiary: 'Topiary', statue: 'Statue', roof: 'Roof', rack: 'Feeder', pool: 'Pool', shade: 'Shade tree', post: 'Scratching post', stone: 'Memorial stone',
   easel: 'Easel', telescope: 'Telescope', bandstand: 'Bandstand', kites: 'Kite meadow', phone: 'Phone booth', tap: 'Garden tap', shelter: 'Shelter', cycles: 'Bike rack', fireplace: 'Fireplace',
 }
+/** On its tile: what it is for, where neither its name nor its picture says it (33 of the strangers' pictures, 2026-12-29: a table with flowers). */
+export const TILE_NAME = (k: SceneryKind): string => (k === 'roof' ? 'Hides staff paths' : PIECE_NAME[k])
 /** Its styles, in the order they are drawn. */
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
   trees: ['Poplars', 'Palms', 'Blossom', 'Copper'], wall: ['Boards', 'Jungle', 'Beasts'], stall: ['Ice cream', 'Toys', 'Drinks'], fountain: ['Tiers', 'Beast'],

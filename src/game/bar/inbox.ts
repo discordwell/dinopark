@@ -7,6 +7,8 @@ export interface Answer {
   /** Handed back by a press. */
   readonly what: string
   readonly says: string
+  /** How many more guests a month it brings: behind the words, with the bar's own sign for guests. */
+  readonly guests?: number
   /** What cannot be undone asks once, by these words. */
   readonly sure?: string
   /** Why it cannot be pressed now, as attributes (builder/no.ts). */
@@ -30,7 +32,7 @@ export interface Plain {
 }
 /** One that stands may be drawn by who gives it, and may be answered. */
 export interface Letter extends Plain {
-  /** It is agreed and asks for nothing more: it has a tick, so that it is not taken for something to be done (80, 81, 84 of the strangers' pictures, 2026-12-29). */
+  /** It is agreed and asks for nothing more: it lies below all the others under a heading of its own, is never new and cannot be pressed. With a tick among them it was still taken for something to be done (42, 43, 54 of the strangers' pictures, 2026-12-29). */
   readonly agreed?: true
   /** Its picture, and more to read, as html. */
   readonly picture?: string
@@ -55,7 +57,7 @@ export interface Inbox {
   /** The window is open or not: what is seen in it is no longer new once it is shut again. */
   looks(on: boolean): void
   unread(): number
-  /** The unread first, then the newest; in the order it had as the window was opened, for as long as he looks: a letter pressed stays under his hand, and what comes meanwhile lies on top. */
+  /** The unread first, then the newest; in the order it had as the window was opened, for as long as he looks: a letter pressed stays under his hand, and what comes meanwhile lies on top. What is agreed is always the last. */
   list(): readonly Lying[]
   /** How many have come since this was asked last. */
   came(): number
@@ -105,11 +107,10 @@ export function createInbox(kept: string | null = null, keep: (text: string) => 
       for (const [key, r] of rows) if (r.stands ? !keys.has(key) : r.readMonth !== null && now - r.readMonth > KEPT_MONTHS) rows.delete(key)
       for (const letter of all) {
         const r = rows.get(letter.key)
-        if (r) r.letter = letter
-        else {
-          rows.set(letter.key, { letter, stands: true, nth: nth++, fresh: !(first && seenThen.has(letter.key)), readMonth: null, opened: undefined })
-          // What stood there as the game was opened has not come just now.
-          if (!first) news++
+        if (r) { r.letter = letter; if (letter.agreed) r.fresh = false } else {
+          rows.set(letter.key, { letter, stands: true, nth: nth++, fresh: !letter.agreed && !(first && seenThen.has(letter.key)), readMonth: null, opened: undefined })
+          // What stood there as the game was opened has not come just now, nor has what he has just agreed to.
+          if (!first && !letter.agreed) news++
         }
       }
       if (open !== null && !rows.has(open)) open = null
@@ -140,7 +141,7 @@ export function createInbox(kept: string | null = null, keep: (text: string) => 
       keeps()
     },
     unread: () => [...rows.values()].filter((r) => r.fresh).length,
-    list: () => (looked ? sorted().sort((a, b) => looked!.indexOf(a.letter.key) - looked!.indexOf(b.letter.key)) : sorted()).map((r) => ({ ...r.letter, fresh: r.fresh, open: r.letter.key === open })),
+    list: () => (looked ? sorted().sort((a, b) => looked!.indexOf(a.letter.key) - looked!.indexOf(b.letter.key)) : sorted()).sort((a, b) => Number(a.letter.agreed === true) - Number(b.letter.agreed === true)).map((r) => ({ ...r.letter, fresh: r.fresh, open: r.letter.key === open })),
     came() { const n = news; news = 0; return n },
   }
 }

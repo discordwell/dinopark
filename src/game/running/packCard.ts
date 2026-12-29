@@ -64,10 +64,10 @@ const crateIcon = (wood: number): string => {
   return `<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M2 5h26v17H2z" fill="${board}" stroke="#123849" stroke-width="2"/><path d="M6 9h18v9H6z" fill="${panel}"/><path d="M2 5h26M7 5v17M23 5v17" stroke="#123849" stroke-width="1.6"/><path d="M10 11h10v5H10z" fill="#fff5d5"/></svg>`
 }
 
-type Shown = Pick<ClosingView, 'packing' | 'sale' | 'ships'>
+type Shown = Pick<ClosingView, 'packing' | 'sale' | 'ships' | 'early'>
 /** All that stands on the list. */
 export function packRows(closing: Shown): string {
-  const { packing: p, sale, ships } = closing
+  const { packing: p, sale, ships, early } = closing
   const crate = (id: number, wood: number, ahead = false): string => `<button class="crate" data-action="wood" data-id="${id}" data-wood="${wood}" ${ahead ? 'data-ahead="1"' : ''} title="${esc(PACK_WORDS.paint)}" aria-label="${esc(PACK_WORDS.paint)}">${crateIcon(wood)}</button>`
   const rows = p.animals.map((a) => {
     const swatches = a.look ? `<i>${PEN_SWATCHES.map(([of, inks]) => `<u style="background:${inks[a.look![of]] ?? inks[0]}"></u>`).join('')}</i>` : '<i></i>'
@@ -77,8 +77,8 @@ export function packRows(closing: Shown): string {
     p.kept.filter((d) => !p.crated.some((c) => c.id === d.id)).map((d) => `<div class="grows said">${GARDEN_ICON[d.kind]}<b>${esc(capital(CALLED(d)))}</b><i></i></div>`).join('') +
     gardenRows(p.garden).map((g) => `<div class="grows">${GARDEN_ICON[g.kind]}<b>${esc(g.name)}</b><i>${esc(g.says)}</i></div>`).join('')
   const buy = (icon: string, name: string, does: string, button: string): string => `<div class="buy">${icon}<span><b>${esc(name)}</b><small>${does}</small></span>${button}</div>`
-  const more = p.crated.map((d) => buy(GARDEN_ICON[d.kind], capital(CALLED(d)), esc(CRATED.listed), `<button data-action="stand" data-id="${d.id}">${esc(CRATED.stand)}</button>`)).join('') + (sale ? buy(glyph({ tool: 'pen', species: sale.species }) ?? '<span></span>', PACK_WORDS.sale(animalName(sale.species).toLowerCase()), esc(PACK_WORDS.saleDoes), `<button data-action="ahead" ${sale.affordable ? '' : unpaid(sale.priceM)}>${esc(PACK_WORDS.take(money(sale.priceM)))}</button>`) : '') +
-    ships.map((c) => buy('<svg viewBox="0 0 32 32" fill="none" stroke="#123849" stroke-width="2.6"><path d="M2 27C8 27 8 7 15 7s6 16 15 16"/><path d="M8 27v-7M15 27V8M23 27v-6" stroke-width="1.8"/></svg>', c.name, c.paid ? '' : esc(PACK_WORDS.shipDoes(money(c.laterM))), `<button data-action="ship" data-id="${c.id}" ${c.paid ? 'disabled' : c.affordable ? '' : unpaid(c.priceM)}>${esc(c.paid ? PACK_WORDS.shipped : PACK_WORDS.ship(money(c.priceM)))}</button>`)).join('')
+  const more = p.crated.map((d) => buy(GARDEN_ICON[d.kind], capital(CALLED(d)), esc(CRATED.listed), `<button data-action="stand" data-id="${d.id}">${esc(CRATED.stand)}</button>`)).join('') + (sale ? buy(glyph({ tool: 'pen', species: sale.species }) ?? '<span></span>', PACK_WORDS.sale(animalName(sale.species).toLowerCase()), esc(PACK_WORDS.saleDoes(early)), `<button data-action="ahead" ${sale.affordable ? '' : unpaid(sale.priceM)}>${esc(PACK_WORDS.take(money(sale.priceM)))}</button>`) : '') +
+    ships.map((c) => buy('<svg viewBox="0 0 32 32" fill="none" stroke="#123849" stroke-width="2.6"><path d="M2 27C8 27 8 7 15 7s6 16 15 16"/><path d="M8 27v-7M15 27V8M23 27v-6" stroke-width="1.8"/></svg>', c.name, c.paid ? '' : esc(PACK_WORDS.shipDoes(money(c.laterM), early)), `<button data-action="ship" data-id="${c.id}" ${c.paid ? 'disabled' : c.affordable ? '' : unpaid(c.priceM)}>${esc(c.paid ? PACK_WORDS.shipped : PACK_WORDS.ship(money(c.priceM)))}</button>`)).join('')
   return `<div class="head"><span>${esc(PACK_WORDS.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="list" data-scrolls="crates">${rows}</div>${more ? `<div class="more">${more}</div>` : ''}<div class="rest">${esc(PACK_WORDS.rest(p.gondola, p.garden.length > 0))}</div>`
 }
 

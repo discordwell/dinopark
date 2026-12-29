@@ -24,6 +24,7 @@ import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { askMark } from '../bar/ask.ts'
+import { bringsHtml } from '../bar/brings.ts'
 import { windowPlace } from '../bar/window.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { MOST } from '../../core/view/noWords.ts'
@@ -312,11 +313,11 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
             : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : '',
-        v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what, v.furnish.guests))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}>${esc(CARD_WORDS.furnish)}${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish'),
+        v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${tip(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}>${esc(CARD_WORDS.crate)}${price(money(v.crateM))}</button>`,
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(money(v.moveM))}</button>`]),
         v.justSet ? '' : `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)}${price(`+${money(v.sellM)}`)}</button>`,
-        !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${tip(CARD_WORDS.towerDoes(v.towerBrings))} ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}>${esc(v.tower.offer.label)}${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
+        !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
         v.hatch ? `<button class="wide" data-action="hatch">${esc(v.hatch)}</button>` : '',
       ].join('')
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.

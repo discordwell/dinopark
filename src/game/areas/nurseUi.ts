@@ -22,21 +22,22 @@ export const SAY_NURSE = {
   offer: 'Tell me which eggs you want, and I sell the rest.',
   every: 'Ask me every time', only: 'Only these',
   /** Under the pointer on a picture: what the egg has to have. */
-  drawn: 'Your design, or the closest so far', letters: 'Fits an order', pair: (a: string, b: string): string => `All eggs from ${a} and ${b}`,
+  drawn: 'Your design, or the closest so far', letters: 'Wanted by a buyer', pair: (a: string, b: string): string => `All eggs from ${a} and ${b}`,
   grown: 'When grown up', homes: 'Sell spare ones', homesNot: 'Never one you named, painted or designed.', stay: 'Keep', rest: 'Stop breeding',
   /** On the button that opens her card: what he has told her. */
   short: (l: LooksFor, drawn: string | null, couples: readonly Couple[]): string => {
-    const all = [...(l.drawn && drawn ? [drawn] : []), ...l.coats.map((c) => COPY_NAME[c]), ...l.sizes, ...(l.letters ? ['orders'] : []), ...l.pairs.flatMap((p) => couples.filter((c) => c.who[0] === p[0] && c.who[1] === p[1]).map((c) => `${c.names[0]} and ${c.names[1]}'s`))]
+    const all = [...(l.drawn && drawn ? [drawn] : []), ...l.coats.map((c) => COPY_NAME[c]), ...l.sizes, ...(l.letters ? ['for buyers'] : []), ...l.pairs.flatMap((p) => couples.filter((c) => c.who[0] === p[0] && c.who[1] === p[1]).map((c) => `${c.names[0]} and ${c.names[1]}'s`))]
     return all.length ? list(all) : 'Only new traits'
   },
-  button: 'Sort eggs automatically',
+  /** Opens her card: "Sort eggs automatically" was taken for a switch that sells the good ones too, "Choose which eggs to keep" for the choice that waits beside it (49, 51 of the strangers' pictures, 2026-12-29). */
+  button: 'Set rules for eggs',
 
   /** A clutch he is called to, by what is in it. */
   calls: (a: string, b: string, why: Reason, species: SpeciesId): string => {
     const lead = `New egg from ${a} and ${b}:`
     switch (why.kind) {
       case 'drawn': return `${lead} the closest to your design so far.`
-      case 'letter': return `${lead} fits the order from ${ORDER_FROM[why.order.id]!.replace(/^./, (c) => c.toLowerCase())}.`
+      case 'letter': return `${lead} wanted by ${ORDER_FROM[why.order.id]!.replace(/^./, (c) => c.toLowerCase())}.`
       case 'coat': return `${lead} a ${COPY_NAME[why.coat]} one.`
       case 'size': return `${lead} a ${why.size} one.`
       case 'pair': return `New eggs from ${a} and ${b}.`

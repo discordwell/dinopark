@@ -15,7 +15,8 @@ import { areaName, inWords, letterNow, type Isle, type Party, type PartyOutcome 
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { months } from '../../core/running/clock.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { cellOf, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { staying } from '../../core/areas/ownDay.ts'
 import { PARTY_COSTS, PARTY_FROM, PARTY_GIVES, PARTY_MISSING, PARTY_NO, PARTY_ASKS, PARTY_SHORT, PARTY_STANDS, PARTY_STATUE, PARTY_YES, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
 import { MASON } from '../../core/view/momentWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
@@ -27,7 +28,7 @@ import { standsOpen } from '../running/eveningCrowd.ts'
 /** Whom it is about, by the names they go by now. */
 export const partyNames = (isle: Isle, p: Pick<Party, 'who'>): string[] => p.who.map((w) => standing(isle, w)?.pen.name ?? isle.bred.kin.find((k) => k.who === w)?.name ?? '')
 /** The letter that counts guests, as the words of a party speak of it. */
-const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { ask: l.ask, by: isle.letter.by } }
+const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { ask: l.ask, has: staying(isle), by: isle.letter.by } }
 const kindOf = (isle: Isle, p: Party): SpeciesId | null => (p.who.length ? standing(isle, p.who[0]!)?.pen.species ?? null : null)
 
 /** The mason, after a night that cost somebody (R390). */
@@ -39,7 +40,7 @@ export function partyOffer(isle: Isle): OfferView | null {
   const p = isle.party
   if (!p || isDone(p) || p.yes || p.by <= isle.day + 1) return null
   const names = partyNames(isle, p)
-  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_ASKS(p, names, isle.since), costs: PARTY_COSTS(p, counts(isle), isle.since), yes: PARTY_YES(p), no: PARTY_NO }
+  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_ASKS(p, names, isle.since), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO }
 }
 
 
@@ -59,8 +60,18 @@ export function partyRow(isle: Isle): PartyRow | null {
   const p = isle.party
   if (!p || (!isDone(p) && !p.yes)) return null
   const at = p.who.length ? standing(isle, p.who[0]!) : null, missing = isDone(p) ? partyLacks(isle, p) : ''
-  const gives = PARTY_GIVES(p, partyNames(isle, p))
-  return { from: PARTY_FROM(p), ...(isDone(p) ? {} : { agreed: true as const }), ...(gives ? { gives } : {}), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1, isle.since), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null, isle.since) } : {}) }
+  // How many of a thing stand there already is on the row itself, as with every other goal (49, 51, 53 of the strangers' pictures, 2026-12-29).
+  const gives = PARTY_GIVES(p, partyNames(isle, p)), counted = p.kind === 'sets' && missing !== '', now = isle.day + 1
+  return { from: PARTY_FROM(p), ...(isDone(p) ? {} : { agreed: true as const }),...(gives ? { gives } : {}), text: `${PARTY_SHORT(p, partyNames(isle, p), now, isle.since)}${counted ? `: ${missing}` : ''}`, paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing && !counted ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null) } : {}) }
+}
+
+/** The ground guests stand on before the two whom somebody wants to see beside each other, and the view that has both: what a click on that goal shows. Those in the zone of the first; null for any other goal. */
+export function viewingSides(isle: Isle): { readonly area: HeartId; readonly cells: readonly number[]; readonly view: { readonly x: number; readonly z: number; readonly half: number } } | null {
+  const p = isle.party, all = p?.kind === 'sees' && p.how === 'rail' ? p.who.flatMap((w) => standing(isle, w) ?? []) : [], area = all[0]?.area.id
+  if (area === undefined) return null
+  const pens = all.filter((s) => s.area.id === area).map((s) => s.pen), { x, z, half } = printOf(pens)
+  const cells = pens.flatMap((pen) => { const { front } = penEnds(pen), n = sideOf(pen), x0 = xOf(pen.corner), y0 = yOf(pen.corner), along = pen.turn === 'north' || pen.turn === 'south'; return front < 0 ? [] : Array.from({ length: n }, (_, i) => (along ? cellOf(x0 + i, yOf(front)) : cellOf(xOf(front), y0 + i))).filter((c) => c >= 0) })
+  return { area, cells, view: { x, z, half: Math.max(half * 1.4, 118) } }
 }
 /** A statue so many times further off than it may be stands there for something else: of it nothing is said. */
 const MEANT = 2

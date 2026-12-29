@@ -43,6 +43,7 @@ import { rideLine } from '../../core/frontback/meadow.ts'
 import { boardOf } from './breedBoard.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
 import { chasedBy, createCliffs } from './cliffs.ts'
+import { amongWashes } from './heldLook.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createSmallOnes } from './smallOnes.ts'
@@ -68,8 +69,8 @@ export interface Held {
   readonly pieces: readonly PlacedPiece[]
   /** The riders' line being drawn, in place of the one laid. */
   readonly trail?: { readonly line: readonly number[]; readonly home: boolean }
-  /** Held over the zone next door (handZone.ts): where the corner of that one lies from this one's, metres. */
-  readonly off?: { readonly x: number; readonly z: number }
+  /** A thing that would hide the ground it stands on: over the red of what it has moved aside for, and seen through where something stands in its way (heldLook.ts). */
+  readonly look?: 'whole' | 'glass'
 }
 
 /** Who is about in the area in view: its guests and keepers on their feet, its animals' own day, and those that are out. */
@@ -103,7 +104,7 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
   up(x: number, z: number): number
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -190,6 +191,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     }
   }
   const pieces = placeAll(pieceRoot), heldPieces = placeAll(heldRoot)
+  /** The held thing its materials were changed for, and the way back. */
+  let looked: { readonly of: Held | null; readonly back: (() => void) | null } = { of: null, back: null }
   /** The riders' way, laid and in the hand. */
   const trail = (parent: Group): ((line: readonly number[] | null, home: boolean) => boolean) => {
     let key = '', made: AssetInstance | null = null
@@ -287,7 +290,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   return {
     root,
     ground: groundOf,
-    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [] }) {
+    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [] }) {
       time += seconds
       // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
       root.position.set(0, 0, 0)
@@ -361,10 +364,12 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
       movers.sync(banks ? moving.map((e) => sinks(onGround(e))) : moving, 0, about?.out.length ? 2 : Infinity)
       heldCoat = held?.coat ?? null
+      if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
       heldPieces(held?.pieces ?? [])
-      heldRoot.position.set(held?.off?.x ?? 0, 0, held?.off?.z ?? 0)
-      laidTrail(held?.trail && !held.off ? null : a.area.ride, true)
+      heldRoot.position.set(heldOff?.x ?? 0, 0, heldOff?.z ?? 0)
+      if (looked.of !== held) looked = { of: held, back: held?.look ? amongWashes(heldRoot, held.look === 'glass') : null }
+      laidTrail(held?.trail && !heldOff ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       herds.makeWay(foot ? jeeps.goes() : null)
@@ -426,6 +431,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     ready(n) { if (!banks || !entityFor) return; if (n === 0) banks.banks(); else if (n === 1) dugFor(banks, entityFor.site as FbPark) },
     boards: () => seated,
     dispose() {
+      looked.back?.()
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()

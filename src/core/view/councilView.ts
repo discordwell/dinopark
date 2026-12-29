@@ -24,8 +24,8 @@ const sum = (c: Council): string => `$${c.m.toFixed(1)}M`
 export const COUNCIL_SAYS = {
   /** The assistant, the first time anybody speaks of the money: after his "I'm looking into other options", months ahead of the move. */
   first: 'You will be paid for moving: more for a busy, good-looking zoo.',
-  /** In the first part of every month after that: what is still missing, and where nothing is or that was said (`bare`), the sum. Both at once did not fit the bar. */
-  now: (c: Council, bare = false): string => { const more = bare ? '' : missedIs(c); return more ? `For more money when you move: ${more}.` : `Moving now pays ${sum(c)}.` },
+  /** In the first part of every month after that: what is still missing, and where nothing is or that was said (`bare`), the sum. Both at once did not fit the bar. `early`: he has not heard of an island yet; then as the button calls it (moveWords.ts `leave`). */
+  now: (c: Council, bare = false, early = false): string => { const more = bare ? '' : missedIs(c); return more ? `For more money when you move: ${more}.` : `${early ? 'Close the zoo' : 'Move to the island'} now: +${sum(c)}.` },
   /** The council's people have been, as the island is named. */
   been: (c: Council): string => `${c.liked ? `The island council liked ${likedIs(c.liked)} best.` : 'The island council visited your zoo.'}`,
   /** On the last card, beside the sum: whose it is and what for. How many came stands over it. */
@@ -51,5 +51,5 @@ export function closingSays(run: Run, told: Told = new Map()): string {
   const packs = ofMonth(run.tick) >= PACKS_FROM ? packSays(run) : ''
   if (packs) return packs
   const c = councilOf(run)
-  return COUNCIL_SAYS.now(c, said(c, run.park.day, told))
+  return COUNCIL_SAYS.now(c, said(c, run.park.day, told), !run.move?.said.includes('lease'))
 }

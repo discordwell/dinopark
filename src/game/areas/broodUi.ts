@@ -65,11 +65,11 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
     return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : !c.settled ? SAY_NURSE.quiet(n, when((1 - warm) * c.needs)) : warm >= 1 ? (c.now && b.room > 0 ? 'Hatches now' : b.first && c.species !== b.first && b.room > 0 ? `Waiting: room is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the nursery') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
   })
   // What waits for the place that is kept may have it, if he says so (day-2, 2026-12-24: two eggs waited two days, and he could not say otherwise).
-  const anyway = b.clutches.filter(({ clutch: c, warm }) => warm >= 1 && c.settled && !c.now && b.first !== null && c.species !== b.first && b.room > 0).map(({ clutch: c }) => `<button class="tile" data-a="hatch" data-id="${c.key}"><span>Hatch ${esc(c.parents[0])} and ${esc(c.parents[1])}'s anyway</span></button>`)
+  const anyway = b.clutches.filter(({ clutch: c, warm }) => warm >= 1 && c.settled && !c.now && b.first !== null && c.species !== b.first && b.room > 0).map(({ clutch: c }) => `<button class="tile do" data-a="hatch"data-id="${c.key}"><span>Hatch ${esc(c.parents[0])} and ${esc(c.parents[1])}'s anyway</span></button>`)
   const young = places.map((key) => { const y = b.young.find((q) => q.young.key === key); if (!y) return '<div class="brood gone"></div>'; const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown up: sell or move' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)} ${use.near(y.young.species, y.young.genes)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
   // A clutch every other day is a buyer every other day: those nobody has a use for go with one click.
   const spare = use.spare(a).flatMap((k) => b.young.find((y) => y.young.key === k) ?? []), names = spare.map((y) => y.young.name)
-  const sell = spare.length < 2 ? '' : `<button class="tile" data-a="sellSpare"><span>Sell ${esc(spare.length > 3 ? `${spare.length} spare animals` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)}</span><span class="pr n good">+${money(spare.reduce((n, y) => n + y.sellsM, 0))}</span></button>`
+  const sell = spare.length < 2 ? '' : `<button class="tile do" data-a="sellSpare"><span>Sell ${esc(spare.length > 3 ? `${spare.length} spare animals` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)}</span><span class="pr n good">+${money(spare.reduce((n, y) => n + y.sellsM, 0))}</span></button>`
   // Two of a kind that have nobody because they cannot see each other: said once for the two.
   const apart = b.parents.filter((p) => p.unseen !== null && p.pen < p.unseen).map((p) => {
     const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
@@ -77,10 +77,10 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   })
   const laying = b.pairs.filter((p) => p.lays && use.rests(a, p)?.now !== 'full').length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
-  const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
-  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seen ? `<button class="tile" data-a="hide"><span>Hide ${b.young.some((y) => y.hides !== null) ? 'babies' : 'the pair'} with a hedge</span></button>` : ''}` +
+  const seer = b.young.find((y) => y.hides !== null)?.hides ?? b.pairs.filter((p) => p.why === 'hunter').flatMap((p) => p.pens.flatMap((id) => b.parents.find((q) => q.pen === id)?.hunter ?? []))[0]
+  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seer === undefined ? '' : `<button class="tile do" data-a="hide"><span>${esc(SAY_BROOD.block(pens.get(seer)?.name))}</span></button>`}` +
     // Only with something under it: in the tray a heading with nothing after it lies under the next.
-    (eggs.length || looks !== null ? `<div class="sub">Incubators: ${b.clutches.length} of ${b.holds.lamps}</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
+    (eggs.length || looks !== null ? `<div class="sub">Incubators: ${b.clutches.length} of ${b.holds.lamps}</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile do" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
     `<div class="sub">Babies: ${b.young.length} of ${b.holds.room}</div>${young.join('')}${sell}`
 }
 

@@ -1,4 +1,5 @@
 /** What the strip for sale would take, said before it is paid: a player bought $6M of it for a second triceratops, and it was three squares wide (day-2, 2026-12-24: "still no room, felt cheated"). */
+import { FB_SPECIES } from '../data/frontBack.ts'
 import { palette } from '../frontback/view.ts'
 import { act } from '../frontback/actions.ts'
 import { H, TURNS, W, cellOf, plotOnOffer, sideOf, type FbPark } from '../frontback/park.ts'
@@ -23,8 +24,8 @@ export function landSays(park: FbPark): string {
       return false
     }
     const names = (of: readonly SpeciesId[]): string[] => of.map((s) => animalName(s).toLowerCase())
-    const fits = all.filter(takes)
-    says = `${LAND_TAKES(names(fits), names(all.filter((s) => !fits.includes(s))))} ${LAND_HUNGRY(names(hungryThere(park, fits)), fits.length)}`.trim()
+    const fits = all.filter(takes), largest = (of: readonly SpeciesId[]): number => Math.max(0, ...of.map((s) => sideOf(s)))
+    says = `${LAND_TAKES(names(fits), names(all.filter((s) => !fits.includes(s))), largest(fits) >= largest(Object.keys(FB_SPECIES) as SpeciesId[]))}${LAND_HUNGRY(names(hungryThere(park, fits)), fits.length)}`.trim()
   }
   last = { of: rich, says }
   return says

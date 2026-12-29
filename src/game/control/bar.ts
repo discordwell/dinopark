@@ -2,7 +2,7 @@
  * The control screen's own furniture: along the bottom a card for each team, the switch between darts and live rounds, the button that
  * clears a part of the park; at the top who has died and what it has cost. All of it answers on the press, and has a key.
  */
-import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, GUESTS_AWAY, LEAVE_REST, TEAM_IS, TEAM_WORD, THERE_IN } from '../../core/view/controlWords.ts'
+import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, GUESTS_AWAY, LEAVE_REST, REACH_IN, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
 import { deathLines } from '../../core/view/deathLines.ts'
 import { CLEAR as CLEARS, CONTROL_TICKS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
@@ -10,6 +10,7 @@ import type { EscapeResult } from '../../core/control/result.ts'
 import { weightOf } from '../../core/running/weight.ts'
 import { armed, loose, nobodyLeft, type Arms, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import { askMark } from '../bar/ask.ts'
+import { esc } from '../builder/panels.ts'
 import type { FigureName, Figures } from './figures.ts'
 import { GONE_PATH, LOOK, clockOf, saidIn, type Tint } from './look.ts'
 
@@ -31,6 +32,7 @@ export const CSS = `
 .ctl-card i s svg{width:calc(10px*var(--u));height:calc(12px*var(--u));fill:currentColor}
 .ctl-card i s.d svg{fill:none;stroke:${LOOK.out};stroke-width:1.2}
 .ctl-card i em{display:flex;align-items:center;gap:calc(4px*var(--u));font:800 calc(17px*var(--u))/1 ${LOOK.font};letter-spacing:0;margin-left:calc(6px*var(--u));text-transform:none;white-space:nowrap}
+.ctl-card i em small{font-size:calc(11.5px*var(--u))}
 .ctl-card i em svg{width:calc(14px*var(--u));height:calc(14px*var(--u));fill:currentColor}
 .ctl-card>span svg{position:absolute;right:calc(9px*var(--u));bottom:calc(9px*var(--u));width:calc(34px*var(--u));height:calc(12px*var(--u));color:${LOOK.asleep}}
 .ctl-card.lethal>span svg{color:${LOOK.out}}
@@ -190,8 +192,8 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       for (const u of teams) {
         const card = cards.get(u.id)!, off = !armed(u), aimed = u.aim && 'beast' in u.aim ? s.beasts[u.aim.beast]! : null
         // On its way: when it can fire, the same number as over its truck; with nobody to go to, when it is here. The men who are hurt are empty.
-        const left = off ? null : aimed && loose(aimed) && u.mode !== 'stand' ? arrives(s, u, aimed) : u.comesAt > s.tick ? (u.comesAt - s.tick) / CONTROL_TICKS : null
-        const seconds = off ? TEAM_IS.nobody : left === null ? '' : Number.isFinite(left) ? `${THERE_IN} ${clock(left)}${saidIn(left)}` : TEAM_IS.noWay
+        const goes = aimed && loose(aimed) && u.mode !== 'stand' ? aimed : null, left = off ? null : goes ? arrives(s, u, goes) : u.comesAt > s.tick ? (u.comesAt - s.tick) / CONTROL_TICKS : null
+        const seconds = off ? TEAM_IS.nobody : left === null ? '' : Number.isFinite(left) ? `<small>${esc(REACH_IN(goes?.name))}</small> ${clock(left)}${saidIn(left)}` : TEAM_IS.noWay
         const under = `${Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}>${MAN}</s>`).join('')}${seconds ? `<em>${seconds}</em>` : ''}`, key = `${off}|${chosen === u.id}|${u.arms}|${under}`
         if (was.get(u.id) === key) continue
         was.set(u.id, key)

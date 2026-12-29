@@ -225,12 +225,12 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea">Random</button></div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${oneLine(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(oneLine).join(' ')}</div>` : ''}` : ''}` : said ? '' : 'Click a trait, and again for less.'}</span>${askButton(species, step, hand)}${said ? pinned ? '<button data-b="unpin">Remove from view</button>' : '<button class="on" data-b="pin">Keep in view</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${oneLine(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(oneLine).join(' ')}</div>` : ''}` : ''}` : said ? '' : 'Click a trait, and again for less.'}</span>${askButton(species, step, hand)}${said ? pinned ? '<button data-b="unpin">Hide design from main screen</button>' : '<button class="on" data-b="pin">Show design on main screen</button>' : ''}</div></div>`
 }
 
 
 /** Its odds are not broken over two lines: "1 egg in" stood at the end of one, and "8." on the next. */
-const oneLine = (text: string): string => esc(text).replace(/1 egg in (?=\d)/g, '1&nbsp;egg&nbsp;in&nbsp;')
+const oneLine = (text: string): string => esc(text).replace(/\b1 (?:egg )?in (?=\d)/g, (odds) => odds.replaceAll(' ', '&nbsp;'))
 
 /** On his breeding zone's sign: the animal he breeds toward, once there is one. */
 export const wishSignHtml = (w: Want | null, picture: Picture): string => (w ? `<button class="wish has" data-b="want" title="${esc(w.name)}">${img(picture(w.species, w.genes))}<span>${esc(w.name)}</span></button>` : '')
@@ -240,7 +240,7 @@ export const goalHtml = (w: Want | null, picture: Picture): string => `${w ? `<d
 /** The strip at the window's edge: the animal he wants and the next step to it, and under it the book's other pages. */
 export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number, way = '', near: { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null = null, nest = ''): string => {
   const ask = w ? askButton(w.species, step, hand) : ''
-  const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${tabSays(t.tab, t.n)}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
+  const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${tabSays(t.tab, t.n)}${tabCounts(t.tab, t.n) ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
   // The strip hangs from the window's foot, and its doors are the last of it: they stand still under the sentence, which is long one day and short the next, and whatever comes into the purse
   // over it. A row more in the day's bills had put the animal under the hand that went for "Orders" (day-6, D321).
   return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>` +
@@ -257,14 +257,16 @@ export const tinned = (g: Genes, side: 0 | 1, tin: string): Genes => {
   return pair[0] === null && pair[1] === null ? withCopies(g, 'coat', [null, null]) : ({ ...g, coat: pair } as Genes)
 }
 /** What the "?" of a page opens of the handbook. */
-const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-orders', lab: 'lab-dealer-and-orders' }
+const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-buyers', lab: 'lab-dealer-and-buyers' }
 /** The pages of the book, a tab each from the time there is something on it. The page stands still whatever is clicked. */
 export type Tab = 'want' | 'orders' | 'lab' | 'family' | 'wall'
-export const TAB: Readonly<Record<Tab, string>> = { want: 'Design an animal', orders: 'Orders', lab: 'Lab', family: 'Family tree', wall: 'Pictures' }
-/** Beside a number of orders stands what it counts: those he can fill now. */
-export const tabSays = (tab: Tab, n: number): string => (tab === 'orders' && n ? 'Orders to fill:' : TAB[tab])
+export const TAB: Readonly<Record<Tab, string>> = { want: 'Design an animal', orders: 'Sell animals', lab: 'Lab', family: 'Family tree', wall: 'Pictures' }
+/** On its tab and on the inbox's button alike. The buyers are all who stand on that page: "Orders to fill: 1" stood over three of them, and of "Animal orders: 1 ready" nobody could tell who buys (42, 43, 48 to 60 of the strangers' pictures, 2026-12-29). */
+export const tabSays = (tab: Tab, n: number): string => (tab === 'orders' && n ? `${TAB.orders}: ${n} ${n === 1 ? 'buyer' : 'buyers'}` : TAB[tab])
+/** What stands beside it as a bare number. */
+export const tabCounts = (tab: Tab, n: number): number => (tab === 'orders' ? 0 : n)
 export const bookHtml = (tab: Tab, tabs: readonly { readonly tab: Tab; readonly n: number }[], body: string): string =>
-  `<div class="tabs">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}" class="${t.tab === tab ? 'on' : ''}">${tabSays(t.tab, t.n)}${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}${ARTICLE[tab] ? askMark(ARTICLE[tab]) : ''}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="bd">${body}</div>`
+  `<div class="tabs">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}" class="${t.tab === tab ? 'on' : ''}">${tabSays(t.tab, t.n)}${tabCounts(t.tab, t.n) ? `<em>${t.n}</em>` : ''}</button>`).join('')}${ARTICLE[tab] ? askMark(ARTICLE[tab]) : ''}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="bd">${body}</div>`
 
 /** The board: each order with who would do for it, and what it would bring now; `picture`: one like what is asked for, as he would draw it. */
 export function ordersHtml(rows: readonly { readonly o: Order; readonly picture: string | null; /** The animal he has drawn, by its name, where it would do. */ readonly drawn: string | null; /** One that has it all and is not offered, for it is his own (core/areas/orders.ts keptBack). */ readonly kept: string | null; readonly who: readonly { readonly who: Owned; readonly paysM: number; readonly share: number }[] }[], sure: string | null): string {

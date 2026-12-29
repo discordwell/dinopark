@@ -8,7 +8,8 @@ import { OWN_DAY, TOWN, kindOf } from '../../core/data/areas.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { nextLandM } from '../../core/areas/landActs.ts'
 import { fetchM } from '../../core/areas/lost.ts'
-import type { AreaReading } from '../../core/areas/reading.ts'
+import { staying } from '../../core/areas/ownDay.ts'
+import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { areaName, areaOf, letterNow, type Isle, type Lost } from '../../core/areas/state.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { CALL_EVENING } from '../../core/view/eveningView.ts'
@@ -22,7 +23,7 @@ import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { sealOf } from '../running/hud.ts'
 import { SURE } from '../running/twice.ts'
-import { GUESTS_AT_ONCE, HEAD, LETTER_FROM, SHELF_NAME, WISH_SHORT_NOW, askerOf } from './areasWords.ts'
+import { GUESTS_AT_ONCE, HEAD, LETTER_FROM, SHELF_NAME, WISH_HAS, WISH_SHORT_NOW, askerOf } from './areasWords.ts'
 import { HERO, tabsOf, type Ask, type Tab } from './areasUi.ts'
 import { SAY_HOST } from './hostUi.ts'
 import { LAND } from './landWords.ts'
@@ -37,7 +38,7 @@ const pictured = (url: string | null): string => (url ? `<img src="${esc(url)}" 
 /** Those who wait for a yes or a no, each under a key of its own (`offers`), and what the people who run a place would like. */
 export function isleLetters(isle: Isle, offers: readonly (readonly [key: string, view: OfferView | null])[], wishes: readonly Ask[], party: PartyRow | null, resort: ResortOffer | null, portrait: (l: Lost) => string | null): Letter[] {
   const out: Letter[] = [], ask = letterNow(isle)
-  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by the end of ${monthNamed(isle.since + isle.letter.by)}.`, mark: ask.id, pays: PAYS(ask.paysM) })
+  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by the end of ${monthNamed(isle.since + isle.letter.by)}: ${count(staying(isle))} of ${count(ask.ask)}`, mark: ask.id, pays: PAYS(ask.paysM) })
   for (const [key, v] of offers) {
     if (!v) continue
     out.push({
@@ -54,7 +55,7 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
       ...(l.seen && l.sent === null ? { whole: `${pictured(portrait(l))}<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'Show me' }] } : {}),
     })
   }
-  for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at, areaName(isle, w.heart))}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })
+  for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at, areaName(isle, w.heart))}${WISH_HAS(w.id, w.have ?? 0, w.need, readIsle(isle).areas.find((a) => a.area.id === w.heart)?.ride ?? null)}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })
   return out
 }
 
