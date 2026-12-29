@@ -4,8 +4,9 @@ import { SCENE_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { playRunning } from '../running/play.ts'
 import { penEnds, squareCells, sideOf, type FbPark } from '../frontback/park.ts'
-import { TOWER_KIND } from './fbWords.ts'
-import { TOWER_HAND, towerAt, towerPlaces, towerRows, towerSays } from './towerHand.ts'
+import { sceneCount } from '../frontback/rules.ts'
+import { TOWER_KIND, animalName } from './fbWords.ts'
+import { TOWER_HAND, towerAt, towerKinds, towerPlaces, towerRows, towerSays } from './towerHand.ts'
 
 /** Three zoos at the end of their last goal, their towers taken down: in the third two or three can stand. */
 const parks: readonly FbPark[] = [1, 2, 3].map((seed) => playRunning(seed, 'careful').run.park).map((park) => ({ ...park, cashM: 100, pens: park.pens.map(({ tower: _, ...p }) => p) }))
@@ -27,7 +28,20 @@ describe('the viewing tower in the hand', () => {
   })
   it('says how many kinds of which theme are missing', () => {
     let said = 0
-    for (const park of parks) for (const at of towerPlaces(park)) if (at.have < SCENE_SPECIES && at.tag) { said++; expect(towerSays(park, at)).toEqual({ icon: 'view', bad: true, text: `${SCENE_SPECIES - at.have} more ${at.have === SCENE_SPECIES - 1 ? 'kind' : 'kinds'} of ${TOWER_KIND[at.tag]} in view` }) }
+    for (const park of parks) for (const at of towerPlaces(park)) if (at.have < SCENE_SPECIES && at.tag && !(at.have === SCENE_SPECIES - 1 && towerKinds(park, at).would.length)) { said++; expect(towerSays(park, at)).toEqual({ icon: 'view', bad: true, text: `${SCENE_SPECIES - at.have} more ${at.have === SCENE_SPECIES - 1 ? 'kind' : 'kinds'} of ${TOWER_KIND[at.tag]} in view` }) }
+    expect(said).toBeGreaterThan(0)
+  })
+  it('and where one is wanting, which there are and which would do', () => {
+    let said = 0
+    for (const park of parks) for (const at of towerPlaces(park)) {
+      if (at.have !== SCENE_SPECIES - 1 || at.of !== SCENE_SPECIES || !at.tag) continue
+      const { have, would } = towerKinds(park, at), text = towerSays(park, at).text
+      expect(have).toHaveLength(SCENE_SPECIES - 1)
+      if (!would.length) continue
+      said++
+      for (const s of [...have, ...would]) expect(text).toContain(animalName(s).toLowerCase())
+      for (const s of would) expect(sceneCount(park, at.cell, at.tag, s)).toBe(SCENE_SPECIES)
+    }
     expect(said).toBeGreaterThan(0)
   })
   it('is meant for a pen by its platform, the square beside that, and the pen itself; far from any it says where it goes', () => {

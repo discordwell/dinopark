@@ -104,6 +104,15 @@ export function turnFault(park: FbPark, posts: readonly LinePost[], next: LinePo
 }
 /** What the path to a station's door would cost, nothing where it stands on one. */
 export const doorPathM = (park: FbPark, p: LinePost): number => (elsewhere(p) ? park.about?.beyond?.wayM(p) ?? 0 : p.what === 'station' && p.door >= 0 ? cachedField(park, 'path').dist[p.door]! : 0)
+/** How many squares of a riding trail the path to a station's door runs over: each costs the trail riders, and nothing had said so before he paid (2026-12-29). */
+export function trailCrossed(park: FbPark, p: LinePost): number {
+  const loop = park.about?.loop?.cells
+  if (!loop || p.what !== 'station' || p.door < 0) return 0
+  const { dist, prev } = cachedField(park, 'path')
+  let n = 0
+  for (let c = p.door; c >= 0 && dist[c]! > 0 && dist[c]! < Infinity; c = prev[c]!) if (loop.includes(c)) n++
+  return n
+}
 
 /** Squares a little over the reach are the reach: a span is measured from middle to middle. */
 export function reaches(a: LinePost, b: LinePost, park?: Pick<FbPark, 'about'>): boolean {
@@ -461,7 +470,7 @@ export function sellLine(park: FbPark, id: number, finish: Tools['finish']): Out
 
 // ------------------------------------------------------------------ where the hand would put things
 
-export interface StationSpot { readonly post: Extract<LinePost, { what: 'station' }>; /** $M of path to its door. */ readonly wayM: number }
+export interface StationSpot { readonly post: Extract<LinePost, { what: 'station' }>; /** $M of path to its door, and the squares of a riding trail that runs over. */ readonly wayM: number; readonly crosses: number }
 const spotsKept = new WeakMap<FbPark, Map<string, readonly StationSpot[]>>()
 /** Every place a station can stand, each way round and with either cell before it as its door; remembered per park. */
 export function stationSpots(park: FbPark, own = -1, already: readonly LinePost[] = []): readonly StationSpot[] {
@@ -475,7 +484,7 @@ export function stationSpots(park: FbPark, own = -1, already: readonly LinePost[
       if (!squareCells(corner, LINE.side)) continue
       for (const turn of TURNS) for (const door of doorsOfStation(corner, turn)) {
         const post = { what: 'station', corner, turn, door } as const
-        if (!postFault(park, post, own, already)) list.push({ post, wayM: doorPathM(park, post) })
+        if (!postFault(park, post, own, already)) list.push({ post, wayM: doorPathM(park, post), crosses: trailCrossed(park, post) })
       }
     }
     of.set(key, (out = list))
@@ -489,6 +498,8 @@ const NEAR = 2
 const WAY = 7
 /** A place that is not under the pointer, against any that is; and ground with something he planted on it, against any without: his trees stand in its way as a pen does (day-5, 2026-12-26, nine hovers for a free one). */
 const ASIDE = 100, PLANTED = 1000
+/** One whose path runs over a riding trail, against one that leaves it whole. */
+const CROSSES = 90
 /**
  * The station the hand holds with the pointer at `at`, facing `turn` where the player has said so: on a path, beside it with its door there if it can; on open ground,
  * about the pointer, its path laid as far as it needs. Under the pointer, or the nearest that fits within two squares of it (`aside`: the hand says so); none there is said as such. `among`: the places
@@ -506,7 +517,7 @@ export function stationNear<S extends StationSpot>(park: FbPark, at: { readonly 
     const mx = xOf(corner) + LINE.side / 2 - at.x, my = yOf(corner) + LINE.side / 2 - at.y, d = mx * mx + my * my
     if (d > NEAR * NEAR && !isUnder(s)) continue
     const dx = xOf(door) + 0.5 - at.x, dy = yOf(door) + 0.5 - at.y
-    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + WAY * s.wayM + (isUnder(s) ? 0 : ASIDE) + (postCells(s.post).some((c) => his.has(c)) ? PLANTED : 0)
+    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + WAY * s.wayM + (s.crosses ? CROSSES : 0) + (isUnder(s) ? 0 : ASIDE) + (postCells(s.post).some((c) => his.has(c)) ? PLANTED : 0)
     if (rank < bestRank - 1e-9) { best = s; bestRank = rank }
   }
   if (best) return { post: best.post, fault: null, spot: best, ...(isUnder(best) ? {} : { aside: true as const }) }
@@ -521,7 +532,7 @@ export function stationNear<S extends StationSpot>(park: FbPark, at: { readonly 
 export function stationNearest(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = [], among: readonly StationSpot[] = stationSpots(park, own, already)): StationSpot | null {
   let best: StationSpot | null = null, least = Infinity
   for (const s of among) {
-    const dx = xOf(s.post.corner) + LINE.side / 2 - at.x, dy = yOf(s.post.corner) + LINE.side / 2 - at.y, d = dx * dx + dy * dy + s.wayM
+    const dx = xOf(s.post.corner) + LINE.side / 2 - at.x, dy = yOf(s.post.corner) + LINE.side / 2 - at.y, d = dx * dx + dy * dy + s.wayM + (s.crosses ? W * W + H * H : 0)
     if (d < least - 1e-9) { best = s; least = d }
   }
   return best

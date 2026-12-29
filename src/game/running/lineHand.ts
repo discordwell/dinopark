@@ -639,6 +639,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!a) return null
       const posts = withAim(draft.posts, a), ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
       const rows = lineSays(park, draft, a, a.fault || a.off ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE, host.cashM())
+      if (post && !a.fault && !a.off && !a.closes) rows.push(...(host.spoils?.(post) ?? []))
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       // Under the glass, never over it.
       const low = post?.what === 'mouth' ? a.add.slice(-2).map((p) => { const q = postAt(p); return host.screenOf((q.x + 1) * M, (q.y + 1) * M, 0) }).filter((p) => p !== null).sort((p, q) => q.y - p.y)[0] : undefined

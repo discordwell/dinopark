@@ -9,6 +9,7 @@ import { PAW } from './rideCard.ts'
 import { twoRows } from '../../core/view/twoRows.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
+import { underPanel } from '../builder/boxPlace.ts'
 import { esc } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
@@ -117,6 +118,8 @@ const ALIKE = 40
 export interface HandAsk { readonly action: string; readonly says: string; readonly main?: boolean }
 /** What stands at the window's top, and at its right: the letter that has just come among them. */
 const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .run-fold, .wantstrip, .run-post .fb-letter, .run-post .run-card'
+/** Every window that is open: no hint and nothing anybody says lies over one (2026-12-29: Daisy's "The animal is hungry." over Bruno's card, "Drag to move this station." over a ride's numbers). */
+const WINDOWS = '[data-win]'
 /** A box on the page, in pixels. */
 export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** The middle of the window, in shares of it: no tip of the hand's lies over it. */
@@ -261,7 +264,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (html !== handHtml && !isPressed(handEl)) handEl.innerHTML = handHtml = html
       const w = wide(handEl), h = tall(handEl)
       const under = foot && foot.y + 12 + h < innerHeight - (ADVISOR * words()) ? { x: foot.x - w / 2, y: foot.y + 12 } : null
-      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal`)
+      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ar .tools, ${WINDOWS}`)
       const over = (p: { x: number; y: number }, b: Box): boolean => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0
       if (works.length) {
         const on = (p: { x: number; y: number }): number => works.reduce((n, q) => n + (q.x > p.x - CLEAR && q.x < p.x + w + CLEAR && q.y > p.y - CLEAR && q.y < p.y + h + CLEAR ? 1 : 0), 0)
@@ -311,7 +314,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       let left = Math.min(innerWidth - w - 8, x + 16)
       // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
       for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
-      tipEl.style.transform = `translate(${px(Math.max(8, left))}, ${px(top)})`
+      // Nor over a window the pointer is not in: at the pointer's other side, over it or under it; with room nowhere it is not said.
+      const wins = boxesOf(WINDOWS).filter((b) => x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1), free = (at: { readonly x: number; readonly y: number }): boolean => !wins.some((b) => at.x < b.x1 && at.x + w > b.x0 && at.y < b.y1 && at.y + h > b.y0)
+      const to = [{ x: Math.max(8, left), y: top }, { x: x - w - 12, y: top }, { x: x - w - 12, y: y - h - 12 }, { x: Math.max(8, left), y: y - h - 12 }].find((at) => at.x >= 8 && at.y >= 8 && free(at))
+      tipEl.hidden = to === undefined
+      if (to) tipEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
     },
     spat(x, z, y) {
       const p = toScreen(x, z, y)
@@ -396,8 +403,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         place(f.el, p && !covered(p.x, p.y + 26) ? { x: p.x - 18, y: p.y } : null, 30 - 22 * gone)
       }
       if (line && said) {
-        const p = toScreen(said.x, said.z, said.y ?? 4)
-        const size = { w: wide(saidEl), h: tall(saidEl) }, over = p && besidePanels(p, size, innerWidth, covered), foot = over || !line.who ? null : toScreen(said.x, said.z, 0), at = over ?? (foot && underFeet(foot, size, innerWidth, innerHeight, covered))
+        const p = toScreen(said.x, said.z, said.y ?? 4), wins = [...overlay.querySelectorAll(WINDOWS)].map((e) => e.getBoundingClientRect()), lies = (x: number, y: number): boolean => covered(x, y) || underPanel(wins, x, y)
+        const size = { w: wide(saidEl), h: tall(saidEl) }, over = p && besidePanels(p, size, innerWidth, lies), foot = over || !line.who ? null : toScreen(said.x, said.z, 0), at = over ?? (foot && underFeet(foot, size, innerWidth, innerHeight, lies))
         saidEl.classList.toggle('under', !over && at !== null)
         saidEl.style.visibility = at ? '' : 'hidden'
         if (at) { saidEl.style.left = px(at.x); saidEl.style.top = px(at.y); saidEl.style.setProperty('--at', px(at.tail)) }
