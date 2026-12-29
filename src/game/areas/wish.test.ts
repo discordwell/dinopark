@@ -9,7 +9,7 @@ import { squareAt } from '../../core/data/squares.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { goalHtml, wishSignHtml } from './breedUi.ts'
 import { youngTab } from './broodUi.ts'
-import { chanceSays, stepSays } from './breedWords.ts'
+import { stepSays } from './breedWords.ts'
 
 const KEVZILLA: Want = { species: 'tyrannosaurus', name: 'Kevzilla', genes: { crown: ['horns', 'horns'], marking: ['stripes', 'stripes'] } }
 
@@ -23,7 +23,7 @@ describe('what he breeds toward', () => {
     expect([mayChoose(bare), mayChoose(isle)]).toEqual([false, true])
     const list = youngTab(zone, use, [], goalHtml(null, () => null))
     expect(list.indexOf('data-b="want"')).toBeGreaterThan(0)
-    expect(list.indexOf('data-b="want"')).toBeLessThan(list.indexOf('Pairs, '))
+    expect(list.indexOf('data-b="want"')).toBeLessThan(list.indexOf('Breeding pairs'))
     expect(goalHtml(KEVZILLA, () => null)).toContain('Kevzilla')
   })
   it('is asked for by nobody: not on the zone’s sign, and by no voice, even when the first has hatched', () => {
@@ -34,15 +34,12 @@ describe('what he breeds toward', () => {
   })
 })
 
-it('says why it is one egg in sixteen: two things, each one egg in four', () => {
+it('says what to do now with one number, and the steps after it only for whoever presses for them', () => {
   const both: Genes = { crown: ['horns', null], marking: ['stripes', null] }
   const isle = landIsle(1, { cashM: 100, crates: [{ species: 'tyrannosaurus', name: 'Sprout', genes: both }, { species: 'tyrannosaurus', name: 'Moss', genes: both }] })
-  const step = nextStep(isle, KEVZILLA)
-  if (step.kind !== 'pair') throw new Error(step.kind)
-  const alone = nextStep(isle, { ...KEVZILLA, genes: { crown: ['horns', 'horns'] } })
-  // One thing alone wants no more words than its number.
-  expect(stepSays(alone, 'tyrannosaurus', false)).toContain('1 egg in four')
-  expect(chanceSays(alone, 'tyrannosaurus', { crown: ['horns', 'horns'] })).toBe('')
-  const whole = { ...step, first: null, then: null }
-  expect(chanceSays(whole, 'tyrannosaurus', KEVZILLA.genes)).toBe('Both at once: marking one egg in four, horns one egg in four.')
+  const alone = stepSays(nextStep(isle, { ...KEVZILLA, genes: { crown: ['horns', 'horns'] } }), 'tyrannosaurus', false), whole = stepSays(nextStep(isle, KEVZILLA), 'tyrannosaurus', false)
+  expect(alone).toEqual({ now: 'Breed Sprout with Moss: 1 egg in 4.', then: [] })
+  expect(whole.now).toMatch(/^Breed Sprout with Moss/)
+  expect(whole.now.match(/\d+ egg in \d+/g)).toHaveLength(1)
+  expect(whole.then.length).toBeGreaterThan(0)
 })

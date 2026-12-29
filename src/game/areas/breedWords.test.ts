@@ -8,9 +8,9 @@ const says = (g: Genes): string => lookSays('stegosaurus', g, TRAITS)
 describe('what an animal looks like, in words', () => {
   it('is what it is, and has what it has', () => {
     expect(says({ size: ['small', 'small'], marking: ['spots', 'spots'] })).toBe('Small and spotted all over')
-    expect(says({ marking: ['stripes', 'stripes'], crown: ['plates', 'plates'] })).toBe('Striped all over, with great plates')
-    expect(says({ size: ['small', null], marking: ['spots', null] })).toBe('A little small, with a spotted tail tip')
-    expect(says({ marking: ['back', null] })).toBe('Dark over the tail')
+    expect(says({ marking: ['stripes', 'stripes'], crown: ['plates', 'plates'] })).toBe('Striped all over, with large plates')
+    expect(says({ size: ['small', null], marking: ['spots', null] })).toBe('Slightly smaller than usual, with a spotted tail tip')
+    expect(says({ marking: ['back', null] })).toBe('A dark tail')
   })
   it('never names a colour that is not there', () => {
     expect(says({ size: ['small', 'small'], coat: [null, null] })).toBe('Small')
@@ -23,8 +23,8 @@ describe('what an animal looks like, in words', () => {
 it('says by what the animal he wants takes longer, and nothing where nothing has happened', () => {
   const was: Reckoned = { days: 9, names: ['Bramble', 'Moss'], eggs: '1:4' }, now = (more: Partial<Reckoned>): Reckoned => ({ ...was, days: 11, ...more })
   const said = (n: Reckoned, waits: string | null = null): string => { const w = longerBy(was, n, waits); return w ? DAYS_LEFT(n.days, w) : '' }
-  expect(said(now({ names: ['Bramble'] }))).toBe('All of it: about 11 months, and it was 9 with Moss here.')
-  expect(said(now({}), 'Pippin')).toBe('All of it: about 11 months, for Pippin has to grow first.')
-  expect(said(now({ eggs: '2:4' }))).toBe('All of it: about 11 months, for the last eggs were no nearer.')
+  expect(said(now({ names: ['Bramble'] }))).toBe('Ready in about 11 months: Moss is gone.')
+  expect(said(now({}), 'Pippin')).toBe('Ready in about 11 months: Pippin must grow up first.')
+  expect(said(now({ eggs: '2:4' }))).toBe('Ready in about 11 months: no luck with the last eggs.')
   expect(said(now({}))).toBe('')
 })

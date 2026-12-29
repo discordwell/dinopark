@@ -80,22 +80,22 @@ export function createTown(parent: Group): TownScene {
 }
 
 const CSS = `
-.town-card{position:absolute;left:8px;top:62px;z-index:7;pointer-events:auto;width:258px;max-height:calc(100% - 150px);overflow:hidden auto;scrollbar-width:thin;box-sizing:border-box;padding:10px 12px 12px;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.town-card{--foot:44px;--top:clamp(8px,calc(100cqh - 640px),62px);position:absolute;left:8px;top:var(--top);z-index:8;pointer-events:auto;width:258px;max-height:calc(100cqh - var(--top) - var(--foot) - 8px);overflow:hidden auto;scrollbar-width:thin;box-sizing:border-box;padding:10px 12px 12px;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 .town-card[hidden]{display:none}
 .town-card .top{display:flex;align-items:center;gap:8px}.town-card .top input{flex:1;min-width:0;font:700 20px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:4px 8px}.town-card .top .x{flex:none;font-size:16px;padding:5px 9px}
-.town-card .says{margin:8px 2px 4px;font:italic 600 14.5px/1.4 Georgia,serif;color:#45616a}
+
 .town-card .ln{padding:9px 0 0}.town-card .ln>b{display:block;font:700 15px Georgia,serif;margin-bottom:5px}.town-card .opts{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .town-card button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:5px 11px;cursor:pointer}.town-card button:hover{border-color:#ffb928;background:#fff}.town-card button.on{background:#ffe7a8;border-color:#123849}
 .town-card .tin{width:32px;height:32px;padding:0;border:2px solid #123849;border-radius:50%}.town-card .tin.on{outline:3px solid #ffb928;outline-offset:1px}
 .town-card .who{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:73px;padding:2px 2px 3px;font-size:12px}.town-card .who svg{width:36px;height:36px}
-@container page (max-width:1100px){.town-card{top:120px;max-height:calc(100% - 212px)}}
+@container page (max-width:1180px){.town-card{--foot:86px}}
 `
 export interface TownCard { /** Null: it is shut. `who`: those that could stand on the square. */ frame(is: TownIs | null, who: () => readonly Owned[]): void; dispose(): void }
 /** Its card. What is clicked comes back as an act; a name with Enter, or as he leaves the box. */
 export function createTownCard(overlay: HTMLElement, on: { act(a: TownAct): void; shut(): void }): TownCard {
   const style = Object.assign(document.createElement('style'), { textContent: CSS }), el = Object.assign(document.createElement('div'), { className: 'town-card' })
   el.hidden = true
-  el.innerHTML = `<div class="top"><input maxlength="${TOWN_NAME}" placeholder="${esc(SAY_TOWN.none)}" aria-label="Its name" spellcheck="false"><button class="x" data-t="x" aria-label="Close">&#10005;</button></div><div class="says">${esc(SAY_TOWN.says)}</div><div class="body"></div>`
+  el.innerHTML = `<div class="top"><input maxlength="${TOWN_NAME}" placeholder="${esc(SAY_TOWN.none)}" aria-label="Its name" spellcheck="false"><button class="x" data-t="x" aria-label="Close">&#10005;</button></div><div class="body"></div>`
   overlay.append(style, el)
   const input = el.querySelector('input')!, body = el.querySelector<HTMLElement>('.body')!
   let was: TownIs | null = null, all: readonly Owned[] = []

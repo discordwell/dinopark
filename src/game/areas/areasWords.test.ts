@@ -2,16 +2,16 @@ import { expect, test } from 'vitest'
 import { ANIMAL_NOTE, SAY } from './areasWords.ts'
 
 test('an animal\'s card knows of the big night for some months (far-8, D270)', () => {
-  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true, met: true, held: true })).toBe('That night it got out, and you did not shoot it.')
-  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true })).toBe('That night it got out.')
+  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true, met: true, held: true })).toBe('That night it escaped, and you did not shoot it.')
+  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true })).toBe('That night it escaped.')
   expect(ANIMAL_NOTE.thatNight({ day: 14, struck: true, held: true })).toBe('That night it stayed in its pen, and you shot at it.')
 })
 
 // Played by hand, 2026-12-23: the night's card named one man, and the morning after it three, as if two more had died in it (R160).
 test('the morning after says apart whom the night’s card named and whom the cut took', () => {
   const man = (name: string, cut = false) => ({ name, building: -1, ...(cut ? { cut: true as const } : {}) })
-  expect(SAY.morning([man('Okafor'), man('Reyes', true), man('Lindqvist', true)])).toMatch(/We lost Okafor in the night, and Reyes and Lindqvist as it began\.$/)
-  expect(SAY.morning([man('Reyes', true)])).toMatch(/We lost Reyes as the night began\.$/)
-  expect(SAY.morning([man('Okafor'), man('Vance')])).toMatch(/We lost Okafor and Vance\.$/)
+  expect(SAY.morning([man('Okafor'), man('Reyes', true), man('Lindqvist', true)])).toMatch(/ Okafor died in the night, and Reyes and Lindqvist as it began\.$/)
+  expect(SAY.morning([man('Reyes', true)])).toMatch(/ Reyes died as the night began\.$/)
+  expect(SAY.morning([man('Okafor'), man('Vance')])).toMatch(/ Okafor and Vance died\.$/)
   expect(SAY.morning([])).toMatch(/fences\.$/)
 })

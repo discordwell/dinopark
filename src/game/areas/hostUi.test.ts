@@ -24,7 +24,7 @@ const letTo = (isle: Isle, on: boolean): Isle => done(isle, { do: 'spotters', ar
 describe('the old hotel beside the runway', () => {
   it('says how many rooms the planes empty, and that nothing helps against it', () => {
     expect(hotelOf(LAND)).toMatchObject({ rooms: RESORT.beds * LOUD.roomsLet, emptied: { noise: RESORT.beds * (1 - LOUD.roomsLet), voice: 0 } })
-    expect(card(LAND)).toContain('The planes keep 20 rooms empty, and nothing helps against that')
+    expect(card(LAND)).toContain('20 rooms empty: too close to the airstrip')
   })
   it('lets every room to people who love planes, at half the price, and takes it back; and says before the click what that would do', () => {
     const now = hotelOf(LAND), is = letTo(LAND, true), then = hotelOf(is), t = tryAct(LAND, { do: 'spotters', area: 'landing', resort: now.resort.id, on: true })
@@ -58,8 +58,8 @@ it('a deep voice near a house is named, with the rooms it empties and how far wo
     expect(r.rooms + r.emptied.noise + r.emptied.voice).toBe(r.beds)
     expect(card(isle)).toContain(SAY_ROOMS.voice('Rook', 6))
     // Two causes in one house, and the greater of them is the one named over the strip.
-    expect(HELD_BY({ ...readIsle(isle), heldBy: 'beds' })).toContain('planes too loud for the hotel at the landing')
-    expect(HELD_BY({ ...readIsle(letTo(isle, true)), heldBy: 'beds' })).toContain('Rook too loud for the hotel at the landing')
+    expect(HELD_BY({ ...readIsle(isle), heldBy: 'beds' })).toContain('20 rooms empty in the hotel at the landing: too close to the airstrip')
+    expect(HELD_BY({ ...readIsle(letTo(isle, true)), heldBy: 'beds' })).toMatch(/^\d+ rooms empty in the hotel at the landing: too close to Rook’s deep voice$/)
   }
   expect([...said].sort()).toEqual([false, true])
 })
@@ -85,7 +85,7 @@ describe('the hotel manager', () => {
     const isle: Isle = { ...BUSY, host: { says: 'yes', on: 0 }, areas: BUSY.areas.map((a) => ({ ...a, resorts: a.resorts.filter((r) => r.given) })) }, offer = offerNow(isle)!
     const row = plain(offerRow(offer)), out = areaAct(isle, newResort().act(offer.area, offer.place.corner, offer.place.turn))
     expect(row).toContain(`${offer.beds} more guests would come: too few rooms`)
-    expect(row).toMatch(/One more resort (at|on) the/)
+    expect(row).toMatch(/New resort at/)
     expect(row).toMatch(/\+\$\d+\.\dM a month/)
     expect(out.ok && row).toContain(`$${(out.ok ? out.priceM : NaN).toFixed(1)}M`)
   })
@@ -117,7 +117,7 @@ describe('the hotel manager', () => {
     // Alone the resort brings next to nothing, for every seat is taken: with the planes it says what it is worth, and that is what both together bring.
     const both = areaAct(t.out.isle, { do: 'planes' }), net = (i: Isle): number => { const r = readIsle(i); return r.takesM - r.costsM }
     expect(t.out.after.heldBy).toBe('seats')
-    expect(both.ok && seatsToo(t.isle, t.out)).toBe(`With larger planes, $16.0M more: brings $${(both.ok ? net(both.isle) - net(t.isle) : NaN).toFixed(1)}M a month`)
+    expect(both.ok && seatsToo(t.isle, t.out)).toBe(`With larger planes for $16.0M: +$${(both.ok ? net(both.isle) - net(t.isle) : NaN).toFixed(1)}M a month`)
     // Where he sees to them they come with it.
     expect(seatsToo(seen.isle, seen.out)).toBe('Includes $16.0M for larger planes')
     expect(seen.out.priceM - t.out.priceM).toBeCloseTo(16, 6)

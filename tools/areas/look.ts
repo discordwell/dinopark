@@ -80,7 +80,7 @@ await driveBuild(3000, async (page, url) => {
     await openList(page, 'animals', () => step(0.2))
     console.log('shop', await words('.ar .tools'))
     await press('.ar .tools .tile', 'Gallimimus'); await step(1)
-    console.log('in hand', await words('.ar .tools .foot')); await shot('shop')
+    console.log('in hand', await words('.ar .just')); await shot('shop')
   }
   if (things.includes('class')) {
     await open('areas=1&days=4&seed=3&cash=60')
@@ -114,7 +114,7 @@ await driveBuild(3000, async (page, url) => {
       await look('landing', 15, 10, 230)
       await openList(page, 'animals', () => step(0.2)); await press('.ar .tools .crates .tile', a.name)
       for (let i = 0; i < 40; i++) await step(0.1)
-      console.log('room', kind, a.name, 'by', b.name, await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot(`room-${kind}`)
+      console.log('room', kind, a.name, 'by', b.name, await words('.ar .just'), '| signs', await words('.ar .chip.here')); await shot(`room-${kind}`)
     }
     if (process.env.PAIR !== '1') return
     const on = await isleNow(), pens = on.areas[0]!.site.pens.filter((p) => p.who !== undefined)
@@ -124,7 +124,7 @@ await driveBuild(3000, async (page, url) => {
     await openList(page, 'animals', () => step(0.2))
     await press('.ar .tools .crates .tile', pens[0]!.name)
     for (let i = 0; i < 25; i++) await step(0.1)
-    console.log('room', await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot('room')
+    console.log('room', await words('.ar .just'), '| signs', await words('.ar .chip.here')); await shot('room')
   }
   if (things.includes('window')) {
     // The first island with a pen before a window.

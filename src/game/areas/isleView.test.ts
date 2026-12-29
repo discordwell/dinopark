@@ -18,19 +18,20 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
   expect(actOn(r, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(12, 4), turn: 'west' }).ok).toBe(true)
   const pen = areaOf(r.isle, 'landing')!.site.pens[0]!, calm = threatOf(r)!, restless = (at: number): void => { r.isle = { ...r.isle, unrest: [{ area: 'landing', pen: pen.id, at }] } }
-  expect(calm.says).toMatch(/Fennel, at the landing, not for a year/)
+  expect(calm.says).toMatch(/Fennel, at the landing, in over a year/)
   expect(calm.warns).toBeNull()
   restless(1)
   const soon = threatOf(r)!
   expect(soon.says).toContain('any time now')
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
-  expect(soon.says).toMatch(/Fennel, at the landing.*electric fence.*\$1\.0M/i)
-  expect(soon.warns).toMatch(/Fennel keeps leaning on the wire/)
+  // What would hold it is said aloud with its price; on the dial's window the button for it stands under its name.
+  expect(soon.says).toMatch(/Fennel, at the landing/)
+  expect(soon.warns).toMatch(/^Fennel may escape soon\. An electric fence costs \$1\.0M/)
   // The cure taken, the dial says what is left to do, and no longer that.
   expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
   const now = threatOf(r)!
   expect(now.why).not.toBe(soon.why)
-  expect(now.says).toMatch(/Its fence is electric/)
+  expect(now.says).toMatch(/Build a security station there\.|Electric fence already\./)
 })
 
 // breeds-1: 255 wanted to come and a day later 247, "I never learned why". breeds-2: "180 rooms let, of 200", and $28M for larger planes that changed nothing.
@@ -44,7 +45,7 @@ it('says why fewer want to come, and why rooms stand empty', () => {
   expect(fewerOf(morning, readIsle(without(without(r.isle, best!.pen), least!.pen)))).toContain(`${name} is not in its pen`)
   expect(fewerOf(morning, morning)).toBeNull()
   // The landing's own hotel stands beside the runway.
-  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toBe('20 rooms empty: planes too loud for the hotel at the landing')
+  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toBe('20 rooms empty in the hotel at the landing: too close to the airstrip')
 })
 
 const RICH = { cashM: 900, crates: [] } as const
@@ -90,11 +91,11 @@ it('says once that an area is too safe, and not while people talk of the hurt', 
   const dull = { ...landing, rating: 9, comfort: 0.7, wanted: 60 }
   vi.spyOn(reading, 'readIsle').mockReturnValue({ ...read, areas: [dull], heldBy: 'wanted', wanted: 60, rooms: 200 })
   const safe = new Map()
-  expect(whyOf(r, safe).text).toMatch(/too safe/)
+  expect(whyOf(r, safe).text).toContain('safety 9/10')
   r.isle = { ...r.isle, day: r.isle.day + 1 }
-  expect(whyOf(r, safe).text).not.toMatch(/too safe/)
+  expect(whyOf(r, safe).text).not.toContain('safety')
   r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick, ticks: 1e5, pen: 0, name: 'Pippin' } }
   expect(whyOf(r).text).toMatch(/Pippin and the dead/)
   r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick - 95000, ticks: 1e5, pen: 0, name: 'Pippin' } }
-  expect(whyOf(r).text).not.toMatch(/too safe/)
+  expect(whyOf(r).text).not.toContain('safety')
 })

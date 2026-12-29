@@ -42,7 +42,9 @@ const LINE_M = 5, EDGE_M = 12
 export const LAND_CARD_PX = 292
 
 const CSS = `
-.land-card{position:absolute;left:12px;top:64px;width:266px;box-sizing:border-box;padding:12px;background:#fff6dd;border:2px solid #123849;border-radius:12px;color:#123849;font:600 14px/1.35 system-ui;pointer-events:auto;z-index:6;max-height:calc(100% - 150px);overflow:auto}
+/* Down to the bar and the news on it, and over the tray it was opened from: with large words in a small window that one lay over half of its rows (2026-12-29). */
+.land-card{--foot:44px;--top:clamp(8px,calc(100cqh - 640px),64px);position:absolute;left:12px;top:var(--top);width:266px;box-sizing:border-box;padding:12px;background:#fff6dd;border:2px solid #123849;border-radius:12px;color:#123849;font:600 14px/1.35 system-ui;pointer-events:auto;z-index:8;max-height:calc(100cqh - var(--top) - var(--foot) - 8px);overflow:auto;scrollbar-width:thin}
+@container page (max-width:1180px){.land-card{--foot:86px}}
 .land-card[hidden]{display:none}
 .land-card .top{display:flex;align-items:center;justify-content:space-between;font:700 19px Georgia,serif}.land-card .top button{border:0;background:none;padding:2px 6px}
 .land-card .what{margin:6px 0 8px;min-height:19px}.land-card .bad{color:#b3261e}

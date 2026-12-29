@@ -106,7 +106,7 @@ describe('what they tell of it', () => {
 
   it('has their names in the report', () => {
     const { hunt, name, result } = told({}, {}, 'carried', [cart([pen])]), { men } = hunt.trucks[0]!
-    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
+    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home.`)
   })
   it('goes over the last of them first, and never over the one at the wheel before the others', () => {
     const { hunt } = told({ menHurt: 1 }, { down: 1 }, 'carried', [cart([pen])])

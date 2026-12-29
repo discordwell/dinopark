@@ -22,7 +22,7 @@ const CSS = `
 .isle-keepsake p{margin:11px 4px 0;font:italic 600 16px/1.35 Georgia,serif;color:#123849}
 .isle-keepsake .two{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 `
-export const PHOTO = { move: 'Move', home: 'Back on the hotel', tile: 'Your photo', free: 'Free', hand: 'Wherever you like, for nothing.', not: 'Needs free ground.', back: 'Your photo is back on the hotel.' } as const
+export const PHOTO = { move: 'Move', home: 'Back on the hotel', tile: 'Your photo', free: 'Free', not: 'Needs free ground.', back: 'Your photo is back on the hotel.' } as const
 
 /** Where it stands on posts of its own: metres of an area. */
 export interface PhotoAt { readonly area: HeartId; readonly x: number; readonly z: number }

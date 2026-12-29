@@ -102,7 +102,7 @@ export function createOwnCard(overlay: HTMLElement, on: { go(): void; later(): v
     frame(m, picture, egg) {
       if (el.hidden !== (m === null)) el.hidden = m === null
       if (!m) return
-      const html = `<div class="pic">${m.kind === 'egg' ? egg : picture ? `<img src="${picture}" alt="">` : ''}</div><div class="tx"><small>${esc(SAY_OWN.who)}</small><b>${esc(SAY_OWN.head(m))}</b>${esc(SAY_OWN.says(m))}<div class="two"><button data-own="later">${esc(SAY_OWN.later)}</button><button class="go" data-own="go">${esc(SAY_OWN.go(m))}</button></div></div>`
+      const html = `<div class="pic">${m.kind === 'egg' ? egg : picture ? `<img src="${picture}" alt="">` : ''}</div><div class="tx"><small>${esc(SAY_OWN.who)}</small><b>${esc(SAY_OWN.head(m))}</b>${esc(SAY_OWN.says(m))}<div class="two"><button data-own="later">${esc(SAY_OWN.later)}</button><button class="go" data-own="go">${SAY_OWN.go}</button></div></div>`
       if (html === was || isPressed(el)) return
       was = html
       el.innerHTML = html

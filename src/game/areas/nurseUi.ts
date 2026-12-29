@@ -7,7 +7,7 @@ import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { COPIES, type Genes } from '../../core/data/genes.ts'
 import type { LooksFor, Reason } from '../../core/areas/looksFor.ts'
-import { isHunter } from '../../core/areas/hatchery.ts'
+
 import { esc } from '../builder/panels.ts'
 import { COPY_NAME, ORDER_FROM, copySays } from './breedWords.ts'
 
@@ -19,11 +19,10 @@ export const SAY_NURSE = {
   title: 'Which eggs do you want?',
   says: 'Other eggs are sold, unless they have a new trait.',
   /** She asks for it, once, when he has had a good many clutches. */
-  offer: 'Too many eggs? Tell me which ones you want.',
+  offer: 'Tell me which eggs you want, and I sell the rest.',
   every: 'All eggs', only: 'Only these',
-  drawn: (name: string): string => `${name}, or the closest so far`, letters: 'Fits an order',
-  coat: 'A colour', size: 'A size', pair: 'All eggs from',
-  none: 'None for now',
+  /** Under the pointer on a picture: what the egg has to have. */
+  drawn: 'Your design, or the closest so far', letters: 'Fits an order', pair: (a: string, b: string): string => `All eggs from ${a} and ${b}`,
   grown: 'When grown up', homes: 'Sell spare ones', stay: 'Keep', rest: 'Stop breeding',
   /** On the button that opens her card: what he has told her. */
   short: (l: LooksFor, drawn: string | null, couples: readonly Couple[]): string => {
@@ -31,13 +30,12 @@ export const SAY_NURSE = {
     return all.length ? list(all) : 'Only new traits'
   },
   button: 'Say which eggs you want',
-  /** What it would mean for the clutches that lie there now. */
-  now: (clutches: number, called: number): string => clutches === 0 ? 'No eggs on the lamps just now.' : `Of ${clutches === 1 ? 'one clutch' : `${clutches} clutches`} on the lamps I would call you for ${called === 0 ? 'none' : called === 1 ? 'one' : called}.`,
+
   /** A clutch he is called to, by what is in it. */
-  calls: (a: string, b: string, why: Reason, species: SpeciesId, want: string | null): string => {
+  calls: (a: string, b: string, why: Reason, species: SpeciesId): string => {
     const lead = `New egg from ${a} and ${b}:`
     switch (why.kind) {
-      case 'drawn': return `${lead} an egg nearer to ${want} than any.`
+      case 'drawn': return `${lead} the closest to your design so far.`
       case 'letter': return `${lead} fits the order from ${ORDER_FROM[why.order.id]!.replace(/^./, (c) => c.toLowerCase())}.`
       case 'coat': return `${lead} a ${COPY_NAME[why.coat]} one.`
       case 'size': return `${lead} a ${why.size} one.`
@@ -52,34 +50,39 @@ export const SAY_NURSE = {
   unseen: 'New trait',
 } as const
 
-/** Where they go that nobody here has a use for: those that eat plants, and those that hunt (HOMES has how many). */
-const PLACES = ['a school', 'a spa', 'a farm', 'a lighthouse', 'a mountain village', 'an island village'] as const, DENS = ['an airfield', 'a film studio', 'a castle'] as const
-export const HOME_FOUND = (name: string, species: SpeciesId, to: number): string => { const all = isHunter(species) ? DENS : PLACES; return `${name} has a new home at ${all[to % all.length]!}.` }
+/** Two heads of one animal, one small and one big; and an order's envelope: what stands for a word on her card. */
+const SIZE_PX = { small: 18, big: 42 } as const
+const ORDER_ICON = '<svg viewBox="0 0 32 24"><path d="M2 2h28v20H2z" fill="#fff5d5" stroke="#123849" stroke-width="2.4"/><path d="M2 3l14 11L30 3" fill="none" stroke="#123849" stroke-width="2.4"/></svg>'
 
 export const NURSE_CSS = `
-.nursecard{left:50%;bottom:112px;transform:translateX(-50%);width:560px}
+.nursecard{left:50%;transform:translateX(-50%);width:560px}
 .nursecard .q{margin:2px 14px 8px;font:italic 600 14.5px/1.4 var(--b-type);color:var(--b-dim)}
 .nursecard .how{display:flex;gap:8px;padding:0 14px 8px}.nursecard .how button{flex:1;padding:7px 8px;font-size:15px}
 .nursecard .in{padding:2px 14px 4px;display:flex;flex-direction:column;gap:0}.nursecard .in.off{opacity:.55}
 .nursecard .ln{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1.5px solid #1238491c}.nursecard .ln>b{font:700 15px Georgia,serif}
 .nursecard .opts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.nursecard .opts button{display:inline-flex;align-items:center;gap:6px;padding:3px 10px}.nursecard .opts img{height:34px;margin:-4px 0}.nursecard .opts svg{width:24px;height:24px}
-.nursecard .tin{width:28px;height:28px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}.nursecard .tin.on{outline:3px solid #ffb928;outline-offset:1px}
-.nursecard .ft{padding:7px 14px 12px;font-weight:600}
+/* What an egg may have, each as its picture, with a tick on those he looks for. */
+.nursecard .picks{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:7px 0 10px;border-top:1.5px solid #1238491c}
+.nursecard .picks button{position:relative;display:flex;align-items:center;justify-content:center;min-width:48px;height:48px;padding:2px 5px;box-sizing:border-box}
+.nursecard .picks svg{width:36px;height:36px}.nursecard .picks .sz svg{width:100%;height:auto;display:block}.nursecard .picks img{height:42px}.nursecard .picks .tin{min-width:0;width:34px;height:34px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}
+.nursecard .picks button.on::after{content:'\\2713';position:absolute;right:-6px;bottom:-6px;width:19px;height:19px;border-radius:50%;background:#1fae5d;color:#fff;font:900 13px/19px system-ui;text-align:center;border:1.5px solid #fff5d5}
+.nursecard .in:last-child{padding-bottom:12px}
 .lampcard .ft{display:flex;gap:12px;align-items:center}.lampcard .ft span{flex:1}.lampcard .ft button{flex:none;font-size:13px}
 `
 
-/** `drawn`: the animal he has pinned, with its picture; `lying`: the clutches nobody has chosen from, and for how many of them she would call. */
-export function nurseHtml(looks: LooksFor | null, drawn: { readonly name: string; readonly picture: string | null } | null, letters: boolean, couples: readonly Couple[], lying: { readonly n: number; readonly called: number }): string {
+/** `drawn`: a picture of the animal he has pinned. */
+export function nurseHtml(looks: LooksFor | null, drawn: string | null, letters: boolean, couples: readonly Couple[]): string {
   const on = (b: boolean): string => (b ? ' class="on" aria-pressed="true"' : ''), line = (name: string, opts: string): string => `<div class="ln"><b>${esc(name)}</b><div class="opts">${opts}</div></div>`
+  const pick = (of: string, v: string, is: boolean, says: string, picture: string, look = ''): string => `<button class="${look ? 'tin' : ''}${is ? ' on' : ''}" data-b="looks" data-of="${of}" data-v="${v}"${look} title="${esc(says)}" aria-label="${esc(says)}" aria-pressed="${is}">${picture}</button>`
+  const cap = (t: string): string => t.replace(/^./, (x) => x.toUpperCase()), one = couples[0]?.species ?? 'triceratops'
   return `<div class="hd"><h3>${esc(SAY_NURSE.title)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="q">&ldquo;${esc(SAY_NURSE.says)}&rdquo;</div>` +
-    `<div class="how"><button data-b="looks" data-of="every"${on(!looks)}>${esc(SAY_NURSE.every)}</button><button data-b="looks" data-of="only"${on(!!looks)}>${esc(SAY_NURSE.only)}</button></div><div class="in${looks ? '' : ' off'}">` +
-    (drawn ? line('Your design', `<button data-b="looks" data-of="drawn"${on(looks?.drawn === true)}>${drawn.picture ? `<img src="${drawn.picture}" alt="">` : ''}${esc(SAY_NURSE.drawn(drawn.name))}</button>`) : '') +
-    line(SAY_NURSE.coat, COPIES.coat.map((c) => `<button class="tin${looks?.coats.includes(c) ? ' on' : ''}" data-b="looks" data-of="coat" data-v="${c}" style="background:${coatInk[c as Coat]}" title="${esc(COPY_NAME[c])}" aria-label="${esc(COPY_NAME[c])}" aria-pressed="${looks?.coats.includes(c) === true}"></button>`).join('')) +
-    line(SAY_NURSE.size, COPIES.size.map((s) => `<button data-b="looks" data-of="size" data-v="${s}"${on(looks?.sizes.includes(s) === true)}>${esc(COPY_NAME[s].replace(/^./, (x) => x.toUpperCase()))}</button>`).join('')) +
-    (letters ? line('Orders', `<button data-b="looks" data-of="letters"${on(looks?.letters === true)}>${esc(SAY_NURSE.letters)}</button>`) : '') +
-    (couples.length ? line(SAY_NURSE.pair, couples.map((c) => `<button data-b="looks" data-of="pair" data-v="${c.who.join()}"${on(looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true)}>${c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join('')}${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join('')) : '') +
+    `<div class="how"><button data-b="looks" data-of="every"${on(!looks)}>${esc(SAY_NURSE.every)}</button><button data-b="looks" data-of="only"${on(!!looks)}>${esc(SAY_NURSE.only)}</button></div><div class="in${looks ? '' : ' off'}"><div class="picks">` +
+    (drawn ? pick('drawn', '', looks?.drawn === true, SAY_NURSE.drawn, `<img src="${drawn}" alt="">`) : '') +
+    COPIES.size.map((s) => pick('size', s, looks?.sizes.includes(s) === true, cap(COPY_NAME[s]), `<span class="sz" style="width:${SIZE_PX[s as 'small' | 'big']}px">${animalHead(one)}</span>`)).join('') +
+    (letters ? pick('letters', '', looks?.letters === true, SAY_NURSE.letters, ORDER_ICON) : '') +
+    COPIES.coat.map((c) => pick('coat', c, looks?.coats.includes(c) === true, cap(COPY_NAME[c]), '', ` style="background:${coatInk[c as Coat]}"`)).join('') +
+    couples.map((c) => pick('pair', c.who.join(), looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true, SAY_NURSE.pair(...c.names), c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join(''))).join('') + '</div>' +
     line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go"${on(looks?.homes === true)}>${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
     // Whether she calls him or not: two that lay may be let rest.
-    (couples.length ? `<div class="in">${line(SAY_NURSE.rest, couples.map((c) => `<button data-b="rest" data-v="${c.who.join()}" data-on="${c.rests}"${on(c.rests)}>${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join(''))}</div>` : '') +
-    `<div class="ft dim">${esc(SAY_NURSE.now(lying.n, lying.called))}</div>`
+    (couples.length ? `<div class="in">${line(SAY_NURSE.rest, couples.map((c) => `<button data-b="rest" data-v="${c.who.join()}" data-on="${c.rests}"${on(c.rests)}>${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join(''))}</div>` : '')
 }

@@ -12,7 +12,7 @@ import type { Area, Isle } from '../../core/areas/state.ts'
 import { NET } from '../../core/data/areas.ts'
 import { N, TURNS, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { money } from '../builder/panels.ts'
-import { SHOW_SAYS } from './areasWords.ts'
+import { COME, SHOW_SAYS } from './areasWords.ts'
 import { handNo } from './isleNo.ts'
 import { netInHand } from './cliffs.ts'
 import type { Wash } from './groundMarks.ts'
@@ -27,7 +27,7 @@ export interface MastHand {
 }
 
 const good = (s: string): string => `<span class="good">${s}</span>`, bad = (s: string): string => `<span class="bad">${s}</span>`
-const guests = (n: number): string => `<span class="n ${n > 0 ? 'good' : 'bad'}">${n > 0 ? '+' : ''}${n} ${Math.abs(n) === 1 ? 'guest wants' : 'guests want'} to come</span>`
+const guests = (n: number): string => `<span class="n ${n > 0 ? 'good' : 'bad'}">${COME(n)}</span>`
 
 /** The rock nearest the pointer that a mast could stand on: within two squares and a half, or none. */
 function rockUnder(area: Area, hover: number, rocks: readonly number[]): number | null {
@@ -49,7 +49,7 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   const all = Array.from({ length: N }, (_, c) => c).filter((c) => takesMast(area, c)), near = all.filter((c) => ropeTo(sky.masts, c) <= NET.reach), can = takesNow(isle, area, near)
   const marks: Wash[] = [...washes, { cells: now, colour: '#1fb6e0', opacity: 0.2, size: 1 }, { cells: near.filter((c) => can.has(c)), colour: '#ffd23f', opacity: 0.85 }, { cells: near.filter((c) => !can.has(c)), colour: '#ed4034', opacity: 0.4 }, { cells: all.filter((c) => !near.includes(c)), colour: '#fff7c9', opacity: 0.35 }]
   const at = hover === null ? null : rockUnder(area, hover, all)
-  if (at === null) return { washes: marks, lines: hover === null ? [] : [can.size ? 'A mast needs rock' : bad(near.length ? 'Rocks in reach are blocked. Point at one to see why.' : 'No rock in reach')] }
+  if (at === null) return { washes: marks, lines: hover === null ? [] : [can.size ? 'A mast needs rock' : bad(near.length ? 'Rocks in reach are blocked: point at one to see why.' : 'No rock in reach')] }
   const act: AreaAct = { do: 'mast', area: area.id, cell: at }
   const asked = tryAct(isle, act), short = !asked.ok && asked.refusal.code === 'cash', t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
   if (!t.ok) return { act, tried: t, washes: [...marks, { cells: [at], colour: '#ed4034', opacity: 0.7, size: 1 }], lines: [bad(handNo(isle, act, t.refusal))], bad: true }
@@ -58,7 +58,7 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   marks.push({ cells: more, colour: '#1fb6e0', opacity: 0.5, size: 1 })
   const lines = [short ? bad(handNo(isle, act, (asked as Extract<Tried, { ok: false }>).refusal)) : `<span class="n">${money(t.priceM)}</span>`]
   const room = is.sky!.room - was.sky!.room
-  lines.push(`<span class="n">+${more.length} squares under the net${room > 0 ? `, ${good(`room for ${room} more to fly`)}` : ''}</span>`)
+  lines.push(`<span class="n">+${more.length} squares under the net${room > 0 ? `, ${good(`room for ${room} more ${room === 1 ? 'pteranodon' : 'pteranodons'}`)}` : ''}</span>`)
   // What it gives them to do that they could not do before, whether or not a lookout sees it yet.
   if (is.sky!.water && !was.sky!.water) lines.push(good(`Water below: pteranodons will ${SHOW_SAYS.dive}`), ...(is.sky!.shows.includes('dive') ? [] : ['<span class="dim">No lookout has a view of this water</span>']))
   if (is.sky!.flight >= NET.glide && was.sky!.flight < NET.glide) lines.push(good(`Long net: pteranodons will ${SHOW_SAYS.glide}`))

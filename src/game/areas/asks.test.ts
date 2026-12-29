@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { HEARTS, WISHES } from '../../core/data/areas.ts'
 import { ofDay } from '../../core/running/clock.ts'
 import { act } from '../../core/frontback/actions.ts'
-import { SHELF_NAME, WHERE_SAYS, WISH_RULE } from './areasWords.ts'
+import { SHELF_NAME, WISH_RULE } from './areasWords.ts'
 import { tabsOf } from './areasUi.ts'
 import { areaAct, landIsle } from '../../core/areas/acts.ts'
 import { askable } from '../../core/areas/day.ts'
@@ -41,7 +41,7 @@ describe('what each heart asks for', () => {
         if (at!.on === 'shelf') expect(tabsOf(r.isle, a)).toContain(at!.shelf)
         if (at!.on === 'pen') expect(a.area.site.pens.map((p) => p.id)).toContain(at!.pen)
         if (at!.on === 'range') expect(a.ranges.map((x) => x.range.id)).toContain(at!.range)
-        expect(WHERE_SAYS(at!, a.area)).not.toMatch(/undefined|null/)
+
         asked++
       }
     }
@@ -100,7 +100,10 @@ describe('the tower', () => {
         ms.push(Math.round(performance.now() - from))
         if (t) {
           expect(wishNow(isle, 'landing')?.id).toBe('tower')
-          expect(WISH_RULE('tower', whereOf(isle, 'landing', 'tower'))).toMatch(/^(With|From) (?!.*undefined).+ tower/)
+          // Where it can be built now its rule names whose pen that is; where an animal has to come first the panel says so.
+          const rule = WISH_RULE('tower', whereOf(isle, 'landing', 'tower'), areaOf(isle, 'landing')), pen = areaOf(isle, 'landing')!.site.pens.find((p) => p.id === t.pen)
+          if (t.with) expect(rule).toBeNull()
+          else expect(rule).toBe(`${pen!.name}’s pen can have a viewing tower.`)
           const done = t.with ? areaAct(rich(isle), t.with.act) : { ok: true as const, isle }
           expect(done.ok, `seed ${seed}`).toBe(true)
           if (!done.ok) continue
