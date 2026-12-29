@@ -32,7 +32,7 @@ describe('the news in its field', () => {
   // As look B draws it: some 5.3 pixels a letter, 192 of them beside the face.
   const wide = (t: string): number => t.length * 5.3
   it('stands whole where two rows hold it', () => {
-    const land = 'The plot next door is for sale.'
+    const land = 'The land next door is for sale: click its sign.'
     expect(linesOf(land, 192, wide)).toBe(2)
     expect(newsPages(land, 192, wide)).toEqual([land])
   })

@@ -48,10 +48,10 @@ it('says how far the nearest of the hungry is from it, and when nobody is', () =
       const after = yardAt({ ...far, cashM: 400 }, corner)
       if (!after) continue
       const reach = yardReach(far, after, id, readPark(after).pens), { misses } = reach
-      if (!misses) { said.add('fed'); expect(yardSays(reach)).toContain('All are fed'); continue }
+      if (!misses) { said.add('fed'); expect(yardSays(reach)).toContain('all animals are fed'); continue }
       if (misses.name !== name) continue
       said.add(misses.steps < 0 ? 'no lane' : 'far')
-      if (misses.steps >= 0) { expect(misses.steps).toBeGreaterThan(FB_SPECIES.velociraptor.reach); expect(yardSays(reach)).toContain(`${name} is ${misses.steps} squares off, of ${FB_SPECIES.velociraptor.reach}`) }
+      if (misses.steps >= 0) { expect(misses.steps).toBeGreaterThan(FB_SPECIES.velociraptor.reach); expect(yardSays(reach)).toContain(`Too far from ${name}: ${misses.steps} squares, limit ${FB_SPECIES.velociraptor.reach}`) }
     }
   }
   expect([...said]).toEqual(expect.arrayContaining(['fed', 'far']))
