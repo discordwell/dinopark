@@ -8,7 +8,7 @@ export const brochure = Object.values(
   }),
 )
 export { lookStock, type Light, type Lighting } from './press.ts'
-export { shadowPass } from './shadows.ts'
+export { shadowPass, type Sees } from './shadows.ts'
 export * from './kit.ts'
 export { batchCopies, batchPack } from './batches.ts'
 export { lampSlots, nightDefaults, lightGLSL, fogGLSL, type LightControls } from './illumination.ts'
@@ -35,7 +35,7 @@ export { sceneBanner, sceneTags, type SceneTag } from './scene.ts'
 export { seatedFace, spaceSigns } from './sign-spacing.ts'
 export { repairPieces, brokenRun, wreathPieces, memorialPieces, fallenPieces, spoorLamp } from './morning.ts'
 export { stageSave, clearSaveSide, saveFlash, saveBeats, saveClearance, windUp, riseSeconds, isSave, type SaveClip, type SaveHunter } from './save.ts'
-export { batchWays } from './plan-ways.ts'
+export { batchWays, JOINED } from './plan-ways.ts'
 export { leverGrip } from './lever.ts'
 export { rifleRound, heavyShell, pistolRound } from './brass.ts'
 export { jobShapes, jobInk, socket, socketVariant, mapShelter, type JobShape } from './jobs.ts'

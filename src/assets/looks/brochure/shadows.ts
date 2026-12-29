@@ -1,6 +1,11 @@
 import * as T from 'three'
 import { lookStock } from './press.ts'
 
+/** Whether anything within `r` metres of a place on the ground can be seen now, in the metres the shadow is cut in. */
+export type Sees = (x: number, z: number, r: number) => boolean
+/** Metres of ground a shadow goes out for each metre of height, at the most (the shadow's own shader, with the sun as it stands by day). */
+const FALL = 0.8
+
 /**
  * One stencil submission for a patch of scenery. Pass world roots once, after placement.
  * Keep moving roots in a second pass and refresh it after posing. Shares the stencil with
@@ -22,12 +27,19 @@ export function shadowPass(roots: readonly T.Object3D[]) {
   const mesh = new T.Mesh(geometry, lookStock('builder').shadow!)
   mesh.renderOrder = 2
   const matrix = new T.Matrix4()
-  const sphere = new T.Sphere()
+  const sphere = new T.Sphere(), reach = new T.Sphere()
   const out = position.array as Float32Array
-  function update() {
+  /** `sees`: whatever throws its shadow out of sight is left out; without it all are laid. */
+  function update(sees?: Sees) {
     for (const root of roots) root.updateWorldMatrix(true, true)
     let next = 0
     for (const source of casters) {
+      if (sees && !(source instanceof T.InstancedMesh)) {
+        const g = source.geometry
+        if (!g.boundingSphere) g.computeBoundingSphere()
+        reach.copy(g.boundingSphere!).applyMatrix4(source.matrixWorld)
+        if (!sees(reach.center.x, reach.center.z, reach.radius + FALL * (Math.max(0, reach.center.y) + reach.radius))) continue
+      }
       // The casters' own Float32 positions (ink.ts), read and written in place: the same arithmetic as
       // Vector3.applyMatrix4 without a call per vertex (round five: the moving pass was most of the crowd's frame).
       const from = ((source.geometry.userData.silhouette ?? source.geometry.getAttribute('position')) as T.BufferAttribute).array as Float32Array
@@ -36,6 +48,8 @@ export function shadowPass(roots: readonly T.Object3D[]) {
       for (let i = 0; i < copies; i++) {
         if (source instanceof T.InstancedMesh) {
           source.getMatrixAt(i, matrix)
+          // One that is nowhere (batches.ts) has no shadow.
+          if (matrix.elements[5] === 0 && matrix.elements[4] === 0 && matrix.elements[6] === 0) continue
           matrix.premultiply(source.matrixWorld)
         } else matrix.copy(source.matrixWorld)
         const e = matrix.elements
@@ -50,18 +64,22 @@ export function shadowPass(roots: readonly T.Object3D[]) {
         }
       }
     }
-    position.needsUpdate = true
+    // Only what is laid is sent to the card and drawn.
+    geometry.setDrawRange(0, next / 3)
+    position.clearUpdateRanges()
+    if (next < out.length) position.addUpdateRange(0, next)
+    position.needsUpdate = next > 0
     // BufferGeometry.computeBoundingSphere's sums (box centre, then the farthest vertex), over the stored values.
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
-    for (let k = 0; k < out.length; k += 3) {
+    for (let k = 0; k < next; k += 3) {
       const x = out[k]!, y = out[k + 1]!, z = out[k + 2]!
       x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z)
       x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z)
     }
-    const empty = out.length === 0
+    const empty = next === 0
     const cx = empty ? 0 : (x0 + x1) * 0.5, cy = empty ? 0 : (y0 + y1) * 0.5, cz = empty ? 0 : (z0 + z1) * 0.5
     let far = 0
-    for (let k = 0; k < out.length; k += 3) {
+    for (let k = 0; k < next; k += 3) {
       const dx = cx - out[k]!, dy = cy - out[k + 1]!, dz = cz - out[k + 2]!
       far = Math.max(far, dx * dx + dy * dy + dz * dz)
     }

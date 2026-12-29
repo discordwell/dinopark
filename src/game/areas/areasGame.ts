@@ -3005,8 +3005,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (at.shut && !f.shut) { f.shut = true; if (pen.carer !== undefined) keeperStands.stand(pen.carer, pen, f.area, isle.day, at.keeper) }
       return [{ area: f.area, pen: pen.id, ...at }]
     })
+    /** Where the panels lie, asked of the browser once a picture and only if somebody has to know. */
+    let panes: readonly Rect[] | null = null, lying: readonly Rect[] | null = null
     // By his own eyes, while he has them there; else on the page, and under a panel nobody sees him.
-    const inSight = (x: number, z: number, on: HeartId = active): boolean => { if (eyes) { const s = areaSpec(on); return eyes(x + s.x - at_.x, 1, z + s.z - at_.z) } const p = toPage(x, z, 0, on); return p !== null && !underPanel([...hud.panels, ...ui.panels].map((el) => el.getBoundingClientRect()), p.x, p.y) }
+    const inSight = (x: number, z: number, on: HeartId = active): boolean => { if (eyes) { const s = areaSpec(on); return eyes(x + s.x - at_.x, 1, z + s.z - at_.z) } const p = toPage(x, z, 0, on); return p !== null && !underPanel((panes ??= [...hud.panels, ...ui.panels].map((el) => el.getBoundingClientRect())), p.x, p.y) }
     keeperStands.frame(run && !looking ? active : null, isle.day, seconds, inSight)
     six.frame(run && !looking && !isle.crew ? {
       on: active, site: run.park, seed: isle.seed, day: isle.day, part: ofMonth(r.tick) / MONTH_TICKS, lanes: lanesOf(run, paused ? 0 : Math.min(1, owed)), visit: !isle.crew && visitAt(isle.day, isle.seed, ofMonth(r.tick) / MONTH_TICKS), out: new Set(r.escape?.area === active ? r.escape.case.pens : []),
@@ -3327,8 +3329,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }, seconds)
     if (roped) roped.card(!control && !r.escape, seconds)
     else if (lines.has(active)) lines.now().card(false, 0)
-    const lying = [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())
-    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel(lying, x, y), [], whole ? 99 : paused ? 0 : seconds)
+    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel((lying ??= [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())), x, y), [], whole ? 99 : paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     else if (isStorming(isle.storms?.now, r.tick)) dryAt = Math.max(dryAt, clock + 1)

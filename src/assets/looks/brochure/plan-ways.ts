@@ -9,7 +9,10 @@ const ways = new Set([
   'ground.forest', 'fence.service', 'prop.repair', 'prop.trample',
 ])
 
-/** Wide plan only. After sync and shadowPass, on the identity still
+/** What the joined ways are called; each of the ways joined in it says so of itself (`userData.joined`), for whoever reads what stands there and not what is drawn. */
+export const JOINED = 'the ways, joined'
+
+/** The wide plan, and on foot. After sync and shadowPass, on the identity still
  * group. Restore before the next layout, shadow rebuild or close view. */
 export function batchWays(root: Object3D) {
   const stock = lookStock('builder').stock
@@ -23,13 +26,14 @@ export function batchWays(root: Object3D) {
   const pieces = sources.map(o => o.geometry.clone().applyMatrix4(o.matrixWorld))
   const batch = new Mesh(mergeGeometries(pieces), stock)
   for (const piece of pieces) piece.dispose()
-  for (const o of sources) o.visible = false
+  batch.name = JOINED
+  for (const o of sources) { o.visible = false; o.userData.joined = true }
   root.add(batch)
   return {
     dispose() {
       batch.removeFromParent()
       batch.geometry.dispose()
-      for (const o of sources) o.visible = true
+      for (const o of sources) { o.visible = true; delete o.userData.joined }
     },
   }
 }

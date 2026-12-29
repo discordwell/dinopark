@@ -169,36 +169,54 @@ export function distant(rig: AssetInstance): AssetInstance {
   geo.userData.casts = casts
   geo.userData.silhouette = shadow
   const root = new T.Mesh(geo, sources[0]!.material)
-  const v = new T.Vector3(),
-    matrix = new T.Matrix4()
+  const matrix = new T.Matrix4(), out = positions.array as Float32Array, faces = normals.array as Float32Array, dark = shadow.array as Float32Array
+  const lay = parts.map(({ o, p, normal, points, inks, mid, size, times }) => ({
+    o, times,
+    at: Float64Array.from(points.flatMap((k) => [p.getX(k), p.getY(k), p.getZ(k)])),
+    face: Float64Array.from(inks.flatMap((k) => [normal.getX(k), normal.getY(k), normal.getZ(k)])),
+    cast: Float64Array.from({ length: unit.count * 3 }, (_, k) => unit.getComponent((k / 3) | 0, k % 3) * size.getComponent(k % 3) + mid.getComponent(k % 3)),
+  }))
   function pose(clip: string, t: number) {
     rig.setPose(clip, t)
     rig.root.updateMatrixWorld(true)
     let vertex = 0,
       foot = 0
-    for (const { o, p, normal, points, inks, mid, size, times } of parts) {
+    // Read and written in place, for it is done for every far animal in every picture: the same arithmetic as Vector3's.
+    for (const { o, times, at, face, cast } of lay) {
       for (let j = 0; j < times; j++) {
         if (o instanceof T.InstancedMesh) {
           o.getMatrixAt(j, matrix)
           matrix.premultiply(o.matrixWorld)
         } else matrix.copy(o.matrixWorld)
-        for (let k = 0; k < points.length; k++) {
-          v.fromBufferAttribute(p, points[k]!).applyMatrix4(matrix)
-          positions.setXYZ(vertex, v.x, v.y, v.z)
-          v.fromBufferAttribute(normal, inks[k]!).transformDirection(matrix)
-          normals.setXYZ(vertex++, v.x, v.y, v.z)
+        const e = matrix.elements, a = e[0]!, b = e[4]!, c = e[8]!, d = e[12]!, f = e[1]!, g = e[5]!, h = e[9]!, i = e[13]!, l = e[2]!, m = e[6]!, n = e[10]!, q = e[14]!
+        for (let k = 0; k < at.length; k += 3) {
+          const x = at[k]!, y = at[k + 1]!, z = at[k + 2]!
+          out[vertex + k] = a * x + b * y + c * z + d
+          out[vertex + k + 1] = f * x + g * y + h * z + i
+          out[vertex + k + 2] = l * x + m * y + n * z + q
         }
-        for (let i = 0; i < unit.count; i++) {
-          v.fromBufferAttribute(unit, i).multiply(size).add(mid).applyMatrix4(matrix)
-          shadow.setXYZ(foot++, v.x, v.y, v.z)
+        for (let k = 0; k < face.length; k += 3) {
+          const x = face[k]!, y = face[k + 1]!, z = face[k + 2]!, nx = a * x + b * y + c * z, ny = f * x + g * y + h * z, nz = l * x + m * y + n * z, one = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1)
+          faces[vertex + k] = nx * one
+          faces[vertex + k + 1] = ny * one
+          faces[vertex + k + 2] = nz * one
+        }
+        vertex += at.length
+        for (let k = 0; k < cast.length; k += 3) {
+          const x = cast[k]!, y = cast[k + 1]!, z = cast[k + 2]!
+          dark[foot++] = a * x + b * y + c * z + d
+          dark[foot++] = f * x + g * y + h * z + i
+          dark[foot++] = l * x + m * y + n * z + q
         }
       }
     }
     positions.needsUpdate = true
     normals.needsUpdate = true
-    geo.boundingSphere = null
   }
   pose('idle', 0)
+  // Only what is far out of sight is left out by it: as it stands, and room for a neck and a tail that swing.
+  geo.computeBoundingSphere()
+  geo.boundingSphere!.radius *= 1.6
   return {
     ...rig,
     root,

@@ -19,8 +19,11 @@ export interface AreaDay {
 export function areaDay(): (still: readonly EntityView[], pens: readonly ExhibitRecord[], meadow: MeadowView, all: readonly EntityView[]) => AreaDay {
   const groundOf = ownGround(SITE)
   const exhibitsOf = penExhibits()
-  let last: AreaDay | null = null
+  let last: AreaDay | null = null, from: { readonly still: readonly EntityView[]; readonly pens: readonly ExhibitRecord[]; readonly meadow: MeadowView } | null = null
   return (still, pens, meadow, all) => {
+    // The same things in the same places, asked in every picture.
+    if (last && from && from.pens === pens && from.meadow === meadow && from.still.length === still.length && still.every((e, i) => e === from!.still[i])) return last
+    from = { still, pens, meadow }
     const day = groundOf(meadow), key = layoutKey(still, pens, meadow, day)
     if (last?.key === key) return last
     const plan = serviceApproaches(exhibitsOf(still, pens, all))
