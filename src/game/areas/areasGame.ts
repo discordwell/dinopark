@@ -180,7 +180,7 @@ import { askedAlready, wordOfRanges } from './fromRanges.ts'
 import { ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS } from './areasWords.ts'
 import { LOST_SAYS, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
-import { createViewSeek } from './viewUi.ts'
+import { createViewsOf } from './viewUi.ts'
 import type { ViewHelp } from '../../core/areas/viewHelps.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
@@ -1345,8 +1345,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     sound(says === 'yes' ? 'verdict.met' : 'ui.click', says === 'yes' ? 0.6 : 1)
   }
   /** What would give the hotel whose card is open more to look out on (viewHelps.ts). */
-  const views = createViewSeek()
-  const viewsNow = (): readonly ViewHelp[] => { const id = inspect?.kind === 'resort' ? inspect.id : null, h = id === null ? undefined : readIsle(r.isle).areas.find((a) => a.area.id === active)?.resorts.find((x) => x.resort.id === id); return h ? views.look(r.isle, active, h) : [] }
+  const views = createViewsOf()
+  const viewsNow = (): readonly ViewHelp[] => { const id = inspect?.kind === 'resort' ? inspect.id : null, h = id === null ? undefined : readIsle(r.isle).areas.find((a) => a.area.id === active)?.resorts.find((x) => x.resort.id === id); return views.look(r.isle, active, h ?? null) }
   const toView = (n: number): void => {
     const v = viewsNow()[n]
     if (!v) return
