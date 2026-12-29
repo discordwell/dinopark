@@ -3,6 +3,7 @@
  * ground for two minutes of black meadow). Its gate stands where the printed map has it, shut, its letters dead, a post at the road's edge with its name; behind it a piece of its ground and its fence, and
  * whoever of its animals he has done most for comes to the inner side of that. Every number a [guess] that may be turned. Metres and seconds.
  */
+import type { SpeciesId } from '../../contract/park.ts'
 
 /** The gate and the ground behind it, in the gate's own frame: `x` along it, `z` out of its face toward the road. */
 export const SHUT_GATE = {
@@ -22,7 +23,7 @@ export const SHUT_GATE = {
    * than `road`, the fence no higher than the rail of the walks (view/dearView.ts), and two lamps on the road's side of that, by which it stops, `by` before each as he comes, and it sets out for the next while he has `lead` metres to go: so
    * the side of it that he sees is lit where it is beside him. They do not reach the middle of the road (LAND.lamp).
    */
-  small: { off: [8, 9, 10.5, 12, 14, 16, 18, 20], road: 6.8, lamps: [{ in: 5, out: -0.6 }, { in: 15.5, out: -0.6 }], by: 2.2, lead: 5 },
+  small: { off: [8, 9, 10.5, 12, 14, 16, 18, 20], road: 6.8, lamps: [{ in: 5, out: -0.6 }, { in: 15.5, out: -0.6 }], by: 2.2, lead: 6.5, /** And from the last it goes on with him once he is so far past it. */ past: 1 },
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
   /** The same for one that is `near`: closer by, for who goes by does not go up to it. */
@@ -43,10 +44,26 @@ export const DEAR = {
   from: 2, twice: 10,
   /**
    * There he goes by on the road and seldom stops, three metres a second. With the numbers below it set out as he was abreast of it, thirty metres off, and stood behind him while he went on. So it sets out from farther, is at the near end of
-   * its fence before him, and goes the length of it beside him, behind the gate too: the faster the farther it is behind him, between these two paces, its feet so much quicker than at a walk (`steps`). It looks after him till he is
-   * as far as `leaves`. `shuns`: with nothing that hunts nearer than this to him or to it, whether that has seen him or not.
+   * its fence before him, and goes the length of it beside him, behind the gate too, no faster than `pace` and `lead` metres before where he is, so that it is level with him. It looks after him till he is as far as `leaves`. `shuns`:
+   * with nothing that hunts nearer than this to him or to it, whether that has seen him or not.
    */
-  by: { /** From the near end of its ground, in the dark. */ waits: 9, /** A small one goes so far inside the fence, from the middle of its body, and stands turned so far from him, radians, its side to him: from the front it is a post among the fence's. */ small: { inside: 1.4, turned: 1.2 }, comes: 40, leaves: 48, along: 1.2, pace: [0.8, 3.4], steps: 1.4, shuns: 26 },
+  by: {
+    /** From the near end of its ground, in the dark, or half its length. */
+    waits: 3, comes: 40, leaves: 48, along: 1.2, pace: 3.4, lead: 2.3, /** Its pace where it is farther before him than that. */ waitsFor: 2.2, shuns: 26,
+    /** Standing it is turned so far from him, radians, the way it will go: its head is on him. */
+    turned: 0.6,
+    /** A small one goes so far inside the fence, from the middle of its body, and stands with its side to him: from the front it is a post among the fence's. */
+    small: { inside: 1.4, turned: 1.2, pace: 4.2 },
+    /**
+     * How it moves (2026-12-29, seen on a film of it: twenty-four metres of animal came about in a second, were at once at their full pace, and their feet slid). It turns `length` over its own length, radians a second, between these two, and
+     * slower as it comes round (`eases`); standing, only once he is so far round (`from`), and then until it is there (`till`). Its feet go round so much of its length off its middle, metres at the most.
+     */
+    turn: { most: 2.2, least: 0.45, length: 10, eases: 2.2, from: 0.6, till: 0.08, feet: [0.2, 2.5] },
+    /** And it gathers and loses so much pace a second, is slower as it has less to go, and goes straight to the place from so near. */
+    gathers: { gains: 1.8, loses: 2.6, least: 0.5, eases: 1.3, near: 1.2 },
+    /** What one step of the clips as they are drawn covers: metres for each second of it (assets/looks/brochure/herbivores.ts), its walk and each kind's run. */
+    strides: { walk: 1.5, run: { gallimimus: 8, triceratops: 8, stegosaurus: 3.5, diplodocus: 4.3 } as Readonly<Partial<Record<SpeciesId, number>>> },
+  },
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
   /** So far behind the fence it waits. */

@@ -2,6 +2,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { RoadLevel } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView, OpeningMoment, SceneryView, SoundCue } from '../../contract/view.ts'
 import { dearsOf, offFence } from '../breach/dear.ts'
 import { DEAR } from '../data/dear.ts'
@@ -36,9 +37,14 @@ export function dearEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return dearsOf(level, b).flatMap((d): EntityView[] => {
     const g = level.road!.shut![d.gate], own = g?.dear
     if (own === undefined || d.does === 'gone' || distance(d.at, b.player.at) > SEEN) return []
-    const traits = own.genes === undefined ? undefined : lookOf(own.species, own.genes)
-    return [entity(key(d.gate), SPECIES[own.species].asset, v3(d.at.x, groundAt(level, d.at), d.at.z), { facing: d.facing, clip: clipOf(d.does), clipTime: ((b.tick - d.since) / TICK_HZ) * (g?.near === true && d.does === 'comes' ? DEAR.by.steps : 1), ...(traits === undefined ? {} : { traits, scale: bornScale(traits) }) })]
+    const traits = own.genes === undefined ? undefined : lookOf(own.species, own.genes), scale = traits === undefined ? 1 : bornScale(traits)
+    return [entity(key(d.gate), SPECIES[own.species].asset, v3(d.at.x, groundAt(level, d.at), d.at.z), { facing: d.facing, ...(g?.near === true ? stepsOf(d, own.species, scale, b.tick) : { clip: clipOf(d.does), clipTime: (b.tick - d.since) / TICK_HZ }), ...(traits === undefined ? {} : { traits, scale }) })]
   })
+}
+/** Its steps by the ground its feet have gone, on its way and as it turns, so that none of them slides. */
+function stepsOf(d: ReturnType<typeof dearsOf>[number], species: SpeciesId, scale: number, tick: number): Pick<EntityView, 'clip' | 'clipTime'> {
+  const clip = d.turns === true ? 'walk' as const : clipOf(d.does), { walk, run } = DEAR.by.strides
+  return { clip, clipTime: clip === 'idle' ? (tick - d.since) / TICK_HZ : (d.went ?? 0) / ((clip === 'run' ? (run[species] ?? walk) : walk) * scale) }
 }
 /** What each wears, by its key. */
 export const dearCoats = (level: BreachLevel, b: BreachState): Readonly<Record<string, string>> =>
