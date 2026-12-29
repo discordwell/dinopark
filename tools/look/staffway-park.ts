@@ -1,13 +1,11 @@
 /**
  * A zoo with three pens in a row, for tools/look/staffway.ts and staffway-page.ts: two of large animals, whose keepers come from below and round which a guests' walk goes all the way,
- * and one of a small one with the ordinary back area, a road and a gate on the ground. Laid by the rules' own acts but for the walk round, which they have no act for.
+ * and one of a small one with the ordinary back area, a road and a gate on the ground. Laid by the rules' own acts.
  */
 import type { SpeciesId } from '../../src/contract/park.ts'
-import { act, type Action } from '../../src/core/frontback/actions.ts'
-import { KIND, cellOf, isLane, isPath, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../src/core/frontback/park.ts'
+import { act, type Action, type Served } from '../../src/core/frontback/actions.ts'
+import { KIND, cellOf, newFbPark, squareCells, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../src/core/frontback/park.ts'
 import { spotAt, sxOf, syOf } from '../../src/core/frontback/pieces.ts'
-import { keeperSteps } from '../../src/core/frontback/rules.ts'
-import { nextCell } from '../../src/core/frontback/ways.ts'
 
 export interface RowOfPens { readonly park: FbPark; /** Served from below, a walk all round them. */ readonly round: readonly number[]; /** With its back area on the ground. */ readonly plain: number; /** The middle of them all, in squares. */ readonly at: { readonly x: number; readonly y: number } }
 
@@ -16,43 +14,17 @@ export function rowOfPens(): RowOfPens {
   let park: FbPark = { ...bare, round: 5, cashM: 900, terrain: bare.terrain.map(() => 'open' as const) }
   const does = (a: Action): void => { const out = act(park, a); if (!out.ok) throw new Error(`${JSON.stringify(a)}: ${JSON.stringify(out.refusal)}`); park = out.park }
   // The yards first, so that each pen is fed from its own. All backs to the south, where the day looks from.
-  const turn: Turn = 'north', pen = (species: SpeciesId, x: number, y: number): void => does({ type: 'pen', species, corner: cellOf(x, y), turn, fence: 'wire' })
-  for (const corner of [cellOf(8, 12), cellOf(15, 11)]) does({ type: 'building', kind: 'yard', corner, turn })
-  pen('triceratops', 4, 5)
-  pen('stegosaurus', 9, 5)
-  pen('gallimimus', 15, 6)
+  const turn: Turn = 'north', pen = (species: SpeciesId, x: number, y: number, served: Served): void => does({ type: 'pen', species, corner: cellOf(x, y), turn, fence: 'wire', ...served })
+  does({ type: 'building', kind: 'yard', corner: cellOf(8, 12), turn, way: 'tunnel' })
+  does({ type: 'building', kind: 'yard', corner: cellOf(15, 11), turn })
+  pen('triceratops', 4, 5, { way: 'tunnel', round: true })
+  pen('stegosaurus', 9, 5, { way: 'tunnel', round: true })
+  pen('gallimimus', 15, 6, { way: 'back' })
   const [plain, ...round] = park.pens.slice(-3).map((p) => p.id).reverse() as [number, number, number]
-  const { kind, pathParent, laneParent } = walkedRound(park, round)
-  return { park: { ...park, kind, pathParent, laneParent }, round, plain, at: { x: 10.5, y: 8 } }
-}
-
-type Ground = Pick<FbPark, 'kind' | 'pathParent' | 'laneParent'>
-/** The ground of a park with a guests' walk all round some of its pens, and of its staff paths only each pen's own way to the nearest yard. */
-function walkedRound(park: FbPark, round: readonly number[]): Ground {
-  const kind = Uint8Array.from(park.kind), pathParent = Int16Array.from(park.pathParent), laneParent = Int16Array.from(park.laneParent), steps = keeperSteps(park), used = new Set<number>()
-  for (const p of park.pens) for (let c = penEnds(p).back; c >= 0; c = nextCell(steps, c, 0)) { used.add(c); laneParent[c] = nextCell(steps, c, 0) }
-  kind.forEach((k, c) => { if (isLane(k) && !used.has(c)) { kind[c] = k === KIND.under ? KIND.path : KIND.free; laneParent[c] = -2 } })
-  // The walk round: whatever is free becomes one, and where the keepers' way lies it goes over.
-  for (const id of round) {
-    const its = park.pens.find((p) => p.id === id)!, x0 = xOf(its.corner) - 1, y0 = yOf(its.corner) - 1, s = sideOf(its) + 1, ring: number[] = []
-    for (let i = 0; i < s; i++) ring.push(cellOf(x0 + i, y0))
-    for (let i = 0; i < s; i++) ring.push(cellOf(x0 + s, y0 + i))
-    for (let i = 0; i < s; i++) ring.push(cellOf(x0 + s - i, y0 + s))
-    for (let i = 0; i < s; i++) ring.push(cellOf(x0, y0 + s - i))
-    const from = ring.indexOf(penEnds(its).front)
-    ring.forEach((_, i) => {
-      const c = ring[(from + i) % ring.length]!, before = ring[(from + i - 1 + ring.length) % ring.length]!
-      if (isPath(kind[c]!)) return
-      if (kind[c] !== KIND.free && kind[c] !== KIND.lane) throw new Error(`the walk round pen ${id} meets something at ${xOf(c)}, ${yOf(c)}`)
-      kind[c] = kind[c] === KIND.lane ? KIND.under : KIND.path
-      pathParent[c] = before
-    })
-  }
-  return { kind, pathParent, laneParent }
+  return { park, round, plain, at: { x: 10.5, y: 8 } }
 }
 
 export interface TestPlace {
-  /** `below`: the squares of the tunnel that a house stands on, as `laneParent` has the others (src/game/builder/staffway.ts). */
   readonly park: FbPark & { readonly below: Int16Array }
   readonly pen: number
   readonly yard: number
@@ -66,19 +38,20 @@ export function testPlace(): TestPlace {
   const bare = newFbPark(7), row = 5
   let park: FbPark = { ...bare, round: 5, cashM: 900, terrain: bare.terrain.map(() => 'open' as const) }
   const does = (a: Action): void => { const out = act(park, a); if (!out.ok) throw new Error(`${JSON.stringify(a)}: ${JSON.stringify(out.refusal)}`); park = out.park }
-  does({ type: 'building', kind: 'yard', corner: cellOf(1, row - 1), turn: 'east' })
+  does({ type: 'building', kind: 'yard', corner: cellOf(1, row - 1), turn: 'east', way: 'tunnel' })
   const yard = park.buildings.at(-1)!.id
-  does({ type: 'pen', species: 'triceratops', corner: cellOf(13, row - 2), turn: 'east', fence: 'wire' })
-  const pen = park.pens.at(-1)!.id, { kind, pathParent, laneParent } = walkedRound(park, [pen]), owner = Int16Array.from(park.owner), hotel = { id: 900, corner: cellOf(7, row - 1), side: 3, turn: 'south' } as const
+  does({ type: 'pen', species: 'triceratops', corner: cellOf(13, row - 2), turn: 'east', fence: 'wire', way: 'tunnel', round: true })
+  const pen = park.pens.at(-1)!.id, kind = Uint8Array.from(park.kind), pathParent = Int16Array.from(park.pathParent), owner = Int16Array.from(park.owner), hotel = { id: 900, corner: cellOf(7, row - 1), side: 3, turn: 'south' } as const
   // A walk across the tunnel, and on before the hotel's door to the one round the pen.
   const walk = [...Array.from({ length: row }, (_, i) => cellOf(5, i + 2)), ...Array.from({ length: 7 }, (_, i) => cellOf(5 + i, row + 2))]
-  walk.forEach((c, i) => { kind[c] = isLane(kind[c]!) ? KIND.under : KIND.path; pathParent[c] = i ? walk[i - 1]! : -1 })
-  const below = new Int16Array(kind.length).fill(-2)
-  for (const c of squareCells(hotel.corner, hotel.side)!) { if (isLane(kind[c]!)) below[c] = laneParent[c]!; kind[c] = KIND.building; owner[c] = hotel.id }
+  walk.forEach((c, i) => { kind[c] = KIND.path; pathParent[c] = i ? walk[i - 1]! : -1 })
+  for (const c of squareCells(hotel.corner, hotel.side)!) { kind[c] = KIND.building; owner[c] = hotel.id }
+  // Of the tunnels only this one: that from the yard to the laboratory is no part of the picture.
+  const mouth = cellOf(3, row), below = park.below!.map((p, c) => (yOf(c) !== row ? -2 : c === mouth ? -1 : p))
   // The bed lies right over it, two spots by two, and a tree stands on either side of that.
   const piece = (id: number, what: 'flowers' | 'trees', x: number, y: number, look = 0): FbPiece => ({ id, kind: what, spot: spotAt(10 * 4 + x, row * 4 + y), turn: 'south', look, ink: 0, day: 0 })
   const decor = [piece(901, 'flowers', 1, 1), piece(902, 'flowers', 2, 1), piece(903, 'flowers', 1, 2), piece(904, 'flowers', 2, 2), piece(905, 'trees', 0, 0, 1), piece(906, 'trees', 3, 0, 2)]
-  return { park: { ...park, kind, pathParent, laneParent, owner, decor, below }, pen, yard, hotel, at: { x: 9, y: row } }
+  return { park: { ...park, kind, pathParent, owner, decor, below }, pen, yard, hotel, at: { x: 9, y: row } }
 }
 
 /** What of a zone's site the test place takes, laid from the corner of two squares of his that lie side by side (`left`, `top`: that corner's cell); the rest of the zone stays as it is. */

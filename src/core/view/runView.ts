@@ -49,6 +49,7 @@ import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { acrossLane } from './laneWay.ts'
+import { zooServe, type ServeOffer } from './wayPlates.ts'
 import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
@@ -593,6 +594,8 @@ export interface AnimalView {
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
+  /** A tunnel in place of its back area, or the walk all the way round it (wayPlates.ts). */
+  readonly serves?: ServeOffer | null
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
@@ -690,7 +693,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
-    fence: fenceOffer(run, p),
+    fence: fenceOffer(run, p), ...(run.offers ? {} : { serves: zooServe(run.park, pen, cash) }),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,

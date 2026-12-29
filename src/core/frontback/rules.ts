@@ -85,7 +85,7 @@ export function stepsTo({ back, tunnel }: Fed, pen: FbPen): number {
 }
 
 /** The other three sides of a pen from which guests may look in: with a back area only two. */
-const sidesOf = (pen: FbPen): readonly Turn[] => TURNS.filter((t) => t !== pen.turn && (pen.tunnel || t !== across(pen.turn)))
+export const sidesOf = (pen: FbPen): readonly Turn[] => TURNS.filter((t) => t !== pen.turn && (pen.tunnel || t !== across(pen.turn)))
 /** The squares of the guests' walk that run along those sides, side by side, by the steps from the gate. */
 export const besidePen = (pen: FbPen, walked: Int16Array): readonly { readonly side: Turn; readonly cells: readonly number[] }[] =>
   sidesOf(pen).flatMap((side) => { const cells = sideSquares(pen, side).filter((c) => c >= 0 && walked[c]! >= 0); return cells.length ? [{ side, cells }] : [] })

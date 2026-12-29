@@ -1,35 +1,30 @@
 /**
- * The keepers' tunnels on the plan: which squares of the staff paths run below, where their doors and mouths stand, and what of today's road on the
- * ground stays (looks/brochure/staffway has the pieces). On trial behind the address (2026-12-29): `?tunnel=b` draws every staff path
- * as a tunnel, `?tunnel=b.12.15` leaves pens 12 and 15 their back area on the ground. Without it nothing here is asked. Drawn only: no rule reads it.
+ * The keepers' tunnels on the plan: where they run, where their doors and mouths stand, and the rails all round a pen (looks/brochure/staffway has the pieces). What runs below and what is a
+ * back area on the ground the rules say (core/frontback/staffWay.ts). The look is B, the owner's choice of 2026-12-29; the address may ask for another, to compare (`?tunnel=ribs`).
  */
 import { ALL_SKY, STAFFWAY_LOOKS, WHOLE, doorOf as doorPiece, doorVariant, mouthOf, mouthVariant, runOf, runVariant, shinesOf, type Door, type Lit, type Mouth, type Open, type Run, type Shine, type StaffwayLook } from '../../assets/looks/brochure/staffway/index.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
-import type { Disc, EntityView, GuestView } from '../../contract/view.ts'
+import type { Disc, EntityView } from '../../contract/view.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { KIND, TURNS, cellOf, doorOf, isLane, isPath, isSolid, penEnds, sideOf, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { KIND, TURNS, doorOf, doorSquare, isLane, isPath, isSolid, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { joinMask, pathMasks } from '../../core/frontback/meadow.ts'
 import { laidOn, spotAt } from '../../core/frontback/pieces.ts'
-import { createRng } from '../../core/rng.ts'
-import { keeperSteps } from '../../core/frontback/rules.ts'
-import { nextCell } from '../../core/frontback/ways.ts'
+import { sidesOf } from '../../core/frontback/rules.ts'
+import { DOOR_IN, TO } from '../../core/frontback/staffWay.ts'
+import { hasMouth, isBelow, mouthsOf, nextCell, stepsBelow } from '../../core/frontback/ways.ts'
 
-interface Asked { readonly look: StaffwayLook; /** The pens that keep their back area on the ground. */ readonly road: ReadonlySet<number> }
-let asked: Asked | null = null, lines = new WeakMap<FbPark, Map<number, readonly EntityView[]>>()
+const HIS: StaffwayLook = 'b'
+let looks: StaffwayLook = HIS, lines = new WeakMap<FbPark, Map<number, readonly EntityView[]>>()
 export function chooseStaffway(word: string | null): void {
-  const [look, ...road] = word?.split('.') ?? []
   lines = new WeakMap()
-  asked = STAFFWAY_LOOKS.includes(look as StaffwayLook) ? { look: look as StaffwayLook, road: new Set(road.map(Number)) } : null
+  looks = STAFFWAY_LOOKS.find((l) => l === word) ?? HIS
 }
-/** The look the tunnels have; null: the staff paths are roads. */
-export const staffwayLook = (): StaffwayLook | null => asked?.look ?? null
+/** The look the tunnels have. */
+export const staffwayLook = (): StaffwayLook => looks
 /** Whether a pen is served from below. */
-export const fromBelow = (pen: number): boolean => asked !== null && !asked.road.has(pen)
+export const fromBelow = (pen: Pick<FbPen, 'tunnel'>): boolean => pen.tunnel === true
 
-/** Metres from a pen's fence in to the middle of its keepers' door. */
-export const DOOR_IN = 4.6
-const TO: Readonly<Record<Turn, readonly [number, number]>> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }
 /** The day looks from the south-east: what has a front turns it to the south or to the east. */
 const SOUTH = 0, EAST = Math.PI / 2
 
@@ -45,7 +40,7 @@ export function doorAt(side: Turn, gate: { readonly x: number; readonly z: numbe
 /** A pen's door in place of its gate at the back. */
 export function doorEntity(key: string, side: Turn, gate: { readonly x: number; readonly z: number }, tint: EntityView['tint'] = 'none', lit: Lit = 'still'): EntityView {
   const d = doorAt(side, gate)
-  return entity(key, 'staff.door', d.x, d.z, d.facing, doorVariant(asked!.look, { from: d.from, lit }), tint)
+  return entity(key, 'staff.door', d.x, d.z, d.facing, doorVariant(looks, { from: d.from, lit }), tint)
 }
 
 /** One square of it, by the sides it goes on to (1 north, 2 east, 4 south, 8 west), and what of each lies open to the sky: one of six pieces, turned. */
@@ -54,30 +49,16 @@ export function runEntity(cell: number, mask: number, over: Run['over'], lit: Li
   while (![0, 1, 3, 5, 7, 15].includes(joins)) { joins = (joins >> 1) | ((joins & 1) << 3); sky = [sky[1], sky[2], sky[3], sky[0]]; turn++ }
   const { x, z } = middle(cell)
   // Its key says all that it is, for what repeats is laid again by its key.
-  return entity(`tunnel:${cell}:${mask}:${over}:${lit}${open === ALL_SKY ? '' : `:${open.map((o) => o?.join('-') ?? 'x').join()}`}`, 'staff.tunnel', x, z, (-turn * Math.PI) / 2, runVariant(asked!.look, { joins: joins as Run['joins'], over, sky, lit }), 'none')
+  return entity(`tunnel:${cell}:${mask}:${over}:${lit}${open === ALL_SKY ? '' : `:${open.map((o) => o?.join('-') ?? 'x').join()}`}`, 'staff.tunnel', x, z, (-turn * Math.PI) / 2, runVariant(looks, { joins: joins as Run['joins'], over, sky, lit }), 'none')
 }
 
-/** Whoever goes down here: a yard's and the laboratory's keepers with their cart. The other houses of the works have a door of their own. */
-const CARTS = (b: Pick<FbBuilding, 'kind'>): boolean => b.kind === 'yard' || b.kind === 'lab'
 function mouthEntity(b: FbBuilding, cell: number, lit: Lit = 'still'): EntityView {
-  const { x, z } = middle(cell), look = asked!.look
-  if (!CARTS(b)) return entity(`mouth:${b.id}`, 'staff.door', x, z, b.turn === 'west' || b.turn === 'south' ? EAST : SOUTH, doorVariant(look, { from: 'behind', lit }), 'none')
+  const { x, z } = middle(cell), look = looks
+  // The other houses of the works have a door of their own.
+  if (!hasMouth(b)) return entity(`mouth:${b.id}`, 'staff.door', x, z, b.turn === 'west' || b.turn === 'south' ? EAST : SOUTH, doorVariant(look, { from: 'behind', lit }), 'none')
   // The house lies behind its door's square: to the south of one that opens north, and so on round.
   const at = ({ north: [SOUTH, 'front'], west: [EAST, 'front'], south: [EAST, 'right'], east: [SOUTH, 'left'] } as const satisfies Record<Turn, readonly [number, Mouth['yard']]>)[b.turn]
   return entity(`mouth:${b.id}`, 'staff.mouth', x, z, at[0], mouthVariant(look, { yard: at[1], lit }), 'none')
-}
-
-/**
- * The staff paths below the site, square by square as `kind` has them: those of `kind`, and those of the layer of their own that the rules are to have (home/all-round), as
- * `laneParent` is: -2 where there is none. Until it is there the picture tools set it, for the squares something stands on.
- */
-type WithBelow = FbPark & { readonly below?: Int16Array }
-const grounds = new WeakMap<Int16Array, Uint8Array>()
-function groundBelow(park: WithBelow): Uint8Array {
-  if (!park.below) return park.kind
-  let out = grounds.get(park.below)
-  if (!out) grounds.set(park.below, (out = park.kind.map((k, c) => (park.below![c] === -2 ? k : isPath(k) ? KIND.under : KIND.lane))))
-  return out
 }
 
 /** Metres from a square's middle to where a walk's paving ends. */
@@ -96,12 +77,9 @@ function skyOver(park: FbPark, c: number, mask: number, rails: ReadonlySet<strin
   return sky.every((o) => o === WHOLE) ? ALL_SKY : [sky[0]!, sky[1]!, sky[2]!, sky[3]!]
 }
 
-/** The lane squares from a pen's back to the house that feeds it, its own first. */
-function wayOf(park: FbPark, pen: FbPen): number[] {
-  const out: number[] = []
-  const ground = groundBelow(park)
-  for (let c = penEnds(pen).back; c >= 0 && isLane(ground[c]!) && out.length < ground.length; c = park.laneParent[c]!) out.push(c)
-  return out
+/** The squares before a door from below on which nothing of a back area lies but that door's own. */
+function mouthsAlone(park: FbPark): ReadonlySet<number> {
+  return new Set(park.buildings.flatMap((b) => { const door = b.kind === 'visitorCenter' ? -1 : doorOf(b); return door >= 0 && isBelow(park, door) && joinMask(door, (n) => isLane(park.kind[n]!)) === 0 ? [door] : [] }))
 }
 export interface Laid {
   /** The tunnels, their mouths, and no doors: a pen has its own. */
@@ -109,20 +87,18 @@ export interface Laid {
   /** The squares that stay a road on the ground. */
   readonly road: ReadonlySet<number>
 }
-/** The staff paths of a park as they are drawn; null: all of them are roads. */
+/** The staff paths of a park as they are drawn; null: all of them are back areas on the ground. */
 export function staffwayOf(park: FbPark, shown: (cell: number) => boolean = () => true): Laid | null {
-  if (!asked) return null
-  const road = new Set(park.pens.filter((p) => !fromBelow(p.id)).flatMap((p) => wayOf(park, p)))
-  const ground = groundBelow(park), rails = new Set(roundPens(park).map(({ cell, to }) => `${cell}:${to}`))
-  const below = (c: number): boolean => isLane(ground[c]!) && shown(c) && !road.has(c)
-  const mouths = new Map<number, FbBuilding>(), into = new Map<number, number>()
-  for (const b of park.buildings) if (b.kind !== 'visitorCenter') { const door = doorOf(b); if (door >= 0 && below(door)) mouths.set(door, b) }
-  for (const p of park.pens) { const { back } = penEnds(p); if (back >= 0 && below(back)) into.set(back, (into.get(back) ?? 0) | (1 << TURNS.indexOf(p.turn))) }
+  if (!park.below) return null
+  const alone = mouthsAlone(park), road = new Set(Array.from(park.kind, (k, c) => (isLane(k) && !alone.has(c) ? c : -1)).filter((c) => c >= 0)), rails = new Set(roundPens(park).map(({ cell, to }) => `${cell}:${to}`))
+  const below = (c: number): boolean => isBelow(park, c) && shown(c), mouths = new Map<number, FbBuilding>()
+  for (const b of park.buildings) if (b.kind !== 'visitorCenter' && (b.tunnel || hasMouth(b))) { const door = doorOf(b); if (door >= 0 && below(door)) mouths.set(door, b) }
   const pieces: EntityView[] = []
   for (let c = 0; c < park.kind.length; c++) {
-    if (!below(c)) continue
-    const house = mouths.get(c), mask = joinMask(c, below) | (into.get(c) ?? 0)
-    pieces.push(runEntity(c, mask, house && CARTS(house) ? 'mouth' : park.terrain[c] === 'water' ? 'water' : 'grass', 'still', skyOver(park, c, mask, rails)))
+    // In a pen there is its door alone.
+    if (!below(c) || park.kind[c] === KIND.pen) continue
+    const house = mouths.get(c), mask = joinMask(c, below)
+    pieces.push(runEntity(c, mask, house && hasMouth(house) ? 'mouth' : 'grass', 'still', skyOver(park, c, mask, rails)))
     if (house) pieces.push(mouthEntity(house, c))
   }
   return { pieces, road }
@@ -130,7 +106,7 @@ export function staffwayOf(park: FbPark, shown: (cell: number) => boolean = () =
 
 /** The middle of the bay in a pen's fence that its back is at. */
 function gateOf(p: FbPen): { x: number; z: number } {
-  const { x, z } = middle(penEnds(p).back), [dx, dz] = TO[p.turn]
+  const { x, z } = middle(doorSquare(p)), [dx, dz] = TO[across(p.turn)]
   return { x: x + (dx * M) / 2, z: z + (dz * M) / 2 }
 }
 /**
@@ -138,7 +114,6 @@ function gateOf(p: FbPen): { x: number; z: number } {
  * yard the ways of all it is nearest to. Beyond the squares its keepers walk for that animal the way is broken, and so is what stands at its door.
  */
 export function litWays(park: FbPark, of: number): readonly EntityView[] {
-  if (!asked) return []
   // It is asked for in every picture while a window is open.
   let all = lines.get(park), out = all?.get(of)
   if (!all) lines.set(park, (all = new Map()))
@@ -146,36 +121,37 @@ export function litWays(park: FbPark, of: number): readonly EntityView[] {
   return out
 }
 function lineOf(park: FbPark, of: number): EntityView[] {
-  if (!park.pens.some((p) => p.id === of) && !park.buildings.some((b) => b.id === of && CARTS(b))) return []
-  const steps = keeperSteps({ buildings: park.buildings, kind: groundBelow(park) }), house = park.buildings.find((b) => b.id === of), out: EntityView[] = [], joins = new Map<number, number>(), near = new Set<number>()
+  if (!park.pens.some((p) => p.id === of && p.tunnel) && !park.buildings.some((b) => b.id === of && hasMouth(b))) return []
+  const steps = stepsBelow(park, mouthsOf(park)), house = park.buildings.find((b) => b.id === of), out: EntityView[] = [], joins = new Map<number, number>(), near = new Set<number>()
   const link = (a: number, b: number): void => TURNS.forEach((t, i) => { if (xOf(a) + TO[t][0] === xOf(b) && yOf(a) + TO[t][1] === yOf(b)) joins.set(a, (joins.get(a) ?? 0) | (1 << i)) })
   for (const p of park.pens) {
-    const { back } = penEnds(p)
-    if ((house ? false : p.id !== of) || !fromBelow(p.id) || back < 0) continue
+    const back = doorSquare(p)
+    if ((house ? false : p.id !== of) || !fromBelow(p)) continue
     const way = [back]
     for (let c = nextCell(steps, back, 0); c >= 0; c = nextCell(steps, c, 0)) way.push(c)
     const reaches = steps[way.at(-1)!] === 0
     if (house && way.at(-1) !== doorOf(house)) continue
-    const reach = FB_SPECIES[p.species].reach, lit: Lit = reaches && steps[back]! <= reach ? 'serves' : 'tooFar'
+    // Its last square is the pen's own.
+    const reach = FB_SPECIES[p.species].reach + 1, lit: Lit = reaches && steps[back]! <= reach ? 'serves' : 'tooFar'
     out.push(doorEntity(`lit:${p.id}:${lit}`, across(p.turn), gateOf(p), 'none', lit))
     if (!reaches) continue
-    joins.set(back, (joins.get(back) ?? 0) | (1 << TURNS.indexOf(p.turn)))
     way.forEach((c, i) => { if (steps[c]! <= reach) near.add(c); const next = way[i + 1]; if (next !== undefined) { link(c, next); link(next, c) } })
   }
   for (const [c, mask] of joins) { const e = runEntity(c, mask, 'grass', near.has(c) ? 'serves' : 'tooFar'); out.push({ ...e, key: `lit:${e.key}` }) }
-  for (const b of park.buildings) if (CARTS(b) && joins.has(doorOf(b))) { const e = mouthEntity(b, doorOf(b), 'serves'); out.push({ ...e, key: `lit:${e.key}` }) }
+  for (const b of park.buildings) if (hasMouth(b) && joins.has(doorOf(b))) { const e = mouthEntity(b, doorOf(b), 'serves'); out.push({ ...e, key: `lit:${e.key}` }) }
   return out
 }
 
 /** Metres from a door and from a mouth within which keepers are seen; between them they are below. */
 const SEEN = { door: 9, mouth: 13 } as const
-const above = new WeakMap<FbPark, readonly (Disc & { readonly pen?: number })[]>()
+const above = new WeakMap<FbPark, readonly Disc[]>()
 /** Whether whoever goes by the staff paths is above the ground at a place. */
 export function seenThere(park: FbPark, x: number, z: number): boolean {
-  if (!asked) return true
+  if (!park.below) return true
   let at = above.get(park)
   if (!at) above.set(park, (at = [
-    ...park.pens.flatMap((p) => { if (penEnds(p).back < 0) return []; if (!fromBelow(p.id)) return wayOf(park, p).map((c) => ({ ...middle(c), r: M })); const { x, z } = doorstep(p); return [{ x, z, r: SEEN.door }] }),
+    ...Array.from(park.kind).flatMap((k, c) => (isLane(k) ? [{ ...middle(c), r: M }] : [])),
+    ...park.pens.flatMap((p) => { if (!fromBelow(p)) return []; const { x, z } = doorstep(p); return [{ x, z, r: SEEN.door }] }),
     ...park.buildings.filter((b) => b.kind !== 'visitorCenter' && doorOf(b) >= 0).map((b) => ({ ...middle(doorOf(b)), r: SEEN.mouth })),
   ]))
   return at.some((d) => (d.x - x) ** 2 + (d.z - z) ** 2 < d.r * d.r)
@@ -186,40 +162,25 @@ export function doorstep(p: FbPen): { readonly x: number; readonly z: number } {
   return { x: d.x + s * 4.6 + c * 3.4, z: d.z + c * 4.6 - s * 3.4 }
 }
 
-/** The squares of the guests' walk that run along a side of a pen other than its front, where nothing of the works is above the ground: each with the side the pen lies to. */
+/** The squares of the guests' walk that run along a side of a pen guests look in from besides its front: each with the side the pen lies to. */
 function roundPens(park: FbPark): { readonly pen: FbPen; readonly cell: number; readonly to: Turn }[] {
-  return !asked ? [] : park.pens.filter((p) => fromBelow(p.id)).flatMap((p) => {
-    const x0 = xOf(p.corner), y0 = yOf(p.corner), side = sideOf(p), { front } = penEnds(p)
-    return TURNS.flatMap((t) => (t === p.turn ? [] : Array.from({ length: side }, (_, i) => t === 'north' ? cellOf(x0 + i, y0 - 1) : t === 'south' ? cellOf(x0 + i, y0 + side) : t === 'west' ? cellOf(x0 - 1, y0 + i) : cellOf(x0 + side, y0 + i))
-      .flatMap((cell) => (cell >= 0 && cell !== front && isPath(park.kind[cell]!) ? [{ pen: p, cell, to: across(t) }] : []))))
-  })
+  return park.pens.flatMap((pen) => sidesOf(pen).flatMap((t) => sideSquares(pen, t).flatMap((cell) => (cell >= 0 && isPath(park.kind[cell]!) ? [{ pen, cell, to: across(t) }] : []))))
 }
-/** The rails people look in at all the way round a pen. On trial with the tunnels: no rule counts who stands there yet. */
+/** The rails people look in at all the way round a pen (core/running/sights.ts puts them there). */
 export const lookouts = (park: FbPark): EntityView[] => roundPens(park).map(({ cell, to }) => {
   const { x, z } = middle(cell)
   return entity(`lookout:${cell}:${to}`, 'walk.lookout', x, z, { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[to], 0, 'none')
 })
-/** Metres to either side of a square's middle at which people stand at such a rail, and how far from the walk's middle. */
-const STAND = { along: [-7.6, -5.4, 5.2, 7.4, -1.2, 1.4], out: 8.6 } as const
-/** And those who stand there, by the square alone. */
-export function atRails(park: FbPark): GuestView[] {
-  return roundPens(park).flatMap(({ cell, to }, k) => {
-    const rng = createRng(park.mapSeed).fork(`rail:${cell}:${to}`), { x, z } = middle(cell), [dx, dz] = TO[to]
-    return STAND.along.flatMap((along, i): GuestView[] => (rng.next() < 0.3 ? [] : [{
-      x: x + dx * STAND.out + dz * (along + rng.next()), z: z + dz * STAND.out + dx * (along + rng.next()), facing: Math.atan2(dx, dz) + (rng.next() - 0.5) * 0.7, variant: (k * 5 + i * 7) % 12, clip: rng.next() < 0.25 ? 'wave' : 'idle',
-    }]))
-  })
-}
 
 const shines = new Map<string, readonly Shine[]>(), litKept = new WeakMap<FbPark, readonly { readonly x: number; readonly z: number; readonly r: number }[]>()
 /** Metres on the ground, away from the eye, that a metre of height covers in the day's view: a light up on a wall is laid on the ground behind it, where it is seen. */
 const BEHIND = Math.SQRT1_2 * Math.sqrt(3), /** Metres of light round what shines. */ ROUND = 1
 /** What of the tunnels gives light of an evening, as the dusk lays it (running/dusk.ts): each grating, and the lamps of doors and mouths. */
 export function waysLit(park: FbPark): readonly { readonly x: number; readonly z: number; readonly r: number }[] {
-  if (!asked) return []
+  if (!park.below) return []
   let out = litKept.get(park)
   if (out) return out
-  const doors = park.pens.flatMap((p) => (fromBelow(p.id) && penEnds(p).back >= 0 ? [doorEntity(`${p.id}`, across(p.turn), gateOf(p))] : []))
+  const doors = park.pens.flatMap((p) => (fromBelow(p) ? [doorEntity(`${p.id}`, across(p.turn), gateOf(p))] : []))
   out = [...(staffwayOf(park)?.pieces ?? []), ...doors].flatMap((e) => {
     const key = `${e.asset}:${e.variant}`, v = e.variant ?? 0
     let of = shines.get(key)
@@ -237,10 +198,10 @@ export function bareOver(park: FbPark): { readonly grown: readonly number[]; rea
   const laid = staffwayOf(park)
   if (!laid) return { grown: [], bare: [] }
   const grown: number[] = [], bare: Disc[] = []
-  const ground = groundBelow(park), below = (c: number): boolean => isLane(ground[c]!) && !laid.road.has(c)
+  const below = (c: number): boolean => isBelow(park, c), alone = mouthsAlone(park)
   for (let c = 0; c < park.kind.length; c++) {
-    if (park.kind[c] !== KIND.lane || laid.road.has(c)) continue
-    if (park.terrain[c] === 'open') grown.push(c)
+    if (!below(c) || (park.kind[c] !== KIND.free && !alone.has(c))) continue
+    if (alone.has(c) && park.terrain[c] === 'open') grown.push(c)
     const { x, z } = middle(c)
     bare.push({ x, z, r: BARE.r })
     TURNS.forEach((t, i) => { if (joinMask(c, below) & (1 << i)) for (let d = BARE.every; d <= M / 2; d += BARE.every) bare.push({ x: x + TO[t][0] * d, z: z + TO[t][1] * d, r: BARE.r }) })

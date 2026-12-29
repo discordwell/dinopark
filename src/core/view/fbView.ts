@@ -19,10 +19,12 @@ import { NO_WHY } from './refusals.ts'
 import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN,WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
 
+/** `said`: he has chosen the way himself, and it is not changed for him. */
+interface HeldServed extends Served { readonly said?: true }
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
-  | ({ readonly kind: 'part'; readonly part: Part } & Served)
-  | ({ readonly kind: 'moving'; readonly id: number } & Served)
+  | ({ readonly kind: 'part'; readonly part: Part } & HeldServed)
+  | ({ readonly kind: 'moving'; readonly id: number } & HeldServed)
   /** The Ice Age project's next part, to stake (04 8.3). */
   | { readonly kind: 'stake' }
 
@@ -134,6 +136,18 @@ export function heldAction(held: Held, corner: number, turn: Turn): Action {
   if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn, ...way, ...round }
   const act = placing(held.part, corner, turn)
   return act.type === 'pen' ? { ...act, ...way, ...round } : act.type === 'building' ? { ...act, ...way } : act
+}
+/** The same thing over a back area, where he has not chosen the tunnel himself; null for what has no other way. */
+function orBack(held: Held): Held | null {
+  if (held.kind === 'stake' || held.way !== 'tunnel' || held.said) return null
+  const { round: _, ...bare } = held
+  return { ...bare, way: 'back' }
+}
+/** What is held as it goes down there: the tunnel is laid by itself, and where none can be dug or paid for, a back area. */
+export function heldThere(park: FbPark, held: Held, corner: number, turn: Turn): { readonly held: Held; readonly preview: Preview } {
+  const preview = previewOf(park, heldAction(held, corner, turn)), back = preview.ok || (preview.refusal.code !== 'no-lane' && preview.refusal.code !== 'cash') ? null : orBack(held)
+  const other = back && previewOf(park, heldAction(back, corner, turn))
+  return other?.ok ? { held: back!, preview: other } : { held, preview }
 }
 /** How keepers would come to what is held. */
 export const heldWay = (park: FbPark, held: Held): StaffWay =>
@@ -265,11 +279,11 @@ export function fitCorners(park: FbPark, held: Held, turn: Turn): readonly numbe
   const key = `${JSON.stringify(held)}:${turn}`
   let out = byKey.get(key)
   if (!out) {
-    const side = sideOfHeld(park, held)
+    const side = sideOfHeld(park, held), back = orBack(held)
     const found: number[] = []
     for (let corner = 0; corner < W * H; corner++) {
       if (xOf(corner) > W - side || yOf(corner) > H - side) continue
-      if (act(park, heldAction(held, corner, turn)).ok) found.push(corner)
+      if (act(park, heldAction(held, corner, turn)).ok || (back && act(park, heldAction(back, corner, turn)).ok)) found.push(corner)
     }
     byKey.set(key, (out = found))
   }
@@ -348,8 +362,7 @@ export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
   if (!ui.held || ui.hover === null) return null
   const side = sideOfHeld(park, ui.held)
   const corner = heldCorner(park, ui.held, ui.hover, ui.turn)
-  const preview = ui.held.kind === 'part' ? hand(park, ui.held.part, corner, ui.turn) : ui.held.kind === 'moving' ? handMoving(park, ui.held.id, corner, ui.turn) : previewOf(park, { type: 'stake', corner })
-  return { corner, side, turn: ui.turn, held: ui.held, preview }
+  return { corner, side, turn: ui.turn, ...heldThere(park, ui.held, corner, ui.turn) }
 }
 
 export function fbFrame(park: FbPark, ui: FbUi): FbFrame {

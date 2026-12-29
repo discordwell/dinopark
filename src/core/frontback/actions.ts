@@ -11,7 +11,7 @@ import { isFolkThing } from '../data/folk.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { ROSTER } from '../data/risk.ts'
 import {
-  KIND, TURNS, animalPriceM, cheb, doorOf, doorSquare, draftOf, endsOf, groundTakes, inParcel, isLane, isPath, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, sideSquares, squareCells, xOf,
+  KIND, TURNS, animalPriceM, cellOf, cheb, doorOf, doorSquare, draftOf, endsOf, groundTakes, inParcel, isLane, isPath, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, sideSquares, squareCells, xOf, yOf,
   type StaffWay, type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
 } from './park.ts'
 import { lineById } from './line.ts'
@@ -427,7 +427,16 @@ function layRound(draft: Draft, pen: FbPen): { readonly cells: readonly number[]
     at.push(n)
   }
   if (cells.length) draft.walks = [...(draft.walks ?? []), ...cells]
-  return { cells, priceM }
+  // As one goes round it from its front, for whoever draws the line of it.
+  const round = roundFrom(pen)
+  return { cells: cells.sort((a, b) => round.indexOf(a) - round.indexOf(b)), priceM }
+}
+/** The squares round a pen in the order one walks them, on from its front. */
+function roundFrom(pen: FbPen): readonly number[] {
+  const n = sideOf(pen) + 1, x = xOf(pen.corner) - 1, y = yOf(pen.corner) - 1, side = Array.from({ length: n }, (_, i) => i)
+  const all = [...side.map((i) => cellOf(x + i, y)), ...side.map((i) => cellOf(x + n, y + i)), ...side.map((i) => cellOf(x + n - i, y + n)), ...side.map((i) => cellOf(x, y + n - i))]
+  const from = Math.max(0, all.indexOf(penEnds(pen).front))
+  return [...all.slice(from), ...all.slice(0, from)]
 }
 /** With a pen goes the walk that was laid round it, but for what goes round another. */
 function dropRound(draft: Draft, pen: FbPen): void {

@@ -18,7 +18,7 @@ import { BUTTON, MENDS_IN, MEND_NOW } from '../../core/view/fbWords.ts'
 import type { AnimalView } from '../../core/view/runView.ts'
 import type { PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
-import { CARD_WORDS } from '../../core/view/runWords.ts'
+import { CARD_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
@@ -94,6 +94,8 @@ export interface AnimalCardHandlers {
   mend(pen: number): void
   tower(pen: number): void
   fence(pen: number): void
+  /** A tunnel in place of its back area, or the walk all the way round. */
+  serve(pen: number, is: 'tunnel' | 'round'): void
   /** Shade, post, rack and pool set at its rail in one act (R376). */
   furnish(pen: number): void
   /** On the island: the electric fence taken down again, for what it cost; and the animal into a crate, to stand in another area. */
@@ -152,7 +154,7 @@ const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 const plainWalk = (look: PenLook): PenLook => { const { walk: _, ...pen } = look; return pen }
 /** What costs money, or takes the animal out of its pen: not done by a click where the last one was, which was on something else before the card came (breeds-3: $3M for a fence nobody wanted). */
-const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'furnish', 'unfence', 'crate', 'move', 'sell', 'walk'])
+const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'serve', 'furnish', 'unfence', 'crate', 'move', 'sell', 'walk'])
 /** Pixels the pointer has to have gone since the card opened. */
 const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
@@ -200,6 +202,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
+    else if (action === 'serve') on.serve(pen, data.v === 'round' ? 'round' : 'tunnel')
     else if (action === 'furnish') on.furnish(pen)
     else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
@@ -318,6 +321,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
             : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : '',
+        v.serves ? `<button class="${wide}" data-action="serve" data-v="${v.serves.is}" ${v.serves.affordable ? '' : unpaid(v.serves.priceM)}><span>${esc(WAY_NAMES[v.serves.is])}${Math.round(v.serves.guests) ? bringsHtml(v.serves.guests) : ''}</span>${price(money(v.serves.priceM))}</button>`
+          // Bought, it keeps its place, as the fence does.
+          : v.serves === null && pressed.has('serve') ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : '',
         v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${tip(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}>${esc(CARD_WORDS.crate)}${price(money(v.crateM))}</button>`,
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(money(v.moveM))}</button>`]),

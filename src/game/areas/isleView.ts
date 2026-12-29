@@ -29,7 +29,9 @@ import { areaName, areaOf, isleDate, letterNow, type Area, type Isle } from '../
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
-import { buildingsOf, penById } from '../../core/frontback/park.ts'
+import { buildingsOf, penById, type FbPen } from '../../core/frontback/park.ts'
+import { LENT_M } from '../../core/areas/site.ts'
+import { serveOffer } from '../../core/view/wayPlates.ts'
 import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
@@ -188,6 +190,16 @@ export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | nul
     ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
   }
 }
+const served = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof serveOffer>>>()
+/** What a pen's window offers for how its keepers come and who sees it, by what it does to the guests of the island. */
+function servesOn(isle: Isle, area: HeartId, pen: FbPen): ReturnType<typeof serveOffer> {
+  let of = served.get(isle.areas)
+  if (!of) served.set(isle.areas, (of = new Map()))
+  const key = `${area}:${pen.id}`
+  if (!of.has(key)) of.set(key, serveOffer(pen, (action) => { const t = tryAct({ ...isle, cashM: LENT_M }, { do: 'site', area, action }); return t.ok ? { priceM: t.priceM, guests: t.wanted } : null }, 0))
+  const o = of.get(key) ?? null
+  return o && { ...o, affordable: o.priceM <= isle.cashM + 1e-9 }
+}
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
 export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null): AnimalView | null {
   const run = walkOf(r, area), at = areaOf(r.isle, area)
@@ -212,6 +224,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
       ...(row?.own === 'drawn' ? [{ good: true, text: ANIMAL_NOTE.drawn }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []),
     ],
+    serves: servesOn(r.isle, area, own),
     crateM: MOVE_IN.crateM, sellM: crateSellsM(own), ...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),
   }
 }

@@ -1,12 +1,11 @@
 /** Which way round what is in hand stands in the zoo (R312): the way that works best at the spot under the pointer, and the ground to light for it. */
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { withLanesToCome } from '../frontback/actions.ts'
-import { preview } from '../frontback/hand.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { bestWay, litGround, type Lit, type Stand, type Way } from '../frontback/facing.ts'
 import { TURNS, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { cornerAt, fitCorners, heldAction, heldCorner, heldWay, sideOfHeld, towersOpened, viewsSpoiled, type Held } from './fbView.ts'
+import { cornerAt, fitCorners, heldCorner, heldThere, heldWay, sideOfHeld, towersOpened, viewsSpoiled, type Held } from './fbView.ts'
 
 let last: { readonly of: FbPark; readonly rich: FbPark } | null = null
 /** The park with money for anything: a place is as good when the purse is short. One value for as long as what stands is the same, so that what is worked out of it is kept. */
@@ -29,7 +28,7 @@ const EARLY_M = 1.5
 export function waysHere(park: FbPark, held: Held, cell: number, gain: (before: FbPark, after: FbPark) => number): Way[] {
   const rich = richOf(park), id = held.kind === 'moving' ? held.id : park.nextId
   const ways = standsAt(rich, held, cell).flatMap(([corner, turn]): Way[] => {
-    const pr = preview(rich, heldAction(held, corner, turn))
+    const { preview: pr } = heldThere(rich, held, corner, turn)
     if (!pr.ok) return []
     const mine = pr.reading.pens.find((p) => p.pen.id === id)
     // What its guests will see, the lanes to come with the keepers among it: three of a stranger's views were gone by the letter that first asked for them (day-2).

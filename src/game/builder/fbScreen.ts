@@ -58,7 +58,9 @@ import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
-import { litWays, staffwayLook } from './staffway.ts'
+import { litWays } from './staffway.ts'
+import { platesHtml } from '../bar/wayPlates.ts'
+import { handPlates, type WayPlate } from '../../core/view/wayPlates.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -144,6 +146,8 @@ export interface FbHandlers {
   pick(cell: number): void
   hold(tile: PaletteTile): void
   turn(): void
+  /** Keepers come to what is in hand another way, or the walk goes round it (bar/wayPlates.ts); none said: the other of the two ways. */
+  way?(is?: 'tunnel' | 'back' | 'round'): void
   /** The assistant asked where he would put it, or which he would buy. */
   ask?(): void
   putDown(): void
@@ -408,8 +412,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const advisor = barPage(overlay).advisor()
   let askedAt: NonNullable<RunningPart['asked']> | null = null
 
+  /** Those of the last place it was held over, while the pointer is on them. */
+  let plates: readonly WayPlate[] = []
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
+    if (action === 'way') return on.way?.(data.v as 'tunnel' | 'back' | 'round')
     if (action === 'ask') return on.ask?.()
     if (action === 'stake') return on.stake()
     if (action === 'tower') return on.tower?.()
@@ -462,6 +469,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return
     if (e.code === 'KeyR' && !e.repeat) on.turn()
+    if (e.code === 'KeyT' && !e.repeat) on.way?.()
     if (e.code === 'Escape') {
       lostShown = null
       moveSure = null
@@ -680,7 +688,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         return cells.map((c, i) => ({ c, d: Math.abs(i - middle) })).sort((a, b) => a.d - b.d).find((x) => apart(x.c))?.c ?? [...cells].sort((a, b) => Math.hypot(b.x - spot.x, b.z - spot.z) - Math.hypot(a.x - spot.x, a.z - spot.z))[0]!
       }
       const path = routeOf(pr.laid.path, after.pathParent, 0.2)
-      const lane = routeOf(pr.laid.lane, after.laneParent, 0.2)
+      const lane = routeOf(pr.laid.lane, after.laneParent, 0.2), dug = pr.laid.tunnel?.length ? routeOf(pr.laid.tunnel, after.below!, 0.2) : null, ring = pr.laid.round?.length ? pr.laid.round.map((c) => ({ ...cellCentre(c), y: 0.2 })) : null
       const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, y: 3 }))
       // The red lines (04 3.8): from the held pen's spot to each works that spoils it, and from held works to each
       // standing pen's front it would spoil (the third star it costs).
@@ -704,8 +712,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         guests: runningPart ? Math.round(runningPart.gain(park, pr.after)) : gain.guests,
         seen: fed,
         spoils,
-        ...(path ? { path: { cells: path, price: money(pr.laid.pathM), ticket: priced(path) } } : {}),
-        ...(lane ? { lane: { cells: lane, price: money(pr.laid.laneM), ticket: priced(lane), below: staffwayLook() !== null } } : {}),
+        ...(path ?? ring ? { path: { cells: [...(path ?? []), ...(ring ?? [])], price: money(pr.laid.pathM + (pr.laid.roundM ?? 0)), ticket: priced(path ?? ring!) } } : {}),
+        ...(lane ?? dug ? { lane: { cells: (lane ?? dug)!, price: money(lane ? pr.laid.laneM : pr.laid.tunnelM!), ticket: priced((lane ?? dug)!), below: !lane } } : {}),
       }
     }
     const made = handPreview(placement, mpp)
@@ -761,7 +769,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" ${t.part.type === 'building' && t.part.kind === 'yard' && !noRoom.get(t.id) ? `data-tip="${esc(YARD_DOES)}" ` : ''}data-sort="${t.part.type === 'pen' ? 'pen' : 'house'}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${money(t.priceM)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${money(t.priceM)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
-    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
+    const turn = m.held ? `${f.hand ? platesHtml((plates = handPlates(m.park, f.hand)), 'data-action', KEY.way) : platesHtml(plates, 'data-action', KEY.way)}<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     const ask = m.running.ask ? `<button class="turn ask" data-action="ask"><b>${esc(m.running.ask)}</b>${m.running.ask === OWN_WAY.always ? '' : `<kbd>${esc(KEY.ask)}</kbd>`}</button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).

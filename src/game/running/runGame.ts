@@ -59,7 +59,7 @@ import { squareOf } from '../../core/frontback/since.ts'
 import { backNow } from '../../core/running/back.ts'
 import { towerNeed } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
-import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, heldThere, heldWay, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
 import { yardForHand, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
@@ -621,7 +621,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const pictured = shown !== null && shown.cell === cell && shown.hand === handKey(held, turn) ? shown : null
       if (turnsItself() && !pictured) turn = bestTurn(park, held, cell, turn, gain)
       const drawn = pictured ? pictured.corner : heldCorner(park, held, cell, turn)
-      const action = heldAction(held, drawn, turn)
+      const action = heldAction(heldThere(park, held, drawn, turn).held, drawn, turn)
       const through = penClickedThrough({ ...run.park, cashM: cashOf(run) }, held, action, cell)
       if (through !== null) {
         held = null
@@ -647,7 +647,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       garden.putDown()
       const same = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part)
       if (!same && lift()) return
-      held = same ? null : { kind: 'part', part: tile.part }
+      // Once keepers come the tunnel is what is laid by itself (the owner, 2026-12-29: "it's financial sense").
+      held = same ? null : { kind: 'part', part: tile.part, ...(run.park.round >= STAR_ROUND.kept ? { way: 'tunnel' as const } : {}) }
       if (!held) return
       turn = towerTurn(parkNow(), held, turn)
       // The advisor's good spot is a place and a way round: the part he names comes turned as he means it (whole-4: the
@@ -660,6 +661,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       inspecting = null
       if (held?.kind === 'stake') held = null
       else if (!lift()) held = { kind: 'stake' }
+    },
+    way(is) {
+      if (control || !held || held.kind === 'stake' || run.park.round < STAR_ROUND.kept) return
+      const now = held, own = turned === held, at = drawnLast?.frame.hand?.held, way = heldWay(run.park, at && at.kind !== 'stake' ? at : now), { round, ...rest } = now
+      held = is === 'round' ? { ...rest, way, ...(round ? {} : { round: true as const }), said: true } : { ...now, way: is ?? (way === 'tunnel' ? 'back' : 'tunnel'), said: true }
+      if (own) turned = held
+      sound?.play('ui.pick', 0.7)
     },
     turn() {
       if (control) return
@@ -768,6 +776,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (pen) => void doAct({ type: 'mend', id: pen }),
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
+    serve: (pen, is) => void doAct({ type: is, id: pen }),
     unfence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'wire' }),
     // The one it has already is no refusal.
     carer: (pen, who) => { if (penById(run.park, pen)?.carer !== who) doAct({ type: 'carer', id: pen, who }) },
@@ -966,7 +975,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     garden.putDown()
     inspecting = null
     tab = 'animals'
-    held = { kind: 'part', part: { type: 'building', kind } }
+    held = { kind: 'part', part: { type: 'building', kind }, ...(run.park.round >= STAR_ROUND.kept ? { way: 'tunnel' as const } : {}) }
     sound?.play('ui.pick', 0.7)
   }
   /** What wants to be seen and has not taken the view with it: whoever is out, or is named by THREAT while its card is open. An eye at the window's edge points there, and a click on it goes there. */

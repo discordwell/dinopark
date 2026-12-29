@@ -158,7 +158,7 @@ export function towerLook(species: SpeciesId, t: TowerLook): number {
  * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
  * deck outside the front; the animal at its middle.
  */
-export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'look' | 'genes'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'look' | 'genes' | 'tunnel'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
   const side = sideOf(p)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
@@ -194,7 +194,7 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
       continue
     }
     // Served from below, its back is a fence as its other sides are.
-    if (name === back && fromBelow(p.id)) {
+    if (name === back && fromBelow(p)) {
       run('', 0, span)
       continue
     }
@@ -203,7 +203,7 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
     run(':b', (gateBay + 1) * bay, span)
   }
   for (const piece of ends.pieces) {
-    if (piece.asset === 'gate.keeper' && fromBelow(p.id)) {
+    if (piece.asset === 'gate.keeper' && fromBelow(p)) {
       out.push(doorEntity(piece.key, back, ends.back.gate, tint))
       continue
     }
@@ -508,7 +508,8 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     if (isPath(park.kind[c]!)) walks.push(centre(c))
   }
   const below = staffwayOf(park, laneShown)
-  if (below) out.push(...below.pieces, ...lookouts(park))
+  if (below) out.push(...below.pieces)
+  out.push(...lookouts(park))
   out.push(...lanePieces(below ? lane.filter((p) => below.road.has(Math.floor(p.z / M) * W + Math.floor(p.x / M))) : lane, lanePorts(park), walks, 'builder'))
 
   for (const b of park.buildings) {

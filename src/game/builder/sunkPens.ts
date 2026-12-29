@@ -14,6 +14,8 @@ import { fromBelow } from './staffway.ts'
 
 export interface SunkPen {
   readonly pen: number
+  /** Its keepers come up from below, at a door on its own floor. */
+  readonly below?: true
   readonly x0: number
   readonly z0: number
   readonly x1: number
@@ -41,7 +43,7 @@ export function sunkPens(r: Relief, site: FbPark): readonly SunkPen[] {
     if (!drops.length || glass.some((t) => t.place.cells.has(p.corner))) return []
     const { gate } = fbPenEnds(p).back, inward = { north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] } as const
     // Its back faces the other way from its front.
-    return [{ pen: p.id, x0, z0, x1: x0 + side, z1: z0 + side, deep: drops[0]!.deep, looks: drops.map((d) => d.side), back: { x: gate.x, z: gate.z, in: inward[TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!] } }]
+    return [{ pen: p.id, ...(fromBelow(p) ? { below: true as const } : {}), x0, z0, x1: x0 + side, z1: z0 + side, deep: drops[0]!.deep, looks: drops.map((d) => d.side), back: { x: gate.x, z: gate.z, in: inward[TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!] } }]
   })
 }
 /** Metres the ground of a sunk pen lies under the lawn at a place; nothing elsewhere. */
@@ -67,7 +69,7 @@ export function sunkMesh(pens: readonly SunkPen[]): Mesh {
       }
     }
     // From below its keepers come out on its own floor.
-    if (fromBelow(p.pen)) continue
+    if (p.below) continue
     // Down to it from the keepers' gate.
     const { x, z, in: [ix, iz] } = p.back, h = RAMP.wide / 2, bx = x + ix * LIP, bz = z + iz * LIP, ex = bx + ix * RAMP.long, ez = bz + iz * RAMP.long, sx = -iz * h, sz = ix * h
     m.quad(STONE.earth, [bx + sx, 0, bz + sz], [bx - sx, 0, bz - sz], [ex - sx, y, ez - sz], [ex + sx, y, ez + sz])

@@ -345,7 +345,7 @@ export function laneKeeper(run: Run, k: Run['keepers'][number], frac: number): {
   const pen = feeding ? penById(run.park, k.route[k.i]!.feeds) : undefined
   const to = pen ? towards(run.park, pen.id, a) : null
   // Served from below he has come up at its door, inside its fence.
-  if (pen && fromBelow(pen.id)) return { ...doorstep(pen), facing: to ? Math.atan2(to.x, to.z) : 0 }
+  if (pen && fromBelow(pen)) return { ...doorstep(pen), facing: to ? Math.atan2(to.x, to.z) : 0 }
   return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z) }
 }
 

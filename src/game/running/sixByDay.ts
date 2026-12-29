@@ -90,7 +90,7 @@ export function placeBy(site: FbPark, pen: FbPen): Place {
   placesIn.set(site, kept)
   if (had) return had
   // Served from below, it is before the door inside the fence.
-  if (fromBelow(pen.id)) { const at: Place = { ...doorstep(pen), facing: TO_VIEW }; kept.set(pen.id, at); return at }
+  if (fromBelow(pen)) { const at: Place = { ...doorstep(pen), facing: TO_VIEW }; kept.set(pen.id, at); return at }
   const ends = penEnds(pen), c = cellMid(ends.back >= 0 ? ends.back : ends.front), half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
   // The pen's edge is straight ahead: north, east, south or west.
   const dx = mid.x - c.x, dz = mid.z - c.z, to = Math.abs(dx) - half > Math.abs(dz) - half ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) }
