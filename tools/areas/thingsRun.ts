@@ -5,12 +5,14 @@ import { roundTheDome } from '../../src/core/areas/relief.ts'
 import { areaNight, standsOf } from '../../src/core/areas/night.ts'
 import type { Area, Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { onGround, sentTo, walksOf } from '../../src/core/breach/wayThrough.ts'
 import { changesOf } from '../../src/core/convert/changes.ts'
 import { differencesOf, owedFor, unnamed } from '../../src/core/convert/compare.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import { KIND, W, cellOf, isLane } from '../../src/core/frontback/park.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
+import { isReached } from '../../src/core/ground/ways.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { createRng } from '../../src/core/rng.ts'
@@ -21,7 +23,7 @@ import { belowOf, type Below } from './below.ts'
 export type How = 'same' | 'anew' | 'block' | 'moved' | 'changed' | 'missing' | 'added'
 /** Of a kind, or a part of it: how many are each way, how far those are that moved (or how high or low), and the reasons given. */
 export interface Tally { n: Partial<Record<How, number>>; by: number[]; why: Record<string, number> }
-export interface ZoneRow { readonly name: string; readonly zone: string; readonly furnished: boolean; readonly things: Record<string, Tally>; /** Differences in no list. */ readonly unnamed: readonly string[]; readonly below: Below; readonly ground: Record<string, readonly [level: number, near: number, off: number]>; readonly sight: { readonly lines: number; readonly night: number; readonly day: number } }
+export interface ZoneRow { readonly name: string; readonly zone: string; readonly furnished: boolean; readonly things: Record<string, Tally>; /** Differences in no list. */ readonly unnamed: readonly string[]; /** Places the night sends him to and he does not get to (src/core/breach/wayThrough.ts); pens that stand level with the ground round them. */ readonly lost: readonly string[]; readonly level: number; readonly below: Below; readonly ground: Record<string, readonly [level: number, near: number, off: number]>; readonly sight: { readonly lines: number; readonly night: number; readonly day: number } }
 
 /** By day's own heights (view/dayRelief.ts) and the night's, at every fourth metre of what is his: within 0.3 m of each other, within 1 m, farther. */
 function groundsOf(area: Area, { level }: BreachAct): ZoneRow['ground'] {
@@ -72,6 +74,8 @@ function thingsOf(isle: Isle, id: Area['id'], act: BreachAct): Pick<ZoneRow, 'th
   return { things, unnamed: unnamed(zone, act).map((d) => `${d.of} ${d.part ?? ''} ${d.how} ${d.by?.toFixed(1) ?? ''}`) }
 }
 
+const lostIn = ({ level }: BreachAct): string[] => { const { seen } = walksOf(level); return sentTo(level).flatMap((g) => (isReached(level, seen, onGround(level, g.at), g.within) ? [] : [`${g.name} at ${g.at.x.toFixed(0)},${g.at.z.toFixed(0)}`])) }
+
 export function islandOf(what: string): void {
   const [seed, days, player, purse, all] = what.split(':') as [string, string, IslePlayer, string, string | undefined], zoo = landingZoo(Number(seed))
   const played = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good' }).isle, isle: Isle = all === undefined ? played : furnish(played), j = startJourney(isle)
@@ -79,7 +83,7 @@ export function islandOf(what: string): void {
     const area = isle.areas.find((a) => a.id === id)!
     try {
       const act = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } })
-      const row: ZoneRow = { name: `${what} ${id}`, zone: id, furnished: all !== undefined, ...thingsOf(isle, id, act), below: belowOf(area, act), ground: groundsOf(area, act), sight: sightsOf(area, act) }
+      const row: ZoneRow = { name: `${what} ${id}`, zone: id, furnished: all !== undefined, ...thingsOf(isle, id, act), lost: lostIn(act), level: (act.level.land?.pits ?? []).filter((p) => p.pen !== undefined && p.y >= 0).length, below: belowOf(area, act), ground: groundsOf(area, act), sight: sightsOf(area, act) }
       console.log(`INV ${JSON.stringify(row)}`)
     } catch (e) { console.log(`ERR ${what} ${id} ${String((e as Error).stack).split('\n').slice(0, 4).join(' | ')}`) }
   }

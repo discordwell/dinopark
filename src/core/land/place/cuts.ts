@@ -94,7 +94,8 @@ function court(site: Site, tiles: Tiles, cuts: Cuts, p: SitePen, gateWay: Bounds
   // It is left by steps, however tight. Where none go the pen is not sunk at all (lay.ts): whoever came out by its gate stood in a pit whose only
   // way on was back through the pen, and two scripted players spent forty minutes in one.
   const { half, narrow } = LAND.flight.steps
-  for (const [room, wide] of [[1.1, half], [0.4, half], [0.1, narrow]] as const) if (flight(site, tiles, cuts, mouthsOf(box, wide), y, [], `court:${p.id}`, room, wide) !== null) return
+  // Off his paving wherever they can: a walk goes on straight over them, and a pen with its way out under planks is not sunk (24 of 1694, 2026-12-30).
+  for (const off of site.paving === undefined ? [undefined] : [site.paving, undefined]) for (const [room, wide] of [[1.1, half], [0.4, half], [0.1, narrow]] as const) if (flight(site, tiles, cuts, mouthsOf(box, wide), y, [], `court:${p.id}`, room, wide, off) !== null) return
   cuts.shut.push(p.id)
 }
 /** A court before a keepers' gate: half as wide as it is, and how far out it goes. */
@@ -159,7 +160,7 @@ const mouthsOf = (box: Bounds, half: number): Mouth[] => SIDES.flatMap(({ side, 
 })
 
 /** A flight of steps up from one of those, on ground nothing else has; its head, or null where none goes. */
-function flight(site: Site, tiles: Tiles, cuts: Cuts, mouths: readonly Mouth[], y: number, away: readonly Vec2[], id: string, room = 1.1, half: number = LAND.flight.steps.half): Vec2 | null {
+function flight(site: Site, tiles: Tiles, cuts: Cuts, mouths: readonly Mouth[], y: number, away: readonly Vec2[], id: string, room = 1.1, half: number = LAND.flight.steps.half, keepsOff?: (p: Vec2) => boolean): Vec2 | null {
   // What it keeps from on either side of it.
   const beside = room < 0.4 ? 0.3 : 0.9
   const paved = (p: Vec2): boolean => {
@@ -176,7 +177,7 @@ function flight(site: Site, tiles: Tiles, cuts: Cuts, mouths: readonly Mouth[], 
       for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-half - beside, 0, half + beside]) {
         const q = add(add(at, scale(out, s)), scale(across, o))
         const k = tiles.at(q)
-        if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || inTheRiver(q) || outOfCuts(cuts, q) < 0.4) { clear = false; break }
+        if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || inTheRiver(q) || outOfCuts(cuts, q) < 0.4 || keepsOff?.(q) === true) { clear = false; break }
       }
       if (!clear) continue
       const head = add(at, scale(out, metres))

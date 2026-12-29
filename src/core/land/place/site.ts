@@ -10,6 +10,7 @@ import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { FenceTier, LaidByDay, ParkState } from '../../../contract/park.ts'
 import { growsOn } from '../../frontback/growth.ts'
+import { onPaving } from '../../frontback/meadow.ts'
 import { buildingDoor, gateInside, viewBenchSpot } from '../../../level/geometry.ts'
 import { openingGround } from '../../breach/outPlace.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
@@ -88,6 +89,8 @@ export interface Site {
   /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and where a cable's stair comes down: the old cable's hung over the lane, and it is the only way to that hall (2026-12-28); and where his riders' trail or his guests' walk goes along one (`alongside`, `walkedAlong`). What else holds him in one once all of it stands is asked then (breach/opened.ts `levelled`). */
   readonly lanes: ReadonlySet<number>
   readonly doorsOfLanes: readonly number[]
+  /** Whether a place lies on the paving of his walk, which is known before anything is dug. Absent: a park made by hand, or a leg begun before, whose walks are searched for when all is dug. */
+  readonly paving?: (p: Vec2) => boolean
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
   readonly day: Pick<LaidByDay, 'walk' | 'joins' | 'lane' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
   /** The squares of water a way of his goes over. */
@@ -257,7 +260,10 @@ export function siteOf(level: BreachLevel, park: ParkState, laidBy?: LaidBy): Si
   // Under a guests' deck that stands on a walk over the river that runs in a pipe, and the ground is level: the deck's foot was on its bed, and from its planks nobody saw over the fence (3 of 1332 zones, 2026-12-29).
   const wet = overWater(use)
   if (laidBy !== 2) for (const c of deckedOver(park, wet)) wet.delete(c)
+  const joins = new Map<number, number>(laid?.walk.map((c, i) => [c, laid.joins[i]!]))
+  const paving = (p: Vec2): boolean => { const c = cellAt(Math.floor(p.x / m), Math.floor(p.z / m)), j = c === null ? undefined : joins.get(c); return j !== undefined && onPaving(c!, j, p.x, p.z) }
   return {
+    ...(laid === undefined || laidBy !== undefined ? {} : { paving }),
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lanes: new Set([...lane].filter((c) => !oneWay.has(c) &&(use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet, leaves: way && lastSteps(way.town.gate),
     // Nor does a kiosk of the day's walk stand in the middle of the way in from the gate to the road, which by day is an arch and no gate (672: island 47, 2026-12-28, one eight metres before it: he went by it at its side).

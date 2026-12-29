@@ -80,7 +80,8 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
         break
       }
       case 'clump': { const cell = t.id.slice('clump:'.length); if (!land.stands.some((s) => s.id.startsWith(`grown:${cell}:`))) say(t, 'missing'); break }
-      case 'tree': at(t, nearest(trees, t.at, 3)?.at); break
+      // It stands where it stood or not at all: another of its wood may be a step beside it.
+      case 'tree': if (nearest(trees, t.at, 0.5) === undefined) say(t, 'missing'); break
       case 'walk': {
         const d = off(t.at, (w) => w.kind === 'walk'), over = planks(t.at, /^walk/)
         if (Math.min(d, over) > SQUARE) say(t, 'missing'); else if (over <= LAND.half.walk) say(t, 'anew'); else if (d > SAME) say(t, 'moved', undefined, d)
