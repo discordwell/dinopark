@@ -33,6 +33,8 @@ export const MONEY_CSS = `
 `
 
 const ARROW = '<svg viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M2 0 9 5 2 10Z"/></svg>'
+/** Under the pointer on a row whose "brings" is less than nothing: a hunter that makes a zone too dangerous, a third of a kind (jobs-3, 2026-12-29: "What a minus under 'brings' means: Edie -0.4"). */
+const KEEPS_AWAY = 'Keeps guests away'
 export const LOSERS = (n: number): string => (n === 1 ? '1 loses money' : `${n} lose money`)
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
@@ -78,7 +80,7 @@ export function createMoneyTable(goes: (t: Holding) => void): MoneyTable {
   const sums = (inM: number, outM: number, bad = inM - outM < -0.05): string => `<span>${m(inM)}</span><span>${m(outM)}</span>${left(inM - outM, bad)}`
   const own = (n: number): number => Math.round(n * 10) / 10
   const plain = (name: string, outM: number): string => `<div class="line"><i></i><span>${esc(name)}</span>${sums(0, outM)}</div>`
-  const thing = (isle: Isle, b: Brings): string => { const { name, icon } = thingIs(isle, b); return `<button class="line thing${losesMoney(b) ? ' loses' : ''}" data-money="goes" data-area="${b.area}" data-kind="${b.kind}" data-id="${b.id}"><i>${icon}</i><span>${esc(name)}</span>${sums(own(b.bringsM), own(b.costsM), losesMoney(b))}</button>` }
+  const thing = (isle: Isle, b: Brings): string => { const { name, icon } = thingIs(isle, b); return `<button class="line thing${losesMoney(b) ? ' loses' : ''}" data-money="goes" data-area="${b.area}" data-kind="${b.kind}" data-id="${b.id}"${b.bringsM < -0.05 ? ` data-tip="${KEEPS_AWAY}"` : ''}><i>${icon}</i><span>${esc(name)}</span>${sums(own(b.bringsM), own(b.costsM), losesMoney(b))}</button>` }
   return {
     opens() { open.add('losers') },
     draw(isle, r) {

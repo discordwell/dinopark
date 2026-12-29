@@ -237,7 +237,8 @@ import { RED, nestWashes } from './broodHand.ts'
 import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
-import { bestTower, towerInHand, towerRoom, towerSigns } from './towerInHand.ts'
+import { bestTower, createTowerSeek, together, towerInHand, towerRoom, towerSigns, towersLit } from './towerInHand.ts'
+import type { TowerBy } from '../../core/areas/towerBy.ts'
 import { CARRY_SAYS, awayRoom, createTakerSeek, createZonesLit, farLines, farSigns, goesOf, intoEmpty, intoField, mateOf, ownedBy, whoIn } from './carry.ts'
 import { byMate, type Goes, type NewPair } from '../../core/areas/newPairs.ts'
 import type { Takers } from '../../core/areas/takers.ts'
@@ -921,7 +922,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
     if (!r.escape || start.headless) return
-    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep, first: r.isle.met.length <= 1 || (r.isle.outs <= 1 && 'guards') })
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep, first: r.isle.met.length <= 1 || r.isle.outs <= 1 })
     unfinished = undefined
   }
 
@@ -1352,14 +1353,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           // It is to go to another zone: there, with it in the hand.
           if (far) { const on = to?.area ?? takers?.zones[0]; if (!on) break; setActive(on); handOn = on; if (!to) { glideTo(scene.over(on, aspect(), PALETTE_SHARE * words()), 1.1); break } }
           const up = tool?.kind === 'tower' ? bestTower(r.isle, active) : null, b = to?.place ?? (tool && goldOf(tool)); if (up) leadsTo(up.area, roundIt(up.at.cell).map(mid), 170)
-          const from = overlay.querySelector('[data-a="showRoom"]')?.getBoundingClientRect()
-          if (b) { onPlace = { of: tool!, at: b, waits: { from: from ? { x: from.x + from.width / 2, y: from.y + from.height / 2 } : null, met: false, at: null, since: clock } }; leadsTo(handOn, (squareCells(b.corner, partSide(partOf(tool!)!.part)) ?? []).map(mid), 260) }
+          if (b) standsAt(b)
           break }
         case 'buildHere': if (onPlace) click(true); break
         case 'makeRoom': {
           const f = place, whom = tool && whomOf(tool)
           // No yard here feeds the one it is for: that one comes into the hand, for its zone where keepers reach any ground for it, else for another.
-          if (whom && f && !f.makes) { const { id, species, genes } = whom.pen, area = areaOf(r.isle, handOn)!; lift(id, handOn, fitsFed(r.isle, area, { part: { pen: species, genes }, ignore: id, act: (at, corner, way) => ({ do: 'site', area: at, action: { type: 'move', id, corner, turn: way } }) }) ? {} : { away: true }); sound('ui.pick') }
+          const by = tool?.kind === 'tower' ? towerSeek.look(r.isle, active) : null
+          if (by) takesForTower(by)
+          else if (whom && f && !f.makes) { const { id, species, genes } = whom.pen, area = areaOf(r.isle, handOn)!; lift(id, handOn, fitsFed(r.isle, area, { part: { pen: species, genes }, ignore: id, act: (at, corner, way) => ({ do: 'site', area: at, action: { type: 'move', id, corner, turn: way } }) }) ? {} : { away: true }); sound('ui.pick') }
           else if (f?.makes) { const { act, id: of, to } = f.makes; if (doAct(act, to?.corner)) { sound(of < 0 ? 'build.yard' : 'ui.place'); hand = null } } else if (f?.elsewhere) enter(f.elsewhere.area)
           break
         }
@@ -1639,6 +1641,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (from && to && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) { movedFor = slid; glideTo(clampView({ x: view.x + to.x - from.x, z: view.z + to.z - from.z, half: view.half }), 0.7) }
   }
   /** The map to places he is asked to see, in a zone's metres, them in its middle; it stays where it is as long as it is near enough (`most`: half the metres it is high) and all of them are in sight, clear of every panel. */
+  /** What is in the hand onto the place marked for it, and the view to it. */
+  const standsAt = (at: Place): void => {
+    const from = overlay.querySelector('.room button')?.getBoundingClientRect()
+    onPlace = { of: tool!, at, waits: { from: from ? { x: from.x + from.width / 2, y: from.y + from.height / 2 } : null, met: false, at: null, since: clock } }
+    leadsTo(handOn, (squareCells(at.corner, partSide(partOf(tool!)!.part)) ?? []).map(mid), 260)
+  }
   function leadsTo(id: HeartId, places: readonly { readonly x: number; readonly z: number }[], most: number): void {
     const s = areaSpec(id), n = places.length, panels = panelsNow()
     if (!n || (view.half <= most && places.every((p) => { const at = onIsle(id, p.x, p.z); return inSight(at, roomNow_()) && !underPanel(panels, at.x, at.y) }))) return
@@ -2060,6 +2068,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let placeAsked: Found | null = null
   /** Its best place in the zone it is for, or what would make one; null while that is being looked for. */
   let place: Found | null = null
+  /** The animal that would give a platform its third kind, while the viewing tower is in the hand and can stand nowhere. */
+  const towerSeek = createTowerSeek()
+  /** That one into the hand, on the place where it does; set down, the tower is in the hand again (`then`). */
+  const takesForTower = ({ area, who, species, place }: TowerBy): void => {
+    hold(null)
+    tab = 'animals'
+    tool = who === null ? { kind: 'pen', species, then: 'tower' } : 'crate' in who ? { kind: 'crate', key: who.crate, then: 'tower' } : { kind: 'move', id: who.pen, from: who.from, then: 'tower', ...(who.from === area ? {} : { away: true as const }) }
+    if (active !== area) setActive(area)
+    handOn = area
+    turn = place.turn
+    standsAt(place)
+  }
   /** The ground for the tower somebody asked for, while the animal that would make it is in hand. */
   let forTower: Place | null = null
   const towerPlace = (held: InHand): Place | null => {
@@ -2142,7 +2162,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const roomNow = (): UiModel['room'] => {
     if (leaves(tool)) return awayRoom(r.isle, takers)
     if (view.half > WHOLE_FROM) return null
-    if (tool?.kind === 'tower') return towerRoom(r.isle, active)
+    if (tool?.kind === 'tower') return towerRoom(r.isle, active, towerSeek.look(r.isle, active))
     const area = areaOf(r.isle, handOn), p = tool && place && partOf(tool)
     const at = handOn === active && forTower && ringNow()
     if (area && at && at.on === 'tower') return { text: FOR_TOWER(at, area), button: null, good: true }
@@ -2425,7 +2445,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           spot: { ...spot, y: 2.8 }, stars: fresh.stars, guests: Math.round(t.wanted), seen: to(parent?.mate), spoils: [...fresh.spoiledBy.map((c) => ({ ...mid(c), y: 3 })), ...to(parent?.hunter)],
           ...(path ? { path: { cells: path, price: money(t.laid.pathM) } } : {}), ...(lane ? { lane: { cells: lane, price: money(t.laid.laneM) } } : {}),
         }
-        three = handPreview(placement, mpp)
+        three = together(handPreview(placement, mpp), towersLit(r.isle, area, p.part.pen, after))
         // In the hatchery what it is to the nests comes first.
         const shows = tool.kind === 'pen' && p.part.genes ? breed.shows(p.part.pen, p.part.genes) : ''
         const asks_ = askedOf(t.isle)
@@ -2677,7 +2697,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (once(`fence:${opened_.name}`, null, () => (areaOf(r.isle, area)?.site.pens.find((p) => p.id === pen.id)?.fence === 'wire' ? text : null), 11)) leads = { text, go: () => find(area, pen.id) }
     } else if (opened_?.casts?.length) once('itsStatue', null, SAY.itsStatue(opened_.name), 9)
     // Of two that both move for each other the second follows at once, to be set down where the two breed.
-    const next = 'then' in t && t.then !== undefined ? ownedBy(r.isle, t.then) : undefined
+    if ('then' in t && t.then === 'tower') { tab = 'build'; hold({ kind: 'tower' }) }
+    const next = 'then' in t && typeof t.then === 'number' ? ownedBy(r.isle, t.then) : undefined
     if (next && mine !== undefined) toHand(next, { by: mine })
     // While we unpack the next crate comes into the hand by itself; later nobody asked for it (breeds-2).
     if (t.kind === 'crate' && r.isle.crates.length && r.isle.day === 0) tool = { kind: 'crate', key: r.isle.crates[0]!.key }

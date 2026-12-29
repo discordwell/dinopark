@@ -200,11 +200,14 @@ export function THING(area: Area, id: number): string {
   const piece = heartOf(area).pieces[id - PIECE_ID]
   return piece ? PIECE[piece.what] : 'a building'
 }
-const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
+export const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
 /** On the row of what fits nowhere in the area in view: where it would, and that a press goes there. "Room in the Stables zone" said the good half only (25, 27, 53 of the strangers' pictures, 2026-12-29). */
 export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here: more land costs ${money(no.nextM)}` : no.in ? `No room here.\n${SAY.goTo(called(no.in))}` : 'No room here')
 /** What stands under a thing in hand of its place here: a line, or none where the button says all of it; `good`: the gold squares are lit, and the button takes the view there. */
+const UNFED_HERE = (it: string): string => `Keepers cannot feed ${it} here.`
+/** Behind the price of a place that costs more a month than it brings, where every other does as well. */
+export const LOSES = (netM: number): string => `: ${moneyDelta(netM)} a month`
 export interface RoomSays { readonly text: string; readonly button: string | null; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
@@ -218,19 +221,19 @@ export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => strin
     return { ...rest, text: rest.good ? nothing! : `${nothing} ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && (needs !== null || whom !== null) && best.way.fed === 0, { netM = 0 } = best?.way.tried ?? {}, poor = netM <= -COSTS_M
-  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? 'No room for a mate.' : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? `: ${moneyDelta(netM)} a month` : ''}`, good: true }
+  if (best && !unfed) return { ...(poor ? { poor } : {}), text: asked ? `Right for ${low(asked.from)}.` : !mates ? '' : best.way.mate === 1 ? 'Room for a mate.' : best.way.mate === 0 ? 'No room for a mate.' : '', button: `${BEST_PLACE(money(best.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true }
   if (makes) {
     const m = money(makes.priceM), nobody = needs !== null && Math.round(makes.brings) < 1 ? ', no extra guests' : '', lives = runs && !asked ? `${capped(it)} ${runs}. ` : ''
     // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205), and where he does.
-    const name = makes.what === 'crate' ? area.site.pens.find((p) => p.id === makes.id)?.name ?? 'it' : '', does = makes.what === 'crate' ? `Pack ${name} in a crate` : makes.what === 'yard' ? 'Build a keeper yard' : `Move ${THING(area, makes.id)}`
+    const name = makes.what === 'crate' ? area.site.pens.find((p) => p.id === makes.id)?.name ?? 'it' : '', does = makes.what === 'crate' ? `Pack ${name} in a crate` : makes.what === 'yard' ? 'Build a keeper yard' : SAY.moves(THING(area, makes.id))
     return { text: `${lives}${asked ? `To suit ${low(asked.from)}:` : makes.what === 'yard' ? `To feed ${it} here:` : `To make room for ${it}:`}`, button: `${does} ${m}${nobody}`, good: false }
   }
   if (f.elsewhere) return { text: `${capped(it)} ${runs && !asked ? `${runs}, or ` : ''}fits in ${inWords(called(f.elsewhere.area))}.`, button: 'Show me', good: false }
   if (runs && !asked) return { text: `No room for a pen, but ${it} ${runs}.`, button: null, good: false }
   if (nothing) return { text: nothing, button: null, good: false }
   // No yard does it: then she has to come to one.
-  if (whom !== null) return { text: `Keepers cannot feed ${whom} here.`, button: `Move ${whom}`, good: false }
-  return { text: unfed ? `Keepers cannot feed ${it} anywhere here.` : needs === null ? `No room for ${it} here.` : `No room: ${it} needs ${needs} by ${needs} free squares.`, button: null, good: false }
+  if (whom !== null) return { text: UNFED_HERE(whom), button: SAY.moves(whom), good: false }
+  return { text: unfed ? UNFED_HERE(it) : needs === null ? `No room for ${it} here.` : `No room: ${it} needs ${needs} by ${needs} free squares.`, button: null, good: false }
 }
 /** To somebody refused again and again with the same thing in the hand (D350): the nearest ground to there that would do. */
 export const NEAREST_SAYS: RoomSays = { text: '', button: 'Nearest place', good: true }
@@ -404,6 +407,9 @@ export const SAY = {
   loopFrom: 'From the red arch to the blue',
   /** On the sign over what stands on the place marked for it: a click sets it down there. */
   buildHere: (m: string): string => `Build here ${m}`,
+  /** What a press takes into the hand, for whoever is in need of it. */
+  moves: (name: string): string => `Move ${name}`,
+  buys: (kind: string): string => `Buy a ${kind}`,
   /** The squares of a trail so far, for as long as they are too few; the least was told only at its end, after three routes laid for one (2026-12-29). */
   trailCount: (n: number): string => `${n < RIDE.least ? `${n} of ${RIDE.least}` : n} squares`,
   noWay: 'No way through',

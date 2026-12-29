@@ -81,8 +81,8 @@ export interface ControlOptions {
   readonly big?: (() => void) | undefined
   /** It was left in the middle: it goes on from there, the chair turning to it again. */
   readonly left?: Fight | undefined
-  /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. 'guards': he knows the others from the zoo, and only the command center's men are new. */
-  readonly first?: boolean | 'guards' | undefined
+  /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. On the island once more: other guards come there, by the road (jobs-3, b 47: he was told nothing, for only the command center's were spoken of). */
+  readonly first?: boolean | undefined
   /** Called after each order taken, for the save. */
   readonly ordered?: (() => void) | undefined
 }
@@ -455,7 +455,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (calm && !cleared.has(calm.id) && e.tick >= e.callsAt && clearsNext()?.beast === calm.id) return { over: 'clear', text: CALLS.quiet(calm.name) }
     const it = e.beasts.find((b) => loose(b) && b !== calm), sent = e.orders.some((o) => o.order.kind === 'send')
     if (!first || sent || !it) return null
-    const able = mine.filter((x) => usable(x.id) && (first === true || park.buildings.find((b) => b.id === x.building)?.kind === 'control'))[0]
+    const able = mine.find((x) => usable(x.id))
     return able ? { over: able.id, text: CALLS.send(it.name) } : null
   }
   const paint = (): void => {

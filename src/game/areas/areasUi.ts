@@ -79,7 +79,7 @@ import { MONEY_CSS, createMoneyTable } from './moneyTable.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_WORDS } from './townPost.ts'
-import { ANIMAL_NOTE, ANIMAL_PLURAL, FLYERS_LIMIT, FLYERS_SAY, HUNT_REST, HUNT_SAYS, HUNT_SPARES, MAST_BRINGS, NO_ROOM_HERE, ROOMS_EMPTY_OF, SAY, SAY_TOWN, SHELF_NAME, SHOWS_IN_VIEW, SIGHT_NAME, VIEW_SAYS, askerOf, inARow, type RoomSays } from './areasWords.ts'
+import { ANIMAL_NOTE, ANIMAL_PLURAL, FLYERS_LIMIT, FLYERS_SAY, HUNT_REST, HUNT_SAYS, HUNT_SPARES, MAST_BRINGS, NO_ROOM_HERE, ROOMS_EMPTY_OF, SAY, SAY_TOWN, SHELF_NAME, SHOWS_IN_VIEW, SIGHT_NAME, capped, VIEW_SAYS, askerOf, inARow, type RoomSays } from './areasWords.ts'
 import type { RideReading } from '../../core/areas/ride.ts'
 import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
@@ -107,9 +107,9 @@ const tileOf = (t: Tool): Tile | null => (t.kind === 'building' ? (t.what === 's
 /** An ask, with where it is done. */
 export type Ask = Wish & { readonly at: Where }
 export type Tool =
-  /** `by`: to be set down beside this one of his, by its number among the kin, where the two breed; `then`: and after it this one comes into the hand, to go beside it. */
-  | { readonly kind: 'crate'; readonly key: number; readonly by?: number; readonly then?: number }
-  | { readonly kind: 'pen'; readonly species: SpeciesId; readonly by?: number }
+  /** `by`: to be set down beside this one of his, by its number among the kin, where the two breed; `then`: and after it this one comes into the hand, to go beside it, or the viewing tower that it makes room for in view. */
+  | { readonly kind: 'crate'; readonly key: number; readonly by?: number; readonly then?: number | 'tower' }
+  | { readonly kind: 'pen'; readonly species: SpeciesId; readonly by?: number; readonly then?: number | 'tower' }
   /** `whom`: the hungry animal he took a keeper yard for: it is built in its zone, and its best place is one that feeds this one. */
   | { readonly kind: 'building'; readonly what: 'yard' | 'station'; readonly whom?: { readonly area: HeartId; readonly pen: number } }
   /** On a pen's platform (towerInHand.ts). */
@@ -117,7 +117,7 @@ export type Tool =
   | { readonly kind: 'resort'; readonly moving?: number }
   | { readonly kind: 'nursery'; readonly moving?: number }
   /** Taken up to stand elsewhere; `from`: the area it stands in. A pen may go to another area, by road. */
-  | { readonly kind: 'move'; readonly id: number; readonly from: HeartId; readonly by?: number; readonly then?: number; /** To another zone: its place is looked for there, and put away it waits in a crate. */ readonly away?: true }
+  | { readonly kind: 'move'; readonly id: number; readonly from: HeartId; readonly by?: number; readonly then?: number | 'tower'; /** To another zone: its place is looked for there, and put away it waits in a crate. */ readonly away?: true }
   | { readonly kind: 'range'; readonly id: number | null; readonly give: boolean }
   | { readonly kind: 'loop' }
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
@@ -749,7 +749,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const full = m.reading.heldBy === 'beds', wrong = ROOMS_EMPTY_OF(a.area, r)
           // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left. What is wrong it says by its name: "20 of 40 rooms empty" was looked for in the wrong one (jobs-3, 2026-12-29).
           if (r.joined && !full && (!wrong || !m.rooms)) continue
-          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${wrong ? `<b>${esc(houseName(r.resort))}</b> ${esc(wrong)}` : `${r.rooms} rooms, full`}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${wrong ? `<b>${esc(capped(houseName(r.resort)))}</b> ${esc(wrong)}` : `${r.rooms} rooms, full`}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
         }
         for (const r of a.ranges) {
           const c = r.ground.cells
