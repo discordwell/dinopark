@@ -6,7 +6,7 @@ type Step = () => Promise<unknown>
 export const SAID = '.b-news p'
 /** The sign under which a list of the game's lies, and its page in that tray. */
 const UNDER = {
-  animals: ['animals', 'animals'], range: ['animals', 'range'], young: ['animals', 'young'], build: ['houses', 'build'], net: ['houses', 'net'], rides: ['rides', 'rides'], loop: ['rides', 'loop'], garden: ['garden', 'garden'],
+  animals: ['animals', 'animals'], range: ['animals', 'range'], young: ['animals', 'young'], build: ['houses', 'build'], net: ['houses', 'net'], rides: ['rides', 'rides'], garden: ['garden', 'garden'],
 } as const
 export type List = keyof typeof UNDER
 

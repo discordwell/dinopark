@@ -7,6 +7,7 @@
  *   tools  every tool of every tray in one zone of each kind he has (--kinds=safari,aviary: of those alone, bought if he has none; --only=gondola,coaster: those tools), money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
  *   stands what stands there: moved, taken back, sold or taken down by its card's own buttons, and whether what comes back is what the button said; every piece of the garden's shelf set down, moved and taken up
  *   over   every tool that two of his zones beside one another both have, out of the tray of the one and set down in the other, with the map as it lies: that it stands there and not here, was paid once, and goes back whole with Z; a pen and a bench moved over; and what does not go over says why. A run of its own as well (over --fresh --days=0 --seed=2), a zone of each kind that has another beside it, or --kinds
+ *   answers every house and every pen clicked, with the view on its own zone and on the one beside it: each opens a window. Two minutes
  *   --fresh is a new island with one zone of each use bought; without it the scripted player's as it stands after --days months, where much is full
  *   loop   his stables, the loop taken from its tray and drawn from his gate and home, and riders on it
  *   jeep   a safari's range fenced over the jeeps' gate, and a jeep of the yard that takes him round and home
@@ -16,6 +17,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { areaAct, tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
 import { wishesMet } from '../../src/core/areas/day.ts'
+import { standsOf } from '../../src/core/areas/night.ts'
 import { nextLand, squareSets } from '../../src/core/areas/landPlayers.ts'
 import { atJeepGate } from '../../src/core/areas/range.ts'
 import type { SpeciesId } from '../../src/contract/park.ts'
@@ -69,7 +71,9 @@ await driveBuild(6000, async (page, url) => {
     await step(0.4)
   }
   /** Opens a list of the trays and says what lies in it. */
-  const tray = async (list: Parameters<typeof openList>[1]): Promise<string> => { await openList(page, list, () => step(0.3)); return words('.ar .tools .tile') }
+  const tray = async (list: List): Promise<string> => { await openList(page, list, () => step(0.3)); return words('.ar .tools .tile') }
+  /** The riding trail lies with the other rides, and is taken into the hand by its tile. */
+  const takesTrail = async (): Promise<string> => { const all = await tray('rides'); await page.evaluate(() => document.querySelector<HTMLElement>(`.ar .tools [data-v='{"kind":"loop"}']`)?.click()); await step(0.3); return all }
   const open = async (more = ''): Promise<Isle> => {
     await page.goto(url(`index.html?areas=1&headless=1&seed=${flag('seed', '1')}&days=${flag('days', '14')}${more}`))
     await page.waitForFunction(() => (window as Hooked).__areas !== undefined, undefined, { timeout: 300_000 })
@@ -89,7 +93,7 @@ await driveBuild(6000, async (page, url) => {
     })
     if (via === undefined) { console.log(`      ${id}: the rules know no loop here by one place`); continue }
     await look(id, 200)
-    console.log(`      in the tray: ${await tray('loop')}`)
+    console.log(`      in the tray: ${await takesTrail()}`)
     console.log(`      ${id}: his gates ${xOf(gates.out)},${yOf(gates.out)} and ${xOf(gates.home)},${yOf(gates.home)}; by ${xOf(via)},${yOf(via)}. The hand: ${await words('.ar .tip')}`)
     await click(id, via)
     console.log(`      drawn so far: ${await words('.ar .tip')}`)
@@ -160,6 +164,40 @@ await driveBuild(6000, async (page, url) => {
     await page.keyboard.press('Escape'); await step(1)
   }
 
+  // Whatever is drawn on his land answers a click: every house and every animal, with the view on its own zone and on the one beside it (2026-12-29: a stable, a hall and an animal next door did not).
+  if (wants('answers')) {
+    const CARD = '.ar .card, .run-animal, .run-ride, .run-piece, .brood-page', zones = zonesOn(first)
+    const opened = async (at: { readonly x: number; readonly z: number }, high: number): Promise<string> => {
+      const p = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [at.x - 1.2247 * high, at.z - 1.2247 * high])
+      if (p.x < 8 || p.y < 8 || p.x > 1272 || p.y > 730) return 'off the window'
+      await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.4)
+      return (await words(CARD)) || (await words('.run-say')) || ''
+    }
+    for (const { id, squares } of zones) {
+      const a = await area(id), o = areaSpec(id), beside = zones.find((z) => z.id !== id && z.squares.some((q) => squares.some((p) => Math.abs(colOf(p) - colOf(q)) + Math.abs(rowOf(p) - rowOf(q)) === 1)))
+      const things = [
+        ...standsOf(a).filter((s) => s.highM > 0 && !['net', 'crag'].includes(s.what)).map((s) => ({ what: s.what, x: o.x + (s.x + s.w / 2) * M, z: o.z + (s.y + s.d / 2) * M, high: s.highM * 0.5 })),
+        ...a.site.pens.map((p) => ({ what: `${p.name}'s pen`, x: o.x + (xOf(p.corner) + sideOf(p) / 2) * M, z: o.z + (yOf(p.corner) + sideOf(p) / 2) * M, high: 0 })),
+      ]
+      const dumb: string[] = []
+      let asked = 0
+      for (const t of things) for (const from of beside ? [id, beside.id] : [id]) {
+        await page.keyboard.press('Escape')
+        await look(from, 230)
+        // In the middle of the window; or, seen from the zone next door, that one's nearest ground, for the middle of the view says which zone is his.
+        const into = (q: number, v: number): number => Math.min(q * 240 + 220, Math.max(q * 240 + 20, v))
+        const mid = from === id ? t : beside!.squares.map((q) => ({ x: into(colOf(q), t.x), z: into(rowOf(q), t.z) })).sort((p, q) => Math.hypot(p.x - t.x, p.z - t.z) - Math.hypot(q.x - t.x, q.z - t.z))[0]!
+        await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: mid.x, z: mid.z, half: 200 })
+        await step(0.1)
+        const said = await opened(t, t.high)
+        if (said === 'off the window') continue
+        asked++
+        if (said === '') { dumb.push(`${t.what}${from === id ? '' : ` from ${from}`}`); if (dumb.length === 1) await shot(`dumb-${id.replace(/\W+/g, '-')}`) }
+      }
+      says(dumb.length === 0 && asked > 0, `${id}: ${asked} clicks on what stands there${dumb.length ? `; no answer from ${dumb.join(', ')}` : ', each with a window'}`)
+    }
+  }
+
   if (wants('tools') || wants('stands') || wants('over')) {
     const rich = (): Promise<void> => page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
     // --fresh: on a new island with one zone of each use bought and nothing on it yet; else on the scripted player's as it stands, where much is full.
@@ -178,7 +216,7 @@ await driveBuild(6000, async (page, url) => {
     console.log(`      the zones: ${first.areas.map((a) => a.id).join(' ')}`)
     /** How much of everything a zone has: what a click has set down shows in it. */
     const holds = (a: Area): Record<string, number> => ({
-      pens: a.site.pens.length, houses: a.site.buildings.length, resorts: a.resorts.length, nursery: a.nursery ? 1 : 0, garden: a.site.decor?.length ?? 0, lines: a.site.lines?.length ?? 0, coasters: a.site.coasters?.length ?? 0,
+      pens: a.site.pens.length, towers: a.site.pens.reduce((n, p) => n + (p.tower ?? 0), 0), houses: a.site.buildings.length, resorts: a.resorts.length, nursery: a.nursery ? 1 : 0, garden: a.site.decor?.length ?? 0, lines: a.site.lines?.length ?? 0, coasters: a.site.coasters?.length ?? 0,
       ranges: a.ranges.length, fenced: a.ranges.reduce((n, r) => n + groundOf(a, r.id)!.cells.length, 0), heads: a.ranges.reduce((n, r) => n + (r.prey?.n ?? 0) + (r.pack?.n ?? 0), 0), masts: a.sky?.masts.length ?? 0, lookouts: a.sky?.lookouts.length ?? 0, flyers: a.sky?.flyers.length ?? 0,
     })
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); if (b) { b.scrollIntoView({ block: 'nearest' }); b.click() } return b !== null }, sel)
@@ -256,14 +294,12 @@ await driveBuild(6000, async (page, url) => {
         says(why.test(said) && !said.includes('/') && JSON.stringify(holds(await area(id))) === JSON.stringify(holds(a)), `${id}: ${what} out of ${from}, where it cannot go: the hand says "${said}"`)
         await drop()
       }
-      /** Both have three animals, and so a garden and rides; before that the other's tray has none of them, and he is told so. */
+      /** Both have three animals. A net and a trail want a house of their own, and over a zone without it he is told so. */
       const readyOver = async (): Promise<void> => {
         await pensOn(from!)
-        const c = (await now()).cells[0]!, has = async (tab: 'garden' | 'rides' | 'net' | 'loop'): Promise<boolean> => { const its = (a: Area): boolean => (tab === 'garden' ? a.site.pens.length > 0 : tab === 'rides' ? a.site.pens.length > (a.sky ? 0 : 2) : tab === 'net' ? !!a.sky : !!heartOf(a).ride); return its(await area(from!)) && !its(await area(id)) }
-        if (some === '' && (await has('garden'))) { await home(); await tray('garden'); await press('.ar .tools [data-action="shelf"][data-id="bench"]'); await step(0.3); await refuses('a bench', / needs an animal first\.$/, c) }
-        if (some === '' && (await has('rides'))) { await home(); await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="lay"]'); await step(0.3); await refuses('a gondola', / needs (an animal|3 animals) first\.$/, c) }
+        const c = (await now()).cells[0]!, has = async (tab: 'net' | 'loop'): Promise<boolean> => { const its = (a: Area): boolean => (tab === 'net' ? !!a.sky : !!heartOf(a).ride); return its(await area(from!)) && !its(await area(id)) }
         if (some === '' && (await has('net'))) { await home(); await tray('net'); await hold({ kind: 'mast' }); await step(0.3); await refuses('a mast', /^No net in .*\.$/, c) }
-        if (some === '' && (await has('loop'))) { await home(); await tray('loop'); await step(0.3); await refuses('a trail', /^No trail in .*\.$/, c) }
+        if (some === '' && (await has('loop'))) { await home(); await takesTrail(); await refuses('a trail', /^No trail in .*\.$/, c) }
         await pensOn(id, (k) => -off(k))
         if (only('at the line')) await atLine()
         if (some === '') await finger()
@@ -415,6 +451,7 @@ await driveBuild(6000, async (page, url) => {
       await sets('build', "a keepers' yard", { kind: 'building', what: 'yard' }, 2, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }))
       await pen('gallimimus')
       await pen('triceratops')
+      await sets('build', 'a viewing tower', { kind: 'tower' }, 1, (cell) => ({ do: 'site', area: id, action: { type: 'tower', id: stood.areas.find((x) => x.id === id)!.site.pens.find((p) => penEnds(p).front === cell)?.id ?? -1 } }))
       await sets('build', 'a station', { kind: 'building', what: 'station' }, 2, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'station', corner, turn } }))
       await sets('build', 'a resort', { kind: 'resort' }, RESORT.side, (corner, turn) => ({ do: 'resort', area: id, corner, turn }))
       if (!(await area(id)).brood && !(from && (await area(from)).brood)) await sets('build', 'a nursery', { kind: 'nursery' }, NURSERY.side, (corner, turn) => ({ do: 'nursery', area: id, corner, turn }))
