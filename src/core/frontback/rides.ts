@@ -8,7 +8,7 @@ import { cabinAt, roundFor } from './cabins.ts'
 import { roundOf, runFor, trainAt } from './coaster.ts'
 import { coasterById, readCoasters } from './coasterRead.ts'
 import { stationPost } from './coasterAct.ts'
-import { readLines } from './line.ts'
+import { goesOut, readLines } from './line.ts'
 import { KIND, linesHere, type FbCoaster, type FbLine, type FbPark, type LinePost } from './park.ts'
 import type { RideReading } from './rideSight.ts'
 
@@ -37,7 +37,8 @@ export interface Ride {
 }
 
 /** $M a month to run: a line with its cabins, a coaster with its trains. */
-export const lineUpkeepM = (cabins: number): number => LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * cabins
+/** `out`: it goes from one zone to another. */
+export const lineUpkeepM = (cabins: number, out = false): number => LINE_DRAW.upkeepM + (out ? LINE_DRAW.farCabinUpkeepM : LINE_DRAW.cabinUpkeepM) * cabins
 export const coasterUpkeepM = (trains: number): number => COASTER_DRAW.upkeepM + COASTER_DRAW.trainUpkeepM * trains
 
 const lines = new WeakMap<FbLine, Ride>(), coasters = new WeakMap<FbCoaster, Ride>()
@@ -45,7 +46,7 @@ function ofLine(l: FbLine): Ride {
   let r = lines.get(l)
   if (!r) lines.set(l, (r = {
     id: l.id, name: l.name, kind: 'line', open: l.open === true, ring: l.ring, seats: LINE_CABINS.seats[l.cabin], cars: l.cabins, standTicks: LINE_CABINS.standTicks, patience: LINE_CARRIES.patience, lineFor: LINE_CARRIES.lineFor, stops: l.posts.flatMap((p, post) => (p.what === 'station' ? [{ post, door: p.door }] : [])),
-    upkeepM: lineUpkeepM(l.cabins), at: (park, k, clock) => cabinAt(roundFor(park, l), l, k, clock), same: `${JSON.stringify(l.posts)}:${l.cabins}`,
+    upkeepM: lineUpkeepM(l.cabins, goesOut(l.posts)), at: (park, k, clock) => cabinAt(roundFor(park, l), l, k, clock), same: `${JSON.stringify(l.posts)}:${l.cabins}`,
   }))
   return r
 }

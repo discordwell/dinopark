@@ -43,6 +43,8 @@ export interface LineCardView extends RideCardBase {
   readonly backM: number | null
   /** What it brings sold; null while taking it back brings all of it. */
   readonly sellM: number | null
+  /** It goes from one zone to another. */
+  readonly out?: boolean
   readonly cabinsMost: number
   readonly cabinM: number
   readonly kinds: readonly CabinKind[]
@@ -92,7 +94,7 @@ export function write(v: LineCardView, sure: boolean): string {
   const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1, '', 10)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1, v.made, 10)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
   const tower = v.tower?.high === null ? `<div class="do"><button data-action="down" ${v.tower.no.out ? cannot(v.tower.no.out) : ''}>${esc(TUNNEL_CARD.out)}</button></div>` : v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}" ${v.tower.no.low ? cannot(v.tower.no.low) : ''}>${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}" ${v.tower.high ? '' : v.tower.no.high ? cannot(v.tower.no.high) : v.tower.raiseM > v.cashM ? unpaid(v.tower.raiseM) : ''}>${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down" ${v.tower.no.out ? cannot(v.tower.no.out) : ''}>${esc(LINE_CARD.down)}</button></div>` : ''
   const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
-  const said = v.told ? `<p class="said">${esc(v.sentence)}</p>${facts([v.crowd, ...(line?.open ? [!!v.gain && LINE_CARD.would(v.gain), `${LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))}.`, v.here?.says] : v.build && v.build.guests > 0 ? [LINE_CARD.would(v.build.guests), ...v.build.says] : []), (line !== null || v.build !== null) && LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))])}` : ''
+  const said = v.told ? `<p class="said">${esc(v.sentence)}</p>${facts([v.crowd, ...(line?.open ? [!!v.gain && LINE_CARD.would(v.gain), `${LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))}.`, v.here?.says] : v.build && v.build.guests > 0 ? [LINE_CARD.would(v.build.guests), ...v.build.says] : []), (line !== null || v.build !== null) && LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long), v.out))])}` : ''
   const does = v.build
     ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.takes ? `<p class="said cuts">${esc(v.build.takes)}</p>` : ''}${cutRows(v.build.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc('Build')} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>${line?.open ? seatRow(v.seat) : ''}`

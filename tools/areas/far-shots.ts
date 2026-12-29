@@ -58,6 +58,8 @@ try {
     console.log(`${laid.filter(Boolean).length} of ${acts.length} lines laid: ${acts.map((a) => (a.what === 'lay' ? `${a.posts[0]!.zone} to ${a.posts.at(-1)!.zone}, ${a.posts.length} posts` : '')).join('; ')}`)
     for (const [name, v] of views) { await look(v, name === 'whole' ? 600 : 0); await page.screenshot({ path: `${out}/far-${name}.jpg`, type: 'jpeg', quality: 88 }); console.log(name) }
     // On his feet before the first station, by day: it stands there, and nothing asks him to get on (it has no seat of his yet).
+    // He walks there once the big animal has come (core/areas/frontSeat.ts hasSeat).
+    await page.evaluate(() => { const r = (window as unknown as Hooked).__areas.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, big: { on: r.isle.day, came: r.isle.day } } })
     for (const [to, back, turn] of [['foot', 17, 0], ['foot-by', 5, 0]] as const) {
       await page.evaluate(({ zone, x, z, back, turn }) => { const g = (window as unknown as Hooked).__areas; g.seat.press('Escape', true); g.seat.press('Escape', false); g.enter(zone); for (let i = 0; i < 10; i++) g.step(0.1); g.seat.stand(x, z + back, turn); for (let i = 0; i < 25; i++) g.step(0.1) }, { zone: first[0]!.zone, x: postAt(first[0]!.post).x * 24, z: postAt(first[0]!.post).y * 24, back, turn })
       await page.screenshot({ path: `${out}/far-${to}.jpg`, type: 'jpeg', quality: 88 })

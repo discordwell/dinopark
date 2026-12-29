@@ -22,6 +22,8 @@ export const headM = (park: Pick<FbPark, 'terrain'>, p: LinePost): number =>
   p.what === 'station' ? LINE.headM.station : p.what === 'mouth' ? LINE.hangM + TUNNEL.floorM : (p.high ? LINE.headM.high : LINE.headM.low) + (onRidge(park, p) ? LINE.ridgeM : 0)
 /** Where a post stands that is on other ground than this; undefined for one that stands here. */
 export const elsewhere = (p: LinePost): Elsewhere | undefined => (p.what === 'mouth' ? undefined : p.at)
+/** Whether a line goes from one zone to another. */
+export const goesOut = (posts: readonly LinePost[]): boolean => posts.some((p) => elsewhere(p) !== undefined)
 /** Whether a tower has a ridge under it, wherever it stands. */
 export const onRidge = (park: Pick<FbPark, 'terrain'>, p: Extract<LinePost, { what: 'mast' }>): boolean => (p.at ? p.at.ridge : park.terrain[p.cell] === 'ridge')
 

@@ -45,6 +45,6 @@ export function farRows(isle: Isle, zone: HeartId, steps: Int16Array): readonly 
     const zones = stopsIn(l)
     if (!zones.includes(zone)) return []
     const read = readFar(isle, l), front = l.posts.flatMap((p) => (p.zone === zone && p.post.what === 'station' && steps[p.post.door]! >= 0 ? [p.post.door] : [])).sort((a, b) => steps[a]! - steps[b]!)[0] ?? -1, walk = front >= 0 ? reachShare(steps[front]!) : 0
-    return [{ row: l.open ? { id: l.id, front, walk, guests: front >= 0 ? (read.guests / PEN.per / zones.length) * wordShare(walk) : 0, feeM: read.fareM * PEN.per } : null, name: farName(isle, l), costM: lineUpkeepM(l.cabins) / zones.length, read }]
+    return [{ row: l.open ? { id: l.id, front, walk, guests: front >= 0 ? (read.guests / PEN.per / zones.length) * wordShare(walk) : 0, feeM: read.fareM * PEN.per } : null, name: farName(isle, l), costM: lineUpkeepM(l.cabins, true) / zones.length, read }]
   })
 }

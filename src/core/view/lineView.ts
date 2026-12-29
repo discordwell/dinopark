@@ -7,7 +7,7 @@ import { cutBy, cutRows, cutUnder, type Cut } from './cutSays.ts'
 import { LINE, RIDE_CROWDS, RIDE_SEES, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
-import { asDrawn, cabinsFirst, elsewhere, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
+import { asDrawn, cabinsFirst, elsewhere, goesOut, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { lifeOf, thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
 import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
@@ -308,7 +308,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   else out.push(row('money', LINE_HAND.soFar(priceM)))
   // First what the click does: a player who meant a tower had set the last station by a walk, and thought his drawing lost (day-2, 2026-12-24).
   if (aim.closes && reading && !(hold.of && (does.no || priceM > cashM + 1e-9))) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
-  if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
+  if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long), goesOut(posts)))))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []))
   if (aim.closes && does.takes) out.push(row(null, does.takes, true))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
@@ -380,7 +380,7 @@ const goodAt = (park: FbPark, line: Shape, m: SightMark, r?: LineReading): strin
   m.thing.kind === 'water' ? RIDE_SAYS.water(nearBy(park, line, m.at)) : !m.close ? RIDE_SAYS.above(sightName(park, m)) : m.over ? RIDE_SAYS.over(seenAs(park, m)) : RIDE_SAYS.past(seenAs(park, m))
 const badAt = (park: FbPark, line: Shape, m: Extract<Mark, { mark: 'works' | 'dull' }>): string => {
   const what = m.mark === 'dull' ? RIDE_SAYS.dull : WORKS_CALLED[m.what], n = towersBefore(park, line, m.mark === 'dull' ? m.from : m.at)
-  return n > 0 ? RIDE_SAYS.after(what, n) : RIDE_SAYS.leaving(what)
+  return n > 0 ? RIDE_SAYS.after(what, n) : RIDE_SAYS.start(what)
 }
 /** "Best: low over Rook. Worst: the keeper yard after the third tower." */
 export function rideSentence(park: FbPark, line: Shape, r: LineReading): string {

@@ -76,8 +76,10 @@ export const LINE_HAND = {
   dull: 'Nothing new',
 } as const
 
-/** Why one cable cannot go so far; `over`: what there is here that it goes further over, a herd, or land between two zones. */
-export const TOO_FAR = (over: 'herd' | 'land' | null): string => `Too far: a cable reaches ${LINE.reach} squares${over === 'herd' ? `, or ${LINE.overHerd} between high pylons over a herd` : over === 'land' ? `, or ${LINE.beyond} between high pylons over land that is not yours` : ''}.`
+/** What a cable goes further over: a herd, and the land between two zones. */
+const FURTHER = { herd: [LINE.overHerd, 'over a herd'], land: [LINE.beyond, 'beyond your land'] } as const
+/** Why one cable cannot go so far; `over`: what of that there is here. */
+export const TOO_FAR = (over: keyof typeof FURTHER | null): string => `Too far: cables reach ${LINE.reach} squares${over ? `, or ${FURTHER[over][0]} between high pylons ${FURTHER[over][1]}` : ''}.`
 
 /** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
 export const LINE_STUCK = {
@@ -107,7 +109,6 @@ export const RIDE_SAYS = {
   start: (what: string): string => `${what} at the start`,
   dull: 'nothing new',
   after: (what: string, n: number): string => `${what} after the ${nth(n)} pylon`,
-  leaving: (what: string): string => `${what} at the start`,
 } as const
 
 /** Where the player's own things have it, as the cabin passes. */

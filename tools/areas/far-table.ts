@@ -1,43 +1,49 @@
-// What a gondola from zone to zone is worth (docs/design/13, "From zone to zone"): each island played twice by a scripted player, with such lines and without; and at the end of the one without, what a line
-// between any two of its zones would cost and bring, by how many steps the road between them has.
+// What a gondola from zone to zone is worth (docs/design/13, "From zone to zone"): each island played twice by a scripted player, with such lines and without; and in the one without, at a third, two thirds and
+// the end of the time, what the best line he finds between any two of its zones would cost and bring, by how many steps the road between them has.
 //   node tools/areas/far-table.ts [seeds 1-20] [months 36] [player squares] [--set=ROAD.line=0.95]
-// `LINES=3,0.5,1,0.1` in front of it: other prices of a station, a low and a high tower and a square of cable, $M. An island is a process of its own, as many at once as there are cores.
+// `LINES=3,0.5,1,0.05,0.01` in front of it: other numbers: a station, a low and a high tower, a square of its cable, and a cabin a month, $M. An island is a process of its own, as many at once as there are cores.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import './numbers.ts'
-import { LINE } from '../../src/core/data/gondola.ts'
-import { farBetween } from '../../src/core/areas/farPlayers.ts'
+import { LINE, LINE_DRAW } from '../../src/core/data/gondola.ts'
+import { farOffer } from '../../src/core/areas/farPlayers.ts'
 import { readFar } from '../../src/core/areas/farRead.ts'
-import { tryAct } from '../../src/core/areas/acts.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { readIsle } from '../../src/core/areas/reading.ts'
-import { waysOn } from '../../src/core/areas/state.ts'
+import { waysOn, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 
 const args = process.argv.slice(2).filter((x) => !x.startsWith('--')), flags = process.argv.slice(2).filter((x) => x.startsWith('--'))
 const [a, b] = (args[0] ?? '1-20').split('-').map(Number) as [number, number?], months = Number(args[1] ?? 36), player = (args[2] ?? 'squares') as IslePlayer
-if (process.env.LINES) { const [station, low, high, cable] = process.env.LINES.split(',').map(Number) as [number, number, number, number]; Object.assign(LINE.priceM, { station, low, high, cable }) }
+if (process.env.LINES) { const [station, low, high, farCable, farCabinUpkeepM] = process.env.LINES.split(',').map(Number) as [number, number, number, number, number]; Object.assign(LINE.priceM, { station, low, high, farCable }); Object.assign(LINE_DRAW, { farCabinUpkeepM }) }
 
 interface End { readonly cashM: number; readonly loanM: number; readonly guests: number; readonly netM: number; readonly zones: number; readonly inM: number }
 interface Pair { readonly steps: number; readonly priceM: number; readonly wanted: number; readonly guests: number; readonly netM: number; readonly view: number; readonly long: number }
 interface Row { readonly seed: number; readonly without: End; readonly with: End; readonly lines: readonly { readonly day: number; readonly steps: number; readonly priceM: number }[]; readonly pairs: readonly Pair[]; readonly none: readonly number[] }
+/** The months at which the lines between its zones are looked at. */
+const LOOKS = [Math.round(months / 3), Math.round((2 * months) / 3), months]
 
 function rowOf(seed: number): Row {
+  const pairs: Pair[] = [], none: number[] = [], seen = new Set<number>()
+  /** Between any two of its zones the best line he finds. */
+  const look = (isle: Isle): void => {
+    const { steps } = waysOn(isle), ids = isle.areas.map((x) => x.id)
+    for (const [i, from] of ids.entries()) for (const to of ids.slice(i + 1)) {
+      const t = farOffer(isle, from, to)?.tried
+      if (!t) { none.push(steps(from, to)); continue }
+      const r = readFar(t.isle, t.isle.far!.at(-1)!)
+      pairs.push({ steps: steps(from, to), priceM: t.priceM, wanted: t.wanted, guests: t.guests, netM: t.netM, view: r.view, long: r.long })
+    }
+  }
   const play = (far: boolean): { readonly end: End; readonly game: ReturnType<typeof playIsle> } => {
     let inM = 0
-    const game = playIsle(seed, landingZoo(seed), player, months, { host: true, far }), { isle } = game, read = readIsle(isle)
+    const game = playIsle(seed, landingZoo(seed), player, months, { host: true, far, onTick({ isle }) { if (!far && LOOKS.includes(isle.day) && !seen.has(isle.day)) { seen.add(isle.day); look(isle) } } }), { isle } = game, read = readIsle(isle)
     for (const n of game.rows) inM += n.inM
     return { game, end: { cashM: isle.cashM, loanM: isle.loanM, guests: isle.guests, netM: read.takesM - read.costsM, zones: isle.areas.length, inM } }
   }
-  const plain = play(false), { isle } = plain.game, far = play(true), pairs: Pair[] = [], none: number[] = []
-  const stepsOf = waysOn(isle).steps, ids = isle.areas.map((x) => x.id)
-  for (const [i, from] of ids.entries()) for (const to of ids.slice(i + 1)) {
-    const steps = stepsOf(from, to), posts = farBetween(isle, from, to), t = posts && tryAct({ ...isle, cashM: 1e4 }, { do: 'far', what: 'lay', id: null, posts, ring: false, set: { open: true } })
-    if (!t?.ok) { none.push(steps); continue }
-    const r = readFar(t.isle, t.isle.far!.at(-1)!)
-    pairs.push({ steps, priceM: t.priceM, wanted: t.wanted, guests: t.guests, netM: t.netM, view: r.view, long: r.long })
-  }
+  const plain = play(false), far = play(true)
+  if (!seen.has(months)) look(plain.game.isle)
   const on = far.game.isle, steps = waysOn(on).steps
   return {
     seed, without: plain.end, with: far.end, pairs, none,

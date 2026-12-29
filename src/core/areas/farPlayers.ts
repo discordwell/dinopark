@@ -43,17 +43,20 @@ const middle = (isle: Isle, id: HeartId): At => { const s = zoneOn(areaOf(isle, 
 const stations = (isle: Isle, zone: HeartId, near: At, n: number): readonly FarPost[] =>
   stationSpots(parkOf(areaOf(isle, zone)!)).filter((s) => s.wayM < 1.5).map(({ post, wayM }) => ({ p: { zone, post }, m: apart(on(isle, { zone, post }), near) * 0.15 + wayM })).sort((a, b) => a.m - b.m).filter((_, i) => i % 6 === 0).slice(0, n).map((s) => s.p)
 
-/** A line from a station in one zone to one in another, by the towers the hand would set; null where none leads there. `tries`: how many stations of each are looked at. */
-export function farBetween(isle: Isle, from: HeartId, to: HeartId, tries = 3): readonly FarPost[] | null {
-  const way = zonesTo(isle, from, to)
-  if (!way || way.length < 2) return null
+/** Lines from a station in one zone to one in another, by the towers the hand would set, `most` at most. `tries`: how many stations of each are looked at. */
+export function farWays(isle: Isle, from: HeartId, to: HeartId, most = 3, tries = 3): readonly (readonly FarPost[])[] {
+  const way = zonesTo(isle, from, to), out: (readonly FarPost[])[] = []
+  if (!way || way.length < 2) return out
   for (const a of stations(isle, from, middle(isle, way[1]!), tries)) for (const b of stations(isle, to, middle(isle, way.at(-2)!), tries)) {
+    if (out.length === most) return out
     let posts: readonly FarPost[] | null = [a]
     for (const zone of way.slice(1)) posts = posts && onTo(isle, posts, zone, zone === to ? b : null, on(isle, b))
-    if (posts && layFar({ ...isle, cashM: 1e4 }, { do: 'far', what: 'lay', id: null, posts, ring: false }).ok) return posts
+    if (posts && layFar({ ...isle, cashM: 1e4 }, { do: 'far', what: 'lay', id: null, posts, ring: false }).ok) out.push(posts)
   }
-  return null
+  return out
 }
+/** The first of them, or null where none leads there. */
+export const farBetween = (isle: Isle, from: HeartId, to: HeartId): readonly FarPost[] | null => farWays(isle, from, to, 1)[0] ?? null
 /** The line gone on with into the next zone: to a station there, or to a tower on the way to `end`. */
 function onTo(isle: Isle, posts: readonly FarPost[], zone: HeartId, station: FarPost | null, end: At): readonly FarPost[] | null {
   const ground = outward(isle, zone), frame = frameOf(zone), already = posts.map((p) => postBy(isle, p.post, p.zone, frame)), last = already.at(-1)!, from = on(isle, posts.at(-1)!)
@@ -74,12 +77,14 @@ export function farOffers(isle: Isle, pairs = 4): readonly FarOffer[] {
     const rooms = (x: typeof a): number => x.resorts.reduce((n, r) => n + r.rooms, 0)
     return { from: a.area.id, to: b.area.id, away: (ROAD.line - goOn(a.area.id, b.area.id)) * (Math.min(rooms(a), b.wanted) + Math.min(rooms(b), a.wanted)) }
   })).filter((p) => p.away > 0.5).sort((a, b) => b.away - a.away).slice(0, pairs)
-  return all.flatMap(({ from, to }): FarOffer[] => {
-    const posts = farBetween(isle, from, to)
-    if (!posts) return []
+  return all.flatMap(({ from, to }) => farOffer(isle, from, to) ?? []).sort((a, b) => a.months - b.months)
+}
+/** Of the lines he finds between two zones the one that is paid for soonest, or null with none. */
+export function farOffer(isle: Isle, from: HeartId, to: HeartId): FarOffer | null {
+  return farWays(isle, from, to).flatMap((posts): FarOffer[] => {
     const act = { do: 'far', what: 'lay', id: null, posts, ring: false, set: { open: true } } as const, tried = tryAct({ ...isle, cashM: Math.max(isle.cashM, 1e4) }, act)
     return tried.ok ? [{ act, tried, from, to, months: tried.netM > 0 ? tried.priceM / tried.netM : Infinity }] : []
-  }).sort((a, b) => a.months - b.months)
+  }).sort((a, b) => a.months - b.months || a.tried.priceM - b.tried.priceM)[0] ?? null
 }
 /** Months within which it has to be paid for: he does not wait longer for his money. */
 const SOON = 24

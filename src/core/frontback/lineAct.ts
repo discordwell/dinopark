@@ -6,7 +6,7 @@
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_NAME_MAX, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
 import type { Tag } from '../data/frontBack.ts'
 import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actions.ts'
-import { cabinsFirst, cabinsMost, elsewhere, headM, lineById, onRidge, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
+import { cabinsFirst, cabinsMost, elsewhere, goesOut, headM, lineById, onRidge, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type GoneOn, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
@@ -242,7 +242,7 @@ export interface LinePrice { readonly priceM: number; /** What went into the lin
  * somewhere else its small fee and what a higher one costs more; cable by the square, half back for what is left over.
  */
 export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolean, was: FbLine | null): LinePrice {
-  const cable = cableSquares(park, posts, ring) * LINE.priceM.cable + glassSquares(posts) * TUNNEL.priceM.square
+  const cableM = (at: readonly LinePost[], round: boolean): number => cableSquares(park, at, round) * (goesOut(at) ? LINE.priceM.farCable : LINE.priceM.cable) + glassSquares(at) * TUNNEL.priceM.square, cable = cableM(posts, ring)
   const whole = cents(posts.reduce((n, p) => n + priceOf(p), 0) + cable)
   if (!was) return { priceM: whole, costM: whole }
   // Not open yet, it is still being built: what is new at its price, what is taken away back whole.
@@ -261,7 +261,7 @@ export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolea
     }
     for (const q of out) priceM -= priceOf(q) * LINE.sellShare
   }
-  const more = cable - cableSquares(park, was.posts, was.ring) * LINE.priceM.cable - glassSquares(was.posts) * TUNNEL.priceM.square
+  const more = cable - cableM(was.posts, was.ring)
   priceM += more > 0 ? more : more * LINE.sellShare
   return { priceM: cents(priceM), costM }
 }

@@ -98,7 +98,7 @@ describe('what it does', () => {
     const rows = [west, east].map((id) => row(id).lines.find((l) => l.id === line.id)!)
     expect(rows[0]!.guests + rows[1]!.guests).toBeLessThanOrEqual(read.guests / 20 + 1e-9)
     expect(rows[0]!.guests + rows[1]!.guests).toBeGreaterThan(0)
-    expect(is.costsM - was.costsM - (is.leaseM - was.leaseM)).toBeCloseTo(lineUpkeepM(line.cabins), 9)
+    expect(is.costsM - was.costsM - (is.leaseM - was.leaseM)).toBeCloseTo(lineUpkeepM(line.cabins, true), 9)
     // What it goes low over in the one zone and in the other is one ride.
     expect(read.marks.some((m) => m.mark === 'sight' && m.thing.key.startsWith(west))).toBe(true)
     expect(read.marks.some((m) => m.mark === 'sight' && m.thing.key.startsWith(east))).toBe(true)
