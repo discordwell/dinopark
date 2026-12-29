@@ -78,9 +78,7 @@ function looks({ act, to, high }: Shot): BreachAct {
 }
 const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
 
-const tries = (flags.get('try') ?? '').split(';').filter((t) => t !== '').map((t) => t.split('/') as [string, string])
-const tried = (act: BreachAct, [pool, fence]: [string, string]): BreachAct => ({ ...act, level: { ...act.level, land: { ...act.level.land!, lamps: act.level.land!.lamps.map((l) => (l.wide === true ? { ...l, tries: pool } : l)) }, road: { ...act.level.road!, shut: act.level.road!.shut!.map((g) => ({ ...g, tries: fence })) } } })
-const roads = flags.get('nights')!.split(';').map(roadOf), shots = roads.flatMap((r) => walked(r).flatMap((s) => (tries.length === 0 ? [{ ...s, r }] : tries.map((t) => ({ ...s, r, act: tried(s.act, t), what: `${s.what}-${t.join('-')}` })))))
+const roads = flags.get('nights')!.split(';').map(roadOf), shots = roads.flatMap((r) => walked(r).map((s) => ({ ...s, r })))
 if (flags.has('fps')) {
   await mkdir(served, { recursive: true })
   const names: string[] = []

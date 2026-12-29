@@ -19,9 +19,10 @@ export const SHUT_GATE = {
   lamp: { in: 6, out: -2.4 }, sees: 14,
   /**
    * Where a small one is behind it (ShutArea.small), which is three metres high and was not to be found in the dark sixteen metres off (the coordinator, 2026-12-28, of the trial): the gate so much nearer to the road, its ground no nearer
-   * than `road`, and two lamps on the road's side of the fence, by which it stops, `by` before each as he comes: so the side of it that he sees is lit. They do not reach the middle of the road (LAND.lamp).
+   * than `road`, the fence no higher than the rail of the walks (view/dearView.ts), and two lamps on the road's side of that, by which it stops, `by` before each as he comes, and it sets out for the next while he has `lead` metres to go: so
+   * the side of it that he sees is lit where it is beside him. They do not reach the middle of the road (LAND.lamp).
    */
-  small: { off: [8, 9, 10.5, 12, 14, 16, 18, 20], road: 6.8, lamps: [{ in: 5, out: -0.6 }, { in: 15.5, out: -0.6 }], by: 1.6 },
+  small: { off: [8, 9, 10.5, 12, 14, 16, 18, 20], road: 6.8, lamps: [{ in: 5, out: -0.6 }, { in: 15.5, out: -0.6 }], by: 1.6, lead: 4 },
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
   /** The same for one that is `near`: closer by, for who goes by does not go up to it. */

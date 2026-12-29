@@ -37,7 +37,7 @@ export function placeBy(g: ShutGate, you: Vec2): Vec2 {
   const clamp = (v: number, a: number, b: number): number => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v))
   const x = clamp(p.x, left + half, right - half), z = clamp(p.z, back, front)
   // A small one goes with him from lamp to lamp: between them nobody sees it.
-  const by = g.small === true && x * g.from >= S.wing + 1.5 ? lampsOf(g).map((l) => l.x + g.from * S.small.by).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] : undefined
+  const next = x - g.from * S.small.lead, by = g.small === true && x * g.from >= S.wing + 1.5 ? lampsOf(g).map((l) => l.x + g.from * S.small.by).sort((a, b) => Math.abs(a - next) - Math.abs(b - next))[0] : undefined
   if (by !== undefined) return byGate(g, by, z)
   if (p.z <= S.front || Math.abs(x) >= S.wing + 1.5) return byGate(g, x, z)
   // Who goes by has it past the gate as he is: it sets out for the far end behind the leaves as he comes before them.

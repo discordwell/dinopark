@@ -20,10 +20,10 @@ import { placeVariant } from './placeName.ts'
 const SEEN = 60
 const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.cos(yaw))
 
-/** Each gate, its leaves shut, and the fence of the ground behind it. */
+/** Each gate, its leaves shut, and the fence of the ground behind it: the low rail of the walks where a small one is behind that, which the wires cut to pieces. */
 export const shutEntrances = (road: RoadLevel): EntityView[] => (road.shut ?? []).flatMap((g, i) => [
   entity(`road:shut:${i}`, 'gate.containment', v3(g.at.x, 0, g.at.z), { facing: facingOf(g.yaw), clip: 'closed', variant: placeVariant(gateName(g.area, road.spec.names), { dark: true }) }),
-  ...fenceOf(g).map(([a, b], k) => entity(`road:shut:${i}:fence:${k}`, (g as unknown as { tries?: 'fence.wire' }).tries ?? 'fence.wire', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: distance(a, b) })),
+  ...fenceOf(g).map(([a, b], k) => entity(`road:shut:${i}:fence:${k}`, g.small === true ? 'fence.light' : 'fence.wire', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: distance(a, b) })),
 ])
 /** Its letters over it, their tubes dead. */
 export const namesOverShut = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> =>

@@ -290,7 +290,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.flatMap((l, i): LampView[] => (l.bite === true ? [] : [{ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: lampBurns(level, b, i), lead: i, ...(l.wide === true ? { light: { power: 11, pool: ((l as unknown as { tries?: 'street' }).tries ?? 'street') } } : {}), ...tinted(l, worn, level.own) }])),
+    ...land.lamps.flatMap((l, i): LampView[] => (l.bite === true ? [] : [{ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: lampBurns(level, b, i), lead: i, ...(l.wide === true ? { light: { power: 11, pool: 'street' as const } } : {}), ...tinted(l, worn, level.own) }])),
     ...land.stands.flatMap((s): LampView[] => {
       const lit = s.kind === 'place' ? WILD_PLACES[s.place!].lamp : undefined
       if (lit !== undefined) {
