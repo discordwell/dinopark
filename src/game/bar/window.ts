@@ -7,7 +7,7 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { words } from '../front/words.ts'
 import type { ArticleId } from '../../core/view/handbookIds.ts'
 import { askIn } from './ask.ts'
-import { BAR_HIGH, NARROW, NEWS_HIGH, TOP, WINDOW, footHigh } from './style.ts'
+import { ASIDE, BAR_HIGH, NARROW, NEWS_HIGH, TOP, WINDOW, footHigh } from './style.ts'
 
 /** Pixels between a window and its thing, and round the page. */
 const GAP = 14, EDGE = 8
@@ -85,7 +85,7 @@ export function windowPlace(el: HTMLElement, head: string, whole = false, articl
         x = Math.max(EDGE, Math.min(innerWidth - EDGE - b.width, (of.left + of.right - b.width) / 2))
         y = innerHeight - footHigh() - 11 * words() - b.height
       } else if (!taken && (age === 0 || (age < SETTLES && !under))) {
-        const k = words(), page = { left: EDGE, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - footHigh() - EDGE * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
+        const k = words(), page = { left: EDGE + ASIDE.wide * k, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - footHigh() - EDGE * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
         // With room for all of its height, however much it says now: it grows downward and never has to move.
         const to = besideIt(b.width, Math.min(Math.max(b.height, WINDOW.high * k), page.bottom - page.top), thing, page)
         x = to.x

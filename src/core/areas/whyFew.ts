@@ -1,0 +1,75 @@
+/**
+ * Why not more guests come to the island, by its own reading (reading.ts): the one thing that holds them all back, rooms or seats, and nothing else while it does, for more who want to come
+ * would find none; else what each thing that is wrong costs. The words are the screen's (game/areas/areasWords.ts WHY_FEWER), the rows view/whyGuests.ts's.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { LOUD, PEN, RIDE, type HeartId } from '../data/areas.ts'
+import { FB_SPECIES } from '../data/frontBack.ts'
+import { TURNS } from '../frontback/park.ts'
+import { wordShare } from '../running/sights.ts'
+import { byStars, crowdOf, lacksOf, type Loss, type PenLine, type PenLoss } from '../view/whyGuests.ts'
+import { readIsle, type AreaReading, type IsleReading, type PenRow } from './reading.ts'
+import { inWords, nameOf, type Isle } from './state.ts'
+import { fitCorners } from './fits.ts'
+import { drawsStill, shownIn } from './variety.ts'
+
+export type IsleWhy = PenLoss | 'kinds' | 'animals' | 'room' | 'far' | 'loud' | 'beds' | 'empty' | 'seats' | 'road' | 'danger' | 'dull' | 'crossed'
+
+/** What a press leads to, as one word: a pen, a house, the trail or the ground of a zone (areasGame.ts). */
+export type IsleGoes = { readonly area: HeartId; readonly kind: 'pen' | 'resort' | 'loop' | 'zone'; readonly id: number }
+export const goesTo = (g: IsleGoes): string => `${g.kind}|${g.id}|${g.area}`
+export function goesFrom(text: string): IsleGoes { const [kind, id, area] = text.split('|') as [IsleGoes['kind'], string, HeartId]; return { area, kind, id: Number(id) } }
+
+/** Guests who come for a pen, of those the island has now: the same number in the list, on its card and in what it lacks. */
+const here = (r: IsleReading, a: AreaReading): number => a.comfort * a.road * (r.wanted > 0 ? r.guests / r.wanted : 0)
+export const guestsAt = (r: IsleReading, a: AreaReading, p: PenRow): number => Math.round(p.guests * here(r, a))
+
+/** The owner's band, of 10: inside it a zone is neither too dangerous nor too safe (data/areas.ts RATING.comfort), though its ends cost a guest in twenty. */
+const LIKED = [3, 7] as const
+const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
+const mores = new WeakMap<Isle['areas'], Loss<IsleWhy> | null>()
+/** One more animal, of the kind and in the zone where it would draw most and has ground to stand on; where none has, land is what is missing. */
+function oneMore(isle: Isle, r: IsleReading): Loss<IsleWhy> | null {
+  let out = mores.get(isle.areas)
+  if (out !== undefined) return out
+  const shown = isle.areas.map((a) => shownIn(a, isle.bred.breeds))
+  const all = r.areas.flatMap((a, i) => KINDS.map((species) => ({
+    species, area: a.area, guests: (crowdOf(species, a.area.site.pens.filter((p) => p.species === species).length + 1) / PEN.per) * a.comfort * a.road * drawsStill(new Map([[species, shown.slice(0, i).filter((s) => s.has(species)).length]]), species),
+  }))).sort((p, q) => q.guests - p.guests)
+  const best = all.find((x) => TURNS.some((turn) => fitCorners(x.area, { pen: x.species }, turn).length > 0))
+  out = best ? { why: shown.some((s) => s.has(best.species)) ? 'animals' : 'kinds', guests: best.guests, to: goesTo({ area: best.area.id, kind: 'zone', id: 0 }), tray: 'animals' } : all[0] ? { why: 'room', guests: all[0].guests, tray: 'land' } : null
+  mores.set(isle.areas, out)
+  return out
+}
+/** `hurt`: people talk of somebody killed, and nobody is told then that a zone is too safe (isle-1, isle-3). */
+export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
+  const r = readIsle(isle), out: Loss<IsleWhy>[] = []
+  if (r.heldBy !== 'wanted') {
+    const roomy = Math.min(r.wanted, r.seats) - r.rooms, seated = Math.min(r.wanted, r.rooms) - r.seats
+    // Rooms nobody takes come before new ones: which house, and what it is, is on its card.
+    const empty = r.areas.flatMap((a) => a.resorts.map((h) => ({ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }))).sort((p, q) => q.n - p.n)[0]
+    if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, r.beds - r.rooms), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
+    out.push({ why: 'beds', guests: roomy - (r.beds - r.rooms), tray: 'houses' }, { why: 'seats', guests: seated, tray: 'houses' })
+    return out
+  }
+  r.areas.forEach((a) => {
+    const { id } = a.area, name = inWords(nameOf(a.area)), k = a.comfort * a.road, zone = goesTo({ area: id, kind: 'zone', id: 0 })
+    a.pens.forEach((row, j) => {
+      const p = a.site.pens[j]!, it = (why: IsleWhy, guests: number): void => { out.push({ why, guests, who: p.pen.name, to: goesTo({ area: id, kind: 'pen', id: row.pen }) }) }, no = lacksOf(p, 3), g = row.guests * k
+      if (no) it(no.why, no.whole === undefined ? g * no.share! : (no.whole / PEN.per) * k)
+      if (row.loud) it('loud', g * (1 / LOUD.penDraw - 1))
+      it('far', g * (1 / wordShare(row.walk) - 1))
+    })
+    out.push({ why: 'road', guests: a.wanted * (1 / a.road - 1), who: name, to: zone, tray: 'houses' }, ...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const } : {}) }]))
+    if (a.ride?.crossings) out.push({ why: 'crossed', guests: Math.min(a.ride.wanted / Math.max(0.2, 1 - RIDE.crossing * a.ride.crossings), a.ride.saddles) * k - a.riders * k, to: goesTo({ area: id, kind: 'loop', id: 0 }) })
+  })
+  const more = oneMore(isle, r)
+  if (more) out.push(more)
+  return out
+}
+
+/** Every pen of his, of all his zones. */
+export function pensOn(isle: Isle): readonly PenLine[] {
+  const r = readIsle(isle)
+  return byStars(r.areas.flatMap((a) => a.pens.map((row, i): PenLine => ({ to: goesTo({ area: a.area.id, kind: 'pen', id: row.pen }), pen: row.pen, name: a.site.pens[i]!.pen.name, species: a.site.pens[i]!.pen.species, stars: a.site.pens[i]!.stars, guests: guestsAt(r, a, row), lack: row.lack }))))
+}

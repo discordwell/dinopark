@@ -23,6 +23,7 @@ import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../runn
 import { SURE, createTwice } from '../running/twice.ts'
 import { askMark } from './ask.ts'
 import { BRINGS_CSS, bringsHtml } from './brings.ts'
+import { STARS_CSS } from './stars.ts'
 import { CLOSES_IN, PAGES, agreedHtml, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
@@ -85,7 +86,7 @@ function createPage(overlay: HTMLElement): BarPage {
   const style = document.createElement('style')
   const { art, signs: signArt, sounds } = look()
   // The places first: a look may have its own mind about a key's edge.
-  style.textContent = BAR_CSS + BRINGS_CSS + lookCss()
+  style.textContent = BAR_CSS + BRINGS_CSS + STARS_CSS + lookCss()
   const root = el('b'), bar = el('b-bar'), tray = el('b-tray'), pages = el('b-pages'), win = el('b-win'), tip = el('b-tip'), alarm = el('b-alarm')
   for (const e of [tray, pages, win, tip, alarm]) e.hidden = true
   bar.setAttribute('role', 'toolbar')
@@ -193,6 +194,7 @@ function createPage(overlay: HTMLElement): BarPage {
     if (book === 'inbox' && b !== 'inbox') box.looks(false)
     if (b) { host?.clears(); openSign(null) }
     book = b
+    awaits = null
     month = null
     if (b) over = b
     taken = false
@@ -200,6 +202,8 @@ function createPage(overlay: HTMLElement): BarPage {
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
+  /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
+  let awaits: string | null = null
   const opensLetter = (key: string): void => { openBook('inbox'); bringsUp = time + 0.4; if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
@@ -252,14 +256,13 @@ function createPage(overlay: HTMLElement): BarPage {
   /** How much of it is left: it runs down. In steps of two of a hundred, so that it is not drawn anew each frame. */
   const weightHtml = (r: Reads): string => (r.weight ? `<i class="b-weight" style="width:${Math.round(r.weight.left * 50) * 2}%"></i>` : '')
   const row = (what: string, much: string, cls = ''): string => `<div class="row"><span>${esc(what)}</span><b class="${cls}">${much}</b></div>`
-  const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
   const bookHtml = (b: Book, v: HudView, r: Reads): string => {
     switch (b) {
       case 'inbox': return `${box.list().filter((l) => !l.agreed).map(letterHtml).join('') || '<p>No letters</p>'}${agreedHtml(box.list())}${host?.books?.().length ? `<div class="acts foot">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
       case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows foot">${v.foot}</div>` : '')
-      case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts,
+      case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null,
         `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by the end of ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
-        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', `${v.why.text}${v.why.pen === null ? '' : ' ▸'}`)}</div>` : ''}${r.rating === null ? '' : `${row('Park rating', `${r.rating}%`)}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
+        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : ''}${r.rating === null ? '' : row('Park rating', `${r.rating}%`)}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`, v.short(), v.pens())
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Headphones<span>${settings().ears === 'headphones' ? 'on' : 'off'}</span></button></div>`
     }
@@ -330,7 +333,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'leaf': book = of as Book; month = null; play('press'); break
       case 'month': month = month === Number(of) ? null : Number(of); play('press'); break
       case 'goal': { const l = view.letters.find((x) => x.key === of); if (l?.goes) { host.leads(of); openBook(null) } else opensLetter(of); play('press'); break }
-      case 'letter': { const l = box.list().find((x) => x.key === of); box.press(of); bringsUp = time + 0.4; play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
+      case 'letter': { const l = box.list().find((x) => x.key === of); if (l?.opens) { host.answers(of, l.opens.what); awaits = l.opens.then; play('press'); break } box.press(of); bringsUp = time + 0.4; play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
       case 'answer': {
         const at = of.indexOf(':'), says = of.slice(0, at), letter = of.slice(at + 1)
         if (!twice.pressed(what, b.dataset.sure !== undefined)) break
@@ -345,7 +348,10 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'news': if (alarmed) { openBook(null); on.threat() } else newsNow()?.go?.(); break
       case 'news-act': newsNow()?.act?.does(); break
       // The window first: what this opens is a card of the game's, and one would shut the other.
-      case 'do': openBook(null); if (of === 'threat') on.threat(); else if (view.why.pen !== null) on.why(view.why.pen); break
+      case 'do': openBook(null); on.threat(); break
+      // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
+      case 'to': openBook(null); on.why(of); play('press'); break
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(s.to); if (s?.tray) openSign(s.tray); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }
@@ -360,7 +366,11 @@ function createPage(overlay: HTMLElement): BarPage {
   let tipOf: HTMLElement | null = null
   const opened = (b: HTMLElement): boolean => b.classList.contains('on') && b !== fastest
   const tips = (e: Event): void => {
-    const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""],[data-no],[data-needs])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
+    const t = e.target instanceof Element ? e.target : null, titled = t?.closest<HTMLElement>('[title]:not(.tile,.dp-tile)')
+    // What the browser would say in a second and in a type of its own is said here at once, as everything else is: whoever pointed at the five boxes of a card, at the flask or at the gold
+    // diamond of a jar saw nothing (c17, e99 of the fifteen jobs, 2026-12-29).
+    if (titled?.title) { titled.dataset.tip = titled.title; titled.removeAttribute('title') }
+    const b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""],[data-no],[data-needs])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
     // On a tile of the game's own list: why it cannot be had, or what there is to say of it.
     const says = b?.dataset.tip ?? ['.no-room,.bad', 'small'].flatMap((of) => [...(b?.querySelectorAll(of) ?? [])]).map((x) => x.textContent?.trim() ?? '').find(Boolean) ?? ''
     tipOf = b
@@ -470,6 +480,7 @@ function createPage(overlay: HTMLElement): BarPage {
       own.frame(seconds, ownSeen())
       view = v
       box.stands([...closingLetter(v), ...v.letters], v.day)
+      if (awaits && book === 'inbox' && box.list().some((l) => l.key === awaits)) opensLetter(awaits)
       if (box.came() > 0) play('letter')
       drawAlarm(v)
       drawBar(readsOf(v), v)

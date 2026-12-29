@@ -3,6 +3,7 @@ import { LETTER } from '../../core/view/fbWords.ts'
 import { ROUNDS, SECTIONS } from '../../core/data/frontBack.ts'
 import { offerView } from '../../core/view/runView.ts'
 import { playRunning } from '../../core/running/play.ts'
+import { openLetter } from '../../core/running/rounds.ts'
 import type { Run } from '../../core/running/state.ts'
 import { SIGNS } from '../bar/look.ts'
 import { MONTH_TICKS } from '../../core/running/clock.ts'
@@ -30,6 +31,15 @@ describe('what stands in the zoo’s inbox', () => {
     const run = zoo(1), sealed = (inTicks: number): string => zooLetters({ ...run, stage: 'rounds', sealed: { round: 1, opensAt: run.tick + inTicks } } as Run).find((l) => l.key.startsWith('sealed:'))!.says
     expect(sealed(3 * MONTH_TICKS)).toContain('in 3 months.')
     expect(sealed(MONTH_TICKS - 10)).toContain('in 1 month.')
+  })
+
+  // a34 of the fifteen jobs, 2026-12-29: a press on it unfolded the same sentence over a button "Open".
+  it('opens a letter that lies there closed at the first press, and what was in it lies open then', () => {
+    const run = zoo(1), sealed = { ...run, stage: 'rounds', sealed: { round: 1, opensAt: run.tick + MONTH_TICKS } } as Run, l = zooLetters(sealed).find((x) => x.key === 'sealed:1')!
+    expect(l.answers).toBeUndefined()
+    expect(l.opens!.what).toBe('open')
+    expect(openLetter(sealed)).toBe(true)
+    expect(zooLetters(sealed).map((x) => x.key)).toContain(l.opens!.then)
   })
 
   it('has everybody who waits for a yes or a no in the closing year, months gone by among them, each with both answers', () => {

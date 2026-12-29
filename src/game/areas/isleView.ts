@@ -19,10 +19,11 @@ import { UNREST } from '../../core/data/breaks.ts'
 import { leftOf } from '../../core/running/weight.ts'
 import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
 import { lastDayOf, partyOn } from '../../core/areas/parties.ts'
-import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
+import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
 import { partyMark } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
+import { guestsAt } from '../../core/areas/whyFew.ts'
 import { MONTH_TICKS, monthNamed } from '../../core/running/clock.ts'
 import { areaName, areaOf, inWords, isleDate, letterNow, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -32,10 +33,10 @@ import { penById } from '../../core/frontback/park.ts'
 import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
-import { TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
+import { TALK_OF, THREAT_SAYS } from '../../core/view/runWords.ts'
 
 import { parentSays } from './broodWords.ts'
-import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LOOSE_SAYS, SAFER, HOME_AFTER, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
+import { ANIMAL_NOTE, KIND_SEEN, LOOSE_SAYS, SAFER, HOME_AFTER, THREAT_NEXT, THREAT_WARNS, type SafetyIs } from './areasWords.ts'
 
 export interface IsleAsk { readonly ask: number; readonly byDay: number; /** Why it is not met by those who are here. */ readonly says?: string }
 /** What the letter that counts guests asks for. */
@@ -60,54 +61,16 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   })
 }
 
-/** Guests fewer than wanted to come as the month began, past which it is said why. */
-const FEWER = 5
-/** And the share of them. */
-const MANY_FEWER = 0.08
-/** Why fewer want to come than as the month began, where one thing is at least half of it; null otherwise. */
-export function fewerOf(was: IsleReading, now: IsleReading): string | null {
-  const n = was.wanted - now.wanted
-  if (n < FEWER) return null
-  const whys: { readonly lost: number; readonly why: keyof typeof WANT_LESS; readonly name: string; readonly rating: number }[] = []
-  for (const a of was.areas) {
-    const b = now.areas.find((q) => q.area.id === a.area.id), name = nameOf(a.area)
-    if (!b) continue
-    const share = b.comfort * b.road, { rating } = b
-    whys.push({ why: 'young', name, rating, lost: ((a.brood?.wanted ?? 0) - (b.brood?.wanted ?? 0)) * share }, { why: 'rating', name, rating, lost: (a.comfort - b.comfort) * (a.wanted / a.comfort) })
-    for (const p of a.pens) {
-      const q = b.pens.find((o) => o.pen === p.pen), who = penById(a.area.site, p.pen)?.name ?? ''
-      whys.push({ why: !q ? 'gone' : q.lack === 'bowl' && p.lack !== 'bowl' ? 'hungry' : 'worse', name: who, rating, lost: (p.guests - (q?.guests ?? 0)) * share })
-    }
-  }
-  const most = whys.sort((p, q) => q.lost - p.lost)[0]
-  return most && most.lost >= n / 2 ? WANT_LESS[most.why](Math.round(n), most.name, most.rating) : null
-}
-
 /**
- * Better or worse than last month, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
- * to 7) is said in the month it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
- * over a landing two had been carried from (isle-1, isle-3).
+ * Better or worse than last month, and what weighs on everybody who would come: that people talk of somebody hurt, or that he has asked for a quiet month. What each thing that is wrong
+ * costs is core/areas/whyFew.ts's.
  */
-export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
+export function whyOf(r: IsleRun): Why {
   const { isle } = r, was = isle.nights.at(-1), more = was ? isle.guests - was.beds : 0
-  const talk = talkOf(isle, r.tick) - 1, read = readIsle(isle), quiet = partyOn(isle)
-  // The area whose safety keeps the most guests away, where it keeps away enough to say so.
-  const hurt = talk < 0
-  // Past the middle of the scale it is safety that keeps them away, before it the want of it (KEPT_AWAY).
-  const dull = (a: AreaReading): boolean => a.rating >= 5 && a.comfort < 1
-  for (const a of read.areas) if (!dull(a)) safe.delete(a.area.id)
-  const kept = read.areas.map((a) => ({ a, lost: (a.wanted / a.comfort) * (1 - a.comfort) })).filter(({ a, lost }) => {
-    if (lost < 6 || !dull(a)) return lost >= 6
-    if (hurt) return false
-    if (!safe.has(a.area.id)) safe.set(a.area.id, isle.day)
-    return safe.get(a.area.id) === isle.day
-  }).sort((p, q) => q.lost - p.lost)[0]
+  const talk = talkOf(isle, r.tick) - 1, party = partyOn(isle), quiet = party?.kind === 'quiet' ? party : null, hurt = talk < -0.005
   return {
-    ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null, ...(isle.talk?.hurt && talk < -0.005 && quiet?.kind !== 'quiet' ? { left: leftOf(isle.talk, r.tick) } : {}),
-    text: quiet?.kind === 'quiet' ? PARTY_QUIET(monthNamed(isle.since + lastDayOf(quiet))) : (talk < -0.005 || talk > 0.04) && isle.talk?.name ? (talk < 0 ? (_: string) => TALK_OF(isle.talk!, -talk) : isle.talk.led ? WHY_LINE.led : WHY_LINE.calm)(isle.talk.name)
-      // While rooms or seats hold them back that comes first, unless a good part of them have gone.
-      : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
-        ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(nameOf(kept.a.area), Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
+    ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null, ...(isle.talk?.hurt && hurt && !quiet ? { left: leftOf(isle.talk, r.tick) } : {}),
+    text: quiet ? PARTY_QUIET(monthNamed(isle.since + lastDayOf(quiet))) : hurt && isle.talk?.name ? TALK_OF(isle.talk, -talk) : '',
   }
 }
 
@@ -196,7 +159,7 @@ export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | nul
   const { who } = l, parents = [...new Set((kinOf(r.isle.bred, who.who)?.of ?? []).flatMap((w) => kinOf(r.isle.bred, w)?.name ?? []))], here = carersHere(r.isle)
   return {
     pen: id, name: who.name, species: who.species, coat: who.coat ?? null, painted: who.coat !== bornCoat(who.genes), look: null, walk: null, loose: true,
-    does: '', stars: 0, count: LOOSE_SAYS.where(read.jeeps), held: { icon: 'heart', text: LOOSE_SAYS.seen(Math.round(read.wanted), read.front >= 0) }, quote: null,
+    does: '', stars: 0, guests: null, fed: null, where: LOOSE_SAYS.where(read.jeeps), held: { icon: null, text: LOOSE_SAYS.seen(Math.round(read.wanted), read.front >= 0) }, quote: null,
     broken: false, mendsIn: null, mend: null, fence: null, fenced: false, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: 0, furnish: null,
     notes: parents.length ? [{ good: null, text: LOOSE_SAYS.of(parents) }] : [],
     ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
@@ -214,8 +177,8 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const tower = v.tower.offer ? towerAt(r.isle, area, pen) : null
   const theirs = partyOn(r.isle), safety = v.fence && fencedAll(r.isle, area, [pen])
   return {
-    ...v, fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null },
-    held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS } : row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
+    ...v, ...(row ? { guests: guestsAt(readIsle(r.isle), read, row) } : {}), fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null },
+    held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS } : row?.loud && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
       // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
       : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : v.held,
     tower: v.tower.offer && !tower ? { sees: null, sharedWith: null, offer: null } : v.tower,

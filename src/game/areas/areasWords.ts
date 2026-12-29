@@ -24,6 +24,8 @@ import type { FbPen } from '../../core/frontback/park.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
+import { WHY_FEW } from '../../core/view/whyWords.ts'
+import type { IsleWhy } from '../../core/areas/whyFew.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The TV station', cruise: 'The cruise line', record: 'The Book of Records' }
@@ -60,8 +62,8 @@ export const ANIMAL_NOTE = {
     return `That night it ${n.out ? 'escaped' : 'stayed in its pen'}${was}.`
   },
   drawn: 'Your design: +50% guests',
-  loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? '40% fewer guests: too close to the airstrip' : '40% fewer guests: too close to hunting'),
-  walk: (back: number): string => `${Math.round(back * 100)}% fewer guests: too far from hotel rooms`,
+  loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? '40% fewer: too close to the airstrip' : '40% fewer: too close to hunting'),
+  walk: (back: number): string => `${Math.round(back * 100)}% fewer: too far from hotel rooms`,
 } as const
 
 /** On the card of one that runs loose on a range (R425). */
@@ -96,12 +98,6 @@ export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill
   const names = cure === 'fence' ? wired : all, who = two(names)
   return cure === 'feed' ? `${who} ${names.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard${names.length > 1 ? '' : ' nearer'}.`
     : `${who} may escape soon${cure === 'station' ? ': no security station in the zone' : ''}.`
-}
-/** Why fewer want to come than as the month began, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
-export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' | 'worse', (n: number, name: string, /** The zone's safety now. */ rating: number) => string>> = {
-  young: (n) => `${n} fewer want to come: fewer babies to see`, hungry: (n, name) => `${n} fewer want to come: ${name} is hungry`,
-  gone: (n, name) => `${n} fewer want to come: ${name} is not in its pen`, rating: (n, name, rating) => `${n} fewer want to come: ${name.replace(/^The /, 'the ')} is now ${rating < 5 ? 'too dangerous' : 'too safe'}`,
-  worse: (n, name) => `${n} fewer want to come: ${name} brings fewer`,
 }
 
 /** Where a jeep range is opened for hunting, with somebody on it who has a name: before anything else (day-7, D395: "'Hunting: guests come to shoot' under the names of Basil's children: shuddered"). */
@@ -173,21 +169,19 @@ export const EMPTY_ROOMS = (area: Area, h: ResortReading): { readonly n: number;
 /** On its sign and beside the hand, as a line of its own; null: nothing is wrong there. */
 export const ROOMS_EMPTY_OF = (area: Area, h: ResortReading): string | null => { const e = EMPTY_ROOMS(area, h); return !e ? null : h.joined ? `${e.n} of ${h.beds} rooms empty: ${e.why}` : 'No path' }
 
-export const HELD_BY = (r: IsleReading): string => {
-  const want = Math.round(r.wanted)
-  if (r.heldBy === 'beds') {
-    if (r.rooms >= r.beds) return `Only ${r.rooms} rooms, ${want} guests want to come`
-    // Why the rest are not let: breeds-2 read "180 rooms let, of 200", took it for the planes' seats and paid $28M for larger ones. The one house and the one reason with the most of them (day-4, D223: "which hotel, and what to do, never understood"); what would help is on its card, one click on this away.
-    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => { const e = EMPTY_ROOMS(a.area, h); return e ? [{ ...e, at: `${houseName(h.resort)} at ${inWords(nameOf(a.area))}` }] : [] })).sort((p, q) => q.n - p.n)[0]
-    return empty ? `${empty.n} rooms empty in ${empty.at}: ${empty.why}` : `${r.beds - r.rooms} rooms empty`
-  }
-  if (r.heldBy === 'seats') return `Only ${r.seats} plane seats, ${want} guests want to come`
-  return `${r.rooms} rooms, only ${want} guests want to come`
+
+/** Why not more guests come, as the Guests window says it (core/areas/whyFew.ts); what each costs stands beside it. */
+const areIn = (who: readonly string[], is: string): string => (who.length === 1 ? `${who[0]!.charAt(0).toUpperCase()}${who[0]!.slice(1)} is ${is}` : `${who.length} zones are ${is}`)
+export const WHY_FEWER: Readonly<Record<IsleWhy, (who: readonly string[]) => string>> = {
+  ...WHY_FEW,
+  loud: (who) => `Too noisy: ${who.length === 1 ? who[0]! : `${who.length} pens`}`,
+  beds: () => 'Too few hotel rooms', empty: () => 'Empty rooms in noisy hotels', seats: () => 'Too few plane seats',
+  road: (who) => areIn(who, 'far from hotels'), danger: (who) => areIn(who, 'too dangerous'), dull: (who) => areIn(who, 'too safe to thrill'),
+  crossed: () => 'Paths cross the riding trail',
 }
 
 /** Why a zone's safety keeps guests away, behind a colon: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
 export const NOT_SAFE_SO = (rating: number): string => `safety ${rating}/10, they like 3 to 7`
-export const KEPT_AWAY = (area: string, guests: number, rating: number): string => `${guests} fewer guests at ${area.replace(/^The /, 'the ')}: ${NOT_SAFE_SO(rating)}`
 
 /** What stands in a heart, as somebody points at it. */
 const PIECE: Readonly<Record<PieceKind, string>> = {

@@ -14,6 +14,8 @@ export const NEWS_HIGH = 42
 export const footHigh = (): number => (BAR_HIGH + (innerWidth / words() <= NARROW ? NEWS_HIGH : 0)) * words()
 /** How tall a page of the game's may be that stands from the window's top. */
 export const pageHigh = (): number => innerHeight - TOP - footHigh() - 8 * words()
+/** What a list of the game's that stays open takes at the window's left, in CSS pixels: a card that opens stands beside it (areas/moneyTable.ts). */
+export const ASIDE = { wide: 0 }
 /** Pixels kept clear at the window's top. */
 export const TOP = 8
 /** The window without the bar, a tray and its pages, in pixels of the page: where he builds. */
@@ -54,7 +56,9 @@ export const BAR_CSS = `
 /* The owner's own lines: beside his head, as wide as they need, over the bar. */
 .b-owner{position:absolute;bottom:${BAR_HIGH + 10}px;z-index:3;display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:min(560px,calc(100% - 16px));padding:10px 16px 10px 12px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade);cursor:pointer;pointer-events:auto!important;animation:b-says var(--b-comes)}
 .b-owner[hidden]{display:none}.b-owner .face{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--b-face)}.b-owner .face svg{width:100%;height:100%;display:block}.b-owner p{margin:0;font-size:var(--b-large);line-height:1.4}
-.b-win .why{margin:-3px 0 4px;padding:0 12px;color:var(--b-dim)}
+/* Why not more guests come, and his pens. */
+.b .b-short{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:calc(100% - 24px);min-height:30px;margin:4px 12px;padding:3px 10px;font-weight:600}.b button.b-short{background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge)}.b button.b-short:hover{background:var(--b-act-over)}.b-short span:first-child{flex:1}
+.b-pens{margin-top:4px;border-top:1px solid var(--b-rule)}.b .b-pen{display:grid;grid-template-columns:24px 1fr auto 36px 22px;align-items:center;gap:0 8px;box-sizing:border-box;width:100%;min-height:28px;padding:2px 12px!important}.b-pen i{display:block;width:24px;height:22px}.b-pen i:last-child{width:20px;height:20px}.b-pen b{text-align:right;font-weight:600}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
 .b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}
 .b-news button.goes{cursor:pointer}.b-news button.goes:hover p{text-decoration:underline;text-underline-offset:3px}
@@ -138,9 +142,9 @@ export const BAR_CSS = `
 .b-chart i{display:block;width:9px;min-height:1px;background:var(--b-in)}.b-chart i.gone{width:6px;background:var(--b-out)}.b-chart i.of{width:16px;background:var(--b-ink)}
 .b-chart .b-key>span{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:var(--b-small);color:var(--b-dim)}.b-chart .b-key.on>span{color:var(--b-ink);font-weight:700}
 .b-chart em{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--b-act-on);pointer-events:none}.b-chart em span{position:absolute;right:0;bottom:2px;font:600 var(--b-small)/1 var(--b-type)}
-.b-sides{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:2px 12px 8px}.b-sides h3,.b-told h3{display:flex;margin:4px 0 2px;font:700 var(--b-size)/1.3 var(--b-type)}.b-sides h3 b{margin-left:auto}
+.b-sides{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:2px 12px 8px}.b-sides h3{display:flex;margin:4px 0 2px;font:700 var(--b-size)/1.3 var(--b-type)}.b-sides h3 b{margin-left:auto}
 .b-sides h3::before{content:"";align-self:center;width:9px;height:9px;margin-right:6px;background:var(--b-in)}.b-sides h3.gone::before{background:var(--b-out)}
-.b-sides p,.b-told p{display:flex;gap:8px;margin:0;line-height:20px}.b-sides p span,.b-told p span{flex:1;color:var(--b-dim)}.b-told{padding:4px 12px}.b-told p{line-height:1.25;padding:2px 0}.b-told p b{font-weight:600}
+.b-sides p{display:flex;gap:8px;margin:0;line-height:20px}.b-sides p span{flex:1;color:var(--b-dim)}
 .b .b-goalrow{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px!important;text-align:left;border-top:1px solid var(--b-rule)!important;border-radius:0!important}.b-goalrow .pic{grid-row:1/3;width:32px;height:30px}.b-goalrow .pic :is(svg,img){width:100%;height:100%;object-fit:contain}
 .b .b-goalrow.b-key:hover{background:var(--b-sunk);color:inherit}.b-goalrow .who{font-weight:700}.b-goalrow .pays{color:var(--b-dim)}.b-goalrow .says{grid-column:2/4}.b-goalrow .run{grid-column:2/4;margin:4px 0 0}
 /* What is agreed: below what is open, and nothing in it is a key. */

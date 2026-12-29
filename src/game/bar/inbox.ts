@@ -38,6 +38,8 @@ export interface Letter extends Plain {
   readonly picture?: string
   readonly whole?: string
   readonly answers?: readonly Answer[]
+  /** It is a cover and has nothing more to read: a press on it is this answer, and opens the letter of the key `then` once that is there (a34 of the fifteen jobs, 2026-12-29: the press unfolded the same sentence over a button "Open"). */
+  readonly opens?: { readonly what: string; readonly then: string }
 }
 export interface Lying extends Letter {
   readonly fresh: boolean

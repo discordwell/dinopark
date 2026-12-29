@@ -6,13 +6,18 @@ import { LINES_IN, LINES_OUT, type BookLine, type Books } from '../../core/runni
 import { monthNamed } from '../../core/running/clock.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { Letter } from './inbox.ts'
+import { LACK_IS } from '../../core/view/whyWords.ts'
+import type { PenLine, Short } from '../../core/view/whyGuests.ts'
+import { picture } from '../running/overheads.ts'
+import { bringsHtml } from './brings.ts'
 import { count } from './reads.ts'
+import { starsHtml } from './stars.ts'
 
 /** One month of the money. `n`: which it is, from 1 of the calendar that runs since the zoo's first. */
 export interface MoneyMonth { readonly n: number; readonly inM: number; readonly outM: number; readonly by?: Books | undefined }
 export interface GuestMonth { readonly n: number; readonly guests: number }
-/** So many who say one thing. */
-export interface Said { readonly what: string; readonly n: number }
+/** One of his pens as its row has it; `icon`: the animal's head, as html. */
+export interface PenView extends PenLine { readonly icon: string }
 
 export const PAGES = [['money', 'Money'], ['guests', 'Guests'], ['goals', 'Goals']] as const
 export type BookPage = (typeof PAGES)[number][0]
@@ -49,16 +54,17 @@ export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: num
     `<div class="b-sides">${side('In', at.inM, 'got', LINES_IN)}${side('Out', at.outM, 'gone', LINES_OUT)}</div>`) + rows + foot
 }
 
+/** Why not more of them come: a key for each reason, with how many more there would be without it; one that leads nowhere is a line. */
+const shortHtml = (all: readonly Short[]): string => all.map((s) => { const row = `<span>${esc(s.says)}</span>${s.guests > 0 ? bringsHtml(s.guests) : ''}`; return s.to || s.tray ? `<button class="b-short b-key" data-b="short:${esc(s.key)}">${row}</button>` : `<div class="b-short">${row}</div>` }).join('')
+/** His pens, fewest stars first: name, stars, guests, and the sign for what is missing. */
+const pensHtml = (all: readonly PenView[]): string => (!all.length ? '' : `<div class="b-pens">${all.map((p) => `<button class="b-pen b-key" data-b="to:${esc(p.to)}"><i>${p.icon}</i><span>${esc(p.name)}</span>${starsHtml(p.stars)}<b>${count(p.guests)}</b><i${p.lack ? ` data-tip="${esc(LACK_IS[p.lack])}"` : ''}>${picture(p.lack)}</i></button>`).join('')}</div>`)
+
 /** `ask`: how many are wanted, a line across the bars. */
-export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, says: readonly Said[], head: string, rows: string): string {
+export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, head: string, rows: string, short: readonly Short[], pens: readonly PenView[]): string {
   const months = all.slice(-BACK), at = monthAt(months, picked), most = Math.max(20, ask ?? 0, ...months.map((m) => m.guests)) * 1.04, runs = at === months.at(-1)
-  const told = (name: string, of: readonly Said[]): string => {
-    const top = [...of].filter((s) => s.n > 0).sort((a, b) => b.n - a.n).slice(0, 2)
-    return top.length ? `<div class="b-told"><h3>${name}</h3>${top.map((s) => `<p><span>${esc(s.what)}</span><b>${count(s.n)}</b></p>`).join('')}</div>` : ''
-  }
   return head + (!at ? '' :
     `<div class="b-chart">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${count(m.guests)} guests`)}"><i class="of" style="height:${share(m.guests, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}${ask === null ? '' : `<em style="bottom:calc(18px + (100% - 18px) * ${(ask / most).toFixed(4)})"><span>${count(ask)}</span></em>`}</div>` +
-    (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + rows + told('Guests say', says)
+    (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + shortHtml(short) + rows + pensHtml(pens)
 }
 
 /** Whose letters say what somebody would have him do. */

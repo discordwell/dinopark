@@ -82,6 +82,7 @@ import { dullClicks } from './dullClicks.ts'
 import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { asideFrom, intoRoom, underPanel, type Rect } from '../builder/boxPlace.ts'
 import { pointsOff } from '../builder/edgeMark.ts'
 import { createSlides } from '../builder/slides.ts'
@@ -135,9 +136,9 @@ import { boxOf } from '../bar/window.ts'
 import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages, zooWhen, type Evening } from './zooBar.ts'
 import { barPage } from '../bar/bar.ts'
 import { BACK } from '../bar/books.ts'
-import { thoughtsOf } from '../../core/view/booksView.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
-import { raisesOf, ratingOf } from '../../core/view/ratingView.ts'
+import { ratingOf } from '../../core/view/ratingView.ts'
+import { pensZoo, shortZoo } from '../../core/view/whyGuests.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherSaid, furtherStill } from '../../core/view/furtherWords.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
@@ -1068,8 +1069,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const hudDoes: HudHandlers = {
     pause,
     speed: setSpeed,
-    why(pen) {
-      const p = penById(run.park, pen)
+    why(to) {
+      const pen = Number(to), p = penById(run.park, pen)
       if (!p) return
       const side = sideOf(p)
       screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
@@ -1654,9 +1655,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     page.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden, handFull())
     hud.frame({
       // Who goes for its fence is asked first: that ends the pass.
-      alarm: goesNow(), passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), raises: raisesOf([run]), restless: (dial?.pens ?? []).map((id) => penById(run.park, id)?.name ?? '').filter(Boolean),
+      alarm: goesNow(), passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), restless: (dial?.pens ?? []).map((id) => penById(run.park, id)?.name ?? '').filter(Boolean),
       comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, since: 0, why: whyToday(run), counted: run.came,
-      cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], thoughts: thoughtsOf([run.today.thoughts]), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run) : null, day: run.park.day + 1, speed: paused ? -1 : speed,
+      cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], short: () => shortZoo(run), pens: () => pensZoo(run).map((p) => ({ ...p, icon: glyph({ tool: 'pen', species: p.species }) ?? '' })), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run) : null, day: run.park.day + 1, speed: paused ? -1 : speed,
       closing, came: sums[0] ?? null,
     }, seconds)
     leaving.frame(closing?.canMove && free ? { ...closing, day: unheld() } : null, closing ? landsWith(closing.early) : '')

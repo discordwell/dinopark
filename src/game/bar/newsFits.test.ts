@@ -68,7 +68,7 @@ const LINES: Readonly<Record<string, readonly (string | null | undefined)[]>> = 
   stars: [STAR_EARNED[1](NAME), STAR_EARNED[2](NAME), STAR_EARNED[3](NAME)],
   lacks: [LACK_FIRST.path(NAME), LACK_FIRST.bowl(NAME), LACK_FIRST.eye(NAME), ...(['hedge', 'wall', 'trees'] as const).map((by) => HEDGE_FIRST(NAME, by)), MEND_PATH(NAME), MEND_BOWL(NAME), ...[null, 0.2, 1, 2.4].flatMap((months) => [HAMMER_SAYS(NAME, months, true), HAMMER_SAYS(NAME, months, false)])],
   towers: TAGS.filter((t) => t !== 'colossal').flatMap((tag) => [TOWER_MOVE(NAME, tag), TOWER_TURN(NAME, tag), TOWER_WORDS.next(KIND, tag)]),
-  keepers: [LANES_COME('', null), LANES_COME(NAME, null), LANES_COME('', 'your bench'), LANES_LAID([NAME]), LANES_LAID([NAME, SECOND]), CARERS.there(true), CARERS.there(false)],
+  keepers: [LANES_COME('', null), LANES_COME(NAME, null), LANES_COME('', 'your bench'), LANES_LAID([NAME]), LANES_LAID([NAME, SECOND]), LANES_LAID([NAME], [SECOND]), LANES_LAID([NAME, SECOND], [NAME, SECOND]), LANES_LAID([], [NAME, SECOND]), CARERS.there(true), CARERS.there(false)],
   draw: [SHORT_DRAW(crowd, crowd, ''), SHORT_DRAW(crowd, crowd, WHY_LINE.far(NAME)), SHORT_DRAW(crowd, crowd, WOULD_BRING(KIND, 280))],
   rides: [COASTER_COMES, COASTER_AGAIN(false), COASTER_AGAIN(true), LINE_COMES, CHAIRS_COME, LINE_FOR_FAR(NAME)],
   garden: [CRATED.did('two benches', 2), PLATE.offer(`${NAME}’s statue`)],

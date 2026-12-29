@@ -23,7 +23,7 @@ import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
 import { EGG } from './broodUi.ts'
 import { SAY_NURSE } from './nurseUi.ts'
-import { COPY_NAME, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, figuresOf, jarSays, lookSays, nextEggs, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, FIGURE_IS, figuresOf, jarSays, lookSays, nextEggs, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
@@ -166,7 +166,7 @@ export function lampHtml(area: string, c: Clutch, met: readonly Trait[], want: W
 
 const ARROW = { 1: '&#9650;', 0: '&#8211;', '-1': '&#9660;' } as const
 export const figuresHtml = (rows: readonly Figure[], open: string | null): string =>
-  `<div class="figs">${rows.map((f) => `<div class="f" data-b="why" data-v="${f.key}" title="${esc(f.why)}"><em class="${f.way === 0 ? '' : f.good ? 'good' : 'bad'}">${ARROW[f.way]}</em>${f.name}</div>`).join('')}</div>${((f) => (f ? `<div class="why">${esc(f.why)}</div>` : ''))(rows.find((f) => f.key === open))}`
+  `<div class="figs">${rows.map((f) => `<div class="f" data-b="why" data-v="${f.key}" title="${esc(FIGURE_IS(f))}"><em class="${f.way === 0 ? '' : f.good ? 'good' : 'bad'}">${ARROW[f.way]}</em>${f.name}</div>`).join('')}</div>${((f) => (f ? `<div class="why">${esc(f.why)}</div>` : ''))(rows.find((f) => f.key === open))}`
 
 /** What an animal was born with, for its card: its traits in words with how many copies, and the five figures. */
 export function bornHtml(species: SpeciesId, genes: Genes, met: readonly Trait[], want: Want | null, open: string | null, breed?: string): string {

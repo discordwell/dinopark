@@ -113,18 +113,19 @@ it('names the animal the THREAT needle means', () => {
   expect(threatNow(run)).toBeGreaterThan(0)
 })
 
-// day-1, 2026-12-23, step 1667: "19 came to look today, 447 yesterday" at 13:05 with 988 guests in. The card has one number, and a whole month's as soon as there is one (the coordinator, 2026-12-28).
-it('counts who looked at a pen in the last month, and in this one only until there is a last', () => {
-  let first = 0, later = 0
+// a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal went hungry for months, its card had no word of food, and only the handbook said why.
+it('says first of every animal whether it is fed, and of one that is not what would feed it', () => {
+  const said = new Set<string>()
   playRunning(2, 'careful', { days: 7, onTick(run) {
-    if (!isAt(run.tick, 0.4) || run.escape || run.stage !== 'rounds') return
-    for (const p of run.park.pens) {
-      const { count } = penSays(run, p.id)!, last = run.past.at(-1)?.pens.get(p.id)?.looked
-      // Of a new pen nobody has come to yet there is no number: "0 guests so far this month. Guests see staff areas" was read as the one because of the other (2026-12-29).
-      if (last === undefined) { if (count) { first++; expect(count).toMatch(/^[1-9]\d* guests? so far this month\.$/) } } else { later++; expect(count).toBe(`${last} ${last === 1 ? 'guest' : 'guests'} last month.`) }
+    if (!isAt(run.tick, 0.4)) return
+    for (const p of reading(run.park).pens) {
+      const { fed } = penSays(run, p.pen.id)!
+      expect(fed.is, p.pen.name).toBe(p.kept)
+      expect(fed.text).toMatch(p.kept ? /^Fed$/ : run.park.round === 0 ? /^Not fed: keepers come after 100 guests\.$/ : /^Not fed: /)
+      said.add(fed.text)
     }
   } })
-  expect(Math.min(first, later)).toBeGreaterThan(0)
+  expect(said.size).toBeGreaterThan(1)
 }, 60_000)
 
 // day-1, step 358: "No room at the rail. They gave up.", and for three days no word of what to do about it.
