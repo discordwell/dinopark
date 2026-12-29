@@ -66,7 +66,7 @@ const THIN = 0.09
  * so many CSS pixels thick and in this ink, and a cabin is a drop of its own colour under a white roof, so many metres across and never less than so many pixels. Those that go out hang to one side of it
  * and those that come home to the other, by so many pixels: each row keeps even distances, and two that pass are two.
  */
-const AFAR = { ink: '#64809a', px: 1.1, cabinM: 2.6, cabinPx: 6, asidePx: 3 }
+const AFAR = { ink: '#64809a', px: 1.1, /** Metres to a pixel past which the two cables, still two, are drawn so already. */ soft: 0.6, cabinM: 2.6, cabinPx: 6, asidePx: 3 }
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
 const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
@@ -176,12 +176,12 @@ export function createGondolaScene(): GondolaScene {
         })
         for (const a of stood) still.add(a.root)
       }
-      const afar = !m.mine && isAfar(m.mpp), wide = m.mine ? THIN : Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
-      const rk = `${key}#${band}${afar}`
+      const afar = !m.mine && isAfar(m.mpp), soft = !m.mine && m.mpp > AFAR.soft, wide = m.mine ? THIN : Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
+      const rk = `${key}#${band}${afar}${soft}`
       if (rk !== ropeKey) {
         ropeKey = rk
         ropes.forEach(drop)
-        ropes = m.lines.filter((l) => !(m.postsOnly && goesOut(l.posts))).map((l) => { const hung = hungOf(park, l); return cut((c) => afar ? cable(c, park, l, hung, AFAR.px * m.mpp, () => AFAR.ink, true) : cable(c, park, l, hung, wide)) })
+        ropes = m.lines.filter((l) => !(m.postsOnly && goesOut(l.posts))).map((l) => { const hung = hungOf(park, l); return cut((c) => soft ? cable(c, park, l, hung, AFAR.px * m.mpp, () => AFAR.ink, afar) : cable(c, park, l, hung, wide)) })
         for (const a of ropes) { a.root.name = 'cable'; still.add(a.root) }
       }
 
