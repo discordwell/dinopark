@@ -28,6 +28,10 @@ export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) =
 export const BREED_CSS = `
 .breed{position:absolute;pointer-events:auto;background:var(--stock);border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 var(--b-type);z-index:6;user-select:none;-webkit-user-select:none}
 .breed[hidden]{display:none}
+/* Every page of it stands between the window's top and the bar with its news (window.ts --b-foot), however large the words are: with them at 150 % in a small window the plan at the book's foot and its last buttons lay under the bar, and its sides out of the window (2026-12-29). What is longer than that scrolls. */
+.breed:not(.wantstrip){top:8px;bottom:calc(var(--b-foot,44px) + 8px);height:fit-content;max-width:calc(100cqw - 16px);max-height:calc(100cqh - var(--b-foot,44px) - 16px);margin-block:auto;box-sizing:border-box;overflow:hidden auto;scrollbar-width:thin}
+.breed:is(.lampcard,.nursecard){margin-block:auto clamp(0px,calc(100cqh - 560px),60px)}
+.breed:is(.lampcard,.nursecard,.match)>.hd{position:sticky;top:0;z-index:2;background:var(--stock)}
 .ar .area .wish{background:var(--stock);color:#123849;font:700 13px/1.2 var(--b-type);padding:2px 10px 2px 3px;display:flex;flex-flow:row nowrap;align-items:center;gap:7px;white-space:nowrap;width:max-content}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish img{width:58px;height:42px;object-fit:cover;border-radius:5px;flex:none}
 .wantstrip .say b.nest{font:700 13px/1.3 var(--b-type);display:inline}
 .lampcard .step{display:inline-block;font:700 12px/1.3 var(--b-type);color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin:3px 0}
@@ -41,7 +45,7 @@ export const BREED_CSS = `
 .dots{display:inline-flex;gap:2px;flex:none}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #123849;background:var(--b-paper)}.dots i.f{background:#123849}
 .toward{display:inline-flex;gap:2px;align-items:center;flex:none}.toward i{width:8px;height:8px;transform:rotate(45deg);border:1.5px solid #123849;background:var(--b-paper)}.toward i.f{background:#ffb928}.toward.it i{background:#1fae5d}
 /* the lamp */
-.lampcard{left:50%;bottom:112px;transform:translateX(-50%);width:640px}
+.lampcard{left:50%;transform:translateX(-50%);width:640px}
 .lampcard .eggs{display:flex;gap:10px;padding:4px 14px 6px;justify-content:center}
 .lampcard .e{flex:1 1 0;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:8px 6px 9px;border-radius:10px;background:#2a1f45;color:#fff3d0;border:2px solid #123849;cursor:pointer}
 .lampcard .e:hover{outline:3px solid #ffb928}
@@ -82,7 +86,7 @@ export const BREED_CSS = `
 .book .next span{flex:1}.book .next button{flex:none;white-space:nowrap}.book .idea{position:absolute;right:8px;bottom:8px}
 /* the book: its four pages under one row of tabs */
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
-.book{left:50%;top:max(12px,calc(50% - 275px));transform:translateX(-50%);width:760px;height:560px;max-height:calc(100% - 24px);display:flex;flex-direction:column}
+.breed.book{left:50%;transform:translateX(-50%);width:760px;height:560px;overflow:hidden;display:flex;flex-direction:column}
 .book .bd{flex:1;overflow:auto;padding:6px 14px 14px;scrollbar-width:thin}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}.board.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .board.four .note{padding:14px 9px 11px}.board.four .note .like img{width:146px}.board.four .note .who{gap:4px;padding:3px 5px;font-size:13px}.board.four .note .who svg{width:22px;height:22px}.board.four .note .who small{font-size:11px}
@@ -116,7 +120,7 @@ export const BREED_CSS = `
 .wantstrip.low .more{flex-direction:row;flex-wrap:wrap}.wantstrip.low .more button{flex:1 1 38%;width:auto;min-width:0;white-space:nowrap;padding-left:7px;padding-right:7px}
 .wantstrip .tx{padding:5px 9px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px var(--b-type);display:block}.wantstrip .nigh{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:var(--b-dim)}.wantstrip .say{cursor:pointer;padding:0 9px 8px}
 /* two side by side */
-.match{left:50%;top:50%;transform:translate(-50%,-50%);width:720px}
+.match{left:50%;transform:translateX(-50%);width:720px}
 .match .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 14px 6px}.match .one{border:2px solid #12384933;border-radius:10px;padding:6px 9px;background:#fffaea}
 .match .one img{height:104px;display:block;margin:0 auto}
 .match table{border-collapse:collapse;margin:0 14px 8px;width:calc(100% - 28px)}.match td{padding:3px 6px;border-top:1.5px solid #1238491c;font-weight:600;font-size:13px}

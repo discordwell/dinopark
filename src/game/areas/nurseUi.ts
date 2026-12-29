@@ -55,7 +55,7 @@ const SIZE_PX = { small: 18, big: 42 } as const
 const ORDER_ICON = '<svg viewBox="0 0 32 24"><path d="M2 2h28v20H2z" fill="#fff5d5" stroke="#123849" stroke-width="2.4"/><path d="M2 3l14 11L30 3" fill="none" stroke="#123849" stroke-width="2.4"/></svg>'
 
 export const NURSE_CSS = `
-.nursecard{left:50%;bottom:112px;transform:translateX(-50%);width:560px}
+.nursecard{left:50%;transform:translateX(-50%);width:560px}
 .nursecard .q{margin:2px 14px 8px;font:italic 600 14.5px/1.4 var(--b-type);color:var(--b-dim)}
 .nursecard .how{display:flex;gap:8px;padding:0 14px 8px}.nursecard .how button{flex:1;padding:7px 8px;font-size:15px}
 .nursecard .in{padding:2px 14px 4px;display:flex;flex-direction:column;gap:0}.nursecard .in.off{opacity:.55}
