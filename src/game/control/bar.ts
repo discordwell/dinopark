@@ -160,6 +160,16 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   root.append(sum, bar, bill)
   const was = new Map<number, string>()
   let sumWas = '', calledWas = ''
+  /** What `--u` is for the page, and how much of it the bar has: with four teams, large words and a small window CLEAR stood outside the window (2026-12-29). It never grows back while the page is as it is. */
+  let of = 0, share = 1
+  const fits = (): void => {
+    const u = Number(bar.closest<HTMLElement>('.ctl')?.style.getPropertyValue('--u'))
+    if (!u || !bar.clientWidth) return
+    if (u !== of) { of = u; share = 1; bar.style.removeProperty('--u') }
+    if (bar.scrollWidth <= bar.clientWidth) return
+    share *= (bar.clientWidth / bar.scrollWidth) * 0.98
+    bar.style.setProperty('--u', String(u * share))
+  }
   return {
     root, cards, arms, clear, leave,
     calls(says) {
@@ -173,6 +183,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       ;(says.over === 'clear' ? clears : cards.get(says.over))?.append(call)
     },
     sync(s, chosen, fires, choosing) {
+      let anew = false
       for (const u of teams) {
         const card = cards.get(u.id)!, off = !armed(u), aimed = u.aim && 'beast' in u.aim ? s.beasts[u.aim.beast]! : null
         // On its way: when it can fire, the same number as over its truck; with nobody to go to, when it is here. The men who are hurt are empty.
@@ -181,6 +192,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         const under = `${Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}>${MAN}</s>`).join('')}${seconds ? `<em>${seconds}</em>` : ''}`, key = `${off}|${chosen === u.id}|${u.arms}|${under}`
         if (was.get(u.id) === key) continue
         was.set(u.id, key)
+        anew = true
         card.className = `ctl-card ${u.arms}${off ? ' off' : ''}${chosen === u.id ? ' on' : ''}`
         card.querySelector('i')!.innerHTML = under
         card.lastElementChild!.classList.contains('ctl-call') || (card.children[2]!.innerHTML = ICON[u.arms])
@@ -194,6 +206,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       clear.classList.toggle('waits', !choosing && wait > 0)
       const says = choosing ? CLEAR.which : CLEAR.small
       if (small.textContent !== says) small.textContent = says
+      if (anew || Number(bar.closest<HTMLElement>('.ctl')?.style.getPropertyValue('--u')) !== of) fits()
       waits.style.width = `${Math.round((wait ? 1 - wait : 0) * 100)}%`
       const text = `${s.killed ? `<span class="dead">${ICON.dead}${s.killed} ${COUNT_WORD.dead}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt} ${COUNT_WORD.men(s.menHurt)}</span>` : ''}`
       if (text !== sumWas) { sum.innerHTML = sumWas = text; sum.style.visibility = text ? '' : 'hidden' }
