@@ -676,6 +676,8 @@ await driveBuild(6000, async (page, url) => {
           const homes = '.ar [data-action="co-home"]', round = cells.map((c) => ({ c, d: Math.hypot(xOf(c) - xOf(on), yOf(c) - yOf(on)) })).filter(({ d }) => d > 3 && d < 9).slice(0, 40)
           for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/not paid yet/.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
           await press(homes); await step(0.6)
+          // Boxed in, as in a small zone full of things: piece by piece back, as the hand says, till the track finds home (301, stables of seed 2).
+          for (let back = 0; back < 12 && /cannot finish/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
           const heard = await hand()
           await shot(`coaster-${kind}`)
           await press('[data-action="co-yes"]'); await step(0.6)
@@ -683,7 +685,7 @@ await driveBuild(6000, async (page, url) => {
           // The card of what he has built moves the map aside; shut again he has his own zone's trays, and not the next one's.
           await step(1.2); await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-ride [data-action="x"]')) if (b.getBoundingClientRect().width > 0) b.click() }); await step(0.6)
           await tray('rides')
-          const shelf = await words('.ar .tools [data-action="shelf"]'), rides = (await area(id)).site.coasters!.map((c) => c.name)
+          const shelf = await words('.ar .tools [data-action="shelf"]'), rides = (await area(id)).site.coasters?.map((c) => c.name) ?? []
           says(rides.some((n) => n !== undefined && shelf.includes(n)), `${id}: a coaster built and its card shut: on the shelf of his trays lies ${shelf.slice(0, 120) || 'nothing'}`)
         }
       }
