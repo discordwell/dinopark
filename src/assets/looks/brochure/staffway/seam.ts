@@ -22,6 +22,9 @@ export const WHOLE: Open = [0, 12]
 export const OPENS: readonly Open[] = [WHOLE, [4, 12], [6, 12], [0, 6], null]
 export const ALL_SKY: Sky = [WHOLE, WHOLE, WHOLE, WHOLE]
 
+/** How many quarters of a turn a piece lies turned in the park, about its own middle: what lies deep must know from which side it is seen (under.ts). Nothing else needs it. */
+export type Quarter = 0 | 1 | 2 | 3
+
 export interface Run {
   /** The sides it goes on to, as bits: 1 to -z, 2 to +x, 4 to +z, 8 to -x. Only these six come; the rest are these, turned. 0: nothing joins it. 1: it ends here, in the middle. 5: straight, along z. 3: a bend. */
   readonly joins: 0 | 1 | 3 | 5 | 7 | 15
@@ -33,6 +36,11 @@ export interface Run {
    */
   readonly sky: Sky
   readonly lit: Lit
+  readonly turn: Quarter
+  /** The arms, as the bits of `joins`, that go in under a pen's fence at the square's edge: the fence stands on the lawn there, and the door is 4.6 m behind it. */
+  readonly fence: number
+  /** One of four, by the place: for what must not look the same on every square. What crosses an edge stays the same in all. */
+  readonly pick: Quarter
 }
 
 /** The door at a pen, inside its fence: 4.6 m from the fence to its middle. Its front, with the wheel, is to +z, and is always one of the two sides the day sees. */
@@ -40,6 +48,7 @@ export interface Door {
   /** Where the tunnel comes in under it from: behind it (-z), or from the side to -x or to +x. The fence is there too. */
   readonly from: 'behind' | 'left' | 'right'
   readonly lit: Lit
+  readonly turn: Quarter
 }
 
 /** Where keepers and their cart go in: a square before a yard or the laboratory, its middle at the origin. The opening looks to +z, and is always one of the two sides the day sees. */
@@ -47,6 +56,7 @@ export interface Mouth {
   /** Where the yard's own gate is, 12 m from the middle, 16 m broad: before the opening (+z), or to -x or to +x of it. The paving goes up to it. */
   readonly yard: 'front' | 'left' | 'right'
   readonly lit: Lit
+  readonly turn: Quarter
 }
 
 export interface Staffway {
@@ -54,6 +64,10 @@ export interface Staffway {
   run(m: Cut, r: Run): void
   door(m: Cut, d: Door): void
   mouth(m: Cut, d: Mouth): void
+  /** Metres to either side of its middle line where the meadow grows nothing of its own; 2.7 if it says nothing. */
+  readonly bare?: number
+  /** Where one sees down into it: how deep its floor lies, and the cart a keeper goes with there, its foot at the origin and its front to +z. The keepers are the park's own. */
+  readonly inside?: { readonly deep: number; cart(m: Cut): void }
 }
 
 export const LIT: readonly Lit[] = ['still', 'serves', 'tooFar']

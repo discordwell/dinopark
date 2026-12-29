@@ -110,6 +110,8 @@ export const tile = {
   leafage: 85, // a clipped hedge: small leaves over a flat face
   lip: 87, // the wet painted stone along an open drop (LAND.brink): the low sky lies on it, and the rain runs over
   stone: 95, // a stone of a walk that wears its pen (corner/walk.ts): the paving's own, in its own ink
+  mound: 96, // the lawn drawn over something raised: the grass of the place, bright to the sun and dark away from it (day only)
+  dimmed: 97, // the lawn in the shadow of that (day only)
   farland: 88, // the lie of the land past the fog, dark against the lit air (src/game/scene/land.ts)
   skyline: 86, // a house of a heart past the fog: its outline against the lit air (built.far)
 }

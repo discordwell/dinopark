@@ -73,14 +73,14 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
   const PLAN_SUN = new Vector3(-0.49, 0.55, 0.71).normalize(), DUSK = [0.45, 0.52, 0.76] as const
   /** What is drawn now lies over all that was, whatever stands before it. */
   let over = false
-  const facet = (p: readonly Vector3[], ink: readonly [number, number, number], glows: boolean, lamp = false): void => {
+  const facet = (p: readonly Vector3[], ink: readonly [number, number, number], glows: boolean, lamp = false, mound = false): void => {
     n.copy(p[1]!).sub(p[0]!).cross(m.copy(p[2]!).sub(p[0]!)).normalize()
     const mid = new Vector3().add(p[0]!).add(p[1]!).add(p[2]!).divideScalar(3)
     // Every facet is seen from both sides: its normal is the one toward the eye.
     if (n.dot(new Vector3(...view.eye).sub(mid)) < 0) n.negate()
     let lit: readonly [number, number, number]
     if (plan) {
-      const [r, g, b] = lamp || n.y > 0.77 ? [1, 1, 1] as const : n.dot(PLAN_SUN) > 0.24 ? [0.99, 0.98, 0.95] as const : [0.77, 0.84, 0.89] as const, w = DUSK.map((d) => 1 + (d - 1) * plan.evening)
+      const s = n.dot(PLAN_SUN) - 0.538, [r, g, b] = mound ? (s > 0 ? [1.21, 1.16, 1.03] : [0.5, 0.62, 0.68]).map((v) => 1 + (v - 1) * Math.min(1, s > 0 ? s / 0.4 : -s / 0.84)) as [number, number, number] : lamp || n.y > 0.77 ? [1, 1, 1] as const : n.dot(PLAN_SUN) > 0.24 ? [0.99, 0.98, 0.95] as const : [0.77, 0.84, 0.89] as const, w = DUSK.map((d) => 1 + (d - 1) * plan.evening)
       lit = [r * w[0]!, g * w[1]!, b * w[2]!]
     } else if (glows) lit = [1.15, 1.1, 0.95]
     else if (light === 'day') { const s = 0.5 + 0.6 * Math.max(0, n.dot(sun)); lit = [s, s, s * 0.97] }
@@ -132,7 +132,7 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
           // A print is a picture's: not here.
           if (surface === 1 || surface === 7 || surface === 12) continue
           const lamp = surface === 57
-          facet([a, b, c], lamp && plan.evening > 0.5 ? [2.2, 1.6, 0.6] : plan.ground.get(surface) ?? ink, false, lamp)
+          facet([a, b, c], lamp && plan.evening > 0.5 ? [2.2, 1.6, 0.6] : plan.ground.get(surface) ?? ink, false, lamp, surface === 96)
         } else facet([a, b, c], ink, surface === 5 || surface === 29 || surface === 60)
       }
     })

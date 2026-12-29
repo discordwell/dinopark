@@ -4,7 +4,7 @@ import type { EntityView } from '../../src/contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import { H, KIND, W, doorOf, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../src/core/frontback/park.ts'
 import { parkAtRound } from '../../src/core/frontback/play.ts'
-import { atRails, chooseStaffway, litWays, runEntity, staffwayLook, staffwayOf } from '../../src/game/builder/staffway.ts'
+import { atRails, belowAt, cartBelow, chooseStaffway, litWays, runEntity, staffwayLook, staffwayOf } from '../../src/game/builder/staffway.ts'
 import { dayPlanner } from '../../src/game/builder/dayPlan.ts'
 import { fbEntities, fbExhibits, fbMeadow } from '../../src/game/builder/fbScene.ts'
 import { splitStill } from '../../src/game/builder/still.ts'
@@ -16,7 +16,7 @@ import { areaPiece } from '../../src/assets/looks/brochure/areas/hearts.ts'
 type At = { readonly x: number; readonly z: number }
 const mid = (c: number): At => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 /** The day's grounds in their mean colours. */
-const GROUND: ReadonlyMap<number, readonly [number, number, number]> = new Map([[2, [0.44, 0.74, 0.4]], [3, [0.94, 0.86, 0.68]], [20, [0.94, 0.86, 0.68]], [38, [0.4, 0.68, 0.38]], [39, [0.5, 0.8, 0.45]], [43, [0.4, 0.68, 0.38]], [42, [0.3, 0.6, 0.36]], [17, [0.1, 0.68, 0.76]], [18, [0.9, 0.7, 0.4]], [36, [0.1, 0.62, 0.7]]])
+const GROUND: ReadonlyMap<number, readonly [number, number, number]> = new Map([[2, [0.44, 0.74, 0.4]], [3, [0.94, 0.86, 0.68]], [20, [0.94, 0.86, 0.68]], [38, [0.4, 0.68, 0.38]], [39, [0.5, 0.8, 0.45]], [43, [0.4, 0.68, 0.38]], [42, [0.3, 0.6, 0.36]], [96, [0.44, 0.74, 0.4]], [97, [0.28, 0.55, 0.31]], [17, [0.1, 0.68, 0.76]], [18, [0.9, 0.7, 0.4]], [36, [0.1, 0.62, 0.7]]])
 const SITE = { width: W, height: H, cellWorldMetres: M }
 
 function laid(all: readonly EntityView[], at: At, reach: number): Object3D {
@@ -59,12 +59,17 @@ export function photograph(dir: string, look: string, names: readonly string[], 
   if (!names.length || names.some((n) => n.startsWith('test'))) {
     const t = testPlace(), its = park(t.park), at = { x: (t.at.x + 0.5) * M, z: (t.at.y + 0.5) * M }, spot = (x: number): At => ({ x: (x + 0.5) * M, z: at.z })
     const people = atRails(t.park).map((g, i): EntityView => ({ key: `at:${i}`, asset: 'person.guest', at: { x: g.x, y: 0.05, z: g.z }, facing: g.facing, clip: 'idle', clipTime: i, scale: 1.6, length: null, tint: 'none', variant: g.variant }))
+    // One pen, and so one keeper on his way below, where a look lets one see him.
+    const his = { x: 11.35 * M, z: at.z }, seen = belowAt(t.park, his.x, his.z), to = Math.PI / 2
+    if (seen) people.push({ key: 'below', asset: 'person.keeper', at: { x: seen.x, y: 0.42, z: seen.z }, facing: to, clip: 'walk', clipTime: 0.3, scale: 1.6, length: null, tint: 'none', variant: 1 }, cartBelow('below:cart', seen, to))
     const hotel = areaPiece('resort', { full: true }).root
     hotel.position.set((xOf(t.hotel.corner) + 1.5) * M, 0.03, (yOf(t.hotel.corner) + 1.5) * M)
     hotel.scale.setScalar(0.97)
     const line = litWays(t.park, t.pen)
     snap('test', at, 90, people, 0, its, [hotel])
     snap('test-near', spot(9.2), 48, people, 0, its, [hotel])
+    snap('test-mouth', spot(3), 26, people, 0, its, [hotel])
+    snap('test-door', spot(12.6), 26, people, 0, its, [hotel])
     snap('test-walk', spot(5), 24, people, 0, its, [hotel])
     snap('test-bed', spot(10.6), 24, people, 0, its, [hotel])
     snap('test-line', at, 90, [...people, ...line], 0, its, [hotel])

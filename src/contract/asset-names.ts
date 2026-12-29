@@ -120,9 +120,10 @@ export const ASSETS = [
   // 0–16 legacy paving and court. Keeper lane masks use 32 + canonical NESW and 53 at the walk.
   { name: 'ground.service-road', size: [CELL, 0.02, CELL], pivot: 'tile', clips: [], what: "A building's free service road cell." },
   // The keepers' way under the ground (looks/brochure/staffway): its variants name a look, a state and a piece.
-  { name: 'staff.tunnel', size: [CELL, 1.5, CELL], pivot: 'tile', clips: [], what: 'A square of the keepers’ tunnel, just under the grass, by the sides it goes on to.' },
-  { name: 'staff.door', size: [10.1, 6, 10.1], pivot: 'base', clips: [], what: 'The keepers’ door inside a pen, that the tunnel comes up at.' },
-  { name: 'staff.mouth', size: [CELL, 8, CELL], pivot: 'base', clips: [], what: 'Where keepers and their cart go down before a yard.' },
+  { name: 'staff.tunnel', size: [CELL, 4, CELL], pivot: 'tile', clips: [], what: 'A square of the keepers’ tunnel, just under the grass, by the sides it goes on to.' },
+  { name: 'staff.door', size: [14, 10, 14], pivot: 'base', clips: [], what: 'The keepers’ door inside a pen, that the tunnel comes up at.' },
+  { name: 'staff.mouth', size: [CELL, 14, CELL], pivot: 'base', clips: [], what: 'Where keepers and their cart go down before a yard.' },
+  { name: 'staff.cart', size: [3, 3, 6], pivot: 'base', clips: [], what: 'What a keeper goes with below, where a look of the tunnels lets one see in.' },
   { name: 'walk.lookout', size: [CELL, 2.5, CELL], pivot: 'tile', clips: [], what: 'Paving and a rail between a walk and the side of a pen it runs along, a flower bed at either end.' },
   { name: 'ground.moat', size: [8, 2.5, 3], pivot: 'span', clips: [], what: 'The moat ditch inside a tier-3 wall bay.' },
   { name: 'plant.sea-almond', size: [8.5, 7.5, 8.5], pivot: 'base', clips: [], what: 'Sea almond tree in forest cells and habitat pens.' },

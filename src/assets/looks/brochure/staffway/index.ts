@@ -1,12 +1,16 @@
 /** The looks there are of the keepers' tunnels, and how an entity's variant names a piece of one. */
 import { b } from './b.ts'
+import { inside } from './inside.ts'
+import { mole } from './mole.ts'
+import { own } from './own.ts'
 import { ShaderMaterial, type Mesh } from 'three'
 import { Cut, tile, type Press } from '../ink.ts'
-import { ALL_SKY, FROM, LIT, OPENS, OVER, YARD, type Door, type Mouth, type Run, type Sky, type Staffway } from './seam.ts'
+import { ALL_SKY, FROM, LIT, OPENS, OVER, YARD, type Door, type Mouth, type Quarter, type Run, type Sky, type Staffway } from './seam.ts'
 
 export * from './seam.ts'
+export { lifted } from './under.ts'
 
-const LOOKS = { b } as const satisfies Record<string, Staffway>
+const LOOKS = { b, mole, inside, own } as const satisfies Record<string, Staffway>
 export type StaffwayLook = keyof typeof LOOKS
 export const STAFFWAY_LOOKS = Object.keys(LOOKS) as readonly StaffwayLook[]
 
@@ -16,11 +20,12 @@ const read = (variant: number): { readonly look: Staffway; readonly lit: Run['li
 
 const FIVE = [1, 5, 25, 125] as const
 const skyCode = (sky: Sky): number => sky.reduce((n, o, i) => n + Math.max(0, OPENS.findIndex((q) => q?.[0] === o?.[0] && q?.[1] === o?.[1])) * FIVE[i]!, 0)
+const SKIES = 5 ** 4
 const skyOf = (code_: number): Sky => FIVE.map((f) => OPENS[Math.floor(code_ / f) % 5] ?? null) as unknown as Sky
 
-export const runVariant = (look: StaffwayLook, r: Run): number => code(look, r.lit, OVER.indexOf(r.over) * 16 + r.joins) + 10_000 * skyCode(r.lit === 'still' ? r.sky : ALL_SKY)
-export const doorVariant = (look: StaffwayLook, d: Door): number => code(look, d.lit, FROM.indexOf(d.from))
-export const mouthVariant = (look: StaffwayLook, d: Mouth): number => code(look, d.lit, YARD.indexOf(d.yard))
+export const runVariant = (look: StaffwayLook, r: Run): number => code(look, r.lit, OVER.indexOf(r.over) * 16 + r.joins) + 10_000 * (skyCode(r.lit === 'still' ? r.sky : ALL_SKY) + SKIES * (r.turn + 4 * (r.fence + 16 * r.pick)))
+export const doorVariant = (look: StaffwayLook, d: Door): number => code(look, d.lit, FROM.indexOf(d.from)) + 10_000 * d.turn
+export const mouthVariant = (look: StaffwayLook, d: Mouth): number => code(look, d.lit, YARD.indexOf(d.yard)) + 10_000 * d.turn
 
 const overs = new WeakMap<ShaderMaterial, ShaderMaterial>()
 /** A lit piece is seen through whatever stands on the tunnel: drawn after the park, and hidden by nothing of it. */
@@ -54,6 +59,12 @@ export function shinesOf(draw: (m: Cut) => void): readonly Shine[] {
   return all.map(({ x, y, z, r }) => [x, y, z, r] as const)
 }
 
-export const runOf = (variant: number): { readonly look: Staffway; readonly run: Run } => { const v = Math.max(0, variant), { look, lit, own } = read(v); return { look, run: { joins: (own % 16) as Run['joins'], over: OVER[Math.floor(own / 16)] ?? 'grass', sky: skyOf(Math.floor(v / 10_000)), lit } } }
-export const doorOf = (variant: number): { readonly look: Staffway; readonly door: Door } => { const { look, lit, own } = read(variant); return { look, door: { from: FROM[own] ?? 'behind', lit } } }
-export const mouthOf = (variant: number): { readonly look: Staffway; readonly mouth: Mouth } => { const { look, lit, own } = read(variant); return { look, mouth: { yard: YARD[own] ?? 'front', lit } } }
+const quarter = (variant: number): Quarter => (Math.floor(Math.max(0, variant) / 10_000) % 4) as Quarter
+export const cartVariant = (look: StaffwayLook): number => code(look, 'still', 0)
+/** What of a look is seen inside of it; null: nothing is. */
+export const insideOf = (look: StaffwayLook): Staffway['inside'] | null => (LOOKS[look] as Staffway).inside ?? null
+export const bareBy = (look: StaffwayLook): number => (LOOKS[look] as Staffway).bare ?? 2.7
+export const cartOf = (variant: number): Staffway => read(Math.max(0, variant)).look
+export const runOf = (variant: number): { readonly look: Staffway; readonly run: Run } => { const v = Math.max(0, variant), { look, lit, own } = read(v), laid = Math.floor(v / 10_000 / SKIES); return { look, run: { joins: (own % 16) as Run['joins'], over: OVER[Math.floor(own / 16)] ?? 'grass', sky: skyOf(Math.floor(v / 10_000)), lit, turn: (laid % 4) as Quarter, fence: Math.floor(laid / 4) % 16, pick: (Math.floor(laid / 64) % 4) as Quarter } } }
+export const doorOf = (variant: number): { readonly look: Staffway; readonly door: Door } => { const { look, lit, own } = read(variant); return { look, door: { from: FROM[own] ?? 'behind', lit, turn: quarter(variant) } } }
+export const mouthOf = (variant: number): { readonly look: Staffway; readonly mouth: Mouth } => { const { look, lit, own } = read(variant); return { look, mouth: { yard: YARD[own] ?? 'front', lit, turn: quarter(variant) } } }
