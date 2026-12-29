@@ -13,13 +13,14 @@ import { LOAN, type HeartId } from '../../core/data/areas.ts'
 import { PART_NAME } from '../../core/view/fbWords.ts'
 import { ridesOf } from '../../core/frontback/rides.ts'
 import { look } from '../bar/look.ts'
-import { BAR_HIGH, NARROW, NEWS_HIGH } from '../bar/style.ts'
+import { BAR_HIGH, NARROW, NEWS_HIGH, TOP } from '../bar/style.ts'
 import { esc } from '../builder/panels.ts'
 import { RANGE_OF, SAY } from './areasWords.ts'
 import { EGG } from './broodUi.ts'
 
+/** It hangs from the window's top and grows down: standing on the bar it grew up, and the row that was pressed went from under the pointer (played by hand, 2026-12-29). */
 export const MONEY_CSS = `
-.with-bar .ar .acct{--foot:${BAR_HIGH}px;left:8px;right:auto;bottom:calc(var(--foot) + 8px);width:320px;padding:0;max-height:calc(100cqh - var(--foot) - 24px);display:flex;flex-direction:column;background:var(--b-paper);color:var(--b-ink);border:0;border-radius:var(--b-round);box-shadow:var(--b-shade);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums}
+.with-bar .ar .acct{--foot:${BAR_HIGH}px;left:8px;right:auto;top:${TOP}px;bottom:auto;width:320px;padding:0;max-height:calc(100cqh - var(--foot) - ${TOP + 8}px);display:flex;flex-direction:column;background:var(--b-paper);color:var(--b-ink);border:0;border-radius:var(--b-round);box-shadow:var(--b-shade);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums}
 .ar .acct .line{display:grid;grid-template-columns:22px 1fr 48px 48px 52px;align-items:center;gap:0 4px;box-sizing:border-box;width:100%;min-height:25px;padding:1px 12px 1px 8px;text-align:right}
 .ar .acct .line>:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ar .acct .line b{font-weight:600}
 .ar .acct .head{flex:none;min-height:32px;background:var(--b-head);color:var(--b-head-ink)}.ar .acct .head>span{opacity:.7}.ar .acct .head>:nth-child(2){font:700 var(--b-title)/1.2 var(--b-type);opacity:1}
