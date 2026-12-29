@@ -3,7 +3,7 @@
  * keeping, it says what a rule did to it.
  *   node tools/play/firstYear.ts [keepers=tunnel|back] [zoos=8] [islands=8] [whole, for a trial: 0.4]      zoos: seeds 1 to so many, each by three builders; islands: seeds, each by two
  */
-import { ALL_ROUND, ROUNDS } from '../../src/core/data/frontBack.ts'
+import * as data from '../../src/core/data/frontBack.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { LAND_PLAYERS } from '../../src/core/areas/landPlayers.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
@@ -14,7 +14,9 @@ import { cashOf } from '../../src/core/running/state.ts'
 import { MONTH_TICKS } from '../../src/core/running/clock.ts'
 
 const [keepers = 'tunnel', zoos = '8', islands = '8', whole] = process.argv.slice(2), as = { keepers: keepers as 'tunnel' | 'back' }
-if (whole !== undefined) (ALL_ROUND as { whole: number }).whole = Number(whole)
+const { ROUNDS } = data
+// Asked of the whole table: an older version, to compare with, has not got it.
+if (whole !== undefined) (data.ALL_ROUND as { whole: number }).whole = Number(whole)
 const MONTHS = 12
 const sorted = (a: readonly number[]): number[] => [...a].sort((x, y) => x - y)
 const at = (a: readonly number[], share: number): number => { const s = sorted(a); return s.length ? s[Math.min(s.length - 1, Math.floor(share * s.length))]! : NaN }

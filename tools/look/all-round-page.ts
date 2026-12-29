@@ -1,6 +1,6 @@
 /**
  * The trial of the walk all the way round, on the built page: node tools/look/all-round-page.ts OUT [names, by commas] [--cost] [--card]      DIST=folder: a built page (tools/look/build-game.ts)
- *   hand     a pen in the hand, the plates beside the tray: the tunnel, the staff path, the walk round it
+ *   hand     a pen in the hand and the two plates over the tray: all the way round, and at the back
  *   sides    the same animal twice: seen from one side, its keepers over a back area; and from four, its keepers from below
  *   window   the window of the one with the back area, with its offer
  *   --cost   what a frame of `sides` costs with people on four sides of every pen, and with the same zoo's guests at the fronts alone; --card: on this machine's own card
@@ -81,13 +81,14 @@ if (wants('window')) {
   const page = await opened(both.park, { x: 8.5, y: 8 }, 4), to = await at(page, middleCell(both.park, both.plain))
   if (to) { await page.mouse.click(to.x, to.y); await step(page) }
   await page.screenshot({ path: join(out, 'window.png') })
-  console.log('window:', JSON.stringify(await page.locator('[data-action="serve"]').first().innerText().catch(() => 'NO OFFER')))
-  const before = await page.evaluate(() => (window as Win).__run!.run().park.pens.map((p) => p.tunnel === true))
-  await page.locator('[data-action="serve"]').first().click().catch(() => console.log('NOT CLICKED'))
+  const offer = page.locator('.run-animal [data-action="round"], [data-action="round"]').first(), are = (): Promise<string> => page.evaluate(() => { const { park } = (window as Win).__run!.run(); return `from below ${park.pens.map((p) => p.tunnel === true).join()}, ${park.walks?.length ?? 0} squares of walk round them` })
+  console.log('window:', JSON.stringify(await offer.innerText({ timeout: 20_000 }).catch(() => 'NO OFFER')), await are())
+  // Under the pointer's last place a button that costs waits a moment.
   await page.waitForTimeout(900)
-  await page.locator('[data-action="serve"]').first().click().catch(() => undefined)
+  await offer.click({ timeout: 20_000 }).catch(() => console.log('NOT CLICKED'))
   await step(page)
-  console.log('  its pens from below, before the click and after:', before.join(), (await page.evaluate(() => (window as Win).__run!.run().park.pens.map((p) => p.tunnel === true))).join())
+  console.log('  after a click on it:', await are(), JSON.stringify(await offer.innerText({ timeout: 5000 }).catch(() => 'gone')))
+  await page.screenshot({ path: join(out, 'window-after.png') })
   await page.close()
 }
 if (wants('hand')) {
@@ -104,12 +105,11 @@ if (wants('hand')) {
   await page.keyboard.press('t')
   await step(page, 6)
   console.log('  after T:', JSON.stringify(await says()))
-  await page.locator('.ways button[data-v="tunnel"]').click()
+  await page.screenshot({ path: join(out, 'hand-back.png') })
   await page.locator('.ways button[data-v="round"]').click()
   if (over) { await page.mouse.move(over.x - 20, over.y); await page.mouse.move(over.x, over.y) }
   await step(page, 6)
-  console.log('  after a click on the tunnel and one on the walk:', JSON.stringify(await says()))
-  await page.screenshot({ path: join(out, 'hand-round.png') })
+  console.log('  after a click on the first plate:', JSON.stringify(await says()))
   if (over) { await page.mouse.click(over.x, over.y); await step(page, 6) }
   console.log('  set down:', JSON.stringify(await page.evaluate(() => { const p = (window as Win).__run!.run().park, l = p.pens.at(-1)!; return { species: l.species, tunnel: l.tunnel ?? false, walks: p.walks?.length ?? 0 } })))
   await page.close()
