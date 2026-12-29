@@ -103,7 +103,8 @@ const T = {
   float: 'Remove float',
   sooner: (name: string): string => `Move ${name} up`,
   nobody: 'No parade.',
-  sky: 'Fireworks',
+  /** Over a row of names: whose pen, or which ride. */
+  sky: 'Fireworks over',
   each: (m: string): string => `${m} each`,
   ride: 'Ride at the end',
   noRide: 'None',

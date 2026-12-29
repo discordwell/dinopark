@@ -22,7 +22,7 @@ const CSS = `
 .run-eve .head{display:flex;align-items:center;gap:8px;font:700 17px var(--b-type);margin-bottom:8px}
 .run-eve .head span{flex:1;display:flex;flex-wrap:wrap;gap:5px}
 .run-eve .head button{padding:0 8px;height:26px}
-.run-eve .head .kind,.run-last .head .kind{font:700 14px Georgia,serif;height:28px}.run-eve .head .kind.on,.run-last .head .kind.on{background:var(--gold);border-color:var(--ink);cursor:default}
+.run-eve .head .kind,.run-last .head .kind{font:700 14px Georgia,serif;height:28px}.run-eve .head .kind.on,.run-last .head .kind.on{background:var(--gold);border-color:var(--ink);color:var(--b-act-on-ink);cursor:default}
 /* Two names in the head's place for one: the second was cut to "Fare". */
 .run-eve .head .both,.run-last .head .both{max-width:none!important;overflow:visible!important;flex-wrap:nowrap}
 .run-eve .two{display:grid;grid-template-columns:190px 1fr;gap:14px}
