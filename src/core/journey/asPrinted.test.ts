@@ -5,7 +5,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Goal, RoadSpec } from '../../contract/journey.ts'
+import { playIsle } from '../areas/play.ts'
 import { zonesOn } from '../areas/state.ts'
+import { landingZoo } from '../areas/zoo.ts'
 import { kindOf, type HeartId } from '../data/areas.ts'
 import { createRng } from '../rng.ts'
 import { AS_PRINTED } from '../data/journey.ts'
@@ -17,6 +19,7 @@ import { isReached, PERSON, reached } from '../ground/ways.ts'
 import { armsOnIsle, looksOnIsle, placeOnIsle, together } from '../paper/onIsle.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { AT, ZONES } from '../testing/zonesThere.ts'
+import { startJourney } from './areas.ts'
 import { branchesOf } from './isleWays.ts'
 import { wayBetween, waysFor } from './place.ts'
 import { roadNight } from './road.ts'
@@ -179,6 +182,24 @@ it('a road between any of an island’s zones is laid as the paper has it, howev
     }
   }
 }, 120_000)
+
+// 703 (2026-12-29, island 701): two arms of the road out of the breeding zone ended 8 m from each other, each gate in the other's wall, and one went through beside the middle of both.
+it('no two gates of a road on one side of its ground stand nearer than forty metres, on the islands of three players and wherever else a road can lead; and a road he was on before lies as it lay', () => {
+  const his = ([[701, 'squares', 1, 20], [32, 'squares', 1.3, 22], [29, 'zoos', 0.8, 22]] as const).flatMap(([seed, player, purse, days]) => {
+    const zoo = landingZoo(seed), { areas, zones } = startJourney(playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, player, days, { desk: 'good' }).isle), all = roadsOn(zones).filter(({ from, to }) => to.length > 1 && [from, ...to].every((a) => areas.includes(a as HeartId)))
+    return all.filter((_, i) => i % Math.ceil(all.length / 150) === 0)
+  })
+  const least = ({ ends }: Lies): number => Math.min(...ends.flatMap((a, i) => ends.slice(i + 1).filter((b) => Math.cos(a.yaw - b.yaw) > 0.7).map((b) => distance(a.at, b.at)))), near: string[] = []
+  for (const { from, to, zones } of [...his, ...ROADS.filter(({ to }) => to.length > 1)]) {
+    const road = spec(3, from, to, zones), lies = roadLies(road), was = roadLies({ ...road, laidBy: 2 }), name = `${from} to ${to.join()}`
+    expect(lies.prints, `${name} turns as the paper has it`).toBeDefined()
+    expect(least(lies), name).toBeGreaterThanOrEqual(AS_PRINTED.gatesLeast)
+    // Only where two stood in one another does it lie another way.
+    if (least(was) < AS_PRINTED.gatesLeast) near.push(name)
+    else expect(lies.ends, name).toEqual(was.ends)
+  }
+  expect(near.length).toBeGreaterThan(0)
+}, 480_000)
 
 it('two gates on one side of a road, however near each other, are both open in the land’s end', () => {
   // The later of two within 69 m walled up the earlier: on one island of squares nobody came to his stables (2026-12-29; found by tools/play/noWayOut.ts).

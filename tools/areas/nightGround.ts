@@ -9,7 +9,7 @@
  * - deck: a guests' feeding deck whose foot is more than a metre under the ground by day.
  * - cable: a high land with its kind's whole hall and no cable to it, though his paper marks one.
  * - shut: the entrance of a zone by a road, which he has not been to and the night still goes to.
- * `--prints`: each leg's ground as its print, to count between two commits how many are another.
+ * `--prints`: each leg's ground as its print, to count between two commits how many are another. `--before`: each leg as one begun before 2026-12-29 is laid (Leg.laidBy): its prints are those of version 303.
  */
 import { spawn } from 'node:child_process'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -89,15 +89,17 @@ function printsOf({ ground, level, breach }: BreachAct): string {
   return `#${ground} stops=${of(rounds.map((r) => [r.pack, r.habit, r.home.x, r.home.z, r.places]))} rings=${of(rounds.map((r) => r.ring))} hides=${of([level.land?.stands, level.land?.mounds])} things=${of([level.land?.things, level.loose])} who=${breach.actors.length}:${of(breach.actors.map((a) => [a.kind, a.at.x, a.at.z]))}${gaps.length === 0 ? '' : ` gap=${Math.min(...gaps).toFixed(0)}`}`
 }
 
+const BEFORE: { readonly laidBy?: 2 } = process.argv.includes('--before') ? { laidBy: 2 } : {}
 /** Each area of the night in the order it goes, and the road out of each. */
 function* legsOf(isle: Isle): Generator<readonly [string, () => Found[], () => string]> {
-  const begun = startJourney(isle)
+  // The journey as its first leg has it: that knows what is on his map.
+  const first = layLeg(isle, startJourney(isle)), begun = first.journey!
   for (const [n, area] of begun.areas.entries()) {
-    const seen = begun.areas.slice(0, n + 1), j: Journey = { ...begun, seen, done: begun.areas.slice(0, n), leg: { kind: 'area', area } }
-    let act: BreachAct | undefined
+    const seen = begun.areas.slice(0, n + 1), j: Journey = { ...begun, seen, done: begun.areas.slice(0, n), leg: { ...(n === 0 ? begun.leg : {}), kind: 'area', area, ...BEFORE } as Journey['leg'] }
+    let act: BreachAct | undefined = n === 0 && !('laidBy' in BEFORE) ? first : undefined
     const lay = (): BreachAct => (act ??= layLeg(isle, j))
     yield [area, () => ofArea(isle, j, lay()), () => printsOf(lay())]
-    const on: Journey = { ...j, done: seen }, r: Journey = { ...on, leg: { kind: 'road', road: roadFrom(isle, on) } }
+    const on: Journey = { ...j, done: seen }, r: Journey = { ...on, leg: { kind: 'road', road: { ...roadFrom(isle, on), ...BEFORE } } }
     let laid: BreachAct | undefined
     const road = (): BreachAct => (laid ??= layLeg(isle, r))
     yield [`road from ${area}`, () => ofRoad(on, road()), () => printsOf(road())]
@@ -130,7 +132,7 @@ const todo = seedsOf(arg('islands', '1-50')).map(Number).map((s) => `${s}:${days
 const legs = { zones: 0, roads: 0, broke: 0 }, on = new Map<string, Set<string>>()
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...(prints ? ['--prints'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...process.argv.filter((a) => a === '--prints' || a === '--before')], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))

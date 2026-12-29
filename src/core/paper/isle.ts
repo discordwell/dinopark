@@ -16,19 +16,22 @@ const SHORE = 110
 export const ISLAND_BOUNDS: readonly Bounds[] = SQUARES.filter((q) => squareIs(q) !== 'sea').map((q) => ({ min: { x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M }, max: { x: (colOf(q) + 1) * SQUARE_M, z: (rowOf(q) + 1) * SQUARE_M } }))
   .map(({ min, max }) => ({ min: { x: min.x - SHORE, z: min.z - SHORE }, max: { x: max.x + SHORE, z: max.z + SHORE } }))
 
-const known = new WeakMap<Journey['areas'], IslePaper>()
+/** `bare`: those of a night with no cable (Journey.noCable). */
+const known = new WeakMap<Journey['areas'], IslePaper>(), bare = new WeakMap<Journey['areas'], IslePaper>()
 const LAKE = SQUARES.filter((q) => squareIs(q) === 'lake'), corner = { x: Math.min(...LAKE.map(colOf)) * SQUARE_M, z: Math.min(...LAKE.map(rowOf)) * SQUARE_M }
 
-export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names' | 'zones'>): IslePaper {
-  let sheet = known.get(j.areas)
+export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names' | 'zones' | 'noCable'>): IslePaper {
+  const kept = j.noCable === true ? bare : known
+  let sheet = kept.get(j.areas)
   if (sheet === undefined) {
     const ways = waysOf(j.zones)
-    known.set(j.areas, (sheet = {
+    kept.set(j.areas, (sheet = {
       areas: [
         { id: 'lake', kind: 'lake', name: 'The lake', at: { x: corner.x - 110, z: corner.z }, land: 'meadow', own: false, hall: false },
         ...ways.zones.filter((z) => j.owns.includes(z.id)).map((z) => {
           const s = areaSpec(z.id), hall = j.areas.includes(z.id), // Of several of a kind only the first he comes to has it (ZoneRoom.plan), and which that is nobody knew as this was printed.
-            way = hall && j.areas.filter((a) => kindOf(a) === kindOf(z.id)).length === 1 ? WAY_OF[kindOf(z.id)] : undefined
+            // Nor a cable where none hangs (691).
+            its = hall && j.areas.filter((a) => kindOf(a) === kindOf(z.id)).length === 1 ? WAY_OF[kindOf(z.id)] : undefined, way = its === 'cable' && j.noCable === true ? undefined : its
           return {
             id: z.id, kind: kindOf(z.id), name: j.names?.[z.id] ?? s.name, at: { x: s.x, z: s.z }, land: z.land ?? s.land, own: true, hall, ...(way === undefined ? {} : { way }),
             on: { squares: z.squares.map((q) => ({ x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M })), halt: ways.halt(z.id) },

@@ -88,6 +88,37 @@ it('are level where a guests’ deck stands on one, and sunk on either side of i
   expect(height([deck])).toBeGreaterThan(-0.3)
 }, 60_000)
 
+/** A bare stables of his on the calm night, and the middles of open ground there with nothing for two squares about them, no two of them within five squares. */
+function bareGround(): { readonly level: BreachAct['level']; readonly park: BreachAct['park']; readonly open: readonly number[] } {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0), { level, park } = layVisit(isle, id, 'calm'), taken = new Set<number>([...park.laid!.walk, ...park.laid!.lane, ...park.laid!.growth.map((g) => g.cell)])
+  const free = (x: number, y: number): boolean => { const c = y * SITE.width + x; return x > 0 && y > 0 && x < SITE.width - 1 && y < SITE.height - 1 && level.grid[c] === 'open' && !taken.has(c) && level.houses?.area.some((b) => (x + 1) * M > b.min.x && x * M < b.max.x && (y + 1) * M > b.min.z && y * M < b.max.z) !== true }
+  const open: number[] = []
+  for (let y = 2; y < SITE.height - 2; y++) for (let x = 2; x < SITE.width - 2; x++) if ([-2, -1, 0, 1, 2].every((i) => [-2, -1, 0, 1, 2].every((k) => free(x + i, y + k))) && open.every((c) => Math.max(Math.abs((c % SITE.width) - x), Math.abs(Math.floor(c / SITE.width) - y)) >= 5)) open.push(y * SITE.width + x)
+  return { level, park, open }
+}
+const middleOf = (c: number): { readonly x: number; readonly z: number } => ({ x: ((c % SITE.width) + 0.5) * M, z: (Math.floor(c / SITE.width) + 0.5) * M })
+
+// 687 again: three of 1332 zones had a deck on a square of walk over the river, its foot on the bed.
+it('and the river passes under a guests’ deck in a pipe: the deck stands level', () => {
+  const { level, park, open } = bareGround(), across = open[0]!, water = [-2, -1, 1, 2].map((d) => across + d), walk = [across - SITE.width, across, across + SITE.width]
+  const terrain = park.terrain.map((t, c) => (water.includes(c) ? ('water' as const) : t)), grid = level.grid.map((k, c) => (walk.includes(c) ? ('path' as const) : k)), laid = { ...park.laid!, walk: [...park.laid!.walk, ...walk] as SiteCell[] }
+  const deck = { id: 1 as never, pen: 1 as never, kind: 'deck' as const, cells: [across as SiteCell], dve: 0 }
+  const height = (views: typeof park.views): number => surfaceAt(groundOf(landOf({ ...level, grid }, { ...park, terrain, views, laid }, [], true)!), middleOf(across).x, middleOf(across).z)
+  expect(height([])).toBeLessThan(-1.5)
+  expect(height([deck])).toBeGreaterThan(-0.3)
+}, 60_000)
+
+// 693, 698 (2026-12-29): a pen's keepers' gate opened toward the zone's gate, and its court lay two metres deep six metres before that: whoever went straight at the gate stood in it.
+it('and no court is dug in the way in from the zone’s gate: the pen whose keepers’ gate opens there stands level', () => {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 1), { level, park } = layVisit(isle, id, 'calm'), bare = { ...park, laid: { ...park.laid!, lane: [], doors: [] } }
+  const h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.stall === undefined)!, out = { x: Math.sign(Math.round(h.gate.outside.x - h.gate.inside.x)), z: Math.sign(Math.round(h.gate.outside.z - h.gate.inside.z)) }
+  const court = (of: typeof level, laidBy?: 2) => landOf(of, bare, [], true, new Set(), laidBy)!.pits.find((p) => p.id === `court:${h.pen}`)
+  expect(court(level), 'it has one where nothing is before it').toBeDefined()
+  const at = { x: h.gate.at.x + out.x * 12, z: h.gate.at.z + out.z * 12 }, facing = { ...level, way: { ...level.way!, town: { ...level.way!.town, gate: { at, yaw: Math.atan2(out.x, out.z) } } } }
+  expect(court(facing)).toBeUndefined()
+  expect(court(facing, 2), 'a leg begun before is laid as it was').toBeDefined()
+}, 60_000)
+
 // 672 (2026-12-28, island 47 of the search): a kiosk of the day's walk stood eight metres before the gate to the road, in the middle, and he went out by its side.
 it('leaves nothing of the day’s walk in the middle of the way in from the gate to the road', () => {
   const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0), { level, park } = layVisit(isle, id, 'calm')

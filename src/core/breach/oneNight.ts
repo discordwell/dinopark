@@ -82,6 +82,12 @@ const withoutShelter = (level: BreachLevel): BreachLevel => ({
   geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !c.id.startsWith('strongpoint')), safeZones: level.geometry.safeZones.filter((z) => z.kind !== 'strongpoint') },
 })
 
+/** R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn. */
+function comeTo(all: BreachAct, how: Laying | undefined): BreachAct {
+  const his = all.park.noShelter === true && all.level.byRoad !== true ? { ...all, level: withoutShelter(all.level) } : all
+  return how === undefined ? his : { ...his, level: darkened(how.chair === true ? his.level : byRoad(his.level, all.park), how.late) }
+}
+
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
 function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
   // R341: his statues lie where he comes late.
@@ -93,10 +99,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   let park = act.park
   /** The night's own things, before anything is dug. */
   const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly frame: readonly EntityView[] } => {
-    const all = roomsLaid(act, heart, cleared, how, open.struck)
-    // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
-    const his = act.park.noShelter === true && all.level.byRoad !== true ? { ...all, level: withoutShelter(all.level) } : all
-    const lit = how === undefined ? his : { ...his, level: darkened(how.chair === true ? his.level : byRoad(his.level, act.park), how.late) }
+    const lit = comeTo(roomsLaid(act, heart, cleared, how, open.struck), how)
     // R402: the high land's own way to its hall, hung from there to near its gate.
     park = how !== undefined && how.plan === undefined && WAY_OF[how.hall] === 'cable' ? withLift(lit.level, act.park, how.lift) : act.park
     const roomed = park === act.park ? lit : { ...lit, level: withPostsOf(lit.level, park) }
@@ -115,7 +118,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   /** And the land dug round them. */
   const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel } => {
     const { housed } = own
-    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended, open.levelled)
+    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended, open.levelled, how?.laidBy)
     const laid = how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
     const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: housed.opening.out?.lamp.at ?? biteStage(housed).post.at, on: true, bite: true as const }] : [])]
@@ -171,6 +174,12 @@ export const landUnder = (cut: BreachAct, how?: Laying): LandLevel | undefined =
 export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): readonly ZoneHatch[] {
   const act = withoutRocks(cut), heart = heartOf(act.level, act.park), as = stalled || !heart?.stalls ? heart : { ...heart, stalls: heart.stalls.map((s) => ({ ...s, who: 'sleepers' as const })) }
   return (roomsLaid(act, as, new Set(), how).level.rooms ?? []).flatMap((r) => r.hatches)
+}
+
+/** Whether a cable goes down to the hall of a high land on a cut (R402): for his map, which is printed before he comes there. It is hung before any ground is dug. */
+export function cableUnder(cut: BreachAct, how: Laying): boolean {
+  const act = withoutRocks(cut)
+  return withLift(comeTo(roomsLaid(act, heartOf(act.level, act.park), new Set(), how), how).level, act.park, how.lift) !== act.park
 }
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). `how`: as a leg of the journey (R339). */

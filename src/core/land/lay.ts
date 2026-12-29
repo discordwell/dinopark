@@ -8,13 +8,14 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { PenId } from '../../contract/ids.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone, LandStand } from '../../contract/land.ts'
+import type { LaidBy } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { LAND } from '../data/land.ts'
 import { createColliderSet, type ColliderSet } from '../geom/colliders.ts'
 import { gapTo, shapeBounds, type Collider, type Shape } from '../geom/shapes.ts'
 import { partsOfGrowth } from '../frontback/growth.ts'
-import { onTheTownsRoad } from '../breach/gateWay.ts'
+import { gatesWay, onTheTownsRoad } from '../breach/gateWay.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { standLies } from './rests.ts'
@@ -46,12 +47,12 @@ const gatesOnTheLevel = (site: Site): { at: Vec2; radius: number }[] => site.pen
 /** Half as long as a deck's bench, and a hand. */
 const BENCH = 1.05
 /** What of a land hangs on the level alone, and not on which pens are sunk: read once however often it is dug. */
-interface Unbroken { readonly park: ParkState; readonly site: Site; readonly stays: readonly Collider[]; readonly solids: ColliderSet; readonly streams: LandWay[]; readonly ground: Tiles }
+interface Unbroken { readonly park: ParkState; readonly laidBy: LaidBy | undefined; readonly site: Site; readonly stays: readonly Collider[]; readonly solids: ColliderSet; readonly streams: LandWay[]; readonly ground: Tiles }
 const unbroken = new WeakMap<BreachLevel, Unbroken>()
-function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
+function unbrokenOf(level: BreachLevel, park: ParkState, laidBy: LaidBy | undefined): Unbroken {
   const had = unbroken.get(level)
-  if (had !== undefined && had.park === park) return had
-  const site = siteOf(level, park)
+  if (had !== undefined && had.park === park && had.laidBy === laidBy) return had
+  const site = siteOf(level, park, laidBy)
   const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE_ON_LAND.test(c.id))
   // The benches the night draws beside its decks have their bodies only once all of it is laid (heights.ts): a kiosk stood round one, sunshades over others, and one in the mouth of a drain.
   const benches = site.benches.map((at, i): Collider => ({ id: `bench:${i}`, shape: { kind: 'circle', center: at, radius: BENCH }, blocksMove: true, blocksSight: false }))
@@ -68,7 +69,7 @@ function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
   for (const p of site.pads) ground.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
   // The guard's post and the airfield are crossed by a walk and by nothing dug.
   for (const s of streams) ground.line(s.at, s.half + 4, LAND.price.stream)
-  const of: Unbroken = { park, site, stays, solids, streams, ground }
+  const of: Unbroken = { park, laidBy, site, stays, solids, streams, ground }
   unbroken.set(level, of)
   return of
 }
@@ -80,9 +81,9 @@ export const openUnder = (land: LandLevel): LandLevel => {
   return mounds.length === land.mounds.length ? land : { ...land, mounds }
 }
 
-/** `raised`: pens that are not sunk after all. `mended`: no bridge is down, for with one down something was shut off. `levelled`: squares of his lanes that are not sunk either. */
-export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = [], mended = false, levelled: ReadonlySet<number> = new Set()): LandLevel {
-  const { site: whole, solids, streams, ground } = unbrokenOf(level, park)
+/** `raised`: pens that are not sunk after all. `mended`: no bridge is down, for with one down something was shut off. `levelled`: squares of his lanes that are not sunk either. `laidBy`: a leg begun under older rules, laid by those. */
+export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = [], mended = false, levelled: ReadonlySet<number> = new Set(), laidBy?: LaidBy): LandLevel {
+  const { site: whole, solids, streams, ground } = unbrokenOf(level, park, laidBy)
   let site = standingLevel(levelled.size === 0 ? whole : { ...whole, lanes: new Set([...whole.lanes].filter((c) => !levelled.has(c))) }, raised)
   // What is dug, and the guests' and the keepers' lines over it. A pen that cannot be left by its keepers' gate stands level with the ground
   // outside it, and all of it is laid again round that.
@@ -92,7 +93,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
     for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
     // What stands on the open ground by day stands there first: nothing is dug or trodden through it.
     for (const t of [digging, over]) for (const c of site.day.growth) for (const p of partsOfGrowth(c)) if (p.kind !== 'thicket') t.solid({ min: { x: p.x - (p.half ?? 0), z: p.z - (p.half ?? 0) }, max: { x: p.x + (p.half ?? 0), z: p.z + (p.half ?? 0) } }, (q) => distance(q, p) - (p.half ?? 0) - p.radius)
-    const cuts = dig(site, digging)
+    const cuts = dig(site, digging, laidBy === undefined && level.way !== undefined ? gatesWay(level.way) : undefined)
     // A walk goes over a road on a footbridge; over a flight of steps its rail would stand where they come up, so it keeps off a gate's own court too.
     for (const w of cuts.ways) over.line(w.at, w.half + 1.2, w.kind === 'steps' ? LAND.price.steps : LAND.price.road)
     for (const q of cuts.pits) if (q.id.startsWith('court:')) over.over(q.box, LAND.half.walk, (k) => { over.laid[k] = LAND.price.steps })

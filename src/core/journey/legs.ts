@@ -13,7 +13,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { cutArea, type Cuttable } from '../areas/night.ts'
 import type { Isle } from '../areas/state.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
-import { withOneNight } from '../breach/oneNight.ts'
+import { cableUnder, withOneNight } from '../breach/oneNight.ts'
 import { placeCell } from '../breach/mapNight.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { nightNow } from '../breach/begunAgain.ts'
@@ -55,9 +55,20 @@ import { withTreats } from '../breach/treats.ts'
 import { withWaySigns } from './waySigns.ts'
 import { yardIn } from './yard.ts'
 
+/**
+ * The journey with what the paper has to know of the ground before he comes there: that no cable hangs on the high land it would mark one for (691: of 99 high lands bought anywhere on nine islands seven had none, their pens or the edge of
+ * his land in the way of every tower). Known as the first leg is laid; one begun before goes on with the map it has.
+ */
+function printed(isle: Cuttable, j: Journey): Journey {
+  const high = j.areas.filter((a) => WAY_OF[kindOf(a)] === 'cable')
+  if (high.length !== 1 || (j.leg.kind === 'area' && j.leg.laidBy !== undefined)) return j
+  const cut = cutArea(isle, high[0]!), there: Journey = { ...j, seen: [j.areas[0]!, high[0]!], leg: { kind: 'area', area: high[0]! } }
+  return cut === null || cableUnder(cut.act, layingOf(isle, there)) ? j : { ...j, noCable: true }
+}
+
 /** The night across the island at its cut: the first of its areas, one hall in it. Null where the island has no such area. */
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
-  const journey = startJourney(isle)
+  const journey = printed(isle, startJourney(isle))
   const cut = cutArea(isle, journey.areas[0]!)
   return cut === null ? null : { act: { ...cut.act, level: { ...riddenOff(awayFrom(cut.act), journey), loved: lovedIn(isle, journey.areas[0]!), kept: keptIn(isle, journey.areas[0]!) }, journey }, built: cut.park }
 }
@@ -82,7 +93,7 @@ function roomTill(isle: Pick<Cuttable, 'areas' | 'seed'>, seen: Journey['seen'])
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
   const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
   const room = j.small === true ? roomTill(isle, j.seen) : undefined
-  return { halls: 1, area, hall, ...room, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && room === undefined ? { lift: liftLook(isle, area) } : {}) }
+  return { halls: 1, area, hall, ...(j.leg.kind === 'area' && j.leg.laidBy !== undefined ? { laidBy: j.leg.laidBy } : {}), ...room, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && room === undefined ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
@@ -139,7 +150,7 @@ function laid(isle: Cuttable, j: Journey): BreachAct {
   if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
   if (leg.kind === 'road') { const road = roadNight(leg.road, first.act); return { ...road, ...(leg.road.big?.fed === true ? { breach: { ...road.breach, headline: { ...road.breach.headline, fed: true as const } } } : {}), level: { ...withPassing(road.level, passingOf(isle, j)), skyline: skylineOf(isle, road.level.road!) }, journey: j } }
   const how = layingOf(isle, j)
-  if (how.chair === true) return { ...withOneNight({ ...first.act, level: riddenOff(awayFrom(first.act), j) }, { built: first.park, how }), journey: j }
+  if (how.chair === true) return { ...withOneNight({ ...first.act, level: riddenOff(awayFrom(first.act), j) }, { built: first.park, how }), journey: printed(isle, j) }
   const cut = cutArea(isle, leg.area)
   if (cut === null) throw new Error(`the night has no ${leg.area}`)
   // Nobody waits at its huts, and it takes nobody.

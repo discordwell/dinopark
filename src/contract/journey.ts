@@ -30,8 +30,10 @@ export type ZoneNames = Readonly<Partial<Record<HeartId, string>>>
 
 /** One leg of the night. */
 export type Leg =
-  | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters }
+  | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters; readonly laidBy?: LaidBy }
   | { readonly kind: 'road'; readonly road: RoadSpec }
+/** The writing of the night (keep/nightKeep.ts) by whose rules the ground of a leg begun before 2026-12-29 was laid: it is laid so again. Absent: today's. */
+export type LaidBy = 2
 
 /** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own; one that is for sale (R431) by its kind's (data/journey.ts `FOR_SALE`). */
 export interface HomeOf { readonly area: HeartId; readonly home: number }
@@ -60,6 +62,8 @@ export interface Journey {
   readonly small?: true
   /** R446: how its first scene goes. Absent: a night from before 2026-12-27. */
   readonly opens?: 'shutters'
+  /** 691: the one high land the night goes to has no cable to its hall, and his map marks none (paper/isle.ts). Absent: it has one, or there is no such land, or several, or a night from before 2026-12-29. */
+  readonly noCable?: true
   /** R446: what had the man before the tunnel's door, for what is said of him at the end. */
   readonly eaten?: SpeciesId
   /** R427: what the night has had of his hunters. Absent: a night from before that; its pairs are of the kinds of each area's own pens. */
@@ -197,6 +201,7 @@ export interface Laying {
   readonly his?: HisHunters
   /** R446: it begins with the shutters and the man outside. Absent: a night from before that, whose ground is laid as it was. */
   readonly opens?: 'shutters'
+  readonly laidBy?: LaidBy
 }
 /** R402: the cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). 630: not its name, which is that line's own, where it hangs. */
 export type LiftLook = Partial<Pick<OwnLine, 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
@@ -313,6 +318,8 @@ export interface RoadSpec {
   readonly later?: readonly HeartId[]
   /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
   readonly byChance?: true
+  /** A road he was on before 2026-12-29: two of its gates may stand nearer than AS_PRINTED.gatesLeast. */
+  readonly laidBy?: LaidBy
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
   readonly camps?: readonly CampOnRoad[]
   /** Those of the ten that stand on his land because he built them, and by none of its roads (breach/ownFolk.ts). Absent: he built none. */

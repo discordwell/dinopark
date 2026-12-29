@@ -38,6 +38,7 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { clearBelow, casingAt, ladderAt, terminalAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
 import { KINDS, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
+import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
@@ -179,10 +180,10 @@ function jeeps(act: BreachAct): Found[] {
   }))
 }
 
-/** What stands within so many metres of a place, at the height of a body. */
-function standing(act: BreachAct, p: Vec2, metres: number): string[] {
+/** What stands within so many metres of a place, at the height of a body so tall. */
+function standing(act: BreachAct, p: Vec2, metres: number, tall = 1.6): string[] {
   const { level } = act, y = groundAt(level, p)
-  return [...new Set(collidersIn(worldOf(level).set, { min: { x: p.x - metres, z: p.z - metres }, max: { x: p.x + metres, z: p.z + metres } }, (c) => c.blocksMove && c.lets !== 'person' && !isEdge(c) && inTheWay(c, y, 1.6)).filter((c) => signedDistance(c.shape, p).distance < metres).map((c) => c.id))]
+  return [...new Set(collidersIn(worldOf(level).set, { min: { x: p.x - metres, z: p.z - metres }, max: { x: p.x + metres, z: p.z + metres } }, (c) => c.blocksMove && c.lets !== 'person' && !isEdge(c) && inTheWay(c, y, tall)).filter((c) => signedDistance(c.shape, p).distance < metres).map((c) => c.id))]
 }
 /** What is a gate's, a hatch's or a pen's own. */
 const OWN_GATE = /^(way:gate|road:gate|seen:way:gate|seen:road:gate|signBoard:way|land:sign:road)/, OWN_LID = /^(hatch|zone|room|seen:room|seen:zone|seen:hatch|wicket|gate|fence|torn|pen|seen:pen|keeper)/
@@ -193,7 +194,8 @@ function covers(act: BreachAct): Found[] {
     told(`on the lid of pen ${h.pen}`, h.at, standing(act, h.at, 0.5).filter((id) => !OWN_LID.test(id)))
     const up = add(h.at, scale(forward(h.facing), 1.3))
     told(`where he comes up in pen ${h.pen}`, up, standing(act, up, 0.35).filter((id) => !OWN_LID.test(id)))
-    if (h.fence === 'whole') for (const [side, p] of [['outside', h.gate.outside], ['inside', h.gate.inside]] as const) told(`before the keepers' gate of pen ${h.pen}, ${side}`, p, standing(act, p, 0.35).filter((id) => !OWN_LID.test(id)))
+    // A house's own stall may be gone into on hands and knees, as the lodge's cold room is: told of one who stands it was told on nearly every safari (673).
+    if (h.fence === 'whole') for (const [side, p] of [['outside', h.gate.outside], ['inside', h.gate.inside]] as const) told(`before the keepers' gate of pen ${h.pen}, ${side}`, p, standing(act, p, 0.35, h.stall === undefined ? undefined : HEIGHTS.you.crouch).filter((id) => !OWN_LID.test(id)))
   }
   return out
 }
@@ -203,7 +205,7 @@ function cable(act: BreachAct): Found[] {
   const { level } = act, leg = act.journey?.leg
   if (leg?.kind !== 'area' || WAY_OF[kindOf(leg.area)] !== 'cable' || level.rooms?.[0]?.plan !== undefined) return []
   const line = level.own?.lines?.find(isLift), gate = level.way!.town.gate
-  if (line === undefined) return [{ what: 'no cable goes to the hall', at: gate.at, why: `${level.own?.lines?.length ?? 0} lines of his own` }]
+  if (line === undefined) return [{ what: 'no cable goes to the hall', at: gate.at, why: `${level.own?.lines?.length ?? 0} lines of his own`, /** His map marks none then, and every pen's hatch is there. */ ...(act.journey?.noCable === true ? { only: true as const } : {}) }]
   const { foot } = line.stations[line.lift.station]!.stair, from = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres))
   const went = goesOn(stoodAt(act, from, turnTo(from, 0, foot)), 420 * TICK_HZ, (a) => {
     if (a.breach.rooms!.zones[0]!.thrownAt !== undefined) return null
