@@ -41,5 +41,7 @@ export const DEATH_SAYS = (d: Death, name: string, team: string): string => (d.f
 const squares = (metres: number): string => { const n = Math.max(1, Math.round(metres / CELL_WORLD_METRES)); return n === 1 ? '1 square' : `${n} squares` }
 /** Beside the counts, at the top and on the bill. */
 export const COUNT_WORD = { dead: 'dead', men: (n: number): string => (n === 1 ? 'guard hurt' : 'guards hurt') } as const
+/** On the bill, under the money, where somebody died: what that costs besides (running/weight.ts). "4 dead, $0" read as cheap (2026-12-28). */
+export const GUESTS_AWAY = (share: number, months: number): string => `−${Math.round(share * 100)}% guests for ${months === 1 ? '1 month' : `${months} months`}`
 /** Once nothing is loose any more (day-3, D96: "25 seconds of only looking at people walking"). */
 export const LEAVE_REST = 'Go back'

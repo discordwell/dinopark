@@ -2,10 +2,11 @@
  * The control screen's own furniture: along the bottom a card for each team, the switch between darts and live rounds, the button that
  * clears a part of the park; at the top who has died and what it has cost. All of it answers on the press, and has a key.
  */
-import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, DEATH_SAYS, LEAVE_REST, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
+import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, DEATH_SAYS, GUESTS_AWAY, LEAVE_REST, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
 import { CLEAR as CLEARS, CONTROL_TICKS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
+import { weightOf } from '../../core/running/weight.ts'
 import { armed, loose, nobodyLeft, type Arms, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import type { FigureName, Figures } from './figures.ts'
 import { GONE_PATH, LOOK, clockOf, saidIn, type Tint } from './look.ts'
@@ -71,10 +72,10 @@ export const CSS = `
 .ctl-bill svg{height:calc(28px*var(--u));width:calc(28px*var(--u))}
 .ctl-bill canvas{width:calc(110px*var(--u));height:calc(88px*var(--u))}
 .ctl-bill .a{flex-direction:column;gap:calc(6px*var(--u));font-size:calc(15px*var(--u))}
-.ctl-bill .a em{font:600 calc(13px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;opacity:.85}
 .ctl-bill .ctl-deaths{flex-direction:column;gap:calc(9px*var(--u))}
 .ctl-bill .ctl-deaths p{margin:0;font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.people}}
 .ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line}}
+.ctl-bill strong.away{margin-top:calc(-6px*var(--u));font-size:calc(22px*var(--u));letter-spacing:0;text-transform:none;color:${LOOK.out}}
 `
 
 const svg = (body: string, box = '0 0 24 24'): string => `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
@@ -212,9 +213,9 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       const people = make('', `<span style="color:${r.killed ? LOOK.people : LOOK.dim}">${ICON.dead}${r.killed} ${COUNT_WORD.dead}</span>${r.menHurt ? `<span style="color:${LOOK.crew}">${ICON.man}${r.menHurt} ${COUNT_WORD.men(r.menHurt)}</span>` : ''}`)
       // Whose fault each was, a line for each; two that were alike in one, for how many died stands over it.
       const says = [...new Set((r.deaths ?? []).map((d) => DEATH_SAYS(d, r.animals.find((a) => a.pen === d.pen)?.name ?? '', ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === d.team)))))]
-      const lines = make('ctl-deaths')
+      const lines = make('ctl-deaths'), weighs = weightOf((r.deaths ?? []).map((d) => d.fault))
       for (const text of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
-      bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'))
+      bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'), ...(r.killed ? [make('away', GUESTS_AWAY(weighs.share, weighs.months), 'strong')] : []))
     },
   }
 }

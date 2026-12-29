@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { WORDS_JUDGED } from '../data/words.ts'
 import type { Danger } from '../control/forecast.ts'
 import type { Arms } from '../control/state.ts'
+import { weightOf } from '../running/weight.ts'
 import * as WORDS from './controlWords.ts'
 import { SPOILERS } from './spoilers.ts'
 
@@ -21,6 +22,11 @@ describe('the control screen\'s words', () => {
     const over: Record<Danger['kind'] | Arms, string> = WORDS.WILL
     expect(Object.values(over).filter((w) => !/ in$/.test(w) || w.split(' ').length > 3)).toEqual([])
     expect([0, 1, 2].map(WORDS.STILL_IN)).toEqual(['0 guests', '1 guest', '2 guests'])
+  })
+  // "4 dead, $0": the bill read as cheap, while guests stayed away for months (2026-12-28).
+  it('say on the bill what the dead cost besides money', () => {
+    const { share, months } = weightOf(['hard', 'moderate'])
+    expect(WORDS.GUESTS_AWAY(share, months)).toBe('−35% guests for 8 months')
   })
   it('hint at nothing of the night, and praise nobody', () => {
     const all = said({ ...WORDS })
