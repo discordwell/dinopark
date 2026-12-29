@@ -535,3 +535,14 @@ Sent at about 18:52Z. He quotes a line of a report first: the board "20 of 40 ro
 
 > I'm glad that agents are now catching claudeslop. Because you've worked on so much of this more or less autonomously, it's worth doing a pass for excess text / words that don't make sense to people. It's a videogame; you generally want to have fewer words or put them into, like, a mechanics wiki for those who want to read.
 
+---
+
+## One script from the park he built to the horror level, 2026-12-29
+
+After he was told that by night 34 of 673 zones lack a piece of his staff paths and 14 a piece of the guests' path:
+
+> okay, why isn't there a single "convert day park to night park" script
+
+And, to make sure he was understood:
+
+> night park being the FPS horror level, day park being the park builder
