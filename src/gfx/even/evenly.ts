@@ -41,13 +41,16 @@ function kept(): Kept['rest'] {
 
 let on = false, where: Where = 'above', held: { readonly page: number; readonly card: number } | null = null
 const all = new Map<Where, Even>(), hears = new Set<() => void>()
-let last = -1, soon = -1, began = -1, gap = 0, changed = 0, saved = '', card: Card | null = null, tasks: MessageChannel | null = null, rest: Kept['rest'] = {}, frame = 0
+/** Another number of dots is wanted from the next picture on: the browser clears the canvas for it, so it is asked for in the very task that draws again, or a black one is seen between. */
+let redotted = false
+const redot = (): void => { redotted = false; for (const fn of hears) fn() }
+let last = -1, soon = -1, asked = -1, tick = 0, began = -1, gap = 0, changed = 0, saved = '', card: Card | null = null, tasks: MessageChannel | null = null, rest: Kept['rest'] = {}, frame = 0
 
 const now = (): Even => { let e = all.get(where); if (!e) all.set(where, (e = begins(LEVERS[where], rest[where] ?? null))); return e }
 function told(e: Even): void {
   const was = now()
   all.set(where, e)
-  if (was.page !== e.page || was.card !== e.card || was.slow !== e.slow) { changed = e.clock; if (was.card !== e.card) for (const fn of hears) fn() }
+  if (was.page !== e.page || was.card !== e.card || was.slow !== e.slow) { changed = e.clock; redotted ||= was.card !== e.card }
   if (e.clock - changed < RESTS) return
   const text = JSON.stringify({ of: screenNow(), rest: { ...rest, [where]: restOf(e) } } satisfies Kept)
   if (text === saved) return
@@ -64,13 +67,16 @@ export const evenly = {
     card = cardClock(gl)
     tasks = new MessageChannel()
     // A task of its own comes when the browser is done with the picture as well: the page's boxes laid out, and all of it handed on.
-    tasks.port1.onmessage = ({ data }: MessageEvent<number>) => { if (data === frame && gap > 0 && !document.hidden) told(next(now(), { gap, page: performance.now() - began, card: card!.last() })) }
+    tasks.port1.onmessage = ({ data }: MessageEvent<number>) => { if (data === frame && gap > 0 && !document.hidden) told(next(now(), { gap, tick, page: performance.now() - began, card: card!.last() })) }
     document.addEventListener('visibilitychange', evenly.interrupt)
-    window.addEventListener('resize', evenly.interrupt)
+    // Another window, or another screen: what it stands at stays, and how fast that is is found out anew.
+    window.addEventListener('resize', () => all.set(where, begins(LEVERS[where], restOf(now()))))
   },
   /** Asked first in each of the browser's pictures: whether one of ours is drawn. */
   due(at: number): boolean {
-    if (!on) return true
+    if (!on) { if (redotted) redot(); return true }
+    tick = at - asked
+    asked = at
     const e = now()
     // By the clock and not by the count: a browser that gives us thirty a second has left the others out already. One that came late does not put off those after it.
     const every = e.every * e.screen
@@ -81,6 +87,7 @@ export const evenly = {
     last = at
     began = performance.now()
     frame++
+    if (redotted) redot()
     card!.begins()
     return true
   },
@@ -92,19 +99,19 @@ export const evenly = {
   },
   /** Something that says nothing of this computer: a tab he left, a window drawn larger, another screen of the game. */
   interrupt(): void { if (on) all.set(where, interrupted(now())) },
-  /** Where he is now: each has its own steps, and is left as it was found. */
+  /** Where he is now, told before that picture is drawn: each has its own steps, and is found as it was left. */
   at(is: Where): void {
     if (where === is) return
     where = is
     evenly.interrupt()
-    for (const fn of hears) fn()
+    redot()
   },
   detail: (): Detail => (held ? DETAIL[where][Math.min(held.page, DETAIL[where].length - 1)]! : on ? DETAIL[where][now().page] ?? DETAIL[where][0]! : DETAIL.above[0]!),
   /** The share of the screen's own dots that is drawn, and whoever has to know when it is another. */
   dots: (): number => (held ? DOTS[where][Math.min(held.card, DOTS[where].length - 1)]! : on ? DOTS[where][now().card] ?? 1 : 1),
   onDots(fn: () => void): void { hears.add(fn) },
   /** Tools only: stands at these steps from now on, for a picture of them. */
-  hold(steps: { readonly page: number; readonly card: number } | null): void { held = steps; for (const fn of hears) fn() },
+  hold(steps: { readonly page: number; readonly card: number } | null): void { held = steps; redot() },
   /** Tools only: how it stands. */
   told: (): { readonly where: Where; readonly page: number; readonly card: number; readonly every: number; readonly slow: boolean } => { const { page, card: c, every, slow } = now(); return { where, page, card: c, every, slow } },
 }

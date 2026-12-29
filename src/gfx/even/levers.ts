@@ -28,9 +28,8 @@ export const DETAIL: Readonly<Record<Where, readonly Detail[]>> = {
   foot: [
     FULL,
     { ...FULL, near: 60, far: 40, poses: 2 },
-    { near: 40, lives: 0.7, far: 30, poses: 3, least: 2 },
-    { near: 30, lives: 0.5, far: 20, poses: 3, least: 3 },
-    { near: 20, lives: 0.35, far: 15, poses: 4, least: 5 },
+    { near: 40, lives: 0.7, far: 30, poses: 3, least: 3 },
+    { near: 25, lives: 0.5, far: 20, poses: 4, least: 6 },
   ],
   night: [FULL],
 }
@@ -43,7 +42,7 @@ export const ratioOf = (own: number, share: number): number => { const full = Ma
 
 /** What is left of each side's work at each step, to begin with: measured on one machine (tools/look/even.ts), and learnt on every other as it goes. */
 export const LEVERS: Readonly<Record<Where, Levers>> = {
-  above: { page: [1, 0.93, 0.88], card: [1, 0.82, 0.68, 0.56, 0.47] },
-  foot: { page: [1, 0.9, 0.78, 0.68, 0.58], card: [1, 0.82, 0.68, 0.56, 0.47] },
+  above: { page: [1, 0.94, 0.9], card: [1, 0.82, 0.68, 0.56, 0.47] },
+  foot: { page: [1, 0.93, 0.89, 0.84], card: [1, 0.82, 0.68, 0.56, 0.47] },
   night: { page: [1], card: [1] },
 }

@@ -62,7 +62,7 @@ export function createStage(): Stage {
   }
   fit()
   window.addEventListener('resize', fit)
-  // Only the dots of a picture that has any to give up: the night's is of one height, and the browser would clear it for nothing. The new picture is drawn in the same task, so nothing is seen of the old one's going.
+  // Only the dots of a picture that has any to give up: the night's is of one height, and the browser would clear it for nothing.
   evenly.onDots(() => { if (!print) fit() })
 
   const lightArea = (radius: number) => {

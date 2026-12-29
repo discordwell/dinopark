@@ -8,8 +8,8 @@
  * Three.js Game", and steady-canvas); time won on the side that does not hold the picture up is no progress, and a picture rate the browser itself caps is no trouble (a review of candy_world, 2252).
  */
 
-/** One picture that counts. `gap`: ms since the one before; `page`: ms the page's thread was at it; `card`: ms the card was, where the browser says so. */
-export interface Told { readonly gap: number; readonly page: number; readonly card: number | null }
+/** One picture that counts. `gap`: ms since the one before; `tick`: ms since the browser last asked for one, whether one was drawn then or not; `page`: ms the page's thread was at it; `card`: ms the card was, where the browser says so. */
+export interface Told { readonly gap: number; readonly tick: number; readonly page: number; readonly card: number | null }
 export type Side = 'page' | 'card'
 /** What is left of a side's work at each of its steps, the first 1: a guess to begin with, and made better by what each step was seen to do. */
 export type Levers = Readonly<Record<Side, readonly number[]>>
@@ -46,8 +46,8 @@ export interface Even {
 }
 
 export const EVEN = {
-  /** Sixty a second. */
-  aim: 1000 / 60,
+  /** Sixty a second; and no screen is taken for faster than this. */
+  aim: 1000 / 60, fastest: 1000 / 260,
   /** A picture later than so many times its due is late; one in so many late is trouble; fewer than one in so many, all is well. */
   late: 1.4, trouble: 0.12, well: 0.03,
   /** A window: seconds, and pictures at the least. */
@@ -127,14 +127,19 @@ function atRest(e: Even, w: Window, from: Pick<Even, 'page' | 'card'>): Even {
   return settled(e, { ...from, slow: true, every: everyOf(e.screen, true), look: null, up: null, idle: { page: 0, card: 0 }, wait: { ...e.wait, sixty: w.page < e.screen ? e.wait.sixty : e.wait.sixty * 2 }, rest })
 }
 
+/** How fast the screen is: faster than was thought where a good part of the times it asked lie close together at less. Some alone say nothing: after a long picture a browser may ask again at once. */
+function screenOf(was: number, ticks: readonly number[]): number {
+  const quick = upTo(ticks, 0.1), like = ticks.filter((t) => t > quick * 0.9 && t < quick * 1.15)
+  return quick >= EVEN.fastest && quick < was * 0.9 && like.length * 3 >= ticks.length ? mean(like) : was
+}
+
 /** One more picture. */
 export function next(was: Even, told: Told): Even {
   const clock = was.clock + told.gap / 1000
   if (was.skip > 0) return { ...was, clock, skip: was.skip - 1 }
   const seen = [...was.seen, told], e: Even = { ...was, clock, seen }, long = seen.reduce((n, t) => n + t.gap, 0) / 1000
   if (long < EVEN.window || seen.length < EVEN.least) return e
-  // How fast the screen is, by the quickest of the pictures that came one after the other.
-  const quick = upTo(seen.map((t) => t.gap), 0.1) / e.every, screen = quick < e.screen * 0.9 ? quick : e.screen, w = judged({ ...e, screen }, seen)
+  const screen = screenOf(e.screen, seen.map((t) => t.tick)), w = judged({ ...e, screen }, seen)
   return decided({ ...e, screen, seen: [] }, w, long)
 }
 

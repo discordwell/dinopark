@@ -32,7 +32,7 @@ function played(c: Computer, seconds: number, rest: Rest | null = null): { reado
     // The next: when the page is free, the card no more than a picture behind, and ours is due.
     const free = Math.max(done, cardFree - tick, at + (c.capped ?? 0) - 1, at + (even.every - 0.5) * tick)
     at = Math.ceil(free / tick - 1e-6) * tick
-    const gap = at - last, told: Told = { gap, page, card: c.tells ? card : null }, was = even
+    const gap = at - last, told: Told = { gap, tick: even.every > 1 ? tick : gap, page, card: c.tells ? card : null }, was = even
     last = at
     even = next(even, told)
     if (was.page !== even.page || was.card !== even.card || was.every !== even.every) changes.push({ at: at / 1000, page: even.page, card: even.card, every: even.every })
@@ -113,14 +113,20 @@ describe('as he plays', () => {
   })
   it('takes for nothing what says nothing: one long picture, a tab he left, what was kept by nobody it knows', () => {
     let e = begins(LEVERS)
-    for (let i = 0; i < 600; i++) { if (i % 150 === 149) e = interrupted(e); e = next(e, { gap: i % 45 === 20 ? 400 : 1000 / 60, page: 5, card: null }) }
+    for (let i = 0; i < 600; i++) { if (i % 150 === 149) e = interrupted(e); const gap = i % 45 === 20 ? 400 : 1000 / 60; e = next(e, { gap, tick: gap, page: 5, card: null }) }
     expect([e.page, e.card, e.every]).toEqual([0, 0, 1])
     expect(begins(LEVERS, { page: 99, card: Number.NaN, slow: false })).toMatchObject({ page: 4, card: 0, every: 1 })
+  })
+  it('does not take a screen for a faster one because a busy browser asks twice at once', () => {
+    let e = begins(LEVERS)
+    for (let i = 0; i < 6000; i++) { const gap = 6 + 21 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1); e = next(e, { gap, tick: gap, page: 6, card: 3 }) }
+    expect(e.screen).toBeGreaterThan(13)
+    expect(e.every).toBeLessThanOrEqual(3)
   })
   it('leaves a side with nothing to give up alone: the night has no steps for the card', () => {
     const night: Levers = { page: LEVERS.page, card: [1] }
     let e = begins(night)
-    for (let i = 0; i < 1200; i++) e = next(e, { gap: i % 2 ? 1000 / 60 : 2000 / 60, page: 6, card: 24 })
+    for (let i = 0; i < 1200; i++) { const gap = i % 2 ? 1000 / 60 : 2000 / 60; e = next(e, { gap, tick: gap, page: 6, card: 24 }) }
     expect(e.card).toBe(0)
     expect(e.slow).toBe(true)
   })

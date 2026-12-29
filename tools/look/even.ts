@@ -80,7 +80,7 @@ const server = createServer((req, res) => {
 })
 await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
 const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
-const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--enable-webgl-developer-extensions', '--disable-frame-rate-limit=false'] })
+const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] })
 const mid = (xs: readonly number[], q = 0.5): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))]! : NaN }
 const f = (n: number, d = 1): string => n.toFixed(d)
 const say = (text: string): void => { console.log(text) }
@@ -216,19 +216,20 @@ const DOTS = [2, 1.5, 1.25, 1, 0.75]
 const PARTS = flag('without', 'what stands|ground.exhibit|platform|patch:|building|growth.clump|ground\\.|suburb;shadows|^Scene > Mesh$;person|shirt|> arm$|> leg$;animal\\.;patch:;what moves;flowers and stones|plant.meadow;the banks|the rope|the drops;^Scene > Group > Group > Mesh$|ground.suburb;look.land;own hands;horror').split(';').filter(Boolean)
 
 /** A minute as one plays it, on the browser's clock. */
-const minute = (page: Page): Promise<{ gaps: number[]; busy: number[]; levels: { at: number; is: unknown }[] }> => page.evaluate((s) => new Promise((done) => {
-  const w = window as unknown as Watched, gaps: number[] = [], busy: number[] = [], levels: { at: number; is: unknown }[] = [], gl = w.__three.renderer!.getContext()
+const minute = (page: Page): Promise<{ gaps: number[]; asks: number[]; busy: number[]; levels: { at: number; is: unknown }[] }> => page.evaluate((s) => new Promise((done) => {
+  const w = window as unknown as Watched, gaps: number[] = [], asks: number[] = [], busy: number[] = [], levels: { at: number; is: unknown }[] = [], gl = w.__three.renderer!.getContext()
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
   let last = 0, began = 0, was = '', beat = 0, drawn = w.__three.times
   // The page goes by itself, by its own loop, as in play; here only the hand is moved, and what it drew since the last time is told.
   const tick = (now: number): void => {
     if (!began) { began = last = beat = now; drawn = w.__three.times; requestAnimationFrame(tick); return }
     if (w.__three.times !== drawn) { drawn = w.__three.times; gaps.push(now - last); last = now; busy.push(w.__loop.to - w.__loop.from) }
+    asks.push(now - beat)
     w.__hand(Math.min(0.1, (now - beat) / 1000))
     beat = now
     const is = w.__evenly?.told(), said = JSON.stringify(is)
     if (said !== was) { was = said; levels.push({ at: (now - began) / 1000, is }) }
-    if (now - began < s * 1000) requestAnimationFrame(tick); else done({ gaps, busy, levels })
+    if (now - began < s * 1000) requestAnimationFrame(tick); else done({ gaps, asks, busy, levels })
   }
   requestAnimationFrame(tick)
 }), seconds)
@@ -244,6 +245,33 @@ try {
       await page.evaluate((n) => { const w = window as unknown as Watched; for (let i = 0; i < n; i++) { w.__hand(1 / 60); w.__step(1 / 60) } }, k ? Number(flag('apart', '10')) * 60 : 30)
       await page.screenshot({ path: `${flag('to', '.audit/shots')}/${place.name}${k ? `-${k}` : ''}.jpg`, type: 'jpeg', quality: 80 })
       say(`${k}: ${JSON.stringify(await page.evaluate(() => { const w = window as unknown as Watched; w.__three.drawn = { calls: 0, triangles: 0 }; w.__step(1 / 60); return w.__three.drawn }))}`)
+    }
+    // One moment at each of these steps of the governor (page.card,page.card,...), as the window shows it: the canvas drawn over the page's dots by the browser itself, with the page's own boxes.
+    if (does === 'sheet') {
+      mkdirSync(flag('to', '.audit/sheet'), { recursive: true })
+      await page.evaluate(() => { const w = window as unknown as Watched; for (let i = 0; i < 60; i++) { w.__hand(1 / 60); w.__step(1 / 60) } })
+      for (const s of flag('steps', '0.0,1.2,3.4').split(',')) {
+        const [p, c] = s.split('.').map(Number) as [number, number]
+        await page.evaluate(({ page, card }) => { const w = window as unknown as Watched; w.__evenly!.hold({ page, card }); for (let i = 0; i < 12; i++) w.__step(0) }, { page: p, card: c })
+        await page.screenshot({ path: `${flag('to', '.audit/sheet')}/${place.name}-${s}.png` })
+      }
+    }
+    // So many seconds as they would be filmed, thirty pictures each: --steps=SECONDS:page.card,... says from when on it stands at which steps.
+    if (does === 'film') {
+      const to = flag('to', '.audit/film'), when = flag('steps', '0:0.0').split(',').map((t) => { const [at, s] = t.split(':') as [string, string], [p, c] = s.split('.').map(Number) as [number, number]; return { at: Number(at), page: p, card: c } })
+      mkdirSync(to, { recursive: true })
+      for (let i = 0; i < seconds * 30; i++) {
+        const step = when.filter((s) => s.at <= i / 30).at(-1)!, url = await page.evaluate(({ width, height, step }) => {
+          const w = window as unknown as Watched & { __plate?: HTMLCanvasElement; __at?: string }, key = `${step.page}.${step.card}`
+          if (w.__at !== key) { w.__at = key; w.__evenly!.hold({ page: step.page, card: step.card }) }
+          for (let k = 0; k < 2; k++) { w.__hand(1 / 60); w.__step(1 / 60) }
+          const plate = (w.__plate ??= Object.assign(document.createElement('canvas'), { width, height })), g = plate.getContext('2d')!
+          g.imageSmoothingQuality = 'high'
+          g.drawImage(w.__three.renderer!.getContext().canvas as HTMLCanvasElement, 0, 0, width, height)
+          return plate.toDataURL('image/jpeg', 0.92)
+        }, { width, height, step })
+        writeFileSync(`${to}/${String(i).padStart(5, '0')}.jpg`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
+      }
     }
     // The canvas alone, to the dot, at the same moments: for tools/diff-look.ts, before a change and after it.
     if (does === 'stills') for (let k = 0; k < Number(flag('many', '6')); k++) {
@@ -306,6 +334,9 @@ try {
     if (does === 'minute') {
       const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = (last?.is as { slow?: boolean } | undefined)?.slow ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length
       say(`${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second; late ${late} of ${gaps.length}; the middle ${f(mid(gaps))}, 99th ${f(mid(gaps, 0.99))}, longest ${f(Math.max(...gaps))}; the page ${f(mid(r.busy))}, 99th ${f(mid(r.busy, 0.99))}${last ? `; at rest since ${f(last.at)} s, ${r.levels.length - 1} changes: ${JSON.stringify(last.is)}` : ''}; load ${load()}`)
+      const bins = new Map<number, number>()
+      for (const v of r.asks) bins.set(Math.round(v), (bins.get(Math.round(v)) ?? 0) + 1)
+      say(`   the browser asked every so many ms: ${[...bins].sort((a, b) => b[1] - a[1]).slice(0, 14).sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}: ${n}`).join(', ')}`)
       for (const l of r.levels.slice(0, 40)) say(`   ${f(l.at)} s  ${JSON.stringify(l.is)}`)
       Object.assign(kept, { fps: (1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0), late, of: gaps.length, gap99: mid(gaps, 0.99), longest: Math.max(...gaps), busy: mid(r.busy), busy99: mid(r.busy, 0.99), levels: r.levels })
     }
