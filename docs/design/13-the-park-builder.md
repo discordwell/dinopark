@@ -17,6 +17,13 @@ At rest one bar at the foot, 44 px, about 6 % of the picture (it was 22 to 39 %)
 
 A sign opens one tray of tiles. A click on a thing opens one window beside it. Never more than 30 %. Letters and offers wait in the inbox for at least two months. Nothing slows the clock, covers the park or moves the view, but for an animal about to try its fence (its sign over the pen shakes red, first speed) and one that is out (the control screen).
 
+After five people who had never seen it (2026-12-29):
+
+- **Whatever is drawn on his land answers a click**: what the pointer is over in the picture, not the ground behind it (`underPointer.ts`). A house that came with its zone has a window with its name, a line and the way to its business. A click on the zone next door makes that one the one in view and opens the thing; the map stays.
+- **A tray holds the same in every zone** (`areasUi.ts` `tabsOf`). What cannot stand here says so on its tile and leads to the zone that has the house for it, or to the land with that kind picked.
+- **The viewing tower is a building** with a tile: in the hand it rings every platform he has and says how many of three kinds are seen there.
+- **A piece of the garden** is taken up by a click, also in a pen, and pulled along while the Garden's tray is open. All of them stay in the hand until Escape.
+
 Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
 
 ## Time
