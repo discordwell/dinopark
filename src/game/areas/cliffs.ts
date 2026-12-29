@@ -14,6 +14,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import { NET, heartOf } from '../../core/data/areas.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import type { Pace } from '../../core/areas/crossings.ts'
 import { coveredBy } from '../../core/areas/net.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Lookout } from '../../core/areas/state.ts'
@@ -25,6 +26,7 @@ import type { TrainNow } from '../running/coasterHand.ts'
 import { mid } from './areaEntities.ts'
 import { YAW } from '../../core/frontback/meadow.ts'
 
+const NONE_BEYOND: readonly Pace[] = []
 /** A mast's head over the ground, metres. */
 export const HEAD = CLIFF.cragTopM + CLIFF.mastM
 export const pinOf = (cell: number): Pin => ({ ...mid(cell), y: HEAD })
@@ -86,7 +88,8 @@ export const chasedBy = (trains: readonly TrainNow[]): Chase => (i) => {
 export interface Cliffs {
   /** Lays what stands still again when it has changed; what a still shadow is keyed by. */
   /** `foot`: for one who walks there. */
-  still(area: Area, into: Group, foot?: boolean): string
+  /** `beyond`: walks round the area that are not its own (core/areas/crossings.ts `beyondOf`), the same list for as long as they are. */
+  still(area: Area, into: Group, foot?: boolean, beyond?: readonly Pace[]): string
   /** Moves the animals, the net and the people on by `seconds`; true when who is drawn has changed. */
   move(a: AreaReading, seconds: number, grow: number, guestSize: number, chase?: Chase): boolean
   /** What was heard since it was last asked: a cry, a plunge, and where, in the site's metres. */
@@ -106,7 +109,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
   const standing = new Group()
   let stillKey = '', stood: AssetInstance[] = []
   let net: { key: string; drawn: NetDrawn | null } | null = null, frames: AssetInstance | null = null
-  let ways: { readonly site: Area['site']; readonly sky: NonNullable<Area['sky']>; readonly pins: readonly Pin[]; readonly doors: readonly NetDoor[] } | null = null
+  let ways: { readonly site: Area['site']; readonly sky: NonNullable<Area['sky']>; readonly beyond: readonly Pace[]; readonly pins: readonly Pin[]; readonly doors: readonly NetDoor[] } | null = null
   const wings = new Group(), people = new Group(), splashes = new Group()
   moving.add(wings, people)
   root.add(splashes)
@@ -284,7 +287,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
   }
 
   return {
-    still(area, into, foot = false) {
+    still(area, into, foot = false, beyond = NONE_BEYOND) {
       if (standing.parent !== into) into.add(standing)
       const sky = area.sky!, key = `${sky.masts.join()}#${sky.lookouts.map((l) => `${l.id}@${l.corner}${l.turn}`).join()}`
       if (key !== stillKey) {
@@ -307,7 +310,8 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         for (const s of stood) standing.add(s.root)
       }
       // A walk goes in under it by a way cut in its side.
-      if (ways?.site !== area.site || ways.sky !== sky) { const pins = sky.masts.map(pinOf); ways = { site: area.site, sky, pins, doors: netDoors(pins, walksOf(area.site)) } }
+      // One of the zone next door as well, where the net hangs out over that.
+      if (ways?.site !== area.site || ways.sky !== sky || ways.beyond !== beyond) { const pins = sky.masts.map(pinOf); ways = { site: area.site, sky, beyond, pins, doors: netDoors(pins, [...walksOf(area.site), ...beyond]) } }
       const { pins, doors } = ways, nk = `${sky.masts.join()}|${doors.map((d) => `${d.x.toFixed(1)},${d.z.toFixed(1)}`).join()}`
       if (net?.key !== nk) {
         net?.drawn?.dispose()

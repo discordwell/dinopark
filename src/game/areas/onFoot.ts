@@ -27,6 +27,8 @@ export interface OnFoot extends Perch {
   comes(down: number): void
   /** He stands there: he has got off what carried him. The keys that are down count again. */
   put(to: Spot): void
+  /** Everything is told by metres from another corner from now on: he stands where he stood. */
+  moved(x: number, z: number): void
 }
 
 /** Half the view's height on the place as the view goes down to it. */
@@ -94,6 +96,7 @@ export function onFoot(at: { readonly x: number; readonly z: number }, yaw: numb
       sound(Math.hypot(vx, vz) > PLAYER.walk + 1 ? 'step.sprint' : 'step.walk', 0.3)
     },
     put({ x, z, feet }) { s = { x, z, feet, falls: 0 }; eyes = feet; vx = vz = 0 },
+    moved(x, z) { s = { ...s, x: s.x + x, z: s.z + z } },
     out() { keys.clear() },
   }
 }

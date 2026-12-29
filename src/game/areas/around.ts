@@ -32,8 +32,8 @@ const GREENS = ['#2f9a4c', '#3fb157', '#58bf4a', '#2a8a55'] as const
 
 export interface Around {
   /** `lens`: whoever sees it, or 'soon' while he waits, or null; `others`: the island's other areas; `base`: where the area in view stands. */
-  /** `night`: how dark it is, 0 to 1, what gives light on the ground, and the area he is in: its lamps burn, and there is a string of bulbs along every track. `gently`: no picture may wait for them, and one that is not there yet comes a moment later. */
-  show(lens: PerspectiveCamera | 'soon' | null, others: readonly AreaReading[], base: { readonly x: number; readonly z: number }, night: { readonly dark: number; readonly lamps: readonly Light[]; readonly here: Area; readonly gently?: boolean }): void
+  /** `night`: how dark it is, 0 to 1, what gives light on the ground, and the area he is in: its lamps burn, and there is a string of bulbs along every track. `gently`: no picture may wait for them, and one that is not there yet comes a moment later. `alive`: those that stand there themselves. */
+  show(lens: PerspectiveCamera | 'soon' | null, others: readonly AreaReading[], base: { readonly x: number; readonly z: number }, night: { readonly dark: number; readonly lamps: readonly Light[]; readonly here: Area; readonly gently?: boolean; readonly alive?: ReadonlySet<HeartId> }): void
   dispose(): void
 }
 
@@ -43,10 +43,11 @@ export function createAround(root: Group): Around {
   root.add(far)
   let making: { readonly of: Area; readonly steps: ReturnType<typeof standing> } | null = null
   let sky: Mesh<SphereGeometry, ShaderMaterial> | null = null
-  let glow: { readonly lamps: readonly Light[]; readonly own: Area['site']['coasters']; readonly points: Points<BufferGeometry, ShaderMaterial> } | null = null
+  /** `base`: the corner they were laid from: he may be in another area by now. */
+  let glow: { readonly lamps: readonly Light[]; readonly own: Area['site']['coasters']; readonly base: { readonly x: number; readonly z: number }; readonly points: Points<BufferGeometry, ShaderMaterial> } | null = null
   const drop = (id: HeartId): void => { const m = made.get(id); if (m) { m.mesh.removeFromParent(); m.mesh.geometry.dispose(); made.delete(id) } }
   return {
-    show(lens, others, base, { dark, lamps, here: own, gently = false }) {
+    show(lens, others, base, { dark, lamps, here: own, gently = false, alive }) {
       far.visible = lens !== null && lens !== 'soon'
       if (glow) glow.points.visible = far.visible && dark > 0
       if (sky) sky.visible = far.visible
@@ -70,7 +71,7 @@ export function createAround(root: Group): Around {
       const lit = (): void => {
         glow?.points.removeFromParent()
         glow?.points.geometry.dispose()
-        glow = { lamps, own: own.site.coasters, points: glows(lamps, [{ area: own, x: 0, z: 0 }, ...others.map((a) => { const s = areaSpec(a.area.id); return { area: a.area, x: s.x - base.x, z: s.z - base.z } })]) }
+        glow = { lamps, own: own.site.coasters, base, points: glows(lamps, [{ area: own, x: 0, z: 0 }, ...others.map((a) => { const s = areaSpec(a.area.id); return { area: a.area, x: s.x - base.x, z: s.z - base.z } })]) }
         root.add(glow.points)
       }
       if (lens === 'soon') {
@@ -79,7 +80,7 @@ export function createAround(root: Group): Around {
         return
       }
       const here = new Set(others.map((a) => a.area.id))
-      for (const [id, { mesh }] of made) { const s = areaSpec(id); mesh.visible = here.has(id); mesh.position.set(s.x - base.x, 0, s.z - base.z) }
+      for (const [id, { mesh }] of made) { const s = areaSpec(id); mesh.visible = here.has(id) && alive?.has(id) !== true; mesh.position.set(s.x - base.x, 0, s.z - base.z) }
       if (!sky) root.add(sky = skyDome())
       sky.position.copy(lens.position)
       sky.material.uniforms.dark!.value = dark
@@ -87,6 +88,7 @@ export function createAround(root: Group): Around {
       if (!glow) lit()
       if (!glow) return
       glow.points.visible = true
+      glow.points.position.set(glow.base.x - base.x, 0, glow.base.z - base.z)
       glow.points.material.uniforms.dark!.value = dark
       glow.points.material.uniforms.tall!.value = innerHeight * Math.min(2, devicePixelRatio)
     },

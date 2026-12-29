@@ -6,8 +6,7 @@
 import { COASTER_RUN } from '../../core/data/coaster.ts'
 import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { coasterById } from '../../core/frontback/coasterRead.ts'
-import { lineById } from '../../core/frontback/line.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { linesHere, type FbPark } from '../../core/frontback/park.ts'
 import { seenBeside } from '../../core/running/besideHim.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { Placed } from '../builder/gondolaScene.ts'
@@ -20,9 +19,9 @@ const STAYS = 25
 const FULL = 0.85
 
 /** The seats beside his own: a train's front bench is his (coasterScene.ts), and as many stand behind him in a cabin as have room there. */
-export function seatsBeside(park: Pick<FbPark, 'coasters' | 'lines'>, ride: number): number {
+export function seatsBeside(park: Pick<FbPark, 'coasters' | 'lines' | 'farLines'>, ride: number): number {
   if (coasterById(park, ride)) return COASTER_RUN.cars * COASTER_RUN.seats - 2
-  const l = lineById(park, ride)
+  const l = linesHere(park).find((x) => x.id === ride)
   return l ? Math.min(4, LINE_CABINS.seats[l.cabin] - 1) : 0
 }
 
@@ -31,6 +30,8 @@ export interface Fellows {
   frame(run: Pick<Run, 'park' | 'parties'>, his: HisCar | null, seconds: number, seat: (ride: number, k: number, i: number) => Placed | null, falls: boolean): readonly Walker[]
   /** Whether this one is theirs: nobody else is drawn in it. */
   has(ride: number, k: number): boolean
+  /** The ride they sit in; null with nobody. */
+  ride(): number | null
   over(): void
 }
 export function createFellows(): Fellows {
@@ -52,6 +53,7 @@ export function createFellows(): Fellows {
       }).filter((w) => w !== null)
     },
     has: (ride, k) => on?.ride === ride && on.k === k,
+    ride: () => on?.ride ?? null,
     over() { on = null; left = 0 },
   }
 }
