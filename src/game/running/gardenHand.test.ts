@@ -105,3 +105,45 @@ it('one press sets one statue: the hand waits to hear whose the next is, and hol
   hand.click(free())
   expect([of('telescope'), hand.holding()]).toEqual([2, 'telescope'])
 }, 60_000)
+
+// far-faults 696, 2026-12-29: on the island the hand works on the zone he points at, and every zone numbers its own animals.
+it('over the ground next door it holds what it held: the same animal’s statue, and a lamp that is moved at the price it has at home', () => {
+  const { run } = playRunning(5, 'careful', { days: 8, gardens: 'none' }), next = playRunning(6, 'careful', { days: 8, gardens: 'none' }).run
+  const parks: Record<string, FbPark> = { here: { ...run.park, cashM: 90 }, there: { ...next.park, cashM: 90 } }, went: unknown[] = []
+  let on = 'here'
+  const far = (of: string, pen: number): number => -(of === 'here' ? 1000 : 2000) - pen, other = (): string => (on === 'here' ? 'there' : 'here')
+  const hand = createGardenHand(fakePage(), {
+    park: () => parks[on]!, run: () => run, act(a) { const out = act(parks[on]!, a); if (out.ok) parks[on] = out.park; return out.ok }, play() {}, screenOf: (x, z) => ({ x, y: z }), pageOf: (x, z) => ({ x, y: z }),
+    moments: () => [], ground: () => on, look() {}, aside() {}, covered: () => false,
+    others: () => parks[other()]!.pens.map((p) => ({ pen: far(other(), p.id), species: p.species, name: p.name })), asHere: (of, pen) => (of === on ? pen : far(of, pen)),
+    over: { worthM: () => 0.03, act: (...all) => { went.push(all); return true } },
+  })
+  const goes = (is: string): void => { hand.keeps(); on = is }
+  let from = 0
+  const free = (): { x: number; z: number } => { for (; from < 4000; from += 7) { const at = { x: (from % 110) * 6 + 30, z: Math.floor(from / 110) * 12 + 60 }, now = hand.frame(at); if (now && now.ghost.length && !now.lines.some((l) => l.bad)) { from += 40; return at } } throw new Error('no free place') }
+
+  hand.hold('statue')
+  const id = Number(/class="on" data-action="whose" data-i="(\d+)"/.exec(hand.shelf(null).under ?? '')![1]!), who = parks.here!.pens.find((p) => p.id === id)!.name
+  goes('there')
+  hand.click(free())
+  expect(parks.there!.decor!.at(-1)).toMatchObject({ kind: 'statue', of: { name: who } })
+  expect((parks.here!.decor ?? []).filter((d) => d.kind === 'statue')).toHaveLength(0)
+
+  on = 'here'
+  hand.putDown()
+  hand.hold('lamp')
+  hand.click(free())
+  hand.putDown()
+  const lamp = parks.here!.decor!.at(-1)!, many = (parks.there!.decor ?? []).length
+  hand.open(lamp.id)
+  presses('run-piece', 'move')
+  expect(hand.bound(0)).toBe(false)
+  goes('there')
+  const at = free()
+  expect(hand.frame(at)!.lines[0]!.text).toMatch(/^\$50K/)
+  hand.click(at)
+  // One click for the page to do in both zones, and not one act here with a number of over there.
+  expect(went).toEqual([['here', lamp.id, expect.objectContaining({ kind: 'lamp' })]])
+  expect((parks.there!.decor ?? []).length).toBe(many)
+  expect(hand.holding()).toBe(null)
+}, 60_000)

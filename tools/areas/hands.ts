@@ -265,6 +265,18 @@ await driveBuild(6000, async (page, url) => {
         if (some === '' && (await has('net'))) { await home(); await tray('net'); await hold({ kind: 'mast' }); await step(0.3); await refuses('a mast', /^No net in .*\.$/, c) }
         if (some === '' && (await has('loop'))) { await home(); await tray('loop'); await step(0.3); await refuses('a trail', /^No riding trail in .*\.$/, c) }
         await pensOn(id, (k) => -off(k))
+        if (some === '') await finger()
+      }
+      /** With a finger there is no pointer before the touch, and none after it. */
+      const finger = async (): Promise<void> => {
+        const { i, a, cells } = await now(), c = cells.find((k) => tryAct(i, { do: 'site', area: id, action: { type: 'building', kind: 'yard', corner: k, turn: 'south' } }).ok)
+        if (c === undefined) return console.log(`      ${id}: a yard by a finger: the rules know no place for it here`)
+        await home(); await tray('build'); await hold({ kind: 'building', what: 'yard' }); await step(0.3); await pan(c)
+        const { x, y } = await spot(id, cellOf(xOf(c) + 1, yOf(c) + 1)), touch = await page.context().newCDPSession(page)
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await step(0.05)
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await step(0.3)
+        await touch.detach()
+        if ((await tells('a yard set down with a finger', a, '', await hand()))) await wasOver('a yard set down with a finger')
       }
       /** What stands there already, taken up by its card and set down here: an animal goes by road, a bench as it is, and a yard not at all. */
       const movesOver = async (): Promise<void> => {
