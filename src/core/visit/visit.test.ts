@@ -24,7 +24,7 @@ import { visitScenery } from './notHere.ts'
 
 let isle: Isle, calm: BreachAct, hunted: BreachAct
 beforeAll(() => {
-  isle = playIsle(5, landingZoo(5), 'sensible', 12).isle
+  isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'back' }).isle
   calm = layVisit(isle, 'landing', 'calm')
   hunted = layVisit(isle, 'landing', 'hunted')
 }, 240_000)

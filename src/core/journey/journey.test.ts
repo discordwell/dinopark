@@ -82,7 +82,7 @@ function goneOut(given: BreachAct, to?: Goal): BreachAct {
 describe('the night across the island', () => {
   let isle: Isle, landing: BreachAct, road: BreachAct
   beforeAll(() => {
-    isle = playIsle(1, landingZoo(1), 'sensible', 8, { desk: 'good' }).isle
+    isle = playIsle(1, landingZoo(1), 'sensible', 8, { desk: 'good', keepers: 'back' }).isle
     const cut = cutJourney(isle)!
     const laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
     // Past the guard post, hurt, two rounds fired, one man gone.

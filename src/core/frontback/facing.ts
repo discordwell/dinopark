@@ -3,7 +3,7 @@
  * himself. One rule for the zoo and the island: it is fed, its guests see no works, it spoils nothing that stands, it
  * brings most, it costs least, in that order. And how far keepers carry an animal's food, as ground to light.
  */
-import { N, doorIn, endsOf, squareCells, type FbPark, type StaffWay, type Turn } from './park.ts'
+import { N, cellOf, doorIn, endsOf, squareCells, xOf, yOf, type FbPark, type StaffWay, type Turn } from './park.ts'
 import { keeperSteps } from './rules.ts'
 import { cachedField } from './actions.ts'
 import { stepsDug } from './ways.ts'
@@ -46,13 +46,15 @@ export function bestWay<W extends Way>(ways: readonly W[], now: Turn): W | null 
   return best
 }
 
-const steps = new WeakMap<FbPark, Int16Array>()
+const steps = new WeakMap<FbPark, Int16Array>(), BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
 /** Squares a keeper would walk to each square with the food, if the lane went on to it the way lanes are laid; -1 where none can. */
 export function stepsWithFood(park: FbPark): Int16Array {
   let out = steps.get(park)
   if (out) return out
-  const { prev, dist } = cachedField(park, 'lane')
-  out = keeperSteps(park).slice()
+  const { prev, dist } = cachedField(park, 'lane'), had = keeperSteps(park)
+  /** From a lane that stands beside a square already: a new one that comes by nearer to the yard than where it set out is a short cut. Told "none", he had nine places for a staff path among tunnels (2026-12-29). */
+  const beside = (c: number): number => { let n = Infinity; for (const [x, y] of BESIDE) { const q = cellOf(xOf(c) + x, yOf(c) + y); if (q >= 0 && had[q]! >= 0 && had[q]! < n) n = had[q]! } return n + 1 }
+  out = had.slice()
   steps.set(park, out)
   for (let c = 0; c < N; c++) {
     if (out[c]! >= 0 || dist[c] === Infinity) continue
@@ -61,7 +63,7 @@ export function stepsWithFood(park: FbPark): Int16Array {
     while (at >= 0 && out[at]! < 0 && dist[at]! > 0) { way.push(at); at = prev[at]! }
     // A lane no keeper's door is joined to feeds nobody.
     if (at < 0 || out[at]! < 0) continue
-    for (let i = way.length - 1, n = out[at]! + 1; i >= 0; i--, n++) out[way[i]!] = n
+    for (let i = way.length - 1, n = out[at]! + 1; i >= 0; i--, n++) out[way[i]!] = n = Math.min(n, beside(way[i]!))
   }
   return out
 }

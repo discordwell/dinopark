@@ -10,7 +10,7 @@ import { folkOut, folkTurns, type FolkGround, type FolkOut } from './folk.ts'
 import { playRunning } from './play.ts'
 
 let zoo: FbPark
-beforeAll(() => { zoo = { ...playRunning(5, 'optimiser', { days: 6, endsAt: null }).run.park, cashM: 100 } }, 60_000)
+beforeAll(() => { zoo = { ...playRunning(5, 'optimiser', { keepers: 'back', days: 6, endsAt: null }).run.park, cashM: 100 } }, 60_000)
 const ground = (site: FbPark, on = 'zoo'): FolkGround => { const home = seenCells(site); return { on, site, reached: (c) => home[c]! >= 0 } }
 const cellUnder = (p: { readonly x: number; readonly z: number }): number => cellOf(Math.floor(p.x / M), Math.floor(p.z / M))
 /** The first turn on which somebody is about in this zoo. */

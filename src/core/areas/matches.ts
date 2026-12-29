@@ -10,6 +10,7 @@ import { SCENERY } from '../data/scenery.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { laidByDay } from '../frontback/meadow.ts'
 import { elsewhere } from '../frontback/line.ts'
+import { onGround } from '../frontback/night.ts'
 import { linesHere, sideOf, xOf, yOf } from '../frontback/park.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -37,9 +38,9 @@ const NEAR = { same: 1.5, moved: 14, house: 18 } as const, HOUSES: ReadonlySet<s
 /** So far a way's middle keeps off the middle of its square where it bends or goes round a viewing deck. */
 const BEND = 12.5
 
-/** What the day has standing and laid in an area. */
+/** What the day has standing and laid in an area; his tunnels as the staff paths they are by night until the horror level has tunnels itself (frontback/night.ts onGround). */
 export function dayOf(area: Area): Thing[] {
-  const { site } = area, laid = laidByDay(site, area.ride ?? [], dayHouses(area)), yardOrHalt = new Set(['lab', 'yard', 'visitorCenter'])
+  const site = onGround(area.site), laid = laidByDay(site, area.ride ?? [], dayHouses(area)), yardOrHalt = new Set(['lab', 'yard', 'visitorCenter'])
   const square = (corner: number, side: number): Vec2 => ({ x: (xOf(corner) + side / 2) * M, z: (yOf(corner) + side / 2) * M })
   return [
     ...site.pens.map((p) => ({ kind: 'pen', at: square(p.corner, sideOf(p)) })),

@@ -13,7 +13,7 @@ import { cachedField, lifted } from '../frontback/actions.ts'
 import { better, foodSteps } from '../frontback/facing.ts'
 import { TURNS, cheb, doorIn, doorOf, endsOf, keepersAt, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { worksMask } from '../frontback/rules.ts'
+import { keeperSteps, worksMask } from '../frontback/rules.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { keepsPlace } from './dear.ts'
 import { waysAt, type IsleWay } from './facing.ts'
@@ -71,11 +71,13 @@ export const fedIn = (area: Area, pen: FbPen, species: SpeciesId): boolean => wi
 /** Places looked at whole in an area as it stands, and in one with a thing moved; and places tried for the thing that moves. */
 const LOOKS = { best: 60, then: 6, moves: 14 } as const
 
-interface Spot { readonly corner: number; readonly turn: Turn; readonly guess: number; /** Keepers would bring its food there, as far as their steps go. */ readonly near: boolean }
+interface Spot { readonly corner: number; readonly turn: Turn; readonly guess: number; /** Keepers would bring its food there, as far as their steps go. */ readonly near: boolean; /** They might: a door of theirs is near enough. */ readonly could: boolean }
 /** Every place it fits at, the likeliest to be good first: by the ways it needs, the works before it, and how far its food is carried. Nothing is laid for it. */
 function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
   const park = lent(area, isle.day), side = partSide(hand.part), pen = 'pen' in hand.part ? hand.part.pen : null
   const by = hand.way ?? 'back', path = cachedField(park, 'path').dist, lane = cachedField(park, by === 'tunnel' ? 'tunnel' : 'lane').dist
+  // The cheapest staff path to a spot as it lies may run over the squares the pen itself will cover; the one that is laid then comes another way, and can be a third as long (2026-12-29).
+  const steps = pen && by === 'back' ? keeperSteps(park) : null, doors = steps ? [...steps.keys()].filter((c) => steps[c] === 0) : []
   const works = pen ? worksMask(park) : null, loud = pen || 'resort' in hand.part ? loudCells(area) : null
   const hears = (c: number): boolean => c >= 0 && !!(loud?.strip?.[c] || loud?.guns?.[c])
   // Where a station's men would have to go: the way in, and the pens of what hunts.
@@ -86,13 +88,14 @@ function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
     const { front, back } = endsOf(corner, side, turn)
     const near = pen !== null && within(foodSteps(park, corner, side, turn, by), pen)
     const ways = pen ? (path[front] ?? Infinity) + (lane[by === 'tunnel' ? doorIn(corner, side, turn) : back] ?? Infinity) : hand.part && 'building' in hand.part ? lane[front] ?? Infinity : path[front] ?? Infinity
-    let guess = (near ? 100 : 0) - Math.min(60, ways * 4)
+    const could = near || (pen !== null && back >= 0 && doors.some((c) => Math.abs(xOf(c) - xOf(back)) + Math.abs(yOf(c) - yOf(back)) <= FB_SPECIES[pen].reach))
+    let guess = (near ? 100 : could ? 50 : 0) - Math.min(60, ways * 4)
     if (works) for (let y = -STARS.unspoiltCells; y <= STARS.unspoiltCells; y++) for (let x = -STARS.unspoiltCells; x <= STARS.unspoiltCells; x++) if (works[front + y * 30 + x]) guess -= 3
     if ('resort' in hand.part) guess += 9 * new Set(viewCells({ corner, side, turn }).map((c) => (area.site.terrain[c] === 'water' ? 'water' : area.site.pens.find((p) => p.id === area.site.owner[c])?.species)).filter((v) => v)).size
     if (loud && (pen ? hears(front) : squareCells(corner, side)!.some(hears))) guess -= 25
     if (calls.length) guess -= 2 * callsOf(calls, corner)
     if (hungry.length) guess -= 3 * Math.min(...hungry.map((p) => Math.max(0, cheb(keepersAt(p), front) - FB_SPECIES[p.species].reach / 2)))
-    return { corner, turn, guess, near }
+    return { corner, turn, guess, near, could }
   })).filter((s) => s.guess > -Infinity).sort((a, b) => b.guess - a.guess || a.corner - b.corner)
 }
 /** How far a station at a corner is from those it is called to, in the middle. */
@@ -269,8 +272,9 @@ export function* nearestPlace(poor: Isle, id: HeartId, hand: InHand, cell: numbe
   if (!area) return null
   const off = (c: number): number => { const x = xOf(c) + half - xOf(cell), y = yOf(c) + half - yOf(cell); return x * x + y * y }, all = spots(isle, area, hand)
   yield
-  // Where no lane that feeds it would come it need not be stood: the way of the first that does is looked at whole.
-  for (const s of (('pen' in hand.part) ? all.filter((x) => x.near) : all).sort((a, b) => off(a.corner) - off(b.corner) || b.guess - a.guess)) {
+  // Where no lane that feeds it would come it need not be stood: the way of the first that does is looked at whole. After those where one is sure to come, some where one might.
+  const isPen = 'pen' in hand.part, nearest = (of: Spot[]): Spot[] => of.sort((a, b) => off(a.corner) - off(b.corner) || b.guess - a.guess)
+  for (const s of isPen ? [...nearest(all.filter((x) => x.near)), ...nearest(all.filter((x) => x.could && !x.near)).slice(0, LOOKS.best)] : nearest(all)) {
     const p = wayAt(isle, id, hand, s)
     if (does(hand, p)) return p
     yield

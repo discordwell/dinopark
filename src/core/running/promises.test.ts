@@ -287,7 +287,8 @@ it('does not say that it will do on a day the talk of the hurt keeps them away',
   let looked = 0
   for (const [seed, days] of [2, 3, 4, 5].flatMap((s) => [3, 4, 5].map((d) => [s, d] as const))) {
     const { run } = playRunning(seed, 'follower', { days, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
-    if (ask === null || draws < ask || draws * 0.7 >= ask) continue
+    // Half of a month comes of what is new that day, so such talk keeps 15 of 100 away: with more to spare than that it will do.
+    if (ask === null || draws < ask || draws * 0.85 >= ask) continue
     looked++
     const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * MONTH_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
     expect(shortOf(morning, null)).toMatch(/Bramble/)

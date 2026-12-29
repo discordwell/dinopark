@@ -210,7 +210,7 @@ describe('an island written down and read back', () => {
       const first = { ...landIsle(5, landingZoo(5)), cashM: 400 }, set = at.flatMap((corner) => TURNS.map((turn) => areaAct(first, { do: 'site', area: 'landing', action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }))).find((out) => out.ok)
       if (!set?.ok) throw new Error('no pen stands there')
       pen = areaOf(set.isle, 'landing')!.site.pens.at(-1)!
-      old = playOn(startIsle(set.isle), 'sensible', 12).isle
+      old = playOn(startIsle(set.isle), 'sensible', 12, { keepers: 'back' }).isle
     } finally { plans.landing = today }
     const kept = areaOf(old, 'landing')!.site, gone = pieceCells(farther[hotel]!)
     expect([kept.owner[gone[0]!], kept.owner[pen.corner]]).toEqual([id, pen.id])

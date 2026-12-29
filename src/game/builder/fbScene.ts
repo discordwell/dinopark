@@ -44,6 +44,7 @@ import { cellOfSpot, kindOn, statueOf } from '../../core/frontback/pieces.ts'
 import { rideRoomOf } from './rideRoom.ts'
 import { bareOver, doorEntity, lookouts, fromBelow, staffwayOf } from './staffway.ts'
 import { clearOf } from './walkLife.ts'
+import { clearOfRides } from './clearOfRides.ts'
 
 export { forSale, pathMasks, pathRuns } from '../../core/frontback/meadow.ts'
 
@@ -509,7 +510,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   }
   const below = staffwayOf(park, laneShown)
   if (below) out.push(...below.pieces)
-  out.push(...lookouts(park))
+  out.push(...clearOfRides(lookouts(park), park))
   out.push(...lanePieces(below ? lane.filter((p) => below.road.has(Math.floor(p.z / M) * W + Math.floor(p.x / M))) : lane, lanePorts(park), walks, 'builder'))
 
   for (const b of park.buildings) {
