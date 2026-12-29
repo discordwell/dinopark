@@ -31,7 +31,7 @@ await page.addInitScript((cold: boolean) => {
   }
 }, !args.includes('--warm'))
 await page.goto(address, { waitUntil: 'load', timeout: 90_000 })
-await page.getByText('Click the view').first().waitFor({ timeout: 240_000 })
+await page.getByText(/^Click (the view|to look around)/).first().waitFor({ timeout: 240_000 })
 await page.waitForTimeout(500)
 await page.evaluate(() => {
   const w = window as unknown as { __told: { frames: [number, number][]; zero: number } }, zero = performance.now()

@@ -161,11 +161,11 @@ await driveBuild(3000, async (page, url) => {
     const first = zoo.entries.find((e) => e.kind === 'act')!
     check(await page.evaluate((e) => (window as Win).__run!.enter(e), first) || true, 'something is built')
     await lay(stands(zooAt(12)))
-    await goOn(/The zoo, \w+, year \d+, with \d+ animal/)
+    await goOn(/^Zoo, \w+, year \d+, \d+ animal/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await zooOn(4)
     const before = await page.evaluate(() => { const r = (window as Win).__run!.run(); return { tick: r.tick, pens: r.park.pens.length, cash: r.park.cashM + r.flowM } })
-    await goOn(/The zoo, \w+, year/)
+    await goOn(/^Zoo, \w+, year/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     const after = await page.evaluate(() => { const r = (window as Win).__run!.run(); return { tick: r.tick, pens: r.park.pens.length } })
     check(after.tick >= before.tick && after.tick < before.tick + 300 && after.pens === before.pens, `the zoo at tick ${after.tick} with ${after.pens} pens, left at ${before.tick}`)
@@ -176,8 +176,8 @@ await driveBuild(3000, async (page, url) => {
     const at = zoo.entries.findIndex((e) => e.kind === 'out')
     const out = zoo.entries[at] as Extract<(typeof zoo.entries)[number], { kind: 'out' }>
     await lay(stands(zooAt(at + 1)))
-    await goOn(/The zoo, \w+, year/)
-    await throughAnEscape(zooOn, /The zoo, \w+, year/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
+    await goOn(/^Zoo, \w+, year/)
+    await throughAnEscape(zooOn, /^Zoo, \w+, year/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
     await zooOn(150)
     check(await page.evaluate(() => { const r = (window as Win).__run!; return r.run().escape === null && r.control() === null }), 'and the chair turns back to the zoo')
   }
@@ -186,7 +186,7 @@ await driveBuild(3000, async (page, url) => {
     console.log('move')
     await lay(stands(zooAt(zoo.entries.length)))
     for (const time of ['first', 'after a reload']) {
-      await goOn(/The zoo(, | in its last year, )\w+, year/)
+      await goOn(/^(Zoo|Closing zoo), \w+, year/)
       await page.locator('.mv .card').waitFor()
       check(await page.locator('.mv .card .sum').isVisible(), `the last card and its sum, ${time}`)
     }
@@ -234,7 +234,7 @@ await driveBuild(3000, async (page, url) => {
     check(was.tick > 24 * 30 - 5, `left ${(was.tick / 30).toFixed(0)} seconds into it`)
     console.log(`  a night's save is ${Math.round(left.night.length / 1000)} kB beside ${Math.round(left.isle.length / 1000)} of the island`)
     same(now, { tick: was.tick, at: was.player.at, yaw: was.player.yaw, rounds: was.rounds, actors: was.actors.map((a) => [a.at.x, a.at.z]) }, 'you, your rounds and every animal where they were, waiting for a click')
-    check(/Click the view/.test(await page.locator('.lock').innerText()), 'and the sign says so')
+    check(/Click to (look around|continue)/.test(await page.locator('.lock').innerText()), 'and the sign says so')
   }
 
   if (wanted('morning')) {
@@ -376,7 +376,7 @@ await driveBuild(3000, async (page, url) => {
         await lay({ [KEY]: save })
         if (isTooOld(save)) { check(/too old/.test(await told('versions')), 'is a log that today\'s rules refuse, and he is told'); continue }
         if (isBefore(save)) { check(/before the squares/.test(await told('versions')), 'is from before the squares, and he is told'); continue }
-        await goOn(part === 'night' ? /The island at night, \w+, year/ : part.startsWith('island') ? /The island, \w+, year/ : /The zoo(, | in its last year, )\w+, year/)
+        await goOn(part === 'night' ? /The island at night, \w+, year/ : part.startsWith('island') ? /The island, \w+, year/ : /^(Zoo|Closing zoo), \w+, year/)
         if (part === 'night') {
           await page.waitForFunction(() => (window as Win).__dino?.ready === true)
           const now = await page.evaluate(() => { const g = (window as Win).__dino!.state().game; return g.act === 'breach' ? { tick: g.breach.tick, rounds: g.breach.rounds } : null })
