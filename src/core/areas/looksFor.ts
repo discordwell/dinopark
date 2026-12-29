@@ -4,7 +4,7 @@
  * on its lamp to be looked at and goes to other parks when it is due, so that who is in the yard is somebody he wanted. Till he tells her something every clutch is his to choose
  * from, as it was. Functions of the island alone.
  */
-import { HATCHERY } from '../data/areas.ts'
+import { HATCHERY, type HeartId } from '../data/areas.ts'
 import { shown, type Copy, type CopyOf } from '../data/genes.ts'
 import { ownedOf, showsWhole } from './bred.ts'
 import { towards } from './goal.ts'
@@ -76,6 +76,11 @@ export function callOf(isle: Isle, c: Clutch): { readonly egg: number; readonly 
 }
 /** Whether he is called to a clutch: to every one while he has told her nothing. */
 export const calls = (isle: Isle, c: Clutch): boolean => !c.settled && (!isle.bred.looks || callOf(isle, c) !== null)
+/** Whether there is something for him to choose in it: until he has, or the nurse for him, its eggs wait (EGGS.waits), and the page says where. */
+export const toChoose = (isle: Isle, c: Clutch): boolean => c.eggs.length > c.keep && calls(isle, c)
+/** Every clutch that waits for him, the one that has lain longest first. */
+export const eggsWaiting = (isle: Isle): readonly { readonly area: HeartId; readonly clutch: Clutch }[] =>
+  isle.areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => toChoose(isle, c)).map((clutch) => ({ area: a.id, clutch }))).sort((a, b) => b.clutch.days - a.clutch.days)
 
 /**
  * Whether an egg nobody has chosen is raised all the same: what he looks for; what has anything of the animal he drew, for a step to it need not be the nearest one; and what the

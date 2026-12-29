@@ -29,7 +29,7 @@ const BREEDING = [
   article('breeding', 'Breeding',
     `Two animals of a kind lay eggs if they see each other (up to ${HATCHERY.sight} squares, no building, trees or rocks between), both are fed, and no predator of another kind sees them. Stegosaurus and triceratops need a zone of ${BREEDS_FROM.triceratops} plots, diplodocus and tyrannosaurus ${BREEDS_FROM.tyrannosaurus}.`,
     table(['', 'Pairs', 'Incubators', 'Babies'], ['Nursery', NURSERY.nests, NURSERY.lamps, NURSERY.room], ['Breeding zone', `1 for every ${SQUARES_MOST / HATCHERY.nests} plots`, HATCHERY.lamps, HATCHERY.room]),
-    `A new pair lays after a month, then every ${HATCHERY.seasonDays} months. Eggs hatch after ${HATCHERY.hatchDays}, babies grow for ${HATCHERY.growDays}. While the nursery is full, pairs wait.`,
+    `A new pair lays after a month, then every ${HATCHERY.seasonDays} months. Eggs hatch after ${HATCHERY.hatchDays}, babies grow for ${HATCHERY.growDays}. Eggs you have not chosen from wait ${EGGS.waits === 1 ? 'a month' : `${EGGS.waits} months`} longer, then the nurse chooses. While the nursery is full, pairs wait.`,
     points(
       `A baby brings ${percent(HATCHERY.draw)} of a grown animal's guests, ${percent(HATCHERY.calls - 1)} more while a grown one of its kind sees the nursery from its pen.`,
       `The second of a breeding pair brings ${share(HATCHERY.couple)} of the first one's guests.`,

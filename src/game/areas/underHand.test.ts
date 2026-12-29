@@ -4,11 +4,14 @@ import { readIsle } from '../../core/areas/reading.ts'
 import { NOTHING } from '../../core/areas/looksFor.ts'
 import { pairOn, stepped } from '../../core/testing/nursery.ts'
 import { FOLDED } from '../../core/view/runWords.ts'
+import { nextStep } from '../../core/areas/goal.ts'
+import { BAR_CSS } from '../bar/style.ts'
+import { WINDOW_CSS } from '../bar/window.ts'
 import { stripHtml } from './breedUi.ts'
 import { youngTab, type YoungUse } from './broodUi.ts'
 import { nurseHtml } from './nurseUi.ts'
 
-const use = (pages: boolean): YoungUse => ({ near: () => '', spare: () => [], calls: () => true, looks: () => null, pages: () => pages, rests: () => ({ who: '3,7', now: null }) })
+const use = (pages: boolean): YoungUse => ({ near: () => '', spare: () => [], calls: () => true, looks: () => null, month: () => 'May', pages: () => pages, rests: () => ({ who: '3,7', now: null }) })
 
 // D310: "clicking a pair in the list opens one animal, not the pair's page".
 it('a pair in the list opens the page of the two, once there has been a clutch', () => {
@@ -28,13 +31,14 @@ it('a pair rests from its row with one press, and lays again with one; and a ful
   expect(row('full')).toContain('Breeding pairs: 0 of')
 })
 
-// D321: "an order needs two clicks and the first try opened the animal's card instead". The strip hangs from the window's foot: what stands last in it stands still.
-it('the doors of the strip are the last of it, whatever is said over them', () => {
-  const tabs = [{ tab: 'orders', n: 1 }, { tab: 'lab', n: 0 }] as const, want = { species: 'velociraptor' as const, name: 'LION', genes: {} }
-  const doors = (html: string): string => html.slice(html.indexOf('<div class="more">'))
-  const short = stripHtml(null, null, () => null, tabs, false, 0), long = stripHtml(want, null, () => null, tabs, true, 0, '<div>A long sentence of the nurse’s</div>', null, 'Two that see each other')
-  expect(doors(short)).toBe(doors(long))
-  expect(doors(long)).toMatch(/^<div class="more"><button data-b="page" data-v="orders">.*<\/button><\/div>$/)
+// 2026-12-29: "Show design on main screen" was pressed, and nothing was to be seen: a rule of the bar's hid it. And a press on "First breed Millie with Max" did nothing.
+it('what he shows of his design on the main screen is hidden by no rule of the bar, and the names in its next step lead to whom they name', () => {
+  const hides = [...(BAR_CSS + WINDOW_CSS).matchAll(/([^{}]+)\{[^{}]*display:none[^{}]*\}/g)].map((m) => m[1]!)
+  expect(hides.length).toBeGreaterThan(3)
+  expect(hides.filter((s) => s.includes('.wantstrip'))).toEqual([])
+  const isle = pairOn('triceratops', { marking: ['stripes', null] }, { marking: ['stripes', null] }), want = { species: 'triceratops', name: 'Tiger', genes: { marking: ['stripes', 'stripes'] } } as const
+  const html = stripHtml(want, nextStep(isle, want), () => null, false, 0), at = isle.areas[0]!.site.pens.map((p) => ({ kind: 'pen', area: 'landing', pen: p.id }))
+  expect([...html.matchAll(/data-b="fly" data-at='([^']+)'[^>]*>(\w+)</g)].map((m) => [JSON.parse(m[1]!), m[2]])).toEqual([[at[0], 'Ada'], [at[1], 'Bea']])
 })
 
 // D311: "the cards of offers cover the map's right side".

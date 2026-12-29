@@ -59,9 +59,10 @@ import { cardArticle } from './cardArticle.ts'
 import { houseBy, houseHtml } from './houseCard.ts'
 import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
-import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
+import { BROOD_CSS, EGG, hallCard, youngCard, youngTab, type YoungUse } from './broodUi.ts'
+import { broodSigns, hallAt } from './eggsWait.ts'
 
-import { SAY_BROOD, when } from './broodWords.ts'
+import { when } from './broodWords.ts'
 import { folkHtml } from '../running/folkCard.ts'
 import type { Folk } from '../../core/data/folk.ts'
 import { PLACE } from '../../core/view/runWords.ts'
@@ -168,7 +169,7 @@ export interface UiModel {
   /** The animal he breeds toward, for his breeding zone's sign on the island's map (breedUi.ts wishSignHtml). */
   readonly wishSign: () => string
   /** What he breeds toward, and the way to choose it (breedUi.ts goalHtml). */
-  readonly goal: () => string
+  readonly goal: (hall?: boolean) => string
   /** Until when the animals for sale are those, and what is said under one of them in hand (breedGame.ts). */
   readonly saleTill: () => string
   readonly saleFoot: (species: SpeciesId) => string
@@ -217,7 +218,7 @@ const CSS = `
 /* What is chosen is seen to be with the pointer still on it, too. */
 .ar button.on,.ar button.on:hover:not(:disabled){background:var(--gold);border-color:var(--ink)}
 /* On the main colour the words have its own ink: in look A they stood dark on red. */
-.ar button.on,.ar .room button,.ar .room button:hover:not(:disabled),.ar .chip.eggs,.ar .chips .chip.here.gold{color:var(--b-act-on-ink,var(--ink))}
+.ar button.on,.ar .room button,.ar .room button:hover:not(:disabled),.ar .chips .chip.here.gold{color:var(--b-act-on-ink,var(--ink))}
 .ar svg{display:block;width:100%;height:100%}
 .ar .n{font-variant-numeric:tabular-nums}
 .ar .bad{color:var(--bad)}.ar .warn{color:#9a5b00}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
@@ -290,7 +291,7 @@ const CSS = `
 .ar .just{background:#ffe2ad;animation:ar-just .55s ease-out;left:8px;width:214px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ar .just small{flex:1 0 100%;font-weight:700;color:#45616a}.ar .just button{padding:3px 8px;font-size:13px;min-height:0}.ar .just.held{background:var(--stock);animation:none}.ar .just .room{flex:1 0 100%;box-sizing:border-box}.ar .just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
 .ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
 .ar .chip .ic{width:20px;height:20px}
-.ar .chip.eggs{background:var(--gold);font-size:14px;padding:3px 9px}
+.ar .chip.eggs{font-size:14px;padding:3px 9px}
 .ar .chip.rider{font-size:11px;padding:0 6px 0 3px;gap:2px;border-width:1.5px;border-radius:9px}.ar .chip.rider .ic{width:15px;height:15px}
 .ar .chip.named{padding:0 7px;text-transform:uppercase;letter-spacing:.2px}
 .ar .chip.warn{border-color:var(--bad);color:var(--bad)}
@@ -688,6 +689,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
     for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
+    // The eggs that wait for him, over their house in every zone; not while he draws land.
+    if (!m.opens && !m.looking && !m.land) for (const s of broodSigns(m.reading.areas, m.active, m.whole, m.young.calls)) { const at = m.toScreen(s.at.x, s.at.z, s.at.y); pin(s.key, s.cls, s.html, { x: at.x, y: at.y - s.up }, s.does) }
     // As the page opens he sees his island, and not what the rest of it costs.
     if (m.opens) { /* nothing on it yet */ } else if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
@@ -733,11 +736,6 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         }
         // Its little sign goes where it goes.
         for (const [id, at] of m.roaming) { const l = looseBy(a.area, id); if (l) pin(`loose:${id}`, 'chip rider named', esc(l.who.name), on3(at.x, at.z, at.tall + 1.5), { a: 'inspect', kind: 'pen', id: String(id) }) }
-        const yard = a.brood && yardChip(a), lamp = a.brood && lampChip(a, m.young.calls), n = a.area.nursery
-        const over = n ? on3(((n.corner % 30) + 1.5) * 24, (Math.floor(n.corner / 30) + 0.8) * 24, 26) : on3(14.5 * 24, 7.4 * 24, 12)
-        if (yard) pin('yard', `chip${yard.warn ? ' warn' : ''}`, `<div class="ic">${EGG}</div>${yard.html}`, over, { a: 'tab', v: 'young' })
-        // Eggs to choose from: a click on the sign holds them to the lamp.
-        if (lamp) pin('lamp', lamp.quiet ? 'chip' : 'chip eggs', lamp.html, { x: over.x, y: over.y - (yard ? 30 : 0) }, { b: 'lamp', area: a.area.id, id: String(lamp.clutch) })
         if (a.sky) {
           const c = a.sky.cells, lacks = netLacks(a.sky, a.area.sky!.flyers.length), x = c.reduce((t, q) => t + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin('sky', `chip${lacks ? ' warn' : ''}`, `<div class="ic">${flyerHead()}</div><span class="n">${lacks ?? `${skyGuests(a)} guests a month`}</span>`, on3(x * 24, z * 24, 64), { a: 'tab', v: 'net' })
@@ -798,9 +796,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const g = emptyOf(a.area.site, i.id)
         if (g) { place(g.empty.pen.corner, sideOf(g.empty.pen)); html = emptyCard(m.isle, a.area.id, g, x, twice.asks) }
       } else if (i.kind === 'nursery' && a.brood) {
-        const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
-        place(n ? n.corner : 7 * 30 + 15, NURSERY.side)
-        html = `<div class="h"><div class="ic">${EGG}</div><b>Nursery</b>${x}</div><div>${esc(SAY_BROOD.about)}</div>${m.goal()}${!n ? '' : `<div class="r">${justSetRow(m, n.id) ?? `<button data-a="moveNursery" data-id="${n.id}">Move $1M</button><button data-a="pullDown" data-id="${n.id}" ${empty ? '' : cannot(isleNo(m.isle, { do: 'pullDown', area: a.area.id, resort: n.id }, { code: 'lived-in' }))}>Sell +$${(NURSERY.priceM * NURSERY.back).toFixed(1)}M</button>`}</div>`}`
+        const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length, { corner, side } = hallAt(a)
+        place(corner, side)
+        html = hallCard(a, m.young, x, m.goal(true), !n ? '' : `<div class="r">${justSetRow(m, n.id) ?? `<button data-a="moveNursery" data-id="${n.id}">Move $1M</button><button data-a="pullDown" data-id="${n.id}" ${empty ? '' : cannot(isleNo(m.isle, { do: 'pullDown', area: a.area.id, resort: n.id }, { code: 'lived-in' }))}>Sell +$${(NURSERY.priceM * NURSERY.back).toFixed(1)}M</button>`}</div>`)
       } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {

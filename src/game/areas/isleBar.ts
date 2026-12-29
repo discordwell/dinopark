@@ -25,6 +25,7 @@ import { sealOf } from '../running/hud.ts'
 import { SURE } from '../running/twice.ts'
 import { GUESTS_AT_ONCE, HEAD, LETTER_FROM, SHELF_NAME, WISH_HAS, WISH_SHORT_NOW, askerOf } from './areasWords.ts'
 import { HERO, tabsOf, type Ask, type Tab } from './areasUi.ts'
+import { eggLetters } from './eggsWait.ts'
 import { SAY_HOST } from './hostUi.ts'
 import { LAND } from './landWords.ts'
 import { LOST_SAYS } from './lostUi.ts'
@@ -56,7 +57,8 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
     })
   }
   for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at, areaName(isle, w.heart))}${WISH_HAS(w.id, w.have ?? 0, w.need, readIsle(isle).areas.find((a) => a.area.id === w.heart)?.ride ?? null)}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })
-  return out
+  // Of letters that come at once the last lies on top (inbox.ts), and these run out.
+  return [...out, ...eggLetters(isle)]
 }
 
 /** Whose tab of the area's list lies under which sign. */

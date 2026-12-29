@@ -5,7 +5,7 @@
  * to be had. It is worked out over what an animal was born with alone, as a person would with a pencil.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { CLUTCH, HATCHERY } from '../data/areas.ts'
+import { CLUTCH, HATCHERY, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import type { Asked } from '../data/breeding.ts'
 import { TRAITS, chances, childOf, copiesOf, eggsMay, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
@@ -41,21 +41,21 @@ export const towards = (want: Want | null, species: SpeciesId, genes: Genes): { 
  */
 export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'sent' | 'jar' | 'kind' | 'other'; /** For 'other': whose sample it would be. */ readonly donor: Donor | null }
 /** A kind that has by nature what he wants on another: those of it here that carry it, and where one more is to be had. A young one of theirs that shows it all over leaves the laboratory its sample. */
-export interface Donor { readonly species: SpeciesId; readonly have: readonly string[]; readonly from: 'sale' | 'sent' | 'kind' }
+export interface Donor { readonly species: SpeciesId; readonly have: readonly Pick<Owned, 'name' | 'at'>[]; readonly from: 'sale' | 'sent' | 'kind' }
 const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 /** Of the kinds that have it by nature the one he has most carriers of, then most animals. */
 function donorOf(isle: Isle, trait: Trait, copy: Copy): Donor | null {
   const own = ownedOf(isle, HATCHERY.growDays), asked = isle.bred.asked
   const rows = KINDS.filter((s) => ofItsKind(s, trait).includes(copy)).map((species) => {
     const of = own.filter((o) => o.species === species)
-    return { species, n: of.length, have: of.filter((o) => copiesOf(givesOf(o), trait).includes(copy)).map((o) => o.name), from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' as const : asked?.species === species && asked.what[1] === copy ? 'sent' as const : 'kind' as const }
+    return { species, n: of.length, have: of.filter((o) => copiesOf(givesOf(o), trait).includes(copy)), from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' as const : asked?.species === species && asked.what[1] === copy ? 'sent' as const : 'kind' as const }
   }).sort((x, y) => y.have.length - x.have.length || y.n - x.n)
   return rows[0] ? { species: rows[0].species, have: rows[0].have, from: rows[0].from } : null
 }
 /** What is nearest to hand first; the laboratory's before the dealer's once the hatchery is ours. */
 const EASE = (lab: boolean): readonly Missing['from'][] => (lab ? ['sale', 'sent', 'jar', 'kind', 'other'] : ['sale', 'sent', 'kind', 'jar', 'other'])
 /** One the plan counts on: an animal of his, or an egg he has kept, which has no name yet but whose it is; and the days until it can lay. */
-export type Planned = Omit<Owned, 'at'> & { /** What it gives its young: its colours as it wears them (`givesOf`). */ readonly gives: Genes; readonly at: Owned['at'] | { readonly kind: 'egg'; readonly key: number }; readonly wait: number }
+export type Planned = Omit<Owned, 'at'> & { /** What it gives its young: its colours as it wears them (`givesOf`). */ readonly gives: Genes; readonly at: Owned['at'] | { readonly kind: 'egg'; readonly area: HeartId; readonly key: number }; readonly wait: number }
 export type Step =
   | { readonly kind: 'here'; readonly who: Planned }
   /** Fewer than two of the kind. */
@@ -107,7 +107,7 @@ const GENERATION = (HATCHERY.hatchDays + HATCHERY.growDays + HATCHERY.soonDays) 
 function planned(isle: Isle, species: SpeciesId): Planned[] {
   const { growDays } = HATCHERY
   const lie = isle.areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => c.species === species).flatMap((c) => (c.settled ? c.eggs : c.kept.map((i) => c.eggs[i]!)).map((e): Planned => (
-    { species, name: `${c.parents[0]} and ${c.parents[1]}\u2019s egg`, who: undefined, genes: e.genes, gives: e.genes, coat: undefined, at: { kind: 'egg', key: c.key }, wait: c.needs - c.days + growDays }))))
+    { species, name: `${c.parents[0]} and ${c.parents[1]}\u2019s egg`, who: undefined, genes: e.genes, gives: e.genes, coat: undefined, at: { kind: 'egg', area: a.id, key: c.key }, wait: Math.max(0, c.needs - c.days) + growDays }))))
   const grown = (o: Owned): number => (o.at.kind !== 'young' || o.at.grown ? 0 : growDays - (isle.areas.flatMap((a) => a.brood?.young ?? []).find((y) => y.who === o.who)?.days ?? growDays))
   return [...ownedOf(isle, growDays).filter((o) => o.species === species).map((o): Planned => ({ ...o, gives: givesOf(o), wait: grown(o) })), ...lie]
 }
@@ -132,6 +132,16 @@ function whence(isle: Isle, species: SpeciesId, trait: Trait, copy: Copy): Missi
   const { asked } = isle.bred
   const from = copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' : asked?.species === species && asked.what[1] === copy ? 'sent' : hasJar(isle.bred, [trait, copy]) ? 'jar' : ofItsKind(species, trait).includes(copy) ? 'kind' : 'other'
   return { trait, copy, from, donor: from === 'other' ? donorOf(isle, trait, copy) : null }
+}
+/** Of each thing he chose who has it to give, the fullest first; or, where nobody of the kind here has, where it is to be had. The recipe spoke of two things of four (2026-12-29). */
+export interface HadBy { readonly trait: Trait; readonly copy: Copy; readonly who: readonly Planned[]; readonly missing: Missing | null }
+export function hadBy(isle: Isle, { species, genes }: Pick<Want, 'species' | 'genes'>): readonly HadBy[] {
+  const own = planned(isle, species)
+  return named(genes).flatMap((trait) => [...new Set(copiesOf(genes, trait))].flatMap((copy): HadBy[] => {
+    if (copy === null) return []
+    const n = (o: Planned): number => copiesOf(o.gives, trait).filter((c) => c === copy).length, who = own.filter((o) => n(o) > 0).sort((a, b) => n(b) - n(a) || a.wait - b.wait)
+    return [{ trait, copy, who, missing: who.length ? null : whence(isle, species, trait, copy) }]
+  }))
 }
 function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Planned[]): Step {
   const it = own.find((o) => lacksOf(whole, o.genes) === 0)

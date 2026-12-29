@@ -1,6 +1,7 @@
 /** A place for whatever is in hand, or the one thing to move (R330); and what shuts out a hunter that looks on. */
 import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
+import type { HeartId } from '../data/areas.ts'
 import { KIND, TURNS, cellOf, xOf, yOf, type Turn } from '../frontback/park.ts'
 import { fitCorners, partSide } from './fits.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
@@ -12,6 +13,7 @@ import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
 import { areaOf, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
+import { twoOn } from '../testing/nursery.ts'
 
 const pen = (species: SpeciesId): InHand => ({ part: { pen: species }, ignore: -1, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) })
 const house = (kind: 'yard' | 'station'): InHand => ({ part: { building: true }, ignore: -1, kind, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'building', kind, corner, turn } }) })
@@ -37,6 +39,23 @@ describe('what is in hand', () => {
     expect(Object.entries(said).filter(([, n]) => n === 0)).toEqual([])
   }, 120_000)
 })
+
+/** 2026-12-29: "Best place" stood over a nursery in the hand, and under it in red "Not breeding: Archie can see Ruby". */
+it('has a best place for a nursery only where two would breed by it, and else none', () => {
+  const nursery: InHand = { part: { nursery: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'nursery', area, corner, turn }) }
+  const breeds = (isle: Isle, id: HeartId, p: { readonly corner: number; readonly turn: Turn }): boolean => readIsle(does(isle, nursery.act(id, p.corner, p.turn))).areas.find((a) => a.area.id === id)!.brood!.pairs.some((q) => q.lays)
+  const said = { best: 0, none: 0 }
+  for (const [seed, isle] of [twoOn('triceratops'), ...[3, 5].map((s) => playIsle(s, landingZoo(s), 'sensible', 12, { breeds: 'goal' }).isle)].entries()) {
+    for (const { id, brood } of isle.areas) {
+      if (brood) continue
+      const f = placeFor(isle, id, nursery)
+      if (f.best) { said.best++; expect(breeds(isle, id, f.best), `${id} of ${seed}`).toBe(true) }
+      if (f.idle) { said.none++; expect([f.best, f.makes, f.elsewhere], `${id} of ${seed}`).toEqual([null, null, null]) }
+    }
+  }
+  expect(said.best, JSON.stringify(said)).toBeGreaterThan(0)
+  expect(said.none, JSON.stringify(said)).toBeGreaterThan(0)
+}, 120_000)
 
 /** day-6 (D350): a raptor in the hand refused at twenty places with four words each, "On the keepers' lane", a quarter of an hour. */
 it('refused where he wants it, it has the nearest place to there at which it would be fed, and none nearer would do', () => {

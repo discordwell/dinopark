@@ -26,7 +26,7 @@ import { FB_SPECIES, NOVELTY } from '../../core/data/frontBack.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
-import { areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
+import { animalPriceM, areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
 import { bigNow, lightOn } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { rideAct } from '../../core/areas/farWay.ts'
@@ -82,7 +82,7 @@ import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { createNo, unpaid } from '../builder/no.ts'
 import { BACK_STUCK, MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
-import { NO_WHY, bare as unstopped } from '../../core/view/refusals.ts'
+import { NO_WHY } from '../../core/view/refusals.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { handNo, isleNo, islePurse } from './isleNo.ts'
 import { handZone, keptIn, noneThere } from './handZone.ts'
@@ -217,7 +217,9 @@ import { AT_THE_BOTTLES, HEARD_IT_GO, LED, RODE, SEEN_TO } from '../../core/view
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn, ownBy, ownKey } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
-import { SAY_BROOD, others, pairSays, penLines, whoIs } from './broodWords.ts'
+import { SAY_BROOD, nestsSay, others, penLines, whoIs } from './broodWords.ts'
+import { eggNews, eggsOf, type EggsAt } from './eggsWait.ts'
+import { hatchesIn } from '../../core/areas/hatchery.ts'
 import { RED, nestWashes } from './broodHand.ts'
 import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
@@ -225,6 +227,7 @@ import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { bestTower, towerInHand, towerRoom, towerSigns } from './towerInHand.ts'
 import { startRing } from './trailStart.ts'
 import { houseOn, standsUnder, type Drawn, type Pointed } from './underPointer.ts'
+import { OF_THE_HALL } from './houseCard.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 import { amongWashes } from './heldLook.ts'
 import { animalOf, askOf, looseOf, threatOf, wellAt, whyOf } from './isleView.ts'
@@ -1556,6 +1559,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** The tab of the area's list on which lies what was just spoken of (UiModel.wanted). */
   let wantsNow: Tab | null = null
+  /** To eggs that wait: before the lamp, or to the window of their house (eggsWait.ts). */
+  const toEggs = ({ area, clutch }: EggsAt): void => {
+    if (clutch !== null) return breed.open({ kind: 'lamp', area, clutch })
+    const there = areaOf(r.isle, area)
+    breed.open(null)
+    setActive(area)
+    putDown()
+    asked = staying = null
+    glideTo({ ...localOf(area, yardOf(there)), half: FOUND * 1.9 }, 1.1)
+    inspect = { kind: 'nursery', id: there?.nursery?.id ?? 0 }
+    sound('ui.card', 0.7)
+  }
   const barDoes: BarHandlers = {
     articles: { money: 'money-on-the-island', guests: 'guests-on-the-island', goals: 'goals' },
     further: () => Promise.all([handbookSoFar({ closes: true, found: true, there: true }), hasSeat(r) ? import('../../core/view/handbookNight.ts').then((m) => [m.NIGHT_STAGE]) : []]).then((of) => of.flat()),
@@ -1584,6 +1599,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     leads(letter) {
       const [kind, of] = letter.split(':') as [string, string | undefined], his = kind === 'own' ? ownBy(letter, r.isle) : null
       if (his) { own.comes(his, clock); ownGoes() }
+      else if (kind === 'eggs') { const at = eggsOf(r.isle, letter); if (at) toEggs(at) }
       else if (kind === 'wish') uiDoes.act('wish', { v: of } as DOMStringMap)
       else if (kind === 'party') uiDoes.act('party', {} as DOMStringMap)
     },
@@ -1615,7 +1631,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const breed = createBreedGame(overlay, {
     wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),
-    isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads: (text, go) => { leads = { text, go } }, hush, sound,
+    isle: () => r.isle, active: () => active, hatches: (c) => monthNamed(r.isle.since + hatchesIn(r.tick, c)), buyM: (species) => animalPriceM(r.isle, species), act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads: (text, go) => { leads = { text, go } }, hush, sound,
     hear: (species, genes, small) => void cues.push({ sound: 'animal.call', at: null, volume: small ? 0.2 : 0.28, by: species, cents: voiceCents(genes) + (small ? YOUNG_CENTS : 0) }),
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
     door() {
@@ -1629,6 +1645,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         glideTo({ x: s.x + at.x, z: s.z + at.z, half: Math.max(FOUND, at.half) }, 1.1)
         sound('ui.card', 0.7)
       }
+    },
+    buys(species) {
+      if (view.half > WHOLE_FROM) enter(active)
+      tab = 'animals'
+      hold({ kind: 'pen', species })
     },
     written() {
       // The last of it is in the egg: said over everybody else, and nobody after it for a while.
@@ -1912,6 +1933,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (area && tool && p && nearBy?.to && place?.best && place.best === nearBy.found) {
       return NEAREST_SAYS
     }
+    // No two would breed by it here: why is said where he holds it.
+    if (place?.idle) return null
     return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, (id) => areaName(r.isle, id), place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), ((to) => to && SAY.runsOn(to.area === handOn ? null : inWords(areaName(r.isle, to.area))))(rangeFor(tool)), askedRoom(tool)) : null
   }
   /** Whoever has written about what is in hand, for what the panel says of its place. */
@@ -2202,10 +2225,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         lines.push(money2(t), ...lookoutLines(read, p.ignore >= 0 ? p.ignore : area.site.nextId), ...worth(t))
       } else if ('nursery' in p.part) {
         const b = read.brood!, was = readIsle(r.isle).areas.find((q) => q.area.id === handOn)!.brood
-        const apart = b.parents.find((q) => q.unseen !== null)
-        const pairs = b.pairs.filter((q) => q.lays).map((q) => q.pens.map((id) => after!.site.pens.find((o) => o.id === id)!.name).join(' and '))
-        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay eggs</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0]))
-          : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} cannot see each other: no eggs</span>` : `<span class="dim">${unstopped(SAY_BROOD.about)}</span>`)
+        lines.push(money2(t), tipHtml(nestsSay(read)))
         if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} would scare babies of other kinds: guests won’t see them</span>`)
       } else if ('resort' in p.part) {
         const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!, asks = r.isle.party, seated = p.ignore < 0 && !short ? seatsToo(r.isle, t) : null
@@ -2450,6 +2470,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (is?.kind === 'nursery' && is.id === area.nursery?.id) return pick(area.nursery.corner)
     return is === null ? (c === null ? null : pick(c) ?? houseOn(area, c)) : is.kind === 'piece' || is.kind === 'crate' || is.kind === 'gate' ? null : is
   }
+  const HALLS: ReadonlySet<string> = new Set(OF_THE_HALL)
   const pick = (c: number): Inspect | null => {
     const area = areaOf(r.isle, active)
     if (!area) return null
@@ -2457,7 +2478,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (area.ride?.includes(c)) return { kind: 'loop' }
     if (area.sky?.masts.includes(c)) return { kind: 'mast', id: c }
     if (area.sky?.lookouts.some((l) => l.id === id)) return { kind: 'lookout', id }
-    if (area.nursery?.id === id) { tab = 'young'; const y = area.brood!.young[0]; return y ? { kind: 'young', id: y.key } : { kind: 'nursery', id } }
+    if (area.nursery?.id === id) return { kind: 'nursery', id }
     if (area.site.pens.some((p) => p.id === id)) return { kind: 'pen', id }
     if (emptyOf(area.site, id)) return { kind: 'empty', id }
     // Its platform is its pen's too.
@@ -2467,8 +2488,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const rs = area.resorts.find((q) => squareCells(q.corner, q.side)?.includes(c))
     if (rs) return { kind: 'resort', id: rs.id }
     if (area.site.buildings.some((b) => b.id === id)) return { kind: 'building', id }
-    const yard = area.brood && heartOf(area).pieces.find((q) => q.what === 'nursery')
-    if (yard && xOf(c) >= yard.x && xOf(c) < yard.x + yard.w && yOf(c) >= yard.y && yOf(c) < yard.y + yard.d) { tab = 'young'; const y = area.brood!.young[0]; return y ? { kind: 'young', id: y.key } : { kind: 'nursery', id: 0 } }
+    // The glass house, the halls with the nests, the yard and the silo are one house, with one window.
+    if (area.brood && heartOf(area).pieces.some((q) => HALLS.has(q.what) && xOf(c) >= q.x && xOf(c) < q.x + q.w && yOf(c) >= q.y && yOf(c) < q.y + q.d)) return { kind: 'nursery', id: 0 }
     return null
   }
   /** The pteranodon under the pointer: near enough on the page, the nearest of them. */
@@ -2952,7 +2973,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     const opens = clicked && shownPen && r.escape === null && !ownDay.shows() && hatchOf(shownPen.id) ? { ...clicked, hatch: SEAT_WORDS.lid } : clicked
-    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox, staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '' } : undefined)
+    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox, staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '' } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.
     if (shownWho?.id !== heardOn) {
       heardOn = shownWho?.id
@@ -3072,9 +3093,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.learns(alone)
     page.far(view.half > NEAR_HALF)
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
+    if (!whole && inspect?.kind === 'nursery') breed.saw(active)
     hud.frame({
       alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), raises: raisesOf([...r.walks.values()].map((w) => w.run)), restless: threat?.all.map((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? '').filter(Boolean) ?? [],
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
+      waits: alone ? null : eggNews(isle, breed.seen, toEggs),
       ask, shut: null, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
       cashM: isle.cashM, money: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), { n: isle.since + isle.day + 1, inM: r.inM, outM: r.outM, by: booksOf(r) }], guests: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), { n: isle.since + isle.day + 1, guests: isle.guests }], thoughts: thoughtsOf([...r.walks.values()].map((w) => w.run.today.thoughts)),
       inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: isle.day + 1, speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,
@@ -3094,7 +3117,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     wantsNow = model.wanted
     ui.draw(model)
-    breed.frame({ whole, right: TOP, quiet: control !== null || looking !== null || (!whole && (tool !== null || planting !== null)) })
+    breed.frame({ quiet: control !== null || looking !== null || (!whole && (tool !== null || planting !== null)) })
 
     // Over their heads: what guests think as they turn from a thing, the money as it moves, the cameras.
     if (run && folk && !whole) {
