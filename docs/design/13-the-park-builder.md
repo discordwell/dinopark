@@ -24,6 +24,14 @@ After five people who had never seen it (2026-12-29):
 - **The viewing tower is a building** with a tile: in the hand it rings every platform he has and says how many of three kinds are seen there.
 - **A piece of the garden** is taken up by a click, also in a pen, and pulled along while the Garden's tray is open. All of them stay in the hand until Escape.
 
+After five more (2026-12-29):
+
+- **The map stays where he has it.** The whole island stands beside the place of the land's card from the first, so that turning to the land moves nothing. The zoo's view follows his land and not what he builds. At the window's edge it moves (in the zoo alone) once the pointer has rested there for a third of a second, on the map and not on a bar, a tray or a window. What leads to a place (`leadsTo`) moves the map only where that is not in sight.
+- **"Best place"** sets what is in his hand down on that place to be looked at: "Build here" on the sign, or a click on it, pays. A click elsewhere takes it up again and costs nothing (`onPlace`).
+- **Gold squares** are all that are wanted, counted, and the same ones till they are filled (`goldRows.ts`).
+- **What he would lose is said before he pays**: a station whose path runs over the riding trail says so, and a place without that is taken first.
+- **No hint lies over a window**, and red is for a no only.
+
 Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
 
 ## Time
