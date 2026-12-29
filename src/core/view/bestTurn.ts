@@ -5,7 +5,7 @@ import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { bestWay, litGround, type Lit, type Stand, type Way } from '../frontback/facing.ts'
 import { TURNS, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { cornerAt, fitCorners, heldCorner, heldThere, heldWay, sideOfHeld, towersOpened, viewsSpoiled, type Held } from './fbView.ts'
+import { cornerAt, fitCorners, heldCorner, heldPlain, sideOfHeld, towersOpened, viewsSpoiled, type Held } from './fbView.ts'
 
 let last: { readonly of: FbPark; readonly rich: FbPark } | null = null
 /** The park with money for anything: a place is as good when the purse is short. One value for as long as what stands is the same, so that what is worked out of it is kept. */
@@ -28,7 +28,7 @@ const EARLY_M = 1.5
 export function waysHere(park: FbPark, held: Held, cell: number, gain: (before: FbPark, after: FbPark) => number): Way[] {
   const rich = richOf(park), id = held.kind === 'moving' ? held.id : park.nextId
   const ways = standsAt(rich, held, cell).flatMap(([corner, turn]): Way[] => {
-    const { preview: pr } = heldThere(rich, held, corner, turn)
+    const pr = heldPlain(rich, held, corner, turn)
     if (!pr.ok) return []
     const mine = pr.reading.pens.find((p) => p.pen.id === id)
     // What its guests will see, the lanes to come with the keepers among it: three of a stranger's views were gone by the letter that first asked for them (day-2).
@@ -57,7 +57,7 @@ export function litFor(park: FbPark, held: Held, turns: readonly Turn[]): Lit {
     const species = held.kind === 'part' ? (held.part.type === 'pen' ? held.part.species : null) : held.kind === 'moving' ? penById(park, held.id)?.species ?? null : null
     const fits = turns.flatMap((t) => fitCorners(rich, held, t)), side = sideOfHeld(rich, held)
     // What keepers do not feed has no dark ground.
-    lit = species && park.round >= STAR_ROUND.kept ? litGround(rich, side, FB_SPECIES[species].reach, fits, (cell) => standsAt(rich, held, cell, turns), heldWay(rich, held)) : { near: [...new Set(fits.flatMap((c) => squareCells(c, side) ?? []))], far: [] }
+    lit = species && park.round >= STAR_ROUND.kept ? litGround(rich, side, FB_SPECIES[species].reach, fits, (cell) => standsAt(rich, held, cell, turns)) : { near: [...new Set(fits.flatMap((c) => squareCells(c, side) ?? []))], far: [] }
     of.set(key, lit)
   }
   return lit

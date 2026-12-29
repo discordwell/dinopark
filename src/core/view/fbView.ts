@@ -13,14 +13,15 @@ import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel,
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { breachesOf, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
+import { choiceOf, costsIn, servedBy, taken, type Choice } from '../frontback/serves.ts'
+import { breachesOf, hasKeepers, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { NO_WHY } from './refusals.ts'
 import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN,WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
 
-/** `said`: he has chosen the way himself, and it is not changed for him. */
-interface HeldServed extends Served { readonly said?: true }
+/** `said`: which of the two plates he has chosen himself (serves.ts Choice). How it goes down is found out for each place it is held over (heldThere). */
+interface HeldServed extends Served { readonly said?: 'first' | 'back' }
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
   | ({ readonly kind: 'part'; readonly part: Part } & HeldServed)
@@ -56,6 +57,8 @@ export interface HandFrame {
   readonly turn: Turn
   readonly held: Held
   readonly preview: Preview
+  /** The ways it could be served there (wayPlates.ts). */
+  readonly choice?: Choice | null
 }
 
 export interface FbFrame {
@@ -137,17 +140,27 @@ export function heldAction(held: Held, corner: number, turn: Turn): Action {
   const act = placing(held.part, corner, turn)
   return act.type === 'pen' ? { ...act, ...way, ...round } : act.type === 'building' ? { ...act, ...way } : act
 }
-/** The same thing over a back area, where he has not chosen the tunnel himself; null for what has no other way. */
-function orBack(held: Held): Held | null {
-  if (held.kind === 'stake' || held.way !== 'tunnel' || held.said) return null
-  const { round: _, ...bare } = held
-  return { ...bare, way: 'back' }
+/** Whether there are two ways to serve it, once keepers come: a pen's, or a house's to the others. */
+const isServed = (park: FbPark, held: Held): held is Exclude<Held, { readonly kind: 'stake' }> => held.kind !== 'stake' && held.way === undefined && hasKeepers(park) && (held.kind === 'moving' || held.part.type === 'pen' || held.part.type === 'building')
+/** The ways to try it by where only the ground is asked: over a staff path, and from below, which needs nothing free behind it. */
+const eitherWay = (park: FbPark, held: Held): readonly Held[] => (isServed(park, held) ? [{ ...held, way: 'back' }, { ...held, way: 'tunnel' }] : [held])
+/** What it would do there, over a staff path or, where none can be laid, from below: for whoever tries many places and asks what pays of none. */
+export function heldPlain(park: FbPark, held: Held, corner: number, turn: Turn): Preview {
+  const [first, other] = eitherWay(park, held), preview = previewOf(park, heldAction(first!, corner, turn)), then = preview.ok || !other ? preview : previewOf(park, heldAction(other, corner, turn))
+  return then.ok ? then : preview
 }
-/** What is held as it goes down there: the tunnel is laid by itself, and where none can be dug or paid for, a back area. */
-export function heldThere(park: FbPark, held: Held, corner: number, turn: Turn): { readonly held: Held; readonly preview: Preview } {
-  const preview = previewOf(park, heldAction(held, corner, turn)), back = preview.ok || (preview.refusal.code !== 'no-lane' && preview.refusal.code !== 'cash') ? null : orBack(held)
-  const other = back && previewOf(park, heldAction(back, corner, turn))
-  return other?.ok ? { held: back!, preview: other } : { held, preview }
+export interface There { readonly held: Held; readonly preview: Preview; /** What there is to choose from; null where there is nothing. */ readonly choice: Choice | null }
+const theres = new WeakMap<FbPark, { readonly key: string; readonly there: There }>()
+/** What is held as it goes down there: as he chose, or as is usual there (serves.ts). Asked again and again of one place. */
+export function heldThere(park: FbPark, held: Held, corner: number, turn: Turn): There {
+  const plain = (as: Held, choice: Choice | null): There => ({ held: as, preview: previewOf(park, heldAction(as, corner, turn)), choice })
+  if (!isServed(park, held)) return plain(held, null)
+  const key = `${JSON.stringify(held)}:${corner}:${turn}`, had = theres.get(park)
+  if (had?.key === key) return had.there
+  const id = held.kind === 'moving' ? held.id : park.nextId, choice = choiceOf(held.kind === 'moving' ? penById(park, id) !== undefined : held.part.type === 'pen', (s) => costsIn(park, heldAction({ ...held, ...s }, corner, turn), id))
+  const there = plain({ ...held, ...servedBy(taken(choice, held.said, park.cashM) ?? { way: 'back' }) }, choice)
+  theres.set(park, { key, there })
+  return there
 }
 /** How keepers would come to what is held. */
 export const heldWay = (park: FbPark, held: Held): StaffWay =>
@@ -279,11 +292,11 @@ export function fitCorners(park: FbPark, held: Held, turn: Turn): readonly numbe
   const key = `${JSON.stringify(held)}:${turn}`
   let out = byKey.get(key)
   if (!out) {
-    const side = sideOfHeld(park, held), back = orBack(held)
+    const side = sideOfHeld(park, held), ways = eitherWay(park, held)
     const found: number[] = []
     for (let corner = 0; corner < W * H; corner++) {
       if (xOf(corner) > W - side || yOf(corner) > H - side) continue
-      if (act(park, heldAction(held, corner, turn)).ok || (back && act(park, heldAction(back, corner, turn)).ok)) found.push(corner)
+      if (ways.some((h) => act(park, heldAction(h, corner, turn)).ok)) found.push(corner)
     }
     byKey.set(key, (out = found))
   }

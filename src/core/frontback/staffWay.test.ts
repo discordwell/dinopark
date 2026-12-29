@@ -4,7 +4,8 @@ import type { Terrain } from '../../contract/park.ts'
 import { ALL_ROUND, DIG, LAY } from '../data/frontBack.ts'
 import { act, type Action } from './actions.ts'
 import { reading } from './hand.ts'
-import { KIND, N, W, cellOf, doorOf, doorSquare, isLane, isPath, newFbPark, penById, penEnds, ringOf, sideOf, squareCells, type FbPark, type FbPen } from './park.ts'
+import { KIND, N, W, cellOf, doorOf, doorSquare, isLane, isPath, newFbPark, penById, penEnds, ringOf, sideOf, sideSquares, squareCells, type FbPark, type FbPen } from './park.ts'
+import { PAYS_IN, choiceOf, costsIn, taken } from './serves.ts'
 import { keepersDoor, openToSky, staffSquares } from './staffWay.ts'
 import { tunnelTo } from './ways.ts'
 import { feeds } from '../running/keepers.ts'
@@ -104,33 +105,50 @@ describe('a tunnel', () => {
 describe('the walk all the way round', () => {
   const bare = meadow(), plain = does(bare, pen(8, 10)), id = last(plain).id
 
-  it('brings a quarter more from four sides than from one, for the price of a walk', () => {
+  it('brings so much more once guests can walk all the way, for the price of a walk', () => {
     const out = act(plain, { type: 'round', id })
     if (!out.ok) throw new Error('refused')
     const ring = ringOf(last(plain).corner, sideOf(last(plain)))
     expect(ring.every((c) => isPath(out.park.kind[c]!))).toBe(true)
     expect(out.priceM).toBeCloseTo(out.laid.round!.length * LAY.path.open, 9)
-    expect(read(plain).round).toBe(0)
-    expect(read(out.park).round).toBe(1)
-    expect(read(out.park).guests / read(plain).guests).toBeCloseTo(1 + ALL_ROUND.more, 1)
+    expect([read(plain).round, read(plain).allRound]).toEqual([0, false])
+    expect([read(out.park).round, read(out.park).allRound]).toEqual([1, true])
+    expect(read(out.park).guests / read(plain).guests).toBeCloseTo(1 + ALL_ROUND.whole, 1)
     // In one click with the pen it is the same, and costs the same.
     const both = act(bare, pen(8, 10, { round: true })), pens = act(bare, pen(8, 10))
     if (!both.ok || !pens.ok) throw new Error('refused')
     expect([...both.park.kind]).toEqual([...out.park.kind])
     expect(both.priceM).toBeCloseTo(pens.priceM + out.priceM, 9)
   })
-  it('counts every side a walk runs along, whoever it was laid for, and never the back of a back area', () => {
-    const back = does(bare, pen(8, 10, { way: 'back' })), round = does(back, { type: 'round', id })
-    expect(read(round).round).toBeGreaterThan(0)
-    expect(read(round).round).toBeLessThanOrEqual(2 / 3)
-    expect(isPath(round.kind[penEnds(last(back)).back]!)).toBe(false)
-    // On from its front, and up its east side by hand.
-    const side = [13, 12, 11, 10].map((y) => cellOf(12, y)), by = does(plain, { type: 'walk', put: [cellOf(11, 14), cellOf(12, 14), ...side], take: [] })
-    expect(read(by).round).toBeCloseTo(1 / 3, 9)
-    const less = act(by, { type: 'walk', put: [], take: side.slice(2) })
-    if (!less.ok) throw new Error('refused')
-    expect(read(less.park).round).toBeCloseTo(1 / 6, 9)
-    expect(less.priceM).toBeCloseTo(-2 * LAY.path.open * DIG.backGives, 9)
+  it('is worth it only where it closes: one square short of that a side is no more than a side', () => {
+    const round = does(plain, { type: 'round', id }), ring = ringOf(last(plain).corner, sideOf(last(plain)))
+    for (const c of [ring[0]!, sideSquares(last(plain), 'west')[1]!]) {
+      const less = { ...round, kind: round.kind.map((k, i) => (i === c ? KIND.free : k)) }
+      expect(read(less).allRound).toBe(false)
+      expect(read(less).guests).toBeLessThan(read(plain).guests * (1 + 4 * ALL_ROUND.side))
+    }
+  })
+  it('goes round what nobody could stand on, as long as three sides are left', () => {
+    // Water along its whole east side: guests walk to it from either end. With a rock at its other corner as well they cannot.
+    const wet = GRASS.map((t, c) => (c % W === 12 && Math.floor(c / W) >= 9 && Math.floor(c / W) <= 14 ? 'water' : t)), rock = wet.map((t, c) => (c === cellOf(7, 9) ? 'ridge' : t))
+    expect(read(does(meadow(wet), pen(8, 10, { round: true }))).allRound).toBe(true)
+    expect(read(does(meadow(rock), pen(8, 10, { round: true }))).allRound).toBe(false)
+  })
+  it('comes with the tunnel it needs, in one act, for a pen that has a staff path at its back; with that nobody gets round', () => {
+    const back = does(bare, pen(8, 10, { way: 'back', round: true }))
+    expect(read(back).allRound).toBe(false)
+    expect(back.walks).toBeUndefined()
+    const out = act(back, { type: 'round', id })
+    if (!out.ok) throw new Error('refused')
+    expect([penById(out.park, id)!.tunnel, read(out.park).allRound, read(out.park).kept]).toEqual([true, true, true])
+    expect([...out.park.kind].filter(isLane).length).toBe([...bare.kind].filter(isLane).length)
+    expect(act(out.park, { type: 'round', id }).ok).toBe(false)
+  })
+  it('counts a side a walk runs along, whoever it was laid for', () => {
+    // On from its front, and up its east side.
+    const walked = (cells: readonly number[]): FbPark => ({ ...plain, kind: plain.kind.map((k, c) => (cells.includes(c) ? KIND.path : k)) }), to = [cellOf(11, 14), cellOf(12, 14)], side = [13, 12, 11, 10].map((y) => cellOf(12, y))
+    expect(read(walked([...to, ...side])).round).toBeCloseTo(1 / 3, 9)
+    expect(read(walked([...to, ...side.slice(0, 2)])).round).toBeCloseTo(1 / 6, 9)
   })
   it('goes with its pen, and comes back with it', () => {
     const round = does(plain, { type: 'round', id }), sold = does(round, { type: 'sell', id, back: true })
@@ -140,6 +158,32 @@ describe('the walk all the way round', () => {
     expect(read(again, id).round).toBe(1)
     expect(read(again, id).kept).toBe(true)
     expect([...again.below!]).toEqual([...round.below!])
+  })
+})
+
+describe('the choice', () => {
+  const bare = meadow(), at = (x: number, y: number, park = bare, more: Partial<Extract<Action, { type: 'pen' }>> = {}) => { const { way: _, ...a } = pen(x, y, more) as Extract<Action, { type: 'pen' }>; return choiceOf(true, (s) => costsIn(park, { ...a, ...s }, park.nextId)) }
+
+  it('is all the way round, or at the back', () => {
+    const { first, back, usual } = at(8, 10)
+    expect([first?.way, first?.round, first?.costs.allRound]).toEqual(['tunnel', true, true])
+    expect([back?.way, back?.round, back?.costs.allRound]).toEqual(['back', undefined, false])
+    expect(first!.costs.priceM).toBeGreaterThan(back!.costs.priceM)
+    expect(first!.costs.guests).toBeGreaterThan(back!.costs.guests)
+    expect(usual).toBe((first!.costs.priceM - back!.costs.priceM) / (first!.costs.netM - back!.costs.netM) <= PAYS_IN ? 'first' : 'back')
+  })
+  it('is what he said, and else what he has the money for', () => {
+    const c = { ...at(8, 10), usual: 'first' as const }, between = (c.first!.costs.priceM + c.back!.costs.priceM) / 2
+    expect(taken(c, undefined, 1e6)).toBe(c.first)
+    expect(taken(c, undefined, between)).toBe(c.back)
+    expect(taken(c, 'first', between)).toBe(c.first)
+    expect(taken(c, 'back', 1e6)).toBe(c.back)
+  })
+  it('is a tunnel alone where nobody gets round it, and none where that brings nothing', () => {
+    // Water on two sides of it: over a staff path keepers would come by a bridge.
+    const wet = GRASS.map((t, c) => (c % W === 12 || (c % W === 7 && Math.floor(c / W) < 14) ? 'water' : t)), { first } = at(8, 10, meadow(wet))
+    expect([first?.way, first?.round]).toEqual(['tunnel', undefined])
+    expect(choiceOf(false, (s) => costsIn(bare, { type: 'building', kind: 'yard', corner: cellOf(4, 6), turn: 'south', ...s }, -1)).first).toBeNull()
   })
 })
 

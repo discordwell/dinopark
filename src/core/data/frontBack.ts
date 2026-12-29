@@ -166,10 +166,11 @@ export const LAY = {
 export const DIG = { squareM: 0.3, backGives: 0.5 } as const
 
 /**
- * Guests all the way round a pen. Seen along the whole of its other three sides it brings this share more than from its front alone, and less by what of them no walk runs along: as much as
- * a tower of three does (TOWER.bonus). Each of the three seen whole has room at its rail for as many parties as a plain platform.
+ * Guests who look in from more than the front. `side`: what each further side brings that a walk merely passes, the whole length of it. `whole`: what it brings in place of that when they can walk
+ * all the way round, which the keepers' tunnel makes possible: it is the closed walk that is worth the money, for a fifth of the other sides is walked past anyway [measured: tools/play/allRound.ts].
+ * A side seen whole has room at its rail for as many parties as a plain platform.
  */
-export const ALL_ROUND = { more: 0.25 } as const
+export const ALL_ROUND = { side: 0.03, whole: 0.4 } as const
 
 export type BuildingKind = 'visitorCenter' | 'lab' | 'yard' | 'station' | 'control' | 'shelter'
 export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeepM: number; works: boolean; round: number }>> = {

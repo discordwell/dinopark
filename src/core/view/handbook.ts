@@ -53,7 +53,7 @@ const ZOO = [
     points(
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}.`,
       `A new pen brings all its guests after ${share(RUN_DRAW.rises)} of a month.`,
-      `Guests look in on every side of a pen that a walk runs along. Up to ${percent(ALL_ROUND.more)} more come.`,
+      `If guests can walk all the way round a pen, ${percent(ALL_ROUND.whole)} more come. With a staff path behind it they cannot.`,
       `If guests do not get to see the animal they came for, it brings fewer, down to ${percent(RUN_DRAW.least)}.`,
       '*Park rating*: of 100 guests, how many saw the animal they came for.')),
 

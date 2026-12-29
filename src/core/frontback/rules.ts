@@ -8,7 +8,7 @@ import {
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { H, KIND, TURNS, W, buildingsOf, cheb, doorOf, doorSquare, isLane, isPath, penEnds, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
-import { hasMouth, mouthsOf, stepsBelow, stepsFrom } from './ways.ts'
+import { hasMouth, mouthsOf, roundWay, stepsBelow, stepsFrom } from './ways.ts'
 import { across } from './pieces.ts'
 import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
@@ -19,6 +19,8 @@ import { closeKinds, drawShare, walksOver, type Walk } from './scenery.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
 export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: TOWER.round } as const
+/** Whether keepers feed the animals: from then on their ways are laid, and there is a choice of them. */
+export const hasKeepers = (park: Pick<FbPark, 'round'>): boolean => park.round >= STAR_ROUND.kept
 
 /** What a pen lacks next, the one icon on its gate sign (04 3, first paragraph). */
 export type Lack = 'path' | 'bowl' | 'eye' | null
@@ -28,8 +30,9 @@ export interface PenReading {
   readonly stars: 0 | 1 | 2 | 3
   readonly seen: boolean
   readonly kept: boolean
-  /** The share of its other three sides that guests look in from (ALL_ROUND), 0 to 1. Their guests are in `guests`. */
+  /** The share of its other three sides that guests look in from, 0 to 1, and whether they can walk all the way round it (ALL_ROUND). Their guests are in `guests`. */
   readonly round: number
+  readonly allRound: boolean
   /** Steps of its keepers' way from it to the nearest yard, -1 when none reaches it. */
   readonly keeperSteps: number
   readonly unspoilt: boolean
@@ -93,6 +96,16 @@ export const besidePen = (pen: FbPen, walked: Int16Array): readonly { readonly s
 function roundOf(pen: FbPen, walked: Int16Array): number {
   const by = besidePen(pen, walked)
   return by.length ? by.reduce((n, s) => n + s.cells.length, 0) / (3 * sideSquares(pen, pen.turn).length) : 0
+}
+/**
+ * Whether guests can walk all the way round a pen: a walk on every square beside it that they could come to along its fence, on at least three of its sides. With a staff path at its back they never
+ * can. (The coordinating session, 2026-12-29, for the owner's "letting people walk all the way round is (usually) worth the cost!")
+ */
+function isAllRound(park: FbPark, pen: FbPen, walked: Int16Array): boolean {
+  if (!pen.tunnel) return false
+  const way = new Set(roundWay(park, pen))
+  for (const c of way) if (walked[c]! < 0) return false
+  return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => way.has(c)).length >= cells.length }).length >= 3
 }
 
 /** Path cells joined to the visitor center's door. */
@@ -264,7 +277,7 @@ export function breachesOf(park: FbPark): SectionId[] {
 interface PensRead {
   readonly steps: Fed | null
   readonly seenSet: Int16Array
-  readonly base: readonly (Pick<PenReading, 'pen' | 'round' | 'seen' | 'kept' | 'keeperSteps' | 'spoiledBy' | 'unspoilt' | 'stars'> & { readonly broken: boolean; readonly walk: Walk; readonly close: readonly SceneryKind[] })[]
+  readonly base: readonly (Pick<PenReading, 'pen' | 'round' | 'allRound' | 'seen' | 'kept' | 'keeperSteps' | 'spoiledBy' | 'unspoilt' | 'stars'> & { readonly broken: boolean; readonly walk: Walk; readonly close: readonly SceneryKind[] })[]
   readonly plain: readonly { readonly nth: number; readonly g: number }[]
 }
 const walked = new WeakMap<Uint8Array, Pick<PensRead, 'steps' | 'seenSet'> & { readonly round: number; readonly buildings: readonly FbBuilding[]; readonly below: Int16Array | undefined }>()
@@ -295,13 +308,13 @@ function readPens(park: FbPark, kept = false): PensRead {
     const unspoilt = kept && minds && spoiledBy.length === 0
     const broken = park.broken.includes(pen.id)
     const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
-    return { pen, round: seen ? roundOf(pen, seenSet) : 0, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkTo(front), close: closeKinds(park, pen) }
+    return { pen, round: seen ? roundOf(pen, seenSet) : 0, allRound: seen && isAllRound(park, pen, seenSet), seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkTo(front), close: closeKinds(park, pen) }
   })
   const count = new Map<SpeciesId, number>()
   const plain = base.map((b) => {
     const nth = (count.get(b.pen.species) ?? 0) + 1
     count.set(b.pen.species, nth)
-    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, park.about ? [] : b.close) * (1 + ALL_ROUND.more * b.round) }
+    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, park.about ? [] : b.close) * (1 + (b.allRound ? ALL_ROUND.whole : 3 * ALL_ROUND.side * b.round)) }
   })
   return { steps, seenSet, base, plain }
 }

@@ -36,8 +36,9 @@ export function fitCorners(area: Area, part: Part, turn: Turn, ignore = -1): num
     if (!cells || !cells.every(free)) continue
     if (isPen && ringOf(corner, side).some((c) => site.kind[c] === KIND.pen && !(ignore >= 0 && site.owner[c] === ignore))) continue
     // A lookout looks where it faces, and its stairs are behind it.
-    const own = new Set(cells), ends = endsOf(corner, side, turn), front = 'lookout' in part ? ends.back : ends.front, back = ends.back
-    if (!end(front, own) || (isPen && !end(back, own))) continue
+    const own = new Set(cells), ends = endsOf(corner, side, turn), front = 'lookout' in part ? ends.back : ends.front
+    // A pen with its back shut in is served from below.
+    if (!end(front, own)) continue
     out.push(corner)
   }
   return out

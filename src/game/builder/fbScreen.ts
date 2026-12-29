@@ -60,7 +60,7 @@ import { BEST_PLACE, OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { litWays } from './staffway.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
-import { handPlates, type WayPlate } from '../../core/view/wayPlates.ts'
+import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -146,8 +146,8 @@ export interface FbHandlers {
   pick(cell: number): void
   hold(tile: PaletteTile): void
   turn(): void
-  /** Keepers come to what is in hand another way, or the walk goes round it (bar/wayPlates.ts); none said: the other of the two ways. */
-  way?(is?: 'tunnel' | 'back' | 'round'): void
+  /** The one of the two plates he wants for what is in hand (bar/wayPlates.ts). */
+  way?(is: 'first' | 'back'): void
   /** The assistant asked where he would put it, or which he would buy. */
   ask?(): void
   putDown(): void
@@ -414,7 +414,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   /** Those of the last place it was held over, while the pointer is on them. */
   let plates: readonly WayPlate[] = []
-  const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v as 'tunnel' | 'back' | 'round') })
+  const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v === 'back' ? 'back' : 'first') })
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
     if (action === 'ask') return on.ask?.()
@@ -469,7 +469,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return
     if (e.code === 'KeyR' && !e.repeat) on.turn()
-    if (e.code === 'KeyT' && !e.repeat) on.way?.()
+    if (e.code === 'KeyT' && !e.repeat && plates.length) on.way?.(plates.some((p) => p.on && p.is === 'back') ? 'first' : 'back')
     if (e.code === 'Escape') {
       lostShown = null
       moveSure = null
@@ -746,7 +746,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** Over the tray and not in it, where they would lie past its end; nor by the pointer, for what is in the hand goes with that. */
   const drawWays = (m: FbModel): void => {
     if (!m.held) plates = []
-    else if (m.frame.hand) plates = handPlates(m.park, m.frame.hand)
+    else if (m.frame.hand) { const { choice, held } = m.frame.hand; plates = choice ? platesOf(choice, heldWay(m.park, held)) : [] }
     waysAt.el.hidden = m.phase.kind !== 'build' || !plates.length
     if (!waysAt.el.hidden) waysAt.set(platesHtml(plates, 'data-action', KEY.way))
   }

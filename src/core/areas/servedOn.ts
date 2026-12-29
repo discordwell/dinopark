@@ -1,25 +1,43 @@
-/** On the island: how a scripted player has his animals served, by what an act does to the month's money there (frontback/serves.ts). */
-import type { Action } from '../frontback/actions.ts'
-import { WAYS, betterServed, paysBest } from '../frontback/serves.ts'
+/** On the island: how a thing is served, by what an act does to the month's money there (frontback/serves.ts); for the hand on the page and for the scripted players. */
+import { reading } from '../frontback/hand.ts'
+import { betterServed, choiceOf, servedBy, taken, type Choice, type Costs } from '../frontback/serves.ts'
+import type { Served } from '../frontback/actions.ts'
 import { LENT_M } from './site.ts'
-import { tryAct, type AreaAct } from './acts.ts'
+import { tryAct, type AreaAct, type Tried } from './acts.ts'
 import { areaOf, type Isle } from './state.ts'
+import type { HeartId } from '../data/areas.ts'
 
-const triedOn = (isle: Isle, a: AreaAct): { readonly priceM: number; readonly netM: number; readonly after: Isle } | null => { const t = tryAct(isle, a); return t.ok ? { priceM: t.priceM, netM: t.netM, after: t.isle } : null }
-
-/** The same click, served as pays best. */
-export function servedOn(isle: Isle, a: AreaAct): AreaAct {
-  if (a.do === 'uncrate' || a.do === 'rehouse') return a.way ? a : paysBest(WAYS.map((w): AreaAct => ({ ...a, ...w })), (x) => triedOn(isle, x)) ?? a
-  if (a.do !== 'site' || (a.action.type !== 'pen' && a.action.type !== 'building' && a.action.type !== 'move') || a.action.way) return a
-  const { action, area } = a, pens = action.type === 'pen' || (action.type === 'move' && areaOf(isle, area)?.site.pens.some((p) => p.id === action.id) === true)
-  return paysBest((pens ? WAYS : WAYS.slice(1)).map((w): AreaAct => ({ ...a, action: { ...action, ...w } })), (x) => triedOn(isle, x)) ?? a
+export type IsleCosts = Costs & { readonly tried: Extract<Tried, { readonly ok: true }> }
+/** What an act does to the island, whatever its purse holds; `pen`: the one in that zone it is about. */
+export function costsOn(isle: Isle, area: HeartId, a: AreaAct, pen: number): IsleCosts | null {
+  const t = tryAct({ ...isle, cashM: LENT_M }, a), site = t.ok ? areaOf(t.isle, area)?.site : undefined
+  return t.ok && site ? { priceM: t.priceM, guests: t.wanted, netM: t.netM, allRound: reading(site).pens.find((p) => p.pen.id === pen)?.allRound === true, tried: t } : null
+}
+/** An act that stands something, served so; null for one that stands nothing keepers go to. */
+export function servedSo(a: AreaAct, s: Served): AreaAct | null {
+  if (a.do === 'uncrate' || a.do === 'rehouse') return { ...a, ...s }
+  if (a.do !== 'site') return null
+  const { action } = a
+  return action.type === 'pen' || action.type === 'move' ? { ...a, action: { ...action, ...s } } : action.type === 'building' ? { ...a, action: { ...action, ...(s.way ? { way: s.way } : {}) } } : null
+}
+/** The choice there is for it; null for what has none. */
+export function choiceOn(isle: Isle, a: AreaAct): Choice<IsleCosts> | null {
+  if (!servedSo(a, {}) || !('area' in a)) return null
+  const area = a.area as HeartId, site = areaOf(isle, area)?.site, id = a.do === 'site' && a.action.type === 'move' ? a.action.id : site?.nextId ?? -1
+  const isPen = a.do !== 'site' || a.action.type === 'pen' || (a.action.type === 'move' && site?.pens.some((p) => p.id === id) === true)
+  return choiceOf(isPen, (s) => costsOn(isle, area, servedSo(a, s)!, id))
 }
 
+/** The same click of a scripted player, served as is usual there, where he has the money for it. */
+export function servedOn(isle: Isle, a: AreaAct): AreaAct {
+  const c = choiceOn(isle, a)
+  const way = c && taken(c, undefined, isle.cashM)
+  return way ? servedSo(a, servedBy(way))! : a
+}
 /** What he does for a pen that stands, over all his zones: he spends no more on it at once than a third of what he has. */
 export function betterIsle(isle: Isle): AreaAct | null {
-  const rich: Isle = { ...isle, cashM: LENT_M }
   for (const { id, site } of isle.areas) {
-    const action = betterServed(site.pens, rich, (at: Isle, a: Action) => triedOn(at, { do: 'site', area: id, action: a }), isle.cashM / 3)
+    const action = betterServed(site.pens, (a) => costsOn(isle, id, { do: 'site', area: id, action: a }, a.id), isle.cashM / 3)
     if (action) return { do: 'site', area: id, action }
   }
   return null

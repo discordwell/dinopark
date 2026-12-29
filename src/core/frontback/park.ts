@@ -519,7 +519,7 @@ export interface FbPark {
    * them, so whatever may stand on a square may stand on one with a tunnel under it. (The owner, 2026-12-29: "you can build something on top of it! The point of having a tunnel is that you can do that!")
    */
   readonly below?: Int16Array
-  /** Squares of walk laid for themselves and not to come to something: those round a pen, and whatever he laid square by square. */
+  /** Squares of walk laid for themselves and not to come to something: those round a pen. */
   readonly walks?: readonly number[]
   readonly cashM: number
   /** Days run so far. */

@@ -76,7 +76,9 @@ import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { litWays, waysLit } from '../builder/staffway.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
-import { servedAs, type Laid, type Served } from '../../core/frontback/actions.ts'
+import type { Laid } from '../../core/frontback/actions.ts'
+import { servedBy, taken } from '../../core/frontback/serves.ts'
+import { choiceOn, servedSo } from '../../core/areas/servedOn.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -1759,7 +1761,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     mend: (id) => { if (site$({ type: 'mend', id })) sound('ui.place') },
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
-    serve: (id, is) => { if (site$({ type: is, id })) sound('ui.place') },
+    round: (id) => { if (site$({ type: 'round', id })) sound('ui.place') },
     unfence: (id) => { if (site$({ type: 'fence', id, fence: 'wire' })) sound('island.coin') },
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
@@ -1879,34 +1881,25 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     return null
   }
-  /** How keepers come to what is in hand: a tunnel is laid by itself, but what stands already keeps the way it has (the owner, 2026-12-29: "it's financial sense"). `said`: he chose it on a plate, and it is not changed for him. */
-  let serves: Served & { readonly said?: true } = {}, servesFor: Tool | null = null, ways: readonly WayPlate[] = []
-  const servesNow = (): void => {
-    if (servesFor === tool) return
-    servesFor = tool
-    ways = []
-    const stood = tool?.kind === 'move' ? ((s) => s?.pens.find((p) => p.id === (tool as { id: number }).id) ?? s?.buildings.find((b) => b.id === (tool as { id: number }).id))(areaOf(r.isle, tool.from)?.site) : null
-    serves = !tool || (tool.kind !== 'crate' && tool.kind !== 'pen' && tool.kind !== 'building' && tool.kind !== 'move') ? {} : { way: stood && !stood.tunnel ? 'back' : 'tunnel' }
-  }
-  /** The other way for him, or the walk all round it. */
+  /** Which of the two plates he has chosen himself for what is in hand, and the plates as they were last. */
+  let wanted: 'first' | 'back' | undefined, wantedFor: Tool | null = null, ways: readonly WayPlate[] = []
+  const waysNow = (): void => { if (wantedFor !== tool) { wantedFor = tool; wanted = undefined; ways = [] } }
+  /** The plate he presses, or with the key the other one. */
   const setWay = (is?: string): void => {
     if (!tool || !ways.length) return
-    // What he chose a moment ago, though it is not drawn yet; else what is drawn, which may be a back area where no tunnel goes.
-    const { round, ...rest } = serves, way = serves.said && serves.way ? serves.way : ways.find((w) => w.on && w.is !== 'round')?.is === 'back' ? 'back' as const : 'tunnel' as const
-    serves = is === 'round' ? { ...rest, way, ...(round ? {} : { round: true as const }), said: true } : { ...serves, way: is === 'tunnel' || is === 'back' ? is : way === 'tunnel' ? 'back' : 'tunnel', said: true }
+    wanted = is === undefined ? (ways.some((w) => w.on && w.is === 'back') ? 'first' : 'back') : is === 'back' ? 'back' : 'first'
     hand = null
     sound('ui.pick', 0.7)
   }
   const actOf = (t: Tool, corner: number, way = turn, area: HeartId = handOn): AreaAct | null => {
     const turn = way
-    const s = servedAs(serves)
-    if (t.kind === 'crate') return { do: 'uncrate', area, crate: t.key, corner, turn, ...s }
-    if (t.kind === 'pen') return { do: 'site', area, action: { type: 'pen', species: t.species, corner, turn, fence: 'wire', ...s } }
-    if (t.kind === 'building') return { do: 'site', area, action: { type: 'building', kind: t.what, corner, turn, ...(s.way ? { way: s.way } : {}) } }
+    if (t.kind === 'crate') return { do: 'uncrate', area, crate: t.key, corner, turn }
+    if (t.kind === 'pen') return { do: 'site', area, action: { type: 'pen', species: t.species, corner, turn, fence: 'wire' } }
+    if (t.kind === 'building') return { do: 'site', area, action: { type: 'building', kind: t.what, corner, turn } }
     if (t.kind === 'resort') return { do: 'resort', area, corner, turn, ...(t.moving === undefined ? {} : { moving: t.moving }) }
     if (t.kind === 'nursery') return { do: 'nursery', area, corner, turn, ...(t.moving === undefined ? {} : { moving: t.moving }) }
     if (t.kind === 'lookout') return { do: 'lookout', area, corner, turn, ...(t.moving === undefined ? {} : { moving: t.moving }) }
-    if (t.kind === 'move') return t.from === area ? { do: 'site', area, action: { type: 'move', id: t.id, corner, turn, ...s } } : { do: 'rehouse', area, from: t.from, pen: t.id, corner, turn, ...s }
+    if (t.kind === 'move') return t.from === area ? { do: 'site', area, action: { type: 'move', id: t.id, corner, turn } } : { do: 'rehouse', area, from: t.from, pen: t.id, corner, turn }
     return null
   }
   /** What is in hand as a thing to find a place for (R330); a mast, a lookout, a fence and a loop have ground of their own lit for them. */
@@ -1917,7 +1910,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Not where he has drawn a ride (day-2, 2026-12-24: the gold for Tumble lay under his coaster).
     const drawn = lines.has(handOn) || areaOf(r.isle, handOn)?.site.chalk ? lines.drawnOn(handOn) : undefined
     const who = t.kind === 'crate' ? r.isle.crates.find((x) => x.key === t.key)?.who : t.kind === 'move' ? areaOf(r.isle, t.from)?.site.pens.find((x) => x.id === t.id)?.who : undefined
-    return { part: p.part, ignore: p.ignore, drawn, who, ...(house ? { kind: house } : {}), ...(serves.way ? { way: serves.way } : {}), act: (area, corner, way) => actOf(t, corner, way, area)! }
+    return { part: p.part, ignore: p.ignore, drawn, who, ...(house ? { kind: house } : {}), act: (area, corner, way) => actOf(t, corner, way, area)! }
   }
   /** The same for one of those somebody has written about: only the places where he would have it, and what one click would make them (day-4, D152: nine places tried for one beside another, "only the keepers' reach in the way every time"). */
   const toAsked = (t: Tool, held: InHand): InHand | null => {
@@ -2106,10 +2099,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   /** What is in hand over the ground, worked out again only when something it stands on has changed. */
   const updateHand = (): void => {
-    servesNow()
+    waysNow()
     const area = areaOf(r.isle, handOn), hover = handOut && from === null ? null : cellAt(pointer, handOn), mpp = (2 * view.half) / Math.max(1, innerHeight), { seek, seekAsked } = of(seeks, handOn, () => ({ seek: createSeek(), seekAsked: createSeek() }))
     const held$ = tool && area && !looking && view.half <= WHOLE_FROM ? toPlace(tool) : null
-    const about = `${JSON.stringify(tool)}:${serves.way ?? ''}:${[...held$?.drawn ?? []].join()}`, asked$ = tool && held$ ? toAsked(tool, held$) : null
+    const about = `${JSON.stringify(tool)}:${[...held$?.drawn ?? []].join()}`, asked$ = tool && held$ ? toAsked(tool, held$) : null
     placeAsked = seekAsked.look(r.isle, handOn, `${about}:${r.isle.party?.on}`, asked$)
     // Where nothing here would do for whoever has written, it is shown the best place there is for it all the same.
     const none = placeAsked !== null && !(placeAsked.best && placeAsked.best.way.fed > 0) && !placeAsked.makes, sought = asked$ && !none ? placeAsked : seek.look(r.isle, handOn, about, held$)
@@ -2117,7 +2110,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const near = asked$ ? null : nearNow(held$), shownTo = near ?? (offered && tool?.kind === 'resort' && offered.area === handOn ? offered.place : null)
     place = forTower ?? shownTo ? { best: forTower ?? shownTo, makes: null, elsewhere: null } : sought && none ? { ...sought, ...(placeAsked!.both ? { both: placeAsked!.both } : {}) } : sought
     if (!tool || !area || view.half > WHOLE_FROM) { if (hand !== NONE) { hand?.three?.dispose(); hand = NONE } return }
-    const key = `${handOn}:${handOut}:${seek.version}:${seekAsked.version}:${forTower?.corner ?? ''}:${shownTo?.corner ?? ''}:${JSON.stringify(tool)}:${JSON.stringify(serves)}:${turned ? turn : '*'}:${hover}:${from}:${line.length}:${Math.round(r.isle.cashM * 2)}:${area.site.nextId}:${area.ranges.length}:${area.sky ? `${area.sky.masts.length}/${area.sky.lookouts.length}/${area.sky.flyers.length}` : ''}:${mpp.toFixed(2)}`
+    const key = `${handOn}:${handOut}:${seek.version}:${seekAsked.version}:${forTower?.corner ?? ''}:${shownTo?.corner ?? ''}:${JSON.stringify(tool)}:${wanted}:${turned ? turn : '*'}:${hover}:${from}:${line.length}:${Math.round(r.isle.cashM * 2)}:${area.site.nextId}:${area.ranges.length}:${area.sky ? `${area.sky.masts.length}/${area.sky.lookouts.length}/${area.sky.flyers.length}` : ''}:${mpp.toFixed(2)}`
     if (hand?.key === key) return
     hand?.three?.dispose()
     const washes: Wash[] = []
@@ -2192,10 +2185,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // A lookout faces the net wherever it is held, until the player turns it himself; anything else takes the way that works best there (R312).
     if ('lookout' in p.part && !turned && hover !== null) turn = facesNet(area, hover, p.ignore) ?? turn
     const turnsItself = !turned && !('lookout' in p.part), turns = turnsItself ? TURNS : [turn]
-    const fk = `${handOn}:${JSON.stringify(p)}:${serves.way}:${turns.join()}:${area.site.nextId}:${area.site.pens.length}:${area.resorts.length}:${area.ranges.map((r) => groundOf(area, r.id)!.cells.length).join()}:${area.ride?.length}`
+    const fk = `${handOn}:${JSON.stringify(p)}:${turns.join()}:${area.site.nextId}:${area.site.pens.length}:${area.resorts.length}:${area.ranges.map((r) => groundOf(area, r.id)!.cells.length).join()}:${area.ride?.length}`
     if (fits?.key !== fk) {
       const at = new Map(turns.map((t) => [t, fitCorners(area, p.part, t, p.ignore)])), corners = [...new Set([...at.values()].flat())]
-      fits = { key: fk, at, corners, lit: 'pen' in p.part ? litGround(area.site, side, FB_SPECIES[p.part.pen].reach, corners, (cell) => { const c = cornerUnder(corners, side, cell); return turns.filter((t) => at.get(t)!.includes(c)).map((t) => [c, t]) }, serves.way ?? 'back') : { near: fitCells(corners, side), far: [] } }
+      fits = { key: fk, at, corners, lit: 'pen' in p.part ? litGround(area.site, side, FB_SPECIES[p.part.pen].reach, corners, (cell) => { const c = cornerUnder(corners, side, cell); return turns.filter((t) => at.get(t)!.includes(c)).map((t) => [c, t]) }) : { near: fitCells(corners, side), far: [] } }
     }
     // Light where it would be fed, dark where it fits and no keeper walks so far with its food.
     washes.push({ cells: fits.lit.near, colour: '#fff7c9', opacity: 0.36 }, { cells: fits.lit.far, colour: '#0c3f52', opacity: 0.24 })
@@ -2225,15 +2218,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const asked = seenAt.filter((s) => s.corner === corner).map((s) => s.turn)
       turn = bestWay(waysOf(turns.filter((t) => (asked.length ? asked.includes(t) : fits!.at.get(t)!.includes(corner)))), turn)?.turn ?? turn
     }
-    // Where no tunnel can be dug or paid for it is a back area, unless he chose the tunnel himself.
-    const first = actOf(tool, corner)!, tun = serves.way === 'tunnel' && !serves.said ? tryAct(r.isle, first) : null, chose = serves
-    if (tun && !tun.ok && (tun.refusal.code === 'no-lane' || tun.refusal.code === 'cash')) { serves = { way: 'back' }; const back = actOf(tool, corner)!; if (!tryAct(r.isle, back).ok) serves = chose }
-    const act = actOf(tool, corner)!, now = serves
-    if (serves.way) {
-      const rich = { ...r.isle, cashM: LENT_M }
-      ways = platesOf(now, 'pen' in p.part, (s) => { serves = s; const w = tryAct(rich, actOf(tool!, corner)!); return w.ok ? { priceM: w.priceM, guests: w.wanted } : null })
-    }
-    serves = chose
+    // All the way round or at the back, as he chose or as is usual there (core/frontback/serves.ts).
+    const stands = actOf(tool, corner)!, choice = choiceOn(r.isle, stands), way = choice && taken(choice, wanted, r.isle.cashM), act = way ? servedSo(stands, servedBy(way))! : stands
+    ways = choice && way ? platesOf(choice, way.way!) : []
     // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
     const asked = tryAct(r.isle, act), short = !asked.ok && asked.refusal.code === 'cash'
     const t = short ? tryAct({ ...r.isle, cashM: LENT_M }, act) : asked
@@ -2254,7 +2241,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       washes.push({ cells: over, colour: '#1fb6e0', opacity: 0.42, size: 1 }, { cells: all.filter((c) => !over.includes(c)), colour: '#ffb928', opacity: 0.22, size: 1 }, { cells: all.filter((c) => over.includes(c)), colour: '#ffb928', opacity: 0.8, size: 1 })
     }
     const entities: EntityView[] = 'pen' in p.part
-      ? penInHand(p.part.pen, p.part.genes, corner, t.ok, turn, now.way === 'tunnel')
+      ? penInHand(p.part.pen, p.part.genes, corner, t.ok, turn, way?.way === 'tunnel')
       : 'building' in p.part ? ghost(builtEntities({ id: 998, kind: tool.kind === 'building' ? tool.what : area.site.buildings.find((b) => b.id === p.ignore)!.kind, corner, turn, armoury: false }), t.ok) : []
     const pieces = 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : []
     let three: HandNow['three'] = null

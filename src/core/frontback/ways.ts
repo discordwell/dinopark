@@ -5,7 +5,7 @@
  */
 import { DIG, LAY } from '../data/frontBack.ts'
 import { cellOfSpot, laidOn } from './pieces.ts'
-import { H, KIND, N, W, doorOf, doorSquare, isLane, isPath, isSolid, linesHere, maxXOf, onSquares, penEnds, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPiece, type ParcelOf } from './park.ts'
+import { H, KIND, N, W, cellOf, doorOf, doorSquare, inParcel, isLane, isPath, isSolid, linesHere, maxXOf, onSquares, penEnds, sideOf, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type ParcelOf } from './park.ts'
 
 /** What lays itself: the guests' path, the keepers' lane over a back area, and their tunnel, which goes under whatever stands. */
 export type Mode = 'path' | 'lane' | 'tunnel'
@@ -193,6 +193,25 @@ export function tunnelTo(park: Laying, target: number, most = Infinity): Way | n
     c = next
   }
   return { cells, root: c, priceM }
+}
+
+/**
+ * The squares round a pen that guests can come to along its fence from its front, in the order one walks them: not water or rock, not off his land, and nothing solid on them; a staff path or a
+ * riding trail is walked over. A walk on all of them goes all the way round.
+ */
+export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about'> & ParcelOf, pen: FbPen): readonly number[] {
+  const n = sideOf(pen) + 1, x = xOf(pen.corner) - 1, y = yOf(pen.corner) - 1, side = Array.from({ length: n }, (_, i) => i)
+  const all = [...side.map((i) => cellOf(x + i, y)), ...side.map((i) => cellOf(x + n, y + i)), ...side.map((i) => cellOf(x + n - i, y + n)), ...side.map((i) => cellOf(x, y + n - i))]
+  // What is lent as rock is a gate that nothing may shut.
+  const can = (c: number): boolean => c >= 0 && inParcel(park, c) && !isSolid(park.kind[c]!) && park.terrain[c] !== 'ridge' && (park.about?.undug ? !park.about.undug.has(c) : park.terrain[c] !== 'water')
+  const from = all.indexOf(penEnds(pen).front)
+  if (from < 0 || !can(all[from]!)) return []
+  // One way round until something stands there, and the other way as far.
+  const at = (i: number): number => all[(((from + i) % all.length) + all.length) % all.length]!, out = [all[from]!]
+  let on = 1, back = 1
+  while (on < all.length && can(at(on))) out.push(at(on++))
+  if (on < all.length) while (can(at(-back))) out.unshift(at(-back++))
+  return out
 }
 
 /** The new cells a route would lay, its target first; the cell of the set it comes from, and the price. */
