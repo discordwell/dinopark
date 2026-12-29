@@ -559,7 +559,7 @@ describe('the themed tower on a pen’s card (R148)', () => {
     const t = towers.find((x) => x.tag !== null)!
     const sees = towerCard(park, t.pen).sees!
     for (const id of t.animals) expect(sees).toContain(park.pens.find((p) => p.id === id)!.name)
-    expect(sees).not.toMatch(/scene/i)
+    expect(sees).not.toMatch(/scene|needs/i)
   })
   it('offers the upgrade exactly where the rules would take it, shut while the money is short', () => {
     let offered = 0

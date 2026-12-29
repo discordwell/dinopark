@@ -277,10 +277,10 @@ export const LAND_FIRST = 'The plot next door is for sale.'
 /** R148: a list of names as a person says it: "Fig", "Fig and Juno", "Fig, Juno and Otto". */
 const namesSaid = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
-/** R148: what a tower's card says it sees: its animals and their mark, and three quarters where it shares two with another. */
+/** R148: what a tower's card says it sees: its animals and their mark, and three quarters where it shares two with another. Only one that cannot be finished yet "needs" anything (2026-12-29): said of one that stood, it read as if an animal were missing. */
 export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: readonly string[]; readonly sharedWith: string | null }): string =>
   t.tag === null ? 'Viewing tower brings nothing: needs, for example, 3 different plant-eaters in view.'
-    : `Viewing tower: needs ${namesSaid(t.animals)} in view (${t.animals.length} ${SCENE_NAME[t.tag]}).${t.sharedWith ? ` Shares animals with ${t.sharedWith}’s viewing tower: both earn less.` : ''}`
+    : `Viewing tower: ${namesSaid(t.animals)} in view (${t.animals.length} ${SCENE_NAME[t.tag]}).${t.sharedWith ? ` Shares animals with ${t.sharedWith}’s viewing tower: both earn less.` : ''}`
 
 /** A mark as the kinds that have it. */
 export const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'predator', grazer: 'plant-eater', large: 'large animal', colossal: 'colossal animal', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
