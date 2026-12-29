@@ -328,6 +328,8 @@ const FILM_HOUR = 21.2
 const NIGHT_HOUR = 23
 /** Milliseconds of a picture that go to reading the ground he is on his way to walk on (R444), and to what he will see of the zones he comes near. */
 const READS_MS = 4
+/** Metres to a zone within which he would see a hill of it spring up. */
+const HILLS = 200
 /** Metres from which he knows one who was there (whoWasThere.ts) by his own eyes; and what is told of the view farther off: near enough to see him stand, and not who he is. */
 const KNOWN = 50, UNKNOWN = 200
 function* NOTHING_MADE(): Generator<undefined, void> {}
@@ -3042,7 +3044,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     land.frame(isle, scene.origin())
     // The zones beside this one live as well: on the page those in the window (beside.ts), and round him on his feet those near him (nearby.ts).
     const spot = afoot && { x: at_.x + afoot.x, z: at_.z + afoot.z }, sights = afoot && sits?.lens ? seesGround(sits.lens) : null
-    const living = spot && byDay() ? nearby.frame({ isle, at: spot, active, passed: { seconds, life, ran }, ready: (id) => makes.ready(id) && scene.stageOf(id) !== undefined, sees: (id) => zonesOn(isle).find((z) => z.id === id)!.squares.some((q) => sights?.(colOf(q) * SQUARE_M - at_.x, rowOf(q) * SQUARE_M - at_.z, SQUARE_M)) }) : []
+    const seesZone = (id: HeartId): boolean => zonesOn(isle).find((z) => z.id === id)!.squares.some((q) => sights?.(colOf(q) * SQUARE_M - at_.x, rowOf(q) * SQUARE_M - at_.z, SQUARE_M))
+    const living = spot && byDay() ? nearby.frame({ isle, at: spot, active, passed: { seconds, life, ran }, ready: (id) => makes.ready(id) && scene.stageOf(id) !== undefined, sees: seesZone }) : []
     livingNow = living
     const others = living.flatMap(({ id, at, metres }) => { const its = at && ridesIn(id, at.seconds), l = at && lifeIn(id, at, its, metres < ROUND.near); return [{ inWay: l?.inWay ?? [], is: { id, about: l?.is ?? null, also: its?.also ?? null, at } }] })
     inHisWay = [...(present?.inWay ?? []), ...others.flatMap((o) => o.inWay)]
@@ -3064,7 +3067,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     scene.frame({
       quiet: pens.map(boardHangs), beside: alive,
       seconds, life, areas: read.areas, active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, heldOff: handOn === active ? null : { x: handRoot.position.x, z: handRoot.position.z }, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, r.tick), camps: [...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: light_, crates: isle.crates,
-      also: going, far: lines.far, arches: archesOf, lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourSeen()) : 0, lamps: sits || toWalk ? lights() : [],
+      also: going, far: lines.far, arches: archesOf, looksAt: (id) => seat.where() !== null && (id === active || living.some((z) => z.id === id && z.metres < HILLS)) && seesZone(id), lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourSeen()) : 0, lamps: sits || toWalk ? lights() : [],
       about: present?.is ?? null,
     })
     // What only he sees who walks there is made while he looks for the place, and after that for the zones he comes near: a little in each picture, after the ground he may come to walk on.

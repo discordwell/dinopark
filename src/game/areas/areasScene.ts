@@ -96,6 +96,8 @@ export interface AreasScene {
     readonly far?: FarScene
     /** The arches of an area he can go through on his feet, in its own metres; none where it does not say. */
     readonly arches?: (id: HeartId) => readonly Place[]
+    /** Whether he stands before an area on his feet and looks at it: no hill springs up in it then. */
+    readonly looksAt?: (id: HeartId) => boolean
     /** Seen from a ride of his, through this lens in the metres of the area in view (R405); 'soon': he waits for it; null: from above. */
     readonly lens?: PerspectiveCamera | 'soon' | null
     /** How dark it is for him there, 0 to 1, and what gives light on the ground, from the corner of the area in view. */
@@ -220,6 +222,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
   const grounds = createDayGrounds()
+  /** He stands before an area and looks at it. */
+  let holding: (id: HeartId) => boolean = () => false
   const pictures = new Map<HeartId, { of: unknown; ground: unknown; breeds: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
   /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
@@ -231,7 +235,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   /** An area's stage. Only the one in view hangs in the scene: one merely unseen has every object of it placed again each frame, 3 ms of 17 with eight areas. */
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
-    if (!s) { s = createAreaStage(id, (a) => grounds.of(id, groundShape(a.area), () => ({ seed, area: a.area })), () => beyondOf(his, id)); stages.set(id, s) }
+    if (!s) { s = createAreaStage(id, (a) => grounds.of(id, groundShape(a.area), () => ({ seed, area: a.area }), holding(id)), () => beyondOf(his, id)); stages.set(id, s) }
     return s
   }
   /** The area as it stands, by the camera's own angle, on a clear ground. */
@@ -412,7 +416,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -426,6 +430,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       theTown.live(hour, view.half, lived)
       lived += life
       if (lines && far !== lines) { far = lines; root.add(far.root) }
+      holding = looksAt
       oneGround.bind(his.areas)
       stock.setLights({ time: clock })
       // One picture a frame at most: a new one is taken when an area has changed since the last, and the area now in view was left behind. None while he is down there and sees none of them.

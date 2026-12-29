@@ -51,8 +51,11 @@ export function made(relief: Relief): DayGround & { dispose(): void } {
 }
 
 export interface DayGrounds {
-  /** The ground of the place `id` to draw now: the last one laid, null for level. `shape` says what stands there, for as long as that is so; called each frame. */
-  of(id: string, shape: string, asked: () => GroundOf): DayGround | null
+  /**
+   * The ground of the place `id` to draw now: the last one laid, null for level. `shape` says what stands there, for as long as that is so; called each frame. `holds`: he stands there and looks at it, and
+   * a hill that has been worked out meanwhile does not spring up before him: it waits till he does not.
+   */
+  of(id: string, shape: string, asked: () => GroundOf, holds?: boolean): DayGround | null
   dispose(): void
 }
 
@@ -74,15 +77,14 @@ export const groundOnce = (of: GroundOf): Promise<Made | null> => new Promise((d
 
 export function createDayGrounds(): DayGrounds {
   const worker = newWorker()
-  const places = new Map<string, { shape: string; since: number; asked: string; turn: number; ground: Made | null }>()
+  /** `comes`: what has been worked out and is not drawn yet. */
+  const places = new Map<string, { shape: string; since: number; asked: string; turn: number; ground: Made | null; comes?: GroundAnswer['relief'] }>()
   worker.onmessage = ({ data }: MessageEvent<GroundAnswer>) => {
     const at = places.get(data.id)
-    if (!at || at.turn !== data.turn) return
-    at.ground?.dispose()
-    at.ground = data.relief && made(data.relief)
+    if (at?.turn === data.turn) at.comes = data.relief
   }
   return {
-    of(id, shape, asked) {
+    of(id, shape, asked, holds = false) {
       const now = performance.now() / 1000
       let at = places.get(id)
       if (!at) places.set(id, (at = { shape, since: -Infinity, asked: '', turn: 0, ground: null }))
@@ -90,6 +92,12 @@ export function createDayGrounds(): DayGrounds {
       if (at.asked !== shape && now - at.since >= SETTLED) {
         at.asked = shape
         worker.postMessage({ id, turn: ++at.turn, of: asked() } satisfies GroundAsk)
+      }
+      if (at.comes !== undefined && !holds) {
+        const { comes } = at
+        delete at.comes
+        at.ground?.dispose()
+        at.ground = comes && made(comes)
       }
       return at.ground
     },
