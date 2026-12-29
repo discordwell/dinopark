@@ -6,6 +6,7 @@
 //   tree    what hangs in the scene, by name, with calls and triangles.
 //   minute  on the clock, as one plays: pictures a second, how many are late, the 99th of a hundred, and where the governor stands (its own account, `__even`), second by second.
 //   shots   a picture of each place, or `--many` of them `--apart` seconds, into `--to`.
+//   rules  that the park is the same whatever is drawn: the place played for --seconds with everything at sixty pictures a second, and with everything given up at thirty, and the rules' own state compared at every tick.
 //   sheet, film  its steps to look at.  steps  what each saves.
 //   --soft=1  on a machine with no card, all of it drawn by its processor; EVEN_NIGHT says where the night lies.  --blind=1  nothing is drawn: the page's work alone, for such a machine.
 //   --edges=0  with no edge smoothed.  --page=N  the page's thread N times slower (Chrome's own throttle); --card=N  N times the dots drawn for the card, whatever the page asks for; --ask  more of an address, as `even=1`: with the governor.
@@ -238,7 +239,32 @@ const minute = (page: Page): Promise<{ gaps: number[]; asks: number[]; busy: num
 }), seconds)
 
 try {
-  for (const place of [...PLACES, CARD].filter((p) => at.includes(p.name))) {
+  if (does === 'rules') for (const place of PLACES.filter((p) => at.includes(p.name))) {
+    const told: Map<number, string>[] = []
+    for (const [steps, dt] of [[{ page: 0, card: 0 }, 1 / 60], [{ page: 9, card: 9 }, 1 / 30]] as const) {
+      const { page } = await open(place)
+      told.push(new Map(await page.evaluate(({ steps, dt, seconds }) => {
+        const w = window as unknown as Watched, out: [number, string][] = []
+        const now = (): { tick: number; of: unknown } => { if (w.__areas) { const r = w.__areas.run(); return { tick: r.tick, of: r.isle } } if (w.__run) { const r = w.__run.run(); return { tick: r.tick, of: r } } const g = window.__dino!.state().game as { breach?: { tick: number } }; return { tick: g.breach?.tick ?? -1, of: g } }
+        w.__evenly!.hold(steps)
+        for (let t = 0; t < seconds; t += dt) {
+          const was = now().tick
+          w.__hand(dt); w.__step(dt)
+          const { tick, of } = now()
+          if (tick === was) continue
+          let h = 0
+          const text = JSON.stringify(of, (_, v) => (ArrayBuffer.isView(v) ? [...(v as Uint8Array)] : v instanceof Map ? [...v] : v instanceof Set ? [...v] : v))
+          for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) | 0
+          out.push([tick, `${h} ${text.length}`])
+        }
+        return out
+      }, { steps, dt, seconds })))
+      await page.close()
+    }
+    const both = [...told[0]!].filter(([t]) => told[1]!.has(t)), other = both.filter(([t, h]) => told[1]!.get(t) !== h)
+    say(`${place.name}: ${both.length} ticks compared, ${other.length} differ${other.length ? `, the first ${other[0]![0]}` : ''}`)
+  }
+  else for (const place of [...PLACES, CARD].filter((p) => at.includes(p.name))) {
     const { page, cdp, says } = await open(place)
     say(`\n## ${place.name}: ${place.says}; ${says}; ${width} x ${height} at ${flag('dots', '2')}${dots > 1 ? `, ${dots} times the dots` : ''}${slow > 1 ? `, the page ${slow} times slower` : ''}${ask ? `, ${ask}` : ''}; load ${load()}`)
     const kept: Record<string, unknown> = { place: place.name, says, width, height, dots, slow, ask, load: loadavg()[0] }

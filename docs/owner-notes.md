@@ -535,3 +535,8 @@ Sent at about 18:52Z. He quotes a line of a report first: the board "20 of 40 ro
 
 > I'm glad that agents are now catching claudeslop. Because you've worked on so much of this more or less autonomously, it's worth doing a pass for excess text / words that don't make sense to people. It's a videogame; you generally want to have fewer words or put them into, like, a mechanics wiki for those who want to read.
 
+---
+
+## Graphics that set themselves, 2026-12-29
+
+> there are standard things that people have done to optimize game performance: standard graphical techniques. You could dynamically scale the detail. That would be the first one: figure out what is most taxing on the graphics. There is a lot of literature on this exact issue and I think we can take advantage of that. This is a game that you play in your browser. This is not a game that you need to have graphics tuning for. It should just do it for you automatically.
