@@ -18,9 +18,10 @@ const NIGHT = [
     table(['Safety', 'Months left'], [`under ${BIG_ONE.safe[0]}`, left('careless')], [`${BIG_ONE.safe[0]} to ${BIG_ONE.safe[1] - 1}`, left('usual')], [`${BIG_ONE.safe[1]} or more`, left('safe')])),
 
   article('what-opens-the-town-gate', 'What opens the town gate',
-    `The night leads through the command center's zone and up to ${JOURNEY.areas - 1} more, those you did the most for. In each a sensor keeps the town gate shut until you pull its wires out of the terminal in the hall below.`,
-    'You choose the order. Later zones are worse:',
-    table(['Zone', 'Pens that stand open'], ['Second', percent(WORSE.open[1])], ['Third', percent(WORSE.open[2])], ['Fourth', percent(WORSE.open[3])])),
+    "The night leads through every zone that has animals, the command center's first. In each a sensor keeps the town gate shut until you pull its wires out of the terminal in the room below.",
+    `You choose the order, each time between the ${JOURNEY.arms} nearest zones at most. Later ones are worse. In a night of ${inWords(WORSE.open.length)} zones:`,
+    table(['Zone', 'Pens that stand open'], ['Second', percent(WORSE.open[1])], ['Third', percent(WORSE.open[2])], ['Fourth', percent(WORSE.open[3])]),
+    'With more zones it gets worse more slowly, and the last one is as bad.'),
 
   article('what-predators-see-and-hear', 'What predators see and hear',
     table(['You', 'Seen from (m)', 'In light', 'Heard from'],
