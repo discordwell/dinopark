@@ -20,6 +20,8 @@ import type { Joke } from './houses.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 import type { LiftOf, OwnLine } from './ownPark.ts'
+import type { Dress } from '../core/data/dresses.ts'
+import type { LaterId } from '../core/data/laterHalls.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
 export type Goal = HeartId | 'town'
@@ -52,13 +54,15 @@ export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: '
 export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
 
 export interface Journey {
+  /** R448: under every zone after the first of its kind lies a small room (ZoneRoom.plan). Absent: a night from before 2026-12-28, whose halls are their kinds' whole ones. */
+  readonly small?: true
   /** R446: how its first scene goes. Absent: a night from before 2026-12-27. */
   readonly opens?: 'shutters'
   /** R446: what had the man before the tunnel's door, for what is said of him at the end. */
   readonly eaten?: SpeciesId
   /** R427: what the night has had of his hunters. Absent: a night from before that; its pairs are of the kinds of each area's own pens. */
   readonly hunters?: HadHunters
-  /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
+  /** The areas of the night, the landing first: every one of his in which animals live (R449); in a night begun before 2026-12-28 four at the most. */
   readonly areas: readonly HeartId[]
   /** R335: the opening's animal, whose own area he left it in: it has the walk to the town. Absent: not known yet, or none is out. */
   readonly big?: BigOut
@@ -176,6 +180,9 @@ export interface Laying {
   readonly area?: HeartId
   /** R354: whose hall it has: its kind's own (src/core/data/halls.ts). */
   readonly hall: Kind
+  /** R448, R449: which small room lies under it in place of that hall (ZoneRoom.plan), and what the keepers' own things in it are dressed as (ZoneRoom.wears). Absent: it is the first of its kind. */
+  readonly plan?: LaterId
+  readonly wears?: Dress
   /** R371: what it does to him to see to its sensor (src/core/data/silences.ts). Absent: it is the night's first. */
   readonly silence?: Silence
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
@@ -300,6 +307,8 @@ export interface RoadSpec {
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
+  /** R449: areas he has still to see to and that none of its arms goes to: no road off it that lies shut is one of theirs. Absent: there are none. */
+  readonly later?: readonly HeartId[]
   /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
   readonly byChance?: true
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */

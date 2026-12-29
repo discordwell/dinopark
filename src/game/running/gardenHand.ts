@@ -465,7 +465,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (!p) return
     if (action === 'take') { looked = null; takeUp([p.id]) }
     else if (action === 'x') looked = null
-    else if (action === 'move') { looked = null; moving = p; held = p.kind; turn = p.turn; turned = true; look.set(p.kind, p.look); colour.set(p.kind, p.ink); if (p.of) whose = p.of.pen; host.play('ui.pick') }
+    else if (action === 'move') { looked = null; stands = false; moving = p; held = p.kind; turn = p.turn; turned = true; look.set(p.kind, p.look); colour.set(p.kind, p.ink); if (p.of) whose = p.of.pen; host.play('ui.pick') }
     else {
       const next = action === 'turn' ? { turn: TURNS[(TURNS.indexOf(p.turn) + (SCENERY[p.kind].place === 'walk' ? 2 : 1)) % 4]! } : action === 'look' ? { look: Number(data.i) } : { ink: Number(data.i) }
       const from = host.park().nextPiece ?? 1
@@ -601,6 +601,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     putDown() {
       edge.show(null, EDGE, () => false)
       const had = held !== null || looked !== null
+      stands = false
       held = null
       moving = null
       line = null

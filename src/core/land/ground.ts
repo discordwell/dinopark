@@ -545,23 +545,29 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   const roomy = (y: number): boolean => under - y >= HEIGHTS.you.crouch
   const shut = (a: number, b: number): boolean => roomy(a) !== roomy(b) && Math.abs(a - b) < LAND.stepUp
   const out = [...legs]
-  for (let k = 0; k <= m; k++) for (let i = 0, from = -1; i <= n; i++) {
+  /** Each unbroken run of squares that wants a wall, `from` the first to before `to`. */
+  const runs = (count: number, wants: (i: number) => boolean, lay: (from: number, to: number) => void): void => {
+    for (let i = 0, from = -1; i <= count; i++) {
+      const wanted = i < count && wants(i)
+      if (wanted && from === -1) from = i
+      if (wanted || from === -1) continue
+      lay(from, i)
+      from = -1
+    }
+  }
+  for (let k = 0; k <= m; k++) runs(n, (i) => {
     // Beside it, from the bank: what is too low to creep into is met at its planks' edge, but by one high enough to step on.
-    const [a, b] = i === n ? [0, 0] : [ground(i, k - 1), ground(i, k)]
-    const side = k === 0 ? b : a
-    const wants = i < n && (k === 0 || k === m ? !roomy(side) && Math.abs(a - b) < LAND.stepUp : shut(a, b))
-    if (wants && from === -1) from = i
-    if (wants || from === -1) continue
-    out.push(wall(`s${k}:${from}`, on(from * dt, -c.half + k * ds), on(i * dt, -c.half + k * ds)))
-    from = -1
-  }
-  for (let i = 1; i < n; i++) for (let k = 0, from = -1; k <= m; k++) {
-    const wants = k < m && shut(ground(i - 1, k), ground(i, k))
-    if (wants && from === -1) from = k
-    if (wants || from === -1) continue
-    out.push(wall(`t${i}:${from}`, on(i * dt, -c.half + from * ds), on(i * dt, -c.half + k * ds)))
-    from = -1
-  }
+    const [a, b] = [ground(i, k - 1), ground(i, k)]
+    return k === 0 || k === m ? !roomy(k === 0 ? b : a) && Math.abs(a - b) < LAND.stepUp : shut(a, b)
+  }, (from, to) => out.push(wall(`s${k}:${from}`, on(from * dt, -c.half + k * ds), on(to * dt, -c.half + k * ds))))
+  for (let i = 1; i < n; i++) runs(m, (k) => shut(ground(i - 1, k), ground(i, k)), (from, to) => out.push(wall(`t${i}:${from}`, on(i * dt, -c.half + from * ds), on(i * dt, -c.half + to * ds))))
+  // And at either end, where the bank falls aslant under it: too low to creep in, and soon too far down to step up on the planks. Met before that, by whoever is so far down that he would slip in beneath them a pace on. (Until
+  // 2026-12-28 nothing stood there: he walked in under a road's bridge till his head was in the wood, and three scripted players stood there for the rest of their nights.)
+  const slips = LAND.stepUp / 2
+  for (const [i, t] of [[0, 0], [n - 1, 1]] as const) runs(m, (k) => !roomy(ground(i, k)) && c.upper - ground(i, k) > slips, (from, to) => {
+    const e = wall(`e${t}:${from}`, on(t, -c.half + from * ds), on(t, -c.half + to * ds))
+    out.push({ ...e, band: { ...e.band!, to: c.upper + LAND.stepUp - slips } })
+  })
   return out
 }
 

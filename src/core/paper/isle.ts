@@ -27,7 +27,8 @@ export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names' | 'zones
       areas: [
         { id: 'lake', kind: 'lake', name: 'The lake', at: { x: corner.x - 110, z: corner.z }, land: 'meadow', own: false, hall: false },
         ...ways.zones.filter((z) => j.owns.includes(z.id)).map((z) => {
-          const s = areaSpec(z.id), hall = j.areas.includes(z.id), way = hall ? WAY_OF[kindOf(z.id)] : undefined
+          const s = areaSpec(z.id), hall = j.areas.includes(z.id), // Of several of a kind only the first he comes to has it (ZoneRoom.plan), and which that is nobody knew as this was printed.
+            way = hall && j.areas.filter((a) => kindOf(a) === kindOf(z.id)).length === 1 ? WAY_OF[kindOf(z.id)] : undefined
           return {
             id: z.id, kind: kindOf(z.id), name: j.names?.[z.id] ?? s.name, at: { x: s.x, z: s.z }, land: z.land ?? s.land, own: true, hall, ...(way === undefined ? {} : { way }),
             on: { squares: z.squares.map((q) => ({ x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M })), halt: ways.halt(z.id) },

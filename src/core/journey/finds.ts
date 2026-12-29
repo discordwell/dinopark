@@ -16,6 +16,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { collidersIn } from '../geom/colliders.ts'
+import { dealt } from './dealt.ts'
 import { FIND_BODIES } from './findPlaces.ts'
 import { footingOf, onwardTo, openNear } from '../ground/ways.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
@@ -23,12 +24,12 @@ import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { openBetween } from '../ground/sight.ts'
 
-/** Which of them an area of the night has: all the kinds over all its areas, in an order of the island's own, the first areas the more. */
+/** Which of them an area of the night has: all the kinds over all its areas, in an order of the island's own, the first areas the more; where the areas are more than they, now and then one has none. */
 export function findsOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'areas' | 'seen'>): readonly FindKind[] {
   const deck = [...FINDS.kinds], rng = createRng(isle.seed).fork('finds'), order: FindKind[] = []
   while (deck.length > 0) order.push(deck.splice(rng.int(deck.length), 1)[0]!)
   const n = Math.max(1, j.areas.length), k = j.seen.length - 1
-  return order.filter((_, i) => i % n === k)
+  return n > order.length ? dealt(order.length, n, k).map((i) => order[i]!) : order.filter((_, i) => i % n === k)
 }
 
 /** Everything of the area that is something to him already: what burns, what stands with a roof, where he goes down, what stirs. */

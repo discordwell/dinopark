@@ -23,7 +23,7 @@ type Wound = Pick<ZoneNight, 'lever' | 'behind' | 'own' | 'thrownAt'>
  * What comes behind him in this hall, now; undefined: the landing's has nothing, and the lamps (silences.ts) go by a rule of their own. The eggs answer where their mother is not heard over the roof: her young one
  * lies warm, or what lives there does not gather over this hall (hallView.ts).
  */
-export function comesBehind(room: Pick<ZoneRoom, 'hall' | 'silence'>, n: Pick<ZoneNight, 'own'>): Exclude<HallOwn, 'lamps'> | undefined {
+export function comesBehind(room: Pick<ZoneRoom, 'hall' | 'plan' | 'silence'>, n: Pick<ZoneNight, 'own'>): Exclude<HallOwn, 'lamps'> | undefined {
   const own = hallOwnOf(room)
   return own === 'lamps' || (own === 'eggs' && n.own?.done === undefined && room.silence === undefined) ? undefined : own
 }
@@ -32,7 +32,7 @@ const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); r
 const secondsSince = (at: number, tick: number): number => (tick - at) / TICK_HZ
 
 /** How much of it there is now, 0 to 1. */
-export function behindShare(room: Pick<ZoneRoom, 'hall' | 'silence'>, n: Wound, tick: number): number {
+export function behindShare(room: Pick<ZoneRoom, 'hall' | 'plan' | 'silence'>, n: Wound, tick: number): number {
   const own = comesBehind(room, n)
   if (own === undefined || own === 'cards') return 0
   const by: Behind = BEHIND[own], [from, to] = by.rises, t = (n.lever / TERMINAL.seconds - from) / (to - from)
@@ -44,7 +44,7 @@ export function behindShare(room: Pick<ZoneRoom, 'hall' | 'silence'>, n: Wound, 
 /** The larder's rows in the order he comes by them who walks between: one on each hand by turns, from the far end. */
 export const hookPair = (step: number): { readonly z: number; readonly first: -1 | 1 } => ({ z: LARDER.zs[step - 1]!, first: step % 2 === 0 ? 1 : -1 })
 /** How far over a bundle at `z` swings now, radians, away from the way between the rows: touched as he came by, and swinging out since. */
-export function hookSwings(room: Pick<ZoneRoom, 'hall' | 'silence'>, n: Wound, tick: number, z: number): number {
+export function hookSwings(room: Pick<ZoneRoom, 'hall' | 'plan' | 'silence'>, n: Wound, tick: number, z: number): number {
   const H = BEHIND.hooks, step = LARDER.zs.indexOf(z as (typeof LARDER.zs)[number]) + 1, came = behindShare(room, n, tick) - step / H.steps
   if (step < 1 || step > H.steps || came < 0) return 0
   const since = came * (H.rises[1] - H.rises[0]) * TERMINAL.seconds + (n.behind === undefined ? 0 : secondsSince(n.behind.at, tick))

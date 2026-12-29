@@ -19,6 +19,7 @@ import { builtColliders } from '../../level/built.ts'
 import { animalSeesYou, clear, eyeOf, lineReach, roundIn, seenShare, topOfYou, yourEye } from './sight.ts'
 import { aimFor, HUNTER, isReached, netOf, onwardTo, openNear, PERSON, reached, stepToward, walksStraight, wayBetween } from './ways.ts'
 import { feetOf, floorAt, groundAt, settled, worldOf } from './world.ts'
+import { HEIGHTS } from '../data/ground.ts'
 
 const at = (x: number, z: number, y = 0): Spot => ({ x, z, y })
 const box = (x0: number, z0: number, x1: number, z1: number) => ({ min: { x: x0, z: z0 }, max: { x: x1, z: z1 } })
@@ -53,6 +54,28 @@ const walk = (l: BreachLevel, from: PlayerState, to: Vec2, seconds: number, crou
   }
   return p
 }
+
+/** A stream aslant under a bridge as a road of the night has them: its bank falls under one corner of each of the bridge's ends. */
+const BECK = level([], { ...LAND, pits: [], ways: [{ id: 'walk', kind: 'walk', half: 2.6, at: [[4, 68, 0], [71, 68, 0]] }, { id: 'beck', kind: 'stream', half: 3.4, at: [[42, 30, -2.6], [118, 106, -2.6]] }], crossings: [{ id: 'aslant', a: { x: 69.6, z: 68 }, b: { x: 90.4, z: 68 }, half: 2.4, upper: 0, lower: -2.6 }] })
+
+// 2026-12-28: three of 27 scripted nights stood still for good by the lower corner of a road's bridge, two of them on their first road. He had walked in beneath the planks till his head was in the wood.
+describe('the end of a bridge over a bank that falls aslant', () => {
+  const sides = [-2.2, -1.6, -1, -0.4, 0.4, 1, 1.6, 2.2], under = (p: PlayerState): boolean => p.at.x > 69.6 && p.at.x < 90.4 && Math.abs(p.at.z - 68) < 2.4 && p.feet! < -0.3
+  it('lets nobody in under it where there is no room to creep', () => {
+    const over = sides.map((s) => -groundAt(BECK, { x: 69.3, z: 68 + s }))
+    expect([Math.min(...over) < 0.1, Math.max(...over) > 0.7], 'level at one corner, and at the other not').toEqual([true, true])
+    for (const from of [66.8, 68.4]) for (const s of sides) for (const to of sides) {
+      const p = walk(BECK, you({ x: from, z: 68 + s, y: groundAt(BECK, { x: from, z: 68 + s }) }), { x: 71, z: 68 + to }, 3)
+      expect(!under(p) || -p.feet! > HEIGHTS.you.crouch, `from ${from}, ${s} to ${to}: ${p.at.x.toFixed(1)}, ${p.at.z.toFixed(1)}, ${p.feet!.toFixed(2)}`).toBe(true)
+    }
+  })
+  it('is walked over all the same, from the corner where it is level', () => {
+    for (const s of [0.6, 1.2, 1.8]) {
+      const p = walk(BECK, you(at(66, 68 + s)), { x: 80, z: 68 + s }, 8)
+      expect([p.at.x > 79, p.feet! > -0.1], `${s} off its middle`).toEqual([true, true])
+    }
+  })
+})
 
 describe('feet', () => {
   it('drops off a cut\'s edge and does not climb out of it but by the ramp', () => {

@@ -17,12 +17,16 @@ const pagesOf = (act: BreachAct): number[] => {
   return entities.filter((e) => e.asset === 'station.security').map((e) => Math.floor((e.variant ?? 0) / STATION_ROOM.log)).filter((k) => k >= 1 && k <= STATION_ROOM.logs)
 }
 
-it('lays no page of the watch’s log twice in a night, and one or two in every area and on every road with a hut', () => {
+it('lays no page of the watch’s log twice in a night, and one or two in every area and on every road with a hut, or, in a night of more than four areas, in one of so many', () => {
   const isle = playIsle(2, landingZoo(2), 'sensible', 9, { desk: 'good' }).isle
   const met: number[] = []
+  let bare = 0
   for (let j = cutJourney(isle)!.act.journey!; ; ) {
     const act = layLeg(isle, j), pages = pagesOf(act)
-    if (act.level.stations.some((s) => s.dark !== true)) expect(pages.length, `${j.leg.kind} ${j.seen.length}`).toBeGreaterThan(0)
+    if (act.level.stations.some((s) => s.dark !== true)) {
+      bare = pages.length > 0 ? 0 : bare + 1
+      expect(bare, `${j.leg.kind} ${j.seen.length}: legs with a hut and no page, one after another`).toBeLessThanOrEqual(j.areas.length <= 4 ? 0 : Math.ceil(j.areas.length / 4))
+    }
     met.push(...pages)
     // Four rounds in two areas was too few (the same player, 31): two huts he goes by hold six at the least.
     if (act.level.byRoad === true) expect(act.level.stations.filter((s) => s.rounds >= 3 && s.dark !== true).length, `huts with rounds, area ${j.seen.length}`).toBeGreaterThanOrEqual(Math.min(3, act.level.stations.length))

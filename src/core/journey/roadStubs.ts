@@ -46,7 +46,8 @@ function shutBy(spec: RoadSpec): StubBy[] {
 export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'lines' | 'river'> & { readonly prints: readonly Print[] }, ways: readonly (readonly Vec2[])[]): readonly Stub[] {
   const { min, max } = ROAD_GROUND, out: Stub[] = [], deck = shutBy(spec), parts = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
   // One that leads to where he can go is none; and one that is but the few steps to an entrance of his has that, shut (shutGates.ts).
-  const none = new Set<Goal>([spec.from, ...spec.to]), his = new Set<Goal>((spec.shut ?? []).map((s) => s.area))
+  // Nor is one shut that leads to an area he has still to see to: by that he may come there from the next.
+  const none = new Set<Goal>([spec.from, ...spec.to, ...(spec.later ?? [])]), his = new Set<Goal>((spec.shut ?? []).map((s) => s.area))
   const isle = waysFor(spec), all = branchesOf(isle, ways).filter((b) => !none.has(b.to) && !(his.has(b.to) && distance(b.printed.from, isle.halt(b.to)) <= SHUT_GATE.passes)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m) })).sort((a, b) => a.off - b.off || a.b.m - b.b.m)
   const offRoads = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d))
   // Between two arms that the paper prints as one a wall of rock stands (landEnds.ts): none runs into that.

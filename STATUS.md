@@ -2,6 +2,10 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-29T00:14Z.** Live: candidate 295. **The night leads through every zone he made** (`home/over-next`, R445, R448, R449): every zone with animals is one of the night, in the order he takes them; till now it was the landing and the three he cared for most. The first zone of a kind has its whole hall, under each later one lies one of 24 small dark rooms, none twice in a night till all are had, and in fifteen of them something can be set going that is heard or seen above. His map crosses out by his pen what he has seen to. By script six zones take 80 minutes and fourteen 149; it is kept at every hub.
+
+**From home, 2026-12-29T00:08Z.** Live: candidate 294. **Two faults of the hand** (`home/true-ground`, found by trying every tool of every tray with the mouse): after the card of a ride by a fence was shut the page went to the next zone, and his own trays were grey till he moved the map (live since 289); and after a statue had been set down no piece of the garden could be moved, for the hand still waited to hear whose the next statue is.
+
 **From home, 2026-12-28T22:20Z.** Live: candidate 293. **Only the islands players have** (`home/true-ground`, last part): the old islands of whole areas are gone from the code, the tests and the tools, and what that found is mended: a gondola or a coaster he has begun stays in his hand when he moves the map over a zone's fence (it fell out of it every time, a gondola's first station with it); no train runs through a gondola's glass any more, for what is laid from now on.
 
 **From home, 2026-12-28T22:14Z.** Live: candidate 292. **What he breeds toward is chosen where he breeds** (`home/bar`): from the day a breeding zone is his, its window and the first page of the breeding book let him choose the animal he wants; nobody asks him. The Guests page is whole in small windows, and a window that holds more than it shows is shaded at that end. The opening: the name goes at the first press or after four seconds, and the first line stands, whole, till one presses.
