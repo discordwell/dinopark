@@ -2,7 +2,8 @@
  * The control screen's own furniture: along the bottom a card for each team, the switch between darts and live rounds, the button that
  * clears a part of the park; at the top who has died and what it has cost. All of it answers on the press, and has a key.
  */
-import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, GUESTS_AWAY, LEAVE_REST, TEAM_IS, TEAM_WORD, THERE_IN, deathLines } from '../../core/view/controlWords.ts'
+import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, GUESTS_AWAY, LEAVE_REST, TEAM_IS, TEAM_WORD, THERE_IN } from '../../core/view/controlWords.ts'
+import { deathLines } from '../../core/view/deathLines.ts'
 import { CLEAR as CLEARS, CONTROL_TICKS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import type { EscapeResult } from '../../core/control/result.ts'

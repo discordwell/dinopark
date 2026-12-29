@@ -315,7 +315,7 @@ describe('the two plots (R148: "two nearby plots of land to expand onto")', () =
 
 describe('refusals (04 3.9: never refused without a reason)', () => {
   const codes: ReadonlySet<Refusal['code']> = new Set([
-    'not-yet', 'off-site', 'parcel-closed', 'ground', 'occupied', 'touches-pen', 'front-blocked', 'back-blocked',
+    'not-yet', 'off-site', 'parcel-closed', 'ground', 'wood', 'occupied', 'touches-pen', 'front-blocked', 'back-blocked',
     'door-blocked', 'no-path', 'no-lane', 'cash', 'fixed', 'unknown', 'not-a-station', 'same', 'name', 'over',
   ])
 
