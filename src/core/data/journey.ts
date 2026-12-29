@@ -133,6 +133,8 @@ export const AS_PRINTED = {
     { first: 44, least: 36, last: 40, askew: 60, undoes: 20, long: 470, most: 740, fork: 40, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
     { first: 40, least: 32, last: 38, askew: 60, undoes: 60, long: 456, most: 760, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
   ],
+  /** For a road that none of those lays without one gate in another (`gatesLeast`; 1 of 1893 on eight islands, 2026-12-29): its straights are shorter. */
+  lastRoom: { first: 34, least: 26, last: 34, askew: 60, undoes: 60, long: 420, most: 800, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
   /** Where most of it goes to one, each of the others has so much of that. */
   little: 0.12,
   /** One that costs less than this is good, and none dearer is looked for (asPrinted.ts adds up what is amiss with each: its length, its bends, how near it comes to itself). */
@@ -151,6 +153,8 @@ export const AS_PRINTED = {
   offsets: [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9], offCorner: 44, inside: 26,
   /** Two parts of it keep so far apart, two gates so far; looked at every so many metres. */
   apart: 92, gates: 130, spots: 20,
+  /** Two gates on one side of the ground never stand nearer than this: the wall beside the one ends 24 m from its middle (breach/townWall.ts ROAD_WINGS), and the other begins 12 m from its own. */
+  gatesLeast: 40,
   /** Of the ways an arm can be laid from one fork as it sets out one way, so many are tried with the others'. */
   keeps: 4,
   /** By the seed: one small bend for every so many metres of a straight part, and how far off it. */

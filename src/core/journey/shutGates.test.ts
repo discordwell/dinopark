@@ -212,8 +212,10 @@ describe('the entrance of a zone he has seen to', () => {
   }, 120_000)
 })
 
-describe('on which road of the night', () => {
-  const played = playIsle(8, landingZoo(8), 'squares', 16, { breeds: 'none' }).isle, begun = startJourney(played)
+// With less money he has an aviary without a pen (2026-12-29): no animal lives there, the night never goes to it, and it may stand shut by any road. The test took it for a zone he was still to come to.
+let twice = 0
+describe.each([1, 0.8, 1.3])('on which road of the night, with %f times the money', (purse) => {
+  const zoo = landingZoo(8), played = playIsle(8, { ...zoo, cashM: zoo.cashM * purse }, 'squares', 16, { breeds: 'none' }).isle, begun = startJourney(played)
   /** Whoever is behind the first of a road's entrances, which is the one that stands there where it has a good place. */
   const comes = (spec: RoadSpec): NonNullable<RoadSpec['shut']> => (spec.shut ?? []).slice(0, 1).filter((s) => s.dear !== undefined)
   /** The night's roads by one order of the zones; whoever is behind an entrance has come to him. */
@@ -231,7 +233,7 @@ describe('on which road of the night', () => {
     let came = 0
     for (const order of orders) {
       const all = roads(begun, order), dears = all.flatMap(({ nth, spec }) => comes(spec).map((s) => ({ nth, s, spec })))
-      for (const { nth, spec } of all) for (const s of spec.shut ?? []) { expect(s.near).toBe(true); expect(s.area).not.toBe(spec.from); expect(order.slice(0, nth)).toContain(s.area) }
+      for (const { nth, spec } of all) for (const s of spec.shut ?? []) { expect(s.near).toBe(true); expect(s.area).not.toBe(spec.from); if (begun.areas.includes(s.area)) expect(order.slice(0, nth)).toContain(s.area) }
       came += dears.length
       expect(dears.length).toBeLessThanOrEqual(1)
       for (const { nth, s, spec } of dears) {
@@ -246,7 +248,6 @@ describe('on which road of the night', () => {
   }, 120_000)
 
   it('in a night of ten zones and more a second time, another one, not before half of it', () => {
-    let twice = 0
     for (const order of orders) {
       const long = roads({ ...begun, areas: [...begun.areas, ...Array.from({ length: Math.max(0, DEAR.twice - begun.areas.length) }, () => begun.areas.at(-1)!)] }, order), came = long.flatMap(({ nth, spec }) => comes(spec).map((s) => ({ nth, area: s.area })))
       expect(came.length).toBeLessThanOrEqual(2)
@@ -255,7 +256,8 @@ describe('on which road of the night', () => {
       expect(came[1]!.area).not.toBe(came[0]!.area)
       expect(2 * came[1]!.nth).toBeGreaterThanOrEqual(DEAR.twice)
     }
-    expect(twice).toBeGreaterThan(0)
+    // With 0.8 he has too few zones whose animals can come (2026-12-29): on one of the three nights at the least there is a second.
+    if (purse === 1.3) expect(twice).toBeGreaterThan(0)
   }, 120_000)
 
   it('and in a night kept from before this none of them', () => {

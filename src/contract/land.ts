@@ -47,6 +47,8 @@ export interface LandWay {
   readonly verge?: number
   /** Grass, and no trodden earth: a way through the banks that nobody made. */
   readonly bare?: true
+  /** The paving of a square of his ways that no line went by, laid when all else had its place (land/place/paths.ts `layRest`): no hunter's round is laid by it. */
+  readonly rest?: true
 }
 
 /** A sunk floor with a wall round it: a pen behind its ha-ha, the ground before its keepers' gate (`court:<pen>`). */

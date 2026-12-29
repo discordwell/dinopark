@@ -11,6 +11,7 @@ import type { PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
 import type { GivenRound, Habit, PairMind, ProwlLevel, ProwlPlace, ProwlRound } from '../../../contract/prowl.ts'
 import type { ParkState } from '../../../contract/park.ts'
+import { HEIGHTS } from '../../data/ground.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { PEN_WAYS } from '../../data/room.ts'
 import { SITE } from '../../data/scale.ts'
@@ -527,6 +528,15 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   const nobody = new Map(level.packs.flatMap((p) => (p.count === 0 ? [[p.id, fitOf(p.species) as 'small' | 'big'] as const] : []))), all_ = rounds.sort((a, b) => a.pack - b.pack)
   const open = all_.flatMap((r) => { const fit = nobody.get(r.pack); return fit === undefined || r.habit !== 'rounds' || r.pen !== undefined ? [] : [{ ...r, fit }] })
   return { prowl: { rounds: all_.filter((r) => !nobody.has(r.pack)), ...(nobody.size === 0 ? {} : { open }) }, packs: [...level.packs.filter((p) => p.count > 0).map((p) => { const part = parted.find((x) => x.id === p.id), now = moved.get(p.id) ?? p; return part === undefined ? now : { ...now, count: part.count, ...(part.who === undefined ? {} : { who: part.who }) } }), ...parted.filter((p) => !level.packs.some((x) => x.id === p.id))] }
+}
+
+/** The same for a night whose last ways are paved (LandWay.rest): chosen on it as it stands without them (`bare`), so that no pair has another round for a doorstep, and set on the heights it has with them. */
+export function prowlAsOn(bare: BreachLevel, level: BreachLevel, park: Pick<ParkState, 'views'>): ReturnType<typeof prowlLevelOf> {
+  const { prowl, packs } = prowlLevelOf(bare, park)
+  // What stands on the ground stands on it now; what is on a bridge or a floor stays there.
+  const on = <T extends Spot>(p: T): T => { const was = groundAt(bare, p); return Math.abs(p.y - was) > HEIGHTS.step ? p : { ...p, y: p.y + groundAt(level, p) - was } }
+  const round = <T extends ProwlRound>(r: T): T => ({ ...r, home: on(r.home), ring: r.ring.map(on), places: r.places.map((p) => ({ ...p, at: on(p.at) })) })
+  return { prowl: { ...prowl, rounds: prowl.rounds.map(round), ...(prowl.open === undefined ? {} : { open: prowl.open.map(round) }) }, packs }
 }
 
 /** How far along its round a pair starts the night: anywhere on it, fixed by its number. */

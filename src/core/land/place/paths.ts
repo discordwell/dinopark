@@ -7,7 +7,7 @@ import type { SiteCell } from '../../../contract/ids.ts'
 import { LAND } from '../../data/land.ts'
 import { distance, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
-import { hash, noise } from '../ground.ts'
+import { hash, liesBy, noise } from '../ground.ts'
 import { outOfCuts, point, type Cuts } from './cuts.ts'
 import { Net, resampled, rounded } from './net.ts'
 import { inside, pairKey, SIDES, type Site } from './site.ts'
@@ -118,6 +118,41 @@ export function layLevelLanes(site: Site, cuts: Cuts, streams: readonly LandWay[
     if (site.lanes.has(c) || !['square', 'lane'].includes(site.use[c]!)) continue
     const at = cellCentreWorld(c, site.m), ends = SIDES.filter(({ out: o }) => { const n = cellAt(cellX(c) + o.x, cellY(c) + o.z); return n !== null && site.day.lane.includes(n) }).map(({ out: o }) => { const far = site.lanes.has(cellAt(cellX(c) + o.x, cellY(c) + o.z)!) ? 2 * half : half; return { x: at.x + o.x * far, z: at.z + o.z * far } })
     ends.forEach((e, i) => lay(out, cuts, streams, { id: `drive:${c}:${i}`, kind: 'drive', half: LAND.half.drive }, [at, e]))
+  }
+  return out
+}
+
+/** The longest piece of a line that keeps so far off everything dug: paving over a court's steps shut the pen behind them, and it was raised for it (7 of 1332 zones). */
+function offCuts(cuts: Cuts, line: readonly Vec2[], by: number): readonly Vec2[] {
+  let best: Vec2[] = [], run: Vec2[] = []
+  for (const p of resampled(line, 0.5)) { run = outOfCuts(cuts, p) > by ? [...run, p] : []; if (run.length > best.length) best = run }
+  return best
+}
+
+/**
+ * What of his ways no line goes by, once all lines are laid: every square of his walks and lanes lies there by night (R445, "the map must match the park"). A lane of one square, the doorstep of a yard, made no line; one that the night's
+ * own walk does not reach was taken for open ground; a ring of walk was routed from a square to itself, and a walk stopped short of the gate that stands on it (2026-12-29: 98 of 1332 zones lacked some). Each is paved on the level from
+ * its middle to the ways beside it, or, where there are none, toward what it is before.
+ */
+export function layRest(site: Site, cuts: Cuts, streams: readonly LandWay[], laid: Paths): Paths {
+  const out: Paths = { ways: [], crossings: [] }, his = { walk: new Set<number>(site.day.walk), drive: new Set<number>(site.day.lane.filter((c) => !site.day.walk.includes(c))) }
+  const lies = (kind: 'walk' | 'drive', at: Vec2, c: number): boolean => liesBy(laid, kind, at) || ((kind === 'drive' || site.day.lane.includes(c as SiteCell)) && liesBy(laid, 'road', at))
+  for (const kind of ['walk', 'drive'] as const) {
+    const lacks = new Set([...his[kind]].filter((c) => !['pen', 'building', 'kept'].includes(site.use[c]!) && !lies(kind, cellCentreWorld(c as SiteCell, site.m), c)))
+    for (const c of lacks) {
+      const at = cellCentreWorld(c as SiteCell, site.m), beside = SIDES.map(({ out: o }) => ({ o, n: cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z) as number | null }))
+      const to = (o: Vec2, metres: number): Vec2 => ({ x: at.x + o.x * metres, z: at.z + o.z * metres })
+      // To the middle of its side, where the next begins that lacked one too; else on to the line that goes by the next.
+      const ends = beside.flatMap(({ o, n }): Vec2[][] => {
+        if (n === null || !(his.walk.has(n) || his.drive.has(n))) return []
+        const side = to(o, site.m / 2), mid = to(o, site.m), line = lacks.has(n) ? undefined : laid.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive').map((w) => onto(w.at, mid)).reduce<ReturnType<typeof onto> | undefined>((a, b) => (a === undefined || b.d < a.d ? b : a), undefined)
+        return [line === undefined || line.d > LAND.bends ? [at, side] : [at, side, { x: line.at[0], z: line.at[1] }]]
+      })
+      // A doorstep lies before its house. Where the square is the ground before a pen's gate as well, the steps out of that pen's court come up in its middle.
+      const before = beside.find(({ n }) => n !== null && ['building', 'kept', 'square'].includes(site.use[n]!)) ?? beside.find(({ n }) => n !== null && site.use[n] === 'pen') ?? beside[0]!
+      const half = LAND.half[kind], verge = kind === 'walk' ? { verge: LAND.verge.walk } : {}
+      ;(ends.length > 0 ? ends : [[at, to(before.o, site.m / 2)]]).map((line) => (kind === 'walk' ? line : offCuts(cuts, line, half + 0.3))).forEach((line, i) => { if (line.length > 1) lay(out, cuts, streams, { id: `${kind}:rest:${c}:${i}`, kind, half, ...verge, rest: true }, line) })
+    }
   }
   return out
 }
