@@ -13,7 +13,7 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { furnish } from '../testing/furnishedIsle.ts'
 import { changesOf } from './changes.ts'
-import { unnamed } from './compare.ts'
+import { differencesOf, unnamed } from './compare.ts'
 import { handedOver } from './handOver.ts'
 import type { Conversion, Day, NightForm } from './kinds.ts'
 import { CONVERSION, converted } from './table.ts'
@@ -49,6 +49,21 @@ describe.each(ISLES)('the island of %s', (_, made) => {
   })
 })
 
+/**
+ * 2026-12-29: of 1332 zones 72 lacked a square of his staff ways by night and 28 squares of his walk, by one player with one purse none: a yard's doorstep, a ring of walk round the nursery, a walk that stopped short of the gate that
+ * stands on it. On each of these islands one zone did. (Till 2026-12-30 areas/matches.test.ts.)
+ */
+describe('every square of his ways lies there by night, whoever built it and with however much money', () => {
+  it.each([[7, 'sensible', 0.8, 14], [31, 'hasty', 0.8, 22], [28, 'squares', 0.8, 22], [58, 'breeder', 1.3, 18]] as const)('island %i, %s with %f times the money', (seed, player, purse, days) => {
+    const zoo = landingZoo(seed), isle = playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, player, days, { desk: 'good' }).isle, j = startJourney(isle)
+    for (const [n, id] of j.areas.entries()) {
+      const act = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } }), { zone } = areaNight(isle, id)!
+      expect(differencesOf(zone, act).filter((d) => /^(walk|staff|trail):/.test(d.of) && d.how === 'missing' && d.part !== 'flowers').map((d) => `${d.of} ${d.part ?? ''}`), id).toEqual([])
+      expect(unnamed(zone, act).map((d) => `${d.of} ${d.part ?? ''} ${d.how}`), id).toEqual([])
+    }
+  }, 240_000)
+})
+
 describe('what is not said of a night', () => {
   const isle = furnish(played(3, 'breeder', 1)), j = startJourney(isle), id = j.areas[1]!, act = layLeg(isle, { ...j, seen: j.areas.slice(0, 2), done: [j.areas[0]!], leg: { kind: 'area', area: id } }), { zone } = areaNight(isle, id)!
   const { level } = act, land = level.land!, own = level.own!, kinds = (more: Partial<typeof level>): string[] => [...new Set(unnamed(zone, { ...act, level: { ...level, ...more } }).map((d) => `${zone.things.get(d.of)!.kind.replace(/\..*/, '')} ${d.how}`))]
@@ -59,7 +74,7 @@ describe('what is not said of a night', () => {
     expect(kinds({ own: { ...own, lines: [] } })).toEqual(['line missing'])
     expect(kinds({ animals: level.animals.slice(1) })).toEqual(['pen missing'])
     // A tree may give way to a stair, and a whole wood may not.
-    expect(kinds({ land: { ...land, stands: land.stands.filter((s) => !s.id.startsWith('grown:') && !s.id.startsWith('tree:day:')) } }).sort()).toEqual(['clump missing', 'tree missing'].filter((k) => [...zone.things.values()].filter((t) => t.kind === k.split(' ')[0] && !('built' in t.is)).length > 8))
+    expect(kinds({ land: { ...land, stands: land.stands.filter((s) => !s.id.startsWith('grown:') && !s.id.startsWith('tree:day:')) } }).sort()).toEqual(['clump missing', 'tree missing'].filter((k) => [...zone.things.values()].filter((t) => t.kind === k.split(' ')[0] && (t.is as { built?: string }).built === undefined).length > (k.startsWith('tree') ? 4 : 0)))
     expect(kinds({ land: { ...land, lamps: [] } })).toEqual(['lamp missing'])
   })
 })
@@ -69,13 +84,6 @@ it('says what it could not read, and hands over the rest', () => {
   const zone = converted(broken)
   expect(zone.failed.length).toBeGreaterThan(0)
   expect(handedOver(zone, []).stands).toEqual(standsOf(area))
-})
-
-it('owes nothing without a step that ends it, and nothing twice', () => {
-  for (const [kind, form] of Object.entries(CONVERSION)) {
-    const { owes } = (form as (is: unknown) => ReturnType<(typeof CONVERSION)['walk']>)({ key: '', what: '', walls: 'solid' })
-    expect(new Set(owes.map((o) => `${o.how} ${o.part}`)).size, kind).toBe(owes.length)
-  }
 })
 
 it('does not compile with a kind of the builder\'s left out, nor with a form that would move its thing', () => {

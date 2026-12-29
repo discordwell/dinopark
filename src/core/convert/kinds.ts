@@ -79,8 +79,8 @@ export type DayKinds =
     readonly lamp: object
     readonly beside: Pick<LaidByDay['beside'][number], 'key' | 'asset' | 'variant'>
     readonly clump: Pick<Growth, 'look'>
-    /** `built`: something of his lies on its square too, a way or a range, and the day draws it there all the same. */
-    readonly tree: { readonly built?: true }
+    /** `built`: something of his lies on its square too, and the day draws it there all the same: his walk, beside its paving or on it; a staff way; a range or a ride. */
+    readonly tree: { readonly built?: 'beside a walk' | 'on a walk' | 'by a staff way' | 'on a range or under a ride' }
     readonly river: object
     readonly ridge: object
   }
@@ -112,10 +112,11 @@ export type Step = 'the walk' | 'the staff ways' | 'the pens' | 'the houses' | '
 /** How a thing by night differs from the day: something else stands there, it stands elsewhere, nothing does. (What an entry of the list has broken or taken is `changed`.) */
 export type Differs = 'anew' | 'moved' | 'missing' | 'changed'
 /**
- * A way in which a kind still comes into the night otherwise than by this table: what of it (absent: the thing itself), how, and the step that ends it. `most`: no larger share of a zone's things of that kind, and eight whatever
- * share that is (absent: it may be all of them). More than that is a fault nobody has written down: a whole wood gone is no tree that gave way to a stair.
+ * A way in which a kind still comes into the night otherwise than by this table: what of it (absent: the thing itself), how, and the step that ends it. `most`: no more of them in a zone, and where they are more than a few no
+ * larger a share, than the worst of 477 zones had (absent: it may be all of them). More than that is a fault nobody has written down: a whole wood gone is no tree that gave way to a stair. Debts only ever grow smaller: the step
+ * that ends one takes its line out, and the numbers go down to what is measured after each (debts.test.ts).
  */
-export interface Owes { readonly part?: string; readonly how: Exclude<Differs, 'changed'>; readonly step: Step; readonly why: string; readonly most?: number }
+export interface Owes { readonly part?: string; readonly how: Exclude<Differs, 'changed'>; readonly step: Step; readonly why: string; readonly most?: readonly [many: number, share: number] }
 /**
  * What a kind says of its night. `stands`: as by day; with rooms made by hand (data/houses/hearts); as a body nobody goes into, though one could by day; or laid yet by the old way, which reads the park and not this table.
  */
@@ -130,6 +131,8 @@ export interface ConvertedPark { readonly things: ReadonlyMap<DayId, NightThing>
 // ---------------------------------------------------------------- step 2: what the night changes
 
 export type Why = 'the escape did it' | 'it lies below ground' | 'the land has it' | 'the story needs it'
+  /** A tree the day draws in the middle of his paving (the coordinating session, 2026-12-29: "only those on the walks as he laid them may go"). */
+  | 'his walk lies over it'
 /** One entry of the list. `part`: of the thing, the part it touches (`fence north`). `seen`: from where he sees it and strikes it out on his map. */
 export type Change = { readonly why: Why; readonly seen?: readonly Vec2[] } & (
   | { readonly does: 'breaks' | 'takes away'; readonly of: DayId; readonly part?: string }

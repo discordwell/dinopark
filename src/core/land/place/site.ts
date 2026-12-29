@@ -271,7 +271,7 @@ export function siteOf(level: BreachLevel, park: ParkState, laidBy?: LaidBy): Si
       return [{ x: at.x + off.x, z: at.z + off.z }]
     }),
     // None where the night has a hut of its own, on a park made by hand (nor a clump, above).
-    trees: laid?.trees.filter((p) => { const u = use[cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) ?? 0]; return u !== 'square' && u !== 'building' }) ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
+    trees: laid?.trees.filter((p) => { if (laidBy !== undefined && p.byWalk === true) return false; const u = use[cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) ?? 0]; return u !== 'square' && u !== 'building' }) ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
 }
 

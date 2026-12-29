@@ -306,8 +306,8 @@ export interface LaidByDay {
   /** The line of the riders' trail, from the stables' out gate to its home gate, metres. */
   readonly ride: readonly { readonly x: number; readonly z: number }[]
   readonly growth: readonly Growth[]
-  /** The trees of the woods that still stand. */
-  readonly trees: readonly { readonly x: number; readonly z: number }[]
+  /** The trees of the woods that still stand. `byWalk`: on a square of his walk, beside its paving (a leg begun before 2026-12-30 has none there). */
+  readonly trees: readonly { readonly x: number; readonly z: number; readonly byWalk?: true }[]
   readonly houses: readonly DayHouse[]
   readonly lamps: readonly { readonly cell: number; readonly at: { readonly x: number; readonly z: number }; readonly facing: number }[]
   /** The benches with what was left on them, the beds, stands, sunshades and flags along the walk. */

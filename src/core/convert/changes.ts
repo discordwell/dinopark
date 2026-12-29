@@ -31,6 +31,7 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
     const down = level.geometry.colliders.every((c) => !c.id.startsWith(`fence:${t.is.pen.id}:`)) || (level.rooms ?? []).some((r) => r.hatches.some((h) => (h.pen as number) === t.is.pen.id && h.fence === 'broken'))
     if (down) for (const side of SIDES) breaks(t.id, 'the escape did it', `fence ${side}`)
   }
+  for (const t of all) if (t.kind === 'tree' && t.is.built === 'on a walk') out.push({ does: 'takes away', of: t.id, why: 'his walk lies over it' })
   for (const t of all) if (t.kind === 'range' && park.grounds?.some((g) => (g.id as number) === t.is.id && g.out) === true) breaks(t.id, 'the escape did it', 'fence')
   for (const t of land?.things ?? []) {
     const stood = t.id.startsWith('escape:') && t.asset === 'prop.ices' ? nearest('beside', t.at, 0.5) : undefined

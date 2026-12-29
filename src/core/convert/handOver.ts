@@ -20,7 +20,7 @@ const HOUSES: readonly Kind[] = ['resort', 'nursery', 'mast', 'crag', 'lookout',
 /** `cells`: those his garden and his rides stand on (frontback/ownPark.ts `ownCells`), where the night puts nothing of its own. */
 export function handedOver({ things }: ConvertedPark, cells: readonly SiteCell[]): { readonly stands: ParkStand[]; readonly laid: LaidByDay } & Pick<ParkState, 'own' | 'coasters' | 'corners'> {
   const stands: ParkStand[] = [], houses: DayHouse[] = [], pieces: OwnPiece[] = [], lines: OwnLine[] = [], passing: OwnLine[] = [], tunnels: OwnTunnel[] = [], coasters: OwnCoaster[] = [], pens: OwnCorners['pens'][number][] = [], wears: OwnCorners['walk'][number][] = []
-  const walk: SiteCell[] = [], joins: number[] = [], lane: SiteCell[] = [], doors: SiteCell[] = [], growth: Growth[] = [], trees: Vec2[] = [], lamps: LaidByDay['lamps'][number][] = [], beside: LaidByDay['beside'][number][] = []
+  const walk: SiteCell[] = [], joins: number[] = [], lane: SiteCell[] = [], doors: SiteCell[] = [], growth: Growth[] = [], trees: LaidByDay['trees'][number][] = [], lamps: LaidByDay['lamps'][number][] = [], beside: LaidByDay['beside'][number][] = []
   let ride: LaidByDay['ride'] = []
   for (const t of things.values()) {
     if (t.form === null) continue
@@ -44,7 +44,7 @@ export function handedOver({ things }: ConvertedPark, cells: readonly SiteCell[]
       case 'staff': lane.push(cellAt(t.at)); if (t.is.door === true) doors.push(cellAt(t.at)); break
       case 'trail': ride = t.course; break
       case 'clump': growth.push({ cell: cellAt(t.at), at: t.at, yaw: t.facing, look: t.is.look }); break
-      case 'tree': if (t.is.built !== true) trees.push(t.at); break
+      case 'tree': if (t.is.built === undefined) trees.push(t.at); else if (t.is.built === 'beside a walk') trees.push({ ...t.at, byWalk: true }); break
       case 'lamp': lamps.push({ cell: cellAt(t.at), at: t.at, facing: t.facing }); break
       case 'beside': beside.push({ key: t.is.key, asset: t.is.asset, at: t.at, facing: t.facing, variant: t.is.variant }); break
     }

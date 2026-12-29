@@ -145,7 +145,7 @@ export function unnamed(zone: ConvertedPark, act: BreachAct): readonly Differenc
   const all = new Map<Kind, number>(), like = new Map<string, number>(), key = (d: Difference): string => `${kindOf(d.of)} ${owedFor(zone, d)?.why}`
   for (const t of zone.things.values()) all.set(t.kind, (all.get(t.kind) ?? 0) + 1)
   for (const d of left) like.set(key(d), (like.get(key(d)) ?? 0) + 1)
-  return left.filter((d) => { const o = owedFor(zone, d); return o === undefined || (o.most !== undefined && like.get(key(d))! > Math.max(LITTLE, o.most * all.get(kindOf(d.of))!)) })
+  return left.filter((d) => { const o = owedFor(zone, d); if (o?.most === undefined) return o === undefined; const n = like.get(key(d))!, [many, share] = o.most; return n > many || (n > FEW && n > share * all.get(kindOf(d.of))!) })
 }
-/** So many of a kind a zone may lack whatever share of them that is. */
-const LITTLE = 8
+/** Of so few it is not asked what share they are. */
+const FEW = 4
