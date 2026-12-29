@@ -61,9 +61,11 @@ export const LINE_HAND = {
   /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
   onPath: 'No room here.',
   /** Over a path, before the first press and before the second (day-7, D372: "a press near a path ends the line as a station"). */
-  beside: 'Click twice to end with a station here.',
+  beside: 'Click twice to end with a station.',
   /** Where none stands as he points: the nearest that would, shown there; or that none would. */
   gold: 'Click the gold pylon instead.',
+  /** Over land that is not his, the cable still long enough (the coordinator's words, 2026-12-29). */
+  onward: 'Next pylon on your own land.',
   nowhere: 'No pylon fits within reach. Right click: undo.',
   /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */
   noStation: (why: string, gold: boolean): string => `${why} ${gold ? 'Click the gold squares instead.' : 'No station fits on your land.'}`,
@@ -76,10 +78,8 @@ export const LINE_HAND = {
   dull: 'Nothing new',
 } as const
 
-/** What a cable goes further over: a herd, and the land between two zones. */
-const FURTHER = { herd: [LINE.overHerd, 'over a herd'], land: [LINE.beyond, 'beyond your land'] } as const
-/** Why one cable cannot go so far; `over`: what of that there is here. */
-export const TOO_FAR = (over: keyof typeof FURTHER | null): string => `Too far: cables reach ${LINE.reach} squares${over ? `, or ${FURTHER[over][0]} between high pylons ${FURTHER[over][1]}` : ''}.`
+/** Why one cable cannot go so far (the coordinator's words, 2026-12-29); `herd`: there is one here, over which it goes further. */
+export const TOO_FAR = (most: number, herd = false): string => `Too far: ${most} squares at most${herd && most < LINE.overHerd ? `, ${LINE.overHerd} between high pylons over a herd` : ''}.`
 
 /** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
 export const LINE_STUCK = {

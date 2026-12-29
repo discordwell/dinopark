@@ -62,6 +62,10 @@ try {
     await lay()
     console.log(`${laid.filter(Boolean).length} of ${acts.length} lines laid: ${acts.map((a) => (a.what === 'lay' ? `${a.posts[0]!.zone} to ${a.posts.at(-1)!.zone}, ${a.posts.length} posts` : '')).join('; ')}`)
     for (const [name, v] of views) { await look(v, name === 'whole' ? 600 : 0); await page.screenshot({ path: `${out}/far-${name}.jpg`, type: 'jpeg', quality: 88 }); console.log(name) }
+    // Two seconds of the whole island, eight pictures a second: the cabins going.
+    await look(whole)
+    const from = await page.evaluate(({ x, z }) => (window as unknown as Hooked).__areas.pageOf(x, z), mid(all)), clip = { x: Math.max(0, from.x - 230), y: Math.max(0, from.y - 150), width: 460, height: 300 }
+    for (let i = 0; i < 16; i++) { await page.evaluate(() => (window as unknown as Hooked).__areas.step(0.125)); await page.screenshot({ path: `${out}/film-${String(i).padStart(2, '0')}.png`, clip }) }
     // On his feet before the first station, by day: it stands there, and nothing asks him to get on (it has no seat of his yet).
     // He walks there once the big animal has come (core/areas/frontSeat.ts hasSeat).
     await page.evaluate(() => { const r = (window as unknown as Hooked).__areas.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, big: { on: r.isle.day, came: r.isle.day } } })

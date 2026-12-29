@@ -18,8 +18,10 @@ import { STEP, apart, lifeOf, showsOf, type At, type RideReading, type Sample, t
 
 /** Where the cable passes over a post: the middle of its ground. */
 export const postAt = (p: LinePost): At => { const at = elsewhere(p); return at ? { x: at.x, y: at.y } : p.what === 'station' ? { x: xOf(p.corner) + LINE.side / 2, y: yOf(p.corner) + LINE.side / 2 } : { x: xOf(p.cell) + 0.5, y: yOf(p.cell) + 0.5 } }
+/** Metres over the ground a hand holds the end of a cable. */
+const HELD_M = 1.5
 export const headM = (park: Pick<FbPark, 'terrain'>, p: LinePost): number =>
-  p.what === 'station' ? LINE.headM.station : p.what === 'mouth' ? LINE.hangM + TUNNEL.floorM : (p.high ? LINE.headM.high : LINE.headM.low) + (onRidge(park, p) ? LINE.ridgeM : 0)
+  elsewhere(p)?.hand ? HELD_M : p.what === 'station' ? LINE.headM.station : p.what === 'mouth' ? LINE.hangM + TUNNEL.floorM : (p.high ? LINE.headM.high : LINE.headM.low) + (onRidge(park, p) ? LINE.ridgeM : 0)
 /** Where a post stands that is on other ground than this; undefined for one that stands here. */
 export const elsewhere = (p: LinePost): Elsewhere | undefined => (p.what === 'mouth' ? undefined : p.at)
 /** Whether a line goes from one zone to another. */

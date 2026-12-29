@@ -70,10 +70,11 @@ for (const r of rows) console.log(`${String(r.seed).padStart(4)}  ${r.without.zo
 const all = (of: (r: Row) => number): string => f(sum(rows.map(of)) / rows.length)
 console.log(`mean    guests ${all((r) => r.without.guests)} -> ${all((r) => r.with.guests)}; $M a month ${all((r) => r.without.netM)} -> ${all((r) => r.with.netM)}; $M in ${all((r) => r.without.inM)} -> ${all((r) => r.with.inM)}; ${all((r) => r.lines.length)} lines an island`)
 console.log('\nOne line between two zones of the island without any, by the steps of the road between them (medians):')
-console.log('steps  pairs  no way   $M    long  View  guests+   $M a month   pays in months   within 24   within 12   the best such pair of an island, months')
+console.log('steps  pairs  no way   $M    long  View  guests+   $M a month   pays in months   within 12, 24, 36   the best such pair of an island, months')
+const within = (of: readonly number[]): string => [12, 24, 36].map((n) => `${Math.round((100 * of.filter((m) => m <= n).length) / of.length)}%`).join(', ')
 const months_ = (p: Pair): number => (p.netM > 0 ? p.priceM / p.netM : 999)
 for (const steps of [1, 2, 3]) {
   const fits = (n: number): boolean => (steps === 3 ? n >= 3 : n === steps), of = rows.flatMap((r) => r.pairs.filter((p) => fits(p.steps))), back = of.map(months_), none = sum(rows.map((r) => r.none.filter(fits).length))
   const best = rows.flatMap((r) => LOOKS.flatMap((at) => { const here = r.pairs.filter((p) => p.at === at && fits(p.steps)); return here.length ? [Math.min(...here.map(months_))] : [] }))
-  if (of.length) console.log(`${steps === 3 ? '3+' : ` ${steps}`}    ${String(of.length).padStart(4)}   ${String(none).padStart(4)}   ${f(mid(of.map((p) => p.priceM)))}  ${f(mid(of.map((p) => p.long)), 0)}   ${f(mid(of.map((p) => p.view)))}   ${f(mid(of.map((p) => p.wanted)))}      ${f(mid(of.map((p) => p.netM)), 2)}          ${f(mid(back))}            ${Math.round((100 * back.filter((m) => m <= 24).length) / of.length)}%        ${Math.round((100 * back.filter((m) => m <= 12).length) / of.length)}%        ${f(mid(best), 0)} (${Math.round((100 * best.filter((m) => m <= 24).length) / best.length)}% within 24)`)
+  if (of.length) console.log(`${steps === 3 ? '3+' : ` ${steps}`}    ${String(of.length).padStart(4)}   ${String(none).padStart(4)}   ${f(mid(of.map((p) => p.priceM)))}  ${f(mid(of.map((p) => p.long)), 0)}   ${f(mid(of.map((p) => p.view)))}   ${f(mid(of.map((p) => p.wanted)))}      ${f(mid(of.map((p) => p.netM)), 2)}          ${f(mid(back))}            ${within(back)}        ${f(mid(best), 0)}   (${within(best)})`)
 }

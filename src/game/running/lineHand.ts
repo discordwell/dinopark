@@ -156,7 +156,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   let parkOf: FbPark | null = null
   let aimedAt: { x: number; y: number } | null = null
   /** Where nothing stands as he points, the nearest that would: a tower, or with a station in the hand its ground. */
-  const goldNow = (a: Aim | null): LinePost | null => (!a?.fault || !aimedAt ? null : a.would ?? (a.station && !a.onPath ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts)?.post ?? null : null))
+  const goldNow = (a: Aim | null): LinePost | null => (a?.off ? a.would ?? null : !a?.fault || !aimedAt ? null : a.would ?? (a.station && !a.onPath ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts)?.post ?? null : null))
 
   /** What is drawn as the act that lays it: a new line, or the standing one that is gone on with. */
   const layOf = (posts: readonly LinePost[], ring: boolean): Extract<Action, { type: 'line'; do: 'lay' }> => ({ type: 'line', do: 'lay', id: draft.of && draft.of.id >= 0 ? draft.of.id : null, ...(draft.of?.home ? { home: draft.of.home } : {}), posts, ring })
@@ -257,7 +257,7 @@ export function createLineHand(host: OneRideHost): LineHand {
 
   const place = (): void => {
     const a = aimNow()
-    if (!a || a.fault) return host.play('ui.refuse')
+    if (!a || a.fault || a.off) return host.play('ui.refuse')
     const posts = withAim(draft.posts, a), pressed = at(), tower = a.add.at(-1), priceM = drawnPriceM(host.park(), posts, a.closes === 'ring', draft.of), paid = priceM <= host.cashM() + 1e-9
     // What is added to a standing line waits in the hand for the money, not on the ground.
     if (a.closes && draft.of && (!paid || does(host.park(), posts, a.closes === 'ring').no)) return host.play('ui.refuse')
@@ -638,7 +638,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const a = aimNow()
       if (!a) return null
       const posts = withAim(draft.posts, a), ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
-      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE, host.cashM())
+      const rows = lineSays(park, draft, a, a.fault || a.off ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE, host.cashM())
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       // Under the glass, never over it.
       const low = post?.what === 'mouth' ? a.add.slice(-2).map((p) => { const q = postAt(p); return host.screenOf((q.x + 1) * M, (q.y + 1) * M, 0) }).filter((p) => p !== null).sort((p, q) => q.y - p.y)[0] : undefined

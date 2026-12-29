@@ -10,7 +10,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import type { Bounds } from '../../core/geom/vec2.ts'
 import { SLANT, slantBox, slanted, unslanted } from '../../core/paper/slant.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { areaScene, farLinesScene, isleScene, sampleScene, SITE_BOUNDS, zooScene, type DayScene } from './dayScenes.ts'
+import { areaScene, isleScene, sampleScene, SITE_BOUNDS, zooScene, type DayScene } from './dayScenes.ts'
 import { drawnIn, into, pileOf, step, type Press } from './press.ts'
 import { onSheet, takenBy, type SheetShape } from './sheet.ts'
 
@@ -191,8 +191,6 @@ export async function islePicture(press: Press, isle: IslePaper, shape: SheetSha
     const own: Taken = { left: (left - x * across) / scale, top: (top - y * across) / scale, wide: box.right - box.left + 2 * room, high: box.foot + PRINT.high + room, scale }
     await printed(press, await areaScene(a.day, own.high * scale, press.ground, false), own, (bit, bx, by) => came(bit, left + bx, top + by))
   }
-  const lines = farLinesScene(isle, 1 / scale)
-  if (lines) await printed(press, lines, taken, came)
 }
 
 /** A little of what every sheet is made of, printed once and thrown away: the card makes its programs then, in the dark before he plays, and not in a frame of the night's (40 to 80 ms each on a loaded Mac, 2026-12-27). */

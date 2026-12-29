@@ -43,21 +43,22 @@ export function* squareSets(isle: Pick<Isle, 'areas'>, n: number): Generator<rea
 }
 
 export interface Land { readonly act: LandAct; readonly priceM: number }
-const known = new WeakMap<Isle['areas'], Map<LandPlayer, Land | null>>()
-/** What he buys next, and for how much, whether he has the money or not; null: he has enough. */
-export function nextLand(isle: Isle, player: LandPlayer): Land | null {
+const known = new WeakMap<Isle['areas'], Map<string, Land | null>>()
+/** What he buys next, and for how much, whether he has the money or not; null: he has enough. `bedsHome`: ground for hotels is as near the landing as there is any. */
+export function nextLand(isle: Isle, player: LandPlayer, bedsHome = false): Land | null {
   let of = known.get(isle.areas)
   if (!of) known.set(isle.areas, (of = new Map()))
-  const had = of.get(player)
+  const key = `${player}${bedsHome}`, had = of.get(key)
   if (had !== undefined) return had
   const n = isle.areas.length - 1, order = ORDER[player], [use, squares] = order[n < order.length ? n : order.length - 1 - ((n - order.length) % Math.min(2, order.length))]!
-  const land = n + 1 < MOST[player] ? landFor(isle, use, squares) : null
-  of.set(player, land)
+  const land = n + 1 < MOST[player] ? landFor(isle, use, squares, bedsHome && use === 'resort') : null
+  of.set(key, land)
   return land
 }
-/** The best ground there is for a use, on so many squares or, where there is none of that size, on as few as it takes. */
-export function landFor(isle: Isle, use: Use, squares: number): Land | null {
+/** The best ground there is for a use, on so many squares or, where there is none of that size, on as few as it takes. `home`: whatever it costs, the nearest to the landing. */
+export function landFor(isle: Isle, use: Use, squares: number, home = false): Land | null {
   let best: (Land & { readonly worth: number }) | null = null
+  const landing = zonesOn(isle).find((z) => z.id === 'landing')!
   for (const least of [squares, USE[use].least]) {
     for (const set of squareSets(isle, least)) {
       const grounds = groundsOf(isle.seed, set)
@@ -67,7 +68,7 @@ export function landFor(isle: Isle, use: Use, squares: number): Land | null {
       const gap = Math.min(...zonesOn(isle).map((z) => gapOf(z.squares, set)))
       // Open land for pens and ranges, rock for the net.
       const poor = use === 'aviary' ? -2 * grounds.filter((g) => g === 'high').length : grounds.filter((g) => g === 'high' || g === 'forest').length
-      const worth = landM + NEAR_M * gap + poor * 2
+      const worth = landM + NEAR_M * gap + poor * 2 + (home ? 100 * gapOf(landing.squares, set) : 0)
       if ((best === null || worth < best.worth - 1e-9) && lacksOn(isle, use, set, grounds, no) === null) best = { act: { do: 'zone', use, squares: set }, priceM: Math.round((landM + USE[use].houseM) * 10) / 10, worth }
     }
     if (best !== null) break

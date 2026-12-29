@@ -6,7 +6,7 @@ import type { HeartId } from '../data/areas.ts'
 import { LINE } from '../data/gondola.ts'
 import { asDrawn, elsewhere, postAt } from '../frontback/line.ts'
 import type { Action } from '../frontback/actions.ts'
-import { cableFault, doorPathM, postFault, reaches, type LineAction } from '../frontback/lineAct.ts'
+import { cableFault, doorPathM, postFault, reaches, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, KIND, W, type Beyond, type FbPark, type LinePost } from '../frontback/park.ts'
 import { apart, type At } from '../frontback/rideSight.ts'
@@ -26,6 +26,7 @@ function beyondOf(now: () => Isle, home: HeartId): Beyond {
     spans: (a, b) => spansOut(now(), a, b, home),
     strikes: (a, b, own) => strikes(now(), a, b, home, own),
     towers: (from, to, high, own, already) => towersOut(now(), home, from, to, high, own, already),
+    near: (from, at, own, already) => towerNear(now(), home, from, at, own, already),
     wayM: (p) => { const at = farPost(p, home), area = at && areaOf(now(), at.zone); return at && area ? doorPathM(parkOf(area), at.post) : 0 },
     reads(posts, ring, of) {
       const isle = now(), act = farLay(home, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, ...(of?.home ? { home: of.home } : {}) }), out = layFar({ ...isle, cashM: 1e6 }, act)
@@ -35,6 +36,25 @@ function beyondOf(now: () => Isle, home: HeartId): Beyond {
       return readingBy(of ? r : { ...r, id: -1 }, frameOf(home))
     },
   }
+}
+
+/** How many squares are tried for that tower, the nearest to the pointer first. */
+const NEAREST = 60
+function towerNear(isle: Isle, home: HeartId, from: LinePost, to: At, own: number, already: readonly LinePost[]): LinePost | null {
+  const start = postAt(postBy(isle, from, home, ISLAND)), here = frameOf(home), park = outward(isle, home), end = { x: to.x + here.x, y: to.y + here.y }, spots: { readonly zone: HeartId; readonly cell: number; readonly m: number }[] = []
+  for (const area of isle.areas) {
+    const { x, y } = frameOf(area.id), { kind } = parkOf(area)
+    for (let cell = 0; cell < W * H; cell++) {
+      const p = { x: x + (cell % W) + 0.5, y: y + Math.floor(cell / W) + 0.5 }
+      if (kind[cell] === KIND.free && apart(start, p) <= LINE.beyond) spots.push({ zone: area.id, cell, m: apart(p, end) })
+    }
+  }
+  const have = already.flatMap((p) => farPost(p, home) ?? [])
+  for (const { zone, cell } of spots.sort((a, b) => a.m - b.m).slice(0, NEAREST)) {
+    const post: LinePost = { what: 'mast', cell, high: true }, p = postBy(isle, post, zone, here)
+    if (!postFault(parkOf(areaOf(isle, zone)!), post, own, have.filter((q) => q.zone === zone).map((q) => q.post)) && reaches(from, p, park) && !cableFault(park, from, p, own) && !turnFault(park, already, p, own)) return p
+  }
+  return null
 }
 
 /** What a tower more and a square of cable weigh as a way over is chosen (lineWay.ts); how many ways are tried, the likeliest first; and how far beside the straight way a tower may stand. */

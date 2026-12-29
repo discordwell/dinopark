@@ -183,6 +183,8 @@ export interface Beyond {
   strikes(a: LinePost, b: LinePost, own: number): Refusal | null
   /** The towers it wants on its way; null where none lead there. */
   towers(from: LinePost, to: LinePost, high: boolean, own: number, already: readonly LinePost[]): LinePost[] | null
+  /** The high tower on his land, in whichever zone, that stands nearest to a place of this ground's squares and takes the next cable from `from`; null where none does. */
+  near(from: LinePost, at: { readonly x: number; readonly y: number }, own: number, already: readonly LinePost[]): LinePost | null
   /** $M of path to the door of a station there. */
   wayM(p: LinePost): number
   /** What a line that is drawn so shows and brings; `of`: the standing one it was. */
@@ -328,7 +330,7 @@ export interface PastBreakout {
  * Where a post of a line between zones stands that is on other ground than this one (areas/farLine.ts): there its own cell is -1, as every cell off a ground is. Whose ground it is on, its
  * corner or its cell there and its door; and its middle by this ground's squares, on a ridge or not. Never kept: it is worked out for whoever asks.
  */
-export interface Elsewhere { readonly zone: string; readonly cell: number; readonly door: number; readonly x: number; readonly y: number; readonly ridge: boolean }
+export interface Elsewhere { readonly zone: string; readonly cell: number; readonly door: number; readonly x: number; readonly y: number; readonly ridge: boolean; /** No post at all: the end of the cable as the hand holds it over nobody's land (`zone` ''). */ readonly hand?: true }
 /**
  * What holds a gondola's cable up (11 section 2, R288): a station, two squares by two, its door a path cell beside the
  * side it faces; or a tower on one square, low or high. The cable and its cabins stand on nothing: they are worked out

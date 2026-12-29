@@ -6,7 +6,7 @@ import { startCables } from '../breach/ride.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { elsewhere, postAt } from '../frontback/line.ts'
 import { N, TURNS, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
-import { aimAt, drawnPriceM, readDrawn, withAim, type Hold } from '../view/lineView.ts'
+import { aimAt, drawnPriceM, lineSays, readDrawn, withAim, type Aim, type Hold } from '../view/lineView.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { frameOf, postBy } from './farGround.ts'
 import { farBetween } from './farPlayers.ts'
@@ -58,9 +58,28 @@ describe('a gondola in the hand', () => {
     for (const m of said.marks) if (m.mark === 'sight' && m.thing.key.startsWith(`${east}/pen:`)) { const p = areaOf(land, east)!.site.pens.find((q) => m.thing.key === `${east}/pen:${q.id}`)!; expect(m.thing.boxes[0]![0]).toBe(p.corner % 30); expect(m.thing.name).toBe(p.name) }
   })
 
-  it('stands nowhere on land that is not his, and says so', () => {
+  // Red and "Not your land yet." had read as a refusal to one on his way to his next zone (the coordinator, 2026-12-29).
+  it('goes on over land that is not his for as long as its cable reaches, with the next tower shown on his own', () => {
     const at = posts.findIndex((p, i) => p.zone === west && posts[i + 1]?.zone === east), hold: Hold = { posts: posts.slice(0, at + 1).map((p): LinePost => p.post), next: 'high' }, park = ground(land, west), [a, b] = [postAt(posts[at]!.post), postAt(postBy(land, posts[at + 1]!.post, east, frameOf(west)))]
-    for (const t of [0.4, 0.5, 0.6]) expect(aimAt(park, hold, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })!.fault?.code).toBe('parcel-closed')
+    const over = (h: Hold, t: number): { readonly aim: Aim; readonly says: readonly string[] } => { const aim = aimAt(park, h, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })!; return { aim, says: lineSays(park, h, aim, null, null, { guests: 0, loses: [] }, 1e6).map((r) => r.text) } }
+    for (const t of [0.4, 0.5, 0.6]) {
+      const { aim, says } = over(hold, t), end = aim.add.at(-1)!
+      expect([aim.off, aim.fault, says]).toEqual([true, null, ['Next pylon on your own land.']])
+      // What is under the pointer is the cable's end and no tower.
+      expect(elsewhere(end)?.hand).toBe(true)
+      // The gold one is his, and takes that cable.
+      expect(elsewhere(aim.would!)?.zone ?? west).toMatch(new RegExp(`^(${west}|${east})$`))
+      expect(aimAt(ground(land, elsewhere(aim.would!)?.zone as HeartId ?? west), elsewhere(aim.would!) ? holdOver(land, hold, west, elsewhere(aim.would!)!.zone as HeartId)! : hold, postAt(elsewhere(aim.would!) ? postBy(land, aim.would!, west, frameOf(elsewhere(aim.would!)!.zone as HeartId)) : aim.would!))!.fault).toBeNull()
+    }
+    // Out of a station, by a high tower on his land that the click over there lays as well.
+    const { aim } = over({ posts: hold.posts.slice(0, 1), next: 'low' }, 0.4)
+    expect([aim.off, aim.fault]).toEqual([true, null])
+    expect(aim.add.length).toBeGreaterThan(1)
+  })
+  it('and says how far where it reaches no more', () => {
+    const hold: Hold = { posts: posts.filter((p) => p.zone === west).map((p): LinePost => p.post), next: 'high' }, park = ground(land, west), aim = aimAt(park, hold, { x: 15, y: 10 + 60 })!
+    expect(aim.fault?.code).toBe('span')
+    expect(lineSays(park, hold, aim, null, null, { guests: 0, loses: [] }, 1e6).map((r) => r.text)).toEqual(['Too far: 22 squares at most.'])
   })
 
   it('takes a line of the first zone\'s own along, and gives it back', () => {

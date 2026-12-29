@@ -12,7 +12,7 @@ import { fieldOf } from './night.ts'
 import type { Breeds } from './breeders.ts'
 import { hostMayAsk } from './host.ts'
 import type { LooksFor } from './looksFor.ts'
-import { nextClick, type IslePlayer } from './players.ts'
+import { nextClick, type Hotels, type IslePlayer } from './players.ts'
 import { readIsle, type HeldBy } from './reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
 import { areaOf, type Happened, type Isle, type ZooLeft } from './state.ts'
@@ -40,6 +40,8 @@ export interface PlayOptions {
   readonly host?: boolean
   /** He looks once a month for a gondola from zone to zone that pays (farPlayers.ts), and buys it before anything else. */
   readonly far?: boolean
+  /** Where his hotels stand (players.ts); he sees to rooms and planes himself then, so without `host`. */
+  readonly hotels?: Hotels
   /** Hears the island after every tick. */
   readonly onTick?: (r: IsleRun) => void
 }
@@ -47,7 +49,7 @@ export interface PlayOptions {
 export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
 
 /** The same from an island that stands already, so many days on: a player's own, kept. */
-export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, onTick }: PlayOptions = {}): IsleGame {
+export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, onTick }: PlayOptions = {}): IsleGame {
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
   let told = r.told, cutAt: number | null = null, lookedOn = -1
   let free = r.tick
@@ -58,7 +60,7 @@ export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = nu
     if (r.tick >= free && r.tick % RUN_CLOCK.ticksASecond === 0) {
       const looks = far && r.isle.day !== lookedOn
       if (looks) lookedOn = r.isle.day
-      const act = (looks ? farClick(r.isle) : null) ?? nextClick(r.isle, player, breeds)
+      const act = (looks ? farClick(r.isle) : null) ?? nextClick(r.isle, player, breeds, hotels)
       const out = act && actOn(r, act)
       if (act && out?.ok) acts.push({ tick: r.tick, act, priceM: out.priceM })
       free = r.tick + (act && isChoice(act) ? SECONDS_A_CHOICE : SECONDS_A_CLICK) * RUN_CLOCK.ticksASecond
