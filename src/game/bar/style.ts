@@ -21,6 +21,15 @@ export const roomOver = (): Rect => ({ left: 8, top: TOP, right: innerWidth - 8,
 /** Under so many pixels of page (the size of the words counted in) the news lies on the bar in place of in it, and then the bar draws closer together. */
 export const NARROW = 1180
 const NARROWER = 1000
+/** Up to so many the month is in its short form, "Nov, yr 1": at 1280 the news had two rows of 27 letters, and a third of the lines were cut (the coordinator, 2026-12-29). */
+const SHORT_DATE = 1360
+/** How wide each part of the bar is, in pixels: each reading has room for its longest, so that no key moves from under the pointer as a number grows. The news has the rest. */
+const PART = { sign: 46, post: 52, goals: 40, purse: 100, guests: 148, rating: 64, shield: 36, date: 158, shortDate: 82, time: 28, menu: 44 } as const
+/** What the news has of a page wider than NARROW. */
+export const newsField = (page: number): number =>
+  page - 6 * PART.sign - PART.post - PART.goals - PART.purse - PART.guests - PART.rating - PART.shield - (page <= SHORT_DATE ? PART.shortDate : PART.date) - 4 * PART.time - PART.menu
+/** And what of its field its text has: less the field's own edges, and a face with the gap after it. */
+export const newsText = (field: number, face: boolean): number => field - 30 - (face ? 43 : 0)
 /** And how wide it is there at the most. */
 export const NEWS_WIDE = 460
 
@@ -33,7 +42,7 @@ export const BAR_CSS = `
 .b :focus-visible{outline:2px solid var(--b-ink);outline-offset:-3px}
 .b-bar{position:absolute;left:0;right:0;bottom:0;height:${BAR_HIGH}px;display:flex;align-items:stretch;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-bar-edge);z-index:3}
 .b-bar>.b-key{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:var(--b-large);font-weight:600;white-space:nowrap}
-.b-bar .b-sign{position:relative;width:46px;padding:0}
+.b-bar .b-sign{position:relative;width:${PART.sign}px;padding:0}
 .b-sign i{width:30px;height:30px;display:block}
 .b-sign.asks::after{content:"";position:absolute;right:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--b-unread);box-shadow:0 0 0 2px var(--b-bar)}
 .b-sign[aria-disabled=true]{cursor:default}.b-sign[aria-disabled=true] i{filter:grayscale(1);opacity:.35}
@@ -59,13 +68,12 @@ export const BAR_CSS = `
 .b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-low);animation:b-beat .8s steps(2,jump-none) infinite}
 @keyframes b-beat{to{background:var(--b-beat)}}
 .b-date{display:flex;align-items:center;padding:0 9px;font-weight:600;font-size:var(--b-large);white-space:nowrap}.b-date .short{display:none}
-.b-bar .b-time{width:28px;padding:0}.b-bar .b-time .ic{width:18px;height:18px}
+.b-bar .b-time{width:${PART.time}px;padding:0}.b-bar .b-time .ic{width:18px;height:18px}
 /* The month runs to its end at once: the key of it beats till it is there. */
 .b-bar .b-time.runs{animation:b-runs .5s steps(2,jump-none) infinite}@keyframes b-runs{to{opacity:.55}}
-.b-bar .menu{width:44px;padding:0}
-
-/* Each reading has room for its longest, so that no key moves from under the pointer as a number grows. */
-.b-bar .b-purse{width:100px}.b-bar .b-guests{width:148px}.b-bar .b-rating{width:64px}.b-bar .b-shield{width:36px}.b-bar .b-date{width:158px;box-sizing:border-box;justify-content:center}.b-bar .post{width:52px}
+.b-bar .menu{width:${PART.menu}px;padding:0}
+.b-bar .b-goals{width:${PART.goals}px}
+.b-bar .b-purse{width:${PART.purse}px}.b-bar .b-guests{width:${PART.guests}px}.b-bar .b-rating{width:${PART.rating}px}.b-bar .b-shield{width:${PART.shield}px}.b-bar .b-date{width:${PART.date}px;box-sizing:border-box;justify-content:center}.b-bar .post{width:${PART.post}px}
 .b-bar .none{visibility:hidden}
 
 /* The tray: over the bar at the left, from the sign that was pressed. Its pages, where it has more than one, stand on its edge. */
@@ -174,6 +182,7 @@ export const BAR_CSS = `
 /* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
+@container page (max-width:${SHORT_DATE}px){.b-bar .b-date{width:${PART.shortDate}px}.b-date .short{display:inline}.b-date .long{display:none}}
 @container page (max-width:${NARROW}px){
   .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:${NEWS_HIGH}px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
   .b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}
@@ -185,8 +194,8 @@ export const BAR_CSS = `
 @container page (max-width:${NARROWER}px){
   .b-bar .b-sign{width:36px}.b-sign i{width:25px;height:25px}
   .b-bar>.b-key{padding:0 6px;gap:4px}.b-goal small{display:none}
-  .b-bar .b-purse{width:82px}.b-bar .b-guests{width:92px}.b-bar .b-rating{width:56px}.b-bar .b-shield{width:32px}.b-bar .b-date{width:82px}.b-bar .post{width:44px}
-  .b-date{padding:0 5px}.b-date .short{display:inline}.b-date .long{display:none}
+  .b-bar .b-goals{width:32px}.b-bar .b-purse{width:82px}.b-bar .b-guests{width:92px}.b-bar .b-rating{width:56px}.b-bar .b-shield{width:32px}.b-bar .post{width:44px}
+  .b-date{padding:0 5px}
   .b-bar .b-time{width:23px}.b-bar .menu{width:36px}
 }
 @media (prefers-reduced-motion:reduce){.b *{animation-duration:.01s!important}.b-alarm{animation:none!important}}

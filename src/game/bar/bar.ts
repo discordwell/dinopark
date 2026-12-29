@@ -28,7 +28,7 @@ import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { createOwnLine } from './ownLine.ts'
-import { BAR_CSS, NARROW, NEWS_WIDE } from './style.ts'
+import { BAR_CSS, NARROW, NEWS_WIDE, newsText } from './style.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | BookPage | 'menu'
@@ -149,8 +149,7 @@ function createPage(overlay: HTMLElement): BarPage {
   let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }
   /** `says` in pages, as wide as its type draws it here; worked out anew when the room or the type is another. */
   const pagesHere = (says: string, face: boolean): readonly string[] => {
-    // What the room is less: the field's own edges, and a face with the gap after it.
-    const room = (overlay.offsetWidth <= NARROW ? Math.min(NEWS_WIDE, overlay.offsetWidth) : news.clientWidth) - 30 - (face ? 43 : 0), s = getComputedStyle(news.querySelector('p') ?? news), font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, by = [says, room, font, document.fonts.status].join('|')
+    const room = newsText(overlay.offsetWidth <= NARROW ? Math.min(NEWS_WIDE, overlay.offsetWidth) : news.clientWidth, face), s = getComputedStyle(news.querySelector('p') ?? news), font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, by = [says, room, font, document.fonts.status].join('|')
     if (cut.by !== by) { if (pen) pen.font = font; cut = { by, parts: says === '' ? [] : newsPages(says, room, (t) => pen?.measureText(t).width ?? t.length * 7.4) } }
     return cut.parts
   }

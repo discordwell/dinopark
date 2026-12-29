@@ -14,7 +14,7 @@ const more = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed
 /** The assistant, once: on the first morning nobody asks for anything, or once the money lies about; and to whoever comes to such a zoo later. */
 export const COASTER_COMES = 'New under Rides: a coaster.'
 /** Once more, to somebody who has laid none and has the money for one lying about. */
-export const COASTER_AGAIN = (closing: boolean): string => `You can afford a coaster: about $40M${closing ? ', and you keep its blueprint' : ''}. See Rides.`
+export const COASTER_AGAIN = (closing: boolean): string => `You can afford a coaster, about $40M. ${closing ? 'You keep its blueprint.' : 'See Rides.'}`
 
 export const COASTER_TILES = {
   start: 'Roller coaster',

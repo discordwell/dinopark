@@ -271,7 +271,7 @@ const TOWER_GROUND: Readonly<Record<Tag, string>> = { hunter: 'orange', grazer: 
 export const TOWER_WORDS = {
   here: (platform: string | null, tag: Tag, gain: number): string => `A viewing tower ${platform === null ? 'here' : `at ${platform}’s pen`} would see 3 ${SCENE_NAME[tag]}: +${gain} guests a month.`,
   there: (tag: Tag): string => `Put it on the ${TOWER_GROUND[tag]} squares for a viewing tower: 3 ${SCENE_NAME[tag]} in view.`,
-  next: (animal: string, tag: Tag): string => `Add a ${animal} nearby for a viewing tower: 3 ${SCENE_NAME[tag]} in view.`,
+  next: (animal: string, tag: Tag): string => `Viewing tower: add a ${animal}, for 3 ${SCENE_NAME[tag]} in view.`,
   note: (tag: Tag): string => `New: viewing tower. Needs 3 different ${SCENE_NAME[tag]} in view.`,
   /** Only one he has named, painted or dressed could stand where it makes one: that is his to think of (day-4, D118). */
   noteBare: 'New: viewing tower. Needs, for example, 3 different predators in view.',
@@ -343,9 +343,8 @@ export const whenSays = (months: number): string => (months < 0.75 ? 'any time n
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly string[], months: number) => string> & Record<'fenced' | 'there' | 'none' | 'calm', string>> = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly string[], months: number) => string> & Record<'fenced' | 'none' | 'calm', string>> = {
   /** The assistant's, aloud: where one is to be had. */
-  there: ' Click the shield to buy one.',
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: ' An electric fence holds twice as long.',
   hungry: (p, m) => `${NEXT_OUT(p, m)}. Hungry: build a keeper yard nearby.`,
@@ -362,6 +361,11 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly str
 }
 /** The owner's own words, 2026-12-27: "we had to put <dinosaur name> down". The adviser's, and he says nothing beside it. */
 const PUT_DOWN = (who: string): string => `We had to put ${who} down.`
+/** The same to be said aloud once, in the two rows of the bar: who, why where it is hunger, and what holds it. */
+export const THREAT_ALOUD = {
+  hungry: (p: readonly string[]): string => `${both(p)} ${p.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard${p.length > 1 ? '' : ' nearby'}.`,
+  fence: (p: readonly string[]): string => `${both(p)} may escape soon. Click the shield for a fence.`,
+} as const
 const NEXT_OUT = (p: readonly string[], months: number): string => `May escape next: ${both(p)}, ${whenSays(months)}`
 /**
  * R387: what a keeper says of two that go for their fence together where nothing is wrong with them, and no more than that (R442). Of one alone: carerWords.ts `wellSays`.
@@ -448,7 +452,7 @@ export const BILL_NEXT = {
 } as const
 /** Before the letter that brings the keepers is opened, while the staff paths that come with it stand on the ground in chalk: what they spoil and what they take. Their price comes off its money, not the purse (R327). */
 export const LANES_COME = (seen: string, cuts: string | null): string =>
-  `Open the letter: keepers come. Staff paths go on the brown squares${seen ? `, one in view of ${seen}’s guests` : cuts ? `, one through ${cuts}` : ''}.`
+  `Open the letter: keepers come. ${seen ? `Their path spoils ${seen}’s view.` : cuts ? `Their path removes ${cuts}.` : 'Staff paths go on the brown squares.'}`
 
 /** A stamp's few words under it, on the note that comes with it. */
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (month: number, needs: number, paysM: number) => string>> = {

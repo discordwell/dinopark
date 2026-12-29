@@ -32,9 +32,9 @@ export const BOWL_MOVE = (name: string): string => `${name} is hungry: move the 
  * Round twenty-three: no new pen opens a themed tower, and moving one of the park's own does (7 parks of 20 at the
  * investors' letter, round twenty-two); the advisor names the pen to move and the scene it completes.
  */
-export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three make a viewing tower.`
+export const TOWER_MOVE = (name: string, tag: Tag): string => `Viewing tower: move ${name} by the ${SCENE_NAME[tag]}.`
 /** The same where the move is a turn where it stands: its platform to the side that sees the other two. */
-export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} to the ${SCENE_NAME[tag]}: three make a viewing tower.`
+export const TOWER_TURN = (name: string, tag: Tag): string => `Viewing tower: turn ${name} to the ${SCENE_NAME[tag]}.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
@@ -54,7 +54,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     // R144: the player never reads "scene"; R148: three of a kind in a platform's view let it be upgraded to a tower.
-    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three, for a viewing tower.`
+    ? `Viewing tower: put a ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]}.`
     : `A ${speciesName(n.species).toLowerCase()} would bring more guests.`),
   'no-room': () => 'No room left here: move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',

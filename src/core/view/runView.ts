@@ -69,7 +69,7 @@ import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, animalName } from './fbWords.ts'
-import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_SAYS, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, THREAT_SAYS, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -506,7 +506,7 @@ export interface ThreatView {
   readonly well: string | null
   /** It can go at any hour now: those who look over their fence (src/game/running/life.ts). */
   readonly soon: boolean
-  /** It can come at any hour now, and something would still hold it: the same line, to be said aloud once (R332). */
+  /** It can come at any hour now, and something would still hold it: that, to be said aloud once (R332). */
   readonly warns: string | null
 }
 /** Which animal the needle means: the very one that will go as the zoo stands (escapes.ts nextNow). Null before the first pen. */
@@ -517,7 +517,7 @@ export function threatView(run: Run): ThreatView | null {
   const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = run.park.round >= STAR_ROUND.kept
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
   const says = THREAT_SAYS[next.why ?? 'both'](names, next.months) + (fence ? THREAT_SAYS.fenced : '')
-  return { pen: next.pens[0]!, pens: next.pens, says, well: wellOf(run.park, next.pens), soon, warns: soon && stars && (fence || next.why === 'hungry') ? says + (fence ? THREAT_SAYS.there : '') : null }
+  return { pen: next.pens[0]!, pens: next.pens, says, well: wellOf(run.park, next.pens), soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[fence ? 'fence' : 'hungry'](names) : null }
 }
 /**
  * The keeper's word for these, where neither hunger nor a ride is why they go (R387): that they are well, by whoever looks after the first.

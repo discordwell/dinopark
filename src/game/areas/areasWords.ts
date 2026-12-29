@@ -92,8 +92,8 @@ export const THREAT_NEXT = (names: readonly string[], area: string, months: numb
 export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill'>, fenceM: number, wired: readonly string[] = all): string => {
   // Who has a strong fence already is not told off for its wire (day-3, D94).
   const names = cure === 'fence' ? wired : all, who = two(names)
-  return cure === 'feed' ? `${who} ${names.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard nearer.`
-    : `${who} may escape soon${cure === 'fence' ? `. An electric fence costs ${money(fenceM)}` : cure === 'station' ? ', and its zone has no security station' : ''}.`
+  return cure === 'feed' ? `${who} ${names.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard${names.length > 1 ? '' : ' nearer'}.`
+    : `${who} may escape soon${cure === 'fence' ? `. An electric fence costs ${money(fenceM)}` : cure === 'station' ? ': no security station in the zone' : ''}.`
 }
 /** Why fewer want to come than as the month began, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
 export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' | 'worse', (n: number, name: string, /** The zone's safety now. */ rating: number) => string>> = {
