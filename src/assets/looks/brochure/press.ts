@@ -9,7 +9,7 @@ import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS }
 import { FAR_FRONT as front, FAR_GROUND, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
-import { HOLDS, tile, type V } from './ink.ts'
+import { HOLDS, THROUGH, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
@@ -441,6 +441,12 @@ function printShop(night: boolean) {
           else if(worn>0) base=mix(base,peltDark(base),peltMark(wear.xyz,worn));
           if(kind==${tile.evening}) base=mix(vec3(1.,.83,.46)/wash,base,smoothstep(.62,.97,wash.b));
           if(kind==${tile.flushed}) base=vec3(1.,.09,.03)*(.8+.2*base.g);
+          if(kind==${tile.mound}) {
+            // Level with the lawn it is the lawn; from there to either side by how it lies to the sun.
+            float s=dot(n,sun)-.538;
+            base=ground(world.xz)*(s>0. ? mix(vec3(1.),vec3(1.21,1.16,1.03),min(1.,s/.4)) : mix(vec3(1.),vec3(.5,.62,.68),min(1.,-s/.84)));
+          }
+          if(kind==${tile.dimmed}) base=ground(world.xz)*vec3(.64,.74,.78);
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
@@ -459,7 +465,7 @@ function printShop(night: boolean) {
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
-          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.evening}||kind==${tile.slope}||kind==${tile.gateSign})?vec3(1.):tint),1.);
+          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.evening}||kind==${tile.slope}||kind==${tile.mound}||kind==${tile.gateSign})?vec3(1.):tint),1.);
         #else
           vec3 ray=world-cameraPosition;
           float distanceToEye=length(ray);
@@ -917,6 +923,14 @@ function printShop(night: boolean) {
     fades.defaultAttributeValues = stock.defaultAttributeValues
     fades.transparent = true
   }
+  const glass = night ? undefined : stock.clone()
+  if (glass) {
+    glass.uniforms = stock.uniforms
+    glass.defaultAttributeValues = stock.defaultAttributeValues
+    glass.transparent = true
+    glass.depthWrite = false
+    glass.fragmentShader = stock.fragmentShader.replace(/\}\s*$/, `  gl_FragColor.a=${Object.entries(THROUGH).map(([kind, much]) => `kind==${kind} ? ${much} : `).join('')}1.;\n}`)
+  }
   // A single impression per pixel, even under overlapping canopies.
   const shadow = night
     ? undefined
@@ -1033,5 +1047,5 @@ function printShop(night: boolean) {
     const n = (holes.holeCount.value = Math.min(HOLES, of.length))
     for (let i = 0; i < n; i++) { const h = of[i]!; holes.holes.value[i]!.set(h.x0, h.z0, h.x1, h.z1); holes.holeDeep.value[i] = h.deep }
   }
-  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
+  return { night, stock, fades, glass, shadow, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
 }

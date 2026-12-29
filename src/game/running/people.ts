@@ -26,9 +26,10 @@ import { sightsIn, stepsTo } from '../../core/running/sights.ts'
 import { createEveningCrowd } from './eveningCrowd.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import { strollAt } from '../../core/running/stroll.ts'
-import type { GuestView } from '../../contract/view.ts'
+import type { EntityView, GuestView } from '../../contract/view.ts'
+import { guestScale } from '../../assets/looks/brochure/guests.ts'
 import { cellCentre } from '../builder/fbScene.ts'
-import { doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
+import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
 import { childrenOf } from '../../core/running/playground.ts'
@@ -94,7 +95,7 @@ export interface People {
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
   /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). `half`: metres of half the view's height, by which people and what they sit on are drawn larger. */
   /** `his`: pieces at which one with something of his own to do is just now, and the places there that are his (folk.ts `has`). */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** And those on their way under the grass, with their carts. */ readonly below: readonly EntityView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
   /** He is among them on his feet (R444), and sees where theirs go. */
@@ -327,8 +328,14 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       // The six by name are one figure each, on the lane and off it (sixByDay.ts).
-      const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) })).filter((k) => seenThere(run.park, k.x, k.z))
-      return { guests: people, keepers: [...keepers, ...crew(run)], play }
+      const keepers: GuestView[] = [], below: EntityView[] = []
+      for (const k of run.keepers) {
+        if (six && k.who !== undefined) continue
+        const at = laneKeeper(run, k, frac), variant = k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, stands = run.tick < k.feedUntil
+        if (seenThere(run.park, at.x, at.z)) keepers.push({ ...at, variant, ...(stands ? { clip: 'idle' as const } : {}) })
+        else below.push(...belowViews(run.park, `below:${k.id}`, at, { variant, clip: 'walk', clipTime: clock + k.id * 0.37 }, guestScale(half)))
+      }
+      return { guests: people, keepers: [...keepers, ...crew(run)], below, play }
     },
     at: () => places,
     beside(is) { beside = is },

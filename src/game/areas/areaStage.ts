@@ -34,6 +34,8 @@ import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { clearInside, roundLid } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
+import { apart, createBelow } from '../builder/belowGround.ts'
+import { fromAfar } from '../builder/staffway.ts'
 import { siteRope } from '../builder/siteRope.ts'
 import { LIP, sunkAt, sunkMesh, sunkPens, type SunkPen } from '../builder/sunkPens.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -175,6 +177,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const litLayer = createEntityLayer(root, { shareStill: true, instanced: new Set() })
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
+  const below = createBelow(root)
   const flutter = createFlutter(movingRoot)
   const garden = createGardenLayer(root)
   const herds = createHerds(movingRoot), jeeps = createJeepTour(movingRoot)
@@ -342,7 +345,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
           const home = byKey.get(animalKey(e.key))
           // Out of its pen it is as large as the plan draws it in it (builder/loose.ts).
           if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true, e.scale); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
-          return far && e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
+          return far && e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : far ? fromAfar(e) : e
         }
         const lived = about?.poses.get(e.key)
         if (lived) {
@@ -358,7 +361,10 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         const d = penDisplay(pen.species, pen, pose, half, false, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
-      const { still: all, moving } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
+      const { still: all, moving: goes } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
+      // From high up nobody is seen below, and on his feet he sees no roof but a picture of it.
+      const { above: moving, below: under } = apart(goes)
+      below.draw(far || about?.afoot ? [] : under)
       const still = all.filter((e) => !isGarden(e))
       const day = dayOf(still, fbExhibits(stands), fbMeadow(stands), posed)
       const foot = Boolean(about?.afoot)
@@ -476,7 +482,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose(); litLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); jeeps.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
+      guests.dispose(); keepers.dispose(); below.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); jeeps.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

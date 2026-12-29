@@ -1,5 +1,5 @@
 // The keepers' tunnels on the built page (src/game/builder/staffway.ts), the same views in each look: node tools/look/staffway-page.ts OUT LOOKS [names, by commas] [--zoo='seed=3&played=careful&days=14'] [--isle='seed=1&days=16'] [--cost] [--card]
-//   LOOKS, by commas: road (as the page is without the word), a, b. DIST=folder: a built page; without it dist/.
+//   LOOKS, by commas: road (as the page is without the word), inside. DIST=folder: a built page; without it dist/.
 //   zoo, zone, back (behind the pen farthest from its yard), door, mouth, hand (a pen in the hand), window (a pen's window open), evening, two (three pens in a row, a walk all the way round two: staffway-park.ts), isle (a zone of the island)
 //   --cost   what a frame of each view costs: calls, triangles, and milliseconds until the graphics card has done with it, the least and the median of 60. --card: on this machine's own card, else in software
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
@@ -20,7 +20,7 @@ import { inBlock } from '../../src/core/squares/zones.ts'
 import { ontoZone, rowOfPens, testPlace } from './staffway-park.ts'
 
 type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __drawn?: { calls: number; tris: number; gl: WebGL2RenderingContext | null } }
-const args = process.argv.slice(2), [out = 'shots/staffway-page', looks = 'road,a,b', only = ''] = args.filter((a) => !a.startsWith('--'))
+const args = process.argv.slice(2), [out = 'shots/staffway-page', looks = 'road,inside', only = ''] = args.filter((a) => !a.startsWith('--'))
 const flag = (name: string, usual: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? usual
 const zoo = flag('zoo', 'seed=3&played=careful&days=14'), isle = flag('isle', 'seed=1&days=16'), cost = args.includes('--cost'), card = args.includes('--card')
 const names = only.split(',').filter(Boolean), wants = (n: string): boolean => names.length === 0 || names.includes(n)
@@ -41,7 +41,8 @@ const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? { cel
 const revived = (k: string, v: { cells?: number[] } | null): unknown => (v?.cells && ['kind', 'owner', 'pathParent', 'laneParent', 'below'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)
 const M = 24, mid = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 
-async function opened(query: string): Promise<Page> {
+/** `level`: without the banks of the land, which are worked out beside the page and know nothing of a zone laid by hand. */
+async function opened(query: string, level = false): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(600_000)
   await page.addInitScript(keepPointerInPage)
@@ -57,6 +58,7 @@ async function opened(query: string): Promise<Page> {
       }
     }
   })
+  if (level) await page.route(/\/w-[^/]*\.js/, (r) => r.abort())
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   await page.goto(`http://127.0.0.1:${port}/index.html?${query}`)
   return page
@@ -106,7 +108,8 @@ for (const look of looks.split(',')) {
     if (wants('zoo')) { await view({ x: middle.x, z: middle.z }, 7); await shot(page, 'zoo') }
     if (wants('zone')) { await view(mid(doorOf(yard)), 5); await shot(page, 'zone') }
     if (wants('back')) { await view(back, 2); await shot(page, 'back') }
-    if (wants('door')) { await view(back, 0); await shot(page, 'door') }
+    // On the door itself, a little way into the pen, and up to its top.
+    if (wants('door')) { const [dx, dz] = ({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] } as const)[pen.turn]; await view({ x: back.x + dx * 14 - 3, z: back.z + dz * 14 - 3 }, 1); await shot(page, 'door') }
     if (wants('mouth')) { await view(mid(doorOf(yard)), 1); await shot(page, 'mouth') }
     if (wants('window')) {
       await view(back, 4)
@@ -159,9 +162,9 @@ for (const look of looks.split(',')) {
     }
     await page.close()
   }
-  if (['test', 'test-near', 'test-line', 'test-evening', 'test-door'].some((n) => names.includes(n)) && look !== 'road') {
+  if (['test', 'test-near', 'test-mouth', 'test-line', 'test-evening', 'test-door'].some((n) => names.includes(n)) && look !== 'road') {
     // The test place, laid over a zone of the island that has two squares side by side.
-    const page = await opened(`areas=1&headless=1&${isle}${word}`)
+    const page = await opened(`areas=1&headless=1&${isle}${word}`, true)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     const shut = await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
     const zones = JSON.parse(await page.evaluate((f) => { const p = new Function(`return ${f}`)() as (k: string, v: unknown) => unknown; return JSON.stringify((window as Win).__areas!.isle().areas.map((a) => ({ id: a.id, squares: a.squares, site: a.site })), p) }, plain.toString()), revived) as { id: Parameters<typeof areaSpec>[0]; squares?: number[]; site: FbPark }[]
@@ -186,9 +189,15 @@ for (const look of looks.split(',')) {
     await lay()
     const on = (x: number): { x: number; z: number } => ({ x: s.x + (fits.left + x + 0.5) * M, z: s.z + (fits.top + t.at.y + 0.5) * M })
     const from = async (at: { x: number; z: number }, half: number, seconds = 2, enters = true): Promise<void> => page.evaluate(({ id, v, n, enters: goes }) => { const g = (window as Win).__areas!; if (goes) g.enter(id as never); g.look(v); for (let i = 0; i < n; i++) g.step(0.1); g.look(v); g.step(0.05) }, { id: its, v: { ...at, half }, n: seconds * 10, enters })
-    if (names.includes('test')) { await from(on(t.at.x), 90, 12); await shot(page, 'test', true) }
-    if (names.includes('test-near')) { await from(on(9.2), 52, 8); await shot(page, 'test-near', true) }
-    if (names.includes('test-door')) { await from(on(12.6), 14, 4); await shot(page, 'test-door', true) }
+    // The one keeper a zoo of one pen has, sent on his round by hand: the rules of this branch know no way under a house. `at`: how many squares from the yard's door.
+    const sends = (at: number): Promise<void> => page.evaluate(({ id, row, from: door, to, pen, i }) => {
+      const run = (window as Win).__areas!.run() as unknown as { walks: Map<string, { run: { keepers: object[] } }> }, there = Array.from({ length: to - door + 1 }, (_, k) => ({ cell: row + door + k, feeds: -1 }))
+      run.walks.get(id)!.run.keepers = [{ id: 1, yard: 0, route: [...there, { cell: row + to, feeds: pen }, ...[...there].reverse()], i, step: 10, feedUntil: 0 }]
+    }, { id: its, row: (fits.top + t.at.y) * W + fits.left, from: 3, to: 12, pen: t.pen, i: at })
+    if (names.includes('test')) { await from(on(t.at.x), 90, 12); await sends(7); await from(on(t.at.x), 90, 0.1); await shot(page, 'test', true) }
+    if (names.includes('test-near')) { await from(on(9.2), 52, 8); await sends(7); await from(on(9.2), 52, 0.1); await shot(page, 'test-near', true) }
+    if (names.includes('test-mouth')) { await from(on(4.4), 34, 4); await sends(0); await from(on(4.4), 34, 0.1); await shot(page, 'test-mouth', true) }
+    if (names.includes('test-door')) { await from(on(12.6), 27, 4); await shot(page, 'test-door', true) }
     if (names.includes('test-line')) {
       await from(on(t.at.x), 90, 1)
       // The yard's window: a pen's has its animal in it, drawn on the same canvas.
