@@ -1,7 +1,7 @@
 /**
  * What each thing on the island is worth to it in a month, by the island's own reckoning: read again as it would be without it (acts.ts tryAct, reading.ts). Taken at its own door it would
  * not be true: a small animal's guests pay less at its rail than it eats, and for their rooms three times that, so whoever sold it for "losing money" was the poorer for it; and a hotel
- * takes its share of all the rooms let, though the guests would find as many without it (2026-12-29: 16 of 39 animals and none of three half-empty hotels).
+ * takes its share of all the rooms let, though the guests would find as many without it (2026-12-29: 12 of 31 animals would have been called losers, and none of three half-empty hotels).
  */
 import { NURSERY, heartOf, type HeartId } from '../data/areas.ts'
 import { squareCells } from '../frontback/park.ts'

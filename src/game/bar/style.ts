@@ -19,7 +19,7 @@ export const ASIDE = { wide: 0 }
 /** Pixels kept clear at the window's top. */
 export const TOP = 8
 /** The window without the bar, a tray and its pages, in pixels of the page: where he builds. */
-export const roomOver = (): Rect => ({ left: 8, top: TOP, right: innerWidth - 8, bottom: innerHeight - (BAR_HIGH + TRAY_HIGH + 34) * words() })
+export const roomOver = (): Rect => ({ left: 8 + ASIDE.wide * words(), top: TOP, right: innerWidth - 8, bottom: innerHeight - (BAR_HIGH + TRAY_HIGH + 34) * words() })
 /** Under so many pixels of page (the size of the words counted in) the news lies on the bar in place of in it, and then the bar draws closer together. */
 export const NARROW = 1180
 const NARROWER = 1000
@@ -197,7 +197,6 @@ export const BAR_CSS = `
 .with-bar .ar .tools>.dim{align-self:center;max-width:220px;padding:0 10px}
 .with-bar .ar .tools>.sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
-.with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}
 .with-bar .run-threatens{top:auto!important;right:8px!important;bottom:calc(var(--b-foot) + 8px)}
 /* Near and far. */
 .with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .line-board,.with-bar[data-far] .gd-plates div:not(.bare):not(.at),.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}

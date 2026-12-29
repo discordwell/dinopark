@@ -101,7 +101,8 @@ import { givenComes } from '../../core/view/givenWords.ts'
 import { createDusk, lampsAt, type Light } from '../running/dusk.ts'
 import type { HudHandlers, HudView } from '../running/hud.ts'
 import { quietPens } from '../bar/boards.ts'
-import { TOP, roomOver } from '../bar/style.ts'
+import { ASIDE, TOP, WINDOW, roomOver } from '../bar/style.ts'
+import { viewBeside } from './besideTable.ts'
 import { boardHangs } from '../builder/fbScene.ts'
 import { boxOf } from '../bar/window.ts'
 import { barPage } from '../bar/bar.ts'
@@ -1076,17 +1077,23 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** To a thing of a zone, whatever it is, and its window opens: from the money's table and the guests' window (moneyTable.ts, whyGuests.ts). */
   const toThing = ({ area, kind, id }: Holding): void => {
-    if (kind === 'pen') return find(area, id)
-    const a = areaOf(r.isle, area), cells = kind === 'ride' || !a ? [] : cellsOf(a, kind, id)
+    const a = areaOf(r.isle, area), cells = !a || kind === 'ride' ? [] : cellsOf(a, kind, id), s = areaSpec(area)
     if (!a) return
-    setActive(area)
-    putDown()
-    staying = null
-    inspect = asked = null
-    if (kind === 'ride') { tab = 'rides'; lines.now().open(id); return }
-    if (cells.length) glideTo({ ...localOf(area, cells[cells.length >> 1]!), half: FOUND * 1.9 }, 1.1)
-    inspect = kind === 'loop' ? { kind } : kind === 'net' ? { kind: 'lookout', id: a.sky?.lookouts[0]?.id ?? -1 } : kind === 'young' ? { kind: 'nursery', id } : { kind: kind === 'station' ? 'building' : kind, id }
-    sound('ui.card', 0.7)
+    const xs = cells.map(xOf), ys = cells.map(yOf), of = { x0: Math.min(...xs) * M, z0: Math.min(...ys) * M, x1: (Math.max(...xs) + 1) * M, z1: (Math.max(...ys) + 1) * M }
+    // Beside the table it was pressed in, where that stands open; a ride goes over half a zone, and has no room beside it.
+    const to = !cells.length ? null : viewBeside(of, { w: innerWidth, h: innerHeight, list: ASIDE.wide ? (ASIDE.wide + 8) * words() : 0, card: (WINDOW.wide + 22) * words() }, FOUND * 1.9)
+    if (!to?.list) ui.account(false)
+    if (kind === 'pen') find(area, id)
+    else {
+      setActive(area)
+      putDown()
+      staying = null
+      inspect = asked = null
+      if (kind === 'ride') { tab = 'rides'; lines.now().open(id); return }
+      inspect = kind === 'loop' ? { kind } : kind === 'net' ? { kind: 'lookout', id: a.sky?.lookouts[0]?.id ?? -1 } : kind === 'young' ? { kind: 'nursery', id } : { kind: kind === 'station' ? 'building' : kind, id }
+      sound('ui.card', 0.7)
+    }
+    if (to) glideTo({ x: s.x + to.x, z: s.z + to.z, half: to.half }, 1.1)
   }
   /** And to a young one in its yard. */
   const findYoung = (area: HeartId, key: number): void => { setActive(area); glideTo({ ...localOf(area, yardOf(areaOf(r.isle, area))), half: FOUND * 1.9 }, 1.1); inspect = { kind: 'young', id: key } }

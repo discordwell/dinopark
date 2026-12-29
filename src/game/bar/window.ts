@@ -49,7 +49,7 @@ export interface WindowPlace {
  */
 export function windowPlace(el: HTMLElement, head: string, whole = false, article: ArticleId | (() => ArticleId | null) | null = null): WindowPlace {
   el.dataset.win = whole ? 'whole' : ''
-  let key: string | null = null, age = 0, taken = false, x = 0, y = 0, from: Rect | null = null
+  let key: string | null = null, age = 0, taken = false, x = 0, y = 0, from: Rect | null = null, rested = { x: -1, y: -1 }
   const pointer = { x: -1, y: -1 }
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onPointer, { capture: true })
@@ -78,9 +78,11 @@ export function windowPlace(el: HTMLElement, head: string, whole = false, articl
         key = now
         age = 0
         taken = false
+        rested = { ...pointer }
         from = pointer.x < 0 ? null : { left: pointer.x - ABOUT, right: pointer.x + ABOUT, top: pointer.y - ABOUT, bottom: pointer.y + ABOUT }
       } else age += seconds
-      const b = el.getBoundingClientRect(), under = pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
+      // Under his pointer it stands still, once he has moved that: opened from a list it came up where the list had been, and stayed there over its own thing (2026-12-29).
+      const b = el.getBoundingClientRect(), under = Math.hypot(pointer.x - rested.x, pointer.y - rested.y) > 3 && pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
       if (!taken && over && of) {
         x = Math.max(EDGE, Math.min(innerWidth - EDGE - b.width, (of.left + of.right - b.width) / 2))
         y = innerHeight - footHigh() - 11 * words() - b.height

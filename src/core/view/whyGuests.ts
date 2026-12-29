@@ -19,7 +19,8 @@ import { WHY_FEW } from './whyWords.ts'
 /** One thing that keeps guests away. `who`: the names of those it is about; `to`: what the game goes to at a press, `tray`: the sign it opens. */
 export interface Loss<K extends string = string> { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land' }
 /** The same as a row of the window: one for each reason, however many it is about. */
-export interface Short { readonly key: string; readonly says: string; readonly guests: number; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land' }
+/** `to`: every one of those it is about, the worst first. */
+export interface Short { readonly key: string; readonly says: string; readonly guests: number; readonly to?: readonly string[]; readonly tray?: 'animals' | 'houses' | 'land' }
 /** One pen in the list of them. */
 export interface PenLine { readonly to: string; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly stars: 0 | 1 | 2 | 3; readonly guests: number; readonly lack: Lack }
 
@@ -29,9 +30,8 @@ export function largest<K extends string>(all: readonly Loss<K>[], says: Readonl
   const by = new Map<K, Loss<K>[]>()
   for (const l of all) if (l.guests > 0.5) by.set(l.why, [...(by.get(l.why) ?? []), l])
   return [...by].map(([key, of]): Short => {
-    // Where it is about several the worst of them is gone to.
-    const [worst] = of.sort((a, b) => b.guests - a.guests), who = of.flatMap((l) => l.who ?? [])
-    return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(worst!.to ? { to: worst!.to } : {}), ...(worst!.tray ? { tray: worst!.tray } : {}) }
+    const [worst] = of.sort((a, b) => b.guests - a.guests), who = of.flatMap((l) => l.who ?? []), to = of.flatMap((l) => l.to ?? [])
+    return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(worst!.tray ? { tray: worst!.tray } : {}) }
   }).filter((s) => s.guests >= LEAST).sort((a, b) => b.guests - a.guests).slice(0, ROWS)
 }
 

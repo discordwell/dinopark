@@ -27,7 +27,7 @@ import { jeepGateCells, rangeNight, starvesIn } from '../../core/areas/range.ts'
 import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { billsM, leaseShareOf } from '../../core/areas/day.ts'
-import { areaName, areaOf, inWords, nameOf, waysOn, type Isle, type Range } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, waysOn, type Isle, type Range } from '../../core/areas/state.ts'
 import { placeOnIsle } from '../../core/journey/place.ts'
 import { LAND } from './landWords.ts'
 import { forSale, kinOf, type Owned } from '../../core/areas/bred.ts'
@@ -335,7 +335,7 @@ const TURNED: ReadonlySet<Tool['kind']> = new Set(['crate', 'pen', 'building', '
 export interface AreasUi {
   draw(m: UiModel): void
   /** What each area brings and costs, shown or put away. */
-  account(): void
+  account(show?: boolean): void
   readonly el: HTMLElement
   /** What stands over the ground on the left and by a clicked thing: nothing said over a head is drawn across it. */
   readonly panels: readonly HTMLElement[]
@@ -871,8 +871,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         tip.style.top = px(Math.round(to.y))
       } else tipSide = 0
     },
-    account() { acctOpen = !acctOpen },
-    dispose() { window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
+    account(show = !acctOpen) { acctOpen = show },
+    dispose() { ASIDE.wide = 0; window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

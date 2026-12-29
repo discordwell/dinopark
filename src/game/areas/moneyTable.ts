@@ -13,19 +13,22 @@ import { LOAN, type HeartId } from '../../core/data/areas.ts'
 import { PART_NAME } from '../../core/view/fbWords.ts'
 import { ridesOf } from '../../core/frontback/rides.ts'
 import { look } from '../bar/look.ts'
+import { BAR_HIGH, NARROW, NEWS_HIGH } from '../bar/style.ts'
 import { esc } from '../builder/panels.ts'
 import { RANGE_OF, SAY } from './areasWords.ts'
 import { EGG } from './broodUi.ts'
 
 export const MONEY_CSS = `
-.with-bar .ar .acct{left:8px;right:auto;width:320px;padding:0;max-height:calc(100cqh - var(--b-foot,44px) - 24px);display:flex;flex-direction:column;background:var(--b-paper);color:var(--b-ink);border:0;border-radius:var(--b-round);box-shadow:var(--b-shade);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums}
+.with-bar .ar .acct{--foot:${BAR_HIGH}px;left:8px;right:auto;bottom:calc(var(--foot) + 8px);width:320px;padding:0;max-height:calc(100cqh - var(--foot) - 24px);display:flex;flex-direction:column;background:var(--b-paper);color:var(--b-ink);border:0;border-radius:var(--b-round);box-shadow:var(--b-shade);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums}
 .ar .acct .line{display:grid;grid-template-columns:22px 1fr 48px 48px 52px;align-items:center;gap:0 4px;box-sizing:border-box;width:100%;min-height:25px;padding:1px 12px 1px 8px;text-align:right}
 .ar .acct .line>:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ar .acct .line b{font-weight:600}
-.ar .acct .head{flex:none;min-height:32px;background:var(--b-head);color:var(--b-dim)}.ar .acct .head>:nth-child(2){font:700 var(--b-title)/1.2 var(--b-type);color:var(--b-head-ink)}
+.ar .acct .head{flex:none;min-height:32px;background:var(--b-head);color:var(--b-head-ink)}.ar .acct .head>span{opacity:.7}.ar .acct .head>:nth-child(2){font:700 var(--b-title)/1.2 var(--b-type);opacity:1}
 .ar .acct .rows{overflow:hidden auto;scrollbar-width:thin;padding-bottom:6px}
 .ar .acct button.line{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer}.ar .acct button.line:hover{background:var(--b-sunk)}
 .ar .acct .zone>i{justify-self:center;width:8px;height:8px;transition:rotate .1s}.ar .acct .zone.open{font-weight:600}.ar .acct .zone.open>i{rotate:90deg}
 .ar .acct .thing{background:var(--b-sunk)}.ar .acct .thing>i{width:22px;height:21px}.ar .acct button:is(.loses,.losers){color:var(--b-low)}.ar .acct button.losers{font-weight:700}.ar .acct .sum{margin-top:3px;border-top:1.5px solid var(--b-ink);font-weight:700}
+/* The news lies on the bar there, and lay on the table's last rows. */
+@container page (max-width:${NARROW}px){.with-bar .ar .acct{--foot:${BAR_HIGH + NEWS_HIGH}px}}
 `
 
 const ARROW = '<svg viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M2 0 9 5 2 10Z"/></svg>'
@@ -56,10 +59,11 @@ export interface MoneyTable {
 }
 export function createMoneyTable(goes: (t: Holding) => void): MoneyTable {
   const open = new Set<HeartId | 'losers'>()
-  const m = (n: number): string => (Math.abs(n) < 0.05 ? '' : Math.abs(n).toFixed(1)), left = (n: number): string => `<b class="${n < -0.05 ? 'bad' : 'good'}">${n < 0 && m(n) ? '−' : '+'}${m(n) || '0.0'}</b>`
-  const sums = (inM: number, outM: number): string => `<span>${m(inM)}</span><span>${m(outM)}</span>${left(inM - outM)}`
+  const m = (n: number): string => (Math.abs(n) < 0.05 ? '' : Math.abs(n).toFixed(1)), left = (n: number, bad: boolean): string => `<b class="${bad ? 'bad' : n < -0.05 ? '' : 'good'}">${n < 0 && m(n) ? '−' : '+'}${m(n) || '0.0'}</b>`
+  // Of a thing red is what he can do something about, its name and its number: the hotel that came with the island cannot be sold, and both are black.
+  const sums = (inM: number, outM: number, bad = inM - outM < -0.05): string => `<span>${m(inM)}</span><span>${m(outM)}</span>${left(inM - outM, bad)}`
   const plain = (name: string, outM: number): string => `<div class="line"><i></i><span>${esc(name)}</span>${sums(0, outM)}</div>`
-  const thing = (isle: Isle, b: Brings): string => { const { name, icon } = thingIs(isle, b); return `<button class="line thing${losesMoney(b) ? ' loses' : ''}" data-money="goes" data-area="${b.area}" data-kind="${b.kind}" data-id="${b.id}"><i>${icon}</i><span>${esc(name)}</span>${sums(b.bringsM, b.costsM)}</button>` }
+  const thing = (isle: Isle, b: Brings): string => { const { name, icon } = thingIs(isle, b); return `<button class="line thing${losesMoney(b) ? ' loses' : ''}" data-money="goes" data-area="${b.area}" data-kind="${b.kind}" data-id="${b.id}"><i>${icon}</i><span>${esc(name)}</span>${sums(b.bringsM, b.costsM, losesMoney(b))}</button>` }
   return {
     draw(isle, r) {
       const all = eachBrings(isle), losers = all.filter(losesMoney).sort((p, q) => p.leavesM - q.leavesM), guardsM = r.areas.reduce((n, a) => n + a.guardsM, 0)

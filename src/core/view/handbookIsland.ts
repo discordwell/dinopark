@@ -113,7 +113,8 @@ const ISLAND = [
   article('money-on-the-island', 'Money on the island',
     table(['*Lease*', 'Each month'], ['In any case', millions(HOLD.leaseM)], [`Of income between ${millions(HOLD.clearM)} and ${millions(HOLD.richM)}`, percent(HOLD.leaseShare)], ['Of all above', percent(HOLD.richShare)], ['Once you own the town', 'none']),
     table(['*Prices*: each one you have', 'The next costs more'], ['Animal of a kind', change(DEARER.animal)], ['Resort', `+${millions(DEARER.resortM)}`], ['Plot', change(LAND_M.more)]),
-    `An empty plot sells for ${share(LAND_M.back)}.`),
+    `An empty plot sells for ${share(LAND_M.back)}.`,
+    'In the table of zones a thing *brings* what the island would earn less each month without it, rooms and all.'),
 ] as const
 export type IslandArticle = (typeof BREEDING)[number]['id'] | (typeof ISLAND)[number]['id']
 

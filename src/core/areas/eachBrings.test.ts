@@ -25,7 +25,7 @@ describe('what each thing brings', () => {
     expect(sold).toBeGreaterThan(2)
   })
 
-  // Reckoned at its own door, a small animal eats more than its guests pay to look at it: 16 of 39 would have been called losers, and every one of them sold is a loss.
+  // Reckoned at its own door, a small animal eats more than its guests pay to look at it: 12 of 31 would have been called losers, and all but one of them are worth keeping.
   it('does not call an animal a loser whose guests pay for more than the look at it', () => {
     let small = 0
     for (const isle of isles) {

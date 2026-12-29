@@ -30,7 +30,7 @@ import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { createOwnLine } from './ownLine.ts'
-import { BAR_CSS, NARROW, NEWS_ACT, NEWS_WIDE, newsText } from './style.ts'
+import { ASIDE, BAR_CSS, NARROW, NEWS_ACT, NEWS_WIDE, newsText } from './style.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | BookPage | 'menu'
@@ -202,6 +202,9 @@ function createPage(overlay: HTMLElement): BarPage {
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
+  /** Of a reason that is about several the first is gone to, and at each press after that the next: by the one he was at last, for those he has mended are in the list no more. */
+  const been = new Map<string, string>()
+  const nextOf = (key: string, all: readonly string[]): string => { const to = all[(all.indexOf(been.get(key) ?? '') + 1) % all.length]!; been.set(key, to); return to }
   /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
   let awaits: string | null = null
   const opensLetter = (key: string): void => { openBook('inbox'); bringsUp = time + 0.4; if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
@@ -286,6 +289,8 @@ function createPage(overlay: HTMLElement): BarPage {
     const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
     const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
     if (win.style.left !== left) win.style.left = left
+    // The list that was opened from it lies at the left, and where the page has no room for both it is what he wants to read.
+    if (ASIDE.wide > 0 && parseFloat(left) < ASIDE.wide + 8) return openBook(null)
     const nib = win.querySelector<HTMLElement>('.nib')!, at = `${Math.round(Math.max(6, Math.min(win.offsetWidth - 24, mid - parseFloat(left) - 9)))}px`
     if (nib.style.left !== at) nib.style.left = at
   }
@@ -351,7 +356,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
-      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(s.to); if (s?.tray) openSign(s.tray); play('opens'); break }
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to)); if (s?.tray) openSign(s.tray); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }
