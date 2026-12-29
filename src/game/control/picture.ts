@@ -331,8 +331,10 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // ---- the seconds. Amber by each team that is seen on its way.
       for (const u of e.units) {
         if (u.kind !== 'team' || u.comesAt > e.tick || !u.aim || !('beast' in u.aim) || u.mode === 'stand' || u.mode === 'post' || !armed(u)) continue
-        const p = onScreen(v, unitSpot(u))
-        countdown(c, arrives(e, u, e.beasts[u.aim.beast]!), { x: p.x, y: p.y - 24 * ui }, 19 * ui, ui, LOOK.crew, { mid: true })
+        const b = e.beasts[u.aim.beast]!, p = onScreen(v, unitSpot(u)), q = onScreen(v, atOf(b))
+        // Beside the animal already: the number is on its card, and here it would lie under the animal's own.
+        if (Math.hypot(p.x - q.x, p.y - q.y) < 100 * ui) continue
+        countdown(c, arrives(e, u, b), { x: p.x, y: p.y - 24 * ui }, 19 * ui, ui, LOOK.crew, { mid: true })
       }
       // And over each animal its name, when it has them, and beside that when it is stopped.
       for (const { beast: b, danger: d, stop, late } of threats) {

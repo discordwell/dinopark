@@ -66,7 +66,7 @@ export const CSS = `
 .ctl-sum svg{height:calc(24px*var(--u));width:calc(24px*var(--u))}
 .ctl-sum .dead{color:${LOOK.people};font-size:calc(24px*var(--u))}
 .ctl-sum .hurt{color:${LOOK.crew}}
-.ctl-bill{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:calc(16px*var(--u));align-items:center;padding:calc(24px*var(--u)) calc(38px*var(--u));background:rgba(7,10,11,.94);border:1px solid ${LOOK.panelLine};pointer-events:none}
+.ctl-bill{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:max-content;max-width:94%;box-sizing:border-box;display:flex;flex-direction:column;gap:calc(16px*var(--u));align-items:center;padding:calc(24px*var(--u)) calc(38px*var(--u));background:rgba(7,10,11,.94);border:1px solid ${LOOK.panelLine};pointer-events:none}
 .ctl-bill div{display:flex;gap:calc(26px*var(--u));align-items:center;font-size:calc(22px*var(--u))}
 .ctl-bill div span{display:flex;gap:calc(8px*var(--u));align-items:center}
 .ctl-bill svg{height:calc(28px*var(--u));width:calc(28px*var(--u))}
