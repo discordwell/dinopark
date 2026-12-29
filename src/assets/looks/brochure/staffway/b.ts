@@ -2,7 +2,7 @@
 import { type Cut, type V, PI, blue, cream, glass, gold, ink, lemon, mint, orange, paper, sea, tile } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { ochre, steel, zinc } from '../works.ts'
-import { BORE, SQUARE, type Lit, type Mouth, type Run, type Staffway } from './seam.ts'
+import { BORE, SQUARE, type Door, type Lit, type Mouth, type Run, type Staffway } from './seam.ts'
 
 const deep = '#09293c'
 const half = SQUARE / 2
@@ -505,10 +505,10 @@ function apron(m: Cut, side: number) {
   }
 }
 
-function mouth(m: Cut, { yard, lit }: Mouth) {
+function mouth(m: Cut, { yard, lit }: Mouth, paving = apron) {
   const side = yard === 'front' ? 0 : yard === 'left' ? -1 : 1
   const x = 3.72 * side, z = side ? 6.66 : -6.44
-  if (lit === 'still') apron(m, side)
+  if (lit === 'still') paving(m, side)
   m.at([x, 0, z], 0, () => {
     if (lit !== 'still') return highlight(m, lit, 5.45, 7.12, 1.32)
     portal(m)
@@ -548,4 +548,309 @@ function way(roof: Roof): Staffway {
 }
 
 export const ways = { ribs: way('ribs'), cut: way('cut'), seam: way('seam') }
-export const b: Staffway = ways.ribs
+
+// Only the crown of the vault breaks the surface. The colours follow
+// the curvature, including over the little raised seams between castings.
+const vault: readonly Fold[] = [
+  [0.79, 0.428, '#bee0c5'], [1.85, 0.378, '#88bda9'],
+  [2.69, 0.245, '#4d9089'], [3.36, 0, '#215e68'],
+]
+const welt: readonly Fold[] = [
+  [0.79, 0.52, '#99c5b3'], [1.85, 0.457, '#6aa497'], [2.69, 0.245, '#317870'],
+]
+
+function flange(m: Cut, edge = false) {
+  const top = across(welt, (x, y) => [x, y, 0])
+  for (const s of edge ? [1] : [-1, 1]) {
+    const foot = across(vault.slice(0, 3), (x, y) => [x, y, s * 0.18])
+    shell(m, welt, top, foot)
+  }
+}
+
+// A bevelled gunmetal collar with the sun catching its far lip. A pair
+// of thin guards stand proud of the amber bull's-eye.
+function bullseye(m: Cut, detailed: boolean, flush = false) {
+  const n = detailed ? 12 : 10
+  const circle = (r: number, y: number) => Array.from({ length: n }, (_, i): V => {
+    const a = i * 2 * PI / n
+    return [r * Math.cos(a), y, r * Math.sin(a)]
+  })
+  const height = flush ? 0.045 : 0.5
+  const rim = circle(1.27, flush ? height : 0.457)
+  const pane = circle(0.88, height)
+  if (detailed) skin(m, '#276275', circle(1.42, 0.34), rim)
+  else if (!flush) {
+    // On the shorter castings the bezel seats directly on the curve.
+    const [x, y] = vault[0]!, [outer, low] = vault[1]!
+    for (const p of rim) p[1] = y - Math.max(0, Math.abs(p[0]) - x) * (y - low) / (outer - x)
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n
+    m.quad(i < n / 2 ? '#275967' : '#58868a', rim[i]!, rim[j]!, pane[j]!, pane[i]!)
+  }
+  lamp(m, () => cap(m, '#ffc654', pane))
+  for (const x of [-0.32, 0.32]) flat(m, ink, x, height + 0.025, 0, 0.129, 1.87)
+  m.tri(paper, [-0.18, height + 0.024, -0.65], [-0.18, height + 0.024, -0.11], [0.21, height + 0.024, -0.56])
+}
+
+// The ragged lips of sod are separate from the sweep. They can run up
+// and over a joint, but always come down to the lawn before a tile edge.
+function sod(m: Cut, side: number, start: number, end: number, wide: boolean) {
+  const outline: [number, number][] = wide
+    ? [[0, 3.47], [0.21, 2.78], [0.33, 2.87], [0.63, 2.28], [0.71, 2.45], [0.87, 2.65], [1, 3.47]]
+    : [[0, 3.47], [0.32, 2.6], [0.65, 2.86], [1, 3.47]]
+  const hem: V[] = outline.map(([u, x]) => [side * x, (3.47 - x) * 0.394, -start - u * (end - start)])
+  const root: V = [side * 3.47, 0, -(start + end) / 2]
+  m.surface = wide ? tile.summit : tile.lawn
+  for (let i = 1; i < hem.length; i++) {
+    m.tri(turf, hem[i - 1]!, hem[i]!, root)
+  }
+  m.surface = tile.enamel
+  if (wide) {
+    const [x, y, z] = hem[3]!
+    m.tri('#4f954e', hem[2]!, [x - 0.04 * side, y - 0.123, z], hem[3]!)
+    m.tri('#357d50', hem[3]!, [x - 0.04 * side, y - 0.123, z], hem[4]!)
+  }
+}
+
+function blades(m: Cut, side: number, d: number) {
+  for (let i = -1; i <= 1; i++) {
+    const x = side * 3.12
+    m.tri(i ? '#319753' : '#badc54', [x, 0.13, -d - 0.21], [x + side * 0.14, 0.135, -d + 0.22],
+      [x - side * (0.34 + 0.19 * i), i ? 0.44 : 0.548, -d + 0.55 * i])
+  }
+}
+
+// A little spray tucked in the grass above a shoulder.
+function sprig(m: Cut, side: number, d: number) {
+  const root: V = [side * 2.88, 0.17, -d]
+  for (let i = -2; i <= 2; i++) {
+    const blade: V = [side * (2.36 + 0.21 * i), i % 2 ? 0.54 : 0.47, -d + 0.37 * i]
+    m.tri(i % 2 ? '#468c50' : '#99cf4e', root, blade, [blade[0] + side * 0.42, 0.425, blade[2] + 0.24])
+  }
+}
+
+// A narrow, crooked tongue of turf over one plate in a long straight.
+function tongue(m: Cut) {
+  const bank = (side: number) => across(vault, (x, y) =>
+    [x, y ? y + 0.074 : 0, -5.49 + x * 0.441 + side * (0.43 + 0.24 * Math.sin(x * 4 + side))])
+  const near = bank(1), far = bank(-1)
+  m.surface = tile.summit
+  skin(m, turf, far, near, false)
+  m.surface = tile.enamel
+  for (const edge of [near, far]) {
+    const lip = edge.slice(1, -1)
+    skin(m, '#409650', lip, lip.map(([x, y, z]) => [x, y - 0.074, z + (edge === near ? 0.09 : -0.09)]), false)
+  }
+  sprig(m, -1, 6.66)
+}
+
+// Radial sections through a quarter turn, with straight tangents where
+// it runs into its neighbours. Three lights, seven metres apart.
+function turn(m: Cut) {
+  const radius = 9
+  const station = (t: number, lead = 0) => across(vault, (x, y) => [
+    radius - (radius - x) * Math.cos(t) + lead * Math.sin(t), y,
+    (radius - x) * Math.sin(t) - radius + lead * Math.cos(t),
+  ])
+  let last = station(0, -3)
+  for (let i = 0; i <= 8; i++) {
+    const a = i * PI / 16, next = station(a)
+    shell(m, vault, last, next)
+    last = next
+    m.at([radius * (1 - Math.cos(a)), 0, radius * (Math.sin(a) - 1)], a, () => {
+      if (!(i % 4)) bullseye(m, false)
+      else if (!(i % 2)) flange(m)
+      if (i === 1 || i === 6) sod(m, -1, -2.1, 2.2, true)
+      if (i === 3 || i === 7) sod(m, 1, -1.65, 1.65, false)
+      if (i === 3 || i === 6) sprig(m, i === 3 ? 1 : -1, 0)
+    })
+  }
+  shell(m, vault, last, station(PI / 2, 3))
+  m.at([0, 0, -half], 0, () => flange(m, true))
+  m.at([half, 0, 0], -PI / 2, () => flange(m, true))
+}
+
+// Each branch meets the next on the diagonal of their intersecting vaults.
+// At a cut the crown falls the last few centimetres under the paving.
+function barrel(m: Cut, from: number, to: number, left: boolean, right: boolean) {
+  const at = (d: number, low = false) => across(vault, (x, y) => {
+    const mitre = x < 0 ? left : right
+    return [x, low ? Math.min(0.025, y) : y, d === 0 && mitre ? -Math.abs(x) : -d]
+  })
+  const a = at(from ? from + 0.41 : 0), b = at(to < half ? to - 0.41 : half)
+  shell(m, vault, a, b)
+  if (from) shell(m, vault, at(from, true), a, '#285762')
+  else if (left || right) {
+    const [, y, col] = vault[0]!
+    m.tri(col, a[vault.length - 1]!, [0, y, 0], a[vault.length]!)
+  }
+  if (to < half) shell(m, vault, b, at(to, true), '#285762')
+}
+
+// Under the yard entrance the casting is nearly buried, flush with
+// the cart's paving. The high part starts clear of the ramp in any turn.
+function buriedFoot(m: Cut, from: number, to: number) {
+  const low = (d: number) => across(vault, (x, y) => [x, Math.min(0.021, y), -d])
+  const tip = low(Math.min(to, 9.99))
+  shell(m, vault, low(Math.max(4, from)), tip)
+  // Where the casting leaves the bank there is a short fold of turf
+  // over each haunch, clear of both the yard stones and the deck light.
+  if (from < 6) {
+    m.surface = tile.slope
+    for (const s of [-1, 1]) {
+      const lip: V = [s * 2.46, 0.24, -5.37]
+      const end = Math.min(to, 7)
+      const foot: V[] = [[s * 3.46, 0, -4.57], [s * 2.23, 0.021, -4.57],
+        [s * 2.46, 0.021, -5.37], [s * 3.46, 0, -end]]
+      for (let i = 0; i < foot.length; i++) m.tri(turf, lip, foot[i]!, foot[(i + 1) % foot.length]!)
+    }
+    m.surface = tile.enamel
+  }
+  if (to < half) return
+  shell(m, vault, tip, across(vault, (x, y) => [x, y, -half]))
+  sod(m, -1, 10.08, 11.95, false)
+  m.at([0, 0, -8], 0, () => bullseye(m, false, true))
+}
+
+function buried(m: Cut, r: Run) {
+  const { joins, over, sky, lit } = r
+  if (lit !== 'still' || over === 'water') return run('ribs', m, r)
+  const open = sky.map((o, i) => joins & (1 << i) ? o : null)
+  const middle = sky.some(Boolean) && sky.every((o, i) => !(joins & (1 << i)) || o?.[0] === 0)
+  const centre = middle && over !== 'mouth'
+  if (centre && joins === 3 && open[0]?.[1] === half && open[1]?.[1] === half) return turn(m)
+  const detailed = joins === 1 || joins === 5
+  if (centre) bullseye(m, detailed)
+  for (let i = 0; i < 4; i++) {
+    const arm = open[i]
+    m.at([0, 0, 0], -i * PI / 2, () => {
+      if (!arm) {
+        if (centre) shoulder(m, vault)
+        return
+      }
+      const [from, to] = arm
+      if (to === half) m.at([0, 0, -half], 0, () => flange(m, true))
+      if (over === 'mouth') {
+        buriedFoot(m, from, to)
+        return
+      }
+      barrel(m, from, to, middle || open[(i + 3) % 4]?.[0] === 0, middle || open[(i + 1) % 4]?.[0] === 0)
+      if (to < half && !middle) {
+        m.at([0, 0, -3.25], 0, () => bullseye(m, detailed))
+        return
+      }
+      if (!from) m.at([0, 0, -4], 0, () => flange(m))
+      if (to === half) m.at([0, 0, -8], 0, () => bullseye(m, detailed))
+      if (to < half) return
+      const s = i % 2 ? -1 : 1
+      sod(m, s, Math.max(4.04, from + 0.5), i ? 9.18 : 11.6, detailed)
+      sod(m, -s, i ? 7.24 : 6.89, 11.67, detailed)
+      if (joins !== 15) sprig(m, -s, 9.64)
+      if (!from && detailed) {
+        sod(m, -s, 0.15, 5.28, true)
+        blades(m, -s, 2.62)
+        if (joins === 5 && !i) tongue(m)
+      } else if (!from) {
+        blades(m, s, 6.1)
+      }
+    })
+  }
+}
+
+// The last half casting flares up into the door. If the feed comes in
+// from one cheek, turn the neck in behind the hinges to clear the steps.
+function neck(m: Cut, from: Door['from']) {
+  const hand = from === 'behind' ? 0 : from === 'left' ? -1 : 1
+  m.at([0, 0, 0], -hand * PI / 2, () => {
+    const fence = across(vault, (x, y) => [x, y, -4.6])
+    const base = across(vault, (x, y) => [x * 0.97 - hand * 0.26, y * 1.72, -3.39])
+    const throat = across(vault, (x, y) => [x * (hand ? 0.45 : 0.71) - hand * 1.32, y * 3.65, -2.04])
+    shell(m, vault, fence, base)
+    shell(m, vault, base, throat)
+    m.at([0, 0, -4.6], 0, () => flange(m, true))
+  })
+}
+
+function clump(m: Cut, x: number, y: number, z: number, size: number) {
+  m.at([x, y, z], x + z, () => {
+    for (let i = 0; i < 7; i++) m.at([0, 0, 0], i * 2 * PI / 7, () => {
+      const crown: V = [0, 0.71 + 0.32 * (i % 3), 1.09 - 0.16 * (i % 3)]
+      m.tri('#208456', [-0.38, 0, 0], [0, 0.6, 0.54], crown)
+      m.tri(i % 2 ? '#b3d95c' : '#89cc42', [0, 0.6, 0.54], [0.42, 0, 0], crown)
+    })
+  }, size)
+}
+
+// The edges of the two grassy banks die into the passing vault. All
+// paving here is on the approach side of the portal.
+function forecourt(m: Cut, side: number) {
+  if (side) {
+    m.at([0, 0, 0], 0, () => {
+      const y = 0.067
+      m.quad('#c6a177', [-0.35, y, 6.49], [-0.35, y, 9.98], [9.51, y, 9.98], [7.55, y, 6.49])
+      m.quad('#c6a177', [7.55, y, 6.49], [9.51, y, 9.98], [half, y, 8], [half, y, -8])
+      m.tri('#c6a177', [7.55, y, 6.49], [half, y, -8], [8.78, y, -3.26])
+      // Continue the turf behind the end wall, clear of the descending aisle.
+      m.surface = tile.slope
+      const toe: V[] = [[-5.54, 0, 3.78], [-5.03, 0, -3.88], [-3.24, 0, -5.54],
+        [0.23, 0, -6.13], [4.01, 0, -5.13], [7.13, 0, -2.45], [8.14, 0, 0.91],
+        [0.55, 0, 0.91], [-0.54, 0, 5.83], [-3.92, 0, 5.51]]
+      const top: V[] = [[-2.73, 0.71, 1.41], [-1.59, 1.1, -1.06], [0.01, 1.44, -2.1],
+        [1.78, 1.61, -1.76], [3.5, 1.92, -1.44], [5.04, 1.45, -0.53], [6.4, 1.31, 0.97],
+        [0.34, 1.6, 0.97], [-0.58, 0.79, 3.42], [-1.96, 0.61, 3.04]]
+      skin(m, turf, toe, top)
+      m.surface = tile.summit
+      cap(m, turf, top.slice(0, 8))
+      m.quad(turf, top[0]!, top[7]!, top[8]!, top[9]!)
+      m.surface = tile.enamel
+      clump(m, -3.04, 0.58, 1.58, 1.18)
+      clump(m, -3.42, 0.24, 3.98, 0.77)
+      clump(m, 1.78, 1.47, -1.74, 1.31)
+      clump(m, -2.51, 0.28, -4.77, 0.79)
+      // Roll the turf up against the outside of the ramp, over the
+      // flush light where an arm passes directly beneath the sill.
+      const edge: V[] = [[-2.26, 0, 4.39], [-2.64, 0, 6.23], [-1.83, 0, 8.7], [-1.64, 0, 9.58]]
+      const bank: V[] = [[0, 0.26, 4.54], [-0.54, 0.91, 6.36], [-0.42, 0.62, 8.37], [-0.35, 0.11, 9.64]]
+      m.surface = tile.slope
+      skin(m, turf, edge, bank, false)
+      m.surface = tile.summit
+      skin(m, turf, bank, [[1.02, 0, 4.54], [0.42, 0, 6.36], [0.44, 0, 8.37], [-0.28, 0, 9.64]], false)
+      m.surface = tile.enamel
+      clump(m, -1.05, 0.38, 8.01, 0.62)
+    }, [side, 1, 1])
+  } else {
+    // Below the paving if a public walk crosses the laboratory approach.
+    const y = 0.02
+    for (const s of [-1, 1]) {
+      const strip = (col: string, a: number, b: number) => {
+        m.quad(col, [s * a, 0.066, -4.5], [s * b, 0.066, -4.5], [s * b, 0.066, -4], [s * a, 0.066, -4])
+        m.quad(col, [s * a, y, -4], [s * b, y, -4], [s * b, y, half], [s * a, y, half])
+      }
+      strip('#bc9873', 0, 1.06)
+      strip('#a37a51', 1.06, 1.74)
+      strip('#bc9873', 1.74, 4)
+      // The earth behind the arch spills down to the sides of the sill.
+      m.at([0, 0, 0], 0, () => {
+        const toe: V[] = [[4, 0, -4.03], [6.89, 0, -4.03], [7.1, 0, -5.8], [6.59, 0, -8.77], [5.16, 0, -10.43]]
+        const crest: V[] = [[4.61, 0.28, -4.55], [5.65, 0.67, -4.88], [5.82, 1.08, -6.27], [5.62, 1.87, -8.07], [4.71, 1.46, -9.47]]
+        m.surface = tile.slope
+        skin(m, turf, toe, crest, false)
+        m.surface = tile.summit
+        skin(m, turf, crest, crest.map(([x, , z]) => [x - 0.98, 0, z - 0.24]), false)
+        m.surface = tile.enamel
+        clump(m, 5.55, 0.55, -4.97, 0.74)
+        clump(m, 6.51, 0.06, -5.12, 0.59)
+      }, [s, 1, 1])
+    }
+  }
+}
+
+export const b: Staffway = {
+  run: buried,
+  door(m, d) {
+    if (d.lit === 'still') neck(m, d.from)
+    ends.door(m, d)
+  },
+  mouth: (m, d) => mouth(m, d, forecourt),
+}
