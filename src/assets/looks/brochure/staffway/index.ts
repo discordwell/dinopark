@@ -1,13 +1,12 @@
 /** The looks there are of the keepers' tunnels, and how an entity's variant names a piece of one. */
-import { b, ways } from './b.ts'
-import { b0 } from './b0.ts'
+import { b } from './b.ts'
 import { ShaderMaterial, type Mesh } from 'three'
 import { Cut, tile, type Press } from '../ink.ts'
 import { ALL_SKY, FROM, LIT, OPENS, OVER, YARD, type Door, type Mouth, type Run, type Sky, type Staffway } from './seam.ts'
 
 export * from './seam.ts'
 
-const LOOKS = { b, b0, ...ways } as const satisfies Record<string, Staffway>
+const LOOKS = { b } as const satisfies Record<string, Staffway>
 export type StaffwayLook = keyof typeof LOOKS
 export const STAFFWAY_LOOKS = Object.keys(LOOKS) as readonly StaffwayLook[]
 

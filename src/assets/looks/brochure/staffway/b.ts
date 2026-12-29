@@ -33,115 +33,9 @@ function slab(x: number, y: number, z: number, cut: number): V[] {
   ]
 }
 
-type Roof = 'ribs' | 'cut' | 'seam'
-
-// Half sections, from the flat crown outwards. Each ink belongs to the
-// facet ending at that point. The last fold disappears into the lawn.
-type Fold = readonly [x: number, y: number, ink: string]
 const turf = '#75bc61'
-const sections: Record<Roof, readonly Fold[]> = {
-  ribs: [
-    [1.66, 0.24, '#a8c4bd'], [2.35, 0.185, '#80a6a3'],
-    [2.92, 0.09, '#517887'], [3.13, 0, ink],
-  ],
-  cut: [
-    [1.66, 0.24, '#a8c4bd'], [2.21, 0.17, '#80a6a3'], [2.63, 0.06, '#385b69'],
-    [3.22, 0.37, '#ab6841'], [3.43, 0, '#f4c37b'],
-  ],
-  seam: [
-    [1.87, 0.24, turf], [2.12, 0.15, turf], [2.51, 0.2, '#397762'],
-    [2.79, 0.18, '#badeae'], [2.98, 0, '#29655a'],
-  ],
-}
 
 type Section = (x: number, y: number) => V
-function across(profile: readonly Fold[], at: Section) {
-  const row = profile.map(([x, y]) => at(-x, y)).reverse()
-  for (const [x, y] of profile) row.push(at(x, y))
-  return row
-}
-
-function shell(m: Cut, profile: readonly Fold[], a: V[], b: V[], shade?: string) {
-  for (let i = 0; i + 1 < a.length; i++) {
-    const col = shade ?? profile[Math.abs(i + 1 - profile.length)]![2]
-    m.surface = col === turf ? tile.lawn : tile.enamel
-    m.quad(col, a[i]!, a[i + 1]!, b[i + 1]!, b[i]!)
-  }
-  m.surface = tile.enamel
-}
-
-// A rolled joint every eight metres. Neighbours each supply half a fold.
-function rib(m: Cut, roof: Roof, edge = false) {
-  if (roof === 'seam') return
-  const p = sections[roof].slice(0, 3)
-  const line = (z: number, rise: number) => across(p, (x, y) =>
-    [x, y + (Math.abs(x) === p[2]![0] ? 0.026 : rise), z])
-  const ridge = line(0, 0.164)
-  if (!edge) skin(m, '#e7e9cf', line(-0.43, 0.026), ridge, false)
-  skin(m, edge ? '#d4dfcc' : '#4c6975', ridge, line(0.43, 0.026), false)
-}
-
-function joint(m: Cut, roof: Roof, d: number) {
-  const p = sections[roof].slice(0, 3)
-  const line = (z: number) => across(p, (x, y) => [x, y + 0.048, z - d])
-  skin(m, '#6e8d8e', line(-0.072), line(0.072), false)
-}
-
-// A warm pane behind dark louvres, held by two brass dogs. Only the
-// pane shines, keeping a single compact pool of light under each hatch.
-function grating(m: Cut, roof: Roof, room = 4) {
-  const long = roof === 'seam'
-  const x = long ? 1.82 : 1.58, z = long ? Math.min(room - 0.32, 3.06) : 1.53
-  const lip = slab(x - 0.13, 0.31, z - 0.12, 0.34)
-  skin(m, long ? '#82aaa3' : '#65828a', slab(x, 0.215, z, 0.44), lip)
-  cap(m, ink, lip)
-  const pane = Math.min(z - 0.35, 1.33)
-  lamp(m, () => flat(m, '#ffbf51', 0, 0.34, 0, 2.24, 2 * pane))
-  const count = long ? 5 : 2, pitch = (z - 0.42) / (count + 0.25)
-  for (let i = -count; i <= count; i++) {
-    flat(m, i % 2 ? '#50727a' : '#325565', 0, 0.375, i * pitch, long ? 2.65 : 2.28, pitch * 0.5)
-  }
-  flat(m, zinc, 0, 0.414, 0, 0.13, z * 2 - 0.5)
-  for (const s of [-1, 1]) flat(m, gold, (x - 0.32) * s, 0.36, 0, 0.16, 1.12)
-}
-
-// The tangent is straight at both grid edges. Turn the folds with the
-// centre line so the inner radius has the same joints as the outer one.
-function elbow(m: Cut, roof: Roof) {
-  const profile = sections[roof], radius = 9, lead = half - radius
-  const section = (t: number, gap: number) => across(profile, (x, y) =>
-    [radius - (radius - x) * Math.cos(t) + gap * Math.sin(t), y, -radius + (radius - x) * Math.sin(t) + gap * Math.cos(t)])
-  let last = section(0, -lead)
-  for (let i = 0; i <= 8; i++) {
-    const t = i * PI / 16
-    const row = section(t, 0)
-    shell(m, profile, last, row)
-    last = row
-    if (i % 2 === 0) {
-      m.at([radius - radius * Math.cos(t), 0, -radius + radius * Math.sin(t)], t, () => {
-        if (i % 4 === 0) grating(m, roof, 3)
-        else rib(m, roof)
-      })
-    }
-  }
-  shell(m, profile, last, section(PI / 2, lead))
-  m.at([0, 0, -half], 0, () => rib(m, roof, true))
-  m.at([half, 0, 0], -PI / 2, () => rib(m, roof, true))
-}
-
-// Sealed lights under the river. Their blue shadows are broken by the current.
-function ripples(m: Cut) {
-  m.disc('#0e829e', 0, 0.045, 0, 2.22, 2.42, 10, 0.065)
-  m.disc('#1197ae', 0, 0.075, 0, 1.65, 1.85, 10)
-  for (const s of [-1, 1]) m.at([0, 0, 0], s * PI / 2, () => {
-    const q: V = [0.52, 0.11, 2.12], r: V = [-0.52, 0.11, 2.12]
-    const u: V = [0.52, 0.11, 1.74], v: V = [-0.52, 0.11, 1.74]
-    m.tri(mint, [1.31, 0.11, 1.39], q, u)
-    m.quad(mint, q, r, v, u)
-    m.tri(mint, r, [-1.65, 0.11, 0.94], v)
-    lamp(m, () => flat(m, '#5ad5d8', s * 0.45, 0.12, 0.84, 1.48, 0.41))
-  })
-}
 
 function arms(m: Cut, joins: Run['joins'], draw: () => void) {
   for (let i = 0; i < 4; i++) if (joins & (1 << i)) m.at([0, 0, 0], -i * PI / 2, draw)
@@ -171,91 +65,6 @@ function trace(m: Cut, joins: Run['joins'], lit: Lit) {
   if (far) {
     for (const i of [0, 1]) m.at([0, 0.75 + i * 0.04, 0], i * PI / 2, () => flat(m, paper, 0, 0, 0, 1.12, 5.4))
   } else m.disc(paper, 0, 0.76, 0, 2.23, 2.23, 12)
-}
-
-// Each arm owns a wedge of the junction. At an open middle the four
-// mitres share their slopes, including the unbranched sides of a tee.
-function shoulder(m: Cut, profile: readonly Fold[]) {
-  const a = profile.map(([x, y]): V => [-x, y, -x])
-  const b = profile.map(([x, y]): V => [x, y, -x])
-  for (let i = 0; i < profile.length; i++) {
-    const [, y, col] = profile[i]!
-    m.surface = col === turf ? tile.lawn : tile.enamel
-    if (i === 0) m.tri(col, [0, y, 0], a[0]!, b[0]!)
-    else m.quad(col, a[i - 1]!, b[i - 1]!, b[i]!, a[i]!)
-  }
-  m.surface = tile.enamel
-}
-
-function span(m: Cut, roof: Roof, from: number, to: number, left: boolean, right: boolean) {
-  const profile = sections[roof]
-  const row = (d: number, down = false) => across(profile, (x, y) =>
-    [x, down ? Math.min(y, 0.04) : y, -(d || ((x < 0 ? left : right) ? Math.abs(x) : 0))])
-  // Let the last hand's breadth fall into shadow under paving or roots.
-  const a = row(from ? from + 0.23 : 0), b = row(to === half ? half : to - 0.23)
-  shell(m, profile, a, b)
-  if (from) shell(m, profile, row(from, true), a, '#395661')
-  else if (left || right) {
-    const [x, y, col] = profile[0]!
-    m.surface = col === turf ? tile.lawn : tile.enamel
-    m.tri(col, [-x, y, left ? -x : 0], [0, y, 0], [x, y, right ? -x : 0])
-    m.surface = tile.enamel
-  }
-  if (to < half) shell(m, profile, b, row(to, true), '#395661')
-}
-
-// Where a cart turns, the last sheet goes down flush under the apron.
-function landing(m: Cut, roof: Roof) {
-  const p = sections[roof]
-  const flatEnd = (d: number) => across(p, (x, y) => [x, Math.min(y, 0.043), -d])
-  const fold = flatEnd(9.98)
-  shell(m, p, flatEnd(6), fold)
-  shell(m, p, fold, across(p, (x, y) => [x, y, -half]))
-}
-
-function run(roof: Roof, m: Cut, { joins, over, sky, lit }: Run) {
-  if (lit !== 'still') return trace(m, joins, lit)
-  const open = sky.map((o, i) => joins & (1 << i) ? o : null)
-  const middle = sky.some(Boolean) && sky.every((o, i) => !(joins & (1 << i)) || o?.[0] === 0)
-  if (over === 'grass' && joins === 3 && middle && open[0]?.[1] === half && open[1]?.[1] === half) {
-    return elbow(m, roof)
-  }
-  const water = over === 'water'
-  const centre = middle && over !== 'mouth'
-  if (centre) {
-    if (water) ripples(m)
-    else grating(m, roof, joins === 5 ? 4 : 1.9)
-  }
-  for (let i = 0; i < 4; i++) {
-    const arm = open[i]
-    m.at([0, 0, 0], -i * PI / 2, () => {
-      if (!arm) {
-        if (centre && !water) shoulder(m, sections[roof])
-        return
-      }
-      const [from, to] = arm
-      if (water) {
-        if (to === half) m.at([0, 0, -Math.max(from + 2.6, 6.26)], 0, () => ripples(m))
-        return
-      }
-      if (to === half) m.at([0, 0, -half], 0, () => rib(m, roof, true))
-      if (over === 'mouth') {
-        if (to === half) landing(m, roof)
-        return
-      }
-      span(m, roof, from, to, middle || open[(i + 3) % 4]?.[0] === 0, middle || open[(i + 1) % 4]?.[0] === 0)
-      // An isolated inner half has room for a single light in lieu of a rib.
-      if (to < half && !middle) {
-        m.at([0, 0, -3.35], 0, () => grating(m, roof, 1.8))
-        return
-      }
-      if (!from) m.at([0, 0, -4], 0, () => rib(m, roof))
-      if (roof !== 'seam' && joins === 5) {
-        for (const d of [2, 6, 10]) if (d > from && d < to) joint(m, roof, d)
-      }
-      if (to === half) m.at([0, 0, -8], 0, () => grating(m, roof, 8 - from))
-    })
-  }
 }
 
 // Pick out the same cast lip as the still piece. In the broken state leave
@@ -479,33 +288,7 @@ function portal(m: Cut) {
   }
 }
 
-function apron(m: Cut, side: number) {
-  // At a side gate the cart turns about on a paved loop beside the portal.
-  if (side) {
-    flat(m, '#ced5b4', 0, 0.098, 0, 12.02, 12.02)
-    m.at([0, 0, 0], 0, () => {
-      const y = 0.067
-      m.quad('#c6a177', [4, y, 9.97], [10.2, y, 9.97], [half, y, 8], [half, y, -8])
-      m.tri('#c6a177', [4, y, 9.97], [half, y, -8], [5.91, y, -3.24])
-      m.quad('#c6a177', [-3.54, y, 9.97], [4, y, 9.97], [5.91, y, -3.24], [-3.54, y, 5.92])
-    }, [side, 1, 1])
-    return
-  }
-  // The lab can have a public walk across its apron and right up to the
-  // building. Inlay the tracks below those stones all the way to the gate.
-  // The gate occupies this edge, so no branch (and no grate) comes in here.
-  for (const s of [-1, 1]) {
-    const strip = (color: string, a: number, b: number, c: number, d: number) =>
-      m.quad(color, [s * a, 0.02, -7], [s * b, 0.02, -7], [s * d, 0.02, half], [s * c, 0.02, half])
-    strip('#bc9873', 0, 1.06, 0, 1.06)
-    strip('#976441', 1.06, 1.74, 1.06, 1.74)
-    strip('#bc9873', 1.74, 4.61, 1.74, 7.06)
-    strip('#d9b989', 4.61, 4.85, 7.06, 7.3)
-    strip('#bc9873', 4.85, 5.84, 7.3, 8)
-  }
-}
-
-function mouth(m: Cut, { yard, lit }: Mouth, paving = apron) {
+function mouth(m: Cut, { yard, lit }: Mouth, paving: (m: Cut, side: number) => void) {
   const side = yard === 'front' ? 0 : yard === 'left' ? -1 : 1
   const x = 3.72 * side, z = side ? 6.66 : -6.44
   if (lit === 'still') paving(m, side)
@@ -517,7 +300,7 @@ function mouth(m: Cut, { yard, lit }: Mouth, paving = apron) {
   }, side ? [0.81, 0.86, 1] : [0.96, 0.94, 0.62])
 }
 
-const ends: Pick<Staffway, 'door' | 'mouth'> = {
+const ends: Pick<Staffway, 'door'> = {
   door(m, { from, lit }) {
     if (lit !== 'still') {
       const yaw = from === 'behind' ? 0 : from === 'left' ? PI / 2 : -PI / 2
@@ -540,14 +323,7 @@ const ends: Pick<Staffway, 'door' | 'mouth'> = {
       for (let j = 0; j < 4; j++) flat(m, steel, 0, 0.25, 1.77 + 0.31 * j, 3.26, 0.13)
     })
   },
-  mouth,
 }
-
-function way(roof: Roof): Staffway {
-  return { ...ends, run: (m, r) => run(roof, m, r) }
-}
-
-export const ways = { ribs: way('ribs'), cut: way('cut'), seam: way('seam') }
 
 // A shallow vault in the doors' own blue green, so that it is neither a walk nor a road from afar.
 // In every eight metres one skylight of five, in a dark frame, with a lit passage under it: longer ones ran together into a railway, and

@@ -1,5 +1,5 @@
 // The keepers' tunnels on the built page (src/game/builder/staffway.ts), the same views in each look: node tools/look/staffway-page.ts OUT LOOKS [names, by commas] [--zoo='seed=3&played=careful&days=14'] [--isle='seed=1&days=16'] [--cost] [--card]
-//   LOOKS, by commas: road (as the page is without the word), a, b. DIST=folder: a built page; without it dist/.
+//   LOOKS, by commas: road (as the page is without the word), b. DIST=folder: a built page; without it dist/.
 //   zoo, zone, back (behind the pen farthest from its yard), door, mouth, hand (a pen in the hand), window (a pen's window open), evening, two (three pens in a row, a walk all the way round two: staffway-park.ts), isle (a zone of the island)
 //   --cost   what a frame of each view costs: calls, triangles, and milliseconds until the graphics card has done with it, the least and the median of 60. --card: on this machine's own card, else in software
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
@@ -20,7 +20,7 @@ import { inBlock } from '../../src/core/squares/zones.ts'
 import { ontoZone, rowOfPens, testPlace } from './staffway-park.ts'
 
 type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __drawn?: { calls: number; tris: number; gl: WebGL2RenderingContext | null } }
-const args = process.argv.slice(2), [out = 'shots/staffway-page', looks = 'road,a,b', only = ''] = args.filter((a) => !a.startsWith('--'))
+const args = process.argv.slice(2), [out = 'shots/staffway-page', looks = 'road,b', only = ''] = args.filter((a) => !a.startsWith('--'))
 const flag = (name: string, usual: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? usual
 const zoo = flag('zoo', 'seed=3&played=careful&days=14'), isle = flag('isle', 'seed=1&days=16'), cost = args.includes('--cost'), card = args.includes('--card')
 const names = only.split(',').filter(Boolean), wants = (n: string): boolean => names.length === 0 || names.includes(n)
