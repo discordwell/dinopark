@@ -122,6 +122,13 @@ export function layLevelLanes(site: Site, cuts: Cuts, streams: readonly LandWay[
   return out
 }
 
+/** The longest piece of a line that keeps so far off everything dug: paving over a court's steps shut the pen behind them, and it was raised for it (7 of 1332 zones). */
+function offCuts(cuts: Cuts, line: readonly Vec2[], by: number): readonly Vec2[] {
+  let best: Vec2[] = [], run: Vec2[] = []
+  for (const p of resampled(line, 0.5)) { run = outOfCuts(cuts, p) > by ? [...run, p] : []; if (run.length > best.length) best = run }
+  return best
+}
+
 /**
  * What of his ways no line goes by, once all lines are laid: every square of his walks and lanes lies there by night (R445, "the map must match the park"). A lane of one square, the doorstep of a yard, made no line; one that the night's
  * own walk does not reach was taken for open ground; a ring of walk was routed from a square to itself, and a walk stopped short of the gate that stands on it (2026-12-29: 98 of 1332 zones lacked some). Each is paved on the level from
@@ -141,9 +148,10 @@ export function layRest(site: Site, cuts: Cuts, streams: readonly LandWay[], lai
         const side = to(o, site.m / 2), mid = to(o, site.m), line = lacks.has(n) ? undefined : laid.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive').map((w) => onto(w.at, mid)).reduce<ReturnType<typeof onto> | undefined>((a, b) => (a === undefined || b.d < a.d ? b : a), undefined)
         return [line === undefined || line.d > LAND.bends ? [at, side] : [at, side, { x: line.at[0], z: line.at[1] }]]
       })
-      const before = beside.find(({ n }) => n !== null && ['pen', 'building', 'kept', 'square'].includes(site.use[n]!)) ?? beside[0]!
+      // A doorstep lies before its house. Where the square is the ground before a pen's gate as well, the steps out of that pen's court come up in its middle.
+      const before = beside.find(({ n }) => n !== null && ['building', 'kept', 'square'].includes(site.use[n]!)) ?? beside.find(({ n }) => n !== null && site.use[n] === 'pen') ?? beside[0]!
       const half = LAND.half[kind], verge = kind === 'walk' ? { verge: LAND.verge.walk } : {}
-      ;(ends.length > 0 ? ends : [[at, to(before.o, site.m / 3)]]).forEach((line, i) => lay(out, cuts, streams, { id: `${kind}:rest:${c}:${i}`, kind, half, ...verge, rest: true }, line))
+      ;(ends.length > 0 ? ends : [[at, to(before.o, site.m / 2)]]).map((line) => (kind === 'walk' ? line : offCuts(cuts, line, half + 0.3))).forEach((line, i) => { if (line.length > 1) lay(out, cuts, streams, { id: `${kind}:rest:${c}:${i}`, kind, half, ...verge, rest: true }, line) })
     }
   }
   return out
