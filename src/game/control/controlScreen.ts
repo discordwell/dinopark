@@ -19,7 +19,7 @@ import { about, armed, loose, nobodyLeft, type Arms, type Beast, type Case, type
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
-import { CSS, callOf, createBar, type Bar } from './bar.ts'
+import { CSS, createBar, type Bar } from './bar.ts'
 import { createFigures, type Figures } from './figures.ts'
 import { createControlSound } from './hear.ts'
 import { lensOf, meantOn, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
@@ -65,6 +65,8 @@ const BILL = { stands: 2.9, aDeath: 2.2, most: 9 } as const
 const QUICK = { after: 1.5, rate: 3 } as const
 /** Pixels a team is taken from, a gate, and an animal, which does not stand still for the hand. */
 const GRAB = 30, GRAB_GATE = 26, GRAB_BEAST = 40
+/** And how high its name and its seconds stand over an animal: a click on them is a click on it. */
+const OVER_IT = 34
 /** Seconds from what a player sees to the click it brings. */
 const REACTS = 0.4
 /** No nearer than this, in pixels a metre at 720 high. */
@@ -244,7 +246,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let over: number | null = null
   const usable = (id: number): boolean => { const x = e.units[id]; return x !== undefined && x.kind === 'team' && armed(x) }
   const beastNear = (p: { x: number; y: number }): number | null => {
-    const b = e.beasts.filter(loose).map((x) => ({ x, at: picture.beastAt(e, x, 1) })).map((q) => ({ id: q.x.id, d: Math.hypot(q.at.x - p.x, Math.max(0, p.y - q.at.y, q.at.y - tallOf(q.x) * u - p.y)) / (q.x.wild.large ? 1.5 : 1) })).sort((m, n) => m.d - n.d)[0]
+    const b = e.beasts.filter(loose).map((x) => ({ x, at: picture.beastAt(e, x, 1) })).map((q) => ({ id: q.x.id, d: Math.hypot(q.at.x - p.x, Math.max(0, p.y - q.at.y, q.at.y - (tallOf(q.x) + OVER_IT) * u - p.y)) / (q.x.wild.large ? 1.5 : 1) })).sort((m, n) => m.d - n.d)[0]
     return b && b.d < GRAB_BEAST * u ? b.id : null
   }
   const unitNear = (p: { x: number; y: number }): number | null => {
@@ -430,7 +432,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const it = e.beasts.find((b) => loose(b) && b !== calm), sent = e.orders.some((o) => o.order.kind === 'send')
     if (!first || sent || !it) return null
     const able = mine.filter((x) => usable(x.id) && (first === true || park.buildings.find((b) => b.id === x.building)?.kind === 'control'))[0]
-    return able ? { over: able.id, text: callOf(e, able, it.name) } : null
+    return able ? { over: able.id, text: CALLS.send(it.name) } : null
   }
   const paint = (): void => {
     // A play-test's step shows its last frame alone (tools/proof/stepClock.ts).

@@ -2,7 +2,7 @@
  * How the control screen looks (R250): the wide display the player later finds on the wall of the command
  * center (docs/art/looks/brochure/opening/scene-cut.png): black glass, the park as pale lines from the builder's own
  * angle, and four colours that are alive on it: white for the people, amber for whoever answers, red for what is out, and
- * green for what the hand can shut and clear. A number is always seconds, in the colour of whose they are.
+ * green for what the hand can shut and clear. A number of seconds has a clock beside it, in the colour of whose they are.
  * Drawing only; no rule reads these.
  */
 export const LOOK = {
@@ -40,8 +40,10 @@ export const LOOK = {
   font: 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace',
 } as const
 
-/** Seconds as they are said here: whole, and tenths of the last two; a dash where there is no way. */
-export const saidIn = (seconds: number): string => (!Number.isFinite(seconds) ? '–' : seconds < 2 ? Math.max(0, seconds).toFixed(1) : String(Math.ceil(seconds)))
+/** Seconds as they are said here, with their unit: whole, and tenths of the last two; a dash where there is no way. */
+export const saidIn = (seconds: number): string => (!Number.isFinite(seconds) ? '–' : `${seconds < 2 ? Math.max(0, seconds).toFixed(1) : Math.ceil(seconds)} s`)
+/** How full a clock's face is with so many seconds to go: a round of it is a minute. */
+export const clockOf = (seconds: number): number => Math.min(1, Math.max(0, seconds) / 60)
 /** Out by the gate, for good: on the bill, and over the gate itself while one makes for it. */
 export const GONE_PATH = 'M3 12h15M13 6l6 6-6 6M22 4v16'
 
