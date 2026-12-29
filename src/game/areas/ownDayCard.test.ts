@@ -76,6 +76,15 @@ describe('the way', () => {
     const lost = { ...PLAYED, areas: PLAYED.areas.map((a) => (a.id === v.asked.area ? { ...a, site: { ...a.site, kind: a.site.kind.map((k, c) => (c === penEnds(site.pens.find((p) => p.id === own)!).front ? KIND.free : k)) } } : a)) }
     expect(view(lost, { ...v.asked, past: [own] }).stops[0]?.is).toBe('cut')
   })
+  // The coordinator, 2026-12-29: said where he can still lay the route another way; from him alone, for the guests are none the fewer.
+  it('says under Route, and marks its tab, how much of it a house hides from him', () => {
+    const v = view(PLAYED), one = { ...v, hides: [{ what: 'the keeper yard', at: 0, squares: 1 }] }, two = { ...v, hides: [{ what: 'Hill House', at: 0, squares: 6 }, { what: 'the keeper yard', at: 0, squares: 1 }] }
+    expect(ownDayHtml(one, 'past')).toContain('1 square of the route is hidden from you by the keeper yard.')
+    expect(ownDayHtml(two, 'past')).toContain('7 squares of the route are hidden from you by Hill House and the keeper yard.')
+    expect(ownDayHtml(one, 'who')).toMatch(/data-id="past" class="sees"/)
+    expect(ownDayHtml(one, 'who')).not.toContain('hidden from you')
+    expect(ownDayHtml({ ...v, hides: [] }, 'who')).not.toContain('sees')
+  })
   it('finds the house that stands before it, and the squares behind it', () => {
     const kind = new Uint8Array(N) as unknown as Parameters<typeof hidesWay>[0]['kind'], owner = new Int16Array(N).fill(-1) as unknown as Parameters<typeof hidesWay>[0]['owner'], ground = { kind, owner }
     // A row of squares, and a house of three by three to the south and east of its middle, which is before it as the plan is looked at.

@@ -21,6 +21,7 @@ import { ridesOpen } from '../running/evening.ts'
 import { hidesWay, walkWay } from '../running/walkWay.ts'
 import { CALLED } from './gardenWords.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
+import { inARow } from './momentWords.ts'
 import { NO_WHY } from './refusals.ts'
 
 export interface Beast extends Lives { readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly genes?: Genes }
@@ -52,10 +53,15 @@ export interface OwnDayView {
   readonly way: readonly number[]
   /** What he has pointed at for them to go past, by its number in `asked.past`, and whether they do: `far` is more than one walk takes in, `cut` has no walk to it. */
   readonly stops: readonly { readonly id: number; readonly name: string; readonly is: 'past' | 'far' | 'cut' }[]
-  /** A square of each house and station that stands before the way as the evening is seen. */
-  readonly hides: readonly number[]
+  /** The houses and stations that stand before the way as the evening is seen: a square of each, and how many squares of the way are gone behind it. From him alone: no fewer guests come for it. */
+  readonly hides: readonly { readonly what: string; readonly at: number; readonly squares: number }[]
 }
 
+/** A house before the way, by its name within a sentence. */
+function houseOf(a: Area, id: number): string {
+  const ride = rideById(a.site, id), kind = a.site.buildings.find((b) => b.id === id)?.kind, hotel = a.resorts.find((r) => r.id === id)
+  return hotel ? hotel.name ?? 'the resort' : ride ? `the station of ${ride.name}` : a.nursery?.id === id ? 'the nursery' : kind === 'station' ? 'the security station' : kind === 'yard' || kind === 'lab' ? 'the keeper yard' : 'a building'
+}
 /** The square in the middle of all that is this one's. */
 function middleOfHouse(site: Area['site'], id: number): number {
   const all = [...site.owner.keys()].filter((c) => site.owner[c] === id && site.kind[c] === KIND.building), mid = (of: (c: number) => number): number => (Math.min(...all.map(of)) + Math.max(...all.map(of))) >> 1
@@ -115,7 +121,7 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
     days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more),
     costM, moreM: costM - (named?.paidM ?? 0), prices: { base: cost, foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
     refused: ownDayRefused(isle, tick, asked), named, till: T.till(monthNamed(isle.since + (named?.on ?? isle.day + asked.ahead) + 1)), same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
-    stops: stopsOf(area, asked.past, way?.met ?? []), hides: before.map((h) => middleOfHouse(site, h.id)),
+    stops: stopsOf(area, asked.past, way?.met ?? []), hides: before.map((h) => ({ what: houseOf(area, h.id), at: middleOfHouse(site, h.id), squares: h.cells.length })),
   }
 }
 
@@ -164,6 +170,8 @@ const T = {
   tools: { who: 'Animals', past: 'Route', sky: 'Fireworks', water: 'Lanterns' },
   /** What a thing he has pointed at does to the way, beside its name and over it on the island. */
   stop: { past: (name: string): string => `Passes ${name}`, far: (name: string): string => `${great(name)}: too far`, cut: (name: string): string => `${great(name)}: no path there` },
+  /** Under "Route", where he can still lay it another way: how much of it he will not see, and for what (D320). */
+  hides: (all: OwnDayView['hides']): string => { const n = all.reduce((m, h) => m + h.squares, 0); return `${n === 1 ? '1 square of the route is' : `${n} squares of the route are`} hidden from you by ${inARow(all.map((h) => h.what))}.` },
   /** Over a house that stands before the way. */
   behind: 'Blocks your view',
   /** Beside who goes: what the parade costs before anybody is in it. One who added up its prices missed $10M (2026-12-29). */

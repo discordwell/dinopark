@@ -34,13 +34,16 @@ const CSS = `
 .own-day .bill select{font:600 12.5px var(--b-type);color:#fff3d0;background:#0000;border:0;max-width:100%}
 .own-day .bill select option{color:#123849}
 .own-day .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.own-day .tools button{padding:4px 2px;min-height:34px;font-size:12.5px;line-height:1.1}
+.own-day .tools button{position:relative;padding:4px 2px;min-height:34px;font-size:12.5px;line-height:1.1}
+/* Something is said under it. */
+.own-day .tools button.sees::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--b-alarm)}
+.own-day .hides{margin:5px 0;padding:4px 8px;border-left:4px solid var(--b-low);font:600 12.5px/1.3 var(--b-type)}
 .own-day .tools button.on,.own-day .pick button.on{background:var(--gold);border-color:var(--ink)}
 .own-day .hint{font-size:12.5px;line-height:1.3;color:var(--b-dim);margin:5px 0 7px}
 .own-day .row{display:grid;grid-template-columns:30px minmax(0,1fr) auto 26px 24px;gap:5px;align-items:center;margin-bottom:3px}
 .own-day .row .beast{width:30px;height:24px}
 .own-day .row .beast svg{width:30px;height:24px}
-.own-day .row b{font:700 14px/1.05 var(--b-type);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.own-day .row b{font:700 14px/1.2 var(--b-type);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .own-day .row i{display:block;font:600 11px var(--b-type);color:var(--b-dim)}
 .own-day .row button{padding:2px 5px;min-height:25px;font-size:11.5px;white-space:nowrap}
 .own-day h4{margin:8px 0 4px;font:700 13px var(--b-type)}
@@ -63,7 +66,7 @@ export function ownDayHtml(v: OwnDayView, points: Points, sure = false): string 
   const everybody = [...v.walk, ...v.rest], full = a.walk.length >= OWN_DAY.walkers, other = new Set(v.rest.filter((b) => b.area !== a.area).map((b) => b.area))
   const bill = `<div class="bill"><span class="beast">${asItIs(v.who)}</span><input class="name" data-action="name" maxlength="${OWN_DAY.nameMax}" value="${esc(a.name)}" aria-label="${esc(T.name)}" placeholder="${esc(T.name)}"><input class="words" data-action="words" maxlength="${OWN_DAY.wordsMax}" value="${esc(a.words)}" aria-label="${esc(T.words)}" placeholder="${esc(T.words)}">`
     + `<select data-action="whom" aria-label="${esc(T.for)}">${everybody.map((b) => `<option value="${keyOf(b)}" ${keyOf(b) === keyOf(v.who) ? 'selected' : ''}>${esc(`${T.for} ${b.name}`)}</option>`).join('')}</select></div>`
-  const tools = `<div class="tools">${(['who', 'past', 'sky', 'water'] as const).map((p) => `<button data-action="points" data-id="${p}" class="${p === points ? 'on' : ''}">${esc(T.tools[p])}${p === 'sky' ? `<br><small>${esc(money(v.prices.sky))}</small>` : p === 'water' ? `<br><small>${esc(money(v.prices.water))}</small>` : ''}</button>`).join('')}</div><div class="hint">${esc(T.hint[points])}</div>`
+  const tools = `<div class="tools">${(['who', 'past', 'sky', 'water'] as const).map((p) => `<button data-action="points" data-id="${p}" class="${p === points ? 'on' : p === 'past' && v.hides.length ? 'sees' : ''}">${esc(T.tools[p])}${p === 'sky' ? `<br><small>${esc(money(v.prices.sky))}</small>` : p === 'water' ? `<br><small>${esc(money(v.prices.water))}</small>` : ''}</button>`).join('')}</div><div class="hint">${esc(T.hint[points])}</div>${points === 'past' && v.hides.length ? `<div class="hides">${esc(T.hides(v.hides))}</div>` : ''}`
   const called = (id: string): string => v.areas.find((x) => x.id === id)?.name ?? ''
   const rows = v.walk.map((w, i) => `<div class="row"><span class="beast">${asItIs(w)}</span><b>${esc(w.name)}<i>${esc(money(w.m))}${w.area !== a.area ? `, ${esc(called(w.area))}` : ''}</i></b><button data-action="how" data-id="${keyOf(w)}">${esc(w.float ? T.float : T.foot)} ${w.float ? '−' : '+'}${esc(money(w.floatM))}</button>${i ? `<button data-action="up" data-id="${keyOf(w)}" title="${esc(T.sooner(w.name))}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}<button class="ghost" data-action="who" data-id="${keyOf(w)}" aria-label="${esc(w.name)}">&#10005;</button></div>`).join('')
   const from = points === 'who' ? `<div class="pick" data-scrolls="who">${v.rest.map((b) => (full ? `<button ${cannot(OWN_DAY_NO.many)}>${esc(b.name)}</button>` : chip('who', keyOf(b), false, other.has(b.area) && b.area !== a.area ? `${b.name}, ${called(b.area)}` : b.name))).join('')}</div>`
