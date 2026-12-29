@@ -29,7 +29,8 @@ export const SAY_NURSE = {
     const all = [...(l.drawn && drawn ? [drawn] : []), ...l.coats.map((c) => COPY_NAME[c]), ...l.sizes, ...(l.letters ? ['orders'] : []), ...l.pairs.flatMap((p) => couples.filter((c) => c.who[0] === p[0] && c.who[1] === p[1]).map((c) => `${c.names[0]} and ${c.names[1]}'s`))]
     return all.length ? list(all) : 'Only new traits'
   },
-  button: 'Sort eggs automatically',
+  /** Opens her card: "Sort eggs automatically" was taken for a switch that sells the good ones too (2026-12-29). */
+  button: 'Choose which eggs to keep',
 
   /** A clutch he is called to, by what is in it. */
   calls: (a: string, b: string, why: Reason, species: SpeciesId): string => {

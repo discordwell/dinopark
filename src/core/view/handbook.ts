@@ -48,7 +48,7 @@ const ZOO = [
       ['★', 'a path to its front', percent(STAR_SHARE[1])],
       ['★★', 'also food from a [keeper yard](#keepers-and-hunger)', percent(STAR_SHARE[2])],
       ['★★★', 'also no staff areas in sight', percent(STAR_SHARE[3])]),
-    `★★ counts from the ${NTH[STAR_ROUND.kept]!.toLowerCase()} goal, ★★★ from the ${NTH[STAR_ROUND.unspoilt]!.toLowerCase()}.`,
+    `For the ${NTH[STAR_ROUND.kept - 1]!.toLowerCase()} goal ★ is enough, for the ${NTH[STAR_ROUND.unspoilt - 1]!.toLowerCase()} ★★.`,
     table(['Animal', 'Guests a month at ★★★', 'Themes'], ...ANIMALS.map((s) => [kinds(s), FB_SPECIES[s].crowd, themes.filter((t) => FB_SPECIES[s].tags.includes(t)).map((t) => THEME[t][0]).join(', ')])),
     points(
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}.`,
@@ -122,7 +122,7 @@ const ZOO = [
 
 const BEASTS = [
   article('keepers-and-hunger', 'Keepers and hunger',
-    'Keepers carry food along staff paths from the lab and from keeper yards.',
+    'Keepers carry food along the brown staff paths from the lab and from keeper yards.',
     table(['Animal', 'Squares they walk to it'], ['Plant-eaters', FB_SPECIES.gallimimus.reach], [kinds('dilophosaurus', 'velociraptor'), FB_SPECIES.velociraptor.reach], [kinds('tyrannosaurus'), FB_SPECIES.tyrannosaurus.reach]),
     points(
       `A hungry animal brings fewer guests, [escapes sooner](#when-animals-escape) and costs ${millions(RUN_KEEPERS.vetM)} a month for the vet.`,

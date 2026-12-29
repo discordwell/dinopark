@@ -34,7 +34,7 @@ import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
 import { NURSE_CSS, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
-import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, tabSays, type Tab } from './breedUi.ts'
+import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, tabCounts, tabSays, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
@@ -646,7 +646,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       }
     },
     wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),
-    open, book: () => tabs().map(({ tab, n }) => ({ id: tab, name: tabSays(tab, n), n })), isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
+    open, book: () => tabs().map(({ tab, n }) => ({ id: tab, name: tabSays(tab, n), n: tabCounts(tab, n) })), isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
     panels: [sheet, strip],
     dispose() { overlay.removeEventListener('click', onClick); for (const el of [style, sheet, strip]) el.remove(); on.portraits.dispose() },
   }

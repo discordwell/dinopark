@@ -53,7 +53,7 @@ export function zooLetters(run: Run): Letter[] {
     if (!o || !v) continue
     out.push({
       key: `${key}:${o.month}`, from: v.from ?? '', says: v.says, ...(v.species ? { picture: glyph({ tool: 'pen', species: v.species }) ?? '' } : {}), ...(v.costs ? { whole: `<p>${esc(v.costs)}</p>` } : {}),
-      answers: [...(v.yes === null ? [] : [{ what: 'yes', says: v.yes, ...(v.sure ? { sure: v.sure } : {}) }]), { what: 'no', says: v.no }],
+      answers: [...(v.yes === null ? [] : [{ what: 'yes', says: v.yes, ...(v.guests ? { guests: v.guests } : {}), ...(v.sure ? { sure: v.sure } : {}) }]), { what: 'no', says: v.no }],
     })
   }
   return out

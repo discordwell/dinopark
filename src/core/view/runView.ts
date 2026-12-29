@@ -438,6 +438,8 @@ export interface OfferView {
   readonly says: string
   /** Null once he has said it, where it can still be taken back. */
   readonly yes: string | null
+  /** How many more guests a month a yes brings, for the button. */
+  readonly guests?: number
   /** Asked before `yes` is done, where it cannot be undone. */
   readonly sure?: string
   readonly no: string
@@ -449,13 +451,18 @@ export interface OfferView {
 /** Those who wait yet from months gone by, a small button each. */
 export const waitsView = (run: Pick<Run, 'waiting' | 'park'>): readonly { readonly month: number; readonly says: string }[] =>
   (run.waiting ?? []).flatMap((o) => { const pen = penById(run.park, o.pen); return pen && (o.kind === 'buyer' || o.kind === 'company' || o.kind === 'sign' || o.kind === 'museum') ? [{ month: o.month, says: WAITS_YET[o.kind](pen.name, o.nth) }] : [] })
+/** How many more a month come to a pen once whoever had it to himself for a month has gone, as the zoo draws now. */
+function visitBrings(run: Run, pen: number, kind: 'film' | 'class'): number {
+  const s = sightsOf(run.park).find((x) => x.pen === pen)
+  return s ? Math.round(s.guests * wordShare(run.draw.get(pen)?.word ?? 1) * RUN_OFFERS.fame[kind] * pull(run)) : 0
+}
 /** This month's offer as its card says it, or one of those that wait. */
-export function offerView(run: Pick<Run, 'park' | 'offer'>, o: Offer | null = run.offer): OfferView | null {
+export function offerView(run: Run, o: Offer | null = run.offer): OfferView | null {
   if (!o) return null
   const pen = penById(run.park, o.pen)
   if (!pen) return null
   if (o.taken !== undefined && (o.kind === 'sign' || o.kind === 'museum')) return { kind: o.kind, species: pen.species, says: GIFT_SAYS[o.kind].promised(pen.name), yes: null, no: GIFT_BACK }
-  return { kind: o.kind, species: pen.species, ...(isPatient(o.kind) ? { patient: true as const } : {}), ...OFFER_SAYS[o.kind]({ who: pen.name, m: o.m, nth: o.nth }) }
+  return { kind: o.kind, species: pen.species, ...(isPatient(o.kind) ? { patient: true as const } : {}), ...(o.kind === 'film' || o.kind === 'class' ? { guests: visitBrings(run, pen.id, o.kind) } : {}), ...OFFER_SAYS[o.kind]({ who: pen.name, m: o.m, nth: o.nth }) }
 }
 
 /** Seconds a month's offer has to have been before him to be read. */
@@ -514,7 +521,7 @@ export interface ThreatView {
 export function threatView(run: Run): ThreatView | null {
   if (!run.park.pens.length) return null
   const next = nextNow(run)
-  if (!next || next.months === Infinity) return { pen: null, pens: [], says: next ? THREAT_SAYS.calm : THREAT_SAYS.none, well: null, soon: false, warns: null }
+  if (!next || next.months === Infinity) return { pen: null, pens: [], says: THREAT_SAYS.calm, well: null, soon: false, warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = run.park.round >= STAR_ROUND.kept
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
   const says = THREAT_SAYS[next.why ?? 'both'](names, next.months) + (fence ? THREAT_SAYS.fenced : '')
@@ -743,7 +750,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   const out: HandLine[] = [line('money', gain ? `${HAND_SAYS.costs(pr.priceM)}, ${HAND_SAYS.brings(gain * A_GUEST_M)}` : HAND_SAYS.costs(pr.priceM), gain < 0)]
   const id = held.kind === 'moving' ? held.id : park.nextId
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
-  const names = (ids: readonly number[]): string => namesOf(ids.map((x) => nameOf(pr.after, x)))
+  const each = (ids: readonly number[]): string[] => ids.map((x) => nameOf(pr.after, x)), names = (ids: readonly number[]): string => namesOf(each(ids))
   const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : park.round >= STAR_ROUND.kept ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)
   // A pen where few could walk to it.
   const long = pr.stars !== null ? walkTo(pr.after, id) : 1
@@ -758,7 +765,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       if (!mine.kept && !best?.fed && yard) out.push(line('bowl', HAND_SAYS.yardHere(yard.priceM)))
     }
     if (long < 0.9) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
-    if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
+    if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(each(spoilt), false), true))
     out.push(...cutRows(cut))
     // From the first lanes on, though it is a star only from the third letter: by then three of a stranger's views were gone (day-2).
     if (park.round >= STAR_ROUND.kept && worksBy(pr.after).get(id)!.length) out.push(line('eye', best?.clear ? HAND_SAYS.turnClear : anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true))
@@ -767,7 +774,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     const reach = pr.feeds.length ? null : reachOfHeld(park, hand)
     if (pr.feeds.length) out.push(line('bowl', HAND_SAYS.feeds(names(pr.feeds))))
     else if (reach) out.push(line('bowl', yardSays(reach), reach.misses !== null))
-    if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
+    if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(each(spoilt), true), true))
     out.push(...cutRows(cut))
   }
   const tower = mine ? towerHere(park, hand) ?? towerThere(park, held, anyWay ? TURNS : [hand.turn]) : null

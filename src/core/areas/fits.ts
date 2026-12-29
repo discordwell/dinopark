@@ -12,13 +12,23 @@ import type { Area } from './state.ts'
 export type Part = { readonly pen: SpeciesId; readonly genes?: Genes | undefined } | { readonly resort: true } | { readonly nursery: true } | { readonly building: true } | { readonly lookout: true }
 export const partSide = (p: Part): number => ('pen' in p ? sideOf({ species: p.pen, ...(p.genes ? { genes: p.genes } : {}) }) : 'resort' in p ? RESORT.side : 'nursery' in p ? NURSERY.side : 'lookout' in p ? NET.lookoutSide : BUILDING_SIDE)
 
+/** Whether a square takes the part, for itself alone; `shut`: the squares of the riding trail and the gates. */
+function takes(area: Area, part: Part, ignore: number): { readonly free: (c: number) => boolean; readonly shut: ReadonlySet<number> } {
+  const { site } = area, isPen = 'pen' in part, sky = 'resort' in part || 'nursery' in part || 'lookout' in part
+  const shade = sky && area.sky ? shadeOf(area) : null
+  const shut = new Set([...(area.ride ?? []), ...gateCells(area)])
+  return { shut, free: (c) => !shut.has(c) && !shade?.[c] && (site.kind[c] === KIND.free || (ignore >= 0 && site.owner[c] === ignore)) && (sky ? site.terrain[c] === 'open' : groundTakes(site.terrain[c]!, isPen)) }
+}
+/** Every square under the part held at `corner` that does not take it: the one a refusal names is the first of them. */
+export const blockedUnder = (area: Area, part: Part, corner: number, ignore = -1): number[] => {
+  const { free } = takes(area, part, ignore)
+  return (squareCells(corner, partSide(part)) ?? []).filter((c) => !free(c))
+}
+
 /** The corners the part fits at, turned this way; `ignore` is the id of a thing being moved. */
 export function fitCorners(area: Area, part: Part, turn: Turn, ignore = -1): number[] {
   const { site } = area
-  const side = partSide(part), isPen = 'pen' in part, sky = 'resort' in part || 'nursery' in part || 'lookout' in part
-  const shade = sky && area.sky ? shadeOf(area) : null
-  const shut = new Set([...(area.ride ?? []), ...gateCells(area)])
-  const free = (c: number): boolean => !shut.has(c) && !shade?.[c] && (site.kind[c] === KIND.free || (ignore >= 0 && site.owner[c] === ignore)) && (sky ? site.terrain[c] === 'open' : groundTakes(site.terrain[c]!, isPen))
+  const side = partSide(part), isPen = 'pen' in part, { free, shut } = takes(area, part, ignore)
   const end = (c: number, own: ReadonlySet<number>): boolean => c >= 0 && !own.has(c) && !shut.has(c) && site.terrain[c] !== 'ridge' && (!isSolid(site.kind[c]!) || (ignore >= 0 && site.owner[c] === ignore))
   const out: number[] = []
   for (let corner = 0; corner < N; corner++) {

@@ -829,7 +829,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // A sign explains itself on hover: its name, and its plate's rule (stranger N: "Hovering the eye explained nothing").
       const sign = m.frame.signs.find((x) => String(x.pen) === pen)
       const down = sign !== undefined && m.park.broken.includes(sign.pen)
-      const title = !sign ? '' : down ? HAMMER_SAYS(sign.name, m.frame.mends.find((r) => r.pen === sign.pen)?.days ?? null) : sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name
+      const title = !sign ? '' : down ? HAMMER_SAYS(sign.name, m.frame.mends.find((r) => r.pen === sign.pen)?.days ?? null, reading(m.park).pens.find((p) => p.pen.id === sign.pen)?.seen === true) : sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name
       if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
         el.title = title

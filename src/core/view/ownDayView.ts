@@ -29,7 +29,7 @@ export interface OwnDayView {
   readonly asked: OwnDayAsked
   readonly who: Beast
   /** Who goes round, in their order, each with what it costs, and what a float for it costs more than its own feet. */
-  readonly walk: readonly (Beast & { readonly float: boolean; readonly m: number; readonly floatM: number })[]
+  readonly walk: readonly (Beast & { readonly float: boolean; readonly m: number; readonly floatM: number; /** And how many more guests come for it. */ readonly floatMore: number })[]
   /** Everybody else of his, those of that area first and those he cares for most before the others. */
   readonly rest: readonly Beast[]
   readonly places: readonly { readonly id: number; readonly name: string }[]
@@ -111,11 +111,12 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
   const can = Array.from({ length: OWN_DAY.ahead[1] + 1 }, (_, n) => n).filter((n) => ownDayRefused(isle, tick, { ...base, who: whom, ahead: n }) !== 'when')
   const asked: OwnDayAsked = { ...base, who: { area: whom.area, pen: whom.pen }, walk, sky: base.sky.filter(stands), ride: rides.some((r) => r.id === base.ride) ? base.ride : null, ahead: can.includes(base.ahead) ? base.ahead : can[0] ?? base.ahead }
   const costM = ownDayM(isle, asked), read = readIsle(isle), goers = asked.walk.map((w) => { const { species } = livesAt(isle, w)!; return { ...beast(w.area, livesAt(isle, w)!), float: w.float, m: goesM(isle, species, w.float), floatM: goesM(isle, species, true) - goesM(isle, species, false) } })
-  const more = read.wanted * drawsOn({ walk: goers, sky: asked.sky, water: asked.water, ride: asked.ride })
+  const drawn = (all: typeof goers): number => read.wanted * drawsOn({ walk: all, sky: asked.sky, water: asked.water, ride: asked.ride }), more = drawn(goers)
+  const with_ = (i: number, float: boolean): typeof goers => goers.map((g, k) => (k === i ? { ...g, float } : g))
   const way = walkWay(site, asked.past), before = way ? hidesWay(site, way.cells) : []
   const inIt = new Set(asked.walk.map((w) => `${w.area}:${w.pen}`)), cost = ownDayM(isle, { walk: [], sky: [], water: [], ride: null }), each = (d: Partial<OwnDayAsked>): number => ownDayM(isle, { walk: [], sky: [], water: [], ride: null, ...d }) - cost
   return {
-    asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers,
+    asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers.map((g, i) => ({ ...g, floatMore: Math.round(drawn(with_(i, true)) - drawn(with_(i, false))) })),
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
     places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, name: nameOf(a), way: a === area || walkWay(a.site) !== null })),
     days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more),

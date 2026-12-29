@@ -43,6 +43,7 @@ import { rideLine } from '../../core/frontback/meadow.ts'
 import { boardOf } from './breedBoard.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
 import { chasedBy, createCliffs } from './cliffs.ts'
+import { amongWashes } from './heldLook.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createSmallOnes } from './smallOnes.ts'
@@ -68,6 +69,8 @@ export interface Held {
   readonly pieces: readonly PlacedPiece[]
   /** The riders' line being drawn, in place of the one laid. */
   readonly trail?: { readonly line: readonly number[]; readonly home: boolean }
+  /** A thing that would hide the ground it stands on: over the red of what it has moved aside for, and seen through where something stands in its way (heldLook.ts). */
+  readonly look?: 'whole' | 'glass'
 }
 
 /** Who is about in the area in view: its guests and keepers on their feet, its animals' own day, and those that are out. */
@@ -188,6 +191,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     }
   }
   const pieces = placeAll(pieceRoot), heldPieces = placeAll(heldRoot)
+  /** The held thing its materials were changed for, and the way back. */
+  let looked: { readonly of: Held | null; readonly back: (() => void) | null } = { of: null, back: null }
   /** The riders' way, laid and in the hand. */
   const trail = (parent: Group): ((line: readonly number[] | null, home: boolean) => boolean) => {
     let key = '', made: AssetInstance | null = null
@@ -359,8 +364,10 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
       movers.sync(banks ? moving.map((e) => sinks(onGround(e))) : moving, 0, about?.out.length ? 2 : Infinity)
       heldCoat = held?.coat ?? null
+      if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
       heldPieces(held?.pieces ?? [])
+      if (looked.of !== held) looked = { of: held, back: held?.look ? amongWashes(heldRoot, held.look === 'glass') : null }
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
@@ -423,6 +430,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     ready(n) { if (!banks || !entityFor) return; if (n === 0) banks.banks(); else if (n === 1) dugFor(banks, entityFor.site as FbPark) },
     boards: () => seated,
     dispose() {
+      looked.back?.()
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()

@@ -134,6 +134,8 @@ export interface IsleThreat {
   /** Those of them that can go at any hour now: they look over their fence. */
   readonly soon: readonly Goes[]
   readonly why: string; readonly warns: string | null
+  /** With `warns`, where an electric fence is what would hold them: round whom one goes, for the button beside it. */
+  readonly wired: readonly Goes[]
 }
 /** Worked out once a frame, however many ask: a fence tried on every pen it speaks of is a whole island read anew. */
 /** A keeper's word for these, here (runView.ts wellOf). */
@@ -148,14 +150,15 @@ function dialOf(r: IsleRun): IsleThreat | null {
   const { isle } = r
   if (!isle.areas.some((a) => a.site.pens.length)) return null
   const next = nextOn(isle, r.tick), needle = threatOn(isle, r.tick)
-  if (!next || next.months === Infinity) return { needle, at: null, says: next ? THREAT_SAYS.calm : THREAT_SAYS.none, all: [], soon: [], why: 'none', warns: null }
+  if (!next || next.months === Infinity) return { needle, at: null, says: THREAT_SAYS.calm, all: [], soon: [], why: 'none', warns: null, wired: [] }
   const { site } = areaOf(isle, next.area)!, pens = next.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name), all = next.pens.map((pen): Goes => ({ area: next.area, pen }))
   const wired = pens.filter((p) => p.fence === 'wire'), wires = wired.map((p) => p.name), safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, soon = next.months <= UNREST.within
   const cure = next.why === 'hungry' ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none'
   return {
     needle, at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.pens.join()}:${cure}`,
     says: THREAT_NEXT(names, areaName(isle, next.area), next.months, next.why, cure, safe),
-    all, soon: soon ? all : [], warns: soon && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wires) : null,
+    all, soon: soon ? all : [], warns: soon && cure !== 'thrill' ? THREAT_WARNS(names, cure, wires) : null,
+    wired: soon && cure === 'fence' ? wired.map((p): Goes => ({ area: next.area, pen: p.id })) : [],
   }
 }
 

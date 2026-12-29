@@ -187,7 +187,8 @@ function taken(run: Run, take: boolean): boolean {
     case 'class': {
       setPark(run, { ...now, cashM: now.cashM + offer.m })
       run.shut.set(pen.id, offer.until)
-      run.fame.set(pen.id, { share: RUN_OFFERS.fame[offer.kind], from: offer.until })
+      // On top of what an earlier visit left: a class after the film crew had made it fewer than before.
+      run.fame.set(pen.id, { share: (run.fame.get(pen.id)?.share ?? 0) + RUN_OFFERS.fame[offer.kind], from: offer.until })
       break
     }
     case 'camp': {

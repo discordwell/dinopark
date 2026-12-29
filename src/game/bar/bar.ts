@@ -22,13 +22,14 @@ import { isStopped } from '../front/stopped.ts'
 import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../running/hud.ts'
 import { SURE, createTwice } from '../running/twice.ts'
 import { askMark } from './ask.ts'
+import { BRINGS_CSS, bringsHtml } from './brings.ts'
 import { CLOSES_IN, PAGES, TICK, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { createOwnLine } from './ownLine.ts'
-import { BAR_CSS, NARROW, NEWS_WIDE, newsText } from './style.ts'
+import { BAR_CSS, NARROW, NEWS_ACT, NEWS_WIDE, newsText } from './style.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | BookPage | 'menu'
@@ -84,7 +85,7 @@ function createPage(overlay: HTMLElement): BarPage {
   const style = document.createElement('style')
   const { art, signs: signArt, sounds } = look()
   // The places first: a look may have its own mind about a key's edge.
-  style.textContent = BAR_CSS + lookCss()
+  style.textContent = BAR_CSS + BRINGS_CSS + lookCss()
   const root = el('b'), bar = el('b-bar'), tray = el('b-tray'), pages = el('b-pages'), win = el('b-win'), tip = el('b-tip'), alarm = el('b-alarm')
   for (const e of [tray, pages, win, tip, alarm]) e.hidden = true
   bar.setAttribute('role', 'toolbar')
@@ -148,8 +149,8 @@ function createPage(overlay: HTMLElement): BarPage {
   const pen = document.createElement('canvas').getContext('2d')
   let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }
   /** `says` in pages, as wide as its type draws it here; worked out anew when the room or the type is another. */
-  const pagesHere = (says: string, face: boolean): readonly string[] => {
-    const room = newsText(overlay.offsetWidth <= NARROW ? Math.min(NEWS_WIDE, overlay.offsetWidth) : news.clientWidth, face), s = getComputedStyle(news.querySelector('p') ?? news), font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, by = [says, room, font, document.fonts.status].join('|')
+  const pagesHere = (says: string, face: boolean, act: boolean): readonly string[] => {
+    const room = newsText(overlay.offsetWidth <= NARROW ? Math.min(NEWS_WIDE, overlay.offsetWidth) : news.clientWidth, face) - (act ? NEWS_ACT : 0), s = getComputedStyle(news.querySelector('p') ?? news), font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, by = [says, room, font, document.fonts.status].join('|')
     if (cut.by !== by) { if (pen) pen.font = font; cut = { by, parts: says === '' ? [] : newsPages(says, room, (t) => pen?.measureText(t).width ?? t.length * 7.4) } }
     return cut.parts
   }
@@ -160,14 +161,15 @@ function createPage(overlay: HTMLElement): BarPage {
     if (!told.hidden) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(his!)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px` }
     news.classList.toggle('alarm', alarmed !== null)
     // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own.
-    const parts = pagesHere(says, !alarmed && n?.face !== undefined), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
+    // With a button beside it whose words they are is left to the pointer: both did not find room.
+    const act = alarmed ? undefined : n?.act, face = alarmed || act ? undefined : n?.face, parts = pagesHere(says, face !== undefined, act !== undefined), who = n?.who && !alarmed && !act && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
     if (paged.of !== says) paged = { of: says, since: time }
     // Once through, a page at a time, and back to its beginning, where it rests; the whole of it is on the pointer.
     let at = 0
     for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
     const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!.replace(/ …$/, '')} …` : says)
     news.dataset.tip = parts.length > 1 || (n?.who && !who) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
-    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${alarmed || !n?.face ? '' : `<span class="face">${n.face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>`)
+    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${face === undefined ? '' : `<span class="face">${face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>${act ? `<button class="b-act b-key" data-b="news-act" ${act.no ?? ''}>${esc(act.says)}</button>` : ''}`)
   }
 
   // ---------------------------------------------------------------- the tray and the window
@@ -246,7 +248,7 @@ function createPage(overlay: HTMLElement): BarPage {
 
   const letterHtml = (l: Lying): string =>
     `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? (l.mark !== undefined && SEALS.has(l.mark) ? sealOf(l.mark) : art.letter)}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}${l.open && l.text?.length ? '' : `<span class="says${l.from ? '' : ' bare'}">${l.agreed ? TICK : ''}${esc(l.says)}</span>`}${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
-    `${l.open && (l.whole || l.text?.length || l.image) ? `<div class="whole">${l.whole ?? ''}${l.image ? `<img src="${esc(l.image)}" alt="">` : ''}${(l.text ?? []).map((t) => `<p>${t.head ? `<b>${esc(t.head)}</b> ` : ''}${esc(t.says)}</p>`).join('')}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}</button>` }).join('')}</div>` : ''}</div>`
+    `${l.open && (l.whole || l.text?.length || l.image) ? `<div class="whole">${l.whole ?? ''}${l.image ? `<img src="${esc(l.image)}" alt="">` : ''}${(l.text ?? []).map((t) => `<p>${t.head ? `<b>${esc(t.head)}</b> ` : ''}${esc(t.says)}</p>`).join('')}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}${a.guests ? bringsHtml(a.guests) : ''}</button>` }).join('')}</div>` : ''}</div>`
   /** How much of it is left: it runs down. In steps of two of a hundred, so that it is not drawn anew each frame. */
   const weightHtml = (r: Reads): string => (r.weight ? `<i class="b-weight" style="width:${Math.round(r.weight.left * 50) * 2}%"></i>` : '')
   const row = (what: string, much: string, cls = ''): string => `<div class="row"><span>${esc(what)}</span><b class="${cls}">${much}</b></div>`
@@ -257,9 +259,9 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows foot">${v.foot}</div>` : '')
       case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts,
         `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by the end of ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
-        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : `${row('Park rating', `${r.rating}%`)}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
+        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', `${v.why.text}${v.why.pen === null ? '' : ' ▸'}`)}</div>` : ''}${r.rating === null ? '' : `${row('Park rating', `${r.rating}%`)}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
-      case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Sound for<span>${settings().ears}</span></button></div>`
+      case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Headphones<span>${settings().ears === 'headphones' ? 'on' : 'off'}</span></button></div>`
     }
   }
   const drawBook = (): void => {
@@ -330,6 +332,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'handbook': openBook(null); reads(); break
       case 'clock': if (of === '0') on.pause(); else if (view.passing || (of === '3' && view.speed === 2)) on.pass(); else on.speed(Number(of) - 1); break
       case 'news': if (alarmed) { openBook(null); on.threat() } else newsNow()?.go?.(); break
+      case 'news-act': newsNow()?.act?.does(); break
       // The window first: what this opens is a card of the game's, and one would shut the other.
       case 'do': openBook(null); if (of === 'threat') on.threat(); else if (view.why.pen !== null) on.why(view.why.pen); break
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
@@ -491,7 +494,7 @@ function createPage(overlay: HTMLElement): BarPage {
     return [{
       key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length), pays: CLOSES_IN(c.monthsLeft), ...(c.lobby ? { whole: `<p>${esc(MOVE_WORDS.lobbyDoes)}</p>` } : {}),
       answers: [
-        { what: 'list', says: PACK_WORDS.open },
+        { what: 'list', says: PACK_WORDS.title },
         ...(c.lobby ? [{ what: 'lobby', says: `${MOVE_WORDS.lobby} ${money(c.lobby.priceM)}`, sure: SURE(money(c.lobby.priceM)), ...(c.lobby.affordable ? {} : { no: unpaid(c.lobby.priceM) }) }] : []),
         ...(c.canMove ? [{ what: 'move', says: c.early ? MOVE_WORDS.leave : MOVE_WORDS.move }] : []),
       ],

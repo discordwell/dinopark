@@ -24,13 +24,15 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   const soon = threatOf(r)!
   expect(soon.says).toContain('any time now')
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
-  // What would hold it is said aloud with its price; on the dial's window the button for it stands under its name.
+  // What would hold it is a button beside the line that says so aloud, and in the dial's window under its name.
   expect(soon.says).toMatch(/Fennel, at the landing/)
-  expect(soon.warns).toBe('Fennel may escape soon. Electric fence, $1.0M: holds twice as long.')
+  expect(soon.warns).toBe('Fennel may escape soon.')
+  expect(soon.wired).toEqual([{ area: 'landing', pen: pen.id }])
   // The cure taken, the dial says what is left to do, and no longer that.
   expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
   const now = threatOf(r)!
   expect(now.why).not.toBe(soon.why)
+  expect(now.wired).toEqual([])
   expect(now.says).toMatch(/Build a security station there\.|Electric fence already\./)
 })
 

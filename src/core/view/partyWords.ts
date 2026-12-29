@@ -52,7 +52,7 @@ const FRIENDS: Partial<Readonly<Record<Friend['kind'], readonly (Required<Writer
   sign: [{ from: 'The engaged couple', stand: { all: 2 }, sees: ['water', 'window'] }],
   film: [{ from: 'The film crew', stand: { all: 9 }, sees: ['rail'] }, { from: 'The band', stand: { all: 4 }, sees: ['loop'] }],
   museum: [{ from: 'The town museum', stand: { all: 1 }, sees: [] }],
-  class: [{ from: 'Class 3b', stand: { all: 27, small: 26 }, sees: ['rail', 'loop'] }, { from: 'The old couple', stand: { all: 2 }, sees: ['water', 'window'] }],
+  class: [{ from: 'The school class', stand: { all: 27, small: 26 }, sees: ['rail', 'loop'] }, { from: 'The old couple', stand: { all: 2 }, sees: ['water', 'window'] }],
   camp: [{ from: 'The campers', stand: { all: 40 }, sees: ['loop', 'rail'] }, { from: 'The choir', stand: { all: 16 }, sees: ['water'] }],
 }
 function writerOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): Writer {
@@ -113,10 +113,12 @@ const sum = (m: number): string => `$${m < 10 ? m.toFixed(1) : Math.round(m)}M`
 /** Within a sentence. */
 const low = (from: string): string => `${from.charAt(0).toLowerCase()}${from.slice(1)}`
 
-/** The letter that counts guests, where a day asked for falls on its own: whose it is, how many, by which night. */
-export interface Counts { readonly ask: number; readonly by: number }
+/** The letter that counts guests, where a day asked for falls on its own: how many it asks for, how many there are, by which night. */
+export interface Counts { readonly ask: number; readonly has: number; readonly by: number }
+/** What a month of theirs costs him, with a number for each: "3 fewer guests ... but your goal needs 170" said everything but how many he has (51 of the strangers' pictures, 2026-12-29). */
+const COSTS_YOU = (p: Party, when: string, goal: Counts | null): string => `Costs you ${p.fewer ? `${p.fewer} ${p.fewer === 1 ? 'guest' : 'guests'} and ` : ''}about ${sum(p.costM)}${when}.${goal ? ` You have ${goal.has}; your goal needs ${goal.ask}.` : ''}`
 /** What it costs him, in plain figures; empty where the price of the thing stands on its tile. */
-export function PARTY_COSTS(p: Party, letter: Counts | null, since: number): string {
+export function PARTY_COSTS(p: Party, letter: Counts | null): string {
   // Where two are to be seen together, a statue of the one will stand in for it (parties.ts statueFor).
   const statue = p.who.length > 1 ? '. A statue instead of one animal pays half' : ''
   switch (p.kind) {
@@ -125,11 +127,10 @@ export function PARTY_COSTS(p: Party, letter: Counts | null, since: number): str
       : p.how === 'loop' ? `Moving the pen to the riding trail costs about ${sum(p.costM)}.`
       : `${p.way === 'animal' ? 'Moving a pen' : p.way === 'resort' ? 'Moving a resort' : 'Building a resort'} costs about ${sum(p.costM)}${statue}.`
     // A second sentence only where the month is the last one of a goal: it is the one or the other.
-    case 'rail': return `${p.fewer} fewer guests and about ${sum(p.costM)} less that month.${letter?.by === p.by ? BUT(letter, since) : ''}`
-    case 'quiet': return `${p.fewer} fewer guests and about ${sum(p.costM)} less in two months.${letter && letter.by <= lastDayOf(p) ? BUT(letter, since) : ''}`
+    case 'rail': return COSTS_YOU(p, '', letter?.by === p.by ? letter : null)
+    case 'quiet': return COSTS_YOU(p, ' in two months', letter && letter.by <= lastDayOf(p) ? letter : null)
   }
 }
-const BUT = (goal: Counts, since: number): string => ` But your goal needs ${goal.ask} guests by the end of ${monthNamed(since + goal.by)}.`
 /** Yes and no to one who asks for a month. */
 export const PARTY_YES = (p: Party): string => `Yes +${sum(p.paysM)}`
 export const PARTY_NO = 'No'
@@ -138,9 +139,10 @@ export function PARTY_SHORT(p: Party, names: readonly string[], now: number, sin
   const [a, b] = names, by = monthNamed(since + p.by), last = monthNamed(since + lastDayOf(p))
   switch (p.kind) {
     case 'sets': return p.sets!.piece === 'ride' ? `A ride past ${a} by the end of ${by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)} by the end of ${by}`
-    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `${a}’s and ${b}’s pen fronts side by side`} by the end of ${by}`
-    case 'rail': return now === p.by ? `On now: private visit to ${a}` : `Agreed: private visit to ${a} in ${by}`
-    case 'quiet': return now < p.by ? `Agreed: at most ${p.most} guests in ${by} and ${last}` : `On now: at most ${p.most} guests until ${last} ends`
+    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `${a}’s and ${b}’s viewing sides next to each other`} by the end of ${by}`
+    case 'rail': return now === p.by ? `This month: private visit to ${a}` : `Agreed: private visit to ${a} in ${by}`
+    // The game holds the number down by itself: "at most 95 guests" was read as his to keep.
+    case 'quiet': return now < p.by ? `Agreed: at most ${p.most} guests in ${by} and ${last}` : `Until ${last} ends: gates close at ${p.most} guests`
   }
 }
 /** Where it did not come to be. */
@@ -171,7 +173,7 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
     case 'crate': return `${name(m.who)} is not in a pen`
     case 'loose': return `${name(m.who)} is in a field, not in a pen`
     case 'apart': return `${name(m.who)} is too far away, in ${area(m.area)}`
-    case 'far': return `Their pen fronts are ${m.squares} squares apart: ${m.most} at most`
+    case 'far': return `Their viewing sides are ${m.squares} squares apart: ${m.most} at most`
     case 'window': return m.wants === 'water' ? `A resort sees ${name(m.has!)}, but no water` : m.has === null ? `No resort sees ${name(m.wants)}` : `A resort sees ${name(m.has)}, but not ${name(m.wants)}`
     case 'loop': return `No riding trail passes ${name(m.who)}`
     case 'sets': return m.n === 1 ? '' : `${m.has} of ${m.n}`
@@ -179,7 +181,7 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
 }
 /** And of a statue that stands there for one of the two and does not do yet (day-7, D359: "his card says nothing about whether it does"). */
 export const PARTY_STATUE = (s: { readonly of: number; readonly by: number; readonly squares: number | null; readonly most: number }, name: (who: number) => string): string =>
-  (s.squares === null ? `No resort sees both ${name(s.by)} and ${name(s.of)}’s statue` : `${name(s.of)}’s statue is ${s.squares} squares from ${name(s.by)}’s pen front: ${s.most} at most`)
+  (s.squares === null ? `No resort sees both ${name(s.by)} and ${name(s.of)}’s statue` : `${name(s.of)}’s statue is ${s.squares} squares from ${name(s.by)}’s viewing side: ${s.most} at most`)
 /** On its card while its rail is somebody's. */
 export const PARTY_HAS = 'Closed this month: private visit'
 /** While the island is quiet; `last`: the last month of it. */

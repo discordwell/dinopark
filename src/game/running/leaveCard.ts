@@ -43,7 +43,7 @@ export interface LeaveCard {
 
 export function leaveHtml({ ships, hang, packing, early, day }: Going, sums: string): string {
   const row = (name: string, says: string, button = ''): string => `<div class="row"><b>${esc(name)}</b><small>${says}</small>${button}</div>`
-  const rides = ships.map((c) => (c.paid ? row(c.name, esc(LEAVE.comes)) : row(c.name, esc(PACK_WORDS.shipDoes(money(c.laterM))), `<button data-action="ship" data-id="${c.id}" ${c.affordable ? '' : unpaid(c.priceM)}>${esc(PACK_WORDS.ship(money(c.priceM)))}</button>`)))
+  const rides = ships.map((c) => (c.paid ? row(c.name, esc(LEAVE.comes)) : row(c.name, esc(PACK_WORDS.shipDoes(money(c.laterM), early)), `<button data-action="ship" data-id="${c.id}" ${c.affordable ? '' : unpaid(c.priceM)}>${esc(PACK_WORDS.ship(money(c.priceM)))}</button>`)))
   const lines = [...(day ? [row(LAST_DAY_WORDS.leaves, esc(day))] : []), ...hang.map((name) => row(name, ''))]
   const left = ships.some((c) => !c.paid) || hang.length > 0
   return `<b>${esc(left ? LEAVE.stays : LEAVE.nothing)}</b>${rides.length + lines.length ? `<div class="rows">${rides.join('')}${lines.join('')}</div>` : ''}<p>${esc(LEAVE.rest({ statues: packing.animals.some((a) => a.casts.length > 0) || packing.kept.some((d) => d.kind === 'statue'), garden: packing.garden.length > 0 || packing.kept.some((d) => d.kind !== 'statue'), early }))}</p><p>${esc(sums)}</p>` +

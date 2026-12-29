@@ -30,6 +30,8 @@ export const newsField = (page: number): number =>
   page - 6 * (page <= SHORT_DATE ? PART.closeSign : PART.sign) - PART.post - PART.goals - PART.purse - PART.guests - PART.rating - PART.shield - (page <= SHORT_DATE ? PART.shortDate : PART.date) - 4 * PART.time - PART.menu
 /** And what of its field its text has: less the field's own edges, and a face with the gap after it. */
 export const newsText = (field: number, face: boolean): number => field - 30 - (face ? 43 : 0)
+/** What a button beside the news takes from it, with the gap before it. */
+export const NEWS_ACT = 104
 /** And how wide it is there at the most. */
 export const NEWS_WIDE = 460
 
@@ -113,6 +115,7 @@ export const BAR_CSS = `
 /* Not hidden: the Tab key comes to it still, and the list goes along till it is whole. */
 .half{opacity:0;pointer-events:none}
 .b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
+.b .b-news .b-act{flex:none;display:block;width:${NEWS_ACT - 8}px;margin-left:8px;min-height:36px;padding:2px 6px!important;line-height:16px;text-align:center;white-space:normal;cursor:pointer}
 .b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
 .b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
 .b-act{background:var(--b-act)!important;color:var(--b-act-ink)!important;box-shadow:var(--b-act-edge)}.b-act:hover{background:var(--b-act-over)!important}
@@ -161,9 +164,11 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile .pr,.with-bar .ar .tools .pr{color:var(--b-dim);font-size:13px;font-weight:500}.with-bar .fb-pal .dp-tile.on .pr,.with-bar .ar .tools .on .pr{color:inherit}
 .with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
 .with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
-.with-bar .ar .tools .tile small:not(.bad),.with-bar .ar .tools .tile br{display:none!important}
+.with-bar .ar .tools .tile small:not(.bad,.says),.with-bar .ar .tools .tile br{display:none!important}
+/* What one should know of a thing that can be had all the same. */
+.with-bar .ar .tools .tile small.says{display:block;font:500 11.5px/12px var(--b-type)}
 /* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"). */
-.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr{display:none!important}
+.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr,.with-bar .ar .tools .tile[data-in] .pr{display:none!important}
 .with-bar .fb-pal .dp-tile .no-room,.with-bar .ar .tools .tile small.bad{display:block!important;font:500 11.5px/12px var(--b-type)!important;color:inherit;opacity:1}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
@@ -173,6 +178,8 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/18px var(--b-type)!important;color:var(--b-dim)}
 .with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{padding-top:17px!important}.with-bar :is(.dp-tiles,.gd,.rd)>i:not(:first-child)+*,.with-bar .ar .tools>.sub:not(:first-child)+*{border-left:1px solid var(--b-rule)!important}
 .with-bar .ar .tools{width:max-content}.with-bar .ar .tools>*{flex:none}
+/* A row that does something and has no picture is a button: as bare words in their cell two of them were read and never pressed (60, 63 of the strangers' pictures, 2026-12-29). */
+.with-bar .ar .tools .tile.do{align-self:center;height:auto;max-width:150px;margin:0 10px;padding:7px 12px!important;border:0!important;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font-weight:600}.with-bar .ar .tools .tile.do:hover{background:var(--b-act-over)}
 /* The young, two by two and one by one: a row of the old list is a tile as wide as its words. */
 .with-bar .ar .tools :is(.brood,.lets){flex:none;width:auto;min-height:0;height:100%;padding:4px 10px;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:600 var(--b-size)/1.2 var(--b-type)}
 .with-bar .ar .tools .brood{max-width:230px}.with-bar .ar .tools .brood span{white-space:normal}.with-bar .ar .tools .brood small{font-size:13px;font-weight:500}

@@ -4,11 +4,11 @@ import { areaAct, landIsle, tryAct, type AreaAct } from '../../core/areas/acts.t
 import { squaresUnder, statueFor } from '../../core/areas/parties.ts'
 import { areaOf, type Isle, type Party } from '../../core/areas/state.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { TURNS, cellOf, cheb, penEnds, sideOf, type FbPen } from '../../core/frontback/park.ts'
+import { TURNS, cellOf, cheb, penEnds, sideOf, squareCells, type FbPen } from '../../core/frontback/park.ts'
 import { SH, SW } from '../../core/frontback/pieces.ts'
 import { PARTY_STANDS } from '../../core/view/partyWords.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
-import { atTheRail, partyLacks, printOf, shipGone } from './partyView.ts'
+import { atTheRail, partyLacks, partyRow, printOf, shipGone, viewingSides } from './partyView.ts'
 
 it('takes the picture somebody pays with so that the pens just fill it, one or two (R419)', () => {
   const pen = (x: number, y: number): FbPen => ({ ...areaOf(islands().next().value!, 'landing')!.site.pens[0]!, corner: cellOf(x, y) })
@@ -52,9 +52,27 @@ it('says of a statue he has set for one of two how far it is, and of the animals
     if (!out.ok || statueFor(out.isle, p)) continue
     const far = Math.min(...squaresUnder({ kind: 'statue', spot, turn: 'south' }).map((c) => cheb(c, front)))
     said.add(partyLacks(out.isle, p))
-    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s pen front: 3 at most` : 'Hazel is not in a pen')
+    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s viewing side: 3 at most` : 'Hazel is not in a pen')
   }
   expect(said.size).toBeGreaterThan(1)
+  // 51 of the strangers' pictures, 2026-12-29: "does not know which side is the front". A click on the goal marks it, as long as the pen is wide, on the side its guests stand.
+  const goal = viewingSides({ ...at!, party: p })!
+  expect([goal.area, goal.cells.length, new Set(goal.cells).size]).toEqual(['landing', sideOf(pen), sideOf(pen)])
+  expect(goal.cells).toContain(front)
+  expect(goal.cells.filter((c) => squareCells(pen.corner, sideOf(pen))!.includes(c))).toEqual([])
+  expect(viewingSides({ ...at!, party: { ...p, how: 'loop' } })).toBeNull()
+})
+
+// 49, 53 of the strangers' pictures, 2026-12-29: "the tick looks like done; is it paid?"
+it('has a tick on what is agreed until its month comes, and says of a thing how many there are', () => {
+  const isle = islands().next().value!, who = [isle.areas[0]!.site.pens[0]!.who!]
+  const visit = (day: number): Isle => ({ ...isle, day, party: { kind: 'rail', nth: 0, on: 1, by: 6, paysM: 7, costM: 1, who, yes: true } })
+  expect(partyRow(visit(3))).toMatchObject({ agreed: true, text: expect.stringMatching(/^Agreed: private visit to Moss in/) })
+  expect(partyRow(visit(5))!.agreed).toBeUndefined()
+  expect(partyRow(visit(5))!.text).toBe('This month: private visit to Moss')
+  const sets = partyRow({ ...isle, party: { kind: 'sets', nth: 0, on: 1, by: 6, paysM: 4, costM: 0, who, sets: { piece: 'lamp', n: 5, at: 'pen' }, said: 'again:day:1' } })!
+  expect(sets.text).toMatch(/^5 lamps at Moss’s pen by the end of \w+: 0 of 5$/)
+  expect(sets.missing).toBeUndefined()
 })
 
 /** day-7, 2026-12-27 (D399): "'My ship'-guest still there an hour after the ship", which the cruise line had said it was sending back for them. */
@@ -77,7 +95,7 @@ it('has as many at a rail as the letter says, in the month it says so', () => {
   let rails = 0, all = 0
   for (const isle of islands()) {
     const g = { ...isle.given![0]!, came: true as const }, on: Isle = { ...isle, day: g.on, given: [g] }, site = areaOf(on, 'landing')!.site
-    expect(givenComes(g, 'Moss')).toBe('Class 3b is here to see Moss.')
+    expect(givenComes(g, 'Moss')).toBe('The school class is here to see Moss.')
     const there = atTheRail(on, 'landing', site, 3)
     rails++
     if (there.filter((w) => w.size !== undefined).length === 26 && there.length === 27) all++

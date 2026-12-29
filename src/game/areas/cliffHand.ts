@@ -12,9 +12,9 @@ import type { Area, Isle } from '../../core/areas/state.ts'
 import { NET } from '../../core/data/areas.ts'
 import { N, TURNS, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { money } from '../builder/panels.ts'
-import { COME, SHOW_SAYS } from './areasWords.ts'
+import { COME, SHOWS_IN_VIEW } from './areasWords.ts'
 import { handNo } from './isleNo.ts'
-import { netInHand } from './cliffs.ts'
+import { HEAD, netInHand } from './cliffs.ts'
 import type { Wash } from './groundMarks.ts'
 
 export interface MastHand {
@@ -24,6 +24,8 @@ export interface MastHand {
   readonly bad?: boolean
   readonly washes: readonly Wash[]
   readonly three?: { readonly root: Object3D; dispose(): void } | null
+  /** The rock it stands on, which may lie two squares from the pointer, and how high it is with the mast: its words keep off it. */
+  readonly ground?: readonly [number, number, number]
 }
 
 const good = (s: string): string => `<span class="good">${s}</span>`, bad = (s: string): string => `<span class="bad">${s}</span>`
@@ -60,15 +62,15 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   const room = is.sky!.room - was.sky!.room
   lines.push(`<span class="n">+${more.length} squares under the net${room > 0 ? `, ${good(`room for ${room} more ${room === 1 ? 'pteranodon' : 'pteranodons'}`)}` : ''}</span>`)
   // What it gives them to do that they could not do before, whether or not a lookout sees it yet.
-  if (is.sky!.water && !was.sky!.water) lines.push(good(`Water below: pteranodons will ${SHOW_SAYS.dive}`), ...(is.sky!.shows.includes('dive') ? [] : ['<span class="dim">No lookout has a view of this water</span>']))
-  if (is.sky!.flight >= NET.glide && was.sky!.flight < NET.glide) lines.push(good(`Long net: pteranodons will ${SHOW_SAYS.glide}`))
+  if (is.sky!.water && !was.sky!.water) lines.push(good('Water below: pteranodons will dive for fish'), ...(is.sky!.shows.includes('dive') ? [] : ['<span class="dim">No lookout has a view of this water</span>']))
+  if (is.sky!.flight >= NET.glide && was.sky!.flight < NET.glide) lines.push(good('Long net: pteranodons will glide'))
   for (const p of is.sky!.pens) if (!was.sky!.pens.some((q) => q.id === p.id)) lines.push(bad(`${area.site.pens.find((q) => q.id === p.id)!.name} under the net: cannot escape, half the guests`))
   const lost = is.sky!.lookouts.filter((l) => l.under).length - was.sky!.lookouts.filter((l) => l.under).length
   if (lost > 0) lines.push(bad(lost === 1 ? '1 lookout under the net: no view' : `${lost} lookouts under the net: no view`))
   if (sky.lookouts.length && is.sky!.seen < was.sky!.seen - 0.02) lines.push(`<span class="dim">Lookouts see less of the net: ${Math.round(is.sky!.seen * 100)}%</span>`)
   const w = Math.round(t.wanted)
   if (w !== 0) lines.push(guests(w))
-  return { act, tried: t, washes: marks, lines, bad: short, three: netInHand(sky.masts, at) }
+  return { act, tried: t, washes: marks, lines, bad: short, three: netInHand(sky.masts, at), ground: [at, 1, HEAD] }
 }
 
 /** The way a lookout held here sees most of the net; null when no way sees any. */
@@ -91,6 +93,6 @@ export function lookoutLines(a: AreaReading, id: number): string[] {
   return [
     `<span class="n">Sees ${l.sees.length} of ${s.cells.length} squares of net</span>`,
     ...(twice > 0 ? [`<span class="dim">${twice === l.sees.length ? 'All' : twice} seen from another lookout already</span>`] : []),
-    ...(s.shows.length && l.fresh ? [`Guests see pteranodons ${s.shows.map((x) => SHOW_SAYS[x]).join(', ')}`] : []),
+    ...(s.shows.length && l.fresh ? [SHOWS_IN_VIEW(s.shows)] : []),
   ]
 }

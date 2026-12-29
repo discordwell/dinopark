@@ -20,8 +20,7 @@ import { MOST, noSays } from '../../core/view/noWords.ts'
 import { glassSays } from '../../core/view/lineView.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
 import { COASTER_BRAKE, COASTER_CARD, COASTER_HAND, COASTER_HEIGHT, COASTER_TILES } from '../../core/view/coasterWords.ts'
-import { bare } from '../../core/view/refusals.ts'
-import { LINE_TILES, POST_SAYS } from '../../core/view/lineWords.ts'
+import { LINE_TILES } from '../../core/view/lineWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
 import { NEW } from '../../core/view/gardenWords.ts'
 import { namesOf } from '../../core/view/runWords.ts'
@@ -40,7 +39,6 @@ import { GLASS_ANSWERS } from '../../core/data/tunnel.ts'
 import { blindsDown, tunnelsBy } from '../../core/frontback/tunnel.ts'
 import { COASTER_RUN } from '../../core/data/coaster.ts'
 import type { GlassNow } from './atGlass.ts'
-import { KEY } from '../../core/view/keyNames.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
 
 /** A train on its way, and who answers it: what the animals beside it go by. */
@@ -608,7 +606,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const park = host.park(), on = groundOf(park, hold), tiles: ShelfTile[] = [], begun = hold.station !== null && !hold.of
       const costs = begun && on ? laidPriceM(park, hold, on, whole ?? hold.before) : 0
       if (whole && begun) tiles.push({ id: 'coaster:drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck(whole) === null })
-      tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.begun(costs) : noStation(park) ?? '$40M', on: inHand && !hold.paper && !hold.of,
+      tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.soFar(costs) : noStation(park) ?? '$40M', on: inHand && !hold.paper && !hold.of,
         // Until he has had it in hand: whoever looks under Rides for the gondola sees that something else came (co-new-2).
         ...(!tried && !begun && !park.chalk && !coasters().length && !park.drawings?.length ? { fresh: NEW } : {}) })
       for (const c of coasters()) tiles.push({ id: `coaster:${c.id}`, name: c.name, icon: iconOf(c), price: c.open !== undefined ? '' : COASTER_CARD.notOpen, on: card === c.id || (inHand && hold.of?.id === c.id), his: true })
@@ -618,7 +616,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0)
         under = `<div class="fb-line-next"><button data-action="co-down">&minus; ${esc(COASTER_CARD.lower)}<small>Q</small></button><button disabled style="opacity:1"><b>${hold.wish * COASTER.stepM} m</b><small>high</small></button><button data-action="co-up">+ ${esc(COASTER_CARD.higher)}<small>E</small></button></div>` +
           // Pressed, it is answered where the track comes home, yes or no (`hand`).
-          `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<br><small>${esc(bare(POST_SAYS.glass))}, ${esc(KEY.glass)}</small></button>${hold.glass ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}` +
+          `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<br><small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}</small></button>` +
           (home ? `<button data-action="co-home">${esc(hold.after.length ? COASTER_TILES.join : COASTER_TILES.home)}</button>` : '') + (hold.of && hold.after.length > 1 ? `<button data-action="co-more">${esc(COASTER_TILES.nextToo)}</button>` : '') +
           (s && r ? coasterSoFar(r, notesOf(s.on.park, r)) : '') + `<div class="fb-line-say">${esc(COASTER_TILES.back)}</div>`
       } else if (inHand) under = `<div class="fb-line-say">${esc(hold.paper ? COASTER_TILES.turnPaper : COASTER_TILES.turn)}</div>`

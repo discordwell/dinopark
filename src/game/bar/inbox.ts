@@ -7,6 +7,8 @@ export interface Answer {
   /** Handed back by a press. */
   readonly what: string
   readonly says: string
+  /** How many more guests a month it brings: behind the words, with the bar's own sign for guests. */
+  readonly guests?: number
   /** What cannot be undone asks once, by these words. */
   readonly sure?: string
   /** Why it cannot be pressed now, as attributes (builder/no.ts). */
