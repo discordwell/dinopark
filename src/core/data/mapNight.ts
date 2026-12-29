@@ -401,9 +401,7 @@ export const WAY_BODIES = {
  * start, as a park's own map would, and the same name stands on a sign at the place, lit, readable from where the map's
  * circle puts you when you think you have arrived. Three step-mode players read the unnamed cross as first aid and the
  * padlock as a shelter (night-step-21 to -23). Plain names only.
- * - `names`: the paper's and the sign's words. [guess] The place is the airfield, the owner's own word ("go straight to
- *   the airfield or into town"): `Airstrip` is the island's word, kept off what the plain page ships
- *   (src/game/island/islandPlainAddress.test.ts).
+ * - `names`: the paper's and the sign's words: the airstrip by its one name in the game, as the day's boards and the signposts have it (2026-12-28).
  * - The airfield's sign stands on the apron's middle line, facing the way you come, at the first of `airfieldOut` metres
  *   out from the apron's middle that stands on the site, has nothing that stops a walk within `clearMetres` and is walked
  *   to straight from the radio (else the apron's middle); the paper rings the airfield there. On two posts `postsApart` metres apart, each `postRadius` round. The town's name stands on its gate, facing the park.
@@ -488,7 +486,7 @@ export const WAY_BODIES = {
  *   from its front only, R200).
  */
 export const PLACE_SIGNS = {
-  names: { airfield: 'Airfield', town: 'Town gate', sensor: 'Sensor' } as { readonly airfield: string; readonly town: string; readonly sensor: string | null } | null,
+  names: { airfield: 'Airstrip', town: 'Town gate', sensor: 'Sensor' } as { readonly airfield: string; readonly town: string; readonly sensor: string | null } | null,
   sensorInside: 0.15,
   ringMetres: 30 as number | null,
   board: { letterMetres: 0.92, endMetres: 0.27, capMetres: 1.3, y: { airfield: 7, sensor: 6.5, beside: 9 }, besideMetres: 16 },

@@ -52,7 +52,7 @@ it('says of a statue he has set for one of two how far it is, and of the animals
     if (!out.ok || statueFor(out.isle, p)) continue
     const far = Math.min(...squaresUnder({ kind: 'statue', spot, turn: 'south' }).map((c) => cheb(c, front)))
     said.add(partyLacks(out.isle, p))
-    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s rail: 3 at most` : 'Hazel is not in a pen')
+    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s pen front: 3 at most` : 'Hazel is not in a pen')
   }
   expect(said.size).toBeGreaterThan(1)
 })

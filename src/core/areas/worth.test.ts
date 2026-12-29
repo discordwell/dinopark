@@ -50,10 +50,8 @@ describe('and what is seen', () => {
   const letter = (p: Partial<Party>): Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'> => ({ kind: 'sets', nth: 0, ...p })
   it('is there for every one of them, and said in a few words', () => {
     const all: Said[] = [...(Object.keys(AGAIN) as AgainKey[]).map((k): Said => `again:${k}`), ...(Object.keys(GREAT) as GreatKey[]).map((k): Said => `great:${k}`)]
-    for (const said of all) { const g = PARTY_GIVES(letter({ said }), ['WREN']); expect(g, said).toBeTruthy(); expect(g!.length, g!).toBeLessThan(56); expect(g).not.toMatch(/undefined|  / ) }
+    for (const said of all) { const g = PARTY_GIVES(letter({ said }), ['WREN']); if (givesOf(letter({ said })) === 'come') { expect(g, said).toBeNull(); continue } expect(g, said).toBeTruthy(); expect(g!.length, g!).toBeLessThan(56); expect(g).not.toMatch(/undefined|  / ) }
     expect(PARTY_GIVES(letter({ said: 'great:airline' }), ['NETTLE'])).toBe('Their plane’s tail in NETTLE’s colors')
-    expect(PARTY_GIVES(letter({ said: 'again:rail:1' }), ['NETTLE'])).toBe('All 41 of them come to look')
-    expect(PARTY_GIVES(letter({ said: 'again:water:0' }), ['NETTLE'])).toBe('The painter comes to look')
     expect(PARTY_GIVES(letter({ kind: 'sees', how: 'rail' }), ['WREN', 'MOSS'])).toBe('A photo of WREN and MOSS')
     // A day given up is paid for in money.
     expect(givesOf(letter({ kind: 'rail' }))).toBeNull()

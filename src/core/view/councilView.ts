@@ -8,12 +8,11 @@ import { packSays } from './runView.ts'
 
 const PIECE_IS: Readonly<Record<Worth, string>> = { ...SIGHT_CALLED, statue: 'the statue' }
 const guests = (n: number): string => n.toLocaleString('en-US')
-const likedIs = (l: Liked): string => (l.what === 'walk' ? `${PIECE_IS[l.piece]} on the path to ${l.name}` : l.what === 'look' ? `the look of ${of(l.name)} pen` : l.name)
+const likedIs = (l: Liked): string => (l.what === 'walk' ? `${PIECE_IS[l.piece]} on the path to ${l.name}` : l.what === 'look' ? `${of(l.name)} pen` : l.name)
 function missedIs({ missed: m, best }: Pick<Council, 'missed' | 'best'>): string {
   switch (m?.what) {
     case 'works': return `For more money: hide the staff areas at ${of(m.name)} pen.`
-    case 'bare': return `For more money: add statues, fountains or arches by the path to ${m.name}.`
-    case 'few': return `On the way to ${m.name} there is only ${PIECE_IS[m.piece]}.`
+    case 'bare': case 'few': return `For more money: add statues, fountains or arches by the path to ${m.name}.`
     case 'plain': return `For more money: give ${of(m.name)} pen its own look.`
     case 'ride': return 'For more money: open a ride.'
     case 'full': return `For more money: over ${guests(best)} guests in one month.`
@@ -30,11 +29,9 @@ export const COUNCIL_SAYS = {
   /** The council's people have been, as the island is named; and in the first part of every month after it. */
   been: (c: Council): string => `${c.liked ? `The island council liked ${likedIs(c.liked)} best.` : 'The island council visited your zoo.'} ${missedIs(c)}`.trim(),
   still: (c: Council, bare = false): string => `The council pays ${sum(c)} if you move now. ${bare ? '' : missedIs(c)}`.trim(),
-  /** On the last card, beside the sum: whose it is and what for. */
+  /** On the last card, beside the sum: whose it is and what for. How many came stands over it. */
   paidFor: (c: Council): string => {
-    // Most often the fullest month is the one in which the town came to say goodbye.
-    const days = c.goodbye === c.best ? [`${guests(c.best)} guests in one month, to say goodbye`] : [`${guests(c.best)} guests in your best month`, ...(c.goodbye ? [`${guests(c.goodbye)} guests at the farewell`] : [])]
-    const all = [...days, ...(c.liked ? [likedIs(c.liked)] : [])]
+    const all = ['your best month', ...(c.goodbye ? ['the farewell'] : []), ...(c.liked ? [likedIs(c.liked)] : [])]
     return `from the island council, for ${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}`
   },
 } as const

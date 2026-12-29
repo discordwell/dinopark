@@ -1,26 +1,21 @@
 /**
- * What he gave in the zoo's last year, as it turns up on the island (R373, areas/given.ts): who is here, or what has come, where there is something of it to see; and what hangs of it
- * in the hotel's hall from then on. Each says who it is by what he was told of them in the zoo (runWords.ts OFFER_SAYS). Nobody writes how an animal fares elsewhere (R443).
+ * What he gave in the zoo's last year, as it turns up on the island (R373, areas/given.ts): who is here, or what has come, where there is something of it to see.
+ * Each says who it is by what he was told of them in the zoo (runWords.ts OFFER_SAYS). Nobody writes how an animal fares elsewhere (R443).
  */
 import type { Given } from '../areas/state.ts'
 import type { GoneTo } from '../frontback/left.ts'
 
-interface Words {
-  /** Null: nothing of it is to be seen but the picture in the hall. */
-  readonly comes: ((name: string) => string) | null
-  readonly hall: (name: string) => string
-}
-const picture = { comes: null, hall: (n: string) => `a picture of ${n}` }
+/** Null: nothing of it is to be seen. */
+type Comes = ((name: string) => string) | null
 /** By who asked first of its kind, and who asked after. */
-const SAYS: Readonly<Record<Given['kind'], readonly [Words, ...Words[]]>> = {
-  buyer: [picture], company: [picture], park: [picture], order: [picture],
-  sign: [{ comes: (n) => `The engaged couple is here to see ${n}.`, hall: (n) => `a wedding under ${n}’s old sign` }],
-  film: [{ comes: (n) => `${n}’s film is out.`, hall: (n) => `the poster of ${n}’s film` }, { comes: null, hall: (n) => `the record with ${n} on the cover` }],
-  museum: [{ comes: (n) => `New in Garden: a gold statue of ${n} from the museum.`, hall: (n) => `the museum’s hall, with ${n}` }],
-  class: [{ comes: (n) => `Class 3b is here to see ${n}.`, hall: (n) => `a drawing of ${n} by class 3b` }, { comes: (n) => `The old couple is here to see ${n}.`, hall: (n) => `the old couple with ${n}` }],
-  camp: [{ comes: (n) => `The campers are here to see ${n}.`, hall: (n) => `forty tents by ${n}’s fence` }, { comes: (n) => `The choir is here to see ${n}.`, hall: (n) => `the choir with ${n}` }],
+const COMES: Readonly<Record<Given['kind'], readonly [Comes, ...Comes[]]>> = {
+  buyer: [null], company: [null], park: [null], order: [null],
+  sign: [(n) => `The engaged couple is here to see ${n}.`],
+  film: [(n) => `${n}’s film is out.`, null],
+  museum: [(n) => `New in Garden: a gold statue of ${n} from the museum.`],
+  class: [(n) => `Class 3b is here to see ${n}.`, (n) => `The old couple is here to see ${n}.`],
+  camp: [(n) => `The campers are here to see ${n}.`, (n) => `The choir is here to see ${n}.`],
 }
-const wordsOf = (g: Pick<Given, 'kind' | 'nth'>): Words => { const of = SAYS[g.kind]; return of[Math.min(g.nth, of.length - 1)]! }
 /** Where one he made something of lives now, for the card of the place it left. */
 export const LIVES: Readonly<Record<GoneTo['kind'], readonly [string, ...string[]]>> = {
   buyer: ['with the rancher', 'with the shipping man'],
@@ -29,9 +24,4 @@ export const LIVES: Readonly<Record<GoneTo['kind'], readonly [string, ...string[
   order: ['with the buyer'],
 }
 export const livesNow = (to: GoneTo): string => LIVES[to.kind][to.nth % LIVES[to.kind].length]!
-export const givenComes = (g: Given, name: string): string | null => wordsOf(g).comes?.(name) ?? null
-/** The hotel's card, once something hangs there. */
-export const hallSays = (all: readonly { readonly given: Given; readonly name: string }[]): string => {
-  const things = all.map((x) => wordsOf(x.given).hall(x.name))
-  return `In its hall: ${things.length > 1 ? `${things.slice(0, -1).join(', ')} and ${things.at(-1)}` : things[0] ?? ''}.`
-}
+export const givenComes = (g: Given, name: string): string | null => { const of = COMES[g.kind]; return of[Math.min(g.nth, of.length - 1)]?.(name) ?? null }

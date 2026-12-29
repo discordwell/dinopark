@@ -20,14 +20,16 @@ import { monthNamed } from '../running/clock.ts'
 import { ridesOpen } from '../running/evening.ts'
 import { hidesWay, walkWay } from '../running/walkWay.ts'
 import { CALLED } from './gardenWords.ts'
+import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { inARow } from './momentWords.ts'
+import { NO_WHY } from './refusals.ts'
 
 export interface Beast extends Lives { readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly genes?: Genes }
 export interface OwnDayView {
   readonly asked: OwnDayAsked
   readonly who: Beast
-  /** Who goes round, in their order, each with what it costs. */
-  readonly walk: readonly (Beast & { readonly float: boolean; readonly m: number })[]
+  /** Who goes round, in their order, each with what it costs, and what a float for it costs more than its own feet. */
+  readonly walk: readonly (Beast & { readonly float: boolean; readonly m: number; readonly floatM: number })[]
   /** Everybody else of his, those of that area first and those he cares for most before the others. */
   readonly rest: readonly Beast[]
   readonly places: readonly { readonly id: number; readonly name: string }[]
@@ -41,22 +43,24 @@ export interface OwnDayView {
   readonly more: number
   readonly costM: number
   readonly moreM: number
-  readonly prices: { readonly foot: (s: SpeciesId) => number; readonly sky: number; readonly water: number; readonly ride: number }
+  /** `base`: the parade itself, before anybody is in it. */
+  readonly prices: { readonly base: number; readonly foot: (s: SpeciesId) => number; readonly sky: number; readonly water: number; readonly ride: number }
   readonly refused: OwnDayRefused | null
   readonly named: OwnDay | null
+  /** Until when it can be changed. */
+  readonly till: string
   readonly same: boolean
   readonly way: readonly number[]
   /** What he has pointed at for them to go past, by its number in `asked.past`, and whether they do: `far` is more than one walk takes in, `cut` has no walk to it. */
   readonly stops: readonly { readonly id: number; readonly name: string; readonly is: 'past' | 'far' | 'cut' }[]
-  /** The houses and stations that stand before the way as the evening is seen: a square of each, and how many squares of the way are gone behind it. */
+  /** The houses and stations that stand before the way as the evening is seen: a square of each, and how many squares of the way are gone behind it. From him alone: no fewer guests come for it. */
   readonly hides: readonly { readonly what: string; readonly at: number; readonly squares: number }[]
 }
 
-/** A house before the way, as a sentence begins with it. */
+/** A house before the way, by its name within a sentence. */
 function houseOf(a: Area, id: number): string {
-  const ride = rideById(a.site, id), house = a.site.buildings.find((b) => b.id === id)
-  const hotel = a.resorts.find((r) => r.id === id)
-  return hotel ? hotel.name ?? 'The resort' : ride ? `The station of ${ride.name}` : a.nursery?.id === id ? 'The nursery' : house?.kind === 'station' ? 'The guard station' : house?.kind === 'yard' || house?.kind === 'lab' ? 'The keepers’ yard' : 'A house'
+  const ride = rideById(a.site, id), kind = a.site.buildings.find((b) => b.id === id)?.kind, hotel = a.resorts.find((r) => r.id === id)
+  return hotel ? hotel.name ?? 'the resort' : ride ? `the station of ${ride.name}` : a.nursery?.id === id ? 'the nursery' : kind === 'station' ? 'the security station' : kind === 'yard' || kind === 'lab' ? 'the keeper yard' : 'a building'
 }
 /** The square in the middle of all that is this one's. */
 function middleOfHouse(site: Area['site'], id: number): number {
@@ -81,8 +85,8 @@ const much = (isle: Isle, a: Area, p: FbPen): number =>
 function dearest(isle: Isle): readonly { readonly a: Area; readonly p: FbPen; readonly much: number }[] {
   return isle.areas.flatMap((a) => [...a.site.pens.map((p) => ({ a, p, much: much(isle, a, p) })), ...looseIn(a).map((l) => { const p = asPen(l); return { a, p, much: much(isle, a, p) + attentionOf(l.who.care) } })]).sort((x, y) => y.much - x.much || x.p.id - y.p.id)
 }
-/** TIGER'S EVENING; and ROSS' EVENING. */
-const dayOf = (name: string): string => `${name}${/s$/i.test(name) ? '’' : '’s'} evening`.slice(0, OWN_DAY.nameMax)
+/** TIGER'S PARADE; and ROSS' PARADE. */
+const dayOf = (name: string): string => `${name}${/s$/i.test(name) ? '’' : '’s'} parade`.slice(0, OWN_DAY.nameMax)
 
 /** What lies before him when he has changed nothing: for the one he cares for most, where it lives, with up to three who live there, itself last, on their own feet. */
 function proposed(isle: Isle): OwnDayAsked | null {
@@ -106,7 +110,7 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
   const walk = base.walk.filter(here), whom = here(base.who) ? base.who : walk.at(-1) ?? { area: all[0]!.a.id, pen: all[0]!.p.id }
   const can = Array.from({ length: OWN_DAY.ahead[1] + 1 }, (_, n) => n).filter((n) => ownDayRefused(isle, tick, { ...base, who: whom, ahead: n }) !== 'when')
   const asked: OwnDayAsked = { ...base, who: { area: whom.area, pen: whom.pen }, walk, sky: base.sky.filter(stands), ride: rides.some((r) => r.id === base.ride) ? base.ride : null, ahead: can.includes(base.ahead) ? base.ahead : can[0] ?? base.ahead }
-  const costM = ownDayM(isle, asked), read = readIsle(isle), goers = asked.walk.map((w) => ({ ...beast(w.area, livesAt(isle, w)!), float: w.float, m: goesM(isle, livesAt(isle, w)!.species, w.float) }))
+  const costM = ownDayM(isle, asked), read = readIsle(isle), goers = asked.walk.map((w) => { const { species } = livesAt(isle, w)!; return { ...beast(w.area, livesAt(isle, w)!), float: w.float, m: goesM(isle, species, w.float), floatM: goesM(isle, species, true) - goesM(isle, species, false) } })
   const more = read.wanted * drawsOn({ walk: goers, sky: asked.sky, water: asked.water, ride: asked.ride })
   const way = walkWay(site, asked.past), before = way ? hidesWay(site, way.cells) : []
   const inIt = new Set(asked.walk.map((w) => `${w.area}:${w.pen}`)), cost = ownDayM(isle, { walk: [], sky: [], water: [], ride: null }), each = (d: Partial<OwnDayAsked>): number => ownDayM(isle, { walk: [], sky: [], water: [], ride: null, ...d }) - cost
@@ -115,8 +119,8 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
     places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, name: nameOf(a), way: a === area || walkWay(a.site) !== null })),
     days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more),
-    costM, moreM: costM - (named?.paidM ?? 0), prices: { foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
-    refused: ownDayRefused(isle, tick, asked), named, same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
+    costM, moreM: costM - (named?.paidM ?? 0), prices: { base: cost, foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
+    refused: ownDayRefused(isle, tick, asked), named, till: T.till(monthNamed(isle.since + (named?.on ?? isle.day + asked.ahead) + 1)), same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
     stops: stopsOf(area, asked.past, way?.met ?? []), hides: before.map((h) => ({ what: houseOf(area, h.id), at: middleOfHouse(site, h.id), squares: h.cells.length })),
   }
 }
@@ -151,6 +155,8 @@ export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who' | 'walk' | 'rest
   }
 }
 const people = (n: number): string => n.toLocaleString('en-US')
+/** By the name he gave it, and that it is a parade where the name does not say so. */
+const calledDay = (d: Pick<OwnDay, 'name'>): string => (/parade/i.test(d.name) ? d.name : `Parade “${d.name}”`)
 const great = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const T = {
   /** The button that opens it, under the clock. */
@@ -159,19 +165,19 @@ const T = {
   name: 'Name',
   words: 'Your words (optional)',
   who: 'In the parade',
-  where: 'Where',
-  hint: { who: 'Click animals, here or on the island.', past: 'Click pens, rides or statues to pass.', sky: 'Click pens or rides for fireworks.', water: 'Click water for floating lanterns.' },
+  where: 'Zone',
+  hint: { who: 'Click animals, here or on the island.', past: 'Click pens, rides or statues to walk past.', sky: 'Click pens or rides for fireworks.', water: 'Click water for floating lanterns.' },
   tools: { who: 'Animals', past: 'Route', sky: 'Fireworks', water: 'Lanterns' },
   /** What a thing he has pointed at does to the way, beside its name and over it on the island. */
   stop: { past: (name: string): string => `Passes ${name}`, far: (name: string): string => `${great(name)}: too far`, cut: (name: string): string => `${great(name)}: no path there` },
-  /** What stands before the way, on the card; and over it on the island. */
-  hides: (what: string, squares: number): string => `${what} stands before ${squares === 1 ? 'one square' : `${squares} squares`} of the way: nobody sees them there.`,
-  behind: 'Hides the parade from you',
-  each: (m: string): string => `${m} each`,
-  free: 'free',
-  foot: 'On foot',
-  float: 'On a float',
-  last: 'last of all',
+  /** Under "Route", where he can still lay it another way: how much of it he will not see, and for what (D320). */
+  hides: (all: OwnDayView['hides']): string => { const n = all.reduce((m, h) => m + h.squares, 0); return `${n === 1 ? '1 square of the route is' : `${n} squares of the route are`} hidden from you by ${inARow(all.map((h) => h.what))}.` },
+  /** Over a house that stands before the way. */
+  behind: 'Blocks your view',
+  /** Beside who goes: what the parade costs before anybody is in it. One who added up its prices missed $10M (2026-12-29). */
+  base: (m: string): string => `${m} plus each animal`,
+  foot: LAST_DAY_WORDS.foot,
+  float: LAST_DAY_WORDS.float,
   sooner: (name: string): string => `Move ${name} up`,
   ride: 'Ride at the end',
   noRide: 'None',
@@ -183,27 +189,26 @@ const T = {
   change: (m: number, sum: string): string => (Math.abs(m) < 0.05 ? 'Change' : m > 0 ? `Change for ${sum} more` : `Change, ${sum} back`),
   off: (m: string): string => `Cancel, ${m} back`,
   isSo: 'Nothing changed yet.',
-  till: 'Until half of that month is over you can change it.',
+  till: LAST_DAY_WORDS.till,
   /** Under the clock, once it is named; `date`: its month. */
-  named: (d: OwnDay, now: boolean, date: string): string => (now ? `${d.name} is this month: they go round when the light goes.` : `${d.name} is in ${date}.`),
+  named: (d: OwnDay, now: boolean, date: string): string => `${calledDay(d)} ${now ? 'this month, at dusk' : `in ${date}`}`,
 } as const
 export const OWN_DAY_WORDS = T
 export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>> = {
-  few: `It is for whoever owns ${OWN_DAY.areas} parts of the island.`, held: 'Too late to change it.', when: 'Pick another month.', name: 'Give it a name.', nobody: 'Add an animal.',
-  way: 'The paths here are too short.', who: 'Something you chose is gone.', ride: 'That ride does not run.', many: 'Full: remove one first.',
+  few: `Needs ${OWN_DAY.areas} zones.`, held: NO_WHY.late, when: NO_WHY.late, name: NO_WHY.name, nobody: NO_WHY.nobody, way: NO_WHY.parade, who: NO_WHY.gone, ride: NO_WHY.rideClosed, many: NO_WHY.full,
 }
 /** What the assistant says as its month begins, and when it is over: once each. */
 export const OWN_DAY_SAYS = {
-  now: (d: OwnDay): string => `${d.name} is this month: ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round when the light goes.`,
+  now: (d: OwnDay): string => `${calledDay(d)} this month, at dusk.`,
   /** Nobody is left to go round, or no way to go. */
-  off: (d: OwnDay): string => `Nobody can go round, so ${d.name} is off and paid back.`,
-  /** `picture`: one was taken; `wall`: it hangs on the nurse's wall too, where he comes by (D325: "looked for it in both hotels, not there"). The words are the coordinating session's, 2026-12-27. */
-  over: (d: OwnDay, picture = true, wall = false): string => `${people(d.guests ?? 0)} people were here for ${d.name}${picture ? `; the picture hangs in the hotel${wall ? ' and on your wall' : ''}` : ''}.`,
+  off: 'Parade canceled and refunded: no animals, or paths too short.',
+  /** `picture`: one was taken, and where it hangs (D325: "looked for it in both hotels, not there"). */
+  over: (d: OwnDay, picture = true): string => `${people(d.guests ?? 0)} guests came to the parade${picture ? '; the photo hangs in the hotel' : ''}.`,
 } as const
 /** Which evening a photograph is of: what is written under it begins with this. */
 export const ownDayIs = (isle: Pick<Isle, 'since'>, d: Pick<OwnDay, 'name' | 'on'>): string => `${d.name}, ${isleDate(isle, d.on)}.`
 /** Under its photograph. */
-export const ownDayPrint = (isle: Pick<Isle, 'since'>, d: OwnDay, guests: number): string => `${ownDayIs(isle, d)} ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
+export const ownDayPrint = (isle: Pick<Isle, 'since'>, d: OwnDay, guests: number): string => `${ownDayIs(isle, d)} ${people(guests)} guests.${d.words ? ` “${d.words}”` : ''}`
 /** What stands for it under the clock; null where there is nothing to say and nothing to open. */
 export function ownDayLine(isle: Isle, tick: number): { readonly can: boolean; readonly says: string | null } | null {
   const d = ownDayAhead(isle)

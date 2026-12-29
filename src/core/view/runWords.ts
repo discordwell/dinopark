@@ -75,21 +75,16 @@ export const PACK_READY = 'You can leave at any time.'
 export const PACK_WORDS = {
   open: 'What you keep',
   title: 'What you keep',
-  plain: 'plain pen',
   /** The small crate at the end of a row: a click paints it the next colour. */
   paint: 'Crate color',
-  /** One bought straight into a crate. */
-  ahead: 'in a crate',
   sale: (animal: string): string => `DinoTopia’s ${animal}, half price`,
   saleDoes: 'Comes in a crate, needs no pen.',
   take: (m: string): string => `Buy ${m}`,
   /** A coaster: what the money does now, and what the same costs from its blueprint afterwards. */
-  shipDoes: (later: string): string => `Pay now, rebuild it free on the island. Later it costs ${later}.`,
+  shipDoes: (later: string): string => `Rebuild it free on the island. Not packed, it costs ${later} there.`,
   ship: (m: string): string => `Pack it ${m}`,
   shipped: 'packed',
   rest: (gondola: string | null, garden: boolean): string => `Also: pen styles${gondola ? `${garden ? ',' : ' and'} the cabins of ${gondola}` : ''}${garden ? ' and the garden' : ''}.`,
-  /** One with his own words on it. */
-  crated: 'in a crate',
 } as const
 
 /** Asked once before he goes (day-3, D80): what stays behind, and that nothing is done by the first of two clicks. */

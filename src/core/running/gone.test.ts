@@ -14,7 +14,7 @@ import { groundsAtCut } from '../frontback/grounds.ts'
 import { emptyOf, isDearToHim } from '../frontback/left.ts'
 import { KIND, penById, penEnds, type FbPen } from '../frontback/park.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
-import { givenComes, hallSays, livesNow } from '../view/givenWords.ts'
+import { givenComes, livesNow } from '../view/givenWords.ts'
 import { DAY_TICKS } from './clock.ts'
 import { answerOffer } from './offers.ts'
 import { playRunning } from './play.ts'
@@ -126,7 +126,7 @@ describe('on the island', () => {
     const told = islandMorning(now)
     expect(told.happened).toEqual([expect.objectContaining({ kind: 'given', name: pen.name })])
     expect(islandMorning(told.isle).happened).toEqual([])
-    expect(hallSays(inTheHall(told.isle).map((given) => ({ given, name: given.name })))).toContain(pen.name)
+    expect(inTheHall(told.isle).map((given) => given.name)).toContain(pen.name)
     // Taken back the same day it is home, and nobody writes.
     const back = areaAct(out.isle, { do: 'site', area: isle.areas[0]!.id, action: { type: 'unsell' } })
     if (!back.ok) throw new Error(back.refusal.code)

@@ -71,7 +71,6 @@ import type { RideReading } from '../../core/areas/ride.ts'
 import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 
-
 export type Tab = OwnShelf | 'garden' | 'rides'
 /** The shelves of an area's tools, in their order: what an area has no use for has no tab. */
 export function tabsOf(isle: Isle, a: AreaReading): Tab[] {

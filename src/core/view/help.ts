@@ -28,7 +28,8 @@ const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'press' 
     contain: 'Hold E at the gate',
   },
   touch: {
-    move: 'The left thumb walks, a drag on the right looks',
+    // The box of the touch controls says it (src/game/fp/touch.ts).
+    move: '',
     use: 'Hold Use',
     press: 'Use:',
     map: 'Tap Map',

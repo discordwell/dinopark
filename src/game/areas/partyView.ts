@@ -23,12 +23,11 @@ import { esc, moneyDelta } from '../builder/panels.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { InAir } from '../builder/lived.ts'
 import { standsOpen } from '../running/eveningCrowd.ts'
-import { LETTER_FROM } from './areasWords.ts'
 
 /** Whom it is about, by the names they go by now. */
 export const partyNames = (isle: Isle, p: Pick<Party, 'who'>): string[] => p.who.map((w) => standing(isle, w)?.pen.name ?? isle.bred.kin.find((k) => k.who === w)?.name ?? '')
 /** The letter that counts guests, as the words of a party speak of it. */
-const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { from: LETTER_FROM[l.id], ask: l.ask, by: isle.letter.by } }
+const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { ask: l.ask, by: isle.letter.by } }
 const kindOf = (isle: Isle, p: Party): SpeciesId | null => (p.who.length ? standing(isle, p.who[0]!)?.pen.species ?? null : null)
 
 /** The mason, after a night that cost somebody (R390). */
@@ -40,7 +39,7 @@ export function partyOffer(isle: Isle): OfferView | null {
   const p = isle.party
   if (!p || isDone(p) || p.yes || p.by <= isle.day + 1) return null
   const names = partyNames(isle, p)
-  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_ASKS(p, names, isle.since), costs: PARTY_COSTS(p, counts(isle), isle.since), yes: PARTY_YES(p, isle.since), no: PARTY_NO(p) }
+  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_ASKS(p, names, isle.since), costs: PARTY_COSTS(p, counts(isle), isle.since), yes: PARTY_YES(p), no: PARTY_NO }
 }
 
 

@@ -5,7 +5,7 @@ import { KIND, penEnds, xOf, yOf, type FbPiece } from '../frontback/park.ts'
 import { spotAt } from '../frontback/pieces.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { LAST_DAY_NO } from '../view/noWords.ts'
-import { lastDayLine, lastDayTold, lastDayView } from '../view/lastDayView.ts'
+import { lastDayLine, lastDayView } from '../view/lastDayView.ts'
 import { DAY_TICKS, months, ofDay } from './clock.ts'
 import { councilOf } from './council.ts'
 import { dueEscape, threatNow } from './escapes.ts'
@@ -97,7 +97,6 @@ describe('the town\'s last day', () => {
     expect(big.told.m).toBeGreaterThan(quiet.told.m)
     expect(big.after).toBe(1)
     expect(lastDayAhead(big.run)).toBeNull()
-    expect(lastDayTold(big.run.lastDay)).toContain(big.guests.toLocaleString('en-US'))
     expect(name(big.run, asked(big.run))).toBe(false)
   }, 180_000)
 

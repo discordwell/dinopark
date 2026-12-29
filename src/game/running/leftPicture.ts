@@ -6,7 +6,6 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { lookedAt } from '../../core/frontback/brought.ts'
 import { isPath, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
-import { townKeeps } from '../../core/view/broughtWords.ts'
 import type { Walker } from '../builder/crowd.ts'
 
 /** Its size in pixels, and how finely it is kept: day-7's takes 24 thousand letters in the browser, beside 205 thousand of his game on the island's first day (at 480 and 0.72 it took 50, at 400 and 0.6 it took 30). */
@@ -32,5 +31,3 @@ export function strollers(park: FbPark, at: At): Walker[] {
   if (plant) out.push({ x: plant.x + 3.4, z: plant.z + 3.4, facing: Math.atan2(-1, -1), variant: 5, clip: 'idle' })
   return out
 }
-/** What stands under it. */
-export const leftSays = (at: At): string => townKeeps(at.plant)

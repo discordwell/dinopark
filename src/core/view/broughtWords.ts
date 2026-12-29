@@ -13,18 +13,14 @@ function sortOf({ kind, look, ink }: Pick<Brought, 'kind' | 'look' | 'ink'>): st
   return [...(looks > 1 ? [LOOK_NAME[kind]?.[look] ?? ''] : []), ...(inks > 1 ? [INK_NAME[ink] ?? ''] : [])].filter(Boolean).join(', ')
 }
 
-/** The list of what goes with him, after the animals: a line for each kind. */
+/** The list of what goes with him, after the animals: a line for each kind, with how many there are where it is more than one. */
 export function gardenRows(garden: readonly Brought[]): readonly { readonly kind: SceneryKind; readonly name: string; readonly says: string }[] {
   return SCENERY_KINDS.flatMap((kind) => {
     const of = garden.filter((b) => b.kind === kind), n = of.reduce((m, b) => m + b.n, 0)
     if (!n) return []
-    return [{ kind, name: n > 1 ? MANY[kind] ?? PIECE_NAME[kind] : PIECE_NAME[kind], says: kind === 'hedge' || !grows(kind) ? (grows(kind) ? `${n}, as cuttings` : n > 1 ? `${n}, in crates` : 'in a crate') : `${and(of.map((b) => `${b.n} ${sortOf(b).toLowerCase()}`))}, as cuttings` }]
+    return [{ kind, name: n > 1 ? MANY[kind] ?? PIECE_NAME[kind] : PIECE_NAME[kind], says: kind !== 'hedge' && grows(kind) ? and(of.map((b) => `${b.n} ${sortOf(b).toLowerCase()}`)) : n > 1 ? String(n) : '' }]
   })
 }
-
-/** What grows, as somebody speaks of it. */
-const TREES = ['the poplars', 'the palms', 'the blossom', 'the copper trees'] as const
-const plantOf = (b: Pick<Brought, 'kind' | 'look'>): string => (b.kind === 'trees' ? TREES[b.look] ?? 'the trees' : b.kind === 'hedge' ? 'the hedge' : 'the flowers')
 
 /** In the Garden on the island, under a kind of which something came. */
 export const BROUGHT = {
@@ -35,5 +31,5 @@ export const BROUGHT = {
   back: 'From your zoo: free to place again.',
 } as const
 
-/** What stands under the town's picture of the zoo he left. `plant`: what he set most of there that is still there. */
-export const townKeeps = (plant: Pick<Brought, 'kind' | 'look'> | null): string => `The town keeps your old zoo for a park${plant ? `, and waters ${plantOf(plant)}` : ''}.`
+/** What stands under the town's picture of the zoo he left. */
+export const TOWN_KEEPS = 'Your old zoo is a town park now.'

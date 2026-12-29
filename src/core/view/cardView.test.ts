@@ -6,8 +6,10 @@ import { describe, expect } from 'vitest'
 import type { DemoDayAct, EndingAct, IpoAct } from '../../contract/game.ts'
 import type { GapToGate } from '../../contract/ratings.ts'
 import { FUNDING } from '../data/economy.ts'
+import { SPECIES } from '../data/species.ts'
 import { actorId, memberId, packId, penId, relayId, seedOf, tickOf } from '../ids.ts'
 import { pending } from '../../testing/pending.ts'
+import { headlinePen } from '../ratings/rate.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { cardView } from './cardView.ts'
 import { IDLE_UI, screenOf, viewOf } from './screen.ts'
@@ -132,7 +134,7 @@ describe('the IPO card (r58, r59)', () => {
 })
 
 describe('the ending card (r94, r87)', () => {
-  test('r94, r87: each death names its cause, a cull death says so, and nothing is said of the park sold', () => {
+  test('r94, r87: each death names what killed him, by its kind, and nothing is said of the park sold', () => {
     const v = cardView({
       ...ending,
       card: {
@@ -151,8 +153,9 @@ describe('the ending card (r94, r87)', () => {
       },
     })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
-    // R160: a cull death named on the card is the claw's man, taken in your frame.
-    expect(v.deaths).toEqual(['Okafor died: the big one.', 'Reyes was taken by the claw.'])
+    // R160: a cull death named on the card is the claw's man, taken in your frame. "The claw" and "the big one" were asked after: which? (2026-12-28).
+    const big = SPECIES[headlinePen(park)!.species].name.toLowerCase()
+    expect(v.deaths).toEqual([`Okafor was killed by a ${big}.`, 'Reyes was killed by an animal.'])
     expect(v.score).toBeNull()
     // 05 section 6: the fates of the living are deleted.
     expect([...v.lines, ...v.deaths].join(' ')).not.toContain('Dana')
@@ -176,7 +179,7 @@ describe('the ending card (r94, r87)', () => {
     } as typeof ending.card
     const v = cardView({ ...ending, card })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
-    expect(v.deaths).toEqual(['Reyes died: the big one.'])
+    expect(v.deaths).toEqual([`Reyes was killed by a ${SPECIES[headlinePen(park)!.species].name.toLowerCase()}.`])
     // Look round twenty-three: each named line has its man's face beside it.
     expect(v.faces).toEqual([memberId(2)])
     // Out by the town's gate: and who of the men on his radio lived.
@@ -190,7 +193,7 @@ describe('the ending card (r94, r87)', () => {
       { member: memberId(0), name: 'Okafor', fate: 'culled' as const, shown: true }, { member: memberId(1), name: 'Reyes', fate: 'culled' as const, shown: false },
       { member: memberId(2), name: 'Dana', fate: 'survived' as const }, { member: memberId(5), name: 'Lindqvist', fate: 'culled' as const, shown: false },
     ] }
-    expect(cardView({ ...ending, card })).toMatchObject({ living: 'Reyes and Dana are alive.', deaths: ['Okafor was taken by the claw.'] })
+    expect(cardView({ ...ending, card })).toMatchObject({ living: 'Reyes and Dana are alive.', deaths: ['Okafor was killed by an animal.'] })
   })
 
   test('05 section 6: the card says nothing of saves, of nights begun again or of how long the breach took', () => {

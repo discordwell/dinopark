@@ -53,7 +53,7 @@ describe('who brought it home', () => {
     const by = broughtBy(hunt), text = BACK_HOME(result, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
     expect(by.flatMap((b) => b.animals)).toEqual(handled.filter((a) => a.fate === 'carried' || a.fate === 'home').map((a) => a.name))
     expect(handled.length).toBeGreaterThan(0)
-    expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put) /)
+    expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|stunned) /)
     // Without the men of the night the same escape names nobody.
     const { crew: _, ...before } = stationed, plain = hunted(commander('first-timer', { arms: 'stun' }), before)
     expect(huntToday(plain.r.isle)).toBeNull()
@@ -75,7 +75,7 @@ describe('where they are after it', () => {
     expect(worksHere(FOUR, menOut(r.isle, r.tick))).toBe('Out with the truck.')
     expect(hunt.back - r.tick).toBe(CREW.hunt.near)
     for (let tick = hunt.back; tick < (r.isle.day + 1) * MONTH_TICKS; tick += 10) expect(at(tick)).toEqual(['post', 'post', 'post', 'post'])
-    expect(worksHere(FOUR, menOut(r.isle, hunt.back))).toBe('Reyes, Dana, Marsh and Abara work here.')
+    expect(worksHere(FOUR, menOut(r.isle, hunt.back))).toBe('Reyes, Dana, Marsh and Abara')
   }, 60_000)
   it('is hardly ever away from a door where one of them works alone, and he goes to the wreath late in the month', () => {
     const landing = areaOf(stationed, 'landing')!, fallen = { ...stationed, areas: stationed.areas.map((a) => (a === landing ? { ...a, site: { ...a.site, fallen: [{ name: 'Okafor', building: STATION }] } } : a)) }
@@ -106,7 +106,7 @@ describe('what they tell of it', () => {
 
   it('has their names in the report', () => {
     const { hunt, name, result } = told({}, {}, 'carried', [cart([pen])]), { men } = hunt.trucks[0]!
-    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home.`)
+    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} stunned ${name}, now back home.`)
   })
   it('goes over the last of them first, and never over the one at the wheel before the others', () => {
     const { hunt } = told({ menHurt: 1 }, { down: 1 }, 'carried', [cart([pen])])

@@ -6,6 +6,7 @@ import type { Games, Slot } from '../app/gameSave.ts'
 import { SLOTS } from '../app/gameSave.ts'
 import { esc } from '../builder/panels.ts'
 import { ago } from './ago.ts'
+import { frontLayer } from './layer.ts'
 import { goTo } from './next.ts'
 import { stop } from './stopped.ts'
 import { GAMES_WORDS as W } from './titleWords.ts'
@@ -37,8 +38,7 @@ const CSS = `
 export function openGamesPage(games: Games, playing: Slot | null, full = false): void {
   // The one behind it is written down as it stands now, as it is when the page is left: it may be taken out as a file.
   window.dispatchEvent(new Event('pagehide'))
-  const goOn = stop(), layer = Object.assign(document.createElement('div'), { className: 'overlay front' }), back = Object.assign(document.createElement('div'), { className: 'gm-back' }), page = Object.assign(document.createElement('section'), { className: 'gm' })
-  layer.style.zIndex = '55'
+  const goOn = stop(), layer = frontLayer(55), back = Object.assign(document.createElement('div'), { className: 'gm-back' }), page = Object.assign(document.createElement('section'), { className: 'gm' })
   page.setAttribute('role', 'dialog')
   page.setAttribute('aria-label', W.title)
   back.append(page)
@@ -94,7 +94,7 @@ export function openGamesPage(games: Games, playing: Slot | null, full = false):
   page.addEventListener('change', (e) => {
     const input = e.target as HTMLInputElement, file = input.files?.[0], n = Number(input.dataset.n) as Slot
     if (!file) return
-    void file.text().then((text) => { said = games.putIn(n, text) ? W.putIn : W.notOne; draw() }, () => { said = W.notOne; draw() })
+    void file.text().then((text) => { said = games.putIn(n, text) ? '' : W.notOne; draw() }, () => { said = W.notOne; draw() })
   })
   draw()
 }

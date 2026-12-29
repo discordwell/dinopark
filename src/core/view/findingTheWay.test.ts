@@ -40,11 +40,11 @@ describe.each(nights)('on $name', ({ act }) => {
     expect(entities.filter((e) => e.asset === 'prop.sign.pip')).toEqual([])
     const place = new Map<string, Vec2>([
       ...paper.pens.flatMap((p): [string, Vec2][] => (p.name === null ? [] : [[p.name, p.front?.at ?? p.cells[0]!]])),
-      ...paper.places.flatMap((p): [string, Vec2][] => (p.kind === 'airfield' ? [['Airfield', p.at]] : p.kind === 'townGate' ? [['Town gate', p.at]] : [])),
+      ...paper.places.flatMap((p): [string, Vec2][] => (p.kind === 'airfield' ? [['Airstrip', p.at]] : p.kind === 'townGate' ? [['Town gate', p.at]] : [])),
     ])
     for (const s of signposts!) {
       const by = (text: string): number => distance(place.get(text)!, s.at)
-      for (const text of ['Airfield', 'Town gate']) if (by(text) > SIGNPOST.hereMetres) expect(s.boards.map((b) => b.text)).toContain(text)
+      for (const text of ['Airstrip', 'Town gate']) if (by(text) > SIGNPOST.hereMetres) expect(s.boards.map((b) => b.text)).toContain(text)
       for (const b of s.boards) {
         const to = place.get(b.text)!
         expect(to, b.text).toBeDefined()

@@ -374,7 +374,7 @@ function thrillNote(park: FbPark, r: CoasterReading, t: ThrillAt): RideNote {
   switch (t.why) {
     case 'answer': {
       const a = t.answer!, { name } = a
-      return { ...base, from: a.from, to: a.to, kind: 'answer', says: `${MARK_SAYS.sight(name, a.worth)}${a.nth > 1 ? ` (${MARK_SAYS.again})` : ''}`, pops: name, answer: a }
+      return { ...base, from: a.from, to: a.to, kind: 'answer', says: MARK_SAYS.sight(name, a.worth), pops: name, answer: a }
     }
     case 'fall': { const what = over(park, r.run, t.at); return { ...base, kind: 'thrill', says: THRILL_SAYS.fall(t.m ?? 0, t.worth), pops: what ? `${t.m} m drop over ${what}` : `${t.m} m down` } }
     case 'speed': return { ...base, kind: 'thrill', says: THRILL_SAYS.speed(t.m ?? 0, t.worth), pops: `${t.m} km/h` }

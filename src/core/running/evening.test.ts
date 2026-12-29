@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { EVENING_TIMES, RUN_EVENING } from '../data/running.ts'
 import { openZoo, keepZoo } from '../keep/zooKeep.ts'
-import { eveningPlanned, eveningView, eveningsTold } from '../view/eveningView.ts'
+import { eveningPlanned, eveningView } from '../view/eveningView.ts'
 import { calendarOf } from '../view/runView.ts'
 import { DAYLIGHT, FALLS, isLast, months, monthsAt, ofMonth } from './clock.ts'
 import { lightNow } from './light.ts'
@@ -59,7 +59,6 @@ describe('a night by lamplight', () => {
     expect(eveningAhead(with_.run)).toBeNull()
     expect(with_.run.events.some((e) => e.kind === 'evening' && e.evening.guests === with_.all)).toBe(true)
     expect(calendarOf(with_.run).filter((d) => d.lamps)).toHaveLength(1)
-    expect(eveningsTold(eveningsPast(with_.run))).toContain(with_.all.toLocaleString('en-US'))
   }, 120_000)
 
   it('keeps people by its rail once the light has gone', () => {

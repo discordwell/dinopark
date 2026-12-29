@@ -7,6 +7,7 @@
 import { name, plate, plateRoom } from '../../assets/looks/brochure/ui/title.ts'
 import { esc } from '../builder/panels.ts'
 import { ago } from './ago.ts'
+import { frontLayer } from './layer.ts'
 import { morning } from './morning.ts'
 import { TITLE_WORDS as W } from './titleWords.ts'
 import { stop, wait } from './stopped.ts'
@@ -54,8 +55,7 @@ export interface Before {
 export type Choice = 'on' | 'new' | 'games' | 'settings'
 
 const root = (): HTMLElement => {
-  const layer = Object.assign(document.createElement('div'), { className: 'overlay front' })
-  layer.style.zIndex = '20'
+  const layer = frontLayer(20)
   layer.append(Object.assign(document.createElement('style'), { textContent: plateStyle }))
   document.body.append(layer)
   return layer
@@ -107,7 +107,7 @@ export function plateOf(before: Before, chosen: (choice: Choice) => void): HTMLE
   el.setAttribute('aria-label', 'Dinopark')
   el.innerHTML = `${plate}<div class="in"><p>${esc(before.where)}<small>${esc([before.guests, W.left(ago(Date.now() - before.savedAt))].filter(Boolean).join(' · '))}</small></p>
     <button class="go" data-c="on">${W.on}</button>
-    <div class="more">${before.games > 1 ? `<button data-c="games">${W.others}</button>` : `<button data-c="games">${W.games}</button>`}<button data-c="new">${W.fresh}</button><button data-c="settings">${W.settings}</button></div></div>`
+    <div class="more"><button data-c="games">${W.games}</button><button data-c="new">${W.fresh}</button><button data-c="settings">${W.settings}</button></div></div>`
   el.addEventListener('click', (e) => { const c = (e.target as Element).closest<HTMLElement>('[data-c]')?.dataset.c; if (c) chosen(c as Choice) })
   return el
 }

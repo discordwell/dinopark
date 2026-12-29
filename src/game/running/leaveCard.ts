@@ -8,13 +8,14 @@ import type { ClosingView } from '../../core/view/runView.ts'
 import { unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { px } from '../front/words.ts'
+import { TOP, footHigh, pageHigh } from '../bar/style.ts'
 import { pageFrame } from '../bar/window.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 
 const CSS = `
-.run-leave{z-index:4;width:min(430px,calc(100vw - 32px));box-sizing:border-box;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 110px)}
+.run-leave{z-index:4;width:min(430px,calc(100vw - 32px));box-sizing:border-box;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
 .run-leave[hidden]{display:none!important}
-.run-leave>b{font:700 18px/1.25 var(--b-type)}
+.run-leave>b{margin-top:12px;font:700 18px/1.25 var(--b-type)}
 .run-leave .rows{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
 .run-leave .row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;border:2px solid var(--ink);border-radius:9px;padding:7px 9px;background:#fffaea}
 .run-leave .row b{font-size:15px}
@@ -71,9 +72,11 @@ export function createLeaveCard(overlay: HTMLElement, ship: (id: number) => void
       panel.el.hidden = !open
       if (!going || !open) return
       panel.set(leaveHtml(going, sums))
+      // Clear of the bar, and of the news where that lies on it: it stood over "Not yet" with large words (2026-12-29).
+      panel.el.style.maxHeight = px(pageHigh())
       const { width, height } = panel.el.getBoundingClientRect()
       panel.el.style.left = px(Math.max(16, (innerWidth - width) / 2))
-      panel.el.style.top = px(Math.max(16, (innerHeight - height) / 2))
+      panel.el.style.top = px(Math.max(TOP, (innerHeight - footHigh() - height) / 2))
     },
     dispose() { panel.dispose(); style.remove() },
   }

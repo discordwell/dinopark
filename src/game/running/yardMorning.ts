@@ -24,10 +24,8 @@ import { standsOpen } from './eveningCrowd.ts'
 
 /** Metres between two of them, and from the door to their row; metres a second he walks; pixels round one that are him, and between two that cannot be told apart. */
 const APART = 4.6, OUT = 9, WALKS = 13, PICK = 24, CROWD = 16
-/** Seconds one line stands, and what they ask, and that the assistant says they are there; the view this near (half its height in metres) has them ask again. */
-const SAYS = 7, ASKS = 12, CALLS = 40, NEAR = 50
-/** Whose word it is that everybody has somebody: Marsh, who is on time. */
-const LAST_WORD = 3
+/** Seconds that what they ask stands, and that the assistant says they are there; the view this near (half its height in metres) has them ask again. */
+const ASKS = 12, CALLS = 40, NEAR = 50
 
 interface At { readonly x: number; readonly z: number }
 interface Point { readonly x: number; readonly y: number }
@@ -100,12 +98,10 @@ export function rowOf(park: FbPark, things: readonly Thing[] = thingsOf(park)): 
 
 export function createYardMorning(): YardMorning {
   let six: One[] = [], open = false, day = -1, spoken: number | null = null
-  /** The animal given out last, over which the last word stands while whoever says it is off the page; and seconds of it that are left once everybody has somebody. */
-  let last: At | null = null, left: number | null = null
   /** Seconds they have been asking, he being able to see it; whether he has seen it from near. */
   let asked = 0, called = 0, near = false
-  /** Metres one of them is high in the view as it is; and whether he who has the last word is not on the page. */
-  let tall = 1.75, offPage = false
+  /** Metres one of them is high in the view as it is. */
+  let tall = 1.75
   const walks = (one: One, metres: number): void => {
     for (let left = metres; left > 0 && one.way.length;) {
       const to = middle(one.way[0]!), d = Math.hypot(to.x - one.x, to.z - one.z), part = d <= left ? 1 : left / d
@@ -125,7 +121,6 @@ export function createYardMorning(): YardMorning {
         day = run.carers!.on
         asked = called = 0
         near = false
-        last = left = null
         // Who has been given somebody already, in a zoo gone on with that morning, is with him.
         six = rowOf(run.park).map((at, i) => { const to = run.park.pens.find((p) => p.carer === i)?.id ?? null, back = backOf(run.park, to); return { ...at, ...(back >= 0 ? middle(back) : {}), way: [], to } })
       }
@@ -142,9 +137,6 @@ export function createYardMorning(): YardMorning {
       }
       if (!open) return
       called += seconds
-      if (last && left === null && run.park.pens.every((p) => p.carer !== undefined)) left = SAYS
-      else if (left !== null) left -= seconds
-      offPage = six[LAST_WORD] !== undefined && !seen(six[LAST_WORD].x, six[LAST_WORD].z)
       const first = six[0]
       if (!first || spoken !== null || !seen(first.x, first.z)) return
       // From far off he may have missed it: it is asked once more as he comes near.
@@ -171,13 +163,11 @@ export function createYardMorning(): YardMorning {
       const from = one.to === null ? (house ? doorOf(house) : -1) : one.way[0] ?? backOf(run.park, one.to)
       one.to = pen
       one.way = from >= 0 && back >= 0 ? [from, ...laneTo(run.park, from, back)] : []
-      last = { x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M }
     },
     says(run) {
-      const over = (who: number, text: string, by: At | null = null): ReturnType<YardMorning['says']> => { const one = six[who], at = by && offPage ? by : one; return at ? { who: ROSTER[who]!, text: `${ROSTER[who]!}: “${text}”`, at: { x: at.x, z: at.z, y: at === by ? 9 : tall + 0.4 } } : null }
+      const over = (who: number, text: string): ReturnType<YardMorning['says']> => { const at = six[who]; return at ? { who: ROSTER[who]!, text: `${ROSTER[who]!}: “${text}”`, at: { x: at.x, z: at.z, y: tall + 0.4 } } : null }
       if (!open) return null
       if (spoken !== null) return over(spoken, CARERS.asked)
-      if (left !== null) return left > 0 ? over(LAST_WORD, CARERS.done, last) : null
       return asked > 0 && asked < ASKS && run.park.pens.every((p) => p.carer === undefined) ? over(0, CARERS.asks) : null
     },
     views: (half, time) => six.map((one, i): EntityView => ({

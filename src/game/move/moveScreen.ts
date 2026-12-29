@@ -12,7 +12,7 @@ import { esc } from '../builder/panels.ts'
 import { standsAt, tallest } from '../builder/steadyCards.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
-import { MOVE_WORDS as T } from './moveWords.ts'
+import { MOVE_NOTE, MOVE_WORDS as T } from './moveWords.ts'
 import { saidInOrder } from './said.ts'
 
 export interface MoveStart {
@@ -23,8 +23,6 @@ export interface MoveStart {
   readonly photo: { readonly seen: string; readonly whole: string } | null
   /** How long it was open, who came in all, and the most in a day. */
   readonly days: { readonly open: number; readonly guests: number; readonly best: number }
-  /** The nights by lamplight he put on, and who came; '' where there was none. */
-  readonly evenings: string
   /** Whose the money is that comes to his, and what it is for (core/view/councilView.ts). */
   readonly council: string
   /** The card's click: it is off the page, and the island is the caller's to open. */
@@ -55,7 +53,8 @@ const CSS = `
 .mv .card.pair{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px;align-items:center;left:50%;width:min(1040px,calc(100% - 56px));padding:20px 20px 16px 24px}
 .mv .card.pair .photo{padding:12px 12px 34px}
 .mv .card.pair .photo img{max-width:none}
-.mv .card.pair .foot{margin:0;padding:8px 0 0;bottom:0}
+/* What is scrolled goes under the foot, and not out again below it (2026-12-29, with large words). */
+.mv .card.pair .foot{margin:0 0 -16px;padding:8px 0 16px;bottom:-16px}
 }
 /* It is seen from the first moment: it faded in, and the card stood with an empty space (day-1, 1367). */
 @keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg)}to{transform:rotate(-1.6deg)}}
@@ -80,7 +79,7 @@ const PHOTO_WAITS = 1500
 const PHOTO_LEAST = 96
 
 export function openMove(root: HTMLElement,
- { at, headless, photo, days, evenings, council, onIsland, onBack }: MoveStart): void {
+ { at, headless, photo, days, council, onIsland, onBack }: MoveStart): void {
   const moved = at.moved
   if (!moved) throw new Error('the last card is of a zoo that has moved')
   const style = document.createElement('style')
@@ -96,10 +95,10 @@ export function openMove(root: HTMLElement,
   // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
   const news = saidInOrder(moved.heard).map((s, i) => {
     const { text, print, head, beside } = 'card' in s ? s.card : { ...s.chat, head: null, beside: undefined }
-    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p>${beside ? `<p>${esc(beside)}</p>` : ''}<div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
+    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p>${beside ? `<p><b>${esc(MOVE_NOTE.by)}:</b> ${esc(beside)}</p>` : ''}<div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
   })
   const last = `<div class="card ${photo ? 'pair' : ''}" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
-    <div class="told">${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
+    <div class="told">${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p><p>${esc(T.endGo)}</p>
     <div class="who">${[...packing.animals, ...packing.ahead].map((a) => `<span${a.wood ? ` style="border-color:${CRATE_INKS[CRATE_WOODS[a.wood]!].board};background:${CRATE_INKS[CRATE_WOODS[a.wood]!].panel}"` : ''}>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
     <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), council)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
     <div class="foot">${back}<button class="go">${esc(T.toIsland)}</button></div></div></div>`

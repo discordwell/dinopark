@@ -25,6 +25,7 @@ import { eveningPage, type TrayPage } from '../bar/seam.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
+import { MOVE_NOTE } from '../move/moveWords.ts'
 import { SURE, isMuch } from './twice.ts'
 
 /** The rest of a party's letter: what it wants, how this park makes its tower, and the sections of the Act that open with it. */
@@ -63,10 +64,10 @@ export function stampLetter(e: Extract<RunEvent, { kind: 'stamp' }>): Plain {
   const party = ROUNDS[e.round]!.partyId
   return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party }
 }
-/** What the Ministry has to say, all its cards in their order in one letter; `closing`: what goes along, after the notice. */
+/** What the Ministry has to say, or the advisor, all the cards in their order in one letter; `closing`: what goes along, after the notice. */
 export function newsLetter(cards: readonly { readonly id: string; readonly head: string | null; readonly text: string; readonly beside?: string | null }[], closing: string): Plain {
-  const told = cards.map((c) => ({ head: c.head, text: c.id === 'clock' ? `${c.text} ${closing}` : [c.text, c.beside].filter(Boolean).join(' ') })), [first] = told
-  return { key: `news:${cards.map((c) => c.id).join()}`, from: LETTER.ministry.from, says: [first!.head, first!.text].filter(Boolean).join(' '), mark: 'ministry', text: told.map((t) => ({ says: t.text, ...(t.head ? { head: t.head } : {}) })) }
+  const told = cards.flatMap((c) => [{ head: c.head, text: c.id === 'clock' ? `${c.text} ${closing}` : c.text }, ...(c.beside ? [{ head: `${MOVE_NOTE.by}:`, text: c.beside }] : [])]), [first] = told
+  return { key: `news:${cards.map((c) => c.id).join()}`, from: cards[0]!.id === 'resorts' ? MOVE_NOTE.by : LETTER.ministry.from, says: [first!.head, first!.text].filter(Boolean).join(' '), ...(cards[0]!.id === 'resorts' ? {} : { mark: 'ministry' }), text: told.map((t) => ({ says: t.text, ...(t.head ? { head: t.head } : {}) })) }
 }
 export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Plain => ({ key: `been:${tick}`, from: b.from, says: b.says, pays: b.pays, mark: b.party })
 

@@ -20,7 +20,7 @@ export function goneLine(gone: readonly Gone[]): string | null {
   if (!gone.length) return null
   return [
     'The game was updated.',
-    ...(names.length ? [`${listed(names).replace(/^./, (c) => c.toUpperCase())} no longer ${names.length === 1 && !/^\d/.test(names[0]!) ? 'fits where it' : 'fit where they'} stood${backM >= 0.05 ? `, and ${sum(backM)} came back` : ''}.`] : []),
-    ...(crated.length ? [`${listed(crated)} ${crated.length === 1 ? 'is in a crate by its' : 'are in crates by their'} road, for a new pen.`] : []),
+    ...(names.length ? [`Removed: ${listed(names)}${backM >= 0.05 ? ` (${sum(backM)} paid back)` : ''}.`] : []),
+    ...(crated.length ? [`In a crate, ready for a new pen: ${listed(crated)}.`] : []),
   ].join(' ')
 }

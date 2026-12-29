@@ -13,20 +13,18 @@ export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
 
 /**
  * What the screen shows in place of his note about the regulatory clock (R156; core's MOVE_LINES.clock, show
- * 'note'): the notice on its card, and the assistant's chat line. Both are ours (the builder lane, 2026-12-19),
- * not his: the notice in as few words as its picture allows, the chat line from his "your assistant says he's
- * looking for options". The calendar on screen is the timer.
+ * 'note'): the notice on its card, ours and not his, in as few words as its picture allows. The assistant who "says he's
+ * looking for options" stands under it with the owner's own line for that (said.ts). The calendar on screen is the timer.
  */
 export const MOVE_NOTE = {
   notice: 'Your zoo must shut down within a year.',
-  options: "I'm looking for options.",
-  /** Beside his word about resorts, which "puts me off a little: I don't want a resort, I want my eight" (day-7, 2026-12-27; R421): what stays. */
-  yours: 'They are still your animals, and it is your ground.',
+  /** Whose word is under it, and who writes of the lease and of the resorts: "I've convinced Tuvalu" stood in a letter from the Ministry (2026-12-28). */
+  by: 'Your advisor',
 } as const
 
 export const MOVE_WORDS = {
-  // R259 (play-run-2, play-run-3: "no hint of the odds", "felt like being tricked"): the odds are said before the money goes.
-  lobbyDoes: 'They fight the closure, a long shot, and keep the money.',
+  // R259 (play-run-2, play-run-3: "no hint of the odds", "felt like being tricked"): the odds are said before the money goes, over the button that spends it (bar/bar.ts).
+  lobbyDoes: 'Lobbyists try to keep the zoo open: a long shot, no refund.',
   goOn: 'Next',
   lobby: 'Lobbyists',
   move: 'Move to the island',
@@ -39,11 +37,11 @@ export const MOVE_WORDS = {
   moveDoes: (cashM: number, councilM: number, startM: number): string => `Your $${cashM.toFixed(1)}M + $${councilM.toFixed(1)}M from the island council = $${startM.toFixed(1)}M.`,
   /** After it, what the money is for over there: he had 47M in the closing year, and "money is no longer a limit" (day-6, D278). */
   nextPieceM: 16.5, // the cheapest zone as he lands, two squares and a keepers' house; the island's own prices are not in what the plain address loads (plainAddress.test.ts), and said.test.ts holds the two together
-  next: (m: number): string => `One piece of the island is ours; another costs $${m}M or more.`,
+  next: (m: number): string => `You own 1 zone there. Another costs $${m}M or more.`,
   endForced: 'The year is over. You had to move.',
   /** The last card, under a photograph of it: how long, who came, and who goes with him. */
   endDays: (open: number, guests: number, best: number): string => `${guests.toLocaleString('en-US')} guests in ${open} months. Best month: ${best.toLocaleString('en-US')}.`,
-  endGo: (animals: number): string => (animals === 1 ? 'And one animal goes with us:' : `And ${animals} animals go with us:`),
+  endGo: 'Coming with you:',
   /** What was made for them, and the rides (R329): read from the packing list, as the crates are. */
   endThings: (looks: number, statues: number, garden: boolean, gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string => {
     const all = [...(looks ? [looks === 1 ? 'a pen design' : `${looks} pen designs`] : []), ...(statues ? [statues === 1 ? 'a statue' : `${statues} statues`] : []), ...(garden ? ['the garden'] : []), ...(gondola ? [`the gondola cabins of ${gondola}`] : []), ...shipped.map((d) => `the coaster ${d}`), ...drawings.map((d) => `the blueprint of ${d}`)]

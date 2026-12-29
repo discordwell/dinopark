@@ -64,9 +64,11 @@ export function guestsHtml(all: readonly GuestMonth[], picked: number | null, as
 /** Whose letters say what somebody would have him do. */
 const WANTS = /^(ask|further|wish|party)\b/
 export const goalsOf = (letters: readonly Letter[]): readonly Letter[] => letters.filter((l) => WANTS.test(l.key)).sort((a, b) => Number(b.key.startsWith('ask')) - Number(a.key.startsWith('ask')))
+/** Of the closing year: how long yet. */
+export const CLOSES_IN = (months: number): string => `Zoo closes in ${months === 1 ? '1 month' : `${months} months`}`
 /** `left`: months of the closing year yet, or null. */
 export function goalsHtml(letters: readonly Letter[], share_: number | null, left: number | null): string {
   const goals = goalsOf(letters)
-  return `${left === null ? '' : `<p><b>${left} months left</b></p>`}${goals.map((l) =>
+  return `${left === null ? '' : `<p><b>${CLOSES_IN(left)}</b></p>`}${goals.map((l) =>
     `<button class="b-goalrow b-key" data-b="goal:${esc(l.key)}"><span class="pic">${l.picture ?? ''}</span><span class="who">${esc(l.from)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}<span class="says">${esc(l.says)}</span>${l.key.startsWith('ask') && share_ !== null ? `<span class="run"><i style="width:${share(share_, 1)}"></i></span>` : ''}</button>`).join('')}${goals.length || left !== null ? '' : '<p>No goals</p>'}`
 }

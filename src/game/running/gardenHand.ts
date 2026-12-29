@@ -520,7 +520,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const id = shown(park), now = chosen(park), mine = lived(park), all = [...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))]
     const block = (name: string, had: readonly Had[], on: boolean): string => {
       const tile = (key: string, text: string, when: string): string => `<button class="${on && (now ? keyOf(now) : '') === key ? 'on' : ''}" ${on ? `data-action="which" data-key="${esc(key)}"` : 'disabled'}>${esc(text)}${when ? `<small>${esc(when)}</small>` : ''}</button>`
-      return `<div class="${on ? '' : 'no'}"><div class="gd-ask">${esc(MASON.asks)}</div><div class="gd-pick gd-had">${tile('', MASON.asIs(name), '')}${had.map((h) => tile(keyOf(h), momentSays(h, name), h.when)).join('')}</div></div>`
+      return `<div class="${on ? '' : 'no'}"><div class="gd-ask">${esc(MASON.asks)}</div><div class="gd-pick gd-had">${tile('', MASON.asIs, '')}${had.map((h) => tile(keyOf(h), momentSays(h), h.when)).join('')}</div></div>`
     }
     const rows = all.flatMap((a) => { const on = a.id === id, had = on ? mine : host.moments(a.id); return had.length ? [block(a.name, had, on)] : [] })
     return rows.length ? `<div class="gd-lives">${rows.join('')}</div>` : ''

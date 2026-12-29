@@ -15,21 +15,21 @@ export const MASON = {
   yes: 'Yes',
   no: 'No',
   asks: 'Pose',
-  asIs: (name: string): string => `As ${name} stands`,
+  asIs: 'Standing',
   /** Beside the hand: it would stand where it happened; it would not, and that ground is lit. */
   here: 'Guests will stop here to look.',
   lit: 'On the gold squares guests stop to look.',
 } as const
 
-/** A moment, as the mason says it of `name`. */
-export function momentSays(m: Moment, name: string): string {
+/** A moment, as the mason says it of the animal that is chosen. */
+export function momentSays(m: Moment): string {
   switch (m.what) {
-    case 'out': return `When ${name} got out`
+    case 'out': return 'The escape'
     case 'beside': return `${DOES[m.does ?? 'looks']} ${m.ride ?? 'the train'}`
     case 'hatched': return 'Just hatched'
     case 'posters': return 'Late opening'
     case 'night': return 'Out in the night'
-    case 'day': return `On ${m.ride ?? 'its evening'}`
+    case 'day': return 'In the parade'
   }
 }
 /** The two lines cut under the name. */
@@ -43,14 +43,13 @@ export function cutLines(m: Moment): readonly [string, string] {
     case 'day': return [m.ride ?? 'Its evening', m.when]
   }
 }
-/** What one who stops before it says, `here` where it happened. */
-export function momentTold(m: Moment, name: string, here: boolean): string {
+/** What one who stops before it says, `here` where it happened; null where it is what is said of any statue. */
+export function momentTold(m: Moment, name: string, here: boolean): string | null {
   switch (m.what) {
     case 'out': return here ? `${name} escaped right here.` : `That’s when ${name} escaped.`
-    case 'beside': return here ? `This is where ${name} always waits for the train.` : `That’s ${name} with ${m.ride ?? 'the train'}!`
     case 'hatched': return `Look how small ${name} was!`
-    case 'posters': return `I’ve got that poster of ${name} at home.`
     case 'night': return `They say ${name} was loose all night.`
-    case 'day': return `On ${m.ride ?? 'that evening'} ${name} went right past me.`
+    case 'day': return `${name} came right past me in the parade!`
+    case 'beside': case 'posters': return null
   }
 }

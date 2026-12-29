@@ -8,8 +8,8 @@ import { dayLines } from './dayWords.ts'
 
 const DAY = /\b(days?|today|tonight|tomorrow|yesterday|mornings?|noon|afternoons?|nights?|dawn|dusk|hours?|weeks?|o.clock)\b|\d:\d\d|\{\}:\d\d/i
 /** The great night; and the names of the evenings. */
-const NIGHT = /\b(the|that( whole)?|at) night\b|through the night|by lamplight|^ONE NIGHT ONLY$|^\{\}(’s)? night (is|\{\})|came on \{\} night|^They come for \{\}/i
-const ELSE: Readonly<Record<string, string>> = { 'last day': 'src/game/running/runGame.ts', 'To the morning': 'src/game/app/cards.ts', 'The island, by night': 'src/game/front/titleWords.ts', 'Demo day': 'src/game/app/hooks.ts',
+const NIGHT = /\b(the|that( whole)?|at) night\b|through the night|by lamplight|^ONE NIGHT ONLY$|^\{\}(’s)? night (is|\{\})|came on \{\} night|(^|parade |\{\} )this month, at dusk|loose all night|^They come for \{\}/i
+const ELSE: Readonly<Record<string, string>> = { 'last day': 'src/game/running/runGame.ts', 'Next morning': 'src/game/app/cards.ts', 'The island, by night': 'src/game/front/titleWords.ts', 'Demo day': 'src/game/app/hooks.ts',
   // What he chooses over the sign to walk, after his night and never before (home/walk, 2026-12-28).
   'In park hours': 'src/core/view/seatWords.ts',
   'Save up: run a day and the gate pays.': 'src/core/view/fbWords.ts', 'That should do: run the day.': 'src/core/view/fbWords.ts', 'Nothing on offer fits the cash: run the day.': 'src/core/view/fbWords.ts', 'Run the day': 'src/core/view/fbWords.ts' }

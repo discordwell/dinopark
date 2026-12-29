@@ -1,12 +1,13 @@
 /** Unit `shell`. The cards between acts: demo day, the IPO bell (with the bridge card's two gaps), the ending. */
 import type { DemoDayAct, EndingAct, EndingCard, IpoAct } from '../../contract/game.ts'
 import type { Cause } from '../../contract/level.ts'
-import type { FenceTier, ParkState } from '../../contract/park.ts'
+import type { ParkState } from '../../contract/park.ts'
 import type { MemberId } from '../../contract/ids.ts'
 import type { CardView } from '../../contract/view.ts'
 import { FUNDING } from '../data/economy.ts'
-import { SPECIES } from '../data/species.ts'
+import { PACKS, SPECIES } from '../data/species.ts'
 import { missWhy } from '../ratings/funding.ts'
+import { headlinePen } from '../ratings/rate.ts'
 
 /**
  * R335 (two-3, 2026-12-23: "The end card spoke of an IPO of $386M and 'you keep 45%': nobody had told me of an IPO"): a night's card says only how
@@ -66,10 +67,9 @@ function ipoCard({ park, risk, valuation, report, outcome }: IpoAct): CardView {
 
 // Round nineteen, step 5 (stranger T: "The word 'strongpoint' first appeared on the ending card"; look's 12:45Z
 // suggestion): the card names what the player saw, the helicopter's pad, never "strongpoint".
-// lane/way, 2026-12-20 (the coordinator's 06:35Z, from the room lane's play): under the map's night the way out is the
-// town's gate and no helicopter comes, so the card says so. The words are mine, not the owner's.
-const endedLine = (card: EndingCard): string =>
-  card.ending === 'contain' ? 'You drew the headline home and held the gate.' : card.out === 'town' ? "You got out through the town's gate." : "You reached the helicopter's pad and it took you out."
+// Out by the town's gate he has just walked through it, and the picture shows it: no word of it.
+const endedLine = (card: EndingCard): string[] =>
+  card.ending === 'contain' ? ['You drew the headline home and held the gate.'] : card.out === 'town' ? [] : ["You reached the helicopter's pad and it took you out."]
 
 /**
  * The builder's (round fifteen): the card of a night the morning after follows. Nothing is sold or kept
@@ -83,7 +83,7 @@ const endedLine = (card: EndingCard): string =>
  * (R137's lines stay the morning's).
  */
 function nightCard({ card, park }: EndingAct): CardView {
-  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), ...(card.there === undefined ? {} : { there: card.there }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card), ...guestsLine(card)], ...deathLines(card, park), ...livingLine(card), score: null }
+  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), ...(card.there === undefined ? {} : { there: card.there }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [...endedLine(card), ...guestsLine(card)], ...deathLines(card, park), ...livingLine(card), score: null }
 }
 
 /**
@@ -92,10 +92,7 @@ function nightCard({ card, park }: EndingAct): CardView {
  */
 function guestsLine({ guests }: EndingCard): string[] {
   if (guests === undefined) return []
-  const { on, out } = guests, left = on - out, were = `${on} ${on === 1 ? 'guest was' : 'guests were'} on the island.`
-  if (left === 0) return [`${were} ${on === 1 ? 'He' : 'All of them'} got out by the town road before its gate was shut.`]
-  if (out === 0) return [`${were} Nobody has found ${on === 1 ? 'him' : 'them'}.`]
-  return [`${were} ${out} got out by the town road before its gate was shut. Nobody has found the other${left === 1 ? '' : ` ${left}`}.`]
+  return [`Guests: ${guests.out} safe, ${guests.on - guests.out} missing`]
 }
 
 /** Out by the town's gate he is told of the men who answered him by name on the radio all night, and whom he has known by day since the morning at the keepers' yard (R410): who of them lived. */
@@ -109,9 +106,9 @@ function livingLine(card: EndingCard): { living?: string } {
 function deathLines(card: EndingCard, park: ParkState): { deaths: string[]; faces: (MemberId | null)[] } {
   const named = shownDead(card).flatMap((f) => {
     // R446: the man before the tunnel's door. R160: on a night without him the claw's man, taken in your frame in the control room.
-    if (f.fate === 'culled') return [{ line: card.outside === undefined ? `${f.name} was taken by the claw.` : `${f.name} was taken by the ${SPECIES[card.outside].name.toLowerCase()} outside the command center.`, member: f.member }]
+    if (f.fate === 'culled') return [{ line: card.outside === undefined ? `${f.name} was killed by an animal.` : `${f.name} was killed by a ${SPECIES[card.outside].name.toLowerCase()} outside the command center.`, member: f.member }]
     const hit = card.hits.find((h) => h.died && h.takenBy === f.member)
-    return [{ line: hit ? `${f.name} died: ${causeText(hit.cause, park)}.` : `${f.name} died.`, member: f.member }]
+    return [{ line: hit ? `${f.name} was killed by ${killerOf(hit.cause, park)}.` : `${f.name} died.`, member: f.member }]
   })
   return { deaths: named.map((n) => n.line), faces: named.map((n) => n.member) }
 }
@@ -127,33 +124,24 @@ function shownDead(card: EndingCard): EndingCard['fates'] {
 
 const speciesOf = (park: ParkState, pen: number): string => {
   const found = park.pens.find((p) => p.id === pen) ?? park.strays?.find((s) => s.pen === pen) ?? park.roamers?.find((r) => r.pen === pen)
-  return found ? SPECIES[found.species].name.toLowerCase() : 'an animal'
+  return found ? `a ${SPECIES[found.species].name.toLowerCase()}` : 'an animal'
 }
 
-/** Each grade of fence as a person names it (FENCES: Wire, Electric, Moat and wall). */
-const FENCE_NAMED: Readonly<Record<FenceTier, string>> = { 1: 'its wire fence', 2: 'its electric fence', 3: 'its moat and wall' }
-
-/** r87: the cause of a lethal hit, as one clause. */
-export function causeText(cause: Cause, park: ParkState): string {
+/** r87: what a lethal hit was by, as its kind; "an animal" where the hit does not say. */
+function killerOf(cause: Cause, park: ParkState): string {
   switch (cause.kind) {
     case 'headline':
-      return 'the big one'
+      return ((p) => (p ? `a ${SPECIES[p.species].name.toLowerCase()}` : 'an animal'))(headlinePen(park))
     case 'opening':
-      return 'a raptor in the command center, going for you'
-    case 'fence': {
-      const tier = park.pens.find((p) => p.id === cause.pen)?.tier
-      // R218's round (2026-12-21, the words check on exposed's night): "over a tier 1 fence" named the builder's grade; the
-      // night names the fence itself.
-      return `a ${speciesOf(park, cause.pen)} loose over ${tier === undefined ? 'its fence' : FENCE_NAMED[tier]}`
-    }
+      return 'a velociraptor'
+    case 'fence':
     case 'stun':
-      return `a ${speciesOf(park, cause.pen)} stunned on day ${cause.day}`
+      return speciesOf(park, cause.pen)
     case 'feeding':
-      return cause.site === 'lab' ? 'compys from the lab hatchery' : cause.site === 'crowd' ? 'compys drawn by the IPO crowd' : 'compys feeding where guests were hurt'
+      return 'compys'
     case 'scatter':
-      return 'a pair of hunters loose in the park'
-    // Gameplay, round fifteen (2026-12-19), for exhaustiveness: a raptor of the park's own ground (06 rule 2); look may reword.
+      return 'a predator'
     case 'ground':
-      return `a raptor from ${park.grounds?.find((g) => g.id === cause.ground)?.name ?? 'its ground'}`
+      return ((g) => (g ? `a ${PACKS[g.species ?? 'velociraptor'].name.toLowerCase()}` : 'a predator'))(park.grounds?.find((g) => g.id === cause.ground))
   }
 }

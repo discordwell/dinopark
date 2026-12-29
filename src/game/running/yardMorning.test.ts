@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { penEnds, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
+import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { carersAsk } from '../../core/running/carers.ts'
 import { HURRIED, playRunning } from '../../core/running/play.ts'
 import type { Run } from '../../core/running/state.ts'
@@ -40,18 +40,13 @@ describe('the six at their yard', () => {
       yard.goes(run, 2, p.id)
       yard.frame(run, 0.4 + n, 0.1, 40, seen)
     })
-    // Marsh has the last word: with himself off the page it stands over the animal given out last.
-    const far = pens.at(-1)!
-    yard.frame(run, 0, 0.1, 40, () => false)
-    const at = yard.says(run)!
-    expect([at.who, at.text]).toEqual(['Marsh', `Marsh: “${CARERS.done}”`])
-    expect(Math.hypot(at.at.x - (xOf(far.corner) + sideOf(far) / 2) * M, at.at.z - (yOf(far.corner) + sideOf(far) / 2) * M)).toBeLessThan(M)
+    // Everybody has somebody: nobody says anything more.
+    yard.frame(run, 0, 0.1, 40, seen)
+    expect(yard.says(run)).toBeNull()
     const steps = Array.from({ length: 100 }, () => { const a = yard.where(2)!; yard.frame(run, 0.5, 0.5, 40, seen); const b = yard.where(2)!; return Math.hypot(a.x - b.x, a.z - b.z) })
     expect(Math.max(...steps)).toBeLessThan(8)
     const back = penEnds(run.park.pens.at(-1)!).back, she = yard.where(2)!
     expect(Math.hypot(she.x - (xOf(back) + 0.5) * M, she.z - (yOf(back) + 0.5) * M)).toBeLessThan(1)
-    // It is said, and not again.
-    expect(yard.says(run)).toBeNull()
     while (carersAsk(run)) tickRun(run)
     for (let i = 0; i < 80; i++) yard.frame(run, 0.5, 0.5, 40, seen)
     expect(yard.here()).toBe(false)
