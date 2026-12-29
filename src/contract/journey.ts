@@ -54,6 +54,8 @@ export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: '
 export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
 
 export interface Journey {
+  /** R381, 2026-12-28: where a road goes by a zone he has seen to its entrance stands there, shut (areas.ts shutOn). Absent: a night from before, whose roads have only those of areas it does not go through. */
+  readonly seenTo?: true
   /** R448: under every zone after the first of its kind lies a small room (ZoneRoom.plan). Absent: a night from before 2026-12-28, whose halls are their kinds' whole ones. */
   readonly small?: true
   /** R446: how its first scene goes. Absent: a night from before 2026-12-27. */
@@ -354,8 +356,13 @@ export interface FieldNight { readonly his: readonly HisOutNight[]; readonly gat
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
 export interface CarsHad { readonly drove: number; readonly died?: true }
 
-/** An area of his that the night does not go through, and whoever of its animals he has done most for; `dear` absent: it has come to him tonight already, or the area has none. */
-export interface ShutArea { readonly area: HeartId; readonly dear?: Dear }
+/**
+ * An area of his that the night does not go through, or that he has seen to, and whoever of its animals he has done most for; `dear` absent: none comes to him here (it has tonight already, or there is none).
+ * `near`: its entrance stands close by where his map has it or nowhere, one on the road at the most, the first of them there is a good place for, and what is behind it comes without a call and keeps away from whatever hunts. Absent: a road of a night from before 2026-12-28.
+ */
+export interface ShutArea { readonly area: HeartId; readonly dear?: Dear; readonly near?: true;
+  /** Whoever he has done most for there is one of the small ones, whether it comes tonight or not: the entrance stands nearer to the road and is lit from before its fence, or nobody would see who walks behind that (data/dear.ts). */
+  readonly small?: true }
 /** `carer`: which of his men looks after it by day, by his place in the roster (R410). */
 export interface Dear { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; readonly carer?: number }
 
@@ -379,6 +386,8 @@ export interface ShutGate extends ShutArea {
   readonly off: number
   /** The hand of the gate, along it, on which he comes who comes by the arm from its beginning: 1 its right as it looks. */
   readonly from: 1 | -1
+  /** So far from the gate's middle its fence runs on that hand. Absent: as far as on the other. */
+  readonly side?: number
 }
 /** R381: the animal behind such a gate, as it comes to him: `gate` its place in RoadLevel.shut; what it does, since when; where it stands and which way its body looks (an entity's facing); once it has called to him; `came`: when it first set out to him. */
 export interface DearNight {

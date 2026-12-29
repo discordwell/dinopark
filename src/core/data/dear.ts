@@ -8,8 +8,25 @@
 export const SHUT_GATE = {
   /** A road goes by an area whose halt lies no farther from it on the map than this, and not so near either end of it, metres of the island. */
   passes: 130, clearIsle: 40,
+  /**
+   * One that is `near` (contract/journey.ts ShutArea): how far its fence runs from the gate's middle on the side he comes from, and how far from its place on his map it may stand for that, metres of the island; the first of these there is
+   * room for, or it stands nowhere (689: one of five stood 413 m off, three having to share a road). As long as on the other side, 23, the animal had eleven metres of open fence, and he saw the gate's wall (2026-12-28, on the page).
+   */
+  near: [[38, 60], [31, 90], [23, 120]],
+  /** And nowhere on that side is the road farther from its fence than this. */
+  beside: 19,
+  /** Its own lamp stands so far in from that end of its fence and so far out from the gate's line, less than nothing: behind the fence. Between the road and the fence nothing stands, from so far before that end on. */
+  lamp: { in: 6, out: -2.4 }, sees: 14,
+  /**
+   * Where a small one is behind it (ShutArea.small), which is three metres high and was not to be found in the dark sixteen metres off (the coordinator, 2026-12-28, of the trial): the gate so much nearer to the road, its ground no nearer
+   * than `road`, the fence no higher than the rail of the walks (view/dearView.ts), and two lamps on the road's side of that, by which it stops, `by` before each as he comes, and it sets out for the next while he has `lead` metres to go: so
+   * the side of it that he sees is lit where it is beside him. They do not reach the middle of the road (LAND.lamp).
+   */
+  small: { off: [8, 9, 10.5, 12, 14, 16, 18, 20], road: 6.8, lamps: [{ in: 5, out: -0.6 }, { in: 15.5, out: -0.6 }], by: 2.2, lead: 5 },
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
+  /** The same for one that is `near`: closer by, for who goes by does not go up to it. */
+  offNear: [12, 14, 16, 18, 20, 23],
   /** Half as wide as its ground is, how deep that is, and where its fence runs, a little behind the gate's front as the gate's own wings do. */
   half: 23, deep: 19, front: -1.18, wing: 12,
   /** Its fence keeps so far off every road, the river, the ends of the road and its fork. */
@@ -22,6 +39,14 @@ export const SHUT_GATE = {
 
 /** The animal behind it. */
 export const DEAR = {
+  /** Since 2026-12-28 it comes once in a night, on the first of its roads from this one on where he passes one of his; in a night of so many zones and more a second time, another one, not before half of it. */
+  from: 2, twice: 10,
+  /**
+   * There he goes by on the road and seldom stops, three metres a second. With the numbers below it set out as he was abreast of it, thirty metres off, and stood behind him while he went on. So it sets out from farther, is at the near end of
+   * its fence before him, and goes the length of it beside him, behind the gate too: the faster the farther it is behind him, between these two paces, its feet so much quicker than at a walk (`steps`). It looks after him till he is
+   * as far as `leaves`. `shuns`: with nothing that hunts nearer than this to him or to it, whether that has seen him or not.
+   */
+  by: { /** From the near end of its ground, in the dark. */ waits: 9, /** A small one goes so far inside the fence, from the middle of its body, and stands turned so far from him, radians, its side to him: from the front it is a post among the fence's. */ small: { inside: 1.4, turned: 1.2 }, comes: 40, leaves: 48, along: 1.2, pace: [0.8, 3.4], steps: 1.4, shuns: 26 },
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
   /** So far behind the fence it waits. */

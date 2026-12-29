@@ -179,6 +179,8 @@ export interface LandThing {
 export interface LandLamp {
   readonly at: Vec2
   readonly on: boolean
+  /** Its light is a street lantern's, wider than a road's own lamp: one of those before a fence behind which a small animal walks (journey/shutGates.ts gateLamps). */
+  readonly wide?: true
   /** R370: what an area hangs on its post, on a road, and the way the road goes there. */
   readonly look?: RoadsideLook
   readonly along?: number
