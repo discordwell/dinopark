@@ -23,7 +23,7 @@ import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../runn
 import { SURE, createTwice } from '../running/twice.ts'
 import { askMark } from './ask.ts'
 import { BRINGS_CSS, bringsHtml } from './brings.ts'
-import { CLOSES_IN, PAGES, TICK, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
+import { CLOSES_IN, PAGES, agreedHtml, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
@@ -247,7 +247,7 @@ function createPage(overlay: HTMLElement): BarPage {
   }
 
   const letterHtml = (l: Lying): string =>
-    `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? (l.mark !== undefined && SEALS.has(l.mark) ? sealOf(l.mark) : art.letter)}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}${l.open && l.text?.length ? '' : `<span class="says${l.from ? '' : ' bare'}">${l.agreed ? TICK : ''}${esc(l.says)}</span>`}${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
+    `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? (l.mark !== undefined && SEALS.has(l.mark) ? sealOf(l.mark) : art.letter)}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}${l.open && l.text?.length ? '' : `<span class="says${l.from ? '' : ' bare'}">${esc(l.says)}</span>`}${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
     `${l.open && (l.whole || l.text?.length || l.image) ? `<div class="whole">${l.whole ?? ''}${l.image ? `<img src="${esc(l.image)}" alt="">` : ''}${(l.text ?? []).map((t) => `<p>${t.head ? `<b>${esc(t.head)}</b> ` : ''}${esc(t.says)}</p>`).join('')}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}${a.guests ? bringsHtml(a.guests) : ''}</button>` }).join('')}</div>` : ''}</div>`
   /** How much of it is left: it runs down. In steps of two of a hundred, so that it is not drawn anew each frame. */
   const weightHtml = (r: Reads): string => (r.weight ? `<i class="b-weight" style="width:${Math.round(r.weight.left * 50) * 2}%"></i>` : '')
@@ -255,7 +255,7 @@ function createPage(overlay: HTMLElement): BarPage {
   const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
   const bookHtml = (b: Book, v: HudView, r: Reads): string => {
     switch (b) {
-      case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters</p>'}${host?.books?.().length ? `<div class="acts foot">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
+      case 'inbox': return `${box.list().filter((l) => !l.agreed).map(letterHtml).join('') || '<p>No letters</p>'}${agreedHtml(box.list())}${host?.books?.().length ? `<div class="acts foot">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
       case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows foot">${v.foot}</div>` : '')
       case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts,
         `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by the end of ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,

@@ -139,10 +139,10 @@ export function PARTY_SHORT(p: Party, names: readonly string[], now: number, sin
   const [a, b] = names, by = monthNamed(since + p.by), last = monthNamed(since + lastDayOf(p))
   switch (p.kind) {
     case 'sets': return p.sets!.piece === 'ride' ? `A ride past ${a} by the end of ${by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)} by the end of ${by}`
-    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `${a}’s and ${b}’s viewing sides next to each other`} by the end of ${by}`
-    case 'rail': return now === p.by ? `This month: private visit to ${a}` : `Agreed: private visit to ${a} in ${by}`
-    // The game holds the number down by itself: "at most 95 guests" was read as his to keep.
-    case 'quiet': return now < p.by ? `Agreed: at most ${p.most} guests in ${by} and ${last}` : `Until ${last} ends: gates close at ${p.most} guests`
+    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `Guest sides of ${a}’s and ${b}’s pens side by side`} by the end of ${by}`
+    // These two stand under "Agreed" (bar/books.ts): with a tick, or as "This month: private visit", all four new readers took them for goals still to be met (42, 43, 54 of the strangers' pictures, 2026-12-29).
+    case 'rail': return now === p.by ? `Private visit to ${a} this month` : `Private visit to ${a} in ${by}`
+    case 'quiet': return now < p.by ? `At most ${p.most} guests in ${by} and ${last}` : `At most ${p.most} guests until ${last} ends`
   }
 }
 /** Where it did not come to be. */
@@ -173,7 +173,7 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
     case 'crate': return `${name(m.who)} is not in a pen`
     case 'loose': return `${name(m.who)} is in a field, not in a pen`
     case 'apart': return `${name(m.who)} is too far away, in ${area(m.area)}`
-    case 'far': return `Their viewing sides are ${m.squares} squares apart: ${m.most} at most`
+    case 'far': return `Their guest sides are${m.squares} squares apart: ${m.most} at most`
     case 'window': return m.wants === 'water' ? `A resort sees ${name(m.has!)}, but no water` : m.has === null ? `No resort sees ${name(m.wants)}` : `A resort sees ${name(m.has)}, but not ${name(m.wants)}`
     case 'loop': return `No riding trail passes ${name(m.who)}`
     case 'sets': return m.n === 1 ? '' : `${m.has} of ${m.n}`
@@ -181,7 +181,7 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
 }
 /** And of a statue that stands there for one of the two and does not do yet (day-7, D359: "his card says nothing about whether it does"). */
 export const PARTY_STATUE = (s: { readonly of: number; readonly by: number; readonly squares: number | null; readonly most: number }, name: (who: number) => string): string =>
-  (s.squares === null ? `No resort sees both ${name(s.by)} and ${name(s.of)}’s statue` : `${name(s.of)}’s statue is ${s.squares} squares from ${name(s.by)}’s viewing side: ${s.most} at most`)
+  (s.squares === null ? `No resort sees both ${name(s.by)} and ${name(s.of)}’s statue` : `${name(s.of)}’s statue is ${s.squares} squares from ${name(s.by)}’s guest side: ${s.most} at most`)
 /** On its card while its rail is somebody's. */
 export const PARTY_HAS = 'Closed this month: private visit'
 /** While the island is quiet; `last`: the last month of it. */

@@ -51,7 +51,7 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   again: (p) => `${p} can be seen again`,
   /** The way, not the pen: she may stand beside the gate with the walk going round (co-new-2). */
   far: (p) => `The path to ${p} is too long`,
-  full: (p) => `${p}’s pen is full`,
+  full: (p) => `${p} has too many guests`,
   cabins: (p) => `${p} is full`,
   trains: (p) => `${p} is full`,
   shut: (p) => `${p} could not be visited`,

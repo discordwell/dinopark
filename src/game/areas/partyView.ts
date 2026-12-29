@@ -60,9 +60,9 @@ export function partyRow(isle: Isle): PartyRow | null {
   const p = isle.party
   if (!p || (!isDone(p) && !p.yes)) return null
   const at = p.who.length ? standing(isle, p.who[0]!) : null, missing = isDone(p) ? partyLacks(isle, p) : ''
-  // How many of a thing stand there already is on the row itself, as with every other goal; and while the month is on it has no tick, which was read as over (49, 51, 53 of the strangers' pictures, 2026-12-29).
+  // How many of a thing stand there already is on the row itself, as with every other goal (49, 51, 53 of the strangers' pictures, 2026-12-29).
   const gives = PARTY_GIVES(p, partyNames(isle, p)), counted = p.kind === 'sets' && missing !== '', now = isle.day + 1
-  return { from: PARTY_FROM(p), ...(isDone(p) || now >= p.by ? {} : { agreed: true as const }), ...(gives ? { gives } : {}), text: `${PARTY_SHORT(p, partyNames(isle, p), now, isle.since)}${counted ? `: ${missing}` : ''}`, paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing && !counted ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null) } : {}) }
+  return { from: PARTY_FROM(p), ...(isDone(p) ? {} : { agreed: true as const }),...(gives ? { gives } : {}), text: `${PARTY_SHORT(p, partyNames(isle, p), now, isle.since)}${counted ? `: ${missing}` : ''}`, paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing && !counted ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null) } : {}) }
 }
 
 /** The ground guests stand on before the two whom somebody wants to see beside each other, and the view that has both: what a click on that goal shows. Those in the zone of the first; null for any other goal. */

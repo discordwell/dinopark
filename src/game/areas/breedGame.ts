@@ -440,7 +440,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const tabs = (): readonly { tab: Tab; n: number }[] => {
     const { orders, lastOrder, jars } = bred()
     // Whoever has no place to breed comes here from the hotel, for the town's picture, and there is nothing else in it (R420).
-    return [...(wantOpen() ? [{ tab: 'want' as const, n: 0 }] : []), ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(familyOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() || hangsAny() ? [{ tab: 'wall' as const, n: 0 }] : [])]
+    return [...(wantOpen() ? [{ tab: 'want' as const, n: 0 }] : []), ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(familyOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() || hangsAny() ? [{ tab: 'wall' as const, n: 0 }] : [])]
   }
   /** Since the first he drew is grown (R400): what hangs there, and the frame beside it. */
   const hasWall = (): boolean => bred().got.some((g) => isle().day + 1 - g.day >= HATCHERY.growDays)

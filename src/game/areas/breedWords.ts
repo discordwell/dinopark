@@ -279,7 +279,7 @@ export const SAY_ORDER = {
   over: (m: string): string => `Pays ${m} extra`,
   /** Under every order (day-5, D233: "The card does not say how to say no"). */
   no: 'Decline',
-  empty: 'No orders',
+  empty: 'No buyers',
 } as const
 export const SAY_LAB = {
   /** The first sample, before and after the breeding zone is his. */

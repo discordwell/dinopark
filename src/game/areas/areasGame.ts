@@ -2120,7 +2120,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const pairs = b.pairs.filter((q) => q.lays).map((q) => q.pens.map((id) => after!.site.pens.find((o) => o.id === id)!.name).join(' and '))
         lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay eggs</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0]))
           : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} cannot see each other: no eggs</span>` : `<span class="dim">${unstopped(SAY_BROOD.about)}</span>`)
-        if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} would see the nursery: babies of other kinds hide</span>`)
+        if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} would scare babies of other kinds: guests won’t see them</span>`)
       } else if ('resort' in p.part) {
         const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!, asks = r.isle.party, seated = p.ignore < 0 && !short ? seatsToo(r.isle, t) : null
         // Somebody waits for such a window (D317), and this is not it; where it is, `done` says so.

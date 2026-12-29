@@ -12,7 +12,7 @@ test('a mast says that it makes room for nobody exactly where the net has room f
     const room = roomOf(square(side)), more = roomOf(square(side + 2))
     if (MAST_BRINGS(room) === null) { expect(more, `${side}`).toBeGreaterThan(room); continue }
     told++
-    expect(MAST_BRINGS(room)).toBe(`${NET.flyersMost} pteranodons is the limit`)
+    expect(MAST_BRINGS(room)).toBe(`${NET.flyersMost} pteranodons, the most per zone`)
     expect(more).toBe(room)
   }
   expect(told).toBeGreaterThan(2)

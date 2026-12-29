@@ -214,8 +214,8 @@ export function THING(area: Area, id: number): string {
 }
 const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
-/** On the row of what fits nowhere in the area in view: where it would. A press on it goes there: "No room here, try Stables" was taken for a building (29, 31 of the strangers' pictures, 2026-12-29). */
-export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here: more land costs ${money(no.nextM)}` : no.in ? `Room in the ${called(no.in).replace(/^The /, '')} zone` : 'No room here')
+/** On the row of what fits nowhere in the area in view: where it would, and that a press goes there. "Room in the Stables zone" said the good half only (25, 27, 53 of the strangers' pictures, 2026-12-29). */
+export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here: more land costs ${money(no.nextM)}` : no.in ? `No room here. Go to ${called(no.in).replace(/^The /, 'the ')} ▸` : 'No room here')
 /** What stands under a thing in hand of its place here: a line, or none where the button says all of it; `good`: the gold squares are lit, and the button takes the view there. */
 export interface RoomSays { readonly text: string; readonly button: string | null; readonly good: boolean }
 /**
@@ -250,11 +250,11 @@ export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
   herd: 'a herd', hunt: 'predators', water: 'water', woods: 'woods', rocks: 'rocks',
 } as Readonly<Record<Sight, string>>
 /** At the most a zone may have, whatever its net: on the animal's tile. "14 is the most" beside a mast for sale was read as this net's own, and one was ready to pay for more of it (32, 45 of the strangers' pictures, 2026-12-29). */
-export const FLYERS_LIMIT = `${NET.flyersMost} is the limit`
-/** On the mast's tile, once the net has room for all there may be: one more brings a view and no animal. `room`: how many the net holds. */
-export const MAST_BRINGS = (room: number): string | null => (room >= NET.flyersMost ? `${NET.flyersMost} pteranodons is the limit` : null)
+export const FLYERS_LIMIT = `${NET.flyersMost} is the most per zone`
+/** On the mast's tile, once the net has room for all there may be: one more brings a view and no animal. It names them, or the number would be read as that of masts. `room`: how many the net holds. */
+export const MAST_BRINGS = (room: number): string | null => (room >= NET.flyersMost ? `${NET.flyersMost} pteranodons, the most per zone` : null)
 /** Over their list and on a mast's card. The net's size stands there while it is what keeps more out. */
-export const FLYERS_SAY = (n: number, room: number, squares: number): string => (n >= NET.flyersMost ? `${n} pteranodons, the limit` : `${n} of ${room} pteranodons, ${squares} squares of net`)
+export const FLYERS_SAY = (n: number, room: number, squares: number): string => (n >= NET.flyersMost ? `${n} pteranodons, the most per zone` : `${n} of ${room} pteranodons, ${squares} squares of net`)
 /** `Rook`, `Rook and Moss`, `Rook, Moss and Fig`; nothing for none. */
 export const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 /** With a lookout in the hand, and under the pointer over how many come for them: "guests see pteranodons circle" was read as the name of a circle (39 of the strangers' pictures, 2026-12-29). */

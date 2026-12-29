@@ -225,7 +225,7 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea">Random</button></div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${oneLine(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(oneLine).join(' ')}</div>` : ''}` : ''}` : said ? '' : 'Click a trait, and again for less.'}</span>${askButton(species, step, hand)}${said ? pinned ? '<button data-b="unpin">Hide from main screen</button>' : '<button class="on" data-b="pin">Show on main screen</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${oneLine(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(oneLine).join(' ')}</div>` : ''}` : ''}` : said ? '' : 'Click a trait, and again for less.'}</span>${askButton(species, step, hand)}${said ? pinned ? '<button data-b="unpin">Hide design from main screen</button>' : '<button class="on" data-b="pin">Show design on main screen</button>' : ''}</div></div>`
 }
 
 
@@ -260,9 +260,9 @@ export const tinned = (g: Genes, side: 0 | 1, tin: string): Genes => {
 const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-orders', lab: 'lab-dealer-and-orders' }
 /** The pages of the book, a tab each from the time there is something on it. The page stands still whatever is clicked. */
 export type Tab = 'want' | 'orders' | 'lab' | 'family' | 'wall'
-export const TAB: Readonly<Record<Tab, string>> = { want: 'Design an animal', orders: 'Animal orders', lab: 'Lab', family: 'Family tree', wall: 'Pictures' }
-/** On its tab and on the inbox's button alike. Of the orders the number says what it counts, those he can sell to now: "Orders to fill: 1" stood over three of them (48 to 60 of the strangers' pictures, 2026-12-29). */
-export const tabSays = (tab: Tab, n: number): string => (tab === 'orders' && n ? `${TAB.orders}: ${n} ready` : TAB[tab])
+export const TAB: Readonly<Record<Tab, string>> = { want: 'Design an animal', orders: 'Sell animals', lab: 'Lab', family: 'Family tree', wall: 'Pictures' }
+/** On its tab and on the inbox's button alike. The buyers are all who stand on that page: "Orders to fill: 1" stood over three of them, and of "Animal orders: 1 ready" nobody could tell who buys (42, 43, 48 to 60 of the strangers' pictures, 2026-12-29). */
+export const tabSays = (tab: Tab, n: number): string => (tab === 'orders' && n ? `${TAB.orders}: ${n} ${n === 1 ? 'buyer' : 'buyers'}` : TAB[tab])
 /** What stands beside it as a bare number. */
 export const tabCounts = (tab: Tab, n: number): number => (tab === 'orders' ? 0 : n)
 export const bookHtml = (tab: Tab, tabs: readonly { readonly tab: Tab; readonly n: number }[], body: string): string =>

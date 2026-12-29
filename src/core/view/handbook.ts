@@ -48,7 +48,7 @@ const ZOO = [
       ['★', 'a path to its front', percent(STAR_SHARE[1])],
       ['★★', 'also food from a [keeper yard](#keepers-and-hunger)', percent(STAR_SHARE[2])],
       ['★★★', 'also no staff areas in sight', percent(STAR_SHARE[3])]),
-    `For the ${NTH[STAR_ROUND.kept - 1]!.toLowerCase()} goal ★ is enough, for the ${NTH[STAR_ROUND.unspoilt - 1]!.toLowerCase()} ★★.`,
+    `Until the ${NTH[STAR_ROUND.kept - 1]!.toLowerCase()} goal pens can only get ★, until the ${NTH[STAR_ROUND.unspoilt - 1]!.toLowerCase()} ★★.`,
     table(['Animal', 'Guests a month at ★★★', 'Themes'], ...ANIMALS.map((s) => [kinds(s), FB_SPECIES[s].crowd, themes.filter((t) => FB_SPECIES[s].tags.includes(t)).map((t) => THEME[t][0]).join(', ')])),
     points(
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}.`,

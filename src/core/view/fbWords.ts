@@ -286,7 +286,7 @@ export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: read
 /** A mark as the kinds that have it. */
 export const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'predator', grazer: 'plant-eater', large: 'large animal', colossal: 'colossal animal', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
 /** A plain platform's card where it is one kind short of a tower (R328: not a word of it before). The zoo's says which animal and where instead (view/towerSays.ts). */
-export const TOWER_SHORT = (tag: Tag): string => `For a viewing tower: 1 more kind of ${TOWER_KIND[tag]} in view.`
+export const TOWER_SHORT = (tag: Tag): string => `Viewing tower here: needs 1 more kind of ${TOWER_KIND[tag]} in view`
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */
 export const ARMOURY_WORD = 'armoury'

@@ -52,7 +52,7 @@ it('says of a statue he has set for one of two how far it is, and of the animals
     if (!out.ok || statueFor(out.isle, p)) continue
     const far = Math.min(...squaresUnder({ kind: 'statue', spot, turn: 'south' }).map((c) => cheb(c, front)))
     said.add(partyLacks(out.isle, p))
-    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s viewing side: 3 at most` : 'Hazel is not in a pen')
+    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s guest side: 3 at most` : 'Hazel is not in a pen')
   }
   expect(said.size).toBeGreaterThan(1)
   // 51 of the strangers' pictures, 2026-12-29: "does not know which side is the front". A click on the goal marks it, as long as the pen is wide, on the side its guests stand.
@@ -63,13 +63,12 @@ it('says of a statue he has set for one of two how far it is, and of the animals
   expect(viewingSides({ ...at!, party: { ...p, how: 'loop' } })).toBeNull()
 })
 
-// 49, 53 of the strangers' pictures, 2026-12-29: "the tick looks like done; is it paid?"
-it('has a tick on what is agreed until its month comes, and says of a thing how many there are', () => {
+// 42, 43, 54 of the strangers' pictures, 2026-12-29: all four took what was agreed for a goal still to be met.
+it('has what he said yes to as agreed, before its month and in it, and says of a thing how many there are', () => {
   const isle = islands().next().value!, who = [isle.areas[0]!.site.pens[0]!.who!]
   const visit = (day: number): Isle => ({ ...isle, day, party: { kind: 'rail', nth: 0, on: 1, by: 6, paysM: 7, costM: 1, who, yes: true } })
-  expect(partyRow(visit(3))).toMatchObject({ agreed: true, text: expect.stringMatching(/^Agreed: private visit to Moss in/) })
-  expect(partyRow(visit(5))!.agreed).toBeUndefined()
-  expect(partyRow(visit(5))!.text).toBe('This month: private visit to Moss')
+  expect(partyRow(visit(3))).toMatchObject({ agreed: true, text: expect.stringMatching(/^Private visit to Moss in \w+$/) })
+  expect(partyRow(visit(5))).toMatchObject({ agreed: true, text: 'Private visit to Moss this month' })
   const sets = partyRow({ ...isle, party: { kind: 'sets', nth: 0, on: 1, by: 6, paysM: 4, costM: 0, who, sets: { piece: 'lamp', n: 5, at: 'pen' }, said: 'again:day:1' } })!
   expect(sets.text).toMatch(/^5 lamps at Moss’s pen by the end of \w+: 0 of 5$/)
   expect(sets.missing).toBeUndefined()

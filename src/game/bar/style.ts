@@ -125,7 +125,7 @@ export const BAR_CSS = `
 .b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}
 .b-letter h3{margin:0;font:700 var(--b-size)/17px var(--b-type)}.b-letter.old h3{font-weight:500;color:var(--b-dim)}
 .b-letter .pays{grid-row:1;grid-column:3;color:var(--b-dim);white-space:nowrap}
-.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.b-letter.open .says{display:block}.b .tick{font-style:normal;font-weight:700;color:var(--b-up)}
+.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.b-letter.open .says{display:block}
 .b-letter .bare{grid-row:1/3;grid-column:2;align-self:center}
 .b-letter.new::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--b-unread)}
 .b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}
@@ -143,6 +143,8 @@ export const BAR_CSS = `
 .b-sides p,.b-told p{display:flex;gap:8px;margin:0;line-height:20px}.b-sides p span,.b-told p span{flex:1;color:var(--b-dim)}.b-told{padding:4px 12px}.b-told p{line-height:1.25;padding:2px 0}.b-told p b{font-weight:600}
 .b .b-goalrow{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px!important;text-align:left;border-top:1px solid var(--b-rule)!important;border-radius:0!important}.b-goalrow .pic{grid-row:1/3;width:32px;height:30px}.b-goalrow .pic :is(svg,img){width:100%;height:100%;object-fit:contain}
 .b .b-goalrow.b-key:hover{background:var(--b-sunk);color:inherit}.b-goalrow .who{font-weight:700}.b-goalrow .pays{color:var(--b-dim)}.b-goalrow .says{grid-column:2/4}.b-goalrow .run{grid-column:2/4;margin:4px 0 0}
+/* What is agreed: below what is open, and nothing in it is a key. */
+.b .b-agreed{margin:0;padding:12px 12px 2px;border-top:1px solid var(--b-rule);font:700 var(--b-small)/1.3 var(--b-type);color:var(--b-dim)}.b div.b-goalrow{box-sizing:border-box}.b .b-agreed+.b-goalrow{border-top:0!important}.b div.b-goalrow .who{font-weight:500;color:var(--b-dim)}
 .b-list button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 12px;font-weight:600}.b-list span{margin-left:auto;color:var(--b-dim);font-weight:500}
 
 .b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}
