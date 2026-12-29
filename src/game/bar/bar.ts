@@ -201,8 +201,8 @@ function createPage(overlay: HTMLElement): BarPage {
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
-  /** The window that stood open as somebody else took the page. */
-  let away: Book | null = null
+  /** The window and the tray that stood open as somebody else took the page. */
+  let away: { readonly book: Book | null; readonly sign: Sign | null; readonly page: string } | null = null
   const opensLetter = (key: string): void => { openBook('inbox'); bringsUp = time + 0.4; if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
@@ -488,8 +488,13 @@ function createPage(overlay: HTMLElement): BarPage {
     },
     post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
-    putAway() { away = book; openBook(null) },
-    putBack() { if (away) openBook(away); away = null },
+    putAway() { away = { book, sign, page }; openBook(null) },
+    putBack() {
+      if (away?.book) openBook(away.book)
+      // As it was, and nothing in the hand is put down for it (`opens`).
+      else if (away?.sign && !sign && host?.pages(away.sign).some((p) => p.id === away!.page)) ({ sign, page } = away)
+      away = null
+    },
     dispose() {
       window.removeEventListener('keydown', onKey, { capture: true })
       document.removeEventListener('click', onAsk, { capture: true })
