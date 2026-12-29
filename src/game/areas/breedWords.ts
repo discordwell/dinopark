@@ -132,6 +132,9 @@ function lends({ copy, donor }: Missing, species: SpeciesId): string {
  * The way to the animal he wants. `now`: the next step and one number, which is all that stands there; `then`: what else there is to know of it, for whoever presses for it (four strangers had the
  * whole of it in one sentence: one understood half, three gave up). `lab`: the breeding zone is his, and the lab in it.
  */
+/** On the lab's button, before its price: what it does to the next eggs of this pair. A trait is a word for the animal ("slightly smaller than usual") or a thing it has ("a dark back"). */
+export const nextEggs = (trait: string): string => (/^(a|an|some|the) |\b(horns|plates|rings)$/.test(trait) ? `Give the next eggs ${trait}` : `Make the next eggs ${trait.replace(/ than usual$/, '')}`)
+
 export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly now: string; readonly then: readonly string[] } {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {

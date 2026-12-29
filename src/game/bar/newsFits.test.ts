@@ -14,7 +14,7 @@ import { COUNCIL_SAYS } from '../../core/view/councilView.ts'
 import { broughtHome, goodMorning } from '../../core/view/crewWords.ts'
 import { AT_THE_BOTTLES, SEEN_TO } from '../../core/view/deedWords.ts'
 import { EVENING_SAYS, EVENING_WORDS } from '../../core/view/eveningView.ts'
-import { BOWL_MOVE, FIRST_LINE, LACK_FIRST, LANES_LAID, LAND_FIRST, LIT_GROUND, MEND_BOWL, MEND_PATH, NEED_LINE, STAR_EARNED, TOWER_MOVE, TOWER_TURN, animalName } from '../../core/view/fbWords.ts'
+import { BOWL_MOVE, FIRST_LINE, HAMMER_SAYS, LACK_FIRST, LANES_LAID, LAND_FIRST, LIT_GROUND, MEND_BOWL, MEND_PATH, NEED_LINE, STAR_EARNED, TOWER_MOVE, TOWER_TURN, animalName } from '../../core/view/fbWords.ts'
 import { CRATED, HEDGE_FIRST, PLATE } from '../../core/view/gardenWords.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
 import { LAST_DAY_SAYS, LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
@@ -66,7 +66,7 @@ const LINES: Readonly<Record<string, readonly (string | null | undefined)[]>> = 
   first: [FIRST_LINE.animal(SPECIES), FIRST_LINE.open, FIRST_STAR_IS(NAME), RUN_FIRST.debt, RUN_FIRST.slide, THREAT_IS, OWN_WAY.says, LAB_CLICKED, LIT_GROUND, LAND_FIRST, CLOSING_LINE, PACK_READY],
   threat: Object.values(THREAT_ALOUD).flatMap((says) => [says([NAME]), says([NAME, SECOND])]),
   stars: [STAR_EARNED[1](NAME), STAR_EARNED[2](NAME), STAR_EARNED[3](NAME)],
-  lacks: [LACK_FIRST.path(NAME), LACK_FIRST.bowl(NAME), LACK_FIRST.eye(NAME), ...(['hedge', 'wall', 'trees'] as const).map((by) => HEDGE_FIRST(NAME, by)), MEND_PATH(NAME), MEND_BOWL(NAME)],
+  lacks: [LACK_FIRST.path(NAME), LACK_FIRST.bowl(NAME), LACK_FIRST.eye(NAME), ...(['hedge', 'wall', 'trees'] as const).map((by) => HEDGE_FIRST(NAME, by)), MEND_PATH(NAME), MEND_BOWL(NAME), ...[null, 0.2, 1, 2.4].map((months) => HAMMER_SAYS(NAME, months))],
   towers: TAGS.filter((t) => t !== 'colossal').flatMap((tag) => [TOWER_MOVE(NAME, tag), TOWER_TURN(NAME, tag), TOWER_WORDS.next(KIND, tag)]),
   keepers: [LANES_COME('', null), LANES_COME(NAME, null), LANES_COME('', 'your bench'), LANES_LAID([NAME]), LANES_LAID([NAME, SECOND]), CARERS.there(true), CARERS.there(false)],
   draw: [SHORT_DRAW(crowd, crowd, ''), SHORT_DRAW(crowd, crowd, WHY_LINE.far(NAME)), SHORT_DRAW(crowd, crowd, WOULD_BRING(KIND, 280))],

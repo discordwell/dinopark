@@ -185,7 +185,7 @@ export const MENDS_IN = (turn: number): string => { const n = Math.ceil(turn * R
 
 /** The hammer on a pen's board and the number on it, or the crossed boards there, pointed at (day-1 learned what they are after days). `days`: until the keepers mend it; null where the boards hang, since they cannot. */
 export const HAMMER_SAYS = (name: string, days: number | null): string => (days === null
-  ? `${name}’s fence is broken. Repair needs a path and a keeper yard nearby.`
+  ? `${name}’s fence is broken: it needs a path and a keeper yard nearby.`
   : `${name}’s fence is broken: ${MENDS_IN(days).replace(/^K/, 'k')}`)
 
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
