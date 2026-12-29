@@ -58,7 +58,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
     }
     return undefined
   }
-  for (const a of spec.shut) for (const by of goesBy(spec, a.area)) {
+  for (const a of spec.shut[0]!.near === true ? spec.shut.slice(0, 1) : spec.shut) for (const by of goesBy(spec, a.area)) {
     const g = a.near === true && out.length > 0 ? undefined : placed(a, by)
     if (g !== undefined) out.push(g)
   }
@@ -73,10 +73,10 @@ export const keptByGates = (gates: readonly ShutGate[]): Kept[] => gates.flatMap
   ...steps(...sidesOf(g), 8).flatMap((x) => steps(-S.deep, 1, 7).map((z) => ({ at: byGate(g, x, z), radius: 5.6 }))),
   ...steps(4, g.off - 5, 4).map((z) => ({ at: byGate(g, 0, z), radius: 3.8 })),
   // Nor anything between the road and the fence of one that he only goes by, or he would not see who is behind it.
-  ...(g.near === true ? steps(...sidesOf(g), 6).map((x) => ({ at: byGate(g, x, (g.off - 3) / 2), radius: Math.max(2.6, (g.off - 3) / 2) })) : []),
+  ...(g.near === true ? [...steps(...sidesOf(g), 6), ...steps(6, S.sees, 6).map((m) => nearEnd(g) + g.from * m)].map((x) => ({ at: byGate(g, x, (g.off - 3) / 2), radius: Math.max(2.6, (g.off - 3) / 2) })) : []),
 ])
-/** The lamp of its own that burns still behind the fence of one that is `near`, where whoever comes along that goes through its light; it does not reach the road. */
-export const gateLamps = (gates: readonly ShutGate[]): LandLamp[] => gates.flatMap((g) => (g.near === true ? [{ at: byGate(g, (nearEnd(g) + g.from * S.wing) / 2, S.lamp), on: true }] : []))
+/** The lamp of its own that burns still behind the fence of one that is `near`, by the end he comes to first: whoever is behind it stands in its light as he comes up the road. It does not reach the road. */
+export const gateLamps = (gates: readonly ShutGate[]): LandLamp[] => gates.flatMap((g) => (g.near === true ? [{ at: byGate(g, nearEnd(g) - g.from * S.lamp.in, S.lamp.out), on: true }] : []))
 
 /** The post at the road's edge by each, its name on a board that points to it. */
 export const gatePosts = (gates: readonly ShutGate[], lies: Lies): RoadPost[] => gates.map((g, shut) => ({ at: beside(lies, lies.lines[g.arm]!, S.post.map((m) => g.along - m), offLine(lies.lines[g.arm]!, g.at).hand === 1 ? [1, -1] : [-1, 1]), fork: false, arms: [], shut }))

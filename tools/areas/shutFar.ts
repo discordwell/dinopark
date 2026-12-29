@@ -31,7 +31,7 @@ for (const order of arg('order', 'first,near,any').split(',')) for (const seed o
     roads++
     if (by.length > 0) passes++
     if (gates.length > 0) stands++
-    if ((spec.shut ?? []).length > 0 && gates.length === 0) { noPlace++; console.log(`${name}, road ${n} from ${spec.from}: his map has ${spec.shut!.map((s) => s.area).join(', ')} by it, and no gate stands`) }
+    if (by.length > 0 && gates.length === 0) { noPlace++; console.log(`${name}, road ${n} from ${spec.from}: his map has ${by.join(', ')} by it, and no gate stands`) }
     for (const g of gates) {
       const off = far(g), his = g.arm === k || g.along < fork
       all.push(off)

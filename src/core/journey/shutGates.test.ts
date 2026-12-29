@@ -170,12 +170,14 @@ describe('the entrance of a zone he has seen to', () => {
 
 describe('on which road of the night', () => {
   const played = playIsle(8, landingZoo(8), 'squares', 16, { breeds: 'none' }).isle, begun = startJourney(played)
+  /** Whoever is behind the first of a road's entrances, which is the one that stands there where it has a good place. */
+  const comes = (spec: RoadSpec): NonNullable<RoadSpec['shut']> => (spec.shut ?? []).slice(0, 1).filter((s) => s.dear !== undefined)
   /** The night's roads by one order of the zones; whoever is behind an entrance has come to him. */
   const roads = (j0: Journey, order: readonly RoadSpec['from'][]): readonly { readonly nth: number; readonly spec: RoadSpec }[] => {
     let met: Journey['met'] = []
     return order.map((_, i) => {
       const seen = order.slice(0, i + 1), spec = roadFrom(played, { ...j0, seen, done: seen, met })
-      met = [...met!, ...(spec.shut ?? []).flatMap((s) => (s.dear === undefined ? [] : [s.area]))]
+      met = [...met!, ...comes(spec).map((s) => s.area)]
       return { nth: i + 1, spec }
     })
   }
@@ -184,11 +186,8 @@ describe('on which road of the night', () => {
   it('once, not on his first, behind a zone he has seen to and never the one he comes out of; none that hunts, and none that is dead or that he shot at', () => {
     let came = 0
     for (const order of orders) {
-      const all = roads(begun, order), dears = all.flatMap(({ nth, spec }) => (spec.shut ?? []).flatMap((s) => (s.dear === undefined ? [] : [{ nth, s, spec }])))
-      for (const { nth, spec } of all) {
-        expect(spec.shut?.length ?? 0).toBeLessThanOrEqual(1)
-        for (const s of spec.shut ?? []) { expect(s.near).toBe(true); expect(s.area).not.toBe(spec.from); expect(order.slice(0, nth)).toContain(s.area) }
-      }
+      const all = roads(begun, order), dears = all.flatMap(({ nth, spec }) => comes(spec).map((s) => ({ nth, s, spec })))
+      for (const { nth, spec } of all) for (const s of spec.shut ?? []) { expect(s.near).toBe(true); expect(s.area).not.toBe(spec.from); expect(order.slice(0, nth)).toContain(s.area) }
       came += dears.length
       expect(dears.length).toBeLessThanOrEqual(1)
       for (const { nth, s, spec } of dears) {
@@ -205,7 +204,7 @@ describe('on which road of the night', () => {
   it('in a night of ten zones and more a second time, another one, not before half of it', () => {
     let twice = 0
     for (const order of orders) {
-      const long = roads({ ...begun, areas: [...begun.areas, ...Array.from({ length: Math.max(0, DEAR.twice - begun.areas.length) }, () => begun.areas.at(-1)!)] }, order), came = long.flatMap(({ nth, spec }) => (spec.shut ?? []).flatMap((s) => (s.dear === undefined ? [] : [{ nth, area: s.area }])))
+      const long = roads({ ...begun, areas: [...begun.areas, ...Array.from({ length: Math.max(0, DEAR.twice - begun.areas.length) }, () => begun.areas.at(-1)!)] }, order), came = long.flatMap(({ nth, spec }) => comes(spec).map((s) => ({ nth, area: s.area })))
       expect(came.length).toBeLessThanOrEqual(2)
       if (came.length < 2) continue
       twice++

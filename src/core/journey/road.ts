@@ -183,6 +183,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   kept.push(...keptByTurns(turns, lies))
   // R381: his areas that the night does not go through, where the road goes by them.
   const shut = shutGates(spec, lies, [...kept, ...jeeps.kept]), named = gatePosts(shut, lies)
+  // Of those of which one stands here at the most (ShutArea.near) the first has no good place: the next is asked, and the way to this one lies shut as any other off this road (roadStubs.ts).
+  if (shut.length === 0 && spec.shut?.[0]?.near === true) { const { shut: [, ...rest] = [], ...bare } = spec; return roadNight({ ...bare, ...(rest.length === 0 ? {} : { shut: rest }) }, from) }
   posts.push(...named)
   kept.push(...keptByGates(shut), ...named.map((p) => ({ at: p.at, radius: 2.4 })))
   const marks = layMarks(spec, lies, [...kept, ...jeeps.kept])

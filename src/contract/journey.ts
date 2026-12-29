@@ -358,7 +358,7 @@ export interface CarsHad { readonly drove: number; readonly died?: true }
 
 /**
  * An area of his that the night does not go through, or that he has seen to, and whoever of its animals he has done most for; `dear` absent: none comes to him here (it has tonight already, or there is none).
- * `near`: its entrance stands close by where his map has it or nowhere, one on the road at the most, and what is behind it comes without a call and keeps away from whatever hunts. Absent: a road of a night from before 2026-12-28.
+ * `near`: its entrance stands close by where his map has it or nowhere, one on the road at the most, the first of them there is a good place for, and what is behind it comes without a call and keeps away from whatever hunts. Absent: a road of a night from before 2026-12-28.
  */
 export interface ShutArea { readonly area: HeartId; readonly dear?: Dear; readonly near?: true }
 /** `carer`: which of his men looks after it by day, by his place in the roster (R410). */

@@ -64,8 +64,9 @@ const canCome = (j: Journey, a: Area): Area['site']['pens'] => {
   return a.site.pens.filter((p) => { const { role } = SPECIES[p.species].breach; return !not.has(p.id) && role.kind !== 'fodder' && !(role.kind === 'large' && role.attack === 'hunt') && !(a.id === j.areas[0] && p.species === j.big?.species) })
 }
 /**
- * The entrances that stand shut by the road from the area he is in to `to`. Since every zone with an animal in it is the night's: the one, of those the road goes by on his map, that he has seen to or that the night does not go through,
- * behind which whoever he has done most for can come to him; else the one he goes by on every arm. In a night from before that: each area that is not the night's, with the animal that will come to its fence, unless it has tonight.
+ * The entrances that stand shut by the road from the area he is in to `to`. Since every zone with an animal in it is the night's: those the road goes by on his map that he has seen to, or that the night does not go through, of which the
+ * first with a good place stands there and no other (road.ts): before the rest the one behind which whoever he has done most for can come to him, then the one he goes by on most arms. In a night from before that: each area that is not
+ * the night's, with the animal that will come to its fence, unless it has tonight.
  */
 function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey, to: readonly Goal[]): readonly ShutArea[] {
   if (j.seenTo !== true) return j.owns.filter((id) => !j.areas.includes(id)).flatMap((area) => { const a = areaOf(isle, area), dear = a === undefined || j.met?.includes(area) === true ? undefined : dearestIn(isle, a); return [{ area, ...(dear === undefined ? {} : { dear }) }] })
@@ -74,7 +75,7 @@ function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey, to: readonly Goa
     const arms = goesBy(road, area).length, a = areaOf(isle, area), its = comes && a !== undefined && j.done.includes(area) && j.met?.includes(area) !== true ? dearestPen(isle, a, canCome(j, a)) : undefined
     // He takes one arm, nobody knows which: one behind an entrance on every arm counts for as much more as he is likelier to come by it.
     return arms === 0 ? [] : [{ arms, worth: its === undefined ? 0 : arms * (1 + doneFor(isle, a!)(its)), one: { area, near: true as const, ...(its === undefined ? {} : { dear: asDear(its) }) } }]
-  }).sort((p, q) => q.worth - p.worth || q.arms - p.arms).slice(0, 1).map(({ one }) => one)
+  }).sort((p, q) => q.worth - p.worth || q.arms - p.arms).map(({ one }) => one)
 }
 
 /**

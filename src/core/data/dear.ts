@@ -15,8 +15,8 @@ export const SHUT_GATE = {
   near: [[38, 60], [31, 90], [23, 120]],
   /** And nowhere on that side is the road farther from its fence than this. */
   beside: 19,
-  /** Its own lamp stands so far out from the gate's line, less than nothing: behind the fence. */
-  lamp: -2.6,
+  /** Its own lamp stands so far in from that end of its fence and so far out from the gate's line, less than nothing: behind the fence. Between the road and the fence nothing stands, from so far before that end on. */
+  lamp: { in: 8, out: -2.4 }, sees: 14,
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
   /** The same for one that is `near`: closer by, for who goes by does not go up to it. */
