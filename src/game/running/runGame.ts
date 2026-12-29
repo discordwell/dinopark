@@ -807,6 +807,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     screen.shift(dx, dy)
   }
   const penBox = (p: FbPen): Rect | null => boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.pageOf((xOf(p.corner) + i! * sideOf(p)) * M, (yOf(p.corner) + j! * sideOf(p)) * M)))
+  /** With the works its guests see, which are crossed out on the ground: its card lay over them (2026-12-29). */
+  const withWorks = (p: FbPen): Rect | null => {
+    const own = penBox(p), read = reading(run.park).pens.find((q) => q.pen.id === p.id), seen = read?.lack === 'eye' ? read.spoiledBy.map((c) => screen.pageOf(cellCentre(c).x, cellCentre(c).z)) : []
+    return own && boxOf([{ x: own.left, y: own.top }, { x: own.right, y: own.bottom }, ...seen.flatMap(({ x, y }) => [{ x: x - 14, y: y - 14 }, { x: x + 14, y: y + 14 }])], 0)
+  }
   /** What the bar and its tray leave of the window. */
   function roomNow(): Rect {
     return roomOver()
@@ -1696,7 +1701,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null, held !== null || garden.holding() !== null || rides.holding())
-    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, shownPen.id), undefined, rowOf(run, shownPen.id)) : null, shownPen ? penBox(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
+    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, shownPen.id), undefined, rowOf(run, shownPen.id)) : null, shownPen ? withWorks(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
