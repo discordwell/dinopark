@@ -3,6 +3,7 @@ import type { Object3D } from 'three'
 import { tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { LENT_M, lent } from '../../core/areas/site.ts'
 import type { Area, Isle } from '../../core/areas/state.ts'
+import { towerNext } from '../../core/areas/where.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { SCENE_SPECIES, TOWER } from '../../core/data/frontBack.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
@@ -31,9 +32,9 @@ const placed = (isle: Isle): readonly { readonly area: HeartId; readonly at: Tow
 /** Over the platforms from which the most is seen: how many of the three kinds. */
 export const towerSigns = (isle: Isle): readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[] =>
   placed(isle).filter(({ at }) => at.priceM !== null || at.have === SCENE_SPECIES - 1).map(({ area, at, x, z }) => ({ key: `tower:${area}:${at.pen}`, text: `${at.have}/${SCENE_SPECIES}`, gold: at.priceM !== null, x: x - SIGN_M, z: z - SIGN_M }))
-/** The best place on all of his land: where one can stand, else where the least is missing; of two alike the one in the zone he looks at. */
+/** The best place on all of his land: where one can stand, else where one animal more would make one and there is ground for it, else where the least is missing; of two alike the one in the zone in view (`on`). */
 export function bestTower(isle: Isle, on: HeartId): { readonly area: HeartId; readonly at: TowerAt } | null {
-  const worth = (x: { readonly area: HeartId; readonly at: TowerAt }): number => (x.at.priceM !== null ? 10 : x.at.have) + (x.area === on ? 0.5 : 0)
+  const worth = (x: { readonly area: HeartId; readonly at: TowerAt }): number => (x.at.priceM !== null ? 10 : x.at.have + (x.at.have === SCENE_SPECIES - 1 && towerNext(isle, x.area)?.pen === x.at.pen ? 2 : 0)) + (x.area === on ? 0.5 : 0)
   return isle.areas.flatMap((a) => towerPlaces(parkOf(isle, a)).map((at) => ({ area: a.id, at }))).sort((x, y) => worth(y) - worth(x))[0] ?? null
 }
 /** Under the tray while it is in the hand: the way to that place, and what is missing where there is none. */
