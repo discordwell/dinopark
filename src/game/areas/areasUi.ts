@@ -434,7 +434,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (a === 'goes') { goes.set(d.key!, Number(d.v)); return }
     if (a === 'clear') goes.delete(`${d.id}:${d.v}`)
     if (a === 'tab') return on.tab(d.v as Tab)
-    if (a === 'hold') { if (d.in) on.enter(d.in as HeartId); return on.hold(JSON.parse(d.v!) as Tool) }
+    // What there is room for elsewhere is taken there; in his hand already, it stays in it.
+    if (a === 'hold') { if (d.in) { on.enter(d.in as HeartId); if (t.classList.contains('on')) return } return on.hold(JSON.parse(d.v!) as Tool) }
     if (a === 'whole') return on.whole()
     if (a === 'enter') return on.enter(d.v as AreaId)
     if (a === 'land') return on.land()
