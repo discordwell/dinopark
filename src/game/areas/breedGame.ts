@@ -9,7 +9,7 @@ import { EGGS, HATCHERY, LAB, MARKET, NURSERY, type HeartId, type Speaker } from
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { COPIES, DRAWN, TRAITS, copiesOf, givesOf, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import type { Asked } from '../../core/data/breeding.ts'
-import { sentM, type AreaAct } from '../../core/areas/acts.ts'
+import { sendsM, sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, forSale, generationOf, kinOf, ownedOf, staysFor, type Owned } from '../../core/areas/bred.ts'
 import { daysLeft, hadBy, hopeOf, mayChoose, nextStep, towards, type Planned, type Step } from '../../core/areas/goal.ts'
 import { isHis } from '../../core/areas/dear.ts'
@@ -410,7 +410,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const kinds = kindsHere(), species = kinds.find((k) => isWhom(o.whom, k) && o.wants.every((w) => ofItsKind(k, w[0]).includes(w[1]) || w[0] === 'coat')) ?? kinds.find((k) => isWhom(o.whom, k)) ?? blank().species
     return { species, genes: genesOfShown(o.wants) }
   }
-  const board = () => bred().orders.map((o) => ({ o, kept: keptBack(isle(), o)?.name ?? null, drawn: forHis(isle(), o) ? bred().want!.name : null, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
+  const board = () => bred().orders.map((o) => ({ o, kept: keptBack(isle(), o)?.name ?? null, drawn: forHis(isle(), o) ? bred().want!.name : null, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sendsM(isle(), o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
   const ordersPage = (): string => ordersHtml(board(), sends.waits())
   const eggsNow = () => isle().areas.flatMap((a) => (a.brood?.clutches ?? []).flatMap((clutch) => clutch.eggs.map((_, i) => ({ area: a.id, clutch, egg: i }))))
   const labPage = (names: readonly Trait[]): string => {

@@ -10,7 +10,7 @@ import { livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { carersHere } from '../../core/areas/carers.ts'
-import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
+import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { comingOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
@@ -216,6 +216,6 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
       ...(row?.own === 'drawn' ? [{ good: true, text: ANIMAL_NOTE.drawn }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []),
     ],
-    crateM: MOVE_IN.crateM, sellM: crateSellsM(own), ...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),
+    crateM: MOVE_IN.crateM, sellM: penSellsM(site, own),...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),
   }
 }
