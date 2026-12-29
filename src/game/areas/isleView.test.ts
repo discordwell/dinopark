@@ -26,7 +26,7 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
   // What would hold it is said aloud with its price; on the dial's window the button for it stands under its name.
   expect(soon.says).toMatch(/Fennel, at the landing/)
-  expect(soon.warns).toMatch(/^Fennel may escape soon\. An electric fence costs \$1\.0M/)
+  expect(soon.warns).toBe('Fennel may escape soon. Electric fence, $1.0M: holds twice as long.')
   // The cure taken, the dial says what is left to do, and no longer that.
   expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
   const now = threatOf(r)!

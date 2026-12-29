@@ -82,7 +82,7 @@ export function nurseHtml(looks: LooksFor | null, drawn: string | null, letters:
     (letters ? pick('letters', '', looks?.letters === true, SAY_NURSE.letters, ORDER_ICON) : '') +
     COPIES.coat.map((c) => pick('coat', c, looks?.coats.includes(c) === true, cap(COPY_NAME[c]), '', ` style="background:${coatInk[c as Coat]}"`)).join('') +
     couples.map((c) => pick('pair', c.who.join(), looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true, SAY_NURSE.pair(...c.names), c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join(''))).join('') + '</div>' +
-    line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go" title="${esc(SAY_NURSE.homesNot)}"${on(looks?.homes === true)}>${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
+    line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go"${on(looks?.homes === true)} title="${esc(SAY_NURSE.homesNot)}">${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
     // Whether she calls him or not: two that lay may be let rest.
     (couples.length ? `<div class="in">${line(SAY_NURSE.rest, couples.map((c) => `<button data-b="rest" data-v="${c.who.join()}" data-on="${c.rests}"${on(c.rests)}>${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join(''))}</div>` : '')
 }

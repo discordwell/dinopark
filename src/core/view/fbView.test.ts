@@ -276,7 +276,7 @@ describe('the letter that opens the towers', () => {
         expect(TURNS.some((t) => towerSpots(park, tile, t).length > 0)).toBe(true)
         // What is said of it is so (zoo-1 paid $1.5M for a sentence about another way round): the ground his line is about is lit, and with the pen in hand there the hand says the same, elsewhere where to go.
         const { click } = screenAdvice(park), said = towerNeed(park, f.need, click)!
-        expect(said.text).toMatch(/viewing tower/)
+        expect(said.text).toMatch(/^Viewing tower: /)
         if (click?.type === 'pen') {
           expect(said.cells).toEqual(squareCells(click.corner, sideOf(click.species)))
           const pr = preview(park, click), hand = { corner: click.corner, side: sideOf(click.species), turn: click.turn, held: tile, preview: pr }
