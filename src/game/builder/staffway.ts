@@ -16,9 +16,10 @@ import { keeperSteps } from '../../core/frontback/rules.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 
 interface Asked { readonly look: StaffwayLook; /** The pens that keep their back area on the ground. */ readonly road: ReadonlySet<number> }
-let asked: Asked | null = null
+let asked: Asked | null = null, lines = new WeakMap<FbPark, Map<number, readonly EntityView[]>>()
 export function chooseStaffway(word: string | null): void {
   const [look, ...road] = word?.split('.') ?? []
+  lines = new WeakMap()
   asked = STAFFWAY_LOOKS.includes(look as StaffwayLook) ? { look: look as StaffwayLook, road: new Set(road.map(Number)) } : null
 }
 /** The look the tunnels have; null: the staff paths are roads. */
@@ -136,8 +137,16 @@ function gateOf(p: FbPen): { x: number; z: number } {
  * Which tunnel serves which pen, laid over them while a pen or a yard is in the hand or its window is open: of one pen its way to the nearest yard, of a
  * yard the ways of all it is nearest to. Beyond the squares its keepers walk for that animal the way is broken, and so is what stands at its door.
  */
-export function litWays(park: FbPark, of: number): EntityView[] {
-  if (!asked || (!park.pens.some((p) => p.id === of) && !park.buildings.some((b) => b.id === of && CARTS(b)))) return []
+export function litWays(park: FbPark, of: number): readonly EntityView[] {
+  if (!asked) return []
+  // It is asked for in every picture while a window is open.
+  let all = lines.get(park), out = all?.get(of)
+  if (!all) lines.set(park, (all = new Map()))
+  if (!out) all.set(of, (out = lineOf(park, of)))
+  return out
+}
+function lineOf(park: FbPark, of: number): EntityView[] {
+  if (!park.pens.some((p) => p.id === of) && !park.buildings.some((b) => b.id === of && CARTS(b))) return []
   const steps = keeperSteps({ buildings: park.buildings, kind: groundBelow(park) }), house = park.buildings.find((b) => b.id === of), out: EntityView[] = [], joins = new Map<number, number>(), near = new Set<number>()
   const link = (a: number, b: number): void => TURNS.forEach((t, i) => { if (xOf(a) + TO[t][0] === xOf(b) && yOf(a) + TO[t][1] === yOf(b)) joins.set(a, (joins.get(a) ?? 0) | (1 << i)) })
   for (const p of park.pens) {

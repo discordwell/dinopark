@@ -3005,7 +3005,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const cursor = toWalk ? 'crosshair' : thing || (over !== null && over !== undefined && !press && !tool && !planting && !lining() && !whole && !looking && (siteNow!.owner[over] ?? -1) >= 0) ? 'pointer' : ''
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor
     scene.frame({
-      quiet: pens.map(boardHangs), beside: alive,
+      quiet: pens.map(boardHangs), beside: alive, ...(siteNow && !tool && (inspect?.kind === 'pen' || inspect?.kind === 'building') ? { lit: litWays(siteNow, inspect.id) } : {}),
       seconds, life, areas: read.areas, active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, heldOff: handOn === active ? null : { x: handRoot.position.x, z: handRoot.position.z }, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, r.tick), camps: [...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: light_, crates: isle.crates,
       also: going, lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourSeen()) : 0, lamps: sits || toWalk ? lights() : [],
       // After the night each of them has his post by day (crewWalk.ts): on the lanes goes nobody in particular then, or one man would be in two places.

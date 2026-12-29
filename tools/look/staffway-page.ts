@@ -14,8 +14,10 @@ import { act, type Action } from '../../src/core/frontback/actions.ts'
 import { KIND, TURNS, W, doorOf, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../src/core/frontback/park.ts'
 import { keeperSteps } from '../../src/core/frontback/rules.ts'
 import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
+import { ownDayView } from '../../src/core/view/ownDayView.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
-import { rowOfPens } from './staffway-park.ts'
+import { inBlock } from '../../src/core/squares/zones.ts'
+import { ontoZone, rowOfPens, testPlace } from './staffway-park.ts'
 
 type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __drawn?: { calls: number; tris: number; gl: WebGL2RenderingContext | null } }
 const args = process.argv.slice(2), [out = 'shots/staffway-page', looks = 'road,a,b', only = ''] = args.filter((a) => !a.startsWith('--'))
@@ -154,6 +156,59 @@ for (const look of looks.split(',')) {
       await its.evaluate(([e, s]) => { const h = (window as Win).__run!; h.look(e!, s!, 5); for (let i = 0; i < 6; i++) h.step(0.1); h.skip(420); for (let i = 0; i < 20; i++) h.step(0.1); h.look(e!, s!, 5); for (let i = 0; i < 14; i++) h.step(0.1) }, [(two.at.x + 0.5) * M - middle.x, (two.at.y + 0.5) * M - middle.z])
       await shot(its, 'two')
       await its.close()
+    }
+    await page.close()
+  }
+  if (['test', 'test-near', 'test-line', 'test-evening', 'test-door'].some((n) => names.includes(n)) && look !== 'road') {
+    // The test place, laid over a zone of the island that has two squares side by side.
+    const page = await opened(`areas=1&headless=1&${isle}${word}`)
+    await page.waitForFunction(() => (window as Win).__areas !== undefined)
+    const shut = await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
+    const zones = JSON.parse(await page.evaluate((f) => { const p = new Function(`return ${f}`)() as (k: string, v: unknown) => unknown; return JSON.stringify((window as Win).__areas!.isle().areas.map((a) => ({ id: a.id, squares: a.squares, site: a.site })), p) }, plain.toString()), revived) as { id: Parameters<typeof areaSpec>[0]; squares?: number[]; site: FbPark }[]
+    const fits = zones.flatMap((z) => (z.squares ? inBlock(z.id, z.squares) : []).flatMap((k, _, all) => (k % 3 < 2 && all.includes(k + 1) ? [{ ...z, left: (k % 3) * 10, top: Math.floor(k / 3) * 10 }] : [])))[0]
+    if (!fits) { console.log('no zone with two squares side by side on this island'); await page.close(); continue }
+    const t = testPlace(), { hotel, ...laid } = ontoZone(fits.site, t, fits.left, fits.top), s = areaSpec(fits.id), its = fits.id
+    // It and the landing alone: what stands beside it throws its shadows over it here.
+    let eve = 0
+    if (names.includes('test-evening')) {
+      // An evening he calls, once the great night is behind him (tools/look/months.ts).
+      const his = await page.evaluate(() => { const h = (window as Win).__areas!, r = h.run() as unknown as { isle: { day: number; cashM: number; big?: unknown } }; r.isle = { ...r.isle, cashM: 900, big: { on: r.isle.day, came: r.isle.day } }; h.enter('landing'); h.step(0.2); return { isle: h.isle(), tick: h.run().tick } })
+      const asks = ownDayView(his.isle, his.tick, null)
+      const called = asks && (await page.evaluate((asked) => (window as Win).__areas!.act({ do: 'ownDay', asked }), { ...asks.asked, ahead: 2 }))
+      if (!called) console.log('no evening could be called:', asks?.refused ?? 'nothing to ask')
+      eve = (Math.floor(his.tick / MONTH_TICKS) + 2) * MONTH_TICKS + months(0.93)
+    }
+    const lay = (): Promise<void> => page.evaluate(({ id, its: as, text, f, hotel: h }) => {
+      const revive = new Function(`return ${f}`)() as (k: string, v: never) => unknown, r = (window as Win).__areas!.run() as unknown as { isle: { areas: { id: string; site: object; heart?: object }[] } }
+      const site = JSON.parse(text, revive as never) as object
+      r.isle = { ...r.isle, areas: r.isle.areas.filter((a) => a.id === id || a.id === 'landing').map((a) => (a.id !== id ? a : { ...a, id: as, site: { ...a.site, ...site }, resorts: [h], ranges: [], ride: null, ...(a.heart ? { heart: { ...a.heart, pieces: [] } } : {}) })) }
+    }, { id: fits.id, its, text: JSON.stringify(laid, plain), f: revived.toString(), hotel })
+    await lay()
+    const on = (x: number): { x: number; z: number } => ({ x: s.x + (fits.left + x + 0.5) * M, z: s.z + (fits.top + t.at.y + 0.5) * M })
+    const from = async (at: { x: number; z: number }, half: number, seconds = 2, enters = true): Promise<void> => page.evaluate(({ id, v, n, enters: goes }) => { const g = (window as Win).__areas!; if (goes) g.enter(id as never); g.look(v); for (let i = 0; i < n; i++) g.step(0.1); g.look(v); g.step(0.05) }, { id: its, v: { ...at, half }, n: seconds * 10, enters })
+    if (names.includes('test')) { await from(on(t.at.x), 90, 12); await shot(page, 'test', true) }
+    if (names.includes('test-near')) { await from(on(9.2), 52, 8); await shot(page, 'test-near', true) }
+    if (names.includes('test-door')) { await from(on(12.6), 14, 4); await shot(page, 'test-door', true) }
+    if (names.includes('test-line')) {
+      await from(on(t.at.x), 90, 1)
+      // The yard's window: a pen's has its animal in it, drawn on the same canvas.
+      const pen = await page.evaluate(([x, z]) => (window as Win).__areas!.pageOf(x!, z!), [on(1.5).x, on(1.5).z - 12])
+      const tick = (): Promise<void> => page.evaluate(() => { for (let i = 0; i < 3; i++) (window as Win).__areas!.step(0.05) })
+      await shut.evaluate((e) => ((e as unknown as HTMLStyleElement).disabled = true))
+      await page.mouse.move(pen.x - 20, pen.y); await tick(); await page.mouse.move(pen.x, pen.y); await tick(); await page.mouse.down(); await page.mouse.up(); await tick()
+      await shut.evaluate((e) => ((e as unknown as HTMLStyleElement).disabled = false))
+      // An act of the rules, which know of no house over a staff path yet, has made it theirs again.
+      await lay()
+      // To go there anew would shut the window.
+      await from(on(t.at.x), 90, 1, false)
+      await shot(page, 'test-line', true)
+      await page.keyboard.press('Escape')
+    }
+    if (names.includes('test-evening')) {
+      await page.evaluate((to) => { const h = (window as Win).__areas!; for (let i = 0; i < 60 && h.run().tick < to; i++) { h.skip(to - h.run().tick); if (h.run().escape) h.answer() } }, eve)
+      await lay()
+      await from(on(9.2), 60, 1)
+      await shot(page, 'test-evening', true)
     }
     await page.close()
   }

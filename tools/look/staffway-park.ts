@@ -5,7 +5,7 @@
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { act, type Action } from '../../src/core/frontback/actions.ts'
 import { KIND, cellOf, isLane, isPath, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../src/core/frontback/park.ts'
-import { spotAt } from '../../src/core/frontback/pieces.ts'
+import { spotAt, sxOf, syOf } from '../../src/core/frontback/pieces.ts'
 import { keeperSteps } from '../../src/core/frontback/rules.ts'
 import { nextCell } from '../../src/core/frontback/ways.ts'
 
@@ -80,3 +80,19 @@ export function testPlace(): TestPlace {
   const decor = [piece(901, 'flowers', 1, 1), piece(902, 'flowers', 2, 1), piece(903, 'flowers', 1, 2), piece(904, 'flowers', 2, 2), piece(905, 'trees', 0, 0, 1), piece(906, 'trees', 3, 0, 2)]
   return { park: { ...park, kind, pathParent, laneParent, owner, decor, below }, pen, yard, hotel, at: { x: 9, y: row } }
 }
+
+/** What of a zone's site the test place takes, laid from the corner of two squares of his that lie side by side (`left`, `top`: that corner's cell); the rest of the zone stays as it is. */
+export function ontoZone(site: FbPark, { park, hotel }: TestPlace, left: number, top: number): Pick<FbPark, 'kind' | 'owner' | 'pathParent' | 'laneParent' | 'terrain' | 'pens' | 'buildings' | 'decor'> & { readonly below: readonly number[]; readonly hotel: TestPlace['hotel'] } {
+  const move = (c: number): number => (c < 0 ? c : cellOf(xOf(c) + left, yOf(c) + top)), spot = (s: number): number => spotAt(sxOf(s) + left * 4, syOf(s) + top * 4)
+  const [kind, owner, pathParent, laneParent, terrain] = [site.kind.slice(), site.owner.slice(), site.pathParent.slice(), site.laneParent.slice(), [...site.terrain]]
+  for (let y = 0; y < 10; y++) for (let x = 0; x < 20; x++) { const c = cellOf(x, y), to = move(c); kind[to] = park.kind[c]!; owner[to] = park.owner[c]!; pathParent[to] = move(park.pathParent[c]!); laneParent[to] = move(park.laneParent[c]!); terrain[to] = 'open' }
+  const here = (corner: number): boolean => xOf(corner) >= left && xOf(corner) < left + 20 && yOf(corner) >= top && yOf(corner) < top + 10, its = (b: { readonly corner: number }): boolean => yOf(b.corner) < 10
+  return {
+    kind, owner, pathParent, laneParent, terrain, below: park.below.map(move), hotel: { ...hotel, corner: move(hotel.corner) },
+    pens: [...site.pens.filter((p) => !here(p.corner)), ...park.pens.filter(its).map((p) => ({ ...p, corner: move(p.corner) }))],
+    // The houses that came with the zone go to a corner that is not his, where nothing is drawn: the rules ask for them.
+    buildings: [...site.buildings.map((b) => (here(b.corner) ? { ...b, corner: NOWHERE } : b)), ...park.buildings.filter((b) => b.kind === 'yard').map((b) => ({ ...b, id: 800 + b.id, corner: move(b.corner) }))],
+    decor: (park.decor ?? []).map((d) => ({ ...d, spot: spot(d.spot) })),
+  }
+}
+const NOWHERE = cellOf(28, 18)
