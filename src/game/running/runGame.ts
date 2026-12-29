@@ -77,7 +77,7 @@ import { landingOf } from '../../core/frontback/move.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { saidInOrder } from '../move/said.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
-import { MOVE_WORDS } from '../move/moveWords.ts'
+import { MOVE_NOTE, MOVE_WORDS } from '../move/moveWords.ts'
 import { dullClicks } from './dullClicks.ts'
 import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
@@ -1224,7 +1224,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
         else if (e.news === 'resorts') says(['resorts'])
         else if (e.news === 'lease') {
-          hud.post({ key: 'lease', from: LETTER.ministry.from, says: MOVE_LINES.lease.text }, () => sound?.play('move.lease'))
+          hud.post({ key: 'lease', from: MOVE_NOTE.by, says: MOVE_LINES.lease.text }, () => sound?.play('move.lease'))
           chat.push({ text: COUNCIL_SAYS.been(councilOf(run)) })
         } else {
           // It is a letter, and is read when he has time for it: as a word in passing it had come to nobody in six months (day-5, D202).

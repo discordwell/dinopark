@@ -18,8 +18,8 @@ export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
  */
 export const MOVE_NOTE = {
   notice: 'Your zoo must shut down within a year.',
-  /** Whose word is under it. */
-  by: 'Your advisor:',
+  /** Whose word is under it, and who writes of the lease and of the resorts: "I've convinced Tuvalu" stood in a letter from the Ministry (2026-12-28). */
+  by: 'Your advisor',
 } as const
 
 export const MOVE_WORDS = {

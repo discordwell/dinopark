@@ -148,6 +148,8 @@ export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who' | 'walk' | 'rest
   }
 }
 const people = (n: number): string => n.toLocaleString('en-US')
+/** By the name he gave it, and that it is a parade where the name does not say so. */
+const calledDay = (d: Pick<OwnDay, 'name'>): string => (/parade/i.test(d.name) ? d.name : `Parade “${d.name}”`)
 const great = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const T = {
   /** The button that opens it, under the clock. */
@@ -180,7 +182,7 @@ const T = {
   isSo: 'Nothing changed yet.',
   till: LAST_DAY_WORDS.till,
   /** Under the clock, once it is named; `date`: its month. */
-  named: (d: OwnDay, now: boolean, date: string): string => (now ? `Parade this month, at dusk: ${d.name}` : `Parade in ${date}: ${d.name}`),
+  named: (d: OwnDay, now: boolean, date: string): string => `${calledDay(d)} ${now ? 'this month, at dusk' : `in ${date}`}`,
 } as const
 export const OWN_DAY_WORDS = T
 export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>> = {
@@ -188,7 +190,7 @@ export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>
 }
 /** What the assistant says as its month begins, and when it is over: once each. */
 export const OWN_DAY_SAYS = {
-  now: (d: OwnDay): string => `Parade this month, at dusk: ${d.name}.`,
+  now: (d: OwnDay): string => `${calledDay(d)} this month, at dusk.`,
   /** Nobody is left to go round, or no way to go. */
   off: 'Parade canceled and refunded: no animals, or paths too short.',
   /** `picture`: one was taken, and where it hangs (D325: "looked for it in both hotels, not there"). */
