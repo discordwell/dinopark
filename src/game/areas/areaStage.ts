@@ -393,7 +393,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half, about?.play && { ...about.play, coats: on(about.play.coats) })
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
       // And those of a zone that comes to live round him, or that he comes down to: they are cut finer for him than for one above.
-      const wait = movers.sync(banks ? moving.map((e) => sinks(onGround(e))) : moving, 0, about?.out.length || foot ? 2 : Infinity)
+      const goes = banks ? moving.map((e) => sinks(onGround(e))) : moving, wait = movers.sync(goes, 0, about?.out.length || foot ? 2 : Infinity, sees)
       heldCoat = held?.coat ?? null
       if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
@@ -427,7 +427,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const people = foot ? about!.guests : feet(about?.guests), crew = feet(about?.keepers), size = guestScale(half), clock = time
       const crowdChanged = guests.draw(people, clock, size, sees)
       const keepersChanged = keepers.draw(crew, clock, size, sees)
-      everybody = sees ? () => { guests.draw(people, clock, size); keepers.draw(crew, clock, size); pass.moving?.update() } : null
+      everybody = sees ? () => { movers.sync(goes); guests.draw(people, clock, size); keepers.draw(crew, clock, size); pass.moving?.update() } : null
       if (standing !== pass.stillKey) {
         pass.stillKey = standing
         pass.still = swap(pass.still, shadowPass, stillRoot)

@@ -5,6 +5,7 @@
  */
 import { Mesh, MeshBasicMaterial, PlaneGeometry, type Object3D, type OrthographicCamera } from 'three'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { canvasBox } from '../../gfx/canvasBox.ts'
 import { cellCenter, cellOf, type Cell, type SquareGrid } from '../../core/geom/grid.ts'
 import { add, scale, sub, type Bounds, type Vec2 } from '../../core/geom/vec2.ts'
 import { applyIso, clampIso, halfHeight, isoGroundAt, SCREEN_RIGHT, SCREEN_UP, zoomAbout, type IsoView } from '../../gfx/rigs/iso.ts'
@@ -121,7 +122,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   highlight.renderOrder = 3
   scene.add(highlight)
 
-  const rect = () => canvas.getBoundingClientRect()
+  const rect = () => canvasBox(canvas)
   const place = () => {
     const r = rect()
     applyIso(camera, view, r.width / Math.max(1, r.height))

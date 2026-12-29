@@ -246,6 +246,26 @@ try {
       mkdirSync(flag('to', '.audit/stills'), { recursive: true })
       writeFileSync(`${flag('to', '.audit/stills')}/${place.name}-${k}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
     }
+    // What is asked of the card in one picture, by the name of what it is for.
+    if (does === 'calls') {
+      const rows = await page.evaluate(() => {
+        const w = window as unknown as Watched, r = w.__three.renderer as unknown as { renderBufferDirect(...a: unknown[]): void }, was = r.renderBufferDirect, n = new Map<string, { calls: number; triangles: number }>()
+        r.renderBufferDirect = (...a) => {
+          const o = a[4] as Thing, g = o.geometry!, names: string[] = []
+          for (let p: Thing | null = o; p && names.length < 2; p = p.parent) if (p.name) names.unshift(p.name.replace(/@.*/, '').replace(/patch:.*/, 'patch'))
+          const k = names.join(' > ') || o.type, had = n.get(k) ?? { calls: 0, triangles: 0 }
+          n.set(k, { calls: had.calls + 1, triangles: had.triangles + (Math.min(g.index?.count ?? g.attributes.position?.count ?? 0, g.drawRange.count) / 3) * (o.count ?? 1) })
+          was.apply(r, a)
+        }
+        w.__hand(1 / 60); w.__step(1 / 60)
+        r.renderBufferDirect = was
+        let nodes = 0, visible = 0
+        for (const s of w.__three.scenes) if (s.type === 'Scene') { const go = (o: Thing, on: boolean): void => { nodes++; const is = on && o.visible; if (is) visible++; for (const c of o.children) go(c, is) }; go(s, true) }
+        return { rows: [...n].sort((a, b) => b[1].calls - a[1].calls), nodes, visible }
+      })
+      say(`${rows.nodes} things hang in the scenes, ${rows.visible} of them to be seen`)
+      for (const [k, v] of rows.rows.slice(0, top)) say(`  ${String(v.calls).padStart(5)} calls ${(v.triangles / 1000).toFixed(1).padStart(7)}k  ${k}`)
+    }
     if (does === 'tree') for (const r of (await tree(page)).slice(0, top)) say(`  ${String(r.calls).padStart(5)} calls ${(r.triangles / 1000).toFixed(1).padStart(7)}k  ${r.path}`)
     if (does === 'parts') {
       await unhurried(page, 60, false)

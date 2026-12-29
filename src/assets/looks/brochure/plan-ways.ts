@@ -7,6 +7,7 @@ import { lookStock } from './press.ts'
 const ways = new Set([
   'ground.path', 'ground.service-road', 'ground.water', 'ground.ridge',
   'ground.forest', 'fence.service', 'prop.repair', 'prop.trample',
+  'growth.clump',
 ])
 
 /** What the joined ways are called; each of the ways joined in it says so of itself (`userData.joined`), for whoever reads what stands there and not what is drawn. */

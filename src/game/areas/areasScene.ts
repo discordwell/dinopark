@@ -34,6 +34,7 @@ import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { canvasBox } from '../../gfx/canvasBox.ts'
 import { createSight, type Spot } from '../../gfx/sight.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
@@ -477,7 +478,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       fly(flight)
       drive(areas)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: seesIn(active) })
+      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: seesIn(active) })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -485,7 +486,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
         // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
         const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
-        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: seated !== null, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: seated ? [] : quietPens(a.area.site, view.half, []).map(boardHangs), arches: arches?.(a.area.id) ?? [], sees: seesIn(a.area.id) })
+        if (by) s.draw(a, by.life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip: -1, held: null, occupied: seated !== null, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: seated ? [] : quietPens(a.area.site, view.half, []).map(boardHangs), arches: arches?.(a.area.id) ?? [], sees: seesIn(a.area.id) })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }

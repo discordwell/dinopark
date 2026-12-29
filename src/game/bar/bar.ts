@@ -149,9 +149,13 @@ function createPage(overlay: HTMLElement): BarPage {
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
   const pen = document.createElement('canvas').getContext('2d')
-  let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }
+  let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }, measured = { of: '', at: -1 }
   /** `says` in pages, as wide as its type draws it here; worked out anew when the room or the type is another. */
   const pagesHere = (says: string, face: boolean, act: boolean): readonly string[] => {
+    // How much room there is is asked of the browser when something else is said, and else four times a second.
+    const of = `${says}|${face}|${act}|${innerWidth}`
+    if (measured.of === of && time - measured.at < 0.25 && time >= measured.at) return cut.parts
+    measured = { of, at: time }
     const room = newsText(overlay.offsetWidth <= NARROW ? Math.min(NEWS_WIDE, overlay.offsetWidth) : news.clientWidth, face) - (act ? NEWS_ACT : 0), s = getComputedStyle(news.querySelector('p') ?? news), font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, by = [says, room, font, document.fonts.status].join('|')
     if (cut.by !== by) { if (pen) pen.font = font; cut = { by, parts: says === '' ? [] : newsPages(says, room, (t) => pen?.measureText(t).width ?? t.length * 7.4) } }
     return cut.parts

@@ -20,6 +20,7 @@ import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { follow, viewOf, type Follow } from '../../gfx/rigs/follow.ts'
 import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { canvasBox } from '../../gfx/canvasBox.ts'
 import { createSight, type Spot } from '../../gfx/sight.ts'
 import { StandingGroup } from '../../gfx/standing.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -308,12 +309,12 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   host.overlay.prepend(labelLayer)
   const labelEls: HTMLDivElement[] = []
   const pageAt = (x: number, z: number, y = 0) => {
-    const rect = stage.renderer.domElement.getBoundingClientRect()
+    const rect = canvasBox(stage.renderer.domElement)
     const at = isoScreenAt(camera, rect.width, rect.height, x, z, y)
     return { x: rect.left + at.x, y: rect.top + at.y }
   }
   const toScreen = (x: number, z: number, y = 0) => {
-    const rect = stage.renderer.domElement.getBoundingClientRect(), at = pageAt(x, z, y)
+    const rect = canvasBox(stage.renderer.domElement), at = pageAt(x, z, y)
     return at.x < rect.left || at.y < rect.top || at.x > rect.right || at.y > rect.bottom ? null : at
   }
   const drawLabels = (labels: readonly GroundLabel[]) => {
@@ -529,7 +530,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     framed = next.framed
     if (!still) askedView = false
     if (!next.go) return
-    const rect = stage.renderer.domElement.getBoundingClientRect()
+    const rect = canvasBox(stage.renderer.domElement)
     // art/morning2: the park fitted and centred in the room the panels leave, not under them.
     const { right, step, halfWide } = PLAN_LOOK.firstFrame
     const to: IsoView = hall
@@ -591,7 +592,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // A mouse laid aside at the window's edge does not take the view away from what it goes along with.
       pointer.frame(seconds, along === null)
       {
-        const rect = stage.renderer.domElement.getBoundingClientRect()
+        const rect = canvasBox(stage.renderer.domElement)
         const v = pointer.view()
         // An iso camera has no roll: the screen's width lies on the ground, 2 x half-height x aspect metres across.
         showGround({ centre: v.target, span: 2 * halfHeight(v.step) * (rect.width / Math.max(1, rect.height)) })
@@ -615,17 +616,17 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       clearInside(laidRoot, meadow?.rides ?? null)
       island.sync(day.island)
       coats = painted ?? new Map()
-      movers.sync(moving)
+      looked = looks
+      looks = []
+      sight.look(camera, looked)
+      movers.sync(moving, 0, Infinity, sight.sees)
       ghostLayer.sync(ghost.flatMap((e) => heldFromAfar(e, half)))
       if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
       const planted = all.filter(isGarden)
       garden.draw(meadow?.rides?.clears(planted) ?? planted, seconds, half, play)
       const flagsChanged = flutter.draw(day.flags, time)
-      looked = looks
-      looks = []
-      sight.look(camera, looked)
       const comes = arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : []
-      everybody = () => { drawPeople(guests, keepers, comes, entities); passes.moving?.update() }
+      everybody = () => { movers.sync(moving); drawPeople(guests, keepers, comes, entities); passes.moving?.update() }
       const crowdChanged = drawPeople(guests, keepers, comes, entities, sight.sees) || flagsChanged
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
       if (allStill !== passes.stillKey) {
@@ -646,7 +647,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       quieted = signs.filter((o) => o.name === 'prop.sign.gate' && isQuiet(quiet, o.position))
       for (const o of signs) o.visible = !quieted.includes(o)
       const hung = signs.filter((o) => o.visible)
-      spaceSigns(hung, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
+      spaceSigns(hung, half, canvasBox(stage.renderer.domElement).height || stage.renderer.domElement.height)
       drawn = hung.filter((o) => o.name !== 'prop.sign.scene')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
@@ -705,7 +706,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     slid: () => pointer.slid(),
     middle: () => pointer.view().target,
     metresPerPixel() {
-      return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
+      return (2 * halfHeight(pointer.view().step)) / Math.max(1, canvasBox(stage.renderer.domElement).height)
     },
     glide(x, z, step, seconds) {
       const from = pointer.view()

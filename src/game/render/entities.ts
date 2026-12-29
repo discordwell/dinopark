@@ -20,7 +20,8 @@ export interface EntityLayer {
    * one-shot (`oneShots`) gone from `entities` plays on to its clip's end, `frameSeconds` a frame.
    */
   /** `atOnce`: no more than so many are made in this call; one that waits for the next is not there yet, or stands as it was. Gives back how many wait. */
-  sync(entities: readonly EntityView[], frameSeconds?: number, atOnce?: number): number
+  /** `sees`: whether anybody at a place could be seen now; who could not stands where he is, and is not posed till he can. */
+  sync(entities: readonly EntityView[], frameSeconds?: number, atOnce?: number, sees?: (x: number, z: number, r: number) => boolean): number
   dispose(): void
 }
 
@@ -73,6 +74,8 @@ interface Entry {
   readonly cut: string
   /** True when the root already covers `length` with bays, so only y and z scale. */
   readonly laid: boolean
+  /** It has stood in some pose already. */
+  posed?: true
   /** A one-shot's clip and how far it has played. */
   shot?: { readonly clip: string; age: number }
   /** A warned animal's feet (art/truce): its travel along its own +Z since the warning began, where it last stood, and the warning's second it last moved. */
@@ -132,7 +135,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     live.delete(key)
   }
   return {
-    sync(all, frameSeconds = 0, atOnce = Infinity) {
+    sync(all, frameSeconds = 0, atOnce = Infinity, sees) {
       if (all === settled) return 0
       let fresh = 0
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
@@ -174,7 +177,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           if (clip === 'warn') shadowFeet(entry, e)
           else {
             entry.stride = undefined
-            if (clip) entry.instance.setPose(clip, e.clipTime)
+            if (clip && !(sees && entry.posed && !sees(e.at.x, e.at.z, e.scale * Math.max(...assetSpec(e.asset).size) + e.at.y))) { entry.instance.setPose(clip, e.clipTime); entry.posed = true }
           }
           if (clip && oneShots?.(e)) entry.shot ??= { clip, age: e.clipTime }
         }
