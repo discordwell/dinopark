@@ -106,7 +106,7 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; /** Laid over all of it: the tunnel of what is in a window (builder/staffway.ts). */ readonly lit?: readonly EntityView[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
   up(x: number, z: number): number
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -162,6 +162,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? visitors.get(animalKey(e.key)) ?? null) })
   let heldCoat: string | null = null
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
+  const litLayer = createEntityLayer(root, { shareStill: true, instanced: new Set() })
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
   const flutter = createFlutter(movingRoot)
@@ -295,7 +296,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   return {
     root,
     ground: groundOf,
-    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [] }) {
+    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], lit = [] }) {
       time += seconds
       // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
       root.position.set(0, 0, 0)
@@ -371,6 +372,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       heldCoat = held?.coat ?? null
       if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
+      litLayer.sync(lit)
       heldPieces(held?.pieces ?? [])
       heldRoot.position.set(heldOff?.x ?? 0, 0, heldOff?.z ?? 0)
       if (looked.of !== held) looked = { of: held, back: held?.look ? amongWashes(heldRoot, held.look === 'glass') : null }
@@ -443,7 +445,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       ways?.batch.dispose()
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
-      layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
+      layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose(); litLayer.dispose()
       guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); jeeps.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()

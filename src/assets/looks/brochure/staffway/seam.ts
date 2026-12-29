@@ -1,6 +1,6 @@
 /**
- * The keepers' tunnels as the day shows them (the owner, 2026-12-29: "The staff paths are presumably tunnels and should be drawn in the day park as such!",
- * and "covered tunnels but thinly covered"). What is behind this seam is one look of them; two are tried side by side, a.ts and b.ts, and he chooses.
+ * The keepers' tunnels as the day shows them (the owner, 2026-12-29: "it should look like a tunnel and you can build something on top of it! The point of having a tunnel is that
+ * you can do that! we can have like things showing a little bit of light where there isn't"). What is behind this seam is one look of them: b.ts, which he chose.
  *
  * Metres. Every piece is cut about its own origin, the grass at y 0, up +y. The day looks down from the south-east at thirty degrees, always:
  * of whatever stands it sees the faces to +x and to +z of the world, and the tops.
@@ -12,14 +12,26 @@ export const SQUARE = 24
 /** What a cart needs below: how wide, how high; and the slab over it: how far the highest of it stands out of the grass. Nothing of a tunnel between its two ends is higher, but for a vent to go round. */
 export const BORE = { wide: 4.4, high: 3, slab: 0.4 } as const
 
-/** `still`: as it always lies there. The other two are laid OVER that while he sets down a pen or a yard, or has the window of one open: this stretch serves it, or it ends too far off to. */
+/** `still`: as it always lies there. The other two are laid OVER all there is, houses too, while he sets down a pen or a yard, or has the window of one open: this stretch serves it, or it ends too far off to. For these `sky` says nothing. */
 export type Lit = 'still' | 'serves' | 'tooFar'
+
+/** Metres of an arm from the square's middle, from where to where; 12 is the square's edge, and 4 where a walk's paving ends. Null: all of it is under something. */
+export type Open = readonly [from: 0 | 4 | 6, to: 6 | 12] | null
+export type Sky = readonly [Open, Open, Open, Open]
+export const WHOLE: Open = [0, 12]
+export const OPENS: readonly Open[] = [WHOLE, [4, 12], [6, 12], [0, 6], null]
+export const ALL_SKY: Sky = [WHOLE, WHOLE, WHOLE, WHOLE]
 
 export interface Run {
   /** The sides it goes on to, as bits: 1 to -z, 2 to +x, 4 to +z, 8 to -x. Only these six come; the rest are these, turned. 0: nothing joins it. 1: it ends here, in the middle. 5: straight, along z. 3: a bend. */
   readonly joins: 0 | 1 | 3 | 5 | 7 | 15
-  /** What lies over it in this square: grass; the guests' walk, which goes on without a break (paving some 8 m broad through the square's middle, at right angles to the tunnel); the paving before a mouth, whose own piece fills the middle; or the river, which flows on over it through the whole square. */
-  readonly over: 'grass' | 'walk' | 'mouth' | 'water'
+  /** What the ground is that it lies under: grass; the paving before a mouth, whose own piece fills the middle; or the river, which flows on over it through the whole square. */
+  readonly over: 'grass' | 'mouth' | 'water'
+  /**
+   * What of each arm lies open to the sky: to -z, +x, +z and -x, as the bits of `joins` are. Where a walk, a house, a bed of flowers or a stall stands on it nothing of the tunnel shows; it runs up to
+   * that, goes on under it, and comes out in line. The middle shows where every arm there is begins at 0. Of an arm that is not there nothing is said ([0, 12]).
+   */
+  readonly sky: Sky
   readonly lit: Lit
 }
 
@@ -47,4 +59,4 @@ export interface Staffway {
 export const LIT: readonly Lit[] = ['still', 'serves', 'tooFar']
 export const FROM: readonly Door['from'][] = ['behind', 'left', 'right']
 export const YARD: readonly Mouth['yard'][] = ['front', 'left', 'right']
-export const OVER: readonly Run['over'][] = ['grass', 'walk', 'mouth', 'water']
+export const OVER: readonly Run['over'][] = ['grass', 'mouth', 'water']

@@ -71,6 +71,8 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
   const sun = new Vector3(0.45, 0.8, 0.4).normalize(), moon = new Vector3(-0.5, 0.75, -0.45).normalize()
   const [a, b, c, n, m] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()]
   const PLAN_SUN = new Vector3(-0.49, 0.55, 0.71).normalize(), DUSK = [0.45, 0.52, 0.76] as const
+  /** What is drawn now lies over all that was, whatever stands before it. */
+  let over = false
   const facet = (p: readonly Vector3[], ink: readonly [number, number, number], glows: boolean, lamp = false): void => {
     n.copy(p[1]!).sub(p[0]!).cross(m.copy(p[2]!).sub(p[0]!)).normalize()
     const mid = new Vector3().add(p[0]!).add(p[1]!).add(p[2]!).divideScalar(3)
@@ -107,17 +109,18 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
         const u = ((t1.x - px) * (t2.y - py) - (t1.y - py) * (t2.x - px)) / area, v = ((t2.x - px) * (t0.y - py) - (t2.y - py) * (t0.x - px)) / area, w = 1 - u - v
         if (u < 0 || v < 0 || w < 0) continue
         const z = 1 / (u * t0.k + v * t1.k + w * t2.k), at = y * W + x
-        if (z >= depth[at]!) continue
-        depth[at] = z
+        if (!over && z >= depth[at]!) continue
+        depth[at] = over ? 0 : z
         const fog = light === 'night' ? Math.min(1, Math.max(0, (z - 6) / 26)) : 0
         for (let k = 0; k < 3; k++) colour[at * 3 + k] = Math.min(1.2, ink[k]! * lit[k]!) * (1 - fog) + sky[k]! * fog
       }
     }
   }
-  for (const thing of things) {
+  for (const last of [false, true]) for (const thing of things) {
+    over = last
     thing.updateMatrixWorld(true)
     thing.traverseVisible((o) => {
-      if (!(o instanceof Mesh)) return
+      if (!(o instanceof Mesh) || ((o.material as { depthTest?: boolean } | undefined)?.depthTest === false) !== last) return
       const at = o.geometry.getAttribute('position') as BufferAttribute, paint = o.geometry.getAttribute('paint') as BufferAttribute | undefined
       // Arms and legs are one mesh laid twice.
       const laid = o instanceof InstancedMesh ? Array.from({ length: o.count }, (_, k) => { const m = new Matrix4(); o.getMatrixAt(k, m); return m.premultiply(o.matrixWorld) }) : [o.matrixWorld]
