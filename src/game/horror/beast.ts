@@ -315,7 +315,8 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
   const dz = you.z - root.position.z
   const metres = Math.hypot(dx, dz) / scale
   const toYou = wrap(Math.atan2(dx, dz) - yaw)
-  const sees = own && speed < 1.6 && metres < EYES_YOU && Math.abs(toYou) < 2.7
+  // R381: whoever of his goes along its fence with him has its eye on him all the way.
+  const sees = own && (e.key.startsWith('dear:') || (speed < 1.6 && metres < EYES_YOU)) && Math.abs(toYou) < 2.7
   held.eyed = clamp(held.eyed + (sees ? dt / 1.1 : -dt / 2.2))
   if (Math.abs(toYou) > 0.35) held.side = Math.sign(toYou)
   // Left to itself it stands with its head down, and lifts it for a while, and puts it down.

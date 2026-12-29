@@ -923,8 +923,7 @@ export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: 
  * The turn is set, not added, over what the clip posed, so a frame drawn twice turns once.
  */
 export function watchYou(e: EntityView, instance: AssetInstance, you: { x: number; z: number }): void {
-  // R381, 2026-12-29: and whoever of his has come to its fence by the road, a small one too.
-  if ((!(WATCH.assets as readonly string[]).includes(e.asset) && !e.key.startsWith('dear:')) || !(WATCH.clips as readonly (string | null)[]).includes(e.clip)) return
+  if (!(WATCH.assets as readonly string[]).includes(e.asset) || !(WATCH.clips as readonly (string | null)[]).includes(e.clip)) return
   const neck = instance.root.getObjectByName('neck')
   const head = instance.root.getObjectByName('head')
   if (!neck || !head) return

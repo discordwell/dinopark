@@ -80,7 +80,7 @@ function goesAlong(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): De
   if (d.does === 'waits') return away > by.comes || !onFoot || flees || heartUp(b) ? d : { ...d, does: 'comes', since: b.tick }
   if (d.does === 'goes' || d.does === 'runs') {
     const home = waitsAt(g).at, does = shot ? 'runs' : d.does
-    return distance(d.at, home) < 0.6 ? { ...d, does: 'gone', since: b.tick } : gone(g, does === d.does ? d : { ...d, does, since: b.tick }, home, does === 'runs' ? DEAR.pace.runs : DEAR.pace.walks)
+    return distance(d.at, home) < 0.6 ? { ...d, does: 'gone', since: b.tick } : goesOn(g, does === d.does ? d : { ...d, does, since: b.tick }, home, does === 'runs' ? DEAR.pace.runs : DEAR.pace.walks)
   }
   if (flees) return { ...d, does: 'runs', since: b.tick }
   if (away > by.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick }
@@ -89,32 +89,32 @@ function goesAlong(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): De
   const at = left < DEAR.along && d.came === undefined ? { ...d, came: b.tick } : d
   // Behind the gate, where it is on its way to the far end, it does not leave him behind.
   const before = (inGateFrame(g, you).x - inGateFrame(g, d.at).x) * g.from > by.lead + 0.7
-  return left < 0.35 ? { ...at, does: 'stands', since: b.tick, pace: 0 } : gone(g, at, to, before ? by.waitsFor : g.small === true ? by.small.pace : by.pace)
+  return left < 0.35 ? { ...at, does: 'stands', since: b.tick, pace: 0, turns: true } : goesOn(g, at, to, before ? by.waitsFor : g.small === true ? by.small.pace : by.pace)
 }
-/** How it stands that looks at him: turned from him the way it goes, a small one with its side to him; its head comes round to him by itself (game/fp/actors.ts watchYou). */
+/** How it stands that looks at him: straight to him while he comes and once he has gone, and turned the way it goes while he is abreast; a small one with its side to him. Its head is on him all the while (game/horror/beast.ts, index.ts). */
 function looksFrom(g: ShutGate, at: Vec2, you: Vec2): number {
-  const to = toward(at, you), on = toward(at, add(at, scale(right(g.yaw), -g.from)))
-  return to + (exact.sin(on - to) >= 0 ? 1 : -1) * (g.small === true ? DEAR.by.small.turned : DEAR.by.turned)
+  const { turned, turnsBy: [from, by], small } = DEAR.by, to = toward(at, you), on = toward(at, add(at, scale(right(g.yaw), -g.from))), short = Math.abs(inGateFrame(g, you).x - inGateFrame(g, at).x)
+  return to + (exact.sin(on - to) >= 0 ? 1 : -1) * (g.small === true ? small.turned : turned * Math.max(0, Math.min(1, (from - short) / (from - by))))
 }
 const wrapped = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
-/** A tick's turn toward `to`: the longer it is the slower, and slower still as it comes there. Its feet step round under it. */
-function turning(g: ShutGate, d: DearNight, to: number): Pick<DearNight, 'facing' | 'went'> {
-  const T = DEAR.by.turn, off = wrapped(to - d.facing), most = Math.max(T.least, Math.min(T.most, T.length / longOf(g))), by = Math.max(-most, Math.min(most, off * T.eases)) * TICK_SECONDS
-  return { facing: d.facing + by, went: (d.went ?? 0) + Math.abs(by) * Math.min(T.feet[1], longOf(g) * T.feet[0]) }
+/** Its facing a tick on, as it turns toward `to`: the longer it is the slower, and slower still as it comes there. */
+function turning(g: ShutGate, d: DearNight, to: number): number {
+  const T = DEAR.by.turn, most = Math.max(T.least, Math.min(T.most, T.length / longOf(g)))
+  return d.facing + Math.max(-most, Math.min(most, wrapped(to - d.facing) * T.eases)) * TICK_SECONDS
 }
 /** Standing, it lets him go by with its head alone till he is so far round, and then turns after him. */
 function turnsRound(g: ShutGate, d: DearNight, to: number): DearNight {
   const off = Math.abs(wrapped(to - d.facing)), { turns: _, ...still } = d
   if (off < DEAR.by.turn.till || (d.turns !== true && off < DEAR.by.turn.from)) return d.turns === true ? still : d
-  return { ...d, ...turning(g, d, to), turns: true }
+  return { ...d, facing: turning(g, d, to), turns: true }
 }
-/** A tick of its way: it goes where it looks, comes round to its way as it goes, gathers pace and loses it again, and is slow as it comes there. */
-function gone(g: ShutGate, d: DearNight, to: Vec2, most: number): DearNight {
-  const P = DEAR.by.gathers, { turns: _, ...on } = d, way = toward(d.at, to), left = distance(d.at, to), turned = turning(g, d, way), off = Math.abs(wrapped(way - turned.facing))
-  const wants = off > 1.2 ? 0 : Math.min(most, Math.max(P.least, left * P.eases)) * exact.cos(off), had = d.pace ?? 0, pace = had + Math.max(-P.loses * TICK_SECONDS, Math.min(P.gains * TICK_SECONDS, wants - had)), go = Math.min(left, pace * TICK_SECONDS)
-  // Close by it goes to the place itself, or it would go round it.
-  const as = left < P.near ? way : turned.facing, half = Math.min(halfOf(g), S.deep / 2 - 1), p = inGateFrame(g, { x: d.at.x + exact.sin(as) * go, z: d.at.z + exact.cos(as) * go })
-  return { ...on, facing: turned.facing, at: byGate(g, p.x, Math.min(S.front - Math.min(half, 1.2), Math.max(-S.deep + 1, p.z))), pace, went: turned.went! + go }
+/** A tick of its way, no faster than `most`: it goes where it looks, comes round to its way as it goes, gathers pace, and loses it again so that it stands as it comes there. */
+function goesOn(g: ShutGate, d: DearNight, to: Vec2, most: number): DearNight {
+  const P = DEAR.by.gathers, { turns: _, ...on } = d, way = toward(d.at, to), left = distance(d.at, to), facing = turning(g, d, way), off = Math.abs(wrapped(way - facing))
+  const wants = off > 1.2 ? 0 : Math.min(most, Math.max(P.least, Math.sqrt(1.6 * P.loses * left))) * exact.cos(off), had = d.pace ?? 0, pace = had + Math.max(-P.loses * TICK_SECONDS, Math.min(P.gains * TICK_SECONDS, wants - had)), go = Math.min(left, pace * TICK_SECONDS)
+  // Close by it goes to the place itself, or it would go round it; and nowhere through the fence.
+  const as = left < P.near ? way : facing, p = inGateFrame(g, { x: d.at.x + exact.sin(as) * go, z: d.at.z + exact.cos(as) * go })
+  return { ...on, facing, at: byGate(g, p.x, Math.min(S.front - 1.2, Math.max(-S.deep + 1, p.z))), pace }
 }
 
 function stepped(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {

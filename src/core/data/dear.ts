@@ -3,7 +3,6 @@
  * ground for two minutes of black meadow). Its gate stands where the printed map has it, shut, its letters dead, a post at the road's edge with its name; behind it a piece of its ground and its fence, and
  * whoever of its animals he has done most for comes to the inner side of that. Every number a [guess] that may be turned. Metres and seconds.
  */
-import type { SpeciesId } from '../../contract/park.ts'
 
 /** The gate and the ground behind it, in the gate's own frame: `x` along it, `z` out of its face toward the road. */
 export const SHUT_GATE = {
@@ -50,19 +49,17 @@ export const DEAR = {
   by: {
     /** From the near end of its ground, in the dark, or half its length. */
     waits: 3, comes: 40, leaves: 48, along: 1.2, pace: 3.4, lead: 2.3, /** Its pace where it is farther before him than that. */ waitsFor: 2.2, shuns: 26,
-    /** Standing it is turned so far from him, radians, the way it will go: its head is on him. */
-    turned: 0.6,
+    /** It stands straight to him while he comes, and is turned from him the way it will go, up to so many radians, over the last metres till he is abreast of it. */
+    turned: 0.9, turnsBy: [9, 1],
     /** A small one goes so far inside the fence, from the middle of its body, and stands with its side to him: from the front it is a post among the fence's. */
     small: { inside: 1.4, turned: 1.2, pace: 4.2 },
     /**
-     * How it moves (2026-12-29, seen on a film of it: twenty-four metres of animal came about in a second, were at once at their full pace, and their feet slid). It turns `length` over its own length, radians a second, between these two, and
-     * slower as it comes round (`eases`); standing, only once he is so far round (`from`), and then until it is there (`till`). Its feet go round so much of its length off its middle, metres at the most.
+     * How it moves (2026-12-29, filmed: twenty-four metres of animal came about in half a second and were at once at their full pace). It turns `length` over its own length, radians a second, between these two, and slower as it comes round
+     * (`eases`); standing, only once he is so far round (`from`), and then until it is there (`till`).
      */
-    turn: { most: 2.2, least: 0.45, length: 10, eases: 2.2, from: 0.6, till: 0.08, feet: [0.2, 2.5] },
-    /** And it gathers and loses so much pace a second, is slower as it has less to go, and goes straight to the place from so near. */
-    gathers: { gains: 1.8, loses: 2.6, least: 0.5, eases: 1.3, near: 1.2 },
-    /** What one step of the clips as they are drawn covers: metres for each second of it (assets/looks/brochure/herbivores.ts), its walk and each kind's run. */
-    strides: { walk: 1.5, run: { gallimimus: 8, triceratops: 8, stegosaurus: 3.5, diplodocus: 4.3 } as Readonly<Partial<Record<SpeciesId, number>>> },
+    turn: { most: 2.2, least: 0.45, length: 10, eases: 2.2, from: 0.6, till: 0.08 },
+    /** And it gathers and loses so much pace a second, and goes straight to the place from so near. */
+    gathers: { gains: 1.8, loses: 2.6, least: 0.5, near: 1.2 },
   },
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,

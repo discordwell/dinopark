@@ -398,9 +398,8 @@ export interface DearNight {
   readonly facing: number
   readonly called?: Tick
   readonly came?: Tick
-  /** Of one behind an entrance that is `near`: how fast it goes, metres a second; metres its feet have gone in all, those they step round as it turns among them, by which its steps are drawn; and that it turns on the spot. Absent: it has not stirred. */
+  /** Of one behind an entrance that is `near`: how fast it goes, metres a second (absent: it has not stirred); and that it turns on the spot, after him. */
   readonly pace?: number
-  readonly went?: number
   readonly turns?: true
 }
 
