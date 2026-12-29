@@ -10,7 +10,8 @@ import { playRunning } from '../../core/running/play.ts'
 import { tickRun } from '../../core/running/step.ts'
 import { laneKeeper } from '../running/people.ts'
 import { fbEntities, penEntities } from './fbScene.ts'
-import { belowAt, chooseStaffway, doorstep, litWays, seenThere, staffwayOf } from './staffway.ts'
+import { splitStill } from './still.ts'
+import { belowAt, cartBelow, chooseStaffway, doorstep, litWays, seenThere, staffwayOf } from './staffway.ts'
 
 const park = parkAtRound(3, 'careful', 5), lanes = [...park.kind].filter((k) => isLane(k)).length
 const ROAD = /^(ground\.service-road|fence\.service|gate\.keeper)$/, BELOW = /^staff\./
@@ -112,6 +113,8 @@ describe('the keepers’ tunnels', () => {
       if (b === c + W && steps.every(Boolean)) bends++
     }
     expect(bends).toBeGreaterThan(0)
+    // His cart moves: among what stands still it had the whole park laid anew in every frame (2026-12-29: 37 ms in place of 17).
+    expect(splitStill([cartBelow('cart', { x: 0, z: 0 }, 0)]).still).toEqual([])
     chooseStaffway('b')
     expect(belowAt(p, 4.5 * 24, z)).toBeNull()
   })

@@ -218,7 +218,7 @@ function runs(park: FbPark): ReadonlyMap<number, Below> {
 }
 /** A keeper's cart below, before him. */
 export function cartBelow(key: string, at: { readonly x: number; readonly z: number }, facing: number, size = 1): EntityView {
-  return { ...entity(key, 'staff.cart', at.x + Math.sin(facing) * 2.4 * size, at.z + Math.cos(facing) * 2.4 * size, facing, cartVariant(asked!.look), 'none', BELOW_Y), scale: size }
+  return { ...entity(key, 'staff.cart', at.x + Math.sin(facing) * 2.4 * size, at.z + Math.cos(facing) * 2.4 * size, facing, cartVariant(asked!.look), 'none', BELOW_Y), clip: 'idle', scale: size }
 }
 /** The carts of those of them who are seen below, as large as people are drawn. */
 export const cartsFor = (keepers: readonly (GuestView & { readonly y?: number })[], size: number): readonly EntityView[] =>
