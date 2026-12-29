@@ -77,10 +77,11 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
   })
   panel.el.hidden = true
   const place = windowPlace(panel.el, '.head', true, 'when-animals-escape')
-  const row = (r: ThreatRow): string => {
+  /** `only`: there is no button for all of them, and this one is what the window is for. */
+  const row = (r: ThreatRow, only: boolean): string => {
     const key = `data-key="${esc(r.key)}"`, lacks = r.lacks && r.why ? `<button class="lacks" data-action="helps" data-how="${r.lacks}" ${key} data-tip="${esc(SAYS[r.lacks])}">${esc(r.why)}</button>` : r.why ? `<span class="eater">${esc(r.why)}</span>` : ''
     const guests = r.fence?.guests ? `<small>${esc(SAYS.guests(r.fence.guests))}</small>` : ''
-    const pay = r.fence ? `<button class="pay buy" data-action="fence" ${key} data-tip="${esc(CARD_WORDS.fence)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(SAYS.fence)} ${money(r.fence.priceM)}${guests}</button>` : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
+    const pay = r.fence ? `<button class="pay${only ? ' buy' : ''}" data-action="fence" ${key} data-tip="${esc(CARD_WORDS.fence)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(SAYS.fence)} ${money(r.fence.priceM)}${guests}</button>` : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
     return `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<button class="name" data-action="open" ${key}>${esc(r.name)}</button><div class="is">${r.where ? `<span class="zone">${esc(r.where)}</span>` : ''}${r.when ? `<span class="when${r.soon ? ' soon' : ''}">${esc(r.when)}</span>` : ''}${lacks}</div>${pay}</div>`
   }
   return {
@@ -100,7 +101,7 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
       all ||= wires.length > 1
       const button = !all ? '' : wires.length ? `<button class="buy" data-action="all" ${priceM <= v.cashM + 1e-9 ? '' : unpaid(priceM)}>${esc(SAYS.all)}: ${money(priceM)}</button>` : `<button disabled>${esc(SAYS.all)} &#10003;</button>`
       panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        (rows.length ? `<div class="rows" data-scrolls="threat">${rows.map(row).join('')}</div>` : `<p class="calm">${esc(SAYS.calm)}</p>`) +
+        (rows.length ? `<div class="rows" data-scrolls="threat">${rows.map((r) => row(r, !all)).join('')}</div>` : `<p class="calm">${esc(SAYS.calm)}</p>`) +
         (rows.some((r) => r.fence || r.fenced) ? `<div class="foot">${button}<small>${esc(CARD_WORDS.fenceDoes)}</small></div>` : ''))
       place.at('threat', overlay.querySelector('.b-shield')?.getBoundingClientRect() ?? null, seconds, true)
     },

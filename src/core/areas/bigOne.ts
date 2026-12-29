@@ -51,8 +51,12 @@ export function nearer(isle: Pick<Isle, 'areas'>): number {
   return rating < safe[0] ? aMonth.careless : rating < safe[1] ? aMonth.usual : aMonth.safe
 }
 
-/** As a month begins: the count nobody is told of goes on, and once it is full the night comes in the month after, so that there is a month to lay it in. */
+/**
+ * As a month begins: the count nobody is told of goes on, and once it is full the night comes in the month after, so that there is a month to lay it in. While it waits for the small one he is
+ * owed it is put off by a month each time: else it came in the very moment in which he had fenced whoever was to go (seen 2026-12-29).
+ */
 export function bigSettled(isle: Isle): Isle {
+  if (isle.big && bigDue(isle) && owesOne(isle, isle.day * MONTH_TICKS)) return { ...isle, big: { ...isle.big, on: isle.day + 2 } }
   if (isle.big || !ripe(isle)) return isle
   const nears = (isle.nears ?? 0) + nearer(isle)
   return nears >= BIG_ONE.count ? { ...isle, nears, big: { on: isle.day + 2, came: null } } : { ...isle, nears }
