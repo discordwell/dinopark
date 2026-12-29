@@ -119,10 +119,12 @@ export const TRAIT_FOR: Readonly<Partial<Record<Trait, string>>> = {
 /** One of so many. */
 export const oneIn = (n: number): string => n === 1 ? 'every egg' : `1 egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
+/** How whoever is named in a sentence is written: by its name alone, or as a button that leads to it (howTo.ts). */
+export type Named = (o: Pick<Planned, 'name' | 'at'>) => string
 /** What is another kind's by nature: whose, and how one of them comes to show it all over, which is what the laboratory's jar is filled from. */
-export function lends({ donor }: Pick<Missing, 'donor'>): string {
+export function lends({ donor }: Pick<Missing, 'donor'>, named: Named = (o) => o.name): string {
   if (!donor) return 'get the DNA sample from an order.'
-  const other = animalName(donor.species).toLowerCase(), [a, b] = donor.have
+  const other = animalName(donor.species).toLowerCase(), [a, b] = donor.have.map((o) => named(o))
   return a && b ? `breed ${a} with ${b} for the DNA sample.`
     : a ? `breed ${a} with a ${other} that has it.`
       : `breed a ${other} that has it, for the DNA sample.`
@@ -134,13 +136,13 @@ export function lends({ donor }: Pick<Missing, 'donor'>): string {
 /** On the lab's button, before its price: what it does to the next clutch of this pair. A trait is a word for the animal ("slightly smaller than usual") or a thing it has ("a dark back"). "Make the next eggs smaller" was read of the eggs (61 of the strangers' pictures, 2026-12-29). */
 export const nextEggs = (trait: string): string => `Next babies, all ${/^(a|an|some|the) |\b(horns|plates|rings)$/.test(trait) ? 'with ' : ''}${trait.replace(/ than usual$/, '')}`
 
-export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: (o: Pick<Planned, 'name' | 'at'>) => string = (o) => o.name): { readonly now: string; readonly then: readonly string[] } {
+export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: Named = (o) => o.name): { readonly now: string; readonly then: readonly string[] } {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
     const is = m.trait === 'coat' ? `has some ${COPY_NAME[m.copy]}` : does(species, m.copy, 1)
     return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${lab ? 'The lab' : 'A breeding zone’s lab'} can make one that ${is}.`
       : m.from === 'sent' ? `For sale next month: a ${kind} that ${is}.`
-      : m.from === 'kind' ? `Let the dealer find a ${kind} that ${is}.` : `For ${copySays(species, m.copy, 2)}: ${lends(m)}`
+      : m.from === 'kind' ? `Let the dealer find a ${kind} that ${is}.` : `For ${copySays(species, m.copy, 2)}: ${lends(m, named)}`
   }
   const only = (now: string): ReturnType<typeof stepSays> => ({ now, then: [] })
   switch (s.kind) {

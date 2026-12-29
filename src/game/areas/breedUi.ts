@@ -116,7 +116,7 @@ export const BREED_CSS = `
 .kin{position:absolute;width:88px;height:84px;padding:2px!important;text-align:center;font-size:12px!important;line-height:1.1;display:flex;flex-direction:column;align-items:center}.kin img,.kin .ic{height:56px;max-width:84px;object-fit:contain}.kin .ic svg{height:52px;width:52px}.kin.gone{opacity:.5}
 .name3{display:flex;gap:10px;align-items:center;background:#ffe5a3;border:2px solid #123849;border-radius:9px;padding:7px 11px;margin-bottom:9px;font-weight:600}.name3 input{font:700 16px var(--b-type);width:110px;padding:2px 7px;border:1.5px solid #123849;border-radius:7px;background:var(--b-paper);text-transform:uppercase}
 /* what he shows of it on the main screen: over the bar, at the right, as small as a sign; what it says lies over it and grows upward */
-.wantstrip{z-index:auto;right:8px;bottom:calc(var(--b-foot,44px) + 8px);width:212px;box-sizing:border-box;overflow:hidden;cursor:pointer}
+.breed.wantstrip{z-index:auto;border:0;border-radius:var(--b-round);box-shadow:var(--b-shade)}.wantstrip{right:8px;bottom:calc(var(--b-foot,44px) + 8px);width:212px;box-sizing:border-box;overflow:hidden;cursor:pointer}
 @container page (max-width:1180px){.wantstrip{--b-foot:86px}}
 .wantstrip .it{display:flex;align-items:center;gap:8px;font:600 13px/1.25 var(--b-type)}.wantstrip .it b{display:block;font:700 15px/1.2 var(--b-type)}
 .wantstrip .pic{flex:none;width:66px;height:46px;display:flex;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0)}.wantstrip .pic img{height:58px;margin-top:-5px}

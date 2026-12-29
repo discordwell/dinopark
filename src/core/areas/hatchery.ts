@@ -21,7 +21,7 @@ import { enrolled, newsOf } from './bred.ts'
 import { nudged, samples, withJars } from './laboratory.ts'
 import { screens, sees } from './sight.ts'
 import { freeName, groundOf, nurseryCells, pieceCells } from './site.ts'
-import type { Area, Bred, Brood, Clutch, Courting, Egg, Happened, Want, Young } from './state.ts'
+import type { Area, Bred, Brood, Clutch, Courting, Egg, Happened, Isle, Want, Young } from './state.ts'
 
 export const isHunter = (s: SpeciesId): boolean => FB_SPECIES[s].tags.includes('hunter')
 
@@ -254,6 +254,9 @@ export function settledWith(clutch: Clutch, kept: readonly number[]): { readonly
   const eggs = clutch.eggs.filter((_, i) => kept.includes(i))
   return { clutch: { ...clutch, eggs, kept: eggs.map((_, i) => i), settled: true }, paidM: (clutch.eggs.length - eggs.length) * eggPriceM(clutch.species) }
 }
+
+/** An island for somebody who has not played it himself: eggs nobody has chosen from have lain no longer than it takes to hatch them, so that he has his month with them (EGGS.waits). */
+export const eggsForHim = (isle: Isle): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, clutches: a.brood.clutches.map((c) => (c.settled || c.days <= c.needs ? c : { ...c, days: c.needs })) } } : a)) })
 
 /** Why so many of a clutch could not hatch now: the yard is full, or its last places are kept for the kind of the animal he wants. Null where there is room. */
 export function noRoom({ holds, first }: Pick<BroodReading, 'holds' | 'first'>, c: Pick<Clutch, 'species' | 'now'>, n: number, young: readonly Pick<Young, 'species'>[]): 'full' | 'saved' | null {

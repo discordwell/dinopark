@@ -41,14 +41,14 @@ export const towards = (want: Want | null, species: SpeciesId, genes: Genes): { 
  */
 export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'sent' | 'jar' | 'kind' | 'other'; /** For 'other': whose sample it would be. */ readonly donor: Donor | null }
 /** A kind that has by nature what he wants on another: those of it here that carry it, and where one more is to be had. A young one of theirs that shows it all over leaves the laboratory its sample. */
-export interface Donor { readonly species: SpeciesId; readonly have: readonly string[]; readonly from: 'sale' | 'sent' | 'kind' }
+export interface Donor { readonly species: SpeciesId; readonly have: readonly Pick<Owned, 'name' | 'at'>[]; readonly from: 'sale' | 'sent' | 'kind' }
 const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 /** Of the kinds that have it by nature the one he has most carriers of, then most animals. */
 function donorOf(isle: Isle, trait: Trait, copy: Copy): Donor | null {
   const own = ownedOf(isle, HATCHERY.growDays), asked = isle.bred.asked
   const rows = KINDS.filter((s) => ofItsKind(s, trait).includes(copy)).map((species) => {
     const of = own.filter((o) => o.species === species)
-    return { species, n: of.length, have: of.filter((o) => copiesOf(givesOf(o), trait).includes(copy)).map((o) => o.name), from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' as const : asked?.species === species && asked.what[1] === copy ? 'sent' as const : 'kind' as const }
+    return { species, n: of.length, have: of.filter((o) => copiesOf(givesOf(o), trait).includes(copy)), from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' as const : asked?.species === species && asked.what[1] === copy ? 'sent' as const : 'kind' as const }
   }).sort((x, y) => y.have.length - x.have.length || y.n - x.n)
   return rows[0] ? { species: rows[0].species, have: rows[0].have, from: rows[0].from } : null
 }
