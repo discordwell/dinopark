@@ -35,7 +35,7 @@ const halfWalk = farthest((x) => x > 0.5) + 1
 const people = RUN_GUESTS.party.reduce<number>((a, b) => a + b, 0) / RUN_GUESTS.party.length
 const atOnce = (parties: number): number => Math.round((parties * people) / 5) * 5
 /** Months from calm until a wire fence holds it no longer, in whole ones. */
-const holds = (s: SpeciesId, how: 'fed' | 'hungry' | 'stirred'): string => { const rise = how === 'fed' ? UNREST.temper[s] - UNREST.calms : UNREST.temper[s] * UNREST[how]; return halves(rise < 1e-9 ? Infinity : UNREST.height.wire / rise) }
+const holds = (s: SpeciesId, how: 'fed' | 'hungry' | 'stirred'): string => { const rise = how === 'fed' ? UNREST.temper[s] - (FB_SPECIES[s].tags.includes('hunter') ? 0 : UNREST.calms) : UNREST.temper[s] * UNREST[how]; return halves(rise < 1e-9 ? Infinity : UNREST.height.wire / rise) }
 const heldRow = (...of: readonly SpeciesId[]): readonly string[] => [kinds(...of), holds(of[0]!, 'fed'), holds(of[0]!, 'hungry'), holds(of[0]!, 'stirred')]
 const shots = (s: SpeciesId): readonly number[] => [WILD[s].darts, WILD[s].rounds]
 const faultRow = (says: string, w: (typeof WEIGHT)['hard']): readonly string[] => [says, change(-w.first), change(-w.more), months(w.months)]
@@ -133,13 +133,15 @@ const BEASTS = [
       'It does not matter which keeper looks after an animal.')),
 
   article('when-animals-escape', 'When animals escape',
-    `*Threat* shows how near the next escape is. A wire fence holds an animal for so many months, an electric fence ${times(UNREST.height.electric / UNREST.height.wire)} as long:`,
+    `*Threat* names each animal that may escape within ${inWords(UNREST.tells)} months. A wire fence holds an animal for so many months:`,
     table(['Animal', 'Fed', 'Hungry', 'Disturbed by a ride'], heldRow('gallimimus', 'triceratops'), heldRow('stegosaurus'), heldRow('diplodocus'), heldRow('dilophosaurus'), heldRow('velociraptor'), heldRow('tyrannosaurus')),
     points(
+      `An electric fence holds a fed animal for good, and any other ${times(UNREST.height.electric / UNREST.height.wire)} as long, but not in a storm.`,
+      'In a storm the fences have no power, and the most restless animal escapes. *Threat* says it half a month before. Close for it, and no guest is there.',
       '[Coasters](#coasters) disturb most animals that react to them, glass tunnels those inside. A tunnel is as strong as the fence.',
-      // A quiet one, and it is owed to everybody (running/escapes.ts `owed`): "for good" is true of every one after it.
-      'The first escape comes in any case.',
-      'Nothing escapes in the month after an escape.')),
+      // A quiet one, and it is owed to everybody (running/unrest.ts `owedOf`): "for good" is true of every one after it.
+      'The first to escape can be a fed animal.',
+      `Nothing escapes in the ${inWords(UNREST.rests)} months after an escape.`)),
 
   article('when-an-animal-is-loose', 'When an animal is loose',
     table(['Animal', 'It goes for', 'Stun shots', 'Lethal shots'],

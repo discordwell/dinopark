@@ -12,15 +12,17 @@ import type { DayTally, Draw, Evening, Further, GaveUp, Gone, Keeper, LastDay, O
 import type { FirstPage, OnPage } from '../running/firstPage.ts'
 import type { Play } from '../running/playground.ts'
 import type { Stroll } from '../running/stroll.ts'
+import type { Storm, Storms } from '../running/storm.ts'
+import type { HeartId } from '../data/areas.ts'
 import { MONTH_TICKS } from '../running/clock.ts'
 import { cameDated, sealedDated, wantDated } from './dated.ts'
 import { goneTo, parkShape, species } from './parkShape.ts'
-import { bool, cellsOf, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, recordOf, str, thing, whole, type Shape } from './shape.ts'
+import { bool, cellsOf, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
 
 const thought = namesOf<Thought>({ lovely: 1, hungry: 1, works: 1, same: 1, far: 1, full: 1, shut: 1, scared: 1, rode: 1, tame: 1, wild: 1, dear: 1, pretty: 1, home: 1 })
 
 export const caseKind = namesOf<CaseKind>({ first: 1, hunter: 1, runner: 1, pair: 1, large: 1, rain: 1, two: 1 })
-export const caseShape: Shape<Case> = thing<Case>({ kind: caseKind, pens: whole(num), rain: bool, seed: num, road: maybe(num) })
+export const caseShape: Shape<Case> = thing<Case>({ kind: caseKind, pens: whole(num), rain: bool, seed: num, road: maybe(num), empty: flag })
 const spot = thing<{ readonly x: number; readonly y: number }>({ x: num, y: num })
 const aim: Shape<Aim> = {
   is: 'animal or spot',
@@ -33,6 +35,8 @@ const order: Shape<Order> = either<'kind', Order>('kind', {
   gate: thing<Extract<Order, { kind: 'gate' }>>({ kind: oneOf('gate'), gate: num, shut: bool }),
   clear: thing<Extract<Order, { kind: 'clear' }>>({ kind: oneOf('clear'), at: spot }),
 })
+/** `area`: the shape of a storm's zone; the zoo's storms have none. */
+export const stormsShape = (area: Maybe<HeartId>): Shape<Storms> => thing<Storms>({ n: num, since: num, now: maybe(thing<Storm>({ pen: num, area, on: num, told: num, went: flag, shut: flag })) })
 export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedOrder>({ tick: num, order })), tick: num })
 export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, killed: num, kind: caseKind, rain: bool, seconds: num, menHurt: num,
@@ -93,7 +97,7 @@ const walking = {
 export const runShape: Shape<RunKept> = thing<RunKept>({
   ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
   met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer), waiting: maybe(list(offer)), gone: maybe(list(thing<Gone>({ pen: num, species, name: str, to: goneTo, on: num, told: flag }))),
-  unrest: later(mapOf(num, num), () => new Map()), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), coaster: maybe(num), openedOn: num, cut: bool,
+  unrest: later(mapOf(num, num), () => new Map()), named: maybe(mapOf(num, num)), first: maybe(num), storms: maybe(stormsShape(notKept)), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), coaster: maybe(num), openedOn: num, cut: bool,
   quiet: maybe(num), toSay: maybe(list(oneOf('noDice', 'nothingGreat', 'lease', 'resorts'))),
 }, cameDated)
 

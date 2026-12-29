@@ -73,13 +73,41 @@ export function setsOver(walks: Walks, to: HeartId, ways: readonly Way[], p: { r
   return true
 }
 
-/** After the walkers' tick: whoever has come to an arch is on the other side of it. */
-export function crossOver(walks: Walks): void {
+/** Somebody who gets no further walks home from there, to a door of the zone he is in: he is no longer under way. */
+function walksHome(run: Run, was: Party, at: number, door: number): false {
+  if (run.parties.includes(was)) run.parties.splice(run.parties.indexOf(was), 1)
+  if (door < 0) return false
+  const p = entersUncounted(run, { id: run.nextParty++, size: was.size, home: door, came: -1, wants: 0, legs: was.legs })
+  p.at = p.to = at
+  p.seen.push(...was.seen)
+  ;({ spentM: p.spentM, thought: p.thought, thoughtAt: p.thoughtAt } = was)
+  goesOver(was, p, 0, 0)
+  return false
+}
+/**
+ * One end of a trip is closed for a storm, `ahead` the one he is on his way to: nobody goes there by the arch to see anything, and at its station nobody gets on or off (the coordinator, 2026-12-29). Whoever comes to
+ * the stairs or stands in the line goes home from there on foot, to his own door or by the road; a cabin on its way there takes him back. True: still under way; false: no longer; null: as on any other day.
+ */
+function whileClosed(t: Trip, run: Run, ahead: boolean): boolean | null {
+  const { line } = t.way, about = run.parties.includes(t.party), [stop, cell, door] = t.there ? [line?.into, t.way.into, run.offers?.homes[t.way.into] ?? -1] : [line?.out, t.way.out, t.way.door]
+  // On foot he goes home as always, also into it; and out of it.
+  if (stop === undefined && (t.there || !ahead)) return null
+  if (about && t.party.doing === 'ride') { if (ahead && t.party.ride!.to !== stop) t.party.ride = { ...t.party.ride!, to: stop! }; return true }
+  if (about && !(t.rides && t.party.doing === 'wait')) return true
+  // Down on the other side as it was closed.
+  if (!about && t.party.ride?.done) return null
+  return t.party.thought === 'scared' ? false : walksHome(run, t.party, cell, door)
+}
+
+/** After the walkers' tick: whoever has come to an arch is on the other side of it. `closed`: zones into which nobody goes just now. */
+export function crossOver(walks: Walks, closed: (id: HeartId) => boolean = () => false): void {
   const trips = under.get(walks)
   if (!trips?.length) return
   const left = trips.filter((t) => {
     const [here, beyond] = t.there ? [t.to, t.way.from] : [t.way.from, t.to], run = walks.get(here)?.run, next = walks.get(beyond)?.run
     if (!run || !next) return false
+    const still = closed(here) || closed(beyond) ? whileClosed(t, run, closed(beyond)) : null
+    if (still !== null) return still
     if (run.parties.includes(t.party)) return true
     // Whom an alarm has sent home on the way is not on the other side of the arch.
     if ((!t.there && t.party.thought === 'scared') || t.party.at !== t.party.home) return false

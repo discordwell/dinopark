@@ -7,6 +7,7 @@ import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { BIG_ONE, RATING } from '../data/areas.ts'
 import { MONTH_TICKS, TOLD, UNREST } from '../data/breaks.ts'
+import { STORM } from '../data/storm.ts'
 import { LAB } from '../data/breeding.ts'
 import { COASTER_ANSWERS, COASTER_CLEAR } from '../data/coaster.ts'
 import { WILD } from '../data/control.ts'
@@ -78,6 +79,7 @@ describe('the handbook takes its numbers from the tables', () => {
     ['Half of the hungry predators starve', herdNight(null, { kind: 'velociraptor', n: 10 }, { feeds: 0, cover: 0, water: false, cells: 0 }).starved === 5],
     ['and half of the rest', Math.abs((weak.food - 1) / (full.food - 1) - 0.5) < 1e-9],
     ['and half of the babies get it', eggsMay({ marking: ['stripes', null] }, {}, 'marking').filter((p) => p.includes('stripes')).length === 2],
+    ['half a month before', STORM.told === 0.5],
     ['Weak traits pay half', fills(order, { species: 'triceratops', genes: { marking: ['stripes', null] } }) === 0.5 && fills(order, { species: 'triceratops', genes: { marking: ['stripes', 'stripes'] } }) === 1],
   ]
   /** Two and three that are no number of a table; nor is "Third" at the head of a row. */
@@ -97,8 +99,8 @@ describe('the handbook takes its numbers from the tables', () => {
     expect([shots('dilophosaurus'), shots('triceratops')]).toEqual([shots('velociraptor'), shots('stegosaurus')])
     expect(UNREST.temper.triceratops).toBe(UNREST.temper.gallimimus)
     expect([PREY.stegosaurus.weight, PREY.stegosaurus.draw]).toEqual([PREY.triceratops.weight, PREY.triceratops.draw])
-    // "A month": of what is told after a clean escape, of rest after any, a new pair's wait, what the laboratory adds.
-    expect([TOLD.clean.months, UNREST.rests, HATCHERY.seasonDays - HATCHERY.soonDays, LAB.writeDays, MONTH_TICKS > 0]).toEqual([1, 1, 1, 1, true])
+    // "A month": of what is told after a clean escape, a new pair's wait, what the laboratory adds.
+    expect([TOLD.clean.months, HATCHERY.seasonDays - HATCHERY.soonDays, LAB.writeDays, MONTH_TICKS > 0]).toEqual([1, 1, 1, true])
     // Triceratops and stegosaurus never reach as high as a track over their pen; most that react to a coaster are disturbed by it, and everybody by a tunnel (running/unrest.ts STIRRED).
     expect(Math.max(COASTER_ANSWERS.triceratops.to, COASTER_ANSWERS.stegosaurus.to)).toBeLessThan(COASTER_CLEAR.pen)
     expect(Object.values(COASTER_ANSWERS).filter((a) => a.stirs >= 0.4).length).toBeGreaterThan(Object.keys(COASTER_ANSWERS).length / 2)

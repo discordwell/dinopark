@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ROAD, type HeartId } from '../data/areas.ts'
 import { LINE } from '../data/gondola.ts'
 import { squareAt } from '../data/squares.ts'
+import { STORM } from '../data/storm.ts'
 import type { Action } from '../frontback/actions.ts'
 import { postAt, ropeOf } from '../frontback/line.ts'
 import { postCells, reaches, soldM } from '../frontback/lineAct.ts'
@@ -15,6 +16,7 @@ import { MONTH_TICKS } from '../running/clock.ts'
 import type { Party } from '../running/state.ts'
 import { together } from '../running/books.ts'
 import { areaAct, landIsle, tryAct, type AreaAct, type AreaRefusal } from './acts.ts'
+import { closedFor } from './escapes.ts'
 import { ISLAND, frameOf, lineBy, overHis, postBy, postsBy } from './farGround.ts'
 import { farBetween } from './farPlayers.ts'
 import { readFar } from './farRead.ts'
@@ -119,6 +121,38 @@ describe('what it does', () => {
     expect(came.size).toBeGreaterThan(0)
     expect(home.size).toBeGreaterThan(0)
     expect(bookedM).toBeGreaterThan(0)
+  }, 60_000)
+
+  // The coordinator, 2026-12-29, as storms and such lines came together.
+  it('has nobody get on or off in a zone that is closed for a storm, and strands nobody there', () => {
+    const r = startIsle({ ...hung, guests: 60, cashM: 100 }), pen = areaOf(hung, east)!.site.pens[0]!.id
+    const on = (id: HeartId): Party[] => walkOf(r, id)!.parties.filter((p) => p.ride?.line === line.id && !p.ride.tour), doing = (id: HeartId, what: Party['doing']): Party[] => on(id).filter((p) => p.doing === what)
+    let shutFor = 0, turned = 0, byRoad = 0, riders = 0
+    for (let round = 0; round < 6; round++) {
+      // At another moment each time: with some in the cabin on the way there, some there, some in the line for home.
+      for (let i = 0; i < 700 + round * 90 || !(doing(west, 'ride').length || doing(east, 'wait').length); i++) { if (i > 4 * MONTH_TICKS) throw new Error('nobody rides over'); tickIsle(r) }
+      riders += doing(east, 'wait').length
+      r.isle = { ...r.isle, storms: { n: 0, since: 0, now: { pen, area: east, told: r.tick, on: r.tick + Math.round(MONTH_TICKS * STORM.empties), shut: true, went: true } } }
+      // A cabin that stands at the station as it is closed has let out whoever was in it.
+      tickIsle(r)
+      const aboard = new Set([...doing(west, 'ride'), ...doing(east, 'ride')]), there = new Set(walkOf(r, east)!.parties)
+      riders += aboard.size
+      for (;;) {
+        tickIsle(r)
+        if (!closedFor(r.isle, east, r.tick)) break
+        shutFor++
+        expect(doing(east, 'wait'), 'in the line of the closed zone').toEqual([])
+        for (const p of [...doing(east, 'ride'), ...doing(west, 'ride')]) expect(aboard.has(p), 'has got on since').toBe(true)
+        for (const p of walkOf(r, east)!.parties) if (!there.has(p)) { there.add(p); const was = cameOver(p); expect(was, 'somebody new in the closed zone').toBeDefined(); expect(was!.dx).toBe(0); byRoad++ }
+        for (const p of walkOf(r, west)!.parties) { const was = cameOver(p); if (was && was.dx === 0 && aboard.has(was.as)) { aboard.delete(was.as); turned++ } }
+      }
+      r.isle = { ...r.isle, storms: { n: 0, since: r.tick } }
+    }
+    expect(shutFor).toBeGreaterThan(6 * MONTH_TICKS * (STORM.empties + STORM.lasts) - 20)
+    expect(riders).toBeGreaterThan(5)
+    expect([turned > 0, byRoad > 0]).toEqual([true, true])
+    // Open again it is ridden as before.
+    for (let i = 0; !doing(west, 'ride').length; i++) { expect(i).toBeLessThan(3 * MONTH_TICKS); tickIsle(r) }
   }, 60_000)
 })
 

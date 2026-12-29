@@ -25,7 +25,7 @@ export const CSS = `
 /* Four teams: their trucks smaller, so that all of the bar has its place. */
 .ctl-bar.many .ctl-card{min-width:0;padding-right:calc(9px*var(--u));gap:calc(2px*var(--u))}
 .ctl-bar.many .ctl-card canvas{width:calc(50px*var(--u));height:calc(50px*var(--u))}
-.ctl-bar.many .ctl-arms span{width:calc(94px*var(--u))}
+.ctl-bar.many .ctl-arms button{width:calc(94px*var(--u))}
 .ctl-card b{display:block;pointer-events:none}
 .ctl-card i{display:flex;align-items:center;gap:calc(4px*var(--u));height:calc(18px*var(--u));margin:calc(4px*var(--u)) 0 calc(12px*var(--u));font-style:normal;pointer-events:none}
 .ctl-card i s{display:flex;text-decoration:none;margin-right:calc(-1.5px*var(--u))}
@@ -42,14 +42,14 @@ export const CSS = `
 .ctl-card:hover{border-color:${LOOK.crew}}
 .ctl-card.on{background:${LOOK.crew};color:#140c00;border-color:${LOOK.crew};cursor:grabbing}
 .ctl-card.on svg{color:#140c00}
-.ctl-card.off{color:${LOOK.dim};cursor:default;border-color:${LOOK.panelLine};opacity:.55}.ctl-arms{display:flex;border:1px solid ${LOOK.panelLine};background:#0f1618;padding:0;flex:0 0 auto;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
-.ctl-arms span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(8px*var(--u));width:calc(108px*var(--u));font-size:calc(15px*var(--u));color:#b9c6c9}
+.ctl-card.off{color:${LOOK.dim};cursor:default;border-color:${LOOK.panelLine};opacity:.55}.ctl-arms{display:flex;border:1px solid ${LOOK.panelLine};background:#0f1618;flex:0 0 auto}
+.ctl-arms button{padding:0;border:0;background:none;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(8px*var(--u));width:calc(108px*var(--u));font-size:calc(15px*var(--u));color:#b9c6c9}
 .ctl-arms svg{width:calc(56px*var(--u));height:calc(20px*var(--u))}
-.ctl-arms span.on.stun{background:#15323b;color:#a9e2f2;box-shadow:inset 0 calc(-4px*var(--u)) ${LOOK.asleep}}
-.ctl-arms span.on.lethal{background:#3b120e;color:#ffb1a8;box-shadow:inset 0 calc(-4px*var(--u)) ${LOOK.out}}
-.ctl-arms:hover span:not(.on){color:#fff}
+.ctl-arms button.on.stun{background:#15323b;color:#a9e2f2;box-shadow:inset 0 calc(-4px*var(--u)) ${LOOK.asleep}}
+.ctl-arms button.on.lethal{background:#3b120e;color:#ffb1a8;box-shadow:inset 0 calc(-4px*var(--u)) ${LOOK.out}}
+.ctl-arms button:hover:not(.on){color:#fff}
 .ctl-arms b{font:600 calc(11.5px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap;margin-top:calc(-4px*var(--u))}
-.ctl-arms.off{cursor:default}.ctl-arms.off span{background:none!important;box-shadow:none!important;color:${LOOK.dim}!important}
+.ctl-arms.off button{cursor:default;background:none!important;box-shadow:none!important;color:${LOOK.dim}!important}
 .ctl-key{position:relative;display:flex}
 .ctl-key>kbd{position:absolute;left:50%;top:calc(-19px*var(--u));transform:translateX(-50%);padding:calc(3px*var(--u)) calc(8px*var(--u));border:1px solid ${LOOK.panelLine};background:${LOOK.panel};color:${LOOK.line};font:700 calc(11.5px*var(--u))/1 ${LOOK.font};letter-spacing:.04em;text-transform:none;pointer-events:none}
 .ctl-card>kbd{position:absolute;left:calc(5px*var(--u));top:calc(5px*var(--u));color:inherit;opacity:.75;font:700 calc(11.5px*var(--u))/1 ${LOOK.font}}
@@ -57,7 +57,6 @@ export const CSS = `
 .ctl-clear svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-clear b{display:block;margin-top:calc(6px*var(--u));font:600 calc(12px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
 .ctl-clear:hover{background:#12241b}
-.ctl-clear.on{background:${LOOK.gate};color:#04120a}
 .ctl-clear.waits{color:${LOOK.dim};border-color:${LOOK.panelLine}}
 .ctl-clear u{position:absolute;left:0;bottom:0;height:calc(4px*var(--u));background:${LOOK.gate}}
 .ctl-room{flex:1 1 0;min-width:0;pointer-events:none}
@@ -128,20 +127,20 @@ export interface Bar {
   readonly root: HTMLElement
   /** By the team's number among the units; the keepers have none. */
   readonly cards: ReadonlyMap<number, HTMLElement>
-  readonly arms: HTMLElement
+  readonly arms: Readonly<Record<Arms, HTMLElement>>
   readonly clear: HTMLElement
   /** There while nothing is loose. */
   readonly leave: HTMLElement
-  /** `arms`: what the switch shows; `clears`: he is to point at a place. */
-  sync(e: Escape, chosen: number | null, arms: Arms, clears: boolean): void
+  /** `arms`: which of the two is lit. */
+  sync(e: Escape, chosen: number | null, arms: Arms): void
   /** What is called over a team's card, by its number, or over the button that clears; null: nobody calls. */
   calls(says: { readonly over: number | 'clear'; readonly text: string } | null): void
   /** The whole of it in pictures, once it is over. */
   bill(r: EscapeResult): void
 }
 
-/** `numbers`: a numeral for a team that has one like it, the same on its card and beside it on the map. */
-export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<number, string>): Bar {
+/** `numbers`: a numeral for a team that has one like it, the same on its card and beside it on the map. `big`: it is the great one. */
+export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<number, string>, big = false): Bar {
   const root = document.createElement('div')
   const make = (cls: string, html = '', tag = 'div'): HTMLElement => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el }
   const bar = make(e.units.length > 4 ? 'ctl-bar many' : 'ctl-bar'), cards = new Map<number, HTMLElement>()
@@ -154,12 +153,12 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     cards.set(u.id, card)
   }
   const keyed = (el: HTMLElement, key: string): HTMLElement => { const at = make('ctl-key'); at.append(el, make('', key, 'kbd')); return at }
-  const arms = make('ctl-arms', (['stun', 'lethal'] as const).map((a) => `<span class="${a}">${ICON[a]}${ARMS_WORD[a]}<b>${ARMS_SMALL[a]}</b></span>`).join(''), 'button')
-  arms.setAttribute('role', 'switch')
-  const clear = make('ctl-clear', `${ICON.clear}<span>${CLEAR.says}<b></b></span><u></u>`, 'button'), clears = keyed(clear, CLEAR.key), small = clear.querySelector('b')!, waits = clear.querySelector('u')!
+  const arms = { stun: make('stun', '', 'button'), lethal: make('lethal', '', 'button') }, two = make('ctl-arms')
+  for (const a of ['stun', 'lethal'] as const) { arms[a].innerHTML = `${ICON[a]}${ARMS_WORD[a]}<b>${ARMS_SMALL[a]}</b>`; two.append(keyed(arms[a], ARMS_KEY[a])) }
+  const clear = make('ctl-clear', `${ICON.clear}<span>${CLEAR.says}<b>${CLEAR.small}</b></span><u></u>`, 'button'), clears = keyed(clear, CLEAR.key), waits = clear.querySelector('u')!
   const leave = make('ctl-leave', LEAVE_REST, 'button')
   leave.hidden = true
-  bar.append(make('ctl-room'), keyed(arms, ARMS_KEY), clears, leave)
+  bar.append(make('ctl-room'), two, clears, leave)
   const sum = make('ctl-sum'), bill = make('ctl-bill')
   bill.style.display = 'none'
   root.append(sum, bar, bill)
@@ -187,13 +186,13 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       call.textContent = says.text
       ;(says.over === 'clear' ? clears : cards.get(says.over))?.append(call)
     },
-    sync(s, chosen, fires, choosing) {
+    sync(s, chosen, fires) {
       let anew = false
       for (const u of teams) {
         const card = cards.get(u.id)!, off = !armed(u), aimed = u.aim && 'beast' in u.aim ? s.beasts[u.aim.beast]! : null
         // On its way: when it can fire, the same number as over its truck; with nobody to go to, when it is here. The men who are hurt are empty.
         const goes = aimed && loose(aimed) && u.mode !== 'stand' ? aimed : null, left = off ? null : goes ? arrives(s, u, goes) : u.comesAt > s.tick ? (u.comesAt - s.tick) / CONTROL_TICKS : null
-        const seconds = off ? TEAM_IS.nobody : left === null ? '' : Number.isFinite(left) ? `<small>${esc(REACH_IN(goes?.name))}</small> ${clock(left)}${saidIn(left)}` : TEAM_IS.noWay
+        const seconds = off ? (big ? TEAM_IS.gone : `${TEAM_IS.nobody} <small>${TEAM_IS.till}</small>`) : left === null ? '' : Number.isFinite(left) ? `<small>${esc(REACH_IN(goes?.name))}</small> ${clock(left)}${saidIn(left)}` : TEAM_IS.noWay
         const under = `${Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}>${MAN}</s>`).join('')}${seconds ? `<em>${seconds}</em>` : ''}`, key = `${off}|${chosen === u.id}|${u.arms}|${under}`
         if (was.get(u.id) === key) continue
         was.set(u.id, key)
@@ -202,15 +201,10 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         card.querySelector('i')!.innerHTML = under
         card.lastElementChild!.classList.contains('ctl-call') || (card.children[2]!.innerHTML = ICON[u.arms])
       }
-      arms.children[0]!.classList.toggle('on', fires === 'stun')
-      arms.children[1]!.classList.toggle('on', fires === 'lethal')
-      arms.setAttribute('aria-checked', String(fires === 'lethal'))
-      arms.classList.toggle('off', nobodyLeft(s))
+      for (const a of ['stun', 'lethal'] as const) { arms[a].classList.toggle('on', fires === a); arms[a].setAttribute('aria-pressed', String(fires === a)) }
+      two.classList.toggle('off', nobodyLeft(s))
       const wait = Math.max(0, s.callsAt - s.tick) / ticks(CLEARS.every)
-      clear.classList.toggle('on', choosing)
-      clear.classList.toggle('waits', !choosing && wait > 0)
-      const says = choosing ? CLEAR.which : CLEAR.small
-      if (small.textContent !== says) small.textContent = says
+      clear.classList.toggle('waits', wait > 0)
       if (anew || Number(bar.closest<HTMLElement>('.ctl')?.style.getPropertyValue('--u')) !== of) fits()
       waits.style.width = `${Math.round((wait ? 1 - wait : 0) * 100)}%`
       const text = `${s.killed ? `<span class="dead">${ICON.dead}${s.killed} ${COUNT_WORD.dead}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt} ${COUNT_WORD.men(s.menHurt)}</span>` : ''}`

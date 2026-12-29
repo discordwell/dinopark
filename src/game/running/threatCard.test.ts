@@ -1,0 +1,121 @@
+/**
+ * The Threat window answers the hand. Two strangers of 2026-12-29 pressed "Electric fence $1.0M" with money enough, five times, and nothing was bought: a row had come under the
+ * pointer, and near that place the window took no click any more for as long as it was open.
+ */
+import { afterEach, expect, it, vi } from 'vitest'
+import type { StormRow, ThreatRow } from '../../core/view/threatRows.ts'
+import { createThreatCard, type ThreatCardView } from './threatCard.ts'
+
+interface Fake { innerHTML: string; matches(s: string): boolean; readonly heard: Map<string, ((e: unknown) => void)[]> }
+/** The window's element, whether the pointer is on it, and what the page itself is told. */
+let made: Fake[] = [], over = false
+const page = new Map<string, ((e: unknown) => void)[]>()
+const hears = (on: Map<string, ((e: unknown) => void)[]>) => ({ addEventListener: (kind: string, f: (e: unknown) => void) => void on.set(kind, [...(on.get(kind) ?? []), f]), removeEventListener() {} })
+function fakePage(): HTMLElement {
+  const el = (): unknown => {
+    const heard: Fake['heard'] = new Map(), inside = new Map<string, unknown>()
+    const it = {
+      style: { setProperty() {} }, dataset: {}, className: '', innerHTML: '', textContent: '', hidden: false, offsetWidth: 0, offsetHeight: 0, heard, ...hears(heard),
+      append() {}, prepend() {}, before() {}, remove() {}, contains: () => true, insertAdjacentHTML() {}, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 320, height: 300 }),
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, closest: () => null, matches: (s: string) => s === ':hover' && over,
+      querySelector(s: string) { if (!inside.has(s)) inside.set(s, el()); return inside.get(s) },
+    }
+    made.push(it as unknown as Fake)
+    return it
+  }
+  vi.stubGlobal('window', { ...hears(page), innerWidth: 1280, innerHeight: 800 })
+  vi.stubGlobal('document', { createElement: el, activeElement: null, documentElement: el(), body: el(), ...hears(new Map()) })
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '1' }))
+  vi.stubGlobal('innerWidth', 1280)
+  vi.stubGlobal('innerHeight', 800)
+  for (const kind of ['HTMLInputElement', 'HTMLSelectElement', 'Element', 'HTMLElement']) vi.stubGlobal(kind, class {})
+  return el() as HTMLElement
+}
+afterEach(() => { vi.unstubAllGlobals(); made = []; over = false; page.clear() })
+
+const row = (key: string, more: Partial<ThreatRow> = {}): ThreatRow => ({ key, name: key, species: 'velociraptor', where: 'Zoo', when: 'any time now', soon: true, lacks: null, why: null, fence: { priceM: 1, affordable: true }, fenced: false, ...more })
+/** The window over a ground whose animals can be fenced, and what there is to press on it. */
+function opened(names: string[], cashM = 60) {
+  const wired = new Set<string>(), helped: string[] = [], overlay = fakePage()
+  let storm: StormRow | null = null
+  const card = createThreatCard(overlay, { fence: (keys) => { for (const k of keys) { wired.add(k); cashM -= 1 } }, open() {}, helps: (key, how) => void helped.push(`${key}:${how}`), closes(shut) { storm = storm && { ...storm, shut } }, station: () => void helped.push('station') })
+  const of = (key: string): ThreatRow => (wired.has(key) ? row(key, { fence: null, fenced: true, when: null, soon: false }) : row(key, { fence: { priceM: 1, affordable: cashM >= 1 } }))
+  const draw = (): void => { const view: ThreatCardView = { rows: names.filter((n) => !wired.has(n)).map(of), of, cashM, storm }; card.frame(view, 0.1) }
+  const el = card.el as unknown as Fake
+  card.toggle()
+  draw()
+  const buttons = () => [...el.innerHTML.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(([, says, text]) => ({ text: text!.replace(/<[^>]*>/g, ''), live: !/ disabled|aria-disabled/.test(says!), data: Object.fromEntries([...says!.matchAll(/data-([a-z]+)="([^"]*)"/g)].map((m) => [m[1]!, m[2]!])) }))
+  /** A press where the pointer has been all the while, as a hand that does not move gives it. */
+  const press = (b: { readonly data: Record<string, string> }): void => {
+    over = true
+    for (const kind of ['pointermove', 'pointerdown']) for (const f of page.get(kind) ?? []) f({ clientX: 1088, clientY: 655, target: null })
+    const target = { dataset: b.data, closest: () => target }
+    for (const f of el.heard.get('click') ?? []) f({ target })
+    draw()
+  }
+  return { card, el, wired, helped, names, draw, buttons, press, storms(s: StormRow | null) { storm = s; draw() }, rows: () => [...el.innerHTML.matchAll(/data-action="open" data-key="([^"]*)"/g)].map((m) => m[1]) }
+}
+
+it('answers every live button it has, wherever the pointer stands and whatever has come to it since', () => {
+  const w = opened(['Frank'])
+  w.press(w.buttons().find((b) => b.data.action === 'fence')!)
+  expect([...w.wired]).toEqual(['Frank'])
+  // Others come while it is open; the pointer goes away and comes back to where it was.
+  w.names.push('Otto', 'Nell', 'Rosie')
+  over = false
+  w.draw()
+  expect(w.rows()).toEqual(['Frank', 'Otto', 'Nell', 'Rosie'])
+  for (const name of ['Otto', 'Nell', 'Rosie']) {
+    const button = w.buttons().find((b) => b.data.action === 'fence' && b.data.key === name)!
+    expect(button.live).toBe(true)
+    w.press(button)
+    expect(w.wired.has(name), name).toBe(true)
+  }
+  expect(w.buttons().filter((b) => b.live && b.data.action === 'fence')).toEqual([])
+})
+
+it('moves no row under the pointer: the fenced keep theirs, and whoever comes waits till it has gone', () => {
+  const w = opened(['Frank', 'Otto'])
+  w.press(w.buttons().find((b) => b.data.key === 'Frank' && b.data.action === 'fence')!)
+  w.names.unshift('Louie')
+  w.draw()
+  expect(w.rows()).toEqual(['Frank', 'Otto'])
+  over = false
+  w.draw()
+  expect(w.rows()).toEqual(['Frank', 'Otto', 'Louie'])
+  // Shut and opened again it is a new one.
+  w.card.toggle()
+  w.draw()
+  w.card.toggle()
+  w.draw()
+  expect(w.rows()).toEqual(['Louie', 'Otto'])
+})
+
+it('has the storm over all of them, with the zone to close, and to open again, and a station where none stands', () => {
+  const w = opened([]), of = (action: string) => w.buttons().find((b) => b.data.action === action)
+  expect(w.el.innerHTML).toContain('All fences hold.')
+  w.storms({ where: 'Stables', month: 'June', station: false, shut: false })
+  expect(w.el.innerHTML).toContain('Storm in June: fences without power')
+  expect(w.el.innerHTML).not.toContain('All fences hold.')
+  w.press(of('closes')!)
+  expect(of('closes')).toMatchObject({ text: 'Closed &#10003;', data: { shut: 'yes' } })
+  w.press(of('closes')!)
+  expect(of('closes')).toMatchObject({ text: 'Close it', data: { shut: 'no' } })
+  w.storms({ where: 'The zoo', month: null, station: null, shut: false })
+  expect(of('station')).toBeUndefined()
+  w.storms({ where: 'Stables', month: null, station: false, shut: false })
+  w.press(of('station')!)
+  expect(w.helped).toEqual(['station'])
+  expect(w.card.isOpen()).toBe(false)
+})
+
+it('fences all of them with one button, whose price is theirs together, and says what is missing where it cannot be paid', () => {
+  const all = (w: ReturnType<typeof opened>) => w.buttons().find((b) => b.text.startsWith('Fence all'))
+  expect(all(opened(['Frank']))).toBeUndefined()
+  const poor = opened(['Frank', 'Otto', 'Nell'], 2)
+  expect(all(poor)).toMatchObject({ live: false, text: 'Fence all: $3.0M', data: { needs: '3' } })
+  const w = opened(['Frank', 'Otto', 'Nell'])
+  w.press(all(w)!)
+  expect([...w.wired]).toEqual(['Frank', 'Otto', 'Nell'])
+  expect(all(w)!.live).toBe(false)
+})

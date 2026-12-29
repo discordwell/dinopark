@@ -26,6 +26,8 @@ export interface Case {
   readonly seed: number
   /** On the island: seconds the nearest men are off by the road where no station stands here, and 0 where men stand. Absent in the zoo. */
   readonly road?: number
+  /** He had closed the zone for the storm: there is nobody in it. */
+  readonly empty?: true
 }
 
 /** Where a team is sent: an animal by its number, or a place on the ground. */

@@ -11,7 +11,7 @@ import { islandKept } from '../app/gameSave.ts'
 import { cutJourney, journeyOn, layingOf, layOneNight, legsOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
 import { onToLeg } from '../../core/journey/legs.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
-import { DAY_TICKS } from '../../core/running/clock.ts'
+import { DAY_TICKS, months } from '../../core/running/clock.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import { landIsle } from '../../core/areas/acts.ts'
@@ -24,7 +24,7 @@ import { manyOfAKind } from '../../core/testing/manyOfAKind.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
 import { wokenAfter } from '../../core/testing/wokenAfter.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import type { HeartId } from '../../core/data/areas.ts'
+import { kindOf, type HeartId } from '../../core/data/areas.ts'
 import { isKind } from '../../core/squares/zones.ts'
 import type { Breeds } from '../../core/areas/breeders.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
@@ -63,6 +63,12 @@ export interface AreasPage {
   readonly tellNoSave: () => void
 }
 
+/** Every fence strong, nobody restless, the great one far off, and a storm half a month away. */
+function stormy(isle: Isle): Isle {
+  const areas = isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.map((p) => ({ ...p, fence: 'electric' as const })) } })), at = areas.find((a) => kindOf(a.id) === 'stables' && a.site.pens.length) ?? areas[0]!, tick = isle.day * DAY_TICKS
+  return { ...isle, areas, unrest: [], outs: 1, lastOver: 0, big: null, storms: { n: 0, since: 0, now: { area: at.id, pen: at.site.pens[0]!.id, on: tick + months(0.5), told: tick } } }
+}
+
 export async function startAreas(stage: Stage, params: URLSearchParams, page: AreasPage): Promise<void> {
   const seed = Number(params.get('seed') ?? 1)
   // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` (the first of his) or `&cut=stables1@1,1` on the night of an area as it
@@ -76,6 +82,8 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   let built: Isle | undefined = params.get('many') === '1' ? manyOfAKind(seed, days) : days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'squares') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
   if (built) built = eggsForHim(built)
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
+  // `&storm=1`: with strong fences round everybody, and a storm told over the stables (else the landing) as the page opens.
+  if (built && params.get('storm') === '1') built = stormy(built)
   // `&bred=1`: its animals bred with care, to look at (core/testing/wellBred.ts).
   if (built && params.get('bred') === '1') built = wellBred(built)
   if (asked !== null) {

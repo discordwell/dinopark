@@ -178,18 +178,16 @@ it('says after an escape who is home, who died, and of one that got away whether
 })
 
 // zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came. Day-1 and breeds-4 wired the one that was named, and it got out all the same.
-it('promises of the fence it speaks of what that fence then does: the one named takes twice as long', () => {
+it('promises of a fence what it then does: whoever it was round is named no more', () => {
   let told = 0
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [8, 12]) {
     const { run } = playRunning(seed, 'follower', { days }), t = threatView(run)
-    // Of one that goes alone.
-    if (!t?.says.includes('An electric fence holds twice as long') || t.pens.length !== 1 || !run.met.length) continue
-    const height = (): number => stirsOf(run.park).find((s) => s.pen === t.pen)!.top, was = height()
+    // Of one that is fed.
+    if (t?.pen == null || stirsOf(run.park).find((s) => s.pen === t.pen)!.why !== 'wire') continue
     run.park = { ...run.park, cashM: 50 }
     run.flowM = 0
-    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t.pen!, fence: 'electric' } })).toBe(true)
-    expect(height()).toBe(2 * was)
-    expect(nextNow(run)!.pens[0] !== t.pen || nextNow(run)!.months > 1).toBe(true)
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t.pen, fence: 'electric' } })).toBe(true)
+    expect(nextNow(run)?.pens ?? []).not.toContain(t.pen)
     told++
   }
   expect(told).toBeGreaterThan(1)

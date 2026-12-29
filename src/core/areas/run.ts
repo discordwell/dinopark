@@ -14,7 +14,7 @@ import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { FALLS, MONTH_TICKS, isAt, isLast, isStep, months, ofMonth } from '../running/clock.ts'
-import { walkTick } from '../running/guests.ts'
+import { sendHome, walkTick } from '../running/guests.ts'
 import { ridesChanged, rideTick } from '../running/ride.ts'
 import { keepersTick } from '../running/keepers.ts'
 import { mendTick } from '../running/mends.ts'
@@ -26,7 +26,7 @@ import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { carersMet } from './carers.ts'
 import { askable, billsBy, billsM, guns, herds, leaseTakes, letterComes, letterDue, lettersMet, recordComes, wishesMet, type Passed } from './day.ts'
-import { escapeOver, isOut, talkOf, unrestOn } from './escapes.ts'
+import { closedFor, escapeOver, isOut, talkOf, unrestOn } from './escapes.ts'
 import { givenComes } from './given.ts'
 import { hostDawn, hostPays } from './host.ts'
 import { lostHour } from './lost.ts'
@@ -147,21 +147,23 @@ export function tickIsle(r: IsleRun): void {
   moves(r, -billsM(r.isle) / MONTH_TICKS)
   for (const [line, m] of Object.entries(billsBy(r.isle)) as [BookLine, number][]) book(r, line, m / MONTH_TICKS)
   walked(r)
-  const read = readIsle(r.isle), over = waysOver(r.isle, read), own = ofMonth(tick) >= FALLS ? ownDayNow(r.isle) : null
+  const read = readIsle(r.isle), over = waysOver(r.isle, read), own = ofMonth(tick) >= FALLS ? ownDayNow(r.isle) : null, closed = (id: HeartId): boolean => closedFor(r.isle, id, tick)
   let m = 0
   for (const a of read.areas) {
     const { run } = r.walks.get(a.area.id)!
     run.tick = tick
     for (const [pen, until] of run.shut) if (tick >= until) run.shut.delete(pen)
     if (landed > 0 && read.guests > 0) run.owed += (landed * a.guests) / read.guests
-    const ways = over.get(a.area.id)
-    setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a), own?.area === a.area.id, ways && ((p, roll) => setsOver(r.walks, a.area.id, ways, p, roll, shareOver(a, ways), read.roomM)))
+    // Closed for a storm nobody sets out there, for another zone neither, and whoever is there goes home.
+    const ways = over.get(a.area.id)?.filter((w) => !closed(w.from))
+    if (closed(a.area.id)) sendHome(run)
+    else setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a), own?.area === a.area.id, ways && ((p, roll) => setsOver(r.walks, a.area.id, ways, p, roll, shareOver(a, ways), read.roomM)))
     rideTick(run)
     walkTick(run)
     keepersTick(run)
     if (run.flowM !== 0) { m += run.flowM; run.flowM = 0 }
   }
-  if (over.size > 0) crossOver(r.walks)
+  if (over.size > 0) crossOver(r.walks, closed)
   if (m !== 0) moves(r, m)
 }
 const PLANES: ReadonlySet<number> = new Set(ISLE_MONTH.planes.map(months))

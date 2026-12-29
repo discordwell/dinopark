@@ -83,6 +83,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
     }
   }
   const near = places.filter((p) => p.n > 82 && far(p.s, crowd) < 190 && far(p.s, crowd) > 26 && beasts.every((b) => far(b.at, p.s) > 40))
+  if (c.empty) return e
   for (let i = 0; i < GUESTS.about; i++) {
     const place = i < GUESTS.about * 0.55 || near.length === 0 ? crowd : near[rng.int(near.length)]!.s
     const at = footing(ground, 'foot', inSite({ x: place.x + (rng.next() - 0.5) * 26, y: place.y + (rng.next() - 0.5) * 26 }))

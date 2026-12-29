@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Rect } from '../builder/boxPlace.ts'
 import { BAR_CSS, BAR_HIGH, NARROW, NEWS_HIGH, WINDOW } from './style.ts'
-import { WINDOW_CSS, besideIt } from './window.ts'
+import { STANDS_OUT, WINDOW_CSS, besideIt } from './window.ts'
 
 // The alarm lay over an animal's Move and Sell in a small window: the rule for it stood in the sheet that comes first, and lost to the plain one (2026-12-29).
 it('keeps a window\'s foot clear of the news where that lies on the bar: the last word on it, in the order the sheets are laid', () => {
   const said = [...(BAR_CSS + WINDOW_CSS).matchAll(/(@container page \(max-width:(\d+)px\)\{)?\[data-win\]\{--b-foot:(\d+)px\}/g)].map((m) => [m[2] === undefined ? null : Number(m[2]), Number(m[3])])
   expect(said).toEqual([[null, BAR_HIGH], [NARROW, BAR_HIGH + NEWS_HIGH]])
+})
+
+// Two strangers of 2026-12-29 held "Electric fence $1.0M" for a button that cannot be pressed: under the pointer it was white words on nearly white.
+it('keeps the ground of a button that stands out while the pointer is on it', () => {
+  const pale = [...WINDOW_CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , does]) => does!.includes('background:var(--b-act-over)')).map(([, of]) => of!)
+  expect(pale.length).toBeGreaterThan(0)
+  for (const of of pale) for (const kind of STANDS_OUT.split(',')) expect(/:not\((.*?)\):hover/.exec(of)?.[1]?.split(',')).toContain(kind)
 })
 
 const PAGE: Rect = { left: 8, top: 8, right: 1272, bottom: 748 }, { wide: W, high: H } = WINDOW
