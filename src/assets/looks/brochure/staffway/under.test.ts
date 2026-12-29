@@ -3,7 +3,7 @@ import { Matrix4, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { applyIso, createIsoCamera, isoScreenAt } from '../../../../gfx/rigs/iso.ts'
 import { Cut, tile, type Press, type V } from '../ink.ts'
-import { lifted, toEye, under } from './under.ts'
+import { PRESS, toEye, under } from './under.ts'
 import type { Quarter } from './seam.ts'
 
 const press = { night: false, stock: undefined } as unknown as Press, camera = createIsoCamera()
@@ -50,7 +50,13 @@ describe.each([0, 1, 2, 3] as const)('what lies under the lawn, turned by %i qua
   })
 })
 
-it('a keeper below is set on the lawn where he is seen', () => {
-  const at = lifted(5, -7, 2.4), [a, b] = [onScreen(at.x, 0, at.z), onScreen(5, -2.4, -7)]
-  expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(0.01)
+it('presses a keeper who stands below just as it does the floor he stands on', () => {
+  for (const at of [[5, -4, -7], [5.3, -2.3, -7.1], [5, 0.9, -7]] as const) {
+    const p = new Vector3(at[0], at[1], at[2]).applyMatrix4(PRESS), [a, b] = [onScreen(p.x, p.y, p.z), onScreen(at[0], at[1], at[2])]
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(0.01)
+    // Under whatever stands on the grass, his head too.
+    expect(p.y).toBeLessThan(0.45)
+  }
+  const [floor] = cut(0, WIDE, (m) => m.tri('#ffffff', [5, -4, -7], [6, -4, -7], [5, -4, -6])), foot = new Vector3(5, -4, -7).applyMatrix4(PRESS)
+  expect(foot.y).toBeCloseTo(floor!.at[1], 6)
 })

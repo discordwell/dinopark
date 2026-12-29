@@ -1,6 +1,6 @@
 /**
  * The keepers' tunnels as the day shows them (the owner, 2026-12-29: "it should look like a tunnel and you can build something on top of it! The point of having a tunnel is that
- * you can do that! we can have like things showing a little bit of light where there isn't"). What is behind this seam is one look of them: b.ts, which he chose.
+ * you can do that! we can have like things showing a little bit of light where there isn't"). What is behind this seam is how they look: one sees down into them through a roof of glass (inside.ts).
  *
  * Metres. Every piece is cut about its own origin, the grass at y 0, up +y. The day looks down from the south-east at thirty degrees, always:
  * of whatever stands it sees the faces to +x and to +z of the world, and the tops.
@@ -39,8 +39,12 @@ export interface Run {
   readonly turn: Quarter
   /** The arms, as the bits of `joins`, that go in under a pen's fence at the square's edge: the fence stands on the lawn there, and the door is 4.6 m behind it. */
   readonly fence: number
+  /** The arms, as the bits of `joins`, that lie open to the square's edge and are closed beyond it: by a house, a river, the paving before a mouth, or a pen. All other open arms go on there. */
+  readonly ends: number
   /** One of four, by the place: for what must not look the same on every square. What crosses an edge stays the same in all. */
   readonly pick: Quarter
+  /** Seen with the whole zoo: only what tells where it runs, without floor, lamps and glass one sees through. */
+  readonly far: boolean
 }
 
 /** The door at a pen, inside its fence: 4.6 m from the fence to its middle. Its front, with the wheel, is to +z, and is always one of the two sides the day sees. */
@@ -62,12 +66,16 @@ export interface Mouth {
 export interface Staffway {
   /** One square of it, 24 by 24 m, the tunnel from its middle to the middle of each side it goes on to. It must meet its neighbour there: what crosses the edge is the same in every piece. */
   run(m: Cut, r: Run): void
+  /** The panes of its roof, which one sees through: `tile.pane` a tint, `tile.glint` nearly white where the light lies on it. Whatever is in `run` and nearer to the eye hides them. Not asked for from afar. */
+  glass(m: Cut, r: Run): void
   door(m: Cut, d: Door): void
   mouth(m: Cut, d: Mouth): void
-  /** Metres to either side of its middle line where the meadow grows nothing of its own; 2.7 if it says nothing. */
-  readonly bare?: number
-  /** Where one sees down into it: how deep its floor lies, how far to the side away from the eye they walk on it (the near edge hides the rest), and the cart a keeper goes with there, its foot at the origin and its front to +z. The keepers are the park's own. */
-  readonly inside?: { readonly deep: number; readonly aside: number; cart(m: Cut): void }
+  /** What a keeper goes with below, its foot at the origin and its front to +z. */
+  cart(m: Cut): void
+  /** Metres to either side of its middle line where the meadow grows nothing of its own. */
+  readonly bare: number
+  /** How deep its floor lies, and how far to the side away from the eye they walk on it: the near edge hides the rest. */
+  readonly floor: { readonly deep: number; readonly aside: number }
 }
 
 export const LIT: readonly Lit[] = ['still', 'serves', 'tooFar']

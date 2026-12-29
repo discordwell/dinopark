@@ -3,6 +3,7 @@
  * at one angle, through a lens in which nothing gets smaller. So whatever lies below is pressed up to the grass along the eye's own line: on the screen every point
  * of it stays where it is, and what is nearer still hides what is farther. From any other side it is a picture lying on the ground.
  */
+import { Matrix4 } from 'three'
 import { Cut, tile, type V } from '../ink.ts'
 import type { Quarter } from './seam.ts'
 
@@ -13,11 +14,11 @@ export function toEye(turn: Quarter): readonly [x: number, z: number] {
   const [x, z] = ([[1, 1], [1, -1], [-1, -1], [-1, 1]] as const)[turn]
   return [x * SLANT, z * SLANT]
 }
-/** Where a thing is set on the lawn to be seen where it would be `deep` metres below it. */
-export const lifted = (x: number, z: number, deep: number): { readonly x: number; readonly z: number } => ({ x: x + deep * SLANT, z: z + deep * SLANT })
-
 /** Pressed, the deepest there is lies at the first of these heights over the grass, and what is level with it at the second. */
 const PRESSED = [0.03, 0.4] as const, DEEPEST = 14
+const pressed = (y: number): number => PRESSED[0] + (PRESSED[1] - PRESSED[0]) * (1 + y / DEEPEST)
+/** The same for a whole thing that stands below, a keeper or his cart: in a group that has this matrix it lies among what is pressed as it stands, before the far wall and behind an arch. */
+export const PRESS = ((): Matrix4 => { const by = (PRESSED[1] - PRESSED[0]) / DEEPEST, on = pressed(0) * SLANT, x = (by - 1) * SLANT; return new Matrix4().set(1, x, 0, on, 0, by, 0, pressed(0), 0, x, 1, on, 0, 0, 0, 1) })()
 /** The day's three values of a flat ink, by how a facet lies to the sun (press.ts): pressed flat, every facet would have the first. */
 const SUN: V = [-0.479, 0.538, 0.694], VALUES = { level: [1, 1, 1], lit: [0.99, 0.98, 0.95], dark: [0.77, 0.84, 0.89] } as const
 /** These have no such value by day. */
@@ -59,7 +60,7 @@ export function under(m: Cut, turn: Quarter, hole: readonly (readonly [x: number
     let shape: P[] = kept(corners, (p) => -p[1]).map(([x, y, z]) => [x - y * ex, y, z - y * ez])
     hole.forEach(([x, z], i) => { const [x1, z1] = hole[(i + 1) % hole.length]!; if (shape.length > 2) shape = kept(shape, (p) => round * ((x1 - x) * (p[2] - z) - (z1 - z) * (p[0] - x))) })
     if (shape.length < 3) return
-    const high = shape.map(([x, y, z]): P => { const h = PRESSED[0] + (PRESSED[1] - PRESSED[0]) * Math.max(0, 1 + y / DEEPEST); return [x + h * ex, h, z + h * ez] })
+    const high = shape.map(([x, y, z]): P => { const h = pressed(Math.max(-DEEPEST, y)); return [x + h * ex, h, z + h * ez] })
     const [p, q, r] = [high[0]!, high[1]!, high[2]!], up = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2])
     lay(up < 0 ? high.reverse() : high, shaded)
   })

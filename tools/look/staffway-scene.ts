@@ -4,10 +4,13 @@ import type { EntityView } from '../../src/contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import { H, KIND, W, doorOf, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../src/core/frontback/park.ts'
 import { parkAtRound } from '../../src/core/frontback/play.ts'
-import { atRails, belowAt, cartBelow, chooseStaffway, litWays, runEntity, staffwayLook, staffwayOf } from '../../src/game/builder/staffway.ts'
+import { atRails, belowViews, chooseStaffway, fromAfar, litWays, runEntity, staffwayOf, tunnelled } from '../../src/game/builder/staffway.ts'
 import { dayPlanner } from '../../src/game/builder/dayPlan.ts'
 import { fbEntities, fbExhibits, fbMeadow } from '../../src/game/builder/fbScene.ts'
 import { splitStill } from '../../src/game/builder/still.ts'
+import { apart } from '../../src/game/builder/belowGround.ts'
+import { PRESS } from '../../src/assets/looks/brochure/staffway/index.ts'
+import { PLAN_LOOK } from '../../src/core/data/planLook.ts'
 import { createEntityLayer } from '../../src/game/render/entities.ts'
 import { shoot } from './cut-view.ts'
 import { rowOfPens, testPlace } from './staffway-park.ts'
@@ -37,7 +40,7 @@ function wayOf(p: FbPark, pen: FbPen): number[] {
 }
 
 export function photograph(dir: string, look: string, names: readonly string[], seed: number, player: 'careful' | 'optimiser'): void {
-  chooseStaffway(look === 'road' ? null : look)
+  chooseStaffway(look === 'road' ? null : 'inside')
   const p = parkAtRound(seed, player, 5), all = park(p)
   const yard = p.buildings.find((b) => b.kind === 'yard') ?? p.buildings.find((b) => b.kind === 'lab')!
   const fed = p.pens.filter((x) => penEnds(x).back >= 0 && isLane(p.kind[penEnds(x).back]!)), far = fed.reduce((a, b) => (wayOf(p, b).length > wayOf(p, a).length ? b : a))
@@ -46,7 +49,9 @@ export function photograph(dir: string, look: string, names: readonly string[], 
   const snap = (name: string, at: At, half: number, extra: readonly EntityView[] = [], evening = 0, of = all, stands: readonly Object3D[] = []): void => {
     if (names.length && !names.includes(name)) return
     const D = 1600, dir45 = Math.SQRT1_2 * Math.cos(Math.PI / 6), eye = [at.x + D * dir45, D / 2, at.z + D * dir45] as const
-    shoot(`${dir}/${name}.png`, [laid([...of, ...extra], at, half * 3.2), ...stands], { eye, at: [at.x, 0, at.z], width: 960, height: 600, light: 'day', plan: { half, ground: GROUND, evening } })
+    const { above, below } = apart([...of, ...extra]), wide = half >= PLAN_LOOK.farPlan.fromHalfHeight, pressed = new Group()
+    if (!wide) { pressed.add(laid(below, at, half * 3.2)); pressed.matrixAutoUpdate = false; pressed.matrix.copy(PRESS) }
+    shoot(`${dir}/${name}.png`, [laid(wide ? above.map(fromAfar) : above, at, half * 3.2), pressed, ...stands], { eye, at: [at.x, 0, at.z], width: 960, height: 600, light: 'day', plan: { half, ground: GROUND, evening } })
     console.log(`${name}: ${Math.round(at.x)}, ${Math.round(at.z)}, half the picture's height ${half} m`)
   }
   /** From a person's own height, looking at a place from so many metres off. */
@@ -59,32 +64,31 @@ export function photograph(dir: string, look: string, names: readonly string[], 
   if (!names.length || names.some((n) => n.startsWith('test'))) {
     const t = testPlace(), its = park(t.park), at = { x: (t.at.x + 0.5) * M, z: (t.at.y + 0.5) * M }, spot = (x: number): At => ({ x: (x + 0.5) * M, z: at.z })
     const people = atRails(t.park).map((g, i): EntityView => ({ key: `at:${i}`, asset: 'person.guest', at: { x: g.x, y: 0.05, z: g.z }, facing: g.facing, clip: 'idle', clipTime: i, scale: 1.6, length: null, tint: 'none', variant: g.variant }))
-    // One pen, and so one keeper on his way below, where a look lets one see him.
-    const his = { x: 11.35 * M, z: at.z }, seen = belowAt(t.park, his.x, his.z), to = Math.PI / 2
-    if (seen) people.push({ key: 'below', asset: 'person.keeper', at: { x: seen.x, y: 0.42, z: seen.z }, facing: to, clip: 'walk', clipTime: 0.3, scale: 1.6, length: null, tint: 'none', variant: 1 }, cartBelow('below:cart', seen, to, 1.6))
+    // One pen, and so one keeper on his way below.
+    const under = (size: number): EntityView[] => belowViews(t.park, 'below', { x: 11.3 * M, z: at.z, facing: Math.PI / 2 }, { variant: 1, clip: 'walk', clipTime: 0.3 }, size)
     const hotel = areaPiece('resort', { full: true }).root
     hotel.position.set((xOf(t.hotel.corner) + 1.5) * M, 0.03, (yOf(t.hotel.corner) + 1.5) * M)
     hotel.scale.setScalar(0.97)
     const line = litWays(t.park, t.pen)
-    snap('test', at, 90, people, 0, its, [hotel])
-    snap('test-near', spot(9.2), 48, people, 0, its, [hotel])
-    snap('test-mouth', spot(3), 26, people, 0, its, [hotel])
-    snap('test-door', spot(12.6), 26, people, 0, its, [hotel])
-    snap('test-walk', spot(5), 24, people, 0, its, [hotel])
-    snap('test-bed', spot(10.6), 24, people, 0, its, [hotel])
-    snap('test-line', at, 90, [...people, ...line], 0, its, [hotel])
+    snap('test', at, 90, [...people, ...under(1.6)], 0, its, [hotel])
+    snap('test-near', spot(9.2), 48, [...people, ...under(1.6)], 0, its, [hotel])
+    snap('test-mouth', spot(3), 26, [...people, ...under(1.6)], 0, its, [hotel])
+    snap('test-door', spot(12.6), 26, [...people, ...under(1.6)], 0, its, [hotel])
+    snap('test-walk', spot(5), 24, [...people, ...under(1.6)], 0, its, [hotel])
+    snap('test-bed', spot(10.6), 24, [...people, ...under(1.6)], 0, its, [hotel])
+    snap('test-line', at, 90, [...people, ...under(1.6), ...line], 0, its, [hotel])
     snap('test-evening', spot(9.2), 60, people, 1, its, [hotel])
   }
   // Three pens in a row: a walk all the way round two, the ordinary back area behind the third.
   if (!names.length || names.some((n) => n.startsWith('two'))) {
     const two = rowOfPens()
-    chooseStaffway(look === 'road' ? null : `${look}.${two.plain}`)
+    chooseStaffway(look === 'road' ? null : `inside.${two.plain}`)
     const both = park(two.park), people = atRails(two.park).map((g, i): EntityView => ({ key: `at:${i}`, asset: 'person.guest', at: { x: g.x, y: 0.05, z: g.z }, facing: g.facing, clip: 'idle', clipTime: i, scale: 1.6, length: null, tint: 'none', variant: g.variant }))
     const at = { x: (two.at.x + 0.5) * M, z: (two.at.y + 0.5) * M }, back = mid(penEnds(two.park.pens.find((q) => q.id === two.round[0])!).back)
     snap('two', at, 88, people, 0, both)
     snap('two-round', back, 40, people, 0, both)
     snap('two-back', mid(penEnds(two.park.pens.find((q) => q.id === two.plain)!).back), 40, people, 0, both)
-    chooseStaffway(look === 'road' ? null : look)
+    chooseStaffway(look === 'road' ? null : 'inside')
   }
   const door = mid(doorOf(yard)), back = mid(penEnds(far).back), pieces = staffwayOf(p)?.pieces ?? []
   snap('zoo', { x: 250, z: 250 }, 190)
@@ -99,7 +103,7 @@ export function photograph(dir: string, look: string, names: readonly string[], 
   const river = [...p.kind.keys()].find((c) => isLane(p.kind[c]!) && p.terrain[c] === 'water')
   if (river !== undefined) snap('river', mid(river), 27)
   snap('evening', door, 60, [], 1)
-  if (staffwayLook()) {
+  if (tunnelled()) {
     const way = new Set(wayOf(p, far)), over = pieces.filter((e) => e.asset === 'staff.tunnel' && way.has(Math.floor(e.at.z / M) * W + Math.floor(e.at.x / M))), as = (lit: 'serves' | 'tooFar', n: number): EntityView => { const e = over[n]!, [, cell, mask, ground] = e.key.split(':'); return runEntity(Number(cell), Number(mask), ground as 'grass', lit) }
     snap('serves', back, 90, over.map((_, n) => as('serves', n)))
     snap('serves-near', back, 40, over.map((_, n) => as('serves', n)))

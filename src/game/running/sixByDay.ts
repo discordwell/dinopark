@@ -21,7 +21,7 @@ import { yardOf } from '../../core/running/carers.ts'
 import type { Run } from '../../core/running/state.ts'
 import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
-import { BELOW_Y, belowAt, cartBelow, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
+import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
 /** Shares of a month: when two of them sit on the bench; when the tin goes to Abara, and till when it stands there; when the two carry the bucket; and when Lindqvist's daughter is there. A round takes a keeper a good part of it, and so does a walk to somebody else. */
@@ -259,11 +259,7 @@ export function createSixByDay(): SixByDay {
       }
       for (const [who, m] of men) {
         const scene = scenes.get(who), there = scene !== undefined && !m.moves && !m.lane && !m.halts
-        if (!seenThere(g.site, m.x, m.z)) {
-          const under = belowAt(g.site, m.x, m.z)
-          if (under) out.push({ key: `six:${who}`, asset: 'person.keeper', variant: KEEPER_SIX + who, at: { x: under.x, y: BELOW_Y, z: under.z }, facing: m.facing, clip: m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3, scale: size, length: null, tint: 'none' }, cartBelow(`six:${who}:cart`, under, m.facing, size))
-          continue
-        }
+        if (!seenThere(g.site, m.x, m.z)) { out.push(...belowViews(g.site, `six:${who}`, m, { variant: KEEPER_SIX + who, clip: m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3 }, size)); continue }
         const aside = there ? (scene.bench ?? 0) * size : 0, at: Place ={ x: m.x + Math.cos(m.facing) * aside, z: m.z - Math.sin(m.facing) * aside, facing: m.facing }
         out.push({
           key: `six:${who}`, asset: 'person.keeper', variant: KEEPER_SIX + who, at: { x: at.x, y: 0.12, z: at.z }, facing: at.facing,

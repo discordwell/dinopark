@@ -37,6 +37,8 @@ import { framing, glideOn, type Framed, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
 import { clearInside } from './rideRoom.ts'
 import { splitStill } from './still.ts'
+import { apart, createBelow } from './belowGround.ts'
+import { fromAfar } from './staffway.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayPlanner } from './dayPlan.ts'
 import { dressPens, onDecks } from './dayPens.ts'
@@ -352,6 +354,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length,PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
   const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
+  const below = createBelow(stage.scene)
   // The walk's flags, swinging (art/crowd).
   const flutter = createFlutter(movingRoot)
   /**
@@ -592,7 +595,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // art/morning2's wide plan: standing wire as its far variant (a key of its own, so the instances are made again).
       const half = halfHeight(pointer.view().step)
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
-      const { still: all, moving } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
+      const { still: all, moving: goes } = splitStill(far ? amble(entities, pens).map((e) => fromAfar(farWire(e))) : amble(entities, pens))
+      const { above: moving, below: under } = apart(goes)
+      below.draw(far ? [] : under)
       const still = all.filter((e) => !isGarden(e))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).

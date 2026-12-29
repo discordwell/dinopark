@@ -1,9 +1,9 @@
 /**
  * The keepers' tunnels on the plan: which squares of the staff paths run below, where their doors and mouths stand, and what of today's road on the
- * ground stays (looks/brochure/staffway has the pieces). On trial behind the address (2026-12-29): `?tunnel=b` draws every staff path
- * as a tunnel, `?tunnel=b.12.15` leaves pens 12 and 15 their back area on the ground. Without it nothing here is asked. Drawn only: no rule reads it.
+ * ground stays (looks/brochure/staffway has the pieces). On trial behind the address (2026-12-29): `?tunnel=inside` draws every staff path
+ * as a tunnel, `?tunnel=inside.12.15` leaves pens 12 and 15 their back area on the ground. Without it nothing here is asked. Drawn only: no rule reads it.
  */
-import { ALL_SKY, STAFFWAY_LOOKS, WHOLE, bareBy, cartVariant, insideOf, lifted, doorOf as doorPiece, doorVariant, mouthOf, mouthVariant, runOf, runVariant, shinesOf, type Door, type Lit, type Mouth, type Open, type Quarter, type Run, type Shine, type StaffwayLook } from '../../assets/looks/brochure/staffway/index.ts'
+import { ALL_SKY, FAR, WHOLE, staffway, doorOf as doorPiece, doorVariant, mouthOf, mouthVariant, runOf, runVariant, shinesOf, type Door, type Lit, type Mouth, type Open, type Quarter, type Run, type Shine } from '../../assets/looks/brochure/staffway/index.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { Disc, EntityView, GuestView } from '../../contract/view.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
@@ -15,16 +15,16 @@ import { createRng } from '../../core/rng.ts'
 import { keeperSteps } from '../../core/frontback/rules.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 
-interface Asked { readonly look: StaffwayLook; /** The pens that keep their back area on the ground. */ readonly road: ReadonlySet<number> }
+interface Asked { /** The pens that keep their back area on the ground. */ readonly road: ReadonlySet<number> }
 let asked: Asked | null = null, lines = new WeakMap<FbPark, Map<number, readonly EntityView[]>>()
 export function chooseStaffway(word: string | null): void {
-  const [look, ...road] = word?.split('.') ?? []
+  const [on, ...road] = word?.split('.') ?? []
   lines = new WeakMap()
   above = new WeakMap()
-  asked = STAFFWAY_LOOKS.includes(look as StaffwayLook) ? { look: look as StaffwayLook, road: new Set(road.map(Number)) } : null
+  asked = on === 'inside' ? { road: new Set(road.map(Number)) } : null
 }
-/** The look the tunnels have; null: the staff paths are roads. */
-export const staffwayLook = (): StaffwayLook | null => asked?.look ?? null
+/** Whether the staff paths are tunnels. */
+export const tunnelled = (): boolean => asked !== null
 /** Whether a pen is served from below. */
 export const fromBelow = (pen: number): boolean => asked !== null && !asked.road.has(pen)
 
@@ -48,26 +48,27 @@ export function doorAt(side: Turn, gate: { readonly x: number; readonly z: numbe
 /** A pen's door in place of its gate at the back. */
 export function doorEntity(key: string, side: Turn, gate: { readonly x: number; readonly z: number }, tint: EntityView['tint'] = 'none', lit: Lit = 'still'): EntityView {
   const d = doorAt(side, gate)
-  return entity(key, 'staff.door', d.x, d.z, d.facing, doorVariant(asked!.look, { from: d.from, lit, turn: quarters(d.facing) }), tint)
+  return entity(key, 'staff.door', d.x, d.z, d.facing, doorVariant({ from: d.from, lit, turn: quarters(d.facing) }), tint)
 }
 
 /** One square of it, by the sides it goes on to (1 north, 2 east, 4 south, 8 west), and what of each lies open to the sky: one of six pieces, turned. */
-export function runEntity(cell: number, mask: number, over: Run['over'], lit: Lit = 'still', open: Run['sky'] = ALL_SKY, pens = 0): EntityView {
-  let joins = mask, turn = 0, sky = open, fence = pens
-  while (![0, 1, 3, 5, 7, 15].includes(joins)) { joins = (joins >> 1) | ((joins & 1) << 3); fence = (fence >> 1) | ((fence & 1) << 3); sky = [sky[1], sky[2], sky[3], sky[0]]; turn++ }
+export function runEntity(cell: number, mask: number, over: Run['over'], lit: Lit = 'still', open: Run['sky'] = ALL_SKY, shut: Pick<Run, 'fence' | 'ends'> = { fence: 0, ends: 0 }): EntityView {
+  let joins = mask, turn = 0, sky = open, { fence, ends } = shut
+  const next = (bits: number): number => (bits >> 1) | ((bits & 1) << 3)
+  while (![0, 1, 3, 5, 7, 15].includes(joins)) { joins = next(joins); fence = next(fence); ends = next(ends); sky = [sky[1], sky[2], sky[3], sky[0]]; turn++ }
   const { x, z } = middle(cell)
   // Its key says all that it is, for what repeats is laid again by its key.
-  return entity(`tunnel:${cell}:${mask}:${over}:${lit}${open === ALL_SKY ? '' : `:${open.map((o) => o?.join('-') ?? 'x').join()}`}`, 'staff.tunnel', x, z, (-turn * Math.PI) / 2, runVariant(asked!.look, { joins: joins as Run['joins'], over, sky, lit, ...(lit === 'still' ? { turn: (turn % 4) as Quarter, fence, pick: ((cell * 7 + yOf(cell) * 5) % 4) as Quarter } : { turn: 0, fence: 0, pick: 0 }) }), 'none')
+  return entity(`tunnel:${cell}:${mask}:${over}:${lit}${open === ALL_SKY ? '' : `:${open.map((o) => o?.join('-') ?? 'x').join()}`}`, 'staff.tunnel', x, z, (-turn * Math.PI) / 2, runVariant({ joins: joins as Run['joins'], over, sky, lit, ...(lit === 'still' ? { turn: (turn % 4) as Quarter, fence, ends, pick: ((cell * 7 + yOf(cell) * 5) % 4) as Quarter } : { turn: 0, fence: 0, ends: 0, pick: 0 }), far: false }), 'none')
 }
 
 /** Whoever goes down here: a yard's and the laboratory's keepers with their cart. The other houses of the works have a door of their own. */
 const CARTS = (b: Pick<FbBuilding, 'kind'>): boolean => b.kind === 'yard' || b.kind === 'lab'
 function mouthEntity(b: FbBuilding, cell: number, lit: Lit = 'still'): EntityView {
-  const { x, z } = middle(cell), look = asked!.look
-  if (!CARTS(b)) { const facing = b.turn === 'west' || b.turn === 'south' ? EAST : SOUTH; return entity(`mouth:${b.id}`, 'staff.door', x, z, facing, doorVariant(look, { from: 'behind', lit, turn: quarters(facing) }), 'none') }
+  const { x, z } = middle(cell)
+  if (!CARTS(b)) { const facing = b.turn === 'west' || b.turn === 'south' ? EAST : SOUTH; return entity(`mouth:${b.id}`, 'staff.door', x, z, facing, doorVariant({ from: 'behind', lit, turn: quarters(facing) }), 'none') }
   // The house lies behind its door's square: to the south of one that opens north, and so on round.
   const at = ({ north: [SOUTH, 'front'], west: [EAST, 'front'], south: [EAST, 'right'], east: [SOUTH, 'left'] } as const satisfies Record<Turn, readonly [number, Mouth['yard']]>)[b.turn]
-  return entity(`mouth:${b.id}`, 'staff.mouth', x, z, at[0], mouthVariant(look, { yard: at[1], lit, turn: quarters(at[0]) }), 'none')
+  return entity(`mouth:${b.id}`, 'staff.mouth', x, z, at[0], mouthVariant({ yard: at[1], lit, turn: quarters(at[0]) }), 'none')
 }
 
 /**
@@ -121,11 +122,17 @@ export function staffwayOf(park: FbPark, shown: (cell: number) => boolean = () =
   const mouths = new Map<number, FbBuilding>(), into = new Map<number, number>()
   for (const b of park.buildings) if (b.kind !== 'visitorCenter') { const door = doorOf(b); if (door >= 0 && below(door)) mouths.set(door, b) }
   for (const p of park.pens) { const { back } = penEnds(p); if (back >= 0 && below(back)) into.set(back, (into.get(back) ?? 0) | (1 << TURNS.indexOf(p.turn))) }
-  const pieces: EntityView[] = []
+  const pieces: EntityView[] = [], squares = new Map<number, { readonly mask: number; readonly over: Run['over']; readonly sky: Run['sky']; readonly fence: number }>()
   for (let c = 0; c < park.kind.length; c++) {
     if (!below(c)) continue
-    const house = mouths.get(c), mask = joinMask(c, below) | (into.get(c) ?? 0)
-    pieces.push(runEntity(c, mask, house && CARTS(house) ? 'mouth' : park.terrain[c] === 'water' ? 'water' : 'grass', 'still', skyOver(park, c, mask, rails), into.get(c)))
+    const house = mouths.get(c), fence = into.get(c) ?? 0, mask = joinMask(c, below) | fence
+    squares.set(c, { mask, fence, over: house && CARTS(house) ? 'mouth' : park.terrain[c] === 'water' ? 'water' : 'grass', sky: skyOver(park, c, mask, rails) })
+  }
+  for (const [c, { mask, over, sky, fence }] of squares) {
+    // It lies open to the edge there, and beyond that it does not.
+    const ends = TURNS.reduce((n, t, i) => { const to = squares.get(c + TO[t][0] + TO[t][1] * W); return mask & (1 << i) && sky[i]?.[1] === M / 2 && (fence & (1 << i) || to?.over !== 'grass' || to.sky[(i + 2) % 4]?.[1] !== M / 2) ? n | (1 << i) : n }, 0)
+    pieces.push(runEntity(c, mask, over, 'still', sky, { fence, ends }))
+    const house = mouths.get(c)
     if (house) pieces.push(mouthEntity(house, c))
   }
   return { pieces, road }
@@ -170,8 +177,8 @@ function lineOf(park: FbPark, of: number): EntityView[] {
   return out
 }
 
-/** Metres from a door and from a mouth within which keepers are seen; between them they are below. */
-const SEEN = { door: 9, mouth: 13, /** Where one sees on down into it. */ arch: 5 } as const
+/** Metres from a door and from a mouth's arch within which keepers are seen above the ground; between them they are below. */
+const SEEN = { door: 9, mouth: 5 } as const
 let above = new WeakMap<FbPark, readonly (Disc & { readonly pen?: number })[]>()
 /** Whether whoever goes by the staff paths is above the ground at a place. */
 export function seenThere(park: FbPark, x: number, z: number): boolean {
@@ -179,50 +186,49 @@ export function seenThere(park: FbPark, x: number, z: number): boolean {
   let at = above.get(park)
   if (!at) above.set(park, (at = [
     ...park.pens.flatMap((p) => { if (penEnds(p).back < 0) return []; if (!fromBelow(p.id)) return wayOf(park, p).map((c) => ({ ...middle(c), r: M })); const { x, z } = doorstep(p); return [{ x, z, r: SEEN.door }] }),
-    ...park.buildings.filter((b) => b.kind !== 'visitorCenter' && doorOf(b) >= 0).map((b) => ({ ...middle(doorOf(b)), r: insideOf(asked!.look) ? SEEN.arch : SEEN.mouth })),
+    ...park.buildings.filter((b) => b.kind !== 'visitorCenter' && doorOf(b) >= 0).map((b) => ({ ...middle(doorOf(b)), r: SEEN.mouth })),
   ]))
   return at.some((d) => (d.x - x) ** 2 + (d.z - z) ** 2 < d.r * d.r)
 }
-/** How high over the grass they are set who are seen below it: over all that is pressed there (staffway/under.ts). */
-export const BELOW_Y = 0.42
-/** Where whoever goes by the staff paths is seen below, set on the lawn where the eye finds him through the opening; null: there is ground over him, or the look shows nothing of its inside. */
-export function belowAt(park: FbPark, x: number, z: number): { readonly x: number; readonly z: number } | null {
-  const within = asked ? insideOf(asked.look) : null
-  if (!within) return null
+/** Where whoever goes by the staff paths is below, along the wall away from the eye; null: there is ground over him. */
+export function belowAt(park: FbPark, x: number, z: number): { readonly x: number; readonly y: number; readonly z: number } | null {
+  if (!asked) return null
   const c = Math.floor(z / M) * W + Math.floor(x / M), run = runs(park).get(c)
   if (!run) return null
   const at = middle(c), [dx, dz] = [x - at.x, z - at.z], arm = run.runs === 'x' || (run.runs === null && Math.abs(dx) > Math.abs(dz)) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0, open = run.sky[arm], far = Math.max(Math.abs(dx), Math.abs(dz))
-  if (!open || far < open[0] + (open[0] ? CLEAR : 0) || far > open[1] - (open[1] < M / 2 || run.shut & (1 << arm) ? CLEAR : 0)) return null
-  // Along the wall away from the eye; round a bend from the one to the other.
-  const own = run.runs === null ? 0.5 + 0.5 * Math.min(1, far / BEND) : 1, [byX, byZ] = arm % 2 ? [1 - own, own] : [own, 1 - own]
-  return lifted(x - within.aside * byX, z - within.aside * byZ, within.deep)
+  // Round a bend from the one wall to the other; beyond its middle there is no way on.
+  if (!open || far < open[0] || far > (run.mask & (1 << arm) ? open[1] : BEND)) return null
+  const own = run.runs === null ? 0.5 + 0.5 * Math.min(1, far / BEND) : 1, [byX, byZ] = arm % 2 ? [1 - own, own] : [own, 1 - own], { deep, aside } = staffway.floor
+  return { x: x - aside * byX, y: -deep, z: z - aside * byZ }
 }
-/** Metres from where the ground closes over a tunnel within which nobody is seen in it any more: he is as good as under it; and those of a bend. */
-const CLEAR = 2, BEND = 6
-/** A square of it: what lies open, the arms beyond which the next one is closed, and the way it runs; null where it turns or forks. */
-interface Below { readonly sky: Run['sky']; readonly shut: number; readonly runs: 'x' | 'z' | null }
+/** Metres of a bend, from its middle. */
+const BEND = 6
+/** So much larger than life they are drawn below at the most: from high up a guest is three times as large, and the cart would stand in the walls. */
+const LARGEST = 1.8
+/** A keeper below and the cart he goes with, before him, as large as people are drawn; whatever of the two has ground over it is not seen. */
+export function belowViews(park: FbPark, key: string, k: { readonly x: number; readonly z: number; readonly facing: number }, who: Pick<EntityView, 'variant' | 'clip' | 'clipTime'>, size: number): EntityView[] {
+  const scale = Math.min(LARGEST, size), [s, c] = [Math.sin(k.facing), Math.cos(k.facing)], on = (by: number) => belowAt(park, k.x + s * by * scale, k.z + c * by * scale), him = on(0), cart = on(CART.before)
+  if (!him) return []
+  const as = (asset: AssetName, at: { readonly x: number; readonly y: number; readonly z: number }, variant: number): EntityView => ({ ...entity(`${key}:${asset}`, asset, at.x, at.z, k.facing, variant, 'none', at.y), scale })
+  return [{ ...as('person.keeper', him, who.variant ?? 0), clip: who.clip, clipTime: who.clipTime }, ...(cart && on(CART.before + CART.half) ? [{ ...as('staff.cart', cart, 0), clip: 'idle' as const }] : [])]
+}
+/** Metres his cart goes before him, and half its length. */
+const CART = { before: 2.4, half: 1.6 } as const
+/** With the whole zoo in view a tunnel's square is a quieter one, under a key of its own. */
+export const fromAfar = (e: EntityView): EntityView => (e.asset === 'staff.tunnel' ? { ...e, variant: (e.variant ?? 0) + FAR, key: `${e.key}:far` } : e)
+/** A square of it: what lies open, the sides it goes on to, and the way it runs; null where it turns or forks. */
+interface Below { readonly sky: Run['sky']; readonly mask: number; readonly runs: 'x' | 'z' | null }
 const opens = new WeakMap<FbPark, ReadonlyMap<number, Below>>()
 function runs(park: FbPark): ReadonlyMap<number, Below> {
   let out = opens.get(park)
   if (!out) {
     const rails = new Set(roundPens(park).map(({ cell, to }) => `${cell}:${to}`)), ground = groundBelow(park), below = (c: number): boolean => isLane(ground[c]!)
-    const all = new Map<number, Below>(), skies = new Map<number, Run['sky']>()
-    for (let c = 0; c < ground.length; c++) if (below(c) && park.terrain[c] !== 'water') skies.set(c, skyOver(park, c, 15, rails))
-    for (const [c, sky] of skies) {
-      const mask = joinMask(c, below)
-      all.set(c, { sky, shut: TURNS.reduce((n, t, i) => (mask & (1 << i) && skies.get(c + TO[t][0] + TO[t][1] * W)?.[(i + 2) % 4]?.[1] !== M / 2 ? n | (1 << i) : n), 0), runs: !(mask & 5) ? 'x' : !(mask & 10) ? 'z' : null })
-    }
+    const all = new Map<number, Below>()
+    for (let c = 0; c < ground.length; c++) if (below(c) && park.terrain[c] !== 'water') { const mask = joinMask(c, below); all.set(c, { sky: skyOver(park, c, 15, rails), mask, runs: !(mask & 5) ? 'x' : !(mask & 10) ? 'z' : null }) }
     opens.set(park, (out = all))
   }
   return out
 }
-/** A keeper's cart below, before him. */
-export function cartBelow(key: string, at: { readonly x: number; readonly z: number }, facing: number, size = 1): EntityView {
-  return { ...entity(key, 'staff.cart', at.x + Math.sin(facing) * 2.4 * size, at.z + Math.cos(facing) * 2.4 * size, facing, cartVariant(asked!.look), 'none', BELOW_Y), clip: 'idle', scale: size }
-}
-/** The carts of those of them who are seen below, as large as people are drawn. */
-export const cartsFor = (keepers: readonly (GuestView & { readonly y?: number })[], size: number): readonly EntityView[] =>
-  keepers.flatMap((k, i) => (k.y === BELOW_Y ? [cartBelow(`below:${i}`, k, k.facing, size)] : []))
 /** Where a keeper stands who has come up at a pen's door: before it, a step aside. */
 export function doorstep(p: FbPen): { readonly x: number; readonly z: number } {
   const d = doorAt(across(p.turn), gateOf(p)), [s, c] = [Math.sin(d.facing), Math.cos(d.facing)]
@@ -266,7 +272,7 @@ export function waysLit(park: FbPark): readonly { readonly x: number; readonly z
   out = [...(staffwayOf(park)?.pieces ?? []), ...doors].flatMap((e) => {
     const key = `${e.asset}:${e.variant}`, v = e.variant ?? 0
     let of = shines.get(key)
-    if (!of) shines.set(key, (of = shinesOf((m) => { if (e.asset === 'staff.tunnel') { const { look, run } = runOf(v); look.run(m, run) } else if (e.asset === 'staff.door') { const { look, door } = doorPiece(v); look.door(m, door) } else { const { look, mouth } = mouthOf(v); look.mouth(m, mouth) } })))
+    if (!of) shines.set(key, (of = shinesOf((m) => { if (e.asset === 'staff.tunnel') staffway.run(m, runOf(v)); else if (e.asset === 'staff.door') staffway.door(m, doorPiece(v)); else staffway.mouth(m, mouthOf(v)) })))
     const s = Math.sin(e.facing), c = Math.cos(e.facing)
     return of.map(([x, y, z, r]) => ({ x: e.at.x + x * c + z * s - (y > 1 ? y * BEHIND : 0), z: e.at.z - x * s + z * c - (y > 1 ? y * BEHIND : 0), r: r + ROUND + (y > 1 ? 1.5 : 0) }))
   })
@@ -279,7 +285,7 @@ const BARE = { every: 4, mouth: 12 } as const
 export function bareOver(park: FbPark): { readonly grown: readonly number[]; readonly bare: readonly Disc[] } {
   const laid = staffwayOf(park)
   if (!laid) return { grown: [], bare: [] }
-  const grown: number[] = [], bare: Disc[] = [], r = bareBy(asked!.look)
+  const grown: number[] = [], bare: Disc[] = [], r = staffway.bare
   const ground = groundBelow(park), below = (c: number): boolean => isLane(ground[c]!) && !laid.road.has(c)
   for (let c = 0; c < park.kind.length; c++) {
     if (park.kind[c] !== KIND.lane || laid.road.has(c)) continue

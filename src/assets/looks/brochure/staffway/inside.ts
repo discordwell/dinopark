@@ -2,7 +2,7 @@
 import { type Cut, type V, PI, blue, cream, gold, ink, lemon, mint, orange, paper, sea, tile } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { ochre, steel, tyre, zinc } from '../works.ts'
-import { b } from './b.ts'
+import { line, lineIn, ring } from './line.ts'
 import type { Door, Mouth, Quarter, Run, Staffway } from './seam.ts'
 import { SLANT, toEye, under } from './under.ts'
 
@@ -685,18 +685,32 @@ function banks(m: Cut, a: number, b: number, pick: Quarter) {
 
 export const inside: Staffway = {
   bare: half,
-  inside: { deep, aside: 2.4, cart },
+  floor: { deep, aside: 2.4 },
+  cart,
+  glass(m, r) {
+    if (r.lit !== 'still' || r.over !== 'grass') return
+    for (let i = 0; i < 4; i++) {
+      const o = r.sky[i]
+      if (!(r.joins & (1 << i)) || !o) continue
+      m.at([0, 0, 0], (-i * PI) / 2, () => {
+        for (let k = 0; k < 8; k++) {
+          const at = (n: number, d: number): V => [-half * Math.cos((n * PI) / 8), 0.1 + 1.7 * Math.sin((n * PI) / 8), -d]
+          m.surface = k === 2 ? tile.glint : tile.pane
+          m.quad(k < 4 ? '#eafcff' : '#6fc3cf', at(k, o[0]), at(k + 1, o[0]), at(k + 1, o[1]), at(k, o[1]))
+        }
+      })
+    }
+  },
   run(m, r) {
-    // The line in the hand is the one he chose.
-    if (r.lit !== 'still') return b.run(m, r)
+    if (r.lit !== 'still') return line(m, r.joins, r.lit)
     if (r.over === 'grass') passage(m, r)
   },
   door(m, d) {
-    if (d.lit !== 'still') return b.door(m, d)
+    if (d.lit !== 'still') { lineIn(m, d.from, d.lit); return ring(m, d.lit, 5.2, 4.3, 1.4) }
     hatch(m, d)
   },
   mouth(m, d) {
-    if (d.lit !== 'still') return b.mouth(m, d)
+    if (d.lit !== 'still') return ring(m, d.lit, 7, 4.4, 1)
     entrance(m, d)
   },
 }

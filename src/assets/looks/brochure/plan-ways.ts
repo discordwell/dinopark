@@ -9,7 +9,7 @@ const ways = new Set([
   'ground.forest', 'fence.service', 'prop.repair', 'prop.trample',
 ])
 
-/** Wide plan only. After sync and shadowPass, on the identity still
+/** Wide plan only, where a tunnel has no glass (staffway/seam.ts, `far`). After sync and shadowPass, on the identity still
  * group. Restore before the next layout, shadow rebuild or close view. */
 export function batchWays(root: Object3D) {
   const stock = lookStock('builder').stock

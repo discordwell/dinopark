@@ -58,7 +58,7 @@ import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
-import { litWays, staffwayLook } from './staffway.ts'
+import { litWays, tunnelled } from './staffway.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -705,7 +705,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         seen: fed,
         spoils,
         ...(path ? { path: { cells: path, price: money(pr.laid.pathM), ticket: priced(path) } } : {}),
-        ...(lane ? { lane: { cells: lane, price: money(pr.laid.laneM), ticket: priced(lane), below: staffwayLook() !== null } } : {}),
+        ...(lane ? { lane: { cells: lane, price: money(pr.laid.laneM), ticket: priced(lane), below: tunnelled() } } : {}),
       }
     }
     const made = handPreview(placement, mpp)

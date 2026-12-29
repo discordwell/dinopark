@@ -9,7 +9,7 @@ import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS }
 import { FAR_FRONT as front, FAR_GROUND, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
-import { HOLDS, tile, type V } from './ink.ts'
+import { HOLDS, THROUGH, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
@@ -918,6 +918,14 @@ function printShop(night: boolean) {
     fades.defaultAttributeValues = stock.defaultAttributeValues
     fades.transparent = true
   }
+  const glass = night ? undefined : stock.clone()
+  if (glass) {
+    glass.uniforms = stock.uniforms
+    glass.defaultAttributeValues = stock.defaultAttributeValues
+    glass.transparent = true
+    glass.depthWrite = false
+    glass.fragmentShader = stock.fragmentShader.replace(/\}\s*$/, `  gl_FragColor.a=${Object.entries(THROUGH).map(([kind, much]) => `kind==${kind} ? ${much} : `).join('')}1.;\n}`)
+  }
   // A single impression per pixel, even under overlapping canopies.
   const shadow = night
     ? undefined
@@ -1032,5 +1040,5 @@ function printShop(night: boolean) {
     const n = (holes.holeCount.value = Math.min(HOLES, of.length))
     for (let i = 0; i < n; i++) { const h = of[i]!; holes.holes.value[i]!.set(h.x0, h.z0, h.x1, h.z1); holes.holeDeep.value[i] = h.deep }
   }
-  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
+  return { night, stock, fades, glass, shadow, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
 }
