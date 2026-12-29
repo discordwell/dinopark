@@ -7,6 +7,7 @@ import { getAsset, isPlaceholder } from '../../assets/registry.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { StandingGroup } from '../../gfx/standing.ts'
 import { poseShadow } from '../../assets/looks/brochure/motion.ts'
 import { WARNING } from '../../core/data/look.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
@@ -83,6 +84,9 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
   const batches = new Map<string, { readonly from: readonly AssetInstance[]; readonly pack: Pack }>()
   const templates = new Map<string, AssetInstance>()
   let instanced: { readonly keys: string; readonly scenery: InstancedScenery } | null = null
+  /** The views last given, where all of them stand still and none waits: given again, there is nothing to do. */
+  let settled: readonly EntityView[] | null = null
+  const stands = parent instanceof StandingGroup ? parent : null
 
   const templateOf = (e: EntityView): AssetInstance => {
     const variant = e.variant ?? 0
@@ -129,6 +133,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
   }
   return {
     sync(all, frameSeconds = 0, atOnce = Infinity) {
+      if (all === settled) return 0
       let fresh = 0
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
       const repeated = shareStill === true ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
@@ -205,6 +210,8 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
         batches.set(asset, { from, pack })
         parent.add(pack.root)
       }
+      stands?.moved()
+      settled = placed === undefined && oneShots === undefined && fresh <= atOnce && all.every((e) => e.clip === null) ? all : null
       return Math.max(0, fresh - atOnce)
     },
     dispose() {

@@ -1,0 +1,276 @@
+// Usage: node tools/look/even.ts DIST [--at=zoo,zone,corner,ride,evening,night] [--do=parts|tree|minute] [--frames=300] [--seconds=60] [--page=4] [--card=4] [--size=1512x860] [--dots=2] [--top=60] [--ask=QUERY] [--out=FILE.json]
+// What a picture of the game takes, the page's thread and the graphics card apart, at the six places of tools/look/even-places.ts, on this machine's own card. DIST is a page built with
+// tools/look/even-build.ts, so that two commits can be measured by turns. Only one of these at a time, and at a load under 12, which is written beside every row.
+//   parts   unhurried: so many pictures one after another. The page's milliseconds whole and by function (what is called from each counted in it), the card's by its own clock (EXT_disjoint_timer_query_webgl2),
+//           calls and triangles; then the same picture standing still with one part of the scene left out, turn about with the whole: what each part takes of the card and of the page's drawing.
+//   tree    what hangs in the scene, by name, with calls and triangles.
+//   minute  on the clock, as one plays: pictures a second, how many are late, the 99th of a hundred, and where the governor stands (its own account, `__even`), second by second.
+//   shots   a picture of each place, or `--many` of them `--apart` seconds, into `--to`.
+//   --edges=0  with no edge smoothed.  --page=N  the page's thread N times slower (Chrome's own throttle); --card=N  N times the dots drawn for the card, whatever the page asks for; --ask  more of an address, as `even=1`: with the governor.
+import { appendFileSync, createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { loadavg } from 'node:os'
+import { extname, join, resolve } from 'node:path'
+import { chromium, type CDPSession, type Page } from 'playwright'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
+import { NIGHT, PLACES, type EvenPlace, type Hooked } from './even-places.ts'
+
+const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
+const dist = resolve(args.find((a) => !a.startsWith('--')) ?? '.audit/even'), at = flag('at', PLACES.map((p) => p.name).join()).split(','), does = flag('do', 'parts'), frames = Number(flag('frames', '300')), seconds = Number(flag('seconds', '60')), slow = Number(flag('page', '1')), dots = Number(flag('card', '1')), top = Number(flag('top', '60')), ask = flag('ask', ''), out = flag('out', '')
+const [width, height] = flag('size', '1512x860').split('x').map(Number) as [number, number]
+
+interface Drawn { readonly calls: number; readonly triangles: number }
+/** What the page is given before its own scripts: the renderer and its scenes by three's own word to its tools, and the card's clock. */
+type Watched = Hooked & {
+  __three: { renderer: Renderer | null; scenes: Thing[]; card: number[]; own: number; drawn: Drawn; leave: ((o: Thing) => boolean) | null }
+  __timed: { begin(): void; end(): void; all(): Promise<number[]> }
+  __even?: () => unknown
+}
+interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
+interface Renderer { isWebGLRenderer?: true; render(scene: Thing, camera: unknown): void; setPixelRatio(r: number): void; getPixelRatio(): number; readonly info: { render: { calls: number; triangles: number } }; getContext(): WebGL2RenderingContext }
+
+function watches({ dots, smooth }: { dots: number; smooth: boolean }): void {
+  const w = window as unknown as Watched, tools = new EventTarget(), context = HTMLCanvasElement.prototype.getContext
+  if (!smooth) HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, how?: object) { return context.call(this, kind as 'webgl2', kind === 'webgl2' ? { ...how, antialias: false } : how) } as typeof context
+  ;(window as unknown as { __THREE_DEVTOOLS__: EventTarget }).__THREE_DEVTOOLS__ = tools
+  const it: Watched['__three'] = (w.__three = { renderer: null, scenes: [], card: [], own: 0, drawn: { calls: 0, triangles: 0 }, leave: null })
+  tools.addEventListener('observe', (e) => {
+    const { detail } = e as CustomEvent<Renderer & Thing>
+    if (!detail.isWebGLRenderer) { it.scenes.push(detail); return }
+    if (it.renderer) return
+    it.renderer = detail
+    const render = detail.render.bind(detail), ratio = detail.setPixelRatio.bind(detail)
+    detail.setPixelRatio = (r) => ratio(r * Math.sqrt(dots))
+    detail.render = (scene, camera) => {
+      const from = performance.now(), hidden: Thing[] = []
+      if (it.leave) { const look = (o: Thing): void => { if (o.visible && it.leave!(o)) { o.visible = false; hidden.push(o) } else for (const c of o.children) look(c) }; look(scene) }
+      render(scene, camera)
+      for (const o of hidden) o.visible = true
+      it.own += performance.now() - from
+      it.drawn = { calls: it.drawn.calls + detail.info.render.calls, triangles: it.drawn.triangles + detail.info.render.triangles }
+    }
+  })
+  // The card's own clock, a question a picture; an answer comes some pictures later.
+  let gl: WebGL2RenderingContext | null = null, ext: { TIME_ELAPSED_EXT: number } | null = null, now: WebGLQuery | null = null
+  const asked: WebGLQuery[] = []
+  w.__timed = {
+    begin() { gl ??= it.renderer!.getContext(); ext ??= gl.getExtension('EXT_disjoint_timer_query_webgl2') as typeof ext; if (!ext) return; now = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, now!) },
+    end() { if (!ext || !now) return; gl!.endQuery(ext.TIME_ELAPSED_EXT); asked.push(now); now = null },
+    async all() {
+      const ms: number[] = []
+      if (!ext) return ms
+      gl!.flush()
+      for (const q of asked.splice(0)) { for (let i = 0; i < 400 && !gl!.getQueryParameter(q, gl!.QUERY_RESULT_AVAILABLE); i++) await new Promise((r) => setTimeout(r, 2)); ms.push((gl!.getQueryParameter(q, gl!.QUERY_RESULT) as number) / 1e6); gl!.deleteQuery(q) }
+      return ms
+    },
+  }
+}
+
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2' }
+const server = createServer((req, res) => {
+  const path = decodeURIComponent((req.url ?? '/').split('?')[0]!), file = path === `/${NIGHT.at}` ? resolve(NIGHT.file) : join(dist, path === '/' ? 'index.html' : path)
+  if ((!file.startsWith(dist) && path !== `/${NIGHT.at}`) || !existsSync(file) || statSync(file).isDirectory()) return res.writeHead(404).end()
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
+  createReadStream(file).pipe(res)
+})
+await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
+const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--enable-webgl-developer-extensions', '--disable-frame-rate-limit=false'] })
+const mid = (xs: readonly number[], q = 0.5): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))]! : NaN }
+const f = (n: number, d = 1): string => n.toFixed(d)
+const say = (text: string): void => { console.log(text) }
+const load = (): string => loadavg()[0]!.toFixed(1)
+
+async function open(place: EvenPlace): Promise<{ page: Page; cdp: CDPSession; says: string }> {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(flag('dots', '2')) })
+  page.setDefaultTimeout(240_000)
+  page.on('pageerror', (e) => say(`PAGE ERROR ${e.message} ${e.stack?.split('\n').slice(1, 3).join(' | ')}`))
+  page.on('console', (m) => { if (m.type() === 'error') say(`CONSOLE ${m.text().slice(0, 300)}`) })
+  page.on('requestfailed', (r) => say(`NOT FETCHED ${r.url()}`))
+  await page.addInitScript(keepPointerInPage)
+  await page.addInitScript(watches, { dots, smooth: flag('edges', '1') === '1' })
+  await page.goto(`${base}?${place.query}${ask ? `&${ask}` : ''}`)
+  const says = await place.stand(page)
+  return { page, cdp: await page.context().newCDPSession(page), says }
+}
+
+/** So many pictures as fast as they go: the page's part of each, the card's by its own clock, and both together, waited for. */
+async function unhurried(page: Page, n: number, waits: boolean): Promise<{ own: number[]; draw: number[]; card: number[]; whole: number[]; calls: number; triangles: number }> {
+  return page.evaluate(async ({ n, waits }) => {
+    const w = window as unknown as Watched, it = w.__three, gl = it.renderer!.getContext(), px = new Uint8Array(4), own: number[] = [], draw: number[] = [], whole: number[] = [], calls: number[] = [], triangles: number[] = []
+    for (let i = 0; i < n; i++) {
+      it.own = 0; it.drawn = { calls: 0, triangles: 0 }
+      w.__hand(1 / 60)
+      const t = performance.now()
+      w.__timed.begin(); w.__step(1 / 60); w.__timed.end()
+      own.push(performance.now() - t); draw.push(it.own); calls.push(it.drawn.calls); triangles.push(it.drawn.triangles)
+      if (waits) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); whole.push(performance.now() - t) }
+      // The page's other work, and the card's, have room now and then.
+      if (i % 30 === 29) await new Promise((r) => setTimeout(r, 0))
+    }
+    const m = (xs: number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1]!
+    return { own, draw, card: await w.__timed.all(), whole, calls: m(calls), triangles: m(triangles) }
+  }, { n, waits })
+}
+
+interface Node { readonly id: number; readonly callFrame: { readonly functionName: string; readonly url: string; readonly lineNumber: number }; readonly children?: readonly number[] }
+/** Where the page's milliseconds go: each function with all that is called from it, a picture; and by itself. */
+async function profiled(page: Page, cdp: CDPSession, n: number): Promise<{ whole: [string, number][]; self: [string, number][] }> {
+  await cdp.send('Profiler.enable')
+  await cdp.send('Profiler.setSamplingInterval', { interval: 250 })
+  await cdp.send('Profiler.start')
+  await page.evaluate((n) => { const w = window as unknown as Watched; for (let i = 0; i < n; i++) { w.__hand(1 / 60); w.__step(1 / 60) } }, n)
+  const { profile } = await cdp.send('Profiler.stop') as unknown as { profile: { nodes: readonly Node[]; samples: readonly number[]; timeDeltas: readonly number[] } }
+  const by = new Map(profile.nodes.map((q) => [q.id, q])), up = new Map<number, number>()
+  for (const q of profile.nodes) for (const c of q.children ?? []) up.set(c, q.id)
+  const name = (q: Node): string => `${q.callFrame.functionName || '(anon)'} ${q.callFrame.url.split('/').at(-1)!.split('?')[0]!.replace(/-[\w-]{8}\.js$/, '')}:${q.callFrame.lineNumber + 1}`
+  const whole = new Map<string, number>(), self = new Map<string, number>()
+  profile.samples.forEach((s, i) => {
+    const ms = (profile.timeDeltas[i + 1] ?? 0) / 1000 / n, chain = new Set<string>()
+    for (let k: number | undefined = s; k !== undefined; k = up.get(k)) chain.add(name(by.get(k)!))
+    for (const c of chain) whole.set(c, (whole.get(c) ?? 0) + ms)
+    const own = name(by.get(s)!)
+    self.set(own, (self.get(own) ?? 0) + ms)
+  })
+  const order = (m: Map<string, number>): [string, number][] => [...m].sort((a, b) => b[1] - a[1]).slice(0, top)
+  return { whole: order(whole), self: order(self) }
+}
+
+/** What hangs in the scene that is drawn, by the names from its root down, as far as names go. */
+const tree = (page: Page): Promise<{ path: string; calls: number; triangles: number }[]> => page.evaluate(() => {
+  const w = window as unknown as Watched, rows = new Map<string, { calls: number; triangles: number }>()
+  const pathOf = (o: Thing): string => { const names: string[] = []; for (let p: Thing | null = o; p; p = p.parent) names.unshift(p.name || p.type); return names.slice(0, 5).join(' > ') }
+  w.__hand(1 / 60); w.__step(1 / 60)
+  for (const s of w.__three.scenes) if (s.type === 'Scene') {
+    const go = (o: Thing): void => {
+      if (!o.visible) return
+      if (o.geometry && o.isMesh) { const g = o.geometry, k = pathOf(o), was = rows.get(k) ?? { calls: 0, triangles: 0 }; rows.set(k, { calls: was.calls + 1, triangles: was.triangles + (Math.min(g.index?.count ?? g.attributes.position?.count ?? 0, g.drawRange.count) / 3) * (o.count ?? 1) }) }
+      for (const c of o.children) go(c)
+    }
+    go(s)
+  }
+  return [...rows].map(([path, r]) => ({ path, ...r })).sort((a, b) => b.triangles - a.triangles)
+})
+
+/** The same picture, he standing still, with and without what a word finds in its names from the root down, turn about. */
+async function without(page: Page, words: readonly string[]): Promise<{ what: string; card: number; draw: number; calls: number; triangles: number }[]> {
+  return page.evaluate(async ({ words }) => {
+    const w = window as unknown as Watched, it = w.__three, m = (xs: number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1]!, rows: { what: string; card: number; draw: number; calls: number; triangles: number }[] = []
+    const pathOf = (o: Thing): string => { const names: string[] = []; for (let p: Thing | null = o; p; p = p.parent) names.unshift(p.name || p.type); return names.join(' > ') }
+    for (const what of words) {
+      const ask = new RegExp(what), found = new Map<Thing, boolean>(), leaves = (o: Thing): boolean => { let is = found.get(o); if (is === undefined) found.set(o, (is = ask.test(pathOf(o)))); return is }
+      const sides = [{ draw: [] as number[], drawn: it.drawn, card: [] as number[] }, { draw: [] as number[], drawn: it.drawn, card: [] as number[] }]
+      for (let i = 0; i < 60; i++) for (const [k, side] of sides.entries()) {
+        it.leave = k ? leaves : null
+        it.own = 0; it.drawn = { calls: 0, triangles: 0 }
+        w.__timed.begin(); w.__step(0); w.__timed.end()
+        side.draw.push(it.own); side.drawn = it.drawn
+      }
+      it.leave = null
+      const all = await w.__timed.all()
+      all.forEach((ms, i) => sides[i % 2]!.card.push(ms))
+      const [a, b] = sides as [typeof sides[0], typeof sides[0]]
+      rows.push({ what, card: a.card.length ? m(a.card) - m(b.card) : NaN, draw: m(a.draw) - m(b.draw), calls: a.drawn.calls - b.drawn.calls, triangles: a.drawn.triangles - b.drawn.triangles })
+    }
+    return rows
+  }, { words })
+}
+
+/** What the page asks of the card's own library in one picture: how often another program, how many values for it, how much written into its memory. */
+const switches = (page: Page): Promise<Record<string, number>> => page.evaluate(() => {
+  const w = window as unknown as Watched, gl = w.__three.renderer!.getContext() as unknown as Record<string, (...a: unknown[]) => unknown>, n: Record<string, number> = {}, back: (() => void)[] = []
+  const count = (as: string, names: readonly string[], much: (a: unknown[]) => number = () => 1): void => { n[as] = 0; for (const k of names) { const was = gl[k]!; gl[k] = function (...a: unknown[]) { n[as]! += much(a); return was.apply(gl, a) }; back.push(() => { delete gl[k] }) } }
+  count('programs', ['useProgram']); count('single values', ['uniform1f', 'uniform1i', 'uniform2f', 'uniform3f', 'uniform4f', 'uniform2fv', 'uniform3fv', 'uniform1fv']); count('lists of values', ['uniform4fv']); count('matrices', ['uniformMatrix4fv', 'uniformMatrix3fv'])
+  count('kB written', ['bufferSubData', 'bufferData'], (a) => ((a[2] ?? a[1]) as { byteLength?: number }).byteLength ?? 0)
+  w.__hand(1 / 60); w.__step(1 / 60)
+  for (const b of back) b()
+  n['kB written'] = Math.round(n['kB written']! / 1024)
+  return n
+})
+
+/** The same picture at fewer dots, turn about: the card's milliseconds at each. */
+const byDots = (page: Page, ratios: readonly number[]): Promise<number[]> => page.evaluate(async (ratios) => {
+  const w = window as unknown as Watched, it = w.__three, r = it.renderer!, was = r.getPixelRatio(), all: number[] = [], m = (xs: number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1]!
+  for (const k of ratios) {
+    r.setPixelRatio(k)
+    for (let i = 0; i < 70; i++) { if (i >= 10) w.__timed.begin(); w.__step(0); if (i >= 10) w.__timed.end() }
+    const ms = await w.__timed.all()
+    all.push(ms.length ? m(ms) : NaN)
+  }
+  r.setPixelRatio(was)
+  return all
+}, ratios)
+const DOTS = [2, 1.5, 1.25, 1, 0.75]
+
+/** What is left out by turns, by the names things hang under (tree). */
+const PARTS = flag('without', 'what stands|ground.exhibit|platform|patch:|building|growth.clump|ground\\.|suburb;shadows|^Scene > Mesh$;person|shirt|> arm$|> leg$;animal\\.;patch:;what moves;flowers and stones|plant.meadow;the banks|the rope|the drops;^Scene > Group > Group > Mesh$|ground.suburb;look.land;own hands;horror').split(';').filter(Boolean)
+
+/** A minute as one plays it, on the browser's clock. */
+const minute = (page: Page): Promise<{ gaps: number[]; busy: number[]; levels: { at: number; is: unknown }[] }> => page.evaluate((s) => new Promise((done) => {
+  const w = window as unknown as Watched, gaps: number[] = [], busy: number[] = [], levels: { at: number; is: unknown }[] = [], gl = w.__three.renderer!.getContext()
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  let last = 0, began = 0, was = ''
+  const tick = (now: number): void => {
+    if (!began) { began = last = now; requestAnimationFrame(tick); return }
+    const gap = now - last, from = performance.now()
+    last = now
+    gaps.push(gap)
+    w.__hand(Math.min(0.1, gap / 1000)); w.__step(Math.min(0.1, gap / 1000))
+    busy.push(performance.now() - from)
+    const is = w.__even?.(), said = JSON.stringify(is)
+    if (said !== was) { was = said; levels.push({ at: (now - began) / 1000, is }) }
+    if (now - began < s * 1000) requestAnimationFrame(tick); else done({ gaps, busy, levels })
+  }
+  requestAnimationFrame(tick)
+}), seconds)
+
+try {
+  for (const place of PLACES.filter((p) => at.includes(p.name))) {
+    const { page, cdp, says } = await open(place)
+    say(`\n## ${place.name}: ${place.says}; ${says}; ${width} x ${height} at ${flag('dots', '2')}${dots > 1 ? `, ${dots} times the dots` : ''}${slow > 1 ? `, the page ${slow} times slower` : ''}${ask ? `, ${ask}` : ''}; load ${load()}`)
+    const kept: Record<string, unknown> = { place: place.name, says, width, height, dots, slow, ask, load: loadavg()[0] }
+    if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow })
+    // A picture every so many seconds of the place, to see that it is the place: what is measured where nothing is to be seen tells nothing.
+    if (does === 'shots') for (let k = 0; k < Number(flag('many', '1')); k++) {
+      await page.evaluate((n) => { const w = window as unknown as Watched; for (let i = 0; i < n; i++) { w.__hand(1 / 60); w.__step(1 / 60) } }, k ? Number(flag('apart', '10')) * 60 : 30)
+      await page.screenshot({ path: `${flag('to', '.audit/shots')}/${place.name}${k ? `-${k}` : ''}.jpg`, type: 'jpeg', quality: 80 })
+      say(`${k}: ${JSON.stringify(await page.evaluate(() => { const w = window as unknown as Watched; w.__three.drawn = { calls: 0, triangles: 0 }; w.__step(1 / 60); return w.__three.drawn }))}`)
+    }
+    // The canvas alone, to the dot, at the same moments: for tools/diff-look.ts, before a change and after it.
+    if (does === 'stills') for (let k = 0; k < Number(flag('many', '6')); k++) {
+      const url = await page.evaluate((n) => { const w = window as unknown as Watched; for (let i = 0; i < n; i++) { w.__hand(1 / 60); w.__step(1 / 60) } return w.__three.renderer!.getContext().canvas instanceof HTMLCanvasElement ? (w.__three.renderer!.getContext().canvas as HTMLCanvasElement).toDataURL('image/png') : '' }, Math.round(Number(flag('apart', '3')) * 60))
+      mkdirSync(flag('to', '.audit/stills'), { recursive: true })
+      writeFileSync(`${flag('to', '.audit/stills')}/${place.name}-${k}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
+    }
+    if (does === 'tree') for (const r of (await tree(page)).slice(0, top)) say(`  ${String(r.calls).padStart(5)} calls ${(r.triangles / 1000).toFixed(1).padStart(7)}k  ${r.path}`)
+    if (does === 'parts') {
+      const a = await unhurried(page, frames, false), b = await unhurried(page, Math.min(frames, 180), true)
+      say(`the page ${f(mid(a.own))} ms (99th ${f(mid(a.own, 0.99))}), of it drawing ${f(mid(a.draw))}; the card ${f(mid(a.card), 2)} (99th ${f(mid(a.card, 0.99), 2)}); both, waited for ${f(mid(b.whole))} (99th ${f(mid(b.whole, 0.99))}); ${a.calls} calls, ${(a.triangles / 1000).toFixed(0)}k triangles; load ${load()}`)
+      const p = await profiled(page, cdp, frames)
+      say('the page by function, with what it calls:')
+      for (const [k, v] of p.whole) say(`  ${v.toFixed(2).padStart(6)}  ${k}`)
+      say('and by itself:')
+      for (const [k, v] of p.self.slice(0, 30)) say(`  ${v.toFixed(2).padStart(6)}  ${k}`)
+      const w = await without(page, PARTS)
+      say('left out: the card, the page\'s drawing, calls, triangles')
+      for (const r of w) say(`  ${r.what.padEnd(34)} ${f(r.card, 2).padStart(6)} ${f(r.draw, 2).padStart(6)} ${String(r.calls).padStart(6)} ${(r.triangles / 1000).toFixed(0).padStart(6)}k`)
+      const d = place.name === 'night' ? [] : await byDots(page, DOTS)
+      if (d.length) say(`the card by dots: ${DOTS.map((r, i) => `${r}: ${f(d[i]!, 2)}`).join(', ')}`)
+      const g = await switches(page)
+      say(`in a picture: ${Object.entries(g).map(([k, n]) => `${n} ${k}`).join(', ')}`)
+      Object.assign(kept, { dotted: d, switches: g, own: mid(a.own), own99: mid(a.own, 0.99), draw: mid(a.draw), card: mid(a.card), card99: mid(a.card, 0.99), whole: mid(b.whole), whole99: mid(b.whole, 0.99), calls: a.calls, triangles: a.triangles, by: p, without: w })
+    }
+    if (does === 'minute') {
+      const r = await minute(page), gaps = r.gaps.slice(2), late = gaps.filter((g) => g > 17.5).length, last = r.levels.at(-1)
+      say(`${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second; late ${late} of ${gaps.length}; the middle ${f(mid(gaps))}, 99th ${f(mid(gaps, 0.99))}, longest ${f(Math.max(...gaps))}; the page ${f(mid(r.busy))}, 99th ${f(mid(r.busy, 0.99))}${last ? `; at rest since ${f(last.at)} s, ${r.levels.length - 1} changes: ${JSON.stringify(last.is)}` : ''}; load ${load()}`)
+      for (const l of r.levels.slice(0, 40)) say(`   ${f(l.at)} s  ${JSON.stringify(l.is)}`)
+      Object.assign(kept, { fps: (1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0), late, of: gaps.length, gap99: mid(gaps, 0.99), longest: Math.max(...gaps), busy: mid(r.busy), busy99: mid(r.busy, 0.99), levels: r.levels })
+    }
+    if (out) appendFileSync(out, `${JSON.stringify(kept)}\n`)
+    await page.close()
+  }
+} finally {
+  await browser.close()
+  server.close()
+}
+process.exit(0)
