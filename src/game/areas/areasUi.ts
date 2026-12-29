@@ -70,8 +70,7 @@ import { ANIMAL_PLURAL, HUNT_SAYS, HUNT_SPARES, NO_ROOM_HERE, ROOMS_EMPTY_OF, SA
 import type { RideReading } from '../../core/areas/ride.ts'
 import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
-import { calledNow, inTheHall } from '../../core/areas/given.ts'
-import { hallSays } from '../../core/view/givenWords.ts'
+
 
 export type Tab = OwnShelf | 'garden' | 'rides'
 /** The shelves of an area's tools, in their order: what an area has no use for has no tab. */
@@ -773,7 +772,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'Hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${r.beds} rooms, $${r.roomM.toFixed(2)}M a month each</div>` +
             roomsHtml(m.isle, a, r) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.rooms * RESORT.viewM)}</div>` : ''}` +
-            (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
+            (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
         }
       } else if (i.kind === 'range') {
         const r = a.ranges.find((q) => q.range.id === i.id)
