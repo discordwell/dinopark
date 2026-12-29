@@ -2555,8 +2555,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Not where the page moved it, till he moves it himself: the middle lay over the next zone then, whose turn it was. The card of a coaster shut before he could sell it, and he who shut it
     // himself had the trays of the zone next door (2026-12-28).
     if (movedFor === slid) return
-    // Nor with anything in his hand, wherever he looks meanwhile: it is out of this zone's tray and goes down on any land of his (`points`), and a ride he has begun went back to its shelf as he moved the map toward the fence.
-    // Its last station set, its card opens over whatever the middle lies on, and is not shut before he can pay: that he moved the map with the ride in his hand counts for nothing either.
+    // Nor with anything in his hand, wherever he looks meanwhile: it goes down on any land of his (`points`), and its tray stays. A ride he had begun went back to its shelf as he moved the map toward the fence.
+    // As its last station is set its card opens, and the middle may lie over the next zone by then: it stays open till he moves the map again, or it would be shut before he can pay.
     if (!looking && (tool || garden.hand.holding() || lining())) { if (lining() && !lines.hand().fresh()) movedFor = slid; return }
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking)) setActive(h)

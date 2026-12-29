@@ -73,13 +73,15 @@ import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 
 export type Tab = OwnShelf | 'garden' | 'rides'
+/** So many animals a zone has before it has a garden; and before it has rides: three to look down on, and at the cliffs one, for there is the net as well. */
+export const ANIMALS_FOR = { garden: 1, rides: (a: AreaReading): number => (a.sky ? 1 : 3) } as const
 /** The shelves of an area's tools, in their order: what an area has no use for has no tab. */
 export function tabsOf(isle: Isle, a: AreaReading): Tab[] {
   const { site, id } = a.area, pens = site.pens.length
   return [
-    'animals', 'build', 'range', ...(heartOf(a.area).ride ? ['loop' as const] : []), ...(a.sky ? ['net' as const] : []), ...(a.brood ? ['young' as const] : []), ...(pens ? ['garden' as const] : []),
+    'animals', 'build', 'range', ...(heartOf(a.area).ride ? ['loop' as const] : []), ...(a.sky ? ['net' as const] : []), ...(a.brood ? ['young' as const] : []), ...(pens >= ANIMALS_FOR.garden ? ['garden' as const] : []),
     // A herd is as good to look down on as three pens are (R383).
-    ...(pens > (a.sky ? 0 : 2) || a.ranges.some((r) => r.range.prey || r.range.pack) || isle.drawings?.length || site.lines?.length || site.coasters?.length ? ['rides' as const] : []),
+    ...(pens >= ANIMALS_FOR.rides(a) || a.ranges.some((r) => r.range.prey || r.range.pack) || isle.drawings?.length || site.lines?.length || site.coasters?.length ? ['rides' as const] : []),
   ]
 }
 /** What a thing in hand is on its shelf. */

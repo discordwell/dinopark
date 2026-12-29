@@ -71,12 +71,16 @@ describe('a zone whose tray has none of the kind', () => {
     for (const t of [{ kind: 'mast' }, { kind: 'lookout' }] as const) { expect(noneThere(rich, there(AT.aviary), t)).toBeNull(); expect(noneThere(rich, there(AT.stables), t)).toBe(`No net in ${areaName(rich, AT.stables).replace(/^The /, 'the ')}.`) }
     expect(noneThere(rich, there(AT.stables), { kind: 'loop' })).toBeNull()
     expect(noneThere(rich, there(AT.safari), { kind: 'loop' })).toMatch(/^No riding trail in .*\.$/)
-    expect(noneThere(rich, there(AT.safari), 'hedge')).toMatch(/^No garden in .* yet\.$/)
-    expect(noneThere(rich, there(AT.safari), 'ride')).toMatch(/^No rides in .* yet\.$/)
   })
-  it('a garden is there with its first animal', () => {
-    const lived = did(rich, first(rich, AT.safari, (corner, turn) => ({ do: 'site', area: AT.safari, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } })))
-    expect(noneThere(lived, readIsle(lived).areas.find((a) => a.area.id === AT.safari)!, 'hedge')).toBeNull()
+  it('says how many animals a garden and rides want there, and with so many they are there', () => {
+    for (const [zone, wants] of [[AT.safari, { hedge: 1, ride: 3 }], [AT.aviary, { hedge: 1, ride: 1 }]] as const) for (const t of ['hedge', 'ride'] as const) {
+      let isle = rich
+      for (let n = 0; n < wants[t]; n++) {
+        expect(noneThere(isle, readIsle(isle).areas.find((a) => a.area.id === zone)!, t)).toBe(`${areaName(isle, zone)} needs ${wants[t] === 1 ? 'an animal' : `${wants[t]} animals`} first.`)
+        isle = { ...did(isle, first(isle, zone, (corner, turn) => ({ do: 'site', area: zone, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }))), cashM: 900 }
+      }
+      expect(noneThere(isle, readIsle(isle).areas.find((a) => a.area.id === zone)!, t)).toBeNull()
+    }
   })
 })
 

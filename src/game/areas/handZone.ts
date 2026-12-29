@@ -7,7 +7,7 @@ import { areaName, areaUnder, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import type { SceneryKind } from '../../core/data/scenery.ts'
 import { SAY } from './areasWords.ts'
-import { tabsOf, type Tab, type Tool } from './areasUi.ts'
+import { ANIMALS_FOR, tabsOf, type Tab, type Tool } from './areasUi.ts'
 
 export interface HandZone {
   readonly on: HeartId
@@ -35,6 +35,7 @@ const tabOf = (t: Tool | SceneryKind | 'ride'): Extract<Tab, 'loop' | 'net' | 'g
   t === 'ride' ? 'rides' : typeof t === 'string' ? 'garden' : t.kind === 'loop' ? 'loop' : t.kind === 'mast' || t.kind === 'lookout' ? 'net' : null
 /** Why a zone cannot have such a thing at all, where its own tray has none of the kind; null: it can. */
 export function noneThere(isle: Isle, there: AreaReading, t: Tool | SceneryKind | 'ride'): string | null {
-  const tab = tabOf(t)
-  return tab === null || tabsOf(isle, there).includes(tab) ? null : SAY.noneIn[tab](areaName(isle, there.area.id))
+  const tab = tabOf(t), zone = areaName(isle, there.area.id)
+  if (tab === null || tabsOf(isle, there).includes(tab)) return null
+  return tab === 'garden' ? SAY.noneIn.animals(zone, ANIMALS_FOR.garden) : tab === 'rides' ? SAY.noneIn.animals(zone, ANIMALS_FOR.rides(there)) : SAY.noneIn[tab](zone)
 }

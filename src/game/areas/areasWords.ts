@@ -323,10 +323,9 @@ export const SAY = {
   toLight: 'Place it on the light squares.',
   /** What is in his hand is for this zone, and he holds it over the line into another of his: a ride or a field he has begun there, a house that is moved, a pen that sticks out. */
   inside: (zone: string): string => `Must be inside ${inWords(zone)}.`,
-  /** Over a zone of his whose tray has none of the kind (handZone.ts). A garden and rides come with its first animals. */
+  /** Over a zone of his whose tray has none of the kind (handZone.ts): a garden and rides come with its animals, a trail and a net never. */
   noneIn: {
-    garden: (zone: string): string => `No garden in ${inWords(zone)} yet.`,
-    rides: (zone: string): string => `No rides in ${inWords(zone)} yet.`,
+    animals: (zone: string, wants: number): string => `${zone} needs ${wants === 1 ? 'an animal' : `${wants} animals`} first.`,
     loop: (zone: string): string => `No riding trail in ${inWords(zone)}.`,
     net: (zone: string): string => `No net in ${inWords(zone)}.`,
   },
