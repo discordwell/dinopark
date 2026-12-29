@@ -177,6 +177,16 @@ describe('the entrance of a zone he has seen to', () => {
     expect(goesPast(60, undefined, { small: true }).level.land!.lamps.filter((l) => l.wide === true)).toEqual(lamps)
   }, 120_000)
 
+  // R213: by night the low rail that stands whole is the site's edge, and nobody gets over that; the one he walks through lies torn between its posts.
+  it('its low rail stands whole and stops him as the same rail does at the edge of the site, wherever he walks at it and at a run', () => {
+    const act = goesPast(30, undefined, { small: true }), g = act.level.road!.shut![0]!, rails = breachScenery(act.level, act.park).entities.filter((e) => e.key.startsWith('road:shut:0:fence:'))
+    expect(rails.map((e) => [e.asset, e.variant])).toEqual(rails.map(() => ['fence.light', undefined]))
+    for (const [x, z] of [[g.from * 36, 4], [g.from * 24, 4], [g.from * 14, 4], [g.from * 18, 1.2], [g.from * 42, -8]] as const) for (const sprint of [false, true]) {
+      const at = byGate(g, x, z), to = byGate(g, z < 0 ? g.from * 20 : x, -9), start = { ...act, breach: { ...act.breach, player: { ...stood(act.breach.player, act, at, 0), yaw: yawAlong({ x: to.x - at.x, z: to.z - at.z }) } } }
+      expect(offFence(g, run(start, 9, { moveZ: 1, sprint }).breach.player.at), `from ${x.toFixed(0)}, ${z}`).toBeGreaterThan(0.2)
+    }
+  }, 240_000)
+
   it('stays away from a hunter that has not seen him, and leaves him as one comes near: nothing walks up to him unseen in its peace', () => {
     expect(along(goesPast(30, [5, 8]), 4).breach.dears?.[0]?.does ?? 'waits').toBe('waits')
     const quiet = along(goesPast(30), 12), g = quiet.level.road!.shut![0]!, near = goesPast(30, [-g.from * 20, 20])
