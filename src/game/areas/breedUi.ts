@@ -37,6 +37,8 @@ export const BREED_CSS = `
 .breed button:hover:not(:disabled){border-color:#ffb928;background:#fff}.breed button:disabled{opacity:.42;cursor:default}
 .breed button.on{background:#ffb928;border-color:#123849}.breed button.on:hover:not(:disabled){background:#ffcb5c;border-color:#123849}
 .breed .x{border:0;background:none;font-size:16px;padding:0 5px;margin-left:auto}
+/* The "?" before it (bar/ask.ts) keeps to the right edge with it. */
+.breed .b-ask.b-ask.b-ask{margin-left:auto}.breed .b-ask+.x{margin-left:0}
 .breed .good{color:var(--good)}.breed .bad{color:var(--bad)}.breed .dim{color:var(--b-dim)}
 .breed h3{margin:0;font:700 19px var(--b-type)}
 .breed .hd{display:flex;align-items:center;gap:10px;padding:10px 14px 4px}

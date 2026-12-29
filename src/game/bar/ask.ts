@@ -20,8 +20,6 @@ export const ASK_CSS = `
 .b-ask.b-ask.b-ask:hover{background:var(--b-head-over)}
 /* In a frame of window.ts the grip stands before the keys, by their order. */
 [data-win] :is(.top,.head,.h)>.b-ask{order:2}
-/* On the pages of breeding, whose own key keeps to the right edge. */
-.breed .b-ask.b-ask.b-ask{margin-left:auto}.breed .b-ask+.x{margin-left:0}
 /* Beside a button of a window's, for what that one does. */
 [data-win] .b-with{grid-column:1/-1;display:flex}[data-win] .b-with>button:first-child{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
 /* On the edge of a tray, after its pages. */
