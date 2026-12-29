@@ -1,6 +1,7 @@
 /**
  * What sets off small breaks (R450): in whole zoos and islands of the scripted players, when each one comes, of what kind, how many there are
  * a month, and how long the Threat window had named those very animals before they went. `--fences`: `none` buys none;
+ * On the island the great night comes in its time, and what is left of the months goes on after it.
  * `warned` puts an electric one round whoever goes next, once that can be any day; `window` round everybody the window names; `all` round every pen he has.
  *
  *   node tools/play/unrest.ts [--zoos=12] [--isles=6] [--months=30] [--first=101] [--players=follower,careful,careless] [--fences=none,warned,window,all] [--each]
@@ -70,7 +71,7 @@ for (const fences of num('isles', 6) ? (words('fences', 'none,warned,window,all'
   says(`island, sensible, fences ${fences}`, Array.from({ length: num('isles', 6) }, (_, i) => {
     const rows: Row[] = [], d = dial(), seed = num('first', 101) + i
     let outs = 0
-    const { run } = playIsle(seed, landingZoo(seed), 'sensible', num('months', 30), { desk: 'good', onTick(r) {
+    const { run } = playIsle(seed, landingZoo(seed), 'sensible', num('months', 30), { desk: 'good', night: true, onTick(r) {
       if (r.isle.outs > outs && r.escape) { outs = r.isle.outs; rows.push({ month: r.tick / MONTH_TICKS, kind: r.escape.case.kind, named: d.of(r.escape.case.pens.map((p) => `${r.escape!.area}:${p}`), r.tick), killed: 0, storm: r.escape.case.rain }) }
       if (r.escape || r.tick % STEP_TICKS) return
       const next = nextOn(r.isle, r.tick)

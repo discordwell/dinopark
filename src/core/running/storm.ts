@@ -62,7 +62,10 @@ export function stormsOn(kept: Storms, sky: Sky): Storms {
   if (now) {
     if (tick >= ends(now)) return { n: kept.n + 1, since: now.on }
     if (now.went) return kept
-    if (sky.stands(now)) { const on = tick < now.on ? sky.soonest(now.on, true) : now.on; return on > now.on ? { ...kept, now: { ...now, on } } : kept }
+    const on = sky.soonest(now.on, true)
+    // Somebody else has got out by himself since: before it began it is put off, and in the middle of it that was the one.
+    if (on > now.on) return { ...kept, now: tick < now.on ? { ...now, on } : { ...now, went: true } }
+    if (sky.stands(now)) return kept
     // Sold, or gone to another zone: whoever goes in its place is named as long as anybody.
     const next = sky.pick(kept.n)
     return next ? { ...kept, now: { ...next, told: tick, on: Math.max(now.on, tick + half), ...(now.shut && next.area === now.area ? { shut: true } : {}) } } : { n: kept.n + 1, since: tick }

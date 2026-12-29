@@ -95,9 +95,10 @@ describe('on the island', () => {
   it('fails in one zone with strong fences, four months apart at the least, and never in the month before the great night', () => {
     let storms = 0
     for (const seed of [101, 102]) {
-      const had: number[] = []
+      const had: number[] = [], outs: number[] = []
       playIsle(seed, landingZoo(seed), 'sensible', 22, { desk: 'good', night: true, onTick(r) {
         const s = stormOn(r.isle), { big } = r.isle
+        if (r.isle.outs > outs.length) outs.push(r.tick)
         if (!r.escape && r.tick % STEP_TICKS === 0 && r.isle.cashM >= FB_FENCE.electric.priceM) {
           const wire = r.isle.areas.flatMap((a) => a.site.pens.filter((p) => p.fence === 'wire').map((p) => ({ area: a.id, id: p.id })))[0]
           if (wire) enterIsle(r, { tick: r.tick, kind: 'act', act: { do: 'site', area: wire.area, action: { type: 'fence', id: wire.id, fence: 'electric' } } })
@@ -111,6 +112,7 @@ describe('on the island', () => {
         expect(comingOn(r.isle, r.tick)[0]).toMatchObject({ area: s.area, pen: s.pen, storm: true })
       } })
       for (let i = 1; i < had.length; i++) expect(had[i]! - had[i - 1]!).toBeGreaterThanOrEqual(STORM.apart * MONTH_TICKS)
+      for (let i = 1; i < outs.length; i++) expect(outs[i]! - outs[i - 1]!).toBeGreaterThanOrEqual(UNREST.rests * MONTH_TICKS)
       storms += had.length
     }
     expect(storms).toBeGreaterThan(2)

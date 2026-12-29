@@ -38,7 +38,7 @@ export const UNREST = {
   /** Another that is this near its own top goes with it. */
   with: 0.94,
   /** After a break nobody goes for so many months, and the others are so much quieter. */
-  rests: 1,
+  rests: 2,
   quieter: 0.7,
   /** It is reckoned so many times a month. */
   steps: 30,

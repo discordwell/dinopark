@@ -140,7 +140,7 @@ const BEASTS = [
       '[Coasters](#coasters) disturb most animals that react to them, glass tunnels those inside. A tunnel is as strong as the fence.',
       // A quiet one, and it is owed to everybody (running/unrest.ts `owedOf`): "for good" is true of every one after it.
       'The first to escape can be a fed animal.',
-      'Nothing escapes in the month after an escape.')),
+      `Nothing escapes in the ${inWords(UNREST.rests)} months after an escape.`)),
 
   article('when-an-animal-is-loose', 'When an animal is loose',
     table(['Animal', 'It goes for', 'Stun shots', 'Lethal shots'],
