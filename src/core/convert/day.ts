@@ -62,7 +62,7 @@ const OF_SITE: Sources<FbPark> = {
       ...laid.trees.map((at) => { const c = Math.floor(at.z / M) * W + Math.floor(at.x / M), n = trees.get(c) ?? 0; trees.set(c, n + 1); return thing('tree', `${c}.${n}`, at, {}) }),
       // The day draws a wood's trees wherever it has not laid a pen over them (game/builder/fbScene.ts).
       ...site.terrain.flatMap((t, c) => (t !== 'forest' || site.kind[c] === KIND.free || site.kind[c] === KIND.pen && !area.ranges.some((r) => r.id === site.owner[c]) || site.owner[c] === NOT_HIS ? [] : treesStanding(site, c).map(({ x, z }, n) => thing('tree', `${c}.${n}`, { x, z }, { built: true })))),
-      ...area.site.terrain.flatMap((t, c) => (t === 'water' ? [thing('river', c, centre(c), {}, { covers: CELL })] : t === 'ridge' && area.site.kind[c] === KIND.free && area.sky === null ? [thing('ridge', c, centre(c), {}, { covers: CELL })] : [])),
+      ...site.terrain.flatMap((t, c) => (site.owner[c] === NOT_HIS ? [] : t === 'water' ? [thing('river', c, centre(c), {}, { covers: CELL })] : t === 'ridge' && site.kind[c] === KIND.free && area.sky === null ? [thing('ridge', c, centre(c), {}, { covers: CELL })] : [])),
     ]
   },
   decor: ({ own }) => (own?.pieces ?? []).map(({ x, z, turn, ...is }) => thing(`garden.${is.kind}`, is.id, { x, z }, is, { facing: YAW[turn] })),
