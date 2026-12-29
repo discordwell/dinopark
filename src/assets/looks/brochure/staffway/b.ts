@@ -325,9 +325,9 @@ const ends: Pick<Staffway, 'door'> = {
   },
 }
 
-// A shallow vault in the doors' own blue green, so that it is neither a walk nor a road from afar.
-// In every eight metres one skylight of five, in a dark frame, with a lit passage under it: longer ones ran together into a railway, and
-// with a dim floor it was a conveyor belt (strangers' first words, 2026-12-29; lit, near by: "a tunnel with lit windows in its roof").
+// A shallow vault in the doors' own blue green. In every eight metres one skylight of five, in a dark frame, with a lit passage under it.
+// Strangers' first words, 2026-12-29: "a tunnel with lit windows in its roof" from near, still "road" from a zone's height, where the lights
+// are dashes. Longer lights were a railway, a dim floor a conveyor belt.
 const crown = '#4fa3a4', haunch = '#31818b', slope = '#1c5f6f', ribInk = crown, frame = '#0f3a49'
 const floor = '#ffcb58', wall = '#8a6036', mark = '#bb782a', glimmer = '#ffcf54'
 const top = 0.4, glassX = 1.1, bay = 3.36, light = 2.5
