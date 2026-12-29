@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-29T01:20Z.** Live: candidate 296. **The control screen says what its numbers are** (R457): over a loose animal stood a bare number, and people who had never seen the game took it for its health; now a small clock and "Attacks in 24 s", beside it "Asleep in 37 s" once guards are on their way, and a ring that shuts round the guests it runs at. After it the bill says what a death costs beyond the money: "-10% guests for 4 months", and how far away the nearest guards stood.
+
 **From home, 2026-12-29T00:14Z.** Live: candidate 295. **The night leads through every zone he made** (`home/over-next`, R445, R448, R449): every zone with animals is one of the night, in the order he takes them; till now it was the landing and the three he cared for most. The first zone of a kind has its whole hall, under each later one lies one of 24 small dark rooms, none twice in a night till all are had, and in fifteen of them something can be set going that is heard or seen above. His map crosses out by his pen what he has seen to. By script six zones take 80 minutes and fourteen 149; it is kept at every hub.
 
 **From home, 2026-12-29T00:08Z.** Live: candidate 294. **Two faults of the hand** (`home/true-ground`, found by trying every tool of every tray with the mouse): after the card of a ride by a fence was shut the page went to the next zone, and his own trays were grey till he moved the map (live since 289); and after a statue had been set down no piece of the garden could be moved, for the hand still waited to hear whose the next statue is.
