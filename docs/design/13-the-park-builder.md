@@ -31,6 +31,9 @@ After five more (2026-12-29):
 - **Gold squares** are all that are wanted, counted, and the same ones till they are filled (`goldRows.ts`).
 - **What he would lose is said before he pays**: a station whose path runs over the riding trail says so, and a place without that is taken first.
 - **No hint lies over a window**, and red is for a no only.
+- **A new pair is a button.** A free place for one is "New pair", an animal without a mate has "Find a mate": both open the list of who would breed, those that take the least doing first, then the more valuable kind, and a click takes the one that moves into the hand, with the place by its mate marked (`newPairs.ts`, `pairsUi.ts`).
+- **"Move to another zone" takes the animal into the hand at once**, near by or over the whole island, where the zones that take it are lit and named (`carry.ts`, `takers.ts`). Only Escape or the right button puts it into a crate.
+- **A sale is one question.** The second click counts however soon it comes, for one animal; a herd, a hotel and a ride want half a second (`twice.ts`).
 
 Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
 
