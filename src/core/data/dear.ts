@@ -45,7 +45,7 @@ export const DEAR = {
    * its fence before him, and goes the length of it beside him, behind the gate too: the faster the farther it is behind him, between these two paces, its feet so much quicker than at a walk (`steps`). It looks after him till he is
    * as far as `leaves`. `shuns`: with nothing that hunts nearer than this to him or to it, whether that has seen him or not.
    */
-  by: { /** From the near end of its ground, in the dark. */ waits: 9, /** A small one goes so far inside the fence, from the middle of its body, and stands turned so far from him, radians, its side to him: from the front it is a post among the fence's. */ small: { inside: 2.3, turned: 0.95 }, comes: 40, leaves: 48, along: 1.2, pace: [0.8, 3.4], steps: 1.4, shuns: 26 },
+  by: { /** From the near end of its ground, in the dark. */ waits: 9, /** A small one goes so far inside the fence, from the middle of its body, and stands turned so far from him, radians, its side to him: from the front it is a post among the fence's. */ small: { inside: 1.4, turned: 1.2 }, comes: 40, leaves: 48, along: 1.2, pace: [0.8, 3.4], steps: 1.4, shuns: 26 },
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
   /** So far behind the fence it waits. */
