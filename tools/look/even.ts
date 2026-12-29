@@ -13,7 +13,7 @@ import { loadavg } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { chromium, type CDPSession, type Page } from 'playwright'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
-import { NIGHT, PLACES, type EvenPlace, type Hooked } from './even-places.ts'
+import { CARD, NIGHT, PLACES, type EvenPlace, type Hooked } from './even-places.ts'
 
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
 const dist = resolve(args.find((a) => !a.startsWith('--')) ?? '.audit/even'), at = flag('at', PLACES.map((p) => p.name).join()).split(','), does = flag('do', 'parts'), frames = Number(flag('frames', '300')), seconds = Number(flag('seconds', '60')), slow = Number(flag('page', '1')), dots = Number(flag('card', '1')), top = Number(flag('top', '60')), ask = flag('ask', ''), out = flag('out', '')
@@ -234,7 +234,7 @@ const minute = (page: Page): Promise<{ gaps: number[]; busy: number[]; levels: {
 }), seconds)
 
 try {
-  for (const place of PLACES.filter((p) => at.includes(p.name))) {
+  for (const place of [...PLACES, CARD].filter((p) => at.includes(p.name))) {
     const { page, cdp, says } = await open(place)
     say(`\n## ${place.name}: ${place.says}; ${says}; ${width} x ${height} at ${flag('dots', '2')}${dots > 1 ? `, ${dots} times the dots` : ''}${slow > 1 ? `, the page ${slow} times slower` : ''}${ask ? `, ${ask}` : ''}; load ${load()}`)
     const kept: Record<string, unknown> = { place: place.name, says, width, height, dots, slow, ask, load: loadavg()[0] }

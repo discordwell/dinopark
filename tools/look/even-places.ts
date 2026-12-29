@@ -66,6 +66,22 @@ const island = async (page: Page, posts: string, wait = 22_000): Promise<string>
 }
 const isleOf = async (page: Page): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify((window as unknown as Hooked).__areas.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_, v) => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells as number[]) : v)) as Isle
 
+/** Not measured unless it is named: the zone with an animal's card open, whose window draws the scene once more through a lens of its own. */
+export const CARD: EvenPlace = {
+  name: 'card', says: "an animal's card open over the zone", query: `areas=1&seed=${FULL.seed}&days=${FULL.days}&headless=1`,
+  async stand(page) {
+    const says = await PLACES.find((p) => p.name === 'zone')!.stand(page), { x, z } = areaSpec('landing'), at = await page.evaluate((o) => {
+      const g = (window as unknown as Hooked).__areas, p = g.isle().areas.find((q) => q.id === 'landing')!.site.pens[2]!
+      return g.pageOf(o.x + (p.corner % 30) * 24 + 24, o.z + Math.floor(p.corner / 30) * 24 + 24)
+    }, { x, z })
+    await page.mouse.move(at.x, at.y)
+    await page.evaluate(() => { for (let i = 0; i < 6; i++) (window as unknown as Hooked).__areas.step(1 / 60) })
+    await page.mouse.click(at.x, at.y)
+    await page.evaluate(() => { for (let i = 0; i < 30; i++) (window as unknown as Hooked).__areas.step(1 / 60) })
+    return `${says}; clicked at ${at.x.toFixed(0)},${at.y.toFixed(0)}: ${await page.evaluate(() => (document.querySelector('.run-animal:not([hidden])')?.textContent ?? 'no card').slice(0, 40))}`
+  },
+}
+
 export const PLACES: readonly EvenPlace[] = [
   { name: 'zoo', says: 'the full zoo from above', query: `${PARK}&headless=1`, stand: (page) => zoo(page, false) },
   {
