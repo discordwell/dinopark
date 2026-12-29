@@ -53,7 +53,7 @@ import { goalsOf, nightGoesTo } from '../../src/core/journey/areas.ts'
 import { cutJourney, layingOf, layLeg, onToLeg, stepInto } from '../../src/core/journey/legs.ts'
 import { pointAlong } from '../../src/core/journey/roadLine.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
-import { getsAway, getsOff, goesOn, stoodAt, turnTo } from './getsOff.ts'
+import { allClear, gatesOut, getsAway, getsOff, goesOn, stoodAt, throughGate, throughKeepers, turnTo } from './getsOff.ts'
 import { seedsOf } from './one-night.ts'
 
 /** `only`: it stands where it should not, and he gets by. */
@@ -64,12 +64,6 @@ type Check = 'reach' | 'gates' | 'keepers' | 'hatches' | 'cable' | 'again' | 'je
 const JEEP_EVERY = 20, FINE = 0.1
 
 const mean = (act: BreachAct): Vec2 => { const { level } = act; return level.road !== undefined ? level.road.ends[1]!.at : level.way!.town.at }
-/** The night with every hall sounded and the gates open. */
-const allClear = (act: BreachAct): BreachAct => {
-  const tick = Math.max(act.breach.tick as number, 60 * TICK_HZ) as BreachState['tick'], long = (tick - 30 * TICK_HZ) as BreachState['tick']
-  return { ...act, breach: { ...act.breach, tick, relaysOn: act.breach.relaysOn.map(() => true), mapNight: { ...act.breach.mapNight!, gateFound: long, gateUnlocked: long, gateOpens: long } as BreachState['mapNight'] & object } }
-}
-
 function reach(act: BreachAct): Found[] {
   const s = shutOff(act.level), missed = new Set(s.lost.map((g) => g.name))
   // A keepers' gate he does not come to whose hatch he does (527, island 1088: it opened into a stack of crates) holds nobody.
@@ -78,18 +72,15 @@ function reach(act: BreachAct): Found[] {
 }
 
 function gates(act: BreachAct): Found[] {
-  const { level } = act, open = allClear(act), w = walksOf(level), net = netOf(level)
-  return (level.road?.ends.slice(1) ?? [{ to: 'the road', ...level.way!.town.gate }]).flatMap((e): Found[] => {
-    const front = forward(e.yaw), side = { x: -front.z, z: front.x }
-    // Where he stopped who went for its middle: what bars that may stand well before the gate (a footbridge's end 7.5 m from it was told as the gate's own leaves, island 1031, 2026-12-28).
+  const open = allClear(act)
+  return gatesOut(act.level).flatMap((e): Found[] => {
+    const front = forward(e.yaw)
+    // Where he stopped who went for its middle: what bars that may stand well before the gate.
     let stopped: Vec2 | null = null
     const by = [0, 1.5, -1.5, 3, -3, 4, -4].filter((off) => {
-      const from = add(e.at, add(scale(front, 8), scale(side, off))), n = nodeNear(net, 'person', { ...from, y: groundAt(level, from) }, 1)
-      if (n === -1 || w.seen[n] !== 1) return false
-      const past = add(from, scale(front, -14)), at = stoodAt(open, from, turnTo(from, 0, past))
-      const went = goesOn(at, 20 * TICK_HZ, (a) => ({ moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, past) }))
-      if (off === 0 && !went.over) stopped = went.act.breach.player.at
-      return went.over
+      const went = throughGate(open, e, off)
+      if (off === 0 && went?.over === false) stopped = went.stopped.breach.player.at
+      return went?.over === true
     })
     // By its middle, as one walks up to it: a gate with a hut in it let him by at its piers alone, and who went for the middle stood there (island 5, 2026-12-25).
     return by.includes(0) ? [] : [{ what: by.length === 0 ? `the gate to ${e.to} is not gone through` : `the gate to ${e.to} is gone through by its side alone (${by.join(', ')} m off its middle)`, at: stopped ?? e.at, why: standing(act, stopped ?? e.at, 1).join(', ') || 'nothing stands there', act: stoodAt(open, add(e.at, scale(front, 6)), turnTo(front, 0, { x: 0, z: 0 })) }]
@@ -98,10 +89,9 @@ function gates(act: BreachAct): Found[] {
 
 function keepers(act: BreachAct): Found[] {
   return (act.level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole').flatMap((h): Found[] => {
-    for (const [name, from, to] of [['in', h.gate.outside, h.gate.inside], ['out', h.gate.inside, h.gate.outside]] as const) {
-      // Where the animal is out it stands open, and he walks: half of one opened on a wall of earth, and nothing here asked (island 1022, 2026-12-27).
-      const at = stoodAt(act, from, turnTo(from, 0, h.gate.at)), went = goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : h.hold === 'out' ? { moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, to) } : { use: t % 45 > 3 && t % 45 < 9 }))
-      if (distance(went.act.breach.player.at, to) >= 0.6) return [{ what: `the keepers' gate of pen ${h.pen} does not take him ${name}`, at: h.gate.at, why: standing(act, h.gate.at, 0.6).join(', '), act: at }]
+    for (const [name, to] of [['in', h.gate.inside], ['out', h.gate.outside]] as const) {
+      const went = throughKeepers(act, h, name)
+      if (distance(went.act.breach.player.at, to) >= 0.6) return [{ what: `the keepers' gate of pen ${h.pen} does not take him ${name}`, at: h.gate.at, why: standing(act, h.gate.at, 0.6).join(', '), act: went.from }]
       // And past it he is not in something's way.
       const here = goesOn(went.act, TICK_HZ, () => ({})).act, goal = name === 'in' ? h.at : mean(act)
       if (!getsAway(here, goal, Math.min(10, distance(to, goal) - 1.6))) return [{ what: `${name} by the keepers' gate of pen ${h.pen} he does not get away`, at: to, why: standing(act, to, 1).join(', '), act: here }]

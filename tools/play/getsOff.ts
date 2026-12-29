@@ -1,11 +1,13 @@
 // His own body, put on a place and asked to get somewhere: what finish.ts and noWayOut.ts ask where the net's half metres have said no, or have not been asked.
-import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
+import type { BreachLevel } from '../../src/contract/level.ts'
+import type { ZoneRoom } from '../../src/contract/room.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { walksOf, type ShutOff } from '../../src/core/breach/wayThrough.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
-import { groundAt, spotOf } from '../../src/core/ground/world.ts'
+import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { groundAt, spotOf, topAt } from '../../src/core/ground/world.ts'
 import { netOf, nodeNear, onwardTo } from '../../src/core/ground/ways.ts'
 
 /** The night with him at a place on the ground and no animal alive. */
@@ -28,6 +30,33 @@ export function goesOn(act: BreachAct, ticks: number, how: (act: BreachAct, t: n
 }
 
 export const turnTo = (from: Vec2, yaw: number, to: Vec2): number => { const d = Math.atan2(-(to.x - from.x), -(to.z - from.z)) - yaw; return Math.atan2(Math.sin(d), Math.cos(d)) }
+
+/** The night with every hall sounded and the gates open. */
+export const allClear = (act: BreachAct): BreachAct => {
+  const tick = Math.max(act.breach.tick as number, 60 * TICK_HZ) as BreachState['tick'], long = (tick - 30 * TICK_HZ) as BreachState['tick']
+  return { ...act, breach: { ...act.breach, tick, relaysOn: act.breach.relaysOn.map(() => true), mapNight: { ...act.breach.mapNight!, gateFound: long, gateUnlocked: long, gateOpens: long } as BreachState['mapNight'] & object } }
+}
+
+/** The great gates one leaves a leg by. */
+export const gatesOut = ({ road, way }: BreachLevel): readonly { readonly to: string; readonly at: Vec2; readonly yaw: number }[] => road?.ends.slice(1).map((e) => ({ to: String(e.to), at: e.at, yaw: e.yaw })) ?? [{ to: 'the road', ...way!.town.gate }]
+
+/**
+ * Whether he gets through an open gate, going straight at it from eight metres before it and so far to the side of its middle; where he stopped, if not. Null: one does not come to where he would begin.
+ * He begins on what one comes up to there, a footbridge's planks before the bed under them: put down in the bed he stood under the planks, and the gate was told as barred (island 1031, 672).
+ */
+export function throughGate(open: BreachAct, gate: { readonly at: Vec2; readonly yaw: number }, off: number): { readonly over: boolean; readonly stopped: BreachAct } | null {
+  const { level } = open, w = walksOf(level), front = forward(gate.yaw), from = add(gate.at, add(scale(front, 8), scale({ x: -front.z, z: front.x }, off))), past = add(from, scale(front, -14))
+  const y = [topAt(level, from), groundAt(level, from)].find((h) => { const n = nodeNear(netOf(level), 'person', { ...from, y: h }, 1); return n !== -1 && w.seen[n] === 1 })
+  if (y === undefined) return null
+  const went = goesOn(stoodAt(open, from, turnTo(from, 0, past), y), 20 * TICK_HZ, (a) => ({ moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, past) }))
+  return { over: went.over, stopped: went.act }
+}
+
+/** Through a keepers' gate, into the pen or out of it: by E, or on his feet where its animal is out and it stands open (half of one opened on a wall of earth, and nothing here asked: island 1022, 2026-12-27). */
+export function throughKeepers(act: BreachAct, h: ZoneRoom['hatches'][number],way: 'in' | 'out'): ReturnType<typeof goesOn> & { readonly from: BreachAct } {
+  const [from, to] = way === 'in' ? [h.gate.outside, h.gate.inside] : [h.gate.inside, h.gate.outside], at = stoodAt(act, from, turnTo(from, 0, h.gate.at))
+  return { from: at, ...goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : h.hold === 'out' ? { moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, to) } : { use: t % 45 > 3 && t % 45 < 9 })) }
+}
 
 /** Whether he gets `metres` off from where he stands: by the ways toward `goal` first, then straight on each way, upright and down. */
 export function getsAway(act: BreachAct, goal: Vec2 | null, metres = 10): boolean {
