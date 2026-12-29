@@ -15,7 +15,7 @@ export type Hooked = Window & { __areas: AreasHooks; __run: RunHooks; __hand: (d
 export interface EvenPlace { readonly name: string; readonly says: string; readonly query: string; stand(page: Page): Promise<string> }
 
 const PARK = 'day=run&seed=5&played=careful&days=12&escape=none&coasters=good&lines=good'
-export const NIGHT = { file: '.audit/night.json', at: 'even-night.json' } as const
+export const NIGHT = { file: process.env.EVEN_NIGHT ?? '.audit/night.json', at: 'even-night.json' } as const
 /** The islands of round 15's first measuring of a crossing: the fullest landing, and a ride of 374 m over land that is nobody's. */
 const FULL = { seed: 39, days: 34, arch: '660,720', posts: '[{"zone":"hatchery1@2,0","post":{"what":"station","corner":496,"turn":"north","door":467}},{"zone":"hatchery1@2,0","post":{"what":"mast","cell":499,"high":true}},{"zone":"resort4@4,1","post":{"what":"mast","cell":307,"high":true}},{"zone":"resort4@4,1","post":{"what":"station","corner":337,"turn":"west","door":366}}]' }
 const OVER = { seed: 21, days: 34, posts: '[{"zone":"hatchery1@1,6","post":{"what":"station","corner":150,"turn":"north","door":121}},{"zone":"resort4@-2,4","post":{"what":"mast","cell":596,"high":true}},{"zone":"resort4@-2,4","post":{"what":"station","corner":473,"turn":"north","door":443}}]' }

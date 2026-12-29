@@ -6,6 +6,8 @@
 //   tree    what hangs in the scene, by name, with calls and triangles.
 //   minute  on the clock, as one plays: pictures a second, how many are late, the 99th of a hundred, and where the governor stands (its own account, `__even`), second by second.
 //   shots   a picture of each place, or `--many` of them `--apart` seconds, into `--to`.
+//   sheet, film  its steps to look at.  steps  what each saves.
+//   --soft=1  on a machine with no card, all of it drawn by its processor; EVEN_NIGHT says where the night lies.  --blind=1  nothing is drawn: the page's work alone, for such a machine.
 //   --edges=0  with no edge smoothed.  --page=N  the page's thread N times slower (Chrome's own throttle); --card=N  N times the dots drawn for the card, whatever the page asks for; --ask  more of an address, as `even=1`: with the governor.
 import { appendFileSync, createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -30,7 +32,8 @@ type Watched = Hooked & {
 interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
 interface Renderer { isWebGLRenderer?: true; render(scene: Thing, camera: unknown): void; setPixelRatio(r: number): void; getPixelRatio(): number; readonly info: { render: { calls: number; triangles: number } }; getContext(): WebGL2RenderingContext }
 
-function watches({ dots, smooth }: { dots: number; smooth: boolean }): void {
+function watches({ dots, smooth, blind }: { dots: number; smooth: boolean; blind: boolean }): void {
+  if (blind) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear'] as const) (WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[k] = () => {}
   const w = window as unknown as Watched, tools = new EventTarget(), context = HTMLCanvasElement.prototype.getContext
   if (!smooth) HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, how?: object) { return context.call(this, kind as 'webgl2', kind === 'webgl2' ? { ...how, antialias: false } : how) } as typeof context
   ;(window as unknown as { __THREE_DEVTOOLS__: EventTarget }).__THREE_DEVTOOLS__ = tools
@@ -80,7 +83,7 @@ const server = createServer((req, res) => {
 })
 await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
 const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
-const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] })
+const soft = flag('soft', '0') === '1', browser = await chromium.launch({ channel: 'chromium', args: [...(soft ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']), '--mute-audio'] })
 const mid = (xs: readonly number[], q = 0.5): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))]! : NaN }
 const f = (n: number, d = 1): string => n.toFixed(d)
 const say = (text: string): void => { console.log(text) }
@@ -93,7 +96,7 @@ async function open(place: EvenPlace): Promise<{ page: Page; cdp: CDPSession; sa
   page.on('console', (m) => { if (m.type() === 'error') say(`CONSOLE ${m.text().slice(0, 300)}`) })
   page.on('requestfailed', (r) => say(`NOT FETCHED ${r.url()}`))
   await page.addInitScript(keepPointerInPage)
-  await page.addInitScript(watches, { dots, smooth: flag('edges', '1') === '1' })
+  await page.addInitScript(watches, { dots, smooth: flag('edges', '1') === '1', blind: flag('blind', '0') === '1' })
   // A minute is played by the page's own loop.
   await page.goto(`${base}?${does === 'minute' ? place.query.replace('&headless=1', '').replace('headless=1&', '') : place.query}${ask ? `&${ask}` : ''}`)
   const says = await place.stand(page)
