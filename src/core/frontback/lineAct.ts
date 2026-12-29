@@ -108,10 +108,16 @@ export const doorPathM = (park: FbPark, p: LinePost): number => (elsewhere(p) ? 
 export function trailCrossed(park: FbPark, p: LinePost): number {
   const loop = park.about?.loop?.cells
   if (!loop || p.what !== 'station' || p.door < 0) return 0
-  const { dist, prev } = cachedField(park, 'path')
-  let n = 0
-  for (let c = p.door; c >= 0 && dist[c]! > 0 && dist[c]! < Infinity; c = prev[c]!) if (loop.includes(c)) n++
-  return n
+  const { dist, prev } = cachedField(park, 'path'), mine = postCells(p)
+  let way: number[] = []
+  for (let c = p.door; c >= 0 && dist[c]! > 0 && dist[c]! < Infinity; c = prev[c]!) way.push(c)
+  // Where the shortest way runs over the station itself, as the act lays it round that.
+  if (way.some((c) => mine.includes(c))) {
+    const stood = draftOf(park)
+    for (const c of mine) stood.kind[c] = KIND.building
+    way = [...new Set([p.door, ...(lay(stood, park, 'path', p.door, mine)?.cells ?? [])])]
+  }
+  return way.filter((c) => loop.includes(c)).length
 }
 
 /** Squares a little over the reach are the reach: a span is measured from middle to middle. */
