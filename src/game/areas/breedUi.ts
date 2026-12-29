@@ -7,11 +7,10 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { COPIES, DRAWN, OWN_CROWN, TRAITS, along, copiesOf, count, eggsMay, givesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
-import { MARKET } from '../../core/data/areas.ts'
 import type { Owned } from '../../core/areas/bred.ts'
 import { towards, type HadBy, type Step } from '../../core/areas/goal.ts'
 import { eggPriceM, isHunter, type BroodReading } from '../../core/areas/hatchery.ts'
-import { orderPaysM } from '../../core/areas/orders.ts'
+import { orderPaysM, showsOf } from '../../core/areas/orders.ts'
 import type { Breed, Clutch, Jar, Kin, Order, Want } from '../../core/areas/state.ts'
 import { BREED, type Asked } from '../../core/data/breeding.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -22,9 +21,9 @@ import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { HATCHES, cap } from './broodWords.ts'
 import { EGG } from './broodUi.ts'
-import { howHtml, leading, type HowNow } from './howTo.ts'
+import { HOW_SAYS, dealer, howHtml, leading, recipe, type HowNow } from './howTo.ts'
 import { SAY_NURSE } from './nurseUi.ts'
-import { COPY_NAME, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, FIGURE_IS, figuresOf, jarSays, lookSays, nextEggs, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ONLY_SO, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, FIGURE_IS, figuresOf, jarSays, lookSays, nextEggs, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
@@ -41,7 +40,10 @@ export const BREED_CSS = `
 .lampcard .step{display:inline-block;font:700 12px/1.3 var(--b-type);color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin:3px 0}
 .breed button{font:inherit;color:#123849;background:var(--b-paper);border:1.5px solid #12384933;border-radius:8px;cursor:pointer;padding:3px 9px;font-weight:700}
 .breed button:hover:not(:disabled){border-color:#ffb928;background:#fff}.breed button:disabled{opacity:.42;cursor:default}
-.breed button.on{background:#ffb928;border-color:#123849}.breed button.on:hover:not(:disabled){background:#ffcb5c;border-color:#123849}
+/* What is on has its ground and its ink from the window's own rule (window.ts STANDS_OUT), under the pointer too: a ground of its own here lay under the other's white ink, and "Sell Archie?" was white on yellow (2026-12-29). */
+.breed button.on{border-color:#123849}
+/* The question before a sale is dark on yellow in either look. */
+.breed.breed.breed.breed.breed .who.sure,.breed.breed.breed.breed.breed .who.sure :is(b,small){background:#ffcf33;color:#13272f;opacity:1}
 .breed .x{border:0;background:none;font-size:16px;padding:0 5px;margin-left:auto}
 /* The "?" before it (bar/ask.ts) keeps to the right edge with it. */
 .breed .b-ask.b-ask.b-ask{margin-left:auto}.breed .b-ask+.x{margin-left:0}
@@ -88,11 +90,11 @@ export const BREED_CSS = `
 .book .opts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .book .opts button{padding:2px 8px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
 .book .tin{width:24px;height:24px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}.book .tin.on{outline:3px solid #ffb928;outline-offset:1px}.book .tin.no{background:repeating-linear-gradient(45deg,var(--b-paper) 0 4px,#d9cfae 4px 6px)}
-.book .next{position:sticky;bottom:-18px;margin-bottom:-14px;padding-bottom:18px;background:var(--stock);grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
+.book .next{position:sticky;bottom:-18px;margin-bottom:-14px;padding-bottom:18px;background:var(--stock);grid-column:1/3;min-height:min(92px,16cqh);box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
 .book .next span{flex:1}.book .next button{flex:none;white-space:nowrap}.book .idea{position:absolute;right:8px;bottom:8px}
 /* the book: its four pages under one row of tabs */
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
-.breed.book{left:50%;transform:translateX(-50%);width:760px;height:560px;overflow:hidden;display:flex;flex-direction:column}
+.breed.book{left:50%;transform:translateX(-50%);width:760px;height:648px;overflow:hidden;display:flex;flex-direction:column}
 .book .bd{flex:1;overflow:auto;padding:6px 14px 14px;scrollbar-width:thin}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}.board.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .board.four .note{padding:14px 9px 11px}.board.four .note .like img{width:146px}.board.four .note .who{gap:4px;padding:3px 5px;font-size:13px}.board.four .note .who svg{width:22px;height:22px}.board.four .note .who small{font-size:11px}
@@ -124,7 +126,10 @@ export const BREED_CSS = `
 .wantstrip .say{padding:7px 10px;font:500 13px/1.35 var(--b-type);border-bottom:1px solid var(--b-rule)}.wantstrip .say>div{margin-top:5px}.wantstrip:not(.new):not(:hover) .say{display:none}
 /* a name that leads to whom it names, and how each thing he chose is had */
 .breed.breed.breed.breed button.to{display:inline;min-height:0;padding:0 1px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}.breed.breed.breed.breed button.to:hover{color:var(--b-act-on)}
-.book .row small.how{color:var(--b-ink,#123849);font-size:12.5px;line-height:1.5}.book .row small.how b{font:700 12.5px var(--b-type);margin-right:3px}.breed.breed.breed.breed .how button:not(.to){min-height:0;padding:1px 8px;font-size:12px}
+/* Room for them is kept, and for the dots on what he has chosen: they lie at the button's foot and make it no wider. */
+.book .row .under{grid-column:2;min-height:19px}.book .row .under.two{min-height:38px}.book .row .under small{display:block}.book .row .under:not(.two) small.how{display:inline;margin-right:10px}
+.breed.breed.breed.breed.book .row .opts button:not(.tin){position:relative;padding:3px 9px 7px;min-height:32px}.book .row .opts button .dots{position:absolute;left:50%;bottom:3px;transform:translateX(-50%)}.book .row .opts button .dots i{width:5px;height:5px;border-width:1px}
+.book .row small.how{color:var(--b-ink,#123849);font-size:12.5px;line-height:19px}.book .row small.how b{font:700 12.5px var(--b-type);margin-right:3px}.breed.breed.breed.breed .how button:not(.to){min-height:0;padding:1px 8px;font-size:12px}
 /* two side by side */
 .match{left:50%;transform:translateX(-50%);width:720px}
 .match .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 14px 6px}.match .one{border:2px solid #12384933;border-radius:10px;padding:6px 9px;background:#fffaea}
@@ -201,14 +206,16 @@ const askButton = (species: SpeciesId, s: Step | null, cashM: number): string =>
   const m = s?.kind === 'missing' ? s.what : null
   // One of his own kind that has it; or, for what another kind lends, one of those, till there are two.
   const donor = m?.donor && m.donor.have.length < 2 ? m.donor : null, whose = m?.from === 'kind' ? species : donor?.from === 'kind' ? donor.species : null
-  if (donor && donor.from !== 'kind') return `<div class="dim">${donor.from === 'sale' ? `Buy the ${esc(animalName(donor.species).toLowerCase())} for sale.` : `The right ${esc(animalName(donor.species).toLowerCase())} is for sale next month.`}</div>`
-  return m && whose ? `<button data-b="ask" data-s="${whose}" data-t="${m.trait}" data-v="${m.copy}" ${cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)} title="It is for sale next month">Let the dealer find ${whose === species ? 'one' : `a ${esc(animalName(whose).toLowerCase())}`} ${money(MARKET.askM)}</button>` : ''
+  if (donor && donor.from !== 'kind') return `<div class="dim">${donor.from === 'sale' ? `Buy the ${esc(animalName(donor.species).toLowerCase())} for sale.` : `${esc(cap(animalName(donor.species)))} ${HOW_SAYS.sent}.`}</div>`
+  return m && whose ? dealer(whose, m, cashM) : ''
 }
+/** Traits that have two lines under them: the color of the body and of the back, and what only the lab can add, which wants its sample first. */
+const TWO_LINES: ReadonlySet<Trait> = new Set(['coat', 'marking', 'crown'])
 /** The page of the animal he wants: click its traits and it is drawn as it would be. `lab`: it may have what only the laboratory gives; `hall`: that is ours. */
 export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, now: HowNow, had: readonly HadBy[], days = '', nest = '', way = ''): string {
   const { species, genes } = d, lead = leading()
-  /** What it is for, or once he has chosen it how it is had. */
-  const under = (t: Trait): string => howHtml(species, t, had, now) || (TRAIT_FOR[t] ? `<small>${TRAIT_FOR[t]}</small>` : '')
+  /** What it is for, or once he has chosen it how it is had: in a room that is there before he chooses, so that nothing on the page moves when he does. Two of three clicks had missed (2026-12-29). */
+  const under = (t: Trait): string => `<div class="under${TWO_LINES.has(t) ? ' two' : ''}">${howHtml(species, t, had, now) || (TRAIT_FOR[t] ? `<small>${TRAIT_FOR[t]}</small>` : '')}</div>`
   const button = (t: Trait, copy: Copy, n: 0 | 1 | 2): string => {
     const own = ofItsKind(species, t).includes(copy) || t === 'coat'
     return `<button class="${n ? 'on' : ''}" data-b="copy" data-t="${t}" data-v="${copy}" title="${esc(cap(copySays(species, copy, 2)))}${own ? '' : '. Only the lab can add this'}">${esc(COPY_NAME[copy])}${n ? dots(n) : ''}${own ? '' : ' <span title="Only the lab can add this">&#9879;</span>'}</button>`
@@ -217,18 +224,18 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
     if (t === 'coat') {
       const p = genes.coat
       const tins = (side: 0 | 1): string => `<span class="dim" style="font-weight:600;font-size:12px;width:34px">${side ? 'back' : 'body'}</span><button class="tin no${p && p[side] === null ? ' on' : ''}" data-b="tin" data-side="${side}" data-v="" title="Natural color"></button>${COPIES.coat.map((c) => `<button class="tin${p?.[side] === c ? ' on' : ''}" data-b="tin" data-side="${side}" data-v="${c}" style="background:${coatInk[c as Coat]}" title="${COPY_NAME[c]}"></button>`).join('')}`
-      return `<div class="row"><b>${TRAIT_NAME[t]}</b><div><div class="opts">${tins(0)}</div><div class="opts" style="margin-top:5px">${tins(1)}${p ? '<button data-b="any" data-t="coat">any</button>' : ''}</div></div>${under(t)}</div>`
+      return `<div class="row"><b>${TRAIT_NAME[t]}</b><div><div class="opts">${tins(0)}</div><div class="opts" style="margin-top:5px">${tins(1)}<button data-b="any" data-t="coat"${p ? '' : ' style="visibility:hidden"'}>any</button></div></div>${under(t)}</div>`
     }
     const all = (COPIES[t] as readonly Copy[]).filter((c) => lab || ofItsKind(species, t).includes(c))
     if (!all.length) return ''
     return `<div class="row"><b>${t === 'crown' ? cap(COPY_NAME[OWN_CROWN[species]]) : TRAIT_NAME[t]}</b><div class="opts"><button class="${genes[t] ? '' : 'on'}" data-b="any" data-t="${t}">any</button>${all.map((c) => { const s = shown(genes, t).find((x) => x.copy === c); return button(t, c, s?.n ?? 0) }).join('')}</div>${under(t)}</div>`
   }
   const rows = TRAITS.filter((t) => met.includes(t) || DRAWN.includes(t)).map(row).join('')
-  const said = Object.keys(genes).length > 0, plan = step && stepSays(step, species, now.hall, lead.named), later = [...(plan?.then ?? []), ...(days ? [days] : [])]
+  const said = Object.keys(genes).length > 0, plan = step && recipe(step, species, now.hall, had, lead.named), later = [...(plan?.then ?? []), ...(days ? [days] : [])]
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea">Random</button></div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${lead.html(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(lead.html).join(' ')}</div>` : ''}` : ''}${way}` : said ? '' : 'Click a trait, and again for less.'}</span>${said ? pinned ? '<button data-b="unpin">Hide design from main screen</button>' : '<button class="on" data-b="pin">Show design on main screen</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${lead.html(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? later.map((l) => `<div>${lead.html(l)}</div>`).join('') : ''}` : ''}${way}` : said ? '' : 'Click a trait, and again for less.'}</span>${said ? pinned ? '<button data-b="unpin">Hide design from main screen</button>' : '<button class="on" data-b="pin">Show design on main screen</button>' : ''}</div></div>`
 }
 
 /** On his breeding zone's sign: the animal he breeds toward, once there is one. */
@@ -272,7 +279,7 @@ export function ordersHtml(rows: readonly { readonly o: Order; readonly picture:
   if (!rows.length) return `<div class="dim" style="padding:30px;text-align:center;font-weight:600">${SAY_ORDER.empty}</div>`
   return `<div class="board${rows.length > 3 ? ' four' : ''}">${rows.map(({ o, who, picture, drawn, kept }) => {
     const kind = o.whom === 'any' || o.whom === 'hunter' || o.whom === 'grazer' ? 'triceratops' : o.whom, full = orderPaysM(o)
-    return `<div class="note"><h4>${esc(ORDER_FROM[o.id]!)}</h4><div class="want">${esc(WHOM_SAYS(o.whom))}: ${esc(askedSays(kind, o.wants))}.</div><div class="pay good">${o.gives ? 'Pays a DNA sample extra' : esc(SAY_ORDER.over(money(full)))}</div><div class="like">${img(picture)}</div><div class="go">${drawn && !who.some((w) => w.share === 1) ? `<button data-b="page" data-v="want">${esc(SAY_ORDER.drawn(drawn))}</button>` : ''}${who.length ? who.slice(0, 3).map((w) => { const at = JSON.stringify(w.who.at), key = `${o.key}:${at}`; return `<button class="who${sure === key ? ' on' : ''}" data-b="send" data-order="${o.key}" data-at='${at}'>${animalHead(w.who.species, w.who.coat ?? null)}<span>${sure === key ? `Sell ${esc(w.who.name)}?` : esc(w.who.name)}${w.share < 1 ? '<small>partial match</small>' : ''}</span><b class="good">+${money(w.paysM)}</b></button>` }).join('') + (who.every((w) => w.share < 1) ? '<div class="dim" style="font-size:12.5px">A full match pays more.</div>' : '') : drawn ? '' : `<button data-b="wantThis" data-order="${o.key}">Breed one</button>`}${kept && !who.some((w) => w.share === 1) ? `<div class="dim" style="font-size:12.5px">${esc(SAY_ORDER.kept(kept))}</div>` : ''}<button class="nay" data-b="noOrder" data-order="${o.key}">${esc(SAY_ORDER.no)}</button></div></div>`
+    return `<div class="note"><h4>${esc(ORDER_FROM[o.id]!)}</h4><div class="want">${esc(WHOM_SAYS(o.whom))}: ${esc(askedSays(kind, o.wants))}.</div><div class="pay good">${o.gives ? 'Pays a DNA sample extra' : esc(SAY_ORDER.over(money(full)))}</div><div class="like">${img(picture)}</div><div class="go">${drawn && !who.some((w) => w.share === 1) ? `<button data-b="page" data-v="want">${esc(SAY_ORDER.drawn(drawn))}</button>` : ''}${who.length ? who.slice(0, 3).map((w) => { const at = JSON.stringify(w.who.at), key = `${o.key}:${at}`; return `<button class="who${sure === key ? ' sure' : ''}" data-b="send" data-order="${o.key}" data-at='${at}'>${animalHead(w.who.species, w.who.coat ?? null)}<span>${sure === key ? `Sell ${esc(w.who.name)}?` : esc(w.who.name)}${w.share < 1 ? `<small>${esc(ONLY_SO(w.who.species, o.wants.filter((a) => showsOf(w.who.genes, a) < 2)))}</small>` : ''}</span><b class="good">+${money(w.paysM)}</b></button>` }).join('') + (who.every((w) => w.share < 1) ? '<div class="dim" style="font-size:12.5px">A full match pays more.</div>' : '') : drawn ? '' : `<button data-b="wantThis" data-order="${o.key}">Breed one</button>`}${kept && !who.some((w) => w.share === 1) ? `<div class="dim" style="font-size:12.5px">${esc(SAY_ORDER.kept(kept))}</div>` : ''}<button class="nay" data-b="noOrder" data-order="${o.key}">${esc(SAY_ORDER.no)}</button></div></div>`
   }).join('')}</div>`
 }
 

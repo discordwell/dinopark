@@ -2,12 +2,12 @@
 import type { Object3D } from 'three'
 import { tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { LENT_M, lent } from '../../core/areas/site.ts'
-import type { Area, Isle } from '../../core/areas/state.ts'
+import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { towerNext } from '../../core/areas/where.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { SCENE_SPECIES, TOWER } from '../../core/data/frontBack.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
-import { TOWER_HAND, towerAt, towerPlaces, towerSays, type TowerAt } from '../../core/view/towerHand.ts'
+import { towerAt, towerPlaces, towerSays, type TowerAt } from '../../core/view/towerHand.ts'
 import { esc, money } from '../builder/panels.ts'
 import { mid } from './areaEntities.ts'
 import type { RoomSays } from './areasWords.ts'
@@ -40,7 +40,7 @@ export function bestTower(isle: Isle, on: HeartId): { readonly area: HeartId; re
 /** Under the tray while it is in the hand: the way to that place, and what is missing where there is none. */
 export function towerRoom(isle: Isle, on: HeartId): RoomSays | null {
   const best = bestTower(isle, on)
-  return best && { text: best.at.priceM !== null || !best.at.tag ? '' : TOWER_HAND.short(SCENE_SPECIES - best.at.have, best.at.tag), button: null, good: true }
+  return best && { text: best.at.priceM !== null || !best.at.tag ? '' : towerSays(parkOf(isle, areaOf(isle, best.area)!), best.at).text, button: null, good: true }
 }
 /** `worth`: the game's words for the guests and the money something brings. */
 export function towerInHand(isle: Isle, area: Area, hover: number | null, worth: (t: Extract<Tried, { ok: true }>) => readonly string[]): TowerHand {

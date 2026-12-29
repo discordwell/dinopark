@@ -126,11 +126,13 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Uni
   return units
 }
 
+/** Whether anybody would be sent from there, whenever it is called. */
+export const clearable = (e: Escape, at: Spot): boolean => !e.over && e.clearAt < 0 && !e.cleared.some((c) => far(c.at, at) < CLEAR.metres / 2) && inRing(e, at) > 0
 /** Whether an order does something now. */
 export function takes(e: Escape, order: Order): boolean {
   if (e.over || e.clearAt >= 0) return false
   switch (order.kind) {
-    case 'clear': return e.tick >= e.callsAt && !e.cleared.some((c) => far(c.at, order.at) < CLEAR.metres / 2) && inRing(e, order.at) > 0
+    case 'clear': return e.tick >= e.callsAt && clearable(e, order.at)
     case 'gate': { const g = e.gatesNow[order.gate]; return g !== undefined && !g.broken && g.shut !== order.shut }
     case 'arms': return e.units.some((u) => u.kind === 'team' && (order.unit === undefined || u.id === order.unit) && armed(u) && u.arms !== order.arms)
   }

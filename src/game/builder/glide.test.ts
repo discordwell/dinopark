@@ -30,7 +30,8 @@ describe("the view's glide", () => {
 })
 
 // co-new-2, steps 104 to 117: "The way the view and the open card slide while you are clicking on the card."
-it('stays where it is when only a panel comes or grows, and follows the park when that does', () => {
+// 2026-12-29: and with every pen he built, till he had moved the map himself: it is his land that is framed, and not what stands on it (topDownScene.ts `land`).
+it('stays where it is when only a panel comes or grows, and follows his land when there is more of it', () => {
   const ask = { hall: null, ground: [0, 0, 5, 5], again: '', room: 216, top: 110 }
   const first = framing(null, ask, false)
   expect(first.go).toBe(true)

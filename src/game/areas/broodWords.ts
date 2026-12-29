@@ -119,10 +119,8 @@ export function parentSays(a: AreaReading, id: number): Line[] {
   const b = a.brood!, me = b.parents.find((p) => p.pen === id)
   if (!me) return []
   const out: Line[] = []
-  // One that has a mate has a button there that leads to it (breedGame.ts mates).
-  if (me.mate === null && me.unseen !== null) out.push(bad(`Cannot see ${whoIs(a, me.unseen)}: no eggs.`))
-  // Those it could pair with have mates: two stood two pens off a newcomer whose card said there were none (isle-3).
-  else if (me.mate === null) out.push(dim(b.parents.some((p) => p.pen !== id && kindOf(a, p.pen) === kindOf(a, id)) ? 'No free mate here.' : 'No mate here.'))
+  // One that has a mate has a button there that leads to it, and one that has none a button that finds one (breedGame.ts mateOf): not while every nest is taken.
+  if (me.mate === null && nestsFull(b)) out.push(dim(`${TAKEN(b)}.`))
   if (b.young.some((y) => y.calls === id)) out.push(good(SEES_BABIES))
   return out
 }
@@ -158,6 +156,5 @@ export const SAY_BROOD = {
   grown: (name: string): string => `${name} is grown up: sell it or move it to a pen.`,
   full: 'Nursery full: eggs wait until you sell or move a baby.',
 
-  crate: (name: string): string => `${name} is in a crate: place it in any zone.`,
   road: (name: string, to: string): string => `${name} is on the road to ${to}.`,
 } as const

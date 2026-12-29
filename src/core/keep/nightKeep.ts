@@ -38,10 +38,11 @@ import { KEPT } from './keep.ts'
 
 /**
  * Which writing of a night this is. 2, 2026-12-27: a road in it turns as the paper has it (R437), but one marked `byChance`; in 1 none did. 3, 2026-12-29: a zone's ground is his park at its gate
- * and at his decks and ways too, and no gate of a road stands in another; the leg that one of 2 was left on is marked (`Leg.laidBy`, `RoadSpec.laidBy`) and laid as it was. 4: the guests' walk lies square by square as by day
- * (land/place/paths.ts `layWalks`); an area one of 3 was left in is marked too.
+ * and at his decks and ways too, and no gate of a road stands in another; the leg that one of 2 was left on is marked (`Leg.laidBy`, `RoadSpec.laidBy`) and laid as it was.
+ * 4, the same day: no hut of a road stands where its land ends; a road that one of 3 was left on is marked.
+ * 5, 2026-12-30: the guests' walk lies square by square as by day (land/place/paths.ts `layWalks`); an area that one of 3 or 4 was left in is marked, 3 in both: their ground is the same.
  */
-const WRITTEN = 4
+const WRITTEN = 5
 export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: WRITTEN, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
 
 /** The journey a night was left on (R339), with what one of an older version had not from one begun today on the same island; null: it was on the landing alone. */
@@ -53,9 +54,12 @@ export function journeyIn(text: string, isle: Isle): Journey | null {
     // R446: one left in the first scene as it was before the shutters begins again (`onOtherGround`), and so with them.
     const was: Journey = breach?.phase === 'bunker' && kept.opens === undefined ? { ...kept, opens: 'shutters' } : kept
     if ((night ?? 1) >= WRITTEN) return was
-    const older = (night ?? 1) < 3
-    if (was.leg.kind === 'road' && !older) return was
-    return { ...was, leg: was.leg.kind === 'area' ? { ...was.leg, laidBy: was.leg.laidBy ?? (older ? 2 : 3) } : { ...was.leg, road: { ...was.leg.road, laidBy: 2, ...((night ?? 1) < 2 ? { byChance: true as const } : {}) } } }
+    // One of 3 or 4 may have an older mark already: it was left on that leg by the version before.
+    if (night === 3 || night === 4) {
+      if (was.leg.kind === 'area') return { ...was, leg: { ...was.leg, laidBy: was.leg.laidBy ?? 3 } }
+      return night === 4 ? was : { ...was, leg: { ...was.leg, road: { laidBy: 3, ...was.leg.road } } }
+    }
+    return { ...was, leg: was.leg.kind === 'area' ? { ...was.leg, laidBy: 2 } : { ...was.leg, road: { ...was.leg.road, laidBy: 2, ...((night ?? 1) < 2 ? { byChance: true as const } : {}) } } }
   } catch { return null }
 }
 

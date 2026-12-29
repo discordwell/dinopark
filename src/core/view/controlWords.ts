@@ -20,7 +20,8 @@ export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 export const ARMS_SMALL = { stun: 'it sleeps', lethal: 'it dies' } as const
 /** The key of each, over its own button (the owner's, 2026-12-27, of darts and live rounds: "you'd better switch to lethal fast"). One key stood over both and changed between them: pressed to confirm Stun, it sent the guards to kill (2026-12-29). */
 export const ARMS_KEY = { stun: 'S', lethal: 'L' } as const
-export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away' } as const
+/** Under it whom it sends away now, by the animal they stand near; while it fills, when it can be pressed again; and what it is for where nobody is left. */
+export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away', near: (it: string): string => `guests near ${it}`, ready: (seconds: number): string => `ready in ${seconds} s` } as const
 /** `it`: what is out. */
 export const CALLS = {
   /** The first time anybody sits here, over a team's card until one has been sent. */

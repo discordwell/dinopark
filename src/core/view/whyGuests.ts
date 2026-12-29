@@ -6,21 +6,23 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_FENCE, FB_SPECIES, NOVELTY, STAR_SHARE } from '../data/frontBack.ts'
 import { reading } from '../frontback/hand.ts'
-import type { FbPark } from '../frontback/park.ts'
+import { animalPriceM, type FbPark } from '../frontback/park.ts'
 import { act } from '../frontback/actions.ts'
-import { penOptions, unlockedSpecies } from '../frontback/players.ts'
-import { STAR_ROUND, type Lack, type ParkReading } from '../frontback/rules.ts'
+import { unlockedSpecies } from '../frontback/players.ts'
+import { STAR_ROUND, hasKeepers, type Lack, type ParkReading } from '../frontback/rules.ts'
 import { fameOf, pull, staysOn } from '../running/guests.ts'
 import { drawsOf, sightsOf, walkTo, wordShare } from '../running/sights.ts'
-import type { Run } from '../running/state.ts'
+import { cashOf, type Run } from '../running/state.ts'
 import { saleSign } from './fbView.ts'
+import { animalName } from './fbWords.ts'
+import { goodSpot } from './goodSpot.ts'
 import { WHY_FEW } from './whyWords.ts'
 
 /** One thing that keeps guests away. `who`: the names of those it is about; `to`: what the game goes to at a press, `tray`: the sign it opens. */
-export interface Loss<K extends string = string> { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land' }
+export interface Loss<K extends string = string> { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land'; /** Which animal a press puts into his hand. */ readonly species?: SpeciesId }
 /** The same as a row of the window: one for each reason, however many it is about. */
 /** `to`: every one of those it is about, the worst first. */
-export interface Short { readonly key: string; readonly says: string; readonly guests: number; readonly to?: readonly string[]; readonly tray?: 'animals' | 'houses' | 'land' }
+export interface Short { readonly key: string; readonly says: string; readonly guests: number; readonly to?: readonly string[]; readonly tray?: 'animals' | 'houses' | 'land'; readonly species?: SpeciesId }
 /** One pen in the list of them. */
 export interface PenLine { readonly to: string; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly stars: 0 | 1 | 2 | 3; readonly guests: number; readonly lack: Lack }
 
@@ -31,13 +33,13 @@ export function largest<K extends string>(all: readonly Loss<K>[], says: Readonl
   for (const l of all) if (l.guests > 0.5) by.set(l.why, [...(by.get(l.why) ?? []), l])
   return [...by].map(([key, of]): Short => {
     const [worst] = of.sort((a, b) => b.guests - a.guests), who = of.flatMap((l) => l.who ?? []), to = of.flatMap((l) => l.to ?? [])
-    return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(worst!.tray ? { tray: worst!.tray } : {}) }
+    return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(worst!.tray ? { tray: worst!.tray } : {}), ...(worst!.species ? { species: worst!.species } : {}) }
   }).filter((s) => s.guests >= LEAST).sort((a, b) => b.guests - a.guests).slice(0, ROWS)
 }
 
 type PenRead = ParkReading['pens'][number]
 /** What a pen would draw at three stars, or at as many as can be had yet, for each guest it draws now; and all of it where it draws nobody. `most`: the stars that can be had. */
-export const mostStars = (round: number): 1 | 2 | 3 => (round < STAR_ROUND.kept ? 1 : round < STAR_ROUND.unspoilt ? 2 : 3)
+export const mostStars = (park: FbPark): 1 | 2 | 3 => (!hasKeepers(park) ? 1 : park.round < STAR_ROUND.unspoilt ? 2 : 3)
 export const crowdOf = (species: SpeciesId, nth: number): number => FB_SPECIES[species].crowd * NOVELTY[Math.min(nth, NOVELTY.length) - 1]!
 export type PenLoss = 'broken' | 'path' | 'hungry' | 'works'
 /** What the pen itself lacks, and the share of its guests now that this costs; `whole`: guests outright, of one that draws nobody. */
@@ -49,28 +51,41 @@ export function lacksOf(p: PenRead, most: 1 | 2 | 3): { readonly why: PenLoss; r
 }
 
 const penTo = (id: number): string => `${id}`
-/** Places tried for a kind. */
-const TRIES = 12
-const nexts = new WeakMap<FbPark, Loss<'kinds' | 'animals' | 'room'> | null>()
-/** One more animal, of the kind and at the place that bring most on the ground he has, whatever it costs: what the hand would promise there. Where none fits, land is what is missing. Worked out once for a park. */
-function oneMore(park: FbPark): Loss<'kinds' | 'animals' | 'room'> | null {
-  let out = nexts.get(park)
-  if (out !== undefined) return out
-  const rich = { ...park, cashM: 1e6 }, now = drawsOf(park), had = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length, most = mostStars(park.round)
-  // Those that could bring most first, so that a few places answer for all of them.
-  const kinds = unlockedSpecies(park).map((s) => ({ s, nth: had(s) + 1, guests: crowdOf(s, had(s) + 1) * STAR_SHARE[most] })).sort((a, b) => b.guests - a.guests)
-  let top: { readonly nth: number; readonly guests: number } | null = null, fits = false
-  for (const { s, nth, guests } of kinds) {
-    if (top && top.guests >= guests) break
-    for (const a of penOptions(rich, [s], () => 'wire', TRIES)) { const o = act(rich, a), gain = o.ok ? drawsOf(o.park) - now : 0; fits ||= o.ok; if (gain > (top?.guests ?? 0)) top = { nth, guests: gain } }
+interface More { readonly guests: number; readonly priceM: number }
+const nexts = new WeakMap<FbPark, Map<SpeciesId, More | null>>()
+/** One more of a kind on the gold the hand would show for it: the guests its sign says there. Null where it has no ground. */
+function moreOf(park: FbPark, species: SpeciesId): More | null {
+  let of = nexts.get(park)
+  if (!of) nexts.set(park, (of = new Map()))
+  let out = of.get(species)
+  if (out === undefined) {
+    const at = goodSpot(park, species), stood = at && act({ ...park, cashM: 1e6 }, { type: 'pen', species, corner: at.corner, turn: at.turn, fence: 'wire' })
+    of.set(species, (out = stood?.ok ? { guests: drawsOf(stood.park) - drawsOf(park), priceM: stood.priceM } : null))
   }
-  out = top ? { why: top.nth > 1 ? 'animals' : 'kinds', guests: top.guests, tray: 'animals' } : fits || !kinds[0] ? null : { why: 'room', guests: kinds[0].guests, ...(saleSign(park) ? { tray: 'land' as const } : {}) }
-  nexts.set(park, out)
   return out
+}
+/** One more animal: of the kinds he has the money for the one that brings most, or the cheapest while he has it for none. Where none fits, land is what is missing. */
+function oneMore(park: FbPark, cashM: number): Loss<'kinds' | 'animals' | 'room'> | null {
+  const had = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length, most = mostStars(park)
+  // Those that could bring most first, so that the places of a few answer for all of them.
+  const kinds = unlockedSpecies(park).map((s) => ({ s, most: crowdOf(s, had(s) + 1) * STAR_SHARE[most] })).sort((a, b) => b.most - a.most)
+  let fits = false
+  const best = (all: typeof kinds, paid: boolean): (More & { readonly s: SpeciesId }) | null => {
+    let top: (More & { readonly s: SpeciesId }) | null = null
+    for (const { s, most } of all) {
+      if (top && top.guests >= most) break
+      const m = moreOf(park, s)
+      fits ||= m !== null
+      if (m && m.guests > (top?.guests ?? 0) && (!paid || m.priceM <= cashM)) top = { ...m, s }
+    }
+    return top
+  }
+  const top = best(kinds.filter(({ s }) => animalPriceM(park, s) <= cashM), true) ?? best([...kinds].sort((a, b) => animalPriceM(park, a.s) - animalPriceM(park, b.s)).slice(0, 1), false)
+  return top ? { why: had(top.s) ? 'animals' : 'kinds', who: animalName(top.s).toLowerCase(), guests: top.guests, tray: 'animals', species: top.s } : fits || !kinds[0] ? null : { why: 'room', guests: kinds[0].most, ...(saleSign(park) ? { tray: 'land' as const } : {}) }
 }
 
 export function shortZoo(run: Run): readonly Short[] {
-  const { park } = run, most = mostStars(park.round), all: Loss<keyof typeof WHY_FEW>[] = []
+  const { park } = run, most = mostStars(park), all: Loss<keyof typeof WHY_FEW>[] = []
   for (const p of reading(park).pens) {
     const { id, name } = p.pen, it = (why: keyof typeof WHY_FEW, guests: number): void => { all.push({ why, guests, who: name, to: penTo(id) }) }
     const no = lacksOf(p, most), s = sightsOf(park).find((x) => x.pen === id)
@@ -82,7 +97,7 @@ export function shortZoo(run: Run): readonly Short[] {
     // Word of it is still getting round: they come by themselves.
     if (d) it('news', s.guests * wordShare(word) * pull(run) * fameOf(run, id) - d.now)
   }
-  const next = run.stage === 'closing' ? null : oneMore(park), stays = staysOn(run)
+  const next = run.stage === 'closing' ? null : oneMore(park, cashOf(run)), stays = staysOn(run)
   if (next) all.push(next)
   if (stays < 1) all.push({ why: 'leaving', guests: drawsOf(park) * (1 - stays) })
   return largest(all, WHY_FEW)

@@ -59,11 +59,11 @@ const shortHtml = (all: readonly Short[]): string => all.map((s) => { const row 
 /** His pens, fewest stars first: name, stars, guests, and the sign for what is missing. */
 const pensHtml = (all: readonly PenView[]): string => (!all.length ? '' : `<div class="b-pens">${all.map((p) => `<button class="b-pen b-key" data-b="to:${esc(p.to)}"><i>${p.icon}</i><span>${esc(p.name)}</span>${starsHtml(p.stars)}<b>${count(p.guests)}</b><i${p.lack ? ` data-tip="${esc(LACK_IS[p.lack])}"` : ''}>${picture(p.lack)}</i></button>`).join('')}</div>`)
 
-/** `ask`: how many are wanted, a line across the bars. */
+/** `ask`: how many are wanted, a line across the bars. The headline says the number: on the line it ran into it (a26 of the fifteen jobs, 2026-12-29). */
 export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, head: string, rows: string, short: readonly Short[], pens: readonly PenView[]): string {
   const months = all.slice(-BACK), at = monthAt(months, picked), most = Math.max(20, ask ?? 0, ...months.map((m) => m.guests)) * 1.04, runs = at === months.at(-1)
   return head + (!at ? '' :
-    `<div class="b-chart">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${count(m.guests)} guests`)}"><i class="of" style="height:${share(m.guests, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}${ask === null ? '' : `<em style="bottom:calc(18px + (100% - 18px) * ${(ask / most).toFixed(4)})"><span>${count(ask)}</span></em>`}</div>` +
+    `<div class="b-chart">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${count(m.guests)} guests`)}"><i class="of" style="height:${share(m.guests, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}${ask === null ? '' : `<em style="bottom:calc(18px + (100% - 18px) * ${(ask / most).toFixed(4)})"></em>`}</div>` +
     (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + shortHtml(short) + rows + pensHtml(pens)
 }
 

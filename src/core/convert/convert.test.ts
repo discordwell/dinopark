@@ -54,7 +54,7 @@ describe.each(ISLES)('the island of %s', (_, made) => {
  * stands on it. On each of these islands one zone did. (Till 2026-12-30 areas/matches.test.ts.)
  */
 describe('every square of his ways lies there by night, whoever built it and with however much money', () => {
-  it.each([[7, 'sensible', 0.8, 14], [31, 'hasty', 0.8, 22], [28, 'squares', 0.8, 22], [58, 'breeder', 1.3, 18]] as const)('island %i, %s with %f times the money', (seed, player, purse, days) => {
+  it.each([[4, 'sensible', 0.8, 14], [31, 'hasty', 0.8, 22], [32, 'squares', 0.8, 22], [57, 'breeder', 1.3, 18]] as const)('island %i, %s with %f times the money', (seed, player, purse, days) => {
     const zoo = landingZoo(seed), isle = playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, player, days, { desk: 'good' }).isle, j = startJourney(isle)
     for (const [n, id] of j.areas.entries()) {
       const act = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } }), { zone } = areaNight(isle, id)!

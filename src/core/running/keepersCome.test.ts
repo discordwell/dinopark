@@ -1,0 +1,57 @@
+/**
+ * The keepers come when the card says they come. "Not fed: keepers come after 100 guests." stood on it with 119 in the zoo, until a letter was opened that does not speak of them
+ * (a31 of the fifteen jobs, 2026-12-29).
+ */
+import { expect, it } from 'vitest'
+import { FB_BUILDING, ROUNDS } from '../data/frontBack.ts'
+import { RUN_ROUNDS } from '../data/running.ts'
+import { act } from '../frontback/actions.ts'
+import { reading } from '../frontback/hand.ts'
+import { TURNS } from '../frontback/park.ts'
+import { hasKeepers } from '../frontback/rules.ts'
+import { penSays } from '../view/runView.ts'
+import { playRunning } from './play.ts'
+import { cashOf, type Run } from './state.ts'
+import { enter, tickRun } from './step.ts'
+
+/** A zoo from its first pens on, its letters left lying. */
+const zoo = (seed: number): Run => playRunning(seed, 'optimiser', { days: 1, post: 'waits' }).run
+
+it('come with the hundredth guest and not before, whether or not a letter has been opened, and the card counts till then', () => {
+  let fed = 0
+  for (const seed of [1, 2, 3, 5]) {
+    const run = zoo(seed)
+    while (!hasKeepers(run.park)) {
+      expect(run.came).toBeLessThan(ROUNDS[0]!.guests)
+      expect(run.park.round).toBe(0)
+      for (const p of run.park.pens) expect(penSays(run, p.id)!.fed).toEqual({ is: false, text: `Not fed: keepers come after 100 guests (${run.came} now).` })
+      tickRun(run)
+    }
+    expect([run.park.round, run.sealed ?? null]).toEqual([0, null])
+    expect(run.came).toBeGreaterThanOrEqual(ROUNDS[0]!.guests)
+    for (const p of reading(run.park).pens) {
+      const { fed: says } = penSays(run, p.pen.id)!
+      expect(says.is).toBe(p.kept)
+      if (says.is) fed++; else expect(says.text).not.toContain('100 guests')
+    }
+    // The yard that a hungry one is told to have can be bought with them.
+    const rich = { ...run.park, cashM: 1e6 }, yard = Array.from({ length: 600 }, (_, corner) => corner).some((corner) => TURNS.some((turn) => act(rich, { type: 'building', kind: 'yard', corner, turn }).ok))
+    expect([yard, FB_BUILDING.yard.round]).toEqual([true, 1])
+  }
+  expect(fed).toBeGreaterThan(0)
+})
+
+it('are paid for once, out of the next party’s money, and the purse gives nothing', () => {
+  const run = zoo(2)
+  let had = cashOf(run)
+  while (!hasKeepers(run.park)) { had = cashOf(run); tickRun(run) }
+  expect(Math.abs(cashOf(run) - had)).toBeLessThan(0.5)
+  const lanesM = run.park.keepersM!, told = (): number => run.events.filter((e) => e.kind === 'lanes').length, first = told()
+  expect(lanesM).toBeGreaterThan(0)
+  while (!run.sealed) tickRun(run)
+  // The first party pays all it has promised.
+  expect(run.events.flatMap((e) => (e.kind === 'party' ? [e.m] : []))).toEqual([RUN_ROUNDS[0]!.grantM])
+  expect(enter(run, { tick: run.tick, kind: 'open' })).toBe(true)
+  expect(run.park.grantShare).toBeCloseTo(1 - run.park.keepersM! / RUN_ROUNDS[1]!.grantM, 9)
+  expect(told()).toBe(run.park.keepersM === lanesM ? first : first + 1)
+})

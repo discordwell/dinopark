@@ -235,19 +235,34 @@ describe('clearing a part of the park', () => {
     for (const { park, c } of all) {
       const e = startEscape(park, c)
       until(e, () => e.tick >= after)
-      const [b] = e.beasts.filter(loose), prey = dangerOf(e, b!)?.guests[0], crowded = inRing(e, b!.at) > 0, at = clearsFirst(e)!
+      const [b] = e.beasts.filter(loose), prey = dangerOf(e, b!)?.guests[0], crowded = inRing(e, b!.at) > 0, { at, beast } = clearsFirst(e)!
+      if (prey !== undefined || crowded) expect(beast).toBe(b!.id)
       expect(giveOrder(e, { kind: 'clear', at })).toBe(true)
       if (c.kind === 'first') { if (crowded) expect(at).toEqual(b!.at) } else if (prey !== undefined) expect(isCleared(e, e.guests[prey]!.at)).toBe(true)
-      // Pressed again at once there is nothing to be done, and later it is another place.
-      expect(clearsFirst(e)).toBeNull()
+      // Pressed again at once it is refused, though the screen shows the next place already; and later it is another.
+      const soon = clearsFirst(e)
+      if (soon) expect(takes(e, { kind: 'clear', at: soon.at })).toBe(false)
       until(e, () => e.tick >= e.callsAt)
-      const next = clearsFirst(e)
+      const next = clearsFirst(e)?.at
       if (next) expect(far(next, at)).toBeGreaterThanOrEqual(CLEAR.metres / 2)
     }
-    const pressed = (kind: CaseKind): number => mean(each([kind], PARKS, [1, 2]).map(({ park, c }) => resultOf(playEscape(park, c, (e) => { const at = e.tick >= after && e.tick % 5 === 0 ? clearsFirst(e) : null; return at ? [{ kind: 'clear', at }] : [] }))), killed)
+    const pressed = (kind: CaseKind): number => mean(each([kind], PARKS, [1, 2]).map(({ park, c }) => resultOf(playEscape(park, c, (e) => { const at = e.tick >= after && e.tick % 5 === 0 ? clearsFirst(e)?.at : null; return at ? [{ kind: 'clear', at }] : [] }))), killed)
     const nobody = (kind: CaseKind): number => mean(played('idle', [kind], PARKS, [1, 2]), killed)
     expect([pressed('first'), nobody('first') > 0.4]).toEqual([0, true])
     expect(pressed('hunter')).toBeLessThan(nobody('hunter'))
+  })
+  // "Clear the guests around Archie" stood over the button, and it cleared round Nell; a click on Archie then sent the guards away from her (d113 of the fifteen jobs, 2026-12-29).
+  it('is round the animal he has just clicked, else round the one that attacks first, and only there does the screen name it', () => {
+    let two = 0
+    for (const { park, c } of each(['two', 'pair'], PARKS, [1, 2])) {
+      const e = startEscape(park, c)
+      until(e, () => e.tick >= ticks(4))
+      const out = e.beasts.filter(loose), first = [...out].sort((p, q) => (dangerOf(e, p)?.seconds ?? 999) - (dangerOf(e, q)?.seconds ?? 999))[0]!
+      const by = (id: number): boolean => { const b = e.beasts[id]!, who = dangerOf(e, b)?.guests[0]; return who !== undefined && b.wild.nature !== 'grazer' }
+      if (by(first.id)) expect(clearsFirst(e)!.beast).toBe(first.id)
+      for (const b of out) if (by(b.id)) { two++; const to = clearsFirst(e, b.id)!; expect(to.beast).toBe(b.id); expect(far(to.at, e.guests[dangerOf(e, b)!.guests[0]!]!.at)).toBeLessThan(CLEAR.metres) }
+    }
+    expect(two).toBeGreaterThan(3)
   })
   it('is one place at a time, and none twice', () => {
     const { park, c } = each(['hunter'], LATE, [1])[0]!, e = startEscape(park, c)

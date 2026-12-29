@@ -5,7 +5,7 @@
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { stepsWithFood } from '../frontback/facing.ts'
 import { N, isLane, isPath, penEnds, type FbPark } from '../frontback/park.ts'
-import { STAR_ROUND, keeperSteps, type PenReading } from '../frontback/rules.ts'
+import { hasKeepers, keeperSteps, type PenReading } from '../frontback/rules.ts'
 import type { HandFrame } from './fbView.ts'
 import { HAND_SAYS } from './runWords.ts'
 
@@ -47,6 +47,6 @@ export function reachOfHeld(park: FbPark, { held, preview: pr }: HandFrame): Yar
   if (!pr.ok || held.kind === 'stake') return null
   const id = held.kind === 'moving' ? held.id : park.nextId
   let out = heldKept.get(pr)
-  if (out === undefined) heldKept.set(pr, (out = pr.after.buildings.find((b) => b.id === id)?.kind === 'yard' && park.round >= STAR_ROUND.kept ? yardReach(park, pr.after, id, pr.reading.pens) : null))
+  if (out === undefined) heldKept.set(pr, (out = pr.after.buildings.find((b) => b.id === id)?.kind === 'yard' && hasKeepers(park) ? yardReach(park, pr.after, id, pr.reading.pens) : null))
   return out
 }
