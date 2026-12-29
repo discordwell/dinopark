@@ -2145,7 +2145,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const about = `${JSON.stringify(tool)}:${[...held$?.drawn ?? []].join()}`, asked$ = tool && held$ ? toAsked(tool, held$) : null
     placeAsked = seekAsked.look(r.isle, handOn, `${about}:${r.isle.party?.on}`, asked$)
     // Where nothing here would do for whoever has written, it is shown the best place there is for it all the same.
-    const none = placeAsked !== null && !(placeAsked.best && placeAsked.best.way.fed > 0) && !placeAsked.makes, sought = asked$ && !none ? placeAsked : seek.look(r.isle, handOn, about, held$)
+    const none = placeAsked !== null && !(placeAsked.best && placeAsked.best.way.fed > 0) && !placeAsked.makes && !mateOf(r.isle, tool), sought = asked$ && !none ? placeAsked : seek.look(r.isle, handOn, about, held$)
     forTower = tool && held$ ? towerPlace(held$) : null
     const near = asked$ ? null : nearNow(held$), shownTo = near ?? (offered && tool?.kind === 'resort' && offered.area === handOn ? offered.place : null)
     place = forTower ?? shownTo ? { best: forTower ?? shownTo, makes: null, elsewhere: null } : sought && none ? { ...sought, ...(placeAsked!.both ? { both: placeAsked!.both } : {}) } : sought

@@ -187,7 +187,7 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
     if (isPen && !all[0]?.near) return
     let then: Place | null = null
     for (const s of spread(all, LOOKS.then)) { const p = wayAt(out.isle, id, hand, s); yield; if (does(hand, p) && (!then || better(p.way, then.way) > 0)) then = p }
-    if (then && hand.lays && laying(then.way.tried.after, id) <= laying(readIsle(isle), id)) return
+    if (then && hand.lays && laying(then.way.tried.after, id) < laying(readIsle(isle), id)) return
     if (then &&(!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: then.way.tried.after.wanted - readIsle(isle).wanted }
   }
   // The one that leaves is the one fewest come for, and nobody he has made something of.

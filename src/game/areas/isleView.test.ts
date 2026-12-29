@@ -58,7 +58,7 @@ it('says nothing false of an animal whose kind is paired already, and of a zone 
   const one = more(bare, (i) => (two = more(i, paired)) !== null)!
   expect(said(two!)).toBe('')
   // One without a mate has a button that finds one, and no sentence (2026-12-29: "No mate here." at the foot of the card, and nothing to press); but where no pair more could lay it is told so.
-  const third = more(two!, paired)!, full = { ...brood(third), brood: { ...brood(third).brood!, holds: { ...brood(third).brood!.holds, nests: 1 } } }
+  const third = more(two!, paired)!, { brood: b, ...rest } = brood(third), full = { ...rest, brood: { ...b!, pairs: b!.pairs.map((p) => ({ ...p, lays: true })), holds: { ...b!.holds, nests: 1 } } }
   expect([said(one), said(third)]).toEqual(['', ''])
   expect(parentSays(full, full.brood.parents.find((p) => p.mate === null)!.pen).map((l) => l.text)).toEqual(['The nursery only takes 1 pair.'])
 })

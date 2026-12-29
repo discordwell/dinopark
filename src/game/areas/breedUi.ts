@@ -94,7 +94,7 @@ export const BREED_CSS = `
 .book .next span{flex:1}.book .next button{flex:none;white-space:nowrap}.book .idea{position:absolute;right:8px;bottom:8px}
 /* the book: its four pages under one row of tabs */
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
-.breed.book{left:50%;transform:translateX(-50%);width:760px;height:620px;overflow:hidden;display:flex;flex-direction:column}
+.breed.book{left:50%;transform:translateX(-50%);width:760px;height:648px;overflow:hidden;display:flex;flex-direction:column}
 .book .bd{flex:1;overflow:auto;padding:6px 14px 14px;scrollbar-width:thin}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}.board.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .board.four .note{padding:14px 9px 11px}.board.four .note .like img{width:146px}.board.four .note .who{gap:4px;padding:3px 5px;font-size:13px}.board.four .note .who svg{width:22px;height:22px}.board.four .note .who small{font-size:11px}
@@ -127,9 +127,9 @@ export const BREED_CSS = `
 /* a name that leads to whom it names, and how each thing he chose is had */
 .breed.breed.breed.breed button.to{display:inline;min-height:0;padding:0 1px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}.breed.breed.breed.breed button.to:hover{color:var(--b-act-on)}
 /* Room for them is kept, and for the dots on what he has chosen: they lie at the button's foot and make it no wider. */
-.book .row .under{grid-column:2;min-height:20px}.book .row .under.two{min-height:40px}.book .row .under small{display:block}.book .row .under:not(.two) small.how{display:inline;margin-right:10px}
+.book .row .under{grid-column:2;min-height:19px}.book .row .under.two{min-height:38px}.book .row .under small{display:block}.book .row .under:not(.two) small.how{display:inline;margin-right:10px}
 .breed.breed.breed.breed.book .row .opts button:not(.tin){position:relative;padding:3px 9px 7px;min-height:32px}.book .row .opts button .dots{position:absolute;left:50%;bottom:3px;transform:translateX(-50%)}.book .row .opts button .dots i{width:5px;height:5px;border-width:1px}
-.book .row small.how{color:var(--b-ink,#123849);font-size:12.5px;line-height:20px}.book .row small.how b{font:700 12.5px var(--b-type);margin-right:3px}.breed.breed.breed.breed .how button:not(.to){min-height:0;padding:1px 8px;font-size:12px}
+.book .row small.how{color:var(--b-ink,#123849);font-size:12.5px;line-height:19px}.book .row small.how b{font:700 12.5px var(--b-type);margin-right:3px}.breed.breed.breed.breed .how button:not(.to){min-height:0;padding:1px 8px;font-size:12px}
 /* two side by side */
 .match{left:50%;transform:translateX(-50%);width:720px}
 .match .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 14px 6px}.match .one{border:2px solid #12384933;border-radius:10px;padding:6px 9px;background:#fffaea}

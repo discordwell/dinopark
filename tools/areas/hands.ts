@@ -781,8 +781,8 @@ await driveBuild(6000, async (page, url) => {
         await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
         says(false, `${id}: ${what} ("${label}"); the hand said: ${heard || 'nothing'}`)
       }
-      /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. */
-      const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string): Promise<void> => {
+      /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. `putAway`: the button takes it into the hand, and Escape does the rest. */
+      const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string, putAway = false): Promise<void> => {
         if (some !== '' && !some.split(',').some((w) => what.includes(w))) return
         const { i, a } = await now(), cells = find(a)
         if (!cells) return console.log(`      ${id}: ${what}: none stands here`)
@@ -795,6 +795,7 @@ await driveBuild(6000, async (page, url) => {
         for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) {
           if (!(await shows(sel))) { console.log(`      ${id}: ${what}: after "${label}" its card was gone; the page said: ${await words('.b-news p')}`); await shot(`gone-${kind}-${what.replace(/\W+/g, '-')}`); if (!(await chosen(cells, sel))) break }
           had = await money(); label = (await button(sel)) ?? label
+          if (putAway) { await page.keyboard.press('Escape'); await step(0.3) }
         }
         const back = (await money()) - had, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
         const gone = find(await area(id)) === undefined, right = sum === null || Math.abs(Math.abs(back) - Math.abs(sum)) < 0.11
@@ -843,7 +844,7 @@ await driveBuild(6000, async (page, url) => {
       const { a: full } = await now(), gone = <T extends { readonly id: number }>(list: (a: Area) => readonly T[], one: T | undefined, cells: (t: T) => readonly number[]) => (a: Area): readonly number[] | undefined => { const t = one && list(a).find((x) => x.id === one.id); return t && cells(t) }
       const pens = (a: Area) => a.site.pens, whole = (p: Area['site']['pens'][number]): readonly number[] => under(p.corner, sideOf(p))
       await goes('an animal sold', gone(pens, full.site.pens.at(-1), whole), '.run-animal [data-action="sell"]')
-      await goes('an animal put into a crate', gone(pens, full.site.pens.at(-2), whole), '.run-animal [data-action="crate"]')
+      await goes('an animal put into a crate', gone(pens, full.site.pens.at(-2), whole), '.run-animal [data-action="crate"]', true)
       await goes('a station sent home', gone((a) => a.site.buildings, full.site.buildings.findLast((b) => b.kind === 'station'), (b) => under(b.corner, 2)), '.ar [data-a="guardsGo"]')
       await goes('a resort pulled down', gone((a) => a.resorts, resortOf(full), (r) => under(r.corner, r.side)), '.ar [data-a="pullDown"]')
       if (!full.brood?.young.length && !full.brood?.clutches.length) await goes('a nursery pulled down', (a) => (a.nursery ? under(a.nursery.corner, NURSERY.side) : undefined), '.ar [data-a="pullDown"]')

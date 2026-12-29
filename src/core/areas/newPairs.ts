@@ -75,7 +75,7 @@ function* beside(isle: Isle, id: HeartId, mate: Owned, who: Goes): Generator<voi
   const { best, makes } = yield* findPlace(up.isle, id, byMate(up.hand, mate.who))
   if (best && (best.way.nests ?? 0) > 0) return { makes: null, priceM: best.way.priceM }
   // Nobody is packed into a crate for it.
-  return makes && makes.what !== 'crate' ? { makes, priceM: makes.priceM + makes.then.way.priceM } : null
+  return makes && makes.what !== 'crate' && laying(makes.then.way.tried.after, id) > laying(readIsle(isle), id) ? { makes, priceM: makes.priceM + makes.then.way.priceM } : null
 }
 
 /** Those of his that could breed and have nobody: grown, wherever they live, and none of a pair. */
