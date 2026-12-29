@@ -1896,7 +1896,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   /** Round the pointer, for a piece small beside its words. */
   const around = (p: { x: number; y: number }): Rect => ({ left: p.x - 26, top: p.y - 26, right: p.x + 26, bottom: p.y + 26 })
-  const panelsNow = (): Rect[] => [...hud.panels, ...ui.panels, ...breed.panels].map((p) => p.getBoundingClientRect())
+  /** The bar's news as well, which on a small page lies on the bar and over whatever is said there (seen at 1100 by 700 with the largest words, 2026-12-29). */
+  const panelsNow = (): Rect[] => [...hud.panels, ...ui.panels, ...breed.panels, ...overlay.querySelectorAll('.b-news')].map((p) => p.getBoundingClientRect())
   /** What a square of ground and all that stands on it cover on the page, with the row round it where its ways and their prices are. */
   const onPage = (corner: number, side: number): Rect => {
     const s = areaSpec(active), at = [-1, side + 1].flatMap((i) => [-1, side + 1].flatMap((j) => [0, TALL].map((y) => scene.toScreen(s.x + (xOf(corner) + i) * M, s.z + (yOf(corner) + j) * M, y))))
