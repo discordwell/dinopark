@@ -115,8 +115,17 @@ export function cabinPlace(land: Land, line: Shape, at: Pick<CabinAt, 's' | 'way
   const mean = (of: (p: Placed) => number): number => all.reduce((n, p) => n + of(p), 0) / all.length, a = all[0]!, b = all.at(-1)!, w = at.way
   return { x: mean((p) => p.x), y: hangsAt(land, line, at).y, z: mean((p) => p.z), facing: Math.atan2((b.x - a.x) * w, (b.z - a.z) * w) }
 }
+/** What every cabin of a line asks of its posts, kept while they and the ground they stand on are the same: each of forty had it worked out afresh, every frame. */
+const hangs_ = new WeakMap<Shape['posts'], { readonly terrain: Land['terrain']; readonly ring: boolean; readonly hung: readonly HungAt[]; readonly ways: readonly number[]; readonly gauges: readonly number[] }>()
+function hangsOf(land: Land, line: Shape): { readonly hung: readonly HungAt[]; readonly ways: readonly number[]; readonly gauges: readonly number[] } {
+  const had = hangs_.get(line.posts)
+  if (had?.terrain === land.terrain && had.ring === line.ring) return had
+  const hung = hungOf(land, line), out = { terrain: land.terrain, ring: line.ring, hung, ways: waysOf(hung, line.ring), gauges: gaugesOf(line, hung) }
+  hangs_.set(line.posts, out)
+  return out
+}
 function hangsAt(land: Land, line: Shape, at: Pick<CabinAt, 's' | 'way' | 'stand' | 'turns' | 't'>): Placed {
-  const hung = hungOf(land, line), ways = waysOf(hung, line.ring), gauges = gaugesOf(line, hung), n = hung.length
+  const { hung, ways, gauges } = hangsOf(land, line), n = hung.length
   if (at.stand !== null && at.turns) {
     // Round the wheel at the line's end: in on one side, a stand, out on the other.
     const h = hung[at.stand]!, way = ways[at.stand]!, first = at.stand === 0
