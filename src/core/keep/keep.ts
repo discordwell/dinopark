@@ -27,7 +27,7 @@
 import { SCENERY } from '../data/scenery.ts'
 import { BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { act, lifted, type Action } from '../frontback/actions.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { hasKeepers } from '../frontback/rules.ts'
 import { penEnds, sideOf, squareCells, N, doorOf, doorSquare, type FbPark, type FbPen } from '../frontback/park.ts'
 import { ledBelow } from '../frontback/ways.ts'
 import { readingOf } from '../frontback/rides.ts'
@@ -106,7 +106,7 @@ export function fitted(read: FbPark, lent: (p: FbPark) => FbPark = (p) => p): Fi
   for (const id of new Set(park.owner)) if (id >= 0 && id < HEARTS_FROM && !ids.has(id)) park = lifted(park, id)
   for (const p of read.pens) {
     const { front, back } = penEnds(p), stands = hasIts(park, p.id, squareCells(p.corner, sideOf(p)))
-    if (stands && leads(park.pathParent, front) && (park.round < STAR_ROUND.kept || (p.tunnel ? ledBelow(park)[doorSquare(p)] === 1 : leads(park.laneParent, back)))) continue
+    if (stands && leads(park.pathParent, front) && (!hasKeepers(park) || (p.tunnel ? ledBelow(park)[doorSquare(p)] === 1 : leads(park.laneParent, back)))) continue
     const again = does(park, lent, { type: 'move', id: p.id, corner: p.corner, turn: p.turn })
     if (again) park = again
     else if (!stands) { park = lifted(park, p.id); pens.push(p) }

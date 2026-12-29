@@ -30,7 +30,7 @@ import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
-import { nextNow } from '../running/escapes.ts'
+import { nextNow, wireEnough } from '../running/escapes.ts'
 import { restless } from '../running/unrest.ts'
 import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
@@ -57,9 +57,9 @@ import { noSays, purseOf } from './noWords.ts'
 import { isPatient } from '../running/offers.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
-import { STAR_ROUND, type PenReading } from '../frontback/rules.ts'
+import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
 import { guestsOf } from './whyGuests.ts'
-import { screenKind } from '../frontback/screen.ts'
+import { screenKind, type Screen } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays, wellSays } from './carerWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
@@ -373,21 +373,23 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
 export interface Fed { readonly is: boolean; readonly text: string }
+/** `hides`: what would hide the works from its guests. */
+export type HeldBack = Says & { readonly hides?: Screen }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
   readonly fed: Fed
   /** The one thing besides that holds it back; no words where nothing does. */
-  readonly held: Says
+  readonly held: HeldBack
 }
 
 /** Nothing keeps anybody away. */
 export const FINE: Says = { icon: null, text: '' }
 
 /** `house`: what food comes from is called a keeper yard there, the first one as well. */
-function fedSays(park: FbPark, r: PenReading, house: boolean): Fed {
+function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, house: boolean): Fed {
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
-  if (park.round < STAR_ROUND.kept) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests) }
+  if (!hasKeepers(park)) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests, came) }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
   return { is: false, text: !r.seen ? PEN_SAYS.noPath : r.keeperSteps < 0 ? PEN_SAYS.noLane : PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')) }
 }
@@ -399,14 +401,14 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const now = today.pens.get(pen)
   const r = reading(park).pens.find((p) => p.pen.id === pen)
   if (!r) return null
-  const count = { guests: guestsOf(run, pen), fed: fedSays(park, r, run.offers !== null) }
+  const count = { guests: guestsOf(run, pen), fed: fedSays(run, r, run.offers !== null) }
   const star = run.fame.get(pen)
   if (star && run.tick < star.from) return { ...count, held: { icon: 'shut', text: PEN_SAYS.filmed } }
   if (run.shut.has(pen)) return { ...count, held: { icon: 'shut', text: PEN_SAYS.shut } }
   if (r.broken) return { ...count, held: !r.seen ? { icon: 'path', text: PEN_SAYS.downUnseen } : { icon: 'shut', text: r.kept ? PEN_SAYS.down : PEN_SAYS.downHungry } }
   if (r.lack === 'path' || !s) return { ...count, held: { icon: 'path', text: PEN_SAYS.path } }
   const by = s.lack === 'eye' ? screenKind(park, pen) : null
-  if (s.lack === 'eye') return { ...count, held: { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null) } }
+  if (s.lack === 'eye') return { ...count, held: { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null), ...(by ? { hides: by } : {}) } }
   const worst = now ? worstOf(now.gaveUp) : null
   if (worst && now && worst.n * 10 > now.looked) return { ...count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' ') } }
   if (s.nth > 1) return { ...count, held: { icon: 'same', text: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } }
@@ -585,13 +587,13 @@ export interface AnimalView {
   readonly guests: number | null
   readonly fed: Fed | null
   readonly where?: string
-  readonly held: Says
+  readonly held: HeldBack
   /** What one of those at its rail says now. */
   readonly quote: string | null
   readonly broken: boolean
   readonly mendsIn: number | null
   readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
-  readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null } | null
+  readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null; /** Wire holds it for good: nobody is to pay for nothing (a60 of the fifteen jobs, 2026-12-29). */ readonly enough: boolean } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
   /** The walk all the way round it, with the tunnel that needs (wayPlates.ts). */
@@ -666,7 +668,7 @@ const listOf = (all: readonly string[]): string => (all.length < 2 ? all.join(''
 /** An electric fence for a pen behind wire, once there are any. */
 function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
   const priceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
-  return p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
+  return p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9, enough: wireEnough(run, p.id) } : null
 }
 
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
@@ -763,13 +765,13 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   const id = held.kind === 'moving' ? held.id : park.nextId
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const each = (ids: readonly number[]): string[] => ids.map((x) => nameOf(pr.after, x)), names = (ids: readonly number[]): string => namesOf(each(ids))
-  const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : park.round >= STAR_ROUND.kept ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)
+  const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : hasKeepers(park) ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)
   // A pen where few could walk to it.
   const long = pr.stars !== null ? walkTo(pr.after, id) : 1
   if (mine) {
     // What another way round would give it, where the player holds it to this one.
     const best = anyWay ? null : bestWay(waysHere(park, held, middleCell(hand), (a, b) => drawsOf(b) - drawsOf(a)), hand.turn)
-    if (park.round >= STAR_ROUND.kept) {
+    if (hasKeepers(park)) {
       const { reach } = FB_SPECIES[mine.pen.species], gold = golden && !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
       const across = mine.kept || best?.fed || gold?.fed ? null : acrossLane(park, mine.pen)
       // What is wrong and what mends it are one line.
@@ -780,7 +782,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(each(spoilt), false), true))
     out.push(...cutRows(cut))
     // From the first lanes on, though it is a star only from the third letter: by then three of a stranger's views were gone (day-2).
-    if (park.round >= STAR_ROUND.kept && worksBy(pr.after).get(id)!.length) out.push(line('eye', best?.clear ? HAND_SAYS.turnClear : anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true))
+    if (hasKeepers(park) && worksBy(pr.after).get(id)!.length) out.push(line('eye', best?.clear ? HAND_SAYS.turnClear : anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true))
     if (held.kind === 'part' && mine.nth > 1) out.push(line('same', HAND_SAYS.again(animalName(mine.pen.species).toLowerCase(), NOVELTY[Math.min(mine.nth, NOVELTY.length) - 1]!), true))
   } else {
     const reach = pr.feeds.length ? null : reachOfHeld(park, hand)

@@ -4,7 +4,7 @@ import { withLanesToCome } from '../frontback/actions.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { bestWay, litGround, type Lit, type Stand, type Way } from '../frontback/facing.ts'
 import { TURNS, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
 import { cornerAt, fitCorners, heldCorner, heldPlain, sideOfHeld, towersOpened, viewsSpoiled, type Held } from './fbView.ts'
 
 let last: { readonly of: FbPark; readonly rich: FbPark } | null = null
@@ -57,7 +57,7 @@ export function litFor(park: FbPark, held: Held, turns: readonly Turn[]): Lit {
     const species = held.kind === 'part' ? (held.part.type === 'pen' ? held.part.species : null) : held.kind === 'moving' ? penById(park, held.id)?.species ?? null : null
     const fits = turns.flatMap((t) => fitCorners(rich, held, t)), side = sideOfHeld(rich, held)
     // What keepers do not feed has no dark ground.
-    lit = species && park.round >= STAR_ROUND.kept ? litGround(rich, side, FB_SPECIES[species].reach, fits, (cell) => standsAt(rich, held, cell, turns)) : { near: [...new Set(fits.flatMap((c) => squareCells(c, side) ?? []))], far: [] }
+    lit = species && hasKeepers(park) ? litGround(rich, side, FB_SPECIES[species].reach, fits, (cell) => standsAt(rich, held, cell, turns)) : { near: [...new Set(fits.flatMap((c) => squareCells(c, side) ?? []))], far: [] }
     of.set(key, lit)
   }
   return lit

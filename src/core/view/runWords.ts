@@ -121,7 +121,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 export const PEN_SAYS = {
   /** First on the card of every animal, always. */
   fed: 'Fed',
-  notYet: (guests: number): string => `Not fed: keepers come after ${guests} guests.`,
+  /** `now`: guests in the last month. */
+  notYet: (guests: number, now: number): string => `Not fed: keepers come after ${guests} guests (${now} now).`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: too far from the lab. Build a keeper yard.'),
   noLane: 'Not fed: no staff path reaches it.',
   noPath: 'Not fed: no path to its front.',
@@ -165,19 +166,20 @@ export const CARD_WORDS = {
   fence: 'Electric fence',
   /** Said where it is bought, and true to the rule (running/unrest.ts stirsAt): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month. Holds fed animals, but not in a storm.`,
+  /** Beside its price where it would do no more than the wire does. */
+  wireDoes: (kind: string): string => `Wire holds a fed ${kind}`,
   crate: 'Move to another zone', here: 'Move within this zone',
-  crateDoes: 'Waits in a crate until you place it in the other zone.',
+  /** It is in the hand at the press, and no more in a crate at once (2026-12-29). */
+  crateDoes: 'Put away, it waits in a crate.',
   /** R425: one that runs on a range, off it and into the hand. */
   home: 'Move',
   homeDoes: 'To a pen or another field.',
-  /** With an electric fence round it (breeds-2: $3M gone without a word). */
-  crateFenced: 'Waits in a crate, fence included, until you place it in the other zone.',
   /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */
   furnish: 'Furnish the pen',
   /** Under the pointer; how many come for it stands on the button. */
   furnishDoes: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}.`,
   unfence: 'Remove it?',
-  /** Under the price of an animal whose fence was paid for. */
+  /** Under the price of an animal whose fence was paid for, and before what is said of its move (breeds-2: $3M gone without a word). */
   withFence: 'Fence included',
 } as const
 

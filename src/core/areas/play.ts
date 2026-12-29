@@ -53,7 +53,7 @@ export interface PlayOptions {
 export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: number, options: PlayOptions = {}): IsleGame => playOn(startIsle(landIsle(seed, zoo)), player, days, options)
 
 /** The same from an island that stands already, so many days on: a player's own, kept. */
-export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, keepers = 'tunnel', onTick }: PlayOptions = {}): IsleGame {
+export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, far = false, hotels, keepers = 'back', onTick }: PlayOptions = {}): IsleGame {
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
   let told = r.told, cutAt: number | null = null, lookedOn = -1, servedOnDay = -1
   let free = r.tick

@@ -27,6 +27,8 @@ export interface Stirs {
   readonly why: Restless
   /** Its temper alone, whatever it lacks and whatever is round it. */
   readonly temper: number
+  /** Wire alone holds it for good as long as it is fed: a strong fence would do nothing for it, in a storm either. Not so of the one that is owed the first escape, whom the ground knows. */
+  readonly wireDoes: boolean
 }
 /** How much a ride has to stir one for it to count. */
 const STIRRED = 0.4
@@ -48,7 +50,7 @@ function stirsAt(park: FbPark, pen: FbPen, hungry: boolean): Stirs {
   const { nature } = WILD[pen.species], calms = nature === 'hunter' || nature === 'tyrant' ? 0 : UNREST.calms
   const temper = UNREST.temper[pen.species] * (pen.genes ? statsOf(pen.species, pen.genes, true).out : 1) * (ate ? UNREST.maneater : 1) * (watched ? UNREST.watched : 1)
   return {
-    pen: pen.id, temper, top: UNREST.height[pen.fence], rise: lacks ? temper * (hungry ? UNREST.hungry : 1) * (stirred ? UNREST.stirred : 1) : pen.fence === 'wire' ? temper - calms : -UNREST.calms,
+    pen: pen.id, temper, wireDoes: !stirred && temper <= calms, top: UNREST.height[pen.fence], rise: lacks ? temper * (hungry ? UNREST.hungry : 1) * (stirred ? UNREST.stirred : 1) : pen.fence === 'wire' ? temper - calms : -UNREST.calms,
     why: hungry ? 'hungry' : stirred ? (trainStirs(park, pen.id) ? 'stirred' : 'cabins') : ate ? 'maneater' : pen.fence === 'wire' ? 'wire' : 'strong',
   }
 }
@@ -103,6 +105,10 @@ function goers(h: Herd): readonly Goer[] {
 }
 /** Whom the Threat window names: everybody that may go within `UNREST.tells` months, as they are kept now, the soonest first. Each as if it were alone; after a break the others wait. */
 export const comingOf = (h: Herd): readonly Goes[] => goers(h).filter((g) => g.months <= UNREST.tells).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
+/** A ground's pens by their fences, the weakest first: how many months each holds as they are kept now, those that hold for good after them, and wire before what is stronger. */
+export interface Holds { readonly pen: number; readonly months: number; readonly strong: boolean; readonly wireDoes: boolean }
+export const holdsOf = ({ park, unrest }: Pick<Herd, 'park' | 'unrest'>): readonly Holds[] => stirsOf(park).map((s) => ({ pen: s.pen, months: s.rise > 0 ? Math.max(0, s.top - (unrest.get(s.pen) ?? 0)) / s.rise : Infinity, strong: penById(park, s.pen)!.fence !== 'wire', wireDoes: s.wireDoes }))
+export const weaker = (a: Holds, b: Holds): number => (a.months === b.months ? 0 : a.months - b.months) || Number(a.strong) - Number(b.strong) || Number(a.wireDoes) - Number(b.wireDoes)
 /** Since when each of them has been named, a step on. */
 export const namedOn = (h: Herd, since: ReadonlyMap<number, number>, tick: number): Map<number, number> => new Map(comingOf(h).map(({ pen }) => [pen, since.get(pen) ?? tick]))
 
@@ -126,11 +132,28 @@ export function nextOf(h: Herd): Next | null {
   const other = first.pen === h.owed ? undefined : all.find((s) => s !== first && s.months <= UNREST.tells && s.waits <= then && s.near + (s.rise * then) / s.top >= UNREST.with)
   return { pens: other ? [first.pen, other.pen] : [first.pen], months: first.months, near: Math.min(1, first.near), why: !other || other.why === first.why ? first.why : null }
 }
+/**
+ * The ground as it will be in so many months, if they are kept as they are: unrest climbs in straight lines, so the one that goes, and who goes with it, can be asked of the very moment. Asked of the
+ * ground as it stood, the second of two was at the top only in the step in which the first went, and "next" was one name till then (13 of 103 breaks on 20 islands, 2026-12-29).
+ */
+export function foretold(h: Herd, months: number): Herd {
+  if (months <= 0) return h
+  const named = new Map(climbs(h).flatMap((s) => {
+    const had = h.named.get(s.pen), comes = s.rise > 0 ? Math.max(0, (s.top - (h.unrest.get(s.pen) ?? 0)) / s.rise - UNREST.tells) : Infinity
+    return had !== undefined ? [[s.pen, had + months] as const] : comes < months ? [[s.pen, months - comes] as const] : []
+  }))
+  return { ...h, unrest: steppedOn(h, months), named }
+}
+/** Months from the last reckoning to the one at which the next goes (`ticksTo`): its unrest is as it was at the last one, the rest runs on with the clock. */
+export function reckoned(next: Pick<Next, 'months'>, late: number, since: number | null, tick: number): number {
+  const climbs = Math.ceil((next.months + late) * UNREST.steps - 1e-6), rests = since === null ? 0 : Math.ceil((tick - since + (UNREST.rests + late) * MONTH_TICKS) / STEP_TICKS - 1e-6) - Math.floor(tick / STEP_TICKS)
+  return Math.max(climbs, rests, tick % STEP_TICKS === 0 ? 0 : 1) / UNREST.steps
+}
 /** The moment of the `nth` break: so many months after its animal was at the top, and after the rest was over, 0 to `UNREST.within`. */
 export const moment = (seed: number, nth: number): number => createRng(seed).fork(`goes:${nth}`).next() * UNREST.within
 
 /** Ticks until these go, as they are kept: once they are past the top by their moment, and the rest since the last one, `since` ticks ago (null: there was none), is over by as much. */
-export const ticksTo = (next: Next, late: number, since: number | null): number => Math.max(0, MONTH_TICKS * Math.max(next.months + late, since === null ? 0 : UNREST.rests + late - since / MONTH_TICKS))
+export const ticksTo = (next: Pick<Next, 'months'>, late: number, since: number | null): number => Math.max(0, MONTH_TICKS * Math.max(next.months + late, since === null ? 0 : UNREST.rests + late - since / MONTH_TICKS))
 
 /** The break that these pens give (control/cases.ts); `rain`: it is a storm's (storm.ts), and there is no other rain by day. */
 export function breakOf(park: FbPark, pens: readonly number[], seed: number, rain = false): Case {

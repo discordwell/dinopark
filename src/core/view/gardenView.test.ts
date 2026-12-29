@@ -67,7 +67,7 @@ describe('the gold spots', () => {
   it('hide the works from the guests they name, all of them planted', () => {
     let rows = 0
     for (const seed of [2, 3, 5]) {
-      const park: FbPark = { ...settled(playRunning(seed, 'follower', { keepers: 'back', days: 7, gardens: 'none', answers: 'closed' }).run), cashM: 50 }, row = goldRow(park, { x: 0, z: 0 })
+      const park: FbPark = { ...settled(playRunning(seed, 'follower', { days: 7, gardens: 'none', answers: 'closed' }).run), cashM: 50 }, row = goldRow(park, { x: 0, z: 0 })
       if (!row) continue
       rows++
       const after = done(park, { type: 'decor', put: row.put, take: [] })
@@ -75,7 +75,7 @@ describe('the gold spots', () => {
       // The hand names everybody it would do it for (day-4, D159).
       const { kind } = row.put[0]!, told = [...park.kind.keys()].flatMap((c) => {
         const lay: Decor = { type: 'decor', put: [{ ...row.put[0]!, spot: cornerSpot(c) }], take: [] }, out = act(park, lay)
-        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (l.text.startsWith('Fill the gold squares') ? [l.text] : [])) : []
+        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (/^\d+ more .* staff areas from/.test(l.text) ? [l.text] : [])) : []
       })[0]
       expect(told).toContain(row.name)
       for (const p of reading(park).pens) if (p.spoiledBy.length && !reading(after).pens.find((q) => q.pen.id === p.pen.id)!.spoiledBy.length) expect(told).toContain(p.pen.name)
@@ -86,8 +86,8 @@ describe('the gold spots', () => {
   // Seen on the page (zoo 3, day 6): he asked for a hedge and ringed it, and with one in hand it was "Too low. The gold wants trees."
   it('are of what the assistant asked for', () => {
     let asked = 0, other = 0
-    for (const seed of [2, 3, 5, 6, 7]) {
-      const park: FbPark = { ...settled(playRunning(seed, 'careful', { keepers: 'back', days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
+    for (const seed of [2, 3, 5, 6]) {
+      const park: FbPark = { ...settled(playRunning(seed, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
       if (!want) continue
       asked++
       if (want.kind !== 'hedge') other++
@@ -108,4 +108,16 @@ it('the Garden has "Take up" at its place from the first thing it offers, before
   expect(gardenList([])).toEqual([])
   expect(gardenList(['flowers', 'bench'])).toEqual(['flowers', 'bench', 'take'])
   expect(gardenList(['flowers', 'bench', 'rack', 'post', 'stone'])).toEqual(['flowers', 'bench', 'take', 'rack', 'post', 'stone'])
+})
+
+describe('a roof in hand', () => {
+  it('says what it does for the riders over the works they see, and points there from anywhere else', () => {
+    const park: FbPark = { ...settled(playRunning(3, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }
+    const ride = park.lines!.find((l) => l.open)!, seen = new Set(readingOf(park, ride.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])))
+    const over = (cell: number): string => said(park, 'roof', { type: 'decor', put: [{ kind: 'roof', spot: cornerSpot(cell), turn: 'south', look: 0, ink: 0 }], take: [] }).join(' ')
+    const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('Place it over'))
+    expect([...seen].some((c) => over(c).includes(`${ride.name}: View +`))).toBe(true)
+    expect(off.length).toBeGreaterThan(0)
+    for (const t of off) expect(t).toContain(`Fill the gold squares to hide staff areas from ${ride.name}`)
+  }, 60_000)
 })

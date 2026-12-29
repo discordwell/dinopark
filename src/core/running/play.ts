@@ -140,7 +140,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   }
   let offered: Further | null = null, lookedWith = ''
   const wished = createRng(seed).fork(`further:${player}`)
-  const knows = (options.keepers ?? (player === 'careless' ? 'back' : 'tunnel')) === 'tunnel'
+  const knows = options.keepers === 'tunnel'
   const decide = (park: FbPark): Action | null => {
     const a = choose(park)
     return !knows ? a : a ? servedBest(park, a) : betterZoo(park)

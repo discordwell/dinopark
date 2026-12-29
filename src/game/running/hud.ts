@@ -3,6 +3,7 @@
  * that stood here before, the strip with its days, the purse and the post at the side, went with it.
  */
 import { councilSeal, cruiseSeal, paperSeal, parties, recordSeal, seal, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import type { AskView, BillRow, ClosingView, Why } from '../../core/view/runView.ts'
 import type { FurtherRow } from '../../core/view/furtherWords.ts'
 import type { Short } from '../../core/view/whyGuests.ts'
@@ -67,6 +68,8 @@ export interface HudHandlers {
   speed(i: number): void
   /** To what a row of the guests' window is about, by its `to` (view/whyGuests.ts). */
   why(to: string): void
+  /** An animal of this kind into the hand, where one more is what is missing. */
+  takes(species: SpeciesId): void
   /** The shield clicked: which animal it means. */
   threat(): void
   walk?(): void

@@ -23,7 +23,7 @@ function readsOf(of: FbPark, cashM: number, ask: (park: FbPark) => unknown): num
 
 let zoo: FbPark, own: FbPark
 beforeAll(() => {
-  zoo = playRunning(61, 'follower', { keepers: 'back', days: 17, answers: 'closed' }).run.park
+  zoo = playRunning(61, 'follower', { days: 17, answers: 'closed' }).run.park
   own = furnished(zoo)
 }, 120_000)
 

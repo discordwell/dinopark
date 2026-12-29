@@ -8,3 +8,8 @@ export function clearOf(label: Box, others: readonly Box[], gap = 4): number {
   if (beside.every((o) => label.bottom <= o.top || label.top >= o.bottom)) return 0
   return beside.flatMap((o) => [o.bottom + gap - label.top, o.top - gap - label.bottom]).filter(free).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)[0] ?? 0
 }
+/** The same for several names at once: how far each goes, so that it lies over none of `fixed` and over none of the names before it. */
+export function setApart(names: readonly Box[], fixed: readonly Box[]): number[] {
+  const stand = [...fixed]
+  return names.map((n) => { const by = clearOf(n, stand); stand.push({ ...n, top: n.top + by, bottom: n.bottom + by }); return by })
+}

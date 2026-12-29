@@ -8,7 +8,7 @@ import { areaOf, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
 let isles: readonly Isle[] = []
-beforeAll(() => { isles = [playIsle(7, landingZoo(7), 'squares', 20, { keepers: 'back' }).isle, playIsle(1, landingZoo(1), 'squares', 8).isle] }, 240_000)
+beforeAll(() => { isles = [playIsle(7, landingZoo(7), 'squares', 20).isle, playIsle(1, landingZoo(1), 'squares', 8).isle] }, 240_000)
 const sale = (b: Brings): AreaAct => (b.kind === 'resort' ? { do: 'pullDown', area: b.area, resort: b.id } : b.kind === 'loop' ? { do: 'ride', area: b.area, line: null } : { do: 'site', area: b.area, action: { type: 'sell', id: b.id } })
 
 describe('what each thing brings', () => {

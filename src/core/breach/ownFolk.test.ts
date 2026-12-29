@@ -103,7 +103,7 @@ describe('what goes on there', () => {
 })
 
 it('on an island what he built is by none of the night’s roads, and on another of his land it goes on', () => {
-  const { isle } = playIsle(5, landingZoo(5), 'sensible', 14, { keepers: 'back' }), own = { ...isle, areas: isle.areas.map((a) => (a.id === 'landing' ? { ...a, site: withFolkThings(a.site) } : a)) }
+  const { isle } = playIsle(5, landingZoo(5), 'sensible', 14), own = { ...isle, areas: isle.areas.map((a) => (a.id === 'landing' ? { ...a, site: withFolkThings(a.site) } : a)) }
   const legs = (i: Isle): BreachAct[] => { const first = layLeg(i, startJourney(i)) as BreachAct; return [first, onToLeg(i, first, 1)] }
   const kinds = (a: BreachAct): string[] => (a.level.finds ?? []).filter((f) => (STILL_KINDS as readonly string[]).includes(f.kind)).map((f) => f.kind).sort()
   const [, had] = legs(isle), [landing, road] = legs(own)

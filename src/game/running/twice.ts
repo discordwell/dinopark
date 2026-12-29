@@ -13,9 +13,16 @@ const LEAST_M = 4, SHARE = 0.1
  */
 export const SURE_MS = 500
 
+/** Where a button stands on the page. */
+export interface Stands { readonly left: number; readonly top: number }
+export const sameStand = (a: Stands | undefined, b: Stands | undefined): boolean => a !== undefined && b !== undefined && Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1
+
 export interface Twice {
-  /** A button was pressed: whether it does it now. Another one pressed meanwhile lets the first go. */
-  pressed(key: string, much: boolean): boolean
+  /**
+   * A button was pressed: whether it does it now. Another one pressed meanwhile lets the first go. `stands`: where it stands, of a button that sells one animal: the second press answers it however soon
+   * it comes, if the button has not moved under it (the coordinator, 2026-12-29: one question, one answer; a sale had taken four clicks).
+   */
+  pressed(key: string, much: boolean, stands?: Stands): boolean
   /** Whether it waits for its second press. */
   asks(key: string): boolean
   /** The button that waits, by its key, or null; and it is let go. */
@@ -23,11 +30,11 @@ export interface Twice {
   letGo(): void
 }
 export function createTwice(clock: () => number = () => performance.now()): Twice {
-  let waits: { readonly key: string; readonly since: number } | null = null
+  let waits: { readonly key: string; readonly since: number; readonly stands?: Stands | undefined } | null = null
   return {
-    pressed(key, much) {
-      const now = clock(), does = !much || (waits?.key === key && now - waits.since >= SURE_MS)
-      waits = does ? null : { key, since: now }
+    pressed(key, much, stands) {
+      const now = clock(), does = !much || (waits?.key === key && (now - waits.since >= SURE_MS || sameStand(waits.stands, stands)))
+      waits = does ? null : { key, since: now, stands }
       return does
     },
     asks: (key) => waits?.key === key,

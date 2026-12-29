@@ -24,12 +24,12 @@ import { isStopped } from '../front/stopped.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import { withEmpty } from '../../core/frontback/left.ts'
-import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, maxXOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
 import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
 import { landSays } from '../../core/view/landSays.ts'
-import { STAR_ROUND } from '../../core/frontback/rules.ts'
+import { STAR_ROUND, hasKeepers } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
@@ -45,6 +45,7 @@ import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
 import { createQuiet, type Hangs } from '../bar/boards.ts'
 import { TOWER_ICON } from './towerIcon.ts'
+import { TOWER_HAND } from '../../core/view/towerHand.ts'
 import { TOP } from '../bar/style.ts'
 import { wheelThrough } from './wheelThrough.ts'
 import { cannot, unpaid } from './no.ts'
@@ -695,7 +696,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // From the first lanes on, before the star for it comes.
       const early = park.round < STAR_ROUND.unspoilt, mine = h.held.kind === 'moving' ? h.held.id : park.nextId
       const fronts = (early ? viewsLost(park, after) : viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null)).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
-      const spoils = park.round >= STAR_ROUND.kept ? [...(early ? worksBy(after).get(mine) ?? [] : pr.spoiledBy), ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
+      const spoils = hasKeepers(park) ? [...(early ? worksBy(after).get(mine) ?? [] : pr.spoiledBy), ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
       const gain = shownGain(park, pr)
 
       if (gain.ticket) {
@@ -785,7 +786,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // for the project's sentence (the words lane: seed 1's follower saw "Mammoth ground" before the sentence said it).
     const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
-    const up = m.running.tower, tower = up ? `<button class="dp-tile${up.on ? ' on' : ''}" data-action="tower" data-sort="house" title="${esc(BUTTON.tower)}">${TOWER_ICON}<span class="nm"><b>${esc(BUTTON.tower)}</b><span class="sub"><span class="pr">${money(up.priceM)}</span></span></span></button>` : ''
+    const up = m.running.tower, tower = up ? `<button class="dp-tile${up.on ? ' on' : ''}" data-action="tower" data-sort="house" title="${esc(BUTTON.tower)}">${TOWER_ICON}<span class="nm"><b>${esc(BUTTON.tower)}</b><span class="sub">${esc(TOWER_HAND.wants)} <span class="pr">${money(up.priceM)}</span></span></span></button>` : ''
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
     pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${tower}${stake}</div>${turn}${ask}`)
   }
@@ -1140,10 +1141,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         sirenShown = sirenPen
       }
 
-      // The lab's lanes, laid for the pens already standing when Series A opens, are drawn being laid from its
+      // The lab's lanes, laid for the pens already standing as the keepers come, are drawn being laid from its
       // door, with the advisor's word for them (stranger G: "a track I did not build").
       let lanes = Infinity
-      if (m.park.round === STAR_ROUND.kept && lanesLaidFor !== m.park.round) {
+      if (hasKeepers(m.park) && m.park.round <= STAR_ROUND.kept && lanesLaidFor < 0) {
         if (m.phase.kind === 'build') {
           if (layingFrom === null) {
             layingFrom = clock
@@ -1420,6 +1421,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         pens: fbPenPlans(m.park),
         marks: m.running.garden ? [...marks, ...m.running.garden.marks] : marks,
         opening: fbOpening(m.park),
+        land: maxXOf(m.park),
         // art/morning2: the opening frames the park in the room beside the palette.
         roomTop: topRoom(),
         quiet: [...quiet.values()],

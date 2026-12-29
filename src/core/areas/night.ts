@@ -10,16 +10,20 @@ import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
 import type { AreaDay } from '../../contract/paper.ts'
 import type { LevelPack } from '../../contract/level.ts'
-import type { DayHouse, PackSpecies, ParkHerd, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
+import type { DayHouse, LaidByDay, PackSpecies, ParkHerd, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { penId } from '../ids.ts'
 import { startBreach } from '../breach/start.ts'
-import { NURSERY, heartOf, type HeartId } from '../data/areas.ts'
+import { handedOver } from '../convert/handOver.ts'
+import type { ConvertedPark, Day } from '../convert/kinds.ts'
+import { converted } from '../convert/table.ts'
+import { NURSERY, heartOf, type Hearted, type HeartId } from '../data/areas.ts'
 import { ROUNDS } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { YAW, laidByDay, yardHouse } from '../frontback/meadow.ts'
 import { gatesByDay, onGround, parkStateOf } from '../frontback/night.ts'
+import { ownCoastersOf, ownCornersOf, ownParkOf } from '../frontback/ownPark.ts'
 import { isSolid, H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
@@ -29,7 +33,7 @@ import { coveredBy } from './net.ts'
 import { rideGates } from './ride.ts'
 import { looseIn, namelessIn } from './roamers.ts'
 import { pieceCells } from './site.ts'
-import { areaOf, type Area, type Isle, type Resort } from './state.ts'
+import { areaOf, type Area, type Crate, type Isle, type Resort } from './state.ts'
 
 /** What he called a house, for its door and the map (D363). */
 const calledSo = (r: Resort | undefined): Pick<ParkStand, 'name'> => (r?.name === undefined ? {} : { name: r.name })
@@ -60,6 +64,26 @@ export function dayHouses(area: Area): DayHouse[] {
     ...(gates === null ? [] : [gates.out, gates.home].map((c, i) => arch(`rideGate:${i}`, 'rideGate', (xOf(c) + 0.5) * M, yOf(c) * M + 2))),
     ...(!jeepGate ? [] : [arch('jeepGate', 'jeepGate', (jeepGate[0]![0] + jeepGate.length / 2) * M, jeepGate[0]![1] * M + 1)]),
   ]
+}
+
+/** Those that wait in a zone in their crates. */
+export const cratesAt = (id: HeartId, crates: readonly Crate[]): Crate[] => crates.filter((c) => (c.at ?? 'landing') === id)
+/** Where each stands: the zoo's animals wait by the plane, and one crated up in another area beside its road until it is sent for. */
+export const crateStands = (area: Hearted, crates: readonly Crate[]): readonly { readonly crate: Crate; readonly x: number; readonly z: number }[] => {
+  const { id } = area, { halt } = heartOf(area), east = halt.turn === 'east' || halt.turn === 'west'
+  return cratesAt(id, crates).slice(0, 11).map((crate, i) => ({ crate, ...(id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (halt.x + (halt.turn === 'west' ? 1.4 - i * 1.1 : (east ? 0.6 : 3) + i * 1.1)) * M, z: (halt.y + (east ? 2.7 : 0.6)) * M }) }))
+}
+
+const NOTHING_LAID: LaidByDay = { walk: [], lane: [], doors: [], ride: [], growth: [], houses: [], trees: [], lamps: [], beside: [] }
+/** The day of a zone, as the day reads it, for the one conversion (core/convert). `park`: its site, with the pens in it whose animal broke out. What cannot be read is told in `unread`, and a night goes on without it. */
+export function zoneDay(area: Area, park: FbPark = area.site, crates: readonly Crate[] = []): Day {
+  const unread: string[] = []
+  const read = <T,>(what: string, or: T, of: () => T): T => { try { return of() } catch (e) { unread.push(`${what} of the day: ${String(e)}`); return or } }
+  const houses = read('the houses', [], () => dayHouses(area))
+  return {
+    area, park, houses, crates: read('the crates', [], () => crateStands(area, crates)), stands: read('the hearts', [], () => standsOf(area)), laid: read('the ways', NOTHING_LAID, () => laidByDay(area.site, area.ride ?? [], houses)),
+    own: read('the garden and the lines', undefined, () => ownParkOf(park)), coasters: read('the coasters', undefined, () => ownCoastersOf(park)), corners: read('the walks\' looks', undefined, () => ownCornersOf(park)), unread,
+  }
 }
 
 /** The rock a mast stands on, metres, and the mast's head over the ground: as the day draws them (looks/brochure/areas/cliffs/seam.ts). */
@@ -137,27 +161,30 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
   return onGround({ ...area.site, cashM: 0, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) })
 }
 
-export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState }
+export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState; /** The zone converted (core/convert), of which `state` has what has gone over to it. */ readonly zone: ConvertedPark }
 /** What of the island a night on one of its areas is cut from. */
-export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'> & Partial<Pick<Isle, 'lost' | 'day'>>
+export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'> & Partial<Pick<Isle, 'lost' | 'day' | 'crates'>>
 export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
-  const area = areaOf(isle, heart)
-  if (!area) return null
+  const own = areaOf(isle, heart)
+  if (!own) return null
+  // His tunnels as the staff paths they are by night till the horror level has them (frontback/night.ts onGround).
+  const site = onGround(own.site), area: Area = site === own.site ? own : { ...own, site }
   const strays = straysOf(isle, area), out = new Set(strays.filter((s) => s.here).map((s) => s.pen as number))
   const laid = nightPark(area, emptyPens(area.site).filter((g) => out.has(g.id)).map((g) => g.empty.pen))
   const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
-  const all = parkStateOf(park), strip = all.noShelter === true ? besideStrip(area) : undefined
+  const day = zoneDay(area, park, isle.crates), zone = converted(day), { stands, laid: lies, ...his } = handedOver(zone, day.own?.cells ?? [])
+  const all = parkStateOf(park, his), strip = all.noShelter === true ? besideStrip(area) : undefined
   // With no pen here it is led by what hunts on its range, or, where nothing does, by what hunts on the island. (Till 2026-12-28 such a zone was lent a pen he had never built.)
   const led = park.pens.length > 0 ? undefined : [...huntersOf(area), ...isle.areas.flatMap(huntersOf)][0] ?? 'velociraptor'
-  const state: ParkState = { ...all, ...(led === undefined ? {} : { led }), laid: laidByDay(onGround(area.site), area.ride ?? [], dayHouses(area)), ...(strip === undefined ? {} : { strongpoint: strip }) }
+  const state: ParkState = { ...all, ...(led === undefined ? {} : { led }), laid: lies, ...(strip === undefined ? {} : { strongpoint: strip }) }
   // Whoever has a name on one of its ranges (R425).
   const roamers = looseIn(area).map(({ who: { id, name, species, coat, genes }, range }): ParkRoamer => ({ pen: penId(id), ground: range.id, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) }))
   const herds = area.ranges.flatMap((r): ParkHerd[] => (r.prey && namelessIn(r, 'prey') > 0 ? [{ ground: r.id, species: r.prey.kind, head: namelessIn(r, 'prey') }] : []))
   // 316: each hut looks the way it does by day, its door to the walk it was set by.
   const hutTurns = Object.fromEntries(buildingsOf(park, 'station').map((b) => [doorSide(b) as number, ({ south: 0, east: 1, north: 2, west: 3 } as const)[b.turn]]))
-  return { heart, park, state: { ...state, hutTurns, pens: gatesByDay(park, state.pens).map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}), ...(roamers.length ? { roamers } : {}), ...(herds.length ? { herds } : {}) } }
+  return { heart, park, zone, state: { ...state, hutTurns, pens: gatesByDay(park, state.pens).map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands, ...(zone.failed.length === 0 ? {} : { unsaid: zone.failed }),...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}), ...(roamers.length ? { roamers } : {}), ...(herds.length ? { herds } : {}) } }
 }
 
 /**

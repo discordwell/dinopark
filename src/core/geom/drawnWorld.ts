@@ -48,7 +48,12 @@ export interface DrawnWorld {
   /** Where each square's triangles begin in `list`. */
   readonly from: Uint32Array
   readonly list: Uint32Array
+  /** Others that lie beside it and are walked on with it, as one ground: the zones next to the one he is in. */
+  readonly beside?: readonly Beside[]
 }
+/** Another ground, read by itself in metres of its own, and where those begin in this one's. */
+export interface Beside { readonly w: DrawnWorld; readonly x: number; readonly z: number }
+const ALONE: readonly Beside[] = []
 export interface WorldMaker {
   add(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, sort: Sort, da?: number, db?: number, dc?: number): void
   /** Sorts them by the ground they lie over, a piece at each asking; and at once. */
@@ -135,6 +140,7 @@ function level(at: Float32Array, o: number): number {
 /** What carries him at a place whose feet are at `feet`: the highest face no more than a step over them, or the lawn. */
 export function floorAt(w: DrawnWorld, x: number, z: number, feet: number): number {
   let best = 0
+  for (const b of w.beside ?? ALONE) best = Math.max(best, floorAt(b.w, x - b.x, z - b.z, feet))
   for (const c of near(w, x, z, 0)) for (let k = w.from[c]!; k < w.from[c + 1]!; k++) {
     const t = w.list[k]!, o = t * 9
     if (w.sort[t] !== SORT.thing || !over(w.at, o, x, z)) continue
@@ -145,6 +151,12 @@ export function floorAt(w: DrawnWorld, x: number, z: number, feet: number): numb
 }
 /** Whether he would stand in water there: it is deeper than his soles, and nothing lies over it. */
 export function wetAt(w: DrawnWorld, x: number, z: number, feet: number): boolean {
+  let { water, dry } = depthsAt(w, x, z, feet)
+  for (const b of w.beside ?? ALONE) { const d = depthsAt(b.w, x - b.x, z - b.z, feet); water = Math.max(water, d.water); dry = Math.max(dry, d.dry) }
+  return water > -Infinity && dry <= water + 0.004
+}
+/** The highest water he would stand in at a place, and the highest thing that would carry him over it. */
+function depthsAt(w: DrawnWorld, x: number, z: number, feet: number): { readonly water: number; readonly dry: number } {
   let water = -Infinity, dry = -Infinity
   for (const c of near(w, x, z, 0)) for (let k = w.from[c]!; k < w.from[c + 1]!; k++) {
     const t = w.list[k]!, o = t * 9
@@ -153,7 +165,7 @@ export function wetAt(w: DrawnWorld, x: number, z: number, feet: number): boolea
     if (y > feet + MAN.step) continue
     if (w.sort[t] === SORT.water) { if (w.deep[t * 3]! * shares[0]! + w.deep[t * 3 + 1]! * shares[1]! + w.deep[t * 3 + 2]! * shares[2]! > 0) water = Math.max(water, y) } else if (level(w.at, o) >= LEVEL) dry = Math.max(dry, y)
   }
-  return water > -Infinity && dry <= water + 0.004
+  return { water, dry }
 }
 
 const poly = new Float64Array(24), cut = new Float64Array(24)
@@ -176,6 +188,12 @@ function deepest(w: DrawnWorld, x: number, z: number, feet: number, rounds: read
     const dx = x - q.x, dz = z - q.z, d = Math.sqrt(dx * dx + dz * dz), by = q.r + r - d
     if (by > push.by) { push.by = by; push.x = d > 1e-6 ? dx / d : 1; push.z = d > 1e-6 ? dz / d : 0 }
   }
+  deepestIn(w, x, z, feet)
+  for (const b of w.beside ?? ALONE) deepestIn(b.w, x - b.x, z - b.z, feet)
+}
+/** What of one ground is deeper in him than `push` has it. */
+function deepestIn(w: DrawnWorld, x: number, z: number, feet: number): void {
+  const r = MAN.radius
   for (const c of near(w, x, z, r)) for (let k = w.from[c]!; k < w.from[c + 1]!; k++) {
     const t = w.list[k]!, o = t * 9, s = w.sort[t]
     if (s === SORT.water) continue
@@ -201,11 +219,19 @@ function deepest(w: DrawnWorld, x: number, z: number, feet: number, rounds: read
     if (d < 1e-6) { push.x = 1; push.z = 0 } else { const f = inside && sign !== 0 ? -1 : 1; push.x = (f * bx) / d; push.z = (f * bz) / d }
   }
 }
+/** A place is on one of the grounds. */
+const isOn = (w: DrawnWorld, x: number, z: number): boolean => (x >= w.x0 && z >= w.z0 && x <= w.x0 + w.cols * NET && z <= w.z0 + w.rows * NET) || (w.beside ?? ALONE).some((b) => isOn(b.w, x - b.x, z - b.z))
+/** So far round a place there is ground everywhere, his own or that beside it. */
+const isAmong = (w: DrawnWorld, x: number, z: number, r: number): boolean => isOn(w, x - r, z - r) && isOn(w, x + r, z - r) && isOn(w, x - r, z + r) && isOn(w, x + r, z + r)
 /** Put out of whatever is in him, and back over the edge of what there is; null where there is no room for him. */
 function clear(w: DrawnWorld, x: number, z: number, feet: number, rounds: readonly Round[]): { x: number; z: number } | null {
   const r = MAN.radius
   for (let i = 0; i < 10; i++) {
-    x = Math.min(w.x0 + w.cols * NET - r, Math.max(w.x0 + r, x)); z = Math.min(w.z0 + w.rows * NET - r, Math.max(w.z0 + r, z))
+    if (!isAmong(w, x, z, r)) {
+      // Of the ground he is on, or of his own.
+      const b = w.beside?.find((q) => isOn(q.w, x - q.x, z - q.z)), on = b && !isOn({ ...w, beside: ALONE }, x, z) ? { ...b.w, x0: b.w.x0 + b.x, z0: b.w.z0 + b.z } : w
+      x = Math.min(on.x0 + on.cols * NET - r, Math.max(on.x0 + r, x)); z = Math.min(on.z0 + on.rows * NET - r, Math.max(on.z0 + r, z))
+    }
     deepest(w, x, z, feet, rounds)
     if (push.by <= SKIN) return { x, z }
     // In the middle of something he is not put out of it at the far side.
@@ -257,7 +283,7 @@ export function standNear(w: DrawnWorld, x: number, z: number, ground: (x: numbe
       // Round a square of that half side: no angles to reckon.
       const u = (i / n) * 4, side = Math.floor(u), v = (u - side) * 2 - 1, [ox, oz] = ([[v, -1], [1, v], [-v, 1], [-1, -v]] as const)[side]!
       const px = x + ox * d, pz = z + oz * d
-      if (px < w.x0 + 1 || pz < w.z0 + 1 || px > w.x0 + w.cols * NET - 1 || pz > w.z0 + w.rows * NET - 1 || !ok(px, pz)) continue
+      if (!isAmong(w, px, pz, 1) || !ok(px, pz)) continue
       const feet = floorAt(w, px, pz, ground(px, pz))
       if (roomAt(w, px, pz, feet)) return { x: px, z: pz, feet, falls: 0 }
     }

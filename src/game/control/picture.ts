@@ -60,7 +60,7 @@ export interface Picture {
   take(events: readonly Happening[], now: number): void
   /** Where everything stood before the tick that is being drawn towards. */
   before(e: Escape): void
-  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand, threats: readonly Threat[], shown: Shown | null): void
+  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand, threats: readonly Threat[], shown: Shown | null, clears: Spot | null): void
   /** Where a team's figure is drawn now, for the pointer. */
   unitAt(e: Escape, u: Unit, k: number): Point
   beastAt(e: Escape, b: Beast, k: number): Point
@@ -109,7 +109,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     unitAt: (_e, u, k) => onScreen(lens(), lerp(`u${u.id}`, u.at, k)),
     beastAt: (_e, b, k) => onScreen(lens(), lerp(`b${b.id}`, b.at, k)),
     gateAt: (e, n) => onScreen(lens(), e.gates[n]!.at, 4),
-    draw(c, e, k, now, hand, threats, shown) {
+    draw(c, e, k, now, hand, threats, shown, clears) {
       const v = lens(), { w, h, u: ui } = size(), map = base()
       const atOf = (b: Beast): Spot => lerp(`b${b.id}`, b.at, k), unitSpot = (u: Unit): Spot => lerp(`u${u.id}`, u.at, k)
       /** What is written last, over everything. */
@@ -134,6 +134,8 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       }
       for (const p of e.cleared) clearing(p.at, false, (e.tick - p.tick) / CONTROL_TICKS)
       if (hand.clears && hand.at) clearing(hand.at, true, 0)
+      // What the button would clear, before he goes near it: "Clear the guests around Archie" stood over one that cleared round Nell (2026-12-29).
+      else if (clears) { ring(c, v, clears, CLEAR.metres); c.setLineDash([3 * ui, 6 * ui]); c.strokeStyle = rgba(LOOK.gate, 0.85); c.lineWidth = 2 * ui; c.stroke(); c.setLineDash([]) }
 
       // ---- the gates.
       e.gates.forEach((g, n) => {
@@ -264,10 +266,10 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const foot = onFoot(u) || u.mode === 'board', p = onScreen(v, at), numeral_ = numbers.get(u.id)
         if (numeral_) last.push(() => tag(c, numeral_, { x: p.x + 24 * ui, y: p.y - 20 * ui }, ui))
         if (u.kind === 'keepers') {
-          put(at, 'keepers', foot && u.moved > 0.4 ? 'walk' : 'stand', `u${u.id}`, u.face, 'crew', { ghost: true })
-          // They cannot be sent: named as the animals in their pens are, or they are taken for the guards.
-          last.push(() => { c.font = `700 ${10.5 * ui}px ${LOOK.font}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = LOOK.crew; c.fillText(KEEPERS, p.x, p.y + 20 * ui) })
-          if (u.mode === 'lead' && u.beast >= 0) { line(c, v, [at, atOf(e.beasts[u.beast]!)]); c.strokeStyle = rgba(LOOK.crew, 0.7); c.lineWidth = 1.4 * ui; c.stroke() }
+          // They cannot be sent: gray as the animals in their pens are, figure and name. In the guards' amber they were clicked, while a guest died (2026-12-29).
+          put(at, 'keepers', foot && u.moved > 0.4 ? 'walk' : 'stand', `u${u.id}`, u.face, 'home', { ghost: true })
+          last.push(() => { c.font = `700 ${10.5 * ui}px ${LOOK.font}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = LOOK.name; c.fillText(KEEPERS, p.x, p.y + 20 * ui) })
+          if (u.mode === 'lead' && u.beast >= 0) { line(c, v, [at, atOf(e.beasts[u.beast]!)]); c.strokeStyle = rgba(LOOK.name, 0.9); c.lineWidth = 1.4 * ui; c.stroke() }
           continue
         }
         if (!foot) { put(at, 'truck', u.used ? 'ride' : 'park', `t${u.id}`, u.used ? u.face : { x: 0, y: 1 }, 'crew', { ghost: true }); parked.set(u.id, u.face); continue }

@@ -7,12 +7,12 @@ import { runFor } from './coaster.ts'
 import { type FbPark, isLane, isPath, KIND, W } from './park.ts'
 import { trackTunnels, tunnelsBy } from './tunnel.ts'
 
-const parkOf = (seed: number): FbPark => ({ ...playRunning(seed, 'careful', { keepers: 'back', days: 9, answers: 'closed' }).run.park, cashM: 500 })
+const parkOf = (seed: number): FbPark => ({ ...playRunning(seed, 'careful', { days: 9, answers: 'closed' }).run.park, cashM: 500 })
 const under = (p: { readonly x: number; readonly y: number }): number => Math.floor(p.y) * W + Math.floor(p.x)
 
 // Playtest day-4, 2026-12-26: his gondola came out of a pen in glass, four metres over a keepers' lane. It was built; from then on every change to it was refused with a noise and no word,
 // and ten minutes' drawing was gone, twice. (A ride that is only drawn has no number, a lane has no owner, and the two were taken for the same.)
-test.each([[9, 'lane'], [1, 'path']] as const)('a gondola whose glass comes out over a walk is changed as it was built: zoo %i, a %s', (seed, what) => {
+test.each([[4, 'lane'], [1, 'path']] as const)('a gondola whose glass comes out over a walk is changed as it was built: zoo %i, a %s', (seed, what) => {
   const park = parkOf(seed), id = park.nextId
   // The first of the lines a script lays there whose glass hangs low over one.
   const low = (on: FbPark): boolean => tunnelsBy(on, id).flatMap((t) => t.points).some((p) => p.h < 5 && (what === 'lane' ? isLane : isPath)(park.kind[under(p)]!))

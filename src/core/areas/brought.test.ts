@@ -30,7 +30,7 @@ function planted(park: FbPark, all: readonly Piece[]): FbPark {
 }
 const many = (n: number, p: Piece): Piece[] => Array.from({ length: n }, () => p)
 
-const base = playRunning(3, 'follower', { keepers: 'back' }).run.park
+const base = playRunning(3, 'follower').run.park
 const zoo = planted({ ...base, cashM: 60, decor: [] }, [
   ...many(5, { kind: 'trees', look: 2 }), ...many(2, { kind: 'flowers', ink: 3 }), { kind: 'fountain', look: 1, ink: 5 }, { kind: 'topiary', look: 1, turn: 'east' }, { kind: 'bench', ink: 4, plate: 'Sit here' }, { kind: 'statue', of: base.pens[0]!.id },
 ])

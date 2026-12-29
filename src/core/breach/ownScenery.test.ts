@@ -95,8 +95,8 @@ test('a night among his things goes on', () => {
 test('what the night digs beside his garden has its way up: nobody falls in and cannot walk out', () => {
   // What the builder lays changes with the builder: through these zoos until one is found where something had to make way.
   let dug = 0
-  for (const seed of [4, 15, 17, 18, 23]) {
-    const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { keepers: 'back', days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
+  for (const seed of [18, 23, 7, 5, 8]) {
+    const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
     expect(ownOpened(level).traps).toEqual([])
     // A few of his things, and no more, are down for it.
     const { pieces } = level.own!

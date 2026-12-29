@@ -140,7 +140,8 @@ export function lends({ donor }: Pick<Missing, 'donor'>, named: Named = (o) => o
 export const nextEggs = (trait: string): string => `Next babies, all ${/^(a|an|some|the) |\b(horns|plates|rings)$/.test(trait) ? 'with ' : ''}${trait.replace(/ than usual$/, '')}`
 
 /** `wants`: what nobody here has and what brings it. On the page of the design the trait itself says that, with its button (howTo.ts), and it is said there once. */
-export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: Named = (o) => o.name): { readonly wants: string; readonly now: string; readonly then: readonly string[] } {
+/** `brings`: behind whom it is bred with, what of it these bring, ' (big, spots)'; on the page of the design alone (howTo.ts). */
+export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: Named = (o) => o.name, brings: (...from: readonly Planned[]) => string = () => ''): { readonly wants: string; readonly now: string; readonly then: readonly string[] } {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
     const is = m.trait === 'coat' ? `has some ${COPY_NAME[m.copy]}` : does(species, m.copy, 1)
@@ -156,14 +157,14 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: Named
     case 'pair': {
       // What has to be so first is said first (55 of the strangers' pictures, 2026-12-29).
       const [one, two] = (s.b.wait > 0 && s.a.wait <= 0 ? [s.b, s.a] : [s.a, s.b]).map(named), waits = [s.a, s.b].filter((o) => o.wait > 0).length
-      const pair = waits > 1 ? `When ${one} and ${two} are grown up, breed them` : waits ? `When ${one} is grown up, breed ${one} with ${two}` : `${s.first ? 'First breed' : 'Breed'} ${one} with ${two}`
+      const pair = `${waits > 1 ? `When ${one} and ${two} are grown up, breed them` : waits ? `When ${one} is grown up, breed ${one} with ${two}` : `${s.first ? 'First breed' : 'Breed'} ${one} with ${two}`}${brings(s.a, s.b)}`
       // What nobody here has is said where it is for sale now, for one click brings it; the pair is what goes on meanwhile.
       const wants = s.besides?.from === 'sale' ? lacks(s.besides) : '', then = s.help ? [`With the lab: ${oneIn(s.help.oneIn)}.`] : []
       // The chance of all of it at once gets smaller the more is asked for: what stands there is the egg that comes nearer (breeds-1, breeds-3: "one in 16", then "one in 60", after things had got better).
-      if (!s.first && s.nearer) return { wants, now: `${pair}: ${oneIn(s.nearer.oneIn)} comes closer.`, then: [`${cap(oneIn(s.oneIn))} has it all.`, ...then] }
+      if (!s.first && s.nearer) return { wants, now: `${pair}: ${oneIn(s.nearer.oneIn)} comes closer.`, then: [...(s.besides ? [] : [`${cap(oneIn(s.oneIn))} has it all.`]), ...then] }
       if (!s.first) return { wants, now: `${pair}: ${oneIn(s.oneIn)}.`, then }
       const to = s.then?.with
-      return { wants, now: `${pair}. ${s.oneIn === 1 ? 'Keep any egg' : `Keep an egg ${eggWith(species, s.first)}: ${oneIn(s.oneIn).replace(' egg', '')}`}.`, then: [...then, ...(s.then ? [`${to ? `Then breed it with ${named(to)}` : 'Then breed two of those'}: ${oneIn(s.then.oneIn)}.`] : [])] }
+      return { wants, now: `${pair}. ${s.oneIn === 1 ? 'Keep any egg' : `Keep an egg ${eggWith(species, s.first)}: ${oneIn(s.oneIn).replace(' egg', '')}`}.`, then: [...then, ...(s.then ? [`${to ? `Then breed it with ${named(to)}${brings(to)}` :'Then breed two of those'}: ${oneIn(s.then.oneIn)}.`] : [])] }
     }
   }
 }
@@ -208,7 +209,6 @@ export const WAY_SAYS = {
   apart: (a: string, b: string): string => `${a} cannot see ${b}: move one.`,
   watched: (hunter: string, who: string): string => `No eggs while ${hunter} can see ${who}: plant a hedge between.`,
   house: 'Build a nursery in their zone.',
-  stand: (name: string): string => `${name} needs a pen its mate can see.`,
 } as const
 
 export const SAY_BREED = {
@@ -267,6 +267,8 @@ export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
   const has = wants.filter((w) => !is.includes(w))
   return is.length && has.length ? `${says(is)}, with ${says(has)}` : says(wants)
 }
+/** On the row of one that has what is asked for, and not all of it as fully: as much of that as it shows. Whoever has none of it is not on the list. "Partial match" told nobody which part (2026-12-29). */
+export const ONLY_SO = (species: SpeciesId, weak: readonly Asked[]): string => `only ${list(weak.map(([t, c]) => (t === 'coat' ? `some ${COPY_NAME[c]}` : copySays(species, c, 1))))}`
 export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A predator' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
 export const SAY_ORDER = {
   first: (from: string): string => `${from} wants to buy an animal: see your inbox.`,

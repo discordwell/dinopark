@@ -11,7 +11,7 @@ import { DAY_TICKS } from './clock.ts'
 
 /** A zoo in its closing year with coasters, in which he may go. */
 const closing = () => {
-  const { run } = playRunning(5, 'careful', { keepers: 'back', days: 11, leaves: true, lines: 'good', coasters: 'good', answers: 'closed' })
+  const { run } = playRunning(5, 'careful', { days: 11, leaves: true, lines: 'good', coasters: 'good', answers: 'closed' })
   while (run.stage === 'closing' && !mayLeave(run.move!)) for (let i = 0; i < DAY_TICKS; i++) tickRun(run)
   expect(run.stage).toBe('closing')
   return run

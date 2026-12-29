@@ -18,7 +18,7 @@ import { readCoasters } from '../frontback/coasterRead.ts'
 import { readLines } from '../frontback/line.ts'
 import { moveStart, stayed, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
 import { MONTH_TICKS, isAt, isLast, isStep, months, monthsAt, ofMonth } from './clock.ts'
 import { didNow } from './back.ts'
 import { carersMorning, carersSettle } from './carers.ts'
@@ -31,7 +31,7 @@ import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
 import { mendTick } from './mends.ts'
 import { giftGoes, leftOpen, offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
-import { shedBrings } from './shed.ts'
+import { shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 const SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
@@ -111,6 +111,13 @@ const idleMoney = (run: Run): boolean => run.coaster === undefined && run.park.r
 /** What he has paid for land in the last months, $M: the sale of it is not through when the zoo's end comes, and the money is his again. He has the use of it till he goes. */
 const landBackM = (park: FbPark): number => (park.landOn ?? []).reduce((m, day, i) => m + (park.day - day <= LAND.backDays ? LAND.plots[park.bought - park.landOn!.length + i]?.priceM ?? 0 : 0), 0)
 
+/** A park with its keepers: lanes to the pens that stand, which nobody asked for. They are paid out of the next party's money and not from the purse (R327: three of three had lost $2M to $3.4M). */
+function withKeepers(run: Run, park: FbPark): FbPark {
+  const laid = layLanesForStandingPens({ ...park, cashM: 1e6 }), lanesM = Math.max(0, 1e6 - laid.cashM)
+  if (lanesM > 0) tell(run, { kind: 'lanes', pens: park.pens.map((p) => p.id), m: lanesM })
+  return { ...laid, cashM: park.cashM, keepersM: (park.keepersM ?? 0) + lanesM }
+}
+
 /** The letter that lies there, opened by the player or once its time is up: the next party's ask, or the year the zoo has to close. */
 export function openLetter(run: Run): boolean {
   if (!run.sealed || run.escape || run.cut) return false
@@ -129,13 +136,10 @@ export function openLetter(run: Run): boolean {
   // The month that runs is counted, unless half of it is over.
   const opening = settled(run, { round, deadline: run.park.day + spec.months + (ofMonth(run.tick) * 2 >= MONTH_TICKS ? 1 : 0), bridged: false, late: false, grantShare: 1 })
   const opened: FbPark = { ...opening, ...projectOf(opening) }
-  // The keepers' first lanes, to pens that stood before there were any, are paid out of this letter's own money and not from the
-  // purse, and the letter says so (R327: three of three had lost $2M to $3.4M by opening it, for lanes nobody had asked for).
-  const laid = round === STAR_ROUND.kept ? layLanesForStandingPens({ ...opened, cashM: 1e6 }) : null
-  const lanesM = laid ? 1e6 - laid.cashM : 0
-  if (laid && lanesM > 0) {
-    tell(run, { kind: 'lanes', pens: opened.pens.map((p) => p.id), m: lanesM })
-    setPark(run, { ...laid, cashM: opened.cashM, grantShare: Math.max(0, 1 - lanesM / spec.grantM) })
+  if (round === STAR_ROUND.kept) {
+    // They are there since the hundredth guest, or come with this letter where the goal was missed; its own sum says what their lanes took.
+    const kept = withKeepers(run, opened)
+    setPark(run, { ...kept, grantShare: Math.max(0, 1 - kept.keepersM! / spec.grantM) })
   } else setPark(run, opened)
   run.openedOn = run.park.day + 1
   if (round === DAY.firstSirenRound) run.firstEscapeOn = run.openedOn + RUN_ESCAPE.firstMonth - 1
@@ -174,6 +178,7 @@ function cutNow(run: Run): void {
 
 /** An ask met as its last guest comes in. The Ice Age's round waits for its date, the bell (04 8.3). */
 export function checkMet(run: Run): void {
+  if (run.stage === 'rounds' && !run.cut && !hasKeepers(run.park) && run.came >= ROUNDS[STAR_ROUND.kept - 1]!.guests) setPark(run, withKeepers(run, settled(run)))
   const ask = askOf(run)
   if (ask === null || run.came < ask || run.park.round === ICE_AGE.round) return
   stamp(run, 'met', run.came, ROUNDS[run.park.round]!.guests)
@@ -324,6 +329,11 @@ export function actNow(run: Run, action: Action): Outcome {
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
   // One a month goes straight into a crate; one that is given a pen makes way for the next.
   if (before && !out.park.sale && action.type !== 'ahead') tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })
+  const piece = shedNow(run.park)
+  if (piece) {
+    setPark(run, { ...run.park, shed: [...run.park.shed!, piece] })
+    tell(run, { kind: 'shed', piece })
+  }
   didNow(run, action, from)
   if (nightAhead(run.park)) cutNow(run)
   return out

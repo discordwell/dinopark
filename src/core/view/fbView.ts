@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, TOWER, TUNNELS, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action, type Served } from '../frontback/actions.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -141,7 +141,7 @@ export function heldAction(held: Held, corner: number, turn: Turn): Action {
   return act.type === 'pen' ? { ...act, ...way, ...round } : act.type === 'building' ? { ...act, ...way } : act
 }
 /** Whether there are two ways to serve it, once keepers come: a pen's, or a house's to the others. */
-const isServed = (park: FbPark, held: Held): held is Exclude<Held, { readonly kind: 'stake' }> => held.kind !== 'stake' && held.way === undefined && hasKeepers(park) && (held.kind === 'moving' || held.part.type === 'pen' || held.part.type === 'building')
+const isServed = (park: FbPark, held: Held): held is Exclude<Held, { readonly kind: 'stake' }> => TUNNELS.offered && held.kind !== 'stake' && held.way === undefined && hasKeepers(park) && (held.kind === 'moving' || held.part.type === 'pen' || held.part.type === 'building')
 /** The ways to try it by where only the ground is asked: over a staff path, and from below, which needs nothing free behind it. */
 const eitherWay = (park: FbPark, held: Held): readonly Held[] => (isServed(park, held) ? [{ ...held, way: 'back' }, { ...held, way: 'tunnel' }] : [held])
 /** What it would do there, over a staff path or, where none can be laid, from below: for whoever tries many places and asks what pays of none. */

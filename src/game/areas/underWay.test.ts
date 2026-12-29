@@ -32,4 +32,6 @@ it('a map on its way to another land is known from one that has as good as come 
   expect(onItsWay({ x: 1000 - M, z: 600, half: 180 }, to)).toBe(true)
   expect(onItsWay({ x: 998, z: 601, half: 181 }, to)).toBe(false)
   expect(onItsWay({ x: 0, z: 0, half: 180 }, null)).toBe(false)
+  // Sent to the "Best place" by the game's own button, his click there was refused (2026-12-29).
+  expect(onItsWay({ x: 1000 - M, z: 600, half: 180 }, to, false)).toBe(false)
 })

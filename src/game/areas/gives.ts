@@ -3,7 +3,8 @@
  * became 6). More than one animal, or a thing worth more than a tenth of the purse, is asked about: by its own button where that has words for it, else in the box
  * beside what was pressed (areasGame.ts doAct, builder/no.ts ask). So no press can give much away and ask nothing, those still to be made among them.
  */
-import { NET, NURSERY, RESORT } from '../../core/data/areas.ts'
+import { HATCHERY, NET, NURSERY, RESORT } from '../../core/data/areas.ts'
+import { ownedOf } from '../../core/areas/bred.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { FB_BUILDING, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { animalPriceM, tryAct, type AreaAct } from '../../core/areas/acts.ts'
@@ -40,7 +41,8 @@ export function givesAway(isle: Isle, a: AreaAct): Gives | null {
     case 'sellCrate': { const c = isle.crates.find((x) => x.key === a.crate); return c ? { animals: 1, worthM: animalPriceM(isle, c.species), what: c.name, ...his(c.who) } : null }
     case 'young': { const y = a.to === 'sell' ? area?.brood?.young.find((x) => x.key === a.key) : undefined; return y ? { animals: 1, worthM: animalPriceM(isle, y.species), what: y.name, ...his(y.who) } : null }
     case 'sellFlyer': { const f = area?.sky?.flyers.find((x) => x.id === a.flyer); return f ? { animals: 1, worthM: NET.flyerM, what: f.name } : null }
-    case 'send': { const f = a.from, at = 'pen' in f ? areaOf(isle, f.area) : undefined, name = at && 'pen' in f ? livingBy(at, f.pen) : undefined; return name ? { animals: 1, worthM: animalPriceM(isle, name.species), what: name.name } : null }
+    case 'send': { const from = JSON.stringify(a.from), who = ownedOf(isle, HATCHERY.growDays).find((o) => JSON.stringify(o.at) === from); return who ? { animals: 1, worthM: animalPriceM(isle, who.species), what: who.name } : null }
+    case 'sellLoose': { const who = area && livingBy(area, a.id); return who ? { animals: 1, worthM: animalPriceM(isle, who.species), what: who.name, ...his(who.who) } : null }
     case 'pullDown': {
       if (!area) return null
       const hotel = area.resorts.find((x) => x.id === a.resort)

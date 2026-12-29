@@ -6,11 +6,16 @@
  */
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { TUNNELS } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { KIND, N, TURNS, cellOf, isLane, keepersAt, penEnds, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
 import { across, laidOn, spotAt } from './pieces.ts'
 import { isBelow, mouthsOf } from './ways.ts'
+
+const BACK: readonly StaffWay[] = ['back'], EITHER: readonly StaffWay[] = ['back', 'tunnel']
+/** The ways a player can have. */
+export const waysOffered = (): readonly StaffWay[] => (TUNNELS.offered ? EITHER : BACK)
 
 /** One square of a staff way. Where a tunnel goes under a back area the square is there twice, once for each. */
 export interface StaffSquare {

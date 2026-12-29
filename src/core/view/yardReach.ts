@@ -5,7 +5,8 @@
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { stepsWithFood } from '../frontback/facing.ts'
 import { N, doorOf, isPath, type FbPark } from '../frontback/park.ts'
-import { STAR_ROUND, fedFrom, stepsTo, type PenReading } from '../frontback/rules.ts'
+import { fedFrom, hasKeepers, stepsTo, type PenReading } from '../frontback/rules.ts'
+import { waysOffered } from '../frontback/staffWay.ts'
 import { stepsDug } from '../frontback/ways.ts'
 import type { HandFrame } from './fbView.ts'
 import { HAND_SAYS } from './runWords.ts'
@@ -27,8 +28,8 @@ const NOTHING: YardReach = { all: [], grazers: [], misses: null }
 export function yardReach(before: FbPark, after: FbPark, yard: number, pens: readonly Pick<PenReading, 'pen' | 'kept'>[]): YardReach {
   const house = after.buildings.find((b) => b.id === yard)
   if (!house) return NOTHING
-  const had = [stepsWithFood(before), stepsDug(before)], has = [stepsWithFood(after), stepsDug(after)], all: number[] = [], grazers: number[] = []
-  const within = (steps: readonly Int16Array[], c: number, reach: number): boolean => steps.some((s) => s[c]! >= 0 && s[c]! <= reach)
+  const steps = (on: FbPark): readonly Int16Array[] => waysOffered().map((way) => (way === 'back' ? stepsWithFood(on) : stepsDug(on))), had = steps(before), has = steps(after), all: number[] = [], grazers: number[] = []
+  const within = (by: readonly Int16Array[], c: number, reach: number): boolean => by.some((s) => s[c]! >= 0 && s[c]! <= reach)
   for (let c = 0; c < N; c++) if (!isPath(after.kind[c]!)) {
     if (within(has, c, CARRIED.hunter) && !within(had, c, CARRIED.hunter)) all.push(c)
     else if (within(has, c, CARRIED.grazer) && !within(had, c, CARRIED.grazer)) grazers.push(c)
@@ -47,6 +48,6 @@ export function reachOfHeld(park: FbPark, { held, preview: pr }: HandFrame): Yar
   if (!pr.ok || held.kind === 'stake') return null
   const id = held.kind === 'moving' ? held.id : park.nextId
   let out = heldKept.get(pr)
-  if (out === undefined) heldKept.set(pr, (out = pr.after.buildings.find((b) => b.id === id)?.kind === 'yard' && park.round >= STAR_ROUND.kept ? yardReach(park, pr.after, id, pr.reading.pens) : null))
+  if (out === undefined) heldKept.set(pr, (out = pr.after.buildings.find((b) => b.id === id)?.kind === 'yard' && hasKeepers(park) ? yardReach(park, pr.after, id, pr.reading.pens) : null))
   return out
 }

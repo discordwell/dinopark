@@ -82,10 +82,9 @@ export const takesCorner = (p: { readonly kind: SceneryKind; readonly ink: numbe
  * first: the rack for the keepers, the wall for the letter that counts what guests see, the roof for a gondola over the
  * works, which comes the moment one looks down on them (src/core/running/shed.ts). On the island all of them are there.
  */
-/** The roof is not among them any more, nor on the tray: a tunnel hides the staff paths (2026-12-29). Those that stand stay, and one out of a crate can be set down. */
 export const SHED = {
   first: ['flowers', 'hedge', 'trees', 'bench', 'swing', 'seesaw', 'sandpit', 'pool', 'shade', 'post'],
-  then: ['lamp', 'rack', 'fountain', 'stall', 'wall', 'statue', 'arch', 'topiary'],
+  then: ['lamp', 'rack', 'fountain', 'stall', 'wall', 'roof', 'statue', 'arch', 'topiary'],
 } as const satisfies { first: readonly SceneryKind[]; then: readonly SceneryKind[] }
 
 /** R439: what children play on. */

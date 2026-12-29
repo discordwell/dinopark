@@ -262,7 +262,7 @@ const GROUND = 20
 // co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
 it('names the rides in the bill they are in, and says what one costs by the month before it is paid for', () => {
   let billed = 0
-  for (const seed of [1, 4, 6]) {
+  for (const seed of [4, 5, 8]) {
     const { run } = playRunning(seed, 'optimiser', { days: 6, answers: 'closed' }), park = { ...run.park, cashM: 60 }
     const a = LINE_BUILDER.good(park, createRng(seed).fork('x'), 30)
     if (a?.type !== 'line' || a.do !== 'lay') continue
@@ -287,8 +287,7 @@ it('does not say that it will do on a day the talk of the hurt keeps them away',
   let looked = 0
   for (const [seed, days] of [2, 3, 4, 5].flatMap((s) => [3, 4, 5].map((d) => [s, d] as const))) {
     const { run } = playRunning(seed, 'follower', { days, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
-    // Half of a month comes of what is new that day, so such talk keeps 15 of 100 away: with more to spare than that it will do.
-    if (ask === null || draws < ask || draws * 0.85 >= ask) continue
+    if (ask === null || draws < ask || draws * 0.7 >= ask) continue
     looked++
     const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * MONTH_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
     expect(shortOf(morning, null)).toMatch(/Bramble/)

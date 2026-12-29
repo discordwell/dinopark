@@ -41,8 +41,8 @@ export const PLAN_LOOK = {
    * for the first pen before there is one. After, none: the view frames the outline of what stands,
    * whose iso diamond leaves open ground in the frame's corners to build the next thing in, and a
    * cell of margin all round left the park a third of the frame (round seven: the judge's "small stamp
-   * in an empty field"; at 0 cells the park is two fifths to a half of it). It follows the park as
-   * it grows while the player has not moved the view.
+   * in an empty field"; at 0 cells the park is two fifths to a half of it). It follows his land as
+   * that grows while the player has not moved the view.
    */
   openingRoomCells: { beforePens: 3, withPens: 0 },
   /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
@@ -59,10 +59,11 @@ export const PLAN_LOOK = {
    * art on the widest damaged frame (905 draw calls to 287).
    */
   farPlan: { fromHalfHeight: 135, wireVariant: 81 },
-  /** Seconds the view takes to glide from one framing to the next (the first animal picked, a part built, a new day). */
+  /** Seconds the view takes to glide from one framing to the next (land bought, a new day). */
   reframeSeconds: 1,
-  /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
-  edgePanPixels: 12,
+  /** A pointer that rests on the map so many seconds within so many CSS pixels of the window's edge pans the view, at `edgePanRate` view heights a second. */
+  edgePanPixels: 4,
+  edgePanAfter: 0.33,
   edgePanRate: 0.9,
   /**
    * A pan key or the edge moves the view for at most this many seconds in one frame, and a tap between two

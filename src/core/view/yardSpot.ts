@@ -7,7 +7,8 @@ import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { foodSteps } from '../frontback/facing.ts'
 import { H, TURNS, W, cellOf, cheb, keepersAt, penById, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { STAR_ROUND, fedFrom, stepsTo } from '../frontback/rules.ts'
+import { fedFrom, hasKeepers, stepsTo } from '../frontback/rules.ts'
+import { waysOffered } from '../frontback/staffWay.ts'
 import { richOf } from './bestTurn.ts'
 import { heldAction, type HandFrame, type Held } from './fbView.ts'
 
@@ -18,7 +19,7 @@ const NEAR = 8, TRIED = 16
 const kept = new WeakMap<FbPark['kind'], Map<string, YardSpot | null>>()
 /** The nearest place that would do it; null where it is fed already, cannot stand there, or no yard near it would feed it. The purse is not asked. */
 export function yardFor(park: FbPark, held: Held, corner: number, turn: Turn): YardSpot | null {
-  if (held.kind === 'stake' || (held.kind === 'part' && held.part.type !== 'pen') || park.round < Math.max(STAR_ROUND.kept, FB_BUILDING.yard.round)) return null
+  if (held.kind === 'stake' || (held.kind === 'part' && held.part.type !== 'pen') || !hasKeepers(park)) return null
   let all = kept.get(park.kind)
   if (!all) kept.set(park.kind, (all = new Map()))
   const key = `${JSON.stringify(held)}:${corner}:${turn}:${park.pens.length}:${park.round}`
@@ -61,13 +62,13 @@ export function yardForHand(park: FbPark, hand: Pick<HandFrame, 'held' | 'corner
  */
 export function hungryThere(park: FbPark, kinds: readonly SpeciesId[]): readonly SpeciesId[] {
   const plot = plotOnOffer(park), bought = withLand(park)
-  if (!plot || !bought || park.round < Math.max(STAR_ROUND.kept, FB_BUILDING.yard.round)) return []
+  if (!plot || !bought || !hasKeepers(park)) return []
   return kinds.filter((species) => {
     const side = sideOf(species)
     let last: { readonly corner: number; readonly turn: Turn } | null = null
     // From the zoo's own side on: where one place feeds it, it is fed there.
     for (let x = Math.max(0, plot.x - side + 1); x < plot.x + plot.columns && x + side <= W; x++) for (let y = 0; y + side <= H; y++) for (const turn of TURNS) {
-      const corner = cellOf(x, y), eats = (['tunnel', 'back'] as const).some((way) => { const n = foodSteps(bought, corner, side, turn, way); return n >= 0 && n <= FB_SPECIES[species].reach })
+      const corner = cellOf(x, y), eats = waysOffered().some((way) => { const n = foodSteps(bought, corner, side, turn, way); return n >= 0 && n <= FB_SPECIES[species].reach })
       if (!eats && last) continue
       if (!act(bought, { type: 'pen', species, corner, turn, fence: 'wire' }).ok) continue
       if (eats) return false

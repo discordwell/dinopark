@@ -12,6 +12,7 @@
  *   loop   his stables, the loop taken from its tray and drawn from his gate and home, and riders on it
  *   jeep   a safari's range fenced over the jeeps' gate, and a jeep of the yard that takes him round and home
  *   far    a gondola drawn with the mouse from one zone over land that is not his into another, two zoos bought for it (--at=3.2,4.2/7.2,8.2: their squares by column and row): moved, undone, opened from its other end, taken down
+ *   cross  by day on his feet (only when it is named): down by the sign and a click, through an arch into the next zone, up again there; by E into a cabin of a gondola from zone to zone and off at its other end; and up by Escape in the middle of its way, over land that is nobody's
  * A line for each: `ok` or `FAILS` with what the page said.
  */
 import { mkdirSync } from 'node:fs'
@@ -40,6 +41,9 @@ import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { groundsOf } from '../../src/core/squares/ground.ts'
 import { mostly } from '../../src/core/squares/zones.ts'
+import { postAt } from '../../src/core/frontback/line.ts'
+import { archWays } from '../../src/core/testing/archWays.ts'
+import { zonesRound } from '../../src/game/areas/nearby.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { Tool } from '../../src/game/areas/areasUi.ts'
 import { driveBuild } from '../drive.ts'
@@ -169,6 +173,114 @@ await driveBuild(6000, async (page, url) => {
   }
 
   // Whatever is drawn on his land answers a click: every house and every animal, with the view on its own zone and on the one beside it (2026-12-29: a stable, a hall and an animal next door did not).
+  if (things.includes('cross')) {
+    first = await open('&morning=nobody')
+    const calm = async (): Promise<void> => { while (await page.evaluate(() => { const g = (window as Hooked).__areas!, is = g.run().escape !== null; if (is) g.answer(); return is })) await step(3) }
+    const from = first, ids = from.areas.map((a) => a.id), long = (posts: readonly FarPost[]): { readonly all: number; readonly wild: number } => {
+      const at = posts.map((p) => { const s = areaSpec(p.zone), q = postAt(p.post); return { x: s.x + q.x * M, z: s.z + q.y * M } })
+      let all = 0, wild = 0
+      for (let i = 1; i < at.length; i++) { const [p, q] = [at[i - 1]!, at[i]!], d = Math.hypot(p.x - q.x, p.z - q.z), n = Math.ceil(d / 6); all += d; for (let k = 0; k < n; k++) if (!areaUnder(from, { x: p.x + ((q.x - p.x) * k) / n, z: p.z + ((q.z - p.z) * k) / n })) wild += d / n }
+      return { all, wild }
+    }
+    // The shortest line there is over land that is not his, laid by the page's own act: drawing one is asked by `far`.
+    const line = ids.flatMap((a, i) => ids.slice(i + 1).flatMap((b) => { const posts = farBetween({ ...from, cashM: 1e4 }, a, b); return posts ? [{ posts, ...long(posts) }] : [] })).sort((p, q) => Number(q.wild > 40) - Number(p.wild > 40) || p.all - q.all)[0]
+    /** What stands on the page for him who is down there. */
+    const told = (): Promise<string> => words('.seat-says b.on'), tray = (): Promise<string> => page.evaluate(() => (window as Hooked).__areas!.zones().tray), on = (): Promise<boolean> => page.evaluate(() => (window as Hooked).__areas!.seat.on())
+    const where = async (): Promise<{ x: number; z: number; feet: number }> => { const [id, s] = await page.evaluate(() => { const g = (window as Hooked).__areas!; return [g.zones().tray, g.seat.where()] as const }), o = areaSpec(id); return { x: s!.x + o.x, z: s!.z + o.z, feet: s!.feet } }
+    const viewed = (): Promise<{ x: number; z: number }> => page.evaluate(() => { const { x, z } = (window as Hooked).__areas!.view(); return { x, z } })
+    /** By the sign on the bar and a click on the land. */
+    const down = async (p: { readonly x: number; readonly z: number }): Promise<boolean> => {
+      await calm()
+      await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { ...p, half: 90 })
+      await step(0.5)
+      await page.click('[data-sign="walk"]')
+      await step(0.5)
+      const s = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [p.x, p.z])
+      await page.mouse.move(s.x - 6, s.y - 3); await page.mouse.move(s.x, s.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up()
+      await step(2.2)
+      return on()
+    }
+    /** To a place, by W and his head turned as the mouse turns it; false if he does not come there. */
+    const walks = async (p: { readonly x: number; readonly z: number }, near = 1.6): Promise<boolean> => {
+      let yaw: number | null = null, had = await where()
+      await page.keyboard.down('KeyW')
+      for (let i = 0; i < 90; i++) {
+        const at = await where()
+        if (Math.hypot(p.x - at.x, p.z - at.z) < near) { await page.keyboard.up('KeyW'); return true }
+        // Which way he faces is seen by where he gets to.
+        if (Math.hypot(at.x - had.x, at.z - had.z) > 0.2) yaw = Math.atan2(at.x - had.x, at.z - had.z)
+        had = at
+        if (yaw !== null) { const by = Math.atan2(p.x - at.x, p.z - at.z) - yaw, turn = Math.atan2(Math.sin(by), Math.cos(by)); await page.evaluate((dx) => (window as Hooked).__areas!.seat.look(dx, 0), -turn / 0.0025) }
+        await step(0.3)
+      }
+      await page.keyboard.up('KeyW')
+      return false
+    }
+    let through = 0
+    const arches = archWays(from, 1)
+    for (const { arch, way } of arches) {
+      if (through === 2) break
+      if (!(await down(way[0]!))) { says(false, `${arch.a.id}: the sign and a click on the walk do not bring him down`); continue }
+      const began = await tray(), said = new Set<string>()
+      let came = true
+      for (const p of way.slice(1)) { came = came && (await walks(p)); said.add(await told()) }
+      const ends = await tray(), at = await where()
+      await page.keyboard.press('Escape'); await step(1.6)
+      const up = await viewed(), zone = await tray(), what = `on foot from ${arch.a.id} through the arch at ${arch.at.x},${arch.at.z}`
+      // Something of the zone's own may stand in the straight way: that is asked on twenty islands by throughArches.test.ts.
+      if (!came) { console.log(`      ${what}: held on the way at ${at.x.toFixed(0)},${at.z.toFixed(0)}`); continue }
+      through++
+      const ok = began === arch.a.id && ends === arch.b.id && [...said].join('') === '' && !(await on()) && zone === arch.b.id && Math.hypot(up.x - at.x, up.z - at.z) < 3
+      if (!ok) await shot(`fails-cross-${through}`)
+      says(ok, `${what} into ${ends}, told "${[...said].join('')}"; Escape brings him up ${Math.hypot(up.x - at.x, up.z - at.z).toFixed(1)} m from there, in ${zone}`)
+    }
+    says(through > 0, `${through} of ${arches.length} arches walked through`)
+    if (!line) says(false, 'the rules know no line between two of his zones here')
+    else {
+      const ends = [line.posts[0]!, line.posts.at(-1)!] as const, foot = (p: FarPost, m: number): { x: number; z: number } => { const s = areaSpec(p.zone), q = postAt(p.post), t = p.post.what === 'station' ? { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[p.post.turn] : 0; return { x: s.x + q.x * M + Math.sin(t) * m, z: s.z + q.y * M + Math.cos(t) * m } }
+      await page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
+      const laid = await act({ do: 'far', what: 'lay', id: null, posts: line.posts, ring: false, set: { open: true } }), what = `a gondola of ${line.all.toFixed(0)} m from ${ends[0].zone} to ${ends[1].zone}, ${line.wild.toFixed(0)} m of it over nobody's land`
+      /** In a small window, where he only waits or sits: with no graphics card a picture of the whole one takes a second. */
+      const small = async (goes: () => Promise<void>): Promise<void> => { const size = page.viewportSize()!; await page.setViewportSize({ width: 320, height: 192 }); await goes(); await page.setViewportSize(size); await step(0.1) }
+      /** Till those words stand there, or do not. */
+      const till = (w: string, stands: boolean): Promise<void> => small(() => page.evaluate(({ w, stands }) => {
+        const g = (window as Hooked).__areas!, says = (): boolean => [...document.querySelectorAll('.seat-says b.on')].some((e) => (e.textContent ?? '').includes(w))
+        for (let i = 0; i < 6000 && says() !== stands; i++) g.step(0.1)
+      }, { w, stands }))
+      /** Down before a station, up its stairs, and into a cabin that has just come in. */
+      const boards = async (p: FarPost): Promise<boolean> => {
+        if (!(await down(foot(p, 25))) || !(await walks(foot(p, 9.5)))) return false
+        await till('get on', false)
+        await till('get on', true)
+        await page.keyboard.press('KeyE'); await step(2)
+        return (await told()).includes('get off')
+      }
+      if (!laid || !(await boards(ends[0]))) { await shot('fails-cross-boards'); says(false, `${what}: ${laid ? `nothing takes him: "${await told()}"` : 'it cannot be laid'}`) }
+      else {
+        await till('get off', false)
+        await till('get off', true)
+        await page.keyboard.press('KeyE'); await step(1.6)
+        const zone = await tray(), at = await where(), stands = foot(ends[1], 0), off = Math.hypot(at.x - stands.x, at.z - stands.z), down_ = await walks(foot(ends[1], 25)), low = (await where()).feet
+        await page.keyboard.press('Escape'); await step(1.6)
+        says(zone === ends[1].zone && off < 21 && down_ && low < 2, `${what}: on by E, off by E in ${zone}, ${off.toFixed(0)} m from the middle of its station, ${down_ ? 'and down its stairs' : 'and NOT down its stairs'}`)
+        // Up in the middle of the way.
+        if (!(await boards(ends[1]))) says(false, `${what}: nothing takes him back`)
+        else {
+          let p = await where()
+          const lies = await isle()
+          await till('get off', false)
+          await small(async () => { for (let i = 0; i < 1200 && areaUnder(lies, p); i++) { await step(0.5); p = await where(); if (line.wild < 1 && i > 60) break } })
+          p = await where()
+          const nearest = zonesRound(lies, p)[0]!
+          await page.keyboard.press('Escape'); await step(1.6)
+          const up = await viewed(), over = await tray()
+          says(!(await on()) && Math.hypot(up.x - p.x, up.z - p.z) < 12 && over === nearest.id, `${what}: Escape at ${p.x.toFixed(0)},${p.z.toFixed(0)}, ${nearest.metres.toFixed(0)} m from any land of his, brings him up over that place, ${Math.hypot(up.x - p.x, up.z - p.z).toFixed(0)} m off, and the zone in view is ${over}, the nearest is ${nearest.id}`)
+          await shot('cross-up')
+        }
+      }
+    }
+  }
+
   if (wants('answers')) {
     const CARD = '.ar .card, .run-animal, .run-ride, .run-piece, .brood-page', zones = zonesOn(first)
     const opened = async (at: { readonly x: number; readonly z: number }, high: number): Promise<string> => {
@@ -782,8 +894,8 @@ await driveBuild(6000, async (page, url) => {
         await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
         says(false, `${id}: ${what} ("${label}"); the hand said: ${heard || 'nothing'}`)
       }
-      /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. */
-      const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string): Promise<void> => {
+      /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. `putAway`: the button takes it into the hand, and Escape does the rest. */
+      const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string, putAway = false): Promise<void> => {
         if (some !== '' && !some.split(',').some((w) => what.includes(w))) return
         const { i, a } = await now(), cells = find(a)
         if (!cells) return console.log(`      ${id}: ${what}: none stands here`)
@@ -796,6 +908,7 @@ await driveBuild(6000, async (page, url) => {
         for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) {
           if (!(await shows(sel))) { console.log(`      ${id}: ${what}: after "${label}" its card was gone; the page said: ${await words('.b-news p')}`); await shot(`gone-${kind}-${what.replace(/\W+/g, '-')}`); if (!(await chosen(cells, sel))) break }
           had = await money(); label = (await button(sel)) ?? label
+          if (putAway) { await page.keyboard.press('Escape'); await step(0.3) }
         }
         const back = (await money()) - had, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
         const gone = find(await area(id)) === undefined, right = sum === null || Math.abs(Math.abs(back) - Math.abs(sum)) < 0.11
@@ -844,7 +957,7 @@ await driveBuild(6000, async (page, url) => {
       const { a: full } = await now(), gone = <T extends { readonly id: number }>(list: (a: Area) => readonly T[], one: T | undefined, cells: (t: T) => readonly number[]) => (a: Area): readonly number[] | undefined => { const t = one && list(a).find((x) => x.id === one.id); return t && cells(t) }
       const pens = (a: Area) => a.site.pens, whole = (p: Area['site']['pens'][number]): readonly number[] => under(p.corner, sideOf(p))
       await goes('an animal sold', gone(pens, full.site.pens.at(-1), whole), '.run-animal [data-action="sell"]')
-      await goes('an animal put into a crate', gone(pens, full.site.pens.at(-2), whole), '.run-animal [data-action="crate"]')
+      await goes('an animal put into a crate', gone(pens, full.site.pens.at(-2), whole), '.run-animal [data-action="crate"]', true)
       await goes('a station sent home', gone((a) => a.site.buildings, full.site.buildings.findLast((b) => b.kind === 'station'), (b) => under(b.corner, 2)), '.ar [data-a="guardsGo"]')
       await goes('a resort pulled down', gone((a) => a.resorts, resortOf(full), (r) => under(r.corner, r.side)), '.ar [data-a="pullDown"]')
       if (!full.brood?.young.length && !full.brood?.clutches.length) await goes('a nursery pulled down', (a) => (a.nursery ? under(a.nursery.corner, NURSERY.side) : undefined), '.ar [data-a="pullDown"]')

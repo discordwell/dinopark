@@ -4,6 +4,7 @@ import { FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { N, TURNS, endsOf, sideOf, type FbPark } from '../frontback/park.ts'
 import { readPark } from '../frontback/rules.ts'
+import { waysOffered } from '../frontback/staffWay.ts'
 import { playRunning } from '../running/play.ts'
 import { yardReach, yardSays } from './yardReach.ts'
 
@@ -21,7 +22,7 @@ it('lights the ground on which a pen would be fed and was not, and no other', ()
       const lit = new Set(yardReach(park, after, id, readPark(after).pens).all)
       for (let c = 0; c < N; c += 5) for (const turn of TURNS) {
         /** Whether it would be fed there, over a staff path or from below; null where it does not fit. */
-        const keptOn = (on_: FbPark): boolean | null => { const outs = (['back', 'tunnel'] as const).map((way) => act(on_, { type: 'pen', species: 'velociraptor', corner: c, turn, fence: 'wire', way })).filter((o) => o.ok); return outs.length ? outs.some((o) => readPark(o.park).pens.at(-1)!.kept) : null }
+        const keptOn = (on_: FbPark): boolean | null => { const outs = waysOffered().map((way) => act(on_, { type: 'pen', species: 'velociraptor', corner: c, turn, fence: 'wire', way })).filter((o) => o.ok); return outs.length ? outs.some((o) => readPark(o.park).pens.at(-1)!.kept) : null }
         const kept = keptOn(after), had = keptOn(park) === true, { back } = endsOf(c, sideOf('velociraptor'), turn)
         if (kept === null) continue
         if (lit.has(back)) { on++; if (kept) fed++ }

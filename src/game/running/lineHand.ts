@@ -23,12 +23,12 @@ import type { ShelfTile } from '../builder/shelves.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
 import { createGoldEdge, redOf } from './goldEdge.ts'
-import { TUNNEL } from '../../core/data/tunnel.ts'
 import { inGlass } from '../../core/frontback/tunnel.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
 import { GLASS_ANSWERS } from '../../core/data/tunnel.ts'
-import { cabinAt, roundFor, type CabinAt, type Round } from '../../core/frontback/cabins.ts'
+import { cabinAt, roundFor, type Round } from '../../core/frontback/cabins.ts'
+import { CABIN_GOES, cabinNow, endsAt } from './cabinNow.ts'
 import { blindsDown, tunnelsBy } from '../../core/frontback/tunnel.ts'
 import type { GlassNow, Passer } from './atGlass.ts'
 import { createLineCard, soFar, type LineCardView } from './lineCard.ts'
@@ -74,8 +74,6 @@ export interface LineHand extends OneRideHand {
   /** The homes its lines go through in glass, and what goes through them now. */
   glass(): readonly GlassNow[]
 }
-/** Squares a second of the zoo's life a cabin goes. */
-const CABIN_GOES = 10 / LINE_CABINS.ticksACell
 export function createLineHand(host: OneRideHost): LineHand {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -436,7 +434,6 @@ export function createLineHand(host: OneRideHost): LineHand {
   /** The cabin he sits in himself (R405), and which is at an end of its line next, asked anew each tick. */
   let mine: { readonly ride: number; readonly k: number } | null = null
   let nextOf: { readonly round: Round; readonly cabins: number; readonly now: number; readonly is: { readonly k: number; readonly at: number; readonly post: number } | null } | null = null
-  const ends = (l: FbLine, c: CabinAt): boolean => (l.ring ? c.stand === 0 : c.turns)
   const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
   /** Its row says so where no station of it finds room, before he saves for it (D112). */
   const rooms = createRoomWatch(() => performance.now()), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
@@ -465,12 +462,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     seat: scene.seat,
     car(id, k) {
       const park = host.park(), l = lineById(park, id), car = scene.cabin(id, k)
-      if (!l || !car) return null
-      const round = roundFor(park, l), c = cabinAt(round, l, k, ridden), here = ropeAt(round.rope, c.s), on = ropeAt(round.rope, c.s + 0.1 * c.way)
-      const dive = divesOf(round.rope, l.posts).find((d) => d.way === c.way && Math.abs(d.at - c.s) < 0.4)
-      // He gets off where the line ends, or where he got on if it goes round: a station it only calls at is on his way.
-      return { car, kind: l.cabin, stands: c.stand !== null && ends(l, c), v: c.stand === null ? CABIN_GOES * M : 0, slope: (on.h - here.h) / (0.1 * M), chain: false, glass: here.h < TUNNEL.floorM + LINE.hangM + 0.6, falls: dive ? 8 + 4 * dive.deep : 0, riders: host.riders?.(id, k) ?? 0,
-        stop: c.stand === null ? null : { x: postAt(l.posts[c.stand]!).x * M, z: postAt(l.posts[c.stand]!).y * M, ticks: LINE_CABINS.standTicks - c.into } }
+      return l && car ? cabinNow(park, l, k, ridden, car, host.riders?.(id, k) ?? 0) : null
     },
     // There is always one of them on its way.
     sooner: () => 0,
@@ -481,7 +473,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (nextOf?.round !== round || nextOf.cabins !== l.cabins || nextOf.now !== now) {
         let is: { k: number; at: number; post: number } | null = null
         // From either end of it, whichever has one first.
-        for (let dt = 0; is === null && dt < round.ticks / l.cabins + 40; dt++) for (let k = 0; k < l.cabins && is === null; k++) { const c = cabinAt(round, l, k, now + dt); if (c.stand !== null && ends(l, c) && c.into < LINE_CABINS.standTicks - 6) is = { k, at: now + dt, post: c.stand } }
+        for (let dt = 0; is === null && dt < round.ticks / l.cabins + 40; dt++) for (let k = 0; k < l.cabins && is === null; k++) { const c = cabinAt(round, l, k, now + dt); if (c.stand !== null && endsAt(l, c) && c.into < LINE_CABINS.standTicks - 6) is = { k, at: now + dt, post: c.stand } }
         nextOf = { round, cabins: l.cabins, now, is }
       }
       if (!nextOf.is) return null
@@ -639,6 +631,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!a) return null
       const posts = withAim(draft.posts, a), ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
       const rows = lineSays(park, draft, a, a.fault || a.off ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE, host.cashM())
+      if (post && !a.fault && !a.off && !a.closes) rows.push(...(host.spoils?.(post) ?? []))
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       // Under the glass, never over it.
       const low = post?.what === 'mouth' ? a.add.slice(-2).map((p) => { const q = postAt(p); return host.screenOf((q.x + 1) * M, (q.y + 1) * M, 0) }).filter((p) => p !== null).sort((p, q) => q.y - p.y)[0] : undefined

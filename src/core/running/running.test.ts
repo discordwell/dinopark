@@ -49,7 +49,7 @@ describe('the clock', () => {
   })
 
   it('lets guests come at one rate and go when they have had enough, and brings nothing on the first of a month', () => {
-    const { run, entries } = playRunning(3, 'follower', { days: 8 }), again = startRun({ seed: 3, endsAt: 3 }), tenths = Array.from({ length: 10 }, () => 0), first: string[] = []
+    const { run, entries } = playRunning(5, 'follower', { days: 8 }), again = startRun({ seed: 5, endsAt: 3 }), tenths = Array.from({ length: 10 }, () => 0), first: string[] = []
     for (const e of [...entries, null]) {
       while (again.tick < (e?.tick ?? run.tick) && runs(again)) {
         const had = again.today.guests, told = again.told

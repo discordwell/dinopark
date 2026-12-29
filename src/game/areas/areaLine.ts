@@ -3,7 +3,6 @@
  * as every act on a site is. Each area has a hand of its own, so that what is half drawn over one waits there while another
  * is looked at. Here is only what an area's screen has to answer it.
  */
-import { Group } from 'three'
 import type { SoundName } from '../../contract/view.ts'
 import { tryAct } from '../../core/areas/acts.ts'
 import { seenSo, standing } from '../../core/areas/parties.ts'
@@ -19,13 +18,14 @@ import { areaName, areaOf, type Area, type Isle } from '../../core/areas/state.t
 import { PEN, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { elsewhere } from '../../core/frontback/line.ts'
+import { trailCrossed } from '../../core/frontback/lineAct.ts'
 import { rideById, ridesOf } from '../../core/frontback/rides.ts'
 import { type FbPark } from '../../core/frontback/park.ts'
 import { cutBy } from '../../core/view/cutSays.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { HandRow, Hold } from '../../core/view/lineView.ts'
 import { createRideHand, type AllRides } from '../running/rideHand.ts'
-import { createFarScene } from './farScene.ts'
+import { createFarScene, type FarScene } from './farScene.ts'
 import { SAY } from './areasWords.ts'
 import { isleNo } from './isleNo.ts'
 
@@ -70,8 +70,11 @@ export interface AreaLines {
   /** Whether this area has one that stands, or somebody has begun to draw there. */
   has(area: HeartId): boolean
   frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number, cabins?: number): ReturnType<AllRides['frame']> | null
+  /** The gondolas from zone to zone, which hang in none (farScene.ts), and their frame. */
+  readonly far: FarScene
+  farFrame(seconds: number, half: number, mpp: number, clock: number): void
   /** The rides of an area alive beside the one in view, as they go; null where none stands there (beside.ts). */
-  beside(area: HeartId, seconds: number, half: number, mpp: number, runs: boolean, tick: number): { readonly also: ReturnType<AllRides['frame']>; readonly trains: ReturnType<AllRides['trains']>; readonly glass: ReturnType<AllRides['glass']> } | null
+  beside(area: HeartId, seconds: number, half: number, mpp: number, runs: boolean, tick: number, cabins?: number): { readonly also: ReturnType<AllRides['frame']>; readonly trains: ReturnType<AllRides['trains']>; readonly glass: ReturnType<AllRides['glass']> } | null
   seat(area: HeartId, line: number, cabin: number, k: number): { x: number; y: number; z: number; facing: number } | null
   dispose(): void
 }
@@ -103,10 +106,12 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
         // Somebody waits for a ride past one of his (D317): whether this one is it.
         const p = host.isle().party, asked = p?.sets?.piece === 'ride' && !seenSo(host.isle(), p) ? standing(host.isle(), p.who[0]!) : null
         const past = p && asked?.area.id === id ? [row(null, `${ridePast(areaOf(t.isle, id)!, asked.pen.id, host.isle().day, true) ? PARTY_HAND.does(PARTY_FROM(p)) : PARTY_PAST(PARTY_FROM(p), asked.pen.name)}.`)] : []
-        const says = [...past, ...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : [])]
+        const over = (read: typeof t.after): number => read.areas.find((a) => a.area.id === id)?.ride?.crossings ?? 0, trail = over(t.after)
+        const says = [...past, ...(trail > over(t.before) ? [row(null, `${SAY.fewRiders(trail)}.`, true)] : []), ...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : [])]
         const site = areaOf(host.isle(), id)!.site
         return { guests: g.guests, says, cuts: cutBy(site, areaOf(t.isle, id)!.site, t.laid), loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
       },
+      spoils(post) { const n = trailCrossed(park(), post); return n ? [{ icon: null, text: SAY.fewRiders(n), bad: true }] : [] },
       here(ride) {
         if (isFar(ride)) { const f = farStands(readIsle(host.isle()), ride); return { guests: f.guests, says: f.rooms ? SAY.ride.looks(f.rooms) : '' } }
         const r = rideById(areaOf(host.isle(), id)!.site, ride), h = r && rideStands(readIsle(host.isle()), id, ride, r.name)
@@ -116,8 +121,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
   }
   const of = (id: HeartId): AllRides => { let h = hands.get(id); if (!h) hands.set(id, (h = make(id))); return h }
   const has = (id: HeartId): boolean => { const site = areaOf(host.isle(), id)?.site; return hands.has(id) || ridesOf(site ?? {}).length > 0 || site?.farLines?.some((l) => l.posts.some((p) => !elsewhere(p))) === true }
-  /** The gondolas from zone to zone, and for each zone that has been in view the two groups its own rides hang in with them. */
-  const far = createFarScene(), together = new Map<HeartId, { readonly still: Group; readonly moving: Group }>()
+  const far = createFarScene()
 
   return {
     now: () => of(host.active()),
@@ -142,18 +146,16 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     frame(seconds, half, mpp, runs, tick, cabins = tick) {
       const id = host.active()
       if (!areaOf(host.isle(), id)) return null
-      const own = has(id) ? of(id).frame(tick, seconds, half, mpp, runs, cabins) : null, held = [...hands.values()].map((h) => h.held()).find((n) => n !== null && isFar(n)) ?? null
-      const lines = far.frame(host.isle(), id, { held, clock: cabins, seconds, half, mpp })
-      if (!lines) return own
-      let g = together.get(id)
-      if (!g) together.set(id, (g = { still: new Group(), moving: new Group() }))
-      for (const d of [own, lines]) if (d) { if (d.still.parent !== g.still) g.still.add(d.still); if (d.moving.parent !== g.moving) g.moving.add(d.moving) }
-      return { ...g, keys: { still: `${own?.keys.still ?? ''}&${lines.keys.still}`, moving: `${own?.keys.moving ?? ''}&${lines.keys.moving}` } }
+      return has(id) ? of(id).frame(tick, seconds, half, mpp, runs, cabins) : null
     },
-    beside(id, seconds, half, mpp, runs, tick) {
+    beside(id, seconds, half, mpp, runs, tick, cabins = tick) {
       if (ridesOf(areaOf(host.isle(), id)?.site ?? {}).length === 0 && !hands.get(id)?.holding()) return null
-      const h = of(id), also = h.frame(tick, seconds, half, mpp, runs)
+      const h = of(id), also = h.frame(tick, seconds, half, mpp, runs, cabins)
       return { also, trains: h.trains(), glass: h.glass() }
+    },
+    far,
+    farFrame(seconds, half, mpp, clock) {
+      far.frame(host.isle(), { held: [...hands.values()].map((h) => h.held()).find((n) => n !== null && isFar(n)) ?? null, clock, seconds, half, mpp })
     },
     seat: (id, line, cabin, k) => (isFar(line) ? far.seat(id, line, cabin, k) : hands.get(id)?.seat(line, cabin, k) ?? null),
     dispose() { for (const h of hands.values()) h.dispose(); far.dispose() },

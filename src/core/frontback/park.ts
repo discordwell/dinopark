@@ -603,6 +603,8 @@ export interface FbPark {
    * by the button, whose rule stays the square of five by five round the platform.
    */
   readonly sightlines?: true
+  /** $M the keepers' first lanes cost, which come off the next party's money; there from the moment the keepers are, where the hundredth guest came before the letter (rules.ts hasKeepers). */
+  readonly keepersM?: number
   /** R449: on the island, the squares of the site's block that are his (0 to 5, of ten by ten cells, row by row); absent: all of it. The rest of it is a building of nobody's (areas/site.ts NOT_HIS). */
   readonly squares?: readonly number[]
   /** R299: the player's own scenery, oldest first; absent while he has laid none. */

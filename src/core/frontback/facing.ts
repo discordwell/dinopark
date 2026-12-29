@@ -6,6 +6,7 @@
 import { N, cellOf, doorIn, endsOf, squareCells, xOf, yOf, type FbPark, type StaffWay, type Turn } from './park.ts'
 import { keeperSteps } from './rules.ts'
 import { cachedField } from './actions.ts'
+import { waysOffered } from './staffWay.ts'
 import { stepsDug } from './ways.ts'
 
 /** What a thing comes to, turned one way at a spot. */
@@ -77,7 +78,6 @@ export function foodSteps(park: FbPark, corner: number, side: number, turn: Turn
   return Math.max(-1, steps[doorIn(corner, side, turn)]! - 1)
 }
 
-const WAYS: readonly StaffWay[] = ['back', 'tunnel']
 export interface Lit { readonly near: readonly number[]; readonly far: readonly number[] }
 /** A thing at a corner, turned a way. */
 export type Stand = readonly [corner: number, turn: Turn]
@@ -89,7 +89,7 @@ export type Stand = readonly [corner: number, turn: Turn]
 export function litGround(park: FbPark, side: number, reach: number, corners: Iterable<number>, at: (cell: number) => readonly Stand[]): Lit {
   const near: number[] = [], far: number[] = []
   for (const c of new Set([...corners].flatMap((corner) => squareCells(corner, side) ?? []))) {
-    const fed = at(c).some(([corner, turn]) => WAYS.some((way) => { const n = foodSteps(park, corner, side, turn, way); return n >= 0 && n <= reach }))
+    const fed = at(c).some(([corner, turn]) => waysOffered().some((way) => { const n = foodSteps(park, corner, side, turn, way); return n >= 0 && n <= reach }))
     ;(fed ? near : far).push(c)
   }
   return { near, far }

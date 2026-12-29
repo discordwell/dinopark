@@ -13,10 +13,10 @@ import { REFUSAL_CODES } from '../frontback/view.ts'
 import { PEN_SAYS } from './runWords.ts'
 import { penSays, whyToday } from './runView.ts'
 
-const zoo = (days = 6): Run => playRunning(5, 'careful', { keepers: 'back', days }).run
+const zoo = (days = 6): Run => playRunning(5, 'careful', { days }).run
 
 it('blames the missing path, and not the keepers, for a broken fence that no path reaches', () => {
-  const run = zoo(), pen = run.park.pens.find((p) => reading(run.park).pens.some((r) => r.pen.id === p.id && r.seen) && run.park.pathParent[penEnds(p).front] !== -1)!, { front } = penEnds(pen)
+  const run = zoo(), pen = run.park.pens.find((p) => reading(run.park).pens.some((r) => r.pen.id === p.id && r.seen))!, { front } = penEnds(pen)
   // Its fence down, and the path before it gone.
   const kind = [...run.park.kind], parent = [...run.park.pathParent]
   for (let c = 0; c < kind.length; c++) if (run.park.pathParent[c] !== -1 && c === front) { kind[c] = 0 as never; parent[c] = -1 }

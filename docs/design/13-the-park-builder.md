@@ -24,6 +24,17 @@ After five people who had never seen it (2026-12-29):
 - **The viewing tower is a building** with a tile: in the hand it rings every platform he has and says how many of three kinds are seen there.
 - **A piece of the garden** is taken up by a click, also in a pen, and pulled along while the Garden's tray is open. All of them stay in the hand until Escape.
 
+After five more (2026-12-29):
+
+- **The map stays where he has it.** The whole island stands beside the place of the land's card from the first, so that turning to the land moves nothing. The zoo's view follows his land and not what he builds. At the window's edge it moves (in the zoo alone) once the pointer has rested there for a third of a second, on the map and not on a bar, a tray or a window. What leads to a place (`leadsTo`) moves the map only where that is not in sight.
+- **"Best place"** sets what is in his hand down on that place to be looked at: "Build here" on the sign, or a click on it, pays. A click elsewhere takes it up again and costs nothing (`onPlace`).
+- **Gold squares** are all that are wanted, counted, and the same ones till they are filled (`goldRows.ts`).
+- **What he would lose is said before he pays**: a station whose path runs over the riding trail says so, and a place without that is taken first.
+- **No hint lies over a window**, and red is for a no only.
+- **A new pair is a button.** A free place for one is "New pair", an animal without a mate has "Find a mate": both open the list of who would breed, those that take the least doing first, then the more valuable kind, and a click takes the one that moves into the hand, with the place by its mate marked (`newPairs.ts`, `pairsUi.ts`).
+- **"Move to another zone" takes the animal into the hand at once**, near by or over the whole island, where the zones that take it are lit and named (`carry.ts`, `takers.ts`). Only Escape or the right button puts it into a crate.
+- **A sale is one question.** The second click counts however soon it comes, for one animal; a herd, a hotel and a ride want half a second (`twice.ts`).
+
 Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
 
 ## Time
@@ -70,7 +81,8 @@ The gondola, as built (home/far-line, 2026-12-29):
 - For every gondola: a gold square is one whose click is taken, with reach, turns, roofs and the station's own path reckoned in (`stationsTaken`; `src/core/areas/goldIsTrue.test.ts` asks 20 islands). What is in the hand stands under the pointer, or within two squares of it with "Nearest place where it fits", or is refused.
 - Its window opens from either station and names both ends. It has no themes, no glass and no posters yet. A zone that is sold takes a line with a station in it along, for half its price.
 - By night its stations, pylons and cables stand in each zone to the zone's edge, still, with no lever and no ladder; the printed maps have the line as a hiking map has it, dark with small strokes across and a mark at each station. Over the roads between zones no cable is seen: a road's leg is laid in a place of its own, not at its true place on the island.
-- To come: riding it by day from zone to zone, and by night.
+- By day he rides it from zone to zone ("After the night"). Where its cabins go over land that is not his, the rocks and trees there are drawn so small that they let it by, for the rules take a ridge for 6 metres and the drawn rocks were up to 30.
+- To come: riding it by night.
 
 ## People
 
@@ -113,6 +125,11 @@ By day, as built (R444, home/walk, 2026-12-27; the numbers are to start from):
 - There are more people to be seen than from above: three for each guest the area has, 200 at most, nearest to him (`src/core/running/besideHim.ts`, the one place that says so). An area nobody comes to is empty.
 - An animal comes over to him who stands at its fence, and now and then a herd does.
 - **By E he gets on what carries people, and off again**, and is told so only while something stands there. A train or a cabin: from the deck of any station, off at any (`src/game/areas/boards.ts`). Trains go at their own speed, cabins at 5 m a second. A track with one train has it come in as he goes up the stairs, if he would not see it jump. One of his own under a saddle stands ready where the riding loop begins, and he gets off it where he likes. A jeep of the open range takes him round it and home; out there nobody gets out.
+- **From zone to zone** (home/cross-over, 2026-12-29). He goes through an arch into the next zone as through any other place: no stop, no dark, no word. A gondola from zone to zone takes him along from any of its stations to any other, over whatever lies between. Escape brings him up over the place where he is, and over land that is nobody's the nearest zone of his is in view.
+  - Every zone of his within some 300 metres stands there itself with everybody in it, by its own metres (`src/game/areas/nearby.ts`); those farther off are the still ones. So at the line nothing is made and nothing is thrown away: only the corner from which all places are told is another (`goesOver` in areasGame.ts). A zone comes to stand there far off or while he looks away, and only once what he would see of it is made.
+  - He walks on the grounds of all zones near him at once, with the arches and fences between them. Beside an arch the rope holds him, and by night in the arch as well.
+  - A hill that has been worked out while he looks at the place waits till he does not.
+  - A zone closed for a storm lets him in like any other. Nobody else is about there.
 - Whoever sits with him sits there as long as he does: as many as the ride has, by the same count as the people round him.
 - A tree under a ride of his is drawn low enough to let it by, and so is a keepers' gate. The rules measure both as before.
 - Where a man looks in at animals nothing wide is between 1.3 and 2.6 m: a fence's top band is two rails, by day as at night.

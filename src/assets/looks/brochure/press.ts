@@ -388,8 +388,13 @@ function printShop(night: boolean) {
           #endif
         }
         if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
-          // Long crests across the view, broken up along their length.
-          vec2 p=vec2(world.x-world.z,world.x+world.z);
+          // Long crests across the view, broken up along their length. By day they lie by the island's metres: a pool keeps its shore, whichever zone's corner the scene is laid from.
+          #ifdef NIGHT
+            vec2 lies=world.xz;
+          #else
+            vec2 lies=world.xz+origin;
+          #endif
+          vec2 p=vec2(lies.x-lies.y,lies.x+lies.y);
           float curl=sin(.93*p.y-.61*time+.72*sin(.38*p.x+.37*time)+.93*cos(.23*p.y));
           float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
           float flash=smoothstep(1.12,1.68,wave+.32*sin(.27*p.y+.41*p.x));
@@ -397,7 +402,7 @@ function printShop(night: boolean) {
           // Let the sandbar continue through cell boundaries. A slow change
           // of width and a cross-current displace the waterline along each
           // bank. The deepest channel is never uncovered.
-          float bar=.5+.32*sin(.084*world.x+.13*world.z)+.18*cos(.163*world.x-.091*world.z);
+          float bar=.5+.32*sin(.084*lies.x+.13*lies.y)+.18*cos(.163*lies.x-.091*lies.y);
           float mark=.18+.42*bar;
           float depth=channel?1.:base.r+.017*wave-mark;
           #ifdef NIGHT
@@ -444,7 +449,7 @@ function printShop(night: boolean) {
           }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
-            vec2 p=vec2(world.x-world.z,world.x+world.z);
+            vec2 lies=world.xz+origin, p=vec2(lies.x-lies.y,lies.x+lies.y);
             float swell=sin(.029*p.y+.74*sin(.032*p.x))+.62*cos(.017*p.x-.014*p.y);
             float reef=sin(.051*p.y+.072*p.x)+.63*sin(.083*p.y-.054*p.x)+.41*cos(.123*p.y+.073*p.x);
             float fleck=sin(.57*p.y-.55*time+.83*sin(.15*p.x)+reef)+.61*cos(.129*p.x+.24*p.y+.32*time+1.4*swell);
@@ -935,12 +940,14 @@ function printShop(night: boolean) {
             vec3 p=position;
             float deep=0.;
             if(holeCount>0){
-              deep=holeAt(p.xz);
-              if(deep==0.) deep=holeAt(p.xz-fall*p.y);
+              // The pens' places are the scene's metres; a caster's, those of whatever it was set up in: a zone beside the one in view stands at a corner of its own (till 2026-12-29 its shadows lay in the other).
+              vec2 on=(modelMatrix*vec4(p,1.)).xz;
+              deep=holeAt(on);
+              if(deep==0.) deep=holeAt(on-fall*p.y);
             }
             p.xz-=fall*(p.y+deep);
             p.y=.074-deep;
-            gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
           }`,
         fragmentShader: `
           void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,

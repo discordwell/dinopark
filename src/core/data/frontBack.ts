@@ -164,6 +164,11 @@ export const LAY = {
  * stands on it, and none goes through water or rock. A back area that is made a tunnel gives back this share of what its own squares cost.
  */
 export const DIG = { squareM: 0.3, backGives: 0.5 } as const
+/**
+ * Whether a player is offered tunnels: in the hand, in a pen's window, in the handbook. They are since they have their look, a low roof of glass: "nobody shall buy a tunnel that looks like a
+ * road" (the coordinating session, 2026-12-29). False takes them off again everywhere, and what stands stays. The rules have them either way, and a scripted player lays them where he is told to (`keepers: 'tunnel'`). With them the piece that hides staff paths goes off the garden's tray.
+ */
+export const TUNNELS: { offered: boolean } = { offered: true }
 
 /**
  * Guests who look in from more than the front. `side`: what each further side brings that a walk merely passes, the whole length of it. `whole`: what it brings in place of that when they can walk

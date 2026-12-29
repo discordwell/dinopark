@@ -21,11 +21,12 @@ const TO_VIEW = Math.PI / 4
 
 interface Walker { readonly name: string; area: HeartId; x: number; z: number; facing: number; way: At[]; to: string; walks: boolean; at: Whereabouts }
 export interface CrewWalk {
-  /** Where each in the area in view stands, for whoever plays the page by script. */
-  where(): readonly { readonly name: string; readonly x: number; readonly z: number; readonly at: string }[]
-  /** `on`: whether a place of the area in view is on the page. */
-  frame(isle: Isle, area: HeartId | null, tick: number, time: number, on: (x: number, z: number) => boolean, seconds: number, away?: string | null): void
-  views(half: number, time: number): readonly EntityView[]
+  /** Where each in the area in view stands, or in one beside it. */
+  where(area?: HeartId): readonly { readonly name: string; readonly x: number; readonly z: number; readonly at: string }[]
+  /** `on`: whether a place of the area in view, or of one that lives `beside` it, is on the page. `away`: who stands somewhere else just now, as one who was there (R399). */
+  frame(isle: Isle, area: HeartId | null, tick: number, time: number, on: (x: number, z: number, area: HeartId) => boolean, seconds: number, away?: readonly (string | null)[], beside?: readonly HeartId[]): void
+  /** Of the area in view, or of one beside it. */
+  views(half: number, time: number, area?: HeartId): readonly EntityView[]
   /** Who is under the pointer, and where he stands. */
   under(pointer: { readonly x: number; readonly y: number } | null, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null, isle: Isle): { readonly text: string; readonly at: At } | null
 }
@@ -37,18 +38,17 @@ export function createCrewWalk(): CrewWalk {
   /** Where he stands there: by the stone and not on it, before his door, and not on another's toes. */
   const spotOf = (site: FbPark, w: Whereabouts, nth: number, of: number): Post => (w.kind === 'post' ? beforeDoor(site, w.at, of)[nth] : null) ?? { ...(besideIt(site, w.at) ?? w.at), beat: null }
   return {
-    where: () => [...men.values()].filter((w) => w.area === shown).map((w) => ({ name: w.name, x: Math.round(w.x), z: Math.round(w.z), at: w.way.length ? `on the way to ${w.at.kind}` : w.at.kind })),
-    // `away`: he stands somewhere else just now, as one who was there (R399).
-    frame(isle, area, tick, time, on, seconds, away = null) {
+    where: (area) => [...men.values()].filter((w) => w.area === (area ?? shown)).map((w) => ({ name: w.name, x: Math.round(w.x), z: Math.round(w.z), at: w.way.length ? `on the way to ${w.at.kind}` : w.at.kind })),
+    frame(isle, area, tick, time, on, seconds, away = [], beside = []) {
       shown = area
       const all = isle.crew?.men ?? [], hunt = huntToday(isle)
       for (const name of [...men.keys()]) if (!all.some((m) => m.name === name)) men.delete(name)
       all.forEach((m, i) => {
         const at = whereIs(isle, i, tick), site = at && areaOf(isle, at.area)?.site
         if (isOut(hunt, m.name, tick)) out.add(m.name)
-        if (!at || !site || m.name === away) { men.delete(m.name); return }
+        if (!at || !site || away.includes(m.name)) { men.delete(m.name); return }
         const mates = m.post ? menAt(isle, m.post.area, m.post.building) : [], post = spotOf(site, at, mates.indexOf(m.name), mates.length), spot = { x: post.x, z: post.z }, to = `${at.area}:${at.kind}:${spot.x}:${spot.z}`
-        const seen = (p: At, a: HeartId): boolean => area === a && on(p.x, p.z)
+        const seen = (p: At, a: HeartId): boolean => (area === a || beside.includes(a)) && on(p.x, p.z, a)
         let w = men.get(m.name)
         if (!w) {
           men.set(m.name, (w = { name: m.name, area: at.area, ...spot, facing: TO_VIEW, way: [], to, walks: false, at }))
@@ -89,7 +89,7 @@ export function createCrewWalk(): CrewWalk {
         }
       })
     },
-    views: (half, time) => [...men.values()].filter((w) => w.area === shown).map((w, i): EntityView => ({
+    views: (half, time, area) => [...men.values()].filter((w) => w.area === (area ?? shown)).map((w, i): EntityView => ({
       key: `crew:${w.name}`, asset: 'person.detail', at: { x: w.x, y: 0.12, z: w.z }, facing: w.facing, clip: w.walks ? 'walk' : 'idle', clipTime: time + i * 1.3,
       variant: Math.max(0, ROSTER.indexOf(w.name)), scale: Math.max(1.7, Math.min(3.2, half / 30)), length: null, tint: 'none',
     })),

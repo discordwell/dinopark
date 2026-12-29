@@ -6,6 +6,7 @@
 import type { StaffWay } from '../frontback/park.ts'
 import { penById, type FbPark } from '../frontback/park.ts'
 import { hasKeepers } from '../frontback/rules.ts'
+import { TUNNELS } from '../data/frontBack.ts'
 import { costsIn, type Choice, type Costs } from '../frontback/serves.ts'
 
 export interface WayPlate {
@@ -24,7 +25,7 @@ export const platesOf = ({ first, back }: Choice, now: StaffWay): readonly WayPl
 /** The walk all the way round a standing pen, with the tunnel where it needs one. */
 export interface RoundOffer { readonly priceM: number; readonly guests: number; readonly affordable: boolean }
 /** `costs`: of the act 'round' for it; null where it has that already or nobody can get round. */
-export const roundOffer = (costs: Costs | null, cashM: number): RoundOffer | null => (costs?.allRound ? { priceM: costs.priceM, guests: Math.round(costs.guests), affordable: costs.priceM <= cashM + 1e-9 } : null)
+export const roundOffer = (costs: Costs | null, cashM: number): RoundOffer | null => (TUNNELS.offered && costs?.allRound ? { priceM: costs.priceM, guests: Math.round(costs.guests), affordable: costs.priceM <= cashM + 1e-9 } : null)
 const offers = new WeakMap<FbPark, Map<number, Costs | null>>()
 /** The same of a pen of the zoo. */
 export function zooRound(park: FbPark, pen: number, cashM: number): RoundOffer | null {
