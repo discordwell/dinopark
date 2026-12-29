@@ -276,6 +276,8 @@ export interface AreasHooks {
   look(v: IslandView): void
   /** Where a place of the island, metres, is on the page; and whether a pack is after its herd in the area in view. */
   pageOf(x: number, z: number): { x: number; y: number }
+  /** Checks only: what of the page the thing in the hand takes, as its words keep clear of it; null with nothing to place. */
+  handOn(): Rect | null
   /** The men who came home with him, those of the area in view: where each stands (R408). */
   crew(): ReturnType<CrewWalk['where']>
   /** Of the ten with something of their own to do, those about in the zone in view and in those alive beside it (R443). */
@@ -3091,6 +3093,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     enter,
     look(v) { opened = true; glide = null; movedFor = -1; view = v },
     pageOf: (x, z) => scene.toScreen(x, z),
+    handOn: () => (hand?.ground ? onPage(...hand.ground) : null),
     crew: () => crewWalk.where(),
     folk: () => [...tens].flatMap(([zone, t]) => t.where().map((m) => ({ ...m, zone, on: toPage(m.x, m.z, 1, zone) }))),
     six: () => six.where().map((m) => ({ ...m, on: toPage(m.x, m.z, 1) })),
