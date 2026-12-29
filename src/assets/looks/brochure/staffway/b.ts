@@ -549,226 +549,301 @@ function way(roof: Roof): Staffway {
 
 export const ways = { ribs: way('ribs'), cut: way('cut'), seam: way('seam') }
 
-// Only the crown of the vault breaks the surface. The colours follow
-// the curvature, including over the little raised seams between castings.
-const vault: readonly Fold[] = [
-  [0.79, 0.428, '#bee0c5'], [1.85, 0.378, '#88bda9'],
-  [2.69, 0.245, '#4d9089'], [3.36, 0, '#215e68'],
-]
-const welt: readonly Fold[] = [
-  [0.79, 0.52, '#99c5b3'], [1.85, 0.457, '#6aa497'], [2.69, 0.245, '#317870'],
-]
+// The exposed slab lies in a fold of the lawn. Leave real holes in it:
+// the cart floor is at grass level, the glazing a handspan above it.
+const concrete = '#aba997'
+const roofY = 0.29, edge = 3.2
+const frameX = 1.49, frameZ = 2.5
+type Course = (x: number, y: number, d: number) => V
+const straight: Course = (x, y, d) => [x, y, -d]
 
-function flange(m: Cut, edge = false) {
-  const top = across(welt, (x, y) => [x, y, 0])
-  for (const s of edge ? [1] : [-1, 1]) {
-    const foot = across(vault.slice(0, 3), (x, y) => [x, y, s * 0.18])
-    shell(m, welt, top, foot)
+function skylight(m: Cut, at: Course, d: number, flush = false) {
+  // A pane is always flat, even between two radial sections of the bend.
+  const pane: Course = (x, y, z) => {
+    const a = at(x, y, d - frameZ), b = at(x, y, d + frameZ)
+    const t = 0.5 + z / (2 * frameZ)
+    return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])]
   }
-}
-
-// A bevelled gunmetal collar with the sun catching its far lip. A pair
-// of thin guards stand proud of the amber bull's-eye.
-function bullseye(m: Cut, detailed: boolean, flush = false) {
-  const n = detailed ? 12 : 10
-  const circle = (r: number, y: number) => Array.from({ length: n }, (_, i): V => {
-    const a = i * 2 * PI / n
-    return [r * Math.cos(a), y, r * Math.sin(a)]
-  })
-  const height = flush ? 0.045 : 0.5
-  const rim = circle(1.27, flush ? height : 0.457)
-  const pane = circle(0.88, height)
-  if (detailed) skin(m, '#276275', circle(1.42, 0.34), rim)
-  else if (!flush) {
-    // On the shorter castings the bezel seats directly on the curve.
-    const [x, y] = vault[0]!, [outer, low] = vault[1]!
-    for (const p of rim) p[1] = y - Math.max(0, Math.abs(p[0]) - x) * (y - low) / (outer - x)
-  }
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n
-    m.quad(i < n / 2 ? '#275967' : '#58868a', rim[i]!, rim[j]!, pane[j]!, pane[i]!)
-  }
-  lamp(m, () => cap(m, '#ffc654', pane))
-  for (const x of [-0.32, 0.32]) flat(m, ink, x, height + 0.025, 0, 0.129, 1.87)
-  m.tri(paper, [-0.18, height + 0.024, -0.65], [-0.18, height + 0.024, -0.11], [0.21, height + 0.024, -0.56])
-}
-
-// The ragged lips of sod are separate from the sweep. They can run up
-// and over a joint, but always come down to the lawn before a tile edge.
-function sod(m: Cut, side: number, start: number, end: number, wide: boolean) {
-  const outline: [number, number][] = wide
-    ? [[0, 3.47], [0.21, 2.78], [0.33, 2.87], [0.63, 2.28], [0.71, 2.45], [0.87, 2.65], [1, 3.47]]
-    : [[0, 3.47], [0.32, 2.6], [0.65, 2.86], [1, 3.47]]
-  const hem: V[] = outline.map(([u, x]) => [side * x, (3.47 - x) * 0.394, -start - u * (end - start)])
-  const root: V = [side * 3.47, 0, -(start + end) / 2]
-  m.surface = wide ? tile.summit : tile.lawn
-  for (let i = 1; i < hem.length; i++) {
-    m.tri(turf, hem[i - 1]!, hem[i]!, root)
-  }
-  m.surface = tile.enamel
-  if (wide) {
-    const [x, y, z] = hem[3]!
-    m.tri('#4f954e', hem[2]!, [x - 0.04 * side, y - 0.123, z], hem[3]!)
-    m.tri('#357d50', hem[3]!, [x - 0.04 * side, y - 0.123, z], hem[4]!)
-  }
-}
-
-function blades(m: Cut, side: number, d: number) {
-  for (let i = -1; i <= 1; i++) {
-    const x = side * 3.12
-    m.tri(i ? '#319753' : '#badc54', [x, 0.13, -d - 0.21], [x + side * 0.14, 0.135, -d + 0.22],
-      [x - side * (0.34 + 0.19 * i), i ? 0.44 : 0.548, -d + 0.55 * i])
-  }
-}
-
-// A little spray tucked in the grass above a shoulder.
-function sprig(m: Cut, side: number, d: number) {
-  const root: V = [side * 2.88, 0.17, -d]
-  for (let i = -2; i <= 2; i++) {
-    const blade: V = [side * (2.36 + 0.21 * i), i % 2 ? 0.54 : 0.47, -d + 0.37 * i]
-    m.tri(i % 2 ? '#468c50' : '#99cf4e', root, blade, [blade[0] + side * 0.42, 0.425, blade[2] + 0.24])
-  }
-}
-
-// A narrow, crooked tongue of turf over one plate in a long straight.
-function tongue(m: Cut) {
-  const bank = (side: number) => across(vault, (x, y) =>
-    [x, y ? y + 0.074 : 0, -5.49 + x * 0.441 + side * (0.43 + 0.24 * Math.sin(x * 4 + side))])
-  const near = bank(1), far = bank(-1)
-  m.surface = tile.summit
-  skin(m, turf, far, near, false)
-  m.surface = tile.enamel
-  for (const edge of [near, far]) {
-    const lip = edge.slice(1, -1)
-    skin(m, '#409650', lip, lip.map(([x, y, z]) => [x, y - 0.074, z + (edge === near ? 0.09 : -0.09)]), false)
-  }
-  sprig(m, -1, 6.66)
-}
-
-// Radial sections through a quarter turn, with straight tangents where
-// it runs into its neighbours. Three lights, seven metres apart.
-function turn(m: Cut) {
-  const radius = 9
-  const station = (t: number, lead = 0) => across(vault, (x, y) => [
-    radius - (radius - x) * Math.cos(t) + lead * Math.sin(t), y,
-    (radius - x) * Math.sin(t) - radius + lead * Math.cos(t),
-  ])
-  let last = station(0, -3)
-  for (let i = 0; i <= 8; i++) {
-    const a = i * PI / 16, next = station(a)
-    shell(m, vault, last, next)
-    last = next
-    m.at([radius * (1 - Math.cos(a)), 0, radius * (Math.sin(a) - 1)], a, () => {
-      if (!(i % 4)) bullseye(m, false)
-      else if (!(i % 2)) flange(m)
-      if (i === 1 || i === 6) sod(m, -1, -2.1, 2.2, true)
-      if (i === 3 || i === 7) sod(m, 1, -1.65, 1.65, false)
-      if (i === 3 || i === 6) sprig(m, i === 3 ? 1 : -1, 0)
-    })
-  }
-  shell(m, vault, last, station(PI / 2, 3))
-  m.at([0, 0, -half], 0, () => flange(m, true))
-  m.at([half, 0, 0], -PI / 2, () => flange(m, true))
-}
-
-// Each branch meets the next on the diagonal of their intersecting vaults.
-// At a cut the crown falls the last few centimetres under the paving.
-function barrel(m: Cut, from: number, to: number, left: boolean, right: boolean) {
-  const at = (d: number, low = false) => across(vault, (x, y) => {
-    const mitre = x < 0 ? left : right
-    return [x, low ? Math.min(0.025, y) : y, d === 0 && mitre ? -Math.abs(x) : -d]
-  })
-  const a = at(from ? from + 0.41 : 0), b = at(to < half ? to - 0.41 : half)
-  shell(m, vault, a, b)
-  if (from) shell(m, vault, at(from, true), a, '#285762')
-  else if (left || right) {
-    const [, y, col] = vault[0]!
-    m.tri(col, a[vault.length - 1]!, [0, y, 0], a[vault.length]!)
-  }
-  if (to < half) shell(m, vault, b, at(to, true), '#285762')
-}
-
-// Under the yard entrance the casting is nearly buried, flush with
-// the cart's paving. The high part starts clear of the ramp in any turn.
-function buriedFoot(m: Cut, from: number, to: number) {
-  const low = (d: number) => across(vault, (x, y) => [x, Math.min(0.021, y), -d])
-  const tip = low(Math.min(to, 9.99))
-  shell(m, vault, low(Math.max(4, from)), tip)
-  // Where the casting leaves the bank there is a short fold of turf
-  // over each haunch, clear of both the yard stones and the deck light.
-  if (from < 6) {
-    m.surface = tile.slope
+  const rim = (x: number, y: number, z: number) =>
+    [pane(-x, y, -z), pane(x, y, -z), pane(x, y, z), pane(-x, y, z)]
+  const lip = rim(1.25, 0.318, 2.38)
+  const seal = rim(1.1, 0.29, 2.25)
+  const floor = rim(1.02, 0.03, 2.25)
+  skin(m, '#d5cfb7', rim(frameX, roofY, frameZ), lip)
+  skin(m, '#416269', lip, seal)
+  skin(m, deep, seal, floor)
+  const strip = (col: string, x: number, z: number, w: number, l: number, y: number) =>
+    m.quad(col, pane(x - w, y, z - l), pane(x + w, y, z - l), pane(x + w, y, z + l), pane(x - w, y, z + l))
+  // At a mouth the paving can cross one of these. Inlay the marks in
+  // the floor itself to keep all but the bars in a single low plane.
+  if (flush) {
+    lamp(m, () => strip('#ffbc48', 0, 0, 0.38, 2.25, 0.03))
     for (const s of [-1, 1]) {
-      const lip: V = [s * 2.46, 0.24, -5.37]
-      const end = Math.min(to, 7)
-      const foot: V[] = [[s * 3.46, 0, -4.57], [s * 2.23, 0.021, -4.57],
-        [s * 2.46, 0.021, -5.37], [s * 3.46, 0, -end]]
-      for (let i = 0; i < foot.length; i++) m.tri(turf, lip, foot[i]!, foot[(i + 1) % foot.length]!)
+      strip('#ae5830', s * 0.49, 0, 0.11, 2.25, 0.03)
+      strip('#ffbc48', s * 0.81, 0, 0.21, 2.25, 0.03)
     }
-    m.surface = tile.enamel
+  } else {
+    // Twin wheel marks vanish into the shadow beneath each end. A
+    // line of warm light along each wall shows even at grazing angles.
+    lamp(m, () => strip('#ffcd53', 0, 0, 1.02, 1.58, 0.03))
+    for (const s of [-1, 1]) {
+      strip('#bc6831', 0, s * 1.915, 1.02, 0.335, 0.03)
+      strip('#864323', s * 0.49, 0, 0.11, 2.25, 0.055)
+      m.quad(lemon, pane(s * 1.025, 0.15, -1.42), pane(s * 1.025, 0.15, 1.42),
+        pane(s * 1.025, 0.23, 1.42), pane(s * 1.025, 0.23, -1.42))
+      const z = s * 1.51
+      m.tri(paper, pane(-1.01, 0.276, z - 0.32), pane(-1.01, 0.276, z + 0.06), pane(0.23, 0.276, z + 0.48))
+    }
   }
-  if (to < half) return
-  shell(m, vault, tip, across(vault, (x, y) => [x, y, -half]))
-  sod(m, -1, 10.08, 11.95, false)
-  m.at([0, 0, -8], 0, () => bullseye(m, false, true))
+  for (const s of [-1, 1]) strip('#7c9384', 0, s * 0.76, 1.1, 0.048, 0.318)
 }
 
-function buried(m: Cut, r: Run) {
-  const { joins, over, sky, lit } = r
-  if (lit !== 'still' || over === 'water') return run('ribs', m, r)
-  const open = sky.map((o, i) => joins & (1 << i) ? o : null)
-  const middle = sky.some(Boolean) && sky.every((o, i) => !(joins & (1 << i)) || o?.[0] === 0)
-  const centre = middle && over !== 'mouth'
-  if (centre && joins === 3 && open[0]?.[1] === half && open[1]?.[1] === half) return turn(m)
-  const detailed = joins === 1 || joins === 5
-  if (centre) bullseye(m, detailed)
-  for (let i = 0; i < 4; i++) {
-    const arm = open[i]
+// At a tee, just the tops of a runabout and its crate are visible.
+// Match the windscreen and canopy of the cart tipping over the sill.
+function trolley(m: Cut) {
+  for (const s of [-1, 1]) {
+    for (const z of [-0.88, 0.97]) flat(m, deep, s * 0.66, 0.08, z, 0.25, 0.49)
+  }
+  m.box(orange, 0, 0.115, 0.08, 1.29, 0.064, 2.78, false)
+  const glasshouse = (y: number, front: number, w: number): V[] =>
+    [[-w, y, front], [w, y, front], [w, y, 0.03], [-w, y, 0.03]]
+  skin(m, glass, glasshouse(0.147, 1.29, 0.62), glasshouse(0.229, 0.87, 0.57))
+  m.box(paper, 0, 0.23, 0.42, 1.36, 0.04, 0.93, false)
+  m.box(gold, 0, 0.16, -0.66, 1.37, 0.026, 1.26, false)
+  m.box('#b8652a', -0.06, 0.19, -0.65, 1.01, 0.034, 0.88, false)
+  for (const s of [-1, 1]) flat(m, cream, -0.06 + s * 0.32, 0.23, -0.65, 0.12, 0.89)
+}
+
+// Each side starts at the opening, crosses the concrete and turns up
+// into a soft lip of sod. Over the next metre and a half it runs to zero.
+function verge(at: Section, s: number, x: number, h: number) {
+  return [at(s * frameX, roofY), at(s * x, roofY), at(s * (x + 0.33), h), at(s * 5.04, 0)]
+}
+
+function margins(m: Cut, a: V[], b: V[], shade = concrete) {
+  m.quad(shade, a[0]!, a[1]!, b[1]!, b[0]!)
+  m.surface = tile.slope
+  m.quad(turf, a[1]!, a[2]!, b[2]!, b[1]!)
+  m.surface = tile.lawn
+  m.tri(turf, a[2]!, a[3]!, b[3]!)
+  if (a[2]![1] > 0.46) m.surface = tile.summit
+  m.tri(turf, a[2]!, b[3]!, b[2]!)
+  m.surface = tile.enamel
+}
+
+// Along a course, the edges of each window are also the sections
+// through the concrete and turf. Continue the verge around the curve
+// in half steps while keeping the glazing straight between sections.
+function course(m: Cut, at: Course, start: number, end: number, lights: number[], kind: 'bend' | 'mouth' | 'arm') {
+  const cuts: [to: number, part: 'slab' | 'light' | 'shadow'][] = []
+  if (kind === 'arm' && start >= 4) cuts.push([start + 0.43, 'shadow'])
+  for (const d of lights) cuts.push([d - frameZ, 'slab'], [d + frameZ, 'light'])
+  if (kind === 'arm' && end < half) cuts.push([end - 0.43, 'slab'], [end, 'shadow'])
+  else cuts.push([end, 'slab'])
+
+  const row = (d: number, i: number, s: number) => {
+    const k = (i + (s < 0 ? 2 : 0)) % 4
+    const fixed = d === start || d === end
+    const x = fixed || kind === 'bend' ? edge : [3.35, 2.93, 3.26, 3.14][k]!
+    return verge((x, y) => at(x, y, d), s, x, fixed ? 0.46 : 0.5 - 0.027 * k)
+  }
+  let a = start, left = row(a, 0, -1), right = row(a, 0, 1)
+  for (const [i, [b, part]] of cuts.entries()) {
+    const d = (a + b) / 2
+    const l = row(b, i + 1, -1), r = row(b, i + 1, 1)
+    const shade = part === 'shadow' ? '#747970' : concrete
+    if (part === 'light') skylight(m, at, d, kind === 'mouth')
+    else m.quad(shade, left[0]!, right[0]!, r[0]!, l[0]!)
+    for (const [p, q, s] of [[left, l, -1], [right, r, 1]] as const) {
+      if (kind === 'bend' && b - a > 2) {
+        const mid = row(d, i + 2, s)
+        const u = p[0]!, v = q[0]!
+        mid[0] = [(u[0] + v[0]) / 2, roofY, (u[2] + v[2]) / 2]
+        margins(m, p, mid)
+        margins(m, mid, q)
+      } else margins(m, p, q, shade)
+    }
+    a = b
+    left = l
+    right = r
+  }
+}
+
+// The grass is deepest where the panels meet, with a few bright tips
+// trailing down onto the slab.
+function fringe(m: Cut, at: Course, s: number, d: number) {
+  const p = (x: number, h: number, z: number) => at(s * x, h, d + z)
+  const bank = [
+    p(3.55, 0.31, -3.06), p(2.61, roofY, -1.12), p(2.76, roofY, -0.87),
+    p(1.85, roofY, 0.71), p(2.38, roofY, 0.48), p(2.69, roofY, 1.53), p(3.5, 0.33, 2.63),
+  ]
+  const top = p(3.33, 0.49, 0.39)
+  for (let i = 1; i < bank.length; i++) {
+    m.surface = i === 3 || i === 6 ? tile.slope : tile.lawn
+    m.tri(turf, top, bank[i - 1]!, bank[i]!)
+  }
+  m.surface = tile.enamel
+  for (let i = -2; i <= 2; i++) {
+    const tip = p(1.8 + Math.abs(i) * 0.29, i % 2 ? 0.46 : 0.5, i * 0.54 + 0.28)
+    m.tri(i % 2 ? '#28894b' : '#abcd3e', p(2.98, 0.45, 0.11), tip, p(2.81, 0.47, 0.52))
+  }
+}
+
+// A ragged bridge of living turf. The roots go down to the casting
+// on both sides, and the ends tuck into the raised edges of the lawn.
+function overgrowth(m: Cut, at: Course, d: number) {
+  const outline = [
+    [-3.63, -1.55, 1.72], [-2.51, -1.4, 1.35], [-1.38, -0.23, 1.13],
+    [-0.38, -0.39, 0.94], [1.38, 0.4, 1.03], [2.2, 1.06, 1.39], [3.64, 1.51, 1.86],
+  ] as const
+  const bank = (s: number, inset: number) => outline.map(([x, shift, w]) =>
+    at(x, inset ? 0.391 : roofY, d + shift + s * (w - inset)))
+  const a = bank(-1, 0.21), b = bank(1, 0.21)
+  m.surface = tile.slope
+  skin(m, turf, bank(-1, 0), a, false)
+  skin(m, turf, b, bank(1, 0), false)
+  m.surface = tile.lawn
+  skin(m, turf, a, b, false)
+  m.surface = tile.enamel
+  // A pair of low buttercups and a fan of blades, just above the sod.
+  const p = (x: number, y: number, z: number) => at(x - 0.83, y, d + z - 0.35)
+  for (let i = -2; i <= 2; i++) {
+    m.tri(i % 2 ? '#348d4c' : '#a7d73c', p(-0.23, 0.4, 0), p(i * 0.44, 0.5, i % 2 ? -0.61 : 0.56), p(0.21, 0.4, -0.17))
+  }
+  for (const s of [-1, 1]) {
+    const x = 0.44 * s, z = 0.22 * s
+    for (let i = 0; i < 5; i++) {
+      const a = i * 0.4 * PI, b = a + 1.17
+      m.tri(s < 0 ? lemon : paper, p(x, 0.46, z),
+        p(x + 0.31 * Math.cos(a), 0.5, z + 0.31 * Math.sin(a)), p(x + 0.26 * Math.cos(b), 0.5, z + 0.26 * Math.sin(b)))
+    }
+  }
+}
+
+// Neighbours share a joint, a half width each.
+function hairline(m: Cut, at: Course, d: number, width = 0.076) {
+  const pt = (x: number, dz: number) => at(x, roofY + 0.024, d + dz)
+  m.quad('#817e75', pt(-2.98, 0), pt(2.98, 0), pt(2.98, width), pt(-2.98, width))
+}
+
+// Tangents for the first and last three metres, a true arc between.
+function turn(m: Cut) {
+  const radius = 9, arc = radius * PI / 2
+  const around: Course = (x, y, d) => {
+    if (d <= 3) return [x, y, d - half]
+    if (d >= 3 + arc) return [radius + d - 3 - arc, y, -x]
+    const t = (d - 3) / radius
+    return [radius - (radius - x) * Math.cos(t), y, (radius - x) * Math.sin(t) - radius]
+  }
+  const lights = [3, 3 + arc / 2, 3 + arc]
+  course(m, around, 0, 6 + arc, lights, 'bend')
+  fringe(m, around, -1, 3 + arc * 0.75)
+  hairline(m, around, 0, 0.038)
+  hairline(m, around, 3 + arc * 0.75)
+  hairline(m, around, 6 + arc, -0.038)
+  overgrowth(m, around, 3 + arc * 0.25)
+}
+
+// The square landing common to the branches, with the same light as
+// the straight. An unbranched side simply grows over at the verge.
+function landingLight(m: Cut, joins: Run['joins']) {
+  skylight(m, straight, 0)
+  if (joins === 7) trolley(m)
+  for (const s of [-1, 1]) {
+    flat(m, concrete, s * (edge + frameX) / 2, roofY, 0, edge - frameX, edge * 2)
+    flat(m, concrete, 0, roofY, s * (edge + frameZ) / 2, frameX * 2, edge - frameZ)
+  }
+  for (let i = 0; i < 4; i++) if (!(joins & (1 << i))) m.at([0, 0, 0], -i * PI / 2, () => {
+    const row = (s: number): V[] => [[s * edge, roofY, -edge], [s * 3.53, 0.46, -3.53], [s * 5.04, 0, -5.04]]
+    const a = row(-1), b = row(1)
+    m.surface = tile.slope
+    m.quad(turf, a[0]!, a[1]!, b[1]!, b[0]!)
+    m.surface = tile.lawn
+    m.quad(turf, a[1]!, a[2]!, b[2]!, b[1]!)
+    m.surface = tile.enamel
+  })
+}
+
+// Bring the shoulders together on the diagonal at a junction. At a
+// walk or bed, take the whole section down under the last few inches.
+function branch(m: Cut, open: Run['sky'], i: number, joins: Run['joins'], middle: boolean) {
+  const [from, to] = open[i]!
+  const start = middle ? edge : from
+  const patch = joins === 7 ? 2 : joins === 15 ? 1 : 0
+  const grass = middle && to === half && i === patch
+  const fork = joins === 7 || joins === 15
+  const bed: Course = (x, y, d) => {
+    const next = open[(i + (x < 0 ? 3 : 1)) % 4]
+    if (d === start && !from && (middle || next?.[0] === 0)) d = Math.max(d, Math.abs(x))
+    if ((from && d === from) || (to < half && d === to)) y = Math.min(0.023, y)
+    return [x, y, -d]
+  }
+  const lampAt = to < half ? 3 : Math.max(grass && fork ? 8.55 : 8, from + 3)
+  const mitre = !middle && !from && (open[(i + 3) % 4]?.[0] === 0 || open[(i + 1) % 4]?.[0] === 0)
+  const lit = to === half || (!middle && !mitre)
+  course(m, bed, start, to, lit ? [lampAt] : [], 'arm')
+  if (mitre) {
+    m.tri(concrete, bed(-frameX, roofY, 0), [0, roofY, 0], bed(frameX, roofY, 0))
+  }
+  if (grass && fork) {
+    // Clear the other branch before crossing the roof.
+    overgrowth(m, (x, y, d) => [x, y, -4.55 - d * 0.88 + 0.35 * x], 0)
+  } else if (grass) overgrowth(m, straight, 4.02)
+  else if (!from && middle) hairline(m, straight, 4)
+}
+
+// Some arms pass under the sill of the yard ramp. Keep the window and
+// its shoulders flush with the apron until clear of the cart's turn.
+function buriedFoot(m: Cut, from: number, to: number) {
+  const start = Math.max(4, from)
+  const under: Course = (x, y, d) => {
+    const at = d === start ? Math.max(Math.abs(x), d) : d
+    return [x, d < half && y ? (y < roofY ? 0.02 : 0.044) : y, -at]
+  }
+  const d = Math.max(7.6, from + 3)
+  course(m, under, start, to, to < half ? [] : [d], 'mouth')
+}
+
+function buried(m: Cut, { joins, over, sky, lit }: Run) {
+  if (lit !== 'still') return trace(m, joins, lit)
+  if (over === 'water') return
+  const middle = over === 'grass' && sky.some(Boolean) && sky.every((o, i) => !(joins & (1 << i)) || o?.[0] === 0)
+  const arm = (i: number) => joins & (1 << i) ? sky[i]! : null
+  const open: Run['sky'] = [arm(0), arm(1), arm(2), arm(3)]
+  if (middle && joins === 3 && open[0]?.[1] === half && open[1]?.[1] === half) return turn(m)
+  if (middle) landingLight(m, joins)
+  if (middle && joins === 5) {
+    if (open[2]?.[1] === half) fringe(m, straight, 1, -5.46)
+    fringe(m, straight, -1, -2.15)
+    if (open[0]?.[1] === half) fringe(m, straight, -1, 8.69)
+  }
+  for (const [i, span] of open.entries()) {
+    if (!span) continue
+    const [from, to] = span
     m.at([0, 0, 0], -i * PI / 2, () => {
-      if (!arm) {
-        if (centre) shoulder(m, vault)
-        return
-      }
-      const [from, to] = arm
-      if (to === half) m.at([0, 0, -half], 0, () => flange(m, true))
-      if (over === 'mouth') {
-        buriedFoot(m, from, to)
-        return
-      }
-      barrel(m, from, to, middle || open[(i + 3) % 4]?.[0] === 0, middle || open[(i + 1) % 4]?.[0] === 0)
-      if (to < half && !middle) {
-        m.at([0, 0, -3.25], 0, () => bullseye(m, detailed))
-        return
-      }
-      if (!from) m.at([0, 0, -4], 0, () => flange(m))
-      if (to === half) m.at([0, 0, -8], 0, () => bullseye(m, detailed))
-      if (to < half) return
-      const s = i % 2 ? -1 : 1
-      sod(m, s, Math.max(4.04, from + 0.5), i ? 9.18 : 11.6, detailed)
-      sod(m, -s, i ? 7.24 : 6.89, 11.67, detailed)
-      if (joins !== 15) sprig(m, -s, 9.64)
-      if (!from && detailed) {
-        sod(m, -s, 0.15, 5.28, true)
-        blades(m, -s, 2.62)
-        if (joins === 5 && !i) tongue(m)
-      } else if (!from) {
-        blades(m, s, 6.1)
-      }
+      if (to === half) hairline(m, straight, half, -0.038)
+      if (over === 'mouth') return buriedFoot(m, from, to)
+      branch(m, open, i, joins, middle)
     })
   }
 }
 
-// The last half casting flares up into the door. If the feed comes in
-// from one cheek, turn the neck in behind the hinges to clear the steps.
+// The last slab passes through the fence into the foot of the hatch.
+// Pull a side entry back behind the hinges to leave the steps clear.
 function neck(m: Cut, from: Door['from']) {
   const hand = from === 'behind' ? 0 : from === 'left' ? -1 : 1
   m.at([0, 0, 0], -hand * PI / 2, () => {
-    const fence = across(vault, (x, y) => [x, y, -4.6])
-    const base = across(vault, (x, y) => [x * 0.97 - hand * 0.26, y * 1.72, -3.39])
-    const throat = across(vault, (x, y) => [x * (hand ? 0.45 : 0.71) - hand * 1.32, y * 3.65, -2.04])
-    shell(m, vault, fence, base)
-    shell(m, vault, base, throat)
-    m.at([0, 0, -4.6], 0, () => flange(m, true))
+    hairline(m, straight, 4.6, -0.038)
+    const sections: Section[] = [
+      (x, y) => [x, y, -4.6],
+      (x, y) => [x * 0.93 - hand * 0.21, y * (hand ? 0.52 : 0.82), hand ? -3.68 : -3.39],
+      (x, y) => [x * (hand ? 0.4 : 0.69) - hand * 1.36, y * 0.35, -2.04],
+    ]
+    for (let i = 1; i < sections.length; i++) {
+      const a = sections[i - 1]!, b = sections[i]!
+      for (const s of [-1, 1]) margins(m, verge(a, s, edge, 0.46), verge(b, s, edge, 0.46))
+      m.quad(concrete, a(-frameX, roofY), a(frameX, roofY), b(frameX, roofY), b(-frameX, roofY))
+    }
   })
 }
 
@@ -810,12 +885,16 @@ function forecourt(m: Cut, side: number) {
       clump(m, -2.51, 0.28, -4.77, 0.79)
       // Roll the turf up against the outside of the ramp, over the
       // flush light where an arm passes directly beneath the sill.
-      const edge: V[] = [[-2.26, 0, 4.39], [-2.64, 0, 6.23], [-1.83, 0, 8.7], [-1.64, 0, 9.58]]
-      const bank: V[] = [[0, 0.26, 4.54], [-0.54, 0.91, 6.36], [-0.42, 0.62, 8.37], [-0.35, 0.11, 9.64]]
+      const edge: V[] = [[-2.26, 0, 4.39], [-2.64, 0, 6.23], [-1.98, 0, 8.7], [-1.88, 0, 10.16]]
+      const bank: V[] = [[0, 0.26, 4.54], [-0.54, 0.91, 6.36], [-0.72, 0.62, 8.37], [-0.97, 0.19, 10.16]]
       m.surface = tile.slope
       skin(m, turf, edge, bank, false)
       m.surface = tile.summit
-      skin(m, turf, bank, [[1.02, 0, 4.54], [0.42, 0, 6.36], [0.44, 0, 8.37], [-0.28, 0, 9.64]], false)
+      const foot: V[] = [[1.02, 0, 4.54], [0.42, 0, 6.36], [0.44, 0, 8.37], [0.19, 0, 10.16]]
+      skin(m, turf, bank, foot, false)
+      m.surface = tile.slope
+      m.tri(turf, edge[3]!, bank[3]!, [-0.86, 0, 10.79])
+      m.tri(turf, bank[3]!, foot[3]!, [-0.86, 0, 10.79])
       m.surface = tile.enamel
       clump(m, -1.05, 0.38, 8.01, 0.62)
     }, [side, 1, 1])
