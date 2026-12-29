@@ -380,7 +380,7 @@ export const THREAT_IS = 'Click the shield to see which animal may escape next.'
 /** $M as a button says it, with its sign. */
 const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`
 
-const TO_ITSELF = (from: string, who: string): string => `${from} wants ${who}’s pen to itself for a month. More guests after that.`
+const ALONE_WITH = (from: string, who: string, self = 'itself'): string => `${from} wants ${who}’s pen to ${self} for a month. More guests after that.`
 /**
  * What the closing year asks each month (R269, R329): who asks for what of an animal and why, what taking it does, and the two
  * buttons. `who`: its name; `animal`: its kind; `nth`: how many of this kind asked before, so that it is somebody else the
@@ -398,8 +398,8 @@ export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: stri
   sign: ({ who, m }) => ({ says: `Two fans want to buy the sign on ${who}’s pen.`, yes: `Sell ${signed(m)}`, no: 'Keep it' }),
   museum: ({ who, m }) => ({ says: `The town museum wants to buy ${who}’s statue.`, yes: `Sell ${signed(m)}`, no: 'Keep it' }),
   // How many more come after it stands on the button (runView.ts visitBrings): the class pays nothing else, and nobody could weigh it (17, 18 of the strangers' pictures, 2026-12-29).
-  film: ({ who, m, nth }) => ({ says: TO_ITSELF(nth ? 'A band' : 'A film crew', who), yes: `Yes ${signed(m)}`, no: 'No' }),
-  class: ({ who, nth }) => ({ says: TO_ITSELF(nth ? 'An old couple' : 'A school class', who), yes: 'Yes', no: 'No' }),
+  film: ({ who, m, nth }) => ({ says: ALONE_WITH(nth ? 'A band' : 'A film crew', who), yes: `Yes ${signed(m)}`, no: 'No' }),
+  class: ({ who, nth }) => ({ says: nth ? ALONE_WITH('An old couple', who, 'themselves') : ALONE_WITH('A school class', who), yes: 'Yes', no: 'No' }),
   camp: ({ who, m, nth }) => ({ says: `${nth ? 'A choir' : 'A youth camp'} wants to sing at ${who}’s pen this month: all animals may escape sooner.`, yes: `Yes ${signed(m)}`, no: 'No' }),
 }
 /** A gift that was promised, on the same card till the month is out, with the one button that takes it back; and the assistant as it has been fetched (D199). */
