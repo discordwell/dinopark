@@ -72,14 +72,12 @@ describe('a zone whose tray has none of the kind', () => {
     expect(noneThere(rich, there(AT.stables), { kind: 'loop' })).toBeNull()
     expect(noneThere(rich, there(AT.safari), { kind: 'loop' })).toMatch(/^No trail in .*\.$/)
   })
-  it('says how many animals a garden and rides want there, and with so many they are there', () => {
-    for (const [zone, wants] of [[AT.safari, { hedge: 1, ride: 3 }], [AT.aviary, { hedge: 1, ride: 1 }]] as const) for (const t of ['hedge', 'ride'] as const) {
-      let isle = rich
-      for (let n = 0; n < wants[t]; n++) {
-        expect(noneThere(isle, readIsle(isle).areas.find((a) => a.area.id === zone)!, t)).toBe(`${areaName(isle, zone)} needs ${wants[t] === 1 ? 'an animal' : `${wants[t]} animals`} first.`)
-        isle = { ...did(isle, first(isle, zone, (corner, turn) => ({ do: 'site', area: zone, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }))), cashM: 900 }
-      }
-      expect(noneThere(isle, readIsle(isle).areas.find((a) => a.area.id === zone)!, t)).toBeNull()
+  // 2026-12-29: every tray holds the same in every zone, so what is in it can be set down in every zone, one without an animal too.
+  it('has a garden and rides in every zone, one without an animal too', () => {
+    for (const { id } of ZONES) {
+      for (const t of ['hedge', 'ride'] as const) expect(noneThere(rich, there(id), t)).toBeNull()
+      const put = (spot: number): AreaAct => ({ do: 'site', area: id, action: { type: 'decor', take: [], put: [{ kind: 'bench', spot, turn: 'south', look: 0, ink: 0 }] } })
+      expect(Array.from({ length: SW * SH }, (_, s) => s).some((s) => areaAct(rich, put(s)).ok), id).toBe(true)
     }
   })
 })

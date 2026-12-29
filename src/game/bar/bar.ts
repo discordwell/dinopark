@@ -227,7 +227,7 @@ function createPage(overlay: HTMLElement): BarPage {
     if (all.length > 1 || asks) set(pages, (all.length > 1 ? all.map((p) => `<button data-b="page:${p.id}" class="${p.id === page ? 'on' : ''}">${esc(p.name)}</button>`).join('') : '') + asks)
     tray.hidden = !now?.tiles
     if (sign) { tray.dataset.sign = sign; pages.dataset.sign = sign }
-    if (now?.tiles) rewrite(tray, now.tiles.map((t) => `<button class="b-key b-tile${twice.asks(`tile:${t.id}`) ? ' on' : ''}" data-b="tile:${esc(t.id)}" ${t.no ? `${t.no} aria-disabled="true"` : ''}><i>${t.icon}</i><b>${esc(t.name)}</b><span>${esc(twice.asks(`tile:${t.id}`) && t.sure ? t.sure : t.price)}</span></button>`).join('') + (now.says ? `<p class="b-beside">${esc(now.says)}</p>` : ''))
+    if (now?.tiles) rewrite(tray, now.tiles.map((t) => `<button class="b-key b-tile${twice.asks(`tile:${t.id}`) ? ' on' : ''}" data-b="tile:${esc(t.id)}" ${t.no ? `${t.no} aria-disabled="true"` : ''}><i>${t.icon}</i><b>${esc(t.name)}</b><span${t.low ? ' class="low"' : ''}>${esc(twice.asks(`tile:${t.id}`) && t.sure ? t.sure : t.price)}</span></button>`).join('') + (now.says ? `<p class="b-beside">${esc(now.says)}</p>` : ''))
   }
 
   const TILES = '.tile,.dp-tile,.b-tile,.brood'
@@ -538,6 +538,7 @@ function createPage(overlay: HTMLElement): BarPage {
       if (open && !carded && !builds) openSign(null)
       carded = open
     },
+    turns(at) { const to = SIGNS.find((s) => host?.pages(s).some((p) => listOf(p) === at || p.id === at)); if (to) { openBook(null); openSign(to, at) } },
     reads: (letter) => opensLetter(letter),
   }
 }

@@ -16,7 +16,7 @@ import { FB_VIEW } from '../data/fbLook.ts'
 import { breachesOf, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { NO_WHY } from './refusals.ts'
-import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN,WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
@@ -564,9 +564,8 @@ export function towerCard(park: FbPark, id: number): TowerCard {
   const out = tier === null ? null : act(park, { type: 'tower', id })
   const takes = out !== null && (out.ok || out.refusal.code === 'cash')
   const offer = tier !== null && takes ? { label: tier === 0 ? BUTTON.tower : BUTTON.towerAgain, priceM: TOWER.priceM[tier], affordable: out!.ok } : null
-  // A plain platform no tower would take yet speaks of one only when it is a single kind short (R328).
-  const short = !t && !offer ? towerShort(park, pen) : null
-  return { sees: sees ?? (short?.have === SCENE_SPECIES - 1 ? TOWER_SHORT(short.tag) : null), sharedWith, offer }
+  // What a plain platform is short of is told with the tower in the hand (towerHand.ts), and no longer on its animal's card.
+  return { sees, sharedWith, offer }
 }
 
 /**

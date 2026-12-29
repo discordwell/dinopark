@@ -20,6 +20,8 @@ export interface BarTile {
   readonly icon: string
   /** Why it cannot be had, as attributes (builder/no.ts `cannot`, `unpaid`): it is grey, and the pointer says it. */
   readonly no?: string
+  /** More than he has: its price is red, and it can be pressed all the same. */
+  readonly low?: true
   /** Much money: its first press asks, by these words. */
   readonly sure?: string
 }
@@ -91,6 +93,8 @@ export interface BarPage {
   far(yes: boolean): void
   /** A card of the game's is open: the bar's own window goes, and as it opens the tray, unless he `builds` with something in his hand. */
   card(open: boolean, builds: boolean): void
+  /** The tray this page of the game's own lies in, open at it. */
+  turns(page: string): void
   /** The inbox, with this letter open. */
   reads(letter: string): void
 }

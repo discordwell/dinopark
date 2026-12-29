@@ -153,6 +153,17 @@ export function withoutZone(isle: Isle, id: HeartId): Isle {
 
 /** Squares nobody has, that are for sale. */
 export const forSaleNow = (isle: Pick<Isle, 'areas'>): readonly number[] => { const all = owned(isle); return SQUARES.filter((q) => squareIs(q) === 'land' && !all.has(q)) }
+const least = new WeakMap<Isle['areas'], number | null>()
+/** What the cheapest thing costs that he can have on land now, whatever it is for: a hotel wants one square and a zoo two. "Plots from $47.1M" had stood over a hotel for $36.8M (2026-12-29). */
+export function leastLandM(isle: Pick<Isle, 'seed' | 'areas'>): number | null {
+  let out = least.get(isle.areas)
+  if (out === undefined) {
+    const single = USES.filter((u) => USE[u].least === 1), all = forSaleNow(isle).flatMap((q) => (squaresRefused([q], owned(isle)) === null ? single.map((u) => squaresM([q], bought(isle)) + USE[u].houseM) : [])), zoo = nextLandM(isle)
+    if (zoo !== null) all.push(zoo)
+    least.set(isle.areas, (out = all.length === 0 ? null : Math.min(...all)))
+  }
+  return out
+}
 const cheapest = new WeakMap<Isle['areas'], number | null>()
 /** What the cheapest zone there is costs now: two squares that touch, and a keepers' house; null with no such two left. */
 export function nextLandM(isle: Pick<Isle, 'areas'>): number | null {

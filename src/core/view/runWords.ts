@@ -271,8 +271,9 @@ const TOWER_GROUND: Readonly<Record<Tag, string>> = { hunter: 'orange', grazer: 
  * platform, what it sees and what is missing (R328). An empty name is what is in hand. It is called a viewing tower, as the owner
  * also does, and what people see from it is said: "themed tower" and "three of a kind can be a tower" were understood by nobody (day-2, 2026-12-24).
  */
+export const GUESTS_MORE = (n: number): string => `+${n} guests a month`
 export const TOWER_WORDS = {
-  here: (platform: string | null, tag: Tag, gain: number): string => `A viewing tower ${platform === null ? 'here' : `at ${platform}’s pen`} would see 3 ${SCENE_NAME[tag]}: +${gain} guests a month.`,
+  here: (platform: string | null, tag: Tag, gain: number): string => `A viewing tower ${platform === null ? 'here' : `at ${platform}’s pen`} would see 3 ${SCENE_NAME[tag]}: ${GUESTS_MORE(gain)}.`,
   there: (tag: Tag): string => `Put it on the ${TOWER_GROUND[tag]} squares for a viewing tower: 3 ${SCENE_NAME[tag]} in view.`,
   next: (animal: string, tag: Tag): string => `Viewing tower: add a ${animal}, for 3 ${SCENE_NAME[tag]} in view.`,
   note: (tag: Tag): string => `New: viewing tower. Needs 3 different ${SCENE_NAME[tag]} in view.`,

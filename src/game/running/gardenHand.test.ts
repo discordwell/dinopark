@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { act } from '../../core/frontback/actions.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { STATUE_STANDS } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
@@ -87,7 +88,37 @@ it('one press sets one statue: the hand waits to hear whose the next is, and hol
   hand.click(free())
   hand.click(free())
   expect(of('lamp')).toBe(lamps + 2)
-  // What is built for somebody (13 "People") is on no tile before the first of it; one is set, and the hand is empty; from then on its tile is there, and the hand holds it as any other.
+  // One that came along for nothing and the next that is paid for alike (2026-12-29: the hedge was put away the first time and stayed the second).
+  park = { ...park, brought: [{ key: 1, kind: 'bench', look: 0, ink: 0, turn: 'south', n: 1 }] }
+  hand.hold('bench')
+  from = 0
+  const cash = park.cashM
+  hand.click(free())
+  park = { ...park, brought: [] }
+  expect([hand.holding(), park.cashM]).toEqual(['bench', cash])
+  hand.click(free())
+  expect(hand.holding()).toBe('bench')
+  expect(park.cashM).toBeLessThan(cash)
+  hand.putDown()
+  // With nothing in the hand one that stands is pulled to where it is let go, and is back where it was if that is no place for it.
+  const lamp = park.decor!.findLast((d) => d.kind === 'lamp')!, stood = middleOf(lamp)
+  expect(hand.pulls({ x: 2, z: 2 })).toBe(false)
+  hand.hold('lamp')
+  from = 0
+  const to = free()
+  hand.putDown()
+  expect(hand.pulls(stood)).toBe(true)
+  hand.drawn({ x: to.x - 12, z: to.z }, false)
+  expect(hand.holding()).toBe('lamp')
+  hand.drawn(to, true)
+  const now = park.decor!.findLast((d) => d.kind === 'lamp')!
+  expect([of('lamp'), hand.holding(), hand.pulling()]).toEqual([lamps + 2, null, false])
+  expect(Math.hypot(middleOf(now).x - to.x, middleOf(now).z - to.z)).toBeLessThan(30)
+  expect(hand.pulls(middleOf(now))).toBe(true)
+  hand.drawn({ x: to.x + 30, z: to.z }, false)
+  hand.drawn(null, true)
+  expect([park.decor!.some((d) => d.id === now.id), hand.holding(), hand.pulling()]).toEqual([true, null, false])
+  // What is built for somebody (13 "People") is on no tile before the first of it; from then on its tile is there. The hand holds it as any other.
   const tiles = (): readonly string[] => hand.shelf(null).tiles.map((t) => t.id)
   expect(tiles()).not.toContain('telescope')
   hand.hold('telescope', true)
@@ -97,11 +128,8 @@ it('one press sets one statue: the hand waits to hear whose the next is, and hol
   expect(hand.frame(at)!.lines.filter((l) => !/way for it/.test(l.text)).map((l) => l.text)).toEqual(['$300K'])
   hand.click(at)
   expect(['south', 'east']).toContain(park.decor!.at(-1)!.turn)
-  expect([of('telescope'), hand.holding(), hand.forOne()]).toEqual([1, null, false])
-  hand.click({ x: at.x + 40, z: at.z + 40 })
-  expect(of('telescope')).toBe(1)
+  expect([of('telescope'), hand.holding(), hand.forOne()]).toEqual([1, 'telescope', false])
   expect(tiles()).toContain('telescope')
-  hand.hold('telescope')
   hand.click(free())
   expect([of('telescope'), hand.holding()]).toEqual([2, 'telescope'])
 }, 60_000)

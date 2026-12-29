@@ -43,7 +43,8 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
-import { quietPens, type Hangs } from '../bar/boards.ts'
+import { createQuiet, type Hangs } from '../bar/boards.ts'
+import { TOWER_ICON } from './towerIcon.ts'
 import { TOP } from '../bar/style.ts'
 import { wheelThrough } from './wheelThrough.ts'
 import { cannot, unpaid } from './no.ts'
@@ -100,6 +101,10 @@ export interface RunningPart {
   readonly still?: boolean
   /** The assistant's button under the animals, for whoever is no longer shown the gold (R407): what stands on it. */
   readonly ask?: string | null
+  /** The viewing tower has a tile among the buildings: in his hand or not. */
+  readonly tower?: { readonly on: boolean; readonly priceM: number } | null
+  /** The piece of the garden he points at with nothing in hand, and whose sign hangs before it (bar/boards.ts). */
+  readonly piece?: { readonly id: number; readonly sign: number | null } | null
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** What the children of the garden have set going (R439). */
@@ -151,6 +156,8 @@ export interface FbHandlers {
   closeCard(): void
   /** Right click on the land; true when it was dealt with, else everything in hand is put down. */
   back?(): boolean
+  /** The viewing tower's tile was pressed. */
+  tower?(): void
   /** Whether a press on the plan now draws (a hedge in hand, a gondola's post taken up) instead of moving the view, and that it moved or was let go. */
   draws?(): boolean
   drawn?(done: boolean): void
@@ -402,6 +409,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (action === 'turn') return on.turn()
     if (action === 'ask') return on.ask?.()
     if (action === 'stake') return on.stake()
+    if (action === 'tower') return on.tower?.()
     if (action === 'hold') {
       const tile = shownTiles.find((t) => t.id === data.id)
       if (tile) on.hold(tile)
@@ -758,8 +766,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // for the project's sentence (the words lane: seed 1's follower saw "Mammoth ground" before the sentence said it).
     const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
+    const up = m.running.tower, tower = up ? `<button class="dp-tile${up.on ? ' on' : ''}" data-action="tower" data-sort="house" title="${esc(BUTTON.tower)}">${TOWER_ICON}<span class="nm"><b>${esc(BUTTON.tower)}</b><span class="sub"><span class="pr">${money(up.priceM)}</span></span></span></button>` : ''
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
-    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${stake}</div>${turn}${ask}`)
+    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${tower}${stake}</div>${turn}${ask}`)
   }
 
   /** The card's move: once pressed it turns gold and says Move; the second press lifts (moveSure). */
@@ -793,6 +802,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? screenKind(park, pen) : null
     return by ? HEDGE_FIRST(name, by) : LACK_FIRST[lack](name)
   }
+  const quietNow = createQuiet()
   /** The gate boards the last frame placed, for signs(). */
   let lastBoards: readonly EntityView[] = []
   const daysChips: HTMLElement[] = []
@@ -1377,7 +1387,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       const at = scene.hover(), over = at === null ? undefined : m.park.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(at)), named = names.find((n) => !n.hidden && n.matches(':hover'))?.dataset.pen
-      const quiet = m.phase.kind === 'build' ? new Map(quietPens(m.park, scene.half(), [over?.id, named === undefined ? null : Number(named), m.inspecting]).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
+      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign }).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
       drawNames(m, quiet.size ? drawn.filter((e) => e.asset !== 'prop.sign.gate' || !quiet.has(Number(e.key.split(':')[1]))) : drawn)
       lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate' || e.asset === 'platform.tower')
       drawLost(m)

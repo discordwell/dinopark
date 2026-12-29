@@ -215,7 +215,7 @@ export function THING(area: Area, id: number): string {
 const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
 /** On the row of what fits nowhere in the area in view: where it would, and that a press goes there. "Room in the Stables zone" said the good half only (25, 27, 53 of the strangers' pictures, 2026-12-29). */
-export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here: more land costs ${money(no.nextM)}` : no.in ? `No room here.\nGo to ${called(no.in).replace(/^The /, 'the ')} ▸` : 'No room here')
+export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): string => ('nextM' in no ? `No room here: more land costs ${money(no.nextM)}` : no.in ? `No room here.\n${SAY.goTo(called(no.in))}` : 'No room here')
 /** What stands under a thing in hand of its place here: a line, or none where the button says all of it; `good`: the gold squares are lit, and the button takes the view there. */
 export interface RoomSays { readonly text: string; readonly button: string | null; readonly good: boolean }
 /**
@@ -334,11 +334,16 @@ export const SAY = {
   toLight: 'Place it on the light squares.',
   /** What is in his hand is for this zone, and he holds it over the line into another of his: a ride or a field he has begun there, a house that is moved, a pen that sticks out. */
   inside: (zone: string): string => `Must be inside ${inWords(zone)}.`,
-  /** Over a zone of his whose tray has none of the kind (handZone.ts): a garden and rides come with its animals, a trail and a net never. */
-  noneIn: {
-    animals: (zone: string, wants: number): string => `${zone} needs ${wants === 1 ? 'an animal' : `${wants} animals`} first.`,
-    kind: (tab: 'loop' | 'net', zone: string): string => `No ${SHELF_NAME[tab].toLowerCase()} in ${inWords(zone)}.`,
-  },
+  /** Over a zone of his that has no house for it (handZone.ts): a trail and a net. */
+  noneIn: (tab: 'loop' | 'net', zone: string): string => `No ${SHELF_NAME[tab].toLowerCase()} in ${inWords(zone)}.`,
+  /** On the tile of what only one kind of zone has a house for, when he has none of the kind: a press opens the land, with it picked. */
+  needsZone: (kind: string): string => `Needs ${low(kind)} ▸`,
+  /** On a tile whose things are in another zone of his. */
+  goTo: (zone: string): string => `Go to ${zone.replace(/^The /, 'the ')} ▸`,
+  /** Its tile, its window and the button that leads there; and the tile of the planes. */
+  trail: 'Riding trail', planes: 'Larger planes',
+  /** What is wrong with a lookout, on its sign and in its window: what helps are the buttons under it. */
+  underNet: 'No view: under the net', noNet: 'No view of the net',
   /** With a new one in the hand, over a zone where another lies half laid: a zone has one at a time. */
   rideBegun: (zone: string): string => `Finish the ride in ${inWords(zone)} first.`,
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */

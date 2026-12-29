@@ -6,7 +6,7 @@ import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { OWN_DAY, TOWN, kindOf } from '../../core/data/areas.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
-import { nextLandM } from '../../core/areas/landActs.ts'
+import { leastLandM } from '../../core/areas/landActs.ts'
 import { fetchM } from '../../core/areas/lost.ts'
 import { staying } from '../../core/areas/ownDay.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
@@ -60,22 +60,22 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
 }
 
 /** Whose tab of the area's list lies under which sign. */
-const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
+const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides'], garden: ['garden'] }
 /** When a sign with nothing under it here will have something. */
 export function isleWhen(sign: Sign): string | null {
-  return sign === 'land' ? 'you own all of it' : sign === 'evenings' ? `needs ${OWN_DAY.areas} zones` : sign === 'rides' ? 'needs 3 animals in the zone' : sign === 'garden' ? 'needs an animal in the zone' : null
+  return sign === 'land' ? 'you own all of it' : sign === 'evenings' ? `needs ${OWN_DAY.areas} zones` : sign === 'rides' ? 'needs 3 animals in a zone' : sign === 'garden' ? 'needs an animal in a pen' : null
 }
 /** What is under a sign, over the area in view. */
 export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly says: string | null } | null): readonly TrayPage[] {
   if (sign === 'evenings') return eveningPage('ownDay', CALL_EVENING, look().signs.evenings, ownDay)
   if (sign === 'land') {
-    const from = nextLandM(isle), tiles = [
+    const from = leastLandM(isle), dear = from !== null && from > isle.cashM, tiles = [
       // The grid over the island is where land is seen, priced and bought (landTool.ts): never refused, for looking costs nothing.
-      ...(from === null ? [] : [{ id: 'squares', name: LAND.squaresTile, price: LAND.from(money(from)), icon: look().signs.land }]),
+      ...(from === null ? [] : [{ id: 'squares', name: LAND.squaresTile, price: dear ? `${money(from)}, ${LAND.has(money(isle.cashM))}` : LAND.from(money(from)), icon: look().signs.land, ...(dear ? { low: true as const } : {}) }]),
       ...(isle.town ? [] : [{ id: 'town', name: 'The town', price: money(TOWN.priceM), icon: look().signs.land, sure: SURE(money(TOWN.priceM)), ...(TOWN.priceM > isle.cashM ? { no: unpaid(TOWN.priceM) } : {}) }]),
     ]
     return tiles.length ? [{ id: 'land', name: 'Land', tiles }] : []
   }
-  const has = area ? tabsOf(isle, area) : []
+  const has = area ? tabsOf(isle) : []
   return UNDER[sign].filter((t) => has.includes(t)).map((t) => ({ id: t, name: SHELF_NAME[t], ...(t === 'garden' ? { article: 'garden' } as const : {}) }))
 }

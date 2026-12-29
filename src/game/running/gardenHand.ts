@@ -119,6 +119,9 @@ export interface GardenHand {
   click(point: Point | null): boolean
   /** The press moved, or was let go. */
   drawn(point: Point | null, done: boolean): void
+  /** A press with nothing in hand on a piece that stands: moved, it takes the piece along (`drawn`), and where it is let go the piece stands. */
+  pulls(point: Point | null): boolean
+  pulling(): boolean
   /** Opens the card of a piece that stands. */
   open(id: number): void
   /** A bare plate stands out on this piece, to be clicked, until its card has been opened (R362); null: on none. */
@@ -245,7 +248,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The square of this ground where it happened. */
   const happened = (park: FbPark): number | null => { const h = held === 'statue' ? chosen(park) : null; return h && h.on === host.ground() && h.at !== undefined && h.at >= 0 ? h.at : null }
 
-  const ready = (park: FbPark): SceneryKind[] => SCENERY_KINDS.filter((k) => (park.pens.length > 0 && hasCome(park, k)) || (GIVEN.has(k) && boxes(park, k).length > 0))
+  const ready = (park: FbPark): SceneryKind[] => SCENERY_KINDS.filter((k) => ((park.pens.length > 0 || (host.others?.().length ?? 0) > 0) && hasCome(park, k)) || (GIVEN.has(k) && boxes(park, k).length > 0))
 
   // ---------------------------------------------------------------- where it would stand
 
@@ -462,15 +465,35 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (!(moving && !own() ? host.over?.act(movingOn, moving.id, p.action.put[0]!) : host.act(p.action))) return
     host.play('ui.place')
     last = { on: host.ground(), ids: out === undefined ? p.action.put.map((_, i) => from + i) : [out || from] }
-    // The next of them out of its crate, or nothing: a click more had bought a new one.
-    if (out !== undefined) { moving = null; box = boxes(host.park(), held)[0]?.id ?? null; if (box === null) { takeSort(host.park(), sorts(host.park(), held)[0]); if (!sort) held = null } return }
-    // And so with what came of the zoo's garden: the next of the same, then of its kind, then nothing.
-    if (sort && !moving) { const now = host.park(); takeSort(now, sortNow(now) ?? sorts(now, held)[0]); if (!sort) held = null; return }
     // One rule for all of them: what is in hand stays there until Escape or another choice. A rack had left it where a lamp stayed, and the clicks after it
-    // opened animals' cards and moved the view (day-3, 2026-12-25). Only a piece that stood already, taken up to go elsewhere, is put down there.
-    if (moving || forOne) { moving = null; held = null; forOne = false }
+    // opened animals' cards and moved the view (day-3, 2026-12-25); and a hedge went with the last that was free, and stayed when it was paid for (2026-12-29). Its price stands beside the pointer.
+    // Only a piece that stood already, taken up to go elsewhere, is put down there, and what nobody can buy when there is no more of it.
+    forOne = false
+    if (out !== undefined) {
+      moving = null
+      box = boxes(host.park(), held)[0]?.id ?? null
+      if (box === null) { takeSort(host.park(), sorts(host.park(), held)[0]); if (!sort && GIVEN.has(p.kind)) held = null }
+    } else if (sort && !moving) { const now = host.park(); takeSort(now, sortNow(now) ?? sorts(now, held)[0]) }
+    else if (moving) { moving = null; held = null }
     else stands = p.kind === 'statue'
   }
+
+  /** A piece that stands, taken up to stand elsewhere: it leaves its place when it has another. */
+  const carry = (p: FbPiece): void => {
+    looked = null
+    stands = false
+    moving = p
+    movingOn = host.ground()
+    held = p.kind
+    turn = p.turn
+    turned = true
+    look.set(p.kind, p.look)
+    colour.set(p.kind, p.ink)
+    if (p.of) whose = { on: host.ground(), pen: p.of.pen }
+    host.play('ui.pick')
+  }
+  /** One that is pulled with the button down (2026-12-29: whoever pulled at a rack moved the map). */
+  let pulled: number | null = null
 
   // ---------------------------------------------------------------- the piece looked at
 
@@ -479,7 +502,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (!p) return
     if (action === 'take') { looked = null; takeUp([p.id]) }
     else if (action === 'x') looked = null
-    else if (action === 'move') { looked = null; stands = false; moving = p; movingOn = host.ground(); held = p.kind; turn = p.turn; turned = true; look.set(p.kind, p.look); colour.set(p.kind, p.ink); if (p.of) whose = { on: host.ground(), pen: p.of.pen }; host.play('ui.pick') }
+    else if (action === 'move') carry(p)
     else {
       const next = action === 'turn' ? { turn: TURNS[(TURNS.indexOf(p.turn) + (SCENERY[p.kind].place === 'walk' ? 2 : 1)) % 4]! } : action === 'look' ? { look: Number(data.i) } : { ink: Number(data.i) }
       const from = host.park().nextPiece ?? 1
@@ -622,6 +645,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     putDown() {
       edge.show(null, EDGE, () => false)
       const had = held !== null || looked !== null
+      pulled = null
       stands = false
       held = null
       moving = null
@@ -656,7 +680,22 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (p) host.play('ui.click', 0.6)
       return p !== null
     },
+    pulls(point) {
+      pulled = held === null && point ? pieceUnder(host.park(), point.x, point.z)?.id ?? null : null
+      return pulled !== null
+    },
+    pulling: () => pulled !== null,
     drawn(point, done) {
+      if (pulled !== null) {
+        const p = moving ?? host.park().decor?.find((x) => x.id === pulled)
+        if (p && !moving) carry(p)
+        if (!done) return
+        pulled = null
+        if (p && point) place(point)
+        // Let go where it cannot stand it is back where it was.
+        moving = held = null
+        return
+      }
       if (!held || !point) { if (done) { line = null; lifting = new Set() } return }
       if (held === 'take') {
         const p = pieceUnder(host.park(), point.x, point.z)
