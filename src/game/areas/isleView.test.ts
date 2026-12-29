@@ -70,7 +70,7 @@ it('says of an animal whose kind is paired already that they are, not that there
   const said = (i: Isle): string => { const a = brood(i); return parentSays(a, a.area.site.pens.at(-1)!.id).map((l) => l.text).join(' ') }
   let two = null as Isle | null
   const one = more(bare, (i) => (two = more(i, paired)) !== null)!
-  expect(said(two!)).toContain(brood(one).area.site.pens.at(-1)!.name)
+  expect(said(two!)).toBe('')
   // What a third is told is not what the first was told, who had none to pair with.
   expect(said(more(two!, paired)!)).not.toBe(said(one))
 })

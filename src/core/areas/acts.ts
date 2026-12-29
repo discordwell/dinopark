@@ -534,7 +534,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       if (e.wrote || written(e.genes, a.what) === e.genes) return no({ code: 'same' })
       // It lies longer for it, and the rest of its clutch with it.
       const eggs = c.eggs.map((x) => (x === e ? writeEgg(isle.seed, c, e, a.what) : x))
-      return done({ ...area, brood: { ...area.brood!, clutches: area.brood!.clutches.map((x) => (x === c ? { ...c, eggs, needs: c.needs + LAB.writeDays } : x)) } }, writeM(c.species, a.what))
+      return done({ ...area, brood: { ...area.brood!, clutches: area.brood!.clutches.map((x) => (x === c ? { ...c, eggs, needs: Math.max(c.needs, c.days) + LAB.writeDays } : x)) } }, writeM(c.species, a.what))
     }
     case 'nudge': {
       const { brood } = area, read = readIsle(isle).areas.find((q) => q.area.id === a.area)!.brood

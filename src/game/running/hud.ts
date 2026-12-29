@@ -7,6 +7,7 @@ import type { AskView, BillRow, ClosingView, Why } from '../../core/view/runView
 import type { FurtherRow } from '../../core/view/furtherWords.ts'
 import type { GuestMonth, MoneyMonth, Said } from '../bar/books.ts'
 import type { Letter, Plain } from '../bar/inbox.ts'
+import type { News } from '../bar/seam.ts'
 
 /** Whose seals there are. */
 export const SEALS: ReadonlySet<string> = new Set([...parties, 'council', 'cruise', 'record', 'paper', 'television', 'airline'])
@@ -36,6 +37,8 @@ export interface HudView {
   /** -1 paused, else the speed's place. */
   readonly speed: number
   readonly closing: ClosingView | null
+  /** What waits for him: said while nobody speaks, last of all there is. */
+  readonly waits?: News | null
   /** Money that came with the post, for as long as it is said. */
   readonly came: { readonly m: string; readonly for: string } | null
   /** The months of the money and of the guests, the one that runs last; and what guests thought in it, counted. */

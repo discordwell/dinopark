@@ -143,7 +143,7 @@ function createPage(overlay: HTMLElement): BarPage {
   let voice: News | null = null, answer: { readonly text: string; readonly from: number; readonly till: number } | null = null, next: { readonly news: News; readonly since: number } | null = null
   let learns = true, alarmed: string | null = null
   const own = createOwnLine(), ownSeen = (): boolean => alarmed === null && !isStopped()
-  const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
+  const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null) ?? view?.waits ?? null)
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
   const pen = document.createElement('canvas').getContext('2d')

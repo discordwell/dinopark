@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { OWN_CROWN, atShoulders, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
 import type { Asked, Whom } from '../../core/data/breeding.ts'
-import type { Missing, Step } from '../../core/areas/goal.ts'
+import type { Missing, Planned, Step } from '../../core/areas/goal.ts'
 import { sideOf } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { cap, coatSays } from './broodWords.ts'
@@ -135,7 +135,7 @@ function lends({ copy, donor }: Missing, species: SpeciesId): string {
 /** On the lab's button, before its price: what it does to the next clutch of this pair. A trait is a word for the animal ("slightly smaller than usual") or a thing it has ("a dark back"). "Make the next eggs smaller" was read of the eggs (61 of the strangers' pictures, 2026-12-29). */
 export const nextEggs = (trait: string): string => `Next babies, all ${/^(a|an|some|the) |\b(horns|plates|rings)$/.test(trait) ? 'with ' : ''}${trait.replace(/ than usual$/, '')}`
 
-export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly now: string; readonly then: readonly string[] } {
+export function stepSays(s: Step, species: SpeciesId, lab: boolean, named: (o: Pick<Planned, 'name' | 'at'>) => string = (o) => o.name): { readonly now: string; readonly then: readonly string[] } {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
     const is = m.trait === 'coat' ? `has some ${COPY_NAME[m.copy]}` : does(species, m.copy, 1)
@@ -145,20 +145,21 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly 
   }
   const only = (now: string): ReturnType<typeof stepSays> => ({ now, then: [] })
   switch (s.kind) {
-    case 'here': return only(`${s.who.name} matches your design.`)
+    case 'here': return only(`${named(s.who)} matches your design.`)
     case 'two': return only(`Needs a pair: buy a ${kind}.`)
     case 'missing': return only(lacks(s.what))
     case 'pair': {
       // What has to be so first is said first (55 of the strangers' pictures, 2026-12-29).
-      const [one, two] = s.b.wait > 0 && s.a.wait <= 0 ? [s.b.name, s.a.name] : [s.a.name, s.b.name], waits = [s.a, s.b].filter((o) => o.wait > 0).length
+      const [one, two] = (s.b.wait > 0 && s.a.wait <= 0 ? [s.b, s.a] : [s.a, s.b]).map(named), waits = [s.a, s.b].filter((o) => o.wait > 0).length
       const pair = waits > 1 ? `When ${one} and ${two} are grown up, breed them` : waits ? `When ${one} is grown up, breed ${one} with ${two}` : `${s.first ? 'First breed' : 'Breed'} ${one} with ${two}`
       // What nobody here has is said first where it is for sale now, for one click brings it; the pair is what goes on meanwhile.
-      const sale = s.besides?.from === 'sale' ? `${lacks(s.besides)} ` : '', then = [...(s.besides && !sale ? [lacks(s.besides)] : []), ...(s.help ? [`With the lab: ${oneIn(s.help.oneIn)}.`] : [])]
+      // Of the rest that is missing each trait says it itself (howTo.ts).
+      const sale = s.besides?.from === 'sale' ? `${lacks(s.besides)} ` : '', then = s.help ? [`With the lab: ${oneIn(s.help.oneIn)}.`] : []
       // The chance of all of it at once gets smaller the more is asked for: what stands there is the egg that comes nearer (breeds-1, breeds-3: "one in 16", then "one in 60", after things had got better).
       if (!s.first && s.nearer) return { now: `${sale}${pair}: ${oneIn(s.nearer.oneIn)} comes closer.`, then: [`${cap(oneIn(s.oneIn))} has it all.`, ...then] }
       if (!s.first) return { now: `${sale}${pair}: ${oneIn(s.oneIn)}.`, then }
       const to = s.then?.with
-      return { now: `${sale}${pair}. ${s.oneIn === 1 ? 'Keep any egg' : `Keep an egg ${eggWith(species, s.first)}: ${oneIn(s.oneIn).replace(' egg', '')}`}.`, then: [...then, ...(s.then ? [`${to ? `Then breed it with ${to.name}` : 'Then breed two of those'}: ${oneIn(s.then.oneIn)}.`] : [])] }
+      return { now: `${sale}${pair}. ${s.oneIn === 1 ? 'Keep any egg' : `Keep an egg ${eggWith(species, s.first)}: ${oneIn(s.oneIn).replace(' egg', '')}`}.`, then: [...then, ...(s.then ? [`${to ? `Then breed it with ${named(to)}` : 'Then breed two of those'}: ${oneIn(s.then.oneIn)}.`] : [])] }
     }
   }
 }
@@ -221,7 +222,7 @@ export const SAY_BREED = {
   rule: 'Breed two with a weak pattern to get a full one.',
   /** The one trait that can cost him guests, as it shows in a shell for the first time; the eggs' own words tell of the others. */
   deep: 'One egg has a deep voice: keep it away from resorts.',
-  lamp: { title: (a: string, b: string): string => `${a} and ${b}’s eggs`, keep: 'Keep', others: (paid: string, n: number): string => (n === 1 ? `The other is sold for ${paid}.` : `The others are sold for ${paid} each.`), twice: 'Keep 2.', waits: 'Choose before they hatch, or the nurse will.' },
+  lamp: { title: (a: string, b: string): string => `${a} and ${b}’s eggs`, keep: 'Keep', others: (paid: string, n: number): string => (n === 1 ? `The other is sold for ${paid}.` : `The others are sold for ${paid} each.`), twice: 'Keep 2.', waits: 'Choose before they hatch, or the nurse will.', /** Once he has chosen. */ chosen: (a: string, b: string, n: number, month: string): string => `${a} and ${b}’s ${n === 1 ? 'egg hatches' : 'eggs hatch'} in ${month}.` },
   swap: (name: string): string => `${name} moves into a crate.`,
   nurse: (n: number, paid: string): string => `I chose for you and sold ${n === 1 ? 'the other' : 'the others'} for ${paid}.`,
   nearest: (name: string): string => `${name} is the closest to your design so far.`,

@@ -15,6 +15,7 @@ import { BREEDS_FROM, SQUARES_MOST } from '../data/squares.ts'
 import type { ParkReading } from '../frontback/rules.ts'
 import { sideOf, squareCells, type FbPen } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
+import { MONTH_TICKS } from '../running/clock.ts'
 import type { Asked } from '../data/breeding.ts'
 import { enrolled, newsOf } from './bred.ts'
 import { nudged, samples, withJars } from './laboratory.ts'
@@ -76,6 +77,11 @@ export interface BroodReading {
 
 /** The part of a month each step moves a brood on by. */
 export const STEP = 1 / HATCHERY.steps
+/** The month in which a clutch is ready to hatch, counted as the calendar counts (1: the first): that of the last step it has yet to lie. The steps fall in the middle of their parts of a month (run.ts). */
+export function hatchesIn(tick: number, c: Pick<Clutch, 'days' | 'needs'>): number {
+  const gone = Math.floor((tick / MONTH_TICKS) * HATCHERY.steps + 0.5), left = Math.max(1, Math.ceil((c.needs - c.days) / STEP - 1e-9))
+  return Math.floor((gone + left - 0.5) / HATCHERY.steps) + 1
+}
 
 /** What houses a brood: the hatchery's three long houses, hall and yard, or one nursery. */
 export type Housing = Readonly<Record<'nests' | 'lamps' | 'room', number>>
@@ -250,7 +256,7 @@ export function settledWith(clutch: Clutch, kept: readonly number[]): { readonly
 }
 
 /** What a step of one area's brood reads and changes of the whole island. */
-export interface Tally { bred: Bred; /** Which eggs of a clutch nobody has chosen from are raised (looksFor.ts). */ readonly keeps: (c: Clutch) => readonly number[]; readonly seed: number; readonly day: number; readonly worn: Set<string>; paidM: number; readonly happened: Happened[] }
+export interface Tally { bred: Bred; /** Which eggs of a clutch nobody has chosen from are raised (looksFor.ts). */ readonly keeps: (c: Clutch) => readonly number[]; /** Whether he is to choose from it: it waits for him (EGGS.waits). */ readonly asks: (c: Clutch) => boolean; readonly seed: number; readonly day: number; readonly worn: Set<string>; paidM: number; readonly happened: Happened[] }
 /** One step of a brood's life. `worn` holds every name on the island, and takes the names given here. */
 export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
   const was = area.brood!, { happened, worn, seed } = tally, id: HeartId = area.id
@@ -282,9 +288,9 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
   })
   for (const c of was.clutches) {
     // With no room in the yard for all that hatch, they wait on their lamp. Where he looks for none of them nobody hatches, and it waits for nothing.
-    const due = c.days + STEP >= c.needs, keeps = c.settled || !due ? null : tally.keeps(c), hatch = c.settled ? c.eggs.length : keeps?.length ?? 0
+    const till = c.needs + (tally.asks(c) ? EGGS.waits : 0), due = c.days + STEP >= till, keeps = c.settled || !due ? null : tally.keeps(c), hatch = c.settled ? c.eggs.length : keeps?.length ?? 0
     const other = read.first !== null && c.species !== read.first
-    if (!due || (hatch > 0 && young.length + hatch > read.holds.room) || (hatch > 0 && other && !c.now && young.filter((y) => y.species !== read.first).length + hatch > read.holds.room - EGGS.saves.room)) { lie.push({ ...c, days: Math.min(c.needs, c.days + STEP) }); continue }
+    if (!due || (hatch > 0 && young.length + hatch > read.holds.room) || (hatch > 0 && other && !c.now && young.filter((y) => y.species !== read.first).length + hatch > read.holds.room - EGGS.saves.room)) { lie.push({ ...c, days: Math.min(till, c.days + STEP) }); continue }
     let now = c
     if (keeps) {
       const s = settledWith(c, keeps)

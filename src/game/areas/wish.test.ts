@@ -17,7 +17,7 @@ describe('what he breeds toward', () => {
   const bare = { ...landIsle(4, { cashM: 0, crates: [] }), cashM: 200 }, bought = areaAct(bare, { do: 'zone', use: 'hatchery', squares: [squareAt(3, 2), squareAt(4, 2), squareAt(5, 2)] })
   if (!bought.ok) throw new Error(JSON.stringify(bought.refusal))
   const { isle } = bought, zone = readIsle(isle).areas.find((a) => a.brood)!
-  const use = { near: () => '', spare: () => [], calls: () => false, looks: () => null, pages: () => false, rests: () => null }
+  const use = { near: () => '', spare: () => [], calls: () => false, looks: () => null, month: () => 'May', pages: () => false, rests: () => null }
 
   it('can be chosen from the day his breeding zone is bought, before there is an egg, and first of all in the zone’s list', () => {
     expect([mayChoose(bare), mayChoose(isle)]).toEqual([false, true])

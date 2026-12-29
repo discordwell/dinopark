@@ -1,7 +1,7 @@
 /** Breeding over the island as rules (docs/design/round-13/breeding.md; R290 to R293, R302 to R305). */
 import { describe, expect, it } from 'vitest'
-import { BOARD, BREED, HATCHERY, LAB, kindOf } from '../data/areas.ts'
-import { bornCoat, lacksOf, shown, statsOf, type Genes } from '../data/genes.ts'
+import { BOARD, BREED, EGGS, HATCHERY, LAB, kindOf } from '../data/areas.ts'
+import { COPIES, bornCoat, lacksOf, shown, statsOf, type Genes, type Trait } from '../data/genes.ts'
 import { squareAt } from '../data/squares.ts'
 import { N, cellOf, penById, sideOf } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
@@ -11,7 +11,8 @@ import { areaAct, landIsle, sentM, tryAct } from './acts.ts'
 import { breedToName, forSale, isFamily, ownedOf } from './bred.ts'
 import { nextOut } from './escapes.ts'
 import { daysLeft, nextStep, towards } from './goal.ts'
-import { eggPriceM, mayPair } from './hatchery.ts'
+import { eggPriceM, hatchesIn, mayPair } from './hatchery.ts'
+import { MONTH_TICKS, months } from '../running/clock.ts'
 import { orderPaysM, ordersCome, mayGo } from './orders.ts'
 import { herdLook } from './range.ts'
 import { readIsle } from './reading.ts'
@@ -19,7 +20,7 @@ import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { withKind } from '../testing/isleWith.ts'
 import { asPlanned } from '../testing/zonesThere.ts'
 import { areaOf, type Isle, type Want } from './state.ts'
-import { startIsle } from './run.ts'
+import { startIsle, tickIsle } from './run.ts'
 import { DAY, clutches, done, flat, landing, pairOn, settled, stepped, until } from '../testing/nursery.ts'
 
 /** A crate's animal out on the landing at the first place from which every pen of its kind there is seen. */
@@ -83,15 +84,46 @@ describe('a nursery', () => {
     isle = until(isle, (i) => clutches(i).length > 0)
     const best = Math.min(...clutches(isle)[0]!.eggs.map((e) => lacksOf(want.genes, e.genes)))
     const seen: string[] = []
-    isle = steps(isle, DAY, seen)
+    isle = steps(isle, (1 + EGGS.waits) * DAY, seen)
     expect(seen).toContain('nurse')
     expect(lacksOf(want.genes, landing(isle).brood!.young[0]!.genes)).toBe(best)
   })
 
+  // 2026-12-29: "Head nurse: I chose for you and sold the others for $1.6M", to somebody who had come to an island where the eggs had lain most of their month and had not been asked.
+  it('chooses for him only when they have lain a whole month past ready, however long they had lain as he came; and hatches at once what he chooses then', () => {
+    const isle = until(settled(pairOn('triceratops', {}, {})), (i) => clutches(i).length > 0), key = clutches(isle)[0]!.key, lies = (i: Isle) => clutches(i).find((c) => c.key === key)
+    const comes = steps(isle, HATCHERY.hatchDays * DAY - 1), later = steps(comes, EGGS.waits * DAY)
+    expect(lies(later)).toMatchObject({ settled: false, kept: [] })
+    expect(lies(steps(later, 1))).toBeUndefined()
+    const chosen = done(later, { do: 'egg', area: 'landing', clutch: key, egg: 1 }), seen: string[] = []
+    const out = steps(chosen, 1, seen)
+    expect([lies(out), seen.includes('nurse'), landing(out).brood!.young.map((y) => y.genes)]).toEqual([undefined, false, [lies(isle)!.eggs[1]!.genes]])
+  })
+
+  it('asks nothing of him where he has told her what he looks for and it is not there: that clutch goes when it is ready', () => {
+    const told = done(settled(pairOn('triceratops', {}, {})), { do: 'looks', looks: { drawn: false, letters: false, coats: ['slate'], sizes: [], pairs: [] } })
+    const all = ['size', 'marking', 'crown', 'coat', 'voice', 'temper', 'build', 'brood'].flatMap((t) => COPIES[t as Trait].map((c) => `${t}:${c}`))
+    const isle = until({ ...told, bred: { ...told.bred, seen: all } }, (i) => clutches(i).length > 0), seen: string[] = []
+    steps(isle, HATCHERY.hatchDays * DAY, seen)
+    expect(seen).toContain('nurse')
+  })
+
+  it('says beforehand in which month an egg hatches', () => {
+    const laid = until(settled(pairOn('triceratops', {}, {})), (i) => clutches(i).length > 0), chosen = done(laid, { do: 'egg', area: 'landing', clutch: clutches(laid)[0]!.key, egg: 0 })
+    for (const from of [0, 0.1, 0.3, 0.6, 0.9]) {
+      const run = startIsle(chosen)
+      run.tick += months(from)
+      const said = hatchesIn(run.tick, clutches(chosen)[0]!)
+      for (let i = 0; i < 3 * MONTH_TICKS && !run.events.some((e) => e.kind === 'hatched'); i++) tickIsle(run)
+      expect(Math.floor(run.events.find((e) => e.kind === 'hatched')!.tick / MONTH_TICKS) + 1, `from ${from}`).toBe(said)
+    }
+  })
+
   it('takes a generation about five days', () => {
-    const isle = until(settled(pairOn('triceratops', {}, {})), (i) => landing(i).brood!.young.length > 0)
+    const isle = until(settled(pairOn('triceratops', {}, {})), (i) => clutches(i).length > 0)
+    const young = until(done(isle, { do: 'egg', area: 'landing', clutch: clutches(isle)[0]!.key, egg: 0 }), (i) => landing(i).brood!.young.length > 0)
     expect(HATCHERY.soonDays + HATCHERY.hatchDays + HATCHERY.growDays).toBe(5)
-    expect(landing(isle).brood!.young[0]!.days).toBe(0)
+    expect(landing(young).brood!.young[0]!.days).toBe(0)
   })
 
   it('has the pairs the player puts together, and no two that cannot see each other', () => {
@@ -230,7 +262,7 @@ describe('the animal he wants', () => {
     expect(towards(want, 'gallimimus', { marking: ['spots', null] })).toBeNull()
     const seen: string[] = []
     let isle = done(settled(pairOn('triceratops', want.genes, want.genes)), { do: 'want', want })
-    isle = steps(isle, 2 * DAY + 2, seen)
+    isle = steps(isle, (2 + EGGS.waits) * DAY + 2, seen)
     expect(seen).toContain('got')
     expect(isle.bred.want).toBeNull()
     expect(isle.bred.got[0]!.want.name).toBe('Domino')
@@ -337,7 +369,8 @@ describe('the laboratory', () => {
     expect(now.needs).toBe(c.needs + LAB.writeDays)
     expect(shown(now.eggs[0]!.genes, 'crown').map((s) => s.copy)).toContain('plates')
     // The nurse never sends away what was paid for.
-    const born = steps(other.isle, 2 * DAY + 1).bred.kin.at(-1)!
+    const room: Isle = { ...other.isle, areas: other.isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, young: [] } } : a)) }
+    const born = until(room, (i) => !clutches(i).some((x) => x.key === c.key)).bred.kin.at(-1)!
     expect(shown(born.genes, 'crown').map((s) => s.copy)).toContain('plates')
     const none = areaAct(isle, { do: 'write', area: 'landing', clutch: c.key, egg: 0, what: ['glow', 'pale'] })
     expect(!none.ok && none.refusal.code).toBe('no-jar')
