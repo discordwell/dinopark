@@ -274,6 +274,9 @@ export interface AreasHooks {
   enter(id: HeartId): void
   /** Checks only: stands the view, with no glide. */
   look(v: IslandView): void
+  /** Checks only: the zone in view, whose tray is open, and the one what is in his hand is for (handZone.ts); and what he has done today. */
+  zones(): { readonly tray: HeartId; readonly hand: HeartId }
+  acts(): readonly AreaAct[]
   /** Where a place of the island, metres, is on the page; and whether a pack is after its herd in the area in view. */
   pageOf(x: number, z: number): { x: number; y: number }
   /** The men who came home with him, those of the area in view: where each stands (R408). */
@@ -3149,6 +3152,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     step,
     enter,
     look(v) { opened = true; glide = null; movedFor = -1; view = v },
+    zones: () => ({ tray: active, hand: handOn }),
+    acts: () => done?.clicks.map((d) => d.act) ?? [],
     pageOf: (x, z) => scene.toScreen(x, z),
     crew: () => crewWalk.where(),
     folk: () => [...tens].flatMap(([zone, t]) => t.where().map((m) => ({ ...m, zone, on: toPage(m.x, m.z, 1, zone) }))),
