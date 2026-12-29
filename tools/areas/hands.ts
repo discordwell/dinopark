@@ -530,10 +530,10 @@ await driveBuild(6000, async (page, url) => {
           await click(id, on)
           console.log(`      its station: ${await hand()}`)
           if (from) { await isNext('a coaster'); await look(id, 230) }
-          else if (/so far/.test(await hand())) await looksOver('a coaster', on)
+          else if (/not paid yet/.test(await hand())) await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
           const homes = '.ar [data-action="co-home"]', round = cells.map((c) => ({ c, d: Math.hypot(xOf(c) - xOf(on), yOf(c) - yOf(on)) })).filter(({ d }) => d > 3 && d < 9).slice(0, 40)
-          for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/so far/i.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
+          for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/not paid yet/.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
           await press(homes); await step(0.6)
           const heard = await hand()
           await shot(`coaster-${kind}`)
