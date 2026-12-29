@@ -157,15 +157,29 @@ for (const look of looks.split(',')) {
     }
     await page.close()
   }
-  if (names.includes('isle')) {
+  if (names.includes('isle') || names.includes('foot')) {
     const page = await opened(`areas=1&headless=1&${isle}${word}`)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
     const at = await page.evaluate(() => { const g = (window as Win).__areas!, a = [...g.isle().areas].sort((p, q) => q.site.pens.length - p.site.pens.length)[0]!, y = a.site.buildings.find((b) => b.kind === 'yard' || b.kind === 'lab')!; return { id: a.id, corner: y.corner } })
     const s = areaSpec(at.id), c = mid(at.corner)
-    for (const [name, half] of [['isle', 150], ['isle-near', 60]] as const) {
+    for (const [name, half] of names.includes('isle') ? [['isle', 150], ['isle-near', 60]] as const : []) {
       await page.evaluate(({ id, v }) => { const g = (window as Win).__areas!; g.enter(id as never); g.look(v); for (let i = 0; i < 12; i++) g.step(0.05) }, { id: at.id, v: { x: s.x + c.x, z: s.z + c.z, half } })
       await shot(page, name, true)
+    }
+    if (names.includes('foot')) {
+      // On his feet before a mouth, over the way, and inside a fence before a door.
+      const site = JSON.parse(await page.evaluate(({ id, f }) => { const p = new Function(`return ${f}`)() as (k: string, v: unknown) => unknown; return JSON.stringify((window as Win).__areas!.isle().areas.find((a) => a.id === id)!.site, p) }, { id: at.id, f: plain.toString() }), revived) as FbPark
+      const yard = site.buildings.find((b) => b.kind === 'yard' || b.kind === 'lab')!, east = yard.turn === 'west' || yard.turn === 'south', m = mid(doorOf(yard)), pen = site.pens.find((p) => penEnds(p).back >= 0 && isLane(site.kind[penEnds(p).back]!))!
+      const b = mid(penEnds(pen).back), inTo = ({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] } as const)[pen.turn], doorEast = pen.turn === 'east' || pen.turn === 'north', d = { x: b.x + inTo[0] * 16.6, z: b.z + inTo[1] * 16.6 }
+      const places = [['foot-mouth', m, east, 13, 3], ['foot-door', d, doorEast, 9, 2]] as const
+      await page.evaluate(() => { const h = (window as Win).__areas!, r = h.run() as unknown as { isle: { day: number; big?: unknown } }; r.isle = { ...r.isle, big: { on: r.isle.day, came: r.isle.day } } })
+      for (const [name, to, toEast, off, by] of places) {
+        await page.evaluate(({ id, x, z, yaw }) => { const h = (window as Win).__areas!; h.enter(id as never); h.step(0.2); h.seat.stand(x, z, yaw); for (let k = 0; k < 60; k++) h.step(0.1) }, { id: at.id, x: to.x + (toEast ? off : by), z: to.z + (toEast ? by : off), yaw: toEast ? -Math.PI / 2 : Math.PI })
+        await shot(page, name, true)
+        // Up again, for the next place.
+        await page.evaluate(() => { const h = (window as Win).__areas!; h.seat.press('Escape', true); h.seat.press('Escape', false); for (let k = 0; k < 40; k++) h.step(0.1) })
+      }
     }
     await page.close()
   }

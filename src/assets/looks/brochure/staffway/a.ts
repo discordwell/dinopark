@@ -210,6 +210,7 @@ function mouth(m: Cut, { yard, lit }: Mouth): void {
   for (let i = 0; i + 1 < hole.length; i++) { const [a, b] = [hole[i]!, hole[i + 1]!]; m.wash('#3d6166', STONE.deep, [a[0], a[1], z + 0.22], [b[0], b[1], z + 0.22], [b[0], b[1], z - 3], [a[0], a[1], z - 3]) }
   m.wash('#cdbd98', STONE.deep, [-2.7, 0.06, z + 0.2], [2.7, 0.06, z + 0.2], [2.7, 0.06, z - 3], [-2.7, 0.06, z - 3])
   for (let i = 0; i + 1 < hole.length; i++) m.tri(STONE.deep, [0, 1, z - 3], [hole[i]![0], hole[i]![1], z - 3], [hole[i + 1]![0], hole[i + 1]![1], z - 3])
+  m.tri(STONE.deep, [0, 1, z - 3], [2.7, 0, z - 3], [-2.7, 0, z - 3])
   for (const s of [-1, 1]) lamp(m, s * 2.35, 3.1, z - 1.6, 0.3)
   // The wheel over it, the same as at every door; a lamp on either hand; and the cart.
   m.at([0, 5.95, z + 0.32], 0, () => { m.panel(STONE.dark, 0, 0, 0, 0.1, 0.1); wheel(m, 0, 0, 0.08, 0.72) })

@@ -9,7 +9,7 @@ import type { Cut } from '../ink.ts'
 
 /** A square of the park's grid, from edge to edge. */
 export const SQUARE = 24
-/** What a cart needs below: how wide, how high; and the slab over it: how far the highest of it stands out of the grass. Nothing of a tunnel between its two ends is higher. */
+/** What a cart needs below: how wide, how high; and the slab over it: how far the highest of it stands out of the grass. Nothing of a tunnel between its two ends is higher, but for a vent to go round. */
 export const BORE = { wide: 4.4, high: 3, slab: 0.4 } as const
 
 /** `still`: as it always lies there. The other two are laid OVER that while he sets down a pen or a yard, or has the window of one open: this stretch serves it, or it ends too far off to. */
