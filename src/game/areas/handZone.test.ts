@@ -70,7 +70,7 @@ describe('a zone whose tray has none of the kind', () => {
     for (const { id } of ZONES) for (const t of NEW.filter((x) => !['loop', 'mast', 'lookout'].includes(x.kind))) expect(noneThere(rich, there(id), t)).toBeNull()
     for (const t of [{ kind: 'mast' }, { kind: 'lookout' }] as const) { expect(noneThere(rich, there(AT.aviary), t)).toBeNull(); expect(noneThere(rich, there(AT.stables), t)).toBe(`No net in ${areaName(rich, AT.stables).replace(/^The /, 'the ')}.`) }
     expect(noneThere(rich, there(AT.stables), { kind: 'loop' })).toBeNull()
-    expect(noneThere(rich, there(AT.safari), { kind: 'loop' })).toMatch(/^No riding trail in .*\.$/)
+    expect(noneThere(rich, there(AT.safari), { kind: 'loop' })).toMatch(/^No trail in .*\.$/)
   })
   it('says how many animals a garden and rides want there, and with so many they are there', () => {
     for (const [zone, wants] of [[AT.safari, { hedge: 1, ride: 3 }], [AT.aviary, { hedge: 1, ride: 1 }]] as const) for (const t of ['hedge', 'ride'] as const) {

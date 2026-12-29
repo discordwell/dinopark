@@ -337,8 +337,7 @@ export const SAY = {
   /** Over a zone of his whose tray has none of the kind (handZone.ts): a garden and rides come with its animals, a trail and a net never. */
   noneIn: {
     animals: (zone: string, wants: number): string => `${zone} needs ${wants === 1 ? 'an animal' : `${wants} animals`} first.`,
-    loop: (zone: string): string => `No riding trail in ${inWords(zone)}.`,
-    net: (zone: string): string => `No net in ${inWords(zone)}.`,
+    kind: (tab: 'loop' | 'net', zone: string): string => `No ${SHELF_NAME[tab].toLowerCase()} in ${inWords(zone)}.`,
   },
   /** With a new one in the hand, over a zone where another lies half laid: a zone has one at a time. */
   rideBegun: (zone: string): string => `Finish the ride in ${inWords(zone)} first.`,

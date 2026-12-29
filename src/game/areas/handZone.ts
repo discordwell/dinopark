@@ -37,5 +37,5 @@ const tabOf = (t: Tool | SceneryKind | 'ride'): Extract<Tab, 'loop' | 'net' | 'g
 export function noneThere(isle: Isle, there: AreaReading, t: Tool | SceneryKind | 'ride'): string | null {
   const tab = tabOf(t), zone = areaName(isle, there.area.id)
   if (tab === null || tabsOf(isle, there).includes(tab)) return null
-  return tab === 'garden' ? SAY.noneIn.animals(zone, ANIMALS_FOR.garden) : tab === 'rides' ? SAY.noneIn.animals(zone, ANIMALS_FOR.rides(there)) : SAY.noneIn[tab](zone)
+  return tab === 'garden' ? SAY.noneIn.animals(zone, ANIMALS_FOR.garden) : tab === 'rides' ? SAY.noneIn.animals(zone, ANIMALS_FOR.rides(there)) : SAY.noneIn.kind(tab, zone)
 }

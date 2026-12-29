@@ -263,7 +263,7 @@ await driveBuild(6000, async (page, url) => {
         if (some === '' && (await has('garden'))) { await home(); await tray('garden'); await press('.ar .tools [data-action="shelf"][data-id="bench"]'); await step(0.3); await refuses('a bench', / needs an animal first\.$/, c) }
         if (some === '' && (await has('rides'))) { await home(); await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="lay"]'); await step(0.3); await refuses('a gondola', / needs (an animal|3 animals) first\.$/, c) }
         if (some === '' && (await has('net'))) { await home(); await tray('net'); await hold({ kind: 'mast' }); await step(0.3); await refuses('a mast', /^No net in .*\.$/, c) }
-        if (some === '' && (await has('loop'))) { await home(); await tray('loop'); await step(0.3); await refuses('a trail', /^No riding trail in .*\.$/, c) }
+        if (some === '' && (await has('loop'))) { await home(); await tray('loop'); await step(0.3); await refuses('a trail', /^No trail in .*\.$/, c) }
         await pensOn(id, (k) => -off(k))
         if (only('at the line')) await atLine()
         if (some === '') await finger()
