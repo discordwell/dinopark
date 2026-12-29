@@ -37,7 +37,7 @@ const watched = async (_page: Page | null, url: (file: string) => string): Promi
   })
   const from = Date.now()
   await page.goto(url(`index.html?${query}`))
-  await page.getByText('Click the view').first().waitFor({ timeout: 900_000 })
+  await page.getByText(/^Click (the view|to look around)/).first().waitFor({ timeout: 900_000 })
   console.log(`the night stood after ${((Date.now() - from) / 1000).toFixed(0)} s`)
   await page.evaluate(() => {
     const seen = window as unknown as { __seen: Seen }, zero = performance.now()
