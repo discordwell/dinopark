@@ -1687,7 +1687,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   })
   /** The whole island beside the card of its land. The map goes there once, as he turns to the land, and stands while he picks: it had moved again with the card, under his next press (2026-12-29). */
   function toLand(): void {
-    const to = scene.whole(aspect(), 0, Math.min(0.4, LAND_CARD_PX / innerWidth)), at = glide?.to ?? view
+    const to = scene.whole(aspect(), 0, Math.min(0.4, (LAND_CARD_PX * words()) / innerWidth)), at = glide?.to ?? view
     if (Math.hypot(at.x - to.x, at.z - to.z) > 4 || Math.abs(at.half - to.half) > 4) glideTo(to, 0.9)
   }
   scene.over3d.add(land.root)
