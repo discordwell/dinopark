@@ -550,10 +550,10 @@ function way(roof: Roof): Staffway {
 export const ways = { ribs: way('ribs'), cut: way('cut'), seam: way('seam') }
 
 // A shallow vault in the doors' own blue green, so that it is neither a walk nor a road from afar.
-// In every eight metres one skylight of five, in a dark frame: longer ones ran together into a lit track, and brighter ones were
-// the yellow dashes of a road (four who had never seen it, 2026-12-29). So by day a lamp's glimmer on a dim floor, no more.
-const crown = '#4fa3a4', haunch = '#31818b', slope = '#1c5f6f', ribInk = crown, frame = '#1a5363'
-const dim = '#5f8f8b', wall = '#2a6470', mark = '#33616a', glimmer = '#e9b259'
+// In every eight metres one skylight of five, in a dark frame, with a lit passage under it: longer ones ran together into a railway, and
+// with a dim floor it was a conveyor belt (strangers' first words, 2026-12-29; lit, near by: "a tunnel with lit windows in its roof").
+const crown = '#4fa3a4', haunch = '#31818b', slope = '#1c5f6f', ribInk = crown, frame = '#0f3a49'
+const floor = '#ffcb58', wall = '#8a6036', mark = '#bb782a', glimmer = '#ffcf54'
 const top = 0.4, glassX = 1.1, bay = 3.36, light = 2.5
 type Course = (x: number, y: number, d: number) => V
 const straight: Course = (x, y, d) => [x, y, -d]
@@ -591,7 +591,7 @@ function skylight(m: Cut, at: Course, a: number, b: number, kind: 'plain' | 'ben
   // A single pool of light, with a little reflected amber further
   // along the floor. Below the yard apron the wheel marks are inlaid.
   const glow = Math.min(1.76, halfLength * 0.64)
-  const w = flush ? 0.38 : 1.02, lampX = flush ? w : 0.36
+  const w = flush ? 0.38 : 1.02, lampX = flush ? w : 0.7
   lamp(m, () => ribbon(glimmer, -lampX, 0.03, lampX, 0.03, glow))
   for (const s of [-1, 1]) {
     const h = flush ? 0.03 : 0.055, z = s * halfLength
@@ -604,7 +604,7 @@ function skylight(m: Cut, at: Course, a: number, b: number, kind: 'plain' | 'ben
       m.tri(paper, pane(-1.01, 0.37, glint - 0.38), pane(-1.01, 0.37, glint), pane(-0.19, 0.37, glint + 0.74))
     }
     const bar = s * halfLength * 0.39
-    m.quad(crown, pane(-glassX, top, bar - 0.046), pane(glassX, top, bar - 0.046),
+    m.quad('#ffe691', pane(-glassX, top, bar - 0.046), pane(glassX, top, bar - 0.046),
       pane(glassX, top, bar + 0.046), pane(-glassX, top, bar + 0.046))
   }
 }
