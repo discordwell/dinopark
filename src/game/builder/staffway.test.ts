@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { STAFFWAY_LOOKS, runOf } from '../../assets/looks/brochure/staffway/index.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
-import { isLane, penEnds, type FbPark } from '../../core/frontback/park.ts'
+import { W, isLane, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { keeperSteps } from '../../core/frontback/rules.ts'
 import { testPlace } from '../../../tools/look/staffway-park.ts'
@@ -10,7 +10,7 @@ import { playRunning } from '../../core/running/play.ts'
 import { tickRun } from '../../core/running/step.ts'
 import { laneKeeper } from '../running/people.ts'
 import { fbEntities, penEntities } from './fbScene.ts'
-import { chooseStaffway, doorstep, litWays, seenThere, staffwayOf } from './staffway.ts'
+import { belowAt, chooseStaffway, doorstep, litWays, seenThere, staffwayOf } from './staffway.ts'
 
 const park = parkAtRound(3, 'careful', 5), lanes = [...park.kind].filter((k) => isLane(k)).length
 const ROAD = /^(ground\.service-road|fence\.service|gate\.keeper)$/, BELOW = /^staff\./
@@ -93,6 +93,27 @@ describe('the keepers’ tunnels', () => {
     expect(at.size).toBeGreaterThan(2)
     expect(below).toBeGreaterThan(above / 2)
     for (const p of run.park.pens) { const d = doorstep(p); expect(seenThere(run.park, d.x, d.z)).toBe(true) }
+  })
+
+  it('show a keeper on his way where the sky is over it, and nowhere else', () => {
+    chooseStaffway('inside')
+    const { park: p, at } = testPlace(), z = (at.y + 0.5) * 24, seen = (x: number) => belowAt(p, x * 24, z) !== null
+    // Between the mouth and the walk, the walk and the hotel, the bed and the walk round the pen.
+    expect([4.5, 5.2, 6.5, 11.5, 12.2].map(seen)).toEqual([true, true, true, true, true])
+    // Under the walk, the hotel, the bed.
+    expect([5.5, 7.3, 8.5, 9.9, 10.5, 12.5].map(seen)).toEqual([false, false, false, false, false, false])
+    // He goes on without a jump, round a bend too: in a quarter of a metre's way hardly farther than that.
+    const at_ = (c: number) => ({ x: (xOf(c) + 0.5) * 24, z: (yOf(c) + 0.5) * 24 }), lane = (c: number) => isLane(park.kind[c]!)
+    let bends = 0
+    for (const [c] of [...park.kind].entries()) for (const [a, b] of [[c - 1, c + W], [c - 1, c + 1]] as const) {
+      if (![a, b, c].every(lane)) continue
+      const way = [a, c, b].map(at_), steps = [0, 1].flatMap((leg) => Array.from({ length: 48 }, (_, i) => { const [f, t] = [way[leg]!, way[leg + 1]!]; return belowAt(park, f.x + ((t.x - f.x) * (i + 48 * (1 - leg))) / 96, f.z + ((t.z - f.z) * (i + 48 * (1 - leg))) / 96) }))
+      steps.forEach((s, i) => { const n = steps[i + 1]; if (s && n) expect(Math.hypot(s.x - n.x, s.z - n.z), `${a} ${c} ${b} at ${i}`).toBeLessThan(0.6) })
+      if (b === c + W && steps.every(Boolean)) bends++
+    }
+    expect(bends).toBeGreaterThan(0)
+    chooseStaffway('b')
+    expect(belowAt(p, 4.5 * 24, z)).toBeNull()
   })
 
   it.each(STAFFWAY_LOOKS)('are fewer things to draw than the road was, in look %s', (look) => {

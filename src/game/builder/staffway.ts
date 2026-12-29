@@ -20,6 +20,7 @@ let asked: Asked | null = null, lines = new WeakMap<FbPark, Map<number, readonly
 export function chooseStaffway(word: string | null): void {
   const [look, ...road] = word?.split('.') ?? []
   lines = new WeakMap()
+  above = new WeakMap()
   asked = STAFFWAY_LOOKS.includes(look as StaffwayLook) ? { look: look as StaffwayLook, road: new Set(road.map(Number)) } : null
 }
 /** The look the tunnels have; null: the staff paths are roads. */
@@ -170,15 +171,15 @@ function lineOf(park: FbPark, of: number): EntityView[] {
 }
 
 /** Metres from a door and from a mouth within which keepers are seen; between them they are below. */
-const SEEN = { door: 9, mouth: 13 } as const
-const above = new WeakMap<FbPark, readonly (Disc & { readonly pen?: number })[]>()
+const SEEN = { door: 9, mouth: 13, /** Where one sees on down into it. */ arch: 5 } as const
+let above = new WeakMap<FbPark, readonly (Disc & { readonly pen?: number })[]>()
 /** Whether whoever goes by the staff paths is above the ground at a place. */
 export function seenThere(park: FbPark, x: number, z: number): boolean {
   if (!asked) return true
   let at = above.get(park)
   if (!at) above.set(park, (at = [
     ...park.pens.flatMap((p) => { if (penEnds(p).back < 0) return []; if (!fromBelow(p.id)) return wayOf(park, p).map((c) => ({ ...middle(c), r: M })); const { x, z } = doorstep(p); return [{ x, z, r: SEEN.door }] }),
-    ...park.buildings.filter((b) => b.kind !== 'visitorCenter' && doorOf(b) >= 0).map((b) => ({ ...middle(doorOf(b)), r: SEEN.mouth })),
+    ...park.buildings.filter((b) => b.kind !== 'visitorCenter' && doorOf(b) >= 0).map((b) => ({ ...middle(doorOf(b)), r: insideOf(asked!.look) ? SEEN.arch : SEEN.mouth })),
   ]))
   return at.some((d) => (d.x - x) ** 2 + (d.z - z) ** 2 < d.r * d.r)
 }
@@ -190,17 +191,27 @@ export function belowAt(park: FbPark, x: number, z: number): { readonly x: numbe
   if (!within) return null
   const c = Math.floor(z / M) * W + Math.floor(x / M), run = runs(park).get(c)
   if (!run) return null
-  const at = middle(c), [dx, dz] = [x - at.x, z - at.z], arm = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0, open = run[arm], far = Math.max(Math.abs(dx), Math.abs(dz))
-  if (!open || far < open[0] || far > open[1]) return null
-  return lifted(x - (arm % 2 ? 0 : within.aside), z - (arm % 2 ? within.aside : 0), within.deep)
+  const at = middle(c), [dx, dz] = [x - at.x, z - at.z], arm = run.runs === 'x' || (run.runs === null && Math.abs(dx) > Math.abs(dz)) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0, open = run.sky[arm], far = Math.max(Math.abs(dx), Math.abs(dz))
+  if (!open || far < open[0] + (open[0] ? CLEAR : 0) || far > open[1] - (open[1] < M / 2 || run.shut & (1 << arm) ? CLEAR : 0)) return null
+  // Along the wall away from the eye; round a bend from the one to the other.
+  const own = run.runs === null ? 0.5 + 0.5 * Math.min(1, far / BEND) : 1, [byX, byZ] = arm % 2 ? [1 - own, own] : [own, 1 - own]
+  return lifted(x - within.aside * byX, z - within.aside * byZ, within.deep)
 }
-const opens = new WeakMap<FbPark, ReadonlyMap<number, Run['sky']>>()
-function runs(park: FbPark): ReadonlyMap<number, Run['sky']> {
+/** Metres from where the ground closes over a tunnel within which nobody is seen in it any more: he is as good as under it; and those of a bend. */
+const CLEAR = 2, BEND = 6
+/** A square of it: what lies open, the arms beyond which the next one is closed, and the way it runs; null where it turns or forks. */
+interface Below { readonly sky: Run['sky']; readonly shut: number; readonly runs: 'x' | 'z' | null }
+const opens = new WeakMap<FbPark, ReadonlyMap<number, Below>>()
+function runs(park: FbPark): ReadonlyMap<number, Below> {
   let out = opens.get(park)
   if (!out) {
     const rails = new Set(roundPens(park).map(({ cell, to }) => `${cell}:${to}`)), ground = groundBelow(park), below = (c: number): boolean => isLane(ground[c]!)
-    const all = new Map<number, Run['sky']>()
-    for (let c = 0; c < ground.length; c++) if (below(c) && park.terrain[c] !== 'water') all.set(c, skyOver(park, c, 15, rails))
+    const all = new Map<number, Below>(), skies = new Map<number, Run['sky']>()
+    for (let c = 0; c < ground.length; c++) if (below(c) && park.terrain[c] !== 'water') skies.set(c, skyOver(park, c, 15, rails))
+    for (const [c, sky] of skies) {
+      const mask = joinMask(c, below)
+      all.set(c, { sky, shut: TURNS.reduce((n, t, i) => (mask & (1 << i) && skies.get(c + TO[t][0] + TO[t][1] * W)?.[(i + 2) % 4]?.[1] !== M / 2 ? n | (1 << i) : n), 0), runs: !(mask & 5) ? 'x' : !(mask & 10) ? 'z' : null })
+    }
     opens.set(park, (out = all))
   }
   return out
