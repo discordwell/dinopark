@@ -31,6 +31,7 @@ import { areaName, areaOf, inWords, waysOn, type Area, type Isle, type Range } f
 import { placeOnIsle } from '../../core/journey/place.ts'
 import { USE, type Use } from '../../core/data/squares.ts'
 import { TOWER_ICON } from '../builder/towerIcon.ts'
+import { TOWER_HAND } from '../../core/view/towerHand.ts'
 import { LAND } from './landWords.ts'
 import { forSale, kinOf, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
@@ -147,7 +148,7 @@ export interface UiModel {
   /** Under what is in hand: its best place here, or the one thing that would make one (areasWords.ts ROOM_SAYS); null while that is being looked for. */
   readonly room: RoomSays | null
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
-  readonly signs: readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[]
+  readonly signs: readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number; /** What a click on it does. */ readonly act?: string }[]
   /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
   /** What was sold off a range this month and can be had back: whose, how many and what it costs. */
   readonly herdSold: { readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind; readonly n: number; readonly m: number } | null
@@ -282,7 +283,8 @@ const CSS = `
 .ar .card .stars i{font-style:normal;color:#ffca28;-webkit-text-stroke:1px #123849}
 .ar .card .coat{width:20px;height:20px;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .ar .card .coat.on{outline:3px solid var(--gold)}
-.ar .tip{position:absolute;pointer-events:none;background:var(--stock);border:2px solid var(--ink);border-left:6px solid var(--gold);border-radius:7px;padding:4px 9px;font-weight:600;width:max-content;max-width:330px;line-height:1.25;box-shadow:2px 3px 0 #0326334d;z-index:5}
+/* Its edge is red for a no and for nothing else: what is only advice looked like a refusal (2026-12-29). */
+.ar .tip{position:absolute;pointer-events:none;background:var(--stock);border:2px solid var(--ink);border-left:6px solid var(--ink);border-radius:7px;padding:4px 9px;font-weight:600;width:max-content;max-width:330px;line-height:1.25;box-shadow:2px 3px 0 #0326334d;z-index:5}
 .ar .tip div+div{margin-top:2px}
 .ar .tip.no{border-left-color:#ed4034}
 .ar .tip div:first-child{font-weight:800}
@@ -291,7 +293,7 @@ const CSS = `
 /* While something is in hand a sign over the ground is read and not clicked: a click on one threw a half-drawn loop away (breeds-1). */
 .ar .chips.busy .chip{pointer-events:none;opacity:.62}
 /* And the asks at the side give the ground they lie over back to whoever builds there. */
-.ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}
+.ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}.ar .chips .chip.here.does{pointer-events:auto;cursor:pointer}
 .ar .chip.empty{border-style:dashed}
 /* It is seen as it comes: "clicked before I read", and $9.7M back stood there for him (day-4, D137). */
 @keyframes ar-just{0%{transform:translateX(-24px)}55%{transform:translateX(7px)}100%{transform:none}}
@@ -559,7 +561,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const finds = (area: HeartId, who: Pick<FbPen, 'id' | 'species' | 'coat' | 'genes' | 'name'>): string => `<button class="tile" data-a="find" data-area="${area}" data-id="${who.id}" title="${esc(`${names(who.species)}${area === m.active ? '' : `, at ${inWords(areaName(m.isle, area))}`}`)}"><div class="ic">${head(who.species, who.coat, who.genes)}</div><span>${esc(who.name)}</span></button>`
       if (ours.length || free.length) body += `<div class="sub">Find your animals</div><div class="crates">${zooPlaces(m.isle).map((o) => (o === null ? '<div class="tile gone"></div>' : finds(o.area, o.pen))).join('')}${free.map((l) => finds(l.area.id, l.who)).join('')}</div>`
     } else if (m.tab === 'build') {
-      body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m) + tile({ kind: 'tower' }, TOWER_ICON, BUTTON.tower, TOWER.priceM[0], m) + tile({ kind: 'building', what: 'yard' }, icons.yard, PART_NAME.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
+      body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m) + tile({ kind: 'tower' }, TOWER_ICON, BUTTON.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, icons.yard, PART_NAME.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
       const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
       if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : SAY.planes}${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
       body += hostSwitch(m.isle)
@@ -693,7 +695,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     cardAt = host.querySelector('.run-animal:not([hidden]):not(.near)')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
-    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}${m.whole ? ' far' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
+    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}${m.whole ? ' far' : ''}${s.act ? ' does' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2), s.act ? { a: s.act } : {})
     // The eggs that wait for him, over their house in every zone; not while he draws land.
     if (!m.opens && !m.looking && !m.land) for (const s of broodSigns(m.reading.areas, m.active, m.whole, m.young.calls)) { const at = m.toScreen(s.at.x, s.at.z, s.at.y); pin(s.key, s.cls, s.html, { x: at.x, y: at.y - s.up }, s.does) }
     // As the page opens he sees his island, and not what the rest of it costs.
@@ -866,9 +868,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const p = houseBy(a.area, i.key)
         if (p) { place(p.y * 30 + p.x, p.w, p.d); html = houseHtml(a.area, i.key, x) }
       } else if (i.kind === 'loop' && a.ride) {
-        const g = a.area.ride![0]!
-        place(g, 4)
-        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button></div>`
+        // Beside all of the trail: it lay over half of it.
+        const xs = a.area.ride!.map((c) => c % 30), ys = a.area.ride!.map((c) => Math.floor(c / 30)), x0 = Math.min(...xs), y0 = Math.min(...ys)
+        place(y0 * 30 + x0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1)
+        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
       } else if (i.kind === 'building') {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {

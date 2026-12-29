@@ -16,7 +16,7 @@ import { PIECE_ID } from '../../core/areas/site.ts'
 import { looseBy } from '../../core/areas/roamers.ts'
 import { houseName } from '../../core/areas/resortNames.ts'
 import { inWords, type Area, type Range } from '../../core/areas/state.ts'
-import { HOLD, LOUD, NET, WISH, heartOf, kindOf, type HeartId, type LetterId, type PieceKind, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
+import { HOLD, LOUD, NET, RIDE, WISH, heartOf, kindOf, type HeartId, type LetterId, type PieceKind, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Where } from '../../core/areas/where.ts'
@@ -398,10 +398,15 @@ export const SAY = {
 
   },
   feeds: (names: readonly string[]): string => `Feeds ${names.join(', ')}`,
-  loop: 'Click to lay the trail, right click to undo.',
+  loop: 'Right click to undo.',
   /** In the hand before the first click: he had laid it from the wrong side (day-4, D134). */
   loopFrom: 'From the red arch to the blue',
-  noWay: 'No way through: right click to undo',
+  /** On the sign over what stands on the place marked for it: a click sets it down there. */
+  buildHere: (m: string): string => `Build here ${m}`,
+  /** The squares of a trail so far, for as long as they are too few; the least was told only at its end, after three routes laid for one (2026-12-29). */
+  trailCount: (n: number): string => `${n < RIDE.least ? `${n} of ${RIDE.least}` : n} squares`,
+  noWay: 'No way through',
+  ownWay: 'Your trail is in the way.',
 
   give: 'Drag over the squares to remove.',
   town: 'You own the town: no more lease.',

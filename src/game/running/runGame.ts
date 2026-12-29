@@ -42,7 +42,7 @@ import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import { createCarerStands } from './carerStands.ts'
 import { PAGE_PRINT, createFrontPage } from './frontPage.ts'
 import { createPageBoard } from './pageBoard.ts'
-import { SCREEN_UP } from '../../gfx/rigs/iso.ts'
+import { SCREEN_UP, stepFor } from '../../gfx/rigs/iso.ts'
 import { pageAsks } from '../../core/running/firstPage.ts'
 import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
@@ -86,7 +86,7 @@ import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
-import { asideFrom, intoRoom, underPanel, type Rect } from '../builder/boxPlace.ts'
+import { asideFrom, inSight, intoRoom, underPanel, type Rect } from '../builder/boxPlace.ts'
 import { pointsOff } from '../builder/edgeMark.ts'
 import { createSlides } from '../builder/slides.ts'
 import { keepOwnWay, knowsToSlide, nowKnowsToSlide, ownWayKept } from '../front/settings.ts'
@@ -152,7 +152,7 @@ import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { HEDGE_NEED, PLATE } from '../../core/view/gardenWords.ts'
 import { bareOfPlate } from '../../core/frontback/scenery.ts'
-import { createGardenHand } from './gardenHand.ts'
+import { HEDGE_VIEW, createGardenHand } from './gardenHand.ts'
 import { besidePanel, createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
@@ -772,6 +772,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     carer: (pen, who) => { if (penById(run.park, pen)?.carer !== who) doAct({ type: 'carer', id: pen, who }) },
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
+    hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
@@ -806,6 +807,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     screen.shift(dx, dy)
   }
   const penBox = (p: FbPen): Rect | null => boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.pageOf((xOf(p.corner) + i! * sideOf(p)) * M, (yOf(p.corner) + j! * sideOf(p)) * M)))
+  /** With the works its guests see, which are crossed out on the ground: its card lay over them (2026-12-29). */
+  const withWorks = (p: FbPen): Rect | null => {
+    const own = penBox(p), read = reading(run.park).pens.find((q) => q.pen.id === p.id), seen = read?.lack === 'eye' ? read.spoiledBy.map((c) => screen.pageOf(cellCentre(c).x, cellCentre(c).z)) : []
+    return own && boxOf([{ x: own.left, y: own.top }, { x: own.right, y: own.bottom }, ...seen.flatMap(({ x, y }) => [{ x: x - 14, y: y - 14 }, { x: x + 14, y: y + 14 }])], 0)
+  }
   /** What the bar and its tray leave of the window. */
   function roomNow(): Rect {
     return roomOver()
@@ -814,6 +820,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   function clears(end: number): void {
     const { dx, dy } = intoRoom(roundIt(end).map(cellCentre).map((p) => screen.pageOf(p.x, p.z)), roomNow())
     screen.shift(dx, dy)
+  }
+  /** The map to the gold squares he is asked to fill, them in its middle; it stays where it is as long as it is near enough and all of them are in sight. */
+  function leadsTo(places: readonly { readonly x: number; readonly z: number }[]): void {
+    if (!places.length || (screen.half() <= HEDGE_VIEW && places.every((p) => { const at = screen.pageOf(p.x, p.z); return inSight(at, roomNow()) && !screen.covered(at.x, at.y) }))) return
+    screen.look(places.reduce((n, p) => n + p.x, 0) / places.length, places.reduce((n, p) => n + p.z, 0) / places.length, stepFor(HEDGE_VIEW))
   }
   /** On the town's last day the ride that goes last has one of his on its front all day. */
   const faceNow = (): { readonly ride: number; readonly species: SpeciesId } | null => { const d = lastDayNow(run), p = d?.face == null ? undefined : penById(run.park, d.face); return d && d.ride !== null && p ? { ride: d.ride, species: p.species } : null }
@@ -1690,7 +1701,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null, held !== null || garden.holding() !== null || rides.holding())
-    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, shownPen.id), undefined, rowOf(run, shownPen.id)) : null, shownPen ? penBox(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
+    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, shownPen.id), undefined, rowOf(run, shownPen.id)) : null, shownPen ? withWorks(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)

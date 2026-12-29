@@ -43,6 +43,8 @@ export interface No {
 }
 
 interface Box { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+/** What stands beside the pointer about the thing in his hand: "Needs at least 14 squares." lay over the count of them (2026-12-29). */
+const HINTS = '.run-hand, .ar .tip'
 /** Pixels between it and what it is about, and the least it stands off the window's edge. */
 const GAP = 12, EDGE = 8
 
@@ -90,13 +92,18 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
   window.addEventListener('pointermove', onMove, { capture: true })
   window.addEventListener('keydown', onKey, { capture: true })
   window.addEventListener('click', onClick, { capture: true })
+  const hints = (): readonly HTMLElement[] => [...host.overlay.querySelectorAll<HTMLElement>(HINTS)].filter((e) => !e.hidden && e.offsetWidth > 0)
+  const meets = (a: Box, b: Box): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
   const show = (why: string): void => {
     if (el.textContent !== why) el.textContent = why
     el.hidden = false
     left = Math.max(FB_VIEW.reactSeconds, why.length / FB_VIEW.readCharsPerSecond)
     const { on, panel } = at ?? { on: { left: innerWidth / 2, top: innerHeight / 2, right: innerWidth / 2, bottom: innerHeight / 2 }, panel: { left: innerWidth / 2, top: 0, right: innerWidth / 2, bottom: 0 } }
-    const w = wide(el), h = tall(el), side = panel.right + GAP + w <= innerWidth - EDGE ? 'right' : 'left', middle = (on.top + on.bottom) / 2
-    const x = side === 'right' ? panel.right + GAP : Math.max(EDGE, panel.left - GAP - w), y = Math.min(innerHeight - EDGE - h, Math.max(EDGE, middle - h / 2))
+    const w = wide(el), h = tall(el), middle = (on.top + on.bottom) / 2, level = Math.min(innerHeight - EDGE - h, Math.max(EDGE, middle - h / 2)), taken = hints().map(boxOf)
+    const after = panel.right + GAP, before = panel.left - GAP - w, free = (x: number): boolean => !taken.some((b) => meets({ left: x, top: level, right: x + w, bottom: level + h }, b))
+    const side = after + w <= innerWidth - EDGE && (free(after) || before < EDGE || !free(before)) ? 'right' : 'left', x = side === 'right' ? after : Math.max(EDGE, before)
+    // With the hint on both sides, over it.
+    const y = free(x) ? level : Math.max(EDGE, Math.min(...taken.map((b) => b.top)) - GAP - h)
     el.className = `dp-no ${side}`
     el.style.setProperty('--tail', px(Math.min(h - 20, Math.max(4, middle - y - 9))))
     el.style.transform = `translate(${px(x)}, ${px(y)})`
@@ -111,11 +118,18 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
     },
     say(why) {
       host.sound()
+      // Said already, in red beside the thing in his hand.
+      if (hints().some((e) => e.textContent.includes(why.replace(/\.$/, '')))) return
       show(why)
     },
     pointed: () => (el.hidden ? whyOf(host.overlay.querySelector(GREY.split(',').map((g) => `${g}:hover`).join())) : null),
     at: () => pointer,
-    frame(seconds) { if (!el.hidden && (left -= seconds) <= 0) el.hidden = true },
+    frame(seconds) {
+      if (el.hidden) return
+      left -= seconds
+      // He has gone on, and what is in his hand has come under it.
+      if (left <= 0 || hints().some((e) => meets(boxOf(e), boxOf(el)))) el.hidden = true
+    },
     dispose() {
       window.removeEventListener('pointerdown', onDown, { capture: true })
       window.removeEventListener('pointermove', onMove, { capture: true })

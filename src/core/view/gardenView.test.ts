@@ -75,7 +75,7 @@ describe('the gold spots', () => {
       // The hand names everybody it would do it for (day-4, D159).
       const { kind } = row.put[0]!, told = [...park.kind.keys()].flatMap((c) => {
         const lay: Decor = { type: 'decor', put: [{ ...row.put[0]!, spot: cornerSpot(c) }], take: [] }, out = act(park, lay)
-        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (l.text.startsWith('Fill the gold squares') ? [l.text] : [])) : []
+        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (/^\d+ more .* staff areas from/.test(l.text) ? [l.text] : [])) : []
       })[0]
       expect(told).toContain(row.name)
       for (const p of reading(park).pens) if (p.spoiledBy.length && !reading(after).pens.find((q) => q.pen.id === p.pen.id)!.spoiledBy.length) expect(told).toContain(p.pen.name)
