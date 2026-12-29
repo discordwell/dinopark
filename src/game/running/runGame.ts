@@ -14,13 +14,13 @@ import type { Case, CaseKind } from '../../core/control/state.ts'
 import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import type { Need } from '../../core/frontback/players.ts'
 import { viewsLost } from '../../core/frontback/laneOff.ts'
-import { STAR_ROUND, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
-import { palette } from '../../core/frontback/view.ts'
+import { STAR_ROUND, hasKeepers, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
+import { palette, type Part } from '../../core/frontback/view.ts'
 import { MONTH_TICKS, dateOf, ofMonth } from '../../core/running/clock.ts'
 import { moreDraw, roomLeft, type More } from '../../core/running/advice.ts'
 import { comingNow, dueEscape } from '../../core/running/escapes.ts'
 import { UNREST } from '../../core/data/breaks.ts'
-import { rowOf, stormIn, threatRows } from '../../core/view/threatRows.ts'
+import { fenceRows, rowOf, stormIn, threatRows } from '../../core/view/threatRows.ts'
 import { isStorming } from '../../core/running/storm.ts'
 import { isGift } from '../../core/running/offers.ts'
 import { askOf } from '../../core/running/rounds.ts'
@@ -965,18 +965,19 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.close()
       look(Number(key))
       if (how === 'move') { inspecting = Number(key); return }
-      takes('yard')
+      takes({ type: 'building', kind: 'yard' })
     },
     closes(shut) { if (take({ tick: run.tick, kind: 'storm', shut })) sound?.play('ui.click') },
-    station() { rides.close(); takes('station') },
+    station() { rides.close(); takes({ type: 'building', kind: 'station' }) },
   })
-  /** A house in the hand, for whatever the Threat window has asked for one. */
-  const takes = (kind: 'yard' | 'station'): void => {
+  /** A house or an animal in the hand, for whatever a window has asked for one. */
+  const takes = (part: Part): void => {
     rides.putDown()
     garden.putDown()
     inspecting = null
     tab = 'animals'
-    held = { kind: 'part', part: { type: 'building', kind } }
+    held = { kind: 'part', part }
+    if (part.type === 'pen') turn = goodSpot(run.park, part.species)?.turn ?? turn
     sound?.play('ui.pick', 0.7)
   }
   /** What wants to be seen and has not taken the view with it: whoever is out, or is named by THREAT while its card is open. An eye at the window's edge points there, and a click on it goes there. */
@@ -1157,6 +1158,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.close()
       inspecting = pen
     },
+    takes(species) { if (building()) takes({ type: 'pen', species, fence: 'wire' }) },
     threat() {
       const t = threatView(run)
       if (!t || !building()) return
@@ -1223,10 +1225,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     for (const s of saidInOrder(heard)) if ('chat' in s) chat.push({ text: s.chat.text })
   }
-  /** While the letter that brings the keepers lies there unopened: the lanes it lays, what they take of its money, and what they spoil or cut. */
+  /** While the letter that brings the keepers lies there unopened, and no hundredth guest has brought them before it: the lanes it lays, what they take of its money, and what they spoil or cut. */
   let laneKept: { readonly of: FbPark; readonly out: { readonly cells: readonly number[]; readonly says: string } | null } | null = null
   const lanesAhead = (): { readonly cells: readonly number[]; readonly says: string } | null => {
-    if (run.sealed?.round !== STAR_ROUND.kept || run.stage !== 'rounds') return null
+    if (run.sealed?.round !== STAR_ROUND.kept || hasKeepers(run.park) || run.stage !== 'rounds') return null
     if (laneKept?.of !== run.park) {
       const { park } = run, laid = withLanesToCome(park), cells = [...laid.kind.keys()].filter((c) => isLane(laid.kind[c]!) && !isLane(park.kind[c]!))
       laneKept = { of: park, out: cells.length ? { cells, says: LANES_COME(namesOf(viewsLost(park, laid).map((id) => penById(park, id)?.name ?? '')), cutBy(park, laid, { path: [], lane: cells })?.what ?? null) } : null }
@@ -1577,7 +1579,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // For whoever does as well without it the gold is there when he asks (R407).
     own.hand(free && held ? JSON.stringify(held) : null, asks)
     const golden = own.shows(), gold = kind ? goodSpot(park, kind) : null
-    const unfed = kind !== null && held !== null && park.round >= STAR_ROUND.kept && gold?.fed === false && litFor(park, held, TURNS).near.length === 0
+    const unfed = kind !== null && held !== null && hasKeepers(park) && gold?.fed === false && litFor(park, held, TURNS).near.length === 0
     const tower = held || spoken.quiet ? null : towerNeed(park, need, screenAdvice(park).click)
     /** His one need in words (R328): what the purse alone brings is not said again for some days, and then the day's own count stands there. */
     const screen_ = need.kind === 'eye' ? screenKind(park, need.pen) : null
@@ -1725,7 +1727,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (free) place.frame((id) => emptyOf(run.park, id) ?? null, (g) => penBox(g.empty.pen), seconds)
     if (free) sold.frame(gone, () => gone?.priceM ?? 0, seconds)
     if (inspecting !== null || rides.showing() || evening.isOpen()) threatens.close()
-    threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run) : [], of: (key) => rowOf(run, Number(key)), cashM: cashOf(run), storm: stormIn(run) } : null, seconds)
+    threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run) : [], pens: () => fenceRows(run), of: (key) => rowOf(run, Number(key)), cashM: cashOf(run), storm: stormIn(run) } : null, seconds)
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
     const comes = furtherRow(run)

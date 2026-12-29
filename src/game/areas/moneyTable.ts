@@ -53,25 +53,41 @@ export function thingIs(isle: Isle, t: Holding): { readonly name: string; readon
   return { name: p.name, icon: animalHead(p.species, p.coat ?? null, p.genes) }
 }
 
+/**
+ * Millions to a tenth, so that they add up to `sum` as it is written: each is one of its own two nearest tenths, those with the most left over the upper one. A row and a column of numbers
+ * rounded each by itself were a tenth out here and there, over a table somebody read twice for that (e13 of the fifteen jobs, 2026-12-29).
+ */
+export function tenths(all: readonly number[], sum: number): readonly number[] {
+  const down = all.map((n) => Math.floor(n * 10 + 1e-6)), left = Math.round(sum * 10) - down.reduce((n, d) => n + d, 0)
+  const up = new Set([...all.keys()].sort((a, b) => all[b]! * 10 - down[b]! - (all[a]! * 10 - down[a]!) || a - b).slice(0, Math.max(0, left)))
+  return down.map((d, i) => (d + Number(up.has(i))) / 10)
+}
+
 export interface MoneyTable {
+  /** It is opened: whatever loses money is seen at once, and the rest is as he left it. */
+  opens(): void
   draw(isle: Isle, r: IsleReading): string
   /** A press on something in it. */
   press(of: DOMStringMap): void
 }
 export function createMoneyTable(goes: (t: Holding) => void): MoneyTable {
   const open = new Set<HeartId | 'losers'>()
-  const m = (n: number): string => (Math.abs(n) < 0.05 ? '' : Math.abs(n).toFixed(1)), left = (n: number, bad: boolean): string => `<b class="${bad ? 'bad' : n < -0.05 ? '' : 'good'}">${n < 0 && m(n) ? '−' : '+'}${m(n) || '0.0'}</b>`
+  // What stands in "brings" can be less than nothing: "1.0 0.5 −1.5" beside the guards had lost its sign (e13).
+  const m = (n: number): string => (Math.abs(n) < 0.05 ? '' : `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`), left = (n: number, bad: boolean): string => `<b class="${bad ? 'bad' : n < -0.05 ? '' : 'good'}">${n > -0.05 ? '+' : ''}${m(n) || '0.0'}</b>`
   // Of a thing red is what he can do something about, its name and its number: the hotel that came with the island cannot be sold, and both are black.
   const sums = (inM: number, outM: number, bad = inM - outM < -0.05): string => `<span>${m(inM)}</span><span>${m(outM)}</span>${left(inM - outM, bad)}`
+  const own = (n: number): number => Math.round(n * 10) / 10
   const plain = (name: string, outM: number): string => `<div class="line"><i></i><span>${esc(name)}</span>${sums(0, outM)}</div>`
-  const thing = (isle: Isle, b: Brings): string => { const { name, icon } = thingIs(isle, b); return `<button class="line thing${losesMoney(b) ? ' loses' : ''}" data-money="goes" data-area="${b.area}" data-kind="${b.kind}" data-id="${b.id}"><i>${icon}</i><span>${esc(name)}</span>${sums(b.bringsM, b.costsM, losesMoney(b))}</button>` }
+  const thing = (isle: Isle, b: Brings): string => { const { name, icon } = thingIs(isle, b); return `<button class="line thing${losesMoney(b) ? ' loses' : ''}" data-money="goes" data-area="${b.area}" data-kind="${b.kind}" data-id="${b.id}"><i>${icon}</i><span>${esc(name)}</span>${sums(own(b.bringsM), own(b.costsM), losesMoney(b))}</button>` }
   return {
+    opens() { open.add('losers') },
     draw(isle, r) {
       const all = eachBrings(isle), losers = all.filter(losesMoney).sort((p, q) => p.leavesM - q.leavesM), guardsM = r.areas.reduce((n, a) => n + a.guardsM, 0)
+      const loanM = isle.loanM ? isle.loanM * LOAN.dayShare : 0, inM = own(r.takesM), outM = own(inM - own(r.takesM - r.costsM)), takes = tenths(r.areas.map((a) => a.takesM), inM), costs = tenths([...r.areas.map((a) => a.costsM - a.guardsM), guardsM, r.leaseM, loanM], outM), [guards, lease, loan] = costs.slice(r.areas.length) as [number, number, number]
       return `<div class="line head"><i></i><span>$M a month</span><span>brings</span><span>costs</span><i></i></div><div class="rows">` +
         (losers.length ? `<button class="line zone losers${open.has('losers') ? ' open' : ''}" data-money="open" data-area="losers" aria-expanded="${open.has('losers')}"><i>${ARROW}</i><span>${LOSERS(losers.length)}</span></button>${open.has('losers') ? losers.map((b) => thing(isle, b)).join('') : ''}` : '') +
-        r.areas.map(({ area, takesM, costsM, guardsM: g }) => `<button class="line zone${open.has(area.id) ? ' open' : ''}" data-money="open" data-area="${area.id}" aria-expanded="${open.has(area.id)}"><i>${ARROW}</i><span>${esc(nameOf(area))}</span>${sums(takesM, costsM - g)}</button>${open.has(area.id) ? all.filter((b) => b.area === area.id).map((b) => thing(isle, b)).join('') : ''}`).join('') +
-        `${guardsM > 0 ? plain(SAY.guards, guardsM) : ''}${plain('The lease', r.leaseM)}${isle.loanM ? plain('Loan interest', isle.loanM * LOAN.dayShare) : ''}<div class="line sum"><i></i><span>Total</span>${sums(r.takesM, r.costsM)}</div></div>`
+        r.areas.map(({ area }, i) => `<button class="line zone${open.has(area.id) ? ' open' : ''}" data-money="open" data-area="${area.id}" aria-expanded="${open.has(area.id)}"><i>${ARROW}</i><span>${esc(nameOf(area))}</span>${sums(takes[i]!, costs[i]!)}</button>${open.has(area.id) ? all.filter((b) => b.area === area.id).map((b) => thing(isle, b)).join('') : ''}`).join('') +
+        `${guardsM > 0 ? plain(SAY.guards, guards) : ''}${plain('The lease', lease)}${isle.loanM ? plain('Loan interest', loan) : ''}<div class="line sum"><i></i><span>Total</span>${sums(inM, outM)}</div></div>`
     },
     press({ money, area, kind, id }) {
       const zone = area as HeartId

@@ -29,7 +29,7 @@ import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
 import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
 import { landSays } from '../../core/view/landSays.ts'
-import { STAR_ROUND } from '../../core/frontback/rules.ts'
+import { STAR_ROUND, hasKeepers } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
@@ -687,7 +687,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // From the first lanes on, before the star for it comes.
       const early = park.round < STAR_ROUND.unspoilt, mine = h.held.kind === 'moving' ? h.held.id : park.nextId
       const fronts = (early ? viewsLost(park, after) : viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null)).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
-      const spoils = park.round >= STAR_ROUND.kept ? [...(early ? worksBy(after).get(mine) ?? [] : pr.spoiledBy), ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
+      const spoils = hasKeepers(park) ? [...(early ? worksBy(after).get(mine) ?? [] : pr.spoiledBy), ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
       const gain = shownGain(park, pr)
 
       if (gain.ticket) {
@@ -1124,10 +1124,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         sirenShown = sirenPen
       }
 
-      // The lab's lanes, laid for the pens already standing when Series A opens, are drawn being laid from its
+      // The lab's lanes, laid for the pens already standing as the keepers come, are drawn being laid from its
       // door, with the advisor's word for them (stranger G: "a track I did not build").
       let lanes = Infinity
-      if (m.park.round === STAR_ROUND.kept && lanesLaidFor !== m.park.round) {
+      if (hasKeepers(m.park) && m.park.round <= STAR_ROUND.kept && lanesLaidFor < 0) {
         if (m.phase.kind === 'build') {
           if (layingFrom === null) {
             layingFrom = clock

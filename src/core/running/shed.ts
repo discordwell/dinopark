@@ -5,11 +5,11 @@
 import { SHED, type SceneryKind } from '../data/scenery.ts'
 import { readLines } from '../frontback/line.ts'
 import type { FbPark } from '../frontback/park.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
 
 /** What a kind waits for: the rack for keepers to fill it, the wall for guests who mind the works, the roof for a gondola that shows them. */
 const CALLED_FOR: Readonly<Partial<Record<SceneryKind, (park: FbPark) => boolean>>> = {
-  rack: (park) => park.round >= STAR_ROUND.kept,
+  rack: hasKeepers,
   wall: (park) => park.round >= STAR_ROUND.unspoilt,
   roof: (park) => (park.lines ?? []).some((l) => l.open && readLines(park).get(l.id)!.marks.some((m) => m.mark === 'works')),
 }
