@@ -53,7 +53,7 @@ describe('who brought it home', () => {
     const by = broughtBy(hunt), text = BACK_HOME(result, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
     expect(by.flatMap((b) => b.animals)).toEqual(handled.filter((a) => a.fate === 'carried' || a.fate === 'home').map((a) => a.name))
     expect(handled.length).toBeGreaterThan(0)
-    expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put) /)
+    expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|stunned) /)
     // Without the men of the night the same escape names nobody.
     const { crew: _, ...before } = stationed, plain = hunted(commander('first-timer', { arms: 'stun' }), before)
     expect(huntToday(plain.r.isle)).toBeNull()
@@ -106,7 +106,7 @@ describe('what they tell of it', () => {
 
   it('has their names in the report', () => {
     const { hunt, name, result } = told({}, {}, 'carried', [cart([pen])]), { men } = hunt.trucks[0]!
-    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
+    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} stunned ${name}, now back home.`)
   })
   it('goes over the last of them first, and never over the one at the wheel before the others', () => {
     const { hunt } = told({ menHurt: 1 }, { down: 1 }, 'carried', [cart([pen])])

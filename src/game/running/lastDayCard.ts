@@ -42,8 +42,7 @@ const CSS = `
 .run-last .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;max-height:128px;overflow:auto}
 .run-last .pick button{padding:3px 8px;min-height:27px;font-size:13px}
 .run-last .pick button.on{background:var(--gold);border-color:var(--ink)}
-.run-last .pick button small{display:block;font-size:11px;font-weight:600;color:var(--b-dim)}
-.run-last .pick button.on small{color:#123849}
+.run-last .pick button small{display:block;font-size:11px;font-weight:600}
 .run-last .pick label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
 .run-last .pick select{font:600 13px var(--b-type);color:#123849;background:var(--b-paper);border:2px solid #123849;border-radius:7px;padding:3px 5px}
 .run-last .say{font-size:12px;line-height:1.3;color:var(--b-dim);margin:-3px 0 8px}

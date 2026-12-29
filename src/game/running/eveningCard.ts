@@ -23,6 +23,8 @@ const CSS = `
 .run-eve .head span{flex:1;display:flex;flex-wrap:wrap;gap:5px}
 .run-eve .head button{padding:0 8px;height:26px}
 .run-eve .head .kind,.run-last .head .kind{font:700 14px Georgia,serif;height:28px}.run-eve .head .kind.on,.run-last .head .kind.on{background:var(--gold);border-color:var(--ink);cursor:default}
+/* Two names in the head's place for one: the second was cut to "Fare". */
+.run-eve .head .both,.run-last .head .both{max-width:none!important;overflow:visible!important;flex-wrap:nowrap}
 .run-eve .two{display:grid;grid-template-columns:190px 1fr;gap:14px}
 .run-eve .poster{align-self:start;position:relative;box-sizing:border-box;height:268px;padding:14px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff3d0;background:radial-gradient(circle at 50% 44%,#2c5f86 0,#143a5c 52%,#0b2338 100%);border:3px solid #fff5d5;outline:2px solid #123849;box-shadow:2px 4px 0 #03263355;transform:rotate(-1.4deg)}
 .run-eve .poster .lamps{position:absolute;left:0;top:0;width:100%;height:30px}
@@ -36,8 +38,7 @@ const CSS = `
 .run-eve .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:128px;overflow:auto}
 .run-eve .pick button{padding:3px 8px;min-height:27px;font-size:13px}
 .run-eve .pick button.on{background:var(--gold);border-color:var(--ink)}
-.run-eve .pick button small{display:block;font-size:11px;font-weight:600;color:var(--b-dim)}
-.run-eve .pick button.on small{color:#123849}
+.run-eve .pick button small{display:block;font-size:11px;font-weight:600}
 .run-eve .go{width:100%;min-height:36px;font-size:15px;background:var(--gold);border-color:var(--ink)}
 .run-eve .go:disabled{background:none}
 .run-eve .unhung{margin:14px 0 0;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 var(--b-type)}
@@ -53,7 +54,7 @@ export const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRati
 export const eveningHead = (on: 'lamps' | 'town', both: boolean): string => {
   const titles = { lamps: T.title, town: LAST_DAY_WORDS.title } as const
   const kind = (k: 'lamps' | 'town'): string => `<button class="kind${k === on ? ' on' : ''}" ${k === on ? 'aria-current="true"' : 'data-action="other"'}>${esc(titles[k])}</button>`
-  return `<div class="head"><span>${both ? `${kind('lamps')}${kind('town')}` : esc(titles[on])}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
+  return `<div class="head"><span${both ? ' class="both"' : ''}>${both ? `${kind('lamps')}${kind('town')}` : esc(titles[on])}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
 }
 /** All that stands on the card. `both`: the town's last evening can be had as well. */
 export function eveningHtml(v: EveningView, notHung = false, both = false): string {

@@ -114,8 +114,8 @@ export const WINDOW_CSS = `
 [data-win] ${HEAD} input{width:9em;field-sizing:content;min-width:2em;height:26px;border:0;border-bottom:1.5px dashed transparent;border-radius:0;background:none;outline:0;cursor:text}
 [data-win] ${HEAD} input:hover,[data-win] ${HEAD} input:focus{border-bottom-color:currentColor}
 [data-win] ${HEAD}::after{content:"";order:1;flex:1;height:10px;background:var(--b-hold)}
-[data-win] ${HEAD} button:last-child{order:2;flex:none;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font-size:16px}
-[data-win] ${HEAD} button:last-child:hover{background:var(--b-head-over)}
+[data-win] ${HEAD}>button:last-child{order:2;flex:none;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font-size:16px}
+[data-win] ${HEAD}>button:last-child:hover{background:var(--b-head-over)}
 [data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button){min-height:30px;padding:4px 10px;border:0;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font:600 var(--b-size)/1.2 var(--b-type);cursor:pointer}
 [data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button):hover:not(:disabled){background:var(--b-act-over)}
 [data-win] button:is(.on,.sure,.yes,.buy,.go):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
