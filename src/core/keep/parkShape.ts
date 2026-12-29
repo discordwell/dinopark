@@ -40,10 +40,10 @@ export const killed = maybe(thing<Killed>({ people: num, breaks: num }))
 export const lately = maybe(thing<NonNullable<FbPen['lately']>>({ carer: maybe(num), look: maybe(num), coat: maybe(num) }))
 const pen = thing<FbPen>({
   thatNight: maybe(thing<NonNullable<FbPen['thatNight']>>({ day: num, out: flag, met: flag, held: flag, struck: flag })),
-  id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
+  id: num, species, tunnel: flag, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
   look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), carer: maybe(num), lately, had: maybe(list(had)), stands: maybe(num), knows: flag, killed,
 })
-const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
+const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, tunnel: flag, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
   names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn, momentDated)) })), plate: maybe(str), plated: maybe(num), came: flag, from: maybe(num),
@@ -100,14 +100,14 @@ const coasterWas = { id: num, was: orNull(coaster), priceM: num, decor: maybe(li
 const coasterBack = thing<CoasterBack>({ ...coasterWas, before: maybe(whole(thing<Omit<CoasterBack, 'before'>>(coasterWas))) })
 /** What was sold today, whole: with a part of it unreadable none of it can be put back. */
 const sold = thing<Sold>({
-  day: num, priceM: num, at: num, pen: maybe(pen), building: maybe(building), line: maybe(line), coaster: maybe(coaster), broken: flag, decor: maybe(list(piece)),
-  ground: whole(thing<SoldSquare>({ cell: num, kind: num, owner: num, path: num, lane: num, then: num })),
+  day: num, priceM: num, at: num, pen: maybe(pen), building: maybe(building), line: maybe(line), coaster: maybe(coaster), broken: flag, decor: maybe(list(piece)), walks: maybe(list(num)),
+  ground: whole(thing<SoldSquare>({ cell: num, kind: num, owner: num, path: num, lane: num, then: num, below: maybe(num) })),
 })
 
 export const parkShape: Shape<FbPark> = thing<FbPark>({
   stands: notKept, about: notKept, brought: notKept, farLines: notKept,
   mapSeed: num, terrain: namedCells(namesOf<Terrain>({ open: 1, forest: 1, ridge: 1, water: 1 }), N), pens: list(priced(pen, (p) => FB_SPECIES[p.species].priceM + FB_FENCE[p.fence].priceM), 'animal'), buildings: list(priced(building, (b) => FB_BUILDING[b.kind].priceM), 'building'),
-  kind: cellsOf(Uint8Array, N), owner: cellsOf(Int16Array, N), pathParent: cellsOf(Int16Array, N), laneParent: cellsOf(Int16Array, N),
+  kind: cellsOf(Uint8Array, N), owner: cellsOf(Int16Array, N), pathParent: cellsOf(Int16Array, N), laneParent: cellsOf(Int16Array, N), below: maybe(cellsOf(Int16Array, N)), walks: maybe(whole(num)),
   cashM: num, day: num, round: num, deadline: num, bridged: bool, late: bool, grantShare: num, nextId: num, record: list(roundRecord), breakouts: list(breakout), over: bool, project: bool, letter: orNull(num), herd: orNull(herd),
   nearSpot: orNull(num), bought: num, landOn: maybe(list(num)), landNamed: orNull(num), attention: recordOf(digits, attention) as Shape<FbPark['attention']>, grounds: list(ground), best: orNull(bestDay), plots: list(plot), attack: orNull(attack),
   broken: list(num), fallen: list(fallen), sale: maybe(sale), ahead: maybe(list(priced(ahead, (a) => FB_SPECIES[a.species].priceM * RUN_OFFERS.saleShare), 'animal')), gone: maybe(list(str)), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), sold: maybe(list(sold)), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),

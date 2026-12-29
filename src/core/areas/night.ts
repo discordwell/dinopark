@@ -19,7 +19,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { YAW, laidByDay, yardHouse } from '../frontback/meadow.ts'
-import { gatesByDay, parkStateOf } from '../frontback/night.ts'
+import { gatesByDay, onGround, parkStateOf } from '../frontback/night.ts'
 import { isSolid, H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
@@ -134,7 +134,7 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
     const lives = r?.pack ?? r?.prey
     return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the field' }] : []
   })
-  return { ...area.site, cashM: 0, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) }
+  return onGround({ ...area.site, cashM: 0, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) })
 }
 
 export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState }
@@ -151,7 +151,7 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   const all = parkStateOf(park), strip = all.noShelter === true ? besideStrip(area) : undefined
   // With no pen here it is led by what hunts on its range, or, where nothing does, by what hunts on the island. (Till 2026-12-28 such a zone was lent a pen he had never built.)
   const led = park.pens.length > 0 ? undefined : [...huntersOf(area), ...isle.areas.flatMap(huntersOf)][0] ?? 'velociraptor'
-  const state: ParkState = { ...all, ...(led === undefined ? {} : { led }), laid: laidByDay(area.site, area.ride ?? [], dayHouses(area)), ...(strip === undefined ? {} : { strongpoint: strip }) }
+  const state: ParkState = { ...all, ...(led === undefined ? {} : { led }), laid: laidByDay(onGround(area.site), area.ride ?? [], dayHouses(area)), ...(strip === undefined ? {} : { strongpoint: strip }) }
   // Whoever has a name on one of its ranges (R425).
   const roamers = looseIn(area).map(({ who: { id, name, species, coat, genes }, range }): ParkRoamer => ({ pen: penId(id), ground: range.id, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) }))
   const herds = area.ranges.flatMap((r): ParkHerd[] => (r.prey && namelessIn(r, 'prey') > 0 ? [{ ground: r.id, species: r.prey.kind, head: namelessIn(r, 'prey') }] : []))

@@ -3,9 +3,10 @@
  * himself. One rule for the zoo and the island: it is fed, its guests see no works, it spoils nothing that stands, it
  * brings most, it costs least, in that order. And how far keepers carry an animal's food, as ground to light.
  */
-import { N, endsOf, squareCells, type FbPark, type Turn } from './park.ts'
+import { N, doorIn, endsOf, squareCells, type FbPark, type StaffWay, type Turn } from './park.ts'
 import { keeperSteps } from './rules.ts'
 import { cachedField } from './actions.ts'
+import { stepsDug } from './ways.ts'
 
 /** What a thing comes to, turned one way at a spot. */
 export interface Way {
@@ -65,18 +66,27 @@ export function stepsWithFood(park: FbPark): Int16Array {
   return out
 }
 
+const dug = new WeakMap<FbPark, Int16Array>()
+/** The squares keepers would go with the food to a pen that stood so, up to its fence, over a back area or by a tunnel dug to it; -1 where they could not come. */
+export function foodSteps(park: FbPark, corner: number, side: number, turn: Turn, way: StaffWay): number {
+  if (way === 'back') { const { back } = endsOf(corner, side, turn); return back >= 0 ? stepsWithFood(park)[back]! : -1 }
+  let steps = dug.get(park)
+  if (!steps) dug.set(park, (steps = stepsDug(park)))
+  return Math.max(-1, steps[doorIn(corner, side, turn)]! - 1)
+}
+
 export interface Lit { readonly near: readonly number[]; readonly far: readonly number[] }
 /** A thing at a corner, turned a way. */
 export type Stand = readonly [corner: number, turn: Turn]
 /**
  * The ground a pen of this size covers wherever it fits, square by square: `near` where the hand, pointed at that square,
  * stands it so that keepers bring its food within `reach` squares; `far` where it does not. `at`: how the hand would stand
- * it, pointed at a square, every way round it may choose from there.
+ * it, pointed at a square, every way round it may choose from there; `way`: how its keepers would come.
  */
-export function litGround(park: FbPark, side: number, reach: number, corners: Iterable<number>, at: (cell: number) => readonly Stand[]): Lit {
-  const walk = stepsWithFood(park), near: number[] = [], far: number[] = []
+export function litGround(park: FbPark, side: number, reach: number, corners: Iterable<number>, at: (cell: number) => readonly Stand[], way: StaffWay): Lit {
+  const near: number[] = [], far: number[] = []
   for (const c of new Set([...corners].flatMap((corner) => squareCells(corner, side) ?? []))) {
-    const fed = at(c).some(([corner, turn]) => { const { back } = endsOf(corner, side, turn), n = back >= 0 ? walk[back]! : -1; return n >= 0 && n <= reach })
+    const fed = at(c).some(([corner, turn]) => { const n = foodSteps(park, corner, side, turn, way); return n >= 0 && n <= reach })
     ;(fed ? near : far).push(c)
   }
   return { near, far }

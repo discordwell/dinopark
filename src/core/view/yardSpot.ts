@@ -5,9 +5,9 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { stepsWithFood } from '../frontback/facing.ts'
-import { H, TURNS, W, cellOf, cheb, endsOf, penById, penEnds, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { STAR_ROUND, keeperSteps } from '../frontback/rules.ts'
+import { foodSteps } from '../frontback/facing.ts'
+import { H, TURNS, W, cellOf, cheb, keepersAt, penById, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { STAR_ROUND, fedFrom, stepsTo } from '../frontback/rules.ts'
 import { richOf } from './bestTurn.ts'
 import { heldAction, type HandFrame, type Held } from './fbView.ts'
 
@@ -29,13 +29,13 @@ export function yardFor(park: FbPark, held: Held, corner: number, turn: Turn): Y
 function findYard(rich: FbPark, held: Exclude<Held, { kind: 'stake' }>, corner: number, turn: Turn): YardSpot | null {
   const stood = act(rich, heldAction(held, corner, turn)), pen = stood.ok ? penById(stood.park, held.kind === 'moving' ? held.id : rich.nextId) : undefined
   if (!stood.ok || !pen) return null
-  const { back } = penEnds(pen), { reach } = FB_SPECIES[pen.species], fed = (p: FbPark): boolean => { const n = back < 0 ? -1 : keeperSteps(p)[back]!; return n >= 0 && n <= reach }
+  const back = keepersAt(pen), { reach } = FB_SPECIES[pen.species], fed = (p: FbPark): boolean => { const n = stepsTo(fedFrom(p), pen); return n >= 0 && n <= reach }, by = pen.tunnel ? 'tunnel' : 'back'
   if (back < 0 || fed(stood.park)) return null
   const near: number[] = []
   for (let y = Math.max(0, yOf(back) - NEAR); y <= Math.min(H - 1, yOf(back) + NEAR); y++) for (let x = Math.max(0, xOf(back) - NEAR); x <= Math.min(W - 1, xOf(back) + NEAR); x++) near.push(cellOf(x, y))
   let tried = 0
   for (const at of near.sort((a, b) => cheb(a, back) - cheb(b, back) || a - b)) for (const way of TURNS) {
-    const yard = act(stood.park, { type: 'building', kind: 'yard', corner: at, turn: way })
+    const yard = act(stood.park, { type: 'building', kind: 'yard', corner: at, turn: way, way: by })
     if (!yard.ok) continue
     if (fed(yard.park)) return { corner: at, turn: way, priceM: yard.priceM }
     if (++tried >= TRIED) return null
@@ -62,13 +62,12 @@ export function yardForHand(park: FbPark, hand: Pick<HandFrame, 'held' | 'corner
 export function hungryThere(park: FbPark, kinds: readonly SpeciesId[]): readonly SpeciesId[] {
   const plot = plotOnOffer(park), bought = withLand(park)
   if (!plot || !bought || park.round < Math.max(STAR_ROUND.kept, FB_BUILDING.yard.round)) return []
-  const walk = stepsWithFood(bought)
   return kinds.filter((species) => {
     const side = sideOf(species)
     let last: { readonly corner: number; readonly turn: Turn } | null = null
     // From the zoo's own side on: where one place feeds it, it is fed there.
     for (let x = Math.max(0, plot.x - side + 1); x < plot.x + plot.columns && x + side <= W; x++) for (let y = 0; y + side <= H; y++) for (const turn of TURNS) {
-      const corner = cellOf(x, y), n = walk[endsOf(corner, side, turn).back] ?? -1, eats = n >= 0 && n <= FB_SPECIES[species].reach
+      const corner = cellOf(x, y), eats = (['tunnel', 'back'] as const).some((way) => { const n = foodSteps(bought, corner, side, turn, way); return n >= 0 && n <= FB_SPECIES[species].reach })
       if (!eats && last) continue
       if (!act(bought, { type: 'pen', species, corner, turn, fence: 'wire' }).ok) continue
       if (eats) return false

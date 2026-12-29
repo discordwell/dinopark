@@ -4,12 +4,12 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
-import { act, type Action } from '../frontback/actions.ts'
+import { act, type Action, type Served } from '../frontback/actions.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { isDressed } from '../frontback/packing.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
@@ -21,8 +21,8 @@ import * as exact from '../geom/exactMath.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
-  | { readonly kind: 'part'; readonly part: Part }
-  | { readonly kind: 'moving'; readonly id: number }
+  | ({ readonly kind: 'part'; readonly part: Part } & Served)
+  | ({ readonly kind: 'moving'; readonly id: number } & Served)
   /** The Ice Age project's next part, to stake (04 8.3). */
   | { readonly kind: 'stake' }
 
@@ -129,10 +129,15 @@ export function penClickedThrough(park: FbPark, held: Held, action: Action | nul
 
 /** The click a held thing makes at `corner`. */
 export function heldAction(held: Held, corner: number, turn: Turn): Action {
-  if (held.kind === 'part') return placing(held.part, corner, turn)
-  if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn }
-  return { type: 'stake', corner }
+  if (held.kind === 'stake') return { type: 'stake', corner }
+  const way = held.way ? { way: held.way } : {}, round = held.round ? { round: true as const } : {}
+  if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn, ...way, ...round }
+  const act = placing(held.part, corner, turn)
+  return act.type === 'pen' ? { ...act, ...way, ...round } : act.type === 'building' ? { ...act, ...way } : act
 }
+/** How keepers would come to what is held. */
+export const heldWay = (park: FbPark, held: Held): StaffWay =>
+  held.kind === 'stake' ? 'back' : held.way ?? (held.kind === 'moving' && (penById(park, held.id) ?? park.buildings.find((b) => b.id === held.id))?.tunnel ? 'tunnel' : 'back')
 
 /**
  * The project's tile, from the core's own view of it: before the cut, and after it to the last part (R138:

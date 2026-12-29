@@ -4,11 +4,12 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STAR_SHARE, TAGS, TOWER,
+  ACT, ALL_ROUND, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STAR_SHARE, TAGS, TOWER,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
-import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
-import { stepsFrom } from './ways.ts'
+import { H, KIND, TURNS, W, buildingsOf, cheb, doorOf, doorSquare, isLane, isPath, penEnds, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
+import { hasMouth, mouthsOf, stepsBelow, stepsFrom } from './ways.ts'
+import { across } from './pieces.ts'
 import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -27,7 +28,9 @@ export interface PenReading {
   readonly stars: 0 | 1 | 2 | 3
   readonly seen: boolean
   readonly kept: boolean
-  /** Lane steps from its back to the nearest yard, -1 when no lane reaches it. */
+  /** The share of its other three sides that guests look in from (ALL_ROUND), 0 to 1. Their guests are in `guests`. */
+  readonly round: number
+  /** Steps of its keepers' way from it to the nearest yard, -1 when none reaches it. */
   readonly keeperSteps: number
   readonly unspoilt: boolean
   /** The works cells within 2 of its viewing spot: the hand's red lines. */
@@ -69,9 +72,27 @@ export interface ParkReading {
 }
 
 /** Lane steps from every yard's door (the lab is the first yard) along the lane. */
-export function keeperSteps(park: Pick<FbPark, 'buildings' | 'kind'>): Int16Array {
-  const doors = park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').map(doorOf)
-  return stepsFrom(park, doors, isLane)
+export const keeperSteps = (park: Pick<FbPark, 'buildings' | 'kind'>): Int16Array => stepsFrom(park, mouthsOf(park), isLane)
+/** How far keepers have come from a door, over the back areas and through the tunnels. */
+export interface Fed { readonly back: Int16Array; readonly tunnel: Int16Array | null }
+/** From every yard's door, or from these. */
+export const fedFrom = (park: Pick<FbPark, 'buildings' | 'kind' | 'below'>, doors: readonly number[] = mouthsOf(park)): Fed => ({ back: stepsFrom(park, doors, isLane), tunnel: park.below ? stepsBelow(park, doors) : null })
+/** The squares they go to a pen, up to its fence, by the way it is served; -1 where that does not reach it. */
+export function stepsTo({ back, tunnel }: Fed, pen: FbPen): number {
+  if (pen.tunnel) return tunnel ? Math.max(-1, tunnel[doorSquare(pen)]! - 1) : -1
+  const end = penEnds(pen).back
+  return end >= 0 ? back[end]! : -1
+}
+
+/** The other three sides of a pen from which guests may look in: with a back area only two. */
+const sidesOf = (pen: FbPen): readonly Turn[] => TURNS.filter((t) => t !== pen.turn && (pen.tunnel || t !== across(pen.turn)))
+/** The squares of the guests' walk that run along those sides, side by side, by the steps from the gate. */
+export const besidePen = (pen: FbPen, walked: Int16Array): readonly { readonly side: Turn; readonly cells: readonly number[] }[] =>
+  sidesOf(pen).flatMap((side) => { const cells = sideSquares(pen, side).filter((c) => c >= 0 && walked[c]! >= 0); return cells.length ? [{ side, cells }] : [] })
+/** The share of all three that is. */
+function roundOf(pen: FbPen, walked: Int16Array): number {
+  const by = besidePen(pen, walked)
+  return by.length ? by.reduce((n, s) => n + s.cells.length, 0) / (3 * sideSquares(pen, pen.turn).length) : 0
 }
 
 /** Path cells joined to the visitor center's door. */
@@ -241,46 +262,46 @@ export function breachesOf(park: FbPark): SectionId[] {
 
 /** Every pen's stars and what it draws by itself, before any tower counts it. */
 interface PensRead {
-  readonly steps: Int16Array | null
+  readonly steps: Fed | null
   readonly seenSet: Int16Array
-  readonly base: readonly (Pick<PenReading, 'pen' | 'seen' | 'kept' | 'keeperSteps' | 'spoiledBy' | 'unspoilt' | 'stars'> & { readonly broken: boolean; readonly walk: Walk; readonly close: readonly SceneryKind[] })[]
+  readonly base: readonly (Pick<PenReading, 'pen' | 'round' | 'seen' | 'kept' | 'keeperSteps' | 'spoiledBy' | 'unspoilt' | 'stars'> & { readonly broken: boolean; readonly walk: Walk; readonly close: readonly SceneryKind[] })[]
   readonly plain: readonly { readonly nth: number; readonly g: number }[]
 }
-const walked = new WeakMap<Uint8Array, Pick<PensRead, 'steps' | 'seenSet'> & { readonly round: number; readonly buildings: readonly FbBuilding[] }>()
+const walked = new WeakMap<Uint8Array, Pick<PensRead, 'steps' | 'seenSet'> & { readonly round: number; readonly buildings: readonly FbBuilding[]; readonly below: Int16Array | undefined }>()
 /** Where the keepers and the guests come to: the same for whatever lives in a pen of one size in one place. `kept`: for a ground that nothing is laid on any more. */
 function waysOver(park: FbPark, kept: boolean): Pick<PensRead, 'steps' | 'seenSet'> {
-  const { round, buildings } = park, had = kept ? walkedOver(park) : undefined
+  const { round, buildings, below } = park, had = kept ? walkedOver(park) : undefined
   if (had) return had
-  const now = { round, buildings, steps: round >= STAR_ROUND.kept ? keeperSteps(park) : null, seenSet: seenCells(park) }
+  const now = { round, buildings, below, steps: round >= STAR_ROUND.kept ? fedFrom(park) : null, seenSet: seenCells(park) }
   if (kept) walked.set(park.kind, now)
   return now
 }
-function walkedOver({ kind, round, buildings }: FbPark): Pick<PensRead, 'steps' | 'seenSet'> | undefined {
+function walkedOver({ kind, round, buildings, below }: FbPark): Pick<PensRead, 'steps' | 'seenSet'> | undefined {
   const had = walked.get(kind)
-  return had && had.round === round && had.buildings.length === buildings.length && had.buildings.every((b, i) => b === buildings[i]) ? had : undefined
+  return had && had.round === round && had.below === below && had.buildings.length === buildings.length && had.buildings.every((b, i) => b === buildings[i]) ? had : undefined
 }
 /** Path steps from the visitor center's door, likewise. */
 export const stepsSeen = (park: FbPark): Int16Array | undefined => walkedOver(park)?.seenSet
-/** Lane steps from the yards once lanes exist, or null: as the pens were read by, where they were. */
-export const stepsFed = (park: FbPark): Int16Array | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? keeperSteps(park))
+/** Steps from the yards once keepers come, or null: as the pens were read by, where they were. */
+export const stepsFed = (park: FbPark): Fed | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? fedFrom(park))
 function readPens(park: FbPark, kept = false): PensRead {
   const { steps, seenSet } = waysOver(park, kept), minds = park.round >= STAR_ROUND.unspoilt
   const from = kept ? lookoutFor(park) : lookoutOf(park), walkTo = walksOver(park, seenSet), base = park.pens.map((pen) => {
-    const { front, back } = penEnds(pen)
+    const { front } = penEnds(pen)
     const seen = front >= 0 && seenSet[front]! >= 0
-    const ks = steps && back >= 0 ? steps[back]! : -1
+    const ks = steps ? stepsTo(steps, pen) : -1
     const kept = seen && ks >= 0 && ks <= FB_SPECIES[pen.species].reach
     const spoiledBy = minds ? worksInView(from, front, pen.turn) : []
     const unspoilt = kept && minds && spoiledBy.length === 0
     const broken = park.broken.includes(pen.id)
     const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
-    return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkTo(front), close: closeKinds(park, pen) }
+    return { pen, round: seen ? roundOf(pen, seenSet) : 0, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkTo(front), close: closeKinds(park, pen) }
   })
   const count = new Map<SpeciesId, number>()
   const plain = base.map((b) => {
     const nth = (count.get(b.pen.species) ?? 0) + 1
     count.set(b.pen.species, nth)
-    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, park.about ? [] : b.close) }
+    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, park.about ? [] : b.close) * (1 + ALL_ROUND.more * b.round) }
   })
   return { steps, seenSet, base, plain }
 }
@@ -328,10 +349,10 @@ export function readPark(park: FbPark, read: PensRead = readPens(park)): ParkRea
 }
 
 /** The mammoths' stars as any pen's: seen from their front, kept at their back within MAMMOTHS.reach, unspoilt at the front. */
-function readHerd(park: FbPark, steps: Int16Array | null, seenSet: Int16Array): HerdReading {
+function readHerd(park: FbPark, steps: Fed | null, seenSet: Int16Array): HerdReading {
   const { front, back } = park.herd!
   const seen = front >= 0 && seenSet[front]! >= 0
-  const ks = steps && back >= 0 ? steps[back]! : -1
+  const ks = steps && back >= 0 ? steps.back[back]! : -1
   const kept = seen && ks >= 0 && ks <= MAMMOTHS.reach
   const minds = park.round >= STAR_ROUND.unspoilt, spoiledBy = minds ? worksInView(lookoutOf(park), front) : []
   const unspoilt = kept && minds && spoiledBy.length === 0
@@ -366,8 +387,8 @@ export function mendTurns(park: FbPark, reading: ParkReading = readPark(park)): 
   if (!park.broken.length) return []
   let out = turnsOf.get(park)
   if (out) return out
-  const yards = park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').sort((a, b) => a.id - b.id)
-  const steps = yards.map((y) => stepsFrom(park, [doorOf(y)], isLane))
+  const yards = park.buildings.filter(hasMouth).sort((a, b) => a.id - b.id)
+  const steps = yards.map((y) => fedFrom(park, [doorOf(y)]))
   const pairs: { steps: number; yard: number; pen: number }[] = []
   const need = new Map<number, 'path' | 'bowl'>()
   // A ground's broken fence (core round nine) mends by the same needs as a pen: seen at its gate, fed at its back.
@@ -378,11 +399,10 @@ export function mendTurns(park: FbPark, reading: ParkReading = readPark(park)): 
     if (!r && !g) continue
     const seen = r ? r.seen : g!.front >= 0 && seenSet![g!.front]! >= 0
     if (!seen) { need.set(id, 'path'); continue }
-    const back = r ? penEnds(r.pen).back : g!.back
     const reach = FB_SPECIES[r ? r.pen.species : g!.species].reach
     let any = false
     yards.forEach((_, i) => {
-      const s = back >= 0 ? steps[i]![back]! : -1
+      const s = r ? stepsTo(steps[i]!, r.pen) : g!.back >= 0 ? steps[i]!.back[g!.back]! : -1
       if (s >= 0 && s <= reach) { pairs.push({ steps: s, yard: i, pen: id }); any = true }
     })
     if (!any) need.set(id, 'bowl')
@@ -414,11 +434,11 @@ export const mendPriceM = (pen: Pick<FbPen, 'species'>): number => MEND.share * 
 export const brokenThing = (park: FbPark, id: number): Pick<FbPen, 'species' | 'fence'> | undefined =>
   park.pens.find((p) => p.id === id) ?? park.grounds.find((g) => g.id === id)
 
-/** Steps a team walks from `from` doors to a pen, over path and lane, to its front or its back. */
+/** Steps a team walks from `from` doors to a pen, over path and lane to its front or its back, or through the tunnels to its door. */
 export function teamSteps(park: FbPark, from: readonly number[], pen: FbPen): number {
   if (!from.length) return -1
   const steps = stepsFrom(park, from, (k) => isPath(k) || isLane(k))
   const { front, back } = penEnds(pen)
-  const a = front >= 0 ? steps[front]! : -1, b = back >= 0 ? steps[back]! : -1
+  const a = front >= 0 ? steps[front]! : -1, b = pen.tunnel ? stepsTo(fedFrom(park, from), pen) : back >= 0 ? steps[back]! : -1
   return a < 0 ? b : b < 0 ? a : Math.min(a, b)
 }

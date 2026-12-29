@@ -13,7 +13,7 @@ import { createRng } from '../rng.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import { stirredBy, trainStirs } from '../frontback/coasterRead.ts'
 import { reading } from '../frontback/hand.ts'
-import { buildingsOf, penById, penEnds, sideOf, squareGap, type FbPark, type FbPen } from '../frontback/park.ts'
+import { buildingsOf, keepersAt, penById, sideOf, squareGap, type FbPark, type FbPen } from '../frontback/park.ts'
 
 /** Why an animal's unrest climbs: hunger, a ride's trains or its cabins, that it has killed, or its temper alone, behind wire or behind more. */
 export type Restless = 'hungry' | 'stirred' | 'cabins' | 'maneater' | 'wire' | 'strong'
@@ -35,7 +35,7 @@ const kept = new WeakMap<FbPark, readonly Stirs[]>()
 /** Every animal of a park that is in its pen, as it is kept. */
 export function stirsOf(park: FbPark): readonly Stirs[] {
   let out = kept.get(park)
-  if (!out) kept.set(park, (out = reading(park).pens.filter((p) => !p.broken && penEnds(p.pen).back >= 0).map((p) => stirsAt(park, p.pen, p.lack === 'bowl'))))
+  if (!out) kept.set(park, (out = reading(park).pens.filter((p) => !p.broken && keepersAt(p.pen) >= 0).map((p) => stirsAt(park, p.pen, p.lack === 'bowl'))))
   return out
 }
 /**

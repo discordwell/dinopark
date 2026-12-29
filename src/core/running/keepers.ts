@@ -8,23 +8,22 @@ import { ridesOf } from '../frontback/rides.ts'
 import { ARMOURY, FB_BUILDING, FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
-import { doorOf, isLane, penById, penEnds, type FbBuilding, type FbPark } from '../frontback/park.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
-import { nextCell, stepsFrom } from '../frontback/ways.ts'
+import { doorOf, isLane, keepersAt, penById, type FbBuilding, type FbPark } from '../frontback/park.ts'
+import { STAR_ROUND, fedFrom, stepsTo } from '../frontback/rules.ts'
+import { hasMouth, isBelow, nextCell, stepsBelow, stepsFrom } from '../frontback/ways.ts'
 import { MONTH_TICKS, isAt } from './clock.ts'
 import { spend, type Keeper, type Run } from './state.ts'
 
-const yardsOf = (park: FbPark): FbBuilding[] => park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard')
+const yardsOf = (park: FbPark): FbBuilding[] => park.buildings.filter(hasMouth)
 
 /** The pens each yard feeds: each pen by the yard fewest lane steps from it, the pens in the order of their steps. */
 export function feeds(park: FbPark): Map<number, number[]> {
   const out = new Map<number, { pen: number; steps: number }[]>()
-  const yards = yardsOf(park).map((y) => ({ id: y.id, steps: stepsFrom(park, [doorOf(y)], isLane) }))
+  const yards = yardsOf(park).map((y) => ({ id: y.id, steps: fedFrom(park, [doorOf(y)]) }))
   for (const pen of park.pens) {
-    const back = penEnds(pen).back
     let best: { yard: number; steps: number } | null = null
     for (const y of yards) {
-      const s = back >= 0 ? y.steps[back]! : -1
+      const s = stepsTo(y.steps, pen)
       if (s >= 0 && s <= FB_SPECIES[pen.species].reach && (!best || s < best.steps)) best = { yard: y.id, steps: s }
     }
     if (best) out.set(best.yard, [...(out.get(best.yard) ?? []), { pen: pen.id, steps: best.steps }])
@@ -34,9 +33,9 @@ export function feeds(park: FbPark): Map<number, number[]> {
 
 /** The lane cells from a door to a pen's back gate, for whoever walks there of his own accord (R410). */
 export const laneTo = (park: FbPark, from: number, to: number): readonly number[] => way(park, from, to)
-/** The lane cells from `from` to `to`, `from` left out; empty when no lane joins them. */
+/** The cells from `from` to `to`, `from` left out, over the lanes or through the tunnels; empty when neither joins them. */
 function way(park: FbPark, from: number, to: number): number[] {
-  const f = stepsFrom(park, [to], isLane)
+  const over = stepsFrom(park, [to], isLane), f = over[from]! >= 0 ? over : stepsBelow(park, [to])
   const out: number[] = []
   if (f[from]! < 0) return out
   for (let c = from; c !== to; ) {
@@ -52,8 +51,10 @@ function roundOf(park: FbPark, from: number, home: number, pens: readonly number
   let at = from
   for (const id of pens) {
     const pen = park.pens.find((p) => p.id === id)
-    const back = pen ? penEnds(pen).back : -1
-    const cells = back >= 0 ? way(park, at, back) : []
+    const back = pen ? keepersAt(pen) : -1
+    // From one served over a back area to one served from below, and the other way, he goes through his own yard.
+    let cells = back >= 0 ? way(park, at, back) : []
+    if (!cells.length && back !== at && at !== from) { const home_ = way(park, at, from), on = way(park, from, back); if (home_.length && on.length) cells = [...home_, ...on] }
     if (!cells.length && back !== at) continue
     for (const c of cells) route.push({ cell: c, feeds: -1 })
     route.push({ cell: back, feeds: id })
@@ -103,7 +104,7 @@ export function keepersTick(run: Run): void {
     if (run.tick < k.feedUntil) continue
     if (k.i + 1 >= k.route.length) { k.i = -1; gone = true; continue }
     const next = k.route[k.i + 1]!
-    if (next.cell !== k.route[k.i]!.cell && !isLane(park.kind[next.cell]!)) {
+    if (next.cell !== k.route[k.i]!.cell && !isLane(park.kind[next.cell]!) && !isBelow(park, next.cell)) {
       // The lane ahead was taken up: home from here, or off the round where no lane is left.
       const here = k.route[k.i]!.cell
       const yard = park.buildings.find((b) => b.id === k.yard)

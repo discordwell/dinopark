@@ -158,6 +158,19 @@ export const LAY = {
   underpass: 1,
 } as const
 
+/**
+ * The keepers' tunnels (the owner, 2026-12-29: "Ultimately there has to be a reason for the tunnels, because tunnels are expensive to build! ... letting people walk all the way
+ * round is (usually) worth the cost!"; "you can build something on top of it! The point of having a tunnel is that you can do that!"). A square of one costs the same under whatever
+ * stands on it, and none goes through water or rock. A back area that is made a tunnel gives back this share of what its own squares cost.
+ */
+export const DIG = { squareM: 0.3, backGives: 0.5 } as const
+
+/**
+ * Guests all the way round a pen. Seen along the whole of its other three sides it brings this share more than from its front alone, and less by what of them no walk runs along: as much as
+ * a tower of three does (TOWER.bonus). Each of the three seen whole has room at its rail for as many parties as a plain platform.
+ */
+export const ALL_ROUND = { more: 0.25 } as const
+
 export type BuildingKind = 'visitorCenter' | 'lab' | 'yard' | 'station' | 'control' | 'shelter'
 export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeepM: number; works: boolean; round: number }>> = {
   visitorCenter: { priceM: 0, upkeepM: 0, works: false, round: 0 },
