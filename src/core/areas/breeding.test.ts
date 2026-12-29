@@ -189,7 +189,7 @@ describe('the animal he wants', () => {
     const raptors = pairOn('velociraptor', {}, {}), step = nextStep(raptors, wants)
     expect(step).toMatchObject({ kind: 'missing', what: { from: 'other', donor: { species: 'triceratops', have: [] } } })
     const with_ = { ...raptors, crates: [{ key: 9, species: 'triceratops' as const, name: 'Quill', genes: { crown: ['frill', null] } as Genes, who: 99 }] }
-    expect(nextStep(with_, { ...wants })).toMatchObject({ what: { donor: { species: 'triceratops', have: ['Quill'] } } })
+    expect(nextStep(with_, { ...wants })).toMatchObject({ what: { donor: { species: 'triceratops', have: [{ name: 'Quill', at: { kind: 'crate', key: 9 } }] } } })
   })
   // Played by hand, day 9: 'one egg in 32', which is a month of eggs, while two others were one in eight of coming nearer.
   it('never sends him after one egg in thirty while a nearer step is there', () => {
