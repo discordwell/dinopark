@@ -1,5 +1,5 @@
 /** What the "?" of an island window opens of the handbook (bar/ask.ts), by what the window is about; null: it has none. */
-import type { ArticleId } from '../../core/view/handbook.ts'
+import type { ArticleId } from '../../core/view/handbookIds.ts'
 import type { Inspect } from './areasUi.ts'
 
 const OF: Readonly<Partial<Record<Inspect['kind'], ArticleId>>> = {

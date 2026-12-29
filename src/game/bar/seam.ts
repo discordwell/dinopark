@@ -6,8 +6,8 @@ import type { SoundCue } from '../../contract/view.ts'
 import type { Advisor } from '../builder/advisor.ts'
 import type { Hud, HudHandlers } from '../running/hud.ts'
 import { cannot } from '../builder/no.ts'
-import type { ArticleId } from '../../core/view/handbook.ts'
-import type { Part } from '../../core/view/handbookSays.ts'
+import type { ArticleId } from '../../core/view/handbookIds.ts'
+import type { Stage } from '../../core/view/handbookSays.ts'
 import type { BookPage } from './books.ts'
 import type { Sign } from './look.ts'
 
@@ -64,7 +64,7 @@ export interface BarHandlers {
   sound(sound: SoundCue['sound'], volume: number): void
   /** What the "?" of each book opens of the handbook; and what this game has to add to it, which is fetched as it is opened: null where there is nothing, and then nothing says so. */
   readonly articles: Readonly<Record<BookPage, ArticleId>>
-  further?(): Promise<Part> | null
+  further?(): Promise<readonly Stage[]> | null
   /** The inbox as it was kept with this game, and where it is kept now; absent on a page that keeps nothing. */
   readonly inbox?: { readonly kept: string | null; keep(text: string): void }
 }

@@ -7,7 +7,7 @@
 import { words } from '../front/words.ts'
 import { TOP, WINDOW } from '../bar/style.ts'
 import { windowPlace } from '../bar/window.ts'
-import type { ArticleId } from '../../core/view/handbook.ts'
+import type { ArticleId } from '../../core/view/handbookIds.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
 import type { RideReading } from '../../core/frontback/rideSight.ts'

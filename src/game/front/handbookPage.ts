@@ -3,12 +3,12 @@
  * the look of the bar and its windows (src/game/bar/look.ts), and is fetched as it is opened first. What stands in it is core/view/handbook.ts's and nothing more: whatever else a game has to
  * add (`further`) is given to it by that game, and a page without any does not say that there could be.
  */
-import { flyerHead } from '../../assets/looks/brochure/areas/cliffs/icons.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
-import { HANDBOOK, type ArticleId } from '../../core/view/handbook.ts'
-import type { Article, Part } from '../../core/view/handbookSays.ts'
+import { HANDBOOK } from '../../core/view/handbook.ts'
+import type { ArticleId } from '../../core/view/handbookIds.ts'
+import { bound, type Article, type Stage } from '../../core/view/handbookSays.ts'
 import { look } from '../bar/look.ts'
 import { esc } from '../builder/panels.ts'
 import { keysPlain } from './keys.ts'
@@ -51,17 +51,16 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.hb{animation:none}}
 `
 
-const picture = (name: string): string | null => (name === 'pteranodon' || name === 'pteranodons' ? flyerHead() : Object.hasOwn(FB_SPECIES, name) ? animalHead(name as SpeciesId) : null)
-
 /** Where he left it: it opens there again. */
 let last: string = HANDBOOK[0].articles[0].id
 let open: ((at: string) => void) | null = null
 
 /** `at`: the article to open; none, where he left it. `further`: what this game has to add. */
-export async function openHandbook({ at, further }: { readonly at?: ArticleId | undefined; readonly further?: Promise<Part> | null | undefined } = {}): Promise<void> {
+export async function openHandbook({ at, further }: { readonly at?: ArticleId | undefined; readonly further?: Promise<readonly Stage[]> | null | undefined } = {}): Promise<void> {
   if (open) return at && open(at)
   // What did not arrive is left out: the rest can be read all the same.
-  const more = further ? await further.catch(() => null) : null, parts: readonly Part[] = [...HANDBOOK, ...(more ? [more] : [])], all: readonly Article[] = parts.flatMap((p) => p.articles)
+  const stages = further ? await further.catch(() => []) : [], parts = bound(HANDBOOK, stages), all: readonly Article[] = parts.flatMap((p) => p.articles)
+  const picture = (name: string): string | null => (Object.hasOwn(FB_SPECIES, name) ? animalHead(name as SpeciesId) : stages.find((s) => s.pictures?.[name])?.pictures![name] ?? null)
   // Pressed twice while that was on its way.
   if (open) return
   const goOn = stop(), layer = Object.assign(document.createElement('div'), { className: 'overlay' }), back = Object.assign(document.createElement('div'), { className: 'hb-back' }), page = Object.assign(document.createElement('section'), { className: 'hb' })
@@ -72,19 +71,19 @@ export async function openHandbook({ at, further }: { readonly at?: ArticleId | 
   back.append(page)
   layer.append(Object.assign(document.createElement('style'), { textContent: CSS }), back)
   document.body.append(layer)
-  const field = page.querySelector('input')!, list = page.querySelector<HTMLElement>('.list')!, text = page.querySelector<HTMLElement>('.text')!
+  const input = page.querySelector('input')!, list = page.querySelector<HTMLElement>('.list')!, text = page.querySelector<HTMLElement>('.text')!
   let now = all.find((a) => a.id === (at ?? last)) ?? all[0]!
   /** The articles that are listed, in their order. */
   let listed: readonly Article[] = all
 
   const drawList = (): void => {
-    const asks = wordsOf(field.value).length > 0, row = (a: Article): string => `<button data-article="${a.id}" class="${a === now ? 'on' : ''}"${a === now ? ' aria-current="true"' : ''}>${esc(a.title)}</button>`
+    const asks = wordsOf(input.value).length > 0, row = (a: Article): string => `<button data-article="${a.id}" class="${a === now ? 'on' : ''}"${a === now ? ' aria-current="true"' : ''}>${esc(a.title)}</button>`
     list.innerHTML = asks ? listed.map(row).join('') || `<p role="status">${W.none}</p>` : parts.map((p) => `<h3>${esc(p.title)}</h3>${p.articles.map(row).join('')}`).join('')
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
   }
   /** What was asked for is marked where it stands. */
   const mark = (): void => {
-    const words = wordsOf(field.value)
+    const words = wordsOf(input.value)
     if (!words.length) return
     const walk = document.createTreeWalker(text, NodeFilter.SHOW_TEXT), nodes: Text[] = [], word = begins(words)
     while (walk.nextNode()) nodes.push(walk.currentNode as Text)
@@ -111,7 +110,7 @@ export async function openHandbook({ at, further }: { readonly at?: ArticleId | 
     const a = all.find((x) => x.id === id)
     if (!a) return
     // What it was found by is not asked of where a link in it leads.
-    if (!listed.includes(a)) { field.value = ''; listed = all }
+    if (!listed.includes(a)) { input.value = ''; listed = all }
     show(a)
   }
   const step = (by: 1 | -1): void => { const a = listed[Math.max(0, Math.min(listed.length - 1, listed.indexOf(now) + by))]; if (a) show(a) }
@@ -128,12 +127,12 @@ export async function openHandbook({ at, further }: { readonly at?: ArticleId | 
     if (e.key === 'Escape') { e.preventDefault(); return close() }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !text.contains(document.activeElement)) { e.preventDefault(); return step(e.key === 'ArrowDown' ? 1 : -1) }
     // Whoever begins to write searches.
-    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== field) field.focus()
+    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== input) input.focus()
   }
-  field.addEventListener('input', () => {
-    listed = found(all, field.value)
+  input.addEventListener('input', () => {
+    listed = found(all, input.value)
     // Nothing was found: what is open stays open.
-    show(listed.includes(now) && wordsOf(field.value).length === 0 ? now : listed[0] ?? now)
+    show(listed.includes(now) && wordsOf(input.value).length === 0 ? now : listed[0] ?? now)
   })
   back.addEventListener('click', (e) => {
     const t = e.target as Element, to = t.closest<HTMLElement>('[data-article]')
@@ -143,5 +142,5 @@ export async function openHandbook({ at, further }: { readonly at?: ArticleId | 
   keysPlain(true)
   open = goTo
   show(now)
-  ;(at ? text : field).focus({ preventScroll: true })
+  ;(at ? text : input).focus({ preventScroll: true })
 }

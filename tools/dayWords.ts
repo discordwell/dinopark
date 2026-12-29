@@ -22,7 +22,7 @@ const BY_NIGHT = /^src\/core\/view\/(firstPersonView|opening|openingSet|unaskedV
 /** The founder's game of before the running zoo: in the code, and met by nobody; and what is told to whoever draws the keepers' halls (data/hubs.ts), where only how many there are is read. */
 const BEFORE = /^src\/core\/data\/hubs\.ts|^src\/core\/(ops|park|ratings|island|paper)\/|^src\/core\/data\/(economy|risk|operations|species|advisor)\.ts|^src\/core\/view\/(builderView|consoleView|cardView|advisor|help)\.ts|^src\/game\/paper\//
 /** The handbook, opened from the menu or by the "?" of a window: nobody meets it unasked, and it is there so that everything that is met can say less (the owner, 2026-12-28). */
-const ASKED_FOR = /^src\/core\/view\/handbook(Night|Says)?\.ts/
+const ASKED_FOR = /^src\/core\/view\/handbook\w*\.ts/
 /** Not shown: notes for whoever builds the houses (`inside`), what a round of the first game added, the owner's note that is kept as he wrote it. */
 const NOTE = /\.inside$|^SECTIONS\.|^ROUNDS\.adds$|^MOVE_LINES\.clock\./
 /** A style, a path, a mark-up attribute: no words. */

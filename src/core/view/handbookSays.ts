@@ -4,10 +4,27 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { animalName } from './fbWords.ts'
+import type { ArticleId } from './handbookIds.ts'
 
 export interface Article<Id extends string = string> { readonly id: Id; readonly title: string; readonly text: string }
 /** Articles under one heading. */
 export interface Part { readonly title: string; readonly articles: readonly Article[] }
+/**
+ * What the handbook has more of from some day of his game on: articles under a head, a new one or one there is, and lines that come to the end of an article there is. Each stage has a file of
+ * its own, which is fetched only once he has come to it (src/game/front/handbookSoFar.ts): what is not there yet is on no page, in no search and in no file that he has.
+ */
+export interface Stage { readonly parts: readonly Part[]; readonly more: Readonly<Partial<Record<ArticleId, string>>>; /** Pictures of animals that come with it, by the name in the text. */ readonly pictures?: Readonly<Record<string, string>> }
+/** The handbook as far as he has come. */
+export function bound(first: readonly Part[], stages: readonly Stage[]): readonly Part[] {
+  const titles = [...new Set([first, ...stages.map((s) => s.parts)].flatMap((of) => of.map((p) => p.title)))]
+  return titles.map((title) => ({
+    title,
+    articles: [first, ...stages.map((s) => s.parts)].flatMap((of) => of.filter((p) => p.title === title).flatMap((p) => p.articles))
+      .map((a) => ({ ...a, text: [a.text, ...stages.flatMap((s) => (s.more as Readonly<Record<string, string>>)[a.id] ?? [])].join('\n\n') })),
+  }))
+}
+/** Lines for the end of an article: its blocks, as `article` takes them. */
+export const lines = (...text: readonly string[]): string => printed(text.join('\n\n'))
 const printed = (text: string): string => text.replaceAll("'", '’')
 /** `text`: its blocks, one under the other. */
 export const article = <const Id extends string>(id: Id, title: string, ...text: readonly string[]): Article<Id> => ({ id, title: printed(title), text: printed(text.join('\n\n')) })
@@ -36,5 +53,10 @@ export const inWords = (n: number): string => NUMBER[n] ?? String(n)
 export const halves = (n: number): string => (n === Infinity ? 'for good' : n < 2 && Math.round(n * 2) % 2 === 1 ? `${Math.floor(n) || ''}½` : String(Math.round(n)))
 export const andHalf = (n: number): string => (n % 1 === 0.5 ? `${Math.floor(n)}½` : String(r1(n)))
 
+/** So many months. */
+export const months = (n: number): string => `${n} ${n === 1 ? 'month' : 'months'}`
+
+/** From the quietest to the largest predator, as its tables have them. */
+export const ANIMALS = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus'] as const satisfies readonly SpeciesId[]
 /** Kinds of animals as the head of a row has them. */
 export const kinds = (...of: readonly (SpeciesId | 'pteranodon')[]): string => { const all = of.map((s) => (s === 'pteranodon' ? s : animalName(s).toLowerCase())).join(', '); return all.replace(/^./, (c) => c.toUpperCase()) }

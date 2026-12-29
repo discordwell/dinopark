@@ -1,13 +1,13 @@
 /**
- * The handbook's second part. It is in no page before the player has been through what it tells of: the island hands it on (src/game/areas/areasGame.ts, by core/areas/frontSeat.ts `hasSeat`,
- * the rule of the sign to walk), it is fetched only then, and handbook.ts, which everybody loads, does not know that there is one (app/plainAddress.test.ts, view/spoilers.test.ts).
+ * The handbook's last stage (handbookSays.ts Stage). It is in no page before the player has been through what it tells of: the island hands it on (src/game/areas/areasGame.ts, by core/areas/frontSeat.ts `hasSeat`,
+ * the rule of the sign to walk), it is fetched only then, and no other file of the handbook knows that there is one (app/plainAddress.test.ts, view/spoilers.test.ts).
  */
 import { BIG_ONE, MORNING } from '../data/areas.ts'
 import { AID } from '../data/breach.ts'
 import { JEEP, JOURNEY, WORSE } from '../data/journey.ts'
 import { REVOLVER } from '../data/ownHands.ts'
 import { PROWLERS } from '../data/prowl.ts'
-import { article, inWords, percent, points, share, table } from './handbookSays.ts'
+import { article, inWords, percent, points, share, table, type Stage } from './handbookSays.ts'
 
 const { eyes, ears } = PROWLERS, lit = (metres: number): number => Math.round(metres * eyes.lit)
 const left = (how: keyof typeof BIG_ONE.aMonth): number => BIG_ONE.count / BIG_ONE.aMonth[how]
@@ -53,4 +53,4 @@ const NIGHT = [
     `Only at night with *predators loose* can you be hurt. You have ${REVOLVER.chambers} rounds, and the second bite brings you back. The island loses nothing.`),
 ] as const
 
-export const NIGHT_PART = { title: 'The night', articles: NIGHT } as const
+export const NIGHT_STAGE: Stage = { parts: [{ title: 'The night', articles: NIGHT }], more: {} }

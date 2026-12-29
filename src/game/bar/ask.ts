@@ -2,7 +2,7 @@
  * The small "?" of a window: it opens the handbook at one article (front/handbookPage.ts). It stands at the head of the windows that raise a question they do not answer, and nowhere
  * else: on no tile, and on nothing that is up while an animal is loose. A press on it is heard by the bar's page (bar.ts), wherever the window stands.
  */
-import type { ArticleId } from '../../core/view/handbook.ts'
+import type { ArticleId } from '../../core/view/handbookIds.ts'
 import { HANDBOOK_WORDS as W } from '../front/handbookWords.ts'
 
 export const askMark = (article: ArticleId): string => `<button type="button" class="b-ask" data-article="${article}" data-tip="${W.title}" aria-label="${W.title}"><i>?</i></button>`

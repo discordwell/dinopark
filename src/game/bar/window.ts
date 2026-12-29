@@ -5,7 +5,7 @@
  */
 import type { Rect } from '../builder/boxPlace.ts'
 import { words } from '../front/words.ts'
-import type { ArticleId } from '../../core/view/handbook.ts'
+import type { ArticleId } from '../../core/view/handbookIds.ts'
 import { askIn } from './ask.ts'
 import { BAR_HIGH, TOP, WINDOW, footHigh } from './style.ts'
 

@@ -55,10 +55,15 @@ describe('the plain address', () => {
     expect(reached(re)).toEqual([])
   })
 
-  it('has the handbook’s second part from the island alone, which asks first whether he has been through it', () => {
+  it('has the handbook’s last stage from the island alone, which asks first whether he has been through it, and the others only as they are come to', () => {
     const named = globSync('src/**/*.ts', { cwd: root }).filter((f) => !f.endsWith('.test.ts') && /from '[^']*handbookNight|import\('[^']*handbookNight/.test(readFileSync(join(root, f), 'utf8')))
     expect(named).toEqual(['src/game/areas/areasGame.ts'])
-    expect(readFileSync(join(root, named[0]!), 'utf8')).toMatch(/further: \(\) => \(hasSeat\(r\) \? import\('[^']*handbookNight\.ts'\)[^:]*: null\)/)
+    expect(readFileSync(join(root, named[0]!), 'utf8')).toMatch(/further: [^\n]*hasSeat\(r\) \? import\('[^']*handbookNight\.ts'\)[^:]*: \[\]/)
+    // What the page and its first part need is fetched with them: no rule or number of the island, of the move or of the breeding is among it.
+    const page = [...staticGraph('src/game/front/handbookPage.ts')]
+    expect(page).toContain('src/core/view/handbook.ts')
+    expect(page.filter((f) => /^src\/(game|core)\/(areas|island|squares|breach|journey)\/|^src\/core\/data\/(areas|hatchery|island\w*|squares|breeding|journey)\.ts$|handbook(Closing|Found|Island|Night)/.test(f))).toEqual([])
+    expect(readFileSync(join(root, 'src/game/running/runGame.ts'), 'utf8')).toMatch(/further: \(\) => handbookSoFar\(\{ closes: run\.stage !== 'rounds', found: !!run\.move && stageOf\(run\.move\) !== 'clock' && /)
   })
 
   it('names nothing of it in the page', () => {

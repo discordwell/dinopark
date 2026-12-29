@@ -20,23 +20,27 @@ import { fills } from '../areas/orders.ts'
 import { herdNight } from '../areas/range.ts'
 import { fareShare } from '../frontback/line.ts'
 import { HANDBOOK } from './handbook.ts'
-import { NIGHT_PART } from './handbookNight.ts'
-import type { Article } from './handbookSays.ts'
-import { spoilersIn } from './spoilers.ts'
+import { CLOSING_STAGE } from './handbookClosing.ts'
+import { FOUND_STAGE } from './handbookFound.ts'
+import { ISLAND_STAGE } from './handbookIsland.ts'
+import { NIGHT_STAGE } from './handbookNight.ts'
+import { bound, type Article } from './handbookSays.ts'
 
-const DAY: readonly Article[] = HANDBOOK.flatMap<Article>((p) => p.articles)
-const PARTS: readonly (readonly [file: string, articles: readonly Article[]])[] = [['handbook.ts', DAY], ['handbookNight.ts', NIGHT_PART.articles]]
-const all = PARTS.flatMap(([, of]) => of), textOf = (id: string): string => all.find((a) => a.id === id)!.text
+/** The handbook as it is at each of its stages, in their order, and the file whose text comes with each. */
+const STAGES = [['the first day', []], ['the notice', [CLOSING_STAGE]], ['the island found', [CLOSING_STAGE, FOUND_STAGE]], ['the island', [CLOSING_STAGE, FOUND_STAGE, ISLAND_STAGE]], ['the night', [CLOSING_STAGE, FOUND_STAGE, ISLAND_STAGE, NIGHT_STAGE]]] as const
+const FILES = ['handbook.ts', 'handbookClosing.ts', 'handbookFound.ts', 'handbookIsland.ts', 'handbookNight.ts'] as const
+const at = (n: number): readonly Article[] => bound(HANDBOOK, STAGES[n]![1]).flatMap((p) => p.articles)
+const all = at(STAGES.length - 1), textOf = (id: string): string => all.find((a) => a.id === id)!.text
 
 type Node = { readonly type: string } & Readonly<Record<string, unknown>>
 const isNode = (n: unknown): n is Node => typeof n === 'object' && n !== null && typeof (n as { type?: unknown }).type === 'string'
-/** Every piece of the text that is written down in the code and not worked out: what stands in `article(...)`, a gap for each number that is put in. */
+/** Every piece of the text that is written down in the code and not worked out: what stands in `article(...)` and `lines(...)`, a gap for each number that is put in. */
 function written(file: string): string[] {
   const out: string[] = []
   const see = (n: unknown, inside: boolean): void => {
     if (Array.isArray(n)) { for (const x of n) see(x, inside); return }
     if (!isNode(n)) return
-    const now = inside || (n.type === 'CallExpression' && (n.callee as { name?: unknown }).name === 'article')
+    const now = inside || (n.type === 'CallExpression' && ['article', 'lines'].includes((n.callee as { name?: string }).name ?? ''))
     if (now && n.type === 'Literal' && typeof n.value === 'string') out.push(n.value)
     else if (now && n.type === 'TemplateLiteral') out.push((n.quasis as readonly { readonly value: { readonly cooked: string } }[]).map((q) => q.value.cooked).join('{}'))
     // What picks a number out of its table is no text: `ANSWERS['velociraptor']`, `heldRow('gallimimus')`.
@@ -50,9 +54,9 @@ function written(file: string): string[] {
 const PLAIN = [/of 100 guests/, /for every 10 (m|km\/h)\b/g, /^1 egg in 4 for each of two traits makes 1 in 16 for both\.$/, /\b1 egg in \{\}/, /^1 for every \{\} plots$/, /^Up to 1 plot away$/, /^2 or 3 plots away$/, /^4 or 5 plots away$/]
 
 describe('the handbook takes its numbers from the tables', () => {
-  it.each(PARTS)('%s: no digit is written down in it', (file) => {
+  it.each(FILES)('%s: no digit is written down in it', (file) => {
     const pieces = written(file)
-    expect(pieces.length).toBeGreaterThan(20)
+    expect(pieces.length).toBeGreaterThan(file === 'handbookClosing.ts' || file === 'handbookFound.ts' ? 5 : 20)
     expect(pieces.map((p) => PLAIN.reduce((s, plain) => s.replace(plain, ''), p)).filter((p) => /[\d½]/.test(p))).toEqual([])
   })
 
@@ -77,11 +81,11 @@ describe('the handbook takes its numbers from the tables', () => {
   /** Two and three that are no number of a table; nor is "Third" at the head of a row. */
   const PLAINLY = ['the third from the', ', the third {}', 'half of the guests', 'The smallest of three numbers counts', 'the last two named animals of its kind', 'Two towers cannot count the same', 'Two animals of a kind lay eggs', 'for each of two traits', 'has its two colors']
   const WORDS = /\b(half|halves|quarters?|thirds?|twice|double|two|three|four|five|six|seven|eight|nine|ten|dozen)\b/gi
-  it.each(PARTS)('%s: what it says in words is so', (file) => {
+  it.each(FILES)('%s: what it says in words is so', (file) => {
     const left = written(file).map((p) => [...SO.map(([s]) => s), ...PLAINLY].reduce((s, says) => s.replaceAll(says, ''), p.replace(/^Third$/, ''))).filter((p) => p.search(WORDS) >= 0)
     expect(left).toEqual([])
     expect(SO.filter(([, is]) => !is).map(([says]) => says)).toEqual([])
-    expect(SO.map(([says]) => says).filter((says) => !PARTS.some(([f]) => written(f).some((p) => p.includes(says))))).toEqual([])
+    expect(SO.map(([says]) => says).filter((says) => !FILES.some((f) => written(f).some((p) => p.includes(says))))).toEqual([])
   })
 
   it('what it says of several at once is so of each', () => {
@@ -105,10 +109,10 @@ describe('the handbook as it is read', () => {
   it('has a way from every link to its article, and no two of one name', () => {
     const ids = all.map((a) => a.id)
     expect(new Set(ids).size).toBe(ids.length)
-    for (const [, of] of PARTS) {
-      // The first part leads nowhere outside itself: it would say that there is a second.
-      const own = new Set(of.map((a) => a.id)), links = of.flatMap((a) => [...a.text.matchAll(/\]\(#([^)]*)\)/g)].map((m) => m[1]!))
-      expect(links.filter((to) => !own.has(to))).toEqual([])
+    for (let n = 0; n < STAGES.length; n++) {
+      // At no stage does one lead to an article that is not there yet: it would say that there is one.
+      const of = at(n), own = new Set(of.map((a) => a.id)), links = of.flatMap((a) => [...a.text.matchAll(/\]\(#([^)]*)\)/g)].map((m) => m[1]!))
+      expect(links.filter((to) => !own.has(to)), STAGES[n]![0]).toEqual([])
     }
     for (const a of all) expect(a.id).toBe(a.title.toLowerCase().replace(/[^a-z0-9 ]/g, '').replaceAll(' ', '-'))
   })
@@ -125,11 +129,11 @@ describe('the handbook as it is read', () => {
     for (const a of all) expect(`${a.title} ${a.text}`, a.title).not.toMatch(/\bmoat|\bcolossal|memorial/i)
   })
 
-  it('hints at nothing in its first part', () => {
-    const words = DAY.map((a) => `${a.title}\n${a.text}`).concat(HANDBOOK.map((p) => p.title)).map((w) => w.replaceAll('with your money', ''))
-    // By day guards and hunters shoot, and are seen to.
-    expect(words.flatMap((w) => spoilersIn(w)).filter((s) => s !== 'shoot')).toEqual([])
-    expect(words.filter((w) => /\b(nights?|dark\w*|on foot|part (one|two)|bandage\w*|rounds|flashlight|wounds?|terminal|sensor|bites?|you (run|walk|crouch))\b/i.test(w))).toEqual([])
-    expect(NIGHT_PART.articles.map((a) => a.id).filter((id) => JSON.stringify(HANDBOOK).includes(id))).toEqual([])
+  it('has each article where it belongs, and every line that comes later at the end of one that is there', () => {
+    expect(STAGES.map((_, n) => bound(HANDBOOK, STAGES[n]![1]).map((p) => `${p.title} ${p.articles.length}`).join(', '))).toEqual(
+      ['The zoo 8, Animals 4', 'The zoo 9, Animals 4', 'The zoo 9, Animals 4', 'The zoo 9, Animals 7, The island 7', 'The zoo 9, Animals 7, The island 7, The night 7'])
+    // What was there stands as it stood, and what comes is under it.
+    for (let n = 1; n < STAGES.length; n++) for (const a of at(n - 1)) expect(at(n).find((b) => b.id === a.id)!.text.startsWith(a.text), a.id).toBe(true)
+    for (let n = 1; n < STAGES.length; n++) { const here = new Set(at(n).map((a) => a.id)); expect(Object.keys(STAGES[n]![1].at(-1)!.more).filter((id) => !here.has(id))).toEqual([]) }
   })
 })

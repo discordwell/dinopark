@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { HANDBOOK } from '../../core/view/handbook.ts'
-import { article, points, table, type Article } from '../../core/view/handbookSays.ts'
+import { CLOSING_STAGE } from '../../core/view/handbookClosing.ts'
+import { FOUND_STAGE } from '../../core/view/handbookFound.ts'
+import { ISLAND_STAGE } from '../../core/view/handbookIsland.ts'
+import { article, bound, points, table, type Article } from '../../core/view/handbookSays.ts'
 import { articleHtml, begins, found, plainText } from './handbookHtml.ts'
 
-const ALL: readonly Article[] = HANDBOOK.flatMap<Article>((p) => p.articles)
+const ALL: readonly Article[] = bound(HANDBOOK, [CLOSING_STAGE, FOUND_STAGE, ISLAND_STAGE]).flatMap((p) => p.articles)
 const titles = (asked: string): readonly string[] => found(ALL, asked).map((a) => a.title)
 
 describe('an article of the handbook', () => {
@@ -35,6 +38,10 @@ describe('the search in the handbook', () => {
     expect(titles('incubator coaster')).toEqual([])
     // "stars" is not in "Starve", nor "pen" in "open".
     expect('open pens, a Pen'.match(begins(['pen']))).toEqual(['pens', 'Pen'])
+  })
+  it('finds nothing of what is not there yet', () => {
+    const first = HANDBOOK.flatMap<Article>((p) => p.articles)
+    for (const asked of ['island', 'council', 'farewell', 'breeding', 'pteranodon', 'resort']) expect([found(first, asked).length, titles(asked).length > 0], asked).toEqual([0, true])
   })
   it('takes what is written as letters, not as a pattern', () => {
     expect(titles('(.*')).toHaveLength(ALL.length)
