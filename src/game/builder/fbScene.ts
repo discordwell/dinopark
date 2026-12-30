@@ -603,7 +603,7 @@ export function fbMeadow(park: FbPark): MeadowView {
   if (known) return known
   const rides = rideRoomOf(park), own = meadowIn(park), over = bareOver(park), roads = new Set([...movedGates(park).values()].flatMap((g) => (g?.laid ? [g.cell] : [])))
   // Over a tunnel the meadow goes on.
-  const grown = over.grown.length ? { clear: [...own.clear, ...over.grown.map((c) => c as SiteCell)], over: [...(own.over ?? []), ...over.bare] } : {}
+  const grown = over.grown.length || over.bare.length ? { clear: [...own.clear, ...over.grown.map((c) => c as SiteCell)], over: [...(own.over ?? []), ...over.bare] } : {}
   const out: MeadowView = { ...own, ...grown, ...wearsOnWalks(park), ...(rides ? { rides } : {}) }
   if (roads.size) { const bare: MeadowView = { ...out, clear: out.clear.filter((c) => !roads.has(c)) }; meadows.set(park, bare); return bare }
   meadows.set(park, out)

@@ -10,7 +10,7 @@ import { testPlace } from '../../../tools/look/staffway-park.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { tickRun } from '../../core/running/step.ts'
 import { laneKeeper } from '../running/people.ts'
-import { fbEntities, penEntities } from './fbScene.ts'
+import { fbEntities, fbMeadow, penEntities } from './fbScene.ts'
 import { isBelow } from '../../core/frontback/ways.ts'
 import { growthOf } from '../../core/frontback/growth.ts'
 import { splitStill } from './still.ts'
@@ -130,6 +130,10 @@ describe('the keepers’ tunnels', () => {
     const free = { ...p, below: undefined } as unknown as FbPark, dug = (c: number) => isBelow(p, c)
     expect(growthOf(free).filter((g) => dug(g.cell)).length).toBeGreaterThan(0)
     expect(growthOf(p).filter((g) => dug(g.cell))).toEqual([])
+    // Nor does the day set a planter or a flower into it, up to the walk's paving.
+    const z = (at.y + 0.5) * 24, bare = fbMeadow(p).over ?? []
+    for (let x = 6.05; x < 7; x += 0.1) expect(bare.some((d) => Math.hypot(d.x - x * 24, d.z - z) < d.r), `${x}`).toBe(true)
+    expect(bare.some((d) => Math.hypot(d.x - 5.9 * 24, d.z - z) < d.r)).toBe(true)
     const walk = at.y * W + 5, by = (key: RegExp) => fbEntities(p).filter((e) => key.test(e.key) && e.key.startsWith(`walk:${walk}:`))
     expect(isBelow(p, walk)).toBe(true)
     expect(by(/lamp|flower/)).toEqual([])
