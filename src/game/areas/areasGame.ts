@@ -650,6 +650,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** The tray itself, open: that its page was turned to was not to be seen while it was shut. */
   const opensTray = (t: Tab): void => { putDown(); inspect = asked = null; if (tab !== t) uiDoes.tab(t); page.turns(t) }
+  /** The same for what a reason puts in the hand; from over the whole island nothing is opened, for that would go down to the zone in the middle. */
+  const opensNear = (t: Tab): void => { if (view.half <= WHOLE_FROM) page.turns(t) }
   /** To a field, with its window open. */
   const toField = (area: HeartId, range: number): void => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } }
   const wishSaid = new Map<HeartId, number>()
@@ -1877,8 +1879,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     wants: () => wantsNow,
     opens(sign, id) {
       if (sign === 'land' || sign === 'evenings') { if (sign === 'land') { if (view.half <= WHOLE_FROM) { putDown(); inspect = asked = null; staying = null } toLand() } return }
-      // From far out it is for the zone in the middle of the window, and the view comes down to that.
-      if (view.half > WHOLE_FROM && !looking) enter(hoverArea(view) ?? zonesRound(r.isle, view)[0]!.id)
+      // From far out it is for the zone in the middle of the window, and the view comes down to that; where it is on its way to one already, for that one.
+      const at = glide?.to ?? view
+      if (at.half > WHOLE_FROM && !looking) enter(hoverArea(at) ?? zonesRound(r.isle, at)[0]!.id)
       else if (looking) enter(active)
       if (id !== tab) uiDoes.tab(id as Tab)
     },
@@ -2000,7 +2003,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** One the dial names, by its area and its pen. */
   const goer = (key: string): { readonly area: HeartId; readonly pen: number } => { const [area, pen] = key.split(':') as [HeartId, string]; return { area, pen: Number(pen) } }
   /** A keeper yard for a hungry one, into the hand: from the Threat list, and from its card. */
-  const yardFor = (area: HeartId, pen: number): void => { inspect = null; tab = 'build'; page.turns(tab); hold({ kind: 'building', what: 'yard', whom: { area, pen } }) }
+  const yardFor = (area: HeartId, pen: number): void => { inspect = null; tab = 'build'; opensNear(tab); hold({ kind: 'building', what: 'yard', whom: { area, pen } }) }
   const threatens = createThreatCard(overlay, {
     fence(keys) { if (keys.map(goer).map(({ area, pen }) => doAct({ do: 'site', area, action: { type: 'fence', id: pen, fence: 'electric' } })).includes(true)) sound('ui.place') },
     open(key) { const { area, pen } = goer(key); find(area, pen) },
@@ -2025,8 +2028,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
     // Its tray is open with it: what he holds has its name there.
-    hides: (id, kind) => fromCard(id, () => { putDown(); inspect = asked = staying = null; tab = 'garden'; page.turns(tab); leadsTo(active, garden.hand.hides(kind, id), HEDGE_VIEW) }),
-    feeds: (id, by) => fromCard(id, () => { if (by === 'yard') return yardFor(active, id); putDown(); inspect = asked = staying = null; tab = 'garden'; page.turns(tab); leadsTo(active, garden.hand.digsTo(id), WAY_VIEW) }),
+    hides: (id, kind) => fromCard(id, () => { putDown(); inspect = asked = staying = null; tab = 'garden'; opensNear(tab); leadsTo(active, garden.hand.hides(kind, id), HEDGE_VIEW) }),
+    feeds: (id, by) => fromCard(id, () => { if (by === 'yard') return yardFor(active, id); putDown(); inspect = asked = staying = null; tab = 'garden'; opensNear(tab); leadsTo(active, garden.hand.digsTo(id), WAY_VIEW) }),
     // The one it has already is no refusal.
     carer: (id, who) => { if (livingBy(areaOf(r.isle, active)!, id)?.carer !== who && site$({ type: 'carer', id, who })) sound('ui.click') },
     dressing(id, card) {
