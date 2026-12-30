@@ -439,11 +439,13 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   /** On a park's first break, until he has done it: what a hand does here (his, 2026-12-19: tutorials only as they are needed; no words). For one that hunts the click on it; for a quiet one the button that clears. */
   const teaches = park.breakouts.length === 0 || c.kind === 'first'
+  /** Guards have been sent, by him or by themselves (escape.ts `goThemselves`): what a click does need not be said any more. */
+  const onTheirWay = (): boolean => e.orders.some((o) => o.order.kind === 'send') || e.units.some((x) => x.kind === 'team' && x.used)
   const quietOne = (): Beast | undefined => e.beasts.find((b) => loose(b) && b.wild.nature === 'grazer')
   const shown = (): Shown | null => {
     if (!teaches || beat !== 'fight' || t < 1.6 || held !== null) return null
     const calm = quietOne(), hunts = e.beasts.find((b) => loose(b) && b !== calm), from = { x: width / 2, y: height - 120 * u }, at = ((t - 1.6) % 2.4) / 2.4
-    if (hunts) return e.orders.some((o) => o.order.kind === 'send') ? null : { from, to: picture.beastAt(e, hunts, 1), t: at }
+    if (hunts) return onTheirWay() ? null : { from, to: picture.beastAt(e, hunts, 1), t: at }
     if (!calm || e.orders.some((o) => o.order.kind === 'clear')) return null
     const b = bar.clear.getBoundingClientRect()
     return { from: { x: b.left - 180 * u, y: b.top - 120 * u }, to: { x: b.left + b.width / 2, y: b.top + b.height / 2 }, t: at }
@@ -453,8 +455,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (beat !== 'fight' || big) return null
     const calm = quietOne()
     if (calm && !cleared.has(calm.id) && e.tick >= e.callsAt && clearsNext()?.beast === calm.id) return { over: 'clear', text: CALLS.quiet(calm.name) }
-    const it = e.beasts.find((b) => loose(b) && b !== calm), sent = e.orders.some((o) => o.order.kind === 'send')
-    if (!first || sent || !it) return null
+    const it = e.beasts.find((b) => loose(b) && b !== calm)
+    if (!first || onTheirWay() || !it) return null
     const able = mine.find((x) => usable(x.id))
     return able ? { over: able.id, text: CALLS.send(it.name) } : null
   }
