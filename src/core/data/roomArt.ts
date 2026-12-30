@@ -22,7 +22,7 @@ export const ROOM_ART = {
    * The pressure door where a tunnel meets the room: its way through is `half` to each side of its middle, in a bulkhead `deep` metres into the tunnel. It goes up as you
    * come within `opens` metres of its sill, in `seconds`, by when one who runs is not there yet, and comes down once you are `shuts` off.
    */
-  door: { half: 1.16, deep: 0.42, opens: 3.4, /** 583: what hangs in an area's own way is pushed open by who goes for it from `opens` on, or is so near. */ near: 0.9, shuts: 4.6, seconds: 0.5, /** R371: the door he came by is bolted behind him only where so many others are left to go out by. */ waysLeft: 2,
+  door: { half: 1.16, deep: 0.42, opens: 3.4, /** 583: what hangs in an area's own way is pushed open by who goes for it from `opens` on, or is so near. */ near: 0.9, shuts: 4.6, seconds: 0.5,
     /**
      * R447 (the owner, 2026-12-27, of the siren's crank: "it doesn't fit the setting"): a push plate, lit, in the middle of its leaf, on either side. 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up. Did NOT
      * believe it"; until R447 a wheel he turned): walking at it, within `reach` of its leaf, his free hand lies on the plate and has it in, which fills in `seconds`, in `runs` where he runs; then the leaf goes up, in `lifts`, and he is through

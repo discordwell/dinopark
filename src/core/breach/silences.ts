@@ -41,7 +41,7 @@ function flinches(held: number | null): number {
 export function swungIn(room: ZoneRoom, n: ZoneNight, tick: number, came: PenId | null, you: Vec2): PenId | undefined {
   const held = heldFor(n, tick), D = SILENCE.lamps.door
   if (hallOwnOf(room) !== 'lamps' || (held === null ? drawn(n) < D.at : held > D.stays)) return undefined
-  const door = room.ways.filter((h) => h.id !== came && h.id !== n.bolted).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]
+  const door = room.ways.filter((h) => h.id !== came).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]
   return door === undefined || (held !== null && distance(door.mouth, you) < D.shyMetres) ? undefined : door.id
 }
 

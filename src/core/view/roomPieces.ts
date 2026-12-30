@@ -132,12 +132,12 @@ export function roomLife(level: BreachLevel, room: ZoneRoom, seconds: number, ke
 /** Whether what is kept in a pen is there, as its keepers' board has it. */
 const atHome = (h: PenNight): boolean => h.hold !== 'out'
 
-/** The doors of a room, each as far up as `up` says (RoomsNight.doors); the one that is `bolted` with its lamp red. */
-export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', bolted?: number, plates?: readonly number[]): EntityView[] {
+/** The doors of a room, each as far up as `up` says (RoomsNight.doors). */
+export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', plates?: readonly number[]): EntityView[] {
   return room.ways.map((h, i) => {
     const { dir } = legsOf(h)[0]!
     if (h.own !== undefined) return entity(`${key}:door:${i}`, 'keeper.way.door', at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: mouthVariant(h), clip: 'open', clipTime: up?.[i] ?? 0 })
-    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(h.id === bolted ? 2 : 0, 0, 0), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'hold', clipTime: plates![i]! }) })
+    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(0, 0, 0), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'hold', clipTime: plates![i]! }) })
   })
 }
 

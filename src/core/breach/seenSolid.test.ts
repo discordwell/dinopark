@@ -64,7 +64,7 @@ describe("a tunnel's pressure door", () => {
   // two-1, 986 to 1001 and two-4, 1629: the open leaf stood in the tunnel, in the way of whoever walked by the wall it hung along; two-3, 1543 to 1578: one slid to and fro
   // along its frame for 35 seconds, the way through a hand's width aside.
   it('is a way as wide as it is drawn, with nothing standing in the tunnel behind it, and one who pushes at its frame comes to it', () => {
-    for (const room of level.rooms!) for (const h of room.pens) {
+    for (const room of level.rooms!) for (const h of room.ways) {
       const [a, b] = tunnelLegs(h)[0]!
       const d = distance(a, b)
       const u = { x: (b.x - a.x) / d, z: (b.z - a.z) / d }
@@ -73,12 +73,12 @@ describe("a tunnel's pressure door", () => {
       for (const side of [-1, 1]) {
         expect(clearBelow(room, of(0, side * 0.75))).toBe(true)
         expect(clearBelow(room, of(0, side * 1.1))).toBe(false)
-        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.05)), `pen ${h.pen}, ${on} m in`).toBe(true)
+        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.05)), `way ${h.id}, ${on} m in`).toBe(true)
         // Straight at the frame from the room, and from the tunnel along its wall.
         for (const [from, way] of [[of(-1, side * 1.35), 1], [of(3, side * 1.05), -1]] as const) {
           let at = from
           for (let t = 0; t < 2.5; t += TICK_SECONDS) at = walkBelow(room, at, { x: u.x * way * 3 * TICK_SECONDS, z: u.z * way * 3 * TICK_SECONDS })
-          expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `pen ${h.pen}, ${side}, ${way}`).toBeGreaterThan(1)
+          expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `way ${h.id}, ${side}, ${way}`).toBeGreaterThan(1)
         }
       }
     }

@@ -171,16 +171,15 @@ export function inHallFrame(room: Pick<RoomLevel, 'lever' | 'room'>, p: Vec2): V
   return { x: d.x * f.z - d.z * f.x, z: d.x * f.x + d.z * f.z }
 }
 
-/** The way whose door nobody goes through; or the ways, and how far off its leaf each holds him, metres: 0 as near as its bulkhead lets him (roomDoors.ts barredBy). */
-export type Barred = PenId | ReadonlyMap<PenId, number>
-const isBarred = (id: PenId, by: Barred | undefined): boolean => (typeof by === 'object' ? by.has(id) : id === by)
+/** The ways whose doors nobody goes through as they stand, and how far off its leaf each holds him, metres: 0 as near as its bulkhead lets him (roomDoors.ts barredBy). */
+export type Barred = ReadonlyMap<PenId, number>
 
-/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a passage from its mouth to the foot of its stair, and not in the doorway of one that is `bolted`. */
-export function clearBelow(room: RoomLevel, p: Vec2, bolted?: Barred): boolean {
+/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a passage from its mouth to the foot of its stair, and not in the doorway of one that is `barred`. */
+export function clearBelow(room: RoomLevel, p: Vec2, barred?: Barred): boolean {
   const r = PLAYER.radius
   // At its plate he stands an arm's length off it.
-  if (typeof bolted === 'object') for (const h of room.ways) {
-    const off = bolted.get(h.id) ?? 0
+  if (barred !== undefined) for (const h of room.ways) {
+    const off = barred.get(h.id) ?? 0
     if (off === 0) continue
     const { along, side } = byDoor(h, p), [mouth, on] = tunnelLegs(h)[0]!
     if (side < ROOM.tunnelWidthMetres / 2 && Math.abs(along - ROOM_ART.door.plate.hub[1]) < off && along < distance(mouth, on) - 0.02) return false
@@ -196,7 +195,7 @@ export function clearBelow(room: RoomLevel, p: Vec2, bolted?: Barred): boolean {
     // was so down the whole of what lies beyond the corner (belowClear.test.ts).
     // Nor does it reach over the middle line of what lies beyond a corner so close: he who walks down that straight at the door comes to it.
     const [mouth, on] = tunnelLegs(h)[0]!, deep = Math.min(ROOM_ART.door.deep + r, distance(mouth, on) - 0.02)
-    if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || isBarred(h.id, bolted))) return false
+    if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || barred?.has(h.id) === true)) return false
     return tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half)
   })
 }
@@ -278,29 +277,28 @@ export function inTheRoom(room: RoomLevel, p: Vec2): boolean {
  * Where he is stood in a room when he begins again there: its middle, where that is open floor; else where he `came` in; else the open floor nearest the middle. In four of the seven areas' own halls
  * something stands in the middle (a net, a tree of saddles, the basin, the trunk), and until 2026-12-25 whoever died in an area whose hall he had been in woke inside it and could never take a step.
  */
-export function stoodIn(room: RoomLevel, came: Vec2, bolted?: Barred): Vec2 {
+export function stoodIn(room: RoomLevel, came: Vec2): Vec2 {
   const middle = room.room.at
-  for (const p of [middle, came]) if (clearBelow(room, p, bolted)) return p
-  // The door he came in by is bolted once the wires are out, and its doorway holds whoever is stood in it: before it then, in the room.
+  for (const p of [middle, came]) if (clearBelow(room, p)) return p
   for (const from of [came, middle]) for (let r = 0.25; r < length(room.room.half); r += 0.25) for (let k = 0; k < 16; k++) {
     const a = (k * Math.PI) / 8, p = add(from, { x: exact.cos(a) * r, z: exact.sin(a) * r })
-    if (inTheRoom(room, p) && clearBelow(room, p, bolted)) return p
+    if (inTheRoom(room, p) && clearBelow(room, p)) return p
   }
   return middle
 }
 
 /** One step below ground: taken where it ends clear, else along x or z alone, else a little to either side of where you push, else not at all. */
-export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Barred): Vec2 {
-  if (length(delta) > 0 && clearBelow(room, add(from, delta), bolted)) return add(from, delta)
+export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, barred?: Barred): Vec2 {
+  if (length(delta) > 0 && clearBelow(room, add(from, delta), barred)) return add(from, delta)
   for (const step of [toTheWay(room, from, delta), { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
-    if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step), bolted)) return add(from, step)
+    if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step), barred)) return add(from, step)
   }
-  const round = roundIt(room, from, delta, bolted)
+  const round = roundIt(room, from, delta, barred)
   if (round !== null) return round
   // Put by something to where nobody can stand, and pressing a key of his feet: to the nearest place where one can, at his own pace. Without this he is there for the rest of the night, for below
   // nothing even ends it.
-  if (length(delta) > 1e-9 && !clearBelow(room, from, bolted)) {
-    const out = nearestClear(room, from, bolted), far = out === null ? 0 : distance(from, out)
+  if (length(delta) > 1e-9 && !clearBelow(room, from, barred)) {
+    const out = nearestClear(room, from, barred), far = out === null ? 0 : distance(from, out)
     if (out !== null) return far <= length(delta) ? out : add(from, scale(sub(out, from), length(delta) / far))
   }
   return from
@@ -312,25 +310,25 @@ const ROUND = { aside: 1.1, ahead: 1.6, pace: 0.55, step: 0.05 } as const
  * 601 (playtest far-11, 2026-12-27: "stuck 5 s on the locker's side in the dark"): whoever walks square at the narrow side of something in a hall feels his way along it to its nearer end and goes on past it, as above ground
  * (HEIGHTS.past.roundMetres). Before a wall, a crank or a cupboard's front he stands, for there is no way on beside it.
  */
-function roundIt(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Barred): Vec2 | null {
+function roundIt(room: RoomLevel, from: Vec2, delta: Vec2, barred?: Barred): Vec2 | null {
   const long = length(delta)
   if (long < 1e-6 || !inTheRoom(room, from)) return null
   const u = scale(delta, 1 / long), side = { x: -u.z, z: u.x }
   for (let s: number = ROUND.step; s <= ROUND.aside; s += ROUND.step) for (const hand of [1, -1]) {
     const at = (aside: number, on: number): Vec2 => add(from, add(scale(side, hand * aside), scale(u, on)))
     // Free all the way along it to there, and on from there.
-    if (![0.25, 0.5, 0.75, 1].every((k) => clearBelow(room, at(s * k, 0), bolted)) || ![0.25, 0.5, 0.75, 1].every((k) => clearBelow(room, at(s, ROUND.ahead * k), bolted))) continue
+    if (![0.25, 0.5, 0.75, 1].every((k) => clearBelow(room, at(s * k, 0), barred)) || ![0.25, 0.5, 0.75, 1].every((k) => clearBelow(room, at(s, ROUND.ahead * k), barred))) continue
     const step = add(from, scale(side, hand * Math.min(s, long * ROUND.pace)))
-    return clearBelow(room, step, bolted) ? step : null
+    return clearBelow(room, step, barred) ? step : null
   }
   return null
 }
 
 /** The nearest place to `p` where a body stands clear below; null: none within two metres. */
-function nearestClear(room: RoomLevel, p: Vec2, bolted?: Barred): Vec2 | null {
+function nearestClear(room: RoomLevel, p: Vec2, barred?: Barred): Vec2 | null {
   for (let r = 0.05; r <= 2; r += 0.05) for (let k = 0; k < 24; k++) {
     const a = (k * Math.PI) / 12, q = add(p, { x: exact.cos(a) * r, z: exact.sin(a) * r })
-    if (clearBelow(room, q, bolted)) return q
+    if (clearBelow(room, q, barred)) return q
   }
   return null
 }
@@ -412,7 +410,7 @@ export function gateAt(level: BreachLevel, player: You): PenAt | null {
   if (player.underground !== null || aloft(level, player)) return null
   for (const x of pensIn(level)) {
     const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres
-    if (h.comesUp === true ? near(h.gate) && onSill(level, player, sillOf(level, h)) : h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
+    if (h.comesUp === true ? h.hold !== 'out' && near(h.gate) && onSill(level, player, sillOf(level, h)) : h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
     if (h.front !== undefined && near(h.front) && below(level, spotOf(level, player)) === null) return { ...x, front: true }
   }
   return null

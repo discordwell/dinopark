@@ -25,7 +25,7 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
+import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { archAt, beforeDoor, casingAt, gateAt, gateOf, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
@@ -213,7 +213,7 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     add({ kind: 'way', x, at: { x: at.x, y: above ? (beforeDoor(level, x.w) ?? 0) + ROOM_LOOK.gateKeyMetres : 0, z: at.z } }, ARM.half.gate, false)
   }
   const g = gateAt(level, b.player)
-  if (g !== null) { const { at: p, outside } = gateOf(g); add({ kind: 'gate', x: g, at: { x: p.x, y: (g.h.comesUp === true && g.front !== true ? sillOf(level, g.h) : groundAt(level, outside)) + ROOM_LOOK.gateKeyMetres, z: p.z } }, ARM.half.gate, false) }
+  if (g !== null && !boltHolds(b, g)) { const { at: p, outside } = gateOf(g); add({ kind: 'gate', x: g, at: { x: p.x, y: (g.h.comesUp === true && g.front !== true ? sillOf(level, g.h) : groundAt(level, outside)) + ROOM_LOOK.gateKeyMetres, z: p.z } }, ARM.half.gate, false) }
   const n = archAt(level, b.player)
   if (n !== null) {
     const m = level.land!.below!.mouths[n]!, up = (b.rooms.arches?.[n] ?? 0) >= 1
@@ -391,11 +391,12 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (t.zone === undefined && level.heights !== undefined && !clear(level, yourEye(level, b.player), before)) return
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: 2 * Math.PI + offLook(at, yaw, p) })
   }
+  // R371: the bolt that went home behind him.
+  const g = gateAt(level, b.player)
+  if (g !== null && boltHolds(b, g)) locked(boltedDoor(level, g))
   if (b.player.underground !== null) {
     const zone = zoneOfWay(level, b.player.underground)
     for (const t of lockedOf(level)) if (t.zone !== undefined && t.zone === zone) locked(t)
-    const bolted = zone === null ? undefined : boltedDoor(level, b, zone)
-    if (bolted !== undefined) locked(bolted)
     for (const t of shutThings(level)) if (t.zone !== undefined && t.zone === zone) shut(t, 0)
     const card = zone === null ? null : cardUse(level, b, zone)
     if (card !== null && gap(at, card.at) <= HIS_CARD.reach) { const off = offLook(at, yaw, card.at); if (off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'card', use: card, at: { x: card.at.x, y: card.high, z: card.at.z } }, off }) }

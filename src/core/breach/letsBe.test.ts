@@ -5,13 +5,13 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { HallWay } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { LETS_BE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
@@ -27,16 +27,17 @@ beforeAll(() => {
   })
 }, 240_000)
 
-/** Every whole pen there with a great grazer, that one up for the night and nothing else alive, and him by its hatch. */
-const pens = (): { readonly act: BreachAct; readonly h: HallWay; readonly a: Actor }[] => landings.flatMap((landing) => {
+/** Every whole pen there with a great grazer, that one up for the night and nothing else alive, and him some steps in from its gate. */
+const deepIn = (h: PenNight): Vec2 => add(h.gate.inside, scale(sub(h.gate.inside, h.gate.at), 6 / Math.max(1e-6, distance(h.gate.inside, h.gate.at))))
+const pens = (): { readonly act: BreachAct; readonly h: PenNight; readonly a: Actor }[] => landings.flatMap((landing) => {
   const { level, breach: b } = landing
-  return level.rooms!.flatMap((room, z) => room.ways.flatMap((h, k) => {
-    const a = b.actors.find((x) => x.pen === h.id && x.pack === null && GRAZERS.includes(x.kind))
+  return level.rooms!.flatMap((room, z) => room.pens.flatMap((h, k) => {
+    const a = b.actors.find((x) => x.pen === h.pen && x.pack === null && GRAZERS.includes(x.kind))
     if (a === undefined || h.fence !== 'whole') return []
     const zones = b.rooms!.zones.map((n, i) => (i !== z ? n : { ...n, risen: n.risen.map((t, j) => (j === k ? tickOf(1) : t)) }))
     const breach = {
       ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(600), rooms: { ...b.rooms!, zones }, actors: b.actors.map((x) => (x.id === a.id ? x : { ...x, mode: 'dead' as const })),
-      player: { ...b.player, at: h.at, feet: groundAt(level, h.at), underground: null, inside: null },
+      player: { ...b.player, at: deepIn(h), feet: groundAt(level, deepIn(h)), underground: null, inside: null },
     } as BreachState
     return [{ h, a, act: { ...landing, breach } }]
   }))

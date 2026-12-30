@@ -45,13 +45,10 @@ export function startRooms(rooms: readonly ZoneRoom[], tick: Tick): RoomsNight {
   return { zones: rooms.map((r): ZoneNight => ({ ...startRoom(r), stirred: r.pens.map(() => 0), risen: r.pens.map((h) => (h.hold === 'held' ? tick : null)) })) }
 }
 
-/** The pen whose door is bolted in the hall he is under, if one is (roomDoors.ts boltsBehind). */
-export const boltedUnder = (level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): PenId | undefined => { const z = wayOf(level, b.player.underground)?.zone; return z === undefined ? undefined : b.rooms?.zones[z]?.bolted }
-
-/** The pens whose doors hold him below as they stand (roomDoors.ts barredBy). */
+/** The ways whose doors hold him below as they stand (roomDoors.ts barredBy). */
 export function barredUnder(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): ReadonlyMap<PenId, number> | undefined {
   const z = b.player.underground === null ? undefined : wayOf(level, b.player.underground)?.zone, room = z === undefined ? undefined : level.rooms?.[z], night = z === undefined ? undefined : b.rooms?.zones[z]
-  return room === undefined || night === undefined ? undefined : barredBy(room, b.rooms, night.bolted, night.left)
+  return room === undefined || night === undefined ? undefined : barredBy(room, b.rooms, night.left)
 }
 
 export const withZone = (n: RoomsNight, z: number, to: Partial<ZoneNight>): RoomsNight => ({ ...n, zones: n.zones.map((x, i) => (i === z ? { ...x, ...to } : x)) })
@@ -212,9 +209,9 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   const room = zoneBelow(level, s.player)
   if (room === undefined) n = shutBehind(n)
   else {
-    const z = level.rooms.indexOf(room), bolted = boltedUnder(level, b), night = n.zones[z]!, swung = swungIn(room, night, tick, s.player.underground, s.player.at), was = before.player.underground === null ? undefined : n, left = doorsLeft(room, night.left, bolted, was)
+    const z = level.rooms.indexOf(room), night = n.zones[z]!, swung = swungIn(room, night, tick, s.player.underground, s.player.at), was = before.player.underground === null ? undefined : n, left = doorsLeft(room, night.left, was)
     const goes = n.move === undefined ? add(scale(right(s.player.yaw), asked.moveX), scale(forward(s.player.yaw), asked.moveZ)) : undefined
-    n = { ...n, ...doorsMoved(room, was, s.player.at, TICK_SECONDS, events, { ...(goes === undefined ? {} : { goes }), runs: asked.sprint, bolted, swung, left }) }
+    n = { ...n, ...doorsMoved(room, was, s.player.at, TICK_SECONDS, events, { ...(goes === undefined ? {} : { goes }), runs: asked.sprint, swung, left }) }
     if (left !== night.left) n = withZone(n, z, { left })
   }
   // R402: let down its shaft he is in it once he has stepped off.
@@ -357,5 +354,5 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
   const last = b.rooms?.last
   if (!roomsOn(level) || last === undefined || b.rooms === undefined) return null
   const { player } = last.snapshot
-  return againFrom(level, b, last, { ...player, at: stoodIn(level.rooms[last.zone]!, player.at, b.rooms.zones[last.zone]!.bolted), inside: null })
+  return againFrom(level, b, last, { ...player, at: stoodIn(level.rooms[last.zone]!, player.at), inside: null })
 }

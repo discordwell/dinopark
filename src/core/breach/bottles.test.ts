@@ -108,7 +108,7 @@ describe('R433: the young one', () => {
   it('stays a step behind him in the hall, not in his way, and does not come out of it: it lies down by a warm tub', () => {
     const fed = goes(goes(awaits(), 30, {}, (b) => b.young?.fed !== undefined).act, 4).act, far = hallPoint(room, { x: 0, z: 5 }), led = goes({ ...fed, breach: { ...fed.breach, player: { ...fed.breach.player, at: far } } }, 9)
     expect(distance(led.act.breach.young!.at, far)).toBeLessThan(B.behind + 0.6)
-    const [mouth, on] = tunnelLegs(room.pens[0]!)[0]!, out = add(mouth, scale(sub(on, mouth), 6 / distance(mouth, on)))
+    const [mouth, on] = tunnelLegs(room.ways[0]!)[0]!, out = add(mouth, scale(sub(on, mouth), 6 / distance(mouth, on)))
     const gone = goes({ ...led.act, breach: { ...led.act.breach, player: { ...led.act.breach.player, at: out } } }, 25)
     const y = gone.act.breach.young!
     expect(inTheRoom(room, y.at)).toBe(true)

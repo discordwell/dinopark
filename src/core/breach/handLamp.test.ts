@@ -145,17 +145,10 @@ describe('the hand lamp', () => {
 
 // Playtest day-3, 239 and 254: "Rook is purple on the map, green on his door"; he took a kind's picture for his raptor's, and was wrong about who was out.
 describe('the animals over the doors', () => {
-  it('wherever a pen\'s name hangs below there hangs its animal, once, by the pen the map prints it in; a stall has its own', () => {
+  it('every pen of the zone has its tag on the board below, with its animal on it; a stall has its own', () => {
     for (const area of ['landing', 'hatchery', 'stables', 'aviary'] as const) {
       const { level } = laid.get(area)!, spots = nameSpots(level), beasts = spots.filter((s) => s.animal !== undefined)
-      for (const h of level.rooms!.at(-1)!.ways) {
-        // R402: an area's own way down has its own board over its end, and nobody's name.
-        if (h.own !== undefined) continue
-        const whose = h.whose?.pen ?? h.id, here = beasts.filter((s) => s.pen === whose)
-        // Over its door, on the board, at the ladder, and on both walls of its tunnel.
-        expect(here.length, `${area} ${h.id}`).toBeGreaterThanOrEqual(3)
-        expect(here.some((s) => s.animal!.lit === (h.hold !== 'out'))).toBe(true)
-      }
+      for (const h of level.rooms!.at(-1)!.pens) expect(beasts.some((s) => s.pen === (h.whose?.pen ?? h.pen)), `${area} ${h.pen}`).toBe(true)
       const at = beasts.map((s) => [s.at.x, s.at.y, s.at.z, s.facing].map((n) => n.toFixed(2)).join())
       expect(new Set(at).size, area).toBe(at.length)
     }

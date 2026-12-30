@@ -69,8 +69,8 @@ describe.each(['landing', 'woods', 'high', 'safari', 'townroad'] as const)('%s',
 })
 
 it.each([['one of his men is near', true], ['nobody of his is left', false]] as const)('whoever knocks can be found, once, and is who is alive in it: %s', (_name, lives) => {
-  const from = at('landing'), { level } = from, z = from.level.unasked!.zone!, hatch = level.rooms![z]!.ways.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.ways[hatch]!, metres = 32, b0 = from.breach
-  const met = { met: ['knock' as const], stood: [], at: hatch, things: [{ hatch, what: 'knock' as const, metres, out: true, since: (b0.tick - 9 * TICK_HZ) as Tick }] }
+  const from = at('landing'), { level } = from, z = from.level.unasked!.zone!, nth = level.rooms![z]!.ways.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.ways[nth]!, metres = 32, b0 = from.breach
+  const met = { met: ['knock' as const], stood: [], at: nth, things: [{ way: nth, what: 'knock' as const, metres, out: true, since: (b0.tick - 9 * TICK_HZ) as Tick }] }
   const stands = (p: { readonly x: number; readonly z: number }, yaw: number): BreachAct => ({ ...from, breach: { ...b0, withYou: (lives ? [3, 1] : []) as unknown as BreachState['withYou'], rooms: { ...b0.rooms!, below: met }, player: { ...b0.player, at: p, yaw, underground: h.id } } })
   const pipe = pipeIn(level, stands(alongTunnel(h, metres).at, 0).breach)!, you = { x: pipe.at.x + pipe.front.x * 1.2, z: pipe.at.z + pipe.front.z * 1.2 }, act = stands(you, Math.atan2(pipe.front.x, pipe.front.z))
   expect(clearBelow(level.rooms![z]!, you)).toBe(true)
@@ -145,7 +145,7 @@ it('where nobody has knocked back, the knocks come again in the hall of a later 
     expect(doorsThatSee(room, p!) / room.ways.length, `${area}: seen from its doors`).toBeGreaterThan(0.6)
     expect(pipeEntities(level, after(0.5)).map((e) => e.variant), area).toEqual([5])
     // One that waits for him down a tunnel whose door stands open behind him does not take this one from him.
-    const down = after(20), open = { ...down, rooms: { ...down.rooms!, below: { met: [], stood: [], at: 0, things: [{ hatch: 0, what: 'knock' as const, metres: 27, out: true }] } } }
+    const down = after(20), open = { ...down, rooms: { ...down.rooms!, below: { met: [], stood: [], at: 0, things: [{ way: 0, what: 'knock' as const, metres: 27, out: true }] } } }
     expect(pipeIn(level, open)?.hall, area).toBe(true)
     // Found on a leg before, nobody knocks here, and no pipe is his.
     expect(pipeIn(level, after(16, { pipe: { at: 0 as Tick, by: 3, away: true } })), area).toBeNull()

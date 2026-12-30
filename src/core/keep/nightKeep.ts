@@ -198,7 +198,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     const z = rooms?.zones[i]
     if (z === undefined) return f
     // What he has done in a hall is done. Its pens' animals and doors are told by their place, and where there are other pens now (before 2026-12-30 only those with a hatch) they are as the night begins. No door is bolted: it may be the last way out there is.
-    const { bolted: _b, shut: _s, cameBy: _c, left: _l, gates, stirred, risen, ...done } = z, same = gates.length === f.gates.length
+    const { bolted: _b, shut: _s, cameBy: _c, left: _l, gates, stirred, risen, ...done } = z as typeof z & { readonly bolted?: unknown }, same = gates.length === f.gates.length
     const { wheels: _w, hatches: _h, ...its } = done as typeof done & { readonly wheels?: unknown; readonly hatches?: unknown }
     return { ...f, ...its, ...(same ? { gates, stirred, risen: f.risen.map((r, k) => (level.rooms![i]!.pens[k]!.keeps === undefined ? null : risen[k] ?? r)) } : {}) }
   })
@@ -243,9 +243,9 @@ function plays(act: BreachAct): boolean {
 
 /** One left where he had woken inside what stands in a hall (roomPlace.ts stoodIn): he is out of it, on the floor beside. */
 function letOut(level: BreachLevel, was: BreachState): BreachState {
-  const room = zoneBelow(level, was.player), { at } = was.player, bolted = room === undefined ? undefined : was.rooms?.zones[level.rooms!.indexOf(room)]?.bolted
-  if (room === undefined || was.rooms?.move !== undefined || !inTheRoom(room, at) || clearBelow(room, at, bolted)) return was
-  return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at, bolted) } }
+  const room = zoneBelow(level, was.player), { at } = was.player
+  if (room === undefined || was.rooms?.move !== undefined || !inTheRoom(room, at) || clearBelow(room, at)) return was
+  return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at) } }
 }
 
 /** A night kept past its first area before 2026-12-26 has the dead among those with him, or waiting at a hut to join him (legs.ts `stepInto`): they are not. */

@@ -34,12 +34,12 @@ beforeAll(() => {
 
 /** He stands at the terminal of `area` with what is done by hand there done (`left`: not), and nothing that hunts is about; `men` of the six live. */
 function atSiren(area: Kind, { left = false, men = 4 } = {}): BreachAct {
-  const act = laid.get(area)!, { lever, hatches } = act.level.rooms![0]!, at = standsAt(act.level.rooms![0]!), b = act.breach
+  const act = laid.get(area)!, { lever, ways } = act.level.rooms![0]!, at = standsAt(act.level.rooms![0]!), b = act.breach
   return {
     ...act, breach: {
       ...b, opening: null, armed: true, phase: 'crossing', tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), withYou: act.park.detail.slice(0, men).map((m) => m.id),
       rooms: { ...b.rooms!, zones: b.rooms!.zones.map((z) => ({ ...z, ...(left ? {} : { own: { share: 1, done: 2000 as Tick } }) })) },
-      player: { ...b.player, at, yaw: lever.facing, pitch: 0, underground: hatches[0]!.pen, inside: null },
+      player: { ...b.player, at, yaw: lever.facing, pitch: 0, underground: ways[0]!.id, inside: null },
     },
   }
 }

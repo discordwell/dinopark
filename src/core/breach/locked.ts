@@ -5,11 +5,11 @@
  *
  * - `door`: the tunnel's, that you shut on the way out. What came down it after you is behind it still.
  * - `bar`: across the shelter by the airfield, shut all night.
- * - `bay`: the treatment bay's in a keepers' room, and a hall's door that is bolted (boltedDoor).
+ * - `bay`: the treatment bay's in a keepers' room, and the round door of a pen that is bolted (boltedDoor).
  * - `radio`: on a station's bench: nobody.
  * - `aid`: a hut's first-aid box while you are whole and carry its like already: its lid, and nothing you need (else the hand takes the dressing: aid.ts).
  */
-import { sillOf } from './roomPlace.ts'
+import { sillOf, type PenAt } from './roomPlace.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -72,10 +72,11 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
   return all
 }
 
+/** Whether the bolt of the round door he stands at is home (ZoneNight.shut): the small door in the pen's big gate has none. */
+export const boltHolds = (b: Pick<BreachState, 'rooms'>, x: PenAt): boolean => x.front !== true && b.rooms?.zones[x.zone]?.shut === x.n
+
 /** R371: the round door of a pen whose bolt went home behind him, from either side of it; it rattles as the treatment bay's does. */
-export function boltedDoor(level: BreachLevel, b: Pick<BreachState, 'rooms'>, zone: number): LockedThing | undefined {
-  const n = b.rooms?.zones[zone]?.shut, h = n === undefined ? undefined : level.rooms?.[zone]?.pens[n]
-  if (h === undefined) return undefined
+export function boltedDoor(level: BreachLevel, { h, zone }: Pick<PenAt, 'h' | 'zone'>): LockedThing {
   const out = forward(h.gate.facing)
   return { id: `bolt:${zone}`, what: 'bay', at: { x: h.gate.at.x, y: sillOf(level, h) + 1.24, z: h.gate.at.z }, along: { x: -out.z, z: out.x }, half: 0.4, zone }
 }

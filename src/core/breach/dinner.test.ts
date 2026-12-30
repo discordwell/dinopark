@@ -67,9 +67,8 @@ const pushed = (from: BreachAct): Went => { const took = goes(from, 0.1, () => (
 const sentUp = (from: BreachAct): Went => goes(from, 12, (a) => { const p = a.breach.player, l = leverOf(h), u = usableOf(a.level, a.breach); return { yawDelta: wrap(yawTo(p.at, l) - p.yaw) * 0.3, moveZ: distance(p.at, l) > 1.1 ? 0.6 : 0, use: u?.kind === 'dinner' } }, (a) => its(a)?.sent !== undefined)
 
 describe('her dinner (R435)', () => {
-  it('stands in the tunnel of the one that is out and in no other, on its own, clear of the corner', () => {
+  it('stands in one passage and in no other, on its own, clear of the corner', () => {
     expect(night.level.rooms!.flatMap((r) => r.ways.filter((x) => hasDinner(night.level, r, x)))).toEqual([h])
-    expect(h.hold).toBe('out')
     expect(leftAt(h)).toBeGreaterThan(3)
     expect(leftAt(h)).toBeLessThan(tunnelMetres(h) - 3)
     // The picture of it on the wall (keeper.along 12) stands there no more beside it.

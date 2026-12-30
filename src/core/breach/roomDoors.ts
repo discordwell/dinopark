@@ -25,21 +25,21 @@ export function fromDoor(h: HallWay, p: Vec2, deep = 0): number {
  * 2026-12-26 (playtest far-7: a hall's doors go up by themselves as he walks by and clang shut after him: "startled me each time, then became noise; it robbed the place of some fear"): on the
  * journey a door does it once. Those he has opened stay up from then on, for the night, as he left them. The same list where none is new.
  */
-export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, bolted: PenId | undefined, now: DoorsNow | undefined): readonly number[] | undefined {
+export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, now: DoorsNow | undefined): readonly number[] | undefined {
   if (room.hall === undefined) return undefined
-  const come = room.ways.flatMap((h, way) => (h.id !== bolted && was?.includes(way) !== true && (now?.plates?.[way] ?? 0) >= 1 ? [way] : []))
+  const come = room.ways.flatMap((_, way) => (was?.includes(way) !== true && (now?.plates?.[way] ?? 0) >= 1 ? [way] : []))
   return come.length === 0 ? was : [...(was ?? []), ...come]
 }
 
 /** How the doors of a zone stand (RoomsNight.doors, .plates). */
 export interface DoorsNow { readonly doors?: readonly number[]; readonly plates?: readonly number[] }
-/** What there is about them beside where he is: the way he would go, a step of any length, and whether he runs; the pen whose door is `bolted`; the one `swung` up with nobody at it (silences.ts); those `left` up. */
-export interface DoorsAsked { readonly goes?: Vec2; readonly runs?: boolean; readonly bolted?: PenId | undefined; readonly swung?: PenId | undefined; readonly left?: readonly number[] | undefined }
+/** What there is about them beside where he is: the way he would go, a step of any length, and whether he runs; the one `swung` up with nobody at it (silences.ts); those `left` up. */
+export interface DoorsAsked { readonly goes?: Vec2; readonly runs?: boolean; readonly swung?: PenId | undefined; readonly left?: readonly number[] | undefined }
 
-/** The pens whose doors he cannot go through as they stand: the one that is bolted, and every one with a plate that is not up far enough yet (ROOM_ART.door.plate). */
-export function barredBy(room: RoomLevel, now: DoorsNow | undefined, bolted: PenId | undefined, left: readonly number[] | undefined): ReadonlyMap<PenId, number> {
+/** The ways whose doors he cannot go through as they stand: every one with a plate that is not up far enough yet (ROOM_ART.door.plate). */
+export function barredBy(room: RoomLevel, now: DoorsNow | undefined, left: readonly number[] | undefined): ReadonlyMap<PenId, number> {
   const up = (way: number): number => now?.doors?.[way] ?? (now?.doors === undefined && left?.includes(way) === true ? 1 : 0)
-  return new Map(room.ways.flatMap((h, way) => (h.id === bolted ? [[h.id, 0] as const] : h.own === undefined && up(way) < ROOM_ART.door.plate.through ? [[h.id, (now?.plates?.[way] ?? 0) > 0 ? ROOM_ART.door.plate.stands : 0] as const] : [])))
+  return new Map(room.ways.flatMap((h, way) => (h.own === undefined && up(way) < ROOM_ART.door.plate.through ? [[h.id, (now?.plates?.[way] ?? 0) > 0 ? ROOM_ART.door.plate.stands : 0] as const] : [])))
 }
 
 /** Whether he is where his hand is on its plate, or is coming to it. */
@@ -66,33 +66,33 @@ function goesFor(h: HallWay, at: Vec2, goes: Vec2 | undefined): boolean {
 }
 
 /**
- * The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is
+ * The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. One is
  * `swung` up with nobody at it (silences.ts); those `left` up stay so, and are so as you come down again. 545: every one that has a plate is pushed open first, by him who goes for it; once he has it in
  * it goes on filling while he is by it and does not go from it, and left half full it stays so. (Until 2026-12-28 only while he stood still or went straight for it: where a tunnel turns two metres behind its door he was held off the leaf at
  * the corner, aslant to it, and it filled no more: a scripted player pushed there for six hours.)
  */
-export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, bolted, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
+export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
   const D = ROOM_ART.door, P = D.plate, plates: number[] = []
   const doors = room.ways.map((h, way) => {
-    const stays = h.id !== bolted && (h.id === swung || left?.includes(way) === true)
+    const stays = h.id === swung || left?.includes(way) === true
     const up = was?.doors?.[way] ?? (was?.doors === undefined && stays && h.id !== swung ? 1 : 0)
     const gap = fromDoor(h, at), had = was?.plates?.[way] ?? 0
     let turned = 1
     if (h.own === undefined && !stays && up === 0) {
       turned = had
-      if (h.id !== bolted && atPlate(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && !goesFrom(h, at, goes)))) {
+      if (atPlate(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && !goesFrom(h, at, goes)))) {
         turned = Math.min(1, had + dt / (runs === true ? P.runs : P.seconds))
         // Heard as it goes in, and once.
         if (had === 0) events.push({ kind: 'doorPlate', way, at: h.mouth })
       }
     }
     const seconds = h.own === undefined ? P.lifts : D.seconds, means = goesFor(h, at, goes) || gap <= D.near
-    const now = h.id !== bolted && turned >= 1 && (stays || (up > 0 ? gap < D.shuts : gap <= D.opens && (h.own === undefined || means))) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
+    const now = turned >= 1 && (stays || (up > 0 ? gap < D.shuts : gap <= D.opens && (h.own === undefined || means))) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
     if (up === 0 && now > 0) events.push({ kind: 'roomDoor', way, opens: true, at: h.mouth })
     else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', way, opens: false, at: h.mouth })
     // His, that is: pushed by him, or gone up to while it stood open; what swings up in the dark is not (silences.ts), and comes down again.
     const his = had >= 1 || left?.includes(way) === true || (h.id !== swung && now > 0 && gap <= D.opens && (up === 0 || means))
-    plates.push(now === 0 && (up > 0 || h.id === bolted) ? 0 : h.own === undefined && turned < 1 ? turned : his ? 1 : 0)
+    plates.push(now === 0 && up > 0 ? 0 : h.own === undefined && turned < 1 ? turned : his ? 1 : 0)
     return now
   })
   return { doors, plates }
