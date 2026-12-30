@@ -17,6 +17,9 @@ import { make, type FormAnswer, type FormAsk } from './make.ts'
 
 /** A dot as so many metres of the thing, step by step; a thing is drawn in the last form that is no coarser than its own dot. */
 export const STEPS = [0.07, 0.12, 0.2, 0.3, 0.42, 0.6, 0.9, 1.4, 2.2] as const
+/** How many dots count for one before anybody can tell: on foot two, where what is far off stands behind and beside other things (tools/look/even.ts --do=forms, 2026-12-29: no patch of 8 dots differed by
+ * more than 10 of 255); from above one, where all of it lies open. And of a shadow, which is one tone all over, twice as many. */
+const ON_FOOT = 2, OF_SHADE = 2
 /** Of a cut with fewer triangles than this no form is made; and one that keeps more than this share of them is not worth its place on the card. */
 const FEWEST = 24, WORTH = 0.92
 /** Of one form of a wide cut no more stretches than this are drawn; and so many corners between two are drawn along rather than asked for apart. */
@@ -258,7 +261,8 @@ export function drawsBySize(scene: Scene): BySize {
   }
   const lens = new Matrix4(), seen = new Frustum(), picture = new Frustum(), forms: (Form | null | undefined)[] = [], those: Field[][] = Array.from({ length: STEPS.length + 1 }, () => [])
   /** A wide cut: which of its fields can be seen, each in which form, and the stretches that draw them. */
-  function drawFields(o: Mesh, t: Thing, by: ByFields, side: Side, camera: Camera, dotAt: number, flat: boolean): void {
+  function drawFields(o: Mesh, t: Thing, by: ByFields, side: Side, camera: Camera, each: number, flat: boolean): void {
+    const dotAt = t.material.userData.sun ? each * OF_SHADE : each
     const k = t.known!, whole = formOf(t.g, k, side, 0, by)
     if (!whole) return
     // In its own metres: a wide cut stands somewhere and is as good as never turned.
@@ -378,7 +382,7 @@ export function drawsBySize(scene: Scene): BySize {
     renderer_ = renderer
     camera_ = camera
     flat = p[15] === 1
-    dotAt = (2 * it.per) / (p[5]! * (renderer.getRenderTarget()?.height ?? renderer.domElement.height))
+    dotAt = (2 * it.per * (flat ? 1 : ON_FOOT)) / (p[5]! * (renderer.getRenderTarget()?.height ?? renderer.domElement.height))
     // From above how far off a thing is changes nothing, however he goes.
     const at = camera.matrixWorld.elements
     if (!(flat || Math.abs(at[12]! - wentX) + Math.abs(at[13]! - wentY) + Math.abs(at[14]! - wentZ) < GOES)) { goes++; wentX = at[12]!; wentY = at[13]!; wentZ = at[14]! }
