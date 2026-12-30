@@ -11,11 +11,12 @@ import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
   type Light, type Object3D, type OrthographicCamera, type PerspectiveCamera,
 } from 'three'
-import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { lookStock, shadowPass, type Sees } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { islandBase, shoreOf } from '../../assets/looks/brochure/areas/isle.ts'
 import type { Line } from '../../assets/looks/brochure/areas/land.ts'
-import { HEARTS, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { HEARTS, SQUARE_M, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { colOf, rowOf } from '../../core/data/squares.ts'
 import { beyondOf } from '../../core/areas/crossings.ts'
 import { groundOf } from '../../core/squares/ground.ts'
 import { createIsleGround } from './isleGround.ts'
@@ -24,7 +25,7 @@ import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { waysOn, type Area, type Crate, type Isle } from '../../core/areas/state.ts'
+import { waysOn, zonesOn, type Area, type Crate, type Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
 import { roadsShut, type LitterNow } from '../../core/areas/litter.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -33,6 +34,8 @@ import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { canvasBox } from '../../gfx/canvasBox.ts'
+import { createSight, type Spot } from '../../gfx/sight.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
 import { createAround } from './around.ts'
@@ -45,6 +48,10 @@ import type { FarScene } from './farScene.ts'
 export const SITE_M = { w: W * M, d: H * M }
 /** Metres of picture kept round a site for what stands up off its far edge. */
 const PICTURE_ROOM = 0.09
+/** Metres a zone's things may stand or hang out over the edge of its squares. */
+const OVER_EDGE = 30
+/** How many times its own size round what a window shows can be seen in that window. */
+const WINDOW = 4
 const PICTURE_WIDTH = 1536
 const PICTURE_HEIGHT = Math.round(PICTURE_WIDTH / 1.72)
 
@@ -52,7 +59,9 @@ const PICTURE_HEIGHT = Math.round(PICTURE_WIDTH / 1.72)
 export const PLANE = { comes: 7, goes: 18 } as const
 
 /** What of an area shapes its ground: its site, and what stands in it that the zoo has not. */
-export const groundShape = (a: Area): string => `${shapeOf(a.site)}|${a.resorts.map((r) => `${r.id}:${r.corner}:${r.turn}`).join()}|${a.sky ? `${a.sky.masts.join()}:${a.sky.lookouts.map((l) => l.corner).join()}` : ''}|${a.ride?.join() ?? ''}`
+const shapes = new WeakMap<Area, string>()
+export const groundShape = (a: Area): string => { let s = shapes.get(a); if (s === undefined) shapes.set(a, (s = shapeNow(a))); return s }
+const shapeNow = (a: Area): string => `${shapeOf(a.site)}|${a.resorts.map((r) => `${r.id}:${r.corner}:${r.turn}`).join()}|${a.sky ? `${a.sky.masts.join()}:${a.sky.lookouts.map((l) => l.corner).join()}` : ''}|${a.ride?.join() ?? ''}`
 
 export interface IslandView { readonly x: number; readonly z: number; readonly half: number }
 
@@ -306,6 +315,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
   let clock = 0, lived = 0
   const lens = createIsoCamera()
+  /** What is seen in this picture; and the places that were looked at through another lens after the last one, in the island's metres. */
+  const sight = createSight()
+  let looked: readonly Spot[] = [], looks: readonly Spot[] = []
   const shore = shoreOf()
   const strip = { x: areaSpec('landing').x + 24, z0: areaSpec('landing').z + 2 * M, z1: areaSpec('landing').z + 16 * M }
   const along = (line: Line, d: number): { x: number; z: number; turn: number } => {
@@ -416,6 +428,10 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const st = stages.get(shownNow ?? 'landing'), a = typeof of === 'number' ? st?.animalAt(of) : of
       if (!st || !a || box.width < 8 || box.height < 8) return
       if (typeof of === 'number') st.watch(of)
+      // Who stands about there is drawn for this window as well; and in the next picture it is known beforehand.
+      const spot = { x: a.x + base.x, z: a.z + base.z, r: 'half' in a ? a.half * WINDOW : (a.long + a.tall) * WINDOW }
+      if (!looked.some((s) => Math.hypot(s.x - spot.x, s.z - spot.z) < spot.r / 4)) for (const s of stages.values()) if (s.root.parent === root) s.whole()
+      looks = [...looks, spot]
       const hidden = [...st.boards(), over3d].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)
@@ -455,10 +471,16 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const now = shown.find((a) => a.area.id === active)!
       const st = stageFor(active)
       if (!st.root.parent) root.add(st.root)
+      place()
+      looked = looks
+      looks = []
+      sight.look(seated ?? camera, looked.map((s) => ({ ...s, x: s.x - base.x, z: s.z - base.z })))
+      /** The same by a zone's own metres. */
+      const seesIn = (id: HeartId): Sees => { const at = areaSpec(id), dx = at.x - base.x, dz = at.z - base.z; return (x, z, r) => sight.sees(x + dx, z + dz, r) }
       fly(flight)
       drive(areas)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, lit, arches: arches?.(active) ?? [] })
+      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, lit, arches: arches?.(active) ?? [], sees: seesIn(active) })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -466,16 +488,23 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
         // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
         const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
-        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: seated !== null, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: seated ? [] : quietPens(a.area.site, view.half, []).map(boardHangs), arches: arches?.(a.area.id) ?? [] })
+        if (by) s.draw(a, by.life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip: -1, held: null, occupied: seated !== null, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: seated ? [] : quietPens(a.area.site, view.half, []).map(boardHangs), arches: arches?.(a.area.id) ?? [], sees: seesIn(a.area.id) })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }
       far?.shades()
       openLawn({ x: view.x - base.x, z: view.z - base.z })
       place()
+      // A zone of which nothing can be seen is not gone through for this picture; it stands there all the same for whoever reads its ground or looks through another lens.
+      const away = zonesOn(his).flatMap(({ id, squares }) => {
+        const s = stages.get(id)
+        return s?.root.parent === root && !squares.some((q) => { const x = colOf(q) * SQUARE_M - base.x, z = rowOf(q) * SQUARE_M - base.z; return sight.seesOver(x - OVER_EDGE, z - OVER_EDGE, x + SQUARE_M + OVER_EDGE, z + SQUARE_M + OVER_EDGE) }) ? [s.root] : []
+      })
+      for (const o of away) o.visible = false
       if (seated) stage.useCamera(seated)
       stage.render()
       if (seated) stage.useCamera(camera)
+      for (const o of away) o.visible = true
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
     },
     whole(aspect, near) {

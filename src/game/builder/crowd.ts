@@ -5,7 +5,7 @@
  * frame poses and moves them and nothing else; with nobody to show it costs nothing.
  */
 import type { Object3D } from 'three'
-import { batchCopies } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, type Sees } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -26,14 +26,20 @@ export interface Walker extends GuestView {
 }
 
 export interface Crowd {
-  /** Shows `people` (at most `most` of them), walking, drawn `size` times life size. True when the batch was rebuilt. */
-  draw(people: readonly Walker[], seconds: number, size: number): boolean
+  /**
+   * Shows `people` (at most `most` of them), walking, drawn `size` times life size. True when the batch was rebuilt.
+   * `sees`: whether anybody at a place could be seen now; who could not is neither posed nor drawn. Without it everybody is.
+   */
+  draw(people: readonly Walker[], seconds: number, size: number, sees?: Sees): boolean
   /** Makes `by` more copies ahead of a crowd of so many, of which the first is dressed as 0 is, the next as 1; false once there are enough. */
   warm(people: number, by: number): boolean
   /** Lets go of the copies nobody has been drawn by since: a crowd that was larger does not come again. */
   trim(): void
   dispose(): void
 }
+
+/** Metres round a person's feet within which all of one of life size is, and the shadow. */
+const TALL = 3.2
 
 export function createCrowd(parent: Object3D, asset: AssetName, outfits: number, most: number): Crowd {
   const spec = assetSpec(asset)
@@ -49,7 +55,7 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
     batch = null
   }
   return {
-    draw(people, seconds, size) {
+    draw(people, seconds, size, sees) {
       const shown = people.slice(0, most)
       const outfit = (p: GuestView) => ((p.variant % outfits) + outfits) % outfits
       const next = shown.map(outfit).join(',')
@@ -71,19 +77,17 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
         }
         rebuilt = true
       }
+      const tall = size * TALL, unseen = shown.map((p) => p.hidden === true || (sees !== undefined && !sees(p.x, p.z, tall + (p.y ?? 0))))
       shown.forEach((person, i) => {
+        if (unseen[i]) return
         const { copy, phase } = copies[i]!
-        if (person.hidden) {
-          copy.root.scale.setScalar(0)
-          return
-        }
         copy.root.position.set(person.x, person.y ?? 0, person.z)
         copy.root.rotation.set(-(person.tilt ?? 0), person.facing, 0, 'YXZ')
         copy.root.scale.setScalar(size * (person.size ?? 1))
         if (person.clip && spec.clips.includes(person.clip)) copy.setPose(person.clip, person.clipTime ?? seconds + phase)
         else if (walks) copy.setPose('walk', person.clipTime ?? seconds + phase)
       })
-      batch?.update()
+      batch?.update((i) => unseen[i]!)
       return rebuilt
     },
     warm(people, by) {

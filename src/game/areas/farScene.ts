@@ -3,8 +3,8 @@
  * line between two zones, and over the land between, without a break; from far off, where the other zones are pictures laid flat, it lies over those; and he who rides in a cabin from one zone into the
  * next has nothing made anew on the way.
  */
-import { Group, Object3D } from 'three'
-import { guestOutfits, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { Group, Object3D, type Mesh } from 'three'
+import { guestOutfits, movingShadows, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { ISLAND, lineBy } from '../../core/areas/farGround.ts'
 import { areaOf, areaUnder, type Isle } from '../../core/areas/state.ts'
@@ -68,11 +68,11 @@ export function createFarScene(): FarScene {
   /** What the last frame's stands and moves change with; and how often those who ride with him have been others. */
   let keys: { readonly still: string; readonly moving: string } = { still: '', moving: '' }, seated = 0
   let known: { readonly far: Isle['far']; readonly areas: Isle['areas']; readonly lines: readonly FbLine[]; readonly park: FbPark; readonly stairs: readonly Stairs[] } | null = null
-  type Pass = ReturnType<typeof shadowPass>
-  const shade: Record<'still' | 'moving', { pass: Pass | null; key: string }> = { still: { pass: null, key: '' }, moving: { pass: null, key: '' } }
-  const shut = (s: (typeof shade)['still']): void => { s.pass?.mesh.removeFromParent(); s.pass?.dispose(); s.pass = null; s.key = '' }
+  interface Shade<P> { pass: P | null; key: string }
+  const shade: { readonly still: Shade<ReturnType<typeof shadowPass>>; readonly moving: Shade<ReturnType<typeof movingShadows>> } = { still: { pass: null, key: '' }, moving: { pass: null, key: '' } }
+  const shut = (s: Shade<{ readonly mesh: Mesh; dispose(): void }>): void => { s.pass?.mesh.removeFromParent(); s.pass?.dispose(); s.pass = null; s.key = '' }
   /** Its shadow is cut by its own metres: the group is at the scene's corner meanwhile. */
-  const cast = (s: (typeof shade)['still'], of: Group, key: string): void => { shut(s); s.key = key; s.pass = shadowPass([of]); s.pass.mesh.name = 'shadows'; root.add(s.pass.mesh) }
+  const cast = <P extends { readonly mesh: Mesh; dispose(): void }>(s: Shade<P>, cut: (roots: readonly Object3D[]) => P, of: Group, key: string): void => { shut(s); s.key = key; s.pass = cut([of]); s.pass.mesh.name = 'shadows'; root.add(s.pass.mesh) }
   const drop = (): void => { scene?.dispose(); scene = null; known = null; ordered = ''; shut(shade.still); shut(shade.moving) }
   const lineOf = (id: number): FbLine | undefined => known?.lines.find((l) => l.id === id && l.open)
   /** From the island's metres to a zone's. */
@@ -105,12 +105,15 @@ export function createFarScene(): FarScene {
     },
     shades() {
       if (!scene) return
-      const at = root.position.clone(), moving = `${keys.moving}#${seated}`
-      root.position.set(0, 0, 0)
-      if (keys.still !== shade.still.key) cast(shade.still, stands, keys.still)
-      if (moving !== shade.moving.key) cast(shade.moving, moves, moving); else shade.moving.pass?.update()
-      root.position.copy(at)
-      root.updateMatrixWorld(true)
+      const moving = `${keys.moving}#${seated}`
+      if (keys.still !== shade.still.key) {
+        const at = root.position.clone()
+        root.position.set(0, 0, 0)
+        cast(shade.still, shadowPass, stands, keys.still)
+        root.position.copy(at)
+      }
+      if (moving !== shade.moving.key) cast(shade.moving, movingShadows, moves, moving)
+      shade.moving.pass?.update()
     },
     seat(zone, line, cabin, k) {
       const p = scene?.seat(line, cabin, k), o = from(zone)

@@ -10,7 +10,7 @@ import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { boardsOnPage, type DrawnBoard } from './boards.ts'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
+import { type Sees, arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, joinMovers, lookStock, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
@@ -20,6 +20,9 @@ import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { follow, viewOf, type Follow } from '../../gfx/rigs/follow.ts'
 import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { canvasBox } from '../../gfx/canvasBox.ts'
+import { createSight, type Spot } from '../../gfx/sight.ts'
+import { StandingGroup } from '../../gfx/standing.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { SPOT } from '../../core/data/scenery.ts'
@@ -213,10 +216,13 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const stillRoot = new Group()
   const movingRoot = new Group()
   root.add(stillRoot, movingRoot)
-  const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
+  // What is laid stands till something is laid anew; the rides beside it look after themselves.
+  const laidRoot = new StandingGroup()
+  stillRoot.add(laidRoot)
+  const layer = createEntityLayer(laidRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
   // The island (art/land): the coast round the site and the meadow's flowers, one batch for all of them
   // (a patch wider than the world) and no projected shadow; the coast is one mesh and casts none.
-  const islandRoot = new Group()
+  const islandRoot = new StandingGroup()
   root.add(islandRoot)
   const island = createEntityLayer(islandRoot, { shareStill: true, instanced: ISLAND_INSTANCED, patchMetres: PLAN_LOOK.meadowPatchMetres })
   // R150: an animal's painted coat is put on it as it is placed, before any batch (art's setCoat, brochure.md).
@@ -307,12 +313,12 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   host.overlay.prepend(labelLayer)
   const labelEls: HTMLDivElement[] = []
   const pageAt = (x: number, z: number, y = 0) => {
-    const rect = stage.renderer.domElement.getBoundingClientRect()
+    const rect = canvasBox(stage.renderer.domElement)
     const at = isoScreenAt(camera, rect.width, rect.height, x, z, y)
     return { x: rect.left + at.x, y: rect.top + at.y }
   }
   const toScreen = (x: number, z: number, y = 0) => {
-    const rect = stage.renderer.domElement.getBoundingClientRect(), at = pageAt(x, z, y)
+    const rect = canvasBox(stage.renderer.domElement), at = pageAt(x, z, y)
     return at.x < rect.left || at.y < rect.top || at.x > rect.right || at.y > rect.bottom ? null : at
   }
   const drawLabels = (labels: readonly GroundLabel[]) => {
@@ -365,13 +371,13 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
    */
   const grow = () => Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
-  const drawPeople = (guests: readonly Walker[], keepers: readonly GuestView[], arriving: readonly Walker[], entities: readonly EntityView[]): boolean => {
+  const drawPeople = (guests: readonly Walker[], keepers: readonly GuestView[], arriving: readonly Walker[], entities: readonly EntityView[], sees?: Sees): boolean => {
     const k = grow()
     // The walk's guests grow on their own curve (art/crowd): life size close in, a bright hat that reads from afar.
     // Up to four of those stopped by a feeding deck stand on it at the rail (art/day-pens' deckPlace).
-    const a = guestCrowd.draw(onDecks(guests, entities, CELL_WORLD_METRES), time, guestScale(halfHeight(pointer.view().step)))
-    const b = keeperCrowd.draw(keepers, time, k)
-    const c = arrivalCrowd.draw(arriving, time, 1)
+    const a = guestCrowd.draw(onDecks(guests, entities, CELL_WORLD_METRES), time, guestScale(halfHeight(pointer.view().step)), sees)
+    const b = keeperCrowd.draw(keepers, time, k, sees)
+    const c = arrivalCrowd.draw(arriving, time, 1, sees)
     return a || b || c
   }
 
@@ -469,14 +475,13 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   // Projected shadows (brochure.md): one pass for still scenery, rebuilt when it changes, and one for
   // animals and guests, rebuilt when who is there changes and moved every frame.
-  type Pass = ReturnType<typeof shadowPass>
-  const passes: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
-  const swap = (old: Pass | null, roots: Group[]): Pass => {
+  const passes: { still: ReturnType<typeof shadowPass> | null; stillKey: string; moving: ReturnType<typeof movingShadows> | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
+  const swap = <P extends { readonly mesh: Mesh; dispose(): void }>(old: P | null, cut: (roots: readonly Object3D[]) => P, roots: Group[]): P => {
     if (old) {
       old.mesh.removeFromParent()
       old.dispose()
     }
-    const pass = shadowPass(roots)
+    const pass = cut(roots)
     stage.scene.add(pass.mesh)
     return pass
   }
@@ -494,6 +499,10 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   // The window onto one animal: the same scene through a lens of its own.
   const lens = createIsoCamera()
+  /** What is seen in this picture, and what was looked at through that lens after the last one; and whoever was left out of this one, drawn after all. */
+  const sight = createSight()
+  let joined: ReturnType<typeof joinMovers> = null
+  let looked: readonly Spot[] = [], looks: readonly Spot[] = [], everybody: (() => void) | null = null
   let staying: { pen: string; since: number } | null = null
   /** What the view goes along with, and how near: until his own wheel says otherwise. */
   let along: { readonly x: number; readonly z: number; step: number | null } | null = null
@@ -527,7 +536,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     framed = next.framed
     if (!still) askedView = false
     if (!next.go) return
-    const rect = stage.renderer.domElement.getBoundingClientRect()
+    const rect = canvasBox(stage.renderer.domElement)
     // art/morning2: the park fitted and centred in the room the panels leave, not under them.
     const { right, step, halfWide } = PLAN_LOOK.firstFrame
     const to: IsoView = hall
@@ -589,7 +598,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // A mouse laid aside at the window's edge does not take the view away from what it goes along with.
       pointer.frame(seconds, along === null)
       {
-        const rect = stage.renderer.domElement.getBoundingClientRect()
+        const rect = canvasBox(stage.renderer.domElement)
         const v = pointer.view()
         // An iso camera has no roll: the screen's width lies on the ground, 2 x half-height x aspect metres across.
         showGround({ centre: v.target, span: 2 * halfHeight(v.step) * (rect.width / Math.max(1, rect.height)) })
@@ -612,34 +621,49 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         ways = null
       }
       layer.sync(day.park)
-      clearInside(stillRoot, meadow?.rides ?? null)
+      clearInside(laidRoot, meadow?.rides ?? null)
       island.sync(day.island)
       coats = painted ?? new Map()
-      movers.sync(moving)
+      looked = looks
+      looks = []
+      sight.look(camera, looked)
+      movers.sync(moving, 0, Infinity, sight.sees)
       ghostLayer.sync(ghost.flatMap((e) => heldFromAfar(e, half)))
       if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
       const planted = all.filter(isGarden)
       garden.draw(meadow?.rides?.clears(planted) ?? planted, seconds, half, play)
       const flagsChanged = flutter.draw(day.flags, time)
-      const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
+      const comes = arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : []
+      everybody = () => { movers.sync(moving); drawPeople(guests, keepers, comes, entities); passes.moving?.update() }
+      const crowdChanged = drawPeople(guests, keepers, comes, entities, sight.sees) || flagsChanged
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
       if (allStill !== passes.stillKey) {
         passes.stillKey = allStill
-        passes.still = swap(passes.still, [stillRoot])
+        passes.still = swap(passes.still, shadowPass, [stillRoot])
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       // An animal's far variant and a gate's plaque are new instances of the same key: the pass follows them.
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|') + (also?.keys.moving ?? '')
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
-        passes.moving = swap(passes.moving, [movingRoot])
-      } else passes.moving?.update()
+        passes.moving = swap(passes.moving, movingShadows, [movingRoot])
+        joined?.dispose()
+        joined = null
+      }
+      passes.moving?.update(sight.sees)
+      // All that moves part by part is one call; made again when who is there changes, or one of them is another cut now.
+      if (!joined?.update()) {
+        joined?.dispose()
+        joined = joinMovers(movingRoot)
+        if (joined) root.add(joined.mesh)
+      }
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
-      const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
+      const boards = laidRoot.children.filter((o) => SEATED.has(o.name)), signs = [...boards, ...movingRoot.children.filter((o) => SEATED.has(o.name))]
+      laidRoot.loose(boards)
       quieted = signs.filter((o) => o.name === 'prop.sign.gate' && isQuiet(quiet, o.position))
       for (const o of signs) o.visible = !quieted.includes(o)
       const hung = signs.filter((o) => o.visible)
-      spaceSigns(hung, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
+      spaceSigns(hung, half, canvasBox(stage.renderer.domElement).height || stage.renderer.domElement.height)
       drawn = hung.filter((o) => o.name !== 'prop.sign.scene')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
@@ -665,7 +689,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const a = typeof pen === 'string' ? animals.get(pen) : pen
       if (!a || box.width < 8 || box.height < 8) return
       watched = typeof pen === 'string' ? pen : null
-      const hidden = [...(signs ? [] : [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
+      // Who stands about there is drawn for this window as well, and in the next picture known beforehand.
+      const spot = { x: a.x, z: a.z, r: ('half' in a ? a.half : a.long + a.tall) * 4 }
+      if (!looked.some((s) => Math.hypot(s.x - spot.x, s.z - spot.z) < spot.r / 4)) { everybody?.(); everybody = null }
+      looks = [...looks, spot]
+      const hidden = [...(signs ? [] : [...laidRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       // A photograph of the whole has every board.
       const back = signs ? quieted : []
       for (const o of back) o.visible = true
@@ -694,7 +722,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     slid: () => pointer.slid(),
     middle: () => pointer.view().target,
     metresPerPixel() {
-      return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
+      return (2 * halfHeight(pointer.view().step)) / Math.max(1, canvasBox(stage.renderer.domElement).height)
     },
     glide(x, z, step, seconds) {
       const from = pointer.view()
@@ -719,6 +747,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         pass?.dispose()
       }
       ways?.batch.dispose()
+      joined?.dispose()
       layer.dispose()
       island.dispose()
       movers.dispose()

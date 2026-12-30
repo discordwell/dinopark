@@ -7,6 +7,7 @@ import { getAsset, isPlaceholder } from '../../assets/registry.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { StandingGroup } from '../../gfx/standing.ts'
 import { poseShadow } from '../../assets/looks/brochure/motion.ts'
 import { WARNING } from '../../core/data/look.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
@@ -19,7 +20,8 @@ export interface EntityLayer {
    * one-shot (`oneShots`) gone from `entities` plays on to its clip's end, `frameSeconds` a frame.
    */
   /** `atOnce`: no more than so many are made in this call; one that waits for the next is not there yet, or stands as it was. Gives back how many wait. */
-  sync(entities: readonly EntityView[], frameSeconds?: number, atOnce?: number): number
+  /** `sees`: whether anybody at a place could be seen now; who could not stands where he is, and is not posed till he can. */
+  sync(entities: readonly EntityView[], frameSeconds?: number, atOnce?: number, sees?: (x: number, z: number, r: number) => boolean): number
   dispose(): void
 }
 
@@ -72,6 +74,8 @@ interface Entry {
   readonly cut: string
   /** True when the root already covers `length` with bays, so only y and z scale. */
   readonly laid: boolean
+  /** It has stood in some pose already. */
+  posed?: true
   /** A one-shot's clip and how far it has played. */
   shot?: { readonly clip: string; age: number }
   /** A warned animal's feet (art/truce): its travel along its own +Z since the warning began, where it last stood, and the warning's second it last moved. */
@@ -83,6 +87,9 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
   const batches = new Map<string, { readonly from: readonly AssetInstance[]; readonly pack: Pack }>()
   const templates = new Map<string, AssetInstance>()
   let instanced: { readonly keys: string; readonly scenery: InstancedScenery } | null = null
+  /** The views last given, where all of them stand still and none waits: given again, there is nothing to do. */
+  let settled: readonly EntityView[] | null = null
+  const stands = parent instanceof StandingGroup ? parent : null
 
   const templateOf = (e: EntityView): AssetInstance => {
     const variant = e.variant ?? 0
@@ -128,7 +135,8 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     live.delete(key)
   }
   return {
-    sync(all, frameSeconds = 0, atOnce = Infinity) {
+    sync(all, frameSeconds = 0, atOnce = Infinity, sees) {
+      if (all === settled) return 0
       let fresh = 0
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
       const repeated = shareStill === true ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
@@ -169,7 +177,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           if (clip === 'warn') shadowFeet(entry, e)
           else {
             entry.stride = undefined
-            if (clip) entry.instance.setPose(clip, e.clipTime)
+            if (clip && !(sees && entry.posed && !sees(e.at.x, e.at.z, e.scale * Math.max(...assetSpec(e.asset).size) + e.at.y))) { entry.instance.setPose(clip, e.clipTime); entry.posed = true }
           }
           if (clip && oneShots?.(e)) entry.shot ??= { clip, age: e.clipTime }
         }
@@ -205,6 +213,8 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
         batches.set(asset, { from, pack })
         parent.add(pack.root)
       }
+      stands?.moved()
+      settled = placed === undefined && oneShots === undefined && fresh <= atOnce && all.every((e) => e.clip === null) ? all : null
       return Math.max(0, fresh - atOnce)
     },
     dispose() {

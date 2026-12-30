@@ -1775,8 +1775,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const strip = pointer.on?.closest('.strip'), tipAt = strip && !no.pointed() ? besidePanel(strip) : pointer
     over_.tip(no.pointed() ?? (answer ? null : pointedAt()), tipAt.x, tipAt.y)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
-    const lying = hud.panels.map((el) => el.getBoundingClientRect())
-    over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => underPanel(lying, x, y), screen.signs(), paused ? 0 : seconds)
+    let lying: readonly DOMRect[] | null = null
+    over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => underPanel((lying ??= hud.panels.map((el) => el.getBoundingClientRect())), x, y), screen.signs(), paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     else if (isStorming(run.storms?.now, run.tick)) dryAt = Math.max(dryAt, clock + 1)
