@@ -4,10 +4,10 @@
  */
 import { act, cachedField, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
-import { isPath, penById, type FbPark } from '../frontback/park.ts'
+import { isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { isBelow, mouthsOf, routeTo } from '../frontback/ways.ts'
 import { small } from './gardenView.ts'
-import { TAKE_UP } from './gardenWords.ts'
+import { LAYS_NAME, TAKE_UP } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
 import { handNo, partNo } from './refusals.ts'
 import type { HandLine } from './runView.ts'
@@ -37,14 +37,22 @@ function doesTo(park: FbPark, after: FbPark): HandLine[] {
   ]
 }
 
+const planned = (park: FbPark, what: Lays, action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', `${LAYS_NAME[what]} ${small(out.priceM)}`), ...doesTo(park, out.park)] : [no(park, action, out)] })
+/** The tunnel to a pen that stands; null where it has one already. */
+export function tunnelFor(park: FbPark, pen: number): LayPlan | null {
+  const action: Action = { type: 'tunnel', id: pen }, out = act(park, action)
+  return out.ok || out.refusal.code !== 'same' ? planned(park, 'tunnel', action, out, out.ok ? out.laid.tunnel ?? [] : []) : null
+}
+/** The pen he means with a square: the one it is of, or the one that goes hungry behind whose keepers' gate it lies. A tunnel that ends at the gate feeds nobody (jobs-4, 2026-12-30: $3.3M). */
+const penMeant = (park: FbPark, c: number): number | undefined => penById(park, park.owner[c]!)?.id ?? reading(park).pens.find((p) => !p.kept && !p.pen.tunnel && penEnds(p.pen).back === c)?.pen.id
 /** `pulled`: the squares he has pulled over, the first to the last; one alone is where he points. Null where there is nothing to lay. */
 export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): LayPlan | null {
   const first = pulled[0]
   if (first === undefined || first < 0) return null
-  const plan = (action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', small(out.priceM)), ...doesTo(park, out.park)] : [no(park, action, out)] })
+  const plan = (action: Action, out: Outcome, cells: readonly number[]): LayPlan => planned(park, what, action, out, cells)
   if (what === 'tunnel' && pulled.length === 1) {
-    const pen = penById(park, park.owner[first]!)
-    if (pen) { const action: Action = { type: 'tunnel', id: pen.id }, out = act(park, action); return out.ok || out.refusal.code !== 'same' ? plan(action, out, out.ok ? out.laid.tunnel ?? [] : []) : null }
+    const pen = penMeant(park, first)
+    if (pen !== undefined) return tunnelFor(park, pen)
   }
   const mouths = what === 'tunnel' ? new Set(mouthsOf(park)) : null, there = (c: number): boolean => (mouths ? isBelow(park, c) || mouths.has(c) : isPath(park.kind[c]!))
   const way = there(first) ? null : routeTo(cachedField(park, what), first)
