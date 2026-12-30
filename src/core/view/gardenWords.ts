@@ -23,6 +23,9 @@ export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>
 export const INK_NAME = ['White', 'Gold', 'Red', 'Pink', 'Violet', 'Blue'] as const
 
 export const TAKE_UP = 'Remove'
+/** On the tiles of what he lays himself, square by square, and under them: of a tunnel that a click on a pen lays one to it. */
+export const LAYS_NAME = { path: 'Path', tunnel: 'Tunnel' } as const
+export const TUNNEL_HINT = 'Click a pen, or drag.'
 /** Over the tiles that stand inside a pen. */
 export const IN_A_PEN = 'For pens'
 /** On the island, where they cost nothing (scenery.ts forLooks) and bring nobody but to a window: before one the animal at its pool is a second thing to look at (reading.ts lookedAt). */

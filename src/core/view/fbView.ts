@@ -3,26 +3,29 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
-import { act, type Action } from '../frontback/actions.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, TOWER, TUNNELS, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
+import { act, type Action, type Served } from '../frontback/actions.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { isDressed } from '../frontback/packing.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, openTo, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, openTo, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { breachesOf, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
+import { choiceOf, costsIn, servedBy, taken, type Choice } from '../frontback/serves.ts'
+import { breachesOf, hasKeepers, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { NO_WHY } from './refusals.ts'
 import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN,WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
 
+/** `said`: which of the two plates he has chosen himself (serves.ts Choice). How it goes down is found out for each place it is held over (heldThere). */
+interface HeldServed extends Served { readonly said?: 'first' | 'back' }
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
-  | { readonly kind: 'part'; readonly part: Part }
-  | { readonly kind: 'moving'; readonly id: number }
+  | ({ readonly kind: 'part'; readonly part: Part } & HeldServed)
+  | ({ readonly kind: 'moving'; readonly id: number } & HeldServed)
   /** The Ice Age project's next part, to stake (04 8.3). */
   | { readonly kind: 'stake' }
 
@@ -54,6 +57,8 @@ export interface HandFrame {
   readonly turn: Turn
   readonly held: Held
   readonly preview: Preview
+  /** The ways it could be served there (wayPlates.ts). */
+  readonly choice?: Choice | null
 }
 
 export interface FbFrame {
@@ -129,10 +134,37 @@ export function penClickedThrough(park: FbPark, held: Held, action: Action | nul
 
 /** The click a held thing makes at `corner`. */
 export function heldAction(held: Held, corner: number, turn: Turn): Action {
-  if (held.kind === 'part') return placing(held.part, corner, turn)
-  if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn }
-  return { type: 'stake', corner }
+  if (held.kind === 'stake') return { type: 'stake', corner }
+  const way = held.way ? { way: held.way } : {}, round = held.round ? { round: true as const } : {}
+  if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn, ...way, ...round }
+  const act = placing(held.part, corner, turn)
+  return act.type === 'pen' ? { ...act, ...way, ...round } : act.type === 'building' ? { ...act, ...way } : act
 }
+/** Whether there are two ways to serve it, once keepers come: a pen's, or a house's to the others. */
+const isServed = (park: FbPark, held: Held): held is Exclude<Held, { readonly kind: 'stake' }> => TUNNELS.offered && held.kind !== 'stake' && held.way === undefined && hasKeepers(park) && (held.kind === 'moving' || held.part.type === 'pen' || held.part.type === 'building')
+/** The ways to try it by where only the ground is asked: over a staff path, and from below, which needs nothing free behind it. */
+const eitherWay = (park: FbPark, held: Held): readonly Held[] => (isServed(park, held) ? [{ ...held, way: 'back' }, { ...held, way: 'tunnel' }] : [held])
+/** What it would do there, over a staff path or, where none can be laid, from below: for whoever tries many places and asks what pays of none. */
+export function heldPlain(park: FbPark, held: Held, corner: number, turn: Turn): Preview {
+  const [first, other] = eitherWay(park, held), preview = previewOf(park, heldAction(first!, corner, turn)), then = preview.ok || !other ? preview : previewOf(park, heldAction(other, corner, turn))
+  return then.ok ? then : preview
+}
+export interface There { readonly held: Held; readonly preview: Preview; /** What there is to choose from; null where there is nothing. */ readonly choice: Choice | null }
+const theres = new WeakMap<FbPark, { readonly key: string; readonly there: There }>()
+/** What is held as it goes down there: as he chose, or as is usual there (serves.ts). Asked again and again of one place. */
+export function heldThere(park: FbPark, held: Held, corner: number, turn: Turn): There {
+  const plain = (as: Held, choice: Choice | null): There => ({ held: as, preview: previewOf(park, heldAction(as, corner, turn)), choice })
+  if (!isServed(park, held)) return plain(held, null)
+  const key = `${JSON.stringify(held)}:${corner}:${turn}`, had = theres.get(park)
+  if (had?.key === key) return had.there
+  const id = held.kind === 'moving' ? held.id : park.nextId, choice = choiceOf(held.kind === 'moving' ? penById(park, id) !== undefined : held.part.type === 'pen', (s) => costsIn(park, heldAction({ ...held, ...s }, corner, turn), id))
+  const there = plain({ ...held, ...servedBy(taken(choice, held.said, park.cashM) ?? { way: 'back' }) }, choice)
+  theres.set(park, { key, there })
+  return there
+}
+/** How keepers would come to what is held. */
+export const heldWay = (park: FbPark, held: Held): StaffWay =>
+  held.kind === 'stake' ? 'back' : held.way ?? (held.kind === 'moving' && (penById(park, held.id) ?? park.buildings.find((b) => b.id === held.id))?.tunnel ? 'tunnel' : 'back')
 
 /**
  * The project's tile, from the core's own view of it: before the cut, and after it to the last part (R138:
@@ -260,11 +292,11 @@ export function fitCorners(park: FbPark, held: Held, turn: Turn): readonly numbe
   const key = `${JSON.stringify(held)}:${turn}`
   let out = byKey.get(key)
   if (!out) {
-    const side = sideOfHeld(park, held)
+    const side = sideOfHeld(park, held), ways = eitherWay(park, held)
     const found: number[] = []
     for (let corner = 0; corner < W * H; corner++) {
       if (xOf(corner) > W - side || yOf(corner) > H - side) continue
-      if (act(park, heldAction(held, corner, turn)).ok) found.push(corner)
+      if (ways.some((h) => act(park, heldAction(h, corner, turn)).ok)) found.push(corner)
     }
     byKey.set(key, (out = found))
   }
@@ -343,8 +375,7 @@ export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
   if (!ui.held || ui.hover === null) return null
   const side = sideOfHeld(park, ui.held)
   const corner = heldCorner(park, ui.held, ui.hover, ui.turn)
-  const preview = ui.held.kind === 'part' ? hand(park, ui.held.part, corner, ui.turn) : ui.held.kind === 'moving' ? handMoving(park, ui.held.id, corner, ui.turn) : previewOf(park, { type: 'stake', corner })
-  return { corner, side, turn: ui.turn, held: ui.held, preview }
+  return { corner, side, turn: ui.turn, ...heldThere(park, ui.held, corner, ui.turn) }
 }
 
 export function fbFrame(park: FbPark, ui: FbUi): FbFrame {

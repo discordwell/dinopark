@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
+import { THROUGH } from '../../src/assets/looks/brochure/ink.ts'
 import { InstancedMesh, Matrix4, Mesh, Object3D, PerspectiveCamera, Vector3, type BufferAttribute } from 'three'
 
 export interface View {
@@ -15,6 +16,8 @@ export interface View {
   readonly light?: 'day' | 'night'
   readonly width?: number
   readonly height?: number
+  /** As the day's plan prints: from so far off that nothing gets smaller, its flat inks in their three values, every surface of ground in the colour given here by its number. `evening`: 0 by day, 1 when it is dark and what shines shines. */
+  readonly plan?: { readonly half: number; readonly ground: ReadonlyMap<number, readonly [number, number, number]>; readonly evening: number }
   /** Lamps in the night's picture: where, and how strong (1 lights a wall three metres off). */
   readonly lamps?: readonly (readonly [number, number, number, number])[]
 }
@@ -55,7 +58,8 @@ export function sheet(file: string, pictures: readonly Uint8Array[], width: numb
 
 /** The picture itself, three bytes a pixel. */
 export function picture(things: readonly Object3D[], view: View): Uint8Array {
-  const { width = 960, height = 600, fov = 55, light = 'night', lamps = [] } = view
+  const { width = 960, height = 600, light = 'night', lamps = [], plan } = view
+  const off = Math.hypot(...view.eye.map((v, i) => v - view.at[i]!)), fov = plan ? (Math.atan(plan.half / off) * 360) / Math.PI : view.fov ?? 55
   const S = 2, W = width * S, H = height * S
   const camera = new PerspectiveCamera(fov, width / height, 0.05, 400)
   camera.position.set(...view.eye)
@@ -67,13 +71,21 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
   for (let i = 0; i < W * H; i++) colour.set(sky, i * 3)
   const sun = new Vector3(0.45, 0.8, 0.4).normalize(), moon = new Vector3(-0.5, 0.75, -0.45).normalize()
   const [a, b, c, n, m] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()]
-  const facet = (p: readonly Vector3[], ink: readonly [number, number, number], glows: boolean): void => {
+  const PLAN_SUN = new Vector3(-0.49, 0.55, 0.71).normalize(), DUSK = [0.45, 0.52, 0.76] as const
+  /** What is drawn now lies over all that was, whatever stands before it. */
+  let over = false
+  /** How much of its own ink what is drawn now has over what is behind it. */
+  let much = 1
+  const facet = (p: readonly Vector3[], ink: readonly [number, number, number], glows: boolean, lamp = false, mound = false): void => {
     n.copy(p[1]!).sub(p[0]!).cross(m.copy(p[2]!).sub(p[0]!)).normalize()
     const mid = new Vector3().add(p[0]!).add(p[1]!).add(p[2]!).divideScalar(3)
     // Every facet is seen from both sides: its normal is the one toward the eye.
     if (n.dot(new Vector3(...view.eye).sub(mid)) < 0) n.negate()
     let lit: readonly [number, number, number]
-    if (glows) lit = [1.15, 1.1, 0.95]
+    if (plan) {
+      const s = n.dot(PLAN_SUN) - 0.538, [r, g, b] = mound ? (s > 0 ? [1.21, 1.16, 1.03] : [0.5, 0.62, 0.68]).map((v) => 1 + (v - 1) * Math.min(1, s > 0 ? s / 0.4 : -s / 0.84)) as [number, number, number] : lamp || n.y > 0.77 ? [1, 1, 1] as const : n.dot(PLAN_SUN) > 0.24 ? [0.99, 0.98, 0.95] as const : [0.77, 0.84, 0.89] as const, w = DUSK.map((d) => 1 + (d - 1) * plan.evening)
+      lit = [r * w[0]!, g * w[1]!, b * w[2]!]
+    } else if (glows) lit = [1.15, 1.1, 0.95]
     else if (light === 'day') { const s = 0.5 + 0.6 * Math.max(0, n.dot(sun)); lit = [s, s, s * 0.97] }
     else {
       const s = 0.1 + 0.16 * Math.max(0, n.dot(moon))
@@ -100,17 +112,19 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
         const u = ((t1.x - px) * (t2.y - py) - (t1.y - py) * (t2.x - px)) / area, v = ((t2.x - px) * (t0.y - py) - (t2.y - py) * (t0.x - px)) / area, w = 1 - u - v
         if (u < 0 || v < 0 || w < 0) continue
         const z = 1 / (u * t0.k + v * t1.k + w * t2.k), at = y * W + x
-        if (z >= depth[at]!) continue
-        depth[at] = z
+        if (!over && z >= depth[at]!) continue
+        if (much === 1) depth[at] = over ? 0 : z
         const fog = light === 'night' ? Math.min(1, Math.max(0, (z - 6) / 26)) : 0
-        for (let k = 0; k < 3; k++) colour[at * 3 + k] = Math.min(1.2, ink[k]! * lit[k]!) * (1 - fog) + sky[k]! * fog
+        for (let k = 0; k < 3; k++) colour[at * 3 + k] = colour[at * 3 + k]! * (1 - much) + much * (Math.min(1.2, ink[k]! * lit[k]!) * (1 - fog) + sky[k]! * fog)
       }
     }
   }
-  for (const thing of things) {
+  const passOf = (o: Mesh): number => { const m = o.material as { depthTest?: boolean; depthWrite?: boolean; transparent?: boolean } | undefined; return m?.depthTest === false ? 2 : m?.transparent && m.depthWrite === false ? 1 : 0 }
+  for (const pass of [0, 1, 2]) for (const thing of things) {
+    over = pass === 2
     thing.updateMatrixWorld(true)
     thing.traverseVisible((o) => {
-      if (!(o instanceof Mesh)) return
+      if (!(o instanceof Mesh) || passOf(o) !== pass) return
       const at = o.geometry.getAttribute('position') as BufferAttribute, paint = o.geometry.getAttribute('paint') as BufferAttribute | undefined
       // Arms and legs are one mesh laid twice.
       const laid = o instanceof InstancedMesh ? Array.from({ length: o.count }, (_, k) => { const m = new Matrix4(); o.getMatrixAt(k, m); return m.premultiply(o.matrixWorld) }) : [o.matrixWorld]
@@ -118,7 +132,13 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
         a.fromBufferAttribute(at, i).applyMatrix4(world); b.fromBufferAttribute(at, i + 1).applyMatrix4(world); c.fromBufferAttribute(at, i + 2).applyMatrix4(world)
         const ink = paint === undefined ? [0.7, 0.7, 0.7] as const : [Math.abs(paint.getX(i)), paint.getY(i), paint.getZ(i)] as const
         const surface = paint?.getW(i) ?? 0
-        facet([a, b, c], ink, surface === 5 || surface === 29 || surface === 60)
+        much = pass === 1 ? THROUGH[surface] ?? 1 : 1
+        if (plan) {
+          // A print is a picture's: not here.
+          if (surface === 1 || surface === 7 || surface === 12) continue
+          const lamp = surface === 57
+          facet([a, b, c], lamp && plan.evening > 0.5 ? [2.2, 1.6, 0.6] : plan.ground.get(surface) ?? ink, false, lamp, surface === 96)
+        } else facet([a, b, c], ink, surface === 5 || surface === 29 || surface === 60)
       }
     })
   }

@@ -12,7 +12,7 @@ import { createRng } from '../rng.ts'
 import { MONTH_TICKS } from '../running/clock.ts'
 import { FALL_TICKS, enters } from '../running/guests.ts'
 import { coasterById } from '../frontback/coasterRead.ts'
-import { BARE, stepsTo, type Sight } from '../running/sights.ts'
+import { BARE, railsOf, stepsTo, type Sight } from '../running/sights.ts'
 import { emptyDay, pay, type Offers, type Run } from '../running/state.ts'
 import { maneatersOf } from '../running/weight.ts'
 import { MANEATER } from '../data/breaks.ts'
@@ -58,10 +58,10 @@ export function boardAt(area: Area, what: PieceKind, steps: Int16Array): number 
 
 /** What an area offers its guests, as the zoo's walkers read it. */
 export function offersOf(a: AreaReading): Offers {
-  const { site } = a.area
+  const { site } = a.area, { steps } = setsOut(a.area)
   const sights: Sight[] = a.site.pens.flatMap((p): Sight[] => {
     const row = a.pens.find((q) => q.pen === p.pen.id)!
-    return p.seen && p.stars > 0 ? [{ pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: row.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], rests: p.walk.rests, lit: p.walk.lit, feeM: row.feeM, ...(p.pen.genes?.glow ? { dusk: DUSK * count(p.pen.genes, 'glow', 'pale') } : {}) }] : []
+    return p.seen && p.stars > 0 ? [{ pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: row.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], rests: p.walk.rests, lit: p.walk.lit, ...railsOf(p.pen, steps), feeM: row.feeM, ...(p.pen.genes?.glow ? { dusk: DUSK * count(p.pen.genes, 'glow', 'pale') } : {}) }] : []
   })
   for (const r of a.ranges) {
     if (r.wanted <= 0 || r.front < 0) continue

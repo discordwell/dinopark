@@ -9,6 +9,7 @@
  *
  * `?seed=N` picks the run's seed. `?headless=1` moves the clock only through the page's hooks and saves nothing (docs/dev/headless.md).
  */
+import { TUNNELS } from '../core/data/frontBack.ts'
 import { seedOf } from '../core/ids.ts'
 import { isNotImplemented } from '../core/todo.ts'
 import { COMFORT } from '../core/view/comfort.ts'
@@ -89,8 +90,11 @@ function tellNoSave(): void {
 
 say(null)
 try {
+  // `?tunnels=1`: tunnels are offered, to be tried before everybody has them (core/data/frontBack.ts TUNNELS).
+  if (params.has('tunnels')) TUNNELS.offered = true
   // Which of the two looks the page's bar has (src/game/bar): the one the address asks for, before anything of it is drawn.
   chooseLook(params.get('look'))
+  // And which look the keepers' tunnels have, on trial (builder/staffway.ts).
   if (params.has('areas')) {
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: !headless, tellNoSave })

@@ -5,7 +5,7 @@ import { lookStock } from './press.ts'
 // Each strip has its own turns and painted crossings. Only these rigid
 // day cuts use world space throughout, with no local draw hooks.
 const ways = new Set([
-  'ground.path', 'ground.service-road', 'ground.water', 'ground.ridge',
+  'ground.path', 'ground.service-road', 'staff.tunnel', 'ground.water', 'ground.ridge',
   'ground.forest', 'fence.service', 'prop.repair', 'prop.trample',
   'growth.clump',
 ])
@@ -13,7 +13,7 @@ const ways = new Set([
 /** What the joined ways are called; each of the ways joined in it says so of itself (`userData.joined`), for whoever reads what stands there and not what is drawn. */
 export const JOINED = 'the ways, joined'
 
-/** The wide plan, and on foot. After sync and shadowPass, on the identity still
+/** The wide plan, where a tunnel has no glass (staffway/seam.ts, `far`), and on foot, where one with glass stays by itself. After sync and shadowPass, on the identity still
  * group. Restore before the next layout, shadow rebuild or close view. */
 export function batchWays(root: Object3D) {
   const stock = lookStock('builder').stock

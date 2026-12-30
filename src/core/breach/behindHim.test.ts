@@ -27,7 +27,7 @@ import { standsAt } from './terminal.ts'
 vi.setConfig({ testTimeout: 300_000 })
 const laid = new Map<Kind, BreachAct>()
 beforeAll(() => {
-  const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
+  const played = playIsle(1, landingZoo(1), 'sensible', 22, { breeds: 'none' }).isle
   // Each hall as his second of four, over which what lives there gathers as over the first.
   for (const area of ['landing', ...HALL_IDS] as const) laid.set(area, legInto(played, area).act)
 }, 600_000)

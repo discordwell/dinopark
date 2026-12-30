@@ -1,0 +1,70 @@
+/**
+ * The walk and the tunnel he lays himself (the owner, 2026-12-30): what a click or a pull of "Path" and "Tunnel" would lay, for what, and what it does; and what "Remove" would take up of them. The zoo and
+ * the island share it (game/running/gardenHand.ts). A click lays the cheapest way to where he points, a tunnel to a pen he points at; a pull goes on from there square by square.
+ */
+import { act, cachedField, type Action, type Outcome } from '../frontback/actions.ts'
+import { reading } from '../frontback/hand.ts'
+import { isPath, penById, type FbPark } from '../frontback/park.ts'
+import { isBelow, mouthsOf, routeTo } from '../frontback/ways.ts'
+import { small } from './gardenView.ts'
+import { TAKE_UP } from './gardenWords.ts'
+import { noSays } from './noWords.ts'
+import { handNo, partNo } from './refusals.ts'
+import type { HandLine } from './runView.ts'
+import { HAND_SAYS, LAY_SAYS, WAY_NAMES, namesOf } from './runWords.ts'
+
+export type Lays = 'path' | 'tunnel'
+export const isLays = (held: string | null): held is Lays => held === 'path' || held === 'tunnel'
+export interface LayPlan {
+  readonly action: Action
+  readonly out: Outcome
+  /** The squares that would be laid, or taken up. */
+  readonly cells: readonly number[]
+  readonly lines: readonly HandLine[]
+}
+const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
+const no = (park: FbPark, action: Action, out: Extract<Outcome, { readonly ok: false }>): HandLine =>
+  line(null, partNo(park, out.refusal) ?? handNo(out.refusal.code) ?? noSays(park, action, out.refusal, { cashM: park.cashM, monthM: null }), true)
+
+/** What an act of these does besides its price: whom it feeds, or leaves unfed, and round whom one can walk then. */
+function doesTo(park: FbPark, after: FbPark): HandLine[] {
+  const was = new Map(reading(park).pens.map((p) => [p.pen.id, p])), now = reading(after).pens, of = (is: (p: (typeof now)[number], had: (typeof now)[number]) => boolean) => now.filter((p) => { const had = was.get(p.pen.id); return had !== undefined && is(p, had) })
+  const round = of((p, had) => p.allRound && !had.allRound), fed = of((p, had) => p.kept && !had.kept), left = of((p, had) => !p.kept && had.kept), names = (ps: typeof now): string => namesOf(ps.map((p) => p.pen.name))
+  return [
+    ...(left.length ? [line('bowl', LAY_SAYS.unfed(names(left)), true)] : []),
+    ...(fed.length ? [line('bowl', HAND_SAYS.feeds(names(fed)))] : []),
+    ...(round.length ? [line('walk', LAY_SAYS.round(names(round), Math.round(round.reduce((n, p) => n + p.guests - was.get(p.pen.id)!.guests, 0))))] : []),
+  ]
+}
+
+/** `pulled`: the squares he has pulled over, the first to the last; one alone is where he points. Null where there is nothing to lay. */
+export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): LayPlan | null {
+  const first = pulled[0]
+  if (first === undefined || first < 0) return null
+  const plan = (action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', small(out.priceM)), ...doesTo(park, out.park)] : [no(park, action, out)] })
+  if (what === 'tunnel' && pulled.length === 1) {
+    const pen = penById(park, park.owner[first]!)
+    if (pen) { const action: Action = { type: 'tunnel', id: pen.id }, out = act(park, action); return out.ok || out.refusal.code !== 'same' ? plan(action, out, out.ok ? out.laid.tunnel ?? [] : []) : null }
+  }
+  const mouths = what === 'tunnel' ? new Set(mouthsOf(park)) : null, there = (c: number): boolean => (mouths ? isBelow(park, c) || mouths.has(c) : isPath(park.kind[c]!))
+  const way = there(first) ? null : routeTo(cachedField(park, what), first)
+  let put = [...new Set([...(there(first) ? [] : way ? [...way.cells].reverse() : [first]), ...pulled.slice(1)])].filter((c) => !there(c))
+  if (!put.length) return null
+  // It ends before what is in its way, as long as some of it can be laid.
+  for (;;) {
+    const action: Action = { type: what === 'path' ? 'walk' : 'dig', put, take: [] }, out = act(park, action), at = out.ok || !('cell' in out.refusal) ? -1 : put.indexOf(out.refusal.cell as number)
+    if (at <= 0) return plan(action, out, put)
+    put = put.slice(0, at)
+  }
+}
+
+/** Whether something of what he can take up lies on a square: a walk he laid, or a tunnel under it. */
+const his = (park: FbPark, c: number): Lays | null => (park.byHand?.walk.includes(c) || park.walks?.includes(c) ? 'path' : isBelow(park, c) && !mouthsOf(park).includes(c) ? 'tunnel' : null)
+/** `over`: the squares he has pulled over with "Remove". What lies on the first of them says whether it is walk or tunnel. */
+export function liftPlan(park: FbPark, over: readonly number[]): LayPlan | null {
+  const what = over.reduce<Lays | null>((w, c) => w ?? his(park, c), null), take = over.filter((c) => his(park, c) === what)
+  if (what === null) return null
+  const action: Action = { type: what === 'path' ? 'walk' : 'dig', put: [], take }, out = act(park, action)
+  const says = what === 'tunnel' ? `${WAY_NAMES.tunnel}: ` : ''
+  return { action, out, cells: take, lines: out.ok ? [line('money', `${says}${out.priceM < 0 ? `+${small(-out.priceM)}` : TAKE_UP}`), ...doesTo(park, out.park)] : [no(park, action, out)] }
+}

@@ -3,11 +3,12 @@
  * from the set it joins to the cell that needs it: "a path is never wrong, only long". The price is
  * known before the click because the hand runs the same function on a copy.
  */
-import { LAY } from '../data/frontBack.ts'
+import { DIG, LAY } from '../data/frontBack.ts'
 import { cellOfSpot, laidOn } from './pieces.ts'
-import { H, KIND, N, W, doorOf, isLane, isPath, isSolid, linesHere, maxXOf, penEnds, xOf, yOf, type Draft, type FbPark, type FbPiece, type ParcelOf } from './park.ts'
+import { H, KIND, N, W, cellOf, doorOf, doorSquare, inParcel, isLane, isPath, isSolid, linesHere, maxXOf, onSquares, penEnds, sideOf, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type ParcelOf } from './park.ts'
 
-export type Mode = 'path' | 'lane'
+/** What lays itself: the guests' path, the keepers' lane over a back area, and their tunnel, which goes under whatever stands. */
+export type Mode = 'path' | 'lane' | 'tunnel'
 
 export interface Field {
   /** $M to lay a route from the set to each cell (0 on the set, Infinity where none can go). */
@@ -19,8 +20,51 @@ export interface Field {
 const heapD = new Float64Array(N * 4)
 const heapI = new Int32Array(N * 4)
 
+/** Whether a tunnel can be dug through a square: not through water or rock. What stands there does not matter. */
+const digs = ({ terrain, about }: Dug, c: number): boolean => c >= 0 && (about?.undug ? !about.undug.has(c) : terrain[c] !== 'water' && terrain[c] !== 'ridge')
+type Dug = Pick<FbPark, 'terrain' | 'buildings' | 'laneParent' | 'below' | 'about'>
+/** Whether a tunnel can lie under a square: not through water, rock or the gorge. */
+export const isDug = (park: Dug, c: number): boolean => digs(park, c)
+/** Whether a tunnel lies under a square. */
+export const isBelow = (park: Pick<FbPark, 'below'>, c: number): boolean => c >= 0 && park.below !== undefined && park.below[c] !== -2
+/** The houses whose keepers go down with their cart: the yards, of which the laboratory is the first. */
+export const hasMouth = (b: Pick<FbBuilding, 'kind'>): boolean => b.kind === 'lab' || b.kind === 'yard'
+/** Where they go down: the squares before those doors. */
+export const mouthsOf = (park: Pick<FbPark, 'buildings'>): number[] => park.buildings.flatMap((b) => { const door = hasMouth(b) ? doorOf(b) : -1; return door >= 0 ? [door] : [] })
+
+/** The squares of tunnel from which one comes out at a yard's door, and those doors, a 1 each. (A yard that was moved leaves tunnels that lead nowhere until they are joined again.) */
+export const ledBelow = (park: Dug): Uint8Array => led(park.below, mouthsOf(park).filter((m) => digs(park, m)))
+/** The squares of a network from which one comes to one of these roots. */
+function led(parent: Int16Array | undefined, roots: Iterable<number>): Uint8Array {
+  const out = new Uint8Array(N)
+  for (const r of roots) out[r] = 1
+  if (!parent) return out
+  const over = new Uint8Array(N), way: number[] = []
+  for (let from = 0; from < N; from++) {
+    way.length = 0
+    let c = from
+    while (c >= 0 && !out[c] && !over[c] && parent[c] !== -2) { over[c] = 1; way.push(c); c = parent[c]! }
+    if (c >= 0 && out[c]) for (const w of way) out[w] = 1
+  }
+  return out
+}
+
+/** The squares a new way of `mode` may start from where that is not every square of its own kind; null where it is. */
+function startsOf(park: Laying, mode: Mode): Uint8Array | null {
+  if (mode === 'tunnel') return ledBelow(park)
+  if (mode === 'path') return null
+  // The square before a station's door is a bit of back area that leads nowhere, where the station is joined from below; and what hung on a yard that was moved may lead nowhere.
+  if (!park.buildings.some((b) => b.tunnel)) return null
+  const alone = new Set(park.buildings.flatMap((b) => (b.tunnel && !hasMouth(b) ? [doorOf(b)] : [])))
+  return led(park.laneParent, Array.from({ length: N }, (_, c) => c).filter((c) => park.laneParent[c] === -1 && !alone.has(c)))
+}
+
 /** What entering each cell costs a route of `mode`, Infinity where it cannot go. */
-export function enterCosts(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode): Float64Array {
+export function enterCosts(park: Pick<FbPark, 'kind'> & Dug & ParcelOf, mode: Mode): Float64Array {
+  if (mode === 'tunnel') {
+    const maxX = maxXOf(park)
+    return Float64Array.from({ length: N }, (_, c) => (xOf(c) > maxX || !onSquares(park, c) || !digs(park, c) ? Infinity : isBelow(park, c) ? 0 : DIG.squareM))
+  }
   const enterM = new Float64Array(N), { kind, terrain } = park, maxX = maxXOf(park), prices = LAY[mode], own = mode === 'path' ? KIND.path : KIND.lane
   for (let c = 0, x = 0; c < N; c++, x = x === W - 1 ? 0 : x + 1) {
     const k = kind[c]!, t = terrain[c]
@@ -37,7 +81,7 @@ export function enterCosts(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mo
  * does not; five or six squares of either. (The lab's own lanes went through the middle of a flower bed laid the day before, by
  * nobody's click; the walk to a new pen cut a hedge in two, 2026-12-24.)
  */
-const GOES_ROUND_M = { path: 1, lane: 0.6 } as const
+const GOES_ROUND_M = { path: 1, lane: 0.6, tunnel: 0 } as const
 const gardens = new WeakMap<readonly FbPiece[], Uint8Array>()
 function gardened(decor: FbPark['decor']): Uint8Array | null {
   if (!decor?.length) return null
@@ -50,7 +94,7 @@ function gardened(decor: FbPark['decor']): Uint8Array | null {
   return out
 }
 
-type Laying = Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf
+type Laying = Pick<FbPark, 'kind' | 'decor'> & Dug & ParcelOf
 /** Squares a route goes round as if each cost `m` more (laneOff.ts). */
 export interface Shy { readonly cells: Uint8Array; readonly m: number }
 /** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). */
@@ -64,20 +108,20 @@ const scratch = { dist: new Float64Array(N), prev: new Int32Array(N) }, scratchR
 export function wayTo(park: Laying, mode: Mode, target: number, shy: Shy | null = null, costs?: Float64Array): Way | null {
   if (target < 0) return null
   search(park, mode, shy, target, scratch, scratchRank, costs)
-  return routeTo(park, mode, scratch, target)
+  return routeTo(scratch, target)
 }
 /** Fills a field; with `only`, as far as that one cell. */
 function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist, prev }: Field, ranks: Float64Array, costs = enterCosts(park, mode)): void {
   dist.fill(Infinity)
   prev.fill(-1)
   // What a route is chosen by: its price, and what it would tear up. The same as `dist` where nothing is laid.
-  const garden = gardened(park.decor), rank = garden || shy ? ranks.fill(Infinity) : dist
+  const garden = mode === 'tunnel' ? null : gardened(park.decor), rank = garden || shy ? ranks.fill(Infinity) : dist
   const roundM = GOES_ROUND_M[mode], shyCells = shy?.cells, shyM = shy?.m ?? 0
   // The nearest first, in a heap. Of two as near the heap says which comes first, and so by which of two ways as cheap a route goes: it is written out here, for the
   // assistant looks for hundreds of ways for one word (D217), and is not to be put in another order.
   let n = 0
-  const own = mode === 'path' ? KIND.path : KIND.lane, { kind } = park
-  for (let i = 0; i < N; i++) if (kind[i] === own || kind[i] === KIND.under) { rank[i] = dist[i] = 0; heapD[n] = 0; heapI[n++] = i }
+  const own = mode === 'path' ? KIND.path : KIND.lane, { kind } = park, starts = startsOf(park, mode)
+  for (let i = 0; i < N; i++) if (starts ? starts[i] === 1 : kind[i] === own || kind[i] === KIND.under) { rank[i] = dist[i] = 0; heapD[n] = 0; heapI[n++] = i }
   while (n > 0) {
     const d = heapD[0]!, i = heapI[0]!
     n--
@@ -123,34 +167,95 @@ export const BESIDE = Int16Array.from({ length: 4 * N }, (_, s) => {
   return side === 0 ? (x + 1 < W ? (s >> 2) + 1 : -1) : side === 1 ? (x > 0 ? (s >> 2) - 1 : -1) : side === 2 ? (y + 1 < H ? (s >> 2) + W : -1) : y > 0 ? (s >> 2) - W : -1
 })
 
+/** Squares from the nearest yard's door to each square as a tunnel dug straight there would go, through all it may go through; -1 where none can. */
+export function stepsDug(park: Dug & ParcelOf): Int16Array {
+  const costs = enterCosts({ ...park, kind: NO_KIND }, 'tunnel')
+  return stepsOver(mouthsOf(park).filter((m) => digs(park, m)), (c) => costs[c]! < Infinity)
+}
+const NO_KIND = new Uint8Array(N)
+/**
+ * The tunnel to a square: the cheapest, on from those there are; and where keepers would have further to go by that than `most` squares, though they need not, the shortest from a yard's door. Below
+ * nothing is in the way, so whoever is near enough to a yard is fed. Null where none can come there.
+ */
+export function tunnelTo(park: Laying, target: number, most = Infinity): Way | null {
+  const way = wayTo(park, 'tunnel', target)
+  if (!way || most === Infinity) return way
+  const had = stepsBelow(park, mouthsOf(park)), root = Math.max(0, had[way.root]!)
+  if (root + way.cells.length <= most) return way
+  const straight = stepsDug(park)
+  if (straight[target]! < 0 || straight[target]! > most) return way
+  const costs = enterCosts(park, 'tunnel'), cells: number[] = []
+  let c = target, priceM = 0
+  // Of two squares as near to a door the one that is dug already.
+  while (straight[c]! > 0) {
+    cells.push(c)
+    priceM += costs[c]!
+    let next = -1
+    for (let s = 4 * c; s < 4 * c + 4; s++) { const n = BESIDE[s]!; if (n >= 0 && straight[n] === straight[c]! - 1 && (next < 0 || costs[n]! < costs[next]!)) next = n }
+    c = next
+  }
+  return { cells, root: c, priceM }
+}
+
+/**
+ * The squares round a pen that guests can come to along its fence from its front, in the order one walks them: not water or rock, not off his land, and nothing solid on them; a staff path or a
+ * riding trail is walked over. A walk on all of them goes all the way round.
+ */
+export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about'> & ParcelOf, pen: FbPen): readonly number[] {
+  const n = sideOf(pen) + 1, x = xOf(pen.corner) - 1, y = yOf(pen.corner) - 1, side = Array.from({ length: n }, (_, i) => i)
+  const all = [...side.map((i) => cellOf(x + i, y)), ...side.map((i) => cellOf(x + n, y + i)), ...side.map((i) => cellOf(x + n - i, y + n)), ...side.map((i) => cellOf(x, y + n - i))]
+  // What is lent as rock is a gate that nothing may shut.
+  const can = (c: number): boolean => c >= 0 && inParcel(park, c) && !isSolid(park.kind[c]!) && park.terrain[c] !== 'ridge' && (park.about?.undug ? !park.about.undug.has(c) : park.terrain[c] !== 'water')
+  const from = all.indexOf(penEnds(pen).front)
+  if (from < 0 || !can(all[from]!)) return []
+  // One way round until something stands there, and the other way as far.
+  const at = (i: number): number => all[(((from + i) % all.length) + all.length) % all.length]!, out = [all[from]!]
+  let on = 1, back = 1
+  while (on < all.length && can(at(on))) out.push(at(on++))
+  if (on < all.length) while (can(at(-back))) out.unshift(at(-back++))
+  return out
+}
+
 /** The new cells a route would lay, its target first; the cell of the set it comes from, and the price. */
 export interface Way { readonly cells: number[]; readonly root: number; readonly priceM: number }
 /** The route to `target`; null when none can reach it. */
-export function routeTo(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode, field: Field, target: number): Way | null {
-  if (target < 0 || field.dist[target] === Infinity) return null
-  const own = mode === 'path' ? isPath : isLane, { kind } = park, { prev } = field
+export function routeTo({ dist, prev }: Field, target: number): Way | null {
+  if (target < 0 || dist[target] === Infinity) return null
   const cells: number[] = []
   let c = target
-  for (; c >= 0 && !own(kind[c]!); c = prev[c]!) cells.push(c)
-  return { cells, root: c, priceM: field.dist[target]! }
+  for (; prev[c]! >= 0; c = prev[c]!) cells.push(c)
+  return { cells, root: c, priceM: dist[target]! }
 }
 
 /** Lays a route on the draft: each new cell joins the set with the cell it came from as its parent. */
 export function layRoute(draft: Draft, mode: Mode, { cells, root }: Pick<Way, 'cells' | 'root'>): void {
+  if (mode === 'tunnel') {
+    const below = (draft.below ??= new Int16Array(N).fill(-2))
+    cells.forEach((c, i) => { below[c] = cells[i + 1] ?? root })
+    if (root < 0) return
+    // A mouth that hung on what is dug on from it now is an end of its own: the two had pointed at each other, and led nowhere (2026-12-30).
+    let at = root
+    for (let n = 0; at >= 0 && n < N && !cells.includes(at); n++) at = below[at]!
+    if (below[root] === -2 || at >= 0) below[root] = -1
+    return
+  }
   const parent = mode === 'path' ? draft.pathParent : draft.laneParent
   cells.forEach((c, i) => {
     const k = draft.kind[c]!
-    draft.kind[c] = k === KIND.free ? (mode === 'path' ? KIND.path : KIND.lane) : KIND.under
+    // One of its own kind stays what it is: the bit of staff path before a yard joined from below lies by itself, and guests had walked on it (2026-12-30).
+    if (!(mode === 'path' ? isPath(k) : isLane(k))) draft.kind[c] = k === KIND.free ? (mode === 'path' ? KIND.path : KIND.lane) : KIND.under
     parent[c] = cells[i + 1] ?? root
   })
 }
 
 /**
  * After a move or a sale: drops every laid cell nothing still stands at the end of. What a cell
- * keeps is its chain of parents from a pen's front or back, a building's door, or a root.
+ * keeps is its chain of parents from a pen's front or back, a building's door, a walk laid for itself, or a root.
+ * Of the tunnels a mouth stays no longer than something hangs on it.
  */
 export function prune(draft: Draft): void {
-  const keepPath = new Uint8Array(N), keepLane = new Uint8Array(N)
+  const keepPath = new Uint8Array(N), keepLane = new Uint8Array(N), keepBelow = new Uint8Array(N), below = draft.below
+  const dig = (from: number): void => { if (below) climb(keepBelow, below, from) }
   const climb = (keep: Uint8Array, parent: Int16Array, from: number): void => {
     for (let c = from; c >= 0 && !keep[c] && parent[c] !== -2; c = parent[c]!) keep[c] = 1
   }
@@ -161,11 +266,16 @@ export function prune(draft: Draft): void {
   for (const p of draft.pens) {
     const { front, back } = penEnds(p)
     if (front >= 0) climb(keepPath, draft.pathParent, front)
-    if (back >= 0) climb(keepLane, draft.laneParent, back)
+    if (p.tunnel) dig(doorSquare(p))
+    else if (back >= 0) climb(keepLane, draft.laneParent, back)
   }
+  for (const c of draft.walks ?? []) climb(keepPath, draft.pathParent, c)
+  for (const c of draft.byHand?.walk ?? []) climb(keepPath, draft.pathParent, c)
+  for (const c of draft.byHand?.tunnel ?? []) dig(c)
   for (const g of [...(draft.herd ? [draft.herd] : []), ...draft.grounds]) {
     if (g.front >= 0) climb(keepPath, draft.pathParent, g.front)
-    if (g.back >= 0) climb(keepLane, draft.laneParent, g.back)
+    if ('empty' in g && g.empty?.pen.tunnel) dig(doorSquare(g.empty.pen))
+    else if (g.back >= 0) climb(keepLane, draft.laneParent, g.back)
   }
   // A gondola's station keeps the path at its door, and a coaster's.
   for (const l of linesHere(draft)) for (const p of l.posts) if (p.what === 'station') climb(keepPath, draft.pathParent, p.door)
@@ -174,8 +284,9 @@ export function prune(draft: Draft): void {
     const door = doorOf(b)
     if (door < 0) continue
     if (b.kind === 'visitorCenter') climb(keepPath, draft.pathParent, door)
-    else climb(keepLane, draft.laneParent, door)
+    else { climb(keepLane, draft.laneParent, door); if (b.tunnel) dig(door) }
   }
+  if (below) for (let c = 0; c < N; c++) if (!keepBelow[c]) below[c] = -2
   for (let c = 0; c < N; c++) {
     const k = draft.kind[c]!
     const p = isPath(k) && !keepPath[c], l = isLane(k) && !keepLane[c]
@@ -187,17 +298,41 @@ export function prune(draft: Draft): void {
   }
 }
 
+/**
+ * Takes squares out of a network and joins what hung on them to the rest of it, wherever it still lies beside that; the squares that lie beside nothing any more are gone with them. What did not hang on
+ * them keeps its way, square for square. `parent`: as `pathParent` and `below` are. Gives back the squares that are gone.
+ */
+export function takeOut(parent: Int16Array, take: ReadonlySet<number>): readonly number[] {
+  const hangs = new Uint8Array(N), known = new Uint8Array(N), loose: number[] = [], gone: number[] = []
+  for (let c = 0; c < N; c++) if (parent[c] !== -2 && !known[c]) {
+    const way: number[] = []
+    let at = c
+    while (at >= 0 && !known[at] && !take.has(at) && parent[at] !== -2) { way.push(at); known[at] = 1; at = parent[at]! }
+    if (at >= 0 && (take.has(at) || hangs[at])) for (const w of way) hangs[w] = 1
+  }
+  for (const c of take) if (c >= 0 && parent[c] !== -2) { parent[c] = -2; gone.push(c) }
+  for (let c = 0; c < N; c++) if (hangs[c]) loose.push(c)
+  const open = loose.flatMap((c) => { for (let s = 4 * c; s < 4 * c + 4; s++) { const n = BESIDE[s]!; if (n >= 0 && parent[n] !== -2 && !hangs[n]) { parent[c] = n; return [c] } } return [] })
+  for (const c of open) hangs[c] = 0
+  for (let i = 0; i < open.length; i++) for (let s = 4 * open[i]!, end = s + 4; s < end; s++) { const n = BESIDE[s]!; if (n >= 0 && hangs[n]) { hangs[n] = 0; parent[n] = open[i]!; open.push(n) } }
+  for (const c of loose) if (hangs[c]) { parent[c] = -2; gone.push(c) }
+  return gone
+}
+
 const queue = new Int16Array(N)
 /** Steps over the cells `walkable` allows from `sources` (breadth first, four neighbours); -1 unreached. */
-export function stepsFrom({ kind }: Pick<FbPark, 'kind'>, sources: readonly number[], walkable: (k: number) => boolean): Int16Array {
+export const stepsFrom = ({ kind }: Pick<FbPark, 'kind'>, sources: readonly number[], walkable: (k: number) => boolean): Int16Array => stepsOver(sources, (c) => walkable(kind[c]!))
+/** The same through the tunnels. */
+export const stepsBelow = (park: Pick<FbPark, 'below'>, sources: readonly number[]): Int16Array => stepsOver(sources, (c) => isBelow(park, c))
+function stepsOver(sources: readonly number[], on: (c: number) => boolean): Int16Array {
   const steps = new Int16Array(N).fill(-1)
   let head = 0, tail = 0
-  for (const s of sources) if (s >= 0 && steps[s]! < 0 && walkable(kind[s]!)) { steps[s] = 0; queue[tail++] = s }
+  for (const s of sources) if (s >= 0 && steps[s]! < 0 && on(s)) { steps[s] = 0; queue[tail++] = s }
   while (head < tail) {
     const i = queue[head++]!, next = steps[i]! + 1
     for (let s = 4 * i, end = s + 4; s < end; s++) {
       const j = BESIDE[s]!
-      if (j < 0 || steps[j]! >= 0 || !walkable(kind[j]!)) continue
+      if (j < 0 || steps[j]! >= 0 || !on(j)) continue
       steps[j] = next
       queue[tail++] = j
     }

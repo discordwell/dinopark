@@ -25,3 +25,15 @@ it('cuts back the trees a cabin would go through, and no others', () => {
   expect([beside!.scale, low!.scale]).toEqual([1.6, 0.3])
   expect(clearOfRides(views, park)).toBe(clearOfRides(views, park))
 })
+
+// A kept zoo's train left its station low over the walk beside a pen, and through the rail that had come there (tools/play/struck.test.ts, zoo 17, 2026-12-29).
+it('leaves out a rail that a ride goes through, and no other', () => {
+  const bare = { ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 1e6 }
+  const laid = act(bare, { type: 'line', do: 'lay', id: null, posts: [station(3, 8), { what: 'mast', cell: cellOf(9, 9), high: false }, station(15, 8)], ring: false } satisfies Action)
+  if (!laid.ok) throw new Error(JSON.stringify(laid.refusal))
+  const { park } = laid, rope = ropeOf(park, park.lines![0]!), at = ropeAt(rope, 1), high = ropeAt(rope, rope.long * 0.3)
+  const rail = (key: string, x: number, y: number, up: number): EntityView => ({ key, asset: 'walk.lookout', at: { x: x * 24, y: up, z: y * 24 }, facing: 0, scale: 1 }) as unknown as EntityView
+  // On the ground under the cabins it stays; raised to where they go it does not.
+  const views = [rail('under', high.x, high.y, 0), rail('through', high.x, high.y, high.h - LINE.hangM - 1), rail('beside', at.x, at.y + 6, 0)]
+  expect(clearOfRides(views, park).map((v) => v.key)).toEqual(['under', 'beside'])
+})

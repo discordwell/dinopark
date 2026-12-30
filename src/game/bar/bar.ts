@@ -23,6 +23,7 @@ import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../runn
 import { SURE, createTwice } from '../running/twice.ts'
 import { askMark } from './ask.ts'
 import { BRINGS_CSS, bringsHtml } from './brings.ts'
+import { WAYS_CSS } from './wayPlates.ts'
 import { STARS_CSS } from './stars.ts'
 import { CLOSES_IN, PAGES, agreedHtml, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
@@ -86,7 +87,7 @@ function createPage(overlay: HTMLElement): BarPage {
   const style = document.createElement('style')
   const { art, signs: signArt, sounds } = look()
   // The places first: a look may have its own mind about a key's edge.
-  style.textContent = BAR_CSS + BRINGS_CSS + STARS_CSS + lookCss()
+  style.textContent = BAR_CSS + BRINGS_CSS + WAYS_CSS + STARS_CSS + lookCss()
   const root = el('b'), bar = el('b-bar'), tray = el('b-tray'), pages = el('b-pages'), win = el('b-win'), tip = el('b-tip'), alarm = el('b-alarm')
   for (const e of [tray, pages, win, tip, alarm]) e.hidden = true
   bar.setAttribute('role', 'toolbar')

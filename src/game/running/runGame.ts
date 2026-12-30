@@ -59,7 +59,8 @@ import { squareOf } from '../../core/frontback/since.ts'
 import { backNow } from '../../core/running/back.ts'
 import { towerNeed } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
-import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, heldThere, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
+import { tunnelFeeds } from '../../core/frontback/serves.ts'
 import { yardForHand, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
@@ -102,6 +103,7 @@ import { createThreatCard } from './threatCard.ts'
 import { createSoldCard } from './soldCard.ts'
 import { createPlaceCard } from './placeCard.ts'
 import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
+import { waysLit } from '../builder/staffway.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { emptyOf } from '../../core/frontback/left.ts'
@@ -623,7 +625,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const pictured = shown !== null && shown.cell === cell && shown.hand === handKey(held, turn) ? shown : null
       if (turnsItself() && !pictured) turn = bestTurn(park, held, cell, turn, gain)
       const drawn = pictured ? pictured.corner : heldCorner(park, held, cell, turn)
-      const action = heldAction(held, drawn, turn)
+      const action = heldAction(heldThere(park, held, drawn, turn).held, drawn, turn)
       const through = penClickedThrough({ ...run.park, cashM: cashOf(run) }, held, action, cell)
       if (through !== null) {
         held = null
@@ -662,6 +664,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       inspecting = null
       if (held?.kind === 'stake') held = null
       else if (!lift()) held = { kind: 'stake' }
+    },
+    way(is) {
+      if (control || !held || held.kind === 'stake') return
+      const own = turned === held
+      held = { ...held, said: is }
+      if (own) turned = held
+      sound?.play('ui.pick', 0.7)
     },
     turn() {
       if (control) return
@@ -771,13 +780,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (pen) => void doAct({ type: 'mend', id: pen }),
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
+    round: (pen) => void doAct({ type: 'round', id: pen }),
     unfence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'wire' }),
     // The one it has already is no refusal.
     carer: (pen, who) => { if (penById(run.park, pen)?.carer !== who) doAct({ type: 'carer', id: pen, who }) },
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
-    feeds: () => takesYard(),
+    // A tunnel where one would feed it: a click on its pen lays it.
+    feeds(pen) { if (!tunnelFeeds(run.park, pen)) return void takesYard(); inspecting = null; tab = 'garden'; garden.hold('tunnel') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
@@ -1453,6 +1464,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20, ...worn(penEnds(p).front) })
       // The player's own lamps, twice each: they are the brightest thing on the walk.
       for (const p of park.decor ?? []) if (p.kind === 'lamp') { const w = wornBy(p, corners), ink = w ? wornLight(w) : lampInk(p); lights.push({ ...middleOf(p), r: 19, ...ink }, { ...middleOf(p), r: 8, ...ink }) }
+      lights.push(...waysLit(park))
       lightsKept.set(park, (out = lights))
     }
     return out

@@ -1,6 +1,7 @@
 /**
  * Trees that stand in the way of a ride of his are cut back to let it by (R444): from above a cabin through a crown is a cabin over a tree, and whoever sits in it has the leaves in his face.
- * And a keepers' gate he passes over has no roof. What the rules measure them by stays as it is; only what is drawn is lower.
+ * And a keepers' gate he passes over has no roof. What the rules measure them by stays as it is; only what is drawn is lower. A rail to look in at a pen by is left out where a ride goes through it: one
+ * stood in the way of a train that leaves its station over the walk there (2026-12-29).
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -34,15 +35,16 @@ function cutBack(views: readonly EntityView[], site: Rides): readonly EntityView
   for (const c of site.coasters ?? []) { const run = runFor(c); if (run) for (let s = 0; s < run.long; s += STEP) { const p = pointAt(run, s); add(p.x * M, p.y * M, p.h - CLEAR.rails) } }
   // Of a line from zone to zone what lies over this ground, or just beside it.
   for (const l of linesHere(site)) { const rope = ropeOf(site, l); for (let s = 0; s < rope.long; s += STEP) { const p = ropeAt(rope, s); if (p.x > -1 && p.y > -1 && p.x < W + 1 && p.y < H + 1) add(p.x * M, p.y * M, p.h - LINE.hangM - CLEAR.cabin) } }
-  return views.map((e) => {
-    const gate = e.asset === 'gate.keeper'
-    if (!gate && !e.asset.startsWith('plant.')) return e
+  return views.flatMap((e) => {
+    const gate = e.asset === 'gate.keeper', rail = e.asset === 'walk.lookout'
+    if (!gate && !rail && !e.asset.startsWith('plant.')) return [e]
     const [w, h, d] = assetSpec(e.asset).size, tall = h * e.scale, wide = (gate ? GATE.half : (Math.max(w, d) / 2) * e.scale) + CLEAR.side
     let room = Infinity
     for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) for (const p of under.get(at(e.at.x + dx * M, e.at.z + dz * M)) ?? []) if (p.y < room && Math.hypot(p.x - e.at.x, p.z - e.at.z) < wide) room = p.y
     // A keepers' gate has a low cut (gate.keeper.ts).
-    if (gate) return room - e.at.y > GATE.high ? e : { ...e, variant: (e.variant ?? 0) % 2 + 2 }
+    if (gate) return [room - e.at.y > GATE.high ? e : { ...e, variant: (e.variant ?? 0) % 2 + 2 }]
     const share = (room - e.at.y) / tall
-    return share >= 1 ? e : { ...e, key: `${e.key}<`, scale: e.scale * Math.max(CLEAR.least, share) }
+    if (rail) return share >= 1 ? [e] : []
+    return [share >= 1 ? e : { ...e, key: `${e.key}<`, scale: e.scale * Math.max(CLEAR.least, share) }]
   })
 }

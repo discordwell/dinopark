@@ -36,6 +36,7 @@ import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
 import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
+import { tunnelFeeds } from '../frontback/serves.ts'
 import { FAR_WALK, drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
 import { rideRead } from '../running/ride.ts'
@@ -49,6 +50,7 @@ import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { acrossLane } from './laneWay.ts'
+import { zooRound, type RoundOffer } from './wayPlates.ts'
 import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
@@ -371,7 +373,7 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
-export interface Fed { readonly is: boolean; readonly text: string; /** Another keeper yard is what would feed it. */ readonly yard?: true }
+export interface Fed { readonly is: boolean; readonly text: string; /** Another keeper yard is what would feed it, or a tunnel to it. */ readonly yard?: true; readonly tunnel?: true }
 /** `hides`: what would hide the works from its guests. */
 export type HeldBack = Says & { readonly hides?: Screen }
 export interface PenSaysView {
@@ -390,8 +392,9 @@ function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, hous
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
   if (!hasKeepers(park)) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests, came) }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
-  if (!r.seen || r.keeperSteps < 0) return { is: false, text: r.seen ? PEN_SAYS.noLane : PEN_SAYS.noPath }
-  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), yard: true }
+  const dug = r.seen && tunnelFeeds(park, r.pen.id) ? { tunnel: true as const } : {}
+  if (!r.seen || r.keeperSteps < 0) return { is: false, text: r.seen ? PEN_SAYS.noLane : PEN_SAYS.noPath, ...dug }
+  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), yard: true, ...dug }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
@@ -598,6 +601,8 @@ export interface AnimalView {
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null; /** Wire holds it for good: nobody is to pay for nothing (a60 of the fifteen jobs, 2026-12-29). */ readonly enough: boolean } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
+  /** The walk all the way round it, with the tunnel that needs (wayPlates.ts). */
+  readonly round?: RoundOffer | null
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
@@ -695,7 +700,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
-    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p),
+    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
