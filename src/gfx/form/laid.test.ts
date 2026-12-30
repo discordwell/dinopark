@@ -1,7 +1,7 @@
 /** Wide cuts laid by fields (R464): the same triangles, none lost and none cut apart, and a few stretches draw whatever is in the picture. */
 import { describe, expect, it } from 'vitest'
 import { along, laid, laidCoarser, stretches } from './laid.ts'
-import type { Lists } from './coarser.ts'
+import { coarser, type Lists } from './coarser.ts'
 
 /** Boxes of twelve triangles strewn over a ground so many metres wide; each its own ink. */
 function strewn(n: number, wide: number): Lists {
@@ -16,6 +16,28 @@ function strewn(n: number, wide: number): Lists {
   return { position: p, normal: new Float32Array(p.length), paint: new Float32Array(paint), uv: new Float32Array((p.length / 3) * 2) }
 }
 const triangles = (l: Lists): string[] => Array.from({ length: l.position.length / 9 }, (_, t) => `${l.position.subarray(9 * t, 9 * t + 9).join()} ${l.paint[12 * t]}`)
+
+describe('of two in one plane the later is seen', () => {
+  // A verge cut in two pieces that touch at a corner, and between them, in the order they were cut, the road over the first of them and under the second.
+  const position: number[] = [], paint: number[] = [], strip = (ink: number, x0: number, z0: number, x1: number, z1: number): void => {
+    for (const [x, z] of [[x0, z1], [x1, z1], [x1, z0], [x0, z1], [x1, z0], [x0, z0]] as const) { position.push(x, 0, z); paint.push(ink, 0, 0, 0) }
+  }
+  strip(0.2, 0, 0, 10, 4); strip(0.6, 0, 1, 20, 7); strip(0.2, 10, 4, 20, 8)
+  const p = new Float32Array(position), n = p.length / 3, cut: Lists = { position: p, normal: new Float32Array(p.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), paint: new Float32Array(paint), uv: new Float32Array(n * 2) }
+  /** The ink on top there: that of the last triangle over it. */
+  const top = ({ position: q, paint: inks }: Lists, x: number, z: number): number => {
+    let ink = -1
+    for (let t = 0; t < q.length / 9; t++) {
+      const side = (a: number, b: number): number => (q[9 * t + 3 * b]! - q[9 * t + 3 * a]!) * (z - q[9 * t + 3 * a + 2]!) - (q[9 * t + 3 * b + 2]! - q[9 * t + 3 * a + 2]!) * (x - q[9 * t + 3 * a]!), s = [side(0, 1), side(1, 2), side(2, 0)]
+      if (s.every((v) => v >= 0) || s.every((v) => v <= 0)) ink = inks[12 * t]!
+    }
+    return Math.round(ink * 10)
+  }
+  it.each([0, 0.1, 0.4])('and still is where a dot is %f m', (dot) => {
+    const form = coarser(cut, dot, () => true)
+    for (const [x, z, ink] of [[5, 0.5, 2], [5, 2.5, 6], [5, 6, 6], [15, 2.5, 6], [15, 5.5, 2], [15, 7.5, 2]] as const) { expect(top(cut, x, z)).toBe(ink); expect(top(form, x, z), `${x},${z}`).toBe(ink) }
+  })
+})
 
 describe('a wide cut, by fields', () => {
   const cut = strewn(900, 400), by = laid(cut, 40)

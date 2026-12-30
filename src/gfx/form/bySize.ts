@@ -5,7 +5,7 @@
  *   of what is joined into one list (`byStretches`) only what is there and can be seen;
  *   of a wide cut (`byFields`) only the fields of ground that can be seen, each in its own form, in a few stretches of one list (laid.ts).
  * It is there while the picture is made and gone after it: whoever else reads what stands there, a shadow being cut, a line of sight, a step on the ground, meets the cuts as they were made. Only what says
- * it may is drawn so: `material.userData.plain`, which of its surfaces are of one ink. The forms are made off the page's thread; till one is there the thing is drawn as it is.
+ * it may is drawn so (`drawnPlain`), in that very material: a copy of it, as for what is held in the hand, is drawn as it is. The forms are made off the page's thread; till one is there the thing is drawn as it is.
  * It is asked of every thing in every picture, so what is known of a thing is kept with it, and nothing is made anew here that was so in the last one.
  */
 import { BufferAttribute, BufferGeometry, Frustum, Group, InstancedMesh, Matrix4, Mesh, Vector3, type Camera, type Material, type Object3D, type Scene, type WebGLRenderer } from 'three'
@@ -39,8 +39,13 @@ interface ByFields { readonly square: number; readonly over: number }
 export const byFields = (mesh: Mesh, square: number, over = 0): void => { mesh.geometry.userData.fields = { square, over } satisfies ByFields }
 /** This cut lies otherwise than it looks (what is deep in the ground is pressed flat along the line of sight): move a corner by a hand's breadth and it is behind what it stood before. It keeps all its corners. */
 export const keepsItsCorners = (mesh: Mesh): Mesh => { mesh.geometry.userData.exact = true; return mesh }
-/** A shadow is thrown by one side of a thing: the way from it to the sun, as its corners are laid on the ground (the material says so). */
-export const throwsFrom = (material: Material, sun: () => V): void => { material.userData.sun = sun }
+/** What is said of a material. Kept here and not in its `userData`: that goes along into every copy, written out and read again, and a set or a function comes out of it as something else. */
+interface Said { readonly plain: ReadonlySet<number>; readonly sun: (() => V) | null }
+const SAID = new WeakMap<object, Said>()
+/** What is drawn in this may be drawn in simpler forms. `plain`: its surfaces that are one ink all over. `sun`: it is a shadow, thrown by one side of a thing; the way from there to the sun, as its corners are laid
+ * on the ground. */
+export const drawnPlain = (material: Material, plain: Iterable<number>, sun: (() => V) | null = null): void => { SAID.set(material, { plain: new Set(plain), sun }) }
+export const plainOf = (material: Material | Material[]): ReadonlySet<number> | null => SAID.get(material)?.plain ?? null
 /** All copies of this stand upright, turned any way: from above none of them shows its under side. */
 export const standsUpright = (mesh: InstancedMesh): void => { mesh.userData.upright = true }
 /** What is joined of many things says which stretches of its list are there now and in the picture (`seen`, the scene's metres), asked after its own `onBeforeRender` has placed them. */
@@ -186,7 +191,7 @@ export function drawsBySize(scene: Scene): BySize {
   const turned = new Matrix4(), way = new Vector3()
   /** From where a thing is seen, if from one side alone: by the sun, or by an eye that looks straight down one way at what never turns. */
   function sideOf(o: Mesh, k: Known, stood: boolean, camera: Camera, flat: boolean, many: InstancedMesh | null, by: ByFields | null): Side {
-    const sun = (o.material as Material).userData.sun as (() => V) | undefined
+    const sun = SAID.get(o.material)?.sun
     if ((!sun && (!flat || !(stood || by))) || (many && !many.userData.upright)) return k.any
     if (sun) way.set(...sun()); else way.setFromMatrixColumn(camera.matrixWorld, 2)
     // In its own metres: its turn taken back.
@@ -265,7 +270,7 @@ export function drawsBySize(scene: Scene): BySize {
   const lens = new Matrix4(), seen = new Frustum(), picture = new Frustum(), forms: (Form | null | undefined)[] = [], those: Field[][] = Array.from({ length: STEPS.length + 1 }, () => [])
   /** A wide cut: which of its fields can be seen, each in which form, and the stretches that draw them. */
   function drawFields(o: Mesh, t: Thing, by: ByFields, side: Side, camera: Camera, each: number, flat: boolean): void {
-    const dotAt = t.material.userData.sun ? each * OF_SHADE : each
+    const dotAt = SAID.get(t.material)?.sun ? each * OF_SHADE : each
     const k = t.known!, whole = formOf(t.g, k, side, 0, by)
     if (!whole) return
     // In its own metres: a wide cut stands somewhere and is as good as never turned.
@@ -307,7 +312,7 @@ export function drawsBySize(scene: Scene): BySize {
   function thingOf(o: Mesh, g: BufferGeometry): Thing {
     const was = (o as Keeps)[KEPT]
     if (was && was.g === g && was.material === o.material && was.range === g.drawRange.count) return was
-    const plain = ((o.material as Material).userData?.plain as ReadonlySet<number> | undefined) ?? null
+    const plain = plainOf(o.material)
     const t: Thing = { g, material: o.material as Material, plain, own: Object.hasOwn(o, 'onBeforeRender'), exact: g.userData.exact === true, by: (g.userData.fields as ByFields | undefined) ?? null, now: (o.userData.stretches as Thing['now'] | undefined) ?? null, many: o instanceof InstancedMesh ? o : null, corners: g.index ? 0 : countOf(g), range: g.drawRange.count, known: null, side: null, flat: false, turn0: NaN, turn2: NaN, turn5: NaN, scale: 0, form: null, dot: NaN, made: -1, stood: false, from: -1 }
     ;(o as Keeps)[KEPT] = t
     return t
@@ -353,7 +358,7 @@ export function drawsBySize(scene: Scene): BySize {
     const had = lists.get(group)
     if (had && had.times === group.times && had.many === group.children.length) return had.cuts
     const all: Mesh[] = []
-    group.traverse((o) => { if (o instanceof Mesh && ((o.material as Material).userData?.plain || o.userData.stretches)) all.push(o) })
+    group.traverse((o) => { if (o instanceof Mesh && (plainOf(o.material) || o.userData.stretches)) all.push(o) })
     lists.set(group, { times: group.times, many: group.children.length, cuts: all })
     return all
   }
@@ -391,16 +396,29 @@ export function drawsBySize(scene: Scene): BySize {
     if (!(flat || Math.abs(at[12]! - wentX) + Math.abs(at[13]! - wentY) + Math.abs(at[14]! - wentZ) < GOES)) { goes++; wentX = at[12]!; wentY = at[13]!; wentZ = at[14]! }
     eye0 = -to[2]!; eye1 = -to[6]!; eye2 = -to[10]!; eye3 = -to[14]!
     picture.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    look(scene, false)
+    try { look(scene, false) } catch (error) {
+      // Whatever is wrong here, the picture goes on: all of it as it was made, from now on. A tool is to hear of it.
+      gives()
+      it.whole = true
+      if (it.atOnce) throw error
+      console.error('Drawn as it was made from now on:', error)
+      return
+    }
     if (stands.children.length) { stands.parent = scene; scene.children.push(stands) }
     ms = performance.now() - from
   }
-  scene.onAfterRender = () => {
-    if (it.only === null && it.atOnce) { names.clear(); for (const o of swapped) names.add(nameOf(o)); for (const o of hidden) names.add(nameOf(o)) }
+  /** Everything stands there again as it did. */
+  function gives(): void {
     for (let i = 0; i < swapped.length; i++) swapped[i]!.geometry = theirs[i]!
     for (let i = 0; i < hidden.length; i++) hidden[i]!.layers.mask = masks[i]!
     swapped.length = theirs.length = hidden.length = masks.length = 0
-    if (scene.children.at(-1) === stands) { scene.children.pop(); stands.parent = null; stands.children.length = 0 }
+    if (scene.children.at(-1) === stands) scene.children.pop()
+    stands.parent = null
+    stands.children.length = 0
+  }
+  scene.onAfterRender = () => {
+    if (it.only === null && it.atOnce && swapped.length + hidden.length) { names.clear(); for (const o of swapped) names.add(nameOf(o)); for (const o of hidden) names.add(nameOf(o)) }
+    gives()
   }
   return it
 }

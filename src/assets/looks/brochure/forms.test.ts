@@ -2,7 +2,7 @@
 import { InstancedMesh, Mesh, type BufferAttribute } from 'three'
 import { describe, expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
-import { STEPS } from '../../../gfx/form/bySize.ts'
+import { STEPS, plainOf } from '../../../gfx/form/bySize.ts'
 import { coarser, type Lists } from '../../../gfx/form/coarser.ts'
 import { facing } from '../../../gfx/form/facing.ts'
 import type { V } from '../../../gfx/form/fewer.ts'
@@ -11,7 +11,7 @@ import { getAsset } from '../../registry.ts'
 import { brochure, lookStock } from './index.ts'
 
 const MANY: readonly AssetName[] = ['fence.wire', 'fence.heavy', 'prop.lamp', 'prop.bench', 'prop.flowerbed', 'plant.rosette', 'plant.meadow', 'plant.areca', 'plant.sea-almond', 'platform.viewing', 'ground.exhibit', 'person.guest', 'building.yard', 'growth.clump']
-const plain = lookStock('builder').stock.userData.plain as ReadonlySet<number>
+const plain = plainOf(lookStock('builder').stock)!
 const cutsOf = (name: AssetName): readonly Lists[] => {
   const out: Lists[] = []
   getAsset(name, assetSpec(name).size, 0, 'builder').root.traverseVisible((o) => {

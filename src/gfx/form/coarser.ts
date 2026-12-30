@@ -60,18 +60,20 @@ export interface Coarse extends Lists { readonly solid: Int8Array; readonly kind
 
 /** `dot` 0: as it is, but for what has no surface. `plain`: whether a surface may be made anew; what is printed on has its own places on the print and is left as it is. */
 export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, plain: (surface: number) => boolean): Coarse {
-  const out = { position: [] as number[], normal: [] as number[], paint: [] as number[], uv: [] as number[], solid: [] as number[] }, kinds: Record<Kind, number> = { left: 0, sticks: 0, specks: 0, boards: 0, leaves: 0, fewer: 0 }
+  const out = { position: [] as number[], normal: [] as number[], paint: [] as number[], uv: [] as number[], solid: [] as number[], was: [] as number[] }, kinds: Record<Kind, number> = { left: 0, sticks: 0, specks: 0, boards: 0, leaves: 0, fewer: 0 }
   const at = (i: number): V => [p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!], facing = (t: number): V => [normal[9 * t]!, normal[9 * t + 1]!, normal[9 * t + 2]!]
   const areaOf = (t: number): number => Math.hypot(...cross(add(at(3 * t + 1), at(3 * t), -1), add(at(3 * t + 2), at(3 * t), -1))) / 2, inkOf = (t: number): string => `${Math.round(paint[12 * t]! * 255)},${Math.round(paint[12 * t + 1]! * 255)},${Math.round(paint[12 * t + 2]! * 255)},${paint[12 * t + 3]}`
   let solid: -1 | 0 | 1 = 0
   const keep = (t: number, kind: Kind): void => {
     out.solid.push(solid)
+    out.was.push(t)
     for (const [into, from, n] of [[out.position, p, 3], [out.normal, normal, 3], [out.paint, paint, 4], [out.uv, uv, 2]] as const) for (let k = 3 * t * n; k < 3 * (t + 1) * n; k++) into.push(from[k]!)
     kinds[kind]++
   }
   /** A new face, with the inks of an old one and by its light, or by its own. */
   const face = (corners: readonly [V, V, V], like: number, kind: Kind, own = false): void => {
     out.solid.push(solid)
+    out.was.push(like)
     const n = own ? unit(cross(add(corners[1], corners[0], -1), add(corners[2], corners[0], -1))) : facing(like)
     corners.forEach((q, k) => { out.position.push(...q); out.normal.push(...n); for (let j = 0; j < 4; j++) out.paint.push(paint[12 * like + 4 * k + j]!); out.uv.push(uv[6 * like + 2 * k]!, uv[6 * like + 2 * k + 1]!) })
     kinds[kind]++
@@ -160,5 +162,8 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
       sum = 0
     })
   }
-  return { position: new Float32Array(out.position), normal: new Float32Array(out.normal), paint: new Float32Array(out.paint), uv: new Float32Array(out.uv), solid: Int8Array.from(out.solid), kinds }
+  // Each where that one was which it is made from: of two in one plane the later is seen (a road and its verge), and what hangs together is not always cut one after the other.
+  const order = Int32Array.from(out.was, (_, i) => i).sort((a, b) => out.was[a]! - out.was[b]! || a - b)
+  const put = (list: readonly number[], wide: number): Float32Array => { const l = new Float32Array(list.length); order.forEach((from, to) => { for (let k = 0; k < wide; k++) l[to * wide + k] = list[from * wide + k]! }); return l }
+  return { position: put(out.position, 9), normal: put(out.normal, 9), paint: put(out.paint, 12), uv: put(out.uv, 6), solid: Int8Array.from(order, (i) => out.solid[i]!), kinds }
 }

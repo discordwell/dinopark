@@ -1,12 +1,12 @@
 /** What a scene is drawn with (R464): nothing that can be seen is left out, and once the picture is made everything stands there as it did, for whoever reads it. */
 import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector3, type Camera, type WebGLRenderer } from 'three'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { StandingGroup } from '../standing.ts'
 import { make, type FormAsk } from './make.ts'
-import { byFields, byStretches, drawsBySize, keepsItsCorners } from './bySize.ts'
+import { byFields, byStretches, drawnPlain, drawsBySize, keepsItsCorners } from './bySize.ts'
 
 const HIGH = 860, renderer = { getRenderTarget: () => null, domElement: { height: HIGH } } as unknown as WebGLRenderer
-const inked = (): MeshBasicMaterial => { const m = new MeshBasicMaterial(); m.userData.plain = new Set([0]); return m }
+const inked = (): MeshBasicMaterial => { const m = new MeshBasicMaterial(); drawnPlain(m, [0]); return m }
 /** Posts strewn over a square of ground so many metres wide, each eight-sided. */
 function posts(n: number, wide: number): BufferGeometry {
   const p: number[] = []
@@ -199,6 +199,35 @@ describe('what a scene is drawn with', () => {
       expect(one).toBe(both / 2)
     } finally { camera.layers.mask = was }
     expect([wide.layers.mask, other.layers.mask]).toEqual([1 | (1 << 29), 1])
+  })
+  it('draws what is in a copy of the material as it is: what is held in the hand, half seen through', () => {
+    const scene = new Scene(), ink = inked(), post = new Mesh(posts(6, 3), ink), held = new Mesh(post.geometry, ink.clone()), shade = new MeshBasicMaterial(), c = lens(0, 0, 0)
+    drawnPlain(shade, [0], () => [0.4, 1, 0.3])
+    const thrown = new Mesh(posts(6, 3), shade.clone())
+    for (const m of [post, held, thrown]) { m.position.set(0, 0, 400); scene.add(m) }
+    const by = drawsBySize(scene)
+    by.atOnce = true
+    before(scene, c)
+    expect(by.told().cuts).toBe(1)
+    expect(held.geometry).not.toBe(post.geometry)
+    after(scene, c)
+    expect(held.geometry).toBe(post.geometry)
+  })
+  it('goes on drawing whatever happens, with everything where it was, and says so', () => {
+    const scene = new Scene(), wide = new Mesh(posts(1500, 500), inked()), bad = new Mesh(posts(6, 3), new MeshBasicMaterial()), camera = eyes[8]![1], said = vi.spyOn(console, 'error').mockImplementation(() => {})
+    byFields(wide, 40)
+    byStretches(bad, () => { throw new Error('no such thing') })
+    scene.add(wide, bad)
+    const by = drawsBySize(scene), all = (24 * 1506), was = [wide.layers.mask, bad.layers.mask]
+    before(scene, camera)
+    expect(drawn(scene, camera).length).toBe(all)
+    after(scene, camera)
+    expect([wide.layers.mask, bad.layers.mask]).toEqual(was)
+    expect(by.whole).toBe(true)
+    expect(said).toHaveBeenCalledTimes(1)
+    before(scene, camera); after(scene, camera)
+    expect(said).toHaveBeenCalledTimes(1)
+    said.mockRestore()
   })
   it('lets go of all it made when the thing is done with', () => {
     const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), camera = eyes[9]![1]
