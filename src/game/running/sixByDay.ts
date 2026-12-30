@@ -16,13 +16,14 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { doorOf, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { W, doorOf, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { yardOf } from '../../core/running/carers.ts'
 import type { Run } from '../../core/running/state.ts'
 import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
 import { gateCell } from '../builder/backGate.ts'
 import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
+import { bridgesOf } from '../../core/frontback/meadow.ts'
 import { headroom, onBoards } from '../builder/walkBridge.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
@@ -167,7 +168,10 @@ export function sceneOf(g: Ground, who: number, set: boolean): Scene | null {
   return own ? atGate(g, who, own, !abara || part < PARTS.tin[0] || part >= PARTS.tin[1]) : null
 }
 
-interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; idle: boolean; /** He has stopped to speak. */ halts: boolean }
+const cellUnder = (p: At): number => Math.floor(p.z / M) * W + Math.floor(p.x / M)
+/** Metres a second he goes up on the boards of a bridge or down from them, wherever on its square he comes from: as if he had been there all along he jumped eleven. */
+const CLIMBS = 14
+interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; /** He came to where he is by the staff path, and goes under a bridge; from the walk he goes over it. */ under: boolean; /** How far off his way he is drawn, up on the boards of a bridge; null: he has just come. */ up: { readonly x: number; readonly y: number; readonly z: number } | null; idle: boolean; /** He has stopped to speak. */ halts: boolean }
 interface Says { readonly who: string; readonly text: string }
 export interface SixByDay {
   /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page. */
@@ -205,6 +209,8 @@ export function createSixByDay(): SixByDay {
       if (opens || g.day !== last.day) set = opens && g.part >= 0.5
       last = { on: g.on, day: g.day, at: now }
       scenes = new Map()
+      // On the square of a bridge it is as it was before he came to it: one on his way along the staff path had been on its boards at once, eleven metres off.
+      for (const m of men.values()) { const c = cellUnder(m); if (m.lane) m.under = true; else if (!bridgesOf(g.site).has(c)) m.under = isLane(g.site.kind[c]!) }
       for (const who of ROSTER.keys()) {
         if (ROSTER[who] === g.away) { men.delete(who); continue }
         const k = g.lanes.find((l) => l.who === who), scene = sceneOf(g, who, set), house = yardOf(g.site)
@@ -217,7 +223,7 @@ export function createSixByDay(): SixByDay {
           if (!goal) continue
           // Before the player's eyes he comes from the lane he is on, or out of the yard.
           const door = house && cellMid(doorOf(house)), from: At = opens ? goal : k ?? (on(goal.x, goal.z) && door ? door : goal)
-          men.set(who, (m = { x: from.x, z: from.z, facing: goal.facing, way: [], to: '', moves: false, lane: round !== undefined, idle: true, halts: false }))
+          men.set(who, (m = { x: from.x, z: from.z, facing: goal.facing, way: [], to: '', moves: false, lane: round !== undefined, under: round !== undefined, up: null, idle: true, halts: false }))
         }
         m.halts = talk?.who === who && talk.for < HALTS && (m.halts || m.moves)
         if (m.halts) { Object.assign(m, { way: [], to: '', lane: false, moves: false, facing: TO_VIEW }); continue }
@@ -247,6 +253,11 @@ export function createSixByDay(): SixByDay {
         m.facing = goal.facing
         if (who === OKAFOR && scene?.carries) set = true
       }
+      for (const m of men.values()) {
+        const on = m.lane || m.under ? { x: m.x, y: 0, z: m.z } : onBoards(g.site, { x: m.x, y: 0, z: m.z }), to = { x: on.x - m.x, y: on.y, z: on.z - m.z }, was = m.up
+        const far = was ? Math.hypot(to.x - was.x, to.y - was.y, to.z - was.z) : 0, k = !was || far <= CLIMBS * life ? 1 : (CLIMBS * life) / far
+        m.up = k === 1 || !was ? to : { x: was.x + (to.x - was.x) * k, y: was.y + (to.y - was.y) * k, z: was.z + (to.z - was.z) * k }
+      }
       if (talk) {
         talk.for += seconds
         if (talk.for >= SAYS || !men.has(talk.who)) talk = null
@@ -264,10 +275,10 @@ export function createSixByDay(): SixByDay {
         if (!seenThere(g.site, m.x, m.z)) { out.push(...belowViews(g.site, `six:${who}`, m, { variant: KEEPER_SIX + who, clip: m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3 }, size)); continue }
         const aside = there ? (scene.bench ?? 0) * size : 0, at: Place ={ x: m.x + Math.cos(m.facing) * aside, z: m.z - Math.sin(m.facing) * aside, facing: m.facing }
         // Under a bridge by the staff path, and over it as the guests go.
-        const over = m.lane ? { ...at, y: 0 } : onBoards(g.site, { ...at, y: 0 })
+        const low = m.lane || m.under, { x, y, z } = m.up ?? { x: 0, y: 0, z: 0 }, over = { x: at.x + x, y, z: at.z + z }
         out.push({
           key: `six:${who}`, asset: 'person.keeper', variant: KEEPER_SIX + who, at: { x: over.x, y: over.y + 0.12, z: over.z }, facing: at.facing,
-          clip: there ? scene.pose : m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3, scale: size * (m.lane ? headroom(g.site, at.x, at.z, size).size ?? 1 : 1), length: null, tint: 'none',
+          clip: there ? scene.pose : m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3, scale: size * (low ? headroom(g.site, at.x, at.z, size).size ?? 1 : 1), length: null, tint: 'none',
         })
         if (there) for (const p of scene.props) prop(p, at)
         if (scene?.carries && !there) prop(scene.carries, at, true)
