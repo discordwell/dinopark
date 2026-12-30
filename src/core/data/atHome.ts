@@ -13,6 +13,11 @@ export const AT_HOME = {
   /** He is gone from it, so far from its fence: what came goes. So long after that it may come again, one that is at home. */
   leaves: 14, again: 75,
   /**
+   * He stands at the keepers' gate by which one goes down to what is still to be done, so near it: it comes to him there too, and after so long goes on its round again. He waits there for it to be gone, and it stood by the lid for as long as
+   * he waited (islands 221 and 228, 2026-12-30).
+   */
+  gate: { by: 7, stands: 14 },
+  /**
    * One at home hurries to him over its ground and walks the last `near` metres of it; it stands so far inside the fence from the middle of its body, and goes along with him once he is so far along. Where something
    * of its pen's own holds it up, it stands there, once it has come no nearer for so long.
    */

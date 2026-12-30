@@ -77,6 +77,7 @@ import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { evenly } from '../../gfx/even/evenly.ts'
+import { eachFrame } from '../tech/frames.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { waysLit } from '../builder/staffway.ts'
 import { hasTunnels, tunnelsWith, type Digs } from '../builder/underground.ts'
@@ -3734,17 +3735,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (mayBring(brought, r.tick)) for (const thing of thingsReady(isle, looking ? null : h)) if (brings(thing)) { brought = { thing, at: r.tick, looked: false }; return }
   }
 
-  let last = performance.now(), raf = 0
-  const loop = (t: number): void => {
-    if (!over && evenly.due(t)) {
-      const s = Math.min(0.1, Math.max(0, (t - last) / 1000))
-      last = t
-      step(s)
-      evenly.done()
-    }
-    if (!over) raf = requestAnimationFrame(loop)
-  }
-  if (!start.headless) raf = requestAnimationFrame(loop)
+  let last = performance.now()
+  const stop = start.headless ? null : eachFrame((t) => {
+    const s = Math.min(0.1, Math.max(0, (t - last) / 1000))
+    last = t
+    step(s)
+  }, () => over)
   const onHide = (): void => keep()
   window.addEventListener('pagehide', onHide)
 
@@ -3775,7 +3771,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     parts: () => scene.parts(),
     seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), stand: (x, z, yaw, hours = 'park') => { if (hasSeat(r)) { nights.choose(hours); nights.goes(active); seat.stand(x, z, yaw) } }, night: () => nights.at(), where: () => seat.where(), round: () => livingNow.map(({ id, metres, at }) => ({ id, metres, drawn: at !== null })), press: (code, down) => { const e = { code, repeat: false, preventDefault() {} } as unknown as KeyboardEvent; if (down) seat.key(e); else seat.released(e) }, up: (x, z) => scene.up(x, z), guests: () => guestsAt.filter((g) => !g.hidden), riders: () => [...(scene.stageOf(active)?.riding().values() ?? [])], herds: () => scene.stageOf(active)?.herds().map(({ x, z, kind }) => ({ x, z, kind })) ?? [], hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
     dispose() {
-      cancelAnimationFrame(raf)
+      stop?.()
       over = true
       control?.dispose()
       window.removeEventListener('pagehide', onHide)

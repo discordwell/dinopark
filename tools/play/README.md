@@ -196,6 +196,10 @@ says each bite and by whom. Where the feet stand for a minute it says what is ro
 A bite's line says where he was with the jeep, what the pair knew, how long he had bled and could have dressed it, and what dressings were left on that leg. `--roads=DIR` keeps the night as it stands at the end of
 each area, and `--from=DIR/WAY-SEED-LEG.v8` plays only the road that comes after it: ninety roads in some eight minutes on eight cores, where the nights they are of take half an hour.
 
+A row that ends `stuck` is a question. `noWayOut.ts --walked=ROWS` (below) says whether the ground holds him. Where it does not, on the last road, he may only be at his dance with the large one: `sneak` runs back some fifty metres each time she
+comes at him, she loses him and goes back to stand before the town's gate, and so on till his half hour is up (night 107:18 of `hasty` with 1.3 times the money, 2026-12-30). That one is his own: from four moments of it who walked on, ran, went
+low, ran only as she came or shot at her was at the gate in 21 to 86 seconds, all twenty times. The other four asked that day (204, 217, 221, 228) were the night's fault.
+
 ## The held map's circle and fan
 
 ```sh
@@ -227,6 +231,7 @@ the month.
 ```
 node tools/play/noWayOut.ts --islands=1010-1034 --jobs=6 [--states=dir]
 node tools/play/noWayOut.ts --islands=2001-2030 --jobs=6 --rest --players=sensible,zookeeper,hasty
+ISLES=/tmp/isles node tools/play/noWayOut.ts --walked=rows.txt --jobs=6     # scripted nights (ways.ts' rows), each by its own order of zones
 ```
 
 asks of many islands, without playing a night, whether there is a place it cannot be ended from: whatever he is sent to is come to on foot, his own body goes through every gate, down and up every

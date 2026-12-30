@@ -246,14 +246,16 @@ function heldIn(level: BreachLevel): Spot[] {
   return out
 }
 
-/** The level with every place the night sends him to reached and left as it would be without his things: what stands across the only way is broken. `traps`: what he may still fall into and not walk out of, and any such place he still does not get to. */
-export function ownOpened(level: BreachLevel): { readonly level: BreachLevel; readonly traps: readonly Spot[] } {
+/** Ground he gets on to and not off; or, with `lost`, a place he is sent to and does not come to, by its name. Two questions: of four zoos told as holding him all four were the radio, and held nobody (2026-12-30). */
+export interface Trap extends Spot { readonly lost?: string }
+/** The level with every place the night sends him to reached and left as it would be without his things: what stands across the only way is broken. `traps`: what is still amiss then. */
+export function ownOpened(level: BreachLevel): { readonly level: BreachLevel; readonly traps: readonly Trap[] } {
   if (level.own === undefined) return { level, traps: [] }
   const goals = sentTo(level), bare = bareOf(level)
-  let now = level, traps: readonly Spot[] = []
+  let now = level, traps: readonly Trap[] = []
   for (let n = 0; n < 12; n++) {
     const lost = goals.filter((g) => !gets(now, g)), held = heldIn(now)
-    traps = [...(held.length < HELD ? [] : held), ...lost.map((g) => onGround(now, g.at))]
+    traps = [...(held.length < HELD ? [] : held), ...lost.map((g): Trap => ({ ...onGround(now, g.at), lost: g.name }))]
     // Asked only once something is amiss: the net without his things is another whole net.
     if (lost.length === 0 && held.length < HELD) break
     const { start } = walksOf(bare)
