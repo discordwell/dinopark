@@ -694,16 +694,18 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const by: DoorPlace | null = fixed ? (mouth !== undefined || tunnels.length > 0 ? null : beside()) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean, shut) : houses.map((h) => inYard(standing, laid!, h, m)).find((d) => d !== null && doorsTaken.every((p) => distance(p, d.at) > DOORS_APART)) ?? atMast(mast.at, away)
     if (by !== null) doorsTaken.push(by.at)
     const heartDoor: DoorPlace | null = mouth === undefined ? null : ((s: HeartStall): DoorPlace => { const front = s.faces ?? scale(sub(s.gate, s.hatch), 1 / Math.max(1e-6, distance(s.gate, s.hatch))); return { at: s.hatch, into: scale(front, -1), before: add(s.hatch, scale(front, 1.3)) } })(stalls[0]!)
-    const others = (at: Vec2): readonly DoorPlace[] => nets.filter((net) => fixed || !net.some((s) => s === atYard)).flatMap((net) => {
-      // The nearest whose stair comes down outside the hall: one that lies by its house may lie beside his tunnel, or under it.
+    const others = (at: Vec2, comes: (to: Vec2) => boolean = () => true): readonly DoorPlace[] => nets.filter((net) => fixed || !net.some((s) => s === atYard)).flatMap((net) => {
+      // The nearest whose stair comes down outside the hall, for one that lies by its house may lie beside his tunnel, or under it; and from which a passage `comes` to it.
       const free = net.filter((q) => !doorSquares.has(q.cell)), doors = (free.length > 0 ? free : net.slice(0, 1)).sort((a, b) => distance(centreOf(a), at) - distance(centreOf(b), at)).map((s) => inTunnel(laid!, s, m, at, shut))
-      const d = doors.find((x) => { const to = sub(foot(x), at); return Math.max(Math.abs(to.x), Math.abs(to.z)) > wide + 2 }) ?? doors[0]
+      const clear = doors.filter((x) => { const to = sub(foot(x), at); return Math.max(Math.abs(to.x), Math.abs(to.z)) > wide + 2 }), d = clear.find((x) => comes(foot(x))) ?? clear[0] ?? doors[0]
       return d === undefined ? [] : [d]
     })
     const faces = hall === undefined ? undefined : fixed ? hallFaces(plan, mast.at, () => [...(mouth === undefined ? [] : [mouth]), ...(by === null ? others(mast.at) : [by]).map(foot)], mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: 0 }) : yawTo(by!.before, by!.at)
     const half = halfFacing(plan, faces ?? 0), centre = fixed ? mast.at : behindDoor(by!, half), roomBox: Bounds = { min: sub(centre, half), max: add(centre, half) }
     // Its first is its own, by its house, or the one straight on from it: whatever the rest have to go round for that.
-    const places = [...(by === null ? [] : [by]), ...(fixed && by !== null ? [] : others(centre))], passages = tunnelsOf(roomBox, [...(mouth === undefined ? [] : [mouth]), ...places.map(foot)], faces === undefined ? { own: 0 } : doorsOf(plan, faces, 0))
+    // One behind the wall its terminal stands against was led back through the hall (island 3's safari on its day 24, 2026-12-30).
+    const walls = faces === undefined ? { own: 0 } : doorsOf(plan, faces, 0), comes = (to: Vec2): boolean => faults(roomBox, [to], tunnelsOf(roomBox, [to], walls)).of.length === 0
+    const places = [...(by === null ? [] : [by]), ...(fixed && by !== null ? [] : others(centre, comes))], passages = tunnelsOf(roomBox, [...(mouth === undefined ? [] : [mouth]), ...places.map(foot)], walls)
     const ways: HallWay[] = [...(heartDoor === null ? [] : [{ ...wayBy(nextPen++ as PenId, heartDoor, passages[0]!), at: mouth!, own: ownWay! }]), ...places.map((d, i) => wayBy(nextPen++ as PenId, d, passages[i + (heartDoor === null ? 0 : 1)]!))]
     const choices = group.map(choiceOf)
     const holds = holdsOf(choices, given.seed, z, late, group.map((i) => distance(mids[i]!, given.way.town.gate.at)), mayTake - taken.size)
