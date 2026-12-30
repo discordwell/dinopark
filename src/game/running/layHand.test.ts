@@ -92,10 +92,10 @@ it('a path that goes over a staff path says what that costs, and one that does n
 // The same day (c 22, c 29): "brown paths" on the yard's card, and no word on a tunnel's mouth or a staff path.
 it('a staff path, a mouth and the door in a pen have their names', () => {
   const park = pen(pen(meadow(), 8, 10, 'back'), 14, 10, 'tunnel'), door = doorSquare(park.pens.at(-1)!), mouth = mouthsOf(park)[0]!
-  expect([door, mouth].map((c) => wayNamed(park, c))).toEqual(['Tunnel', 'Tunnel'])
-  expect(wayNamed(park, [...park.kind.keys()].find((c) => park.kind[c] === KIND.lane && c !== mouth)!)).toBe('Staff path')
+  expect([door, mouth].map((c) => wayNamed(park, c)?.[0])).toEqual(['Tunnel', 'Tunnel'])
+  expect(wayNamed(park, [...park.kind.keys()].find((c) => park.kind[c] === KIND.lane && c !== mouth)!)?.[0]).toBe('Staff path')
   expect([...park.kind.keys()].filter((c) => park.kind[c] === KIND.free || park.kind[c] === KIND.path).map((c) => wayNamed(park, c)).filter((n) => n !== null)).toEqual([])
-  expect(wayNamed(pen(meadow(), 8, 10, 'back'), mouth)).toBe('Staff path')
+  expect(wayNamed(pen(meadow(), 8, 10, 'back'), mouth)?.[0]).toBe('Staff path')
 })
 
 describe('Tunnel in the hand', () => {
