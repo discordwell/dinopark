@@ -7,22 +7,34 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS } from '../frontback/park.ts'
-import { tryAct, type AreaAct } from './acts.ts'
+import { tryAct } from './acts.ts'
 import { faultsOf, viewsLost, type Fault } from './faults.ts'
 import { fitCorners } from './fits.ts'
 import { does, placeFor, type InHand } from './places.ts'
+import type { Breeds } from './breeders.ts'
 import { playIsle } from './play.ts'
+import type { IslePlayer } from './players.ts'
 import { readIsle } from './reading.ts'
 import { areaOf, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
+import { firstWith } from '../testing/isleWith.ts'
 
 const pen = (species: SpeciesId): InHand => ({ part: { pen: species }, ignore: -1, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) })
 const house = (kind: 'yard' | 'station', whom?: number): InHand => ({ part: { building: true }, ignore: -1, kind, whom, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'building', kind, corner, turn } }) })
 const HOTEL: InHand = { part: { resort: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'resort', area, corner, turn }) }
 
-let isles: readonly Isle[]
-beforeAll(() => { isles = [[26, 6], [6, 6], [35, 11]].map(([seed, days]) => ({ ...playIsle(seed!, landingZoo(seed!), seed! % 2 ? 'squares' : 'sensible', days!, { breeds: seed! % 2 ? 'none' : 'goal' }).isle, cashM: 1e6 })) }, 120_000)
 const hungryIn = (isle: Isle, id: HeartId) => readIsle(isle).areas.find((a) => a.area.id === id)!.site.pens.filter((p) => !p.kept).map((p) => p.pen)
+/** Every place for a yard that feeds a hungry one and is in its guests' view. */
+function* inTheirView(isle: Isle) {
+  for (const area of isle.areas) for (const who of hungryIn(isle, area.id)) for (const turn of TURNS) for (const corner of fitCorners(area, { building: true }, turn)) {
+    const t = tryAct(isle, house('yard').act(area.id, corner, turn))
+    if (t.ok && readIsle(t.isle).areas.find((a) => a.area.id === area.id)!.site.pens.find((p) => p.pen.id === who.id)!.lack === 'eye') yield { area, who, t }
+  }
+}
+/** The first island from this one on where a yard could stand so. */
+const hungryOn = (from: number, player: IslePlayer, days: number, breeds: Breeds): Isle => firstWith(from, (n) => { const isle = { ...playIsle(n, landingZoo(n), player, days, { breeds }).isle, cashM: 1e6 }; return inTheirView(isle).next().done ? null : isle })
+let isles: readonly Isle[]
+beforeAll(() => { const one = hungryOn(6, 'sensible', 6, 'goal'); isles = [one, hungryOn(Math.max(26, one.seed + 1), 'sensible', 6, 'goal'), hungryOn(35, 'squares', 11, 'none')] }, 240_000)
 
 /** The faults of each place in the zone at which the thing stands and does what it is for. */
 function* everywhere(isle: Isle, id: HeartId, hand: InHand): Generator<readonly Fault[]> {
@@ -65,17 +77,5 @@ describe('the best place', () => {
 })
 
 it('says before the click whose guests will see the works, of one as well that is hungry till then', () => {
-  let told = 0
-  for (const isle of isles) for (const { id } of isle.areas) for (const who of hungryIn(isle, id)) {
-    const area = areaOf(isle, id)!
-    for (const turn of TURNS) for (const corner of fitCorners(area, { building: true }, turn)) {
-      const act: AreaAct = { do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }, t = tryAct(isle, act)
-      if (!t.ok) continue
-      const now = readIsle(t.isle).areas.find((a) => a.area.id === id)!.site.pens.find((p) => p.pen.id === who.id)!
-      if (now.lack !== 'eye') continue
-      told++
-      expect(viewsLost(t, id, area.site.nextId).map((v) => v.name), `${who.name} of island ${isle.seed}`).toContain(who.name)
-    }
-  }
-  expect(told).toBeGreaterThan(0)
+  for (const isle of isles) for (const { area, who, t } of inTheirView(isle)) expect(viewsLost(t, area.id, area.site.nextId).map((v) => v.name), `${who.name} of island ${isle.seed}`).toContain(who.name)
 }, 240_000)
