@@ -4,6 +4,7 @@
  * area of ours, or for sale, is a picture of itself taken by the same camera's angle and laid where it stands, taken
  * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
  */
+import { createUnderground, tunnelsOf } from '../builder/underground.ts'
 import { quietPens, type Hangs } from '../bar/boards.ts'
 import { boardHangs } from '../builder/fbScene.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
@@ -118,6 +119,8 @@ export interface AreasScene {
     readonly dark?: number
     /** Boards of the area in view that are not drawn now (bar/boards.ts), in its own metres. */
     readonly quiet?: readonly Hangs[]
+    /** "Show tunnels" is on, or something that brings one is in the hand; `hand`: a zone's tunnels as they would be with that set down (builder/underground.ts). */
+    readonly tunnels?: { readonly on: boolean; readonly hand: { readonly area: HeartId; readonly all: readonly EntityView[] } | null }
     readonly lamps?: readonly Light_[]
   }): void
   /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page; or a point of its air, a gondola's cabin. */
@@ -166,7 +169,7 @@ const pictureShader = (): ShaderMaterial => new ShaderMaterial({
 /** `seed`: the island's, which its night's ground is laid by. */
 export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const { renderer, scene } = stage
-  const root = new Group(), island = new Group(), over3d = new Group()
+  const root = new Group(), island = new Group(), over3d = new Group(), underground = createUnderground(stage)
   root.add(island, over3d)
   scene.add(root)
   const lights = scene.children.filter((c): c is Light => (c as Light).isLight === true && c.visible)
@@ -419,7 +422,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [], tunnels }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -496,6 +499,15 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         return s?.root.parent === root && !squares.some((q) => { const x = colOf(q) * SQUARE_M - base.x, z = rowOf(q) * SQUARE_M - base.z; return sight.seesOver(x - OVER_EDGE, z - OVER_EDGE, x + SQUARE_M + OVER_EDGE, z + SQUARE_M + OVER_EDGE) }) ? [s.root] : []
       })
       for (const o of away) o.visible = false
+      // Neither on his feet nor in the seat of a ride does one look into the ground.
+      if (!tunnels || seated) underground.off()
+      else underground.frame(tunnels.on, seconds, () => {
+        const near = shown.filter((a) => a.area.id === active || alive.has(a.area.id)).map((a) => stageFor(a.area.id))
+        return {
+          tunnels: shown.map(({ area: { id, site } }) => ({ id, x: areaSpec(id).x - base.x, z: areaSpec(id).z - base.z, all: tunnels.hand?.area === id ? tunnels.hand.all : tunnelsOf(site) })),
+          who: st.goBelow(), full: [...near.flatMap((s) => s.strong()), over3d],
+        }
+      })
       if (seated) stage.useCamera(seated)
       stage.render()
       if (seated) stage.useCamera(camera)
@@ -561,6 +573,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     },
     cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4) / 1048576, 0) }),
     dispose() {
+      underground.dispose()
       for (const s of stages.values()) s.dispose()
       grounds.dispose()
       around.dispose()

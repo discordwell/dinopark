@@ -41,6 +41,8 @@ import { framing, glideOn, type Framed, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
 import { clearInside } from './rideRoom.ts'
 import { splitStill } from './still.ts'
+import { glassOf } from './tunnelScene.ts'
+import { apart, createUnderground } from './underground.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayPlanner } from './dayPlan.ts'
 import { dressPens, onDecks } from './dayPens.ts'
@@ -127,6 +129,8 @@ export interface PlanFrame {
   readonly dressed?: boolean
   /** A disposable object in world metres added for this frame, such as art/signs' hand preview; the caller disposes it. */
   readonly extra?: Object3D | null
+  /** What lies below the ground (underground.ts), and whether it is shown; absent: no such view is to be had. */
+  readonly tunnels?: { readonly on: boolean; readonly all: () => readonly EntityView[] } | null
   /**
    * The part in hand where it would go: a layer of its own, moved as the pointer moves. Laid with the still
    * scenery it rebuilt the day's plan and its shadow at every cell the pointer crossed, and the picture fell
@@ -361,6 +365,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length,PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
   const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
+  const underground = createUnderground(stage)
   // The walk's flags, swinging (art/crowd).
   const flutter = createFlutter(movingRoot)
   /**
@@ -552,7 +557,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, land = 0, meadow, reframe = '', paletteRight = 0, quiet = [], roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, play }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, land = 0, meadow, reframe = '', paletteRight = 0, quiet = [], roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, tunnels = null, ghost = [], coats: painted, life = seconds, poses: lived, also, play }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -604,7 +609,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // art/morning2's wide plan: standing wire as its far variant (a key of its own, so the instances are made again).
       const half = halfHeight(pointer.view().step)
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
-      const { still: all, moving } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
+      const { still: all, moving: goes } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
+      const { above: moving, below: under } = apart(goes)
       const still = all.filter((e) => !isGarden(e))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
@@ -617,7 +623,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         ways = null
       }
       layer.sync(day.park)
-      clearInside(laidRoot, meadow?.rides ?? null)
+      clearInside(laidRoot, meadow?.inside ?? null)
       island.sync(day.island)
       coats = painted ?? new Map()
       looked = looks
@@ -663,6 +669,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const hung = signs.filter((o) => o.visible)
       spaceSigns(hung, half, canvasBox(stage.renderer.domElement).height || stage.renderer.domElement.height)
       drawn = hung.filter((o) => o.name !== 'prop.sign.scene')
+      if (tunnels) underground.frame(tunnels.on, seconds, () => ({ tunnels: [{ id: 'zoo', x: 0, z: 0, all: tunnels.all() }], who: under, full: [...hung, ghostRoot, markGroup, ...(extraShown ? [extraShown] : []), ...glassOf(also?.still)] }))
+      else underground.off()
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
@@ -734,6 +742,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       before = null
     },
     dispose() {
+      underground.dispose()
       // The card between acts shows the park as it was left.
       stage.render()
       keepPicture(stage.renderer.domElement)

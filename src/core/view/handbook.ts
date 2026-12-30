@@ -11,7 +11,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { MANEATER, TOLD, UNREST, WEIGHT } from '../data/breaks.ts'
 import { COASTER_ANSWER, COASTER_ANSWERS, COASTER_DRAW, COASTER_THRILL } from '../data/coaster.ts'
 import { GUNS, HUNT, LASTS, TYRANT, WILD } from '../data/control.ts'
-import { BRIDGE, FB_BUILDING, FB_FENCE, FB_SPECIES, NEAR_MISS, NOVELTY, ROUNDS, SCENE_SPECIES, STARS, STAR_SHARE, TAGS, TOWER, type Tag } from '../data/frontBack.ts'
+import { ALL_ROUND, BRIDGE, FB_BUILDING, FB_FENCE, FB_SPECIES, NEAR_MISS, NOVELTY, ROUNDS, SCENE_SPECIES, STARS, STAR_SHARE, TAGS, TOWER, TUNNELS, type Tag } from '../data/frontBack.ts'
 import { LINE_CARRIES, LINE_DRAW, RIDE_SEES, RIDE_THRILL } from '../data/gondola.ts'
 import { RUN_DRAW, RUN_GUESTS, RUN_KEEPERS, RUN_MENDS, RUN_MISSED, RUN_MONEY, RUN_ROUNDS } from '../data/running.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
@@ -53,6 +53,7 @@ const ZOO = [
     points(
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}.`,
       `A new pen brings all its guests after ${share(RUN_DRAW.rises)} of a month.`,
+      ...(TUNNELS.offered ? [`If guests can walk all the way round a pen, ${percent(ALL_ROUND.whole)} more come. With a staff path behind it they cannot.`] : []),
       `If guests do not get to see the animal they came for, it brings fewer, down to ${percent(RUN_DRAW.least)}.`,
       '*Park rating*: of 100 guests, how many saw the animal they came for.')),
 
@@ -123,7 +124,7 @@ const ZOO = [
 
 const BEASTS = [
   article('keepers-and-hunger', 'Keepers and hunger',
-    'Keepers carry food along the brown staff paths from the lab and from keeper yards.',
+    TUNNELS.offered ? 'Keepers carry food from the lab and keeper yards, along staff paths or through tunnels, which no guest sees. “Show tunnels” shows where they run.' : 'Keepers carry food along the brown staff paths from the lab and from keeper yards.',
     table(['Animal', 'Squares they walk to it'], ['Plant-eaters', FB_SPECIES.gallimimus.reach], [kinds('dilophosaurus', 'velociraptor'), FB_SPECIES.velociraptor.reach], [kinds('tyrannosaurus'), FB_SPECIES.tyrannosaurus.reach]),
     points(
       `A hungry animal brings fewer guests, [escapes sooner](#when-animals-escape) and costs ${millions(RUN_KEEPERS.vetM)} a month for the vet.`,

@@ -456,7 +456,13 @@ function printShop(night: boolean) {
           if(peltSkin(worn).a>0.) base=peltSkin(worn).rgb;
           else if(worn==${WEAR.shines}) base=mix(vec3(.62,1.,.74)/wash,vec3(.78,1.,.87),smoothstep(.55,.95,wash.r));
           else if(worn>0) base=mix(base,peltDark(base),peltMark(wear.xyz,worn));
+          if(kind==${tile.evening}) base=mix(vec3(1.,.83,.46)/wash,base,smoothstep(.62,.97,wash.b));
           if(kind==${tile.flushed}) base=vec3(1.,.09,.03)*(.8+.2*base.g);
+          if(kind==${tile.mound}) {
+            // Level with the lawn it is the lawn; from there to either side by how it lies to the sun.
+            float s=dot(n,sun)-.538;
+            base=ground(world.xz)*(s>0. ? mix(vec3(1.),vec3(1.21,1.16,1.03),min(1.,s/.4)) : mix(vec3(1.),vec3(.5,.62,.68),min(1.,-s/.84)));
+          }
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
@@ -475,7 +481,7 @@ function printShop(night: boolean) {
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
-          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.slope}||kind==${tile.gateSign})?vec3(1.):tint),1.);
+          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.evening}||kind==${tile.slope}||kind==${tile.mound}||kind==${tile.gateSign})?vec3(1.):tint),1.);
         #else
           vec3 ray=world-cameraPosition;
           float distanceToEye=length(ray);

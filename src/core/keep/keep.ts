@@ -28,7 +28,8 @@ import { SCENERY } from '../data/scenery.ts'
 import { BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { act, lifted, type Action } from '../frontback/actions.ts'
 import { hasKeepers } from '../frontback/rules.ts'
-import { penEnds, sideOf, squareCells, N, doorOf, type FbPark, type FbPen } from '../frontback/park.ts'
+import { penEnds, sideOf, squareCells, N, doorOf, doorSquare, type FbPark, type FbPen } from '../frontback/park.ts'
+import { ledBelow } from '../frontback/ways.ts'
 import { readingOf } from '../frontback/rides.ts'
 import { pieceM } from './parkShape.ts'
 import { worthOf, type Reading } from './shape.ts'
@@ -57,8 +58,8 @@ const RICH = 1e9
 const does = (park: FbPark, lent: (p: FbPark) => FbPark, action: Action): FbPark | null => {
   const out = act({ ...lent(park), cashM: RICH, attack: null, over: false }, action)
   if (!out.ok) return null
-  const { pens, buildings, kind, owner, pathParent, laneParent, decor, lines, coasters } = out.park
-  return { ...park, pens, buildings, kind, owner, pathParent, laneParent, ...(decor ? { decor } : {}), ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}) }
+  const { pens, buildings, kind, owner, pathParent, laneParent, below, walks, byHand, decor, lines, coasters } = out.park
+  return { ...park, pens, buildings, kind, owner, pathParent, laneParent, ...(below ? { below } : {}), ...(walks ? { walks } : {}), ...(byHand ? { byHand } : {}), ...(decor ? { decor } : {}), ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}) }
 }
 
 /** Whether a thing has the squares today's rules give it, all of them and no other. */
@@ -105,7 +106,7 @@ export function fitted(read: FbPark, lent: (p: FbPark) => FbPark = (p) => p): Fi
   for (const id of new Set(park.owner)) if (id >= 0 && id < HEARTS_FROM && !ids.has(id)) park = lifted(park, id)
   for (const p of read.pens) {
     const { front, back } = penEnds(p), stands = hasIts(park, p.id, squareCells(p.corner, sideOf(p)))
-    if (stands && leads(park.pathParent, front) && (!hasKeepers(park) || leads(park.laneParent, back))) continue
+    if (stands && leads(park.pathParent, front) && (!hasKeepers(park) || p.tunnel || leads(park.laneParent, back))) continue
     const again = does(park, lent, { type: 'move', id: p.id, corner: p.corner, turn: p.turn })
     if (again) park = again
     else if (!stands) { park = lifted(park, p.id); pens.push(p) }
@@ -113,7 +114,7 @@ export function fitted(read: FbPark, lent: (p: FbPark) => FbPark = (p) => p): Fi
   for (const b of read.buildings) {
     if (b.kind === 'visitorCenter' || b.kind === 'lab') continue
     const stands = hasIts(park, b.id, squareCells(b.corner, BUILDING_SIDE))
-    if (stands && leads(park.laneParent, doorOf(b))) continue
+    if (stands && leads(park.laneParent, doorOf(b)) && (!b.tunnel || (park.below !== undefined && leads(park.below, doorOf(b))))) continue
     const again = does(park, lent, { type: 'move', id: b.id, corner: b.corner, turn: b.turn })
     if (again) park = again
     else if (!stands) { park = lifted(park, b.id); gone.push({ what: 'building', name: b.kind, backM: FB_BUILDING[b.kind].priceM }) }

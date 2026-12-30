@@ -18,8 +18,8 @@ import { make, type FormAnswer, type FormAsk } from './make.ts'
 /** A dot as so many metres of the thing, step by step; a thing is drawn in the last form that is no coarser than its own dot. */
 export const STEPS = [0.07, 0.12, 0.2, 0.3, 0.42, 0.6, 0.9, 1.4, 2.2] as const
 /** How many dots count for one before anybody can tell: on foot two, where what is far off stands behind and beside other things (tools/look/even.ts --do=forms, 2026-12-29: no patch of 8 dots differed by
- * more than 10 of 255); from above one, where all of it lies open. And of a shadow, which is one tone all over, twice as many. */
-const ON_FOOT = 2, OF_SHADE = 2
+ * more than 10 of 255); from above one and a quarter, where all of it lies open (seven patches in ten thousand differed by more than 12). And of a shadow, which is one tone all over, twice as many. */
+const ON_FOOT = 2, FROM_ABOVE = 1.25, OF_SHADE = 2
 /** Of a cut with fewer triangles than this no form is made; and one that keeps more than this share of them is not worth its place on the card. */
 const FEWEST = 24, WORTH = 0.92
 /** Of one form of a wide cut no more stretches than this are drawn; and so many corners between two are drawn along rather than asked for apart. */
@@ -90,7 +90,7 @@ function boxOf(fields: readonly Field[], from: number, to: number, into: Float32
 
 export function drawsBySize(scene: Scene): BySize {
   const known = new Map<BufferGeometry, Known>(), asked = new Map<number, { readonly g: BufferGeometry; readonly of: Known; readonly side: Side; readonly at: number }>(), answers: FormAnswer[] = []
-  const swapped: Mesh[] = [], theirs: BufferGeometry[] = [], hidden: Mesh[] = []
+  const swapped: Mesh[] = [], theirs: BufferGeometry[] = [], hidden: Mesh[] = [], masks: number[] = []
   /** What is drawn instead: in the scene only while it is drawn. */
   const stands = new Group()
   stands.matrixWorldAutoUpdate = false
@@ -237,6 +237,7 @@ export function drawsBySize(scene: Scene): BySize {
       }
       m.name = o.name
       m.renderOrder = o.renderOrder
+      m.layers.mask = layers
       m.matrixWorld.copy(o.matrixWorld)
       m.geometry.drawRange.start = from
       m.geometry.drawRange.count = count
@@ -245,7 +246,9 @@ export function drawsBySize(scene: Scene): BySize {
       after += count / 3
     }
   }
-  const instead = (o: Mesh, corners: number): void => { o.layers.mask = 0; hidden.push(o); cuts++; before += corners / 3 }
+  /** On whichever layers it is itself: signs are drawn a second time by one of their own (below.ts). */
+  let layers = 1
+  const instead = (o: Mesh, corners: number): void => { layers = o.layers.mask; masks.push(layers); o.layers.mask = 0; hidden.push(o); cuts++; before += corners / 3 }
 
   const OUT = 0, PARTLY = 1, IN = 2, six = new Float64Array(24)
   /** Whether a box, `over` metres wider than it says and down to the ground, is in the picture whose six planes these are. */
@@ -382,7 +385,7 @@ export function drawsBySize(scene: Scene): BySize {
     renderer_ = renderer
     camera_ = camera
     flat = p[15] === 1
-    dotAt = (2 * it.per * (flat ? 1 : ON_FOOT)) / (p[5]! * (renderer.getRenderTarget()?.height ?? renderer.domElement.height))
+    dotAt = (2 * it.per * (flat ? FROM_ABOVE : ON_FOOT)) / (p[5]! * (renderer.getRenderTarget()?.height ?? renderer.domElement.height))
     // From above how far off a thing is changes nothing, however he goes.
     const at = camera.matrixWorld.elements
     if (!(flat || Math.abs(at[12]! - wentX) + Math.abs(at[13]! - wentY) + Math.abs(at[14]! - wentZ) < GOES)) { goes++; wentX = at[12]!; wentY = at[13]!; wentZ = at[14]! }
@@ -395,8 +398,8 @@ export function drawsBySize(scene: Scene): BySize {
   scene.onAfterRender = () => {
     if (it.only === null && it.atOnce) { names.clear(); for (const o of swapped) names.add(nameOf(o)); for (const o of hidden) names.add(nameOf(o)) }
     for (let i = 0; i < swapped.length; i++) swapped[i]!.geometry = theirs[i]!
-    for (const m of hidden) m.layers.mask = 1
-    swapped.length = theirs.length = hidden.length = 0
+    for (let i = 0; i < hidden.length; i++) hidden[i]!.layers.mask = masks[i]!
+    swapped.length = theirs.length = hidden.length = masks.length = 0
     if (scene.children.at(-1) === stands) { scene.children.pop(); stands.parent = null; stands.children.length = 0 }
   }
   return it

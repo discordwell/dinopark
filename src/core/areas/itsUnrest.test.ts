@@ -52,16 +52,16 @@ it('is as restless after a move to another zone as before it, by the van and by 
 }, 120_000)
 
 it('stands in the Threat list as it did, where the new pen makes nothing better', () => {
-  const isle = restless(3), lies = (i: Isle, area: HeartId, pen: number) => comingOn(i, TICK).find((g) => g.area === area && g.pen === pen)
+  const lies = (i: Isle, area: HeartId, pen: number) => comingOn(i, TICK).find((g) => g.area === area && g.pen === pen)
   let same = 0
-  for (const from of isle.areas) for (const pen of from.site.pens) for (const to of isle.areas.filter((a) => a !== from)) {
+  for (const isle of [6, 7].map(restless)) for (const from of isle.areas) for (const pen of from.site.pens) for (const to of isle.areas.filter((a) => a !== from)) {
     const was = lies(isle, from.id, pen.id), by = was && somewhere(isle, (corner, turn) => ({ do: 'rehouse', area: to.id, from: from.id, pen: pen.id, corner, turn })), now = by && lies(by, to.id, newest(by, to.id))
     if (!was || !now || now.why !== was.why) continue
     same++
     expect(now.months).toBeCloseTo(was.months, 6)
   }
   expect(same).toBeGreaterThan(0)
-}, 120_000)
+}, 240_000)
 
 it('is owed him still as the first of the island where it was', () => {
   const isle: Isle = { ...restless(3), outs: 0 }, from = isle.areas.find((a) => a.site.pens.length > 1)!, [pen, other] = from.site.pens, owed: Isle = { ...isle, first: { area: from.id, pen: pen!.id } }

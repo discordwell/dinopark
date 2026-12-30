@@ -3,9 +3,11 @@
  * himself. One rule for the zoo and the island: it is fed, its guests see no works, it spoils nothing that stands, it
  * brings most, it costs least, in that order. And how far keepers carry an animal's food, as ground to light.
  */
-import { N, endsOf, squareCells, type FbPark, type Turn } from './park.ts'
+import { N, cellOf, doorIn, endsOf, squareCells, xOf, yOf, type FbPark, type StaffWay, type Turn } from './park.ts'
 import { keeperSteps } from './rules.ts'
 import { cachedField } from './actions.ts'
+import { waysOffered } from './staffWay.ts'
+import { stepsDug } from './ways.ts'
 
 /** What a thing comes to, turned one way at a spot. */
 export interface Way {
@@ -50,13 +52,15 @@ export function bestWay<W extends Way>(ways: readonly W[], now: Turn): W | null 
   return best
 }
 
-const steps = new WeakMap<FbPark, Int16Array>()
+const steps = new WeakMap<FbPark, Int16Array>(), BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
 /** Squares a keeper would walk to each square with the food, if the lane went on to it the way lanes are laid; -1 where none can. */
 export function stepsWithFood(park: FbPark): Int16Array {
   let out = steps.get(park)
   if (out) return out
-  const { prev, dist } = cachedField(park, 'lane')
-  out = keeperSteps(park).slice()
+  const { prev, dist } = cachedField(park, 'lane'), had = keeperSteps(park)
+  /** From a lane that stands beside a square already: a new one that comes by nearer to the yard than where it set out is a short cut. Told "none", he had nine places for a staff path among tunnels (2026-12-29). */
+  const beside = (c: number): number => { let n = Infinity; for (const [x, y] of BESIDE) { const q = cellOf(xOf(c) + x, yOf(c) + y); if (q >= 0 && had[q]! >= 0 && had[q]! < n) n = had[q]! } return n + 1 }
+  out = had.slice()
   steps.set(park, out)
   for (let c = 0; c < N; c++) {
     if (out[c]! >= 0 || dist[c] === Infinity) continue
@@ -65,9 +69,18 @@ export function stepsWithFood(park: FbPark): Int16Array {
     while (at >= 0 && out[at]! < 0 && dist[at]! > 0) { way.push(at); at = prev[at]! }
     // A lane no keeper's door is joined to feeds nobody.
     if (at < 0 || out[at]! < 0) continue
-    for (let i = way.length - 1, n = out[at]! + 1; i >= 0; i--, n++) out[way[i]!] = n
+    for (let i = way.length - 1, n = out[at]! + 1; i >= 0; i--, n++) out[way[i]!] = n = Math.min(n, beside(way[i]!))
   }
   return out
+}
+
+const dug = new WeakMap<FbPark, Int16Array>()
+/** The squares keepers would go with the food to a pen that stood so, up to its fence, over a back area or by a tunnel dug to it; -1 where they could not come. */
+export function foodSteps(park: FbPark, corner: number, side: number, turn: Turn, way: StaffWay): number {
+  if (way === 'back') { const { back } = endsOf(corner, side, turn); return back >= 0 ? stepsWithFood(park)[back]! : -1 }
+  let steps = dug.get(park)
+  if (!steps) dug.set(park, (steps = stepsDug(park)))
+  return Math.max(-1, steps[doorIn(corner, side, turn)]! - 1)
 }
 
 export interface Lit { readonly near: readonly number[]; readonly far: readonly number[] }
@@ -76,12 +89,12 @@ export type Stand = readonly [corner: number, turn: Turn]
 /**
  * The ground a pen of this size covers wherever it fits, square by square: `near` where the hand, pointed at that square,
  * stands it so that keepers bring its food within `reach` squares; `far` where it does not. `at`: how the hand would stand
- * it, pointed at a square, every way round it may choose from there.
+ * it, pointed at a square, every way round it may choose from there. Whether they come over a staff path or from below is all one to it.
  */
 export function litGround(park: FbPark, side: number, reach: number, corners: Iterable<number>, at: (cell: number) => readonly Stand[]): Lit {
-  const walk = stepsWithFood(park), near: number[] = [], far: number[] = []
+  const near: number[] = [], far: number[] = []
   for (const c of new Set([...corners].flatMap((corner) => squareCells(corner, side) ?? []))) {
-    const fed = at(c).some(([corner, turn]) => { const { back } = endsOf(corner, side, turn), n = back >= 0 ? walk[back]! : -1; return n >= 0 && n <= reach })
+    const fed = at(c).some(([corner, turn]) => waysOffered().some((way) => { const n = foodSteps(park, corner, side, turn, way); return n >= 0 && n <= reach }))
     ;(fed ? near : far).push(c)
   }
   return { near, far }

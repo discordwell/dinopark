@@ -33,6 +33,7 @@ import { esc, money } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
 import type { StatueOf } from '../../core/frontback/pieces.ts'
+import type { Digs } from '../builder/underground.ts'
 import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
 import { nestWashes } from './broodHand.ts'
@@ -72,6 +73,8 @@ export interface AreaPlanting {
   readonly lines: readonly string[]
   readonly bad: boolean
   readonly three: Object3D | null
+  /** The tunnel he would lay. */
+  readonly digs?: Digs
   /** The gold spots, in the area's metres: its lines keep off them. */
   readonly gold?: readonly { readonly x: number; readonly z: number }[]
 }
@@ -156,7 +159,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   const nestsBy = (after: FbPark): NonNullable<typeof nests> => {
     const isle = host.isle(), area = areaOf(isle, here())!
     if (nests?.area === area && nests.decor === after.decor) return nests
-    const kind = hand.holding(), { pens } = area.site
+    const kind = hand.piece(), { pens } = area.site
     if (!kind || kind === 'take' || SCENERY[kind].body?.from !== 0 || !pens.some((p, i) => pens.slice(i + 1).some((q) => q.species === p.species && mayPair(area, p, q)))) return (nests = { area, decor: after.decor, lines: [], washes: [] })
     const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }
     return (nests = { area, decor: after.decor, lines: screenedSays(area, screened(area, next)).map(tipHtml), washes: nestWashes(readIsle(isle).areas.find((a) => a.area.id === area.id)!, next, null) })
@@ -166,7 +169,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
    */
   let rooms: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
   const roomsBy = (after: FbPark): NonNullable<typeof rooms> => {
-    const isle = host.isle(), area = areaOf(isle, here())!, kind = hand.holding()
+    const isle = host.isle(), area = areaOf(isle, here())!, kind = hand.piece()
     if (rooms?.area === area && rooms.decor === after.decor) return rooms
     if (!kind || kind === 'take' || !forLooks(after, kind) || !area.resorts.length) return (rooms = { area, decor: after.decor, lines: [], washes: [] })
     const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }, was = readIsle(isle).areas.find((a) => a.area.id === area.id)!, is = readIsle(withArea(isle, next)).areas.find((a) => a.area.id === area.id)!
@@ -178,7 +181,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   /** What the piece in hand is to whoever has written (R395): how many of those he asks for would stand there with it, and the ground on which it counts, in violet; or a statue that stands in for one of two. */
   let letter: { readonly kind: SceneryKind; readonly area: Area; readonly decor: FbPark['decor']; readonly party: Party; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
   const letterBy = (after: FbPark): NonNullable<typeof letter> | null => {
-    const isle = host.isle(), area = areaOf(isle, here())!, kind = hand.holding(), p = isle.party
+    const isle = host.isle(), area = areaOf(isle, here())!, kind = hand.piece(), p = isle.party
     if (!p || !kind || kind === 'take' || !isDone(p)) return null
     // By what is in the hand too: over ground that takes none of them the last thing's words, or its silence, had stayed.
     if (letter?.kind === kind && letter.area === area && letter.decor === after.decor && letter.party === p) return letter
@@ -237,10 +240,11 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     frame: (point, mpp) => there(() => {
       const now = hand.frame(point)
       if (!now) { crosses(park(), [], mpp); return null }
-      const kin = nestsBy(now.after), windows = roomsBy(now.after), post = now.ghost.length ? letterBy(now.after) : null, kind = hand.holding(), area = areaOf(host.isle(), here())!
+      const kin = nestsBy(now.after), windows = roomsBy(now.after), post = now.ghost.length ? letterBy(now.after) : null, kind = hand.piece(), area = areaOf(host.isle(), here())!
       const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
       const works = crosses(now.after, now.crossed, mpp)
       return {
+        ...(now.digs ? { digs: { from: park(), after: now.after, of: -1 } } : {}),
         held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
         washes: [...(post?.washes ?? []), ...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
         lines: [...(post?.lines ?? []), ...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
@@ -256,7 +260,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
       return { x: at.reduce((n, p) => n + p.x, 0) / at.length, z: at.reduce((n, p) => n + p.z, 0) / at.length }
     },
     row: () => there(() => {
-      const kind = hand.holding(), on = here(), area = areaOf(host.isle(), on)
+      const kind = hand.piece(), on = here(), area = areaOf(host.isle(), on)
       if (!area || !kind || kind === 'take' || !isHides(kind)) return null
       const spots = [...new Set(rowNow(area, kind).rows.flat())], plain = rowLaid(spots, kind).put[0], ours = plain ? likeIt(park().brought, plain)?.n ?? 0 : 0
       return spots.length ? { priceM: Math.max(0, spots.length - ours) * SCENERY[kind].priceM, lay: () => host.act(on, rowLaid(spots, kind)) } : null

@@ -41,8 +41,11 @@ import { growthOf } from '../../core/frontback/growth.ts'
 import { builtCells, forSale, joinMask, laidGround, meadowIn, pathMasks, straight, walkLampsOf } from '../../core/frontback/meadow.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { cellOfSpot, kindOn, statueOf } from '../../core/frontback/pieces.ts'
-import { rideRoomOf } from './rideRoom.ts'
+import { insideRoom, rideRoomOf } from './rideRoom.ts'
+import { movedGates, type BackGate } from './backGate.ts'
+import { bareOver, doorEntity, lookouts, fromBelow, staffwayOf } from './staffway.ts'
 import { clearOf } from './walkLife.ts'
+import { clearOfRides } from './clearOfRides.ts'
 
 export { forSale, pathMasks, pathRuns } from '../../core/frontback/meadow.ts'
 
@@ -155,9 +158,9 @@ export function towerLook(species: SpeciesId, t: TowerLook): number {
 /**
  * A pen as the plan lays one: its paddock ground, fences in bays along each side by its fence kind,
  * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
- * deck outside the front; the animal at its middle.
+ * deck outside the front; the animal at its middle. `moved`: where its back gate stands instead of in the middle; null: none does (backGate.ts).
  */
-export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'look' | 'genes'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'look' | 'genes' | 'tunnel'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null, moved?: BackGate | null): EntityView[] {
   const side = sideOf(p)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
@@ -192,11 +195,29 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
       if (broken && name === ((front === 'north' || front === 'south') ? 'east' : 'south')) out.push(...brokenRun(out.pop()!, mending))
       continue
     }
-    const gateBay = along * baysPerCell + Math.floor(baysPerCell / 2)
+    // Served from below, its back is a fence as its other sides are.
+    if (name === back && fromBelow(p)) {
+      run('', 0, span)
+      continue
+    }
+    if (name === back && moved === null) {
+      run('', 0, span)
+      continue
+    }
+    const gateBay = (along + (name === back ? moved?.by ?? 0 : 0)) * baysPerCell + Math.floor(baysPerCell / 2)
     run(':a', 0, gateBay * bay)
     run(':b', (gateBay + 1) * bay, span)
   }
   for (const piece of ends.pieces) {
+    if (piece.asset === 'gate.keeper' && fromBelow(p)) {
+      out.push(doorEntity(piece.key, back, ends.back.gate, tint))
+      continue
+    }
+    if (piece.asset === 'gate.keeper' && moved !== undefined) {
+      const [dx, dz] = LAY[back].dir, by = (moved?.by ?? 0) * M
+      if (moved) out.push({ ...piece, at: v3(piece.at.x + dx * by, piece.at.y, piece.at.z + dz * by), tint })
+      continue
+    }
     // art/zoo: an upgraded platform is replaced by the tower, keeping its key, place, scale and yaw; its clip makes it
     // a live instance, so spaceSigns can turn its roof badge to the camera.
     if (piece.asset === 'platform.viewing' && tower) {
@@ -411,7 +432,14 @@ function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>, corners:
 
 /** The ports art/back's lanes end at: each pen's keeper gate, each yard's gate, the lab's door. */
 function lanePorts(park: FbPark): ReturnType<typeof fbPenEnds>['back'][] {
-  const out: ReturnType<typeof fbPenEnds>['back'][] = park.pens.map((p) => fbPenEnds(p).back)
+  const moved = movedGates(park), out: ReturnType<typeof fbPenEnds>['back'][] = park.pens.flatMap((p) => {
+    const { cell, gate, bit } = fbPenEnds(p).back, to = moved.get(p.id)
+    if (to === undefined) return [{ cell, gate, bit }]
+    if (to === null) return []
+    // Along the pen's back, and joined to the arch's own ground.
+    const [dx, dz] = p.turn === 'north' || p.turn === 'south' ? [to.by * M, 0] : [0, to.by * M], at = { x: cell.x + dx, z: cell.z + dz }
+    return [{ cell: at, gate: { x: gate.x + dx, z: gate.z + dz }, bit }, { cell: at, gate: { x: cell.x + dx / 2, z: cell.z + dz / 2 }, bit: dx > 0 ? 8 : dx < 0 ? 2 : dz > 0 ? 1 : 4 }]
+  })
   for (const b of park.buildings) {
     if (b.kind === 'visitorCenter') continue
     const door = doorOf(b)
@@ -468,11 +496,11 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   for (const g of growthOf(park)) if (!steppe.has(g.cell) && !forSale(park, g.cell)) out.push({ ...entity(growthKey(g.cell), 'growth.clump', v3(g.at.x, 0, g.at.z), { variant: g.look }), facing: g.yaw })
 
   const read = new Map(reading(park).pens.map((r) => [r.pen.id, r]))
-  const towers = new Map(reading(park).towers.map((t) => [t.pen, t]))
+  const towers = new Map(reading(park).towers.map((t) => [t.pen, t])), moved = movedGates(park)
   for (const p of park.pens) {
     if (p.id === skip) continue
     const r = read.get(p.id)!
-    out.push(...penEntities(p, 'none', r.broken, r.seen && r.kept, towers.get(p.id) ?? null))
+    out.push(...penEntities(p, 'none', r.broken, r.seen && r.kept, towers.get(p.id) ?? null, moved.get(p.id)))
     out.push(gateSignEntity(p, r.stars, r.lack, r.broken))
   }
   if (park.herd) {
@@ -497,7 +525,10 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     if (isLane(park.kind[c]!) && laneShown(c)) lane.push(centre(c))
     if (isPath(park.kind[c]!)) walks.push(centre(c))
   }
-  out.push(...lanePieces(lane, lanePorts(park), walks, 'builder'))
+  const below = staffwayOf(park, laneShown), beside = [...moved.values()].flatMap((g) => (g?.laid ? [centre(g.cell)] : []))
+  if (below) out.push(...below.pieces)
+  out.push(...clearOfRides(lookouts(park), park))
+  out.push(...lanePieces([...(below ? lane.filter((p) => below.road.has(Math.floor(p.z / M) * W + Math.floor(p.x / M))) : lane), ...beside], lanePorts(park), walks, 'builder'))
 
   for (const b of park.buildings) {
     if (b.id === skip) continue
@@ -570,7 +601,12 @@ const meadows = new WeakMap<FbPark, MeadowView>()
 export function fbMeadow(park: FbPark): MeadowView {
   const known = meadows.get(park)
   if (known) return known
-  const rides = rideRoomOf(park), out: MeadowView = { ...meadowIn(park), ...wearsOnWalks(park), ...(rides ? { rides } : {}) }
+  const rides = rideRoomOf(park), own = meadowIn(park), over = bareOver(park), roads = new Set([...movedGates(park).values()].flatMap((g) => (g?.laid ? [g.cell] : [])))
+  // Over a tunnel the meadow goes on.
+  const grown = over.grown.length || over.bare.length ? { clear: [...own.clear, ...over.grown.map((c) => c as SiteCell)], over: [...(own.over ?? []), ...over.bare] } : {}
+  const inside = insideRoom(park, rides)
+  const out: MeadowView = { ...own, ...grown, ...wearsOnWalks(park), ...(rides ? { rides } : {}), ...(inside ? { inside } : {}) }
+  if (roads.size) { const bare: MeadowView = { ...out, clear: out.clear.filter((c) => !roads.has(c)) }; meadows.set(park, bare); return bare }
   meadows.set(park, out)
   return out
 }

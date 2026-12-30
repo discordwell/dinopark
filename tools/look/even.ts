@@ -11,6 +11,7 @@
 //   forms  the same moment with everything whole and in the form its size asks for (src/gfx/form), into --to, and how far the two differ.
 //   sheet, film  its steps to look at.  steps  what each saves.
 //   --soft=1  on a machine with no card, all of it drawn by its processor; EVEN_NIGHT says where the night lies.  --blind=1  nothing is drawn: the page's work alone, for such a machine.
+//   --press=KeyV  a key pressed before it begins.  --whole=1  every cut as it was made.
 //   --edges=0  with no edge smoothed.  --page=N  the page's thread N times slower (Chrome's own throttle); --card=N  N times the dots drawn for the card, whatever the page asks for; --ask  more of an address, as `even=1`: with the governor.
 import { appendFileSync, createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -282,6 +283,12 @@ try {
   else for (const place of [...PLACES, CARD].filter((p) => at.includes(p.name))) {
     const { page, cdp, says } = await open(place)
     say(`\n## ${place.name}: ${place.says}; ${says}; ${width} x ${height} at ${flag('dots', '2')}${dots > 1 ? `, ${dots} times the dots` : ''}${slow > 1 ? `, the page ${slow} times slower` : ''}${ask ? `, ${ask}` : ''}; load ${load()}`)
+    // A key first, as V for the tunnels; and whether that changed what is drawn.
+    if (flag('press', '')) {
+      const calls = (): Promise<number> => page.evaluate(() => { const w = window as unknown as Watched; for (let i = 0; i < 40; i++) w.__step(1 / 30); w.__three.drawn = { calls: 0, triangles: 0 }; w.__step(1 / 60); return w.__three.drawn.calls }), before = await calls()
+      await page.keyboard.press(flag('press', ''))
+      say(`  ${flag('press', '')} pressed: ${before} calls before, ${await calls()} after`)
+    }
     // Everything as it was made (src/gfx/form), to compare.
     if (flag('whole', '0') === '1') await page.evaluate(() => { (window as unknown as Watched).__forms!.whole = true })
     const kept: Record<string, unknown> = { place: place.name, says, width, height, dots, slow, ask, load: loadavg()[0] }

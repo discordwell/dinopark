@@ -27,10 +27,13 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { isFolkThing } from '../../core/data/folk.ts'
+import { DIG, LAY, TUNNELS } from '../../core/data/frontBack.ts'
 import { createGoldRows, fillsGold, type GoldRow, type GoldRows } from '../../core/view/goldRows.ts'
 import { darkWalk, gardenList, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
-import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, FEEDER_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, STATUE_STANDS, TAKE_UP, TILE_NAME } from '../../core/view/gardenWords.ts'
+import { isLays, layPlan, liftPlan, type LayPlan, type Lays } from '../../core/view/layWay.ts'
+import { hasKeepers } from '../../core/frontback/rules.ts'
+import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, FEEDER_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, STATUE_STANDS, TAKE_UP, TILE_NAME, LAYS_NAME, TUNNEL_HINT } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { BEST_PLACE } from '../../core/view/runWords.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
@@ -41,7 +44,7 @@ import type { CellMark } from '../builder/topDownScene.ts'
 import { GARDEN_ICON } from './gardenIcons.ts'
 import { createSetRing } from './setRing.ts'
 
-type Held = SceneryKind | 'take'
+type Held = SceneryKind | 'take' | Lays
 type Decor = Extract<Action, { readonly type: 'decor' }>
 interface Point { readonly x: number; readonly z: number }
 /** A piece of a row, and which way the row runs at it. */
@@ -82,6 +85,8 @@ export interface GardenNow {
   readonly marks: readonly CellMark[]
   /** The park as the click would leave it. */
   readonly after: FbPark
+  /** A tunnel is in his hand: it is seen below, where it would be dug (builder/underground.ts). */
+  readonly digs?: true
   /** The pens whose lines to the works are drawn while something that hides is in hand. */
   readonly crossed: readonly number[]
   readonly lines: readonly HandLine[]
@@ -97,6 +102,8 @@ export interface GardenHand {
   /** The tab was left: what stood in it as new has been seen. */
   left(): void
   holding(): Held | null
+  /** The piece in hand, or the hand that takes up; null also with a walk or a tunnel in it. */
+  piece(): SceneryKind | 'take' | null
   /** The colour of what is in hand, by its place in the garden's inks. */
   ink(): number
   /** A press and a pull draws a row of what is in hand, or takes up what it crosses; with anything else in hand it moves the view, as with nothing (day-3: a pull set down a statue). */
@@ -220,6 +227,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   let forOne = false
   /** A press that draws: the spots it has crossed. */
   let line: { i: number; j: number }[] | null = null
+  /** The same of a walk or a tunnel, by its squares; and the squares a taking-up hand has crossed. */
+  let run: { i: number; j: number }[] | null = null
+  let cut: number[] = []
   /** What the last click laid. */
   let last: { readonly on: string; readonly ids: readonly number[] } | null = null
   let looked: number | null = null
@@ -258,7 +268,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The square of this ground where it happened. */
   const happened = (park: FbPark): number | null => { const h = held === 'statue' ? chosen(park) : null; return h && h.on === host.ground() && h.at !== undefined && h.at >= 0 ? h.at : null }
 
-  const ready = (park: FbPark): SceneryKind[] => SCENERY_KINDS.filter((k) => ((park.pens.length > 0 || (host.others?.().length ?? 0) > 0) && hasCome(park, k)) || (GIVEN.has(k) && boxes(park, k).length > 0))
+  const ready = (park: FbPark): SceneryKind[] => SCENERY_KINDS.filter((k) => ((k !== 'roof' || !TUNNELS.offered) && (park.pens.length > 0 || (host.others?.().length ?? 0) > 0) && hasCome(park, k)) || ((GIVEN.has(k) || k === 'roof') && boxes(park, k).length > 0))
 
   // ---------------------------------------------------------------- where it would stand
 
@@ -386,7 +396,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
   /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
   const planned = (point: Point): NonNullable<typeof plan> | null => {
-    if (held === null || held === 'take' || stands) return null
+    if (held === null || held === 'take' || isLays(held) || stands) return null
     const park = host.park(), kind = held
     // Over what was laid a moment ago nothing is in hand: it would only say that something stands there.
     const on = line ? undefined : laidOn(park.decor, SCENERY[kind].place === 'works').get(spotUnder(point.x, point.z))
@@ -465,6 +475,26 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     return plan
   }
 
+  /** What he lays himself, or takes up of it, as it is drawn: his squares in the walk's colour or the tunnel's, those that cannot be in red. */
+  const laysNow = (p: LayPlan | null, colour: string): GardenNow => {
+    const park = host.park(), works = (p?.cells ?? []).map(middleOfCell), xs = works.map((m) => m.x), zs = works.map((m) => m.z), half = (SPOT.metres * SPOT.aCell) / 2
+    return {
+      ghost: [], marks: held === 'tunnel' && p?.out.ok ? [] : (p?.cells ?? []).map((cell): CellMark => ({ cell: cell as never, colour: p!.out.ok ? colour : '#ed4034', opacity: p!.out.ok ? 0.85 : 0.55, ...(held === 'tunnel' ? { through: true as const } : {}) })),
+      ...(held === 'tunnel' ? { digs: true as const } : {}),
+      after: p?.out.ok ? p.out.park : park, crossed: [], lines: p?.lines ?? [], foot: works.length ? { x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half } : null, works,
+    }
+  }
+  const INK = { path: '#f7dfac', tunnel: '#19d3f5' } as const
+  const squareAt = (p: Point): { i: number; j: number } => ({ i: Math.floor(p.x / (SPOT.metres * SPOT.aCell)), j: Math.floor(p.z / (SPOT.metres * SPOT.aCell)) })
+  let laid: { key: string; of: FbPark; plan: LayPlan | null } | null = null
+  /** What the pull so far would lay, or a click where he points; worked out again only as the ground or the squares change. */
+  const laying = (what: Lays, point: Point): LayPlan | null => {
+    const park = host.park(), cells = (run ?? [squareAt(point)]).map((c) => cellOf(c.i, c.j)), key = `${what}:${cells.join()}`
+    if (laid?.of !== park || laid.key !== key) laid = { key, of: park, plan: layPlan(park, what, cells) }
+    return laid.plan
+  }
+  const layNow = (p: LayPlan | null): void => { if (p?.out.ok && host.act(p.action)) host.play('ui.place'); else host.play('ui.refuse') }
+
   /** The pieces a taking-up hand would lift: the one under the pointer, and all a drag has crossed. */
   let lifting = new Set<number>()
   /** Where he has just taken something up, till the pointer has gone on from there: "Nothing to remove here." stood over the place at once, and read as if it had failed (2026-12-29). */
@@ -474,6 +504,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (cleared && Math.hypot(point.x - cleared.x, point.z - cleared.z) > SPOT.metres) cleared = null
     const ids = [...new Set([...lifting, ...(under ? [under.id] : [])])]
     const pieces = park.decor?.filter((p) => ids.includes(p.id)) ?? []
+    // Where no piece lies the walk is taken up that he laid there, or the tunnel under it.
+    if (!pieces.length) { const c = squareAt(point), p = liftPlan(park, cut.length ? cut : [cellOf(c.i, c.j)]); if (p) return laysNow(p, '#ed4034') }
     const marks = pieces.flatMap((p) => (spotsOf(p) ?? []).map((s): CellMark => ({ cell: cellOfSpot(s) as never, spot: s, colour: '#ed4034', opacity: 0.55 })))
     const dear = pieces.filter(isDear), waits = pieces.some((p) => !isDear(p) && p.from !== undefined), sold = pieces.filter((p) => !isDear(p) && p.from === undefined), back = sold.reduce((n, p) => n + worthM(park, p), 0)
     const m = middleOf(pieces[0] ?? { kind: 'flowers', spot: Math.max(0, spotUnder(point.x, point.z)), turn: 'south' })
@@ -595,12 +627,14 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set([...(park.shed ?? SCENERY_KINDS), ...SHED.first]))
-      const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(id === 'rack' ? { tip: FEEDER_HINT } : {}), ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
+      const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(id === 'rack' ? { tip: FEEDER_HINT } : {}), ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !isLays(id) && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
       const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, TILE_NAME(k), CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, TILE_NAME(k), CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, TILE_NAME(k), CAME_ALONG) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
-      const tiles = gardenList(kinds).map((id) => (id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
+      const lays: Lays[] = [...(kinds.length ? ['path' as const] : []), ...(TUNNELS.offered && hasKeepers(park) && kinds.length ? ['tunnel' as const] : [])]
+      // First on the tray: behind its arrow nobody had found them.
+      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], small(id === 'path' ? LAY.path.open : DIG.squareM)) : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
       let under = ''
-      if (held && held !== 'take') {
+      if (held && held !== 'take' && !isLays(held)) {
         const wait = moving ? [] : boxes(park, held), out = boxed(park), came_ = moving ? [] : sorts(park, held), ours = out ? undefined : sortNow(park)
         const fresh = GIVEN.has(held) || !(wait.length || came_.length) ? '' : `<button class="${out || ours ? '' : 'on'}" data-action="box" data-i="-1">${esc(CRATED.fresh)}<small>${small(SCENERY[held].priceM)}</small></button>`
         under = wait.length ? `<div class="gd-ask">${esc(CRATED.asks)}</div><div class="gd-pick gd-had">${wait.map((p) => `<button class="${p === out ? 'on' : ''}" data-action="box" data-i="${p.id}">${esc(cratedNames(park, [p]))}</button>`).join('')}${came_.length ? '' : fresh}</div>` : ''
@@ -615,6 +649,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         const every = out ? undefined : EVERY[held]
         under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span>${host.far ? `<span class="${host.far() ? '' : 'no'}"><kbd>${esc(PIECE_BUTTON.wheel)}</kbd> ${esc(PIECE_BUTTON.nearer)}</span>` : ''}</div>`
       }
+      if (isLays(held)) under = `<div class="gd-hint"><span>${esc(held === 'tunnel' ? TUNNEL_HINT : DRAW_HINT)}</span></div>`
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
@@ -625,11 +660,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return out !== undefined ? out.id !== free : held === 'statue' && came(park) !== undefined
     },
     keeps() { if (held === 'statue' && !moving && whose === null && kept === null) { const pen = shown(host.park()); kept = pen === null ? null : { on: host.ground(), pen } } },
-    ink: () => (held && held !== 'take' ? inkOf(held) : 0),
-    draws: () => held === 'take' || (held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
+    piece: () => (isLays(held) ? null : held),
+    ink: () => (held && held !== 'take' && !isLays(held) ? inkOf(held) : 0),
+    draws: () => held === 'take' || isLays(held) || (held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
     pressed(action, data) {
       if (action === 'shelf') this.hold(held === data.id ? null : (data.id as Held))
-      else if (held && held !== 'take') {
+      else if (held && held !== 'take' && !isLays(held)) {
         const i = Number(data.i)
         stands = false
         if (action === 'look') look.set(held, i)
@@ -655,12 +691,13 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       kept = null
       moving = null
       box = boxes(host.park(), kind)[0]?.id ?? null
-      line = null
+      line = run = null
+      cut = []
       looked = null
       lifting = new Set()
       turned = false
       takeSort(host.park(), box === null ? sorts(host.park(), kind)[0] : undefined)
-      if (kind && kind !== 'take') known?.add(kind)
+      if (kind && kind !== 'take' && !isLays(kind)) known?.add(kind)
       if (kind) host.play('ui.pick')
     },
     hides(kind, pen) {
@@ -671,7 +708,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     unbox(id) { const p = host.park().crated?.find((q) => q.id === id); if (p) { this.hold(p.kind); box = id; sort = null } },
     left() { for (const k of ready(host.park())) known?.add(k) },
     turn() {
-      if (!held || held === 'take') return
+      if (!held || held === 'take' || isLays(held)) return
       turn = TURNS[(TURNS.indexOf(plan?.action.put[0]?.turn ?? turn) + (SCENERY[held].place === 'walk' ? 2 : 1)) % 4]!
       turned = true
       host.play('ui.turn')
@@ -695,6 +732,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       ring.frame()
       if (held === null) return null
       if (held === 'take') return point ? takes(point) : null
+      if (isLays(held)) return point ? laysNow(laying(held, point), INK[held]) : null
       if (stands) return point ? { ghost: [], marks: [], after: host.park(), crossed: [], lines: [{ icon: null, text: STATUE_STANDS, bad: false }], foot: null, works: [] } : null
       const now = point ? planned(point)?.now : undefined
       if (now) return now
@@ -707,9 +745,10 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (held === 'take') {
         const p = pieceUnder(host.park(), point.x, point.z)
         if (p) takeUp([p.id])
-        else host.play('ui.refuse')
+        else { const c = squareAt(point); layNow(liftPlan(host.park(), [cellOf(c.i, c.j)])) }
         return true
       }
+      if (isLays(held)) { layNow(laying(held, point)); return true }
       if (held) { place(point); return true }
       const p = pieceUnder(host.park(), point.x, point.z)
       looked = p && looked !== p.id ? p.id : null
@@ -732,11 +771,19 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         moving = held = null
         return
       }
-      if (!held || !point) { if (done) { line = null; lifting = new Set() } return }
+      if (!held || !point) { if (done) { line = run = null; cut = []; lifting = new Set() } return }
+      if (isLays(held)) {
+        run = drawTo(run ?? [], squareAt(point))
+        if (done) { layNow(laying(held, point)); run = null }
+        return
+      }
       if (held === 'take') {
         const p = pieceUnder(host.park(), point.x, point.z)
-        if (p) lifting.add(p.id)
-        if (done) { takeUp([...lifting]); lifting = new Set() }
+        // What he began on says what the pull takes up: pieces, or walk and tunnel.
+        const at = squareAt(point), c = cellOf(at.i, at.j)
+        if (p && !cut.length) lifting.add(p.id)
+        else if (!lifting.size && c >= 0 && !cut.includes(c) && (cut.length || liftPlan(host.park(), [c]))) cut.push(c)
+        if (done) { if (cut.length) layNow(liftPlan(host.park(), cut)); else takeUp([...lifting]); lifting = new Set(); cut = [] }
         return
       }
       const s = spotUnder(point.x, point.z)

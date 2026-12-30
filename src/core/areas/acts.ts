@@ -8,7 +8,7 @@ import { DEARER, HATCHERY, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET, NURSE
 import { FB_SPECIES, MOVE, NAME_MAX, type FenceKind } from '../data/frontBack.ts'
 import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
-import { act, type Action, type Laid, type Put, type Refusal } from '../frontback/actions.ts'
+import { act, servedAs, type Action, type Laid, type Put, type Refusal, type Served } from '../frontback/actions.ts'
 import { lastSold } from '../frontback/sold.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import { DAY_TICKS } from '../running/clock.ts'
@@ -65,7 +65,7 @@ export type AreaAct =
   /** One of the zoo's own acts on an area's site: a pen, a building, a move, a sale, a fence, a name, a coat, a tower. */
   | { readonly do: 'site'; readonly area: HeartId; readonly action: Action }
   /** An animal of the zoo's out of its crate and into a pen. */
-  | { readonly do: 'uncrate'; readonly area: HeartId; readonly crate: number; readonly corner: number; readonly turn: Turn }
+  | { readonly do: 'uncrate'; readonly area: HeartId; readonly crate: number; readonly corner: number; readonly turn: Turn } & Served
   /** A pen's animal crated up, to stand in another area. */
   | { readonly do: 'crate'; readonly area: HeartId; readonly pen: number }
   | { readonly do: 'resort'; readonly area: HeartId; readonly corner: number; readonly turn: Turn; readonly moving?: number }
@@ -108,7 +108,7 @@ export type AreaAct =
   /** The one of a kind that is for sale, into a pen that stands empty. */
   | { readonly do: 'refill'; readonly area: HeartId; readonly pen: number; readonly species: SpeciesId }
   /** A pen's animal by road from one area to a new pen in another, in one click: crated up there and let out here. */
-  | { readonly do: 'rehouse'; readonly area: HeartId; readonly from: HeartId; readonly pen: number; readonly corner: number; readonly turn: Turn }
+  | { readonly do: 'rehouse'; readonly area: HeartId; readonly from: HeartId; readonly pen: number; readonly corner: number; readonly turn: Turn } & Served
   /** The same into a field, or into a pen that stands empty. */
   | { readonly do: 'carry'; readonly area: HeartId; readonly from: HeartId; readonly pen: number; readonly into: { readonly range: number } | { readonly empty: number } }
   /** One of his that runs in a field (its number on the site) sold from there, as one out of its crate is. */
@@ -347,7 +347,7 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
     const key = isle.nextCrate, crated = a.from === a.area ? null : areaAct({ ...isle, cashM: LENT_M }, { do: 'crate', area: a.from, pen: a.pen }, tick)
     if (!crated) return no({ code: 'same' })
     if (!crated.ok) return crated
-    const out = areaAct({ ...crated.isle, cashM: LENT_M }, { do: 'uncrate', area: a.area, crate: key, corner: a.corner, turn: a.turn }, tick)
+    const out = areaAct({ ...crated.isle, cashM: LENT_M }, { do: 'uncrate', area: a.area, crate: key, corner: a.corner, turn: a.turn, ...servedAs(a) }, tick)
     // One opening of one crate: it is packed and unpacked in the same hour.
     return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, crated.priceM + out.priceM - MOVE_IN.crateM, out.laid) : out
   }
@@ -473,7 +473,7 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
       if (!crate) return no({ code: 'unknown', id: a.crate })
       // A fence that was paid for round its last pen stands round this one.
       const fence = crate.fence ?? 'wire'
-      const out = onSite(area, { type: 'pen', species: crate.species, corner: a.corner, turn: a.turn, fence, ...(crate.genes ? { genes: crate.genes } : {}) }, isle.day)
+      const out = onSite(area, { type: 'pen', species: crate.species, corner: a.corner, turn: a.turn, fence, ...(crate.genes ? { genes: crate.genes } : {}), ...servedAs(a) }, isle.day)
       if (!out.ok) return no(out.refusal)
       const id = area.site.nextId
       const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.who === undefined ? {} : { who: crate.who }), ...(crate.zoo ? { zoo: true as const } : {}), ...theirs(crate) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }

@@ -1,6 +1,7 @@
 /** What the hand says of a piece of the garden is so, and what it marks does it (three fresh players of the finished zoo, 2026-12-23). */
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
+import { TUNNELS } from '../data/frontBack.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import { act, type Action, type Put } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
@@ -86,7 +87,7 @@ describe('the gold spots', () => {
   // Seen on the page (zoo 3, day 6): he asked for a hedge and ringed it, and with one in hand it was "Too low. The gold wants trees."
   it('are of what the assistant asked for', () => {
     let asked = 0, other = 0
-    for (const seed of [2, 3, 5, 6]) {
+    for (const seed of [2, 3, 5, 6, 7, 8, 9, 10]) {
       const park: FbPark = { ...settled(playRunning(seed, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
       if (!want) continue
       asked++
@@ -110,9 +111,13 @@ it('the Garden has "Take up" at its place from the first thing it offers, before
   expect(gardenList(['flowers', 'bench', 'rack', 'post', 'stone'])).toEqual(['flowers', 'bench', 'take', 'rack', 'post', 'stone'])
 })
 
+// Offered only where tunnels are not, which hide the staff paths themselves (data/frontBack.ts TUNNELS).
 describe('a roof in hand', () => {
+  const offered = TUNNELS.offered
+  beforeAll(() => { TUNNELS.offered = false })
+  afterAll(() => { TUNNELS.offered = offered })
   it('says what it does for the riders over the works they see, and points there from anywhere else', () => {
-    const park: FbPark = { ...settled(playRunning(3, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }
+    const park: FbPark = { ...settled(playRunning(7, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }
     const ride = park.lines!.find((l) => l.open)!, seen = new Set(readingOf(park, ride.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])))
     const over = (cell: number): string => said(park, 'roof', { type: 'decor', put: [{ kind: 'roof', spot: cornerSpot(cell), turn: 'south', look: 0, ink: 0 }], take: [] }).join(' ')
     const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('Place it over'))

@@ -36,6 +36,8 @@ import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { clearInside, roundLid } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
+import { apart } from '../builder/underground.ts'
+import { glassOf } from '../builder/tunnelScene.ts'
 import { siteRope } from '../builder/siteRope.ts'
 import { LIP, sunkAt, sunkMesh, sunkPens, type SunkPen } from '../builder/sunkPens.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -62,7 +64,7 @@ const linesKey = (also: Also | null, site: Pick<FbPark, 'lines'>): string => als
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp', 'corner.plant'])
 const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower'])
 /** What lies, grows, stands or lives on a pen's own ground, and goes down with it: neither its fence nor its gates. */
-const SINKS = /^(ground\.exhibit|plant\.|corner\.plant|garden\.|prop\.(left|post)|animal\.)/
+const SINKS = /^(ground\.exhibit|staff\.(door|grate)|plant\.|corner\.plant|garden\.|prop\.(left|post)|animal\.)/
 /** Whoever is drawn this high, metres, is no longer on the ground: in a cabin, a car of a coaster, on a platform. */
 const OVER_GROUND = 2
 
@@ -157,6 +159,10 @@ export interface AreaStage {
   laid(): string
   /** The gate boards as the last frame seated them. */
   boards(): readonly Object3D[]
+  /** Who was below the ground in the last frame: keepers in the tunnels, and their carts. */
+  goBelow(): readonly EntityView[]
+  /** What keeps its full strength while the tunnels are shown: the boards, what is held over the ground, the glass of the rides. */
+  strong(): readonly Object3D[]
   dispose(): void
 }
 
@@ -194,6 +200,9 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
+  /** Who was below the ground in the last frame (builder/underground.ts). */
+  let below: readonly EntityView[] = []
+  let ridesDrawn: Object3D | undefined
   const flutter = createFlutter(movingRoot)
   const garden = createGardenLayer(root)
   const herds = createHerds(movingRoot), jeeps = createJeepTour(movingRoot)
@@ -382,7 +391,9 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         const d = penDisplay(pen.species, pen, pose, half, false, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
-      const { still: all, moving } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
+      const { still: all, moving: loose } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
+      const { above: moving, below: under } = apart(loose)
+      below = under
       const still = all.filter((e) => !isGarden(e))
       const day = dayOf(still, exhibits, fbMeadow(stands), posed)
       const foot = Boolean(about?.afoot)
@@ -398,7 +409,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? sunk(clearOfRides(banks.on(views, drops?.fenced), site)) : clearOfRides(views, site))
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
-      const rode = fbMeadow(stands).rides ?? null
+      const rode = fbMeadow(stands).inside ?? null
       clearInside(laidRoot, about?.under ? roundLid(rode, about.under) : rode)
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
@@ -426,6 +437,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const { lines } = site
       if (also || !lines?.length) { ownLines?.dispose(); ownLines = null } else ownLines ??= createGondolaScene()
       const rides: Also | null = also ?? (ownLines ? { still: ownLines.still, moving: ownLines.moving, keys: ownLines.frame({ park: site, lines: lines!, drawn: null, resting: new Set(lines!.map((l) => l.id)), clock: 0, test: null, half, mpp: (2 * half) / high }, 0) } : null)
+      ridesDrawn = rides?.still
       if (laid && laid.still !== rides?.still) { laid.still.removeFromParent(); laid.moving.removeFromParent() }
       if (rides && rides.still.parent !== stillRoot) { stillRoot.add(rides.still); movingRoot.add(rides.moving) }
       laid = rides
@@ -516,6 +528,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     },
     holes: () => drops?.pens.map((p) => ({ x0: p.x0 + LIP, z0: p.z0 + LIP, x1: p.x1 - LIP, z1: p.z1 - LIP, deep: p.deep })) ?? [],
     boards: () => seated,
+    goBelow: () => below,
+    strong: () => [...seated, heldRoot, ...glassOf(ridesDrawn)],
     dispose() {
       looked.back?.()
       joined?.dispose()
@@ -523,7 +537,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       ways?.batch.dispose()
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
-      layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
+      layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose();
       guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); jeeps.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()

@@ -180,6 +180,26 @@ describe('what a scene is drawn with', () => {
       expect(pictures).toBeGreaterThan(8)
     } finally { globalThis.Worker = real }
   })
+  it('draws by a layer of its own what is asked for by that, wide or not, and leaves it on the layers it was on', () => {
+    const scene = new Scene(), wide = new Mesh(posts(1500, 500), inked()), other = new Mesh(posts(1500, 500), inked()), camera = eyes[8]![1], was = camera.layers.mask
+    for (const m of [wide, other]) byFields(m, 40)
+    scene.add(wide, other)
+    const by = drawsBySize(scene)
+    by.atOnce = true
+    wide.layers.enable(29)
+    before(scene, camera)
+    const both = drawn(scene, camera).length
+    after(scene, camera)
+    camera.layers.set(29)
+    try {
+      before(scene, camera)
+      const one = drawn(scene, camera).length
+      after(scene, camera)
+      expect(one).toBeGreaterThan(0)
+      expect(one).toBe(both / 2)
+    } finally { camera.layers.mask = was }
+    expect([wide.layers.mask, other.layers.mask]).toEqual([1 | (1 << 29), 1])
+  })
   it('lets go of all it made when the thing is done with', () => {
     const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), camera = eyes[9]![1]
     byFields(wide, 40)

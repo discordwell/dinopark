@@ -1,6 +1,7 @@
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Camera } from 'three'
 import { compiled } from './compiled.ts'
 import { byProgram } from './order.ts'
+import { createBelowPicture, type Below } from './below.ts'
 import { evenly } from './even/evenly.ts'
 import { ratioOf } from './even/levers.ts'
 import { drawsBySize, type BySize } from './form/bySize.ts'
@@ -29,7 +30,11 @@ export interface Stage {
   useCamera(view: Camera | null): void
   /** Hands the drawing of every frame to `print` until it is given back with null. */
   setPrint(print: Print | null): void
+  /** What lies below the ground is laid under every picture from now on (below.ts), as strong as it says; null: nothing is. */
+  setBelow(below: Below | null): void
   render(): void
+  /** Draws the ordinary picture alone, for what the page keeps of it, and then what is to be seen again. */
+  plainly(take: () => void): void
   /** What stands in the scene is drawn in the form its size on the screen asks for. */
   readonly forms: BySize
   /** What `render` would draw now is made ready on the card without the page waiting for it. */
@@ -55,7 +60,8 @@ export function createStage(): Stage {
   scene.add(sun, new HemisphereLight(0xdcebff, 0x6b5a3e, 1.2))
 
   const camera = new PerspectiveCamera(35, 1, 0.05, 2000)
-  let print: Print | null = null
+  let print: Print | null = null, below: Below | null = null
+  const under = createBelowPicture(renderer)
   const fit = () => {
     camera.aspect = window.innerWidth / window.innerHeight
     camera.updateProjectionMatrix()
@@ -95,8 +101,24 @@ export function createStage(): Stage {
       print = next
       fit()
     },
+    setBelow(next) {
+      if (!next || next.strength === 0) under.drop()
+      below = next
+    },
     // The breach's print draws through the walking camera; the builder's lens draws plainly.
-    render: () => (print ? print.render(scene, camera) : renderer.render(scene, view ?? camera)),
+    render() {
+      if (print) return print.render(scene, camera)
+      renderer.render(scene, view ?? camera)
+      if (below && below.strength > 0) under.lay(below, scene, view ?? camera)
+    },
+    plainly(take) {
+      const was = below
+      below = null
+      this.render()
+      take()
+      below = was
+      if (was) this.render()
+    },
     readied: () => (print ? (print.compile?.(scene, camera) ?? Promise.resolve()) : compiled(renderer, scene, view ?? camera)),
   }
 }

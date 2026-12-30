@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { keepsItsCorners } from '../../../gfx/form/bySize.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Look as Traits } from '../../../core/data/genes.ts'
 
@@ -83,6 +84,7 @@ export const tile = {
   scotchlite: 54,
   talon: 55,
   spoor: 56,
+  evening: 57, // by day its own ink, whichever way it faces; as the evening comes it is lit from behind, warm (day only)
   runwaySign: 58,
   garden: 59,
   lens: 60, // backlit glass, with its own dark mask
@@ -109,6 +111,7 @@ export const tile = {
   leafage: 85, // a clipped hedge: small leaves over a flat face
   lip: 87, // the wet painted stone along an open drop (LAND.brink): the low sky lies on it, and the rain runs over
   stone: 95, // a stone of a walk that wears its pen (corner/walk.ts): the paving's own, in its own ink
+  mound: 96, // the lawn drawn over something raised: the grass of the place, bright to the sun and dark away from it (day only)
   farland: 88, // the lie of the land past the fog, dark against the lit air (src/game/scene/land.ts)
   skyline: 86, // a house of a heart past the fog: its outline against the lit air (built.far)
 }
@@ -316,6 +319,8 @@ export class Cut {
     })
     for (let i = 0; i < n; i++) this.tri(col, [x, y, z], points[i]!, points[(i + 1) % n]!)
   }
+  /** Something in it lies otherwise than it looks (staffway/under.ts): from far off, too, it keeps all its corners (src/gfx/form/bySize.ts `keepsItsCorners`). */
+  exact = false
   private shadowVertices?: number
   private silhouette?: number[]
   /** What casts this cut's shadow in place of its own shape: drawn where the cut is being drawn, and with what was given before. */
@@ -340,6 +345,7 @@ export class Cut {
     }
     geo.computeVertexNormals()
     const mesh = new T.Mesh(geo, this.press.stock)
+    if (this.exact) keepsItsCorners(mesh)
     if (cast && !this.night) {
       if (this.silhouette) geo.userData.silhouette = new T.Float32BufferAttribute(this.silhouette, 3)
       geo.userData.casts = (this.silhouette?.length ?? this.p.length) / 3

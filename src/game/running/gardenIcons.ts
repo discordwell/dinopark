@@ -7,7 +7,9 @@ const cut = (color: string, d: string): string => path(color, d, 1.9)
 const leaf = '#2f9e4b', light = '#93cf3f', pink = '#ff6fa3', wood = '#b0683a', stone = '#e6d8b8', water = '#2aa9e0'
 const bloom = (x: number, y: number, c: string): string => dot(c, x, y, 3, 1.4, navy) + dot(c === gold ? red : gold, x, y, 1)
 
-export const GARDEN_ICON: Readonly<Record<SceneryKind | 'take', string>> = {
+export const GARDEN_ICON: Readonly<Record<SceneryKind | 'take' | 'path' | 'tunnel', string>> = {
+  path: icon(cut('#f7dfac', 'M2 24 20 13 30 19 12 30Z'), cut('#f7dfac', 'M2 12 8 8 22 16 16 20Z'), line(navy, 1.4, 'M8 25 11 27M14 21 17 23M20 17 23 19')),
+  tunnel: icon(cut(leaf, 'M2 19Q4 4 16 4T30 19V28H2Z'), cut(stone, 'M6 28V18a10 10 0 0 1 20 0V28Z'), path(navy, 'M10 28V18.500a6 6 0 0 1 12 0V28Z'), line(gold, 1.8, 'M13 25H19')),
   flowers: icon(cut(leaf, 'M2 20 16 13 30 20 16 28Z'), bloom(9, 18, red), bloom(16, 15, gold), bloom(23, 18, pink), bloom(16, 22, cream)),
   hedge: icon(cut(leaf, 'M2 14 14 8 30 16V25L18 31 2 23Z'), path(light, 'M4 14 14 9.500 28 16 18 21Z'), line(navy, 1.6, 'M18 21V30M18 21 29 16M18 21 3 14')),
   trees: icon(cut(wood, 'M9 24H11V30H9ZM21 24H23V30H21Z'), cut(leaf, 'M10 3Q17 16 14 25H6Q3 16 10 3Z'), cut(light, 'M22 5Q29 17 26 26H18Q15 17 22 5Z')),
