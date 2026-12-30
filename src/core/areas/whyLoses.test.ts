@@ -8,7 +8,7 @@ import { eachBrings, losesMoney } from './eachBrings.ts'
 import { playIsle } from './play.ts'
 import { LENT_M } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
-import { guestsAt } from './whyFew.ts'
+import { comesTo } from './whyFew.ts'
 import { helpsWith, hurtBy, lostBy, type Helps } from './whyLoses.ts'
 import { landingZoo } from './zoo.ts'
 
@@ -58,9 +58,9 @@ it('names the animal a hotel\'s sale takes most guests from, and by how much', (
       const hurt = hurtBy(isle, { area: a.id, kind: 'resort', id: h.id }), out = tryAct(isle, { do: 'pullDown', area: a.id, resort: h.id })
       if (!out.ok || !hurt) continue
       named++
-      const share = out.before.areas.flatMap((x) => x.pens.map((p) => { const b = out.after.areas.find((y) => y.area.id === x.area.id)!, q = b.pens.find((o) => o.pen === p.pen)!; return { name: x.area.site.pens.find((o) => o.id === p.pen)!.name, less: guestsAt(out.before, x, p) - guestsAt(out.after, b, q) } })).sort((x, y) => y.less - x.less)[0]!
+      const share = out.before.areas.flatMap((x) => x.pens.map((p) => { const b = out.after.areas.find((y) => y.area.id === x.area.id)!, q = b.pens.find((o) => o.pen === p.pen)!; return { name: x.area.site.pens.find((o) => o.id === p.pen)!.name, less: 1 - comesTo(out.after, b, q) / comesTo(out.before, x, p) } })).filter((x) => x.less > 0).sort((x, y) => y.less - x.less)[0]!
       expect(share.name).toBe(hurt.name)
-      expect(hurt.share).toBeGreaterThanOrEqual(0.1)
+      expect(hurt.share).toBeCloseTo(share.less, 6)
     }
   }
   expect(named).toBeGreaterThan(0)

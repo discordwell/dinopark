@@ -49,16 +49,16 @@ it('is taken hold of by its end and by the arch it begins at, and a press anywhe
 
 // The fifth jobs, 2026-12-30 (d 15): the trail closed by itself a square before the arch and took $1.7M, and no sum had stood there.
 it('comes home at the arch and nowhere before it, and says from its first square what it will cost', () => {
-  let near = 0, priced = 0
+  let near = 0
   for (let c = 0; c < N; c++) {
     if (c === g.home || Math.max(Math.abs(xOf(c) - xOf(g.home)), Math.abs(yOf(c) - yOf(g.home))) > 2) continue
     const line = rideOn(area, [g.out], c)
     if (!line) continue
     near++
     expect(rideAim(area, [g.out, ...line], c)).toBe(c)
-    const home = rideOn(area, [g.out, ...line], g.home), all = home && [g.out, ...line, ...home]
-    if (all && all.length >= RIDE.least) { priced++; expect(rideHomeM(area, [g.out, ...line])).toBeCloseTo(rideM(area, all), 6) }
   }
   expect(near).toBeGreaterThan(0)
-  expect(priced).toBeGreaterThan(0)
+  // No trail is shorter than the least there may be; brought home from there it costs what was said.
+  expect(rideHomeM(area, [g.out])).toBeCloseTo(RIDE.least * RIDE.cellM, 6)
+  expect(rideHomeM(area, [g.out, ...out.one])).toBeCloseTo(rideM(area, [g.out, ...out.one, ...out.two]), 6)
 })

@@ -22,8 +22,7 @@ it('is found at no place of the zone for less, is found at one, and is more than
     const s = sought(area.id, species), least = leastNow(leastOf(isle, area.id, s)!)
     if (least === null) continue
     let found = Infinity
-    for (const turn of TURNS) for (const [i, corner] of fitCorners(area, s.part, turn).entries()) {
-      if (i % 3) continue
+    for (const turn of TURNS) for (const corner of fitCorners(area, s.part, turn)) {
       const c = choiceOn(isle, s.act(corner, turn), true)
       for (const w of [c?.first, c?.back]) if (w?.costs.fed) { asked++; found = Math.min(found, w.costs.priceM) }
     }

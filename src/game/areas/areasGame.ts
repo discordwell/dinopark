@@ -41,7 +41,7 @@ import { LENT_M, groundOf, lent } from '../../core/areas/site.ts'
 import { loudCells, lookedAt, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
-import { holdsEnd, inOwnWay, readRide, rideAim, rideGates, rideHomeM, rideOn, ridePulled, shutsHome, type RideReading } from '../../core/areas/ride.ts'
+import { holdsEnd, inOwnWay, readRide, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled, shutsHome, type RideReading } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
 import { booksOf, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
@@ -2495,7 +2495,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         ...loopFor(whole),
         ...ridersSay(ride),
         // From the first square on: what it costs brought home from there (the owner, 2026-12-30: nothing is paid without a sum having stood there).
-        ...(home ? [] : ((m) => (m === null ? [] : [`<span class="n${m > r.isle.cashM ? ' bad' : ''}">${COASTER_HAND.finished(m, r.isle.cashM)}</span>`]))(rideHomeM(area, whole))),
+        ...(home ? [] : ((m, least) => [`<span class="n${(m ?? least) > r.isle.cashM ? ' bad' : ''}">${m === null ? COASTER_HAND.least(least, r.isle.cashM) : COASTER_HAND.finished(m, r.isle.cashM)}</span>`])(rideHomeM(area, whole), Math.max(RIDE.least * RIDE.cellM, rideM(area, whole)))),
         ...(line.at(-1) === g.home ? [COASTER_HAND.builds] : []),
         // That it is too short the count says, in red.
         ...(t && (t.ok || t.refusal.code !== 'small') ? [t.ok ? money2(t) : `<span class="bad">${handNo(r.isle, act!, t.refusal)}</span>`] : []),

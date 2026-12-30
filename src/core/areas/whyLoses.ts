@@ -16,7 +16,7 @@ import { handServed } from './servedOn.ts'
 import { LENT_M } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
 import { takersOf } from './takers.ts'
-import { guestsAt, lacksAt } from './whyFew.ts'
+import { comesTo, lacksAt } from './whyFew.ts'
 
 export type LosesWhy =
   /** Another of its kind draws less for it: in a later zone of his, or beside it. */
@@ -85,17 +85,17 @@ const LEAST = 0.1, LOOKS = 40
 /** Whom a sale takes most guests from, and what share of his: a hotel sold for "+$0.4M a month", which was true, and an animal beside it lost 74% of its guests, of which nothing was said (e 38 of the fifth jobs, 2026-12-30). */
 export interface Hurt { readonly name: string; readonly share: number }
 const hurts = new WeakMap<Isle['areas'], Map<string, Hurt | null>>()
-/** Guests a month, and the share of them, under which nobody needs to be told. */
-const HURT = { guests: 4, share: 0.1 } as const
+/** The share of its guests under which nobody needs to be told. */
+const HURT = 0.2
 export function hurtBy(isle: Isle, t: Holding): Hurt | null {
   const act = sale(t), key = `${t.area}|${t.kind}|${t.id}|${isle.planes}`, of = hurts.get(isle.areas) ?? new Map<string, Hurt | null>()
   hurts.set(isle.areas, of)
   if (!of.has(key)) {
     const out = act && tryAct(isle, act), lost = !out?.ok ? [] : out.before.areas.flatMap((a) => a.pens.flatMap((p) => {
-      const b = out.after.areas.find((x) => x.area.id === a.area.id), q = b?.pens.find((x) => x.pen === p.pen), was = guestsAt(out.before, a, p), less = b && q ? was - guestsAt(out.after, b, q) : 0
-      return less >= HURT.guests && less >= HURT.share * was ? [{ name: a.area.site.pens.find((x) => x.id === p.pen)!.name, share: less / was, less }] : []
+      const b = out.after.areas.find((x) => x.area.id === a.area.id), q = b?.pens.find((x) => x.pen === p.pen), was = comesTo(out.before, a, p), share = b && q && was > 0 ? 1 - comesTo(out.after, b, q) / was : 0
+      return share >= HURT ? [{ name: a.area.site.pens.find((x) => x.id === p.pen)!.name, share }] : []
     }))
-    of.set(key, lost.sort((x, y) => y.less - x.less)[0] ?? null)
+    of.set(key, lost.sort((x, y) => y.share - x.share)[0] ?? null)
   }
   return of.get(key)!
 }
