@@ -1692,7 +1692,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
     ? { ...bigGoes(t.level, h, goal, speed, t.input.tick as number), hits, unseenFor }
     : seen
     ? { ...h, hits, ...walkPoint(t, h.at, goal, speed), unseenFor }
-    : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
+    : { ...h, hits, ...runsOn(t, h, speed), unseenFor }
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   // R182 (1): near you with its growl gone stale (a long charge), it growls again before it may bite.
   const growled = t.growls && near && !fresh(t, framedMoved) ? told(t, 'headline', framedMoved) : framedMoved
@@ -1714,6 +1714,15 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const hurts = (t.input.landing ?? 'hurts') === 'hurts'
   t.events.push({ kind: 'strikeEnd', why: hurts ? 'hurt' : 'member' })
   return goHome(moved, ticksAfter(t, BIG_ONE.restSeconds))
+}
+
+/**
+ * On along its line, him out of its sight; on a night with heights its feet with it. They stayed as high as where it had lost him: out of a stream's bed it came to stand two metres in the earth of the bank, where no way begins, and stood
+ * there by the hut he hid in for the rest of the night (island 217's last road, 2026-12-30).
+ */
+function runsOn(t: Tick, h: HeadlineState, speed: number): Pick<HeadlineState, 'at' | 'feet'> {
+  const at = ahead(t, h.at, h.facing, speed)
+  return bigByNet(t.level) ? { at, feet: landed(worldOf(t.level), at, spotOf(t.level, h).y, TICK_SECONDS) } : { at }
 }
 
 /** 422: it stops before him, rears and roars, and that is no shove. */
