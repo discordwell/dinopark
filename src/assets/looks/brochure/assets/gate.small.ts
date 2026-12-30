@@ -19,7 +19,14 @@ export default define('gate.small', (press) => {
   for (const s of sides) leaf.box('#ffbc45', WIDE - 0.16, 1.08, s * 0.11, 0.07, 0.3, 0.09)
   const door = leaf.finish(false)
   root.add(door)
+  // Open, it is dark behind it, and not the leaf of the big gate.
+  const behind = new Cut(press)
+  behind.surface = tile.outcrop
+  for (const z of [0.28, -0.52]) behind.box('#0b1013', 0, HIGH / 2 + 0.07, z, WIDE, HIGH, 0.02)
+  const dark = behind.finish(false)
+  root.add(dark)
   const a = instance(root, { closed: 1, open: 0.6 }, (clip, t) => {
+    dark.visible = clip === 'open' && t > 0.02
     door.position.set(-WIDE / 2, 0, 0)
     const swing = root.userData.swing === -1 ? -1 : 1
     door.rotation.y = -swing * (clip === 'open' ? 1.6 * ease(clamp(t / 0.6)) : t)

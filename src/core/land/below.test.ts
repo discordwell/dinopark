@@ -29,8 +29,10 @@ beforeAll(() => {
 }, 600_000)
 
 const mid = (p: readonly [number, number, number], q: readonly [number, number, number], t: number): { x: number; z: number; y: number } => ({ x: p[0] + (q[0] - p[0]) * t, z: p[1] + (q[1] - p[1]) * t, y: p[2] + (q[2] - p[2]) * t })
+/** Under the crown of an arch, past its bars, where the ramp begins. */
+const underCrown = (dug: LandBelow, p: Vec2): boolean => dug.mouths.some((m) => distance(m.at, p) < 0.5 && (p.x - m.at.x) * m.out.x + (p.z - m.at.z) * m.out.z > 0)
 /** Every place a metre apart along the pieces of a zone. */
-const along = (dug: LandBelow): { x: number; z: number; y: number }[] => dug.tunnels.flatMap((t) => { const n = Math.max(1, Math.round(distance({ x: t.a[0], z: t.a[1] }, { x: t.b[0], z: t.b[1] }))); return Array.from({ length: n + 1 }, (_, i) => mid(t.a, t.b, i / n)) })
+const along = (dug: LandBelow): { x: number; z: number; y: number }[] => dug.tunnels.flatMap((t) => { const n = Math.max(1, Math.round(distance({ x: t.a[0], z: t.a[1] }, { x: t.b[0], z: t.b[1] }))); return Array.from({ length: n + 1 }, (_, i) => mid(t.a, t.b, i / n)).filter((p) => !underCrown(dug, p)) })
 
 describe('his tunnels by night', () => {
   it('lie under every square he laid them on, and nowhere else', () => {
@@ -41,7 +43,7 @@ describe('his tunnels by night', () => {
   it('have ground over them everywhere, as thick as it is to be at the least, but where one comes up to a door', () => {
     for (const { id, level, dug } of zones) {
       const doors = new Set(dug.doors.map((d) => d.cell as number)), thin: string[] = []
-      for (const t of dug.tunnels) if (!doors.has(t.cell)) for (const k of [0.05, 0.5, 0.95]) { const p = mid(t.a, t.b, k), over = groundAt(level, p) - (p.y + LAND.tunnel.high); if (over < LAND.tunnel.cover.thin - 0.12) thin.push(`${t.id} ${over.toFixed(2)}`) }
+      for (const t of dug.tunnels) if (!doors.has(t.cell)) for (const k of [0.05, 0.5, 0.95]) { const p = mid(t.a, t.b, k), over = groundAt(level, p) - (p.y + LAND.tunnel.high); if (over < LAND.tunnel.cover.thin - 0.12 && !underCrown(dug, p)) thin.push(`${t.id} ${over.toFixed(2)}`) }
       expect(thin, id).toEqual([])
     }
   })

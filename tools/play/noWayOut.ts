@@ -153,11 +153,14 @@ function ways(act: BreachAct): Found[] {
 function tunnels(act: BreachAct): Found[] {
   const { level } = act, dug = level.land?.below
   if (dug === undefined) return []
-  const from = [...dug.doors.map((d) => ({ name: `the round door of pen ${d.pen}`, at: add(d.at, scale(d.out, -1.3)) })), ...(level.rooms ?? []).flatMap((r) => r.ways).filter((w) => (beforeDoor(level, w) ?? 0) < -1).map((w) => ({ name: `the hall's door ${w.id}`, at: w.door.before }))]
+  // A hall whose only door is in a tunnel is come to by a pen he can go into (six of ninety-six nights had one that was not, 2026-12-30).
+  const shut = (level.rooms ?? []).flatMap((r, z) => (r.ways.some((w) => w.own !== undefined || (beforeDoor(level, w) ?? 0) > -1) || r.ways.some((w) => (level.rooms ?? []).flatMap((q) => q.pens).some((h) => h.comesUp === true && (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity)) ? [] : [{ what: `no way in to the hall of zone ${z}`, at: r.ways[0]!.door.before, why: 'below', act }]))
+  if (shut.length > 0) return shut
+  const from = [...dug.doors.map((d) => ({ name: `the round door of pen ${d.pen}`, at: add(d.at, scale(d.out, -1.3)) })), ...(level.rooms ?? []).flatMap((r) => r.ways).filter((w) => w.own === undefined && (beforeDoor(level, w) ?? 0) < -1).map((w) => ({ name: `the hall's door ${w.id}`, at: w.door.before }))]
   return from.flatMap(({ name, at }): Found[] => {
-    const arches = dug.mouths.map((m) => ({ m, inside: add(m.at, scale(m.out, -1.1)) })).map((x) => ({ ...x, metres: tunnelMetres(level, at, x.inside) })).sort((p, q) => p.metres - q.metres), first = arches[0], start = stoodAt(act, at, 0, floorBelow(dug, at.x, at.z))
+    const arches = dug.mouths.map((m) => ({ m, inside: add(m.at, scale(m.out, -1.1)) })).map((x) => ({ ...x, metres: tunnelMetres(level, at, x.inside) })).sort((p, q) => p.metres - q.metres), first = arches[0], start = stoodAt(act, at, 0, floorBelow(dug, at.x, at.z)), ends = (first?.metres ?? 0) / 2 + 40
     if (first === undefined || !(first.metres < 5000)) return [{ what: `from ${name} no arch is come to`, at, why: 'below', act: start }]
-    const out = goesOn(start, (first.metres / 2 + 40) * TICK_HZ, (a) => {
+    const { act: out, over } = goesOn(start, ends * TICK_HZ, (a) => {
       const p = a.breach.player
       if (a.breach.rooms?.move !== undefined) return {}
       if (!isBelow(a)) return null
@@ -166,8 +169,8 @@ function tunnels(act: BreachAct): Found[] {
       if (distance(p.at, first.inside) < 0.35 || (distance(p.at, first.m.at) < 1.5 && a.breach.rooms?.arches !== undefined)) return { use: usableOf(level, a.breach)?.kind === 'arch', yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, first.m.at))) }
       const to = onwardInTunnel(level, p.at, first.inside)
       return { moveZ: 1, yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, distance(p.at, first.inside) < 2 ? first.inside : to))) }
-    }).act, p = out.breach.player
-    if (isBelow(out)) return [{ what: `from ${name}, ${Math.round(first.metres)} m from an arch, he does not get out`, at: p.at, why: `at ${distance(p.at, first.m.at).toFixed(1)} m from it, bars ${JSON.stringify(out.breach.rooms?.arches)}`, act: start }]
+    }), p = out.breach.player
+    if (isBelow(out)) return [{ what: `from ${name}, ${Math.round(first.metres)} m from an arch, he does not get out`, at: p.at, why: `at ${distance(p.at, first.m.at).toFixed(1)} m from it, bars ${JSON.stringify(out.breach.rooms?.arches)}, ${((out.breach.tick - start.breach.tick) / TICK_HZ).toFixed(0)} s of ${ends.toFixed(0)}${over ? ', the night went on' : ''}; ${standing(out, p.at, 0.6).join(', ')}; feet ${p.feet?.toFixed(2)} stopped ${p.stoppedMetres?.toFixed(2)} ${p.stance}${out.breach.rooms?.move === undefined ? '' : `, ${out.breach.rooms.move.kind}`}`, act: start }]
     // Up its ramp, from its foot.
     if (!getsAway(out, mean(act))) return [{ what: `out by the arch of ${first.m.cell} he does not get away`, at: p.at, why: standing(act, p.at, 1.2).join(', '), act: out }]
     return []

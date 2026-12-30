@@ -10,7 +10,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { HallWay, PenHold, PenNight } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
@@ -110,12 +110,13 @@ const WALKER_METRES = 21
 const STALL_UP_SECONDS = 240
 
 /** A way into a zone's hall from above: over a pen to its round door, or by a door of the hall that stands above ground; `at`: where one stands before going in. */
-interface Into { readonly pen?: PenNight; readonly n?: number; readonly way?: HallWay; readonly at: Vec2 }
+interface Into { readonly pen?: PenNight; readonly n?: number; readonly way?: HallWay; /** Down the ramp of a yard's arch, once its bars are up. */ readonly arch?: number; readonly at: Vec2 }
 /** Those of a zone, its pens first. */
 function waysInto(level: BreachLevel, zone: number): readonly Into[] {
   const room = level.rooms![zone]!, inTunnel = (w: HallWay): boolean => floorBelow(level.land?.below, w.door.before.x, w.door.before.z) !== undefined
   // The hall's door in his tunnel is come to by the pens' round doors.
-  return [...(room.ways.some(inTunnel) ? room.pens.flatMap((pen, n): Into[] => (pen.comesUp === true ? [{ pen, n, at: pen.front?.outside ?? pen.gate.inside }] : [])) : []), ...room.ways.filter((w) => !inTunnel(w)).map((way): Into => ({ way, at: way.own === undefined ? way.door.before : (room.pens.find((h) => h.stall !== undefined)?.gate.outside ?? way.door.before) }))]
+  const arches = room.ways.some(inTunnel) ? level.land!.below!.mouths.map((m, arch): Into => ({ arch, at: add(m.at, scale(m.out, m.long + 0.8)) })) : []
+  return [...(room.ways.some(inTunnel) ? room.pens.flatMap((pen, n): Into[] => (pen.comesUp === true ? [{ pen, n, at: pen.front?.outside ?? pen.gate.inside }] : [])) : []), ...room.ways.filter((w) => !inTunnel(w)).map((way): Into => ({ way, at: way.own === undefined ? way.door.before : (room.pens.find((h) => h.stall !== undefined)?.gate.outside ?? way.door.before) })), ...arches]
 }
 
 /** The way in of a zone a player that goes in by `way` chooses from where it stands: one that is so, else the one that costs it least. */
@@ -126,7 +127,7 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
     const asked = way === 'any' || (way === 'own' ? its || !own : way === 'pens' ? !its : x.pen !== undefined && x.pen.hold === (way === 'shot' ? 'held' : way))
     // One it was turned from is not the one it asked for any more: at the stables' own way, whose sleeper had woken, it chose the same stall again each tick and stood there till the night was given up (islands 1002 and 1015, 2026-12-27).
     const shuns = shunned.some((s) => s.by === i && s.until > tick)
-    return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + (x.pen === undefined ? 0 : costs[x.pen.hold]) + (way !== 'any' && (!asked || shuns) ? 1000 : 0) + (shuns ? 500 : 0) + (way === 'pens' && !asked ? 1e5 : 0) }
+    return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + (x.pen === undefined ? 0 : costs[x.pen.hold]) + (way !== 'any' && (!asked || shuns) ? 1000 : 0) + (shuns ? 500 : 0) + (way === 'pens' && !asked ? 1e5 : 0) + (x.arch !== undefined && (b.rooms!.arches?.[x.arch] ?? 0) < 1 ? 1e7 : 0) }
   })
   return of.length === 0 ? -1 : of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }
@@ -136,8 +137,7 @@ function outBy(level: BreachLevel, b: BreachState, zone: number): { readonly at:
   const room = level.rooms![zone]!, dug = level.land!.below!, night = b.rooms!.zones[zone]!
   const all = [
     ...dug.mouths.map((m, n) => ({ at: add(m.at, scale(m.out, -1)), use: m.at, ...((b.rooms!.arches?.[n] ?? 0) >= 1 ? { on: add(m.at, scale(m.out, 2)), more: 0 } : { more: 12 }) })),
-    // A pen whose animal is out of it and whose fence stands is left by its round door alone.
-    ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n || (h.hold === 'out' && h.fence === 'whole') ? [] : [{ at: h.gate.outside, use: h.gate.at, ...(h.hold === 'out' ? { on: h.gate.inside } : {}), more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) ? 400 : 0) }])),
+    ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n ? [] : [{ at: h.gate.outside, use: h.gate.at, ...(h.hold === 'out' ? { on: h.gate.inside } : {}), more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) ? 400 : 0) }])),
   ].map((x) => ({ ...x, metres: tunnelMetres(level, b.player.at, x.at) + x.more })).filter((x) => x.metres < Infinity)
   return all.length === 0 ? null : all.reduce((x, y) => (y.metres < x.metres ? y : x))
 }
@@ -248,9 +248,14 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   const into = waysInto(level, aim)[mind.by]
   if (into === undefined) return { mind, input: null }
   const goal = { at: into.at, cell: cellOfWorld(into.at, level.cellWorldMetres)! }, h = into.pen ?? (into.way?.own === undefined ? undefined : level.rooms![aim]!.pens.find((x) => x.stall !== undefined))
+  // Down a ramp whose bars are up: from its head on straight in under them.
+  if (into.arch !== undefined) {
+    const m = level.land!.below!.mouths[into.arch]!, d = sub(b.player.at, m.at), along = dot(d, m.out)
+    return along < m.long + 1.6 && Math.abs(d.x * m.out.z - d.z * m.out.x) < m.half ? { mind, input: toward(b, add(m.at, scale(m.out, -1.5))) } : { mind, input: null, goal }
+  }
   // A door of the hall above ground: to it, and in.
   if (h === undefined) return distance(b.player.at, into.at) > 1.1 || threatened ? { mind, input: null, goal } : { mind, input: press(b, into.way!.door.at) }
-  if (h.fence === 'broken' || (h.hold === 'out' && h.front === undefined && h.stall === undefined)) return { mind, input: null, goal: { at: h.gate.inside, cell: cellOfWorld(h.gate.inside, level.cellWorldMetres)! } }
+  if (h.fence === 'broken' || (h.hold === 'out' && h.stall === undefined)) return { mind, input: null, goal: { at: h.gate.inside, cell: cellOfWorld(h.gate.inside, level.cellWorldMetres)! } }
   const g = onFoot(h), n = level.rooms![aim]!.pens.indexOf(h)
   if (distance(b.player.at, g.outside) > 2.2 || threatened) return { mind, input: null, goal }
   if (h.hold === 'held' && way === 'shot') {

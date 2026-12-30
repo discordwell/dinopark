@@ -25,6 +25,8 @@ const opposite = (s: Side): Side => SIDES.find((o) => o.x === -s.x && o.z === -s
 /** Under a walk or a house the cover is thick. */
 export const coverOver = (over: Overhead): number => (over === 'walk' || over === 'house' ? T.cover.thick : T.cover.thin)
 
+/** So far past the bars of an arch its tunnel goes on, under the stones of its crown. Ended at the bars it left a hair of the ground above between itself and the ramp, and who stood just there did not come on (island 1018, 2026-12-30). */
+const CROWN = 0.3
 /** What is dug for his tunnels: `below` goes into the land as it is, a mouth's ramp is an open cut like any other. */
 export interface Dug { readonly below: LandBelow; readonly pits: readonly LandPit[]; readonly ramps: readonly LandRamp[] }
 
@@ -77,7 +79,7 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
         // Under a walk it goes on to that one's edge, and comes up the steeper.
         // Where every side of the square is shut past its edge it ends short of that: he steps out to either side of its head.
         const from = s.over === 'walk' ? LAND.half.walk + 0.4 : T.half, to = min(edge - (headFree(at, o, site.shut) ? 0.2 : 1.5), from + -y / T.ramp), put = (u: number, v: number): Vec2 => ({ x: at.x + o.x * u - o.z * v, z: at.z + o.z * u + o.x * v }), [p, q] = [put(from, -T.half), put(to, T.half)], id = `mouth:${s.cell}`
-        if (from > T.half) piece(o, 'to:arch', T.half, [T.half, 0, y], [from, 0, y])
+        piece(o, 'to:arch', T.half, [T.half, 0, y], [from + CROWN, 0, y])
         pits.push({ id, arch: true, box: { min: { x: min(p.x, q.x), z: min(p.z, q.z) }, max: { x: max(p.x, q.x), z: max(p.z, q.z) } }, y, round: 0 })
         const [head, foot] = [put(to, 0), put(from, 0)]
         ramps.push({ id: `${id}:ramp`, pit: id, head: [head.x, head.z, 0], foot: [foot.x, foot.z, y], half: T.half })
@@ -85,7 +87,7 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
       }
     }
     // Where a piece goes on: to the next square, out of a door, up a ramp.
-    const open = [...joins.map((o) => ({ x: at.x + o.x * edge, z: at.z + o.z * edge })), ...up.filter((d) => d.cell === s.cell).map((d) => d.at), ...mouths.filter((q) => q.cell === s.cell).map((q) => q.at)]
+    const open = [...joins.map((o) => ({ x: at.x + o.x * edge, z: at.z + o.z * edge })), ...up.filter((d) => d.cell === s.cell).map((d) => d.at), ...mouths.filter((q) => q.cell === s.cell).map((q) => ({ x: q.at.x + q.out.x * CROWN, z: q.at.z + q.out.z * CROWN }))]
     tunnels.push(...pieces)
     // Where it lies by day; and where no tunnel is under that, for a pen's last square has its way up at the back, over the nearest of its floor.
     if (s.grate !== undefined) {

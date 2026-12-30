@@ -79,11 +79,17 @@ export function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: Pick<Zo
           const half = 3
           wall(`fence:${h.pen}:gate:a`, a, sub(mid, scale(u, half)))
           wall(`fence:${h.pen}:gate:b`, add(mid, scale(u, half)), b)
-          wall(`gate:${h.pen}:shut`, sub(mid, scale(u, half)), add(mid, scale(u, half)))
+          // The small door in it (`PenNight.front`), where the pen is empty, stands open; any other is gone through by the hand's own move (rooms.ts).
+          const [from, to] = [sub(mid, scale(u, half)), add(mid, scale(u, half))], open = h.front !== undefined && h.hold === 'out' ? h.front.at : null, by = open === null ? 0 : KEEPER_GATE.widthMetres / 2, along = open === null ? 0 : dot(sub(open, from), u)
+          if (open === null) wall(`gate:${h.pen}:shut`, from, to)
+          else {
+            if (along > by) wall(`gate:${h.pen}:shut:a`, from, add(from, scale(u, along - by)))
+            if (along + by < 2 * half) wall(`gate:${h.pen}:shut:b`, add(from, scale(u, along + by)), to)
+          }
           continue
         }
-        // The keeper's gate's gap, where its middle lies on this edge.
-        const g = h.gate.at
+        // The keeper's gate's gap, where its middle lies on this edge; or the small door's, where that is not in the big gate.
+        const g = (h.front ?? h.gate).at
         const onEdge = Math.abs(dot(sub(g, a), { x: -(b.z - a.z), z: b.x - a.x })) / distance(a, b) < 1e-6
         const t = dot(sub(g, a), sub(b, a)) / exact.square(distance(a, b))
         if (onEdge && t > 0 && t < 1) {

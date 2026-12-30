@@ -405,14 +405,14 @@ export function wayAt(level: BreachLevel, player: You): WayAt | null {
 /** The sill of a pen's round door, or the ground at its gate. */
 export const sillOf = (level: BreachLevel, h: PenNight): number => level.land?.below?.doors.find((d) => d.pen === h.pen)?.y ?? groundAt(level, h.gate.inside)
 
-/** The pen's gate or round door you stand at, either side of it; null with none (an empty pen's stands open, a broken fence has no gate). */
+/** The pen's gate or round door you stand at, either side of it; null with none (an empty pen's stand open, the small door too; a broken fence has no gate). */
 export function gateAt(level: BreachLevel, player: You): PenAt | null {
   if (player.underground !== null || aloft(level, player)) return null
   const under = inATunnel(level, player)
   for (const x of pensIn(level)) {
     const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres
     if (h.comesUp === true ? h.hold !== 'out' && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
-    if (h.front !== undefined && near(h.front) && !under) return { ...x, front: true }
+    if (h.front !== undefined && h.hold !== 'out' && near(h.front) && !under) return { ...x, front: true }
   }
   return null
 }

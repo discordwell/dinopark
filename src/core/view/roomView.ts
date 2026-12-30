@@ -175,7 +175,7 @@ function gateOf(level: BreachLevel, b: BreachState, gate_: PenNight['gate'], h: 
   const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
   const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: leafGives(b, gate_) }
   const small = gate_ === h.front
-  if (small || h.comesUp === true) return entity(`${key}:wicket:${i}`, small ? ART.small : ART.round, at3(gate_.at, small ? groundAt(level, gate_.outside) : sillOf(level, h)), { facing: facingAlong(forward(gate_.facing)), ...gate })
+  if (small || h.comesUp === true) return entity(`${key}:wicket:${i}`, small ? ART.small : ART.round, at3(gate_.at, small ? groundAt(level, gate_.outside) : sillOf(level, h)), { facing: facingAlong(forward(gate_.facing)), ...(small && h.hold === 'out' ? { clip: 'open' as const, clipTime: 0.6 } : gate) })
   return entity(`${key}:wicket:${i}`, ART.wicket, at3(gate_.at, groundAt(level, gate_.outside)), { facing: facingAlong(forward(gate_.facing)), variant: 200 + plateOf(level, h) + (wayMouth(level) === null || h.front !== undefined ? 0 : WICKET_DARK), ...gate })
 }
 

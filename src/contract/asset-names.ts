@@ -226,7 +226,7 @@ export const ASSETS = [
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'gate.round', size: [2.3, 2.3, .33], pivot: 'base', clips: ['closed', 'open', 'bent'], what: "The leaf of a round door in a pen (R465), the keepers' paw on it; bent, it stands wide." },
   { name: 'gate.bars', size: [3, 2.2, .3], pivot: 'base', clips: ['open'], what: "The bars in a yard's arch (R465), let down by the alarm; its time is how far up they are wound." },
-  { name: 'gate.small', size: [2.2, 2.4, 1.1], pivot: 'base', clips: ['closed', 'open'], what: "The small door in the leaf of a pen's big gate (R465), the keepers' lantern beside it. Positive Z outside." },
+  { name: 'gate.small', size: [2.2, 2.4, 1.4], pivot: 'base', clips: ['closed', 'open'], what: "The small door in the leaf of a pen's big gate (R465), the keepers' lantern beside it. Positive Z outside." },
   { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
   { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },
   { name: 'zone.panel', size: [3, 4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: 'Sensor cabinet with one alarm and a long throw handle.' },

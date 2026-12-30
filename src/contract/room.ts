@@ -183,7 +183,7 @@ export interface PenNight {
   readonly gate: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
   /** It is the round door of a tunnel, inside the pen (land/place/below.ts). Absent: a gate in the fence. */
   readonly comesUp?: true
-  /** Of a pen with a round door, which has no gate in its fence for anybody on foot: the small door in the leaf of its big gate, by which he goes in to the animal (the arches of the yards are down). Absent: it is gone into by `gate`, or over a broken fence. */
+  /** Of a pen with a round door, which has no gate in its fence for anybody on foot: the small door in the leaf of its big gate, by which he goes in to the animal (the arches of the yards are down); where the animal is out it stands open. Absent: it is gone into by `gate`, or over a broken fence. */
   readonly front?: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
   /** A held pen's pair: its pack, the round it walks inside the fence (world points, walked in order) and the seconds of one round (09 rule 3). */
   readonly holder?: { readonly pack: PackId; readonly ring: readonly Vec2[]; readonly roundSeconds: number }

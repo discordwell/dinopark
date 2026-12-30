@@ -83,6 +83,24 @@ describe('where his keepers go below', () => {
     expect(went).toBeGreaterThan(2)
   }, 600_000)
 
+  // An empty pen whose fence stands had no small door, for one had been thought open; where it was the only one with a round door nobody came to the hall (6 of 96 scripted nights, 2026-12-30).
+  it('each hall below has a pen he can go into, and an empty one stands open', () => {
+    const { isle } = playIsle(1, landingZoo(1), 'zoos', 18, { desk: 'good', keepers: 'tunnel' }), j = startJourney(isle), all = [...zones, ...j.areas.map((area, n) => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }))]
+    let empty = 0
+    for (const act of all) {
+      const { level } = act, pens = (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.comesUp === true)
+      for (const w of (level.rooms ?? []).flatMap((r) => r.ways).filter((x) => x.own === undefined && (beforeDoor(level, x) ?? 0) < -1)) expect(pens.some((h) => (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity), `${act.journey!.seen.at(-1)}, way ${w.id}`).toBe(true)
+      for (const h of pens.filter((x) => x.hold === 'out' && x.fence === 'whole')) {
+        empty++
+        let a = alone(act, h.front!.outside)
+        a = { ...a, breach: { ...a.breach, player: { ...a.breach.player, yaw: h.front!.facing + Math.PI } } }
+        for (let i = 0; i < 3 * TICK_HZ; i++) a = stepNight(a, { ...IDLE_INPUT, moveZ: 1 }).act
+        expect(within(a.breach.player.at, penGround(level, h)), `${act.journey!.seen.at(-1)}, pen ${h.pen}`).toBe(true)
+      }
+    }
+    expect(empty).toBeGreaterThan(1)
+  }, 600_000)
+
   it('the bars of an arch are down for whoever comes from outside, and up for good once they are wound from inside', () => {
     const act = zones[0]!, { level } = act, m = level.land!.below!.mouths[0]!, at = (by: number): BreachAct => { const p = add(m.at, scale(m.out, by)); return { ...alone(act, p), breach: { ...alone(act, p).breach, player: { ...alone(act, p).breach.player, feet: by < 0 ? m.y : groundAt(level, p), yaw: Math.atan2(m.out.x * Math.sign(by), m.out.z * Math.sign(by)) } } } }
     expect(archAt(level, at(1.2).breach.player)).toBe(0)
