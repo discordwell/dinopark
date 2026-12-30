@@ -138,7 +138,7 @@ describe('a path pulled along a staff path', () => {
     const { park, last } = pulled(road(), [[12, 8]])
     expect(isPath(park.kind[last + W]!) && isPath(park.kind[last - W]!)).toBe(true)
     expect(bridgesOf(park).has(last)).toBe(true)
-    expect(wayNamed(park, last)).toBe('Bridge over a staff path')
+    expect(wayNamed(park, last)?.[0]).toBe('Bridge over a staff path')
   })
 })
 
