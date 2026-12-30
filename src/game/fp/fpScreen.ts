@@ -471,13 +471,15 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         // R102: the opening's room and tunnel keep their paper print.
         const opening = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel'
         const g = scenery.land === undefined ? null : groundOf(scenery.land)
-        const feet = g === null || buried ? null : surfaceAt(g, camera.position.x, camera.position.z)
+        // A keepers' tunnel has the light of their rooms, and the land goes on round it.
+        const covered = view.covered === true
+        const feet = g === null || buried || covered ? null : surfaceAt(g, camera.position.x, camera.position.z)
         // lane/no-screen: your own shot lights what an old gun's did (brief.ts reads the held rifle's fire).
         const shot = own?.flash() ?? null
         const firing: EntityView[] = shot === null || shot > 0.3 ? [] : [{ key: 'held:rifle', asset: 'fp.rifle', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'fire', clipTime: shot, scale: 1, length: null, tint: 'none' }]
         const shown = firing.length === 0 ? view.entities : [...view.entities, ...firing]
         const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(shown) * COMFORT.flash
-        const at = { view, seconds: time, interior: opening || buried, below: buried, feet: feet ?? 0, flash: shotLight }
+        const at = { view, seconds: time, interior: opening || buried, below: buried || covered, feet: feet ?? 0, flash: shotLight }
         horrorSize.copy(printer!.viewport)
         night.frame(lamps, brief.frame({ ...view, entities: shown }, camera.position, time), camera.position, time, carriedNow, {
           interior: opening,
@@ -490,6 +492,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,
+          covered,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: shotLight,
           ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),

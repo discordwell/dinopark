@@ -32,6 +32,8 @@ import { footOf, mouthVariant, wayPieces } from './wayInView.ts'
 export const ART = {
   hatch: 'zone.hatch',
   wicket: 'gate.wicket',
+  round: 'gate.round',
+  small: 'gate.small',
   mast: 'prop.mast',
   bed: 'keeper.bed',
   tunnel: 'keeper.tunnel',

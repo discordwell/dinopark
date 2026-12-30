@@ -133,6 +133,10 @@ export interface ConvertedPark { readonly things: ReadonlyMap<DayId, NightThing>
 export type Why = 'the escape did it' | 'it lies below ground' | 'the land has it' | 'the story needs it'
   /** A tree the day draws in the middle of his paving (the coordinating session, 2026-12-29: "only those on the walks as he laid them may go"). */
   | 'his walk lies over it'
+  /** The gates in the arches of the yards (the coordinating session, 2026-12-29: "the alarm lets it down"). */
+  | 'the alarm lets it down'
+  /** The open ramp down to an arch is the way there: no paving goes on over it. */
+  | 'a ramp goes down there'
 /** One entry of the list. `part`: of the thing, the part it touches (`fence north`). `seen`: from where he sees it and strikes it out on his map. */
 export type Change = { readonly why: Why; readonly seen?: readonly Vec2[] } & (
   | { readonly does: 'breaks' | 'takes away'; readonly of: DayId; readonly part?: string }

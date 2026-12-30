@@ -2459,6 +2459,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
+    ...(inTunnel(level, b) ? { covered: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
     moments: [...truceMoments(b), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],

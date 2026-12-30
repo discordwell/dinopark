@@ -61,6 +61,8 @@ export interface LandPit {
   readonly round: number
   /** The pen it is; absent, a court. */
   readonly pen?: PenId
+  /** The open ramp down to a yard's arch: a way itself, and none is laid over it. */
+  readonly arch?: true
 }
 
 /**
@@ -72,8 +74,8 @@ export interface LandTunnel { readonly id: string; readonly cell: SiteCell; read
 export interface LandTunnelWall { readonly a: Vec2; readonly b: Vec2; readonly from: number; readonly to: number }
 /** Where it comes up in a pen: the middle of the doorway, the unit step out of it into the pen, half its width and its sill. */
 export interface LandTunnelDoor { readonly pen: PenId; readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number; /** It stands open: the pen's animal is out. */ readonly open?: true }
-/** Where it goes in at a yard, at the foot of an open ramp (a pit of the land's, `mouth:<cell>`): the middle of the arch, the unit step out through it up the ramp, half its width and its sill. */
-export interface LandTunnelMouth { readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number }
+/** Where it goes in at a yard, at the foot of an open ramp (a pit of the land's, `mouth:<cell>`): the middle of the arch, the unit step out through it up the ramp, half its width, its sill, and how long the ramp is. */
+export interface LandTunnelMouth { readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number; readonly long: number }
 /** An iron grate over one, in the ground above: its middle, how high the ground lies there and the floor under it, and whether its longer side goes north and south. */
 export interface LandGrate { readonly cell: SiteCell; readonly at: Vec2; readonly northSouth: boolean; readonly top: number; readonly floor: number }
 export interface LandBelow { readonly tunnels: readonly LandTunnel[]; readonly grates: readonly LandGrate[]; readonly walls: readonly LandTunnelWall[]; readonly doors: readonly LandTunnelDoor[]; readonly mouths: readonly LandTunnelMouth[] }

@@ -6,10 +6,10 @@ import type { Cut, V } from '../../assets/looks/brochure/index.ts'
 import { tile } from '../../assets/looks/brochure/index.ts'
 import type { LandBelow, LandGrate, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../contract/land.ts'
 import { LAND } from '../../core/data/land.ts'
-import { boxOfPiece, floorOfPiece, halfOfGrate } from '../../core/land/place/below.ts'
+import { boxOfPiece, floorOfPiece, halfOfGrate, lampsBelow } from '../../core/land/place/below.ts'
 
 const T = LAND.tunnel
-const INK = { wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458', paw: '#f3e8c6', iron: '#3f474a' } as const
+const INK = { wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458', iron: '#3f474a' } as const
 
 type Put = (x: number, z: number, draw: (m: Cut) => void) => void
 /** From either side alike. */
@@ -19,8 +19,9 @@ const sheet = (m: Cut, ink: string, a: V, b: V, c: V, d: V): void => { m.quad(in
 export function drawBelow(below: LandBelow, put: Put): void {
   for (const t of below.tunnels) put((t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2, (m) => piece(m, t, below.grates.filter((g) => g.cell === t.cell)))
   for (const w of below.walls) put((w.a.x + w.b.x) / 2, (w.a.z + w.b.z) / 2, (m) => side(m, w, below))
-  for (const d of below.doors) put(d.at.x, d.at.z, (m) => { hump(m, d); roundDoor(m, d) })
+  for (const d of below.doors) put(d.at.x, d.at.z, (m) => { hump(m, d); ring(m, d) })
   for (const q of below.mouths) put(q.at.x, q.at.z, (m) => arch(m, q))
+  for (const l of lampsBelow(below)) put(l.at.x, l.at.z, (m) => lamp(m, l))
   for (const g of below.grates) put(g.at.x, g.at.z, (m) => grate(m, g))
 }
 
@@ -44,15 +45,14 @@ function piece(m: Cut, t: LandTunnel, grates: readonly LandGrate[]): void {
       m.box(INK.edge, 0, 0.012, (rise > 0 ? -1 : 1) * (long / n / 2 - 0.05), t.half * 2 - 0.1, 0.03, 0.08)
     })
   } else sheet(m, INK.floor, high(min.x, min.z), high(min.x, max.z), high(max.x, max.z), high(max.x, min.z))
-  if (!t.id.endsWith(':middle')) return
-  // A caged lamp under the ceiling, on its conduit.
-  const [x, z, y] = [(min.x + max.x) / 2, (min.z + max.z) / 2, t.a[2] + T.high]
+}
+
+/** A caged lamp under the ceiling. */
+function lamp(m: Cut, { at: { x, z }, y }: ReturnType<typeof lampsBelow>[number]): void {
   m.surface = tile.enamel
   m.box(INK.cage, x, y - 0.04, z, 0.34, 0.08, 0.34)
-  const was = m.surface
   m.surface = tile.evening
   m.box(INK.lamp, x, y - 0.15, z, 0.18, 0.14, 0.18)
-  m.surface = was
 }
 
 /** One side of it, in bays with a rib between, its foot painted. */
@@ -84,28 +84,17 @@ function hump(m: Cut, d: LandTunnelDoor): void {
   }
 }
 
-/** A round leaf of steel with a paw on it in a ring of concrete; ajar where the pen's animal is out. */
-function roundDoor(m: Cut, d: LandTunnelDoor): void {
-  const yaw = Math.atan2(d.out.x, d.out.z), r = T.high / 2 + 0.02, ring = 16
+/** The ring of concrete a round door shuts in; its leaf is a thing of the view's (gate.round). */
+function ring(m: Cut, d: LandTunnelDoor): void {
+  const yaw = Math.atan2(d.out.x, d.out.z), r = T.high / 2 + 0.02, n = 16
   m.at([d.at.x, d.y + r, d.at.z], yaw, () => {
     m.surface = tile.outcrop
-    for (let k = 0; k < ring; k++) {
-      const [a, b] = [(2 * Math.PI * k) / ring, (2 * Math.PI * (k + 1)) / ring], p = (t: number, q: number, z: number): V => [Math.cos(t) * q, Math.sin(t) * q, z]
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [(2 * Math.PI * k) / n, (2 * Math.PI * (k + 1)) / n], p = (t: number, q: number, z: number): V => [Math.cos(t) * q, Math.sin(t) * q, z]
       sheet(m, k % 2 === 0 ? INK.stone : INK.wall[1], p(a, r, 0.16), p(b, r, 0.16), p(b, r + 0.5, 0.16), p(a, r + 0.5, 0.16))
       sheet(m, INK.wall[2], p(a, r, 0.16), p(b, r, 0.16), p(b, r, -0.24), p(a, r, -0.24))
     }
   })
-  const leaf = (): void => {
-    m.surface = tile.enamel
-    for (let k = 0; k < ring; k++) { const [a, b] = [(2 * Math.PI * k) / ring, (2 * Math.PI * (k + 1)) / ring]; for (const z of [0.05, -0.05]) sheet(m, INK.steel, [0, 0, z], [Math.cos(a) * r, Math.sin(a) * r, z], [Math.cos(b) * r, Math.sin(b) * r, z], [0, 0, z]) }
-    for (const z of [0.09, -0.09]) {
-      m.box(INK.paw, 0, -0.14, z, 0.42, 0.32, 0.03)
-      for (const [x, y] of [[-0.3, 0.14], [-0.1, 0.27], [0.1, 0.27], [0.3, 0.14]] as const) m.box(INK.paw, x, y, z, 0.13, 0.17, 0.03)
-      m.box(INK.paint, 0.72, -0.05, z, 0.09, 0.42, 0.1)
-    }
-  }
-  // Open it stands back against the stair's side.
-  if (d.open === true) m.at([d.at.x - d.out.z * -r, d.y + r, d.at.z + d.out.x * -r], yaw + 1.9, () => m.at([r, 0, 0], 0, leaf)); else m.at([d.at.x, d.y + r, d.at.z], yaw, leaf)
 }
 
 /** A yard's arch of cut stone over the foot of its ramp, and the bars in it. */

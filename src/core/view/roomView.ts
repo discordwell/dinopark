@@ -19,7 +19,7 @@ import { byClock, cardNow } from '../breach/timeClock.ts'
 import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
-import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, terminalAt, tunnelLegs, wayOf, zoneBelow } from '../breach/roomPlace.ts'
+import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, terminalAt, tunnelLegs, wayOf, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -133,8 +133,8 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
     const out: EntityView[] = []
     room.pens.forEach((h, i) => {
-      // A stall's half door is its house's own; a round door is the land's (scene/below.ts), and so is the hump it stands in.
-      if (h.fence !== 'broken' && h.stall === undefined && h.comesUp !== true && near(h.gate.at)) out.push(gateOf(level, b, h.gate, h, night, i, key))
+      // A stall's half door is its house's own; the ring and the hump a round door stands in are the land's (scene/below.ts).
+      if ((h.fence !== 'broken' || h.comesUp === true) && h.stall === undefined && near(h.gate.at)) out.push(gateOf(level, b, h.gate, h, night, i, key))
       if (h.front !== undefined && near(h.front.at)) out.push(gateOf(level, b, h.front, h, night, i, `${key}:front`))
       // The bed and its heat lamp, in every pen whose fence stands (PenNight.bed): turned so the lamp hangs in from the far side.
       if (h.bed !== undefined && near(h.bed)) out.push(entity(`${key}:bed:${i}`, ART.bed, at3(h.bed, groundAt(level, h.bed)), { facing: facingAlong({ x: h.gate.inside.x - h.bed.x, z: h.gate.inside.z - h.bed.z }) }))
@@ -175,6 +175,8 @@ function gateOf(level: BreachLevel, b: BreachState, gate_: PenNight['gate'], h: 
   const swung = night.gates[i]
   const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
   const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: leafGives(b, gate_) }
+  const small = gate_ === h.front
+  if (small || h.comesUp === true) return entity(`${key}:wicket:${i}`, small ? ART.small : ART.round, at3(gate_.at, small ? groundAt(level, gate_.outside) : sillOf(level, h)), { facing: facingAlong(forward(gate_.facing)), ...gate })
   return entity(`${key}:wicket:${i}`, ART.wicket, at3(gate_.at, groundAt(level, gate_.outside)), { facing: facingAlong(forward(gate_.facing)), variant: 200 + plateOf(level, h) + (wayMouth(level) === null || h.front !== undefined ? 0 : WICKET_DARK), ...gate })
 }
 

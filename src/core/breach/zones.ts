@@ -210,8 +210,9 @@ function walkable(nav: NavGrid, door: number, p: Vec2): boolean {
   return !nav.blocked[k] && nav.region[k] === door
 }
 
-/** The small door in the leaf of a pen's big gate. */
-const smallDoor = ({ at, out }: { readonly at: Vec2; readonly out: Vec2 }): PenNight['gate'] => ({ at, facing: yawTo(at, add(at, out)), inside: add(at, scale(out, -KEEPER_GATE.stepMetres)), outside: add(at, scale(out, KEEPER_GATE.stepMetres)) })
+/** The small door in the leaf of a pen's big gate, beside the chain of that. */
+const ASIDE = 1.5
+const smallDoor = ({ at: middle, out }: { readonly at: Vec2; readonly out: Vec2 }, at = add(middle, { x: -out.z * ASIDE, z: out.x * ASIDE })): PenNight['gate'] => ({ at, facing: yawTo(at, add(at, out)), inside: add(at, scale(out, -KEEPER_GATE.stepMetres)), outside: add(at, scale(out, KEEPER_GATE.stepMetres)) })
 /** The round door his tunnel comes up at in a pen (contract/park.ts PenDoor), as its gate: one goes through it from the stair behind it. */
 const roundDoor = ({ at, out }: PenDoor): PenNight['gate'] => ({ at, facing: yawTo(at, sub(at, out)), inside: add(at, scale(out, KEEPER_GATE.stepMetres)), outside: add(at, scale(out, -KEEPER_GATE.stepMetres)) })
 

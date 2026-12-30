@@ -7,7 +7,7 @@ import type { SiteCell } from '../../../contract/ids.ts'
 import { LAND } from '../../data/land.ts'
 import { distance, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
-import { hash, liesBy, noise } from '../ground.ts'
+import { hash, liesBy, noise, outOfBox } from '../ground.ts'
 import { outOfCuts, point, type Cuts } from './cuts.ts'
 import { Net, resampled, rounded } from './net.ts'
 import { inside, pairKey, SIDES, type Site } from './site.ts'
@@ -149,6 +149,15 @@ export function bends(line: readonly Vec2[], i: number, j: number): number[] {
 
 /** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks; a bridge that bends is several, end to end. `corners`: points of it that it goes through and does not cut. */
 export function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandWay, 'at'>, points: readonly Vec2[], corners: readonly Vec2[] = []): void {
+  const arches = cuts.pits.filter((p) => p.arch === true)
+  if (arches.length > 0) {
+    // The ramp of a yard's arch is the way there: what comes to it ends at it, and what goes by behind it goes over the tunnel, which is no cut.
+    const rest = { ...cuts, pits: cuts.pits.filter((p) => p.arch !== true) }, on = (p: Vec2): boolean => arches.some((a) => outOfBox(a.box, a.round, p.x, p.z) < 0), fine = resampled(points, 0.5)
+    if (!fine.some(on)) return lay(out, rest, streams, of, points, corners)
+    const parts: Vec2[][] = [[]]
+    for (const p of fine) if (!on(p)) parts[parts.length - 1]!.push(p); else if (parts[parts.length - 1]!.length > 0) parts.push([])
+    return parts.filter((p) => p.length > 2).forEach((p, k) => lay(out, rest, streams, k === 0 ? of : { ...of, id: `${of.id}/${k}` }, p, corners.filter((c) => p.some((q) => distance(q, c) < 0.3))))
+  }
   const line = resampled(points, 0.5)
   const ford = of.bare === true
   const wet = (p: Vec2): number => {

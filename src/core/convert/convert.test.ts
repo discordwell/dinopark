@@ -49,7 +49,6 @@ describe.each(ISLES)('the island of %s', (_, made) => {
   })
 })
 
-// Until the horror level has the tunnels themselves they lie there as staff paths, wherever one finds a way (frontback/night.ts onGround, 2026-12-29).
 it('differs in nothing that is not said where he has tunnels either', () => {
   const isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'tunnel' }).isle, j = startJourney(isle)
   let below = 0

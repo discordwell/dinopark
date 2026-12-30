@@ -73,11 +73,13 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
     if (s.mouth === true) {
       const o = rampOf(site.day, s)
       if (o !== null) {
-        const from = T.half, to = from + -y / T.ramp, put = (u: number, v: number): Vec2 => ({ x: at.x + o.x * u - o.z * v, z: at.z + o.z * u + o.x * v }), [p, q] = [put(from, -T.half), put(to, T.half)], id = `mouth:${s.cell}`
-        pits.push({ id, box: { min: { x: min(p.x, q.x), z: min(p.z, q.z) }, max: { x: max(p.x, q.x), z: max(p.z, q.z) } }, y, round: 0 })
+        // Under a walk it goes on to that one's edge, and comes up the steeper.
+        const from = s.over === 'walk' ? LAND.half.walk + 0.4 : T.half, to = min(edge - 0.2, from + -y / T.ramp), put = (u: number, v: number): Vec2 => ({ x: at.x + o.x * u - o.z * v, z: at.z + o.z * u + o.x * v }), [p, q] = [put(from, -T.half), put(to, T.half)], id = `mouth:${s.cell}`
+        if (from > T.half) piece(o, 'to:arch', T.half, [T.half, 0, y], [from, 0, y])
+        pits.push({ id, arch: true, box: { min: { x: min(p.x, q.x), z: min(p.z, q.z) }, max: { x: max(p.x, q.x), z: max(p.z, q.z) } }, y, round: 0 })
         const [head, foot] = [put(to, 0), put(from, 0)]
         ramps.push({ id: `${id}:ramp`, pit: id, head: [head.x, head.z, 0], foot: [foot.x, foot.z, y], half: T.half })
-        mouths.push({ cell: s.cell, at: put(from, 0), out: { x: o.x, z: o.z }, half: T.half, y })
+        mouths.push({ cell: s.cell, at: put(from, 0), out: { x: o.x, z: o.z }, half: T.half, y, long: to - from })
       }
     }
     // Where a piece goes on: to the next square, out of a door, up a ramp.
@@ -135,6 +137,17 @@ function wallsOf(pieces: readonly LandTunnel[], open: readonly Vec2[]): LandTunn
     }
   }
   return out
+}
+
+/** Where the lamps hang, under the ceiling: in the middle of each square, or where an iron grate lies there some steps along one of its ways; and one where two squares meet (`joint`). */
+export function lampsBelow(below: LandBelow): { readonly cell: SiteCell; readonly at: Vec2; readonly y: number; readonly joint?: true }[] {
+  const joints = new Map(below.tunnels.filter((t) => /:to:\d/.test(t.id)).map((t) => [`${Math.round(t.b[0])},${Math.round(t.b[1])}`, { cell: t.cell, at: { x: t.b[0], z: t.b[1] }, y: t.b[2] + LAND.tunnel.high, joint: true as const }]))
+  return [...joints.values(), ...below.tunnels.filter((t) => t.id.endsWith(':middle')).map((t) => {
+    const mid = { x: (t.a[0] + t.b[0]) / 2, z: (t.a[1] + t.b[1]) / 2 }, holes = below.grates.filter((g) => g.cell === t.cell).map((g) => ({ at: g.at, half: halfOfGrate(g) })), clear = ({ at: p }: { readonly at: Vec2 }): boolean => holes.every((h) => abs(p.x - h.at.x) > h.half.x + 0.5 || abs(p.z - h.at.z) > h.half.z + 0.5)
+    const along = below.tunnels.filter((q) => q.cell === t.cell && q.id.includes(':to:')).flatMap((q) => [0.15, 0.3, 0.45].map((s) => ({ at: { x: q.a[0] + (q.b[0] - q.a[0]) * s, z: q.a[1] + (q.b[1] - q.a[1]) * s }, y: q.a[2] + (q.b[2] - q.a[2]) * s })))
+    const own = { at: mid, y: t.a[2] }, { at, y } = [own, ...along].find(clear) ?? own
+    return { cell: t.cell, at, y: y + LAND.tunnel.high }
+  })]
 }
 
 /** Half an iron grate's size, x and z: its long side along the tunnel. */

@@ -7,12 +7,13 @@ import { landingZoo } from '../areas/zoo.ts'
 import { LAND } from '../data/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { below, feetOf, fitsAt, floorAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
-import { floorBelow, floorOfPiece } from './place/below.ts'
+import { floorBelow, floorOfPiece, halfOfGrate, lampsBelow } from './place/below.ts'
+import { fromSegment } from './place/route.ts'
 
 interface Zone { readonly id: string; readonly level: BreachLevel; readonly dug: LandBelow; readonly squares: readonly number[] }
 const zones: Zone[] = []
@@ -112,6 +113,24 @@ describe('his tunnels by night', () => {
       expect(Math.abs(groundAt(level, g.at) - g.top), `${id} the ground round the grate of ${g.cell}`).toBeLessThan(0.15)
     }
     expect(grates).toBeGreaterThan(8)
+  })
+
+  // Till 2026-12-30 the paving that leads to a yard went on over its ramp on planks, and the arch lay hidden under them.
+  it('have an open ramp down to each arch, with no bridge over it and level ground where it comes up', () => {
+    let arches = 0
+    for (const { id, level, dug } of zones) for (const m of dug.mouths) {
+      arches++
+      for (let u = 0.3; u < m.long; u += 0.5) for (const c of level.land!.crossings) expect(fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], add(m.at, scale(m.out, u))), `${id} ${c.id} over the ramp of ${m.cell}`).toBeGreaterThan(c.half)
+      for (const u of [0.8, 2, 3]) expect(Math.abs(groundAt(level, add(m.at, scale(m.out, m.long + u)))), `${id} the head of the ramp of ${m.cell}`).toBeLessThan(0.35)
+    }
+    expect(arches).toBeGreaterThan(5)
+  })
+
+  it('are lit every twelve metres, and by no lamp that hangs in a grate', () => {
+    for (const { id, dug } of zones) for (const l of lampsBelow(dug)) for (const g of dug.grates) {
+      const half = halfOfGrate(g)
+      expect(Math.abs(l.at.x - g.at.x) > half.x || Math.abs(l.at.z - g.at.z) > half.z, `${id} ${l.cell} under the grate of ${g.cell}`).toBe(true)
+    }
   })
 
   it('let one look along them', () => {

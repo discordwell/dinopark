@@ -134,6 +134,8 @@ export interface LampView {
   readonly far?: true
   /** R444: and that point is as warm as the lamp. Absent: white. */
   readonly warm?: true
+  /** It hangs in a keepers' tunnel, a covered cut (R465): it lights that and what looks in, though it is under the ground. */
+  readonly cut?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -639,6 +641,8 @@ export interface FirstPersonView {
   readonly rain: boolean
   /** You stand under the roof of a house of a heart: what the fog takes in there goes black, not into the lit air. Absent: not. */
   readonly roofed?: true
+  /** You are in one of the keepers' tunnels (R465): under a closed ceiling, where its own lamps are all the light there is beside yours. Absent: not. */
+  readonly covered?: true
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
   /** R402: how bright lightning stands over the land now, 0 to 1: the ground lies in its light as far as `over` goes, and whoever walks on it is dark against that. Absent: none does. */
