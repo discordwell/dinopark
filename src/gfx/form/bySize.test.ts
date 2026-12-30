@@ -107,6 +107,22 @@ describe('what a scene is drawn with', () => {
       if (!who.length) expect(now.size).toBe(0)
     }
   })
+  it('never draws a cut that was written again in the form of what it was, and leaves one that bends alone', () => {
+    const scene = new Scene(), post = new Mesh(posts(6, 3), inked()), camera = lens(0, 0, 0), p = post.geometry.getAttribute('position') as BufferAttribute
+    post.position.set(0, 0, 300)
+    scene.add(post)
+    const by = drawsBySize(scene)
+    by.atOnce = true
+    for (let k = 0; k < 8; k++) {
+      before(scene, camera)
+      const high = Math.max(...drawn(scene, camera).flat().map((v) => v.y))
+      after(scene, camera)
+      expect(Math.abs(high - (3 + k))).toBeLessThan(0.6)
+      if (k > 4) expect(by.told().cuts).toBe(0)
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > 1) p.setY(i, p.getY(i) + 1)
+      p.needsUpdate = true
+    }
+  })
   it('lets go of all it made when the thing is done with', () => {
     const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), camera = eyes[9]![1]
     byFields(wide, 40)

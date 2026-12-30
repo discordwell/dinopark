@@ -50,8 +50,8 @@ import type { FarScene } from './farScene.ts'
 export const SITE_M = { w: W * M, d: H * M }
 /** Metres of picture kept round a site for what stands up off its far edge. */
 const PICTURE_ROOM = 0.09
-/** Metres on a side of the fields the island's woods are drawn by, and how far a shadow may fall beyond what throws it. */
-const WOODS = 60, FALLS = 16
+/** Metres on a side of the fields the island's woods are drawn by. */
+const WOODS = 60
 /** Metres a zone's things may stand or hang out over the edge of its squares. */
 const OVER_EDGE = 30
 /** How many times its own size round what a window shows can be seen in that window. */
@@ -232,7 +232,6 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     island.position.copy(at)
     // Of a whole island's woods a few fields are in the picture.
     growth.root.traverse((o) => { if (o instanceof Mesh) byFields(o, WOODS) })
-    byFields(shade.mesh, WOODS, FALLS)
     island.add(shade.mesh)
     made = { key, shade, dispose() { for (const o of [laid, growth]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
     trips.clear()

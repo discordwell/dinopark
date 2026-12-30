@@ -20,6 +20,8 @@ export const STEPS = [0.07, 0.12, 0.2, 0.32, 0.5, 0.8] as const
 const FEWEST = 24, WORTH = 0.92
 /** Of one form of a wide cut no more stretches than this are drawn; and so many corners between two are drawn along rather than asked for apart. */
 const MOST = 3, ALONG = 900
+/** A cut whose corners were written again so often after a form was made of it is one that bends, and is drawn as it is. */
+const BENDS = 3
 /** A thing that is seen from more sides than so many is not made for each of them. */
 const SIDES = 6
 /** So many answers are taken a picture, for the card is handed what is in them. */
@@ -38,7 +40,8 @@ export const byStretches = (mesh: Mesh, now: () => readonly Stretch[]): void => 
 
 interface Form { readonly geometry: BufferGeometry; readonly fields: readonly Field[] | null; readonly drawn: Mesh[] }
 /** By the side it is seen from and the step; null: asked for, or there is none worth having. */
-interface Known { readonly forms: Map<string, Form | null>; readonly plain: readonly number[]; readonly sides: Set<string> }
+interface Known { readonly forms: Map<string, Form | null>; readonly plain: readonly number[]; readonly sides: Set<string>; /** How often its corners had been written when they were read. */ readonly version: number }
+const versionOf = (g: BufferGeometry): number => { const a = g.getAttribute('position'); return a instanceof BufferAttribute ? a.version : 0 }
 /** Whoever sees it from one side alone, and that side in a word; '': from any. */
 interface From { readonly side: string; readonly eye: Eye | null }
 const ANY: From = { side: '', eye: null }
@@ -66,20 +69,22 @@ const WHOLE = -1
 const nameOf = (o: Object3D): string => { for (let p: Object3D | null = o; p; p = p.parent) if (p.name) return p.name.replace(/@.*/, ''); return '' }
 
 export function drawsBySize(scene: Scene): BySize {
-  const known = new Map<BufferGeometry, Known>(), asked = new Map<number, { readonly g: BufferGeometry; readonly side: string; readonly step: number }>(), answers: FormAnswer[] = [], swapped: [Mesh, BufferGeometry][] = [], hidden: Mesh[] = []
+  const known = new Map<BufferGeometry, Known>(), asked = new Map<number, { readonly g: BufferGeometry; readonly side: string; readonly step: number; readonly of: Known }>(), answers: FormAnswer[] = [], swapped: [Mesh, BufferGeometry][] = [], hidden: Mesh[] = []
   /** What wide cuts are drawn with: in the scene only while it is drawn. */
   const stands = new Group()
   stands.matrixWorldAutoUpdate = false
   let ids = 0, cuts = 0, before = 0, after = 0, names = new Set<string>(), worker: Worker | null | undefined
-  const forget = (e: { target: BufferGeometry }): void => {
-    e.target.removeEventListener('dispose', forget)
-    for (const f of known.get(e.target)?.forms.values() ?? []) if (f) { for (const m of f.drawn) m.geometry.dispose(); if (f.geometry !== e.target) f.geometry.dispose() }
-    known.delete(e.target)
+  const drops = (g: BufferGeometry): void => {
+    g.removeEventListener('dispose', forget)
+    for (const f of known.get(g)?.forms.values() ?? []) if (f) { for (const m of f.drawn) m.geometry.dispose(); if (f.geometry !== g) f.geometry.dispose() }
+    known.delete(g)
   }
+  const forget = (e: { target: BufferGeometry }): void => drops(e.target)
   const takes = ({ id, lists, fields }: FormAnswer): void => {
-    const { g, side, step } = asked.get(id)!, k = known.get(g)
+    const { g, side, step, of: k } = asked.get(id)!
     asked.delete(id)
-    if (!k) return
+    // Done with, or written again meanwhile.
+    if (known.get(g) !== k) return
     // Against what would be drawn without it.
     const finer = finest(k, side, step - 1), corners = finer ? finer.geometry.getAttribute('position').count : drawnOf(g)[1] - drawnOf(g)[0]
     if (!(fields && side === '' && step === WHOLE) && lists.position.length / 3 > corners * WORTH) return
@@ -106,7 +111,15 @@ export function drawsBySize(scene: Scene): BySize {
   /** The last form there is that is no coarser than `step`, seen from there; and that one asked for, if it never was. */
   function formOf(g: BufferGeometry, step: number, plain: ReadonlySet<number>, by: ByFields | null, seen: From): Form | null {
     let k = known.get(g)
-    if (!k) { known.set(g, (k = { forms: new Map(), plain: [...plain], sides: new Set() })); g.addEventListener('dispose', forget) }
+    if (k && k.version !== versionOf(g)) {
+      drops(g)
+      k = undefined
+      const times = (g.userData.written as number | undefined) ?? 0
+      g.userData.written = times + 1
+      if (times + 1 >= BENDS) g.userData.bends = true
+    }
+    if (g.userData.bends) return null
+    if (!k) { known.set(g, (k = { forms: new Map(), plain: [...plain], sides: new Set(), version: versionOf(g) })); g.addEventListener('dispose', forget) }
     if (seen.side && !k.sides.has(seen.side)) { if (k.sides.size >= SIDES) seen = ANY; else k.sides.add(seen.side) }
     const { side, eye } = seen, first = side === '' && step === WHOLE
     if (first && !by) return null
@@ -116,10 +129,10 @@ export function drawsBySize(scene: Scene): BySize {
       const from = by && !first ? k.forms.get(keyOf('', WHOLE))! : null, source = from?.geometry ?? g
       const ask: FormAsk = { id: ids++, lists: { position: listOf(source, 'position'), normal: listOf(source, 'normal'), paint: listOf(source, 'paint'), uv: listOf(source, 'uv') }, square: by && !from ? by.square : null, fields: from?.fields ?? null, dot: step === WHOLE ? 0 : STEPS[step]!, eye, plain: k.plain }
       k.forms.set(keyOf(side, step), null)
-      if (it.atOnce) { asked.set(ask.id, { g, side, step }); takes(make(ask)) }
+      if (it.atOnce) { asked.set(ask.id, { g, side, step, of: k }); takes(make(ask)) }
       else {
         worker = worker === undefined ? newWorker() : worker
-        if (worker) { asked.set(ask.id, { g, side, step }); worker.postMessage(ask, [ask.lists.position, ask.lists.normal, ask.lists.paint, ask.lists.uv].filter((l) => l.length).map((l) => l.buffer as ArrayBuffer)) }
+        if (worker) { asked.set(ask.id, { g, side, step, of: k }); worker.postMessage(ask, [ask.lists.position, ask.lists.normal, ask.lists.paint, ask.lists.uv].filter((l) => l.length).map((l) => l.buffer as ArrayBuffer)) }
       }
     }
     return finest(k, side, step)
@@ -184,7 +197,7 @@ export function drawsBySize(scene: Scene): BySize {
   const instead = (o: Mesh, g: BufferGeometry): void => { o.layers.mask = 0; hidden.push(o); cuts++; before += (drawnOf(g)[1] - drawnOf(g)[0]) / 3 }
   function drawStretches(o: Mesh, g: BufferGeometry, now: () => readonly Stretch[], renderer: WebGLRenderer, camera: Camera): void {
     let k = known.get(g)
-    if (!k) { known.set(g, (k = { forms: new Map([[keyOf('', WHOLE), { geometry: g, fields: null, drawn: [] }]]), plain: [], sides: new Set() })); g.addEventListener('dispose', forget) }
+    if (!k) { known.set(g, (k = { forms: new Map([[keyOf('', WHOLE), { geometry: g, fields: null, drawn: [] }]]), plain: [], sides: new Set(), version: 0 })); g.addEventListener('dispose', forget) }
     o.onBeforeRender(renderer, scene, camera, g, o.material as Material, null as never)
     instead(o, g)
     drawn(o, k.forms.get(keyOf('', WHOLE))!, stretches(now(), MOST, ALONG))
