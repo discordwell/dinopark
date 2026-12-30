@@ -133,6 +133,12 @@ describe('as he plays', () => {
     expect(e.screen).toBeGreaterThan(13)
     expect(e.every).toBeLessThanOrEqual(3)
   })
+  it('does not wait for ever where a picture takes a second: within a quarter of a minute it has given up what there is', () => {
+    const r = played({ page: always(25), card: always(1100) }, 40)
+    expect(r.changes[0]!.at, JSON.stringify(r.changes)).toBeLessThan(9)
+    expect(r.each.at(-1)!.even.card, JSON.stringify(r.changes)).toBe(4)
+    expect(r.changes.find((c) => c.card === 4)!.at).toBeLessThan(15)
+  })
   it('leaves a side with nothing to give up alone: the night has no steps for the card', () => {
     const night: Levers = { page: LEVERS.page, card: [1] }
     let e = begins(night)

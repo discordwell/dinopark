@@ -9,9 +9,10 @@ import { DETAIL, DOTS, LEVERS, type Detail, type Where } from './levers.ts'
 const KEY = 'dinopark.even'
 /** Seconds without a change after which where it stands is kept for the next time. */
 const RESTS = 5
-/** A picture in so many is timed on the card; and one longer than this, ms, is a halt and no picture. */
-const TIMED = 3, HALT = 1000
+/** A picture in so many is timed on the card; an answer under so many ms is none (some cards say nothing by it); and a gap longer than this, ms, and so many times the one before, is a halt and no picture. */
+const TIMED = 3, NONE = 0.05, HALT = 1000, TIMES = 4
 
+const saysMs = (ms: number): number | null => (ms > NONE ? ms : null)
 interface Card { begins(): void; ends(): void; /** Ms the last that is known took. */ last(): number | null }
 /** The card's own clock, where the browser has one (EXT_disjoint_timer_query_webgl2: Chrome; not Firefox, and hardly Safari). */
 function cardClock(gl: WebGL2RenderingContext): Card {
@@ -24,7 +25,7 @@ function cardClock(gl: WebGL2RenderingContext): Card {
       if (now) { gl.endQuery(ext.TIME_ELAPSED_EXT); asked.push(now); now = null }
       const told = asked.filter((q) => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) === true)
       if (!told.length) return
-      if (gl.getParameter(ext.GPU_DISJOINT_EXT) !== true) last = (gl.getQueryParameter(told.at(-1)!, gl.QUERY_RESULT) as number) / 1e6
+      if (gl.getParameter(ext.GPU_DISJOINT_EXT) !== true) last = saysMs((gl.getQueryParameter(told.at(-1)!, gl.QUERY_RESULT) as number) / 1e6)
       for (const q of told) gl.deleteQuery(q)
       asked = asked.filter((q) => !told.includes(q))
     },
@@ -44,7 +45,7 @@ const all = new Map<Where, Even>(), hears = new Set<() => void>()
 /** Another number of dots is wanted from the next picture on: the browser clears the canvas for it, so it is asked for in the very task that draws again, or a black one is seen between. */
 let redotted = false
 const redot = (): void => { redotted = false; for (const fn of hears) fn() }
-let last = -1, soon = -1, asked = -1, tick = 0, began = -1, gap = 0, changed = 0, saved = '', card: Card | null = null, tasks: MessageChannel | null = null, rest: Kept['rest'] = {}, frame = 0
+let last = -1, before = 0, soon = -1, asked = -1, tick = 0, began = -1, gap = 0, changed = 0, saved = '', card: Card | null = null, tasks: MessageChannel | null = null, rest: Kept['rest'] = {}, frame = 0
 
 const now = (): Even => { let e = all.get(where); if (!e) all.set(where, (e = begins(LEVERS[where], rest[where] ?? null))); return e }
 function told(e: Even): void {
@@ -82,8 +83,10 @@ export const evenly = {
     const every = e.every * e.screen
     if (last >= 0 && e.every > 1 && at < soon - e.screen * 0.4) return false
     soon = at - soon > every ? at + every : soon + every
-    gap = last < 0 || at - last > HALT ? 0 : at - last
-    if (gap === 0) evenly.interrupt()
+    const since = at - last, halt = last < 0 || (since > HALT && since > before * TIMES)
+    gap = halt ? 0 : since
+    if (halt) evenly.interrupt()
+    before = since
     last = at
     began = performance.now()
     frame++
