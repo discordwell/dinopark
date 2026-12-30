@@ -3,6 +3,7 @@
  *   hand     a pen in the hand and the two plates over the tray: all the way round, and at the back
  *   sides    the same animal twice: seen from one side, its keepers over a back area; and from four, its keepers from below
  *   window   the window of the one with the back area, with its offer
+ *   lay      "Path" pulled round a pen, over the tunnel that serves it, back and on again; "Remove"; and "Tunnel" by a click on a pen with a staff path
  *   --cost   what a frame of `sides` costs with people on four sides of every pen, and with the same zoo's guests at the fronts alone; --card: on this machine's own card
  */
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
@@ -12,7 +13,8 @@ import { chromium, type Page } from 'playwright'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { act, type Action, type Served } from '../../src/core/frontback/actions.ts'
-import { KIND, W, cellOf, newFbPark, sideOf, xOf, yOf, type FbPark, type Turn } from '../../src/core/frontback/park.ts'
+import { KIND, W, cellOf, isPath, newFbPark, sideOf, xOf, yOf, type FbPark, type Turn } from '../../src/core/frontback/park.ts'
+import { roundWay } from '../../src/core/frontback/ways.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 type Win = Window & { __run?: RunHooks }
@@ -53,7 +55,7 @@ async function opened(park: FbPark, at: { readonly x: number; readonly y: number
   page.setDefaultTimeout(600_000)
   await page.addInitScript(keepPointerInPage)
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
-  await page.goto(`http://127.0.0.1:${port}/index.html?day=run&headless=1&escape=none&seed=7&played=careful&days=4`)
+  await page.goto(`http://127.0.0.1:${port}/index.html?tunnels=1&day=run&headless=1&escape=none&seed=7&played=careful&days=4`)
   await page.waitForFunction(() => (window as Win).__run !== undefined)
   await page.evaluate(({ text, f }) => {
     const revive = new Function(`return ${f}`)() as (k: string, v: never) => unknown, r = (window as Win).__run!.run() as { park: FbPark; parties: unknown[]; keepers: unknown[] }, p = JSON.parse(text, revive as never) as FbPark
@@ -92,7 +94,8 @@ if (wants('window')) {
   await page.close()
 }
 if (wants('hand')) {
-  const page = await opened(both.park, { x: 20, y: 8 }, 5)
+  // The yard's arch and the glass roofs in sight beside the pen that is held.
+  const page = await opened(both.park, { x: 16.5, y: 9.5 }, 7)
   await page.locator('[data-b="sign:animals"]').first().evaluate((b) => (b as HTMLElement).click())
   await step(page)
   await page.locator('[data-action="hold"][data-id*="stegosaurus"]').first().evaluate((b) => (b as HTMLElement).click())
@@ -112,6 +115,30 @@ if (wants('hand')) {
   console.log('  after a click on the first plate:', JSON.stringify(await says()))
   if (over) { await page.mouse.click(over.x, over.y); await step(page, 6) }
   console.log('  set down:', JSON.stringify(await page.evaluate(() => { const p = (window as Win).__run!.run().park, l = p.pens.at(-1)!; return { species: l.species, tunnel: l.tunnel ?? false, walks: p.walks?.length ?? 0 } })))
+  await page.close()
+}
+if (wants('lay')) {
+  const two = twice({ way: 'tunnel' }), page = await opened(two.park, { x: 11.5, y: 8 }, 6), pen = two.park.pens.find((p) => p.id === two.other)!
+  const takes = async (id: string): Promise<void> => { await page.locator('[data-b="sign:garden"]').first().evaluate((b) => (b as HTMLElement).click()); await step(page); await page.locator(`[data-action="shelf"][data-id="${id}"]`).first().evaluate((b) => (b as HTMLElement).click()); await step(page) }
+  const goes = async (cells: readonly number[], from?: { x: number; y: number }): Promise<{ x: number; y: number }> => { let last = from ?? { x: 0, y: 0 }; for (const c of cells) { const to = await at(page, c); if (!to) { console.log('  off the window', c); continue } await page.mouse.move(to.x, to.y, { steps: 3 }); await step(page, 1); last = to } return last }
+  const says = (): Promise<string> => page.locator('.run-hand').first().innerText({ timeout: 3000 }).then((t) => t.replace(/\s+/g, ' ')).catch(() => ''), are = (): Promise<string> => page.evaluate(() => { const { park } = (window as Win).__run!.run(); return `walk ${park.byHand?.walk.length ?? 0}, tunnel ${park.byHand?.tunnel.length ?? 0} by hand, from below ${park.pens.map((p) => p.tunnel === true).join()}, cash ${park.cashM.toFixed(1)}` })
+  const ring = roundWay(two.park, pen), front = ring.findIndex((c) => isPath(two.park.kind[c]!)), way = [...ring.slice(front), ...ring.slice(0, front)].filter((c) => !isPath(two.park.kind[c]!))
+  await takes('path')
+  await goes(way.slice(0, 1)); await page.mouse.down(); await goes(way.slice(1, -1))
+  console.log('lay: pulled round but for one square:', JSON.stringify(await says()))
+  await page.screenshot({ path: join(out, 'lay-pull.png') })
+  await goes(way.slice(-1))
+  console.log('  and that one:', JSON.stringify(await says()))
+  await page.screenshot({ path: join(out, 'lay-closes.png') })
+  await goes([...way].reverse().slice(0, 4)); console.log('  pulled back by three:', JSON.stringify(await says()))
+  await goes(way.slice(-3)); await page.mouse.up(); await step(page, 4)
+  console.log('  let go:', await are())
+  await takes('take'); await goes(way.slice(2, 3)); console.log('  Remove over it:', JSON.stringify(await says()))
+  await takes('tunnel'); await goes([middleCell(two.park, two.plain)]); console.log('  Tunnel over the pen with a staff path:', JSON.stringify(await says()))
+  await page.screenshot({ path: join(out, 'lay-tunnel.png') })
+  await page.mouse.down(); await page.mouse.up(); await step(page, 4)
+  console.log('  clicked:', await are())
+  await page.screenshot({ path: join(out, 'lay-after.png') })
   await page.close()
 }
 if (args.includes('--cost')) for (const [name, served] of [['fronts alone', { way: 'tunnel' }], ['four sides', { way: 'tunnel', round: true }]] as const) {

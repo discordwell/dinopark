@@ -48,6 +48,7 @@ import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, makesR
 import { carersHere } from './carers.ts'
 import { answered } from './parties.ts'
 import { hatchSaid } from './hatchTold.ts'
+import { itsUnrest, withItsUnrest } from './itsUnrest.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
 import { roadAfter, type RoadAct } from './roadThings.ts'
@@ -343,17 +344,17 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
     return pay({ ...isle, lost: isle.lost!.map((x) => (x === l ? { ...l, sent: isle.day + 1 } : x)) }, fetchM(l.animal.species))
   }
   if (a.do === 'rehouse') {
-    const key = isle.nextCrate, crated = a.from === a.area ? null : areaAct({ ...isle, cashM: LENT_M }, { do: 'crate', area: a.from, pen: a.pen })
+    const key = isle.nextCrate, crated = a.from === a.area ? null : areaAct({ ...isle, cashM: LENT_M }, { do: 'crate', area: a.from, pen: a.pen }, tick)
     if (!crated) return no({ code: 'same' })
     if (!crated.ok) return crated
-    const out = areaAct({ ...crated.isle, cashM: LENT_M }, { do: 'uncrate', area: a.area, crate: key, corner: a.corner, turn: a.turn, ...servedAs(a) })
+    const out = areaAct({ ...crated.isle, cashM: LENT_M }, { do: 'uncrate', area: a.area, crate: key, corner: a.corner, turn: a.turn, ...servedAs(a) }, tick)
     // One opening of one crate: it is packed and unpacked in the same hour.
     return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, crated.priceM + out.priceM - MOVE_IN.crateM, out.laid) : out
   }
   if (a.do === 'carry') {
-    const key = isle.nextCrate, crated = areaAct({ ...isle, cashM: LENT_M }, { do: 'crate', area: a.from, pen: a.pen })
+    const key = isle.nextCrate, crated = areaAct({ ...isle, cashM: LENT_M }, { do: 'crate', area: a.from, pen: a.pen }, tick)
     if (!crated.ok) return crated
-    const out = areaAct({ ...crated.isle, cashM: LENT_M }, 'range' in a.into ? { do: 'found', area: a.area, range: a.into.range, crate: key } : { do: 'swap', area: a.area, pen: a.into.empty, from: { kind: 'crate', key } })
+    const out = areaAct({ ...crated.isle, cashM: LENT_M }, 'range' in a.into ? { do: 'found', area: a.area, range: a.into.range, crate: key } : { do: 'swap', area: a.area, pen: a.into.empty, from: { kind: 'crate', key } }, tick)
     return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, crated.priceM + out.priceM - ('range' in a.into ? 0 : MOVE_IN.crateM), out.laid) : out
   }
   if (a.do === 'replant') {
@@ -480,15 +481,16 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
       const priceM = out.priceM - FB_SPECIES[crate.species].priceM - fenceM(fence) + MOVE_IN.crateM
       const placed = withArea(countedAway(isle, crate, a.area), next)
       const stands = crate.own ? withArea(placed, furnished(areaOf(placed, a.area)!, id, crate.own)) : placed
-      return pay({ ...stands, crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
+      return pay({ ...withItsUnrest(stands, a.area, id, crate.unrest, tick), crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
     }
     case 'crate': {
       const pen = area.site.pens.find((p) => p.id === a.pen)
       if (!pen) return no({ code: 'unknown', id: a.pen })
       const out = onSite(area, { type: 'sell', id: pen.id }, isle.day)
       if (!out.ok) return no(out.refusal)
-      const crate: Crate = { key: isle.nextCrate, ...animalIn(area, pen), ...(area.id === 'landing' ? {} : { at: area.id }) }
-      return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
+      const unrest = itsUnrest(isle, area.id, pen.id, tick)
+      const crate: Crate = { key: isle.nextCrate, ...animalIn(area, pen), ...(unrest ? { unrest } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
+      return pay({ ...withItsUnrest(withArea(isle, out.area), area.id, pen.id, null, tick), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
     case 'swap': {
       const was = area.site.pens.find((p) => p.id === a.pen), stands = emptyOf(area.site, a.pen), { from } = a
@@ -497,14 +499,15 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
       if ('days' in y && !isGrown(y)) return no({ code: 'young' })
       // A pen is as large as its animal needs: one smaller all over, or no longer so, wants a pen of its own.
       if (!fitsIn(stands?.empty.pen ?? was!, y)) return no({ code: 'other-size' })
-      const gone = (next: Isle): Isle => (from.kind === 'young' ? withArea(next, { ...areaOf(next, from.area)!, brood: { ...areaOf(next, from.area)!.brood!, young: areaOf(next, from.area)!.brood!.young.filter((q) => q.key !== from.key) } }) : { ...next, crates: next.crates.filter((q) => q.key !== from.key) })
+      const comes = (next: Isle): Isle => withItsUnrest(next, a.area, a.pen, 'unrest' in y ? y.unrest : null, tick)
+      const gone = (next: Isle): Isle => comes(from.kind === 'young' ? withArea(next,{ ...areaOf(next, from.area)!, brood: { ...areaOf(next, from.area)!.brood!, young: areaOf(next, from.area)!.brood!.young.filter((q) => q.key !== from.key) } }) : { ...next, crates: next.crates.filter((q) => q.key !== from.key) })
       if (stands) { const m = movedIn(area, stands, y, isle.day); return pay(gone(withArea(isle, m.area)), MOVE_IN.crateM - m.backM) }
       // The fence stays with the pen; whoever comes with a better one brings it.
       const now = housed(was!, y, isle.day), { [was!.id]: _care, ...attention } = area.site.attention, mine = 'care' in y ? y.care : undefined
       const next = gone(withArea(isle, { ...area, site: { ...area.site, attention: mine ? { ...attention, [was!.id]: mine } : attention, pens: area.site.pens.map((p) => (p === was ? now.pen : p)) } }))
-      const { fence: _fence, ...animal } = animalIn(area, was!)
+      const { fence: _fence, ...animal } = animalIn(area, was!), unrest = itsUnrest(isle, a.area, was!.id, tick)
       // It leaves without it, and is offered the like where it is set down (day-4, D224: MOSS stood behind bare wire again).
-      const crate: Crate = { key: isle.nextCrate, ...animal, ...(was!.fence === 'electric' && now.pen.fence === 'electric' ? { strong: true as const } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
+      const crate: Crate = { key: isle.nextCrate, ...animal, ...(unrest ? { unrest } : {}), ...(was!.fence === 'electric' && now.pen.fence === 'electric' ? { strong: true as const } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...next, crates: [...next.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM - now.backM)
     }
     case 'refill': {
@@ -512,7 +515,7 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
       if (!stands) return no({ code: 'unknown', id: a.pen })
       if (!fitsIn(stands.empty.pen, { species: a.species, genes })) return no({ code: 'other-size' })
       const n = newcomer(isle, a.species, area.site.nextId * 3 + a.area.length)
-      return pay({ ...withArea(isle, movedIn(area, stands, n.who, isle.day).area), bred: n.bred }, animalPriceM(isle, a.species))
+      return pay({ ...withItsUnrest(withArea(isle, movedIn(area, stands, n.who, isle.day).area), a.area, a.pen, null, tick), bred: n.bred }, animalPriceM(isle, a.species))
     }
     case 'young': {
       const y = area.brood?.young.find((q) => q.key === a.key)

@@ -14,6 +14,7 @@ import type { Case, CaseKind } from '../control/state.ts'
 import { stirredBy, trainStirs } from '../frontback/coasterRead.ts'
 import { reading } from '../frontback/hand.ts'
 import { buildingsOf, keepersAt, penById, sideOf, squareGap, type FbPark, type FbPen } from '../frontback/park.ts'
+import { lastSold } from '../frontback/sold.ts'
 
 /** Why an animal's unrest climbs: hunger, a ride's trains or its cabins, that it has killed, or its temper alone, behind wire or behind more. */
 export type Restless = 'hungry' | 'stirred' | 'cabins' | 'maneater' | 'wire' | 'strong'
@@ -80,8 +81,9 @@ const climbs = (h: Pick<Herd, 'park' | 'owed' | 'shut'>): readonly Stirs[] => st
  * no higher than a wire fence, however far it had got: the one that was owed stood past the top of the electric fence as well.
  */
 export function steppedOn(h: Pick<Herd, 'park' | 'unrest' | 'owed' | 'shut'>, months = 1 / UNREST.steps): Map<number, number> {
-  const now = new Map(climbs(h).map((s) => [s.pen, s]))
-  return new Map(h.park.pens.map((p) => { const was = h.unrest.get(p.id) ?? 0, s = now.get(p.id); return [p.id, s ? Math.max(0, Math.min(s.rise > 0 ? s.top + s.rise * UNREST.within : UNREST.height.wire, was + s.rise * months)) : was] }))
+  const now = new Map(climbs(h).map((s) => [s.pen, s])), sold = lastSold(h.park)?.pen
+  // One that was sold today and can be had back is no calmer for it.
+  return new Map([...h.park.pens, ...(sold ? [sold] : [])].map((p) => { const was = h.unrest.get(p.id) ?? 0, s = now.get(p.id); return [p.id, s ? Math.max(0, Math.min(s.rise > 0 ? s.top + s.rise * UNREST.within : UNREST.height.wire, was + s.rise * months)) : was] }))
 }
 
 /** One that will go, as it is kept now. */

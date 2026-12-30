@@ -444,7 +444,11 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
     case 'key': await k.press(q.get('k') ?? '', { delay: n('hold') || 80 }); break
     case 'keydown': await k.down(q.get('k') ?? ''); break
     case 'keyup': await k.up(q.get('k') ?? ''); break
-    case 'type': await k.type(q.get('t') ?? ''); break
+    // Asked with another name for them it typed nothing and said ok: a player took the handbook's search for broken (2026-12-29).
+    case 'type':
+      if (!q.get('t')) throw new Refusal('op=type needs the letters: t=fence')
+      await k.type(q.get('t')!)
+      break
     case 'wait': await page.waitForTimeout(n('ms')); break
     case 'reload':
       if (stepMode) await forgetSteps()

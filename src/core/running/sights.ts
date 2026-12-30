@@ -177,6 +177,8 @@ export function wayTo(park: FbPark, pen: number): readonly number[] {
   const s = sightsOf(park).find((x) => x.pen === pen)
   return s ? cellsTo(stepsTo(park, gateOf(park), true), s.front) : []
 }
+/** With a smaller share than this the hint says so of a place, in the zoo and on the island, and the best place is another where there is one. */
+export const FAR_WALK = 0.9
 /** The share of those who would come for one pen that can walk to it. */
 export function walkTo(park: FbPark, pen: number): number {
   const s = sightsOf(park).find((x) => x.pen === pen)

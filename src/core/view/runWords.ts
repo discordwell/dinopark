@@ -123,7 +123,7 @@ export const PEN_SAYS = {
   fed: 'Fed',
   /** `now`: guests in the last month. */
   notYet: (guests: number, now: number): string => `Not fed: keepers come after ${guests} guests (${now} now).`,
-  tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: too far from the lab. Build a keeper yard.'),
+  tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
   noLane: 'Not fed: no staff path reaches it.',
   noPath: 'Not fed: no path to its front.',
   shut: 'Closed briefly after the escape.',
@@ -169,6 +169,8 @@ export const CARD_WORDS = {
   /** Beside its price where it would do no more than the wire does. */
   wireDoes: (kind: string): string => `Wire holds a fed ${kind}`,
   crate: 'Move to another zone', here: 'Move within this zone',
+  /** Of its price: the ways to its new pen come to it. "$1.0M" stood here and "$1.2M" on the next button (2026-12-29). */
+  from: (m: string): string => `from ${m}`,
   /** It is in the hand at the press, and no more in a crate at once (2026-12-29). */
   crateDoes: 'Put away, it waits in a crate.',
   /** R425: one that runs on a range, off it and into the hand. */
@@ -187,6 +189,11 @@ export const CARD_WORDS = {
  * Beside what is in hand, before the click (R259): what the click costs in all, what it brings a day, whether a keeper gets
  * there and what guests would see.
  */
+/** Under a walk or a tunnel he lays or takes up himself. */
+export const LAY_SAYS = {
+  round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}, +${guests} guests`,
+  unfed: (names: string): string => `Leaves ${names} unfed.`,
+} as const
 export const HAND_SAYS = {
   costs: (m: number): string => `Costs $${m.toFixed(1)}M`,
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2). In words: of "$200K, +$90K a day" nobody could say whether it cost or brought (day-5, D179).

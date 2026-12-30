@@ -23,6 +23,8 @@ const heapI = new Int32Array(N * 4)
 /** Whether a tunnel can be dug through a square: not through water or rock. What stands there does not matter. */
 const digs = ({ terrain, about }: Dug, c: number): boolean => c >= 0 && (about?.undug ? !about.undug.has(c) : terrain[c] !== 'water' && terrain[c] !== 'ridge')
 type Dug = Pick<FbPark, 'terrain' | 'buildings' | 'laneParent' | 'below' | 'about'>
+/** Whether a tunnel can lie under a square: not through water, rock or the gorge. */
+export const isDug = (park: Dug, c: number): boolean => digs(park, c)
 /** Whether a tunnel lies under a square. */
 export const isBelow = (park: Pick<FbPark, 'below'>, c: number): boolean => c >= 0 && park.below !== undefined && park.below[c] !== -2
 /** The houses whose keepers go down with their cart: the yards, of which the laboratory is the first. */
@@ -263,6 +265,8 @@ export function prune(draft: Draft): void {
     else if (back >= 0) climb(keepLane, draft.laneParent, back)
   }
   for (const c of draft.walks ?? []) climb(keepPath, draft.pathParent, c)
+  for (const c of draft.byHand?.walk ?? []) climb(keepPath, draft.pathParent, c)
+  for (const c of draft.byHand?.tunnel ?? []) dig(c)
   for (const g of [...(draft.herd ? [draft.herd] : []), ...draft.grounds]) {
     if (g.front >= 0) climb(keepPath, draft.pathParent, g.front)
     if ('empty' in g && g.empty?.pen.tunnel) dig(doorSquare(g.empty.pen))
@@ -287,6 +291,27 @@ export function prune(draft: Draft): void {
     const path = isPath(k) && !p, lane = isLane(k) && !l
     draft.kind[c] = path && lane ? KIND.under : path ? KIND.path : lane ? KIND.lane : KIND.free
   }
+}
+
+/**
+ * Takes squares out of a network and joins what hung on them to the rest of it, wherever it still lies beside that; the squares that lie beside nothing any more are gone with them. What did not hang on
+ * them keeps its way, square for square. `parent`: as `pathParent` and `below` are. Gives back the squares that are gone.
+ */
+export function takeOut(parent: Int16Array, take: ReadonlySet<number>): readonly number[] {
+  const hangs = new Uint8Array(N), known = new Uint8Array(N), loose: number[] = [], gone: number[] = []
+  for (let c = 0; c < N; c++) if (parent[c] !== -2 && !known[c]) {
+    const way: number[] = []
+    let at = c
+    while (at >= 0 && !known[at] && !take.has(at) && parent[at] !== -2) { way.push(at); known[at] = 1; at = parent[at]! }
+    if (at >= 0 && (take.has(at) || hangs[at])) for (const w of way) hangs[w] = 1
+  }
+  for (const c of take) if (c >= 0 && parent[c] !== -2) { parent[c] = -2; gone.push(c) }
+  for (let c = 0; c < N; c++) if (hangs[c]) loose.push(c)
+  const open = loose.flatMap((c) => { for (let s = 4 * c; s < 4 * c + 4; s++) { const n = BESIDE[s]!; if (n >= 0 && parent[n] !== -2 && !hangs[n]) { parent[c] = n; return [c] } } return [] })
+  for (const c of open) hangs[c] = 0
+  for (let i = 0; i < open.length; i++) for (let s = 4 * open[i]!, end = s + 4; s < end; s++) { const n = BESIDE[s]!; if (n >= 0 && hangs[n]) { hangs[n] = 0; parent[n] = open[i]!; open.push(n) } }
+  for (const c of loose) if (hangs[c]) { parent[c] = -2; gone.push(c) }
+  return gone
 }
 
 const queue = new Int16Array(N)

@@ -7,7 +7,7 @@ import { esc } from '../builder/panels.ts'
 import { WORD_SIZES, STANDARD, change, hasBeen, hasLamp, settings, type Heard, type Settings } from './settings.ts'
 import { KEY_IDS, bound, keyName, keyOf, keySpec, keysPlain, type KeyId } from './keys.ts'
 import { SETTINGS_WORDS as W } from './settingsWords.ts'
-import { frontLayer } from './layer.ts'
+import { frontLayer, shutsBeside } from './layer.ts'
 import { KEPT } from './next.ts'
 import { stop } from './stopped.ts'
 
@@ -178,7 +178,7 @@ export function openSettings(host: SettingsHost = {}): void {
   window.addEventListener('mousedown', onButton, { capture: true })
   layer.addEventListener('contextmenu', onMenu)
   document.addEventListener('fullscreenchange', onFull)
-  back.addEventListener('click', (e) => { if (e.target === back && !asks) close() })
+  back.addEventListener('click', (e) => { if (e.target === back && !asks) shutsBeside(e, close) })
   const close = (): void => {
     keysPlain(false)
     window.removeEventListener('keydown', onKey, { capture: true })

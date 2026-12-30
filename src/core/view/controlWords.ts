@@ -35,6 +35,8 @@ export const REACH_IN = (name?: string): string => (name ? `reach ${name} in` : 
 export const TEAM_IS = { nobody: 'all hurt', till: 'back next alarm', gone: 'no answer', noWay: 'no route' } as const
 /** Under an animal, by what it is about: behind the keepers, asleep, or walking home by itself. */
 export const BEAST_IS = { follow: 'Following the keepers', asleep: 'Asleep', in: 'Returning to its pen' } as const
+/** Under one that is shot at with darts, while those that are in are too few (jobs-3, 2026-12-29: two dots beside the seconds said it, and he sent the guards on after one). */
+export const NEEDS_DARTS = (n: number): string => `needs ${n} darts`
 /** By a gate the pointer is on. */
 export const GATE_IS = { open: 'Shut it', shut: 'Open it', broken: 'Broken' } as const
 /** What the bill says of the deaths (R450): who, how many, and what could have been done, as a fact. No line praises him where nobody died. `team`: as its card has it. */

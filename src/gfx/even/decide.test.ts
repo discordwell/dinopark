@@ -4,7 +4,7 @@
  * at most one picture behind: so the slower of the two says how often there is a new one, and the page's own time and the browser's say only the page's.
  */
 import { describe, expect, it } from 'vitest'
-import { EVEN, begins, halts, interrupted, next, restOf, type Even, type Levers, type Rest, type Side, type Told } from './decide.ts'
+import { EVEN, begins, elsewhere, halts, interrupted, next, restOf, type Even, type Levers, type Rest, type Side, type Told } from './decide.ts'
 
 const LEVERS: Levers = { page: [1, 0.86, 0.74, 0.64, 0.55], card: [1, 0.8, 0.64, 0.5, 0.4] }
 interface Computer {
@@ -93,12 +93,33 @@ describe('as he plays', () => {
     back.slice(1).forEach((c, i) => expect(c.at - back[i]!.at).toBeGreaterThan(EVEN.ease))
     expect([r.even.page, r.even.card]).toEqual([0, 0])
   })
-  it('tries a step up that proved too much again only after twice as long, and then twice that', () => {
-    const r = played({ page: always(4), card: always(20), leaves: { card: [1, 0.8, 0.4, 0.3, 0.2] } }, 300), ups = r.changes.filter((c, i) => i > 0 && c.card < r.changes[i - 1]!.card).map((c) => c.at)
-    // The first of them all hold; from the first that does not on they are ever farther apart.
-    const apart = ups.slice(1).map((v, i) => v - ups[i]!)
-    apart.slice(1).forEach((v, i) => expect(v, JSON.stringify(ups)).toBeGreaterThan(apart[i]! * 1.5))
-    expect(apart.length).toBeGreaterThan(1)
+  it('tries a step up that proved too much once more, after longer, and then leaves it alone', () => {
+    const r = played({ page: always(4), card: always(20), leaves: { card: [1, 0.8, 0.4, 0.3, 0.2] } }, 300), ups = r.changes.filter((c, i) => i > 0 && c.card < r.changes[i - 1]!.card).map((c) => c.at), last = ups.slice(-3)
+    // The first of them all hold; the last two are the same step.
+    expect(last[2]! - last[1]!, JSON.stringify(ups)).toBeGreaterThan((last[1]! - last[0]!) * 1.5)
+    expect(r.changes.filter((c) => c.at > last[2]! + EVEN.blame), JSON.stringify(r.changes)).toEqual([])
+  })
+  /** Other programs come and go every ten seconds, for so many seconds; each takes its share of the computer while it is there. */
+  const busy = (until: number, by: number) => (s: number): number => (s < until && s % 20 >= 10 ? by : 1)
+  it.each<readonly [string, (by: (s: number) => number) => Computer]>([
+    ['the page', (by) => ({ page: (s) => 11 * by(s), card: always(4), tells: true })],
+    ['the page, the card not told of', (by) => ({ page: (s) => 11 * by(s), card: always(4) })],
+    ['the card', (by) => ({ page: always(4), card: (s) => 12 * by(s), tells: true })],
+    ['the card, not told of', (by) => ({ page: always(4), card: (s) => 12 * by(s) })],
+    ['both', (by) => ({ page: (s) => 11 * by(s), card: (s) => 11 * by(s), tells: true })],
+    ['both, and even thirty is hard', (by) => ({ page: (s) => 14 * by(s) * by(s), card: (s) => 9 * by(s), tells: true })],
+  ])('comes to rest while other programs come and go every ten seconds: %s', (_, computer) => {
+    const r = played(computer(busy(1e9, 1.8)), 300), late = r.changes.filter((c) => c.at > 100)
+    expect(late, JSON.stringify(r.changes)).toEqual([])
+  })
+  it('gives back what it had left alone when the load is plainly another for half a minute, and where he is somewhere else', () => {
+    // Another program is there for half a minute in each minute, long enough away for every step to be given back; at 400 s it is gone for good.
+    const r = played({ page: (s) => 11 * (s < 400 && s % 60 >= 30 ? 1.8 : 1), card: always(4), tells: true }, 600), left = r.each.find((e) => e.at >= 380)!.even, says = JSON.stringify(r.changes)
+    expect(left.given.page.left, says).not.toBe(null)
+    // Twice it had to be taken again; from then on it is let be, though there is room in every other half minute.
+    expect(r.changes.filter((c) => c.at > 160 && c.at < 400), says).toEqual([])
+    expect(r.even.page, says).toBe(0)
+    expect(elsewhere(left).given.page.left).toBe(null)
   })
   it('takes a step that did not help back, and tries the other side', () => {
     // It looks like the card, for the page is done early; but what holds the picture up is what the page asks for, and the page's steps are what helps.
