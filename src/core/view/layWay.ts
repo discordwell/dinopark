@@ -43,8 +43,12 @@ function doesTo(park: FbPark, after: FbPark): HandLine[] {
   ]
 }
 
-const planned = (park: FbPark, what: Lays, action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', `${LAYS_NAME[what]} ${small(out.priceM)}`), ...bridges(park, what, cells), ...doesTo(park, out.park)] : [no(park, action, out)] })
-const bridges = (park: FbPark, what: Lays, cells: readonly number[]): HandLine[] => { const n = what === 'path' ? cells.filter((c) => park.kind[c] === KIND.lane).length : 0; return n ? [line(null, LAY_SAYS.bridge(small(n * LAY.underpass)))] : [] }
+const planned = (park: FbPark, what: Lays, action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', `${LAYS_NAME[what]} ${small(out.priceM)}`), ...bridges(park, out.park, what, cells), ...doesTo(park, out.park)] : [no(park, action, out)] })
+/** What it costs to go over a staff path, and by a bridge only where one will stand: before a pen's platform or at a door there is no room for any, and the walk lies flat. */
+const bridges = (park: FbPark, after: FbPark, what: Lays, cells: readonly number[]): HandLine[] => {
+  const over = what === 'path' ? cells.filter((c) => park.kind[c] === KIND.lane) : [], stands = bridgesOf(after), up = over.filter((c) => stands.has(c)).length, flat = over.length - up
+  return [...(up ? [line(null, LAY_SAYS.bridge(small(up * LAY.underpass)))] : []), ...(flat ? [line(null, LAY_SAYS.over(small(flat * LAY.underpass)))] : [])]
+}
 /** The tunnel to a pen that stands; null where it has one already. */
 export function tunnelFor(park: FbPark, pen: number): LayPlan | null {
   const action: Action = { type: 'tunnel', id: pen }, out = act(park, action)

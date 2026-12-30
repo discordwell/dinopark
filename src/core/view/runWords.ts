@@ -196,6 +196,7 @@ export const LAY_SAYS = {
   unfed: (names: string): string => `Leaves ${names} unfed.`,
   /** jobs-4, 2026-12-30 (c 71, c 74): "$2.0M" for a path beside the yard where it was $200K elsewhere, and no word why. */
   bridge: (m?: string): string => `Bridge over a staff path${m === undefined ? '' : `: ${m}`}`,
+  over: (m: string): string => `Over a staff path: ${m}`,
 } as const
 export const HAND_SAYS = {
   /** What it is stands before its price, whatever is in the hand (jobs-4, 2026-12-30: "$300K" alone was taken for the way to a yard). */

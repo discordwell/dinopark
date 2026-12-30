@@ -6,7 +6,7 @@ import { reading } from '../../core/frontback/hand.ts'
 import { KIND, W, cellOf, doorSquare, isPath, newFbPark, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { bridgesOf } from '../../core/frontback/meadow.ts'
 import { isBelow, mouthsOf, roundWay } from '../../core/frontback/ways.ts'
-import { wayNamed } from '../../core/view/layWay.ts'
+import { layPlan, wayNamed } from '../../core/view/layWay.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createGardenHand, type GardenHand } from './gardenHand.ts'
 
@@ -90,7 +90,10 @@ it('a path that goes over a staff path says what that costs, and one that does n
     if (!said.startsWith('Path $')) continue
     const n = laid.filter((q) => lanes.includes(q)).length
     over += n
-    if (n) expect(said).toContain(`Bridge over a staff path: $${n}.0M`); else expect(said).not.toContain('Bridge')
+    // A bridge is promised where one will stand, and nowhere else (2026-12-30: "Bridge", and a flat walk lay across the road).
+    const said_ = (re: RegExp): number => Number(re.exec(said)?.[1] ?? 0), up = said_(/Bridge over a staff path: \$(\d+)\.0M/), { out } = layPlan(park, 'path', [c])!
+    expect(up + said_(/Over a staff path: \$(\d+)\.0M/)).toBe(n)
+    expect(out.ok && laid.filter((q) => lanes.includes(q) && bridgesOf(out.park).has(q)).length).toBe(up)
   }
   expect(over).toBeGreaterThan(0)
 })
