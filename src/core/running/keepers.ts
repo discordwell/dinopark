@@ -31,17 +31,18 @@ export function feeds(park: FbPark): Map<number, number[]> {
   return new Map([...out].map(([yard, list]) => [yard, list.sort((a, b) => a.steps - b.steps || a.pen - b.pen).map((p) => p.pen)]))
 }
 
-const goes = new WeakMap<FbPark, ReadonlyMap<number, readonly number[]>>()
-/** For every square of the back areas and the tunnels the pens whose food comes over it. */
-export function foodOver(park: FbPark): ReadonlyMap<number, readonly number[]> {
+type Food = ReadonlyMap<number, readonly number[]>
+const goes = new WeakMap<FbPark, { readonly back: Food; readonly below: Food }>()
+/** For every square of the back areas, and for every one of the tunnels, the pens whose food comes that way: both may lie on one square, one over the other. */
+export function foodOver(park: FbPark): { readonly back: Food; readonly below: Food } {
   let out = goes.get(park)
   if (out) return out
-  const by = new Map<number, number[]>()
+  const back = new Map<number, number[]>(), below = new Map<number, number[]>()
   for (const [yard, pens] of feeds(park)) for (const id of pens) {
-    const door = doorOf(park.buildings.find((b) => b.id === yard)!), pen = penById(park, id)!
+    const door = doorOf(park.buildings.find((b) => b.id === yard)!), pen = penById(park, id)!, by = pen.tunnel ? below : back
     for (const c of [door, ...way(park, door, keepersAt(pen))]) by.set(c, [...(by.get(c) ?? []), id])
   }
-  goes.set(park, (out = by))
+  goes.set(park, (out = { back, below }))
   return out
 }
 /** The lane cells from a door to a pen's back gate, for whoever walks there of his own accord (R410). */

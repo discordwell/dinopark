@@ -34,14 +34,15 @@ it('names whom food comes to over a square of the keepers\' own, from the yard\'
     const over = foodOver(park)
     for (const [yard, pens] of feeds(park)) for (const id of pens) {
       const pen = penById(park, id)!
-      expect(over.get(doorOf(park.buildings.find((b) => b.id === yard)!))).toContain(id)
-      expect(over.get(keepersAt(pen))).toContain(id)
+      const by = pen.tunnel ? over.below : over.back
+      expect(by.get(doorOf(park.buildings.find((b) => b.id === yard)!))).toContain(id)
+      expect(by.get(keepersAt(pen))).toContain(id)
       ways++
     }
     park.kind.forEach((k, c) => {
       const says = wayNamed(park, c, true)
-      if (says) expect(says[1]).toMatch(over.has(c) ? /^Feeds [A-Z]/ : /^Feeds nobody\.$/)
-      else expect(isBelow(park, c)).toBe(false)
+      if (isLane(k) || isBelow(park, c)) expect(says, `${c}`).not.toBeNull()
+      says?.forEach((text, i) => { if (i % 2) expect(text).toMatch((says[i - 1] === 'Tunnel' ? over.below : over.back).has(c) ? /^Feeds [A-Z]/ : /^Feeds nobody\.$/) })
       if (isLane(k)) expect(backBand(park).length).toBeGreaterThan(0)
     })
   }

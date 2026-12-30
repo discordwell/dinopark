@@ -72,21 +72,22 @@ export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): La
 }
 
 /** What a square of the keepers' own is called, for whoever points at it with nothing in his hand: a mouth of the tunnels or the door one comes up at, or a staff path; null for any other. (jobs-4, 2026-12-30: a click on either, and no word.) */
-/** And whom food comes to over it; `below`: the tunnels are shown, and every square over one is asked for. */
+/** And whom food comes to by it; `below`: the tunnels are shown, and the one under a staff path is named after that. */
 export function wayNamed(park: FbPark, c: number, below = false): readonly string[] | null {
-  const is = c < 0 ? null : wayIs(park, c, below)
-  return is === null ? null : [is, HAND_SAYS.feeds(namesOf((foodOver(park).get(c) ?? []).map((id) => penById(park, id)!.name)) || 'nobody')]
+  const is = c < 0 ? null : wayIs(park, c), under = below && isBelow(park, c) && is !== WAY_NAMES.tunnel, { back, below: dug } = foodOver(park)
+  const row = (name: string, by: typeof back): string[] => [name, HAND_SAYS.feeds(namesOf((by.get(c) ?? []).map((id) => penById(park, id)!.name)) || 'nobody')]
+  const all = [...(is === null ? [] : row(is, is === WAY_NAMES.tunnel ? dug : back)), ...(under ? row(WAY_NAMES.tunnel, dug) : [])]
+  return all.length ? all : null
 }
 /** Whom a yard feeds, by name; null for one that feeds nobody yet. */
 export function yardFeeds(park: FbPark, yard: number): string | null {
   const pens = feeds(park).get(yard)
   return pens ? HAND_SAYS.feeds(namesOf(pens.map((id) => penById(park, id)!.name))) : null
 }
-function wayIs(park: FbPark, c: number, below: boolean): string | null {
-  if (below && isBelow(park, c)) return WAY_NAMES.tunnel
+function wayIs(park: FbPark, c: number): string | null {
   const pen = park.pens.find((p) => p.tunnel && doorSquare(p) === c)
   if ((pen && isBelow(park, c)) || (mouthsOf(park).includes(c) && [0, 1, 2, 3].some((s) => isBelow(park, BESIDE[4 * c + s]!)))) return WAY_NAMES.tunnel
-  return isLane(park.kind[c]!) && !isPath(park.kind[c]!) ? WAY_NAMES.back : null
+  return isLane(park.kind[c]!) ? WAY_NAMES.back : null
 }
 
 /** Whether something of what he can take up lies on a square: a walk he laid, or a tunnel under it. */
