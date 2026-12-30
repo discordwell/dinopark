@@ -76,18 +76,18 @@ Home/all-round, 2026-12-30 (R460, R462):
 - **He lays both himself, too** (the owner, 2026-12-30: "you should be able to build a path over a tunnel"; "an option to place tunnels automatically"). A way that something needs lays itself: a pen's as it is set down, and a yard digs to every animal served from below that goes hungry within its reach. Beside that "Path" and "Tunnel" stand first on the garden's tray, in one hand: a click lays the cheapest way to where he points, a tunnel to the pen he points at; a pull goes on square by square and back again. "Remove" takes up for half, and says before whom it would leave unfed. What he laid stays when a pen beside it goes. By the hint he knows, before the last square, that the way round a pen closes and what that brings.
 - `TUNNELS.offered` (`src/core/data/frontBack.ts`) is off until tunnels have the look he asked for (R465). Off, no player has one, and the garden's tray has the roof that hides staff paths; on, the roof goes. `?tunnels=1` offers them before that.
 - Asked by machine: `tools/areas/advice.ts --tunnels`, no best place that another would beat; and laid, taken up, built and sold at random, every square leads home (`src/core/frontback/byHand.test.ts`).
-- **What it does to the first year, 2026-12-30.** 72 zoos and 32 islands of scripted players who take whatever pays, game by game against 306 (`tools/play/firstYear.ts`, `tools/play/allRound.ts`). Whoever changes the goals, the prices or the 30 % asks again.
+- **What it does to the first year, 2026-12-30.** 72 zoos and 32 islands of scripted players who take whatever pays, game by game against 311 (`tools/play/firstYear.ts`, `tools/play/allRound.ts`). Whoever changes the goals, the prices or the 30 % asks again.
 
 | | zoo | island |
 |---|---|---|
 | the walk all round has paid, middle pen | 13.7 months | 19.3 months |
-| paid within 24 months | 67 % | 62 % |
-| first year with tunnels | 22 % richer | 24 % richer |
+| paid within 24 months | 67 % | 61 % |
+| first year with tunnels | 26 % richer | 31 % richer |
 | first year without them | 4 % richer | the same |
-| 100, 440 and 1,040 guests in month | 2.0, 3.0, 5.4 (306: 2.0, 3.0, 6.1) | |
-| on the island before the year is out | 11 of 72 (306: 1) | |
+| 100, 440 and 1,040 guests in month | 2.0, 3.0, 5.4 (311: 2.0, 3.0, 6.1) | |
+| on the island before the year is out | 13 of 72 (311: 1) | |
 
-- Taken as it is, nothing is balanced out for it (the coordinating session, 2026-12-30): these players take every tunnel that pays, and a new player is far slower than they are.
+- Taken as it is, nothing is balanced out for it (the coordinating session, 2026-12-30, of 22 %, 24 % and 11 of 72, before a yard dug to whoever went hungry): these players take every tunnel that pays, and a new player is far slower than they are.
 
 ## From zone to zone
 
