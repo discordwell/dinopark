@@ -64,7 +64,7 @@ function turnedTo(from: number, to: number): number {
 export function stepDears(level: BreachLevel, b: BreachState, shot: boolean): BreachState {
   const gates = level.road?.shut
   if (gates === undefined || !gates.some((g) => g.dear !== undefined)) return b
-  const was = dearsOf(level, b), now = was.map((d) => (gates[d.gate]?.dear === undefined || d.does === 'gone' ? d : stepped(gates[d.gate]!, d, b, shot)))
+  const was = dearsOf(level, b), now = was.map((d) => (gates[d.gate]?.dear === undefined || d.does === 'gone' ? d : stepped(level, gates[d.gate]!, d, b, shot)))
   return b.dears !== undefined && now.every((d, i) => d === was[i]) ? b : { ...b, dears: now }
 }
 
@@ -75,9 +75,9 @@ const hunterBy = (b: BreachState, it: Vec2): boolean => bigOneNear(b) || b.actor
  * Behind an entrance of a zone he has seen to: without a call, he sees it or he does not. It is at the near end of its fence before him, goes the length of it beside him, and looks after him. It has come once it has been beside him; one that
  * something drove off before that comes on a later road.
  */
-function goesAlong(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
+function goesAlong(level: BreachLevel, g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
   const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined, flees = shot || !nothingAfterHim(b) || hunterBy(b, d.at), by = DEAR.by
-  if (d.does === 'waits') return away > by.comes || !onFoot || flees || heartUp(b) ? d : { ...d, does: 'comes', since: b.tick }
+  if (d.does === 'waits') return away > by.comes || !onFoot || flees || heartUp(level, b) ? d : { ...d, does: 'comes', since: b.tick }
   if (d.does === 'goes' || d.does === 'runs') {
     const home = waitsAt(g).at, does = shot ? 'runs' : d.does
     return distance(d.at, home) < 0.6 ? { ...d, does: 'gone', since: b.tick } : goesOn(g, does === d.does ? d : { ...d, does, since: b.tick }, home, does === 'runs' ? DEAR.pace.runs : DEAR.pace.walks)
@@ -118,11 +118,11 @@ function goesOn(g: ShutGate, d: DearNight, to: Vec2, most: number): DearNight {
   return { ...on, facing, at: byGate(g, p.x, Math.min(S.front - 1.2, Math.max(-S.deep + 1, p.z))), pace }
 }
 
-function stepped(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
-  if (g.near === true) return goesAlong(g, d, b, shot)
+function stepped(level: BreachLevel, g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
+  if (g.near === true) return goesAlong(level, g, d, b, shot)
   const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined
   if (d.does === 'waits') {
-    if (away > DEAR.calls || !onFoot || shot || !nothingAfterHim(b) || heartUp(b)) return d
+    if (away > DEAR.calls || !onFoot || shot || !nothingAfterHim(b) || heartUp(level, b)) return d
     if (d.called === undefined) return { ...d, called: b.tick }
     return away <= DEAR.comes && b.tick - d.called > 1.5 * TICK_HZ ? { ...d, does: 'comes', since: b.tick } : d
   }

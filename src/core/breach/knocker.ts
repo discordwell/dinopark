@@ -21,7 +21,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { rayHit } from '../geom/shapes.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { furnitureBoxes, furnitureOf, rightOf, sidesOf } from './roomFurniture.ts'
-import { clearBelow, hallBoxes, hallPoint, hatchOfPen, inTheRoom, panelBox, tunnelLegs } from './roomPlace.ts'
+import { clearBelow, hallBoxes, hallPoint, wayOf, inTheRoom, panelBox, tunnelLegs } from './roomPlace.ts'
 import { alongTunnel, thingsIn } from './tunnelHappens.ts'
 
 type Below = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'pipe'>
@@ -38,11 +38,13 @@ export function withHallPipe(level: BreachLevel, late: number): BreachLevel {
 /** From how many of a hall's doors, a step inside them, nothing that stands on its floor is before a place on its wall, however low it may be. */
 export function doorsThatSee(room: ZoneRoom, { at, front }: PipePlace): number {
   const p = add(at, scale(front, 0.3)), stands = [...hallBoxes(room), ...furnitureBoxes(room), panelBox(room)]
-  return room.hatches.filter((h) => {
+  return room.ways.filter((h) => {
     const [a, b] = tunnelLegs(h)[0]!, from = add(a, scale(sub(a, b), 1.5 / Math.max(1e-6, distance(a, b)))), way = sub(p, from)
     return stands.every(({ min, max }) => rayHit({ kind: 'box', min, max }, from, way, 1) === null)
   }).length
 }
+/** To be in sight of all a hall's doors weighs as it did when it had so many. */
+const SEEN_OF = 5
 function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
   const { at } = room.room, H = K.hall, things = furnitureOf(room), drawn = (H.drawn as Partial<Record<string, readonly (Vec2 & { readonly r: number })[]>>)[room.hall!] ?? []
   let best: (PipePlace & { readonly off: number }) | null = null
@@ -55,9 +57,9 @@ function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
       if (drawn.some((d) => distance(hallPoint(room, d), p) < d.r)) continue
       const before = (out: number, by = 0): Vec2 => add(add(p, scale(o, -out)), scale(along, by))
       if (![before(0.5), before(0.5, 0.45), before(0.5, -0.45), before(1), before(1.5)].every((q) => clearBelow(room, q))) continue
-      if (room.hatches.some((h) => distance(h.mouth, p) < H.door) || distance(room.lever.at, p) < H.terminal || (other !== null && distance(other, p) < H.other)) continue
+      if (room.ways.some((h) => distance(h.mouth, p) < H.door) || distance(room.lever.at, p) < H.terminal || (other !== null && distance(other, p) < H.other)) continue
       // Not far from the terminal, which he comes for, and in sight from the doors.
-      const place = { at: p, front: scale(o, -1) }, off = Math.abs(distance(room.lever.at, p) - H.best) - H.sight * doorsThatSee(room, place)
+      const place = { at: p, front: scale(o, -1) }, off = Math.abs(distance(room.lever.at, p) - H.best) - (H.sight * SEEN_OF * doorsThatSee(room, place)) / room.ways.length
       if (best === null || off < best.off - 1e-6) best = { ...place, off }
     }
   }
@@ -66,9 +68,9 @@ function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
 
 /** Where the pipe stands that he is with, its back to the wall, and the way its front looks (a step); seconds since the first knock, null: not yet; whether it is a hall's. Null: there is none here. */
 export function pipeIn(level: BreachLevel, b: Below): (PipePlace & { readonly since: number | null; readonly hall: boolean }) | null {
-  const h = hatchOfPen(level, b.player.underground), hatch = b.rooms?.below?.at
+  const h = wayOf(level, b.player.underground), hatch = b.rooms?.below?.at
   if (h === null) return null
-  const room = level.rooms![h.zone]!, tunnel = hatch === undefined ? undefined : room.hatches[hatch], t = tunnel === undefined ? undefined : thingsIn(b, hatch!).find((x) => x.what === 'knock')
+  const room = level.rooms![h.zone]!, tunnel = hatch === undefined ? undefined : room.ways[hatch], t = tunnel === undefined ? undefined : thingsIn(b, hatch!).find((x) => x.what === 'knock')
   // Once he has been answered elsewhere nobody knocks in a hall any more.
   const p = level.hallPipe?.zone !== h.zone || b.pipe?.away === true ? undefined : level.hallPipe
   // One that waits for him down a tunnel whose door stands open behind him does not take the hall's from him.

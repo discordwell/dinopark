@@ -9,10 +9,11 @@ export default define('gate.wicket', (press, variant) => {
     tread = '#9c9a7b',
     rubber = '#192b2b'
   m.surface = tile.armour
-  m.box(tread, 0, 0.052, 0, 2, 0.104, 1.55)
-  m.disc('#a29f75', 0, 0.014, 0, 1.06, 2.74, 15, 0.078)
+  m.box(tread, 0, 0.052, 0.24, 2, 0.104, 1.07)
+  // The sill and the worn ground before it lie outside: into a sunk pen the ground goes down from the frame, and they hung in the air over that (2026-12-30).
+  m.disc('#a29f75', 0, 0.014, 0.98, 1.06, 1.76, 15, 0.078)
   for (const s of sides) {
-    for (let j = 0; j < 3; j++) m.box(ink, 0, 0.107, s * (0.49 + 0.104 * j), 1.66, 0.012, 0.044)
+    if (s === 1) for (let j = 0; j < 3; j++) m.box(ink, 0, 0.107, 0.49 + 0.104 * j, 1.66, 0.012, 0.044)
     m.surface = tile.enamel
     m.box(sea, 3.76 * s, 1.5, 0, 0.48, 3, 0.31)
     m.surface = tile.wicket

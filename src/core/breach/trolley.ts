@@ -3,11 +3,11 @@
  * stays where he leaves it for the rest of the night. It belongs to a tunnel by its pen; where it is, it is by its metres along that tunnel from the hall's door, the way
  * everything below is counted (rails.ts). What is over him is the area's own animals, by their own minds: they hear it as they hear a thing that fell (animals/prowl.ts goesAlong).
  */
-import type { Actor, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
+import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
-import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import type { TrolleyNight, HallWay, ZoneRoom } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { TROLLEY as T, TROLLEY_BODY as BODY, type RideHappens } from '../data/trolley.ts'
@@ -19,8 +19,7 @@ import { createRng } from '../rng.ts'
 import { bringsNear, goesAlong } from './animals/prowl.ts'
 import { stride, wrapAngle } from './player.ts'
 import { cornerOf, railAt, railed, railEnds, railSide as side, ridden, trolleyAt, trolleyOf, wayFrom } from './rails.ts'
-import { hatchOfPen, zoneBelow } from './roomPlace.ts'
-import { waitAt } from './rooms.ts'
+import { wayOf, zoneBelow } from './roomPlace.ts'
 import { inTunnel, tunnelMetres } from './tunnelHappens.ts'
 
 const P = T.pace
@@ -42,7 +41,7 @@ function deck(level: BreachLevel, b: BreachState, room: ZoneRoom): RideHappens[]
 }
 
 /** What will happen on the ride that begins at `t`, and where along the tunnel. */
-function dealt(level: BreachLevel, b: BreachState, room: ZoneRoom, h: ZoneHatch, t: TrolleyNight): TrolleyNight['happens'] {
+function dealt(level: BreachLevel, b: BreachState, room: ZoneRoom, h: HallWay, t: TrolleyNight): TrolleyNight['happens'] {
   const ends = railEnds(h), left = t.way > 0 ? ends[1] - t.metres : t.metres - ends[0], corner = cornerOf(h)
   if (left < T.ride * 2.5) return undefined
   for (const what of deck(level, b, room)) {
@@ -59,10 +58,10 @@ function dealt(level: BreachLevel, b: BreachState, room: ZoneRoom, h: ZoneHatch,
 
 /** One stands in each long tunnel by the end he comes in at, from the moment he can see down it (after stepTunnels, which knows). */
 export function layTrolley(level: BreachLevel, b: BreachState): BreachState {
-  const room = zoneBelow(level, b.player), at = b.rooms?.below?.at, seen = at === undefined ? undefined : room?.hatches[at]
-  if (room === undefined || seen === undefined || !railed(room, seen) || trolleyOf(b, seen.pen) !== undefined) return b
+  const room = zoneBelow(level, b.player), at = b.rooms?.below?.at, seen = at === undefined ? undefined : room?.ways[at]
+  if (room === undefined || seen === undefined || !railed(room, seen) || trolleyOf(b, seen.id) !== undefined) return b
   const here = inTunnel(room, b.player.at), ends = railEnds(seen), byDoor = here === null || here.metres < tunnelMetres(seen) / 2
-  return { ...b, rooms: { ...b.rooms!, trolleys: [...(b.rooms!.trolleys ?? []), { pen: seen.pen, metres: byDoor ? ends[0] + 0.5 : ends[1] - 0.5, pace: 0, way: byDoor ? 1 : -1, rolled: 0 }] } }
+  return { ...b, rooms: { ...b.rooms!, trolleys: [...(b.rooms!.trolleys ?? []), { pen: seen.id, metres: byDoor ? ends[0] + 0.5 : ends[1] - 0.5, pace: 0, way: byDoor ? 1 : -1, rolled: 0 }] } }
 }
 
 /** One tick of all of them, before he moves. `pressed`: E went down on this tick at one of them. */
@@ -75,11 +74,11 @@ export function stepTrolleys(level: BreachLevel, given: BreachState, input: Firs
 }
 
 const put = (b: BreachState, t: TrolleyNight): BreachState => ({ ...b, rooms: { ...b.rooms!, trolleys: b.rooms!.trolleys!.map((x) => (x.pen === t.pen ? t : x)) } })
-const say = (events: GameEvent[], h: ZoneHatch, t: TrolleyNight, what: Extract<GameEvent, { kind: 'trolley' }>['what'], hard = 0): void => void events.push({ kind: 'trolley', what, at: railAt(h, t.metres).at, hard })
+const say = (events: GameEvent[], h: HallWay, t: TrolleyNight, what: Extract<GameEvent, { kind: 'trolley' }>['what'], hard = 0): void => void events.push({ kind: 'trolley', what, at: railAt(h, t.metres).at, hard })
 
 /** E at one: he takes the bar, swinging it over to him where it stands at the other end; or he steps off, or jumps. */
 function handAt(level: BreachLevel, b: BreachState, room: ZoneRoom, events: GameEvent[]): BreachState {
-  const u = trolleyAt(level, b), h = u === null ? undefined : room.hatches.find((x) => x.pen === u.pen), t = u === null ? undefined : trolleyOf(b, u.pen)
+  const u = trolleyAt(level, b), h = u === null ? undefined : room.ways.find((x) => x.id === u.pen), t = u === null ? undefined : trolleyOf(b, u.pen)
   if (u === null || h === undefined || t === undefined) return b
   if (u.does === 'leaves') {
     // 619: a second press, before he has seen that the first had him on it.
@@ -99,7 +98,7 @@ function handAt(level: BreachLevel, b: BreachState, room: ZoneRoom, events: Game
 }
 
 /** 619: the places he goes by to its board from `you`, `metres` along the tunnel, round it by the side it leaves open; none: he is as good as there. */
-function roundTo(h: ZoneHatch, t: TrolleyNight, you: Vec2, metres: number): readonly Vec2[] {
+function roundTo(h: HallWay, t: TrolleyNight, you: Vec2, metres: number): readonly Vec2[] {
   const board = railAt(h, onBoard(t)).at, off = -(BODY.wide / 2 + PLAYER.radius)
   const beside = (m: number): Vec2 => { const { at, dir } = railAt(h, m); return add(at, scale(side(dir), off)) }
   // So far past its board, the way it goes, he is still beside it or before it.
@@ -115,7 +114,7 @@ function goingRound({ at, by }: { readonly at: Tick; readonly by: readonly Vec2[
 }
 
 /** He is off it, behind it, on his feet or on a knee. */
-function offIt(b: BreachState, h: ZoneHatch, t: TrolleyNight, jumped: boolean): BreachState {
+function offIt(b: BreachState, h: HallWay, t: TrolleyNight, jumped: boolean): BreachState {
   const { ride: _ride, ...rooms } = b.rooms!, at = railAt(h, behind(t)).at
   return { ...b, rooms, player: { ...b.player, at, ...(jumped ? { landed: { at: b.tick, metres: 1.3 } } : {}) } }
 }
@@ -126,7 +125,7 @@ export const ofFull = (pace: number): number => Math.min(1, pace / P.middle.meet
 /** Its paces on this ride: the night's first, or one after it. */
 const pacesOf = (t: TrolleyNight): { readonly top: number; readonly most: number; readonly eases: number; readonly meets: number; readonly gathers: number } => (t.again === true ? P.again : { ...P.middle, top: P.top, gathers: P.gathers })
 /** 463: how fast it runs at most where it is: falling away in the middle, and eased by the first board, a corner, and what happens on this ride. */
-function runsAt(b: BreachState, h: ZoneHatch, t: TrolleyNight): number {
+function runsAt(b: BreachState, h: HallWay, t: TrolleyNight): number {
   const M = pacesOf(t), [first, last] = railEnds(h), corner = cornerOf(h), w = t.happens, to = (m: number): number => (m - t.metres) * t.way
   const eased = (at: number, metres: number): number => Math.min(M.most, Math.sqrt(at * at + 2 * M.eases * Math.max(0, metres)))
   const turns = corner === null || to(corner.metres) < 0 ? Infinity : to(corner.metres) - corner.radius - P.corner.metres
@@ -143,7 +142,7 @@ const beginsBefore = (what: RideHappens): number => (what === 'sacks' ? 26 : wha
 
 /** One that rolls, with him on it or without him. */
 function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: FirstPersonInput, events: GameEvent[]): BreachState {
-  const h = hatchOfPen(level, t.pen)!.at, ride = given.rooms!.ride?.pen === t.pen ? given.rooms!.ride : undefined, dt = TICK_SECONDS, on = ride !== undefined && ago(given, ride.since) >= T.onSeconds
+  const h = wayOf(level, t.pen)!.at, ride = given.rooms!.ride?.pen === t.pen ? given.rooms!.ride : undefined, dt = TICK_SECONDS, on = ride !== undefined && ago(given, ride.since) >= T.onSeconds
   if (ride !== undefined && !on) return given
   let b = given, pace = t.pace
   const most = runsAt(given, h, t), { gathers, eases } = pacesOf(t)
@@ -193,7 +192,7 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
 }
 
 /** The one thing of this ride: it begins as he comes to its place at a pace that makes something of it. */
-function happensOn(level: BreachLevel, b: BreachState, h: ZoneHatch, t: TrolleyNight, events: GameEvent[]): BreachState {
+function happensOn(level: BreachLevel, b: BreachState, h: HallWay, t: TrolleyNight, events: GameEvent[]): BreachState {
   const w = t.happens
   const before = w === undefined ? 0 : beginsBefore(w.what)
   if (w === undefined || w.since !== undefined || (t.metres - w.metres) * t.way < -before || t.pace < 2.5) return b
@@ -201,25 +200,24 @@ function happensOn(level: BreachLevel, b: BreachState, h: ZoneHatch, t: TrolleyN
   const begun = put({ ...b, rooms: { ...b.rooms!, below: { ...below, rode: [...(below.rode ?? []), w.what], ...(w.what === 'steam' || w.what === 'phone' ? { met: [...below.met, w.what] } : {}) } } }, { ...t, happens: { ...w, since: b.tick } })
   events.push({ kind: 'trolley', what: 'happens', of: w.what, at: railAt(h, t.metres).at, hard: 0 })
   // 392: a telephone he drives by rings on, on the wall as on foot, till he comes back and answers it.
-  if (w.what === 'phone') { const zone = hatchOfPen(level, h.pen)!.zone, now = begun.rooms!.below!; return { ...begun, rooms: { ...begun.rooms!, below: { ...now, things: [...now.things, { hatch: level.rooms![zone]!.hatches.findIndex((x) => x.pen === h.pen), what: 'phone', metres: w.metres, out: true, since: b.tick }] } } } }
+  if (w.what === 'phone') { const zone = wayOf(level, h.id)!.zone, now = begun.rooms!.below!; return { ...begun, rooms: { ...begun.rooms!, below: { ...now, things: [...now.things, { way: level.rooms![zone]!.ways.findIndex((x) => x.id === h.id), what: 'phone', metres: w.metres, out: true, since: b.tick }] } } } }
   return w.what === 'ahead' ? sentAhead(level, begun, h, t) : begun
 }
 
 /** A pair runs over him to the hatch he goes to, and waits there: the nearest that is about nothing; where none is near, one of the area's is set down so far off, unseen, for he is under the ground. */
-function sentAhead(level: BreachLevel, b: BreachState, h: ZoneHatch, t: TrolleyNight): BreachState {
+function sentAhead(level: BreachLevel, b: BreachState, h: HallWay, t: TrolleyNight): BreachState {
   // Going to the hall's door it has no hatch to be at: it goes over him and on.
   if (t.way < 0) return b
   const A = T.happens.ahead, came = bringsNear(level, b, { ...h.at, y: groundAt(level, h.at) }, A.within, A.brought)
   if (came === null) return b
-  const x = hatchOfPen(level, h.pen)!, who = came.state.actors.filter((a: Actor) => a.pack === came.pack && a.mode !== 'dead')
-  return waitAt(level, came.state, { zone: x.zone, hatch: x.hatch, h: x.at }, who, tickOf(b.tick + Math.round((A.waits + (Math.abs(tunnelMetres(h) - t.metres) / P.top) * 1.3) * TICK_HZ)))
+  return came.state
 }
 
 /** He is carried: where the board is, his look his own but turned with it round the corner. Null: he rides nothing. */
 export function trolleyStep(level: BreachLevel, b: BreachState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } | null {
   const t = ridden(b)
   if (t === undefined) return null
-  const h = hatchOfPen(level, t.pen)!.at, m = onBoard(t), now = railAt(h, m), was = railAt(h, m - t.way * t.pace * dt), ride = b.rooms!.ride!
+  const h = wayOf(level, t.pen)!.at, m = onBoard(t), now = railAt(h, m), was = railAt(h, m - t.way * t.pace * dt), ride = b.rooms!.ride!
   const { yaw, pitch, sprintLeft } = stride(b.player, { ...input, moveX: 0, moveZ: 0, sprint: false }, dt)
   const turn = wrapAngle(exact.atan2(-now.dir.x, -now.dir.z) - exact.atan2(-was.dir.x, -was.dir.z))
   // As he gets on he comes round to look along it; from then on his look is his own.
@@ -233,7 +231,7 @@ export function trolleyStep(level: BreachLevel, b: BreachState, input: FirstPers
 export function roundTrolley(level: BreachLevel, b: Pick<BreachState, 'rooms'>, was: Vec2, player: PlayerState): PlayerState {
   const room = zoneBelow(level, player)
   if (b.rooms?.trolleys === undefined || b.rooms.ride !== undefined || room === undefined) return player
-  const here = inTunnel(room, player.at), h = here === null ? undefined : room.hatches[here.hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
+  const here = inTunnel(room, player.at), h = here === null ? undefined : room.ways[here.way], t = h === undefined ? undefined : trolleyOf(b, h.id)
   if (h === undefined || t === undefined) return player
   const { at, dir } = railAt(h, t.metres), out = side(dir), r = PLAYER.radius
   const off = (p: Vec2): readonly [number, number] => { const d = sub(p, at); return [Math.abs(d.x * dir.x + d.z * dir.z), d.x * out.x + d.z * out.z] }

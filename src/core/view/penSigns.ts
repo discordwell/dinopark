@@ -67,7 +67,7 @@ export function penSignsOf(level: BreachLevel, still: readonly EntityView[]): Pe
 
 /** By the half door of a heart's stall the name of whose it is (R370): who sleeps in it, or who is out tonight and has left it empty. */
 function stallSigns(level: BreachLevel, pens: readonly PaperPen[]): PenSignView[] {
-  return (level.rooms ?? []).flatMap((r) => r.hatches).flatMap((h): PenSignView[] => {
+  return (level.rooms ?? []).flatMap((r) => r.pens).flatMap((h): PenSignView[] => {
     const pen = h.whose === undefined ? undefined : pens.find((p) => p.id === (h.whose!.pen as number))
     if (pen === undefined) return []
     const { at, outside, inside } = h.gate, long = distance(outside, inside), out = { x: (outside.x - inside.x) / long, z: (outside.z - inside.z) / long }

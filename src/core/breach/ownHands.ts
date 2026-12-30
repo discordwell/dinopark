@@ -297,8 +297,8 @@ function falls(b: BreachState, t: HandsTick, events: GameEvent[]): BreachState {
 // ---------------------------------------------------------------- what he took up goes in by itself (R381)
 
 /** Rounds he has just taken up, with his revolver empty and nothing near him that he could know of: his hands put them in as soon as they are done looking at them (`what`: tookFor). */
-export function fillsWith(b: BreachState, what: LooseRounds['what']): BreachState {
-  if (!FILLS.on || b.hands === undefined || b.mapNight === undefined || b.hands.loose === 0 || heartUp(b)) return b
+export function fillsWith(level: BreachLevel, b: BreachState, what: LooseRounds['what']): BreachState {
+  if (!FILLS.on || b.hands === undefined || b.mapNight === undefined || b.hands.loose === 0 || heartUp(level, b)) return b
   const { revolver, rifle } = gunRounds(b)
   return revolver > 0 ? b : { ...b, hands: { ...b.hands, fills: { from: b.tick + ticks(tookFor(what)), back: b.mapNight.gun === 'rifle' && (rifle ?? 0) > 0 ? 'rifle' : 'pistol' } } }
 }
@@ -307,13 +307,13 @@ export function fillsWith(b: BreachState, what: LooseRounds['what']): BreachStat
  * One tick of that: the revolver comes to hand, is opened, filled and shut, and the gun he had before comes back. Either gun asked for by its key, it is his own business again; anything else he
  * wants, or something near, and the cylinder shuts on what is in it, and his hands go back to the rest a little later, once it is quiet (FILLS.againSeconds).
  */
-export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
+export function fillsOn(level: BreachLevel, b: BreachState, given: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
   const h = b.hands, gun = b.mapNight?.gun
   if (h?.fills === undefined || h.swap !== undefined || b.bottles?.held !== undefined) return [b, given]
   const { fills, ...without } = h, live = gunRounds(b).revolver, room = h.loose > 0 && live < h.chambers.length
   if (given.swap === true || given.open === true) return [{ ...b, hands: without }, given]
   const shoots = given.aim === true || given.fire, sits = b.player.jeep === undefined ? undefined : b.jeeps?.[b.player.jeep.id]
-  const elsewhere = shoots || given.sprint || given.use || given.map === true || h.binding !== undefined || h.arm !== undefined || sits?.runs === true || heartUp(b)
+  const elsewhere = shoots || given.sprint || given.use || given.map === true || h.binding !== undefined || h.arm !== undefined || sits?.runs === true || heartUp(level, b)
   if (!elsewhere && room && b.tick >= fills.from) return [b, gun === 'pistol' ? { ...given, open: true } : { ...given, swap: true }]
   if (!elsewhere && room && h.open === 0) return [b, given]
   if (h.open > 0) return [h.looked < 0 ? b : { ...b, hands: { ...h, looked: -1 } }, given]
@@ -348,7 +348,7 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
     return { ...b, hands: { ...b.hands, treats: TREATS.bag, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
   }
   events.push({ kind: 'roundsTaken', what, rounds, at })
-  return fillsWith({ ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }, what)
+  return fillsWith(level, { ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }, what)
 }
 
 /** Use pressed at what cannot be used: it answers, and the hand knows it from then on. Null: none there. */

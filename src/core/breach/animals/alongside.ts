@@ -26,7 +26,7 @@ import { feetOf, groundAt, spotOf } from '../../ground/world.ts'
 import { fitOf, HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
 import { tickOf } from '../../ids.ts'
 import { onRails } from '../coasters.ts'
-import { hatchOfPen, keptPenOf, penGround } from '../roomPlace.ts'
+import { penOf, keptPenOf, penGround } from '../roomPlace.ts'
 import { besideCar } from '../seat.ts'
 import { bigComesTo } from './bigWay.ts'
 import type { KeptPlace } from './holders.ts'
@@ -139,7 +139,7 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
   const { tick, player } = input, trains = input.trains ?? []
   if (!trains.some((t) => t.moves) && !minds.some((m) => m.runs !== undefined)) return minds
   const say = (m: PairMind, a: Actor | undefined, what: Extract<BreachEvent, { kind: 'prowl' }>['what']): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
-  const penOf = (m: PairMind): Bounds | null => { const pen = roundOf(level, m)!.pen; return pen === undefined ? null : penGround(level, level.rooms![pen.zone]!.hatches[pen.hatch]!) }
+  const penOf = (m: PairMind): Bounds | null => { const pen = roundOf(level, m)!.pen; return pen === undefined ? null : penGround(level, level.rooms![pen.zone]!.pens[pen.n]!) }
   const outOfReach = (m: PairMind): boolean => player.up !== undefined || pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
   /** It comes to where it last heard the train, stands there and looks round, and goes home. */
   const comesTo = (m: PairMind, lead: Actor, stays?: number): PairMind => {
@@ -219,7 +219,7 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
 
 /** One tick of one of a pair that goes with a train; `walk` takes it a step down a way (prowl.ts `down`). */
 export function runOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
-  const r = mind.runs!, round = roundOf(level, mind)!, pen = round.pen === undefined ? null : penGround(level, level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!)
+  const r = mind.runs!, round = roundOf(level, mind)!, pen = round.pen === undefined ? null : penGround(level, level.rooms![round.pen.zone]!.pens[round.pen.n]!)
   const inMode = (x: Actor, prowl: Prowling): Actor => ({ ...x, mode: 'prowl', timer: 0, prowl })
   const since = (does: Prowling['does']): Tick => (a.prowl?.does === does ? a.prowl.since : tick)
   const looks = (): Actor => inMode({ ...a, facing: turn(a.facing, yawOf(a.at, r.train)) }, { does: 'looks', since: since('looks'), stage: 3 })
@@ -286,7 +286,7 @@ export function trainWakes(level: BreachLevel, b: BreachState, trains: readonly 
   const zones = b.rooms.zones.map((zone, z) => {
     let woke = false
     const risen = zone.risen.map((r, i) => {
-      const h = level.rooms![z]!.hatches[i]!
+      const h = level.rooms![z]!.pens[i]!
       if (r !== null || h.keeps === undefined || h.stall !== undefined) return r
       const lead = b.actors.find((a) => a.mode !== 'dead' && keptPenOf(level, a)?.at === h)
       if (lead === undefined || trainAt(level, trains, h.pen, lead) === null) return r
@@ -302,7 +302,7 @@ export function trainWakes(level: BreachLevel, b: BreachState, trains: readonly 
 /** Where a pen's one large animal goes for a train that it answered by day: along its fence with it, or to where it stood and looked; null when there is none. */
 export function trainPlace(level: BreachLevel, trains: readonly Rumble[] | undefined, a: Actor): KeptPlace | null {
   if (a.pen === null || !trains?.some(calls)) return null
-  const h = hatchOfPen(level, a.pen)?.at, found = h === undefined || h.stall !== undefined || h.hold === 'out' ? null : trainAt(level, trains, a.pen, a)
+  const h = penOf(level, a.pen)?.at, found = h === undefined || h.stall !== undefined || h.hold === 'out' ? null : trainAt(level, trains, a.pen, a)
   if (found === null) return null
   const box = penGround(level, h!)
   const { t, answer } = found, runs = answer.does === 'charges' || answer.does === 'runs' || answer.does === 'races'

@@ -12,14 +12,14 @@ const heard = (act: BreachAct) => {
   return scene
 }
 
-it('a tunnel sounds of steel underfoot and the room of concrete, and both know the hatches overhead', () => {
+it('a tunnel sounds of steel underfoot and the room of concrete, and both say which it is', () => {
   const { act } = fromCheckpoint(oneNight('compact'))
   for (const room of act.level.rooms!) {
-    const h = room.hatches[0]!
-    const at = (p: { x: number; z: number }, below: boolean): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x: p.x, z: p.z }, inside: null, underground: below ? h.pen : null } } })
+    const h = room.ways[0]!
+    const at = (p: { x: number; z: number }, below: boolean): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x: p.x, z: p.z }, inside: null, underground: below ? h.id : null } } })
     expect(heard(at(h.at, false)).below).toBeUndefined()
     expect(heard(at(h.at, true)).surface).toBe('grille')
-    expect(heard(at(h.at, true)).below).toEqual({ inRoom: false, hatches: room.hatches.map((x) => ({ x: x.at.x, z: x.at.z })) })
+    expect(heard(at(h.at, true)).below).toMatchObject({ inRoom: false })
     expect(heard(at(room.lever.at, true)).surface).toBe('paving')
     expect(heard(at(room.lever.at, true)).below?.inRoom).toBe(true)
   }

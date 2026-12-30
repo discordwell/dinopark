@@ -1,9 +1,7 @@
 /**
- * The keeper rooms of the one night (R228, R234 to R236; docs/design/round-11/rooms.md, round-13/night-rules.md): the park's pens in
- * zones, each with a room under it that is reached by a hatch in one of its pens, and in it the sensor the town's gate waits
- * for. In the level (`BreachLevel.rooms`): each pen has a fence that stands whole with a keeper's gate in it that opens from
- * either side, or a broken one; a round steel hatch; and a tunnel from the hatch's ladder to the room. How a pen spends the
- * night is `PenHold`. Laid by the one night alone (src/core/breach/zones.ts); every number is in src/core/data/room.ts.
+ * The keepers' halls of the night and the pens about them (R228, R234 to R236, R465; docs/design/round-11/rooms.md, round-13/night-rules.md). A hall lies below ground, behind one door in the wall of his tunnel at a yard (`HallWay`); in it is the
+ * sensor the gate waits for. Each pen of its zone has a night of its own (`PenNight`): what is in it, how its fence stands, and the gate or the round door one goes in and out by. Laid by the one night alone
+ * (src/core/breach/zones.ts); every number is in src/core/data/room.ts.
  */
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { NightThen } from './breach.ts'
@@ -15,7 +13,6 @@ import type { Kind } from '../core/data/areas.ts'
 import type { Dress } from '../core/data/dresses.ts'
 import type { LaterId } from '../core/data/laterHalls.ts'
 import type { HallWork } from '../core/data/halls.ts'
-import type { LidSight } from '../core/data/lids.ts'
 import type { HallOwn, Silence } from '../core/data/silences.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
 import type { RideHappens } from '../core/data/trolley.ts'
@@ -36,33 +33,22 @@ export type PenHold =
   /** Its own animal, as today's night leaves it (a flock that runs from you). */
   | 'kept'
 
-/** One pen of the zone: its keeper's gate, its hatch and the tunnel from the hatch's ladder to the room. */
-export interface RoomHatch {
-  readonly pen: PenId
-  readonly hold: PenHold
-  /**
-   * Inside an area's heart (contract/houses.ts HeartStall): the ground of the stall, the cold room or the cage it stands in, which is
-   * where its animals are kept, in place of the pen's square. `pen` is then the pen its sleeper was brought in from, or an id of its own.
-   */
-  readonly stall?: Bounds
-  /** The hatch, world metres, in the pen near the fence nearest the room; underground, the ladder's foot under it. */
+/**
+ * A way down to a hall: its door above, the foot of the stair behind that, below, and the passage from there to the hall. One goes in by the door and comes out by it.
+ */
+export interface HallWay {
+  /** A name of its own, which is no pen's: while he is below `PlayerState.underground` holds that of the way he came by. */
+  readonly id: PenId
+  /** The door above: the middle of the doorway, the yaw one looks who goes in by it, and where one stands before it. */
+  readonly door: { readonly at: Vec2; readonly facing: number; readonly before: Vec2 }
+  /** The foot of its stair, below (world x, z). */
   readonly at: Vec2
-  /** The way the hatch's wheel faces (as PlayerState.yaw: 0 faces north, -z): toward the room. */
-  readonly facing: number
-  /** Where the tunnel meets the room's wall, underground (world x, z); the tunnel runs straight from here to `at`. */
+  /** Where the passage meets the hall's wall, below; it runs straight from here to `at`. */
   readonly mouth: Vec2
-  /** home/rooms: the tunnel turns a right angle here on its way from the mouth to the ladder. Absent: it runs straight. */
+  /** The passage turns a right angle here on its way from the mouth to the foot. Absent: it runs straight. */
   readonly bend?: Vec2
-  /** R402: it is no hatch but the area's own way down to its hall, and this is which (src/core/data/waysIn.ts). Absent: a hatch, its ladder and its tunnel. */
+  /** R402: it is the area's own way down to its hall, and this is which (src/core/data/waysIn.ts). Absent: the door in his tunnel, in a yard's house or at the mast. */
   readonly own?: WayBelow
-  /**
-   * The keeper's gate in the pen's fence, on the side nearest the hatch: its middle on the fence line, the yaw its face
-   * looks out of the pen (as PlayerState.yaw), and the two points E puts you at, a step inside and a step outside.
-   * His: "If somebody falls in they need to be able to get out." It opens from either side (09 rule 2).
-   */
-  readonly gate: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
-  /** A held pen's pair: its pack, the round it walks inside the fence (world points, walked in order) and the seconds of one round (09 rule 3). */
-  readonly holder?: { readonly pack: PackId; readonly ring: readonly Vec2[]; readonly roundSeconds: number }
 }
 
 /** A zone's room and everything it adds to the level. */
@@ -75,8 +61,8 @@ export interface RoomLevel {
   readonly mast: { readonly at: Vec2; readonly cell: SiteCell }
   /** Where you stand to hold the lever (inside the room, before its panel), and the way the panel faces. */
   readonly lever: { readonly at: Vec2; readonly facing: number }
-  /** One a pen of the zone, in pen id order. */
-  readonly hatches: readonly RoomHatch[]
+  /** The ways down to it: its own first, where it has one. */
+  readonly ways: readonly HallWay[]
   /**
    * R354, on the journey: the kind of area whose keepers' hall it is, which is all that says what the hall is (src/core/data/halls.ts); the landing's is the room as every park has it.
    * Absent: a night of one park, whose rooms are as they were.
@@ -95,24 +81,15 @@ export interface RoomLevel {
 
 // ---------------------------------------------------------------- the rules' state (BreachState.room)
 
-/** A hatch as it stands: shut, open a hand's width (09 rule 2: "it opens a hand's width to listen"), since a tick. */
-export interface HatchState {
-  readonly state: 'shut' | 'ajar'
-  readonly since: Tick
-}
-
 /** A room's own state. */
 export interface RoomNight {
-  /** Per hatch (RoomLevel.hatches' order): seconds its wheel has been turned, to ROOM.wheelSeconds; it keeps its turn when let go. */
-  readonly wheels: readonly number[]
-  readonly hatches: readonly HatchState[]
   /** Seconds he has been at the wires behind this hall's terminal (data/terminal.ts TERMINAL.seconds; until R447 the seconds its siren was wound, and so named in every save). */
   readonly lever: number
   /** The tick the wires came out: the sensor holds nothing any more, the ring is crossed. Absent: not yet. */
   readonly thrownAt?: Tick
-  /** Per keeper's gate: the tick it last swung (you went through it), or null. */
+  /** By pen (ZoneRoom.pens' order): the tick its gate or its door last swung (you went through it), or null. */
   readonly gates: readonly (Tick | null)[]
-  /** The tick you last came into the room (it mended you). Absent: never. Below ground PlayerState.underground holds the pen of the hatch you came down by. */
+  /** The tick you last came into the room (it mended you). Absent: never. Below ground PlayerState.underground holds the way you came down by. */
   readonly enteredAt?: Tick
   /** R354: the thing done by hand in this hall and in no other (HALLS' `work`): how far it is held, 0 to 1, and when it was done. Absent: not touched. */
   readonly own?: {
@@ -138,12 +115,8 @@ export interface RoomView {
   readonly own?: true
   /** In a tunnel with its door shut: the ground the room behind it takes, its glassed bay too, none of whose lamps reaches you. Absent: the door stands open, or you are not there. */
   readonly behindDoor?: Bounds
-  /** Each hatch: its turn 0 to 1, whether it stands a hand's width open, and whether an animal stands at it (its window's picture). */
-  readonly hatches: readonly { readonly turn: number; readonly ajar: boolean; readonly watched: boolean }[]
   /** How far the wires behind its terminal have come, 0 to 1, and whether they are out. */
   readonly lever: { readonly share: number; readonly thrown: boolean }
-  /** home/rooms: where each of `hatches` stands (world x, z). */
-  readonly at?: readonly { readonly x: number; readonly z: number }[]
   /** R371: what of their current the lamps have left, 0 to 1 (breach/silences.ts). Absent: all of it. */
   readonly current?: number
   /** R447: how far his eyes are used to a terminal's glass, 0 to 1, so that he makes out less in the dark (data/terminal.ts `dark`). Absent: not at all. */
@@ -154,31 +127,27 @@ export interface RoomView {
   readonly pushes?: true
   /** How much lower than ROOM.floorDepthMetres its floor lies, under pens that are sunk (roomPlace.ts depthUnder). */
   readonly deeper: number
-  /** home/rooms: your eye is under a hatch's lid, a hand's width up: how far it still shuts the view, 1 to 0 as you climb out. Absent: not there. */
-  readonly lid?: number
 }
 
 // ---------------------------------------------------------------- events (for sound)
 
 /** The room's events, sent only under it (BreachEvent). `at` world metres (on the surface for a hatch or a gate). */
 export type RoomEvent =
-  /** The wheel turned this tick (the ratchet), its share. */
-  | { readonly kind: 'wheel'; readonly hatch: number; readonly share: number; readonly at: Vec2 }
-  /** The hatch opened a hand's width (from the pen, or from below at the ladder's top). */
-  | { readonly kind: 'hatchAjar'; readonly hatch: number; readonly at: Vec2 }
-  /** You went down its ladder, or came up it. */
-  | { readonly kind: 'hatchDown'; readonly hatch: number; readonly at: Vec2; /** 540: the first time tonight. */ readonly first?: true }
-  | { readonly kind: 'hatchUp'; readonly hatch: number; readonly at: Vec2 }
+  /** You went in at a way's door and down its stair, or came up it and out. */
+  | { readonly kind: 'wentDown'; readonly way: number; readonly at: Vec2; /** 540: the first time tonight. */ readonly first?: true }
+  | { readonly kind: 'cameUp'; readonly way: number; readonly at: Vec2 }
   /** A keeper's gate swung as you went through it (the clack). */
-  | { readonly kind: 'keeperGate'; readonly hatch: number; readonly at: Vec2 }
+  | { readonly kind: 'keeperGate'; readonly pen: number; readonly at: Vec2; /** It is a round door, come to from below. */ readonly below?: true }
   /** Branch home/room-art: the pressure door at a tunnel's mouth started open before you, or came home behind you (roomDoors.ts). */
-  | { readonly kind: 'roomDoor'; readonly hatch: number; readonly opens: boolean; readonly at: Vec2 }
+  | { readonly kind: 'roomDoor'; readonly way: number; readonly opens: boolean; readonly at: Vec2 }
   /** 545, R447: its plate goes in under his hand. */
-  | { readonly kind: 'doorPlate'; readonly hatch: number; readonly at: Vec2 }
+  | { readonly kind: 'doorPlate'; readonly way: number; readonly at: Vec2 }
   /** 585: he has punched his card at the time clock, in or out. */
   | { readonly kind: 'punched'; readonly rack: 'down' | 'up'; readonly at: Vec2 }
   /** He has opened a door or a drawer of a hall's cupboard (breach/keeperChest.ts). */
   | { readonly kind: 'chest'; readonly what: 'door' | 'drawer'; readonly at: Vec2 }
+  /** The bars in a yard's arch: they go up a hand under his (`share`), and are up; or he has gone through under them. */
+  | { readonly kind: 'arch'; readonly n: number; readonly share: number; readonly at: Vec2 }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
   | { readonly kind: 'roomEntered' }
 
@@ -193,17 +162,38 @@ export type RoomEvent =
 export interface ZoneRoom extends RoomLevel {
   /** The zone's place in `BreachLevel.rooms`, and its job's id. */
   readonly job: RelayId
-  readonly hatches: readonly ZoneHatch[]
+  /** The pens about it, each with its night, in the order of their numbers; after them the stalls of the area's heart. */
+  readonly pens: readonly PenNight[]
 }
 
-export interface ZoneHatch extends RoomHatch {
+/** One pen of a zone, and how it spends the night. */
+export interface PenNight {
+  readonly pen: PenId
+  readonly hold: PenHold
+  /**
+   * Inside an area's heart (contract/houses.ts HeartStall): the ground of the stall, the cold room or the cage it stands in, which is
+   * where its animals are kept, in place of the pen's square. `pen` is then the pen its sleeper was brought in from, or an id of its own.
+   */
+  readonly stall?: Bounds
+  /**
+   * The way in and out of it for one on foot: the middle of its gate in the fence, or of the round door in the pen that a tunnel comes up at (`comesUp`); the yaw it looks out of the pen; and the two points E puts you at, a step inside and a
+   * step outside, which for such a door is on the stair behind it.
+   * His: "If somebody falls in they need to be able to get out." It opens from either side (09 rule 2).
+   */
+  readonly gate: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
+  /** It is the round door of a tunnel, inside the pen (land/place/below.ts). Absent: a gate in the fence. */
+  readonly comesUp?: true
+  /** Of a pen with a round door, which has no gate in its fence for anybody on foot: the small door in the leaf of its big gate, by which he goes in to the animal (the arches of the yards are down); where the animal is out it stands open. Absent: it is gone into by `gate`, or over a broken fence. */
+  readonly front?: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
+  /** A held pen's pair: its pack, the round it walks inside the fence (world points, walked in order) and the seconds of one round (09 rule 3). */
+  readonly holder?: { readonly pack: PackId; readonly ring: readonly Vec2[]; readonly roundSeconds: number }
   /**
    * The pen's fence: `whole` as built, its big gate shut and its keeper's gate in it; `broken`, down as today's night leaves
    * a large animal's that got out: walked into anywhere, no keeper's gate stands.
    */
   readonly fence: 'whole' | 'broken'
   /**
-   * Where its animals sleep and are fed, past the hatch from the keeper's gate: straw under a heat lamp on its own battery, as by
+   * Where its animals sleep and are fed, past the keepers' gate: straw under a heat lamp on its own battery, as by
    * day, in every whole pen whatever its night: what is under it is seen from outside the fence. Absent: a broken pen's is down.
    */
   readonly bed?: Vec2
@@ -223,29 +213,34 @@ export interface PenKept {
   readonly at: Vec2
 }
 
-/** A step you take through a gate or on a ladder: the hands and feet are its own until it ends (ROOM_MOVES' seconds). */
+/** A step you take through a gate, or in at a way's door and down its stair, or up it and out: the feet are its own until it ends (ROOM_MOVES' seconds). `n`: which of the zone's pens, or of its ways. */
 export interface RoomMove {
-  readonly kind: 'gate' | 'down' | 'up' | 'peek' | 'back'
+  readonly kind: 'gate' | 'down' | 'up'
   readonly zone: number
-  readonly hatch: number
+  readonly n: number
   readonly since: Tick
   readonly from: Vec2
   readonly to: Vec2
-  /** 540, down: the first time tonight, hand under hand (data/room.ts FIRST_DOWN). */
+  /** A gate: it is the small door in the pen's big one. */
+  readonly front?: true
+  /** How high his feet are where it begins and where it ends. Absent: he is below, or the night has no heights. */
+  readonly feet?: readonly [from: number, to: number]
+  /** 540, down: the first time tonight (data/room.ts FIRST_DOWN). */
   readonly first?: true
 }
 
 /** One zone's state: its room's (its `lever` the seconds he has been at the wires, its `thrownAt` the tick they came out) and what its pens' animals have heard. */
 export interface ZoneNight extends RoomNight {
-  /** Per hatch: how near waking a sleeping or feeding pen's animals are, 0 to 1; at 1 they are up for the night. */
+  /** By pen: how near waking a sleeping or feeding pen's animals are, 0 to 1; at 1 they are up for the night. */
   readonly stirred: readonly number[]
-  /** Per hatch: since when its animals are up and walk their round (from the start where the pen is held). Null while they lie or eat, and for a pen nothing keeps. */
+  /** By pen: since when its animals are up and walk their round (from the start where the pen is held). Null while they lie or eat, and for a pen nothing keeps. */
   readonly risen: readonly (Tick | null)[]
+  /** By which of its pens he last came down to it, and which door has had its bolt home since he tore out the wires: the one he had come by. Absent: by none; none. */
+  readonly cameBy?: number
+  readonly shut?: number
   /** The tick he last told himself what it wants, having let go of the wires (`wires`, `letsGo`). */
   readonly bidAt?: Tick
-  /** R371: the pen whose door had its current from the wires he tore out, the one he had come by: its bolt is home for the night (breach/roomDoors.ts). Absent: every door opens. */
-  readonly bolted?: PenId
-  /** On the journey: the doors he has come to, by hatch: each went up by itself then, and has stayed up (breach/roomDoors.ts doorsLeft). Absent: none. */
+  /** On the journey: the doors he has come to, by way: each went up by itself then, and has stayed up (breach/roomDoors.ts doorsLeft). Absent: none. */
   readonly left?: readonly number[]
   /** 585: his own card at the time clock: punched last then, and the rack it goes to (breach/timeClock.ts). Absent: he has none. */
   readonly card?: { readonly at: Tick; readonly rack: 'down' | 'up' }
@@ -261,7 +256,8 @@ export type FirstTime = 'low' | 'hatch' | 'room' | 'eye' | 'roll'
 
 /** R354: something that happens in one of a hall's tunnels: which, how far along it from its door, whether he set out from the door (`out`) or from the ladder; when he came to it, and when it was over by him. */
 export interface TunnelThing {
-  readonly hatch: number
+  /** Which of the hall's ways. */
+  readonly way: number
   /** `stands`: nothing happens; one of the keepers' own things stands there (`piece`, keeper.along's number), each once in a night as well. */
   readonly what: Happens | 'stands'
   readonly piece?: number
@@ -334,24 +330,13 @@ export interface WayNight {
 }
 
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
-/** R418: one thing seen from under a lid (data/lids.ts): since when, from which lid, the way it was set (a yaw), how far off, and to which hand it goes. */
-export interface LidNow { readonly what: LidSight; readonly since: Tick; readonly from: Vec2; readonly yaw: number; readonly off: number; readonly hand: 1 | -1 }
-
 export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
   readonly move?: RoomMove
-  /** You stand on the ladder with the lid a hand's width up, looking out. */
-  readonly peek?: {
-    readonly zone: number
-    readonly hatch: number
-    readonly since: Tick
-    /** C was held as you came up and has not been let go: only a fresh press of it takes you down again. */
-    readonly low?: true
-  }
-  /** R418: what he has had from under a lid tonight where nothing that lives was about (breach/underLid.ts); the peek it was last settled for (its `since`); the one that goes on, or went on last; and the ball, which stays where it has come to. */
-  readonly lids?: { readonly had: readonly LidSight[]; readonly peek?: Tick; readonly now?: LidNow; readonly ball?: LidNow }
+  /** The gates in the arches of his yards (land.ts `LandBelow.mouths`, in their order): how far each is wound up, 0 as the alarm let it down, 1 up for the night. Absent: he has touched none. */
+  readonly arches?: readonly number[]
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
-  readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
+  readonly acts?: readonly { readonly what: 'gate' | 'arch'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
   readonly doors?: readonly number[]
   /** 545, R447: how far the plate his hand has in has filled, of each, 0 to 1; only then does it go up: 1, he has opened it. Absent: none is pushed but of those that are up. */
@@ -367,8 +352,6 @@ export interface RoomsNight {
   readonly way?: WayNight
   /** R402: he was let down into the hall he is in by the high land's cable, and came by none of its doors. Absent: he did. */
   readonly lift?: true
-  /** A hatch's wheel your hands are at since E went down there; `goes`: E was let go at once and they turn on by themselves (rooms.ts turnsOn). Absent: at none. */
-  readonly turns?: { readonly since: Tick; readonly goes?: true }
   /**
    * R447: his arm is behind the terminal of that zone's hall, since one press of E, and works on by itself (breach/terminal.ts). `his`: the last tick his mouse moved, from which on the look is his own for a while; `turns`: how
    * fast his head goes round by itself now, radians a second. Absent: it is not.
@@ -376,9 +359,9 @@ export interface RoomsNight {
   readonly arm?: { readonly zone: number; readonly since: Tick; readonly his?: Tick; readonly turns?: number }
   /** E, down still, has done something already: held on it opens no gate as well. */
   readonly spent?: true
-  /** 540: he has been down a hatch's ladder tonight. Absent: not. */
+  /** 540: he has been down a hall's stair tonight. Absent: not. */
   readonly went?: true
-  /** The times you have come up out of a hatch. Absent: never. */
+  /** The times you have come up out of a hall. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */
   readonly first?: readonly FirstTime[]
@@ -430,8 +413,8 @@ export type RoomsEvent =
   /** R418: of what a hall has of its own while he is at the wires, there: it has come one step further of its `of`, or it goes (breach/behindHim.ts). `by`: the part of it that is beside the terminal. */
   | { readonly kind: 'behind'; readonly what: HallOwn; readonly step: number | 'goes'; readonly of: number; readonly at: Vec2; readonly by: Vec2 }
   /** R371: the bolt of the door he came by goes home, its current gone with the wires. */
-  | { readonly kind: 'doorBolts'; readonly zone: number; readonly hatch: number; readonly at: Vec2 }
+  | { readonly kind: 'doorBolts'; readonly zone: number; readonly n: number; /** `pen`: of a pen's round door; `way`: of the hall's own. */ readonly of: 'pen' | 'way'; readonly at: Vec2 }
   /** The wires are out, `done` of `needed`: at the terminal (`at`) and over the ground (`mast`) it is still; the town's gate has one less to hold it, at `gate`. */
   | { readonly kind: 'sensorOut'; readonly zone: number; readonly at: Vec2; readonly mast: Vec2; readonly gate: Vec2; readonly done: number; readonly needed: number }
-  /** What saw you go in lies down at the hatch, or gives it up. */
+  /** What saw you go in lies down at the door, or gives it up. */
   | { readonly kind: 'watches'; readonly actor: ActorId; readonly at: Vec2 }

@@ -18,6 +18,7 @@ import { openBetween } from '../ground/sight.ts'
 import { stepToward, type Gait } from '../ground/ways.ts'
 import { feetOf, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { nothingAfterHim } from './mapNight.ts'
+import { underGround } from './aloft.ts'
 
 /** It goes where a large one fits and jumps off nothing. */
 const WALKS: Gait = { fit: 'big', bounds: false }
@@ -43,7 +44,7 @@ const turned = (from: number, to: number, rate: number): number => { const most 
 
 export function stepField(level: BreachLevel, b: BreachState, shot: boolean): BreachState {
   const laid = level.road?.field
-  if (laid === undefined || b.player.underground !== null) return b
+  if (laid === undefined || underGround(level, b.player)) return b
   const was = fieldNight(level, b), you = b.player, his = was.his.map((h, i) => (h.does === 'gone' ? h : stepped(level, b, laid.his[i]!, h, shot)))
   let { gates, by } = was
   laid.things.forEach((t, i) => {

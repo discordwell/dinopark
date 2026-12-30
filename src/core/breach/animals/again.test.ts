@@ -75,7 +75,7 @@ describe('a night on an island with too few', () => {
       expect(act.level.packs.every((p) => p.species === 'compy' || (p.who!.length === p.count && p.count > 0))).toBe(true)
       if (leg === 0) expect(act.level.prowl!.open!.length).toBeGreaterThan(3)
       // A hatch that names who keeps it has it on the ground.
-      for (const h of act.level.rooms?.flatMap((r) => r.hatches) ?? []) if (h.keeps?.pack != null) expect(act.level.packs.some((p) => p.id === h.keeps!.pack)).toBe(true)
+      for (const h of act.level.rooms?.flatMap((r) => r.pens) ?? []) if (h.keeps?.pack != null) expect(act.level.packs.some((p) => p.id === h.keeps!.pack)).toBe(true)
       if (leg === 2) break
       act = onToLeg(isle, act, 1)
     }

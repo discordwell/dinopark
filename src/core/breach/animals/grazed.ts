@@ -18,6 +18,7 @@ import { createRng } from '../../rng.ts'
 import { placeOff } from './ends.ts'
 import { yawOf } from './prowlRounds.ts'
 import { speedOf } from './spawn.ts'
+import { underGround } from '../aloft.ts'
 
 type Away = NonNullable<Grazed['away']>
 /** What takes one a step down a way, and what turns it (prowl.ts). */
@@ -80,7 +81,7 @@ export function awayOn(level: BreachLevel, a: Actor, s: Steps): Actor {
       const T = G.turns
       if (spent >= T.seconds) return off(him, G.runs.metres)
       const round: Actor = { ...a, facing: s.turned(a.facing, yawOf(a.at, him), T.degrees) }
-      if (spent < T.at || gap > T.from || gap <= T.metres || player.underground !== null || !walksStraight(netOf(level), HUNTER(a.kind), spotOf(level, a), { ...him, y: groundAt(level, him) })) return round
+      if (spent < T.at || gap > T.from || gap <= T.metres || underGround(level, player) || !walksStraight(netOf(level), HUNTER(a.kind), spotOf(level, a), { ...him, y: groundAt(level, him) })) return round
       const { facing: _f, ...moved } = s.down(level, { ...a, facing: yawOf(a.at, him) }, [{ ...him, y: groundAt(level, him) }], T.pace, T.degrees, tick).a
       return { ...moved, facing: round.facing }
     }
@@ -107,7 +108,7 @@ export function awayOn(level: BreachLevel, a: Actor, s: Steps): Actor {
 /** He has come upon it, or fires near it. */
 function minds(level: BreachLevel, a: Actor, { player, shotFrom }: Steps): boolean {
   if (shotFrom !== null && distance(shotFrom, a.at) <= G.lies.shot) return true
-  if (player.underground !== null || player.inside !== null || distance(player.at, a.at) > G.lies.minds) return false
+  if (underGround(level, player) || player.inside !== null || distance(player.at, a.at) > G.lies.minds) return false
   const you = spotOf(level, player)
   return clear(level, eyeOf(level, a), { ...you, y: you.y + 1 })
 }

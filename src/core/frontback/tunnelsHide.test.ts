@@ -15,20 +15,20 @@ import { screenKind } from './screen.ts'
 import { tunnelsHide } from './serves.ts'
 
 let isle: Isle
-beforeAll(() => { isle = playIsle(7, landingZoo(7), 'squares', 11, { keepers: 'tunnel' }).isle }, 240_000)
+beforeAll(() => { isle = playIsle(7, landingZoo(7), 'squares', 11, { keepers: 'back' }).isle }, 240_000)
 
-it('names the tunnels that clear Rosie’s view with their price, and they do, for that price, and leave nobody hungry', () => {
-  const { site } = areaOf(isle, 'landing')!, rosie = site.pens.find((p) => p.name === 'Rosie')!, dug = tunnelsHide(site, rosie.id)!
-  expect(reading(site).pens.find((p) => p.pen.id === rosie.id)!.lack).toBe('eye')
-  expect(screenKind(site, rosie.id)).toBeNull()
+it('names the tunnels that clear Hugo’s view with their price, and they do, for that price, and leave nobody hungry', () => {
+  const zone = 'hatchery1@2,6', { site } = areaOf(isle, zone)!, hugo = site.pens.find((p) => p.name === 'Hugo')!, dug = tunnelsHide(site, hugo.id)!
+  expect(reading(site).pens.find((p) => p.pen.id === hugo.id)!.lack).toBe('eye')
+  expect(screenKind(site, hugo.id)).toBeNull()
   expect(dug.ids.length).toBeGreaterThan(1)
-  expect(worksSays(site, rosie.id, 50)).toMatchObject({ text: `Staff areas in view: lay ${dug.ids.length} tunnels, $${dug.priceM.toFixed(1)}M.`, digs: { affordable: true } })
-  expect(worksSays(site, rosie.id, 1).digs!.affordable).toBe(false)
+  expect(worksSays(site, hugo.id, 50)).toMatchObject({ text: `Staff areas in view: lay ${dug.ids.length} tunnels, $${dug.priceM.toFixed(1)}M.`, digs: { affordable: true } })
+  expect(worksSays(site, hugo.id, 1).digs!.affordable).toBe(false)
   let then = isle, paidM = 0
-  for (const id of dug.ids) { const t = tryAct(then, { do: 'site', area: 'landing', action: { type: 'tunnel', id } }); if (!t.ok) throw new Error(t.refusal.code); then = t.isle; paidM += t.priceM }
+  for (const id of dug.ids) { const t = tryAct(then, { do: 'site', area: zone, action: { type: 'tunnel', id } }); if (!t.ok) throw new Error(t.refusal.code); then = t.isle; paidM += t.priceM }
   expect(paidM).toBeCloseTo(dug.priceM, 6)
-  const pens = readIsle(then).areas.find((a) => a.area.id === 'landing')!.site.pens
-  expect(pens.find((p) => p.pen.id === rosie.id)!.stars).toBe(3)
+  const pens = readIsle(then).areas.find((a) => a.area.id === zone)!.site.pens
+  expect(pens.find((p) => p.pen.id === hugo.id)!.stars).toBe(3)
   expect(pens.filter((p) => !p.kept)).toHaveLength(reading(site).pens.filter((p) => !p.kept).length)
 })
 
@@ -38,7 +38,8 @@ it('is no advice for one who sees nothing, or looks at a yard, or where no tunne
     if (p.lack !== 'eye') expect(dug, p.pen.name).toBeNull()
     else if (p.spoiledBy.some((c) => site.buildings.some((b) => b.id === site.owner[c]))) expect(dug, p.pen.name).toBeNull()
   }
-  const { site } = areaOf(isle, 'landing')!, rosie = site.pens.find((p) => p.name === 'Rosie')!
+  const { site } = areaOf(isle, 'hatchery1@2,6')!, hugo = site.pens.find((p) => p.name === 'Hugo')!
+  expect(tunnelsHide(site, hugo.id)).not.toBeNull()
   TUNNELS.offered = false
-  try { expect(tunnelsHide(site, rosie.id)).toBeNull() } finally { TUNNELS.offered = true }
+  try { expect(tunnelsHide(site, hugo.id)).toBeNull() } finally { TUNNELS.offered = true }
 })

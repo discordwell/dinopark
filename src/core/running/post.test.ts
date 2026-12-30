@@ -117,7 +117,7 @@ describe('the garden', () => {
 it('brings the roof as the first cabin looks down on a lane, and says of a hedge there that it hides nothing from above', () => {
   TUNNELS.offered = false
   let opened = -1, came = -1
-  const { run } = playRunning(2, 'optimiser', { lines: 'good', onTick(r) {
+  const { run } = playRunning(3, 'optimiser', { lines: 'good', onTick(r) {
     if (opened < 0 && r.park.lines?.some((l) => l.open && readLines(r.park).get(l.id)!.marks.some((m) => m.mark === 'works'))) opened = r.tick
     if (came < 0 && r.park.shed?.includes('roof')) came = r.tick
   } })

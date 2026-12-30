@@ -28,7 +28,7 @@ import { cellCentreWorld } from '../../src/core/ids.ts'
 import { railAt, railEnds } from '../../src/core/breach/rails.ts'
 import { isStair } from '../../src/core/land/stair.ts'
 import { TUBS } from '../../src/core/data/halls.ts'
-import { clearBelow, hallPoint } from '../../src/core/breach/roomPlace.ts'
+import { clearBelow, hallPoint, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { onHut } from '../../src/level/hutTurn.ts'
 import { tickOf } from '../../src/core/ids.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
@@ -71,8 +71,8 @@ async function stood(spec: string): Promise<BreachAct> {
   }
   // `counts`: on the rails of the longest tunnel, FAR metres before its stop by the ladder (441); `name`: on open ground FAR metres before the area's gate, SIDE metres aside, his eye on its name (438).
   if (when === 'counts') {
-    const all = level.rooms!.flatMap((r) => r.hatches), h = all.reduce((x, y) => (tunnelMetres(y) > tunnelMetres(x) ? y : x)), end = railEnds(h)[1], p = railAt(h, end - Number(far)).at
-    return him(p, railAt(h, end - Number(far) + 12).at, 1.7, h.pen)
+    const all = level.rooms!.flatMap((r) => r.ways), h = all.reduce((x, y) => (tunnelMetres(y) > tunnelMetres(x) ? y : x)), end = railEnds(h)[1], p = railAt(h, end - Number(far)).at
+    return him(p, railAt(h, end - Number(far) + 12).at, 1.7, h.id)
   }
   if (when === 'name') {
     const g = level.way!.town.gate, i = { x: -Math.sin(g.yaw), z: -Math.cos(g.yaw) }, p = { x: g.at.x + i.x * Number(far) + i.z * Number(side), z: g.at.z + i.z * Number(far) - i.x * Number(side) }
@@ -86,35 +86,35 @@ async function stood(spec: string): Promise<BreachAct> {
   }
   // `lane`: outside the FARth keepers' gate of the area, his face SIDE degrees round from the wall over against it (433).
   if (when === 'lane') {
-    const h = level.rooms![0]!.hatches[Number(far)]!, o = h.gate.outside, i = h.gate.inside, l = Math.hypot(o.x - i.x, o.z - i.z), a = (Number(side) * Math.PI) / 180, d = { x: (o.x - i.x) / l, z: (o.z - i.z) / l }
+    const h = level.rooms![0]!.pens[Number(far)]!, o = onFoot(h).outside, i = h.gate.inside, l = Math.hypot(o.x - i.x, o.z - i.z), a = (Number(side) * Math.PI) / 180, d = { x: (o.x - i.x) / l, z: (o.z - i.z) / l }
     return him(o, { x: o.x + d.x * Math.cos(a) - d.z * Math.sin(a), z: o.z + d.z * Math.cos(a) + d.x * Math.sin(a) }, groundAt(level, o) + 1.35)
   }
   // `young`: the hatchery's young one before its lamp burns (407), FAR metres before it: SIDE 0 he stands, 1 he has been down by it for six seconds, 2 for eighteen.
   if (when === 'young') {
     const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.rooms![z]!, at_ = hallPoint(room, TUBS.young.hides), mid = room.room.at
     const spots = Array.from({ length: 24 }, (_, i) => { const a = Math.atan2(mid.x - at_.x, mid.z - at_.z) + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * 0.26; return { x: at_.x + Math.sin(a) * Number(far), z: at_.z + Math.cos(a) * Number(far) } }), p = spots.find((q) => clearBelow(room, q)) ?? mid
-    return goes(him(p, at_, 0.5, room.hatches[0]!.pen), [1.5, 6, 18][Number(side)]!, Number(side) === 0 ? {} : { crouch: true })
+    return goes(him(p, at_, 0.5, room.ways[0]!.id), [1.5, 6, 18][Number(side)]!, Number(side) === 0 ? {} : { crouch: true })
   }
   // `phone`: a telephone in a tunnel (392), FAR metres before it: SIDE 0 ringing, 1 taken off its hook; `hallpipe`: the pipe of the hall where it is a later area's, FAR metres before it, SIDE along the wall.
   if (when === 'phone') {
-    const z = level.rooms!.findIndex((r) => r.hatches.some((h) => tunnelMetres(h) > 45)), hatch = level.rooms![z]!.hatches.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.hatches[hatch]!, on = alongTunnel(h, 30 + Number(far))
-    const below = { met: ['phone' as const], stood: [], at: hatch, things: [{ hatch, what: 'phone' as const, metres: 30, out: true, since: tickOf((b.tick as number) - 5 * TICK_HZ), ...(Number(side) === 1 ? { over: tickOf((b.tick as number) - 60) } : {}) }] }
-    const s = { x: -alongTunnel(h, 30).dir.z, z: alongTunnel(h, 30).dir.x }, p = { x: alongTunnel(h, 30).at.x - s.x * 1.3, z: alongTunnel(h, 30).at.z - s.z * 1.3 }, there = him(on.at, p, 1.4, h.pen)
+    const z = level.rooms!.findIndex((r) => r.ways.some((h) => tunnelMetres(h) > 45)), hatch = level.rooms![z]!.ways.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.ways[hatch]!, on = alongTunnel(h, 30 + Number(far))
+    const below = { met: ['phone' as const], stood: [], at: hatch, things: [{ way: hatch, what: 'phone' as const, metres: 30, out: true, since: tickOf((b.tick as number) - 5 * TICK_HZ), ...(Number(side) === 1 ? { over: tickOf((b.tick as number) - 60) } : {}) }] }
+    const s = { x: -alongTunnel(h, 30).dir.z, z: alongTunnel(h, 30).dir.x }, p = { x: alongTunnel(h, 30).at.x - s.x * 1.3, z: alongTunnel(h, 30).at.z - s.z * 1.3 }, there = him(on.at, p, 1.4, h.id)
     return { ...there, breach: { ...there.breach, ...(Number(side) === 1 ? { call: { at: tickOf((b.tick as number) - 60), place: p, find: -1, who: 1 } } : {}), rooms: { ...there.breach.rooms!, below } } }
   }
   // A minute after the knocks (646). `halldoor`: from two steps inside the hall's door number FAR.
   if (when === 'hallpipe' || when === 'halldoor') {
-    const l = withHallPipe(level, 1), p = l.hallPipe!, room = l.rooms![p.zone]!, h = room.hatches[when === 'halldoor' ? Number(far) % room.hatches.length : 0]!, inside = alongTunnel(h, 0), step = { x: h.mouth.x - 1.6 * inside.dir.x, z: h.mouth.z - 1.6 * inside.dir.z }
-    const q = when === 'halldoor' ? step : { x: p.at.x + p.front.x * Number(far) - p.front.z * Number(side), z: p.at.z + p.front.z * Number(far) + p.front.x * Number(side) }, there = him(q, p.at, 1.2, h.pen)
+    const l = withHallPipe(level, 1), p = l.hallPipe!, room = l.rooms![p.zone]!, h = room.ways[when === 'halldoor' ? Number(far) % room.ways.length : 0]!, inside = alongTunnel(h, 0), step = { x: h.mouth.x - 1.6 * inside.dir.x, z: h.mouth.z - 1.6 * inside.dir.z }
+    const q = when === 'halldoor' ? step : { x: p.at.x + p.front.x * Number(far) - p.front.z * Number(side), z: p.at.z + p.front.z * Number(far) + p.front.x * Number(side) }, there = him(q, p.at, 1.2, h.id)
     return { ...there, level: l, breach: { ...there.breach, withYou: [1, 3] as unknown as BreachState['withYou'], rooms: { ...there.breach.rooms!, zones: there.breach.rooms!.zones.map((n, i) => (i === p.zone ? { ...n, enteredAt: tickOf((b.tick as number) - 67 * TICK_HZ) } : n)) } } }
   }
   // `pipe`: the pipe somebody knocks on (357), FAR metres before it, once the knocks are over; SIDE 1: nobody of his lives.
   if (when === 'pipe') {
-    const z = level.rooms!.findIndex((r) => r.hatches.some((h) => tunnelMetres(h) > 45)), hatch = level.rooms![z]!.hatches.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.hatches[hatch]!
-    const below = { met: ['knock' as const], stood: [], at: hatch, things: [{ hatch, what: 'knock' as const, metres: 32, out: true, since: tickOf((b.tick as number) - 9 * TICK_HZ) }] }
-    const on = him(alongTunnel(h, 32).at, alongTunnel(h, 20).at, 1.3, h.pen), at = { ...on, breach: { ...on.breach, withYou: Number(side) === 1 ? [] : ([1, 3] as unknown as BreachState['withYou']), rooms: { ...on.breach.rooms!, below } } }, p = pipeIn(level, at.breach)!
+    const z = level.rooms!.findIndex((r) => r.ways.some((h) => tunnelMetres(h) > 45)), hatch = level.rooms![z]!.ways.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.ways[hatch]!
+    const below = { met: ['knock' as const], stood: [], at: hatch, things: [{ way: hatch, what: 'knock' as const, metres: 32, out: true, since: tickOf((b.tick as number) - 9 * TICK_HZ) }] }
+    const on = him(alongTunnel(h, 32).at, alongTunnel(h, 20).at, 1.3, h.id), at = { ...on, breach: { ...on.breach, withYou: Number(side) === 1 ? [] : ([1, 3] as unknown as BreachState['withYou']), rooms: { ...on.breach.rooms!, below } } }, p = pipeIn(level, at.breach)!
     const q = { x: p.at.x + p.front.x * 1.3, z: p.at.z + p.front.z * 1.3 }, k = Number(far) - 1.3, way = alongTunnel(h, 32).dir, from = { x: q.x + way.x * k, z: q.z + way.z * k }
-    const there = him(from, p.at, 1.2, h.pen)
+    const there = him(from, p.at, 1.2, h.id)
     return { ...there, breach: { ...there.breach, withYou: at.breach.withYou, rooms: { ...there.breach.rooms!, below } } }
   }
   if (when === 'stile' || when === 'over') {
@@ -129,7 +129,7 @@ async function stood(spec: string): Promise<BreachAct> {
     const turned = { ...fed, breach: { ...fed.breach, player: { ...fed.breach.player, yaw: Math.atan2(-(m.at.x - p.x), -(m.at.z - p.z)), pitch: -0.12 } } }
     return goes(turned, Number(when), { use: true })
   }
-  const u = level.unasked!, front = ahead(u.facing), right = { x: front.z, z: -front.x }, below = u.zone === undefined ? undefined : level.rooms![u.zone]!.hatches[0]!.pen
+  const u = level.unasked!, front = ahead(u.facing), right = { x: front.z, z: -front.x }, below = u.zone === undefined ? undefined : level.rooms![u.zone]!.ways[0]!.id
   const p = { x: u.at.x + front.x * Number(far) + right.x * Number(side), z: u.at.z + front.z * Number(far) + right.z * Number(side) }, s = him(p, { x: u.at.x + right.x * Number(aside), z: u.at.z + right.z * Number(aside) }, (below === undefined ? groundAt(level, u.at) : 0) + u.high + Number(up), below)
   if (when.startsWith('h')) { const held = { ...s, breach: { ...s.breach, unasked: { share: Number(when.slice(1)) } } }; return Number(when.slice(1)) > 0 ? goes(held, 0.1, { use: true }) : held }
   const seconds = Number(when), done = { ...s, breach: { ...s.breach, unasked: { share: 1, done: tickOf(s.breach.tick as number) } } }

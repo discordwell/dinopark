@@ -6,7 +6,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { LAND } from '../data/land.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { penEnds, xOf, yOf } from '../frontback/park.ts'
+import { W, penEnds, xOf, yOf } from '../frontback/park.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { alongWay, groundOf, surfaceAt } from '../land/ground.ts'
 import { breachScenery, frameOf } from '../view/firstPersonView.ts'
@@ -37,7 +37,7 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
   }
   const off = (p: Vec2, of: (w: (typeof land.ways)[number]) => boolean): number => Math.min(Infinity, ...land.ways.filter(of).map((w) => alongWay(w, p.x, p.z).d))
   const planks = (p: Vec2, id: RegExp): number => Math.min(Infinity, ...land.crossings.filter((x) => id.test(x.id)).map((x) => alongWay({ at: [[x.a.x, x.a.z, 0], [x.b.x, x.b.z, 0]] }, p.x, p.z).d))
-  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.stall === undefined)
+  const hatches = (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.stall === undefined)
   const decks = night.filter((e) => e.asset.startsWith('platform.')), gates = night.filter((e) => e.asset === 'gate.pen'), lamps = land.lamps.filter((l) => l.own === undefined && l.bite !== true)
   const trees = land.stands.filter((s) => s.id.startsWith('tree:day:')), beds = land.stands.filter((s) => s.id.startsWith('bed:')), flowers = night.filter((e) => /^(plant|corner)\./.test(e.asset))
   const cableways = [...(level.own?.lines ?? []), ...(level.own?.passing ?? [])]
@@ -92,9 +92,17 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
         break
       }
       case 'staff': {
-        if (things.has(`walk:${t.id.slice('staff:'.length)}`)) break
-        const road = off(t.at, (w) => w.kind === 'road'), flat = Math.min(off(t.at, (w) => w.kind === 'drive'), planks(t.at, /^drive/))
-        if (Math.min(road, flat) > SQUARE) say(t, 'missing'); else if (road <= SQUARE) say(t, 'anew')
+        const its = t.is, cell = Math.floor(t.at.z / M) * W + Math.floor(t.at.x / M)
+        if (its.way === 'tunnel') {
+          const mine = (land.below?.tunnels ?? []).filter((q) => (q.cell as number) === cell)
+          if (mine.length === 0) say(t, 'missing')
+          else if (its.grate !== undefined) { const g = land.below!.grates.find((q) => (q.cell as number) === cell), far = g === undefined ? undefined : distance(g.at, its.grate); if (far === undefined) say(t, 'missing', 'grate'); else if (far > 2) say(t, 'moved', 'grate', far) }
+          if (mine.length > 0) for (const [bit] of ARMS) if ((its.joins & bit) !== 0 && !mine.some((q) => q.id.endsWith(`:to:${bit}`) || !q.id.includes(':to:') && q.id.endsWith(':stair'))) say(t, 'missing', 'arm')
+          break
+        }
+        // One square of both is his walk, which is over it.
+        if (things.has(`walk:${cell}`)) break
+        if (Math.min(off(t.at, (w) => w.kind === 'drive'), planks(t.at, /^drive/)) > SQUARE) say(t, 'missing')
         break
       }
       case 'keepersDoor': at(t, hatches.find((h) => h.pen === t.is.pen)?.gate.at); break

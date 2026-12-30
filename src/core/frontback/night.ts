@@ -43,9 +43,7 @@ import { ownCells, ownCoastersOf, ownCornersOf, ownParkOf } from './ownPark.ts'
 import { withoutRides } from './rides.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
-import { KIND, N, W, buildingsOf, cellOf, cheb, doorOf, doorSide, draftOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type FbPark } from './park.ts'
-import { settled } from './pieces.ts'
-import { layRoute, wayTo } from './ways.ts'
+import { KIND, N, W, buildingsOf, cellOf, cheb, doorOf, doorSide, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type FbPark } from './park.ts'
 import * as exact from '../geom/exactMath.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
@@ -162,30 +160,6 @@ export const gatesByDay = (park: FbPark, pens: readonly PenState[]): PenState[] 
   return { ...p, ...(front >= 0 ? { front: cell(front) } : {}), ...(back >= 0 && isLane(park.kind[back]!) ? { lane: cell(back) } : {}) }
 })
 
-const above = new WeakMap<FbPark, FbPark>()
-/**
- * The park with every tunnel laid as a back area on the ground, wherever one finds a way there: what the horror level reads until it has the tunnels themselves (home/one-park, step 2; then this
- * goes, and it asks staffWay.ts). A pen no lane comes to has no keepers' gate there, as one with its back shut in never had.
- */
-export function onGround(park: FbPark): FbPark {
-  if (!park.below && ![...park.pens, ...park.buildings].some((x) => x.tunnel)) return park
-  let out = above.get(park)
-  if (out) return out
-  const { below: _, ...rest } = park, draft = draftOf(rest), bare = <T extends { readonly tunnel?: true }>({ tunnel: _t, ...x }: T): T => x as T
-  const lay = (to: number): void => { const way = to >= 0 ? wayTo(draft, 'lane', to) : null; if (way) layRoute(draft, 'lane', way) }
-  const joined = park.buildings.filter((b) => b.tunnel).map(doorOf)
-  // The square before such a door hangs on no other yet.
-  for (const c of joined) if (draft.laneParent[c] === -1) { draft.laneParent[c] = -2; draft.kind[c] = draft.kind[c] === KIND.under ? KIND.path : KIND.free }
-  draft.pens = draft.pens.map(bare)
-  draft.buildings = draft.buildings.map(bare)
-  for (const c of joined) { lay(c); if (!isLane(draft.kind[c]!)) { draft.kind[c] = draft.kind[c] === KIND.free ? KIND.lane : KIND.under; draft.laneParent[c] = -1 } }
-  for (const p of park.pens) { const { back } = penEnds(p); if (p.tunnel && back >= 0 && inParcel(draft, back) && draft.terrain[back] !== 'ridge' && !isSolid(draft.kind[back]!)) lay(back) }
-  const left = settled(draft)
-  if (left.decor !== draft.decor) draft.decor = left.decor
-  above.set(park, (out = draft))
-  return out
-}
-
 /** What he built for pleasure on a park that is no zone of the island: the zoo and the saved parks. A zone's comes out of the one conversion (convert/handOver.ts). */
 const hisOf = (built: FbPark): Pick<ParkState, 'own' | 'coasters' | 'corners'> => {
   const own = ownParkOf(built), coasters = ownCoastersOf(built), corners = ownCornersOf(built)
@@ -193,8 +167,7 @@ const hisOf = (built: FbPark): Pick<ParkState, 'own' | 'coasters' | 'corners'> =
 }
 
 /** The FbPark as the old core's ParkState, before the cut supplies anything. `his`: of the ground as he left it, for a ride's stations go below, and its squares are his by night too. */
-export function parkStateOf(given: FbPark, his: ReturnType<typeof hisOf> = hisOf(onGround(given))): ParkState {
-  const built = onGround(given)
+export function parkStateOf(built: FbPark, his: ReturnType<typeof hisOf> = hisOf(built)): ParkState {
   const park = withoutRides(built)
   const leader = leaderOf(park)
   const vc = buildingsOf(park, 'visitorCenter')[0]!
@@ -271,8 +244,8 @@ const isPackSpecies = (s: SpeciesId | 'mammoth'): s is PackSpecies & SpeciesId =
  * The night on this park, cut now: the old core's `cutAt` on the park written as a ParkState, with
  * what it had to supply (a command center, a strongpoint, stations for the old regulation's reach). `byDay`: a zoo of his own, its gates where he has them (gatesByDay).
  */
-export function nightOf(given: FbPark, seed: Seed, byDay = false): Cut {
-  const park = onGround(given), all = parkStateOf(park), state: BuildAct = { version: 1, act: 'build', seed, park: byDay ? { ...all, pens: gatesByDay(park, all.pens) } : all, risk: newRisk(), round: 'seriesA' }
+export function nightOf(park: FbPark, seed: Seed, byDay = false): Cut {
+  const all = parkStateOf(park), state: BuildAct = { version: 1, act: 'build', seed, park: byDay ? { ...all, pens: gatesByDay(park, all.pens) } : all, risk: newRisk(), round: 'seriesA' }
   return cutAt(state as GameState)
 }
 

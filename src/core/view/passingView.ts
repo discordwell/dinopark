@@ -8,9 +8,10 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { besideHim, passingNow } from '../journey/passing.ts'
 import { v3 } from './parkPlan.ts'
+import { underGround } from '../breach/aloft.ts'
 
 export function passingMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
-  if (level.passing === undefined || b.passed === undefined || b.player.underground !== null || !nothingAfterHim(b)) return []
+  if (level.passing === undefined || b.passed === undefined || underGround(level, b.player) || !nothingAfterHim(b)) return []
   const now = passingNow(level, b)
   if (now === null) return []
   const { it, what, seconds, n: i } = now, out: OpeningMoment[] = []

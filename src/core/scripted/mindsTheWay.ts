@@ -9,7 +9,7 @@ import { onTheWay, waySpots } from '../breach/wayPlaces.ts'
 import { sitsStill } from './liftBot.ts'
 
 export function mindsTheWay({ level, breach: b }: BreachAct, input: FirstPersonInput): FirstPersonInput {
-  const here = b.rooms?.move !== undefined || b.rooms?.peek !== undefined ? null : onTheWay(level, b.player), n = b.rooms?.way
+  const here = b.rooms?.move !== undefined ? null : onTheWay(level, b.player), n = b.rooms?.way
   if (here === null) return sitsStill(level, b) ?? input
   const { fire: _f, ...rest } = input, goes: FirstPersonInput = { ...rest, fire: false, sprint: false }, still: FirstPersonInput = { ...IDLE_INPUT, yawDelta: input.yawDelta }
   if (here.way === 'nets') return gustAt(level.seed, b.tick) > 0.7 ? goes : { ...goes, crouch: true }

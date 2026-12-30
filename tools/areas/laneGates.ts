@@ -16,12 +16,12 @@ const all = { pens: 0, hatches: 0, lanes: 0, there: 0, front: 0 }
 for (const seed of seedsOf(arg('islands', '1-8'))) {
   const isle = playIsle(seed!, landingZoo(seed!), arg('player', 'squares') as IslePlayer, Number(arg('days', '20')), { desk: 'good' }).isle, begun = startJourney(isle)
   for (const id of begun.areas) {
-    const { site } = areaOf(isle, id)!, { level } = layLeg(isle, id === begun.areas[0] ? begun : legAfter(isle, { ...begun, done: [begun.areas[0]!] }, id)), hatches = level.rooms?.flatMap((r) => r.hatches) ?? [], told: string[] = []
+    const { site } = areaOf(isle, id)!, { level } = layLeg(isle, id === begun.areas[0] ? begun : legAfter(isle, { ...begun, done: [begun.areas[0]!] }, id)), hatches = level.rooms?.flatMap((r) => r.pens) ?? [], told: string[] = []
     for (const p of site.pens) {
       const { front, back } = penEnds(p), lane = back >= 0 && isLane(site.kind[back]!), h = hatches.find((x) => x.pen === p.id && x.stall === undefined)
       all.pens++
       if (h === undefined) continue
-      all.hatches++
+      all.pens++
       // Anywhere on the edge that square has with the pen, and not at its middle alone.
       const by = (c: number): boolean => c >= 0 && Math.max(Math.abs((xOf(c) + 0.5) * M - h.gate.at.x), Math.abs((yOf(c) + 0.5) * M - h.gate.at.z)) < M / 2 + 0.01
       if (lane) all.lanes++

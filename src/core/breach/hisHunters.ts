@@ -17,7 +17,7 @@ import type { PackId } from '../../contract/ids.ts'
 import type { HisHunters, HunterIs, HuntersOf, RoadPair } from '../../contract/journey.ts'
 import type { Cause, BreachLevel, LevelPack } from '../../contract/level.ts'
 import type { PackSpecies } from '../../contract/park.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import type { HeartId } from '../data/areas.ts'
 import { PACKS } from '../data/species.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -115,8 +115,8 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
   const lead = new Map<PackId, HuntersOf>()
   // The pair of a pen is led by its own; of a second one out of the same pen nobody can say that.
   for (const p of hunts) { const h = own.get(penOf(p.cause) ?? -1); if (h !== undefined) { lead.set(p.id, h); own.delete(h.home) } }
-  const kept = new Set(level.rooms?.flatMap((r) => r.hatches.flatMap((h) => (h.keeps?.pack != null && lead.has(h.keeps.pack) && h.hold !== 'feeding' ? [h.keeps.pack] : []))) ?? [])
-  const penned = new Set(his.again === undefined ? [] : level.rooms?.flatMap((r) => r.hatches.flatMap((h) => (h.keeps?.pack != null ? [h.keeps.pack] : []))))
+  const kept = new Set(level.rooms?.flatMap((r) => r.pens.flatMap((h) => (h.keeps?.pack != null && lead.has(h.keeps.pack) && h.hold !== 'feeding' ? [h.keeps.pack] : []))) ?? [])
+  const penned = new Set(his.again === undefined ? [] : level.rooms?.flatMap((r) => r.pens.flatMap((h) => (h.keeps?.pack != null ? [h.keeps.pack] : []))))
   // Out, and with no pair of its own: not at home behind its fence, not out on a road (R343), and not the one that has the night to itself.
   const out = [...own.values()].filter((h) => h.range !== undefined || level.animals.some((a) => (a.pen as number) === h.home && a.state !== 'held' && a.away !== true && !(a.state === 'headline' && level.bigOne === undefined)))
   const middle = (home: number): Vec2 => { const on = level.animals.find((a) => (a.pen as number) === home)!.cells.map((c) => cellCentreWorld(c, m)); return { x: on.reduce((s, p) => s + p.x, 0) / on.length, z: on.reduce((s, p) => s + p.z, 0) / on.length } }
@@ -140,6 +140,6 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
   if (empty.size === 0) return { ...level, packs }
   return {
     ...level, packs: packs.filter((p) => !empty.has(p.id)),
-    rooms: level.rooms!.map((r) => ({ ...r, hatches: r.hatches.map((h): ZoneHatch => { if (h.keeps?.pack == null || !empty.has(h.keeps.pack)) return h; const { keeps: _k, holder: _h, ...bare } = h; return { ...bare, hold: 'kept' } }) })),
+    rooms: level.rooms!.map((r) => ({ ...r, pens: r.pens.map((h): PenNight => { if (h.keeps?.pack == null || !empty.has(h.keeps.pack)) return h; const { keeps: _k, holder: _h, ...bare } = h; return { ...bare, hold: 'kept' } }) })),
   }
 }

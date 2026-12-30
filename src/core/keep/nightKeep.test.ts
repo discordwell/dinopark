@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { inTheRoom } from '../breach/roomPlace.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -67,15 +68,18 @@ describe('a night left in the middle', () => {
     }
   }, 240_000)
 
-  // Playtest far-11, 2026-12-27 (553): "opened again it stood at the foot of the ladder and not under the lid": a new version had opened it.
-  it('one left looking out from under a lid is under it still, on the same ground and on another version\'s', () => {
-    const zone = laid.level.rooms!.findIndex((r) => r.hatches.length > 1), hatch = 1, h = laid.level.rooms![zone]!.hatches[hatch]!, rooms = left.breach.rooms!
-    const zones = rooms.zones.map((z, i) => (i === zone ? { ...z, hatches: z.hatches.map((x, k) => (k === hatch ? { state: 'ajar' as const, since: left.breach.tick } : x)) } : z))
-    const { feet: _f, ...you } = left.breach.player, under = { ...left, breach: { ...left.breach, player: { ...you, at: h.at, underground: h.pen, inside: null }, rooms: { ...rooms, zones, peek: { zone, hatch, since: left.breach.tick } } } } as BreachAct
-    for (const ground of [laid, { ...laid, ground: 'another' }]) {
-      const back = openNight(encodeNight(under, 0), ground)!.breach
-      expect(back.rooms!.peek).toEqual({ zone, hatch, since: left.breach.tick })
-      expect([back.player.at, back.player.underground, back.rooms!.zones[zone]!.hatches[hatch]!.state]).toEqual([h.at, h.pen, 'ajar'])
+  // Till 2026-12-30 a hall was gone down to by a hatch in each pen, and `underground` was that pen: whoever was left down there, on the ladder or looking out from under the lid goes on in the hall.
+  it('one left below by a hatch of an older version is in the hall, with what he had and had done', () => {
+    const zone = laid.level.rooms!.findIndex((r) => r.pens.length > 1), room = laid.level.rooms![zone]!, rooms = left.breach.rooms!, { feet: _f, ...you } = left.breach.player
+    const old = { zones: rooms.zones.map((z) => ({ ...z, wheels: room.pens.map(() => 3), hatches: room.pens.map(() => ({ state: 'ajar', since: 900 })), bolted: room.pens[0]!.pen, thrownAt: 900 })) }
+    for (const more of [{}, { peek: { zone, hatch: 1, since: 900 } }]) {
+      const under = { ...left, breach: { ...left.breach, player: { ...you, at: room.pens[1]!.gate.inside, underground: room.pens[1]!.pen, inside: null }, rooms: { ...rooms, ...old, ...more } } } as unknown as BreachAct
+      const back = openNight(encodeNight(under, 0), { ...laid, ground: 'another' })!.breach
+      expect([back.rounds, back.hands!.loose, back.rooms!.zones[zone]!.thrownAt]).toEqual([left.breach.rounds, left.breach.hands!.loose, 900])
+      expect(room.ways.map((w) => w.id)).toContain(back.player.underground)
+      expect(inTheRoom(room, back.player.at)).toBe(true)
+      expect(Object.keys(back.rooms!)).not.toContain('peek')
+      expect(Object.keys(back.rooms!.zones[zone]!)).not.toEqual(expect.arrayContaining(['wheels']))
     }
   }, 240_000)
 

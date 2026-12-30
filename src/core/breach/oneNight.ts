@@ -14,7 +14,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { flatKept, landColliders, landOf, openUnder, withoutRest } from '../land/lay.ts'
+import { flatKept, landColliders, landOf, openUnder } from '../land/lay.ts'
 import { printOf } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
@@ -24,7 +24,7 @@ import { beginsAtTheDoor } from './outThere.ts'
 import { opensWithShutters, seated, startShutters } from './shutters.ts'
 import { startMinds } from './animals/prowl.ts'
 import { withHerds } from './animals/herd.ts'
-import { prowlAsOn, prowlLevelOf } from './animals/prowlRounds.ts'
+import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
 import { startCoasters } from './train.ts'
 import { glassPens, startGlass, tunnelTops, withTunnels } from './tunnels.ts'
@@ -45,7 +45,6 @@ import { whoWalks } from './hisHunters.ts'
 import { withRoamers } from './roamers.ts'
 import { withStrays } from './strays.ts'
 import type { Laying } from '../../contract/journey.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
 import { gateName } from '../data/journey.ts'
 import { byRoad } from '../journey/byRoad.ts'
 import { darkened, deadOf, thrownDown, stocked } from '../journey/worse.ts'
@@ -112,13 +111,13 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const frame = frameOf(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
     // And the lamp posts by the hatches.
-    for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.hatches)) if (h.bed !== undefined) frame.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
+    for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.pens)) if (h.bed !== undefined) frame.push(standing('keeper.bed', h.bed, atan2(h.gate.inside.x - h.bed.x, h.gate.inside.z - h.bed.z)))
     return { roomed, housed, frame }
   }
   /** And the land dug round them. */
   const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel } => {
     const { housed } = own
-    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended, open.levelled, how?.laidBy)
+    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended)
     const laid = how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
     const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: housed.opening.out?.lamp.at ?? biteStage(housed).post.at, on: true, bite: true as const }] : [])]
@@ -154,14 +153,13 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
       ;({ tall } = stood(ground))
       continue
     }
-    const hung = more.struck !== open.struck, again = more.raised.size > open.raised.size || more.levelled.size > open.levelled.size
+    const hung = more.struck !== open.struck, again = more.raised.size > open.raised.size
     open = more
     if (hung) ground = dug(built())
     else if (again) ground = dug(ground)
     ;({ tall } = stood(ground))
   }
-  const { roomed } = ground, bare = ground.land === undefined ? undefined : withoutRest(ground.land)
-  return { roomed, tall: withFreeSeats(tall), ...(bare === undefined ? {} : { bare: () => withFreeSeats(stood({ ...ground, land: bare }).tall) }) }
+  return { roomed: ground.roomed, tall: withFreeSeats(tall) }
 }
 
 /** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts), and on the high land the posts of its old cable (R402, liftLine.ts), where that is no line of his. */
@@ -170,12 +168,6 @@ export function groundUnder(cut: BreachAct, how?: Laying): { readonly land: Land
   return { land: tall.land, cable: tall.own?.lines?.find((l) => l.line.id === LIFT.id)?.line.posts }
 }
 export const landUnder = (cut: BreachAct, how?: Laying): LandLevel | undefined => groundUnder(cut, how).land
-/** The hatches of a night on a cut and nothing else of it, for the day to show (areas/hatches.ts): they are chosen before any ground is dug. `stalled` false: a night in which none of his is brought to a stall. */
-export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): readonly ZoneHatch[] {
-  const act = withoutRocks(cut), heart = heartOf(act.level, act.park), as = stalled || !heart?.stalls ? heart : { ...heart, stalls: heart.stalls.map((s) => ({ ...s, who: 'sleepers' as const })) }
-  return (roomsLaid(act, as, new Set(), how).level.rooms ?? []).flatMap((r) => r.hatches)
-}
-
 /** Whether a cable goes down to the hall of a high land on a cut (R402): for his map, which is printed before he comes there. It is hung before any ground is dug. */
 export function cableUnder(cut: BreachAct, how: Laying): boolean {
   const act = withoutRocks(cut)
@@ -186,9 +178,9 @@ export function cableUnder(cut: BreachAct, how: Laying): boolean {
 export function withOneNight(cut: BreachAct, { built, heart: given, how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
   const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given
   // 354: only an area's gate on the journey has its lit name.
-  const { roomed, tall: laid, bare } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? []))) }, tall = set(laid)
+  const { roomed, tall: laid } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? []))) }, tall = set(laid)
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
-  const walked: BreachLevel = withHerds(withRoamers({ ...tall, ...(bare === undefined ? prowlLevelOf(tall, act.park) : prowlAsOn(set(bare()), tall, act.park)) }, act.park), act.park)
+  const walked: BreachLevel = withHerds(withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park), act.park)
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: gateName('road') } : s)) } }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }

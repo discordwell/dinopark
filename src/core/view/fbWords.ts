@@ -74,7 +74,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
  * bring more guests" was the first thing said, over an empty meadow. From the second on NEED_LINE says it.
  */
 /** What a keeper yard is for: on its tile, and in its window, where nothing said it and a flask stood for it: "build one if escaped animals need fetching" (2026-12-29). */
-export const YARD_DOES = 'Feeds animals along the brown paths.'
+export const YARD_DOES = 'Feeds animals by staff path or tunnel.'
 export const FIRST_LINE = {
   animal: (species: SpeciesId): string => `Buy a ${speciesName(species).toLowerCase()} to bring guests.`,
   /** Before any letter has been met: he has not read one, and knows nobody who asks. */

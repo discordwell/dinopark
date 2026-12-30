@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 /**
@@ -27,8 +27,8 @@ export default defineConfig({
   base: './',
   build: {
     rolldownOptions: {
-      // Every look-<batch>.html proof page is an input, so an art batch adds a page without editing this file.
-      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', soundpage: 'test/sounds.html', ...Object.fromEntries(readdirSync(import.meta.dirname).filter((f) => /^look-[a-z0-9-]+\.html$/.test(f)).map((f) => [f.slice(5, -5), f])) },
+      // Every look-<batch>.html proof page is an input, so an art batch adds a page without editing this file. They show pictures of docs/art, which a sparse checkout leaves out.
+      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', soundpage: 'test/sounds.html', ...Object.fromEntries(readdirSync(import.meta.dirname).filter((f) => existsSync(`${import.meta.dirname}/docs/art`) && /^look-[a-z0-9-]+\.html$/.test(f)).map((f) => [f.slice(5, -5), f])) },
     },
   },
   test: {

@@ -64,6 +64,8 @@ export interface NightFrame {
   readonly dazed?: number
   /** The eye is under a house's roof (FirstPersonView.roofed). */
   readonly roofed?: boolean
+  /** The eye is in a keepers' tunnel, a covered cut of the land (FirstPersonView.covered): its lamps and what he carries are all the light. */
+  readonly covered?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
   /** The land world (LAND_LOOK): the height of the feet, which the low mist lies at. Absent: the flat night. */
@@ -196,18 +198,19 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, behindDoor, current = 1, dazed = 0, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, behindDoor, current = 1, dazed = 0, roofed = false, covered = false, flash = 0, feet, look, ground = () => 0 } = {}) {
       // Coming in from the rain the eye takes half a second to lose the light of the sky.
       const goes = roofed ? UNDER_ROOF.share : 0
       under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
-      const near = lamps
-        .filter((l) => l.on)
+      const cut = lamps.filter((l) => l.on && l.cut === true).map((l): Light => { const power = l.light?.power ?? P.power.walkLamp, y = l.lightY ?? 0; return covered ? [l.at.x, y, l.at.z, power, undefined, 'tunnel'] : [l.at.x, y, l.at.z, power] })
+      const near = covered ? [...cut, ...[...carried, ...moving].filter((l) => underGround(l, ground))].sort((a, b) => flat(a) - flat(b)) : lamps
+        .filter((l) => l.on && l.cut !== true)
         .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp, ...(l.tint === undefined ? [] as const : [undefined, undefined, l.tint] as const)])
         .concat(carried, lit(banners, time))
         // What moves with the frame is drawn, so its lamps light it: a shaft's, seen from over its open hatch.
         .filter((l) => underGround(l, ground) === below)
-        .concat(below ? moving.filter((l) => underGround(l, ground)) : moving)
+        .concat(below ? moving.filter((l) => underGround(l, ground)) : moving, below ? [] : cut)
         .filter((l) => !(inRoom && ofTunnel(l) && flat(l) > TUNNEL_SHUT_METRES ** 2))
         .filter((l) => behindDoor === undefined || ofTunnel(l) || l[0] < behindDoor.min.x || l[0] > behindDoor.max.x || l[2] < behindDoor.min.z || l[2] > behindDoor.max.z)
         .sort((a, b) => flat(a) - flat(b))
@@ -220,7 +223,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       if (current < 1) for (const [i, l] of lights.entries()) lights[i] = [l[0], l[1], l[2], l[3] * current, l[4], l[5], l[6]] as Light
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash, current, dazed) : openAir(interior ? 0 : flash)), interior, roofed: under.share, current }
+      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below || covered ? underLight(flash, current, dazed) : openAir(interior ? 0 : flash)), interior, roofed: under.share, current }
       shop.setLights({ ...(look ? look.light(base, look.at) : base), lamps: look ? look.lamps(lights, look.at) : lights, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {

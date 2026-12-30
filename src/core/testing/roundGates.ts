@@ -3,6 +3,7 @@
  * squeezes through a gap of three hands, gets up on whatever bears him and is no higher than his chest over what he stands on (HEIGHTS.past), over sills and banks, lets himself off anything, creeps through a drain.
  * So what it calls shut is shut; a way round it finds is worth walking by hand. For the tests and tools/play/gates.ts.
  */
+import { onFoot } from '../breach/roomPlace.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { standsAbout, topOf } from '../breach/pastThings.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -124,5 +125,5 @@ export function goesRound(level: BreachLevel, { at, yaw }: GateAt, within = Infi
  */
 export function roundPens(level: BreachLevel): { readonly pen: number; readonly at: Vec2; readonly way: readonly Vec2[] | null }[] {
   const grid = askedOf(level), laid = [...(level.stiles ?? []).map((s) => ({ at: s.at, by: 9 }))]
-  return (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && h.hold !== 'out' && h.stall === undefined).map((h) => ({ pen: h.pen as number, at: h.gate.at, way: grid.goes({ from: h.gate.inside, to: h.gate.outside, near: 0.9, holes: false, shut: (p) => laid.some((l) => distance(l.at, p) < l.by) }).way }))
+  return (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.fence === 'whole' && h.hold !== 'out' && h.stall === undefined).map((h) => ({ pen: h.pen as number, at: h.gate.at, way: grid.goes({ from: h.gate.inside, to: onFoot(h).outside, near: 0.9, holes: false, shut: (p) => laid.some((l) => distance(l.at, p) < l.by) }).way }))
 }

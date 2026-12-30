@@ -10,7 +10,7 @@ import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt,
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
-import { aloft, jawsReach } from '../aloft.ts'
+import { jawsReach, underGround, offTheGround } from '../aloft.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, MEANS_IT, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -18,7 +18,7 @@ import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, PLAYER, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { bodyOf } from '../player.ts'
-import type { ZoneHatch } from '../../../contract/room.ts'
+import type { PenNight } from '../../../contract/room.ts'
 import { shutInBy, trunkOf } from '../shoulder.ts'
 import { seesFlare } from '../flare.ts'
 import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
@@ -48,7 +48,7 @@ import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment, onFoot, within } from '../roomPlace.ts'
 import { trainPlace } from './alongside.ts'
 import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
@@ -114,7 +114,7 @@ export const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: nul
 
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
   const player = input.player
-  const safe = player.underground !== null || player.inside !== null || input.shutIn === true
+  const safe = underGround(level, player) || player.inside !== null || input.shutIn === true
   const { attention, heard, scatter, search } = attend(level, input)
   // R232: a prowling pair goes by its own eyes and ears (prowl.ts) in place of the sight clock and the loud acts above.
   const prowl = input.prowl === undefined ? null : thinkProwl(level, input, input.prowl)
@@ -202,7 +202,7 @@ const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? 
  */
 function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, number> {
   const player = input.player
-  const hidden = player.inside !== null || player.underground !== null || input.doorGrace
+  const hidden = player.inside !== null || underGround(level, player) || input.doorGrace
   const reach = sightMetres(player, input.lit)
   const seen = new Map<string, boolean>()
   const was = new Map<string, number>()
@@ -374,7 +374,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   }
   // R81: a large animal you come up to on its ground, or into a held one's pen, warns, then turns;
   // leave before it turns and it lets you go.
-  const hidden = input.player.inside !== null || input.player.underground !== null
+  const hidden = input.player.inside !== null || underGround(level, input.player)
   const playerCell = cellOfWorld(input.player.at, m)
   for (const a of alive) {
     if (a.pack !== null || !(a.kind in SPECIES) || SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'flock') continue
@@ -1209,7 +1209,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
     const moved = walkTo(t, a, home, LARGE.wanderSpeed)
     return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left }
   }
-  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !aloft(t.level, t.player)
+  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !offTheGround(t.level, t.player)
   const his = inPen ? undefined : t.input.homes?.find((h) => h.pen === a.pen)
   if (his !== undefined) return { ...toHim(t, a, his), mode: 'home' }
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
@@ -1251,13 +1251,14 @@ const lettingBe = (a: Actor): boolean => {
   const { role } = SPECIES[a.kind as keyof typeof SPECIES].breach
   return (a.shoves ?? 0) >= LETS_BE.shoves && !(role.kind === 'large' && role.attack === 'hunt')
 }
-/** Out of his way to the pen's gate and of the way from its hatch to that, no farther than it need; and there it stands and looks at him. */
-function standsAside(t: Tick, a: Actor, pen: ZoneHatch): Actor {
-  const { penned: _p, searchAt: _s, ...bare } = a, { half, wide } = trunkOf(a.kind)!, f = { x: -exact.sin(a.facing), z: -exact.cos(a.facing) }, gate = pen.gate.inside
+/** Out of his way to the pen's gate and of the way to that from where he comes up in it (its round door, or in a stall the area's own way in), no farther than it need; and there it stands and looks at him. */
+function standsAside(t: Tick, a: Actor, pen: PenNight): Actor {
+  const { penned: _p, searchAt: _s, ...bare } = a, { half, wide } = trunkOf(a.kind)!, f = { x: -exact.sin(a.facing), z: -exact.cos(a.facing) }, gate = onFoot(pen).inside
+  const { stall } = pen, from = (stall === undefined ? undefined : t.level.rooms?.flatMap((r) => r.ways).find((w) => w.own !== undefined && within(w.door.at, stall))?.door.at) ?? pen.gate.inside
   const body = [-half, 0, half].map((m) => ({ x: a.at.x + f.x * m, z: a.at.z + f.z * m }))
-  const free = body.every((p) => [t.player.at, pen.at].every((from) => distance(p, nearestOnSegment(p, from, gate)) >= wide + LETS_BE.clear))
-  // Not the corner farthest from the hatch: the gate may be in it.
-  const off = (p: Vec2): number => distance(p, nearestOnSegment(p, pen.at, gate)), side = (p: Vec2): boolean => (gate.x - pen.at.x) * (p.z - pen.at.z) - (gate.z - pen.at.z) * (p.x - pen.at.x) > 0
+  const free = body.every((p) => [t.player.at, from].every((q) => distance(p, nearestOnSegment(p, q, gate)) >= wide + LETS_BE.clear))
+  // Not the corner farthest from there: the gate may be in it.
+  const off = (p: Vec2): number => distance(p, nearestOnSegment(p, from, gate)), side = (p: Vec2): boolean => (gate.x - from.x) * (p.z - from.z) - (gate.z - from.z) * (p.x - from.x) > 0
   // A stall's floor is solid to the grid, and it walks straight there: to a corner across the lid it got no step, pressed against the hatch, and stood on that for good (the stables of night 107, 2026-12-30). To one on its own side of his way, then.
   const all = pen.keeps!.ring, own = pen.stall === undefined ? all : all.filter((p) => side(p) === side(a.at)), far = (own.length > 0 ? own : all).reduce((x, p) => (off(p) > off(x) ? p : x)), moved = free || distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
   const stands = distance(moved.at, a.at) < 1e-3
@@ -1664,7 +1665,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
     // Round twenty (actors' 13:58Z (2)): turned, it is drawn limping until it is home or comes again.
     return { ...goHome(h, ticksAfter(t, BIG_ONE.restSeconds)), turnedAt: t.input.tick }
   }
-  if (p.underground !== null) return lostYou(t, h, 'underground')
+  if (underGround(t.level, p)) return lostYou(t, h, 'underground')
   if (p.inside !== null) return lostYou(t, h, 'station')
   // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
   const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
@@ -2122,5 +2123,5 @@ export function walkPointOn(level: BreachLevel, from: Vec2, to: Vec2, speed: num
 
 /** lane/pack, 2026-12-19 (R162 (2), asked of the rules lane): R139's frame record of a point after this tick (`framedNext`, `inFrame`), for the second fight's followers. */
 export function framedAfter(level: BreachLevel, input: AnimalTickInput, framed: Framed | undefined, at: Vec2): Framed | undefined {
-  return framedNext({ level, input, player: input.player, safe: input.player.underground !== null || input.player.inside !== null } as Tick, framed, at)
+  return framedNext({ level, input, player: input.player, safe: underGround(level, input.player) || input.player.inside !== null } as Tick, framed, at)
 }

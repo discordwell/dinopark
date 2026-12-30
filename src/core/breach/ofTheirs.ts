@@ -24,6 +24,7 @@ import { whereIs } from './atHome.ts'
 import { manNear } from './hits.ts'
 import { nothingAfterHim } from './mapNight.ts'
 import { offLook } from './usable.ts'
+import { underGround } from './aloft.ts'
 
 /** By their places in the roster: whose own sentence is which. */
 const OKAFOR = 0, REYES = 1, DANA = 2, MARSH = 3, ABARA = 4, LINDQVIST = 5
@@ -36,7 +37,7 @@ export const beginsTheirs = (level: BreachLevel, tick: number): Pick<BreachState
 /** Something is on its way to him. */
 const afterHim = (b: BreachState): boolean => !nothingAfterHim(b) || b.headline.phase === 'striking' || (b.headline.phase === 'called' && b.headline.hunt === undefined)
 /** Out in the open on his feet. */
-const outside = (b: BreachState): boolean => b.player.underground === null && b.player.jeep === undefined && b.player.up === undefined && b.player.inside === null
+const outside = (level: BreachLevel, b: BreachState): boolean => !underGround(level, b.player) && b.player.jeep === undefined && b.player.up === undefined && b.player.inside === null
 
 /** Seconds somebody else's line that begins now has the air; 0: nobody speaks. */
 function speaks(events: readonly GameEvent[]): number {
@@ -116,7 +117,7 @@ export function stepOfTheirs(level: BreachLevel, b: BreachState, events: GameEve
     const shot = mine.shot === true || events.some((e) => e.kind === 'shot'), down = b.hands.raised > 0 ? undefined : mine.down ?? at
     if (shot !== (mine.shot === true) || down !== mine.down) { const { down: _d, ...rest } = mine; t = { ...t, mine: { ...rest, ...(down === undefined ? {} : { down }), ...(shot ? { shot: true as const } : {}) } } }
     const now = t.mine!, since = seconds(b, now.at)
-    if (free && fresh('saw') && near === now.by && now.shot !== true && now.down !== undefined && seconds(b, now.down) >= T.saw.down && since >= T.saw.from && since <= T.saw.to && outside(b)) return says('saw', now.by)
+    if (free && fresh('saw') && near === now.by && now.shot !== true && now.down !== undefined && seconds(b, now.down) >= T.saw.down && since >= T.saw.from && since <= T.saw.to && outside(level, b)) return says('saw', now.by)
   }
 
   // One of the near man's has fallen to him.
@@ -134,7 +135,7 @@ export function stepOfTheirs(level: BreachLevel, b: BreachState, events: GameEve
 
   const stays = t === was ? b : { ...b, theirs: t }
   if (!free) return stays
-  if (near === undefined || !outside(b) || at % T.every !== 0) return stays
+  if (near === undefined || !outside(level, b) || at % T.every !== 0) return stays
   if (fresh(`own.${near}`)) for (const l of kept) {
     if (l.carer !== near) continue
     const s = seen(level, b, l, T.sees.metres, T.sees.degrees)

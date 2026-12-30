@@ -33,6 +33,7 @@ import { carried, readyToGo, stepSeat, type SeatInput } from './seat.ts'
 import { cabinInHisWay } from './seatWay.ts'
 import { stepCoasters } from './train.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
+import { underGround } from './aloft.ts'
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 export const linesOf = (level: Pick<BreachLevel, 'own'>): readonly Cableway[] => level.own?.lines ?? []
@@ -242,7 +243,7 @@ function atBrake(l: Vec2): Vec2 {
 
 /** His step this tick where the ground's walk is not the whole of it; null where it is. */
 export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInput, dt: number): ReturnType<typeof movePlayer> | null {
-  if ((b.cables === undefined && b.coasters === undefined) || (b.player.underground !== null && b.player.up?.on !== 'cabin')) return null
+  if ((b.cables === undefined && b.coasters === undefined) || (underGround(level, b.player) && b.player.up?.on !== 'cabin')) return null
   const { player } = b, { up } = player
   const lines = linesOf(level)
   if (up?.on === 'seat') {

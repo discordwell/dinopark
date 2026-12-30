@@ -1,7 +1,7 @@
 /** R435: her dinner as it is seen and heard (src/core/breach/dinner.ts): the trolley and its lift in the tunnel, the trap it comes up by in her pen, and she who comes to it, over him. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { DinnerNight, RoomHatch, ZoneRoom } from '../../contract/room.ts'
+import type { DinnerNight, HallWay, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, Vec3 } from '../../contract/view.ts'
 import { isAtIt } from '../breach/dinner.ts'
 import { barOfIt, dinnerHatch, dinnerNow, hasDinner, leverOf, liftAt, standsNow } from '../breach/dinnerAt.ts'
@@ -30,7 +30,7 @@ const left = (d: Pick<DinnerNight, 'ate' | 'eaten'>): number => (d.eaten !== und
 
 /** What stands of it in the tunnel, on its floor. */
 export function dinnerThings(level: BreachLevel, b: BreachState, room: ZoneRoom, key: string): EntityView[] {
-  const h = room.hatches.find((x) => hasDinner(level, room, x))
+  const h = room.ways.find((x) => hasDinner(level, room, x))
   if (h === undefined) return []
   const d = dinnerNow(b, h), up = upNow(b, d), lift = liftAt(h), facing = spanAlong(lift.dir), lever = leverOf(h), y = FLOOR_Y + up * D.lift.high, pulled = d.sent !== undefined ? 1 : Math.min(1, (d.pull ?? 0) / D.lift.pull)
   const out = [
@@ -61,7 +61,7 @@ export function dinnerAbove(level: BreachLevel, b: BreachState, near = 70): Enti
 export function dinnerHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false } | null {
   const its = b.rooms?.dinner?.held === undefined ? null : dinnerHatch(level)
   if (its === null) return null
-  const d = b.rooms!.dinner!, { at, dir } = barOfIt(its.h as RoomHatch, d), y = FLOOR_Y - depthUnder(level, its.room) + D.body.bar.y, on = (side: number): Vec3 => v3(at.x - dir.z * side, y, at.z + dir.x * side)
+  const d = b.rooms!.dinner!, { at, dir } = barOfIt(its.h as HallWay, d), y = FLOOR_Y - depthUnder(level, its.room) + D.body.bar.y, on = (side: number): Vec3 => v3(at.x - dir.z * side, y, at.z + dir.x * side)
   return { left: on(-D.body.bar.half), right: on(D.body.bar.half), share: Math.max(0, Math.min(1, ((b.tick - d.held!) / TICK_HZ - D.takes * 0.6) / (D.takes * 0.4))), key: false }
 }
 

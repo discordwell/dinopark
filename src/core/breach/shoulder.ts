@@ -19,6 +19,7 @@ import { feetOf, groundAt, stopsAt, underFoot, worldOf } from '../ground/world.t
 import type { Collider } from '../geom/shapes.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { bodyOf, wrapAngle } from './player.ts'
+import { underGround } from './aloft.ts'
 
 /** A large animal's body on the ground as he meets it (player.ts bodyOf). Null: it is none. */
 export const trunkOf = (kind: Actor['kind']): ReturnType<typeof bodyOf> => (kind === 'velociraptor' || kind === 'dilophosaurus' ? null : bodyOf(kind))
@@ -51,7 +52,7 @@ export interface Shouldered { readonly player: PlayerState; readonly actors: rea
 /** `before`: the night as this tick's animals set out; the rest as they stand now. */
 export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors' | 'headline'>, now: Shouldered, tick: Tick, events: GameEvent[]): Shouldered {
   let { player, actors, headline } = now
-  if (player.underground !== null || player.up !== undefined || player.jeep !== undefined) return now
+  if (underGround(level, player) || player.up !== undefined || player.jeep !== undefined) return now
   const feet = feetOf(level, player)
   const meet = (l: Large, stops: () => void, thrown: () => void = () => {}): void => {
     // Falling from a wall over it he goes over its back, to whichever side there is room on, before he is down.

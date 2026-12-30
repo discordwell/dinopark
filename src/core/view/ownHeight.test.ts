@@ -11,19 +11,31 @@ import { depthUnder, penSquare } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { breachView } from './firstPersonView.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { startJourney } from '../journey/areas.ts'
+import { layLeg } from '../journey/legs.ts'
 
 const laid = oneNight('compact')
 const standing = (act: BreachAct, at: { readonly x: number; readonly z: number }, more: Partial<BreachState> = {}): BreachAct => ({ ...act, breach: { ...act.breach, opening: null, phase: 'crossing', armed: true, tick: 60 as Tick, player: { ...act.breach.player, at, underground: null, inside: null }, ...more } as BreachState })
 
 it('what he can do for an animal in a hall stands on that hall\'s floor, however deep its zone lies', () => {
   let deeper = 0
-  laid.level.rooms!.forEach((room, zone) => {
-    const pen = room.hatches[0]!.pen, at = room.room.at, act = standing({ ...laid, level: { ...laid.level, unasked: { what: 'hollow', zone, at, high: 1, facing: 0 } } }, at, {}), under = { ...act, breach: { ...act.breach, player: { ...act.breach.player, underground: pen } } }
+  // And one under his keepers' tunnels, which lies as deep as those.
+  const isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'tunnel' }).isle
+  for (const laid of [oneNight('compact'), layLeg(isle, startJourney(isle))]) laid.level.rooms!.forEach((room, zone) => {
+    const pen = room.ways[0]!.id, at = room.room.at, act = standing({ ...laid, level: { ...laid.level, unasked: { what: 'hollow', zone, at, high: 1, facing: 0 } } }, at, {}), under = { ...act, breach: { ...act.breach, player: { ...act.breach.player, underground: pen } } }
     const all = breachView(under, []).entities, hall = all.find((e) => e.key.startsWith(`zone${zone}:room`) && e.asset === 'keeper.door')!, it = all.find((e) => e.key === 'unasked:hollow')!
     if (depthUnder(laid.level, room) > 0.1) deeper++
     expect(it.at.y, `zone ${zone}`).toBeCloseTo(hall.at.y, 3)
   })
   expect(deeper, 'zones that lie deeper than the rest').toBeGreaterThan(0)
+})
+
+it('the bars of an arch stand on the floor of the tunnel they shut, at the foot of its ramp', () => {
+  const isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), { mouths } = act.level.land!.below!
+  expect(mouths.length).toBeGreaterThan(0)
+  for (const m of mouths) expect(breachView(standing(act, { x: m.at.x + m.out.x * 5, z: m.at.z + m.out.z * 5 }), []).entities.find((e) => e.key === `arch:${m.cell}`)?.at.y).toBeCloseTo(m.y, 3)
 })
 
 it('the prints of one that is out, and what he can do for an animal, stand on the ground as it is there', () => {

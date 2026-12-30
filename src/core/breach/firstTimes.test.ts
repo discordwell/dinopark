@@ -7,7 +7,6 @@ import { oneNight } from '../testing/oneNight.ts'
 import { spoken } from '../view/speech.ts'
 import { FIRST_TIMES } from '../data/room.ts'
 import { stepFirstTimes } from './firstTimes.ts'
-import { distance } from '../geom/vec2.ts'
 import { youSee } from '../ground/sight.ts'
 
 const start = fromCheckpoint(oneNight('compact'))
@@ -35,32 +34,14 @@ describe('the first time', () => {
     expect(firsts(hold(put(start.act, at.from, away), 0.2))).not.toContain('low')
   })
 
-  it("a pen's hatch is before you, it is named, but only once the night has turned on the rooms", () => {
-    const alone = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }
-    const h = start.act.level.rooms!.flatMap((r) => r.hatches).find((x) => x.hold === 'out')!
-    const night = start.act.breach.mapNight!
-    expect(firsts(hold(put(start.act, h.gate.inside, h.at, alone), 0.3))).toEqual([])
-    const told = { ...alone, mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }
-    const p = hold(put(start.act, h.gate.inside, h.at, told), 0.3)
+  it('the way down is before you, it is named, but only once the night has turned on the rooms', () => {
+    const alone = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }, w = start.act.level.rooms!.flatMap((r) => r.ways)[0]!, night = start.act.breach.mapNight!
+    expect(firsts(hold(put(start.act, w.door.before, w.door.at, alone), 0.3))).toEqual([])
+    const p = hold(put(start.act, w.door.before, w.door.at, { ...alone, mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }), 0.3)
     expect(firsts(p)).toEqual(['hatch'])
-    expect(distance(p.act.breach.player.at, h.at)).toBeLessThan(FIRST_TIMES.hatch.metres)
-  })
-
-  // Fresh player one-2, 2026-12-23: "There. The hatch" was said as she looked at the lamp over the bed beside it, and she pressed E at the straw.
-  it('it is said of what you look at: not while the lit bed beside the hatch is nearer the middle of your look', () => {
-    const night = start.act.breach.mapNight!
-    const told = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }
-    const pens = start.act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.bed !== undefined && h.fence === 'whole')
-    let looked = 0
-    for (const h of pens) {
-      const bed = h.bed!
-      // From before both of them, the hatch in sight.
-      const from = h.gate.inside
-      if (firsts(hold(put(start.act, from, h.at, told), 0.1))[0] !== 'hatch') continue
-      looked++
-      expect(firsts(hold(put(start.act, from, bed, told), 0.1)), `pen ${h.pen}`).not.toContain('hatch')
-    }
-    expect(looked).toBeGreaterThan(0)
+    // Fresh player one-2, 2026-12-23: "There. The hatch" was said as she looked at the lamp over the bed beside it, and she pressed E at the straw: it is said of what lies in the middle of his look.
+    const away = { x: 2 * w.door.before.x - w.door.at.x, z: 2 * w.door.before.z - w.door.at.z }
+    expect(firsts(hold(put(start.act, w.door.before, away, { ...alone, mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }), 0.1))).not.toContain('hatch')
   })
 
   // R348: of 41 rounds four fresh players fired, 40 went from the hip; only the settings named the button.

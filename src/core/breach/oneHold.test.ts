@@ -12,7 +12,6 @@ import { landingZoo } from '../areas/zoo.ts'
 import type { Kind } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
 import { legInto } from '../testing/isleWith.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { hallWorkOf, workPlace } from './hallAt.ts'
@@ -32,7 +31,7 @@ const step = (act: BreachAct, input: Partial<FirstPersonInput>): { readonly act:
 /** He stands before that, down in the hall, and looks at it; whatever hunts lies dead, unless it is to be heard of. */
 function before(act: BreachAct, thing: Vec2, front: number, calm = true): BreachAct {
   const zone = act.level.rooms!.length - 1, at = { x: thing.x + 0.75 * Math.sin(front), z: thing.z + 0.75 * Math.cos(front) }, b = act.breach
-  return { ...act, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: Math.max(b.tick, 5000) as Tick, actors: calm ? b.actors.map((a) => ({ ...a, mode: 'dead' as const })) : b.actors, player: { ...b.player, at, yaw: Math.atan2(-(thing.x - at.x), -(thing.z - at.z)), pitch: 0, inside: null, underground: act.level.rooms![zone]!.hatches[0]!.pen } } }
+  return { ...act, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: Math.max(b.tick, 5000) as Tick, actors: calm ? b.actors.map((a) => ({ ...a, mode: 'dead' as const })) : b.actors, player: { ...b.player, at, yaw: Math.atan2(-(thing.x - at.x), -(thing.z - at.z)), pitch: 0, inside: null, underground: act.level.rooms![zone]!.ways[0]!.id } } }
 }
 const atTheWork = (act: BreachAct, calm = true): BreachAct => { const zone = act.level.rooms!.length - 1, room = act.level.rooms![zone]!, { at, facing } = workPlace(room, hallWorkOf(act.level, zone)!); return before(act, at, facing, calm) }
 const atTheTerminal = (act: BreachAct): BreachAct => { const { lever } = act.level.rooms!.at(-1)!, on = before(act, lever.at, 0); return { ...on, breach: { ...on.breach, player: { ...on.breach.player, at: lever.at, yaw: lever.facing } } } }
@@ -52,14 +51,6 @@ describe('592: a tap at what is worked by holding E', () => {
     for (let i = 0; i < 1.5 * TICK_HZ; i++) act = step(act, { use: true }).act
     const s = step(act, {})
     expect(s.events.filter((e) => e.kind === 'handSlips')).toEqual([])
-  })
-  it('and at a hatch\'s wheel a press of four tenths of a second is a tap: his hands turn it on by themselves', () => {
-    const { act: from } = { act: laid.get('stables')! }, x = from.level.rooms![0]!.hatches[0]!, front = x.facing, at = { x: x.at.x - 1.3 * Math.sin(front), z: x.at.z - 1.3 * Math.cos(front) }, b = from.breach
-    let act: BreachAct = { ...from, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: Math.max(b.tick, 5000) as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet: groundAt(from.level, at), yaw: front + Math.PI, underground: null, inside: null } } }
-    expect(usableOf(act.level, act.breach)?.kind).toBe('wheel')
-    for (let i = 0; i < 0.45 * TICK_HZ; i++) act = step(act, { use: true }).act
-    for (let i = 0; i < 4 * TICK_HZ; i++) act = step(act, {}).act
-    expect(act.breach.rooms!.zones[0]!.hatches[0]!.state).toBe('ajar')
   })
 })
 

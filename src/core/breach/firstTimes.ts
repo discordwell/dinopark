@@ -14,7 +14,8 @@ import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { clear, yourEye, youSee } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { hatchesOf, inTheRoom, zoneBelow } from './roomPlace.ts'
+import { inTheRoom, pensIn, waysIn, zoneBelow } from './roomPlace.ts'
+import { floorBelow } from '../land/place/below.ts'
 import { offLook } from './usable.ts'
 
 /** Whether a place lies within `degrees` of the middle of your look. */
@@ -38,10 +39,11 @@ function now(level: BreachLevel, b: BreachState): Exclude<FirstTime, 'eye' | 'ro
   // What it is all for: not before the night has turned on the rooms (MapNight.lockdown).
   if (fresh('hatch') && b.mapNight?.lockdown !== undefined) {
     const eye = yourEye(level, b.player)
-    const hatches = hatchesOf(level)
+    // The way down is a round door in a pen, or the door of a hall that is above ground.
+    const pens = pensIn(level), doors: readonly Vec2[] = [...pens.flatMap(({ h }) => (h.comesUp === true ? [h.gate.inside] : [])), ...waysIn(level).flatMap(({ w }) => (floorBelow(level.land?.below, w.door.before.x, w.door.before.z) === undefined ? [w.door.at] : []))]
     // "There" is what lies in the middle of your look. A fresh player looked at the lamp of the bed beside it as this was said, and tried the bed (2026-12-23).
-    const beds = hatches.flatMap(({ h }) => (h.bed === undefined || distance(h.bed, you) > F.hatch.metres * 1.5 ? [] : [offLook(you, b.player.yaw, h.bed)]))
-    if (hatches.some(({ h }) => distance(h.at, you) <= F.hatch.metres && ahead(b, h.at, F.hatch.degrees) && beds.every((off) => off > offLook(you, b.player.yaw, h.at)) && clear(level, eye, { x: h.at.x, z: h.at.z, y: groundAt(level, h.at) + F.hatch.over }, 'hatch:'))) return 'hatch'
+    const beds = pens.flatMap(({ h }) => (h.bed === undefined || distance(h.bed, you) > F.hatch.metres * 1.5 ? [] : [offLook(you, b.player.yaw, h.bed)]))
+    if (doors.some((p) => distance(p, you) <= F.hatch.metres && ahead(b, p, F.hatch.degrees) && beds.every((off) => off > offLook(you, b.player.yaw, p)) && clear(level, eye, { x: p.x, z: p.z, y: groundAt(level, p) + F.hatch.over }, 'hatch:'))) return 'hatch'
   }
   return null
 }

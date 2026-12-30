@@ -13,6 +13,7 @@ import type { EntityView } from '../../contract/view.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { NIGHT_BODIES } from '../data/level.ts'
+import { KEEPER_GATE } from '../data/room.ts'
 import { NIGHT_PLANTS } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
 import { collidersIn, createColliderSet } from '../geom/colliders.ts'
@@ -21,7 +22,6 @@ import { groundAt, worldOf } from '../ground/world.ts'
 import { onRectangle } from '../land/bodies.ts'
 import { TOWN_WALL, wallFoot } from './townWall.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
-import { HEART_PIECES } from '../data/heartPieces.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { counterId } from '../../level/geometry.ts'
 import { hutBox, turnOfHut } from '../../level/hutTurn.ts'
@@ -96,14 +96,6 @@ const ROUGH = /^(strongpoint|lab|visitorCenter):/
 const ROUGH_DRAWN = /^building:(strongpoint|lab|visitorCenter|yard)/
 
 /**
- * His yards, the halt and the arches (`ParkState.laid`), flat, by the footprints they are drawn with: they get their bodies here with all that is drawn (`seenBodies`), long after the pens' keepers' gates have
- * their places, and one gate opened against a yard's wall (zones.ts; island 71 on squares, 2026-12-28).
- */
-export const dayHouseBodies = (park: Pick<ParkState, 'laid'>): Collider[] => (park.laid?.houses ?? []).flatMap((h) =>
-  (FOOTPRINTS[h.what === 'yard' ? 'building.yard' : `building.heart#${HEART_PIECES.indexOf(h.what)}`] ?? []).flatMap((r, i) =>
-    onRectangle(r, h.at, h.facing, h.scale).map((shape, n): Collider => ({ id: `day:${h.key}:${i}.${n}`, shape, blocksMove: true, blocksSight: false }))))
-
-/**
  * 2026-12-23 (R319: what is drawn between a knee and a head stops you): the bodies of what stands drawn and had none (a crate, the rounds' box, a gate's piers, a deck's
  * stair, the works in a mast's foot), by its own footprint (data/footprints.ts, written from the art), where nothing solid stands already.
  */
@@ -112,8 +104,10 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
   // In a pen that stands level the day's exhibit takes the place of the night's own planting (game/scene/exhibits.ts).
   const sunk = level.land?.pits.filter((p) => p.y < 0) ?? []
   const planted = (e: EntityView): boolean => !e.asset.startsWith('plant.') || !/^pen:\d+:(tree|\d+)$/.test(e.key) || sunk.some(({ box: b }) => e.at.x > b.min.x && e.at.x < b.max.x && e.at.z > b.min.z && e.at.z < b.max.z)
+  // The small door of an empty pen stands open in its big gate or its fence (zones.ts): what is drawn of that is no body there, and the walls either side of the door have theirs (room.ts).
+  const open = (level.rooms ?? []).flatMap((r) => r.pens).flatMap((h) => (h.front !== undefined && h.hold === 'out' ? [{ its: `pen:${h.pen}:`, at: h.front.at }] : []))
   return drawn.filter(planted).flatMap((e) => {
-    const variant = e.variant ? `#${e.variant}` : ''
+    const door = open.find((o) => e.key.startsWith(o.its))?.at, variant = e.variant ? `#${e.variant}` : ''
     const pose = e.clip === null ? '' : `:${e.clip}`
     const print = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
     const y = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at))
@@ -132,7 +126,7 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
     }).flatMap((r, i) => onRectangle(r, e.at, e.facing, e.scale).map((shape, k): Collider => ({
       id: ROUGH_DRAWN.test(e.key) ? `${ROUGH_DRAWN.exec(e.key)![1]}:drawn:${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: ROUGH_DRAWN.test(e.key), ...(ROUGH_DRAWN.test(e.key) ? {} : { top: y + assetSpec(e.asset).size[1] * e.scale }),
       band: { from: y - 0.5, to: ROUGH_DRAWN.test(e.key) ? y + 9 : high },
-    })))
+    }))).filter((c) => door === undefined || signedDistance(c.shape, door).distance > KEEPER_GATE.widthMetres / 2)
   })
 }
 /** What hangs over the ground and is met by whoever comes under it on a bank: [x0, x1, z0, z1] of its own frame, and from and to what height over its foot. A deck's floor (two-2, 1479: one stood up under it, head and shoulders through its planks). */

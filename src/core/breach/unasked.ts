@@ -12,7 +12,7 @@ import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 import { nothingAfterHim } from './mapNight.ts'
-import { hatchOfPen } from './roomPlace.ts'
+import { wayOf } from './roomPlace.ts'
 import { ahead } from './unaskedAt.ts'
 import { usableOf } from './usable.ts'
 
@@ -68,7 +68,7 @@ export function stepUnasked(level: BreachLevel, b: BreachState, use: boolean, sh
     if ((now.tick - was.done!) / TICK_HZ < U.hollow.goes) return was
     const it = was.small ?? { at: add(at.at, scale(ahead(at.facing), U.hollow.foot)), facing: at.facing, path: [], walks: false }
     // Above ground, on a ladder or under another hall there is nobody to go after.
-    if (now.player.underground === null || hatchOfPen(level, now.player.underground)?.zone !== at.zone || now.rooms?.move !== undefined) return it.walks || was.small === undefined ? { ...was, small: { ...it, walks: false } } : was
+    if (now.player.underground === null || wayOf(level, now.player.underground)?.zone !== at.zone || now.rooms?.move !== undefined) return it.walks || was.small === undefined ? { ...was, small: { ...it, walks: false } } : was
     const you = now.player.at, last = it.path.at(-1) ?? it.at, gap = distance(it.at, you)
     let path = distance(last, you) >= C.every ? [...it.path, you].slice(-C.most) : it.path
     while (path.length > 0 && distance(path[0]!, it.at) < 0.3) path = path.slice(1)

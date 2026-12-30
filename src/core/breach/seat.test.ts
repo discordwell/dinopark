@@ -28,7 +28,7 @@ import { roundSeconds, trainFronts } from './train.ts'
 import { usableOf } from './usable.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 
-const { night } = coasterNight(74)
+const { night } = coasterNight(174)
 const { level } = night, c = level.own!.coasters![0]!, s = c.station
 const train = (p: Played) => p.act.breach.coasters![0]!, you = (p: Played) => p.act.breach.player
 const up = (p: Played) => { const u = you(p).up; return u?.on === 'seat' ? u : null }

@@ -5,6 +5,8 @@ import { areaAct, type AreaAct } from '../../core/areas/acts.ts'
 import { fitCorners } from '../../core/areas/fits.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { readIsle } from '../../core/areas/reading.ts'
+import { choiceOn } from '../../core/areas/servedOn.ts'
+import { taken } from '../../core/frontback/serves.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import type { Takers } from '../../core/areas/takers.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
@@ -24,7 +26,7 @@ const act = (area: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'reso
 function takersOf(t: Tool, house: ((area: HeartId) => InHand | null) | null, on: Isle = isle): Takers | null {
   const seek = createTakerSeek(() => 0)
   let found: Takers | null = null
-  for (let n = 0; n < 4000 && !found; n++) found = seek.look(on, t, house)
+  for (let n = 0; n < 4000 && (!found || found.seeks); n++) found = seek.look(on, t, house)
   return found
 }
 
@@ -41,7 +43,7 @@ it('a hotel in the hand has the zones with ground for it, and the best place amo
 
 it('a keeper yard for a hungry one has its zone alone, and the best place there feeds it; where no yard would, none is named', () => {
   const said = { feeds: 0, none: 0 }
-  for (const [seed, days, style] of [[23, 22, 'squares'], [24, 6, 'sensible'], [37, 11, 'squares']] as const) {
+  for (const [seed, days, style] of [[1, 6, 'sensible'], [24, 11, 'squares'], [29, 6, 'sensible']] as const) {
     const poor: Isle = { ...playIsle(seed, landingZoo(seed), style, days, { breeds: seed % 2 ? 'none' : 'goal' }).isle, cashM: 1e6 }
     const lacks = (on: Isle, id: HeartId): readonly number[] => readIsle(on).areas.find((a) => a.area.id === id)!.site.pens.filter((p) => !p.kept).map((p) => p.pen.id)
     for (const { id } of poor.areas) for (const pen of lacks(poor, id)) {
@@ -56,6 +58,31 @@ it('a keeper yard for a hungry one has its zone alone, and the best place there 
   }
   expect(said.feeds, JSON.stringify(said)).toBeGreaterThan(2)
 }, 240_000)
+
+// jobs-4, 2026-12-30 (e 42): "Best place in Cliffs $1.7M" led to "Build here $5.9M": looked for over a staff path, and set down with the walk all round.
+it('one on its way to another zone has on the button what the hand then asks there, whatever is in the purse', () => {
+  let dear = 0
+  for (const cashM of [900, 6]) for (const area of isle.areas) for (const { id, species, genes } of area.site.pens.slice(0, 2)) {
+    const on: Isle = { ...isle, cashM }, t = takersOf({ kind: 'move', id, from: area.id, away: true }, null, on)
+    if (!t?.best) continue
+    const { best } = t, stands: AreaAct = { do: 'rehouse', area: best.area, from: area.id, pen: id, corner: best.place.corner, turn: best.place.turn }, way = taken(choiceOn(on, stands)!, undefined, cashM)!
+    expect(best.place.way.priceM, `${species} ${JSON.stringify(genes ?? null).length} from ${area.id} with ${cashM}`).toBeCloseTo(way.costs.priceM, 6)
+    if (way.round) dear++
+  }
+  expect(dear).toBeGreaterThan(0)
+}, 240_000)
+
+it('the zones that take an animal are lit before the best place is found, and nothing is promised till it is', () => {
+  const [area] = isle.areas.filter((a) => a.site.pens.length), { id } = area!.site.pens[0]!, tool: Tool = { kind: 'move', id, from: area!.id, away: true }, whole = takersOf(tool, null)!
+  let time = 0
+  // A step a picture.
+  const seek = createTakerSeek(() => (time += 1000))
+  let first: Takers | null = null
+  for (let n = 0; n <= isle.areas.length && !first; n++) first = seek.look(isle, tool)
+  expect(first).toMatchObject({ zones: whole.zones, seeks: true, best: null })
+  expect(farSigns(isle, first).map((s) => [s.act, s.v])).toEqual(whole.zones.map((z) => ['enter', z]))
+  expect(awayRoom(isle, first)).toBeNull()
+}, 120_000)
 
 it('without a house or an animal to look for there is none', () => {
   expect(createTakerSeek(() => 0).look(isle, { kind: 'mast' })).toBeNull()

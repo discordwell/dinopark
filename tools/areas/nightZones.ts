@@ -30,7 +30,7 @@ for (const seed of seedsOf(arg('islands', '1-6'))) {
       let how = ''
       if (lay) {
         const t = performance.now()
-        try { const { level } = layLeg(isle, legAfter(isle, { ...j, areas: [j.areas[0]!, a.id], done: [j.areas[0]!] }, a.id)); how = `: laid in ${((performance.now() - t) / 1000).toFixed(1)} s, ${level.rooms?.length ?? 0} hall, ${level.rooms?.flatMap((r) => r.hatches).length ?? 0} hatches, ${level.packs.length} packs` } catch (e) { how = `: NOT LAID, ${String((e as Error).message).slice(0, 160)}` }
+        try { const { level } = layLeg(isle, legAfter(isle, { ...j, areas: [j.areas[0]!, a.id], done: [j.areas[0]!] }, a.id)); how = `: laid in ${((performance.now() - t) / 1000).toFixed(1)} s, ${level.rooms?.length ?? 0} hall, ${level.rooms?.flatMap((r) => r.pens).length ?? 0} hatches, ${level.packs.length} packs` } catch (e) { how = `: NOT LAID, ${String((e as Error).message).slice(0, 160)}` }
       }
       console.log(`    left out ${told(a)}${how}`)
     }

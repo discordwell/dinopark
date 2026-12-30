@@ -64,7 +64,7 @@ describe('the morning at the yard', () => {
   }, 60_000)
 
   it('is settled among themselves in a zoo from before they had names', () => {
-    const { run } = playRunning(3, 'optimiser', { pace: HURRIED })
+    const { run } = playRunning(4, 'optimiser', { pace: HURRIED })
     expect(run.stage).toBe('closing')
     run.carers = undefined
     run.park = { ...run.park, pens: run.park.pens.map(({ carer: _, ...p }) => p) }

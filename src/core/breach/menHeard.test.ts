@@ -26,7 +26,7 @@ function goes(from: BreachState, minutes: number, change: (b: BreachState, secon
   const heard: { by: number; at: number }[] = []
   for (let s = 0; s < minutes * 60; s++) {
     const events: GameEvent[] = []
-    b = stepMenHeard(change({ ...b, tick: (s * TICK_HZ) as Tick }, s), 7, events)
+    b = stepMenHeard(act.level, change({ ...b, tick: (s * TICK_HZ) as Tick }, s), 7, events)
     for (const e of events) if (e.kind === 'manHeard') heard.push({ by: e.by, at: s })
   }
   return { heard, b }
@@ -47,7 +47,7 @@ it('three of them in twenty minutes, each another man who lives, by the line rec
 it('never while something hunts him near by, below ground, or once one has come for him', () => {
   const men = [1, 2, 3, 4] as unknown as BreachState['withYou'], b = open(men), hunter = act.breach.actors.find((a) => a.pack !== null)!
   expect(goes(b, 10, (x) => ({ ...x, actors: [{ ...hunter, at: { x: x.player.at.x + 12, z: x.player.at.z } }] })).heard).toEqual([])
-  expect(goes(b, 10, (x) => ({ ...x, player: { ...x.player, underground: act.level.rooms![0]!.hatches[0]!.pen } })).heard).toEqual([])
+  expect(goes(b, 10, (x) => ({ ...x, player: { ...x.player, underground: act.level.rooms![0]!.ways[0]!.id } })).heard).toEqual([])
   const came = { tick: 60 as Tick, cause: { kind: 'scatter' }, takenBy: 2, died: true } as unknown as BreachState['hits'][number]
   expect(goes(b, 20, (x, s) => (s === 200 ? { ...x, hits: [came], withYou: [1, 3, 4] as unknown as BreachState['withYou'] } : x)).heard).toHaveLength(1)
 })
@@ -62,7 +62,7 @@ it('the time goes on over a whole night of legs, and on the roads they are heard
     const b0 = a.breach
     a = { ...a, breach: { ...b0, opening: null, phase: 'crossing', actors: b0.actors.filter((x) => x.pack === null), headline: { ...b0.headline, at: { x: 4000, z: 4000 } }, withYou: b0.withYou.length > 0 ? b0.withYou : ([1, 2, 3, 4] as unknown as BreachState['withYou']) } }
     for (let s = 0; s < SECONDS; s++, night++) {
-      const events: GameEvent[] = [], b = stepMenHeard({ ...a.breach, tick: ((a.breach.tick as number) + TICK_HZ) as Tick }, a.level.seed, events)
+      const events: GameEvent[] = [], b = stepMenHeard(a.level, { ...a.breach, tick: ((a.breach.tick as number) + TICK_HZ) as Tick }, a.level.seed, events)
       a = { ...a, breach: b }
       for (const e of events) if (e.kind === 'manHeard') heard.push({ by: e.by, leg: legs, road: a.level.road !== undefined, s: night })
     }

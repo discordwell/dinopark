@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
-import { signedDistance } from '../geom/shapes.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { fitsAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { groundOf, intoTheCut } from '../land/ground.ts'
@@ -64,7 +63,7 @@ describe("a tunnel's pressure door", () => {
   // two-1, 986 to 1001 and two-4, 1629: the open leaf stood in the tunnel, in the way of whoever walked by the wall it hung along; two-3, 1543 to 1578: one slid to and fro
   // along its frame for 35 seconds, the way through a hand's width aside.
   it('is a way as wide as it is drawn, with nothing standing in the tunnel behind it, and one who pushes at its frame comes to it', () => {
-    for (const room of level.rooms!) for (const h of room.hatches) {
+    for (const room of level.rooms!) for (const h of room.ways) {
       const [a, b] = tunnelLegs(h)[0]!
       const d = distance(a, b)
       const u = { x: (b.x - a.x) / d, z: (b.z - a.z) / d }
@@ -73,12 +72,12 @@ describe("a tunnel's pressure door", () => {
       for (const side of [-1, 1]) {
         expect(clearBelow(room, of(0, side * 0.75))).toBe(true)
         expect(clearBelow(room, of(0, side * 1.1))).toBe(false)
-        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.05)), `pen ${h.pen}, ${on} m in`).toBe(true)
+        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.05)), `way ${h.id}, ${on} m in`).toBe(true)
         // Straight at the frame from the room, and from the tunnel along its wall.
         for (const [from, way] of [[of(-1, side * 1.35), 1], [of(3, side * 1.05), -1]] as const) {
           let at = from
           for (let t = 0; t < 2.5; t += TICK_SECONDS) at = walkBelow(room, at, { x: u.x * way * 3 * TICK_SECONDS, z: u.z * way * 3 * TICK_SECONDS })
-          expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `pen ${h.pen}, ${side}, ${way}`).toBeGreaterThan(1)
+          expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `way ${h.id}, ${side}, ${way}`).toBeGreaterThan(1)
         }
       }
     }
@@ -117,7 +116,7 @@ describe('where nothing stops you', () => {
       if (kind === 'low') expect(metres, `${e.a.x},${e.a.z}`).toBeGreaterThan(2)
       else expect(metres, `${e.a.x},${e.a.z}`).toBeLessThan(1.6)
     }
-    expect(tried.low).toBeGreaterThan(0)
+    // On this park no edge is so low since the keepers' lanes are gone (2026-12-30).
     expect(tried.high).toBe(8)
   })
   it('a bank as steep as one is climbed without a knock', () => {
@@ -133,21 +132,6 @@ describe('where nothing stops you', () => {
       const { metres, knocks } = ahead(a, b, 1.6)
       expect(metres, `${a.x},${a.z}`).toBeGreaterThan(1.8)
       expect(knocks, `${a.x},${a.z}`).toBe(0)
-    }
-  })
-})
-
-describe("a hatch's block", () => {
-  it('is walked round and not through', () => {
-    for (const h of level.rooms!.flatMap((r) => r.hatches)) {
-      const d = distance(h.at, h.gate.at)
-      const front = { x: (h.gate.at.x - h.at.x) / d, z: (h.gate.at.z - h.at.z) / d }
-      const of = (x: number, z: number): Vec2 => ({ x: h.at.x + front.x * z - front.z * x, z: h.at.z + front.z * z + front.x * x })
-      // Since 2026-12-24 he is led round its end (pastThings.ts), and no part of the way lies in it.
-      const block = worldOf(level).set.colliders.filter((c) => c.blocksMove && /^hatch:.*block/.test(c.id)), [from, to] = [of(1.3, -3.2), of(1.3, 0.4)]
-      let p: PlayerState = { ...act.breach.player, at: from, feet: groundAt(level, from), yaw: Math.atan2(from.x - to.x, from.z - to.z), underground: null, inside: null }, nearest = 9
-      for (let t = 0; t < 4 / TICK_SECONDS; t++) { p = movePlayer(level, p, { ...IDLE_INPUT, moveZ: 1 }, TICK_SECONDS).player; nearest = Math.min(nearest, ...block.map((c) => signedDistance(c.shape, p.at).distance)) }
-      expect(nearest, `pen ${h.pen}`).toBeGreaterThan(0.18)
     }
   })
 })

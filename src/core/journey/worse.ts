@@ -52,7 +52,7 @@ export function thinned(level: BreachLevel, late: number): BreachLevel {
 export function stocked(level: BreachLevel, late: number): BreachLevel {
   const from = level.way?.town.gate.at, { share, least, holds } = WORSE.passed, [low, high] = holds[late]!
   if (from === undefined || level.rooms === undefined) return level
-  const ways = level.rooms.flatMap((r) => r.hatches.map((h) => [from, h.at]))
+  const ways = level.rooms.flatMap((r) => r.pens.map((h) => [from, h.gate.inside]))
   const near = new Map(level.stations.map((s) => [s.cell, Math.min(...ways.map((w) => offLine(w, cellCentreWorld(s.cell, level.cellWorldMetres)).d))]))
   const passed = new Set([...near].sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, Math.max(least, Math.ceil(level.stations.length * share))).map(([c]) => c))
   return { ...level, stations: level.stations.map((s) => (passed.has(s.cell) ? { ...s, dark: false, rounds: Math.max(s.rounds, low + Math.floor(luck(level, s.cell as number, 5) * (high - low + 1))) } : s)) }

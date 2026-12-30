@@ -541,7 +541,7 @@ it('rounds by a terminal are in its room, seen there and nowhere else, and come 
   expect(inRooms.length).toBeGreaterThan(0)
   for (const r of inRooms) {
     const room = level.rooms![r.zone!]!, spot = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: r.at.x + 0.9 * Math.sin((k * Math.PI) / 4), z: r.at.z + 0.9 * Math.cos((k * Math.PI) / 4) })).find((p) => clearBelow(room, p))!
-    const yaw = Math.atan2(-(r.at.x - spot.x), -(r.at.z - spot.z)), below: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, player: { ...b.player, at: spot, yaw, pitch: -0.9, inside: null, underground: room.hatches[0]!.pen } } }
+    const yaw = Math.atan2(-(r.at.x - spot.x), -(r.at.z - spot.z)), below: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, player: { ...b.player, at: spot, yaw, pitch: -0.9, inside: null, underground: room.ways[0]!.id } } }
     const seen = breachView(below, []).entities, it = seen.find((e) => e.key === `loose:${r.id}`)!, floor = seen.find((e) => e.key === `zone${r.zone}:room:floor`)!
     expect(it.at.y, 'on the floor of the room').toBeCloseTo(floor.at.y, 1)
     expect(usableOf(level, below.breach)).toMatchObject({ kind: 'rounds', rounds: { id: r.id } })

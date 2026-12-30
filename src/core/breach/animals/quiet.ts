@@ -24,6 +24,7 @@ import { comesBy, liesStill, passesBy, passesByStill } from './prowl.ts'
 import { speedOf } from './spawn.ts'
 import { sentHome } from './step.ts'
 import { tickOf } from '../../ids.ts'
+import { underGround } from '../aloft.ts'
 
 /** The seconds of quiet after which a pair is sent on this night, 0 for never (`QUIET_SENDS.afterSeconds`). */
 export const quietAfter = (level: Pick<BreachLevel, 'way'>): number => QUIET_SENDS.afterSeconds[level.way === undefined ? 'today' : 'map']
@@ -85,14 +86,14 @@ export function stepQuiet(level: BreachLevel, b: BreachState, lit: (at: Spot) =>
   const was = b.quiet ?? { since: b.tick, sent: 0 }
   const since = Math.max(was.since as number, (b.wokeAt as number | undefined) ?? -Infinity)
   // R256: how long you have been about one place, above ground and out of a station; a new place, and it is counted again.
-  const about = level.prowl === undefined || b.player.inside !== null || b.player.underground !== null || b.opening !== null
+  const about = level.prowl === undefined || b.player.inside !== null || underGround(level, b.player) || b.opening !== null
     ? undefined
     : was.about !== undefined && distance(was.about.at, b.player.at) <= PROWLERS.linger.metres ? was.about : { at: b.player.at, since: b.tick }
   const walked = level.prowl === undefined ? undefined : was.walked === undefined || tick - was.walked.since >= 2 * V.overSeconds * TICK_HZ ? { at: b.player.at, since: b.tick } : was.walked
   const clock = (at: number, sent = was.sent): BreachState => ({ ...b, quiet: { since: tickOf(at), sent, ...(about === undefined ? {} : { about }), ...(walked === undefined ? {} : { walked }), ...(was.missed === undefined || sent !== was.sent ? {} : { missed: was.missed }) } })
   const missed = (s: BreachState): BreachState => ({ ...s, quiet: { ...s.quiet!, missed: (was.missed ?? 0) + 1 } })
   warmHome(level, b)
-  if (b.player.inside !== null || b.player.underground !== null || b.opening !== null || b.phase !== 'crossing') return clock(since + 1)
+  if (b.player.inside !== null || underGround(level, b.player) || b.opening !== null || b.phase !== 'crossing') return clock(since + 1)
   // One place is not safe for ever: the nearest calm pair comes casting to it, heard on its feet all the way.
   if (about !== undefined && tick - about.since >= Math.round(PROWLERS.linger.seconds * TICK_HZ)) {
     const minds = comesBy(level, b, PROWLERS.linger.shortMetres, true, undefined, was.missed)

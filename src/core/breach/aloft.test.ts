@@ -14,7 +14,7 @@ import { thinkProwl } from './animals/prowl.ts'
 import { outAtTheGate } from './mapNight.ts'
 import { fromGateFrame } from './gateLeave.ts'
 import { movePlayer } from './player.ts'
-import { gateAt, hatchAt, inHeldPen } from './roomPlace.ts'
+import { gateAt, inHeldPen, onFoot, wayAt } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { rackPoint } from './power.ts'
 
@@ -22,7 +22,7 @@ const night = oneNight('exposed')
 const { level } = night
 const b: BreachState = { ...night.breach, opening: null }
 const you = (at: Vec2, up = 0): PlayerState => ({ ...b.player, at, feet: groundAt(level, at) + up, inside: null, underground: null })
-const hatches = level.rooms!.flatMap((r) => r.hatches)
+const pens = level.rooms!.flatMap((r) => r.pens), ways = level.rooms!.flatMap((r) => r.ways)
 const UP = 8
 
 test('no station he passes over takes him in', () => {
@@ -32,12 +32,12 @@ test('no station he passes over takes him in', () => {
   expect(after(UP)).toBeNull()
 })
 
-test('no hatch and no keepers’ gate is worked from the air', () => {
-  const h = hatches.find((x) => x.fence === 'whole' && x.hold !== 'out')!
-  expect(hatchAt(level, you(h.at))).not.toBeNull()
-  expect(hatchAt(level, you(h.at, UP))).toBeNull()
-  expect(gateAt(level, you(h.gate.outside))).not.toBeNull()
-  expect(gateAt(level, you(h.gate.outside, UP))).toBeNull()
+test('no door down and no keepers’ gate is worked from the air', () => {
+  const h = pens.find((x) => x.fence === 'whole' && x.hold !== 'out')!
+  expect(wayAt(level, you(ways[0]!.door.before))).not.toBeNull()
+  expect(wayAt(level, you(ways[0]!.door.before, UP))).toBeNull()
+  expect(gateAt(level, you(onFoot(h).outside))).not.toBeNull()
+  expect(gateAt(level, you(onFoot(h).outside, UP))).toBeNull()
 })
 
 test('nor a station’s locker', () => {
@@ -48,11 +48,11 @@ test('nor a station’s locker', () => {
 })
 
 test('over a pen he is not in it, for its sleepers or for the pair that keeps it', () => {
-  const kept = hatches.find((x) => x.holder !== undefined)!
-  expect(inPen(level, kept, you(kept.at))).toBe(true)
-  expect(inPen(level, kept, you(kept.at, UP))).toBe(false)
-  expect(inHeldPen(level, kept.holder!.pack, you(kept.at))).toBe(true)
-  expect(inHeldPen(level, kept.holder!.pack, you(kept.at, UP))).toBe(false)
+  const kept = pens.find((x) => x.holder !== undefined)!
+  expect(inPen(level, kept, you(kept.gate.inside))).toBe(true)
+  expect(inPen(level, kept, you(kept.gate.inside, UP))).toBe(false)
+  expect(inHeldPen(level, kept.holder!.pack, you(kept.gate.inside))).toBe(true)
+  expect(inHeldPen(level, kept.holder!.pack, you(kept.gate.inside, UP))).toBe(false)
 })
 
 const input = (player: PlayerState, more: Partial<Parameters<typeof stepAnimals>[1]> = {}): Parameters<typeof stepAnimals>[1] => ({
@@ -61,10 +61,10 @@ const input = (player: PlayerState, more: Partial<Parameters<typeof stepAnimals>
 })
 
 test('a large animal under him does not bite him, and one its jaws reach does', () => {
-  const big = b.actors.find((a) => a.pack === null && a.pen !== null && level.rooms!.some((r) => r.hatches.some((h) => h.pen === a.pen && h.keeps !== undefined)))!
-  const pen = hatches.find((h) => h.pen === big.pen)!, at = add(big.at, { x: 1, z: 0 })
+  const big = b.actors.find((a) => a.pack === null && a.pen !== null && level.rooms!.some((r) => r.pens.some((h) => h.pen === a.pen && h.keeps !== undefined)))!
+  const pen = pens.find((h) => h.pen === big.pen)!, at = add(big.at, { x: 1, z: 0 })
   const charging: Actor = { ...big, mode: 'charge', toldAt: b.tick, toldSeen: true } as Actor
-  const rooms = { ...b.rooms!, zones: b.rooms!.zones.map((z, i) => ({ ...z, risen: level.rooms![i]!.hatches.map((h, k) => (h.pen === pen.pen ? b.tick : z.risen[k]!)) })) }
+  const rooms = { ...b.rooms!, zones: b.rooms!.zones.map((z, i) => ({ ...z, risen: level.rooms![i]!.pens.map((h, k) => (h.pen === pen.pen ? b.tick : z.risen[k]!)) })) }
   const run = (up: number): number => {
     let actors = b.actors.map((a) => (a.id === big.id ? charging : a)), attention = b.attention.map((a, i) => (b.actors[i]!.id === big.id ? { ...a, state: 'hostile' as const, seconds: 30, by: 'ground' as const, warned: 9 } : a)), bites = 0, headline = b.headline, prowl = b.prowl
     for (let t = 0; t < 240; t++) {
@@ -79,7 +79,7 @@ test('a large animal under him does not bite him, and one its jaws reach does', 
 })
 
 test('a pair kept in a pen comes at nobody who goes over it', () => {
-  const kept = hatches.find((x) => x.holder !== undefined)!, pack = kept.holder!.pack
+  const kept = pens.find((x) => x.holder !== undefined)!, pack = kept.holder!.pack
   const pair = b.actors.filter((a) => a.pack === pack)
   const near = add(pair[0]!.at, scale({ x: 1, z: 0 }, 2))
   const sure = b.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'curious' as const, sure: 0.99, since: ((b.tick as number) - 90) as never } : m))

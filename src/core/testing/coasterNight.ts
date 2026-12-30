@@ -25,7 +25,7 @@ export interface Beside { readonly ran: PackId; readonly answer: Answer; readonl
 export function besideIt(level: BreachLevel, c: CoasterWay): Beside | null {
   const by = new Map(c.of.answers.map((a) => [a.pen, a])), of = pensOfPacks(level), free = (level.prowl?.rounds ?? []).filter((r) => r.pen === undefined && r.habit === 'rounds').map((r) => r.pack)
   const ran = free.find((k) => by.has(of.get(k)!)), other = free.find((k) => of.get(k) !== null && !by.has(of.get(k)!))
-  const large = c.of.answers.find((a) => level.rooms!.some((r) => r.hatches.some((h) => h.pen === a.pen && h.keeps !== undefined && h.keeps.pack === null)))
+  const large = c.of.answers.find((a) => level.rooms!.some((r) => r.pens.some((h) => h.pen === a.pen && h.keeps !== undefined && h.keeps.pack === null)))
   return ran === undefined || other === undefined || !large ? null : { ran, answer: by.get(of.get(ran)!)!, other, large }
 }
 /** Ground well off the middle of the stretch a pen ran along, that the big one can walk from; null: none. */

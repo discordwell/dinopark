@@ -6,7 +6,7 @@
 import { builtWayPark } from '../../src/core/testing/wayParks.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { regionAt } from '../../src/core/breach/bodies.ts'
-import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { tourOf } from '../../src/core/breach/zones.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
@@ -33,20 +33,19 @@ function show(name: string, act: BreachAct): void {
   const door = regionAt(nav, cellCentreWorld(level.door, level.cellWorldMetres))
   const lines = level.rooms.map((r, z) => {
     tally.zones++
-    tally.pens.push(r.hatches.length)
-    const kinds = new Set(r.hatches.map((h) => h.hold))
-    if (r.hatches.length === 1) tally.one++
+    tally.pens.push(r.pens.length)
+    const kinds = new Set(r.pens.map((h) => h.hold))
+    if (r.pens.length === 1) tally.one++
     if (kinds.size < 2 && !kinds.has('held')) tally.sameWay++
-    const opens = r.hatches.filter((h) => h.hold === 'out' || h.hold === 'kept').length
+    const opens = r.pens.filter((h) => h.hold === 'out' || h.hold === 'kept').length
     if (opens > 0) tally.open++
-    if (opens === r.hatches.length) tally.allOpen++
-    const pens = r.hatches.map((h) => {
+    if (opens === r.pens.length) tally.allOpen++
+    for (const w of r.ways) tally.tunnels.push(tunnelLegs(w).reduce((s, [p, q]) => s + distance(p, q), 0))
+    const pens = r.pens.map((h) => {
       const a = level.animals.find((x) => x.pen === h.pen)!
-      const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
-      tally.tunnels.push(long)
-      const reached = regionAt(nav, h.fence === 'whole' ? h.gate.outside : h.at) === door
+      const reached = regionAt(nav, h.fence === 'whole' ? onFoot(h).outside : h.gate.inside) === door
       if (!reached) tally.unreached++
-      return `${h.pen} ${a.species.slice(0, 6)} ${h.hold}${h.fence === 'broken' ? '/broken' : ''}${h.keeps ? `(${h.keeps.pack === null ? 'own' : `pack ${h.keeps.pack}`} ${h.keeps.roundSeconds.toFixed(0)}s)` : ''} tunnel ${long.toFixed(0)} m${reached ? '' : ' NOT REACHED'}`
+      return `${h.pen} ${a.species.slice(0, 6)} ${h.hold}${h.fence === 'broken' ? '/broken' : ''}${h.keeps ? `(${h.keeps.pack === null ? 'own' : `pack ${h.keeps.pack}`} ${h.keeps.roundSeconds.toFixed(0)}s)` : ''}${reached ? '' : ' NOT REACHED'}`
     })
     return `  zone ${z} mast ${r.mast.at.x.toFixed(0)},${r.mast.at.z.toFixed(0)}: ${pens.join(' | ')}`
   })

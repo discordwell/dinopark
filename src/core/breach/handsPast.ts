@@ -3,6 +3,7 @@
  * gun and changes it. Only his feet, his eyes and the paper were his (far-9, 2026-12-27, bitten a moment before: "my hand came up but e (held 5 s, 7.5 s), q and r did nothing at all ... ended by
  * walking on"). No shot is fired there: there is nobody to fire at.
  */
+import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import { stepArm, stepAsked, stepBinding } from './aid.ts'
@@ -13,12 +14,12 @@ import { jeepHolds } from '../journey/jeep.ts'
 import { armWants } from './usable.ts'
 
 /** What he asks for, as his hands allow it: before his feet are stepped. */
-export function asksPast(past: BreachState, asked: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
+export function asksPast(level: BreachLevel, past: BreachState, asked: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
   // No shot is fired here, and none is kept for the next ground.
   const [was, given] = keepsPress(past, { ...asked, fire: false })
   if (was.hands === undefined) return [was, given]
   const { useDone, ...free } = was, done = useDone === true
-  const [b, filled] = fillsOn(done && !given.use ? free : was, done ? { ...given, use: false } : given)
+  const [b, filled] = fillsOn(level, done && !given.use ? free : was, done ? { ...given, use: false } : given)
   return [pressedOpen(b, filled), { ...handsInput(pressedOpen(b, filled), filled), fire: false, aim: false }]
 }
 

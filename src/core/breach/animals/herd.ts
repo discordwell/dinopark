@@ -19,6 +19,7 @@ import { createRng } from '../../rng.ts'
 import { roomFor } from '../lyingRoom.ts'
 import { huntsBySight } from '../sight.ts'
 import { clearLine } from '../way.ts'
+import { underGround } from '../aloft.ts'
 
 const yawTo = (a: Vec2, b: Vec2): number => exact.atan2(-(b.x - a.x), -(b.z - a.z))
 
@@ -42,8 +43,8 @@ export function withHerds(level: BreachLevel, park: Pick<ParkState, 'terrain' | 
 
 const HUNTER_NEAR = (a: Actor) => (x: Actor): boolean => x.mode !== 'dead' && huntsBySight(x.kind) && distance(x.at, a.at) < HERD.from.hunter
 /** From what it runs, the nearest first: he, one that hunts, a shot. */
-function runsFrom(a: Actor, { player, actors, noises, out }: AnimalTickInput): Vec2 | undefined {
-  const you = player.underground === null && player.inside === null && distance(player.at, a.at) < (player.stance === 'crouch' ? HERD.from.low : HERD.from.you) ? [player.at] : []
+function runsFrom(a: Actor, level: BreachLevel, { player, actors, noises, out }: AnimalTickInput): Vec2 | undefined {
+  const you = !underGround(level, player) && player.inside === null && distance(player.at, a.at) < (player.stance === 'crouch' ? HERD.from.low : HERD.from.you) ? [player.at] : []
   const near = [...you, ...actors.filter((x) => out?.has(x.id) !== true).filter(HUNTER_NEAR(a)).map((x) => x.at), ...noises.flatMap((n) => (n.kind === 'shot' && distance(n.at, a.at) < HERD.from.shot ? [n.at] : []))]
   return near.sort((p, q) => distance(p, a.at) - distance(q, a.at))[0]
 }
@@ -55,7 +56,7 @@ export const grazesAt = ({ at }: Pick<LevelHerd, 'at'>, id: number, leg: number)
 export function herdStep(level: BreachLevel, given: Actor, input: AnimalTickInput): Actor {
   const { penned: _p, ...a } = given, herd = level.herds![a.herd!]!, m = level.cellWorldMetres, nav = levelNav(level)
   const goes = (dir: Vec2, metres: number): boolean => { const to = add(a.at, scale(dir, metres)), cell = cellOfWorld(to, m); return cell !== null && herd.cells.includes(cell) && clearLine(nav, a.at, to) }
-  const from = runsFrom(a, input)
+  const from = runsFrom(a, level, input)
   if (from !== undefined || a.mode === 'flee') {
     const timer = from === undefined ? a.timer - TICK_SECONDS : HERD.runs
     if (timer <= 0) return { ...a, mode: 'wander', timer: 0, penned: 'listens' }

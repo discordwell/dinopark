@@ -24,7 +24,7 @@ import { stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
 import { IGNORING } from './animals/step.ts'
 import { stooped } from './stoop.ts'
-import { aloft } from './aloft.ts'
+import { aloft, underGround } from './aloft.ts'
 import { stepPackAnimals, preyOf } from './animals/pack.ts'
 import { litAt } from './sight.ts'
 import { downTheWay, gunGiven, stepTown, townOf, townOver } from './townRoad.ts'
@@ -189,7 +189,7 @@ export function goesOn(level: BreachLevel, way: Pick<WayLevel, 'town'>, before: 
  */
 export function throughTheGap(level: BreachLevel, b: BreachState, input: FirstPersonInput): { readonly player: PlayerState; readonly walkedCells: number } | null {
   const { way } = level, { player } = b, parted = gateParted(b)
-  if (way === undefined || level.road?.ends.some((e) => e.to === 'town') === false || !ownSteps(b) || !TOWN_GATE.comes.on || parted <= 0 || player.underground !== null || player.up !== undefined || aloft(level, player)) return null
+  if (way === undefined || level.road?.ends.some((e) => e.to === 'town') === false || !ownSteps(b) || !TOWN_GATE.comes.on || parted <= 0 || underGround(level, player) || player.up !== undefined || aloft(level, player)) return null
   const { across, out } = gateFrame(way, player.at)
   if (out > GAP || out < -TOWN_GATE.comes.beyond || Math.abs(across) > (out > -TOWN_GATE.gap.deep ? gapHalf(parted) : GATE_LEAVE.free.road.half)) return null
   return { player: goesOn(level, way, player, parted, input, false), walkedCells: 0 }
@@ -204,7 +204,7 @@ function openGates(level: BreachLevel, b: Pick<BreachState, 'tick' | 'mapNight'>
 }
 /** Whether he stands on an open gate's steel, its lintel over him: from five metres off neither its piers nor its name is in the frame, and one went through without knowing it. */
 export function underGate(level: BreachLevel, b: Pick<BreachState, 'tick' | 'mapNight' | 'hands' | 'player'>, at: Vec2 = b.player.at): Vec2 | null {
-  if (b.hands === undefined || b.player.underground !== null) return null
+  if (b.hands === undefined || underGround(level, b.player)) return null
   const way = openGates(level, b).find((w) => { const { across, out } = gateFrame(w, at); return Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.comes.under })
   return way === undefined ? null : way.town.gate.at
 }

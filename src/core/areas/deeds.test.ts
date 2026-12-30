@@ -116,9 +116,9 @@ describe('what he does in a night', () => {
     expect(leftDone(tick(start, 40, { frames: pen.id, armed: false }), null).held).toBeUndefined()
   })
   it('is the pen he led hunters into, and whether its own slept: never one he came to alone, only went by, or where nobody of his that eats plants lives', () => {
-    const level = { animals: [{ pen: 7, species: 'triceratops', state: 'held', cells: [40, 41] }, { pen: 8, species: 'velociraptor', state: 'held', cells: [50] }], rooms: [{ hatches: [{ pen: 7, at: at(41) }] }] } as unknown as Parameters<typeof doneBy>[2]
-    const night = (j: Journey, me: number, his: number, more: { after?: boolean; own?: string; below?: number } = {}): Journey => doneBy(j, j, level, {
-      armed: false, player: { at: at(me), underground: more.below ?? null }, prowl: [{ pack: 1, knows: more.after === false ? 'unaware' : 'coming' }],
+    const level = { animals: [{ pen: 7, species: 'triceratops', state: 'held', cells: [40, 41] }, { pen: 8, species: 'velociraptor', state: 'held', cells: [50] }], rooms: [{ pens: [{ pen: 7, comesUp: true, gate: { inside: at(41) } }] }] } as unknown as Parameters<typeof doneBy>[2]
+    const night = (j: Journey, me: number, his: number, more: { after?: boolean; own?: string; down?: true } = {}): Journey => doneBy(j, j, level, {
+      armed: false, player: { at: at(me), underground: null }, rooms: { zones: [more.down === true ? { cameBy: 0 } : {}] }, prowl: [{ pack: 1, knows: more.after === false ? 'unaware' : 'coming' }],
       actors: [{ pen: 7, pack: null, mode: 'home', at: at(40), penned: more.own ?? 'lies' }, { pen: null, pack: 1, mode: 'prowl', at: at(his) }],
     } as unknown as BreachState, [])
     expect(night(start, 40, 60).led).toBeUndefined()
@@ -127,7 +127,7 @@ describe('what he does in a night', () => {
     expect(night(start, 50, 50).led).toBeUndefined()
     const led = night(start, 40, 41)
     expect(led.led).toEqual({ pen: 7, slept: true, hatch: false })
-    expect(night(led, 40, 41, { below: 7 }).led).toEqual({ pen: 7, slept: true, hatch: true })
+    expect(night(led, 60, 41, { down: true }).led).toEqual({ pen: 7, slept: true, hatch: true })
     // It lifts its head once, and has not slept through it.
     expect(night(night(led, 60, 61, { own: 'listens' }), 60, 61).led).toEqual({ pen: 7, slept: false, hatch: false })
   })

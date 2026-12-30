@@ -75,9 +75,9 @@ function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, 
   const feeds = what === 'feed' || what === 'smoke'
   if (!feeds) s = letGo(s, z)
   if (feeds) {
-    room.hatches.forEach((h, hatch) => {
+    room.pens.forEach((h, n) => {
       const own = h.keeps === undefined ? [] : s.actors.filter((a) => calm(a) && keptPenOf(level, a)?.at === h)
-      if (own.length > 0) s = sentTo(level, s, { zone: z, hatch, until }, own, (i) => layAt(h, i))
+      if (own.length > 0) s = sentTo(level, s, { zone: z, n, until }, own, (i) => layAt(h, i))
     })
   }
   if (what === 'hoist' || what === 'bell') {
@@ -85,7 +85,7 @@ function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, 
     const all = s.actors.filter((a) => calm(a) && a.pack !== null && walks.has(a.pack) && keptPenOf(level, a) === null && distance(a.at, room.mast.at) <= HALL_WORK.callsMetres)
     // 598: fewer each time: those that would come have learnt that there is nothing there.
     const packs = [...new Set(all.map((a) => a.pack as number))].sort((p, q) => p - q), come = new Set(packs.slice(0, Math.floor(packs.length * exact.powInt(HALL_WORK.again.comes, times - 1)))), free = all.filter((a) => come.has(a.pack as number))
-    if (free.length > 0) s = sentTo(level, s, { zone: z, hatch: 0, until }, free, (i) => add(room.mast.at, { x: 2.6 * exact.cos(i * 1.9), z: 2.6 * exact.sin(i * 1.9) }))
+    if (free.length > 0) s = sentTo(level, s, { zone: z, n: 0, until }, free, (i) => add(room.mast.at, { x: 2.6 * exact.cos(i * 1.9), z: 2.6 * exact.sin(i * 1.9) }))
   }
   return s
 }
@@ -101,7 +101,7 @@ function letGo(s: BreachState, z: number): BreachState {
 }
 
 /** Each of `who` to a place of its own, to eat there until it is over; a pair by its own mind (R232). */
-function sentTo(level: BreachLevel, given: BreachState, to: { readonly zone: number; readonly hatch: number; readonly until: Tick }, who: readonly Actor[], place: (i: number) => Vec2): BreachState {
+function sentTo(level: BreachLevel, given: BreachState, to: { readonly zone: number; readonly n: number; readonly until: Tick }, who: readonly Actor[], place: (i: number) => Vec2): BreachState {
   let { prowl } = given, k = 0
   const minded = new Set<number>()
   for (const pack of new Set(who.flatMap((a) => (a.pack !== null && prowl?.some((m) => m.pack === a.pack) === true ? [a.pack] : [])))) {

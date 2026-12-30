@@ -16,6 +16,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
+import { underGround } from '../breach/aloft.ts'
 
 export interface LeftAt { readonly find: number; readonly what: LeftKind; readonly at: Vec3; /** How far it is wound, 0 to 1. */ readonly share: number }
 
@@ -36,7 +37,7 @@ export function sinceDone(b: Pick<BreachState, 'handled' | 'tick'>, i: number): 
 /** The one before him that his hand can do something for, and where his hand is on it now; null: none. */
 export function leftAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'handled' | 'tick' | 'rooms'>): LeftAt | null {
   const { player } = b
-  if (level.finds === undefined || player.underground !== null || player.jeep !== undefined || player.up !== undefined) return null
+  if (level.finds === undefined || underGround(level, player) || player.jeep !== undefined || player.up !== undefined) return null
   for (const [find, f] of level.finds.entries()) {
     if (!isLeft(f.kind) || !inReach(level, f, player, H.reach) || sinceDone(b, find) !== null) continue
     const share = b.handled?.find((x) => x.find === find)?.share ?? 0

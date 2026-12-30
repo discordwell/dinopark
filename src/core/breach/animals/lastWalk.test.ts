@@ -26,6 +26,7 @@ import { gateFrame } from '../gateWay.ts'
 import { wayOut } from '../power.ts'
 import { bigOneWalks, wayOutWhole } from './bigOneNight.ts'
 import { BIG_BODY, bigComesTo, bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
+import { onFoot } from '../roomPlace.ts'
 
 const last = new Map<ReferenceParkName, BreachAct>()
 /** The night with the last all-clear given and he still below, its hunters out of it, `seconds` on. */
@@ -41,11 +42,11 @@ function sounded(name: ReferenceParkName, seconds = 60): BreachAct {
   }
   return act
 }
-/** He comes up outside the gate of the room's farthest from the town, or `metres` before the town's gate on his way out. */
+/** He comes up by the room's door farthest from the town, or `metres` before the town's gate on his way out. */
 function up(act: BreachAct, metres?: number): BreachAct {
   const { level } = act, out = wayOut(level), spot = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
   const room = level.rooms!.reduce((a, b) => (distance(b.room.at, act.breach.player.at) < distance(a.room.at, act.breach.player.at) ? b : a))
-  const from = room.hatches.map((h) => wayDown(level, spot(h.gate.outside), spot(out))).filter((w) => w !== null).sort((a, b) => a.at(-1)!.metres - b.at(-1)!.metres).at(-1)!
+  const from = room.ways.map((w) => wayDown(level, spot(w.door.before), spot(out))).filter((w) => w !== null).sort((a, b) => a.at(-1)!.metres - b.at(-1)!.metres).at(-1)!
   const long = from.at(-1)!.metres
   const at = metres === undefined ? from[0]!.at : from.findLast((w) => long - w.metres >= metres)!.at
   return { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x: at.x, z: at.z }, feet: at.y, underground: null, inside: null, stance: 'walk' } } }
@@ -58,7 +59,8 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     const events: BreachEvent[] = []
     let [heard, nearest, between, still] = [0, Infinity, 0, 0]
     let was = act.breach.headline.at
-    const seconds = 75
+    // On the last of the three he comes up at the far end of the park.
+    const seconds = name === 'exposed' ? 110 : 75
     for (let i = 0; i < seconds * TICK_HZ; i++) {
       const r = stepNight(act, { ...IDLE_INPUT, crouch: i === 0 })
       act = r.act
@@ -170,7 +172,7 @@ it.each(REFERENCE_PARK_NAMES)('only about, it does not stand by him who comes up
   const act = oneNight(name), { level } = act, stood: string[] = []
   let asked = 0
   wayOutWhole(level)
-  for (const { gate: { outside: you } } of level.rooms!.flatMap((r) => r.hatches).slice(0, 4)) for (let k = 0; k < 8; k++) {
+  for (const { outside: you } of level.rooms!.flatMap((r) => r.pens).map(onFoot).slice(0, 4)) for (let k = 0; k < 8; k++) {
     const its = bigComesTo(level, { x: you.x + Math.cos((k * Math.PI) / 4) * 30, z: you.z + Math.sin((k * Math.PI) / 4) * 30 })
     if (its === null || distance(its, you) < 22) continue
     asked++

@@ -135,7 +135,7 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
   // The glass of a lamp that comes and goes, while it burns.
   for (const l of houseLampsOf(level)) if (l.beat !== undefined && l.on && (l.kind === 'bulb' || l.kind === 'tube') && onTheBeat(l.beat, b.tick) && distance(l.at, b.player.at) <= M.seenMetres) out.push(entity(`mover:lamp:${l.key}`, 'built.mover', on3(l.at, l.y), { facing: 0, variant: l.kind === 'bulb' ? 10 : 11 }))
   // The half door of a stall, swung as you go through it.
-  level.rooms?.forEach((r, z) => r.hatches.forEach((h, i) => {
+  level.rooms?.forEach((r, z) => r.pens.forEach((h, i) => {
     if (h.stall === undefined || distance(h.gate.at, b.player.at) > M.seenMetres) return
     const swung = b.rooms?.zones[z]?.gates[i]
     const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ

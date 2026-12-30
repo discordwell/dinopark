@@ -174,7 +174,7 @@ function waysOf(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>)
   if (rooms.every((r) => b.relaysOn[r.job] === true)) return [wayDown(level, spot(level, b.player.at), gate)?.map((w) => w.at) ?? []]
   let known = ways.get(level)
   if (known === undefined) ways.set(level, (known = new Map()))
-  const all = rooms.flatMap((r) => r.hatches).filter((h) => h.stall === undefined)
+  const all = rooms.flatMap((r) => r.pens).filter((h) => h.stall === undefined)
   // One of them a time: each is some hundred steps of the net.
   const next = all.findIndex((_, i) => !known.has(i))
   const down = next < 0 ? null : wayDown(level, spot(level, all[next]!.gate.outside), gate)

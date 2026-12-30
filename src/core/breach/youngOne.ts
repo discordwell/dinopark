@@ -20,7 +20,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { drinksAt } from './bottleAt.ts'
 import { hallWorkOf, youngBy, youngOnItsWay } from './hallAt.ts'
 import { nextToward, openFloor } from './hallWay.ts'
-import { clearBelow, hallFacing, hallPoint, hatchOfPen, inHallFrame, inTheRoom, walkBelow } from './roomPlace.ts'
+import { clearBelow, hallFacing, hallPoint, wayOf, inHallFrame, inTheRoom, walkBelow } from './roomPlace.ts'
 
 /** The way it looks before anybody has come: away from the cold tub, in the hall's own frame. */
 const FIRST = exact.atan2(-1, -0.35)
@@ -36,7 +36,7 @@ const atFirst = (room: ZoneRoom): YoungNight => ({ at: homeOf(room), facing: hal
 
 /** One tick of it. */
 export function stepYoung(level: BreachLevel, b: BreachState, was: Vec2, events: GameEvent[] = []): BreachState {
-  const zone = hatchOfPen(level, b.player.underground)?.zone
+  const zone = wayOf(level, b.player.underground)?.zone
   if (zone === undefined || b.rooms === undefined || hallWorkOf(level, zone)?.what !== 'lamp') return b.young?.out === true ? leftAlone(level, b) : b
   const room = level.rooms![zone]!, you = b.player.at, done = b.rooms.zones[zone]!.own?.done, held = b.bottles?.held
   if (b.young?.out === true || (held !== undefined && held.empty === undefined && b.tick - held.since >= B.hears * TICK_HZ)) return onItsFeet(level, b, room, done, was, events)

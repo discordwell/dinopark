@@ -33,7 +33,7 @@ export function lostRounds(act: BreachAct): string[] {
     if (spots.length === 0) return [`${what}: nobody can stand by it on the floor it lies on`]
     const { feet: _f, ...you } = b.player
     const taken = spots.some(({ at, feet }) => {
-      const stands: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, player: { ...you, ...(feet === undefined ? {} : { feet }), at, yaw: atan2(-(r.at.x - at.x), -(r.at.z - at.z)), pitch: -0.9, inside: null, underground: r.zone === undefined ? null : level.rooms![r.zone]!.hatches[0]!.pen } } }
+      const stands: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, player: { ...you, ...(feet === undefined ? {} : { feet }), at, yaw: atan2(-(r.at.x - at.x), -(r.at.z - at.z)), pitch: -0.9, inside: null, underground: r.zone === undefined ? null : level.rooms![r.zone]!.ways[0]!.id } } }
       const u = usableOf(level, stands.breach)
       return u?.kind === 'rounds' && breachView(stands, []).entities.some((e) => e.key === `loose:${u.rounds.id}`) && (u.rounds.id === r.id || distance(u.rounds.at, r.at) < 1.5)
     })

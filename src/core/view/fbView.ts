@@ -135,7 +135,7 @@ export function penClickedThrough(park: FbPark, held: Held, action: Action | nul
 /** The click a held thing makes at `corner`. */
 export function heldAction(held: Held, corner: number, turn: Turn): Action {
   if (held.kind === 'stake') return { type: 'stake', corner }
-  const way = held.way ? { way: held.way } : {}, round = held.round ? { round: true as const } : {}
+  const way = held.way ? { way: held.way } : {}, round = { ...(held.round ? { round: true as const } : {}), ...(held.unled ? { unled: true as const } : {}) }
   if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn, ...way, ...round }
   const act = placing(held.part, corner, turn)
   return act.type === 'pen' ? { ...act, ...way, ...round } : act.type === 'building' ? { ...act, ...way } : act

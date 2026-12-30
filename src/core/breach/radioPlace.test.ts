@@ -57,7 +57,7 @@ const zoo = (seed: number, player: 'careful' | 'optimiser', lines: boolean): Bre
 const laidOn = (cut: BreachAct): BreachAct => withOneNight(atTheDoor(cut))
 
 it('a zoo whose airfield has its step under the dome of the room he wakes in', () => {
-  const cut = firstWith(129, (n) => { const act = zoo(n, 'optimiser', true), dome = act.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!; return signedDistance(dome.shape, blindly(act)).distance < 0 ? act : null })
+  const cut = firstWith(263, (n) => { const act = zoo(n, 'optimiser', true), dome = act.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!; return signedDistance(dome.shape, blindly(act)).distance < 0 ? act : null })
   expect(amiss(laidOn(cut))).toEqual([])
 }, 600_000)
 

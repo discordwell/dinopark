@@ -100,9 +100,15 @@ export type Action =
  * How keepers come to what is placed, and whether the walk goes all the way round it. The hand and the players say which way; with none said it is a back area, or for a move the way it had, so
  * that whatever was done before there were tunnels is done again as it was.
  */
-export interface Served { readonly way?: StaffWay; /** With a tunnel: the walk goes all the way round it. */ readonly round?: true }
+export interface Served {
+  readonly way?: StaffWay
+  /** With a tunnel: the walk goes all the way round it. */
+  readonly round?: true
+  /** A pen with its door for a tunnel and nothing dug to it: no way would feed it there. The first yard set down near enough digs to it (`digToHungry`). */
+  readonly unled?: true
+}
 /** What one act says of it, for another that carries it out. */
-export const servedAs = ({ way, round }: Served): Served => ({ ...(way ? { way } : {}), ...(round ? { round } : {}) })
+export const servedAs = ({ way, round, unled }: Served): Served => ({ ...(way ? { way } : {}), ...(round ? { round } : {}), ...(unled ? { unled } : {}) })
 
 /** One piece to lay. `of`: the pen whose animal a statue shows. */
 export interface Put {
@@ -358,14 +364,14 @@ function digTo(draft: Draft, pen: FbPen): Way | null {
 }
 
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. `steps`: filled with how far from food the lanes it chose between would have it (Tried). */
-function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly number[], steps: number[] = []): { priceM: number; laid: Laid } | Refusal {
+function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly number[], steps: number[] = [], unled = false): { priceM: number; laid: Laid } | Refusal {
   const { front, back } = penEnds(pen)
   const lanes = hasKeepers(draft)
   occupy(draft, cells, KIND.pen, pen.id)
   const path = lay(draft, base, 'path', front, cells)
   if (!path) return { code: 'no-path', cell: front }
   if (pen.tunnel) {
-    const dug = lanes ? digTo(draft, pen) : { cells: [], priceM: 0 }
+    const dug = lanes && !unled ? digTo(draft, pen) : { cells: [], priceM: 0 }
     if (!dug) return { code: 'no-lane', cell: doorSquare(pen) }
     return { priceM: path.priceM + dug.priceM, laid: { path: path.cells, lane: [], pathM: path.priceM, laneM: 0, tunnel: dug.cells, tunnelM: dug.priceM } }
   }
@@ -385,15 +391,15 @@ interface Refused extends Tried { readonly refusal: Refusal }
 /** How far off the kind that was tried is fed, and how many steps from food it was asked about: another that is fed at as many of these lies there just so. */
 interface Tried { readonly reach: number; readonly steps: readonly number[] }
 /** The ground with a pen of its size put down there. It is the same for most kinds that are as large, and the assistant, the gold square and the hand each try many in one place. */
-function penStood(park: FbPark, pen: FbPen): PenStood | Refusal {
+function penStood(park: FbPark, pen: FbPen, unled = false): PenStood | Refusal {
   const cells = penCells(park, pen)
   if (!Array.isArray(cells)) return cells
-  const { pens } = workedOf(park), key = ((pen.corner * 4 + TURNS.indexOf(pen.turn)) * 8 + sideOf(pen)) * 2 + (pen.tunnel ? 1 : 0), { reach } = FB_SPECIES[pen.species]
+  const { pens } = workedOf(park), key = ((pen.corner * 4 + TURNS.indexOf(pen.turn)) * 8 + sideOf(pen)) * 3 + (unled ? 2 : pen.tunnel ? 1 : 0), { reach } = FB_SPECIES[pen.species]
   let tried = pens.get(key)
   if (!tried) pens.set(key, (tried = []))
   let out = tried.find((t) => t.steps.every((n) => (n <= t.reach) === (n <= reach)))
   if (!out) {
-    const draft = draftOf(park), steps: number[] = [], stood = standPen(draft, park, pen, cells, steps)
+    const draft = draftOf(park), steps: number[] = [], stood = standPen(draft, park, pen, cells, steps, unled)
     draft.pens.push(pen)
     if ('code' in stood) out = { reach, steps, refusal: stood }
     else {
@@ -572,7 +578,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const sp = FB_SPECIES[action.species]
       if (sp.round > openTo(park)) return refuse({ code: 'not-yet', round: sp.round })
       const bare: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: '', stands: park.day, ...(action.genes ? { genes: action.genes } : {}), ...(action.way === 'tunnel' ? { tunnel: true as const } : {}) }
-      const stood = penStood(park, bare)
+      const stood = penStood(park, bare, action.unled && bare.tunnel)
       if ('code' in stood) return refuse(stood)
       // The walk round it is laid on a ground of its own: the one it was tried on is kept for the next who asks.
       const draft = action.round && bare.tunnel ? draftOf({ ...park, ...groundOf(stood) }) : draftOf(park, stood), pen: FbPen = { ...bare, name: defaultName(park) }
@@ -615,7 +621,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const draft = draftOf(up)
       if (pen) {
         const moved: FbPen = served({ ...pen, corner: action.corner, turn: action.turn, stands: park.day }, way)
-        const stood = standPen(draft, null, moved, cells)
+        const stood = standPen(draft, null, moved, cells, [], action.unled)
         if ('code' in stood) return refuse(stood)
         if (draft.decor) draft.decor = carried(draft.decor, pen, moved)
         draft.pens.push(moved)

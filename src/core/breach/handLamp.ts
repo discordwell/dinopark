@@ -49,7 +49,7 @@ function lampsBy(level: BreachLevel, zone: number): readonly LooseRounds[] {
   const room = level.rooms![zone]!, known = hung.get(room)
   if (known !== undefined) return known
   const on = -ROOM.floorDepthMetres - depthUnder(level, room) + HANGS.high
-  const all = room.hatches.flatMap((h, i): LooseRounds[] => {
+  const all = room.ways.flatMap((h, i): LooseRounds[] => {
     const { dir } = alongTunnel(h, tunnelMetres(h)), free = scale(railSide(dir), -1)
     const spots = HANGS.before.map((m) => { const at = add(h.at, scale(dir, -m)); return { at: add(at, scale(free, ROOM.tunnelWidthMetres / 2 - HANGS.off)), before: add(at, scale(free, 0.5)) } })
     const s = spots.find((q) => clearBelow(room, q.before))

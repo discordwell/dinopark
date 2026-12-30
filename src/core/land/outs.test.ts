@@ -11,7 +11,7 @@ import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
 
 describe.each(['compact', 'sprawling', 'exposed'] as const)('the ways out of the pens of %s', (park) => {
-  const { level } = oneNight(park), land = level.land!, outs = land.outs!, hatches = level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined), pits = land.pits.filter((p) => p.pen !== undefined && p.y < 0)
+  const { level } = oneNight(park), land = level.land!, outs = land.outs!, hatches = level.rooms!.flatMap((r) => r.pens).filter((h) => h.stall === undefined), pits = land.pits.filter((p) => p.pen !== undefined && p.y < 0)
 
   it('have a green lamp each: the keepers’ gate of a pen that stands whole, the slopes of one that lies broken; and by a big gate that is shut there is none', () => {
     expect(pits.length).toBeGreaterThan(3)

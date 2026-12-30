@@ -8,8 +8,9 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { TUNNELS } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
+import type { Overhead, PenDoor, TunnelSquare } from '../../contract/park.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { KIND, N, TURNS, cellOf, isLane, keepersAt, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
+import { KIND, N, TURNS, cellOf, isLane, isPath, isSolid, keepersAt, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
 import { across, laidOn, spotAt } from './pieces.ts'
 import { habitatPlan, landmarkAt, mirroredIn, type Point } from '../data/habitatPlan.ts'
 import { hypot2, sin, square } from '../geom/exactMath.ts'
@@ -129,6 +130,23 @@ function gratesOf(park: FbPark): readonly Grate[] {
 
 /** The squares a yard's arch stands on: they lie level by day, for a bank of the land went through it (2026-12-29). Over the rest of a tunnel the land is what it is. */
 export const underArches = (site: Pick<FbPark, 'buildings' | 'below'>): readonly number[] => mouthsOf(site).filter((c) => isBelow(site, c))
+
+/** What lies over a square of tunnel. `under`: as `openToSky` has it. */
+export function overhead(park: Pick<FbPark, 'below' | 'kind' | 'decor' | 'owner' | 'pens'>, cell: number, under?: ReadonlySet<number>): Overhead {
+  const k = park.kind[cell]!
+  if (isPath(k)) return 'walk'
+  if (k === KIND.pen) return park.pens.some((p) => p.id === park.owner[cell]) ? 'pen' : 'field'
+  if (isSolid(k)) return 'house'
+  if (isLane(k)) return 'staff'
+  return openToSky(park, cell, under) ? 'sky' : 'garden'
+}
+/** The same of all his tunnels as the night is told of them. */
+export function tunnelSquares(park: FbPark, under?: ReadonlySet<number>): readonly TunnelSquare[] {
+  const its = new Map(grates(park, under).map(({ cell, ...g }) => [cell, g]))
+  return staffSquares(park).flatMap(({ cell, way, joins, door }) => (way === 'tunnel' ? [{ cell, joins, over: overhead(park, cell, under), ...(door === true ? { mouth: true as const } : {}), ...(its.has(cell) ? { grate: its.get(cell)! } : {}) }] : []))
+}
+/** And of the doors of his pens. */
+export const penDoors = (park: FbPark): readonly PenDoor[] => keepersDoors(park).map(({ pen, lies, side, at, on }) => ({ pen, lies, at, out: { x: 0 - TO[side][0], z: 0 - TO[side][1] }, on }))
 
 const kept = new WeakMap<FbPark, readonly StaffSquare[]>()
 /** Every square of the staff ways, the tunnels first, each kind in the order of the squares. */

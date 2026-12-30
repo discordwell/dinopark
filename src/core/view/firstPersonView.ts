@@ -5,6 +5,8 @@
  * Every rule number comes from the data tables. The numbers in `LOOK` are presentation only (how
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
  */
+import { halfOfGrate } from '../land/place/below.ts'
+import { inTunnel, tunnelLamps } from './staffTunnelView.ts'
 import { HEART_PIECES } from '../data/heartPieces.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { coatOf as coatText, coatParts } from '../data/coatMix.ts'
@@ -56,7 +58,7 @@ import { throughScope } from './scopeView.ts'
 import { townBreath } from '../breach/townRoad.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
-import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
+import { archBars, belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, stubPrints, shutLeaves } from './roadView.ts'
 import { gateLamps } from './gateWarns.ts'
@@ -126,7 +128,6 @@ import { shyPace } from '../breach/animals/gunshy.ts'
 import { atItsPlace } from '../breach/animals/atTheWire.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
 import { builtLamps, findEntities, findLamps, findMoments, goesOn, hisByRoad, hisLampsByRoad } from './findsView.ts'
-import { lidAir, lidEntities, lidLamps, lidMoments, lidSky } from './lidView.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
 export const LOOK = {
@@ -705,7 +706,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => inArea(level, p) || (way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p))))
-  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens: withLooks(pens, park.corners), animals: level.animals, life, ...(park.corners === undefined ? {} : { corners: park.corners }), ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: level.rooms.flatMap((r) => r.hatches.map((h) => ({ x: h.at.x, z: h.at.z }))) }) })
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens: withLooks(pens, park.corners), animals: level.animals, life, ...(park.corners === undefined ? {} : { corners: park.corners }), ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: (level.land?.below?.grates ?? []).map((g) => ({ at: g.at, half: halfOfGrate(g) })) }) })
 }
 
 /**
@@ -1728,7 +1729,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   // lane/no-screen, 2026-12-22 (R238): your own hands, and rounds taken from the ground.
   hands: true, roundsTaken: true, binds: true, lamp: true,
-  wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, wires: true, sensorOut: true,
+  arch: true, wentDown: true, cameUp: true, keeperGate: true, roomEntered: true, wires: true, sensorOut: true,
   // home/rooms: every zone's rooms' own.
   firstTime: true, stirs: true, wakes: true, roomDoor: true, doorPlate: true, watches: true, hallHold: true, hallDone: true, doorBolts: true, lampsSink: true, behind: true, tunnel: true,
   // home/prowl: what a pair does that is seen and heard.
@@ -1854,7 +1855,7 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 /** How far the air is open to him over what the mist lets see: past the town's gate, as the tyrannosaurus goes by, and up on the tower by the stables' road (land/stair.ts): over the road, to its lamps and letters. */
 function airOf(level: BreachLevel, b: BreachState): number {
   const up = level.road === undefined || b.player.underground !== null || level.land?.stands.some((s) => isStair(s) && distance(s.at, b.player.at) < 5) !== true ? 0 : Math.max(0, Math.min(1, (feetOf(level, b.player) - groundAt(level, b.player.at) - 1.5) / (STAIR_HIGH - 1.5)))
-  return Math.max(townAir(level, b), opensFor(level, b), up, belowRoom(level, b) ? 0 : lidAir(b))
+  return Math.max(townAir(level, b), opensFor(level, b), up)
 }
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
@@ -2310,7 +2311,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Look round twenty-seven (stranger W: "six green first-aid crosses popped up hanging in the air all over the field"; three
   // or four over the watchers' heads in look's own frames): one cross, the nearest lit station's, and none while an animal
   // minds you (the rules' mindedNow, the quiet that mends you counts from its end): it is for after the fight.
-  const quiet = hurtOf(b).hurt !== undefined && !mindedNow(b)
+  const quiet = hurtOf(level, b).hurt !== undefined && !mindedNow(b)
   const nearestLit = quiet ? level.stations.filter((st) => stationLit(level, b, st.cell)).map((st) => st.cell).sort((x, y) => {
     const [a, c] = [centreOf(x, m), centreOf(y, m)]
     return exact.hypot2(a.x - b.player.at.x, a.z - b.player.at.z) - exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z)
@@ -2344,8 +2345,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const bare = new Set(walkLamps(level, park).filter((l) => l.bare === true).map((l) => l.key))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
-  entities.push(...roomEntities(level, b, act.journey))
-  lamps.push(...roomLamps(level, b), ...beacons)
+  entities.push(...roomEntities(level, b, act.journey), ...(b.player.underground === null ? archBars(level, b) : []))
+  lamps.push(...roomLamps(level, b), ...tunnelLamps(level, b), ...beacons)
   // R435: the trap her dinner comes up by.
   if (!belowRoom(level, b)) entities.push(...dinnerAbove(level, b))
   // R294: his gondolas; below ground nothing of them shows.
@@ -2382,7 +2383,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     if (level.road?.things !== undefined) { entities.push(...hisByRoad(level)); lamps.push(...hisLampsByRoad(level)) }
   }
   // R418: what there is to see from under a lid.
-  if (b.rooms?.lids !== undefined && !belowRoom(level, b)) { entities.push(...lidEntities(level, b)); lamps.push(...lidLamps(level, b)) }
   if (level.tide !== undefined && !belowRoom(level, b)) entities.push(...tideEntities(level, b))
   if (b.coasters !== undefined && b.player.underground === null) {
     if (seatOf(b) !== null) entities.splice(0, entities.length, ...lookedFor(level, b, bitesSeen(level, b, springsSeen(level, b, entities))))
@@ -2442,8 +2442,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
-  const hurt = hurtOf(b)
-  const roofed = underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
+  const hurt = hurtOf(level, b)
+  const roofed = inTunnel(level, b) || underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
   // R438: in the front seat of his coaster his eye goes with the car, its nose and half its lean.
   const seat = seatCamera(level, b, eye)
   const breathing = townBreath(level, b), rides = seat !== null ? { ...ridesSeat(level, b)!, seat: seat.seat } : (ridesIn(b) ?? ridesOn(level, b))
@@ -2459,11 +2459,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
+    ...(inTunnel(level, b) ? { covered: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...(belowRoom(level, b) ? [] : lidMoments(level, b)), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
+    moments: [...truceMoments(b), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: seatSees(b, Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b))) }),
-    ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), b.coasters === undefined ? 0 : seatSky(b), belowRoom(level, b) ? 0 : lidSky(b))),
+    ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), b.coasters === undefined ? 0 : seatSky(b))),
     ...((moon) => (moon === null || belowRoom(level, b) ? {} : { moon }))(moonNow(b)),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
@@ -2502,13 +2503,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
  * by that shape until it lands. Gone when the rules mend you (their `mended` event): in a lit station at once, or after
  * their quiet stretch.
  */
-function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
+function hurtOf(level: BreachLevel, b: BreachState): Pick<FirstPersonView, 'hurt'> {
   const hurt = (b as BreachState & { readonly hurt?: { readonly at: number } }).hurt
   // R181 (3): the rules' tick of the save's first hurt (lane/gameplay 133b5e0f, BreachState.hurtTold), told while that hurt lasts.
   const told = (b as BreachState & { readonly hurtTold?: number }).hurtTold
   if (hurt === undefined) return {}
   const seconds = Math.max(0, (b.tick - hurt.at) / TICK_HZ)
-  const near = b.hands !== undefined && heartUp(b) ? { near: true as const } : {}
+  const near = b.hands !== undefined && heartUp(level, b) ? { near: true as const } : {}
   return { hurt: told === hurt.at ? { seconds, toldSeconds: seconds, ...near } : { seconds, ...near } }
 }
 

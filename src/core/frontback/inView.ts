@@ -46,9 +46,10 @@ function standsOn({ park, kind, terrain, garden: { trimmed: gone } }: Lookout, c
   let more = 0
   if (k === KIND.building) more = houseOn(park, park.owner[cell]!)
   else if (k === KIND.under) {
-    // A lane under a walk is looked at where it comes out, on the sides on which a lane goes on.
-    if (ridge) more = 16
-    ARMS.forEach(([i, j], n) => { const c = cellOf(xOf(cell) + i, yOf(cell) + j); if (c >= 0 && isLane(kind[c]!)) more += 1 << n })
+    // A lane under a walk is looked at where it comes out, on the sides on which a lane goes on in the open; nowhere where it goes on under the walk alone.
+    let on = 0, bridged = false
+    ARMS.forEach(([i, j], n) => { const c = cellOf(xOf(cell) + i, yOf(cell) + j), l = c < 0 ? KIND.free : kind[c]!; if (l === KIND.lane) on += 1 << n; else if (isLane(l)) bridged = true })
+    more = on + (ridge ? 16 : 0) + (bridged && on === 0 ? 32 : 0)
   } else if (ridge) more = 1
   else if (k === KIND.free && land === 'forest') more = 2
   return k + 8 * more + (gone.size ? MARK * (gone.get(cell)?.mark ?? 0) : 0)

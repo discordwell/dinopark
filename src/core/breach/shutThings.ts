@@ -10,8 +10,7 @@ import type { PropName } from '../../contract/houses.ts'
 import { placed, planOf } from '../../level/built.ts'
 import * as exact from '../geom/exactMath.ts'
 import { shapeBounds } from '../geom/shapes.ts'
-import { distance, forward, scale, add, sub, type Vec2 } from '../geom/vec2.ts'
-import { ROOM } from '../data/room.ts'
+import { distance, scale, add, sub, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { furnitureOf } from './roomFurniture.ts'
 
@@ -66,7 +65,7 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     const south = Math.max(...walls.map((b) => b.max.z)), at = { x: (Math.min(...walls.map((b) => b.min.x)) + Math.max(...walls.map((b) => b.max.x))) / 2, z: south }
     put({ id: `front:${id}`, what: 'front', at, y: groundAt(level, at) + FRONTS.high, along: { x: 1, z: 0 }, half: FRONTS.half })
   }
-  const wickets = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const wickets = (level.rooms ?? []).flatMap((r) => r.pens)
   for (const h of level.houses?.houses ?? []) planOf(h).parts.forEach((p, i) => {
     const id = `${h.key}:${i}`
     const lay = (o: Vec2, along: Vec2, n = ''): { readonly id: string; readonly at: Vec2; readonly along: Vec2 } => { const at = placed(h, o); return { id: `${id}${n}`, at, along: sub(placed(h, add(o, along)), at) } }
@@ -91,12 +90,6 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     }
   })
   level.rooms?.forEach((room, zone) => {
-    room.hatches.forEach((h, i) => {
-      // The back of the block a lid leans on: the board with the arrows.
-      if (h.stall !== undefined) return
-      const front = forward(h.facing), at = add(h.at, scale(front, -(ROOM.hatchBlock.behindMetres + ROOM.hatchBlock.deepMetres / 2)))
-      put({ id: `back:${zone}:${i}`, what: 'back', at, y: groundAt(level, h.at) + 0.75, along: { x: -front.z, z: front.x }, half: 1.6 })
-    })
     for (const f of furnitureOf(room)) if (f.kind === 'lockers' || f.kind === 'rack') {
       const deep = f.kind === 'lockers' ? 0.65 : 0.8, at = add(f.at, scale(f.front, deep))
       put({ id: `${f.kind}:${zone}`, what: f.kind === 'lockers' ? 'cupboard' : 'gunRack', at, y: 1.2, along: { x: -f.front.z, z: f.front.x }, half: 1.3, zone })

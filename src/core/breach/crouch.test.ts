@@ -32,7 +32,7 @@ it('down, the eye is low, the gun is drawn in, and it is heard once each way', (
 it('through a keepers’ gate you stay as you are, down or up', () => {
   let act = oneNight('compact')
   while (act.breach.opening !== null) act = stepNight(act).act
-  const gates = act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && h.hold !== 'out').map((h) => h.gate)
+  const gates = act.level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole' && h.hold !== 'out').map((h) => h.gate)
   expect(gates.length).toBeGreaterThan(3)
   for (const g of gates) for (const crouch of [true, false]) for (const [from, to] of [[g.outside, g.inside], [g.inside, g.outside]] as const) {
     const { feet: _f, ...you } = act.breach.player

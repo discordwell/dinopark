@@ -75,7 +75,7 @@ function outOfTheWay(level: BreachLevel, road: RoadLevel, b: BreachState, k: num
     const at = openNear(level, 'big', { ...p, y: topAt(level, p) }, 4)
     if (at !== null) best = { at, cost }
   }
-  return best === null ? b : { ...b, prowl: standGuard(b.prowl!, m.pack, { zone: 0, hatch: 0, at: [best.at, { ...best.at, x: best.at.x + 1.6 }], until: tickOf((b.tick as number) + O.seconds * TICK_HZ) }, b.tick) }
+  return best === null ? b : { ...b, prowl: standGuard(b.prowl!, m.pack, { zone: 0, n: 0, at: [best.at, { ...best.at, x: best.at.x + 1.6 }], until: tickOf((b.tick as number) + O.seconds * TICK_HZ) }, b.tick) }
 }
 
 function withAlone(road: RoadLevel, n: JeepNight, b: BreachState, left: number, his: boolean): JeepNight {

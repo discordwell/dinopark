@@ -13,6 +13,7 @@ import { moveCircle, type Blocks } from '../geom/move.ts'
 import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, footingAt, groundOf, placedAt, type Ground } from '../land/ground.ts'
+import { humpsBelow, tunnelAt, type Within } from '../land/place/below.ts'
 import { stairFloors } from '../land/stair.ts'
 import { heightOn, surfacesOf, type Surface } from '../../level/built.ts'
 
@@ -32,7 +33,7 @@ export function worldOf(level: BreachLevel): World {
   const had = memo.get(key)
   if (had !== undefined && had.land === level.land && had.houses === level.houses) return had.world
   const land = level.land === undefined ? null : groundOf(level.land)
-  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? []), ...(level.decks ?? []), ...(level.land === undefined || land === null ? [] : stairFloors(level.land, (p) => placedAt(land, p)))]
+  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? []), ...(level.decks ?? []), ...(level.land?.below === undefined ? [] : humpsBelow(level.land.below)), ...(level.land === undefined || land === null ? [] : stairFloors(level.land, (p) => placedAt(land, p)))]
   const over = surfaces.length === 0 ? null : {
     min: { x: Math.min(...surfaces.map((s) => s.box.min.x)), z: Math.min(...surfaces.map((s) => s.box.min.z)) },
     max: { x: Math.max(...surfaces.map((s) => s.box.max.x)), z: Math.max(...surfaces.map((s) => s.box.max.z)) },
@@ -92,6 +93,11 @@ export function settled(w: World, p: Vec2, feet: number, dt: number): number {
   return floor < feet - HEIGHTS.step ? Math.max(floor, feet - HEIGHTS.fall.speed * dt) : floor
 }
 
+// ---------------------------------------------------------------- what is over him
+
+/** The tunnel somebody at a place stands in, by how high his feet are; null: none, and what he sees over him is over the ground. This is asked here alone: whoever asks whether he is in a pen, at a gate, in the rain or in sight asks it first. */
+export const below = (level: BreachLevel, at: Spot): Within | null => tunnelAt(level.land?.below, at.x, at.z, at.y)
+
 // ---------------------------------------------------------------- in the way
 
 export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
@@ -107,6 +113,8 @@ export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
  * `animal`: what lets animals by lets it by, as in the net: a big one, which bounds nowhere, was held at a stair's rail its way went over.
  */
 export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false, animal = bounds): Blocks {
+  // In a tunnel its own sides alone are about him, and what stands in it: all else is over him.
+  if (w.land !== null && tunnelAt(w.land.land.below, p.x, p.z, feet) !== null) return (c) => c.id.startsWith('below:') && !goesPast(c, animal) && inTheWay(c, feet, tall)
   const onDeck = w.land !== null && crossingAt(w.land, p, feet) !== null
   /** On the ground under him, and not on his way down from an edge he has just gone over. */
   let stands: boolean | undefined
@@ -145,6 +153,8 @@ function before(edge: Shape, p: Vec2): Vec2 {
 /** The height of what is overhead at `p` for feet at `feet`: a footbridge's planks. Infinity in the open (a house's ceilings are solids). */
 export function roofAt(land: Ground | null, p: Vec2, feet: number): number {
   if (land === null || crossingAt(land, p, feet) !== null) return Infinity
+  const within = tunnelAt(land.land.below, p.x, p.z, feet)
+  if (within !== null) return within.roof
   const over = land.land.crossings.find((c) => c.upper > feet + HEIGHTS.step && crossingAt(land, p, c.upper) === c)
   return over === undefined ? Infinity : over.upper - LAND.deckThick
 }

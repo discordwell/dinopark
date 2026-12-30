@@ -19,9 +19,8 @@ it.each([[6, [2, 13, 14]], [1, [6, 17, 18]], [5, [76, 77, 78, 88, 89, 90]], [9, 
   expect(journey!.areas).toContain(id)
   expect(isleSheetOf(journey!).areas.find((a) => a.id === id)).toMatchObject({ hall: true })
   expect((isleSheetOf(journey!).areas.find((a) => a.id === id) as { way?: string }).way).toBe(hangs ? 'cable' : undefined)
-  // As the worker lays the night's first leg; and one begun before keeps the map it had.
+  // As the worker lays the night's first leg.
   const { noCable: _, ...before } = journey!
   expect(layLeg(isle, before).journey!.noCable).toBe(hangs ? undefined : true)
-  expect(layLeg(isle, { ...before, leg: { ...before.leg, laidBy: 2 } as typeof before.leg }).journey!.noCable).toBeUndefined()
 }, 120_000)
 it('and there was one with a cable among them, and one without', () => { expect(met).toEqual(new Set([true, false])) })

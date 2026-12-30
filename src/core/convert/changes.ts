@@ -5,6 +5,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { LandSide } from '../../contract/land.ts'
 import { siteOf } from '../land/place/site.ts'
+import { signedDistance } from '../geom/shapes.ts'
 import { distance, scale, add, type Vec2 } from '../geom/vec2.ts'
 import type { Change, ConvertedPark, DayId, NightThing, Why } from './kinds.ts'
 
@@ -28,7 +29,7 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
     if (h.what === 'bridge') { const t = nearest('walk', scale(add(h.a, h.b), 0.5), 24); if (t) breaks(t.id, 'the escape did it', undefined, h.seen) }
   }
   for (const t of all) if (t.kind === 'pen') {
-    const down = level.geometry.colliders.every((c) => !c.id.startsWith(`fence:${t.is.pen.id}:`)) || (level.rooms ?? []).some((r) => r.hatches.some((h) => (h.pen as number) === t.is.pen.id && h.fence === 'broken'))
+    const down = level.geometry.colliders.every((c) => !c.id.startsWith(`fence:${t.is.pen.id}:`)) || (level.rooms ?? []).some((r) => r.pens.some((h) => (h.pen as number) === t.is.pen.id && h.fence === 'broken'))
     if (down) for (const side of SIDES) breaks(t.id, 'the escape did it', `fence ${side}`)
   }
   for (const t of all) if (t.kind === 'tree' && t.is.built === 'on a walk') out.push({ does: 'takes away', of: t.id, why: 'his walk lies over it' })
@@ -43,10 +44,20 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
   for (const w of level.way?.airfield.wrecks ?? []) adds('helicopter down', w.at, 'the escape did it')
   // ---- what gave way so that nobody is held or shut off, and what lies where he comes late
   for (const p of level.own?.pieces ?? []) if (p.broken === true) breaks(`garden.${p.kind}:${p.id}`, p.kind === 'statue' && p.dug === true ? 'the escape did it' : p.dug === true ? 'it lies below ground' : 'the story needs it')
+  // ---- what stood where the night has its great gate, the wall of that, or the wire
+  const gates = level.geometry.colliders.filter((c) => /^(way:(gate|wall)|tide:wire)/.test(c.id))
+  for (const t of all) {
+    const gone = t.kind === 'lamp' ? !(land?.lamps ?? []).some((l) => distance(l.at, t.at) < 0.6) : t.kind === 'clump' ? !(land?.stands ?? []).some((s) => s.id.startsWith(`grown:${t.id.slice('clump:'.length)}:`)) : false
+    if (gone && gates.some((c) => signedDistance(c.shape, t.at).distance < 2.2)) out.push({ does: 'takes away', of: t.id, why: 'the story needs it' })
+  }
   // ---- what lies below, and what leads there and out
-  for (const r of level.rooms ?? []) { adds('mast over a hall', r.mast.at, 'it lies below ground'); for (const h of r.hatches) if (h.stall === undefined) adds('hatch', h.at, 'it lies below ground') }
-  for (const p of land?.pits ?? []) if (p.pen === undefined) adds(p.id.startsWith('court:') ? 'court before a gate' : 'pit', scale(add(p.box.min, p.box.max), 0.5), p.id.startsWith('heart:') ? 'the land has it' : 'it lies below ground')
-  for (const w of land?.ways ?? []) if (w.kind === 'steps') adds('steps', { x: w.at[0]![0], z: w.at[0]![1] }, 'it lies below ground')
+  for (const r of level.rooms ?? []) { adds('mast over a hall', r.mast.at, 'it lies below ground'); for (const w of r.ways) adds('door down to the hall', w.door.at, 'it lies below ground'); for (const h of r.pens) if (h.front !== undefined) adds('small door in a big gate', h.front.at, 'the story needs it') }
+  for (const m of land?.below?.mouths ?? []) {
+    adds('gate in an arch', m.at, 'the alarm lets it down')
+    const over = all.find((t) => t.kind === 'walk' && Math.abs(t.at.x + m.out.x * 4 - m.at.x) < 4.5 && Math.abs(t.at.z + m.out.z * 4 - m.at.z) < 4.5)
+    if (over) breaks(over.id, 'a ramp goes down there', 'arm')
+  }
+  for (const p of land?.pits ?? []) if (p.pen === undefined && p.arch !== true) adds(p.id.startsWith('court:') ? 'court before a gate' : 'pit', scale(add(p.box.min, p.box.max), 0.5), p.id.startsWith('heart:') ? 'the land has it' : 'it lies below ground')
   for (const s of land?.outs ?? []) adds('lamp by a way out', s.post, 'the story needs it')
   for (const s of level.way?.signs ?? []) adds('sign', s.at, 'the story needs it')
   for (const s of level.stiles ?? []) adds('stile', s.at, 'the story needs it')

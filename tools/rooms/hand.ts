@@ -7,7 +7,7 @@
 //     hatch itself; below: along its tunnel to the room's middle; out: from the room to that ladder; room: to the machine;
 //     quietly: from here on, bent double wherever a hunter is within 26 m and not asleep; step: one op=step as given; say: where it stands and what each animal within 60 m is doing
 import { readFileSync } from 'node:fs'
-import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
 import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
@@ -83,7 +83,7 @@ const point = (s: string): Vec2 => {
 }
 const hatchOf = (s: string) => {
   const [z, h] = s.split('.').map(Number)
-  return { room: rooms[z!]!, h: rooms[z!]!.hatches[h!]! }
+  return { room: rooms[z!]!, h: rooms[z!]!.pens[h!]!, w: rooms[z!]!.ways[h!] ?? rooms[z!]!.ways[0]! }
 }
 /** Which way something lies, in degrees off straight ahead: right is plus. */
 const side = (at: Vec2, yaw: number, to: Vec2): string => `${Math.round((-wrap(yawTo(at, to) - yaw) * 180) / Math.PI)}deg`
@@ -100,10 +100,10 @@ for (const v of verbs) {
   else if (verb === 'line') await go(point(arg), 0.5, false)
   else if (verb === 'quietly') hush = 26
   else if (verb === 'face') await face(point(arg))
-  else if (verb === 'gate') { const { h } = hatchOf(arg); const out = { x: h.gate.at.x + (h.gate.outside.x - h.gate.at.x) * 1.6, z: h.gate.at.z + (h.gate.outside.z - h.gate.at.z) * 1.6 }; await go(h.fence === 'broken' ? h.at : out, h.fence === 'broken' ? 2.6 : 0.8, true); await face(h.gate.at) }
-  else if (verb === 'hatch') { const { h } = hatchOf(arg); await go(h.at, 2.2, false); await face(h.at) }
-  else if (verb === 'below') { const { h, room } = hatchOf(arg); for (const [a] of [...tunnelLegs(h)].reverse()) await go(a, 0.5, false); await go(room.room.at, 1, false) }
-  else if (verb === 'out') { const { h, room } = hatchOf(arg); await go(room.room.at, 1, false); for (const [a, b] of tunnelLegs(h)) { await go(a, 0.6, false); await go(b, 0.6, false) } }
+  else if (verb === 'gate') { const { h } = hatchOf(arg); const out = { x: h.gate.at.x + (onFoot(h).outside.x - h.gate.at.x) * 1.6, z: h.gate.at.z + (onFoot(h).outside.z - h.gate.at.z) * 1.6 }; await go(h.fence === 'broken' ? h.gate.inside : out, h.fence === 'broken' ? 2.6 : 0.8, true); await face(h.gate.at) }
+  else if (verb === 'door') { const { w } = hatchOf(arg); await go(w.door.before, 0.6, false); await face(w.door.at) }
+  else if (verb === 'below') { const { w, room } = hatchOf(arg); for (const [a] of [...tunnelLegs(w)].reverse()) await go(a, 0.5, false); await go(room.room.at, 1, false) }
+  else if (verb === 'out') { const { w, room } = hatchOf(arg); await go(room.room.at, 1, false); for (const [a, b] of tunnelLegs(w)) { await go(a, 0.6, false); await go(b, 0.6, false) } }
   else if (verb === 'room') { const room = rooms[Number(arg)]!; await go(room.lever.at, 0.8, false); await face({ x: room.lever.at.x - Math.sin(room.lever.facing) * 4, z: room.lever.at.z - Math.cos(room.lever.facing) * 4 }) }
   else if (verb === 'step') console.log((await op(`op=step&${arg}`)).trim())
   else if (verb === 'say') await say()

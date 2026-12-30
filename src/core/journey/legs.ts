@@ -61,7 +61,7 @@ import { yardIn } from './yard.ts'
  */
 function printed(isle: Cuttable, j: Journey): Journey {
   const high = j.areas.filter((a) => WAY_OF[kindOf(a)] === 'cable')
-  if (high.length !== 1 || (j.leg.kind === 'area' && j.leg.laidBy === 2)) return j
+  if (high.length !== 1) return j
   const cut = cutArea(isle, high[0]!), there: Journey = { ...j, seen: [j.areas[0]!, high[0]!], leg: { kind: 'area', area: high[0]! } }
   return cut === null || cableUnder(cut.act, layingOf(isle, there)) ? j : { ...j, noCable: true }
 }
@@ -93,7 +93,7 @@ function roomTill(isle: Pick<Cuttable, 'areas' | 'seed'>, seen: Journey['seen'])
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
   const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
   const room = j.small === true ? roomTill(isle, j.seen) : undefined
-  return { halls: 1, area, hall, ...(j.leg.kind === 'area' && j.leg.laidBy !== undefined ? { laidBy: j.leg.laidBy } : {}), ...room, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && room === undefined ? { lift: liftLook(isle, area) } : {}) }
+  return { halls: 1, area, hall, ...room, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && room === undefined ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
@@ -214,7 +214,6 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, landed: _d, shoved: _v, brink: _b, lip: _e, up: _u, stoop: _p, ...body } = was.player
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
-  const lids = rooms?.lids?.had ?? last.journey!.lids
   const jokes = jokesTold(was, last.journey!.jokes), told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood, ...(rooms.below.rode === undefined ? {} : { rode: rooms.below.rode }), ...(rooms.below.pushes === undefined ? {} : { pushes: rooms.below.pushes }) }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
   const { took: _k, dropped: _c, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
@@ -236,11 +235,11 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   }
   const b: BreachState = {
     ...fresh.breach, ...him, ...cameAlong(last, fresh), phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: (was.map?.raisedSeconds ?? 0) > 0 ? TICK_SECONDS : 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
-    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(jokes.length === 0 ? {} : { jokes: jokesOver(jokes) }), ...(met === undefined ? {} : { below: { ...met, things: [] } }), ...(lids === undefined ? {} : { lids: { had: lids } }) } }),
+    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(jokes.length === 0 ? {} : { jokes: jokesOver(jokes) }), ...(met === undefined ? {} : { below: { ...met, things: [] } }) } }),
   }
   const arrived = nightNow(b)
   const { through: _t, ...gone } = remembering(last)
-  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(jokes.length === 0 ? {} : { jokes }), ...(met === undefined ? {} : { below: met }), ...(lids === undefined ? {} : { lids }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
+  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(jokes.length === 0 ? {} : { jokes }), ...(met === undefined ? {} : { below: met }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
   return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot: arrived.snapshot }, arrived } }
 }
 

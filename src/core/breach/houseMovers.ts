@@ -9,6 +9,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { HOUSE_MOVES } from '../data/houses/moves.ts'
 import { distance } from '../geom/vec2.ts'
 import { placed, planOf, turnOf } from '../../level/built.ts'
+import { underGround } from './aloft.ts'
 
 export interface Moving extends Mover {
   readonly key: string
@@ -35,7 +36,7 @@ export const movesTonight = (b: Pick<BreachState, 'rooms'>, m: Moving): boolean 
 
 /** One tick: whichever he has come near has told it. */
 export function stepJokes(level: BreachLevel, b: BreachState): BreachState {
-  if (b.rooms === undefined || level.houses === undefined || b.player.underground !== null) return b
+  if (b.rooms === undefined || level.houses === undefined || underGround(level, b.player)) return b
   const near = moversOf(level).filter((m) => isJoke(m.what) && b.rooms!.jokes?.[m.what] === undefined && off(m, b) <= HOUSE_MOVES.tells.near)
   return near.length === 0 ? b : { ...b, rooms: { ...b.rooms, jokes: Object.fromEntries([...near.map((m) => [m.what, m.key]), ...Object.entries(b.rooms.jokes ?? {})]) } }
 }

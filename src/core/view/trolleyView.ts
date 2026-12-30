@@ -1,10 +1,10 @@
 /** R384: the keepers' trolley and its rails as they are seen and heard (src/core/breach/trolley.ts). */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import type { TrolleyNight, HallWay, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, FirstPersonView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { cornerOf, railAt, railed, railSpan, ridden, trolleyOf } from '../breach/rails.ts'
-import { depthUnder, hatchOfPen, zoneBelow } from '../breach/roomPlace.ts'
+import { depthUnder, wayOf, zoneBelow } from '../breach/roomPlace.ts'
 import { ofFull } from '../breach/trolley.ts'
 import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { ROOM } from '../data/room.ts'
@@ -24,7 +24,7 @@ const back = (d: Vec2): Vec2 => ({ x: -d.x, z: -d.z })
 const ago = (b: Pick<BreachState, 'tick'>, t: number): number => (b.tick - t) / TICK_HZ
 
 /** The rails of a tunnel, whole, laid as its bays are. */
-export function railPieces(room: ZoneRoom, h: ZoneHatch, key: string): EntityView[] {
+export function railPieces(room: ZoneRoom, h: HallWay, key: string): EntityView[] {
   if (!railed(room, h)) return []
   const out: EntityView[] = [], c = cornerOf(h), ends = railSpan(h)
   const lay = (name: string, p: Vec2, dir: Vec2, variant: number, length: number | null = null): void => void out.push(entity(`${key}:rails:${name}`, 'keeper.rails', v3(p.x, FLOOR_Y, p.z), { facing: spanAlong(dir), variant, ...(length === null ? {} : { length }) }))
@@ -78,7 +78,7 @@ const lantern = (b: BreachState, t: TrolleyNight): number => {
 }
 
 /** Three small ones that run before the lantern down the rails, and are gone to the side one after another. */
-function smallOnes(b: BreachState, h: ZoneHatch, t: TrolleyNight, key: string): EntityView[] {
+function smallOnes(b: BreachState, h: HallWay, t: TrolleyNight, key: string): EntityView[] {
   const S = T.happens.small, w = t.happens
   if (w?.what !== 'small' || w.since === undefined) return []
   const since = ago(b, w.since)
@@ -95,11 +95,11 @@ function smallOnes(b: BreachState, h: ZoneHatch, t: TrolleyNight, key: string): 
 }
 
 /** 587: what is painted on its ends. */
-const itsNumber = (room: ZoneRoom, t: TrolleyNight): number => numberOf(room.hall!, Math.max(0, room.hatches.filter((h) => railed(room, h)).findIndex((h) => h.pen === t.pen)))
+const itsNumber = (room: ZoneRoom, t: TrolleyNight): number => numberOf(room.hall!, Math.max(0, room.ways.filter((h) => railed(room, h)).findIndex((h) => h.id === t.pen)))
 
 /** What stands on the rails of the tunnel he is in or looks down. */
 export function trolleyThings(b: BreachState, room: ZoneRoom, key: string): EntityView[] {
-  const hatch = b.rooms?.below?.at, h = hatch === undefined ? undefined : room.hatches[hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
+  const hatch = b.rooms?.below?.at, h = hatch === undefined ? undefined : room.ways[hatch], t = h === undefined ? undefined : trolleyOf(b, h.id)
   if (h === undefined || t === undefined) return []
   const { at, dir } = railAt(h, t.metres), way = { x: dir.x * t.way, z: dir.z * t.way }, swings = t.swings === undefined ? 1 : Math.min(1, ago(b, t.swings) / T.swingSeconds)
   const out = [entity(`${key}:trolley`, 'keeper.handcar', v3(at.x, FLOOR_Y, at.z), { facing: spanAlong(way), variant: lantern(b, t) + 10 * itsNumber(room, t), ...(swings < 1 ? { clip: 'hold' as const, clipTime: swings } : { clip: 'on' as const, clipTime: t.rolled }) })]
@@ -127,7 +127,7 @@ export function ridesOn(level: BreachLevel, b: BreachState): FirstPersonView['ri
 export function barHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false } | null {
   const t = ridden(b), room = zoneBelow(level, b.player)
   if (t === undefined || room === undefined) return null
-  const h = hatchOfPen(level, t.pen)!.at, { at, dir } = railAt(h, t.metres + t.way * BODY.bar.x), f = { x: dir.x * t.way, z: dir.z * t.way }, y = FLOOR_Y - depthUnder(level, room) + BODY.bar.y
+  const h = wayOf(level, t.pen)!.at, { at, dir } = railAt(h, t.metres + t.way * BODY.bar.x), f = { x: dir.x * t.way, z: dir.z * t.way }, y = FLOOR_Y - depthUnder(level, room) + BODY.bar.y
   // To the right as he goes.
   const on = (side: number): Vec3 => v3(at.x - f.z * side, y, at.z + f.x * side)
   return { left: on(-0.24), right: on(0.24), share: Math.max(0, Math.min(1, (ago(b, b.rooms!.ride!.since) + 0.1) / T.onSeconds)), key: false }
@@ -137,7 +137,7 @@ export function barHands(level: BreachLevel, b: BreachState): { readonly left: V
 export function rideEye(level: BreachLevel, b: BreachState, eye: Vec3): Vec3 {
   const t = ridden(b)
   if (t === undefined) return eye
-  const { dir } = railAt(hatchOfPen(level, t.pen)!.at, t.metres + t.way * BODY.board.x), L = T.lean
+  const { dir } = railAt(wayOf(level, t.pen)!.at, t.metres + t.way * BODY.board.x), L = T.lean
   const on = Math.max(0, Math.min(1, ago(b, b.rooms!.ride!.since) / T.onSeconds)), joint = exact.sin(Math.PI * 2 * (t.rolled / 6)), hard = t.pace / T.pace.middle.meets
   return { x: eye.x - dir.x * t.way * L.back * on, z: eye.z - dir.z * t.way * L.back * on, y: eye.y + (BODY.board.y - L.down) * on + 0.012 * hard * Math.max(0, joint) + (t.shrieks === true ? 0.006 * exact.sin((b.tick as number) * 2.3) : 0) }
 }
@@ -150,7 +150,7 @@ const v = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 export function trolleyMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, seconds: number): OpeningMoment[] {
   const out: OpeningMoment[] = []
   for (const t of b.rooms?.trolleys ?? []) {
-    const h = room.hatches.find((x) => x.pen === t.pen)
+    const h = room.ways.find((x) => x.id === t.pen)
     if (h === undefined) continue
     const at = railAt(h, t.metres).at, say = (key: string, sound: SoundCue['sound'], p: Vec3, volume: number, more: Partial<SoundCue> = {}): void => void out.push({ key: `trolley:${t.pen}:${key}`, cue: { sound, at: p, volume, ...more } })
     if (t.pace > 0.3) {

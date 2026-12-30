@@ -13,7 +13,7 @@ it('a hunter that takes an edge in a bound is heard as it leaves the stone, once
   while (act.breach.opening !== null) act = stepNight(act).act
   const { level, breach: b } = act, g = groundOf(level.land!), free = new Set(level.prowl!.rounds.filter((r) => r.pen === undefined).map((r) => r.pack)), one = b.actors.find((a) => a.pack !== null && free.has(a.pack) && a.kind === 'velociraptor')!
   const bounded: { readonly from: string; readonly heard: readonly Extract<BreachEvent, { kind: 'bounds' }>[] }[] = []
-  for (const e of g.edges.filter((x) => x.pen === undefined && x.high - x.low > 1.9).filter((_, i) => i % 41 === 0)) {
+  for (const e of g.edges.filter((x) => x.high - x.low > 1.9).filter((_, i) => i % 41 === 0)) {
     if (bounded.length >= 2) break
     const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }, n = intoTheCut(g, e), off = (m: number) => ({ x: mid.x + n.x * m, z: mid.z + n.z * m })
     // Where a fence's bent rail or a stair's stands at the brink too it is pushed about there, and goes over in two.

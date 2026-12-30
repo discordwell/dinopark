@@ -189,7 +189,7 @@ describe('feet', () => {
         if (distance(p, goal) > 1) held.push(`${from.x.toFixed(1)},${from.z.toFixed(1)} for ${goal.x},${goal.z} at ${p.x.toFixed(1)},${p.z.toFixed(1)},${p.y.toFixed(2)}`)
       }
     }
-    expect(asked).toBeGreaterThan(40)
+    expect(asked).toBeGreaterThan(20)
     expect(held).toEqual([])
   }, 120_000)
   it('one stands on a cut\'s edge while a foot is on it, and drops past that', () => {

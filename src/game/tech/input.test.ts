@@ -195,19 +195,6 @@ describe('R233: C under the prowling night', () => {
     input.stands(false)
     expect(crouched(input)).toBe(false)
   })
-  // Found playing it (2026-12-22): crouched by a tap on the way to the ladder, E took you up to the lid and at once down again, every time.
-  it('on a ladder or under a lid C means down again, only as it is pressed, and leaves you as low or as high as you were', () => {
-    const input = createInput()
-    const lid = { ...b, rooms: { zones: [], peek: { zone: 0, hatch: 0, since: 0 } } } as unknown as BreachState
-    input.press('KeyC', false); crouched(input); input.release('KeyC')
-    expect(crouched(input)).toBe(true)
-    expect(crouched(input, lid)).toBe(false)
-    input.press('KeyC', false)
-    expect(crouched(input, lid)).toBe(true)
-    input.release('KeyC')
-    expect(crouched(input, lid)).toBe(false)
-    expect(crouched(input)).toBe(true)
-  })
   // Playtest far-11, 2026-12-27: "C that stands me up instead of down, twice tonight at the worst moment": down since a while, and once with the map in its hands.
   describe('637: a press in fright', () => {
     const at = { x: 0, z: 0 }

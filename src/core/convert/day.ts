@@ -5,12 +5,11 @@ import type { Area } from '../areas/state.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { treesStanding } from '../frontback/hides.ts'
 import { YAW, onPaving } from '../frontback/meadow.ts'
-import { KIND, W, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../frontback/park.ts'
+import { KIND, W, isLane, sideOf, xOf, yOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { atan2 } from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { penId } from '../ids.ts'
 import type { OwnLine } from '../../contract/ownPark.ts'
-import type { DayHouse, ParkStand } from '../../contract/park.ts'
+import type { DayHouse, ParkStand, PenDoor } from '../../contract/park.ts'
 import type { PieceKind } from '../data/areas.ts'
 import type { CourseOf, Day, DayKinds, DayThing, Kind, Sources } from './kinds.ts'
 
@@ -29,19 +28,16 @@ const stand = (kind: 'resort' | 'nursery' | 'mast' | 'crag' | 'lookout' | 'net' 
 const house = ({ at, facing, cells, ...is }: DayHouse): DayThing => thing(is.what === 'yard' ? 'yard' : is.what === 'halt' ? 'halt' : 'arch', is.key, at, is, { facing, covers: cells.length === 0 ? POINT : [2 * M, 2 * M] })
 
 const penAt = (p: FbPen): Vec2 => squareAt(p.corner, sideOf(p))
-/** Where its keepers' gate hangs by day: in the middle of its back, on the fence's line. Till the builder says more of a door than that, it lies in the pen. */
-function keepersDoor(p: FbPen, site: FbPark): DayThing[] {
-  const { back } = penEnds(p)
-  if (back < 0) return []
-  const from = centre(back), mid = penAt(p), half = (sideOf(p) * M) / 2, off = { x: from.x - mid.x, z: from.z - mid.z }, out = Math.abs(off.x) > half ? { x: Math.sign(off.x), z: 0 } : { x: 0, z: Math.sign(off.z) }
-  return [thing('keepersDoor', p.id, { x: from.x - (out.x * M) / 2, z: from.z - (out.z * M) / 2 }, { pen: penId(p.id), lies: 'in the pen', on: isLane(site.kind[back]!) ? `staff:${back}` : null }, { facing: atan2(out.x, out.z) })]
-}
+/** A square of tunnel has a name of its own, for a back area may lie on the same square above it. */
+const staffId = (cell: number, way: 'tunnel' | 'back'): string => (way === 'tunnel' ? `${cell}.below` : `${cell}`)
+/** A pen's keepers' door as the builder has it (frontback/staffWay.ts), facing out of the pen. */
+const keepersDoor = ({ at, on, ...is }: PenDoor): DayThing => thing('keepersDoor', is.pen as number, at, { ...is, on: on === null ? null : `staff:${staffId(on, is.lies === 'in the pen' ? 'tunnel' : 'back')}` }, { facing: atan2(0 - is.out.x, 0 - is.out.z) })
 const wearsOf = <T,>(wears: T | undefined): { readonly wears?: T } => (wears === undefined ? {} : { wears })
 const lines = (kind: 'line' | 'passing', of: readonly OwnLine[] | undefined): DayThing[] => (of ?? []).map(({ posts, ...is }) => thing(kind, is.id, { x: posts[0]!.x, z: posts[0]!.z }, is, { course: posts }))
 
 /** What comes of each field of a zone's site. */
 const OF_SITE: Sources<FbPark> = {
-  pens: ({ park, area, corners }) => park.pens.flatMap((p) => [thing('pen', p.id, penAt(p), { pen: p, ...wearsOf(corners?.pens.find((q) => (q.pen as number) === p.id)) }, { facing: YAW[p.turn], covers: [sideOf(p) * M, sideOf(p) * M] }), ...keepersDoor(p, area.site)]),
+  pens: ({ park, laid, corners }) => park.pens.flatMap((p) => [thing('pen', p.id, penAt(p), { pen: p, ...wearsOf(corners?.pens.find((q) => (q.pen as number) === p.id)) }, { facing: YAW[p.turn], covers: [sideOf(p) * M, sideOf(p) * M] }), ...(laid.penDoors ?? []).filter((d) => (d.pen as number) === p.id).map(keepersDoor)]),
   grounds: ({ park, area }) => emptyPens(area.site).filter((g) => !park.pens.some((p) => p.id === g.id)).map((g) => thing('emptyPen', g.id, penAt(g.empty.pen), g, { facing: YAW[g.empty.pen.turn], covers: [sideOf(g.empty.pen) * M, sideOf(g.empty.pen) * M] })),
   // The yards are among the houses; the house at the head of a zone's walk is its halt, but on the landing.
   buildings: ({ area }) => area.site.buildings.flatMap((b) => (b.kind === 'lab' || b.kind === 'yard' || (b.kind === 'visitorCenter' && area.id !== 'landing') ? [] : [thing(b.kind, b.id, squareAt(b.corner, 2), b, { facing: YAW[b.turn], covers: [2 * M, 2 * M] })])),
@@ -49,8 +45,8 @@ const OF_SITE: Sources<FbPark> = {
     const wears = new Map(corners?.walk.map(({ cell, ...of }) => [cell as number, of])), doors = new Set<number>(laid.doors)
     return [
       ...laid.walk.map((c, i) => thing('walk', c, centre(c), { joins: laid.joins[i]!, ...wearsOf(wears.get(c)) }, { covers: CELL })),
-      // Today's builder knows a back area alone; what it is by night is the staff ways' step.
-      ...laid.lane.map((c) => thing('staff', c, centre(c), { way: 'back', ...(doors.has(c) ? { door: true as const } : {}) }, { covers: CELL })),
+      ...(laid.tunnels ?? []).map(({ cell, ...is }) => thing('staff', staffId(cell, 'tunnel'), centre(cell), { way: 'tunnel', ...is }, { covers: CELL })),
+      ...laid.lane.map((c) => thing('staff', staffId(c, 'back'), centre(c), { way: 'back', ...(doors.has(c) ? { door: true as const } : {}) }, { covers: CELL })),
       ...laid.lamps.map((l) => thing('lamp', l.cell, l.at, {}, { facing: l.facing })),
       ...laid.beside.map(({ at, facing, ...is }) => thing('beside', is.key, at, is, { facing })),
     ]
@@ -78,7 +74,7 @@ const OF_SITE: Sources<FbPark> = {
   nextId: 'no thing', record: 'no thing', breakouts: 'no thing', over: 'no thing', project: 'no thing', letter: 'no thing', nearSpot: 'no thing', bought: 'no thing', landOn: 'no thing', landNamed: 'no thing', attention: 'no thing', best: 'no thing',
   attack: 'no thing', broken: 'no thing', fallen: 'no thing', sale: 'no thing', ahead: 'no thing', gone: 'no thing', lineBack: 'no thing', coasterBack: 'no thing', chalk: 'no thing', sold: 'no thing', drawings: 'no thing', about: 'no thing',
   sightlines: 'no thing', squares: 'no thing', crated: 'no thing', brought: 'no thing', shed: 'no thing', asked: 'no thing', nextPiece: 'no thing', keepersM: 'no thing', opened: 'no thing',
-  // His tunnels lie among the staff paths of `kind` till the horror level has them (frontback/night.ts onGround).
+  // His tunnels lie among the staff ways of `kind`.
   below: 'no thing', walks: 'no thing', byHand: 'no thing',
   // The zoo's alone, and never on the island.
   herd: 'no thing', plots: 'no thing',
