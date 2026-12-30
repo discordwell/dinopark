@@ -1,0 +1,28 @@
+/**
+ * Whether a track can still come home, looked for while the page draws. The hand had said it only to whoever pressed *Finish the track*: of 248 tracks laid piece by piece without a plan about half had come to a
+ * point from which none could, and it went on lighting rings (the whole mouse test on 310, 2026-12-29).
+ */
+import { seekHome, type Half } from '../../core/frontback/coasterWay.ts'
+import type { FbPark, TrackNode } from '../../core/frontback/park.ts'
+
+/** Milliseconds of a frame it may take; a search of its own may be longer, and then that is all of the frame. */
+const MS = 5
+export interface HomeSeek { /** The track with these pieces on it: true, it comes home; false, no way was found; null while it is looked for. One track at a time: another asked for meanwhile is begun anew. */ look(park: FbPark, half: Half, add: readonly TrackNode[]): boolean | null }
+export function createHomeSeek(now: () => number = () => performance.now()): HomeSeek {
+  const known = new Map<string, boolean>()
+  let on: FbPark | null = null, of = '', steps: ReturnType<typeof seekHome> | null = null
+  return {
+    look(park, half, add) {
+      if (on !== park) { on = park; known.clear(); of = ''; steps = null }
+      const before = [...half.before, ...add], { station } = half, key = `${station.corner},${station.turn},${station.door},${station.flip}:${half.after.length}:${before.map((n) => `${n.cell}.${n.way}.${n.up}`).join()}`
+      const is = known.get(key)
+      if (is !== undefined) return is
+      if (of !== key || !steps) { of = key; steps = seekHome(park, { ...half, before }) }
+      for (const end = now() + MS; ; ) {
+        const s = steps.next()
+        if (s.done) { known.set(key, s.value !== null); steps = null; return s.value !== null }
+        if (now() >= end) return null
+      }
+    },
+  }
+}
