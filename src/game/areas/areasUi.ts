@@ -666,7 +666,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     hidden(acct, !acctOpen)
     ASIDE.wide = acctOpen ? acct.offsetWidth + 8 : 0
     if (!acctOpen) return
+    // Written anew it stays where he has scrolled it.
+    const { scrollTop = 0 } = acct.querySelector('.rows') ?? {}
     set(acct, table.draw(m.isle, m.reading, m.loses))
+    const rows = acct.querySelector('.rows')
+    if (rows && rows.scrollTop !== scrollTop) rows.scrollTop = scrollTop
   }
 
   /**

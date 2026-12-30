@@ -304,8 +304,7 @@ export const SAY = {
   },
   starved: (n: number, what: string): string => `${n} ${what} starved: too few plant-eaters.`,
   tooMany: (what: string, months: number): string => `Too many ${what} for this herd: some starve ${months <= 0 ? 'this month' : months === 1 ? 'next month' : `in ${months} months`}.`,
-  /** Their own row, so that whoever wants money back finds it (R373); and on a station's card, what sends its men away. */
-  guards: 'Guards, fences',
+  /** On a station's card, what sends its men away. */
   guardsGo: 'Sell',
   /** Of a price that leaves less than a month takes. */
   billsTake: 'This leaves money for less than a month',

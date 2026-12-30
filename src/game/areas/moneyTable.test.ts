@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import type { Holding } from '../../core/areas/eachBrings.ts'
 import { readIsle } from '../../core/areas/reading.ts'
+import type { Isle } from '../../core/areas/state.ts'
 import { isleWith } from '../../core/testing/isleWith.ts'
 import { eachBrings } from '../../core/areas/eachBrings.ts'
 import { createMoneyTable, tenths } from './moneyTable.ts'
@@ -31,6 +32,30 @@ it('adds up as it is read: along every row, and down the zones to the total', ()
   for (const [, row] of table.draw(isle, r, () => ({ says: 'why' })).matchAll(/<button (class="line thing[^>]*)>/g)) expect(row!.includes('data-tip="why"'), row).toBe(row!.includes(' loses'))
   expect(at('Total')).toEqual(total)
   expect(tenths([1.04, 1.04, 1.04], 3.1)).toEqual([1.1, 1, 1])
+})
+
+// "Stables 13.6, but its rows are -0.4, 0.3, 0.9, 1.7 and 4.0; Cliffs 5.0, but Pteranodons alone 7.4" (e of the fourth jobs, 2026-12-30).
+it('adds up inside each zone too: what no animal, hotel or ride has stands in rows of its own', () => {
+  for (const i of [isle, isleWith((x) => x.areas.length > 4, 14, 3)]) for (const a of i.areas) {
+    const table = createMoneyTable(() => {}), zone = (): ReturnType<typeof lines> => lines(table.draw(i, readIsle(i)))
+    const shut = zone(), at = i.areas.indexOf(a) + shut.length - i.areas.length - (i.loanM ? 3 : 2)
+    table.press({ money: 'open', area: a.id })
+    const inside = zone().slice(at + 1, at + 1 + zone().length - shut.length)
+    expect(inside.length, a.id).toBeGreaterThan(1)
+    for (const of of ['brings', 'costs', 'leaves'] as const) expect(inside.reduce((n, l) => n + l[of], 0), `${a.id} ${of}`).toBeCloseTo(shut[at]![of], 6)
+  }
+})
+
+// "Rosie on the same line of the table as before": the rows had moved, and Toby's card opened (e 73 of the fourth jobs, 2026-12-30).
+it('keeps every row in its place while it is open, whatever its number does, and who loses money is found anew as it is opened', () => {
+  const table = createMoneyTable(() => {}), names = (i: Isle): readonly string[] => lines(table.draw(i, readIsle(i))).map((l) => l.name), zone = isle.areas.find((a) => a.site.pens.length > 2)!
+  table.opens()
+  table.press({ money: 'open', area: zone.id })
+  const was = names(isle), worst = eachBrings(isle).filter((b) => b.area === zone.id && b.kind === 'pen').at(-1)!
+  // Behind a moat fewer look at the best of them, and it is the best no longer.
+  const then: Isle = { ...isle, areas: isle.areas.map((a) => (a === zone ? { ...a, site: { ...a.site, pens: a.site.pens.map((p) => (p.id === worst.id ? { ...p, fence: 'moat' as const } : p)) } } : a)) }
+  expect(eachBrings(then).filter((b) => b.area === zone.id).map((b) => b.id)).not.toEqual(eachBrings(isle).filter((b) => b.area === zone.id).map((b) => b.id))
+  expect(names(then)).toEqual(was)
 })
 
 it('has what loses money open whenever it is opened, and the rest as he left it', () => {

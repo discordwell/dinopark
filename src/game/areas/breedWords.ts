@@ -283,7 +283,9 @@ export const SAY_ORDER = {
   kept: (name: string): string => `${name} fits, but you named, painted or designed it.`,
   fits: (name: string, from: string): string => `${name} is grown up: sell it to ${lowFrom(from)}.`,
 
-  over: (m: string): string => `Pays ${m} extra`,
+  over: (m: string): string => `Pays ${SAY_ORDER.extra(m)}`,
+  /** Under the whole price beside an animal: how much of it is over what it sells for anywhere. "Pays $7.0M extra" stood over "+$11.9M" and "+$9.5M", and neither said which of the two it was (b 25 of the fourth jobs, 2026-12-30). */
+  extra: (m: string): string => `${m} extra`,
   /** Under every order (day-5, D233: "The card does not say how to say no"). */
   no: 'Decline',
   empty: 'No buyers',

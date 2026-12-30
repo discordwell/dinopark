@@ -15,7 +15,7 @@ import { ridesOf } from '../../core/frontback/rides.ts'
 import { look } from '../bar/look.ts'
 import { BAR_HIGH, NARROW, NEWS_HIGH, TOP } from '../bar/style.ts'
 import { esc } from '../builder/panels.ts'
-import { RANGE_OF, SAY } from './areasWords.ts'
+import { RANGE_OF } from './areasWords.ts'
 import { EGG } from './broodUi.ts'
 
 /** It hangs from the window's top and grows down: standing on the bar it grew up, and the row that was pressed went from under the pointer (played by hand, 2026-12-29). */
@@ -71,25 +71,43 @@ export interface MoneyTable {
   /** A press on something in it. */
   press(of: DOMStringMap): void
 }
+/**
+ * Of a zone what no row of a thing has: its houses and keeper yards; and between what is taken there and what each thing would be missed by, what comes in with any one of them gone as well, or what their
+ * guests spend elsewhere. "Stables 13.6" stood over rows of -0.4, 0.3, 0.9, 1.7 and 4.0, and Cliffs' 5.0 over one of 7.4 (e of the fourth jobs, 2026-12-30).
+ */
+const REST = { upkeep: 'Keeper yards, upkeep', shared: 'Shared by these', away: 'Spent in other zones' } as const
+const keyOf = (t: Holding): string => `${t.area}|${t.kind}|${t.id}`
+
 export function createMoneyTable(goes: (t: Holding) => void): MoneyTable {
   const open = new Set<HeartId | 'losers'>()
+  /** The place each thing has had since the month's first look, and who lost money as it was opened: a row that moves while he points at it is another one's (e 73 of the fourth jobs, 2026-12-30). */
+  let places = new Map<string, number>(), month = -1, lost: readonly string[] | null = null
+  const inPlace = (all: readonly Brings[]): readonly Brings[] => { for (const b of all) if (!places.has(keyOf(b))) places.set(keyOf(b), places.size); return [...all].sort((p, q) => places.get(keyOf(p))! - places.get(keyOf(q))!) }
   // What stands in "brings" can be less than nothing: "1.0 0.5 −1.5" beside the guards had lost its sign (e13).
   const m = (n: number): string => (Math.abs(n) < 0.05 ? '' : `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`), left = (n: number, bad: boolean): string => `<b class="${bad ? 'bad' : n < -0.05 ? '' : 'good'}">${n > -0.05 ? '+' : ''}${m(n) || '0.0'}</b>`
   // Of a thing red is what he can do something about, its name and its number: the hotel that came with the island cannot be sold, and both are black.
   const sums = (inM: number, outM: number, bad = inM - outM < -0.05): string => `<span>${m(inM)}</span><span>${m(outM)}</span>${left(inM - outM, bad)}`
   const own = asWritten
   const plain = (name: string, outM: number): string => `<div class="line"><i></i><span>${esc(name)}</span>${sums(0, outM)}</div>`
+  const rest = (inM: number, outM: number, things: readonly Brings[]): string => {
+    const more = own(inM - things.reduce((n, b) => n + own(b.bringsM), 0)), costs = own(outM - things.reduce((n, b) => n + own(b.costsM), 0))
+    const line = (name: string, brings: number, cost: number): string => (brings === 0 && cost === 0 ? '' : `<div class="line thing"><i></i><span>${name}</span>${sums(brings, cost, false)}</div>`)
+    return line(more > 0 ? REST.shared : REST.away, more, 0) + line(REST.upkeep, 0, costs)
+  }
   const thing = (isle: Isle, b: Brings, says: string | undefined): string => { const { name, icon } = thingIs(isle, b); return `<button class="line thing${losesMoney(b) ? ' loses' : ''}" data-money="goes" data-area="${b.area}" data-kind="${b.kind}" data-id="${b.id}"${says ? ` data-tip="${esc(says)}"` : ''}><i>${icon}</i><span>${esc(name)}</span>${sums(own(b.bringsM), own(b.costsM), losesMoney(b))}</button>` }
   return {
-    opens() { open.add('losers') },
+    opens() { open.add('losers'); lost = null },
     draw(isle, r, loses) {
       const row = (b: Brings): string => thing(isle, b, losesMoney(b) ? loses?.(b)?.says : undefined)
-      const all = eachBrings(isle), losers = all.filter(losesMoney).sort((p, q) => p.leavesM - q.leavesM), guardsM = r.areas.reduce((n, a) => n + a.guardsM, 0)
-      const loanM = isle.loanM ? isle.loanM * LOAN.dayShare : 0, inM = own(r.takesM), outM = own(inM - own(r.takesM - r.costsM)), takes = tenths(r.areas.map((a) => a.takesM), inM), costs = tenths([...r.areas.map((a) => a.costsM - a.guardsM), guardsM, r.leaseM, loanM], outM), [guards, lease, loan] = costs.slice(r.areas.length) as [number, number, number]
+      if (lost === null && month !== isle.day) { places = new Map(); month = isle.day }
+      const all = inPlace(eachBrings(isle))
+      lost ??= all.filter(losesMoney).sort((p, q) => p.leavesM - q.leavesM).map(keyOf)
+      const losers = lost.flatMap((k) => all.find((b) => keyOf(b) === k) ?? [])
+      const loanM = isle.loanM ? isle.loanM * LOAN.dayShare : 0, inM = own(r.takesM), outM = own(inM - own(r.takesM - r.costsM)), takes = tenths(r.areas.map((a) => a.takesM), inM), costs = tenths([...r.areas.map((a) => a.costsM), r.leaseM, loanM], outM), [lease, loan] = costs.slice(r.areas.length) as [number, number]
       return `<div class="line head"><i></i><span>$M a month</span><span>brings</span><span>costs</span><i></i></div><div class="rows">` +
-        (losers.length ? `<button class="line zone losers${open.has('losers') ? ' open' : ''}" data-money="open" data-area="losers" aria-expanded="${open.has('losers')}"><i>${ARROW}</i><span>${LOSERS(losers.length)}</span></button>${open.has('losers') ? losers.map(row).join('') : ''}` : '') +
-        r.areas.map(({ area }, i) => `<button class="line zone${open.has(area.id) ? ' open' : ''}" data-money="open" data-area="${area.id}" aria-expanded="${open.has(area.id)}"><i>${ARROW}</i><span>${esc(nameOf(area))}</span>${sums(takes[i]!, costs[i]!)}</button>${open.has(area.id) ? all.filter((b) => b.area === area.id).map(row).join('') : ''}`).join('') +
-        `${guardsM > 0 ? plain(SAY.guards, guards) : ''}${plain('The lease', lease)}${isle.loanM ? plain('Loan interest', loan) : ''}<div class="line sum"><i></i><span>Total</span>${sums(inM, outM)}</div></div>`
+        (losers.length ? `<button class="line zone losers${open.has('losers') ? ' open' : ''}" data-money="open" data-area="losers" aria-expanded="${open.has('losers')}"><i>${ARROW}</i><span>${LOSERS(losers.filter(losesMoney).length)}</span></button>${open.has('losers') ? losers.map(row).join('') : ''}` : '') +
+        r.areas.map(({ area }, i) => `<button class="line zone${open.has(area.id) ? ' open' : ''}" data-money="open" data-area="${area.id}" aria-expanded="${open.has(area.id)}"><i>${ARROW}</i><span>${esc(nameOf(area))}</span>${sums(takes[i]!, costs[i]!)}</button>${open.has(area.id) ? ((of) => of.map(row).join('') + rest(takes[i]!, costs[i]!, of))(all.filter((b) => b.area === area.id)) : ''}`).join('') +
+        `${plain('The lease', lease)}${isle.loanM ? plain('Loan interest', loan) : ''}<div class="line sum"><i></i><span>Total</span>${sums(inM, outM)}</div></div>`
     },
     press({ money, area, kind, id }) {
       const zone = area as HeartId
