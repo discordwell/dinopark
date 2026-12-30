@@ -20,7 +20,7 @@ import { TOWN_VOICE } from './townVoices.ts'
 import { HALL_VOICE } from './hallVoices.ts'
 import { SHUTTER_VOICE } from './shutterVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
+import { TUNNEL_SOUND, BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1594,6 +1594,23 @@ const bump: Voice = (s) => {
 }
 
 /** Sound fourteen: a held pen's shut gate walked into: the bump, then the mesh shivering, the latch knocking, the chain (BUMP.gate). */
+/** An animal's foot on an iron grate (TUNNEL_SOUND.iron): lower and longer the heavier it is, and the grate falls back into its seat after it. */
+const ironStep: Voice = (s, kind) => {
+  const v = TUNNEL_SOUND.iron, size = KINDS[kind ?? 'velociraptor'].size, big = Math.min(1, Math.max(0, (size - 0.45) / 0.5)), low = (1.1 - 0.42 * big) * (0.96 + 0.08 * s.rng()), out = into(s, v.level * (0.55 + 0.6 * big)), long = v.ringSeconds * (0.7 + 1.1 * big)
+  for (const [at, share] of [[0, 1], [v.seatAt, v.seat]] as const) {
+    const t = s.t + at
+    tick({ ...out, t }, v.clickHz * low, 0.014, v.click * share, 3)
+    const knock = osc(out, 'sine', v.knockHz * low, t, 0.12), ke = envelope(s.ctx)
+    strike(ke.gain, t, v.knock * share, 0.002, 0.12)
+    knock.connect(ke).connect(out.out)
+    v.ringHz.forEach((hz, i) => {
+      const o = osc(out, 'triangle', hz * low * (at > 0 ? 1.03 : 1), t, long), e = envelope(s.ctx)
+      strike(e.gain, t, v.ring[i]! * 0.3 * share, 0.002, long / (1 + 0.45 * i))
+      o.connect(e).connect(out.out)
+    })
+  }
+}
+
 const gateBump: Voice = (s) => {
   const v = BUMP.gate
   bump(s, null)
@@ -2117,6 +2134,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.turn': animalTurn,
   'step.bump': (s) => bump(into(s, BUMP.level), null),
   'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
+  'grate.step': ironStep,
   'step.bump.gate': (s) => gateBump(into(s, BUMP.gate.level), null),
   'step.bump.fence': bumpAs('fence'),
   'step.bump.wall': bumpAs('wall'),

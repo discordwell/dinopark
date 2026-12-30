@@ -3,7 +3,7 @@ import { FAR_GROUND, LAWN_SHEEN, NIGHT_PRINT as print } from '../../../core/data
 
 export const lampSlots = 16
 /** The bars of a grate as its light has them: one every so many metres from so far before its end on, and half as wide as they stand there. They are 5 cm thick and throw a broader shadow, for in a picture of so few rows the true one is less than a point. */
-const GRATE_BARS = { every: 0.22, first: 1.58, half: 0.048 } as const
+const GRATE_BARS = { every: 0.22, first: 1.58, half: 0.048, /** Some of it comes round a bar, and none round a body: the one is seen on the other. */ lets: 0.3 } as const
 /**
  * What a thing says of itself in the frame's fourth number, which no eye sees, to the last pass (game/horror/dark.ts); 1 else. `shines`: a letter that burns, and by how much more than that it gives way to another, to `gone`.
  * `far`: it stands past the last of what is drawn and is only drawn at its edge; and by how much more than that the air has it already, to `lost`. `lives`: a body. A drop of rain before any of them takes a little of it.
@@ -161,7 +161,7 @@ float grateBars(int i, vec2 off, float soft){
   float half_=grateLie[i].w>.5 ? grateAt[i].z : grateAt[i].w;
   float bar=abs(fract((along+${(GRATE_BARS.first).toFixed(2)})/${GRATE_BARS.every}+.5)-.5)*${GRATE_BARS.every};
   float beam=abs(abs(across)-.5*half_);
-  return smoothstep(${GRATE_BARS.half}-soft,${GRATE_BARS.half}+soft,bar)*smoothstep(.045-soft,.045+soft,beam);
+  return mix(${GRATE_BARS.lets},1.,smoothstep(${GRATE_BARS.half}-soft,${GRATE_BARS.half}+soft,bar)*smoothstep(.045-soft,.045+soft,beam));
 }
 float throughGrate(int i, vec3 p){
   vec4 lie=grateLie[i];
