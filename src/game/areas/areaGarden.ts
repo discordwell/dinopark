@@ -73,7 +73,7 @@ export interface AreaPlanting {
   readonly lines: readonly string[]
   readonly bad: boolean
   readonly three: Object3D | null
-  /** The tunnel he would lay. */
+  /** The tunnel he would lay or take up. */
   readonly digs?: Digs
   /** The gold spots, in the area's metres: its lines keep off them. */
   readonly gold?: readonly { readonly x: number; readonly z: number }[]
@@ -244,7 +244,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
       const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
       const works = crosses(now.after, now.crossed, mpp)
       return {
-        ...(now.digs ? { digs: { from: park(), after: now.after, of: -1 } } : {}),
+        ...(now.digs ? { digs: { from: park(), after: now.digs, of: -1 } } : {}),
         held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
         washes: [...(post?.washes ?? []), ...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
         lines: [...(post?.lines ?? []), ...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
