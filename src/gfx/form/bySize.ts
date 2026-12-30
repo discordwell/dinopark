@@ -27,6 +27,9 @@ const BENDS = 3
 const SIDES = 6
 /** So many answers are taken a picture, for the card is handed what is in them. */
 const TAKES = 8
+/** So many corners are copied for the helper in one picture at the most, or one cut however large; and no more than so many cuts are with it at once: when he comes nearer, or a step is given up, everything asks,
+ * and what is made should be what is wanted by the time it is made. */
+const ASKS = 60_000, UNDER_WAY = 16
 
 /** What a wide cut says of itself: metres on a side of its fields, and metres its drawing reaches beyond its corners, as a shadow does. */
 interface ByFields { readonly square: number; readonly over: number }
@@ -88,6 +91,8 @@ export function drawsBySize(scene: Scene): BySize {
   /** What is drawn instead: in the scene only while it is drawn. */
   const stands = new Group()
   stands.matrixWorldAutoUpdate = false
+  /** Corners copied in this picture; and whether something would have been asked for and was not. */
+  let copied = 0, later = false
   let made = 0, ids = 0, cuts = 0, before = 0, after = 0, ms = 0, worker: Worker | null | undefined
   const names = new Set<string>(), making = { times: 0, ms: 0, by: new Map<string, number>() }
   /** For whom a form is asked for just now. */
@@ -149,8 +154,13 @@ export function drawsBySize(scene: Scene): BySize {
     // A wide one is laid by its fields first, and its other forms are made from that.
     const first = side === k.any && at === 0, laid = by && !first ? k.any.forms[0] : null
     if (by && !first && !laid) return
+    const source = laid?.geometry ?? g, corners = countOf(source)
+    if (!it.atOnce) {
+      if (asked.size >= UNDER_WAY || (copied > 0 && copied + corners > ASKS)) { later = true; return }
+      copied += corners
+    }
     side.forms[at] = null
-    const source = laid?.geometry ?? g, id = ids++, lists = { position: listOf(source, 'position'), normal: listOf(source, 'normal'), paint: listOf(source, 'paint'), uv: listOf(source, 'uv') }
+    const id = ids++, lists = { position: listOf(source, 'position'), normal: listOf(source, 'normal'), paint: listOf(source, 'paint'), uv: listOf(source, 'uv') }
     const to: FormAsk = { id, lists, square: by && !laid ? by.square : null, fields: laid?.fields ?? null, dot: at ? STEPS[at - 1]! : 0, eye: side.eye, plain: k.plain }
     if (it.atOnce) {
       asked.set(id, { g, of: k, side, at })
@@ -326,7 +336,8 @@ export function drawsBySize(scene: Scene): BySize {
     const scale = stood || !t.many ? t.scale : scaleOf(o, t.many)
     if (!(scale > 0)) return
     const form = formOf(g, k, t.side!, t.exact ? 0 : atOf((flat ? dotAt : dotAt * Math.max(0, awayOf(o, g, scale, t.many) - (stood ? GOES : 0))) / scale), null)
-    t.stood = stood; t.from = goes; t.form = form; t.dot = dotAt; t.made = made
+    t.stood = stood; t.from = goes; t.form = form; t.dot = dotAt; t.made = later ? -1 : made
+    later = false
     if (form) swaps(o, g, t, form)
   }
   /** Of what stands together, the cuts there is anything to choose for: kept till something in it is another, for most of a scene's nodes are among them and most of those are none of these. */
@@ -362,7 +373,8 @@ export function drawsBySize(scene: Scene): BySize {
     if (it.whole) return
     const from = performance.now(), p = camera.projectionMatrix.elements, to = camera.matrixWorldInverse.elements
     for (const a of answers.splice(0, TAKES)) takes(a)
-    cuts = before = after = 0
+    cuts = before = after = copied = 0
+    later = false
     renderer_ = renderer
     camera_ = camera
     flat = p[15] === 1

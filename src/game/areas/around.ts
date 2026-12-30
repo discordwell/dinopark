@@ -19,6 +19,7 @@ import { createCoasterScene } from '../builder/coasterScene.ts'
 import { spotsOf } from '../builder/rideWays.ts'
 import type { Light } from '../running/dusk.ts'
 import { createGondolaScene } from '../builder/gondolaScene.ts'
+import { byFields } from '../../gfx/form/bySize.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { areaEntities, areaPieces } from './areaEntities.ts'
 import { boardOf } from './breedBoard.ts'
@@ -231,5 +232,8 @@ function* merged(root: Object3D, stock: ShaderMaterial): Generator<undefined, Me
   g.setAttribute('normal', new Float32BufferAttribute(normal, 3))
   g.setAttribute('paint', new Float32BufferAttribute(paint, 4))
   g.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  return new Mesh(g, stock)
+  // From another zone he may stand within a stone's throw of this one's edge, and most of it is far off or behind him.
+  const mesh = new Mesh(g, stock)
+  byFields(mesh, 48)
+  return mesh
 }

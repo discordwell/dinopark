@@ -2,6 +2,7 @@
 import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector3, type Camera, type WebGLRenderer } from 'three'
 import { describe, expect, it } from 'vitest'
 import { StandingGroup } from '../standing.ts'
+import { make, type FormAsk } from './make.ts'
 import { byFields, byStretches, drawsBySize, keepsItsCorners } from './bySize.ts'
 
 const HIGH = 860, renderer = { getRenderTarget: () => null, domElement: { height: HIGH } } as unknown as WebGLRenderer
@@ -154,6 +155,30 @@ describe('what a scene is drawn with', () => {
     // Taken out of something in the group, and nobody has said so.
     b.removeFromParent()
     expect(cuts()).toBe(0)
+  })
+  it('asks its helper for a little at a time, for everything in the end, and draws all of it meanwhile', () => {
+    const asks: FormAsk[] = [], real = globalThis.Worker
+    let one: { onmessage: ((e: { data: unknown }) => void) | null } | null = null
+    globalThis.Worker = class { onmessage = null; constructor() { one = this } postMessage(a: FormAsk): void { asks.push(structuredClone(a)) } terminate(): void {} } as unknown as typeof Worker
+    try {
+      const scene = new Scene(), camera = lens(0, 0, 0), group = new StandingGroup()
+      for (let i = 0; i < 60; i++) { const m = new Mesh(posts(6, 3), inked()); m.position.set((i % 10) - 5, 0, 300 + i); group.add(m) }
+      scene.add(group)
+      const by = drawsBySize(scene)
+      let pictures = 0, last = 0
+      for (; pictures < 60; pictures++) {
+        before(scene, camera)
+        expect(drawn(scene, camera).length).toBeGreaterThan(0)
+        expect(by.told().waits).toBeLessThanOrEqual(16)
+        last = by.told().cuts
+        after(scene, camera)
+        if (last === 60) break
+        // It is done with four of them by the next picture.
+        for (const a of asks.splice(0, 4)) one!.onmessage!({ data: make(a) })
+      }
+      expect(last).toBe(60)
+      expect(pictures).toBeGreaterThan(8)
+    } finally { globalThis.Worker = real }
   })
   it('lets go of all it made when the thing is done with', () => {
     const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), camera = eyes[9]![1]

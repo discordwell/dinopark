@@ -282,6 +282,8 @@ try {
   else for (const place of [...PLACES, CARD].filter((p) => at.includes(p.name))) {
     const { page, cdp, says } = await open(place)
     say(`\n## ${place.name}: ${place.says}; ${says}; ${width} x ${height} at ${flag('dots', '2')}${dots > 1 ? `, ${dots} times the dots` : ''}${slow > 1 ? `, the page ${slow} times slower` : ''}${ask ? `, ${ask}` : ''}; load ${load()}`)
+    // Everything as it was made (src/gfx/form), to compare.
+    if (flag('whole', '0') === '1') await page.evaluate(() => { (window as unknown as Watched).__forms!.whole = true })
     const kept: Record<string, unknown> = { place: place.name, says, width, height, dots, slow, ask, load: loadavg()[0] }
     if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow })
     // A picture every so many seconds of the place, to see that it is the place: what is measured where nothing is to be seen tells nothing.
@@ -481,6 +483,8 @@ try {
     if (does === 'minute') {
       const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), late = lateOf(r)
       say(`${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second; late ${late} of ${gaps.length}; the middle ${f(mid(gaps))}, 99th ${f(mid(gaps, 0.99))}, longest ${f(Math.max(...gaps))}; the page ${f(mid(r.busy))}, 99th ${f(mid(r.busy, 0.99))}${last ? `; at rest since ${f(last.at)} s, ${r.levels.length - 1} changes: ${JSON.stringify(last.is)}` : ''}; load ${load()}`)
+      const forms = await page.evaluate(() => { const f = (window as unknown as Watched).__forms; return f ? { atOnce: f.atOnce, ...f.told(), made: f.makes().times } : null })
+      if (forms) say(`   forms ${forms.atOnce ? 'made on the spot' : 'made beside the page'}: ${forms.waits} still being made; ${forms.cuts} cuts drawn otherwise, ${(forms.before / 1000).toFixed(0)}k to ${(forms.after / 1000).toFixed(0)}k triangles`)
       const bins = new Map<number, number>()
       for (const v of r.asks) bins.set(Math.round(v), (bins.get(Math.round(v)) ?? 0) + 1)
       say(`   the browser asked every so many ms: ${[...bins].sort((a, b) => b[1] - a[1]).slice(0, 14).sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}: ${n}`).join(', ')}`)
