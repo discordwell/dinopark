@@ -60,6 +60,8 @@ export interface EntityView {
   /** For `span` assets: metres along x to cover by repeating bays. */
   readonly length: number | null
   readonly tint: 'none' | 'ghostOk' | 'ghostBad' | 'highlight' | 'stunned' | 'dim'
+  /** Somebody is taking it along: it has no movement of its own (`clip` null), and is somewhere else in every picture. Absent: a thing without a clip stands. */
+  readonly carried?: true
   /** Which of the asset's looks to draw (AssetDef.make's `variant`): a member's MemberId, a guest's outfit. Absent means 0. */
   readonly variant?: number
   /** What an animal's genes show of it (genes.ts `lookOf`): how its body is cut. Absent: its kind's own. */
