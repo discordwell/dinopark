@@ -32,8 +32,8 @@ export type ZoneNames = Readonly<Partial<Record<HeartId, string>>>
 export type Leg =
   | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters; readonly laidBy?: LaidBy }
   | { readonly kind: 'road'; readonly road: RoadSpec }
-/** The writing of the night (keep/nightKeep.ts) by whose rules the ground of a leg begun before 2026-12-29 was laid: it is laid so again. Absent: today's. */
-export type LaidBy = 2
+/** The writing of the night (keep/nightKeep.ts) by whose rules the ground of a leg begun before was laid: it is laid so again. Absent: today's. */
+export type LaidBy = 2 | 3
 
 /** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own; one that is for sale (R431) by its kind's (data/journey.ts `FOR_SALE`). */
 export interface HomeOf { readonly area: HeartId; readonly home: number }
@@ -318,8 +318,11 @@ export interface RoadSpec {
   readonly later?: readonly HeartId[]
   /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
   readonly byChance?: true
-  /** A road he was on before the version changed: in one of 3 and before (305) a hut may stand where its land ends (road.ts `hutsOf`), and in one of 2 two of its gates nearer than AS_PRINTED.gatesLeast. */
-  readonly laidBy?: LaidBy | 3
+  /**
+   * A road he was on before the version changed: in one of 4 and before (306) the town's wall may stand across another gate (breach/townWall.ts `roadWalls`), in one of 3 and before (305) a hut where its land ends (road.ts `hutsOf`),
+   * and in one of 2 two of its gates nearer than AS_PRINTED.gatesLeast.
+   */
+  readonly laidBy?: LaidBy | 3 | 4
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
   readonly camps?: readonly CampOnRoad[]
   /** Those of the ten that stand on his land because he built them, and by none of its roads (breach/ownFolk.ts). Absent: he built none. */

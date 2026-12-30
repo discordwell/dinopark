@@ -49,6 +49,8 @@ export interface LandWay {
   readonly bare?: true
   /** The paving of a square of his ways that no line went by, laid when all else had its place (land/place/paths.ts `layRest`): no hunter's round is laid by it. */
   readonly rest?: true
+  /** From the middle of a square of his walk to a house's door or a pen's front (land/place/paths.ts `layWalks`): it meets the walk there, and makes no crossroads of it. */
+  readonly arm?: true
 }
 
 /** A sunk floor with a wall round it: a pen behind its ha-ha, the ground before its keepers' gate (`court:<pen>`). */

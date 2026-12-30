@@ -17,6 +17,8 @@ export interface Difference { readonly of: DayId; readonly part?: string; readon
 /** Nearer than this it stands where it stood, metres; and one square, over which a way may bend. */
 const SAME = 1.5, SQUARE = 12.5
 const SIDES = ['north', 'east', 'south', 'west'] as const
+/** The bits of `LaidByDay.joins`, and the way each goes. */
+const ARMS = [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const
 
 export function differencesOf({ things }: ConvertedPark, act: BreachAct): Difference[] {
   const { level, park } = act, land = level.land!, g = groundOf(land), out: Difference[] = []
@@ -70,7 +72,7 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
         if (own.bents.length !== t.course.posts.length) say(t, 'anew', 'posts')
         break
       }
-      case 'trail': for (const p of t.course.slice(1, -1)) if (Math.min(off(p, (w) => w.id.startsWith('ride:')), planks(p, /^ride/)) > LAND.ride.half + 0.5) say(t, 'missing', 'a square'); break
+      case 'trail': for (const p of t.course.slice(1, -1)) if (off(p, (w) => w.id.startsWith('ride:')) > LAND.ride.half + 0.5 && planks(p, /^ride/) > LAND.bridgeStrays + SAME) say(t, 'missing', 'a square'); break
       case 'lamp': at(t, nearest(lamps, t.at, SAME)?.at); break
       case 'beside': {
         const is = t.is.asset === 'prop.flowerbed' ? nearest(beds, t.at, SAME) : nearest(land.things.filter((x) => x.asset === t.is.asset), t.at, SAME)
@@ -78,11 +80,13 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
         break
       }
       case 'clump': { const cell = t.id.slice('clump:'.length); if (!land.stands.some((s) => s.id.startsWith(`grown:${cell}:`))) say(t, 'missing'); break }
-      case 'tree': at(t, nearest(trees, t.at, 3)?.at); break
+      // It stands where it stood or not at all: another of its wood may be a step beside it.
+      case 'tree': if (nearest(trees, t.at, 0.5) === undefined) say(t, 'missing'); break
       case 'walk': {
         const d = off(t.at, (w) => w.kind === 'walk'), over = planks(t.at, /^walk/)
-        // In place where its paving still lies over the middle of the square: a bend is rounded.
-        if (Math.min(d, over) > SQUARE) say(t, 'missing'); else if (over <= LAND.half.walk) say(t, 'anew'); else if (d > LAND.half.walk) say(t, 'moved', undefined, d)
+        if (Math.min(d, over) > SQUARE) say(t, 'missing'); else if (over <= LAND.half.walk) say(t, 'anew'); else if (d > SAME) say(t, 'moved', undefined, d)
+        // And on every side it goes on by day, to a hand's breadth of a pen's fence.
+        else ARMS.forEach(([bit, x, z]) => { const p = { x: t.at.x + x * (M / 2 - 2), z: t.at.z + z * (M / 2 - 2) }; if ((t.is.joins & bit) !== 0 && Math.min(off(p, (w) => w.kind === 'walk'), planks(p, /^walk/)) > SAME) say(t, 'missing', 'arm') })
         if (over > LAND.half.walk && Math.abs(surfaceAt(g, t.at.x, t.at.z)) > 0.15) say(t, 'anew', 'height', Math.abs(surfaceAt(g, t.at.x, t.at.z)))
         if (nearest(flowers, t.at, M / 2) === undefined) say(t, 'missing', 'flowers')
         break
@@ -142,7 +146,7 @@ export function unnamed(zone: ConvertedPark, act: BreachAct): readonly Differenc
   const all = new Map<Kind, number>(), like = new Map<string, number>(), key = (d: Difference): string => `${kindOf(d.of)} ${owedFor(zone, d)?.why}`
   for (const t of zone.things.values()) all.set(t.kind, (all.get(t.kind) ?? 0) + 1)
   for (const d of left) like.set(key(d), (like.get(key(d)) ?? 0) + 1)
-  return left.filter((d) => { const o = owedFor(zone, d); return o === undefined || (o.most !== undefined && like.get(key(d))! > Math.max(LITTLE, o.most * all.get(kindOf(d.of))!)) })
+  return left.filter((d) => { const o = owedFor(zone, d); if (o?.most === undefined) return o === undefined; const n = like.get(key(d))!, [many, share] = o.most; return n > many || (n > FEW && n > share * all.get(kindOf(d.of))!) })
 }
-/** So many of a kind a zone may lack whatever share of them that is. */
-const LITTLE = 8
+/** Of so few it is not asked what share they are. */
+const FEW = 4

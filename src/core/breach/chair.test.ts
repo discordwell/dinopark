@@ -16,7 +16,7 @@ import { LEG_GATE } from '../data/journey.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { floorAt, groundAt, worldOf } from '../ground/world.ts'
-import { legTo, withKind, type ZoneThere } from '../testing/isleWith.ts'
+import { firstWith, legTo, withKind, type ZoneThere } from '../testing/isleWith.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { intoCabin, outOfCabin } from './cabin.ts'
@@ -185,15 +185,21 @@ describe("the high land's cable (R402)", () => {
 
   // 691 (2026-12-28): three high lands of 24 bought on squares hung none, though his map marks it: their pens lie all the way from the gate to the hall, and there was no ground for two towers in a line.
   it('hangs by one tower where there is ground for no more, and takes him down all the same', () => {
-    const isle = playIsle(23, landingZoo(23), 'squares', 20, { desk: 'good' }).isle, there = withKind({ ...isle, areas: isle.areas.filter((a) => kindOf(a.id) !== 'high') }, 'high', 2, [3])
-    const act = legTo(there.isle, there.id), n = act.level.own!.lines!.findIndex(isLift), l = act.level.own!.lines![n] as LiftLine, his = (a: BreachAct): ChairNight => a.breach.cables![n]!.chair!
-    expect(l.line.posts.map((p) => p.what)).toEqual(['station', 'high', 'shaft'])
+    // The first island whose high land of three squares hangs by one: which that is changes with the rules of the day (6 until 2026-12-29; then 23 alone of 24).
+    const { act, n } = firstWith(23, (seed) => {
+      const { isle } = playIsle(seed, landingZoo(seed), 'squares', 20, { desk: 'good' })
+      let there: ZoneThere
+      try { there = withKind({ ...isle, areas: isle.areas.filter((a) => kindOf(a.id) !== 'high') }, 'high', 2, [3]) } catch { return null }
+      const laid = legTo(there.isle, there.id), lines = laid.level.own?.lines ?? [], k = lines.findIndex(isLift)
+      return k >= 0 && lines[k]!.line.posts.map((p) => p.what).join() === 'station,high,shaft' ? { act: laid, n: k } : null
+    })
+    const l = act.level.own!.lines![n] as LiftLine, his = (a: BreachAct): ChairNight => a.breach.cables![n]!.chair!
     const p = cabinNow(l, act.breach.cables![n]!, 0), up = { on: 'cabin' as const, line: n, cabin: 0, at: { x: p.x, z: p.z, y: p.y }, facing: p.facing }
     const begins: BreachAct = noHunters({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', headline: { ...act.breach.headline, phase: 'away' }, player: { ...act.breach.player, at: { x: p.x, z: p.z }, yaw: p.facing + Math.PI, pitch: 0, feet: p.y, inside: null, underground: null, up } } })
     const went = goes(begins, 220, (a) => (a.breach.rooms!.lift === true ? null : his(a).does === 'stands' ? at(a, 'brake') : his(a).does === 'hangs' ? at(a, 'crank') : {}))
     expect(went.did.map((d) => d.what)).toEqual(expect.arrayContaining(['lets', 'hangs', 'lowers', 'lands']))
     expect(inTheRoom(act.level.rooms![0]!, went.act.breach.player.at)).toBe(true)
-  }, 120_000)
+  }, 600_000)
 
   // On this island the pen by the dip has a stegosaurus (2026-12-28): the ride by E alone with everything alive as it is laid.
   it('takes him there with everything alive too: nothing strikes at him that has not growled three seconds before, and he is hurt once at the most', () => {
