@@ -4,6 +4,7 @@
  * building stands, so that everything the day lays flat stays flat. What the keepers dig for themselves (their yards and roads) is
  * left out: a lane or a yard in sight costs a pen its star, and the day may not show one that counts for nothing.
  */
+import * as exact from '../geom/exactMath.ts'
 import type { OwnPost } from '../../contract/ownPark.ts'
 import type { LandLevel, LandSide } from '../../contract/land.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -103,8 +104,8 @@ export function reliefAt(r: Relief, x: number, z: number): number {
 
 /** What lies flat in the turf lies as the bank does under it. */
 function leaning(r: Relief, { at: { x, z }, facing }: EntityView): Pick<EntityView, 'tilt' | 'roll'> {
-  const by = 1.5, dx = (reliefAt(r, x + by, z) - reliefAt(r, x - by, z)) / (2 * by), dz = (reliefAt(r, x, z + by) - reliefAt(r, x, z - by)) / (2 * by), [s, c] = [Math.sin(facing), Math.cos(facing)]
-  return { tilt: Math.atan(dx * s + dz * c), roll: Math.atan(dx * c - dz * s) }
+  const by = 1.5, dx = (reliefAt(r, x + by, z) - reliefAt(r, x - by, z)) / (2 * by), dz = (reliefAt(r, x, z + by) - reliefAt(r, x, z - by)) / (2 * by), [s, c] = [exact.sin(facing), exact.cos(facing)]
+  return { tilt: exact.atan2(dx * s + dz * c, 1), roll: exact.atan2(dx * c - dz * s, 1) }
 }
 
 /** The day's scenery on it: what grows or stands on a bank at its height, and no fence where guests look in over a drop, but round the pens of `fenced`. */

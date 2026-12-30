@@ -393,7 +393,7 @@ export const waysIn = (level: Pick<BreachLevel, 'rooms'>): readonly WayAt[] => (
 type You = Pick<PlayerState, 'at' | 'feet' | 'underground'>
 /** Whether his feet are about as high as a sill. */
 const onSill = (level: BreachLevel, you: You, sill: number): boolean => level.heights === undefined || Math.abs((you.feet ?? groundAt(level, you.at)) - sill) < SILL
-const SILL = 1.2
+const SILL = 1.6
 
 /** The hall's door you stand at, or whose stair you stand at the foot of; null with none. */
 export function wayAt(level: BreachLevel, player: You): WayAt | null {

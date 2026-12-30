@@ -5,6 +5,7 @@
  * Every rule number comes from the data tables. The numbers in `LOOK` are presentation only (how
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
  */
+import { inTunnel, tunnelLamps } from './staffTunnelView.ts'
 import { HEART_PIECES } from '../data/heartPieces.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { coatOf as coatText, coatParts } from '../data/coatMix.ts'
@@ -704,7 +705,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => inArea(level, p) || (way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p))))
-  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens: withLooks(pens, park.corners), animals: level.animals, life, ...(park.corners === undefined ? {} : { corners: park.corners }), ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: level.rooms.flatMap((r) => r.pens.map((h) => ({ x: h.gate.inside.x, z: h.gate.inside.z }))) }) })
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens: withLooks(pens, park.corners), animals: level.animals, life, ...(park.corners === undefined ? {} : { corners: park.corners }), ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: (level.land?.below?.grates ?? []).map((g) => g.at) }) })
 }
 
 /**
@@ -2344,7 +2345,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b, act.journey))
-  lamps.push(...roomLamps(level, b), ...beacons)
+  lamps.push(...roomLamps(level, b), ...tunnelLamps(level, b), ...beacons)
   // R435: the trap her dinner comes up by.
   if (!belowRoom(level, b)) entities.push(...dinnerAbove(level, b))
   // R294: his gondolas; below ground nothing of them shows.
@@ -2441,7 +2442,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
-  const roofed = underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
+  const roofed = inTunnel(level, b) || underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
   // R438: in the front seat of his coaster his eye goes with the car, its nose and half its lean.
   const seat = seatCamera(level, b, eye)
   const breathing = townBreath(level, b), rides = seat !== null ? { ...ridesSeat(level, b)!, seat: seat.seat } : (ridesIn(b) ?? ridesOn(level, b))

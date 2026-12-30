@@ -12,7 +12,7 @@ import { clear } from '../ground/sight.ts'
 import { below, feetOf, fitsAt, floorAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
-import { floorOfPiece } from './place/below.ts'
+import { floorBelow, floorOfPiece } from './place/below.ts'
 
 interface Zone { readonly id: string; readonly level: BreachLevel; readonly dug: LandBelow; readonly squares: readonly number[] }
 const zones: Zone[] = []
@@ -101,6 +101,17 @@ describe('his tunnels by night', () => {
       expect(feetOf(level, { at: { x: p.x, z: p.z } }), id).toBe(up)
     }
     expect(over).toBeGreaterThan(20)
+  })
+
+  it('have an iron grate where one lies by day, with the tunnel under it and the ground it lies in over that', () => {
+    let grates = 0
+    for (const { id, level, dug } of zones) for (const g of dug.grates) {
+      grates++
+      expect(floorBelow(dug, g.at.x, g.at.z), id).toBeCloseTo(g.floor, 6)
+      expect(g.top - g.floor, id).toBeGreaterThan(LAND.tunnel.high)
+      expect(Math.abs(groundAt(level, g.at) - g.top), `${id} the ground round the grate of ${g.cell}`).toBeLessThan(2)
+    }
+    expect(grates).toBeGreaterThan(8)
   })
 
   it('let one look along them', () => {

@@ -21,6 +21,7 @@ import { log } from './landLog.ts'
 import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.ts'
 import { hand as wild } from '../../assets/looks/brochure/wild/index.ts'
 import { crates, mark, rubble, slabs } from './landPieces.ts'
+import { drawBelow } from './below.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
 const PATCH = 24
@@ -148,6 +149,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   let whole: T.Mesh | null = null
   for (const l of land.lamps) if (l.look !== undefined) put(l.at.x, l.at.z, (m) => m.at([l.at.x, surfaceAt(g, l.at.x, l.at.z) - 1.7, l.at.z], l.along ?? 0, () => roadside.draw(m, l.look!.of, 'lamp', Math.round(l.at.x * 7) % 997), LAMP_SIGN))
   for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
+  if (land.below !== undefined) drawBelow(land.below, put)
   for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => footbridge(m, g, c))
   for (const { deck: c } of land.harm ?? []) if (c !== undefined) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => bridgeInTheCut(m, c))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
