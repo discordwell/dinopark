@@ -49,7 +49,7 @@ export function streamsOf(site: Site): LandWay[] {
 // ---------------------------------------------------------------- walks and roads
 
 /** A place in a cell for a line to come to: as clear as the cell has, and a little off its middle. */
-function anchorIn(site: Site, tiles: Tiles, cuts: Cuts, c: number): Vec2 {
+export function anchorIn(site: Site, tiles: Tiles, cuts: Cuts, c: number): Vec2 {
   const box = cellBox(c, site.m)
   // His own walk runs down the middle of its squares, as the day draws it.
   if (site.use[c] === 'walk') {
@@ -76,37 +76,31 @@ export interface Paths {
   readonly crossings: LandCrossing[]
 }
 
+/** Which of a square's sides a bit of `LaidByDay.joins` is. */
+const JOINS = [1, 4, 8, 2] as const
+/** An arm toward a pen ends so far before its fence, metres: behind that its ground goes down. */
+const BEFORE_A_PEN = 1.2
+
+/**
+ * The guests' walk as the day paves it (R459; assets/looks/brochure/assets/ground.path.ts): straight from the middle of each of its squares to the middle of every other it goes on in, square at its corners, and an arm to the edge
+ * toward a house, a pen's front and the foot of a ride's stairs. Nothing is searched for: what stands on it by night stood on it by day, or is an entry of the list (core/convert). Over what is dug and over the river it goes on planks.
+ */
 export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly LandWay[]): Paths {
-  const paved = new Set<number>(site.day.walk.filter((c) => site.use[c] === 'walk' || site.use[c] === 'square'))
-  const net = new Net(paved, () => true)
-  // The guests' own round stays; of what is only paved beside it, the draw says.
-  net.thin((a, b) => (site.steps.has(pairKey(a, b)) ? 1 : 0) + 0.5 * hash(a, b))
-  const spot = new Map<number, Vec2>()
-  const at = (c: number): Vec2 => {
-    let p = spot.get(c)
-    if (p === undefined) spot.set(c, (p = anchorIn(site, tiles, cuts, c)))
-    return p
-  }
-  const out: Paths = { ways: [], crossings: [] }
-  net.chains((c) => site.use[c] === 'square').forEach((chain, i) => {
-    const cells = new Set(chain)
-    const within = (_: number, p: Vec2): boolean => {
-      const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))
-      return c !== null && cells.has(c)
-    }
-    const half = LAND.half.walk
-    const [a, b] = [at(chain[0]!), at(chain[chain.length - 1]!)]
-    const line = chain.map((c) => cellCentreWorld(c as SiteCell, site.m))
-    const off = (p: Vec2): number => line.reduce((d, q, k) => (k === 0 ? d : min(d, fromSegment([line[k - 1]!.x, line[k - 1]!.z], [q.x, q.z], p))), Infinity)
-    const G = { room: half, salt: i, within, price: (_: number, p: Vec2) => 1 + 0.5 * off(p) }
-    const found = route(tiles, a, [b], { ...G, keep: half + 0.6 }) ?? route(tiles, a, [b], { ...G, keep: 0.8 }) ?? rounded(line, 7)
-    lay(out, cuts, streams, { id: `walk:${i}`, kind: 'walk', half, verge: LAND.verge.walk }, smooth(found, 1.6))
+  const lies = (c: number): boolean => !['pen', 'building', 'kept'].includes(site.use[c]!), paved = new Set<number>(site.day.walk.filter(lies)), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m)
+  const out: Paths = { ways: [], crossings: [] }, walk = { kind: 'walk', half: LAND.half.walk, verge: LAND.verge.walk } as const
+  new Net(paved, () => true).chains(() => false).forEach((chain, i) => { const line = chain.map(middle); lay(out, cuts, streams, { id: `walk:${i}`, ...walk }, line, line) })
+  site.day.walk.forEach((c, i) => {
+    if (!paved.has(c)) return
+    const mid = middle(c), joins = site.day.joins[i] ?? 0
+    // A square by itself is paved all over.
+    if (joins === 0) lay(out, cuts, streams, { id: `walk:alone:${c}`, ...walk, half: site.m / 2 }, [{ x: mid.x - site.m / 2, z: mid.z }, { x: mid.x + site.m / 2, z: mid.z }])
+    SIDES.forEach(({ side, out: o }, k) => {
+      const n = cellAt(cellX(c) + o.x, cellY(c) + o.z)
+      if ((joins & JOINS[k]!) === 0 || (n !== null && paved.has(n))) return
+      const long = site.m / 2 - (n !== null && site.use[n] === 'pen' ? BEFORE_A_PEN : 0)
+      lay(out, cuts, streams, { id: `walk:${c}:${side}`, ...walk, arm: true }, [mid, { x: mid.x + o.x * long, z: mid.z + o.z * long }])
+    })
   })
-  // A square of it by itself, before a door or a pen: paved toward what it is before.
-  for (const [c, joins] of net.joins) if (joins.size === 0) {
-    const mid = at(c), side = SIDES.find(({ out: o }) => { const n = cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z); return n !== null && ['pen', 'building', 'kept', 'square'].includes(site.use[n]!) }) ?? SIDES[0]!
-    lay(out, cuts, streams, { id: `walk:alone:${c}`, kind: 'walk', half: LAND.half.walk, verge: LAND.verge.walk }, [mid, { x: mid.x + side.out.x * 8, z: mid.z + side.out.z * 8 }])
-  }
   for (const w of out.ways) tiles.line(w.at, w.half + 1, LAND.price.walk)
   return out
 }
@@ -130,14 +124,14 @@ function offCuts(cuts: Cuts, line: readonly Vec2[], by: number): readonly Vec2[]
 }
 
 /**
- * What of his ways no line goes by, once all lines are laid: every square of his walks and lanes lies there by night (R445, "the map must match the park"). A lane of one square, the doorstep of a yard, made no line; one that the night's
+ * What of his ways no line goes by, once all lines are laid (`kinds`: of his lanes alone, since his walks lie square by square; of both on a leg begun before): every square of his walks and lanes lies there by night (R445, "the map must match the park"). A lane of one square, the doorstep of a yard, made no line; one that the night's
  * own walk does not reach was taken for open ground; a ring of walk was routed from a square to itself, and a walk stopped short of the gate that stands on it (2026-12-29: 98 of 1332 zones lacked some). Each is paved on the level from
  * its middle to the ways beside it, or, where there are none, toward what it is before.
  */
-export function layRest(site: Site, cuts: Cuts, streams: readonly LandWay[], laid: Paths): Paths {
+export function layRest(site: Site, cuts: Cuts, streams: readonly LandWay[], kinds: readonly ('walk' | 'drive')[], laid: Paths): Paths {
   const out: Paths = { ways: [], crossings: [] }, his = { walk: new Set<number>(site.day.walk), drive: new Set<number>(site.day.lane.filter((c) => !site.day.walk.includes(c))) }
   const lies = (kind: 'walk' | 'drive', at: Vec2, c: number): boolean => liesBy(laid, kind, at) || ((kind === 'drive' || site.day.lane.includes(c as SiteCell)) && liesBy(laid, 'road', at))
-  for (const kind of ['walk', 'drive'] as const) {
+  for (const kind of kinds) {
     const lacks = new Set([...his[kind]].filter((c) => !['pen', 'building', 'kept'].includes(site.use[c]!) && !lies(kind, cellCentreWorld(c as SiteCell, site.m), c)))
     for (const c of lacks) {
       const at = cellCentreWorld(c as SiteCell, site.m), beside = SIDES.map(({ out: o }) => ({ o, n: cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z) as number | null }))
@@ -185,8 +179,8 @@ export function bends(line: readonly Vec2[], i: number, j: number): number[] {
   return far <= LAND.bridgeStrays ? [j] : [...bends(line, i, at), ...bends(line, at, j)]
 }
 
-/** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks; a bridge that bends is several, end to end. */
-function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandWay, 'at'>, points: readonly Vec2[]): void {
+/** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks; a bridge that bends is several, end to end. `corners`: points of it that it goes through and does not cut. */
+export function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandWay, 'at'>, points: readonly Vec2[], corners: readonly Vec2[] = []): void {
   const line = resampled(points, 0.5)
   const ford = of.bare === true
   const wet = (p: Vec2): number => {
@@ -232,14 +226,14 @@ function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandW
     })
   })
   kept.push(...line.slice(from))
-  const at = [...thin(kept, out.crossings.filter((c) => c.id.startsWith(`${of.id}:`)))].map((p) => point(p, 0))
+  const at = [...thin(kept, out.crossings.filter((c) => c.id.startsWith(`${of.id}:`)), corners)].map((p) => point(p, 0))
   if (at.length > 1) out.ways.push({ ...of, at })
 }
 
-/** Points about every five metres, and both ends of every bridge. */
-function thin(points: readonly Vec2[], decks: readonly LandCrossing[]): Vec2[] {
+/** Points about every five metres, both ends of every bridge, and every corner it is to keep. */
+function thin(points: readonly Vec2[], decks: readonly LandCrossing[], corners: readonly Vec2[]): Vec2[] {
   const out: Vec2[] = [points[0]!]
-  const isEnd = (p: Vec2): boolean => decks.some((d) => distance(d.a, p) < 1e-6 || distance(d.b, p) < 1e-6)
+  const isEnd = (p: Vec2): boolean => decks.some((d) => distance(d.a, p) < 1e-6 || distance(d.b, p) < 1e-6) || corners.some((c) => distance(c, p) < 1e-6)
   let went = 0
   for (let i = 1; i < points.length; i++) {
     went += distance(points[i - 1]!, points[i]!)

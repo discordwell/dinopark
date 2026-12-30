@@ -166,7 +166,7 @@ function onTheLand(land: NonNullable<BreachLevel['land']>, put: (at: Vec2, why: 
     const ends = [w.at[0]!, w.at[w.at.length - 1]!]
     if (w.kind === 'road' || w.kind === 'steps') for (const [x, z, y] of ends) if (y > -0.5) put({ x, z }, 'ramp')
     if (w.kind === 'stream') w.at.forEach(([x, z, y], i) => i % 2 === 1 && put({ x, z }, 'water', {}, y))
-    if (w.kind === 'walk' || w.kind === 'track') for (const [x, z] of ends) if (flat.some((o, i) => o !== w && !offBox(boxes, i, x, z, o.half + 1) && alongWay(o, x, z).d < o.half + 1)) put({ x, z }, 'bend')
+    if ((w.kind === 'walk' && w.arm !== true) || w.kind === 'track') for (const [x, z] of ends) if (flat.some((o, i) => o !== w && !offBox(boxes, i, x, z, o.half + 1) && alongWay(o, x, z).d < o.half + 1)) put({ x, z }, 'bend')
   }
 }
 

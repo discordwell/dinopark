@@ -2,7 +2,7 @@
  * Where the night's ground is not his park, counted over many islands of several players and purses: every leg of a night is laid and nobody walks it (tools/play/noWayOut.ts walks). One line a leg, and at the end how many.
  *   node tools/areas/nightGround.ts --islands=1-50 [--players=squares,zookeeper] [--purses=1,0.8] [--days=18,20,22,24] [--jobs=3] [--list=lane,ends] [--prints]
  *
- * - lane, walk, trail, house: something he built that does not stand where it stood (src/core/areas/matches.ts), but the small things along a walk.
+ * - lane, walk, trail: a square of his ways that does not lie there. unnamed: anything else of his day that is another by night and stands in no list (src/core/convert/compare.ts).
  * - ends: two gates of a road nearer to each other than NEAR metres and on one side of the ground.
  * - gate: a gate out of the zone or off the road, open, that he does not get through who goes straight at its middle.
  * - door: something of a house before a keepers' gate, inside or outside.
@@ -16,7 +16,8 @@
 import { spawn } from 'node:child_process'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Journey } from '../../src/contract/journey.ts'
-import { matchesOf } from '../../src/core/areas/matches.ts'
+import { areaNight } from '../../src/core/areas/night.ts'
+import { differencesOf, unnamed } from '../../src/core/convert/compare.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
@@ -37,11 +38,10 @@ import { breachScenery } from '../../src/core/view/firstPersonView.ts'
 import { allClear, gatesOut, throughGate, throughKeepers } from '../play/getsOff.ts'
 import { seedsOf } from '../play/one-night.ts'
 
-type What = 'lane' | 'walk' | 'trail' | 'house' | 'ends' | 'gate' | 'door' | 'deck' | 'cable' | 'shut'
+type What = 'lane' | 'walk' | 'trail' | 'unnamed' | 'ends' | 'gate' | 'door' | 'deck' | 'cable' | 'shut'
 interface Found { readonly what: What; readonly at: Vec2; readonly why: string }
 /** Two gates of a road on one side of its ground keep so far apart, metres. */
 const NEAR = 40
-const SMALL = /^(prop\.|tree|walk lamp|clump)/
 
 const standing = (level: BreachAct['level'], p: Vec2, metres: number, tall: number): string[] => {
   const y = groundAt(level, p)
@@ -63,7 +63,9 @@ function gates(act: BreachAct): Found[] {
 
 function ofArea(isle: Isle, j: Journey, act: BreachAct): Found[] {
   const { level, park } = act, area = isle.areas.find((a) => a.id === (j.leg as { area: string }).area)!, out: Found[] = []
-  for (const m of matchesOf(area, { level, park })) if (m.how !== 'same' && m.how !== 'added' && !SMALL.test(m.kind)) out.push({ what: ['lane', 'walk', 'trail'].includes(m.kind) ? m.kind as What : 'house', at: m.at, why: `${m.kind} ${m.how}` })
+  const { zone } = areaNight(isle, area.id)!, WAYS: Readonly<Partial<Record<string, What>>> = { staff: 'lane', walk: 'walk', trail: 'trail' }
+  for (const d of differencesOf(zone, act)) { const t = zone.things.get(d.of)!, what = WAYS[t.kind]; if (what !== undefined && d.how === 'missing' && d.part !== 'flowers') out.push({ what, at: t.at, why: `${d.of} ${d.part ?? ''} missing` }) }
+  for (const d of unnamed(zone, act)) out.push({ what: 'unnamed', at: zone.things.get(d.of)!.at, why: `${d.of} ${d.part ?? ''} ${d.how}` })
   out.push(...gates(act))
   for (const h of (level.rooms ?? []).flatMap((r) => r.hatches)) if (h.fence === 'whole') for (const [side, p] of [['outside', h.gate.outside], ['inside', h.gate.inside]] as const) {
     // The lodge's cold room is gone into on hands and knees, from under the house (data/houses/hearts/safari.ts).

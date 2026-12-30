@@ -61,7 +61,7 @@ import { yardIn } from './yard.ts'
  */
 function printed(isle: Cuttable, j: Journey): Journey {
   const high = j.areas.filter((a) => WAY_OF[kindOf(a)] === 'cable')
-  if (high.length !== 1 || (j.leg.kind === 'area' && j.leg.laidBy !== undefined)) return j
+  if (high.length !== 1 || (j.leg.kind === 'area' && j.leg.laidBy === 2)) return j
   const cut = cutArea(isle, high[0]!), there: Journey = { ...j, seen: [j.areas[0]!, high[0]!], leg: { kind: 'area', area: high[0]! } }
   return cut === null || cableUnder(cut.act, layingOf(isle, there)) ? j : { ...j, noCable: true }
 }
