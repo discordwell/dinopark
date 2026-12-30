@@ -133,15 +133,14 @@ const BEASTS = [
       `Each yard repairs one fence at a time, in ${share(RUN_MENDS.months)} a month, if the pen has a path and is in reach.`,
       'It does not matter which keeper looks after an animal.')),
 
+  // The first is owed to everybody (running/unrest.ts `owedOf`), and is mostly a fed plant-eater: "for good" stood over "The first to escape can be a fed animal.", and nobody could tell which was so (jobs-5, 2026-12-30, picture 57).
   article('when-animals-escape', 'When animals escape',
-    `*Threat* names each animal that may escape within ${inWords(UNREST.tells)} months. A wire fence holds an animal for so many months:`,
+    `*Threat* names each animal that may escape within ${inWords(UNREST.tells)} months. The first escape always comes, fed or not. After it a wire fence holds an animal for so many months:`,
     table(['Animal', 'Fed', 'Hungry', 'Disturbed by a ride'], heldRow('gallimimus', 'triceratops'), heldRow('stegosaurus'), heldRow('diplodocus'), heldRow('dilophosaurus'), heldRow('velociraptor'), heldRow('tyrannosaurus')),
     points(
-      `An electric fence holds a fed animal for good, and any other ${times(UNREST.height.electric / UNREST.height.wire)} as long, but not in a storm.`,
-      'In a storm the fences have no power, and the most restless animal escapes. *Threat* says it half a month before. Close for it, and no guest is there.',
+      `An electric fence holds a fed animal for good, and any other ${times(UNREST.height.electric / UNREST.height.wire)} as long.`,
+      'In a storm the power fails, and no fence holds the most restless animal. *Threat* says it half a month before. Close for it, and no guest is there.',
       '[Coasters](#coasters) disturb most animals that react to them, glass tunnels those inside. A tunnel is as strong as the fence.',
-      // A quiet one, and it is owed to everybody (running/unrest.ts `owedOf`): "for good" is true of every one after it.
-      'The first to escape can be a fed animal.',
       `Nothing escapes in the ${inWords(UNREST.rests)} months after an escape.`)),
 
   article('when-an-animal-is-loose', 'When an animal is loose',

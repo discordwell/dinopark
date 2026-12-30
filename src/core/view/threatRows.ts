@@ -38,7 +38,7 @@ export interface ThreatRow {
   readonly later?: string | undefined
   /** It is the one that goes next, or goes with that one: "any time now" beside eight names told nobody who was first (2026-12-29). */
   readonly next?: boolean
-  /** Wire holds it for good. */
+  /** Wire holds it for good while it is fed. */
   readonly enough?: boolean
 }
 
@@ -71,8 +71,8 @@ export const THREAT_WORDS = {
   and: 'and',
   /** Nobody may go within two months. */
   calm: 'All fences hold.',
-  /** Under that, of each pen: its fence. `enough`: a strong one would do no more. */
-  stands: ({ fenced, enough }: Pick<ThreatRow, 'fenced' | 'enough'>): string => (fenced ? 'Electric fence' : enough ? 'Wire holds it' : 'Wire fence'),
+  /** Under that, of each pen: its fence. `enough`: a strong one would do no more; but wire holds none that is hungry. */
+  stands: ({ fenced, enough, lacks }: Pick<ThreatRow, 'fenced' | 'enough' | 'lacks'>): string => (fenced ? 'Electric fence' : enough && !lacks ? 'Wire holds it' : 'Wire fence'),
   /** Beside the one that goes next. */
   next: 'Next',
   fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
