@@ -5,7 +5,7 @@
  */
 import { DIG, FB_SPECIES, LAY } from '../data/frontBack.ts'
 import { cellOfSpot, laidOn } from './pieces.ts'
-import { H, KIND, N, TURNS, W, cellOf, doorOf, doorSquare, inParcel, isLane, isPath, isSolid, keepersAt, linesHere, maxXOf, onSquares, penEnds, sideOf, sideSquares, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type ParcelOf } from './park.ts'
+import { H, KIND, N, TURNS, W, cellOf, doorOf, doorSquare, inParcel, isLane, isPath, isSolid, keepersAt, linesHere, maxXOf, onSquares, penEnds, ringOf, sideOf, sideSquares, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type ParcelOf } from './park.ts'
 
 /** What lays itself: the guests' path, the keepers' lane over a back area, and their tunnel, which goes under whatever stands. */
 export type Mode = 'path' | 'lane' | 'tunnel'
@@ -321,16 +321,17 @@ function heldIn(draft: Draft): { readonly keepPath: Uint8Array; readonly keepLan
   const doors = mouthsOf(draft)
   const feeds = (tunnel: boolean, keep: Uint8Array, parent: Int16Array, on: (c: number) => boolean): void => {
     const pens = draft.pens.filter((p) => (p.tunnel === true) === tunnel)
-    if (!pens.length) return
+    if (!pens.length || !draft.kind.some((_, c) => on(c) && !keep[c])) return
     const now = stepsOver(doors, on), then = stepsOver(doors, (c) => on(c) && keep[c] === 1), near = (steps: Int16Array, p: FbPen): boolean => { const n = steps[keepersAt(p)] ?? -1; return n >= 0 && n <= FB_SPECIES[p.species].reach + (tunnel ? 1 : 0) }
     for (const p of pens) if (near(now, p) && !near(then, p)) for (let c = keepersAt(p); c >= 0; c = nextCell(now, c, 0)) climb(keep, parent, c)
   }
   feeds(false, keepLane, draft.laneParent, (c) => isLane(draft.kind[c]!))
   if (below) feeds(true, keepBelow, below, (c) => isBelow(draft, c))
-  const center = draft.buildings.find((b) => b.kind === 'visitorCenter')
-  if (center && draft.pens.some((p) => p.tunnel)) {
+  // Only those are asked about beside which something is about to go.
+  const loses = draft.pens.filter((p) => p.tunnel && ringOf(p.corner, sideOf(p)).some((c) => isPath(draft.kind[c]!) && !keepPath[c])), center = loses.length ? draft.buildings.find((b) => b.kind === 'visitorCenter') : undefined
+  if (center) {
     const walked = stepsFrom(draft, [doorOf(center)], isPath)
-    for (const p of draft.pens) if (goesRound(draft, p, walked)) for (const c of roundWay(draft, p)) climb(keepPath, draft.pathParent, c)
+    for (const p of loses) if (goesRound(draft, p, walked)) for (const c of roundWay(draft, p)) climb(keepPath, draft.pathParent, c)
   }
   return { keepPath, keepLane, keepBelow }
 }
