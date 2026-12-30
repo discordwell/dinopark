@@ -2,6 +2,7 @@
  * New land and what he holds, on the page with the mouse, as a player has it (2026-12-29: some 20 clicks to find land just bought; a hotel gone from the hand as he zoomed out; a riding trail that could not be pulled):
  *   OUT=shots node tools/areas/newLand.ts buy hand pull --seed=5 --days=11      builds the page first; with DRIVE_NO_BUILD=1 it takes the dist/ that is there
  *   buy   a plot pointed at, drawn over and bought: where the view is then, what lies over it and what it says
+ *   yard  a keeper yard for each who is hungry, taken from the Threat list and chosen from over the whole island (--seed=37 --days=11 has some)
  *   hand  every thing of his trays in the hand, zoomed out to the whole island, over a zone and over land that is not his, and down again into another zone: it is in his hand all the while
  *   pull  the riding trail pulled with the button down from the red arch to a place and on to the blue one, and a press beside it, which moves the map
  *   keys  every window open in turn (--only=land: that one) and one press on a key of the bar, which does what it says; letters typed into the handbook's search
@@ -16,6 +17,7 @@ import { join } from 'node:path'
 import { penSellsM, tryAct } from '../../src/core/areas/acts.ts'
 import { bestBuyer } from '../../src/core/areas/buyers.ts'
 import { landSays, forSaleNow } from '../../src/core/areas/landActs.ts'
+import { readIsle } from '../../src/core/areas/reading.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
 import { areaUnder, zonesOn, type Isle } from '../../src/core/areas/state.ts'
 import { SQUARE_M, areaSpec, kindOf, type HeartId } from '../../src/core/data/areas.ts'
@@ -62,6 +64,22 @@ await driveBuild(3000, async (page, url) => {
     await page.evaluate(() => { (window as Hooked).__areas!.isle() })
   }
 
+  const shown = (sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden'), sel)
+  const free = async (): Promise<void> => { for (let n = 0; n < 5; n++) { await page.keyboard.press('Escape'); await step(0.1) } }
+  const farOut = async (): Promise<void> => { await over({ x: 640, y: 380 }); for (let n = 0; n < 9; n++) { await page.mouse.wheel(0, 300); await step(0.1) } await step(1.2) }
+  /** The best place, as it is named beside the list. It is looked for while the page draws: as many pictures as that takes. */
+  const bestOne = async (): Promise<string> => { for (let n = 0; n < 80 && !/Best place in|Go to|No room/.test(await words('.ar .just')); n++) await step(0.6); return words('.ar .just') }
+  /** To the best place with what he holds, and set down there: what the sign on it says. */
+  const builds = async (): Promise<string> => {
+    await press('.ar .just [data-a="showRoom"]')
+    for (let n = 0; n < 40 && !(await shown('.chip.does')); n++) await step(0.4)
+    await step(1.6)
+    const says_ = await words('.chip.does')
+    await press('.chip.does')
+    await step(0.4)
+    return says_
+  }
+
   buy: if (wants('buy')) {
     await open()
     // A plot beside his land, once he can pay a hotel on it.
@@ -104,6 +122,55 @@ await driveBuild(3000, async (page, url) => {
     if (over_) says(over_.foot <= over_.top + 1, `"${over_.says}" ends at ${Math.round(over_.foot)}, and the button under it begins at ${Math.round(over_.top)}`)
     else console.log('      nobody has asked him about the rooms here')
     await shot('buy-4-houses')
+    // With the new zone among them, once he has the money: the best place for a hotel, from over the whole island, and for one of his on its way.
+    for (let n = 0; n < 40 && (await isle()).cashM < 34; n++) await page.evaluate(() => { const g = (window as Hooked).__areas!; g.skip(300); if (g.run().escape) g.answer() })
+    await step(1)
+    await free()
+    await openList(page, 'build', () => step(0.3))
+    await page.evaluate(() => document.querySelector<HTMLElement>(`.ar .tools [data-v='{"kind":"resort"}']`)?.click())
+    await step(0.2)
+    await farOut()
+    says(/Best place in/.test(await bestOne()), `a hotel from over the island, with ${zone.id} his: "${await bestOne()}", signs "${await words('.chip.here')}"`)
+    await shot('buy-5-hotel')
+    const at = await builds(), then = await isle(), more = then.areas.find((x) => x.resorts.length > (now.areas.find((y) => y.id === x.id)?.resorts.length ?? 0))
+    console.log(`      "${at}": the hotel stands in ${more?.id ?? 'no zone'}`)
+    await free()
+    const from = then.areas.find((x) => x.id !== zone.id && x.site.pens.length > 1)!, pen = from.site.pens[0]!
+    await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [from.id, { x: areaSpec(from.id).x + (xOf(pen.corner) + 2) * M, z: areaSpec(from.id).z + (yOf(pen.corner) + 2) * M, half: 120 }] as const)
+    await step(0.4)
+    await click(await spot(from.id, pen.corner + W + 1))
+    await step(0.6)
+    await press('.run-animal [data-action="crate"]')
+    says(/Best place in|Go to/.test(await bestOne()), `${pen.name} of ${from.id} on its way to another zone: "${await bestOne()}"`)
+    await shot('buy-6-moves')
+    await free()
+  }
+
+  yard: if (wants('yard')) {
+    await open()
+    // Somebody who is hungry: a keeper yard for him from the Threat list, chosen from over the whole island.
+    const hungry = (i: Isle) => readIsle(i).areas.flatMap((a) => a.site.pens.filter((p) => !p.kept).map((p) => ({ area: a.area.id, pen: p.pen })))
+    let now = await isle()
+    for (let n = 0; n < 30 && (!hungry(now).length || now.cashM < 9); n++) { await page.evaluate(() => { const g = (window as Hooked).__areas!; g.skip(300); if (g.run().escape) g.answer() }); now = await isle() }
+    if (!hungry(now).length) { says(false, 'nobody is hungry here'); break yard }
+    for (const { area, pen } of hungry(now)) {
+      await free()
+      await press('.b-bar [data-b="do:threat"]')
+      const key = await page.evaluate((name) => { const key = [...document.querySelectorAll<HTMLElement>('.run-threatens [data-action="open"]')].find((b) => b.textContent === name)?.dataset.key; return key && document.querySelector(`.run-threatens [data-how="feed"][data-key="${key}"]`) ? key : null }, pen.name)
+      if (key === null) { says(false, `${pen.name} of ${area} is hungry, and the Threat list does not say so: ${(await words('.run-threatens')).slice(0, 200)}`); await shot('yard-0-threat'); continue }
+      await press(`.run-threatens [data-how="feed"][data-key="${key}"]`)
+      await step(1.4)
+      const near = await words('.ar .just')
+      await farOut()
+      const far = await bestOne(), signs = await words('.chip.here')
+      await shot(`yard-1-${pen.name}`)
+      const yards = (i: Isle): number => i.areas.find((x) => x.id === area)!.site.buildings.length, was = yards(now)
+      if (!/Best place in/.test(far)) { console.log(`      ${pen.name} of ${area}: no yard feeds him; near it said "${near}", from over the island "${far}", signs "${signs}"`); continue }
+      const at = await builds(), then = await isle()
+      says(yards(then) === was + 1 && !hungry(then).some((h) => h.area === area && h.pen.id === pen.id), `${pen.name} of ${area}: "${far}", signs "${signs}", then "${at}", and he is ${hungry(then).some((h) => h.pen.name === pen.name) ? 'hungry yet' : 'fed'} (near it said "${near}")`)
+      await shot(`yard-2-${pen.name}`)
+      now = then
+    }
   }
 
   if (wants('hand')) {
@@ -154,7 +221,6 @@ await driveBuild(3000, async (page, url) => {
     }
   }
 
-  const shown = (sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden'), sel)
   /** The page of a design, from the babies' list where they are bred. */
   const design = async (): Promise<void> => {
     const brood = (await isle()).areas.find((a) => a.brood)
@@ -164,7 +230,6 @@ await driveBuild(3000, async (page, url) => {
     await press('.ar .tools [data-b="want"]')
     await step(0.2)
   }
-  const free = async (): Promise<void> => { for (let n = 0; n < 5; n++) { await page.keyboard.press('Escape'); await step(0.1) } }
 
   if (wants('keys')) {
     await open()
@@ -188,6 +253,7 @@ await driveBuild(3000, async (page, url) => {
       await opens()
       await step(0.2)
       if (!(await shown(sel))) { says(false, `${name} did not open`); await shot(`keys-${name.replaceAll(' ', '-')}`); break }
+      if (large && key === KEYS[0]![0]) await shot(`large-${name.replaceAll(' ', '-')}`)
       await press(at)
       await step(0.2)
       const done = await does(), stays = (sel === '.b-win' ? false : sel === '.ar .tools' ? key !== 'Buildings' && (await shown(sel)) : await shown(sel))

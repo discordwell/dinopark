@@ -4,6 +4,7 @@ import type { InHand } from '../../core/areas/places.ts'
 import { areaAct, type AreaAct } from '../../core/areas/acts.ts'
 import { fitCorners } from '../../core/areas/fits.ts'
 import { playIsle } from '../../core/areas/play.ts'
+import { readIsle } from '../../core/areas/reading.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import type { Takers } from '../../core/areas/takers.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
@@ -20,10 +21,10 @@ const HOTEL: Tool = { kind: 'resort' }
 const WILD = ((q: number) => ({ x: (colOf(q) + 0.5) * SQUARE_M, z: (rowOf(q) + 0.5) * SQUARE_M }))(forSaleNow(isle)[0]!)
 const act = (area: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'resort', area, corner, turn }), hotel = (): InHand => ({ part: { resort: true }, ignore: -1, act })
 /** The whole search, however many pictures it takes. */
-function takersOf(t: Tool, house: ((area: HeartId) => InHand) | null): Takers | null {
+function takersOf(t: Tool, house: ((area: HeartId) => InHand | null) | null, on: Isle = isle): Takers | null {
   const seek = createTakerSeek(() => 0)
   let found: Takers | null = null
-  for (let n = 0; n < 4000 && !found; n++) found = seek.look(isle, t, house)
+  for (let n = 0; n < 4000 && !found; n++) found = seek.look(on, t, house)
   return found
 }
 
@@ -37,6 +38,24 @@ it('a hotel in the hand has the zones with ground for it, and the best place amo
   expect(awayRoom(isle, t)).toMatchObject({ good: true, button: expect.stringMatching(/^Best place in .+ \$/) })
   expect(farSigns(isle, t).map((s) => s.key)).toEqual(t.zones.map((id) => `to:${id}`))
 }, 120_000)
+
+it('a keeper yard for a hungry one has its zone alone, and the best place there feeds it; where no yard would, none is named', () => {
+  const said = { feeds: 0, none: 0 }
+  for (const [seed, days, style] of [[23, 22, 'squares'], [24, 6, 'sensible'], [37, 11, 'squares']] as const) {
+    const poor: Isle = { ...playIsle(seed, landingZoo(seed), style, days, { breeds: seed % 2 ? 'none' : 'goal' }).isle, cashM: 1e6 }
+    const lacks = (on: Isle, id: HeartId): readonly number[] => readIsle(on).areas.find((a) => a.area.id === id)!.site.pens.filter((p) => !p.kept).map((p) => p.pen.id)
+    for (const { id } of poor.areas) for (const pen of lacks(poor, id)) {
+      const act = (area: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'site', area, action: { type: 'building', kind: 'yard', corner, turn } })
+      const t = takersOf({ kind: 'building', what: 'yard', whom: { area: id, pen } }, (area) => (area === id ? { part: { building: true }, ignore: -1, kind: 'yard', whom: pen, act } : null), poor)!, who = `${pen} in ${id} of island ${seed}`
+      expect(t.zones.filter((z) => z !== id), who).toEqual([])
+      if (!t.best) { said.none++; expect(awayRoom(poor, t)?.button ?? '', who).not.toContain('Best place'); continue }
+      said.feeds++
+      const out = areaAct(poor, act(id, t.best.place.corner, t.best.place.turn))
+      expect(out.ok && !lacks(out.isle, id).includes(pen), who).toBe(true)
+    }
+  }
+  expect(said.feeds, JSON.stringify(said)).toBeGreaterThan(2)
+}, 240_000)
 
 it('without a house or an animal to look for there is none', () => {
   expect(createTakerSeek(() => 0).look(isle, { kind: 'mast' })).toBeNull()
