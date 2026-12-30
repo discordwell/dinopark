@@ -81,6 +81,8 @@ function onPage(page: Page) {
   const press = async (sel: string, nth = 0): Promise<boolean> => { const at = await boxOf(sel, nth); if (at) await click(at); return at !== null }
   /** Everything put down and shut; with nothing open Escape would open the menu. */
   const bare = async (): Promise<void> => {
+    // While one is out nothing leads anywhere, and that is meant.
+    await page.evaluate(() => { const g = (window as Hooked).__areas; if (g?.run().escape) g.answer() })
     for (let n = 0; n < 6; n++) {
       const open = await page.evaluate(() => { const seen = (s: string): boolean => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0); return seen('.b-win,[data-win],.b-tray,.fb-pal,.ar .tools,.tile.on,.dp-tile.on,.ar .tip,.run-hand,.land-card,[role="dialog"]') })
       if (!open) return

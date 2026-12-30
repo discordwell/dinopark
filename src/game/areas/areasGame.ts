@@ -639,7 +639,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     switch (to.to) {
       case 'pen': return find(to.area, to.id)
       case 'young': return findYoung(to.area, to.id)
-      case 'crate': tab = 'animals'; return hold({ kind: 'crate', key: to.id })
+      case 'crate': tab = 'animals'; opensNear(tab); return hold({ kind: 'crate', key: to.id })
       case 'flyer': return toThing({ area: to.area, kind: 'net', id: 0 })
       case 'empty': { const at = emptyMid(to.area, to.id); setActive(to.area); putDown(); staying = asked = null; if (at) glideTo({ ...at, half: FOUND * 1.9 }, 1.1); inspect = { kind: 'empty', id: to.id }; return sound('ui.card', 0.7) }
       case 'zone': return enter(to.area)
@@ -684,7 +684,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else {
       if (to?.do === 'site' && to.action.type === 'move') lift(to.action.id)
       else hold(to?.do === 'uncrate' ? { kind: 'crate', key: to.crate } : { kind: 'pen', species: next!.with.species })
-      if (tool?.kind !== 'move') tab = 'animals'
+      if (tool?.kind !== 'move') { tab = 'animals'; page.turns(tab) }
       glideTo({ ...localOf(h, next!.with.corner), half: Math.min(view.half, 260) }, 0.9)
     }
     shown = { heart: h, wish: w.id, tool: next?.with ? JSON.stringify(tool) : null }

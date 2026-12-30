@@ -1186,7 +1186,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     sound: (name, volume) => sound?.play(name, volume),
     // "Bruno's first star." and the like: to him (b 21 of the fourth jobs, 2026-12-30, which was on the island).
     names(text) {
-      const tray = control || !building() ? null : trayNamed(text), p = tray || control || !building() ? undefined : firstNamed(text, run.park.pens, (x) => x.name)
+      // Not to one that has nothing in it yet.
+      const named = control || !building() ? null : trayNamed(text), tray = named && barDoes.pages(named).length ? named : null, p = tray || control || !building() ? undefined : firstNamed(text, run.park.pens, (x) => x.name)
       return tray ? () => { barDoes.clears(); page.turns(tray) } : p ? () => hudDoes.why(String(p.id)) : null
     },
     inbox: { kept: options.inbox ?? null, keep: (text) => options.onInbox?.(text) },
