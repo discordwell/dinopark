@@ -3,6 +3,7 @@
  *   OUT=shots node tools/areas/newLand.ts buy hand pull --seed=5 --days=11      builds the page first; with DRIVE_NO_BUILD=1 it takes the dist/ that is there
  *   buy   a plot pointed at, drawn over and bought: where the view is then, what lies over it and what it says
  *   yard  a keeper yard for each who is hungry, taken from the Threat list and chosen from over the whole island (--seed=37 --days=11 has some)
+ *   tower a viewing tower where no platform has its three kinds in view: the animal its button names moved to its place, and the tower in the hand again (--seed=7 has one)
  *   hand  every thing of his trays in the hand, zoomed out to the whole island, over a zone and over land that is not his, and down again into another zone: it is in his hand all the while
  *   pull  the riding trail pulled with the button down from the red arch to a place and on to the blue one, and a press beside it, which moves the map
  *   keys  every window open in turn (--only=land: that one) and one press on a key of the bar, which does what it says; letters typed into the handbook's search
@@ -33,13 +34,15 @@ type Hooked = Window & { __areas?: AreasHooks }
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
 const things = args.filter((a) => !a.startsWith('--')), wants = (t: string): boolean => things.length === 0 || things.includes(t), out = process.env.OUT ?? 'shots', M = 24
 mkdirSync(out, { recursive: true })
-let failed = 0
+let failed = 0, whole = false
 const says = (ok: boolean, what: string): void => { if (!ok) failed++; console.log(`${ok ? 'ok   ' : 'FAILS'} ${what}`) }
 
 await driveBuild(3000, async (page, url) => {
   // --large: the largest words in a small window.
   const large = args.includes('--large')
   await page.setViewportSize(large ? { width: 1100, height: 700 } : { width: 1280, height: 800 })
+  // A headless page reads no settings: in the largest words it runs by its own clock, as a player's does.
+  if (large) await page.addInitScript((words) => { localStorage.setItem('dinopark.settings', JSON.stringify({ words })) }, WORD_SIZES.at(-1)!)
   page.on('pageerror', (e) => says(false, `the page threw: ${e.message}`))
   const step = (s: number): Promise<void> => page.evaluate((n) => { const g = (window as Hooked).__areas!; for (let left = n; left > 0.001;) { const d = Math.min(left, left > 0.4 ? 0.2 : 0.1); g.step(d); left -= d } }, s)
   const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim().replace(/\s*\n\s*/g, ' / ')).join(' || ').slice(0, 400), q)
@@ -54,19 +57,13 @@ await driveBuild(3000, async (page, url) => {
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => pageOf(areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M)
   const inHand = (): Promise<string> => words('.ar .tip')
   const open = async (): Promise<void> => {
-    await page.goto(url(`index.html?areas=1&headless=1&seed=${flag('seed', '5')}&days=${flag('days', '11')}`))
+    await page.goto(url(`index.html?areas=1${large ? '' : '&headless=1'}&seed=${flag('seed', '5')}&days=${flag('days', '11')}`))
     await page.waitForFunction(() => (window as Hooked).__areas !== undefined, undefined, { timeout: 300_000 })
     // A tray and a window stand at once: they come up in the browser's own time, and on a slow machine a press went where one was not yet.
     await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}' })
     await step(3)
     await page.keyboard.press('Space')
-    // By the page of the settings, as a player does it: a headless page reads none that are kept.
     if (large) {
-      await press('.b-bar [data-b="book:menu"]')
-      await press('.b-win [data-b="set:settings"]')
-      await page.waitForSelector('.set', { timeout: 20_000 })
-      await page.evaluate((v) => document.querySelector<HTMLElement>(`.set [data-p="words"][data-v="${v}"]`)!.click(), WORD_SIZES.at(-1)!)
-      for (let n = 0; n < 3; n++) { await page.keyboard.press('Escape'); await step(0.1) }
       const is = await page.evaluate(() => getComputedStyle(document.querySelector('.overlay')!).getPropertyValue('--words').trim())
       if (is !== String(WORD_SIZES.at(-1))) says(false, `the words are ${is || 'as ever'}, not ${WORD_SIZES.at(-1)} times as large`)
     }
@@ -154,6 +151,34 @@ await driveBuild(3000, async (page, url) => {
     await free()
   }
 
+  tower: if (wants('tower')) {
+    await open()
+    // Where no platform has its three kinds in view: the way to one, by its own button; and the tower is in the hand again after it.
+    let button = '', zone: HeartId | null = null
+    for (const a of (await isle()).areas) {
+      await free()
+      await page.evaluate((id) => (window as Hooked).__areas!.enter(id as HeartId), a.id)
+      await step(1.3)
+      await openList(page, 'build', () => step(0.3))
+      if (!(await page.evaluate(() => { const b = document.querySelector<HTMLElement>(`.ar .tools [data-v='{"kind":"tower"}']`); b?.click(); return b !== null }))) continue
+      for (let n = 0; n < 60 && !(await shown('.ar .just [data-a="makeRoom"]')); n++) await step(0.5)
+      button = await words('.ar .just [data-a="makeRoom"], .ar .just [data-a="showRoom"]')
+      zone = a.id
+      if (/^(Move|Buy) /.test(button)) break
+    }
+    if (!/^(Move|Buy) /.test(button)) { console.log(`      no animal of his makes a place for a tower here: "${button}"`); break tower }
+    const was = await isle()
+    await press('.ar .just [data-a="makeRoom"]')
+    for (let n = 0; n < 40 && !(await shown('.chip.does')); n++) await step(0.4)
+    await step(1.6)
+    const at = await words('.chip.does')
+    await press('.chip.does')
+    await step(0.6)
+    const held = await page.evaluate(() => document.querySelector('.ar .tools .on:not([data-a="tab"])')?.textContent?.trim() ?? ''), rings = await words('.ar .chips .chip')
+    says(/tower/i.test(held) && /3\/3/.test(rings) && (await isle()).cashM < was.cashM, `a tower in ${zone}: "${button}", "${at}", and then "${held.slice(0, 30)}" is in the hand; over the platforms ${rings.slice(0, 120)}`)
+    await shot('tower-1-moved')
+  }
+
   yard: if (wants('yard')) {
     await open()
     // Somebody who is hungry: a keeper yard for him from the Threat list, chosen from over the whole island.
@@ -202,7 +227,7 @@ await driveBuild(3000, async (page, url) => {
       for (let n = 0; n < 9; n++) { await page.mouse.wheel(0, 300); await step(0.1) }
       await step(1.5)
       await over(await plot(middle))
-      const far = await inHand(), lit = await words('.chip.here'), room = await words('.ar .just')
+      const far = await inHand(), lit = await words('.chip.here'), room = i === 0 ? await bestOne() : await words('.ar .just')
       says(name.test(far), `${there}: from over the island "${far}", signs "${lit}", beside the list "${room}" (near it said "${near.slice(0, 90)}")`)
       await over(await plot(wild))
       const wilds = await inHand()
@@ -317,10 +342,12 @@ await driveBuild(3000, async (page, url) => {
     const p = await spot(here.id, bare), before = (await isle()).areas[0]!.site.decor?.length ?? 0
     await click(p)
     const stood = (await isle()).areas[0]!.site.decor?.length ?? 0
+    const cash = (await isle()).cashM
     await takes('take')
     await click(p)
-    const now = (await isle()).areas[0]!.site.decor?.length ?? 0, rises = await words('.ar .float')
-    says(stood === before + 1 && now === before && !/Nothing/.test(await inHand()) && /\+\$/.test(rises), `a piece taken away where it was set down (${before}, ${stood}, ${now}): the hand says "${await inHand()}", and "${rises}" rises`)
+    // One that came along with an animal was free, and nothing comes back for it.
+    const now = (await isle()).areas[0]!.site.decor?.length ?? 0, rises = await words('.ar .float'), paid = (await isle()).cashM > cash + 0.01
+    says(stood === before + 1 && now === before && !/Nothing/.test(await inHand()) && /\+\$/.test(rises) === paid, `a piece taken away where it was set down (${before}, ${stood}, ${now}): the hand says "${await inHand()}", ${paid ? `and "${rises}" rises` : `it was free, and "${rises}" rises`}`)
     await shot('tray-3-taken')
     await over({ x: p.x + 160, y: p.y + 60 })
     says(/Nothing/.test(await inHand()), `farther on it says "${await inHand()}"`)
@@ -456,6 +483,8 @@ await driveBuild(3000, async (page, url) => {
     says(laid !== null && laid !== undefined && laid[0] === gates.out && laid.at(-1) === gates.home, `pulled on to the blue arch and let go: a trail of ${laid?.length ?? 0} squares; ${await words('.b-news p')}`)
     await shot('pull-3-laid')
   }
+  whole = true
 })
+if (!whole) says(false, 'the run broke off')
 console.log(failed ? `${failed} FAILED` : 'all ok')
 if (failed) process.exitCode = 1

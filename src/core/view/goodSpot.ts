@@ -4,14 +4,13 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { withLanesToCome, type Action } from '../frontback/actions.ts'
-import { FAR_WALK } from '../areas/faults.ts'
 import { preview } from '../frontback/hand.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { chalkGround } from '../frontback/coasterWay.ts'
 import { sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
-import { drawsOf, walkTo } from '../running/sights.ts'
+import { FAR_WALK, drawsOf, walkTo } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
 import { viewsSpoiled } from './fbView.ts'
 

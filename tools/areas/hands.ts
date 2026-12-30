@@ -480,7 +480,7 @@ await driveBuild(6000, async (page, url) => {
       const wasOver = async (what: string, back = true): Promise<void> => {
         const is = await isle(), mine = (i: Isle): string => JSON.stringify(holds(i.areas.find((x) => x.id === from)!)), here = (i: Isle): string => JSON.stringify(holds(i.areas.find((x) => x.id === id)!)), done = (await did()).slice(acts), out = done.length === 1 ? areaAct(stood, done[0]!) : null, tick = await page.evaluate(() => (window as Hooked).__areas!.run().tick)
         const owes = out?.ok ? wishesMet(parted(stood, out.isle), tick).isle.cashM : NaN, { tray: open_ } = await page.evaluate(() => (window as Hooked).__areas!.zones())
-        says(mine(is) === mine(stood) && Math.abs(is.cashM - owes) < 0.01 && open_ === from, `${id}: ${what} out of the tray of ${from}: ${done.length} act${done.length === 1 ? '' : 's'}, $${(stood.cashM - is.cashM).toFixed(2)}M paid where the rules have $${(stood.cashM - owes).toFixed(2)}M, ${mine(is) === mine(stood) ? 'nothing more there' : 'and something THERE'}, the tray is of ${open_}`)
+        says(mine(is) === mine(stood) && Math.abs(is.cashM - owes) < 0.01 && open_ === from, `${id}: ${what} out of the tray of ${from}: ${done.length} act${done.length === 1 ? '' : `s (${JSON.stringify(done).slice(0, 400)})`}, $${(stood.cashM - is.cashM).toFixed(2)}M paid where the rules have $${(stood.cashM - owes).toFixed(2)}M, ${mine(is) === mine(stood) ? 'nothing more there' : 'and something THERE'}, the tray is of ${open_}`)
         if (!back) return
         await drop(); await page.keyboard.press('KeyZ'); await step(0.4)
         const again = await isle(), gone = here(again) === here(stood) && Math.abs(again.cashM - stood.cashM) < 0.01
