@@ -30,7 +30,7 @@ export const SAY_HOST = {
   notNow: 'No larger planes: not enough money.',
   /** His row while beds are wanting. */
   wanting: (n: number): string => `${n} more guests would come: too few rooms`,
-  one: (area: Pick<Area, 'id' | 'name'>, planes: boolean): string => `New resort ${there(area)}${planes ? ' and larger planes' : ''}`,
+  one: (area: Pick<Area, 'id' | 'name'>, planes: boolean): string => `New hotel ${there(area)}${planes ? ' and larger planes' : ''}`,
   brings: (m: number): string => `${moneyDelta(m)} a month`,
   leave: 'Later',
   sign: 'Best view',

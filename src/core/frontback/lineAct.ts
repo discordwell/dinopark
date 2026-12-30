@@ -7,7 +7,7 @@ import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE
 import type { Tag } from '../data/frontBack.ts'
 import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, elsewhere, goesOut, headM, lineById, onRidge, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
-import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type GoneOn, type LineBack, type LinePost, type Turn } from './park.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, openTo, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type GoneOn, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
 import { OVER_GLASS, cabinsAt, floorsOf, glassUp, passedOf, trackOver, wayDownOver } from './overhead.ts'
@@ -333,7 +333,7 @@ export interface Tools {
 const NONE: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
 
 export function lineAct(park: FbPark, action: LineAction, { lay: layTo, finish }: Tools): Outcome {
-  if (park.round < LINE.round) return refuse({ code: 'not-yet', round: LINE.round })
+  if (openTo(park) < LINE.round) return refuse({ code: 'not-yet', round: LINE.round })
   switch (action.do) {
     case 'lay': {
       const was = action.id === null ? null : lineById(park, action.id) ?? null
@@ -376,7 +376,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay: layTo, finish }
       const was = lineById(park, action.id)
       if (!was) return refuse({ code: 'unknown', id: action.id })
       const { set } = action
-      if (set.cabin !== undefined && park.round < CABIN_ROUND[set.cabin]) return refuse({ code: 'not-yet', round: CABIN_ROUND[set.cabin] })
+      if (set.cabin !== undefined && openTo(park) < CABIN_ROUND[set.cabin]) return refuse({ code: 'not-yet', round: CABIN_ROUND[set.cabin] })
       const plain = dressed(was, set)
       if (!plain) return refuse({ code: 'name' })
       const opens = plain.open && !was.open, dress = set.cabins === undefined && set.blinds === undefined ? plain : glazed(park, plain, was, tunnelsBy(park, was.id), set.blinds)

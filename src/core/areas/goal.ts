@@ -12,8 +12,8 @@ import { TRAITS, chances, childOf, copiesOf, eggsMay, givesOf, lacks, lacksOf, o
 import { powDyadic } from '../geom/exactMath.ts'
 import { createRng } from '../rng.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
-import { hasJar, hasLab, mayNudge, nudged } from './laboratory.ts'
-import type { Isle, Want } from './state.ts'
+import { hasJar, hasLab, mayNudge, nudged, written } from './laboratory.ts'
+import type { Clutch, Isle, Want } from './state.ts'
 
 const named = (want: Genes): Trait[] => TRAITS.filter((t) => want[t] !== undefined)
 
@@ -34,6 +34,17 @@ export function carries(want: Genes, have: Genes): { readonly has: number; reado
 /** The same for an animal, an egg or one for sale, of the kind that is wanted; null for another kind, or with nothing wanted. */
 export const towards = (want: Want | null, species: SpeciesId, genes: Genes): { readonly has: number; readonly of: number; readonly it: boolean } | null =>
   (!want || want.species !== species ? null : { ...carries(want.genes, genes), it: lacksOf(want.genes, genes) === 0 })
+/** Of these eggs the one that a sample brings nearest to the animal he has drawn: of its kind, nearer with it than without, and none that has had one; null where none is. */
+export function eggFor<E extends { readonly clutch: Clutch; readonly egg: number }>(want: Want, sample: Asked, eggs: readonly E[]): E | null {
+  let best: { readonly e: E; readonly has: number } | null = null
+  for (const e of eggs) {
+    const egg = e.clutch.eggs[e.egg]
+    if (!egg || egg.wrote || e.clutch.species !== want.species) continue
+    const { has } = carries(want.genes, written(egg.genes, sample))
+    if (has > carries(want.genes, egg.genes).has && (!best || has > best.has)) best = { e, has }
+  }
+  return best?.e ?? null
+}
 
 /**
  * A copy nobody of the kind here has, and where one is to be had: the one for sale has it; the dealer has sent for one; the

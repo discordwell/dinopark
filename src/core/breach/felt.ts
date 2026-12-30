@@ -37,7 +37,7 @@ function goesOn(level: BreachLevel, b: BreachState, h: HeadlineState, hunt: BigH
   if (hunt.leg === 'crosses' && b.tick >= sets) return hasItBefore(level, b.player, h.at) ? { ...b, felt: { ...felt, seen: seen + 6 / TICK_HZ } } : b
   if (seen >= FELT.shown.seen || (hunt.leg === 'crosses' && (b.tick < sets - 6 || !turnedAway(b.player, h.at, hunt.over!.to)))) return b
   const { went: _w, seen: _s, ...again } = felt
-  return { ...b, headline: holdsBack(b, h, hunt), felt: { ...again, rests: tickOf(b.tick + FELT.shown.rests * TICK_HZ) } }
+  return { ...b, headline: holdsBack(b, h, hunt), felt: { ...again, rests: tickOf(b.tick + FELT.shown.rests * TICK_HZ), held: b.player.at } }
 }
 
 /** One tick of it, on the journey alone. */
@@ -52,8 +52,10 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
     const turn = (b.tick as number) / 6, line = shownFrom(level, player, h.at, turn % 2 === 0 ? 0 : 1)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
     // From where it is there is none: from somewhere before him, where it is set down unseen.
-    // By turns before him as he looks now, and as he will a few steps down his way.
-    const now = setsOutBefore(level, turn % 2 === 0 ? player : { ...player, yaw: heGoesTo(level, b, FELT.shown.then).yaw }, h.at, Math.floor(turn / 2))
+    // By turns before him as he looks now, and as he will a few steps down his way; not that while he stands where it was held back: it set out eleven times in three minutes for one who looked another way than he would have walked, two
+    // treads each time and nothing there (2026-12-29).
+    const stands = felt.held !== undefined && distance(felt.held, player.at) < FELT.shown.then / 3
+    const now = setsOutBefore(level, turn % 2 === 0 || stands ? player :{ ...player, yaw: heGoesTo(level, b, FELT.shown.then).yaw }, h.at, Math.floor(turn / 2))
     if (now !== null) { const { feet: _f, ...off } = h; return { ...b, headline: crossesOver(b, { ...off, at: now.from, facing: yawOf(now.from, now.line.to) }, h.hunt, now.line), felt: { ...felt, went: true } } }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt

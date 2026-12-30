@@ -7,3 +7,11 @@ export function frontLayer(over: number): HTMLElement {
   layer.style.zIndex = String(over)
   return layer
 }
+/**
+ * A press beside a page that lies over the game shuts it, and on a key of the bar it does what that key does as well: with the handbook open a press on the envelope had only shut the handbook, and the letters
+ * wanted a second one (2026-12-29).
+ */
+export function shutsBeside(e: MouseEvent, shut: () => void): void {
+  shut()
+  document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.b-bar button')?.click()
+}

@@ -186,7 +186,8 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       if (left) enterNow({ tick: run.tick, kind: 'act', action: { type: 'sell', id: left.id } })
       const said = leaving && run.stage === 'closing' ? leave(run, leaving, asked, enterNow) : null
       if (said === 'gone') break
-      const park: FbPark = { ...run.park, cashM: cashOf(run) }
+      // He builds by the letters, as he always has: what a goal opens before the next one comes is for a person.
+      const { opened: _opened, ...asks } = run.park, park: FbPark = { ...asks, cashM: cashOf(run) }
       const action = said === 'did' ? null : decide(park)
       if (action && enterNow({ tick: run.tick, kind: 'act', action })) {
         clicks.push({ at: run.tick / S, action })

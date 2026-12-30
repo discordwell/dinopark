@@ -65,8 +65,13 @@ export function wallAcross({ at, yaw }: { readonly at: Vec2; readonly yaw: numbe
 export const ROAD_WINGS = TOWN_WALL.gate + 3 * TOWN_WALL.bay
 const bodyOf = ([a, b]: readonly [Vec2, Vec2], i: number): Collider => ({ id: `way:wall:${i}`, shape: { kind: 'wall', a, b, thickness: TOWN_WALL.thick }, blocksMove: true, blocksSight: true })
 
-/** The walls at a road's gates. */
-export const roadWalls = (ends: readonly RoadEnd[], ground: Bounds): Collider[] => ends.flatMap((e) => wallAcross(e, ground, e.to === 'town' ? Infinity : ROAD_WINGS)).map(bodyOf)
+/**
+ * The walls at a road's gates. The town's runs on along its side as far as the ground does, and on 3 roads of 1332 it stood across the gate he had come out by (2026-12-29): no bay stands within another gate's own half of its
+ * middle. `all`: every one, on a road begun before that.
+ */
+export const roadWalls = (ends: readonly RoadEnd[], ground: Bounds, all = false): Collider[] =>
+  ends.flatMap((e) => wallAcross(e, ground, e.to === 'town' ? Infinity : ROAD_WINGS).map((bay) => ({ e, bay }))).map(({ e, bay }, i) => ({ e, body: bodyOf(bay, i) }))
+    .filter(({ e, body }) => all || !ends.some((o) => o !== e && signedDistance(body.shape, o.at).distance < TOWN_WALL.gate)).map(({ body }) => body)
 
 /** `last`: it is the area whose sensor is the night's last. */
 export function townWall(level: BreachLevel, park: ParkState, last = false): Collider[] {

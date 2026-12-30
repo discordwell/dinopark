@@ -394,8 +394,9 @@ describe('R215: the quiet sends a pair', () => {
     const east = sentTo({ x: at.x - 24, z: at.z })!, west = sentTo({ x: at.x + 24, z: at.z })!
     expect(distance(still, at)).toBeLessThan(QUIET_SENDS.shortMetres[0]! + 5)
     // Its place is where its way first comes within hearing of where he will be, some twenty metres on at least; so it is a different one each way he walks.
-    expect(distance(east, { x: at.x + 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 1)
-    expect(distance(west, { x: at.x - 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 1)
+    // Its way is a line between places, so that it comes within hearing some metres sooner or later than on the metre.
+    expect(distance(east, { x: at.x + 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 4)
+    expect(distance(west, { x: at.x - 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 4)
     expect(east.x - west.x).toBeGreaterThan(8)
   })
 })
