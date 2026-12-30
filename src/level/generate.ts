@@ -380,7 +380,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       const worst = publicWalk.map((c) => ({ c, steps: stepsOut(c) })).filter((x) => x.steps < Infinity).sort((a, b) => b.steps - a.steps || a.c - b.c)[0]
       if (worst === undefined || worst.steps <= most) break
       // Not on a ground: its cells are open in the grid but fenced in for its animals (core round eleven).
-      const ground = (c: SiteCell): boolean => (grid[c] === 'open' || grid[c] === 'forest') && !fencedIn.has(c) && walking(c, door) !== Infinity
+      // Nor on the square behind the door of the room he wakes in, which has that room's dome over it: nobody came to such a hut (careful 70's zoo, 2026-12-30).
+      const ground = (c: SiteCell): boolean => (grid[c] === 'open' || grid[c] === 'forest') && !fencedIn.has(c) && (c as number) !== 2 * doors.bunker.inside - doors.bunker.outside && walking(c, door) !== Infinity
       const spot = [worst.c, ...neighbours(worst.c)].flatMap((c) => neighbours(c)).filter(ground).sort((a, b) => walking(a, worst.c) - walking(b, worst.c) || a - b)[0]
       if (spot === undefined) break
       supplied.push(spot)

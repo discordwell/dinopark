@@ -66,19 +66,19 @@ it('one whose airfield has its step on the town’s own gate', () => {
   expect(amiss(laidOn(cut))).toEqual([])
 }, 600_000)
 
-it('one whose night had to supply a hut by the room he wakes in: its dome is not on the side he comes out at', () => {
-  // The door as the solids read it, with the supplied huts for his own.
-  const cut = firstWith(70, (n) => { const act = zoo(n, 'careful', true), { level, park } = act, its = buildingDoor({ ...park, stations: level.stations.map((s) => s.cell) }, 'bunker', park.bunker); return its.outside === level.opening.pairCell ? null : act })
+it('one whose night had to supply a hut near the room he wakes in: the dome of that is behind his door, and no hut in it', () => {
+  const cut = firstWith(70, (n) => { const act = zoo(n, 'careful', true), { level, park } = act; return level.stations.some((s) => !park.stations.includes(s.cell) && distance(cellCentreWorld(s.cell, level.cellWorldMetres), cellCentreWorld(level.bunker, level.cellWorldMetres)) < 60) ? act : null })
   const dome = cut.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!.shape as { readonly center: Vec2 }, { door, outward } = cut.level.opening, d = sub(dome.center, door), f = forward(outward)
   expect(d.x * f.x + d.z * f.z, 'metres before his door').toBeLessThan(-20)
   expect(Math.abs(d.x * f.z - d.z * f.x), 'metres off its line').toBeLessThan(1)
+  for (const s of cut.level.stations) expect(distance(cellCentreWorld(s.cell, cut.level.cellWorldMetres), dome.center), `hut ${s.cell} from the middle of the dome`).toBeGreaterThan(12)
   expect(amiss(laidOn(cut))).toEqual([])
 }, 600_000)
 
 it('the landing of an island where a rock or a trunk of his land lies where it stood', () => {
   const act = firstWith(32, (n) => {
     const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 1.3 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
-    if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.half === undefined && distance(p, blindly(cut.act)) < p.radius)) return null
+    if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.kind === 'rock' && distance(p, blindly(cut.act)) < p.radius)) return null
     return { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   })
   // By the step still, and not on the other side of the field.
