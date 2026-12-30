@@ -138,7 +138,8 @@ export async function islePrices(asked: Asked): Promise<void> {
         const sign = await text(page, '.ar .chip.here.gold')
         await press(asked, '.ar .chip.here[data-a="buildHere"]')
         await step(0.4)
-        const now = await stateOf(page), paid = before.cashM - now.cashM
+        // A goal that is met by the same press pays at once: the offer to take it back says how much that was.
+        const now = await stateOf(page), goalM = Number(/paying back the \$([\d.]+)M/.exec(await text(page, '.ar .just'))?.[1] ?? 0), paid = before.cashM - now.cashM + goalM
         row('hand, at its best place', name, paid < 0.01 ? 'unsaid' : near(sign, paid) ? '' : (sumIn(sign) ?? 0) < paid ? 'short' : 'dear', `"${sign}", paid ${says$(paid)}`)
         if (paid > 0.01) await undone(asked, 'hand, had back', name, before)
       }
@@ -273,8 +274,9 @@ async function drawn(asked: Asked, isle: Isle): Promise<void> {
     const asks = await text(page, '.run-hand')
     if (!(await press(asked, '[data-action="co-yes"]'))) { await end(); continue }
     await step(0.6)
-    const paid = before.cashM - (await stateOf(page)).cashM, first = /Finished:? \$([\d.]+)M|Cannot finish/.exec(pointed)
-    row('drawn: a coaster, whole price first', a.id, first ? '' : 'unsaid', `"${pointed.slice(0, 160)}"`)
+    // Where he points at a piece from which no way home is found there is no whole price to say, and that is said.
+    const paid = before.cashM - (await stateOf(page)).cashM
+    if (!/Cannot finish/.test(pointed)) row('drawn: a coaster, whole price first', a.id, /Finished:? \$([\d.]+)M/.test(pointed) ? '' : 'unsaid', `"${pointed.slice(0, 160)}"`)
     row('drawn: a coaster', a.id, near(asks, paid) || near(asks.split('Build').at(-1)!, paid) ? '' : 'short', `"${asks}", paid ${says$(paid)}`)
     if (paid > 0.01) await undone(asked, 'drawn: a coaster, had back', a.id, before)
     await end()
