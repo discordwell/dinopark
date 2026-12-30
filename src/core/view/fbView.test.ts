@@ -27,7 +27,7 @@ describe("the owner's three lines (R118 (5))", () => {
     expect(ownerMoment(park, null)).toBe('clone')
     // Its time is past with the first animal: it came back word for word (a 11 of the fourth jobs, 2026-12-30).
     expect(momentPast('clone', park)).toBe(false)
-    const stands = { ...park, pens: referencePark('compact').pens.slice(0, 1) }
+    const stands = { ...park, pens: referencePark('compact').park.pens.slice(0, 1) }
     expect(momentPast('clone', stands)).toBe(true)
     expect(momentPast('underwhelmed', stands)).toBe(false)
   })
