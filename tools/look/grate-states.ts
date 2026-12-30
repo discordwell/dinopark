@@ -1,5 +1,5 @@
-// Usage: node tools/look/grate-states.ts OUT.json [--seed=5] [--days=14] [--kind=small|large] [--seconds=90] [--before=5] [--beside=2.5] [--up] [--list] [--keep=DIR]
-// A night in which he stands in a tunnel beside an iron grate and an animal on its own round is about to go over it: found by letting the night go by, not set up. `beside`: metres from the grate's middle along the tunnel.
+// Usage: node tools/look/grate-states.ts OUT.json [--seed=5] [--days=14] [--kind=small|large] [--seconds=90] [--before=5] [--beside=2.5] [--turn=0] [--up] [--list] [--keep=DIR]
+// A night in which he stands in a tunnel beside an iron grate and an animal on its own round is about to go over it: found by letting the night go by, not set up. `beside`: metres from the grate's middle along the tunnel; `turn`: he looks so many degrees to the right of straight along it, by which what he holds is not before the light.
 // --list names every going-over that is found and writes nothing. --up: the animals of the pens that sleep or feed are up and on their round. --keep: a folder the island's nights are kept in, for playing it to its last day takes half a minute.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -47,7 +47,7 @@ function stands(act: BreachAct, g: LandGrate, metres: number): { readonly at: Ve
     return [{ at, feet, beyond, yaw: Math.atan2(at.x - g.at.x, at.z - g.at.z) }]
   }).sort((p, q) => q.beyond - p.beyond)[0] ?? null
 }
-const put = (act: BreachAct, { at, yaw, feet }: Omit<NonNullable<ReturnType<typeof stands>>, 'beyond'>): BreachAct => ({ ...act, breach: { ...act.breach, opening: null, map: act.breach.map ?? pickUpMap(act.level, act.breach.tick), phase: 'crossing', armed: true, ...(flags.has('up') && act.breach.rooms !== undefined ? { rooms: { ...act.breach.rooms, zones: act.breach.rooms.zones.map((z) => ({ ...z, stirred: z.stirred.map(() => 1), risen: z.risen.map((r) => r ?? tickOf(0)) })) } } : {}), tick: tickOf(Math.max(act.breach.tick as number, 60 * TICK_HZ)), player: { ...act.breach.player, at, feet, yaw, pitch: -0.24, underground: null, inside: null } } })
+const put = (act: BreachAct, { at, yaw, feet }: Omit<NonNullable<ReturnType<typeof stands>>, 'beyond'>): BreachAct => ({ ...act, breach: { ...act.breach, opening: null, map: act.breach.map ?? pickUpMap(act.level, act.breach.tick), phase: 'crossing', armed: true, ...(flags.has('up') && act.breach.rooms !== undefined ? { rooms: { ...act.breach.rooms, zones: act.breach.rooms.zones.map((z) => ({ ...z, stirred: z.stirred.map(() => 1), risen: z.risen.map((r) => r ?? tickOf(0)) })) } } : {}), tick: tickOf(Math.max(act.breach.tick as number, 60 * TICK_HZ)), player: { ...act.breach.player, at, feet, yaw: yaw - (number('turn', 0) * Math.PI) / 180, pitch: -0.24, underground: null, inside: null } } })
 const onward = (act: BreachAct): BreachAct | null => { const n = advanceBreach(act, IDLE_INPUT); return n.ok && n.state.act === 'breach' ? n.state : null }
 /** How far an animal's middle lies from the opening itself. */
 const off = (a: Pick<Actor, 'at'>, g: LandGrate): number => { const T = LAND.tunnel.grate, h = g.northSouth ? { x: T.across, z: T.along } : { x: T.along, z: T.across }; return Math.hypot(Math.max(0, Math.abs(a.at.x - g.at.x) - h.x), Math.max(0, Math.abs(a.at.z - g.at.z) - h.z)) }
