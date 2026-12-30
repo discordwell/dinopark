@@ -58,8 +58,8 @@ const RICH = 1e9
 const does = (park: FbPark, lent: (p: FbPark) => FbPark, action: Action): FbPark | null => {
   const out = act({ ...lent(park), cashM: RICH, attack: null, over: false }, action)
   if (!out.ok) return null
-  const { pens, buildings, kind, owner, pathParent, laneParent, below, walks, decor, lines, coasters } = out.park
-  return { ...park, pens, buildings, kind, owner, pathParent, laneParent, ...(below ? { below } : {}), ...(walks ? { walks } : {}), ...(decor ? { decor } : {}), ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}) }
+  const { pens, buildings, kind, owner, pathParent, laneParent, below, walks, byHand, decor, lines, coasters } = out.park
+  return { ...park, pens, buildings, kind, owner, pathParent, laneParent, ...(below ? { below } : {}), ...(walks ? { walks } : {}), ...(byHand ? { byHand } : {}), ...(decor ? { decor } : {}), ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}) }
 }
 
 /** Whether a thing has the squares today's rules give it, all of them and no other. */
@@ -106,7 +106,7 @@ export function fitted(read: FbPark, lent: (p: FbPark) => FbPark = (p) => p): Fi
   for (const id of new Set(park.owner)) if (id >= 0 && id < HEARTS_FROM && !ids.has(id)) park = lifted(park, id)
   for (const p of read.pens) {
     const { front, back } = penEnds(p), stands = hasIts(park, p.id, squareCells(p.corner, sideOf(p)))
-    if (stands && leads(park.pathParent, front) && (!hasKeepers(park) || (p.tunnel ? ledBelow(park)[doorSquare(p)] === 1 : leads(park.laneParent, back)))) continue
+    if (stands && leads(park.pathParent, front) && (!hasKeepers(park) || p.tunnel || leads(park.laneParent, back))) continue
     const again = does(park, lent, { type: 'move', id: p.id, corner: p.corner, turn: p.turn })
     if (again) park = again
     else if (!stands) { park = lifted(park, p.id); pens.push(p) }

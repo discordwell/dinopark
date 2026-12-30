@@ -7,7 +7,7 @@ import { esc } from '../builder/panels.ts'
 import { WORD_SIZES, STANDARD, change, hasBeen, hasLamp, settings, type Heard, type Settings } from './settings.ts'
 import { KEY_IDS, bound, keyName, keyOf, keySpec, keysPlain, type KeyId } from './keys.ts'
 import { SETTINGS_WORDS as W } from './settingsWords.ts'
-import { frontLayer } from './layer.ts'
+import { frontLayer, shutsBeside } from './layer.ts'
 import { KEPT } from './next.ts'
 import { stop } from './stopped.ts'
 
@@ -96,7 +96,6 @@ export function openSettings(host: SettingsHost = {}): void {
       <h2>${W.picture}</h2>
       ${picks('shake', W.shake, W.shakes.map(([v, says]) => [String(v), says, s.shake === v] as const))}
       ${picks('flash', W.flash, W.flashes.map(([v, says]) => [String(v), says, s.flash === v] as const))}
-      ${tick('lean', s.lean, W.lean)}
       ${document.fullscreenEnabled ? tick('full', document.fullscreenElement !== null, W.full) : ''}
       ${night ? `<h2>${W.look}</h2>${slider('look', s.look, `${s.look.toFixed(2)}×`, W.lookSpeed, 0.25, 3, 0.05)}${tick('upTurned', s.upTurned, W.upTurned)}${tick('sideTurned', s.sideTurned, W.sideTurned)}` : ''}
       <h2>${W.keysAre}</h2>
@@ -179,7 +178,7 @@ export function openSettings(host: SettingsHost = {}): void {
   window.addEventListener('mousedown', onButton, { capture: true })
   layer.addEventListener('contextmenu', onMenu)
   document.addEventListener('fullscreenchange', onFull)
-  back.addEventListener('click', (e) => { if (e.target === back && !asks) close() })
+  back.addEventListener('click', (e) => { if (e.target === back && !asks) shutsBeside(e, close) })
   const close = (): void => {
     keysPlain(false)
     window.removeEventListener('keydown', onKey, { capture: true })

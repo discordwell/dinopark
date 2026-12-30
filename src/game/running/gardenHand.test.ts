@@ -4,7 +4,7 @@ import { act } from '../../core/frontback/actions.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { playRunning } from '../../core/running/play.ts'
-import { STATUE_STANDS } from '../../core/view/gardenWords.ts'
+import { NOT_HERE, STATUE_STANDS } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
 
 /** What hears a click, with the panel it was given to. */
@@ -29,6 +29,29 @@ function fakePage(): HTMLElement {
   return el() as unknown as HTMLElement
 }
 afterEach(() => vi.unstubAllGlobals())
+
+/** 2026-12-29: "Nothing to remove here." stood under the pointer right after the click that had removed something, and read as if it had failed. */
+it('after a piece is taken away the hand says nothing till the pointer has gone on, and then again that nothing is there', () => {
+  const { run } = playRunning(5, 'careful', { days: 8, gardens: 'none' })
+  let park: FbPark = { ...run.park, cashM: 90 }
+  const hand = createGardenHand(fakePage(), {
+    park: () => park, run: () => run, act(a) { const out = act(park, a); if (out.ok) park = out.park; return out.ok }, play() {}, screenOf: (x, z) => ({ x, y: z }), pageOf: (x, z) => ({ x, y: z }),
+    moments: () => [], ground: () => 'zoo', look() {}, aside() {}, covered: () => false,
+  })
+  hand.hold('lamp')
+  let at = { x: 0, z: 0 }
+  for (let n = 0; n < 4000; n += 7) { at = { x: (n % 110) * 6 + 30, z: Math.floor(n / 110) * 12 + 60 }; const now = hand.frame(at); if (now && now.ghost.length && !now.lines.some((l) => l.bad)) break }
+  hand.click(at)
+  const lamp = middleOf(park.decor!.at(-1)!), many = park.decor!.length, says = (p: { x: number; z: number }): string[] => hand.frame(p)!.lines.map((l) => l.text)
+  hand.hold('take')
+  expect(says(lamp).join()).not.toBe(NOT_HERE.taken)
+  hand.click(lamp)
+  expect(park.decor!).toHaveLength(many - 1)
+  expect(says(lamp)).toEqual([])
+  expect(says({ x: lamp.x + 2, z: lamp.z })).toEqual([])
+  expect(says({ x: lamp.x + 30, z: lamp.z + 30 })).toEqual([NOT_HERE.taken])
+  expect(says(lamp)).toEqual([NOT_HERE.taken])
+}, 60_000)
 
 /** 2026-12-28, found by hand (tools/areas/hands.ts): the hand still waited to hear whose the next statue is, so whatever he then took up by its card to move could be set down nowhere. */
 it('a statue set down, and Escape: it is moved by its card, and so is a lamp', () => {

@@ -140,7 +140,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   const { isle } = r, site = areaOf(isle, area)?.site, p = site && penById(site, pen), priceM = fenceM('electric')
   if (!p) return null
   const n = nextOn(isle, r.tick), next = n?.area === area && n.pens.includes(pen), two = open && next && n.pens.length > 1 && n.pens.every((id) => penById(site, id)?.fence === 'wire')
-  return threatRow(p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
+  return threatRow(site!, p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
     next, enough: wireEnough(isle, area, pen),
   })

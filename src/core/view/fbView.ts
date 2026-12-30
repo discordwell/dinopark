@@ -9,7 +9,7 @@ import { preview as previewOf, reading, spotOf, type Preview } from '../frontbac
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { isDressed } from '../frontback/packing.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, openTo, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
@@ -583,7 +583,7 @@ export function saleSign(park: FbPark): SaleSign | null {
 /** The tower row of pen `id`'s card, read from the core's towers and its preview of the upgrade (act 'tower'). */
 export function towerCard(park: FbPark, id: number): TowerCard {
   const pen = penById(park, id)
-  if (!pen || park.round < TOWER.round) return { sees: null, sharedWith: null, offer: null }
+  if (!pen || openTo(park) < TOWER.round) return { sees: null, sharedWith: null, offer: null }
   const towers = reading(park).towers
   const t = towers.find((x) => x.pen === id)
   const name = (penId: number) => penById(park, penId)?.name ?? ''
@@ -642,7 +642,7 @@ const heldSpecies = (park: FbPark, held: Held): SpeciesId | null =>
  */
 export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly TowerSpot[] {
   const species = heldSpecies(park, held)
-  if (park.round < TOWER.round || species === null) return []
+  if (openTo(park) < TOWER.round || species === null) return []
   let byKey = towering.get(park)
   if (!byKey) towering.set(park, (byKey = new Map()))
   const key = `${JSON.stringify(held)}:${turn}`
@@ -708,7 +708,7 @@ export const isHisOwn = (park: Pick<FbPark, 'attention' | 'decor'>, p: FbPen): b
 
 const towerWays = new WeakMap<FbPark, TowerWay | null>()
 export function towerWay(park: FbPark): TowerWay | null {
-  if (park.round < TOWER.round) return null
+  if (openTo(park) < TOWER.round) return null
   if (towerWays.has(park)) return towerWays.get(park)!
   const way = findTowerWay(park)
   towerWays.set(park, way)
@@ -716,9 +716,9 @@ export function towerWay(park: FbPark): TowerWay | null {
 }
 
 /** A tower could be had only by moving one he has made his own. */
-export const towerAsksOwn = (park: FbPark): boolean => park.round >= TOWER.round && towerWay(park) === null && findTowerWay(park, false) !== null
+export const towerAsksOwn = (park: FbPark): boolean => openTo(park) >= TOWER.round && towerWay(park) === null && findTowerWay(park, false) !== null
 /** On the island somebody asks for one by name, and every pen goes with all he made of it: any that would do, one he has made his own last. */
-export const towerWayAny = (park: FbPark): TowerWay | null => towerWay(park) ?? (park.round < TOWER.round ? null : findTowerWay(park, false))
+export const towerWayAny = (park: FbPark): TowerWay | null => towerWay(park) ?? (openTo(park) < TOWER.round ? null : findTowerWay(park, false))
 function findTowerWay(park: FbPark, spares = true): TowerWay | null {
   const up = park.pens.find((p) => !p.tower && act(park, { type: 'tower', id: p.id }).ok)
   if (up) return { kind: 'upgrade', pen: up.id }
@@ -844,7 +844,7 @@ export const screenAdvice = (park: FbPark): Omit<Advice, 'project'> => investors
  * it (but for the money) and did not before. The held pen's own platform counts, by the id it would take.
  */
 export function towersOpened(park: FbPark, pr: Extract<Preview, { ok: true }>): number[] {
-  if (park.round < TOWER.round) return []
+  if (openTo(park) < TOWER.round) return []
   const takes = (p: FbPark, id: number): boolean => {
     const out = act(p, { type: 'tower', id })
     return out.ok || out.refusal.code === 'cash'

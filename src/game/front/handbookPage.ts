@@ -14,6 +14,7 @@ import { esc } from '../builder/panels.ts'
 import { keysPlain } from './keys.ts'
 import { articleHtml, begins, found, wordsOf } from './handbookHtml.ts'
 import { HANDBOOK_WORDS as W } from './handbookWords.ts'
+import { shutsBeside } from './layer.ts'
 import { stop } from './stopped.ts'
 
 const CSS = `
@@ -136,7 +137,7 @@ export async function openHandbook({ at, further }: { readonly at?: ArticleId | 
   })
   back.addEventListener('click', (e) => {
     const t = e.target as Element, to = t.closest<HTMLElement>('[data-article]')
-    if (to) { e.preventDefault(); goTo(to.dataset.article!) } else if (t === back || t.closest('[data-shut]')) close()
+    if (to) { e.preventDefault(); goTo(to.dataset.article!) } else if (t === back) shutsBeside(e, close); else if (t.closest('[data-shut]')) close()
   })
   window.addEventListener('keydown', onKey, { capture: true })
   keysPlain(true)

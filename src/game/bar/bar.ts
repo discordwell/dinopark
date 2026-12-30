@@ -185,6 +185,8 @@ function createPage(overlay: HTMLElement): BarPage {
 
   let on: HudHandlers | null = null, host: BarHandlers | null = null, view: HudView | null = null
   let sign: Sign | null = null, page = '', book: Book | null = null, waits = false, carded = false
+  /** The tray was opened, or turned to another page, and its list has not been drawn since: each time it opens at its beginning. It had stood where it was left, and a press meant for "Remove" took a statue (2026-12-29). */
+  let atStart = false
   /** The month pressed in a book, and the reading its window stands over: a leaf turned leaves it where it is. */
   let month: number | null = null, over: Book = 'money'
   let box = createInbox()
@@ -194,8 +196,10 @@ function createPage(overlay: HTMLElement): BarPage {
     if (s === null) { if (sign) host?.shuts?.(); sign = null; return }
     const all = host?.pages(s) ?? []
     if (!all.length) return
+    const was = sign && page
     sign = s
     page = all.find((p) => p.id === at)?.id ?? all[0]!.id
+    if (was !== page) atStart = true
     host?.opens(s, page)
   }
   const openBook = (b: Book | null): void => {
@@ -250,7 +254,9 @@ function createPage(overlay: HTMLElement): BarPage {
   const TILES = '.tile,.dp-tile,.b-tile,.brood'
   let halves: { of: Element | null; at: string } = { of: null, at: '' }
   const drawMore = (): void => {
-    const list = sign ? listNow() : null, past = list ? list.scrollLeft : 0, ahead = list ? list.scrollWidth - list.clientWidth - past : 0
+    const list = sign ? listNow() : null
+    if (list && atStart && list.querySelector(TILES)) { atStart = false; list.scrollTo({ left: 0, behavior: 'instant' }) }
+    const past = list ? list.scrollLeft : 0, ahead = list ? list.scrollWidth - list.clientWidth - past : 0
     more[0]!.hidden = past < 4
     more[1]!.hidden = ahead < 4
     // A tile of which only a part would be seen, or that lies under an arrow, is not shown till the list has come to it.
@@ -337,7 +343,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'sign': { const s = of as Sign, shut = sign === s; openBook(null); if (!shut) host.clears(); openSign(shut ? null : s); play(shut ? 'shuts' : 'opens'); break }
       case 'walk': openBook(null); openSign(null); on.walk?.(); break
       case 'hours': on.hours?.(of); play('press'); break
-      case 'page': openSign(sign, of); play('press'); break
+      case 'page': { const { book: opens } = host.pages(sign!).find((p) => p.id === of) ?? {}; if (opens) host.book?.(opens); else openSign(sign, of); play('press'); break }
       case 'more': { const list = listNow(); list?.scrollBy({ left: Number(of) * Math.max(120, list.clientWidth - 140), behavior: 'smooth' }); play('press'); break }
       case 'tile': {
         const t = host.pages(sign!).find((p) => p.id === page)?.tiles?.find((x) => x.id === of)
@@ -392,9 +398,9 @@ function createPage(overlay: HTMLElement): BarPage {
     tip.hidden = !b || says === '' || opened(b) || (e.type === 'focusin' && !b.matches(':focus-visible'))
     if (tip.hidden || !b) return
     tip.textContent = says
-    const at = b.getBoundingClientRect(), k = words(), beside = b.closest('[data-win]:not([data-win=page])')?.getBoundingClientRect()
+    const at = b.getBoundingClientRect(), k = words(), beside = b.closest('[data-win]:not([data-win=page]),.acct')?.getBoundingClientRect()
     if (beside) {
-      // Of a button in a window it stands beside the window: over the button it lay on the row above, on Sell and on the colors (2026-12-29).
+      // Of a button in a window, or a row of the money's table, it stands beside that: over the button it lay on the row above, on Sell, on the colors and on "2 lose money" (2026-12-29).
       const right = beside.right / k + 6, left = beside.left / k - tip.offsetWidth - 6, x = right + tip.offsetWidth <= innerWidth / k - 4 ? right : left
       if (x >= 4) {
         tip.style.left = `${x}px`

@@ -23,13 +23,16 @@ export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>
 export const INK_NAME = ['White', 'Gold', 'Red', 'Pink', 'Violet', 'Blue'] as const
 
 export const TAKE_UP = 'Remove'
+/** On the tiles of what he lays himself, square by square, and under them: of a tunnel that a click on a pen lays one to it. */
+export const LAYS_NAME = { path: 'Path', tunnel: 'Tunnel' } as const
+export const TUNNEL_HINT = 'Click a pen, or drag.'
 /** Over the tiles that stand inside a pen. */
 export const IN_A_PEN = 'For pens'
 /** On the island, where they cost nothing (scenery.ts forLooks) and bring nobody but to a window: before one the animal at its pool is a second thing to look at (reading.ts lookedAt). */
 export const FOR_LOOKS = {
   price: 'Free',
-  window: (at: string, m: string): string => `View from the resort: ${at}, +${m} a month`,
-  gold: 'Resort rooms see it on the gold squares.',
+  window: (at: string, m: string): string => `View from the hotel: ${at}, +${m} a month`,
+  gold: 'Hotel rooms see it on the gold squares.',
 } as const
 export const PIECE_BUTTON = { wheel: 'Wheel', nearer: 'Nearer', turn: 'Turn', away: 'Cancel', move: 'Move', take: (m: string): string => `Sell +${m}`, crate: 'Pack in a crate' } as const
 
@@ -82,6 +85,8 @@ export const GARDEN_SAYS = {
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const
 
 export const PEN_HINT = (does: string): string => `Animals ${does} here.`
+/** A feeder's, in the coordinator's words (2026-12-29: whoever looked for a rack of hay knew it by its picture alone): under the pointer on its tile, and with one in hand in place of the above. */
+export const FEEDER_HINT = 'Hay and leaves'
 
 /** Where a piece of its kind has to stand. */
 export const NOT_HERE: Readonly<Record<'walk' | 'works' | 'pen' | 'taken', string>> = {

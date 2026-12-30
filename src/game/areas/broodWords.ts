@@ -156,5 +156,6 @@ export const SAY_BROOD = {
   grown: (name: string): string => `${name} is grown up: sell it or move it to a pen.`,
   full: 'Nursery full: eggs wait until you sell or move a baby.',
 
-  road: (name: string, to: string): string => `${name} is on the road to ${to}.`,
+  /** Set down in another zone, where it stands at once: "on the road" was said of one that stood in its pen, and a van with its name on the crate drove there (2026-12-29). */
+  moved: (name: string, to: string): string => `${name} is in ${to}.`,
 } as const

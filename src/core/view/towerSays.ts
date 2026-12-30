@@ -6,7 +6,7 @@
 import { BUILDING_SIDE, FB_SPECIES, SCENE_SPECIES, TOWER, type Tag } from '../data/frontBack.ts'
 import type { Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
-import { TURNS, penById, penEnds, sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
+import { TURNS, openTo, penById, penEnds, sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
 import type { Need } from '../frontback/players.ts'
 import { palette } from '../frontback/view.ts'
 import { sceneCount } from '../frontback/rules.ts'
@@ -37,7 +37,7 @@ export function towerThere(park: FbPark, held: Held, turns: readonly Turn[]): st
 /** The animal on the palette that would be the third in a plain platform's sight, where some ground would do it now; null otherwise, and then its card says nothing of a tower. */
 export function towerNext(park: FbPark, pen: number): string | null {
   const at = penById(park, pen), front = at ? penEnds(at).front : -1
-  if (!at || at.tower || front < 0 || park.round < TOWER.round) return null
+  if (!at || at.tower || front < 0 || openTo(park) < TOWER.round) return null
   const near = THEMES.filter((t) => sceneCount(park, front, t) === SCENE_SPECIES - 1)
   if (!near.length) return null
   for (const { part, ready } of [...palette(park)].sort((a, b) => a.priceM - b.priceM)) {

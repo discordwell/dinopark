@@ -32,6 +32,7 @@ import type { Home } from './homes.ts'
 import type { Deed, DeedKind } from './deeds.ts'
 import type { Host } from './host.ts'
 import type { OwnDay } from './ownDay.ts'
+import type { ItsUnrest } from './itsUnrest.ts'
 import type { Litter } from './litter.ts'
 import type { LooksFor } from './looksFor.ts'
 import type { TownIs } from './ourTown.ts'
@@ -228,6 +229,8 @@ export interface Crate {
   readonly strong?: true
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
   readonly fence?: FenceKind
+  /** How restless it was as it left its last pen: it is no less so in the next (itsUnrest.ts). */
+  readonly unrest?: ItsUnrest | undefined
 }
 
 /**

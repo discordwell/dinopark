@@ -41,7 +41,7 @@ describe('the search in the handbook', () => {
   })
   it('finds nothing of what is not there yet', () => {
     const first = HANDBOOK.flatMap<Article>((p) => p.articles)
-    for (const asked of ['island', 'council', 'farewell', 'breeding', 'pteranodon', 'resort']) expect([found(first, asked).length, titles(asked).length > 0], asked).toEqual([0, true])
+    for (const asked of ['island', 'council', 'farewell', 'breeding', 'pteranodon', 'hotel']) expect([found(first, asked).length, titles(asked).length > 0], asked).toEqual([0, true])
   })
   it('takes what is written as letters, not as a pattern', () => {
     expect(titles('(.*')).toHaveLength(ALL.length)
