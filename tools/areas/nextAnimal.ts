@@ -20,7 +20,7 @@ import { goodSpot } from '../../src/core/view/goodSpot.ts'
 import { purseOf, soonM } from '../../src/core/view/noWords.ts'
 import { buyNow, largest, nextAnimal, shortZoo } from '../../src/core/view/whyGuests.ts'
 import { forSale } from '../../src/core/areas/bred.ts'
-import { lossesOn } from '../../src/core/areas/whyFew.ts'
+import { islePurse, lossesOn } from '../../src/core/areas/whyFew.ts'
 import { bestOf } from '../../src/core/areas/places.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { LENT_M } from '../../src/core/areas/site.ts'
@@ -47,7 +47,7 @@ function zooMorning(run: Run, of: string): Morning {
   return { of, cashM: cashOf(run), soonM: soonM(purseOf(run), dueM(run)), all, named: row?.species ?? null, said: row?.guests ?? 0, asks: kinds !== null && kinds.has < kinds.of, bar: barOf(run), ms }
 }
 function isleMorning(isle: Isle, of: string): Morning {
-  const from = performance.now(), row = largest(lossesOn(isle), new Proxy({}, { get: () => () => '' }) as never).find((x) => x.species), ms = performance.now() - from, night = isle.nights.at(-1)
+  const from = performance.now(), row = largest(lossesOn(isle), new Proxy({}, { get: () => () => '' }) as never).find((x) => x.species), ms = performance.now() - from
   const all = KINDS.flatMap((s): Can[] => {
     const had = isle.areas.some((a) => a.site.pens.some((p) => p.species === s))
     const there = isle.areas.flatMap((a): Can[] => {
@@ -56,7 +56,7 @@ function isleMorning(isle: Isle, of: string): Morning {
     })
     return there.sort((a, b) => b.guests - a.guests).slice(0, 1)
   })
-  return { of, cashM: isle.cashM, soonM: soonM({ cashM: isle.cashM, monthM: night ? night.inM - night.outM : null }), all, named: row?.species ?? null, said: row?.guests ?? 0, asks: false, bar: null, ms }
+  return { of, cashM: isle.cashM, soonM: soonM(islePurse(isle)), all, named: row?.species ?? null, said: row?.guests ?? 0, asks: false, bar: null, ms }
 }
 function mornings(what: string, seed: number): readonly Morning[] {
   const out: Morning[] = []
