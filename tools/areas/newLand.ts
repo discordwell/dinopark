@@ -52,7 +52,26 @@ await driveBuild(3000, async (page, url) => {
   const pageOf = (x: number, z: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => (window as Hooked).__areas!.pageOf(a!, b!), [x, z])
   const over = async (p: { x: number; y: number }): Promise<void> => { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3) }
   const click = async (p: { x: number; y: number }): Promise<void> => { await over(p); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.2) }
-  const press = async (sel: string): Promise<boolean> => { const at = await page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.getBoundingClientRect(); return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null }, sel); if (at) await click(at); return at !== null }
+  /** Where a button is, and what scrolls it, if it lies beyond that one's edge. */
+  const find = (sel: string): Promise<{ x: number; y: number; by: { x: number; y: number; down: number } | null } | null> => page.evaluate((s) => {
+    const e = [...document.querySelectorAll<HTMLElement>(s)].find((o) => o.getBoundingClientRect().width > 0), b = e?.getBoundingClientRect()
+    if (!e || !b) return null
+    const x = b.left + b.width / 2, y = b.top + b.height / 2
+    for (let o = e.parentElement; o; o = o.parentElement) { const r = o.getBoundingClientRect(); if (/auto|scroll/.test(getComputedStyle(o).overflowY) && o.scrollHeight > o.clientHeight + 1 && (y > r.bottom - 4 || y < r.top + 4)) return { x, y, by: { x: r.left + r.width / 2, y: r.top + r.height / 2, down: y > r.bottom - 4 ? 60 : -60 } } }
+    return { x, y, by: null }
+  }, sel)
+  /** Pressed where it is; one further down a card after the wheel over that card, as a player comes to it. */
+  const press = async (sel: string): Promise<boolean> => {
+    let at = await find(sel)
+    for (let n = 0; n < 30 && at?.by; n++) {
+      await page.mouse.move(at.by.x, at.by.y)
+      await page.mouse.wheel(0, at.by.down)
+      // Till it stands: a slow machine draws the card some pictures later.
+      for (let was = NaN, k = 0; k < 20 && at && at.y !== was; k++) { was = at.y; await page.waitForTimeout(250); at = await find(sel) }
+    }
+    if (at) await click(at)
+    return at !== null
+  }
   const plot = (q: number): Promise<{ x: number; y: number }> => pageOf((colOf(q) + 0.5) * SQUARE_M, (rowOf(q) + 0.5) * SQUARE_M)
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => pageOf(areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M)
   const inHand = (): Promise<string> => words('.ar .tip')
@@ -85,6 +104,16 @@ await driveBuild(3000, async (page, url) => {
     return says_
   }
 
+  /** Whether the one key of a window can be pressed as the window opens, before any wheel. */
+  const atHand = async (sel: string, what: string): Promise<void> => {
+    const is = await page.evaluate((s) => {
+      const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0), r = b?.getBoundingClientRect()
+      return !b || !r ? null : { says: b.innerText.replace(/\s+/g, ' ').slice(0, 40), foot: Math.round(r.bottom), high: innerHeight, on: b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 4)) && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 4)) }
+    }, sel)
+    if (is) says(is.on, `${what}: "${is.says}" ${is.on ? 'is at hand' : 'is NOT at hand'}, its foot at ${is.foot} of ${is.high}`)
+    else console.log(`      ${what}: no such key now`)
+  }
+
   buy: if (wants('buy')) {
     await open()
     // A plot beside his land, once he can pay a hotel on it.
@@ -105,6 +134,7 @@ await driveBuild(3000, async (page, url) => {
     await press('.land-card [data-v="resort"]')
     console.log(`      picked: ${await words('.land-card .use.on, .land-card .buy')}`)
     await shot('buy-2-picked')
+    await atHand('.land-card .buy', 'the land')
     await press('.land-card .buy')
     await step(1.3)
     const now = await isle(), zone = now.areas.at(-1)!, v = await view()
@@ -287,6 +317,15 @@ await driveBuild(3000, async (page, url) => {
       await step(0.2)
       if (!(await shown(sel))) { says(false, `${name} did not open`); await shot(`keys-${name.replaceAll(' ', '-')}`); break }
       if (large && key === KEYS[0]![0]) await shot(`large-${name.replaceAll(' ', '-')}`)
+      if (key === KEYS[0]![0] && name === 'the threats') await atHand('.run-threatens .buy', name)
+      if (key === KEYS[0]![0] && name === 'the inbox') {
+        await press('.b-letter:not(.open) .b-key')
+        await step(0.2)
+        if (large) await shot('large-a-letter')
+        await atHand('.b-letter.open .acts button', 'a letter')
+      }
+      // In the largest words a window may lie over the bar as well: then there is no key to press.
+      if (await page.evaluate(([s, w]) => { const b = document.querySelector<HTMLElement>(s!)!.getBoundingClientRect(), on = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !on?.closest('.b-bar') && !!on?.closest(w!) }, [at, sel])) { says(large, `${name} lies over ${key}`); continue }
       await press(at)
       await step(0.2)
       const done = await does(), stays = (sel === '.b-win' ? false : sel === '.ar .tools' ? key !== 'Buildings' && (await shown(sel)) : await shown(sel))
@@ -370,6 +409,11 @@ await driveBuild(3000, async (page, url) => {
     await shot('sell-1-card')
     await press('.run-animal [data-b="send"]')
     const asks = await words('.run-animal [data-b="send"]')
+    if (!asks.includes('?')) {
+      const at = await find('.run-animal [data-b="send"]')
+      console.log(`      the first press asked nothing; the button at ${JSON.stringify(at)}, there lies ${await page.evaluate((p) => { const e = p && document.elementFromPoint(p.x, p.y); return e ? `${e.tagName}.${e.className}` : 'nothing' }, at)}`)
+      await shot('sell-1-asks')
+    }
     await press('.run-animal [data-b="send"]')
     await step(0.3)
     const gone = await isle()
@@ -380,6 +424,7 @@ await driveBuild(3000, async (page, url) => {
     await step(0.3)
     says(/Pays \$/.test(await words('.breed.book')), 'and the buyers open from there')
     await shot('sell-2-buyers')
+    await atHand('.breed .note .go button', 'the buyers')
   }
 
   if (wants('move')) {
@@ -429,6 +474,7 @@ await driveBuild(3000, async (page, url) => {
     await step(0.2)
     says((await words('.breed .for')).includes(name) && (await page.locator('.breed .lab2 .e.on').count()) === 1, `the lab says for which design ("${await words('.breed .for')}") and has chosen an egg: ${(await words('.breed .turn')).slice(0, 120)}`)
     await shot('lab-2-lab')
+    await atHand('.breed .turn button', 'the lab')
     await press('.breed .tabs [data-v="want"]')
     await step(0.2)
     says((await page.evaluate(() => document.querySelector<HTMLInputElement>('.breed [data-b="wantName"]')?.value ?? '')) === name && (await page.locator('.breed [data-b="toLab"]').count()) > 0, `back on its page it is the design he left, ${name}`)

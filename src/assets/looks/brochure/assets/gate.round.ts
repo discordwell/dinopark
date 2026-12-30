@@ -1,8 +1,9 @@
 import { Cut, PI, clamp, define, ease, instance, paper, tile, type V } from '../kit.ts'
 import { LAND } from '../../../../core/data/land.ts'
 
-// The leaf of a round door in a pen (R465): steel, the keepers' paw on both its faces, a pale rim one sees in the dark, hung at its left. The ring it shuts in is the ground's (game/scene/below.ts).
+// The leaf of a round door in a pen (R465): steel, the keepers' paw on both its faces, the brightest of it, in a rim one finds in the dark, hung at its left. The ring it shuts in is the ground's (game/scene/below.ts).
 const R = LAND.tunnel.high / 2 + 0.02
+const [STEEL, RIM] = ['#404d53', '#8f8f80']
 export default define('gate.round', (press) => {
   const root = new Cut(press).finish()
   const m = new Cut(press), n = 16
@@ -11,8 +12,8 @@ export default define('gate.round', (press) => {
     m.surface = tile.armour
     for (let k = 0; k < n; k++) {
       const [a, b] = s === 1 ? [k, k + 1] : [k + 1, k]
-      m.tri('#5d6a70', [R, R, 0.06 * s], rim(a, R - 0.1, 0.06 * s), rim(b, R - 0.1, 0.06 * s))
-      m.quad(paper, rim(a, R - 0.1, 0.06 * s), rim(a, R, 0.05 * s), rim(b, R, 0.05 * s), rim(b, R - 0.1, 0.06 * s))
+      m.tri(STEEL, [R, R, 0.06 * s], rim(a, R - 0.1, 0.06 * s), rim(b, R - 0.1, 0.06 * s))
+      m.quad(RIM, rim(a, R - 0.1, 0.06 * s), rim(a, R, 0.05 * s), rim(b, R, 0.05 * s), rim(b, R - 0.1, 0.06 * s))
     }
     m.surface = tile.enamel
     m.box(paper, R, R - 0.14, 0.085 * s, 0.42, 0.32, 0.03)

@@ -9,7 +9,7 @@ import { LAND } from '../../core/data/land.ts'
 import { boxOfPiece, floorOfPiece, halfOfGrate, lampsBelow } from '../../core/land/place/below.ts'
 
 const T = LAND.tunnel
-const INK = { wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458', iron: '#3f474a' } as const
+const INK = { ring: ['#89806a', '#6b6556'], wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458', iron: '#3f474a' } as const
 
 type Put = (x: number, z: number, draw: (m: Cut) => void) => void
 /** From either side alike. */
@@ -84,15 +84,15 @@ function hump(m: Cut, d: LandTunnelDoor): void {
   }
 }
 
-/** The ring of concrete a round door shuts in; its leaf is a thing of the view's (gate.round). */
+/** The ring of concrete a round door shuts in, weathered dark: it is to be found and not to shine. Its leaf is a thing of the view's (gate.round). */
 function ring(m: Cut, d: LandTunnelDoor): void {
   const yaw = Math.atan2(d.out.x, d.out.z), r = T.high / 2 + 0.02, n = 16
   m.at([d.at.x, d.y + r, d.at.z], yaw, () => {
     m.surface = tile.outcrop
     for (let k = 0; k < n; k++) {
       const [a, b] = [(2 * Math.PI * k) / n, (2 * Math.PI * (k + 1)) / n], p = (t: number, q: number, z: number): V => [Math.cos(t) * q, Math.sin(t) * q, z]
-      sheet(m, k % 2 === 0 ? INK.stone : INK.wall[1], p(a, r, 0.16), p(b, r, 0.16), p(b, r + 0.5, 0.16), p(a, r + 0.5, 0.16))
-      sheet(m, INK.wall[2], p(a, r, 0.16), p(b, r, 0.16), p(b, r, -0.24), p(a, r, -0.24))
+      sheet(m, INK.ring[k % 2]!, p(a, r, 0.16), p(b, r, 0.16), p(b, r + 0.5, 0.16), p(a, r + 0.5, 0.16))
+      sheet(m, INK.ring[1], p(a, r, 0.16), p(b, r, 0.16), p(b, r, -0.24), p(a, r, -0.24))
     }
   })
 }
