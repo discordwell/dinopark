@@ -45,7 +45,7 @@ export function pathMasks(park: FbPark): Map<number, number> {
 }
 
 /**
- * A square on which the guests go over a staff path by a bridge: one answer for the day's picture (game/builder/walkBridge.ts), the night's ground (land/place/cuts.ts) and the hand that lays a path (pulledWay.ts). "Bridge over a staff
+ * A square on which the guests go over a staff path by a bridge: one answer for the day's picture (game/builder/walkBridge.ts), the night's ground (land/place/paths.ts) and the hand that lays a path (pulledWay.ts). "Bridge over a staff
  * path: $1.0M" was said, and a flat walk lay across the brown road, which ended before it and began again behind it (player c, 2026-12-30). Its sides as bits (`JOIN`).
  */
 export interface Bridge {
@@ -57,12 +57,10 @@ export interface Bridge {
 }
 /** The squares of walk something stands on: a pen's platform, the foot of a ride's stairs, a door's step. */
 const standsOnWalk = (park: FbPark): ReadonlySet<number> => new Set([...park.pens.map((p) => penEnds(p).front), ...park.grounds.map((g) => g.front), ...stationsIn(park).map((p) => p.door), ...park.buildings.map(doorOf)])
-/**
- * Whether a bridge has room on a square: nothing stands there already, it is not in the river, and no tunnel is under it, for by night the road goes down there.
- */
+/** Whether a bridge has room on a square: nothing stands there already, and it is not in the river. */
 export function bridgeRoom(park: FbPark): (c: number) => boolean {
   const stood = standsOnWalk(park)
-  return (c) => !stood.has(c) && park.terrain[c] !== 'water' && park.terrain[c] !== 'ridge' && (park.below?.[c] ?? -2) === -2
+  return (c) => !stood.has(c) && park.terrain[c] !== 'water' && park.terrain[c] !== 'ridge'
 }
 /** Where a staff path goes on from a square: to the squares of it beside, and in at a pen's gate. */
 export function laneMask(park: FbPark, c: number): number {
@@ -80,7 +78,7 @@ function readBridges(park: FbPark): ReadonlyMap<number, Bridge> {
   if (!both.length) return out
   const masks = pathMasks(park), room = bridgeRoom(park)
   const free = new Map(both.filter(room).map((c) => [c, { walk: masks.get(c)!, lane: laneMask(park, c) }]))
-  for (const [c, { walk, lane }] of free) if (sidesOf(walk) < 2 || sidesOf(lane) < 2) free.delete(c)
+  for (const [c, { walk, lane }] of free) if (countSides(walk) < 2 || countSides(lane) < 2) free.delete(c)
   for (let left = -1; left !== free.size;) {
     left = free.size
     for (const [c, { walk, lane }] of free) if ((walk & lane & ~joinMask(c, (n) => free.has(n))) !== 0) free.delete(c)
@@ -96,7 +94,7 @@ export function boardwalks(park: FbPark): ReadonlyMap<number, Pick<Bridge, 'walk
   return new Map([...laid].map((c) => [c, { walk: masks.get(c)!, on: joinMask(c, (n) => laid.has(n)) }]))
 }
 /** On how many sides. */
-export const sidesOf = (mask: number): number => [1, 2, 4, 8].filter((bit) => (mask & bit) !== 0).length
+export const countSides = (mask: number): number => [1, 2, 4, 8].filter((bit) => (mask & bit) !== 0).length
 
 /** Whether a piece of the walk runs straight, and which way; null for a bend, a fork or an end. */
 export const straight = (mask: number): 'x' | 'z' | null => (mask === (JOIN.east | JOIN.west) ? 'x' : mask === (JOIN.north | JOIN.south) ? 'z' : null)
@@ -211,7 +209,7 @@ export function laidByDay(park: FbPark, ride: readonly number[] = [], houses: re
   const offHis = (at: Vec2, asset: AssetName): boolean => own.every((d) => hypot2(d.x - at.x, d.z - at.z) >= d.r + walkRadius(asset))
   return {
     walk, joins: walk.map((c) => masks.get(c)!), lane: cells(isLane), doors: Array.from(park.laneParent, (p, c) => (p === -1 ? c : -1)).filter((c) => c >= 0) as SiteCell[],
-    tunnels: tunnelSquares(park, new Set(ride)), penDoors: penDoors(park),
+    bridges: [...bridgesOf(park)].map(([c, { on }]) => ({ cell: c as SiteCell, on })), tunnels: tunnelSquares(park, new Set(ride)), penDoors: penDoors(park),
     ride: ride.length > 1 ? rideLine(ride, true).map(([x, z]) => ({ x, z })) : [], growth: growthOf(park, ride), houses,
     trees: [
       ...park.terrain.flatMap((t, c) => (t === 'forest' && park.kind[c] === KIND.free ? treesStanding(park, c).map(({ x, z }) => ({ x, z })) : [])),

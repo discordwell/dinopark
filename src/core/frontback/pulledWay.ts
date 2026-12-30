@@ -3,7 +3,7 @@
  *
  * Player c, 2026-12-30: one pull from walk to walk lay along the top of a staff path for a stretch, each square of it at a bridge's price, and then went through the edge of the lake.
  */
-import { bridgeRoom, laneMask, sidesOf } from './meadow.ts'
+import { bridgeRoom, laneMask, countSides } from './meadow.ts'
 import { KIND, N, inParcel, isLane, isPath, xOf, yOf, type FbPark } from './park.ts'
 import { BESIDE, gardened } from './ways.ts'
 
@@ -25,7 +25,7 @@ export function pulledWay(park: FbPark, line: readonly number[]): readonly numbe
   const room = bridgeRoom(park), over = (c: number): boolean => isLane(park.kind[c]!) && !isPath(park.kind[c]!), wet = (c: number): boolean => park.terrain[c] === 'water' && !isPath(park.kind[c]!)
   const beside = (c: number, side: number): number => laneMask(park, c) & ~(BIT[side]! | BIT[back(side)]!)
   /** Whether a bridge can stand on a square of staff path for whoever comes over it to that side: the road comes out from under it on the one hand or the other. */
-  const bridges = (c: number, side: number): boolean => room(c) && sidesOf(laneMask(park, c)) >= 2 && beside(c, side) !== 0
+  const bridges = (c: number, side: number): boolean => room(c) && countSides(laneMask(park, c)) >= 2 && beside(c, side) !== 0
   /** Whether whoever goes on over it to that side goes along the staff path, and not over the next square of a road that turns there or is two wide. */
   const along = (c: number, side: number): boolean => over(BESIDE[4 * c + side]!) && beside(c, side) === 0
   const straight = (from: number, to: number): boolean => {
