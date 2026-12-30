@@ -185,13 +185,18 @@ function looksHere(level: BreachLevel, b: BreachState, pack: LevelPack, at: Vec2
   return { ...b, prowl: setLooking(level, b.prowl, pack.id, at, pair, b.tick, events), ...(rooms === undefined ? {} : { rooms }) }
 }
 
+/** Whether he stands at a pen's keepers' gate and what lies under its hatch is still to be done. */
+function waitsToGoIn(level: BreachLevel, b: BreachState, pen: PenId): boolean {
+  return level.rooms?.some((r, z) => b.rooms?.zones[z]?.thrownAt === undefined && r.hatches.some((h) => h.pen === pen && h.fence === 'whole' && distance(b.player.at, h.gate.outside) < H.gate.by)) === true
+}
+
 /** What has come, one tick on: along the fence with him, away as he goes; the one that is out over its ground and out again. */
 function goesOn(level: BreachLevel, b: BreachState, n: HomeNight, shot: boolean): HomeNight {
   if (n.does === 'gone') return n
   const l = level.loved!.find((x) => x.pen === n.pen), where = l === undefined ? null : whereIs(level, b, l)
   if (l === undefined || where === null) return n
   const you = b.player.at, away = Math.min(offGround(you, squareOf(level, n.pen)!), where.is === 'kept' ? offGround(you, where.ground) : Infinity)
-  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || b.player.underground !== null
+  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || b.player.underground !== null || (n.does === 'stands' && b.tick - n.since > ticks(H.gate.stands) && waitsToGoIn(level, b, n.pen))
   if (where.is === 'kept') {
     // Whatever he does, it finishes what it has.
     if (eatsYet(n.fed, b.tick)) return n
