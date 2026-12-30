@@ -161,7 +161,7 @@ async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void
       // Pressed a second time, as he would, before it is said that it does nothing: a list may have moved under the first.
       const presses = async (): Promise<boolean | null> => {
         await bare(); await open()
-        const was = await looks(), at = await page.evaluate(([w, key]) => { const b_ = [...document.querySelectorAll<HTMLElement>(w!)].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => [...e.querySelectorAll<HTMLElement>('button,[data-do],[data-b]')]).find((x) => JSON.stringify({ ...x.dataset, html: undefined, tip: undefined }) === key); b_?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b_?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, [win, b.key] as const)
+        const was = await looks(), at = await page.evaluate(([w, key]) => { const b_ = [...document.querySelectorAll<HTMLElement>(w!)].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => [...e.querySelectorAll<HTMLElement>('button,[data-do],[data-b]')]).find((x) => JSON.stringify({ ...x.dataset, html: undefined, tip: undefined }) === key); b_?.scrollIntoView({ block: 'center', inline: 'center' }); const r = b_?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, [win, b.key] as const)
         if (!at) return null
         await on.click(at); await step(1)
         return (await looks()) !== was || b.key.includes('"article"')
