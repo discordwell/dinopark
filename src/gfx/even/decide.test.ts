@@ -125,6 +125,9 @@ describe('the form everything is drawn in, which nobody sees', () => {
     const shown = (q: typeof r): number => q.each.filter((s) => s.at > 30).reduce((n, s) => n + s.shown, 0)
     expect(shown(r), says).toBeGreaterThan(shown(without) * 0.98)
   })
+  it.each([true, false])('costs no dots where the page alone is too slow (the card told of: %s)', (tells) => {
+    for (const ms of [32, 45, 60, 75, 110]) { const r = played({ page: always(ms), card: always(6), tells }, 120); expect(r.changes.filter((c) => c.card > 0 || c.form > 0), `${ms} ms: ${JSON.stringify(r.changes)}`).toEqual([]) }
+  })
   it('goes off where the page comes to be what is late, and is not put on again and again', () => {
     // The card is late from the start; from a minute on something takes the page's time as well.
     const r = played({ page: (s) => (s < 60 ? 6 : 13.5), card: (s) => (s < 60 ? 19 : 9), tells: true, chooses: 3 }, 300), says = JSON.stringify(r.changes)

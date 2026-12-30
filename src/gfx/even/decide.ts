@@ -138,6 +138,8 @@ const may = (e: Even, w: Window, s: Side): boolean => {
   const early = (ms: number | null): boolean => ms !== null && ms < w.due * EVEN.early
   // Whatever makes work for the page is not tried where that is late.
   if (s === 'form' && w.page > w.due * EVEN.full) return false
+  // Nor are dots given up where the page alone takes longer than there is, whatever the card does.
+  if (s === 'card' && w.page > w.due) return false
   return !lowest(e, s) && e.idle[s] <= e.clock && !(early(s === 'page' ? w.page : w.card) && !early(s === 'page' ? w.card : w.page) && w.card !== null)
 }
 /** What holds the picture up: the side whose own time fills it; where the browser does not tell the card's, that is reckoned from a page that is done early. */
