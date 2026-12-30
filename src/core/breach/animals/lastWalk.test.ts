@@ -188,12 +188,13 @@ it('goes on from under a footbridge, wherever its shoulder is in the deck', () =
     if (collidersIn(w.set, { min: { x: x - 1, z: z - 1 }, max: { x: x + 1, z: z + 1 } }, (c) => c.id.startsWith('deck:')).some((c) => signedDistance(c.shape, at).distance < HEIGHTS.moves)) stuck.push({ at, y })
   }
   expect(stuck.length).toBeGreaterThan(0)
-  for (const { at, y } of stuck) {
+  // At every pace it has: at that of its coming to meet him it was pushed back as far as it stepped, and trembled in a road's bridge before the hut he sat in for as long as he sat (island 52's last road, 2026-12-30).
+  for (const pace of new Set(Object.values(N.pace))) for (const { at, y } of stuck) {
     let h: HeadlineState = { ...breach.headline, phase: 'called', at, feet: y, facing: 0 }
     delete (h as { way?: unknown }).way
     // The farthest it comes: its way may lead back over that bridge.
     let far = 0
-    for (let i = 0; i < 8 * TICK_HZ; i++) { h = bigGoes(level, h, out, 5, 1000 + i); far = Math.max(far, distance(h.at, at)) }
-    expect(far, `${at.x},${at.z}`).toBeGreaterThan(5)
+    for (let i = 0; i < 12 * TICK_HZ; i++) { h = bigGoes(level, h, out, pace, 1000 + i); far = Math.max(far, distance(h.at, at)) }
+    expect(far, `${at.x},${at.z} at ${pace} m/s`).toBeGreaterThan(5)
   }
 })

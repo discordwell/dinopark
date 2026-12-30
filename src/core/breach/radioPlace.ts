@@ -1,6 +1,6 @@
 /**
- * Where the airfield's radio stands. What it says is the owner's own exchange (R178), so whoever comes to it can lay his hand on it. It was set down two metres past the pad's step whatever was there: of 400 landings it stood in a rock or
- * between the trunks of his land on four, and on 9 of 640 zoos by themselves in the dome of the room he wakes in or behind the town's shut gate (2026-12-30; tools/play/radios.ts counts them).
+ * Where the airfield's radio stands. What it says is the owner's own exchange (R178), so whoever comes to it can lay his hand on it. It was set down two metres past the pad's step whatever was there: he could not press it on 4 landings of
+ * 400, where it stood in a rock of his land or between such, nor in 22 nights of 1280 of zoos by themselves, in the dome of the room he wakes in or behind the town's shut gate (2026-12-30; tools/play/radios.ts counts them).
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { WayLevel } from '../../contract/way.ts'
