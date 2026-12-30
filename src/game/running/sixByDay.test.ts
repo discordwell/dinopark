@@ -7,6 +7,7 @@ import { MONTH_TICKS, isAt, ofMonth } from '../../core/running/clock.ts'
 import { HURRIED, playRunning } from '../../core/running/play.ts'
 import { runs, tickRun } from '../../core/running/step.ts'
 import type { Run } from '../../core/running/state.ts'
+import { splitStill } from '../builder/still.ts'
 import { PARTS, bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visitAt, type Ground } from './sixByDay.ts'
 
 /** The share of its month that is gone. */
@@ -47,6 +48,21 @@ describe('through the months, before the player\'s eyes', () => {
     }
     return out
   })()
+  it('what of theirs counts as standing stands: the whole zoo is laid again for each of its steps', () => {
+    let last = '', carried = 0, running = 0, longest = 0, laid = 0
+    for (const { views } of days) {
+      const { still, moving } = splitStill(views), now = still.map((v) => `${v.key}@${v.at.x},${v.at.z}`).join('|')
+      running = now === last ? 0 : running + 1
+      longest = Math.max(longest, running)
+      laid += Number(now !== last)
+      carried += moving.filter((v) => v.carried).length
+      last = now
+    }
+    // Somebody does carry something in these months. What stands is set down or taken up now and then, and never in picture after picture.
+    expect(carried).toBeGreaterThan(5)
+    expect(longest).toBeLessThan(4)
+    expect(laid).toBeLessThan(days.length / 20)
+  })
   it('nobody is there twice, and nobody jumps', () => {
     expect(days.length).toBeGreaterThan(900)
     const was = new Map<string, { x: number; z: number; i: number }>()
