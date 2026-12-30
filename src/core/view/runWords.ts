@@ -124,6 +124,8 @@ export const PEN_SAYS = {
   /** `now`: guests in the last month. */
   notYet: (guests: number, now: number): string => `Not fed: keepers come after ${guests} guests (${now} now).`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
+  dig: 'Not fed: lay a tunnel.',
+  shutIn: 'Not fed: no room near it for a keeper yard.',
   noLane: 'Not fed: no staff path reaches it.',
   noPath: 'Not fed: no path to its front.',
   shut: 'Closed briefly after the escape.',
@@ -132,8 +134,8 @@ export const PEN_SAYS = {
   down: 'Keepers will repair its fence.',
   downHungry: 'Fence not repaired: keepers cannot reach it.',
   downUnseen: 'Fence not repaired: no path to its front.',
-  /** `by`: what would hide them there, or null where nothing would. */
-  eye: (by: string | null): string => (by ? `Staff areas in view: put ${by} between.` : 'Staff areas in view: move the pen.'),
+  /** `by`: what would hide them there, or null where nothing would; `digs`: the tunnels that take them out of sight. Moving is the advice only where neither can be (jobs-4, 2026-12-30). */
+  eye: (by: string | null, digs: { readonly ids: readonly number[]; readonly priceM: number } | null): string => `Staff areas in view: ${by ? `put ${by} between` : digs ? `lay ${digs.ids.length === 1 ? 'a tunnel' : `${digs.ids.length} tunnels`}, $${digs.priceM.toFixed(1)}M` : 'move the pen'}.`,
   same: (kind: string, share: number): string => `Another ${kind}: ${Math.round(share * 100)}% as many guests.`,
   starLater: '★★★ after the second goal',
 } as const
@@ -195,7 +197,8 @@ export const LAY_SAYS = {
   unfed: (names: string): string => `Leaves ${names} unfed.`,
 } as const
 export const HAND_SAYS = {
-  costs: (m: number): string => `Costs $${m.toFixed(1)}M`,
+  /** What it is stands before its price, whatever is in the hand (jobs-4, 2026-12-30: "$300K" alone was taken for the way to a yard). */
+  costs: (name: string, m: number): string => `${name} $${m.toFixed(1)}M`,
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2). In words: of "$200K, +$90K a day" nobody could say whether it cost or brought (day-5, D179).
   brings: (m: number): string => (m < 0 ? `you earn ${sum(-m)} less a month` : `earns ${sum(m)} a month`),
   /** The same while the purse is short of it. */

@@ -37,7 +37,7 @@ import { homeward } from './animals/bigOneNight.ts'
 import { comesHome, setLooking } from './animals/prowl.ts'
 import { nothingAfterHim } from './mapNight.ts'
 import { eatsYet } from './eats.ts'
-import { alongRing, penSquare, ringLength } from './roomPlace.ts'
+import { alongRing, onFoot, penSquare, ringLength } from './roomPlace.ts'
 
 /** An entity's facing that looks from one place to another. */
 const toward = (from: Vec2, to: Vec2): number => exact.atan2(to.x - from.x, to.z - from.z)
@@ -185,13 +185,18 @@ function looksHere(level: BreachLevel, b: BreachState, pack: LevelPack, at: Vec2
   return { ...b, prowl: setLooking(level, b.prowl, pack.id, at, pair, b.tick, events), ...(rooms === undefined ? {} : { rooms }) }
 }
 
+/** Whether he stands at the gate a pen is gone into by, and what lies below its zone is still to be done. */
+function waitsToGoIn(level: BreachLevel, b: BreachState, pen: PenId): boolean {
+  return level.rooms?.some((r, z) => b.rooms?.zones[z]?.thrownAt === undefined && r.pens.some((h) => h.pen === pen && h.fence === 'whole' && distance(b.player.at, onFoot(h).outside) < H.gate.by)) === true
+}
+
 /** What has come, one tick on: along the fence with him, away as he goes; the one that is out over its ground and out again. */
 function goesOn(level: BreachLevel, b: BreachState, n: HomeNight, shot: boolean): HomeNight {
   if (n.does === 'gone') return n
   const l = level.loved!.find((x) => x.pen === n.pen), where = l === undefined ? null : whereIs(level, b, l)
   if (l === undefined || where === null) return n
   const you = b.player.at, away = Math.min(offGround(you, squareOf(level, n.pen)!), where.is === 'kept' ? offGround(you, where.ground) : Infinity)
-  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || underGround(level, b.player)
+  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || underGround(level, b.player) || (n.does === 'stands' && b.tick - n.since > ticks(H.gate.stands) && waitsToGoIn(level, b, n.pen))
   if (where.is === 'kept') {
     // Whatever he does, it finishes what it has.
     if (eatsYet(n.fed, b.tick)) return n

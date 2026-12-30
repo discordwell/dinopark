@@ -17,7 +17,7 @@ import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { homeEntities, homeMoments } from '../view/homeView.ts'
 import { notAtHome, overItsGround, tracksOf, whereIs } from './atHome.ts'
-import { penSquare } from './roomPlace.ts'
+import { onFoot, penSquare } from './roomPlace.ts'
 import { TREATS } from '../data/unasked.ts'
 import { usableOf } from './usable.ts'
 
@@ -67,6 +67,22 @@ describe('whoever stands quietly by the pen of an animal he is fond of', () => {
     const gone: BreachAct = { ...came, breach: { ...came.breach, player: { ...came.breach.player, at: { x: at.x + 3 * (AT_HOME.leaves + 8) * Math.sign(at.x - its.at.x || 1), z: at.z } } } }
     expect(stands(gone, 1).breach.homes!.find((n) => n.pen === l.pen)!.does).toBe('quiet')
   })
+
+  // Islands 221 and 228, 2026-12-30: the way down to a zone's only sensor was by the pen of one he is fond of. He waited at its gate for it to be gone, and as long as he waited it stood by the lid for him.
+  it('one who waits at the keepers’ gate to go down has it with him for a while, and then it goes its round; with the work below done it stays', () => {
+    const pens = level.rooms!.flatMap((r, z) => r.pens.map((h) => ({ h, z }))).filter(({ h }) => h.fence === 'whole' && h.stall === undefined && h.keeps?.pack === null && loved.some((l) => l.pen === h.pen))
+    expect(pens.length).toBeGreaterThan(0)
+    for (const { h, z } of pens) {
+      const l = loved.find((x) => x.pen === h.pen)!, begun = there(l, onFoot(h).outside, true), up = { ...begun, breach: { ...begun.breach, rooms: { ...begun.breach.rooms!, zones: begun.breach.rooms!.zones.map((q, i) => (i === z ? { ...q, risen: q.risen.map((r, k) => (level.rooms![z]!.pens[k] === h ? begun.breach.tick : r)) } : q)) } } }
+      const watched = (from: BreachAct): { readonly came: boolean; readonly far: number } => { let came = false, far = 0; stands(from, 90, (a) => { came ||= a.breach.homes?.find((n) => n.pen === h.pen)?.does === 'stands'; if (came) far = Math.max(far, distance(a.breach.actors.find((x) => x.pen === h.pen)!.at, h.gate.inside)) }); return { came, far } }
+      const waits = watched(up), done = watched({ ...up, breach: { ...up.breach, rooms: { ...up.breach.rooms, zones: up.breach.rooms.zones.map((q, i) => (i === z ? { ...q, thrownAt: up.breach.tick } : q)) } } })
+      expect(waits.came, `pen ${h.pen}: it comes`).toBe(true)
+      // As far from the lid as whoever wants to go down waits for.
+      expect(waits.far, `pen ${h.pen}: metres from the lid`).toBeGreaterThan(21)
+      expect(done.came).toBe(true)
+      expect(done.far, `pen ${h.pen}: with nothing to do there`).toBeLessThan(waits.far)
+    }
+  }, 120_000)
 
   it('with a treat of the stables in his coat his open palm goes out to it, and it takes it and eats where it stands', () => {
     const l = loved.find((x) => { const w = whereIs(level, act.breach, x); return w.is === 'kept' && w.pack === null && !notAtHome(level, act.breach, x) && SPECIES[x.species].breach.role.kind !== 'flock' })!, at = by(l)

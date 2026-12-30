@@ -1058,19 +1058,32 @@ function popFrom(f: Field): number {
   return top
 }
 
+/**
+ * Settles `n`, and from it what is walked to it from. A few steps go one way only, as round the corner of a bridge's end: with those counted, places had a way that broke off on it, and the
+ * large one stood in the open for as long as he sat in his hut (island 108's last road, 2026-12-30). A person's way by the ways still counts them: what he finds is laid along it
+ * (journey/finds.ts, tide.ts), and asked so 72 landings of 400 had it elsewhere, those of nights kept too.
+ */
+function spread(net: Net, f: Field, n: number): void {
+  f.settled[n] = 1
+  around(net, f.g, n, (m, c) => {
+    const cost = f.cost[n]! + c
+    if (cost >= f.cost[m]! || (f.g.ways !== true && !goesTo(net, f.g, m, n))) return
+    f.cost[m] = cost
+    pushTo(f, m, cost)
+  })
+}
+/** Whether `to` is one step on from `n`, corners asked as `around` asks them. */
+function goesTo(net: Net, g: Gait, n: number, to: number): boolean {
+  let goes = false
+  around(net, g, n, (m) => { if (m === to) goes = true })
+  return goes
+}
+
 function settle(net: Net, f: Field, node: number): boolean {
   while (f.settled[node] === 0) {
     if (f.size === 0) return false
     const n = popFrom(f)
-    if (f.settled[n] === 1) continue
-    f.settled[n] = 1
-    around(net, f.g, n, (m, c) => {
-      const cost = f.cost[n]! + c
-      if (cost < f.cost[m]!) {
-        f.cost[m] = cost
-        pushTo(f, m, cost)
-      }
-    })
+    if (f.settled[n] === 0) spread(net, f, n)
   }
   return true
 }
@@ -1110,15 +1123,7 @@ export function warmWay(level: BreachLevel, to: Spot, units: number, g: Gait = B
   while (left > 0 && f.size > 0) {
     const n = popFrom(f)
     left--
-    if (f.settled[n] === 1) continue
-    f.settled[n] = 1
-    around(net, g, n, (m, c) => {
-      const cost = f.cost[n]! + c
-      if (cost < f.cost[m]!) {
-        f.cost[m] = cost
-        pushTo(f, m, cost)
-      }
-    })
+    if (f.settled[n] === 0) spread(net, f, n)
   }
 }
 

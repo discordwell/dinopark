@@ -3,7 +3,7 @@
  * solid and at its true depth, and laid over it, which looks the same as if all that is above were half seen through. No material is touched and nothing is put in
  * another order; while it is off nothing is drawn and nothing is kept.
  */
-import { Color, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type Camera, type Object3D, type WebGLRenderer } from 'three'
+import { AddEquation, Color, CustomBlending, DstColorFactor, Mesh, OneFactor, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type Camera, type Object3D, type WebGLRenderer } from 'three'
 
 export interface Below {
   /** What is there, in the metres of the scene it lies under. */
@@ -15,6 +15,8 @@ export interface Below {
   /** What one sees through the ground where nothing is, and how much of the picture that is: about half. */
   readonly earth: Color
   through: number
+  /** How many times as bright the ordinary picture is under it, 1 to 2: more than 1 where the hour leaves it too dark to be read through the earth. */
+  lift: number
 }
 /** How much of the picture something below is: solid, with a breath of what stands over it. */
 const SOLID = 0.86
@@ -32,8 +34,16 @@ export function createBelowPicture(renderer: WebGLRenderer): { lay(below: Below,
     transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
   })
   const quad = new Mesh(new PlaneGeometry(2, 2), laid)
-  quad.frustumCulled = false
-  sheet.add(quad)
+  /** What is there, times 1 and so much more. */
+  const lifts = new ShaderMaterial({
+    uniforms: { more: { value: 0 } },
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: 'uniform float more;void main(){gl_FragColor=vec4(vec3(more),0.);}',
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: DstColorFactor, blendDst: OneFactor,
+  })
+  const light = new Mesh(quad.geometry, lifts)
+  light.renderOrder = -1
+  for (const m of [light, quad]) { m.frustumCulled = false; sheet.add(m) }
   return {
     lay(below, scene, camera) {
       // As many dots as the picture it lies under has now: a slow computer is given fewer (even/levers.ts).
@@ -52,6 +62,8 @@ export function createBelowPicture(renderer: WebGLRenderer): { lay(below: Below,
       laid.uniforms.picture!.value = target.texture
       laid.uniforms.much!.value = below.strength
       laid.uniforms.through!.value = below.through
+      lifts.uniforms.more!.value = (below.lift - 1) * below.strength
+      light.visible = below.lift > 1
       // As it is seen: the inks are written so.
       ;(laid.uniforms.earth!.value as Color).copy(below.earth).convertLinearToSRGB()
       renderer.autoClear = false

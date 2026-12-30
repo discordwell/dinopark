@@ -3,14 +3,16 @@
  * places of it and four ways round: "a chore for ten minutes, REGRET". That a yard in the wood would have fed it nobody said, neither beside the hand nor on the sign that sold the land.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { foodSteps } from '../frontback/facing.ts'
-import { H, TURNS, W, cellOf, cheb, keepersAt, penById, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, N, TURNS, W, cellOf, cheb, endsOf, keepersAt, penById, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { fedFrom, hasKeepers, stepsTo } from '../frontback/rules.ts'
+import { GUEST_M, PAYS_IN } from '../frontback/serves.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
+import { drawsOf } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
-import { heldAction, type HandFrame, type Held } from './fbView.ts'
+import { heldAction, heldThere, type HandFrame, type Held } from './fbView.ts'
 
 export interface YardSpot { readonly corner: number; readonly turn: Turn; /** With its lane, $M. */ readonly priceM: number }
 /** Squares off the pen's back it is looked for in, and how many places that take a yard are tried. */
@@ -42,6 +44,46 @@ function findYard(rich: FbPark, held: Exclude<Held, { kind: 'stake' }>, corner: 
     if (++tried >= TRIED) return null
   }
   return null
+}
+
+/** How many places that feed a hungry animal are weighed against each other, and how many that take a yard are tried for it. */
+const WEIGHED = 12, STOOD = 90
+const YARD: Held = { kind: 'part', part: { type: 'building', kind: 'yard' } }
+const fedBy = new WeakMap<FbPark['kind'], Map<string, YardSpot | null>>()
+/**
+ * Where a yard has to stand for one that goes hungry in the zoo, as it goes down from the hand: of the nearest places that feed it the one that costs least for what it brings, so that none spoils a
+ * view where another would not. Null where none does. The purse is not asked.
+ */
+export function yardToFeed(park: FbPark, id: number): YardSpot | null {
+  let all = fedBy.get(park.kind)
+  if (!all) fedBy.set(park.kind, (all = new Map()))
+  const key = `${id}:${park.pens.length}:${park.round}`
+  let out = all.get(key)
+  if (out === undefined) all.set(key, (out = findFor(richOf(park), id)))
+  return out
+}
+function findFor(rich: FbPark, id: number): YardSpot | null {
+  const pen = penById(rich, id), at = pen ? keepersAt(pen) : -1
+  if (!pen || at < 0 || !hasKeepers(rich)) return null
+  // Its food is carried from the yard's door, so by that the places are near or far; the last square of a tunnel is the pen's own.
+  const { reach } = FB_SPECIES[pen.species], places: { readonly corner: number; readonly turn: Turn; readonly off: number }[] = []
+  for (const turn of TURNS) for (let corner = 0; corner < N; corner++) {
+    const door = endsOf(corner, BUILDING_SIDE, turn).front, off = door < 0 ? Infinity : Math.abs(xOf(door) - xOf(at)) + Math.abs(yOf(door) - yOf(at))
+    if (off <= reach + 1) places.push({ corner, turn, off })
+  }
+  const had = drawsOf(rich)
+  let top: YardSpot | null = null, most = -Infinity, feeds = 0, stood = 0
+  for (const { corner, turn } of places.sort((a, b) => a.off - b.off || a.corner - b.corner)) {
+    const { preview: yard } = heldThere(rich, YARD, corner, turn)
+    if (!yard.ok) continue
+    if (yard.feeds.includes(id)) {
+      const worth = (drawsOf(yard.after) - had) * GUEST_M * PAYS_IN - yard.priceM
+      if (worth > most) { most = worth; top = { corner, turn, priceM: yard.priceM } }
+      feeds++
+    }
+    if (feeds >= WEIGHED || ++stood >= STOOD) break
+  }
+  return top
 }
 
 let next: { readonly of: FbPark; readonly park: FbPark | null } | null = null

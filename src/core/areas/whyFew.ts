@@ -63,6 +63,13 @@ function oneMore(isle: Isle, r: IsleReading): Loss<IsleWhy> | null {
   known.set(key, out)
   return out
 }
+/** What an animal lacks where it stands, and the guests each costs it. */
+export function lacksAt(a: AreaReading, pen: number): readonly { readonly why: PenLoss | 'loud' | 'far'; readonly guests: number }[] {
+  const row = a.pens.find((p) => p.pen === pen), p = a.site.pens.find((x) => x.pen.id === pen)
+  if (!row || !p) return []
+  const k = a.comfort * a.road, no = lacksOf(p, 3), g = row.guests * k
+  return [...(no ? [{ why: no.why, guests: no.whole === undefined ? g * no.share! : (no.whole / PEN.per) * k }] : []), ...(row.loud ? [{ why: 'loud' as const, guests: g * (1 / LOUD.penDraw - 1) }] : []), { why: 'far', guests: g * (1 / wordShare(row.walk) - 1) }]
+}
 /** `hurt`: people talk of somebody killed, and nobody is told then that a zone is too safe (isle-1, isle-3). */
 export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
   const r = readIsle(isle), out: Loss<IsleWhy>[] = []
@@ -76,12 +83,7 @@ export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
   }
   r.areas.forEach((a) => {
     const { id } = a.area, name = inWords(nameOf(a.area)), k = a.comfort * a.road, zone = goesTo({ area: id, kind: 'zone', id: 0 })
-    a.pens.forEach((row, j) => {
-      const p = a.site.pens[j]!, it = (why: IsleWhy, guests: number): void => { out.push({ why, guests, who: p.pen.name, to: goesTo({ area: id, kind: 'pen', id: row.pen }) }) }, no = lacksOf(p, 3), g = row.guests * k
-      if (no) it(no.why, no.whole === undefined ? g * no.share! : (no.whole / PEN.per) * k)
-      if (row.loud) it('loud', g * (1 / LOUD.penDraw - 1))
-      it('far', g * (1 / wordShare(row.walk) - 1))
-    })
+    a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: goesTo({ area: id, kind: 'pen', id: pen.id }) }) })
     out.push({ why: 'road', guests: a.wanted * (1 / a.road - 1), who: name, to: zone, tray: 'houses' }, ...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const } : {}) }]))
     if (a.ride?.crossings) out.push({ why: 'crossed', guests: Math.min(a.ride.wanted / Math.max(0.2, 1 - RIDE.crossing * a.ride.crossings), a.ride.saddles) * k - a.riders * k, to: goesTo({ area: id, kind: 'loop', id: 0 }) })
   })

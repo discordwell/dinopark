@@ -14,15 +14,19 @@ import { wayDown } from '../../ground/ways.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { HEIGHTS } from '../../data/ground.ts'
-import { fitsAt, groundAt, worldOf } from '../../ground/world.ts'
+import { fitsAt, groundAt, topAt, worldOf } from '../../ground/world.ts'
+import { zonesOn } from '../../areas/state.ts'
+import { roadNight } from '../../journey/road.ts'
+import { MANY_ISLES } from '../../testing/manyOfAKind.ts'
 import { atTheLastRoom } from '../../testing/lastRoom.ts'
 import { oneNight, stepNight } from '../../testing/oneNight.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { breachView } from '../../view/firstPersonView.ts'
 import { gateFrame } from '../gateWay.ts'
 import { wayOut } from '../power.ts'
-import { bigOneWalks } from './bigOneNight.ts'
-import { bigComesTo, bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
+import { bigOneWalks, wayOutWhole } from './bigOneNight.ts'
+import { BIG_BODY, bigComesTo, bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
+import { onFoot } from '../roomPlace.ts'
 
 const last = new Map<ReferenceParkName, BreachAct>()
 /** The night with the last all-clear given and he still below, its hunters out of it, `seconds` on. */
@@ -141,6 +145,61 @@ it('goes on from wherever it stands on its way', () => {
   expect(bigPasses(level, { x: 75.9, z: 297 }, { x: 87.9, z: 275.3 }, { x: 254, z: 300 })).toBeGreaterThan(100)
 })
 
+/** One whose own errand it is, at a place, and he stands there and does nothing; so many seconds on. */
+const with_ = (act: BreachAct, you: Vec2, headline: HeadlineState): BreachAct => ({ ...act, breach: { ...act.breach, opening: null, phase: 'crossing', armed: true, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...act.breach.player, at: { x: you.x, z: you.z }, feet: groundAt(act.level, you), underground: null, inside: null, stance: 'crouch' }, headline } })
+const goesOn = (from: BreachAct, seconds: number): HeadlineState => { let a = from; for (let i = 0; i < seconds * TICK_HZ; i++) a = stepNight(a, { ...IDLE_INPUT, crouch: true }).act; return a.breach.headline }
+
+// Island 217's last road, 2026-12-30: it ran on out of a stream's bed with him out of its sight, its feet as high as before, and stood two metres in the earth by the hut he hid in for the rest of the night.
+it('charging on without him before its eyes it treads the ground it comes to', () => {
+  const act = up(sounded('exposed')), { level } = act, you = act.breach.player.at, starts: { at: Vec2; y: number; facing: number }[] = []
+  for (let x = 60; x < 600; x += 2.3) for (let z = 60; z < 520 && starts.length < 6; z += 2.3) {
+    const at = { x, z }, y = groundAt(level, at)
+    if (y > -1.5 || distance(at, you) < 60 || starts.some((q) => distance(q.at, at) < 15) || bigComesTo(level, at) === null) continue
+    // Up the bank before it.
+    const facing = [0, 1, 2, 3].map((k) => (k * Math.PI) / 2).find((f) => [9, 12].every((m) => groundAt(level, { x: x - Math.sin(f) * m, z: z - Math.cos(f) * m }) > -0.4))
+    if (facing !== undefined) starts.push({ at, y, facing })
+  }
+  expect(starts.length).toBeGreaterThan(2)
+  for (const { at, y, facing } of starts) {
+    const tick = act.breach.tick, h = goesOn(with_(act, you, { phase: 'striking', at, feet: y, facing, hits: 0, unseenFor: 0, hunt: { leg: 'comes', sensors: 9, crossed: 9, since: tick, up: tick, rears: tick } }), 4)
+    expect(distance(h.at, at), `${at.x},${at.z}: it ran`).toBeGreaterThan(4)
+    expect(Math.min(...[groundAt(level, h.at), topAt(level, h.at)].map((g) => Math.abs(g - h.feet!))), `${at.x},${at.z}: metres off the ground`).toBeLessThan(0.7)
+  }
+})
+
+// The landing of island 204, 2026-12-30: for as long as he was within 45 m and the line to where it would go ran by him it found another way five times a second, stood 1.2 s for each, and so for half an hour, by his way to the gate.
+it.each(REFERENCE_PARK_NAMES)('only about, it does not stand by him who comes upon it: %s', (name) => {
+  const act = oneNight(name), { level } = act, stood: string[] = []
+  let asked = 0
+  wayOutWhole(level)
+  for (const { outside: you } of level.rooms!.flatMap((r) => r.pens).map(onFoot).slice(0, 4)) for (let k = 0; k < 8; k++) {
+    const its = bigComesTo(level, { x: you.x + Math.cos((k * Math.PI) / 4) * 30, z: you.z + Math.sin((k * Math.PI) / 4) * 30 })
+    if (its === null || distance(its, you) < 22) continue
+    asked++
+    const h = goesOn(with_(act, you, { phase: 'called', at: { x: its.x, z: its.z }, feet: its.y, facing: 0, unseenFor: 0, goal: { x: its.x, z: its.z }, hunt: { leg: 'about', sensors: 0, crossed: 0, since: act.breach.tick } }), 30)
+    if (distance(h.at, its) < 10) stood.push(`${its.x},${its.z} by ${you.x.toFixed(0)},${you.z.toFixed(0)}: ${distance(h.at, its).toFixed(1)} m in 30 s`)
+  }
+  expect(asked).toBeGreaterThan(4)
+  expect(stood).toEqual([])
+}, 120_000)
+
+// Island 108's last road, 2026-12-30: a step round a bridge's corner that goes one way only was counted in, its way broke off there, and it stood in the open for as long as he sat in his hut. On this road three places of 365 had such a way.
+it('has a way right to the gate from every place that is said to have one', () => {
+  const isle = MANY_ISLES[0]!, zones = zonesOn(isle), from = zones.find((z) => z.id === 'woods2@3,6')!
+  const { level } = roadNight({ seed: isle.seed * 16 + 3, zones, from: from.id, to: ['town'], late: 3, bad: [1], big: { species: 'tyrannosaurus' }, hunters: ['velociraptor'], wild: 'triceratops', strays: [] }, oneNight('compact'))
+  wayOutWhole(level)
+  const out = wayOut(level), gate = { x: out.x, z: out.z, y: groundAt(level, out) }, { min, max } = level.geometry.bounds, off: string[] = []
+  let asked = 0
+  for (let x = min.x + 6; x < max.x; x += 12) for (let z = min.z + 6; z < max.z; z += 12) {
+    const at = bigComesTo(level, { x, z }), way = at === null ? null : wayDown(level, at, gate, 0, BIG_BODY)
+    if (at === null || way === null) continue
+    asked++
+    if (distance(way.at(-1)!.at, gate) > 8) off.push(`${at.x},${at.z} breaks off at ${way.at(-1)!.at.x},${way.at(-1)!.at.z}`)
+  }
+  expect(asked).toBeGreaterThan(300)
+  expect(off).toEqual([])
+})
+
 // Exposed seeds 2 and 6, 2026-12-24: a charge left it with its shoulder in a footbridge's deck, every step was refused, and it stood under the hut he hid in for twenty minutes.
 it('goes on from under a footbridge, wherever its shoulder is in the deck', () => {
   const { level, breach } = sounded('exposed'), w = worldOf(level), out = wayOut(level)
@@ -151,12 +210,13 @@ it('goes on from under a footbridge, wherever its shoulder is in the deck', () =
     if (collidersIn(w.set, { min: { x: x - 1, z: z - 1 }, max: { x: x + 1, z: z + 1 } }, (c) => c.id.startsWith('deck:')).some((c) => signedDistance(c.shape, at).distance < HEIGHTS.moves)) stuck.push({ at, y })
   }
   expect(stuck.length).toBeGreaterThan(0)
-  for (const { at, y } of stuck) {
+  // At every pace it has: at that of its coming to meet him it was pushed back as far as it stepped, and trembled in a road's bridge before the hut he sat in for as long as he sat (island 52's last road, 2026-12-30).
+  for (const pace of new Set(Object.values(N.pace))) for (const { at, y } of stuck) {
     let h: HeadlineState = { ...breach.headline, phase: 'called', at, feet: y, facing: 0 }
     delete (h as { way?: unknown }).way
     // The farthest it comes: its way may lead back over that bridge.
     let far = 0
-    for (let i = 0; i < 8 * TICK_HZ; i++) { h = bigGoes(level, h, out, 5, 1000 + i); far = Math.max(far, distance(h.at, at)) }
-    expect(far, `${at.x},${at.z}`).toBeGreaterThan(5)
+    for (let i = 0; i < 12 * TICK_HZ; i++) { h = bigGoes(level, h, out, pace, 1000 + i); far = Math.max(far, distance(h.at, at)) }
+    expect(far, `${at.x},${at.z} at ${pace} m/s`).toBeGreaterThan(5)
   }
 })

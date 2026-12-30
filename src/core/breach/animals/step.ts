@@ -48,7 +48,7 @@ import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment, onFoot, within } from '../roomPlace.ts'
 import { trainPlace } from './alongside.ts'
 import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
@@ -1251,13 +1251,16 @@ const lettingBe = (a: Actor): boolean => {
   const { role } = SPECIES[a.kind as keyof typeof SPECIES].breach
   return (a.shoves ?? 0) >= LETS_BE.shoves && !(role.kind === 'large' && role.attack === 'hunt')
 }
-/** Out of his way to the pen's gate and of the way from its hatch to that, no farther than it need; and there it stands and looks at him. */
+/** Out of his way to the pen's gate and of the way to that from where he comes up in it (its round door, or in a stall the area's own way in), no farther than it need; and there it stands and looks at him. */
 function standsAside(t: Tick, a: Actor, pen: PenNight): Actor {
-  const { penned: _p, searchAt: _s, ...bare } = a, { half, wide } = trunkOf(a.kind)!, f = { x: -exact.sin(a.facing), z: -exact.cos(a.facing) }, gate = pen.gate.inside
+  const { penned: _p, searchAt: _s, ...bare } = a, { half, wide } = trunkOf(a.kind)!, f = { x: -exact.sin(a.facing), z: -exact.cos(a.facing) }, gate = onFoot(pen).inside
+  const { stall } = pen, from = (stall === undefined ? undefined : t.level.rooms?.flatMap((r) => r.ways).find((w) => w.own !== undefined && within(w.door.at, stall))?.door.at) ?? pen.gate.inside
   const body = [-half, 0, half].map((m) => ({ x: a.at.x + f.x * m, z: a.at.z + f.z * m }))
-  const free = body.every((p) => [t.player.at, pen.gate.inside].every((from) => distance(p, nearestOnSegment(p, from, gate)) >= wide + LETS_BE.clear))
-  // Not the corner farthest from the hatch: the gate may be in it.
-  const off = (p: Vec2): number => distance(p, nearestOnSegment(p, pen.gate.inside, gate)), far = pen.keeps!.ring.reduce((x, p) => (off(p) > off(x) ? p : x)), moved = free || distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
+  const free = body.every((p) => [t.player.at, from].every((q) => distance(p, nearestOnSegment(p, q, gate)) >= wide + LETS_BE.clear))
+  // Not the corner farthest from there: the gate may be in it.
+  const off = (p: Vec2): number => distance(p, nearestOnSegment(p, from, gate)), side = (p: Vec2): boolean => (gate.x - from.x) * (p.z - from.z) - (gate.z - from.z) * (p.x - from.x) > 0
+  // A stall's floor is solid to the grid, and it walks straight there: to a corner across the lid it got no step, pressed against the hatch, and stood on that for good (the stables of night 107, 2026-12-30). To one on its own side of his way, then.
+  const all = pen.keeps!.ring, own = pen.stall === undefined ? all : all.filter((p) => side(p) === side(a.at)), far = (own.length > 0 ? own : all).reduce((x, p) => (off(p) > off(x) ? p : x)), moved = free || distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
   const stands = distance(moved.at, a.at) < 1e-3
   return { ...moved, mode: 'home', timer: 0, ...(stands ? { facing: yawTo(a.at, t.player.at) } : {}), penned: stands ? 'listens' : 'walks' }
 }
@@ -1692,7 +1695,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
     ? { ...bigGoes(t.level, h, goal, speed, t.input.tick as number), hits, unseenFor }
     : seen
     ? { ...h, hits, ...walkPoint(t, h.at, goal, speed), unseenFor }
-    : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
+    : { ...h, hits, ...runsOn(t, h, speed), unseenFor }
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   // R182 (1): near you with its growl gone stale (a long charge), it growls again before it may bite.
   const growled = t.growls && near && !fresh(t, framedMoved) ? told(t, 'headline', framedMoved) : framedMoved
@@ -1714,6 +1717,15 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const hurts = (t.input.landing ?? 'hurts') === 'hurts'
   t.events.push({ kind: 'strikeEnd', why: hurts ? 'hurt' : 'member' })
   return goHome(moved, ticksAfter(t, BIG_ONE.restSeconds))
+}
+
+/**
+ * On along its line, him out of its sight; on a night with heights its feet with it. They stayed as high as where it had lost him: out of a stream's bed it came to stand two metres in the earth of the bank, where no way begins, and stood
+ * there by the hut he hid in for the rest of the night (island 217's last road, 2026-12-30).
+ */
+function runsOn(t: Tick, h: HeadlineState, speed: number): Pick<HeadlineState, 'at' | 'feet'> {
+  const at = ahead(t, h.at, h.facing, speed)
+  return bigByNet(t.level) ? { at, feet: landed(worldOf(t.level), at, spotOf(t.level, h).y, TICK_SECONDS) } : { at }
 }
 
 /** 422: it stops before him, rears and roars, and that is no shove. */

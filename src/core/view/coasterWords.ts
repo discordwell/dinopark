@@ -27,6 +27,7 @@ export const COASTER_TILES = {
   turn: 'R: turn the train around',
   get turnPaper() { return `${KEY.turn}: turn the coaster` },
   paper: (m: string): string => `blueprint, ${m}`,
+  from: (m: number): string => `from $${m}M`,
   /** One that was taken apart in the zoo and sent: it stands again for nothing. */
   pieces: 'packed, free',
 } as const

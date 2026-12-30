@@ -27,7 +27,7 @@ import { jeepGateCells, rangeNight, starvesIn } from '../../core/areas/range.ts'
 import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { billsM, leaseShareOf } from '../../core/areas/day.ts'
-import { areaName, areaOf, inWords, waysOn, type Area, type Isle, type Range } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, nameOf, waysOn, type Area, type Isle, type Range } from '../../core/areas/state.ts'
 import { placeOnIsle } from '../../core/journey/place.ts'
 import { USE, type Use } from '../../core/data/squares.ts'
 import { TOWER_ICON } from '../builder/towerIcon.ts'
@@ -78,6 +78,7 @@ import { PLACE } from '../../core/view/runWords.ts'
 import { emptyCard, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, roomsHtml } from './hostUi.ts'
 import { MONEY_CSS, createMoneyTable } from './moneyTable.ts'
+import type { LosesNow } from './losesSays.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_WORDS } from './townPost.ts'
@@ -85,6 +86,7 @@ import { ANIMAL_NOTE, ANIMAL_PLURAL, FLYERS_LIMIT, FLYERS_SAY, HUNT_REST, HUNT_S
 import type { RideReading } from '../../core/areas/ride.ts'
 import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
+import { COASTER_CARD } from '../../core/view/coasterWords.ts'
 
 export type Tab = Exclude<OwnShelf, 'loop'> | 'garden' | 'rides'
 /** The tab on which lies what an ask is about: the riding trail lies with the other rides. */
@@ -192,6 +194,8 @@ export interface UiModel {
   readonly young: YoungUse
   /** What would give the hotel whose card is open more to look out on. */
   readonly views: readonly ViewHelp[]
+  /** Why a thing loses money, and what helps (losesSays.ts); null for one that does not. */
+  readonly loses: (t: Holding) => LosesNow | null
   /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
   readonly party: PartyRow | null
   /** One more resort, as the hotel manager offers it (hostUi.ts). */
@@ -353,6 +357,9 @@ export function faceOf(t: Tool, isle: Isle): Face | null {
   const house = areaOf(isle, t.from)?.site.buildings.find((b) => b.id === t.id)
   return house ? FACE[house.kind === 'station' ? 'station' : 'yard'] : null
 }
+/** Before its price in the hand: one of his own by its name, everything else by its tile's. */
+export const nameOfHeld = (t: Tool, isle: Isle): string =>
+  t.kind === 'pen' ? names(t.species) : t.kind === 'crate' ? isle.crates.find((c) => c.key === t.key)?.name ?? '' : t.kind === 'range' ? 'Field' : (t.kind === 'move' && areaOf(isle, t.from)?.site.pens.find((p) => p.id === t.id)?.name) || (faceOf(t, isle)?.[1] ?? '')
 /** So many zones have their names on them from far; of more, only the one under the pointer. */
 const NAMED_FROM_FAR = 7
 /** Pixels from the window's top that a sign of two lines needs over its foot. */
@@ -569,7 +576,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
   const drawTools = (m: UiModel): void => {
     if (!m.isle.crates.length) slots = []
-    const shut = (m.whole && !m.opens) || m.looking !== null
+    // At every height: from far out the sign on the bar was lit, and nothing came till one was near (jobs-4, 2026-12-30). Whether a sign is open is the bar's to say (bar/style.ts).
+    const shut = m.looking !== null
     hidden(tools, shut)
     if (shut) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
@@ -656,14 +664,18 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const rideRows = (a: AreaReading): string => {
     const r = a.ride!
     // How many the animals carry is said while it is they that hold the number down.
-    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : 'Nothing to see'}</div>${r.crossings ? `<div class="bad">${SAY.crossed(r.crossings, Math.round(Math.min(0.8, RIDE.crossing * r.crossings) * 100))}</div>` : ''}`
+    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="bad">${SAY.crossed(r.crossings, Math.round(Math.min(0.8, RIDE.crossing * r.crossings) * 100))}</div>` : ''}`
   }
 
   const drawAcct = (m: UiModel): void => {
     hidden(acct, !acctOpen)
     ASIDE.wide = acctOpen ? acct.offsetWidth + 8 : 0
     if (!acctOpen) return
-    set(acct, table.draw(m.isle, m.reading))
+    // Written anew it stays where he has scrolled it.
+    const { scrollTop = 0 } = acct.querySelector('.rows') ?? {}
+    set(acct, table.draw(m.isle, m.reading, m.loses))
+    const rows = acct.querySelector('.rows')
+    if (rows && rows.scrollTop !== scrollTop) rows.scrollTop = scrollTop
   }
 
   /**
@@ -673,7 +685,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawJust = (m: UiModel): void => {
     // With something in the hand its place here, and the way it is turned: beside the list and not in it, where they stood past its end and nobody saw them (2026-12-28).
     // From over the whole island there is only the way to another zone.
-    if (m.tool && (TURNED.has(m.tool.kind) || m.tool.kind === 'tower') && (!tools.hidden || (m.whole && m.room))) {
+    if (m.tool && (TURNED.has(m.tool.kind) || m.tool.kind === 'tower') && (m.whole ? m.room : !tools.hidden)) {
       setNow = m.justSet?.key ?? null
       hidden(just, false)
       just.classList.add('held')
@@ -849,7 +861,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (r) {
           place(r.resort.corner, r.resort.side)
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="Hotel" aria-label="Name" spellcheck="false">${x}</div><div class="n">${Math.round((r.rooms * m.reading.guests) / Math.max(1, m.reading.rooms))} of ${r.beds} rooms taken, $${r.roomM.toFixed(2)}M each</div>` +
-            roomsHtml(m.isle, a, r) +
+            roomsHtml(m.isle, a, r) + ((l) => (l ? `<div class="bad">${esc(l.says)}</div>` : ''))(m.loses({ area: a.area.id, kind: 'resort', id: i.id })) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>` + viewHelpsHtml(m.views, m.isle.cashM) +
             (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
         }
@@ -901,7 +913,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         // Beside all of the trail: it lay over half of it.
         const xs = a.area.ride!.map((c) => c % 30), ys = a.area.ride!.map((c) => Math.floor(c / 30)), x0 = Math.min(...xs), y0 = Math.min(...ys)
         place(y0 * 30 + x0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1)
-        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
+        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div><div class="good">${esc(COASTER_CARD.open)} &#10003;</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
       } else if (i.kind === 'building') {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {

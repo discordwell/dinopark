@@ -19,7 +19,7 @@ import { gapHalf, gateFrame, gateParted } from './gateWay.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { HEIGHTS } from '../data/ground.ts'
-import { groundAt, inTheWay, isEdge, worldOf } from '../ground/world.ts'
+import { floorAt, groundAt, inTheWay, isEdge, worldOf } from '../ground/world.ts'
 import { stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
 import { IGNORING } from './animals/step.ts'
@@ -154,9 +154,11 @@ function quietBehind(b: BreachState): BreachState {
   }
 }
 
+/** What he stands on at `p` in these steps of his, his feet as high as `before`: the planks of a footbridge too. A brook runs under some gates, and his last steps were in its bed (a zone's of island 1031, 2026-12-30). */
+const footAt = (level: BreachLevel, p: Vec2, before: PlayerState): number => floorAt(worldOf(level), p, before.feet ?? groundAt(level, before.at))
 /** Whether something stands at `p` out there: the visitor centre, a rock; not the gate he has come out by, nor the edge of the site. */
-const stands = (level: BreachLevel, p: Vec2): boolean => {
-  const y = groundAt(level, p), r = PLAYER.radius
+const stands = (level: BreachLevel, p: Vec2, before: PlayerState): boolean => {
+  const y = footAt(level, p, before), r = PLAYER.radius
   return collidersIn(worldOf(level).set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove && c.lets !== 'person' && !isEdge(c) && !/^(way:gate|seen:way:gate|site)[:#]/.test(c.id) && inTheWay(c, y, HEIGHTS.you.stand)).some((c) => signedDistance(c.shape, p).distance < r)
 }
 
@@ -177,8 +179,8 @@ export function goesOn(level: BreachLevel, way: Pick<WayLevel, 'town'>, before: 
   const half = to > -TOWN_GATE.gap.deep ? Math.max(0, Math.min(TOWN_GATE.gap.half - 0.5, gapHalf(parted))) : Math.max(free.road.half, Math.abs(was.across))
   const aside = Math.max(-half, Math.min(half, across))
   const ways = to > -TOWN_GATE.gap.deep ? [] : [[aside, to], [was.across, to], [aside, was.out]].map(([a, o]) => fromGateFrame(way, a!, o!))
-  const at = to > -TOWN_GATE.gap.deep ? fromGateFrame(way, aside, to) : (ways.find((p) => !stands(level, p)) ?? (stands(level, before.at) ? ways[0]! : before.at))
-  return { ...body, at, inside: null, underground: null, ...(level.heights === undefined ? {} : { feet: groundAt(level, at) }), ...stooped(before, s.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
+  const at = to > -TOWN_GATE.gap.deep ? fromGateFrame(way, aside, to) : (ways.find((p) => !stands(level, p, before)) ?? (stands(level, before.at, before) ? ways[0]! : before.at))
+  return { ...body, at, inside: null, underground: null, ...(level.heights === undefined ? {} : { feet: footAt(level, at, before) }), ...stooped(before, s.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
 }
 
 /**

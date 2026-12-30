@@ -60,8 +60,7 @@ import { backNow } from '../../core/running/back.ts'
 import { towerNeed } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, heldThere, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
-import { tunnelFeeds } from '../../core/frontback/serves.ts'
-import { yardForHand, type YardSpot } from '../../core/view/yardSpot.ts'
+import { yardForHand, yardToFeed, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
@@ -157,7 +156,7 @@ import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { HEDGE_NEED, PLATE } from '../../core/view/gardenWords.ts'
 import { bareOfPlate } from '../../core/frontback/scenery.ts'
-import { HEDGE_VIEW, createGardenHand } from './gardenHand.ts'
+import { HEDGE_VIEW, WAY_VIEW, createGardenHand } from './gardenHand.ts'
 import { besidePanel, createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
@@ -302,6 +301,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const gain = (before: FbPark, after: FbPark): number => drawsOf(after) - drawsOf(before)
   /** The hand turns what it holds to the way that works best at a spot, until the player turns it. */
   const turnsItself = (): boolean => held !== null && turned !== held
+  /** The hungry one the yard in his hand is for. */
+  let yardFor: { readonly held: Held; readonly pen: number } | null = null
+  /** Where that yard feeds it. */
+  const yardPlace = (park: FbPark): YardSpot | null => (held !== null && yardFor?.held === held ? yardToFeed(park, yardFor.pen) : null)
+  /** The way round it takes by itself on a square: on that place the one that feeds it. */
+  const itsTurn = (park: FbPark, of: Held, cell: number): Turn => { const y = yardPlace(park); return y && heldCorner(park, of, cell, y.turn) === y.corner ? y.turn : bestTurn(park, of, cell, turn, gain) }
   let inspecting: number | null = null
   /** Where the button went down last, on the plan. */
   let pressedAt: { readonly x: number; readonly z: number } | null = null
@@ -625,7 +630,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const park = parkNow()
       // Drawn for this square: a click that came with no move before it is at its own place, not where the pointer was (zoo-1, zoo-3).
       const pictured = shown !== null && shown.cell === cell && shown.hand === handKey(held, turn) ? shown : null
-      if (turnsItself() && !pictured) turn = bestTurn(park, held, cell, turn, gain)
+      if (turnsItself() && !pictured) turn = itsTurn(park, held, cell)
       const drawn = pictured ? pictured.corner : heldCorner(park, held, cell, turn)
       const action = heldAction(heldThere(park, held, drawn, turn).held, drawn, turn)
       const through = penClickedThrough({ ...run.park, cashM: cashOf(run) }, held, action, cell)
@@ -789,8 +794,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
-    // A tunnel where one would feed it: a click on its pen lays it.
-    feeds(pen) { if (!tunnelFeeds(run.park, pen)) return void takesYard(); inspecting = null; tab = 'garden'; garden.hold('tunnel') },
+    digs(to) { if (to.map((id) => doAct({ type: 'tunnel', id })).includes(true)) sound?.play('ui.place') },
+    feeds(pen, by) { if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; leadsTo(garden.digsTo(pen), WAY_VIEW) },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
@@ -840,9 +845,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     screen.shift(dx, dy)
   }
   /** The map to the gold squares he is asked to fill, them in its middle; it stays where it is as long as it is near enough and all of them are in sight. */
-  function leadsTo(places: readonly { readonly x: number; readonly z: number }[]): void {
-    if (!places.length || (screen.half() <= HEDGE_VIEW && places.every((p) => { const at = screen.pageOf(p.x, p.z); return inSight(at, roomNow()) && !screen.covered(at.x, at.y) }))) return
-    screen.look(places.reduce((n, p) => n + p.x, 0) / places.length, places.reduce((n, p) => n + p.z, 0) / places.length, stepFor(HEDGE_VIEW))
+  function leadsTo(places: readonly { readonly x: number; readonly z: number }[], most = HEDGE_VIEW): void {
+    if (!places.length || (screen.half() <= most && places.every((p) => { const at = screen.pageOf(p.x, p.z); return inSight(at, roomNow()) && !screen.covered(at.x, at.y) }))) return
+    screen.look(places.reduce((n, p) => n + p.x, 0) / places.length, places.reduce((n, p) => n + p.z, 0) / places.length, stepFor(most))
   }
   /** On the town's last day the ride that goes last has one of his on its front all day. */
   const faceNow = (): { readonly ride: number; readonly species: SpeciesId } | null => { const d = lastDayNow(run), p = d?.face == null ? undefined : penById(run.park, d.face); return d && d.ride !== null && p ? { ride: d.ride, species: p.species } : null }
@@ -983,7 +988,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.close()
       look(Number(key))
       if (how === 'move') inspecting = Number(key)
-      else takesYard()
+      else takesYard(Number(key))
     },
     closes(shut) { if (take({ tick: run.tick, kind: 'storm', shut })) sound?.play('ui.click') },
     station() { rides.close(); takes({ type: 'building', kind: 'station' }) },
@@ -998,8 +1003,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (part.type === 'pen') turn = goodSpot(run.park, part.species)?.turn ?? turn
     sound?.play('ui.pick', 0.7)
   }
-  /** A keeper yard for a hungry one: from the Threat list, and from its card. */
-  const takesYard = (): void => takes({ type: 'building', kind: 'yard' })
+  /** A keeper yard for a hungry one: from the Threat list, and from its card. The gold is where it feeds that one, whatever the assistant would have first. */
+  const takesYard = (pen: number): void => {
+    takes({ type: 'building', kind: 'yard' })
+    yardFor = { held: held!, pen }
+    const at = yardPlace(run.park)
+    if (at) leadsTo((squareCells(at.corner, BUILDING_SIDE) ?? []).map(cellCentre), WAY_VIEW)
+  }
   /** What wants to be seen and has not taken the view with it: whoever is out, or is named by THREAT while its card is open. An eye at the window's edge points there, and a click on it goes there. */
   const seenEdge = createGoldEdge({ overlay, pageOf: (x, z) => screen.pageOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y) }, { colour: '#ed4034', icon: SEEN_EDGE })
   let leansAt = 0
@@ -1591,7 +1601,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (at !== builtUnder) builtUnder = null
     const hover = builtUnder === null ? at : null
     const park = parkNow()
-    if (free && held && hover !== null && turnsItself()) turn = bestTurn(park, held, hover, turn, gain)
+    if (free && held && hover !== null && turnsItself()) turn = itsTurn(park, held, hover)
     const base = fbFrame(park, { held: free ? held : null, turn, hover })
     // While something still fits nobody needs more land: the sign by the field says that it is for sale.
     const need: Need = base.need.kind === 'land' && roomLeft(park) ? { kind: 'open' } : base.need
@@ -1602,7 +1612,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const kind = held?.kind === 'part' && held.part.type === 'pen' ? held.part.species : null
     // For whoever does as well without it the gold is there when he asks (R407).
     own.hand(free && held ? JSON.stringify(held) : null, asks)
-    const golden = own.shows(), gold = kind ? goodSpot(park, kind) : null
+    const golden = own.shows(), gold = kind ? goodSpot(park, kind) : null, fedFrom = yardPlace(park)
     const unfed = kind !== null && held !== null && hasKeepers(park) && gold?.fed === false && litFor(park, held, TURNS).near.length === 0
     const tower = held || spoken.quiet ? null : towerNeed(park, need, screenAdvice(park).click)
     /** His one need in words (R328): what the purse alone brings is not said again for some days, and then the day's own count stands there. */
@@ -1633,7 +1643,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         const hinted = p.part.type === 'pen' ? (golden && (p.hinted || more?.species === p.part.species)) || p.fullM !== null || meant?.species === p.part.species : p.hinted || (unfed && p.part.kind === 'yard')
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
-      ...(kind ? { suggested: golden && gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : {}),
+      ...(kind ? { suggested: golden && gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : fedFrom ? { suggested: squareCells(fedFrom.corner, BUILDING_SIDE) ?? [] } : {}),
       line: words,
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
@@ -1737,7 +1747,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     else if (line) over_.hand(line.rows, line.foot ?? null, line.at, line.left, null, line.asks, line.works)
     else {
       // The gold square stays in sight while its lines speak of it (the whole zoo by hand: they lay over it).
-      const goldAt = inHand && golden && gold?.fed && gold.corner !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(gold.corner) + i! * inHand.side) * M, (yOf(gold.corner) + j! * inHand.side) * M)) : []
+      const goldOn = golden && gold?.fed ? gold.corner : fedFrom?.corner, goldAt = inHand && goldOn !== undefined && goldOn !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(goldOn) + i! * inHand.side) * M, (yOf(goldOn) + j! * inHand.side) * M)) : []
       const seen = goldAt.flatMap((p) => p ?? [])
       const goldBox = seen.length === 4 ? { x0: Math.min(...seen.map((p) => p.x)), y0: Math.min(...seen.map((p) => p.y)), x1: Math.max(...seen.map((p) => p.x)), y1: Math.max(...seen.map((p) => p.y)) } : null
       over_.hand(inHand ? handSays(run, park, inHand, turnsItself(), golden, yardNow(park, inHand)) : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)

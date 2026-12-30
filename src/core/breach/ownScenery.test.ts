@@ -95,7 +95,9 @@ test('a night among his things goes on', () => {
 test('nobody falls in anywhere beside his garden and cannot walk out', () => {
   for (const seed of [9, 14, 16]) {
     const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
-    expect(ownOpened(level).traps).toEqual([])
+    const { traps } = ownOpened(level)
+    expect(traps.filter((t) => t.lost === undefined), 'holds him').toEqual([])
+    expect(traps.map((t) => t.lost), 'not come to').toEqual([])
     // A few of his things, and no more, are down for it.
     const { pieces } = level.own!
     expect(pieces.filter((p) => p.broken).length).toBeLessThan(pieces.length / 12)

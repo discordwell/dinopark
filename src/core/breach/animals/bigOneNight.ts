@@ -377,7 +377,9 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       // On its way and you have come to stand in it: another way. It never walks up to you while it is only about.
       const atYou = !there && distance(h.at, you) < N.about.clearMetres && passesWithin(h.at, h.goal!, you) < distance(h.at, you) - 3
       if (!there && !atYou && tick - (hunt.since as number) <= ticks(8)) return h
-      const about = (spot: Vec2 | null): HeadlineState => (spot === null ? { ...h, goal: h.at, hunt: { ...hunt, since: b.tick } } : errand(h, b, 'about', spot, { ...kept(hunt), ...(hunt.retry === undefined ? {} : { retry: hunt.retry }) }))
+      // Another way as it walks is no new errand: it does not stand to find it. Thinking anew five times a second and setting out 1.2 s after each, it stood ten metres off his way to the gate for as long as he was within
+      // 45 m and the line to where it would go ran by him (the landing of island 204, half an hour; 2026-12-30).
+      const about = (spot: Vec2 | null): HeadlineState => (spot === null ? { ...h, goal: h.at, hunt: { ...hunt, since: b.tick } } : errand(h, b, 'about', spot, { ...kept(hunt), ...(hunt.retry === undefined ? {} : { retry: hunt.retry }), ...(atYou && hunt.sets !== undefined ? { sets: hunt.sets } : {}) }))
       const lurk = lurkingPlace(level, b)
       if (lurk !== null && passesWithin(h.at, lurk, you) >= Math.min(N.about.clearMetres, distance(h.at, you) - 1)) return distance(h.at, lurk) <= ARRIVED * 2 || (h.goal !== undefined && distance(h.goal, lurk) === 0 && !there) ? h : about(lurk)
       const gap = distance(h.at, you)

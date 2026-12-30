@@ -12,9 +12,11 @@ import { landingZoo } from '../areas/zoo.ts'
 import { LETS_BE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
+import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
+import { within } from './roomPlace.ts'
 import { layLeg } from '../journey/legs.ts'
+import { firstWith, legInto } from '../testing/isleWith.ts'
 import { tickOf } from '../ids.ts'
 
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), GRAZERS = ['diplodocus', 'stegosaurus', 'triceratops']
@@ -68,4 +70,28 @@ describe('a great grazer in its own pen', () => {
     }
     expect(twice).toBeGreaterThan(0)
   }, 120_000)
+
+  // Night 107's stables, 2026-12-30: it had put him aside twice at the hatch of its stall, and stood pressed against that for twenty-five minutes, for the corner it was to go to lay behind it.
+  it('that lets him be in its stall goes off the lid, whatever side of it it stands at', () => {
+    const { act, z, k, a, lid } = firstWith(1, (n) => {
+      let act: BreachAct
+      try { act = legInto(playIsle(n, landingZoo(n), 'sensible', 14).isle, 'stables', 2).act } catch { return null }
+      const found = act.level.rooms!.flatMap((room, z) => room.pens.map((h, k) => ({ h, z, k, a: act.breach.actors.find((x) => x.pen === h.pen && x.pack === null && GRAZERS.includes(x.kind)), lid: room.ways.find((w) => w.own !== undefined && h.stall !== undefined && within(w.door.at, h.stall))?.door }))).find(({ h, a, lid }) => lid !== undefined && h.fence === 'whole' && a !== undefined)
+      return found === undefined ? null : { act, ...found, a: found.a!, lid: found.lid! }
+    })
+    const { level, breach: b } = act, front = add(lid.at, scale(sub(lid.before, lid.at), 2.6 / distance(lid.before, lid.at))), stays: string[] = []
+    let asked = 0
+    for (let i = 0; i < 16; i++) {
+      const at = { x: lid.at.x + Math.cos((i * Math.PI) / 8) * 1.35, z: lid.at.z + Math.sin((i * Math.PI) / 8) * 1.35 }
+      if (distance(at, front) < 2 || !fitsAt(worldOf(level), at, groundAt(level, at), 0.3, 1.5)) continue
+      asked++
+      let now: BreachAct = { ...act, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(600), rooms: { ...b.rooms!, zones: b.rooms!.zones.map((q, j) => (j !== z ? q : { ...q, risen: q.risen.map((t, m) => (m === k ? tickOf(1) : t)) })) }, actors: b.actors.map((x) => (x.id === a.id ? { ...x, at, feet: groundAt(level, at), mode: 'home' as const, shoves: LETS_BE.shoves } : { ...x, mode: 'dead' as const })), player: { ...b.player, at: front, feet: groundAt(level, front), underground: null, inside: null, stance: 'walk' } } as BreachState }
+      for (let t = 0; t < 24 * TICK_HZ; t++) { const n = advanceBreach(now, IDLE_INPUT); if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over'); now = n.state }
+      // Off it, and come to stand there: it does not tread on the spot between two corners either.
+      const it = now.breach.actors[a.id]!, off = distance(it.at, lid.at)
+      if (off < 3.5 || it.penned !== 'listens') stays.push(`${i * 22.5} degrees: ${it.penned} ${off.toFixed(1)} m from the lid`)
+    }
+    expect(asked).toBeGreaterThan(5)
+    expect(stays).toEqual([])
+  }, 240_000)
 })
