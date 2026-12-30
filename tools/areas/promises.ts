@@ -7,7 +7,7 @@
  *        an arrow or is a button, and changes nothing on the page. A line is pressed with nothing open and with the inbox open.
  * why    Whatever is less than it could be, at which of its signs is no reason told? Of an animal with fewer stars than can be had, or hungry: its card, its tab "Pen", its stars on the card, its sign in the park, its row in the Guests
  *        window. Of a house with empty rooms: its card. Of everything grey: what the pointer says of it.
- * laid   One of each thing that can be laid is laid with the mouse: how many pictures after the click most of its ground is bare, with neither the plan from his hand nor the thing on it, and when the thing itself stands. --keep=DIR keeps the pictures.
+ * laid   One of each thing that can be laid is laid with the mouse, a third of them in each game (--every: all; --things=hedge,trail: those): how many pictures after the click most of its ground is bare, with neither the plan from his hand nor the thing on it, and when the thing itself stands. --keep=DIR keeps the pictures.
  */
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -334,7 +334,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   // Of the animals two are enough, and what is laid in several presses is asked for by hand (tools/areas/hands.ts far, loop).
   let animals = 0
   await draws(false)
-  const some = flag('things', '').toLowerCase().split(',').filter(Boolean), wanted = tiles.filter((t) => (t.sign !== 'animals' || t.leaf === 'page:range' || animals++ < 2) && (some.length === 0 || some.some((w) => t.name.toLowerCase().includes(w))))
+  const some = flag('things', '').toLowerCase().split(',').filter(Boolean), wanted = tiles.filter((t) => (t.sign !== 'animals' || t.leaf === 'page:range' || animals++ < 2) && (some.length === 0 || some.some((w) => t.name.toLowerCase().includes(w)))).filter((_, i) => some.length > 0 || args.includes('--every') || i % 3 === Number(third) % 3)
   for (const t of wanted) {
     await bare(); await rich(); await view(t.sign === 'garden' ? 90 : 170)
     let set = false
