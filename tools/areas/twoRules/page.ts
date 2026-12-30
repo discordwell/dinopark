@@ -60,8 +60,9 @@ export interface Priced { readonly at: number; readonly key: string; readonly sa
 /** Every button of `within` that has a sum on it. */
 export const pricedIn = (page: Page, within: string, all = false): Promise<Priced[]> => page.evaluate(([sel, every]) => [...document.querySelectorAll<HTMLElement>(sel as string)].flatMap((box) => [...box.querySelectorAll<HTMLElement>('button')]).flatMap((b, at) => {
   const box = b.getBoundingClientRect(), after = getComputedStyle(b, '::after').content, says = `${b.innerText.replace(/\s+/g, ' ').trim()} ${/^"/.test(after) ? after.slice(1, -1) : ''}`.trim()
+  // A price it was marked down from is none any more.
   if (!box.width || (!every && !/\$[\d.,]+\s*[MK]/.test(says))) return []
-  return [{ at, key: JSON.stringify({ ...b.dataset }), says, name: (b.querySelector('b, span')?.textContent ?? says).trim().slice(0, 30), price: (b.querySelector('.pr, .price, .num, s + span')?.textContent ?? says).trim(), grey: b.getAttribute('aria-disabled') === 'true' || (b as HTMLButtonElement).disabled, asks: b.dataset.asks !== undefined || b.dataset.sure !== undefined }]
+  return [{ at, key: JSON.stringify({ ...b.dataset }), says, name: (b.querySelector('b, span')?.textContent ?? says).trim().slice(0, 30), price: ((of) => { const now = of?.cloneNode(true) as HTMLElement | undefined; for (const old of now?.querySelectorAll('s') ?? []) old.remove(); return now?.textContent ?? says })(b.querySelector('.pr, .price, .num')).trim(), grey: b.getAttribute('aria-disabled') === 'true' || (b as HTMLButtonElement).disabled, asks: b.dataset.asks !== undefined || b.dataset.sure !== undefined }]
 }), [within, all] as const)
 /** A press with the mouse, as he makes it, on the first of these that can be seen: brought into its list's window, and the button held while the page draws. False where there is none. `key`: the one with these data. */
 export async function press({ page, step }: Pick<Asked, 'page' | 'step'>, sel: string, key?: string): Promise<boolean> {
