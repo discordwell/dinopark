@@ -643,11 +643,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'flyer': return toThing({ area: to.area, kind: 'net', id: 0 })
       case 'empty': { const at = emptyMid(to.area, to.id); setActive(to.area); putDown(); staying = asked = null; if (at) glideTo({ ...at, half: FOUND * 1.9 }, 1.1); inspect = { kind: 'empty', id: to.id }; return sound('ui.card', 0.7) }
       case 'zone': return enter(to.area)
-      case 'tab': return uiDoes.tab(to.tab)
+      case 'tab': return opensTray(to.tab)
       case 'money': return hud.toMoney()
       case 'threat': if (!threatens.isOpen()) threatens.toggle()
     }
   }
+  /** The tray itself, open: that its page was turned to was not to be seen while it was shut. */
+  const opensTray = (t: Tab): void => { putDown(); inspect = asked = null; if (tab !== t) uiDoes.tab(t); page.turns(t) }
   /** To a field, with its window open. */
   const toField = (area: HeartId, range: number): void => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } }
   const wishSaid = new Map<HeartId, number>()
@@ -665,12 +667,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Asked for, it is said now, whoever is speaking.
     line$ = null
     sayWish(h, true)
-    if (!w || !at) return
+    if (!w) return
     if (active !== h || looking || view.half > WHOLE_FROM) enter(h)
     putDown()
     inspect = asked = null
+    // Where nothing that stands here now would do it, the thing itself says what is missing.
+    if (!at) { opensTray(w.id === 'tower' ? 'build' : 'animals'); if (w.id === 'tower') hold({ kind: 'tower' }); return }
     const next = at.on === 'tower' ? at.tower : null, to = next?.with?.act
-    if (at.on === 'shelf') { tab = tabOfShelf(at.shelf); if (at.tile === 'loop') hold({ kind: 'loop' }) }
+    if (at.on === 'shelf') { opensTray(tabOfShelf(at.shelf)); if (at.tile === 'loop') hold({ kind: 'loop' }) }
+    else if (at.on === 'resort') toThing({ area: h, kind: 'resort', id: at.resort })
     else if (at.on === 'range') inspect = { kind: 'range', id: at.range }
     else if (at.on === 'pen') find(h, at.pen)
     else if (!next!.with) find(h, next!.pen!)
