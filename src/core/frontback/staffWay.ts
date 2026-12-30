@@ -12,7 +12,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { KIND, N, TURNS, cellOf, isLane, keepersAt, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
 import { across, laidOn, spotAt } from './pieces.ts'
 import { habitatPlan, landmarkAt, mirroredIn, type Point } from '../data/habitatPlan.ts'
-import { sin } from '../geom/exactMath.ts'
+import { hypot2, sin, square } from '../geom/exactMath.ts'
 import { hash } from '../land/ground.ts'
 import { growthOf } from './growth.ts'
 import { glassCells } from './tunnel.ts'
@@ -80,12 +80,12 @@ const TAKEN = { trees: 11, rack: 8, stone: 7 } as const
 /** Whether a grate at (x, z), metres from the pen's own corner, would lie clear of what the pen has: its water, its trees, its stone and its rack. */
 function clearIn(p: FbPen, x: number, z: number): boolean {
   const id = Math.abs(p.id) % 252, plan = habitatPlan(p.species, id % 3), unit = (sideOf(p) * M) / 100, half = GRATE.half / unit, v = z / unit, u = mirroredIn(id) > 0 ? x / unit : 100 - x / unit
-  const off = ([a, b]: Point, r: number, at = u): boolean => Math.hypot(at - a, v - b) > r + half
+  const off = ([a, b]: Point, r: number, at = u): boolean => hypot2(at - a, v - b) > r + half
   if (!off(landmarkAt(unit), TAKEN.rack, x / unit) || !off(plan.stone, TAKEN.stone) || !off(plan.food, TAKEN.rack) || !plan.stands.every((s) => off(s, TAKEN.trees))) return false
   // As the bank is drawn, the shore with it.
   return plan.water.every(([cx, cz, w, d, bend, slope]) => {
     const pad = half + 4, t = Math.max(-1, Math.min(1, (u - cx) / w)), mid = cz + slope * t + bend * sin(t * 3.1), steep = (Math.abs(slope) + Math.abs(bend) * 3.1) / w
-    return ((u - cx) / (1.075 * w + pad)) ** 2 + ((v - mid) / (1.075 * d + pad * (1 + steep))) ** 2 >= 1
+    return square((u - cx) / (1.075 * w + pad)) + square((v - mid) / (1.075 * d + pad * (1 + steep))) >= 1
   })
 }
 const grated = new WeakMap<FbPark, readonly Grate[]>()
@@ -120,7 +120,7 @@ function gratesOf(park: FbPark): readonly Grate[] {
     const cells = (squareCells(p.corner, sideOf(p)) ?? []).filter((c) => isBelow(park, c) && !glass.has(c) && !middleSpots(c).some((s) => laid.has(s)))
     if (!cells.length) continue
     const door = p.tunnel ? keepersDoor(park, p).at : null, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, lie: Grate[] = []
-    const fits = cells.flatMap((c) => [-1, 0, 1].map((k) => ({ g: at(c, k * GRATE.off), by: roll(c, 4 + k) }))).filter(({ g }) => (!door || Math.hypot(g.x - door.x, g.z - door.z) >= GRATE.door) && clearIn(p, g.x - x0, g.z - z0)).sort((a, b) => a.by - b.by)
+    const fits = cells.flatMap((c) => [-1, 0, 1].map((k) => ({ g: at(c, k * GRATE.off), by: roll(c, 4 + k) }))).filter(({ g }) => (!door || hypot2(g.x - door.x, g.z - door.z) >= GRATE.door) && clearIn(p, g.x - x0, g.z - z0)).sort((a, b) => a.by - b.by)
     for (const { g } of fits) if (lie.length < (sideOf(p) >= GRATE.large ? 2 : 1) && lie.every((o) => far(o.cell, g.cell) >= GRATE.apart)) lie.push(g)
     out.push(...lie)
   }
