@@ -92,7 +92,8 @@ if (wants('window')) {
   await page.close()
 }
 if (wants('hand')) {
-  const page = await opened(both.park, { x: 20, y: 8 }, 5)
+  // The yard's arch and the glass roofs in sight beside the pen that is held.
+  const page = await opened(both.park, { x: 16.5, y: 9.5 }, 7)
   await page.locator('[data-b="sign:animals"]').first().evaluate((b) => (b as HTMLElement).click())
   await step(page)
   await page.locator('[data-action="hold"][data-id*="stegosaurus"]').first().evaluate((b) => (b as HTMLElement).click())
