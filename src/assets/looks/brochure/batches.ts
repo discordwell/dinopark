@@ -4,10 +4,12 @@ import type { AssetInstance } from '../../../contract/assets.ts'
 /** Pass detached roots in world space. Identical keys must have the same geometry and
  * visibility. Guest torsos share by cut and limbs by joint. Both take their ink at batch creation.
  * Keep the sources until disposal, call update after posing. */
+/** Nowhere: a copy put there is a point, and draws nothing. */
+const NOWHERE = new T.Matrix4().makeScale(0, 0, 0)
 export function batchCopies(copies: readonly { key: string; asset: AssetInstance }[]) {
   const root = new T.Group()
-  const parts = new Map<string, T.Mesh[]>()
-  for (const { key, asset } of copies) {
+  const parts = new Map<string, T.Mesh[]>(), owners = new Map<string, number[]>()
+  for (const [copy, { key, asset }] of copies.entries()) {
     let index = 0
     asset.root.traverseVisible((node) => {
       if (!(node instanceof T.Mesh)) return
@@ -15,11 +17,12 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
       const group = parts.get(part) ?? []
       group.push(node)
       parts.set(part, group)
+      owners.set(part, [...(owners.get(part) ?? []), copy])
     })
   }
   const matrix = new T.Matrix4()
   const folded = new T.Color(0, 0, 0), flushed = new T.Color(1, 0, 0)
-  const batches = Array.from(parts.values(), (sources) => {
+  const batches = Array.from(parts, ([part, sources]) => {
     const { geometry, material } = sources[0]!
     const count = sources.reduce((n, part) => n + (part instanceof T.InstancedMesh ? part.count : 1), 0)
     const mesh = new T.InstancedMesh(geometry, material, count)
@@ -29,13 +32,24 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
         mesh.setColorAt(i, new T.Color().setHex(source.userData.skin, T.LinearSRGBColorSpace))
     })
     root.add(mesh)
-    return { mesh, sources }
+    return { mesh, sources, of: owners.get(part)! }
   })
-  function update() {
-    for (const { asset } of copies) asset.root.updateMatrixWorld(true)
-    for (const { mesh, sources } of batches) {
-      let i = 0
-      for (const part of sources) {
+  /** Of each copy: it is where its asset is, it has just been put nowhere, or it was there already. */
+  const HERE = 0, GOES = 1, GONE = 2, state = new Uint8Array(copies.length)
+  /** `unseen`: the copies nobody can see now, which are put nowhere and cost nothing till they can be. Left out, all are drawn, and the card's library is told how far they reach. */
+  function update(unseen?: (copy: number) => boolean) {
+    for (let k = 0; k < copies.length; k++) {
+      if (unseen?.(k)) state[k] = state[k] === HERE ? GOES : GONE
+      else { state[k] = HERE; copies[k]!.asset.root.updateMatrixWorld(true) }
+    }
+    const none = unseen !== undefined && state.every((is) => is !== HERE)
+    for (const { mesh, sources, of } of batches) {
+      let i = 0, changed = false
+      for (let s = 0; s < sources.length; s++) {
+        const part = sources[s]!, is = state[of[s]!]!, many = part instanceof T.InstancedMesh ? part.count : 1
+        if (is === GONE) { i += many; continue }
+        changed = true
+        if (is === GOES) { for (let j = 0; j < many; j++) mesh.setMatrixAt(i++, NOWHERE); continue }
         if (part instanceof T.InstancedMesh) {
           for (let j = 0; j < part.count; j++) {
             part.getMatrixAt(j, matrix)
@@ -50,7 +64,11 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
           mesh.setMatrixAt(i++, part.matrixWorld)
         }
       }
-      refresh(mesh)
+      // Whoever says who is unseen has looked already. With nobody to be seen there is nothing to draw; but it stays among what is visible, for a shadow is cut from that.
+      mesh.frustumCulled = unseen === undefined
+      mesh.layers.mask = none ? 0 : 1
+      if (unseen === undefined) refresh(mesh)
+      else if (changed) mesh.instanceMatrix.needsUpdate = true
     }
   }
   update()

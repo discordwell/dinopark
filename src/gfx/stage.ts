@@ -1,5 +1,6 @@
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Camera } from 'three'
 import { compiled } from './compiled.ts'
+import { byProgram } from './order.ts'
 
 export const SKY = 0xa9c8e8
 const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
@@ -37,6 +38,7 @@ export function createStage(): Stage {
   // A stencil buffer for the builder's projected shadows, which mark each patch of ground once.
   const renderer = new WebGLRenderer({ antialias: true, stencil: true })
   renderer.shadowMap.enabled = true
+  renderer.setOpaqueSort(byProgram)
   document.body.append(renderer.domElement)
   // Right-click on the view is not the browser's: no menu over the park or the night.
   renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault())

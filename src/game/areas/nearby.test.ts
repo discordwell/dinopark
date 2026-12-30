@@ -58,6 +58,26 @@ describe('as he goes over a line and back', () => {
   })
 })
 
+describe('one behind him', () => {
+  it('takes its turn as those far off do, till he is so near that somebody of it could stand in his way', () => {
+    const way = walks(() => false)
+    way.forEach((w, i) => {
+      if (i === 0) return
+      expect(w.all.filter((z) => z.at && z.metres >= ROUND.touch).length).toBeLessThanOrEqual(1)
+      for (const z of w.all) if (z.metres < ROUND.touch) expect(z.at, `${z.id} at ${z.metres.toFixed(1)} m`).not.toBeNull()
+    })
+  })
+  it('is drawn in the very picture he turns round to it in, with all the seconds it waited', () => {
+    const TURNS = 1500, way = walks((_, i) => i >= TURNS), there = way[TURNS]!.all.filter((z) => z.metres < ROUND.near)
+    expect(there.length).toBeGreaterThan(0)
+    for (const z of there) {
+      let owed = FRAME.seconds
+      for (let k = TURNS - 1; way[k]!.all.find((q) => q.id === z.id)?.at === null; k--) owed += FRAME.seconds
+      expect(z.at?.seconds, z.id).toBeCloseTo(owed, 9)
+    }
+  })
+})
+
 describe('one that comes to stand there', () => {
   it('does so far off, or while he looks another way', () => {
     for (const looks of [true, false]) {
