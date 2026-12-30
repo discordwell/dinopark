@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-30T19:00Z.** Live: candidate 320. **Rides say what they cost and when they are open.** The coaster's card says "from $18M", its rings show where the track will point, and the hand offers no station from which no track goes on. A trail says in which zone there is nothing to see. **Lists and cards keep still:** a card opens at its top and stays put while the view glides, Escape shuts a window with its table. In the zoo too a message leads to the animal it names. **One fault no longer stops the page:** the next picture is drawn whatever happens in this one.
+
 **From home, 2026-12-30T17:12Z.** Live: candidate 319. **A frozen page.** With a gondola in the hand, one station set near the edge of your land and the pointer over the land next door, the whole page stood still for good. Mended.
 
 **From home, 2026-12-30T16:11Z.** Live: candidate 318. **Why it loses money, and what helps.** A row of the money table that loses says the reason and the cure, and a press leads to it: "Takes guests from Tilly: same kind. Move Frank to Cliffs: +$1.4M a month". Losers are red and counted, each zone's rows add up. **Staff areas in view:** the line on the card offers the tunnels that clear them, with the price; one press lays them. A message leads to whom it names. A list keeps its order while it is open. The coaster's card says "from" what a small one costs, and its rings show where the track will point.
