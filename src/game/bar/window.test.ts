@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Rect } from '../builder/boxPlace.ts'
 import { BAR_CSS, BAR_HIGH, NARROW, NEWS_HIGH, WINDOW } from './style.ts'
-import { STANDS_OUT, WINDOW_CSS, besideIt } from './window.ts'
+import { STANDS_OUT, WINDOW_CSS, besideIt, createHold } from './window.ts'
 
 // The alarm lay over an animal's Move and Sell in a small window: the rule for it stood in the sheet that comes first, and lost to the plain one (2026-12-29).
 it('keeps a window\'s foot clear of the news where that lies on the bar: the last word on it, in the order the sheets are laid', () => {
@@ -19,6 +19,20 @@ it('keeps the ground of a button that stands out while the pointer is on it', ()
 const PAGE: Rect = { left: 8, top: 8, right: 1272, bottom: 748 }, { wide: W, high: H } = WINDOW
 const box = (x: number, y: number, side: number): Rect => ({ left: x, top: y, right: x + side, bottom: y + side })
 const lies = (at: { readonly x: number; readonly y: number }, of: Rect): boolean => at.x < of.right && at.x + W > of.left && at.y < of.bottom && at.y + H > of.top
+
+// Player a of 2026-12-30: the last fence bought, the Threat window was shorter, and the press on its "?" hit the land.
+it('keeps the head of a window that stands on the bar where it is while the pointer is over it, or over the ground it left', () => {
+  const FOOT = 740, high = (h: number, top = FOOT - h): Rect => ({ left: 500, right: 800, top, bottom: top + h }), hold = createHold()
+  expect(hold.at({ x: 400, y: 600 }, high(400), FOOT)).toBeNull()
+  // Over its last row, which goes; on the way up to its head; and over the head.
+  expect(hold.at({ x: 600, y: 700 }, high(400), FOOT)).toBe(340)
+  expect(hold.at({ x: 600, y: 700 }, high(220), FOOT)).toBe(340)
+  expect(hold.at({ x: 600, y: 650 }, high(220, 340), FOOT)).toBe(340)
+  expect(hold.at({ x: 780, y: 350 }, high(220, 340), FOOT)).toBe(340)
+  // It never reaches over the bar, however much it says then.
+  expect(hold.at({ x: 780, y: 350 }, high(460, 340), FOOT)).toBe(280)
+  expect(hold.at({ x: 100, y: 100 }, high(220, 340), FOOT)).toBeNull()
+})
 
 describe('where a window opens', () => {
   it('never lies over the thing it speaks of while a side of it has room, and is always whole on the page', () => {
