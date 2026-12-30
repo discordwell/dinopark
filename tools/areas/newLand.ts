@@ -227,7 +227,7 @@ await driveBuild(3000, async (page, url) => {
       for (let n = 0; n < 9; n++) { await page.mouse.wheel(0, 300); await step(0.1) }
       await step(1.5)
       await over(await plot(middle))
-      const far = await inHand(), lit = await words('.chip.here'), room = await words('.ar .just')
+      const far = await inHand(), lit = await words('.chip.here'), room = i === 0 ? await bestOne() : await words('.ar .just')
       says(name.test(far), `${there}: from over the island "${far}", signs "${lit}", beside the list "${room}" (near it said "${near.slice(0, 90)}")`)
       await over(await plot(wild))
       const wilds = await inHand()
@@ -342,10 +342,12 @@ await driveBuild(3000, async (page, url) => {
     const p = await spot(here.id, bare), before = (await isle()).areas[0]!.site.decor?.length ?? 0
     await click(p)
     const stood = (await isle()).areas[0]!.site.decor?.length ?? 0
+    const cash = (await isle()).cashM
     await takes('take')
     await click(p)
-    const now = (await isle()).areas[0]!.site.decor?.length ?? 0, rises = await words('.ar .float')
-    says(stood === before + 1 && now === before && !/Nothing/.test(await inHand()) && /\+\$/.test(rises), `a piece taken away where it was set down (${before}, ${stood}, ${now}): the hand says "${await inHand()}", and "${rises}" rises`)
+    // One that came along with an animal was free, and nothing comes back for it.
+    const now = (await isle()).areas[0]!.site.decor?.length ?? 0, rises = await words('.ar .float'), paid = (await isle()).cashM > cash + 0.01
+    says(stood === before + 1 && now === before && !/Nothing/.test(await inHand()) && /\+\$/.test(rises) === paid, `a piece taken away where it was set down (${before}, ${stood}, ${now}): the hand says "${await inHand()}", ${paid ? `and "${rises}" rises` : `it was free, and "${rises}" rises`}`)
     await shot('tray-3-taken')
     await over({ x: p.x + 160, y: p.y + 60 })
     says(/Nothing/.test(await inHand()), `farther on it says "${await inHand()}"`)
