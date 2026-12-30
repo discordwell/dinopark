@@ -72,7 +72,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { Group, type Object3D } from 'three'
 import type { Stage } from '../../gfx/stage.ts'
 import { eachFrame } from '../tech/frames.ts'
-import { firstNamed } from '../../core/view/nameAt.ts'
+import { firstNamed, trayNamed } from '../../core/view/nameAt.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
@@ -1185,7 +1185,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     sound: (name, volume) => sound?.play(name, volume),
     // "Bruno's first star." and the like: to him (b 21 of the fourth jobs, 2026-12-30, which was on the island).
-    names(text) { const p = control || !building() ? undefined : firstNamed(text, run.park.pens, (x) => x.name); return p ? () => hudDoes.why(String(p.id)) : null },
+    names(text) {
+      const tray = control || !building() ? null : trayNamed(text), p = tray || control || !building() ? undefined : firstNamed(text, run.park.pens, (x) => x.name)
+      return tray ? () => { barDoes.clears(); page.turns(tray) } : p ? () => hudDoes.why(String(p.id)) : null
+    },
     inbox: { kept: options.inbox ?? null, keep: (text) => options.onInbox?.(text) },
   }
   const tunnelView = showTunnels(run.seed)
@@ -1644,7 +1647,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? closingSays(run, told) : needSays()
     const toPaper = pageAsks(run) && words === paperWord(), wanted = words === keepersWord() ? toYard : toPaper ? () => paper.open() : null
     if (toPaper && !run.page!.of) paperStood += seconds
-    const leads = wanted ? null : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
+    // "Buy a stegosaurus: +108 guests" is what is said where he has no need of anything, and leads to that one as well.
+    const buys = more && words !== '' && words === shortOf(run, more) ? { cells: [], pen: null, tab: 'animals' as const, species: more.species } : null
+    const leads = wanted ? null : free && !held && buys ? buys : free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
     const wordAsked = wanted && free && !held ? { cells: [], there: wanted, bare: true as const } : null
     const frame: FbFrame = {
       ...base,
@@ -1743,7 +1748,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     drawnLast = {
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { tunnels: tunnelView.on() || garden.holding() === 'tunnel', panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, folkCard.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), piece: pieceNow(), tower: park.round >= TOWER.round ? { on: towering, priceM: TOWER.priceM[0] } : null, rings: towering ? platforms(park, up) : null, keepers: seen.keepers, play: folk.swings(seen.play), life, arriving: true, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(yardGround?.all ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.4 })), ...(yardGround?.grazers ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.24 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...(free && frame.hand ? yardMarks(park, frame.hand) : []), ...(asTried(park) === park ? [] : tried!.lays.map((cell) => ({ cell, ...LAID }))), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
+      running: { tunnels: tunnelView.on() || garden.holding() === 'tunnel', panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, folkCard.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), piece: pieceNow(), tower: park.round >= TOWER.round ? { on: towering, priceM: TOWER.priceM[0] } : null, rings: towering ? platforms(park, up) : null, keepers: seen.keepers, play: folk.swings(seen.play), life, arriving: true, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(yardGround?.all ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.4 })), ...(yardGround?.grazers ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.24 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...(free && frame.hand ? yardMarks(park, frame.hand) : []), ...(asTried(park) === park ? [] : tried!.lays.map((cell) => ({ cell, ...LAID }))), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) { tab = leads.tab; page.turns(leads.tab) } if (leads.species) return takes({ type: 'pen', species: leads.species, fence: 'wire' }); if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
     }
     screen.draw(drawnLast, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).

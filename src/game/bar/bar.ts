@@ -570,7 +570,8 @@ function createPage(overlay: HTMLElement): BarPage {
     instruct(line: AdvisorLine & { readonly go?: (() => void) | null; readonly close?: () => void; readonly waits?: boolean }, act_) {
       own.tell(line.close && line.text ? { text: line.text, waits: line.waits === true, close: line.close } : null)
       if (own.text() !== null) return
-      const go = act_ ?? line.go ?? undefined, was = next?.news.text === line.text
+      // What it names, where it does not say itself what it leads to.
+      const go = act_ ?? line.go ?? host?.names?.(line.text) ?? undefined, was = next?.news.text === line.text
       next = { news: { text: line.text, face: faces.neutral, ...(go ? { go } : {}) }, since: was ? next!.since : time }
     },
     react(text, seconds, delay = 0) { answer = text === '' ? null : { text, from: time + delay, till: time + delay + seconds } },

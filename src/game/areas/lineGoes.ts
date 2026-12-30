@@ -6,7 +6,7 @@ import { livingIn } from '../../core/areas/roamers.ts'
 import { inWords, nameOf, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { emptyPens } from '../../core/frontback/left.ts'
-import { firstNamed, nameAt } from '../../core/view/nameAt.ts'
+import { firstNamed, nameAt, trayNamed } from '../../core/view/nameAt.ts'
 
 export type LineGoes =
   | { readonly to: 'pen' | 'flyer' | 'empty'; readonly area: HeartId; readonly id: number }
@@ -18,7 +18,7 @@ export type LineGoes =
 
 /** A tray or a window that a line names; and what one builds. */
 const PLACES: readonly (readonly [RegExp, LineGoes])[] = [
-  [/\bClick the shield\b/, { to: 'threat' }], [/\b(under|[Ss]ee) Rides\b/, { to: 'tab', tab: 'rides' }], [/\bunder Garden\b/, { to: 'tab', tab: 'garden' }], [/\bunder Money\b/, { to: 'money' }],
+  [/\bClick the shield\b/, { to: 'threat' }], [/\bunder Money\b/, { to: 'money' }],
   [/^Build an? /, { to: 'tab', tab: 'build' }],
 ]
 const BUILDS = /\bbuild (a|another) (hotel|keeper yard|security station|nursery)\b/i
@@ -27,6 +27,8 @@ const BUILDS = /\bbuild (a|another) (hotel|keeper yard|security station|nursery)
 export function lineGoes(isle: Isle, text: string): LineGoes | null {
   const place = PLACES.find(([says]) => says.test(text))
   if (place) return place[1]
+  const tray = trayNamed(text)
+  if (tray) return { to: 'tab', tab: tray }
   const named: readonly (readonly [string, LineGoes])[] = [
     ...isle.areas.flatMap((a) => [
       ...livingIn(a).map((p) => [p.name, { to: 'pen', area: a.id, id: p.id }] as const), ...(a.brood?.young ?? []).map((y) => [y.name, { to: 'young', area: a.id, id: y.key }] as const),
