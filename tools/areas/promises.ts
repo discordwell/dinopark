@@ -27,7 +27,7 @@ import { mostStars } from '../../src/core/view/whyGuests.ts'
 import type { newsLines as Said } from '../../src/game/bar/newsLines.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
-import { driveBuild } from '../drive.ts'
+import { driveBuild, stillPage } from '../drive.ts'
 
 type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks }
 type Game = 'zoo' | 'isle'
@@ -46,12 +46,8 @@ async function one(ask: Ask, game: Game, seed: number): Promise<void> {
     // The page as large as a player's and drawn coarsely: a picture of the ground takes a machine without a graphics card longer than everything else, and only the third question looks at any.
     const page = await from.context().browser()!.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: ask === 'laid' ? 0.5 : 0.2 }), t0 = Date.now()
     page.setDefaultTimeout(60_000)
-    // Nothing is drawn while `__still` is set: a machine without a graphics card takes up to a second for each picture, and the words need none.
-    await page.addInitScript((still) => {
-      const w = window as unknown as { __still: boolean }, gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => void>
-      w.__still = still
-      for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const draws = gl[k]!; gl[k] = function (...a) { if (!w.__still) draws.apply(this, a) } }
-    }, ask !== 'laid')
+    // The words need no picture; only the third question looks at any.
+    await page.addInitScript(stillPage, ask !== 'laid')
     page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
     await page.goto(url(game === 'isle' ? `index.html?areas=1&headless=1&seed=${seed}&days=${flag('days', '11')}` : `index.html?day=1&played=careful&headless=1&escape=none&seed=${seed}&days=${flag('days', String(seed % 3 === 1 ? 1 : 3 + (seed % 6)))}`))
     await page.waitForFunction(() => ((window as Hooked).__areas ?? (window as Hooked).__run) !== undefined)
