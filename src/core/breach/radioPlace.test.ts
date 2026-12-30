@@ -91,21 +91,24 @@ it('the landing of an island where a rock or a trunk of his land lies where it s
 
 /** The landing of an island whose step lies in a thicket, and the radio with it: how it is laid, and as a night of writing 5 has it. */
 let inLeaves: { readonly cut: NonNullable<ReturnType<typeof cutJourney>>; readonly how: Laying } | undefined
-const thicket = (): NonNullable<typeof inLeaves> => (inLeaves ??= firstWith(28, (n) => {
+const thicket = (): NonNullable<typeof inLeaves> => (inLeaves ??= firstWith(4, (n) => {
   const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 0.8 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
-  if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.kind === 'thicket' && distance(p, blindly(cut.act)) < p.radius)) return null
+  if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.kind === 'thicket' && distance(p, blindly(cut.act)) < p.radius - 1)) return null
   return { cut, how: layingOf(isle, cut.act.journey!) }
 }))
 const landing = ({ cut, how }: NonNullable<typeof inLeaves>, more: Partial<Laying> = {}): BreachAct => ({ ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: { ...how, ...more } }), journey: cut.act.journey! })
-/** From how many of sixteen places eight metres round it he sees it, a metre over the ground. */
-const seenFrom = ({ level }: BreachAct): number => { const { radio } = level.way!.airfield; return Array.from({ length: 16 }, (_, k) => add(radio, { x: 8 * Math.cos((k * Math.PI) / 8), z: 8 * Math.sin((k * Math.PI) / 8) })).filter((p) => openBetween(level, p, radio, 1)).length }
+/** From how many of seven places eight metres before it he sees it, on the side the step lies on from the pad, whence he comes: to either hand the wrecks stand. */
+const seenFrom = ({ level }: BreachAct): number => {
+  const { radio, at: pad } = level.way!.airfield, step = cellCentreWorld(level.strongpointStep, level.cellWorldMetres), out = Math.atan2(step.z - pad.z, step.x - pad.x)
+  return [-45, -30, -15, 0, 15, 30, 45].map((a) => out + (a * Math.PI) / 180).filter((a) => openBetween(level, add(radio, { x: 8 * Math.cos(a), z: 8 * Math.sin(a) }), radio, 1)).length
+}
 
 // Decided 2026-12-30: he must see it. On 11 landings of 400 it stood in leaves higher than a man.
 it('one where a thicket higher than a man stands on it: it stands beside the leaves, in sight; a night left there before has it where it was', () => {
   const act = landing(thicket()), before = landing(thicket(), { laidBy: 5 })
   expect(before.level.way!.airfield.radio).toEqual(blindly(before))
-  expect(seenFrom(before)).toBeLessThan(4)
-  expect(seenFrom(act)).toBeGreaterThan(5)
+  expect(seenFrom(before)).toBe(0)
+  expect(seenFrom(act)).toBeGreaterThan(4)
   expect(distance(act.level.way!.airfield.radio, blindly(act))).toBeLessThan(12)
   // The thicket stands as by day.
   expect(act.level.land!.stands.filter((s) => s.kind === 'thicket').length).toBe(before.level.land!.stands.filter((s) => s.kind === 'thicket').length)

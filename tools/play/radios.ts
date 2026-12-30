@@ -5,7 +5,7 @@
  *   node tools/play/radios.ts zoos 1-40 [--prints]      the zoos by themselves (the test page's `day=run`), two players, plain and with lines, each furnished too
  *
  * A line for each night in which something is amiss: `SHUT` he comes nowhere from where he begins; `HELD` ground he gets on to and not off; `LOST` the radio is not come to; `MUTE` it is, and his hand does not press it; `HIDDEN` it is
- * seen from fewer than four of sixteen places eight metres round it.
+ * seen from fewer than four of seven places eight metres before it, on the side the step lies on from the pad.
  * `--prints`: in place of that every night's radio and ground, and the prints of what is laid along his ways, one line each, for two versions to be held against each other; `BARE`: the thicket gave way to it.
  */
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
@@ -21,6 +21,7 @@ import { usableOf } from '../../src/core/breach/usable.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
 import { openBetween } from '../../src/core/ground/sight.ts'
 import { printOf } from '../../src/core/save.ts'
 import { nodeCentre, netOf } from '../../src/core/ground/ways.ts'
@@ -48,8 +49,9 @@ function ask(name: string, laid: BreachAct): void {
   if (ground < 2000) { sum.nights++; sum.shut++; console.log(`SHUT ${name}: he comes to ${(ground / 4).toFixed(0)} m2 from where he begins`); return }
   const act = armed(laid), { level } = act, radio = level.way!.airfield.radio, shut = shutOff(level), lost = shut.lost.some((g) => g.name === 'the radio')
   sum.nights++
-  const from8 = Array.from({ length: 16 }, (_, k) => ({ x: radio.x + 8 * Math.cos((k * Math.PI) / 8), z: radio.z + 8 * Math.sin((k * Math.PI) / 8) })).filter((p) => openBetween(level, p, radio, 1)).length
-  if (from8 < 4) { sum.hidden++; console.log(`HIDDEN ${name}: radio ${radio.x.toFixed(0)},${radio.z.toFixed(0)}, seen from ${from8} of 16`) }
+  const pad = level.way!.airfield.at, step = cellCentreWorld(level.strongpointStep, level.cellWorldMetres), out = Math.atan2(step.z - pad.z, step.x - pad.x)
+  const from8 = [-45, -30, -15, 0, 15, 30, 45].map((a) => out + (a * Math.PI) / 180).filter((a) => openBetween(level, { x: radio.x + 8 * Math.cos(a), z: radio.z + 8 * Math.sin(a) }, radio, 1)).length
+  if (from8 < 4) { sum.hidden++; console.log(`HIDDEN ${name}: radio ${radio.x.toFixed(0)},${radio.z.toFixed(0)}, seen from ${from8} of 7`) }
   if (shut.held.length > 0) { sum.held++; console.log(`HELD ${name}: ${shut.held.map((h) => `${h.square.toFixed(1)} m2 at ${h.at.x.toFixed(0)},${h.at.z.toFixed(0)}: ${h.through()}`).join('; ')}`) }
   // His hand on it: from the nearest places he comes to, turned to it, E.
   const net = netOf(level), { seen } = walksOf(level), near: { d: number; at: Vec2 & { y: number } }[] = []
