@@ -15,6 +15,9 @@ import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { fitsAt, groundAt, topAt, worldOf } from '../../ground/world.ts'
+import { zonesOn } from '../../areas/state.ts'
+import { roadNight } from '../../journey/road.ts'
+import { MANY_ISLES } from '../../testing/manyOfAKind.ts'
 import { atTheLastRoom } from '../../testing/lastRoom.ts'
 import { oneNight, stepNight } from '../../testing/oneNight.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../testing/referenceParks.ts'
@@ -22,7 +25,7 @@ import { breachView } from '../../view/firstPersonView.ts'
 import { gateFrame } from '../gateWay.ts'
 import { wayOut } from '../power.ts'
 import { bigOneWalks, wayOutWhole } from './bigOneNight.ts'
-import { bigComesTo, bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
+import { BIG_BODY, bigComesTo, bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
 
 const last = new Map<ReferenceParkName, BreachAct>()
 /** The night with the last all-clear given and he still below, its hunters out of it, `seconds` on. */
@@ -177,6 +180,23 @@ it.each(REFERENCE_PARK_NAMES)('only about, it does not stand by him who comes up
   expect(asked).toBeGreaterThan(4)
   expect(stood).toEqual([])
 }, 120_000)
+
+// Island 108's last road, 2026-12-30: a step round a bridge's corner that goes one way only was counted in, its way broke off there, and it stood in the open for as long as he sat in his hut. On this road three places of 365 had such a way.
+it('has a way right to the gate from every place that is said to have one', () => {
+  const isle = MANY_ISLES[0]!, zones = zonesOn(isle), from = zones.find((z) => z.id === 'woods2@3,6')!
+  const { level } = roadNight({ seed: isle.seed * 16 + 3, zones, from: from.id, to: ['town'], late: 3, bad: [1], big: { species: 'tyrannosaurus' }, hunters: ['velociraptor'], wild: 'triceratops', strays: [] }, oneNight('compact'))
+  wayOutWhole(level)
+  const out = wayOut(level), gate = { x: out.x, z: out.z, y: groundAt(level, out) }, { min, max } = level.geometry.bounds, off: string[] = []
+  let asked = 0
+  for (let x = min.x + 6; x < max.x; x += 12) for (let z = min.z + 6; z < max.z; z += 12) {
+    const at = bigComesTo(level, { x, z }), way = at === null ? null : wayDown(level, at, gate, 0, BIG_BODY)
+    if (at === null || way === null) continue
+    asked++
+    if (distance(way.at(-1)!.at, gate) > 8) off.push(`${at.x},${at.z} breaks off at ${way.at(-1)!.at.x},${way.at(-1)!.at.z}`)
+  }
+  expect(asked).toBeGreaterThan(300)
+  expect(off).toEqual([])
+})
 
 // Exposed seeds 2 and 6, 2026-12-24: a charge left it with its shoulder in a footbridge's deck, every step was refused, and it stood under the hut he hid in for twenty minutes.
 it('goes on from under a footbridge, wherever its shoulder is in the deck', () => {
