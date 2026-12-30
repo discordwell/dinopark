@@ -3,14 +3,14 @@
  * in `detail()` and `dots()` for whoever draws. No word of it is on the page and no rule of the game hears of it. Off until it is started, and then everything is drawn: so with the tools, which start it only
  * when they are asked to (`&even=1`).
  */
-import { EVEN, begins, interrupted, next, restOf, type Even, type Rest } from './decide.ts'
+import { EVEN, begins, halts, interrupted, next, restOf, type Even, type Rest } from './decide.ts'
 import { DETAIL, DOTS, LEVERS, type Detail, type Where } from './levers.ts'
 
 const KEY = 'dinopark.even'
 /** Seconds without a change after which where it stands is kept for the next time. */
 const RESTS = 5
-/** A picture in so many is timed on the card; an answer under so many ms is none (some cards say nothing by it); and a gap longer than this, ms, and so many times the one before, is a halt and no picture. */
-const TIMED = 3, NONE = 0.05, HALT = 1000, TIMES = 4
+/** A picture in so many is timed on the card; an answer under so many ms is none (some cards say nothing by it). */
+const TIMED = 3, NONE = 0.05
 
 const saysMs = (ms: number): number | null => (ms > NONE ? ms : null)
 interface Card { begins(): void; ends(): void; /** Ms the last that is known took. */ last(): number | null }
@@ -45,7 +45,7 @@ const all = new Map<Where, Even>(), hears = new Set<() => void>()
 /** Another number of dots is wanted from the next picture on: the browser clears the canvas for it, so it is asked for in the very task that draws again, or a black one is seen between. */
 let redotted = false
 const redot = (): void => { redotted = false; for (const fn of hears) fn() }
-let last = -1, before = 0, soon = -1, asked = -1, tick = 0, began = -1, gap = 0, changed = 0, saved = '', card: Card | null = null, tasks: MessageChannel | null = null, rest: Kept['rest'] = {}, frame = 0
+let last = -1, lately: readonly number[] = [], soon = -1, asked = -1, tick = 0, began = -1, gap = 0, changed = 0, saved = '', card: Card | null = null, tasks: MessageChannel | null = null, rest: Kept['rest'] = {}, frame = 0
 
 const now = (): Even => { let e = all.get(where); if (!e) all.set(where, (e = begins(LEVERS[where], rest[where] ?? null))); return e }
 function told(e: Even): void {
@@ -83,10 +83,10 @@ export const evenly = {
     const every = e.every * e.screen
     if (last >= 0 && e.every > 1 && at < soon - e.screen * 0.4) return false
     soon = at - soon > every ? at + every : soon + every
-    const since = at - last, halt = last < 0 || (since > HALT && since > before * TIMES)
+    const since = at - last, halt = last < 0 || halts(since, lately)
     gap = halt ? 0 : since
     if (halt) evenly.interrupt()
-    before = since
+    lately = last < 0 ? [] : [...lately.slice(1 - EVEN.lately), since]
     last = at
     began = performance.now()
     frame++

@@ -56,6 +56,8 @@ export const EVEN = {
   late: 1.4, trouble: 0.12, well: 0.03,
   /** A window: seconds, and pictures at the least; and where they are so few that this would take too long, so many seconds and so few. */
   window: 0.75, least: 8, long: 2.5, few: 3,
+  /** A gap longer than this, ms, and so many times the longest of the last so many, is a halt and no picture. */
+  halt: 1000, halts: 4, lately: 6,
   /** Pictures left out after a change, or as many as come in so many seconds. */
   settle: 10, settles: 1.2,
   /** The share of a picture's time a side may fill: more, and it is that side that is late; what a step down goes for; what a step up may come to; and less than what is no matter at all. */
@@ -85,6 +87,9 @@ export const restOf = ({ page, card, pace }: Even): Rest => ({ page, card, pace 
 
 /** Something happened that says nothing of this computer: a tab he left, a cut, a part being fetched; and for so many seconds nothing does. */
 export const interrupted = (e: Even, seconds = 0): Even => ({ ...e, seen: [], skip: EVEN.settle, skips: e.clock + EVEN.settles, deaf: Math.max(e.deaf, e.clock + seconds) })
+
+/** Whether nothing was drawn for a while, and not one picture for long: a slow computer's long ones come again and again, with short ones between, for its browser asks twice after each. */
+export const halts = (since: number, lately: readonly number[]): boolean => since > EVEN.halt && since > EVEN.halts * Math.max(0, ...lately)
 
 const upTo = (all: readonly number[], share: number): number => { const s = [...all].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * share))]! }
 const mean = (all: readonly number[]): number => all.reduce((n, v) => n + v, 0) / all.length

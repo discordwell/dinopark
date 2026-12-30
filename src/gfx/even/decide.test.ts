@@ -4,7 +4,7 @@
  * at most one picture behind: so the slower of the two says how often there is a new one, and the page's own time and the browser's say only the page's.
  */
 import { describe, expect, it } from 'vitest'
-import { EVEN, begins, interrupted, next, restOf, type Even, type Levers, type Rest, type Side, type Told } from './decide.ts'
+import { EVEN, begins, halts, interrupted, next, restOf, type Even, type Levers, type Rest, type Side, type Told } from './decide.ts'
 
 const LEVERS: Levers = { page: [1, 0.86, 0.74, 0.64, 0.55], card: [1, 0.8, 0.64, 0.5, 0.4] }
 interface Computer {
@@ -133,6 +133,13 @@ describe('as he plays', () => {
     for (let i = 0; i < 6000; i++) { const gap = 6 + 21 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1); e = next(e, { gap, tick: gap, page: 6, card: 3 }) }
     expect(e.screen).toBeGreaterThan(13)
     expect(e.every).toBeLessThanOrEqual(3)
+  })
+  it('takes one long wait for a halt, and long pictures with short ones between for what they are', () => {
+    expect(halts(3000, [17, 17, 17, 17, 17, 17])).toBe(true)
+    expect(halts(900, [17, 17])).toBe(false)
+    const told: boolean[] = [], lately: number[] = []
+    for (let i = 0; i < 40; i++) { const gap = i % 2 ? 90 : 2600; told.push(halts(gap, lately.slice(-EVEN.lately))); lately.push(gap) }
+    expect(told.filter(Boolean)).toHaveLength(1)
   })
   it('gives nothing back while a page lies over the island, however long and however quick that is', () => {
     const slow = played({ page: always(4), card: always(26), tells: true }, 40).even
