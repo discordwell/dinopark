@@ -40,7 +40,8 @@ import { KEPT } from './keep.ts'
  * Which writing of a night this is. 2, 2026-12-27: a road in it turns as the paper has it (R437), but one marked `byChance`; in 1 none did. 3, 2026-12-29: a zone's ground is his park at its gate
  * and at his decks and ways too, and no gate of a road stands in another; the leg that one of 2 was left on is marked (`Leg.laidBy`, `RoadSpec.laidBy`) and laid as it was.
  * 4, the same day: no hut of a road stands where its land ends; a road that one of 3 was left on is marked.
- * 5, 2026-12-30: the guests' walk lies square by square as by day (land/place/paths.ts `layWalks`); an area that one of 3 or 4 was left in is marked, 3 in both: their ground is the same.
+ * 5, 2026-12-30: the guests' walk lies square by square as by day (land/place/paths.ts `layWalks`), and an area that one of 3 or 4 was left in is marked, 3 for both, for their ground is the same; and the town's wall stands across no
+ * other gate of its road, and a road that one of 4 was left on is marked. (Live: 303 and 304 wrote 2, 305 wrote 3, 306 to 308 wrote 4.)
  */
 const WRITTEN = 5
 export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: WRITTEN, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
@@ -54,11 +55,8 @@ export function journeyIn(text: string, isle: Isle): Journey | null {
     // R446: one left in the first scene as it was before the shutters begins again (`onOtherGround`), and so with them.
     const was: Journey = breach?.phase === 'bunker' && kept.opens === undefined ? { ...kept, opens: 'shutters' } : kept
     if ((night ?? 1) >= WRITTEN) return was
-    // One of 3 or 4 may have an older mark already: it was left on that leg by the version before.
-    if (night === 3 || night === 4) {
-      if (was.leg.kind === 'area') return { ...was, leg: { ...was.leg, laidBy: was.leg.laidBy ?? 3 } }
-      return night === 4 ? was : { ...was, leg: { ...was.leg, road: { laidBy: 3, ...was.leg.road } } }
-    }
+    // It may have an older one's mark already: it was left on that leg by the version before.
+    if (night === 3 || night === 4) return { ...was, leg: was.leg.kind === 'area' ? { ...was.leg, laidBy: was.leg.laidBy ?? 3 } : { ...was.leg, road: { laidBy: night, ...was.leg.road } } }
     return { ...was, leg: was.leg.kind === 'area' ? { ...was.leg, laidBy: 2 } : { ...was.leg, road: { ...was.leg.road, laidBy: 2, ...((night ?? 1) < 2 ? { byChance: true as const } : {}) } } }
   } catch { return null }
 }

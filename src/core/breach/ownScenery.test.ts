@@ -19,9 +19,7 @@ import type { Seed } from '../../contract/ids.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { seenShare } from '../ground/sight.ts'
 import { playRunning } from '../running/play.ts'
-import { startJourney } from '../journey/areas.ts'
-import { layLeg } from '../journey/legs.ts'
-import { furnish } from '../testing/furnishedIsle.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
 import { furnished, hedgedRound } from '../testing/ownZoo.ts'
 import { searchSpots, soundsOf } from './animals/prowl.ts'
@@ -101,25 +99,16 @@ test('a night among his things goes on', () => {
 
 // Two scripted nights in twelve never ended: his garden had left a keepers' yard no ground for its steps, and whoever dropped into it was there for good.
 test('what the night digs beside his garden has its way up: nobody falls in and cannot walk out', () => {
-  // What the builder lays changes with the builder: through these zoos, and then zones of islands with everything in them, until one is found where something had to make way (28 things in 477 zones, 2026-12-30).
-  const zoo = (seed: number) => (): BreachAct => withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
-  const zone = (seed: number, player: IslePlayer, purse: number, id: string) => (): BreachAct => {
-    const left = landingZoo(seed), full = furnish(playIsle(seed, { ...left, cashM: left.cashM * purse }, player, 20, { desk: 'good' }).isle), j = startJourney(full), n = j.areas.indexOf(id as HeartId)
-    return layLeg(full, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id as HeartId } })
-  }
-  let dug = 0
-  for (const made of [zoo(18), zoo(23), zone(64, 'squares', 0.8, 'hatchery1@2,6'), zone(19, 'hasty', 0.8, 'hatchery1@1,6'), zone(68, 'squares', 1.3, 'hatchery1@1,4')]) {
-    const { level } = made(), stalls = (level.rooms ?? []).flatMap((r) => r.hatches.flatMap((h) => (h.stall === undefined ? [] : [h.stall])))
-    // The stall of a house is left by its own keepers' gate, as a pen is.
-    expect(ownOpened(level).traps.filter((p) => !stalls.some((s) => p.x > s.min.x - 0.5 && p.x < s.max.x + 0.5 && p.z > s.min.z - 0.5 && p.z < s.max.z + 0.5))).toEqual([])
+  // What the builder lays changes with the builder: the first zoo where something had to make way (2026-12-29: 9, 14, 16, 20 and 21 of 30), and nobody is trapped on those before it either.
+  firstWith(9, (seed) => {
+    const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
+    expect(ownOpened(level).traps).toEqual([])
     // A few of his things, and no more, are down for it.
     const { pieces } = level.own!
     expect(pieces.filter((p) => p.broken).length).toBeLessThan(pieces.length / 12)
-    dug = pieces.filter((p) => p.dug).length
-    if (dug > 0) break
-  }
-  expect(dug).toBeGreaterThan(0)
-}, 240_000)
+    return pieces.some((p) => p.dug) ? seed : null
+  })
+}, 600_000)
 
 // Found on the island's landing: his garden and his gondola had left the road to one pen's keepers' gate no ground, and nobody got to its hatch.
 test('a hatch his things leave the night no road to gets its road', () => {
