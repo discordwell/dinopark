@@ -264,6 +264,8 @@ const signOf = (page: Page, pen: number): Promise<{ left: number; top: number; w
 
 // ---------------------------------------------------------------- c: what one sees of a thing as it is laid
 /** The pictures after a click that are looked at, by their number at thirty a second; those between are not drawn. */
+/** Where the pointer lies meanwhile: over the bar, for at the window's edge it moves the zoo's map. */
+const AWAY = [900, 776] as const
 const LOOKED = [1, 3, 8, 20, 45]
 async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   const { step, press, bare, words } = on, draws = (yes: boolean): Promise<void> => page.evaluate((y) => { (window as unknown as { __still: boolean }).__still = !y }, yes), reads = await (await page.context().browser()!.newContext()).newPage(), clock = Date.now
@@ -280,14 +282,15 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   const zone = game === 'isle' ? (await on.isle()).areas.map((a) => ({ id: a.id, room: (a.site.squares?.length ?? 6) * 100 - a.site.pens.length * 16 })).sort((a, b) => b.room - a.room)[0]!.id : null
   const view = async (half: number, dx = 0, dz = 0): Promise<void> => {
     if (zone) await page.evaluate(([id, h, x, z]) => { const g = (window as Hooked).__areas!; g.enter(id as HeartId); g.look({ x: x as number, z: z as number, half: h as number }) }, [zone, half, ...(await middleOf(on, zone)).map((v, i) => v + [dx, dz][i]!)] as const)
-    else await page.evaluate(([x, z]) => (window as Hooked).__run!.look(x!, z!, 1), [dx, dz])
+    // There the map glides to it: pictures taken on the way had the ground itself moving under the thing.
+    else { await page.evaluate(([x, z]) => (window as Hooked).__run!.look(x!, z!, 1), [dx, dz]); await step(2.5) }
     await step(0.4)
   }
   /** Places of the window clear of the bar and the trays, from its middle outward. */
   const spots = Array.from({ length: 77 }, (_, i) => ({ x: 200 + (i % 11) * 88, y: 110 + Math.floor(i / 11) * 78 })).sort((p, q) => Math.hypot(p.x - 640, p.y - 340) - Math.hypot(q.x - 640, q.y - 340))
   const shot = async (p: { x: number; y: number }, wide = 220): Promise<string> => { const high = wide * 0.8, x = Math.max(0, Math.min(1280 - wide, p.x - wide / 2)), y = Math.max(0, Math.min(740 - high, p.y - high / 2)); return (await page.screenshot({ type: 'png', clip: { x, y, width: wide, height: high } })).toString('base64') }
   /** The ground as it is with nothing in the hand and no tray open, both of which wash it. */
-  const bareAt = async (p: { x: number; y: number }, wide = 220): Promise<string> => { await bare(); await page.mouse.move(p.x, 3); await draws(true); await step(0.1); const is = await shot(p, wide); await draws(false); return is }
+  const bareAt = async (p: { x: number; y: number }, wide = 220): Promise<string> => { await bare(); await page.mouse.move(...AWAY); await draws(true); await step(0.1); const is = await shot(p, wide); await draws(false); return is }
   /** What stands under `p` from the press that sets it down on; false: nothing was set down. `press_`: that press. */
   const watched = async (name: string, says: string, ground: string, p: { x: number; y: number }, press_: () => Promise<void>, wide = 220): Promise<boolean> => {
     const was = await count()
@@ -295,7 +298,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     await press_()
     const t0 = clock(), after: string[] = [], ms: number[] = [], laid_ = (await count()) !== was
     // What stays in the hand for the next one washes the ground it was laid on: put down, so that what is seen is the thing.
-    await page.mouse.move(p.x, 3); if (laid_) await page.keyboard.press('Escape')
+    await page.mouse.move(...AWAY); if (laid_) await page.keyboard.press('Escape')
     for (const [i, n] of LOOKED.entries()) {
       if (!laid_) break
       await page.evaluate((k) => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(k / 30) }, n - (LOOKED[i - 1] ?? 0))
@@ -303,7 +306,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     }
     await draws(false)
     if (!after.length) return false
-    await page.mouse.move(p.x, 3); await bare(); await page.waitForTimeout(400); await step(1.5); await draws(true); await step(0.1)
+    await page.mouse.move(...AWAY); await bare(); await page.waitForTimeout(400); await step(1.5); await draws(true); await step(0.1)
     const stood = await shot(p, wide); await step(0.1)
     if (flag('keep', '')) { mkdirSync(flag('keep', ''), { recursive: true }); for (const [i, s] of [ground, ...after, stood].entries()) writeFileSync(join(flag('keep', ''), `${name.replace(/\W+/g, '-')}-${i === 0 ? 'bare' : i > after.length ? 'stood' : `at-${String(LOOKED[i - 1]).padStart(2, '0')}`}.png`), Buffer.from(s, 'base64')) }
     const [n, ...share] = await shares(ground, stood, await shot(p, wide), after), gone = share.slice(0, after.length), is = share.slice(after.length)
