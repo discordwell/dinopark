@@ -22,7 +22,7 @@ const offOf = (planes: Planes, q: V): number => planes.reduce((most, p) => Math.
 
 /** How far a face may turn from how it lay at first, as the cosine: its light goes by that; and the share of the surface round an edge that may be lost with it: a leaf's tip drawn to its foot lies in the leaf's own plane, and the leaf is gone. So for each ink there, and for
  * the body as a whole: a slat pressed flat is nothing any more from its side. */
-const TURNS = 0.9, LOST = 0.15, LOST_IN_ALL = 0.12
+const TURNS = 0.9, LOST = 0.15, LOST_IN_ALL = 0.06
 
 export function fewer(points: readonly V[], faces: readonly Face[], inkOf: (was: number) => string, off: number): { readonly points: readonly V[]; readonly faces: readonly Face[] } {
   const at = [...points], q: Planes[] = at.map(() => []), live = faces.map((f) => ({ at: [...f.at] as [number, number, number], was: f.was, on: true }))

@@ -926,8 +926,9 @@ function printShop(night: boolean) {
   })
   // Every other cut has no hide of its own and is not given one.
   Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
-  // From far off a cut in these is drawn in a simpler form (src/gfx/form): they are one ink all over, and nothing is printed on them by its place on the cut.
-  if (!night) stock.userData.plain = new Set<number>([tile.enamel, tile.hide, tile.tooth, tile.cap, tile.enamelRed, tile.skin, tile.leaflet, tile.brush])
+  // From far off a cut in these is drawn in a simpler form (src/gfx/form): they are one ink all over, and nothing is printed on them by its place on the cut. An animal's hide and teeth are not among
+  // them: of an animal nothing is ever given up (R464).
+  if (!night) stock.userData.plain = new Set<number>([tile.enamel, tile.cap, tile.enamelRed, tile.skin, tile.leaflet, tile.brush])
   /** The same for things drawn together, each where a picture of places says it is (joined-movers.ts). */
   const stockAt = night ? undefined : (places: T.Texture): T.ShaderMaterial => {
     const m = stock.clone()

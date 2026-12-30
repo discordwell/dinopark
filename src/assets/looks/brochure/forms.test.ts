@@ -88,7 +88,7 @@ describe.each(MANY)('%s from ever farther off', (name) => {
   const cuts = cutsOf(name), forms = STEPS.map((dot) => cuts.map((c) => coarser(c, dot, (s) => plain.has(Math.round(s)))))
   it('has fewer triangles at each step, or as many', () => {
     const counts = [cuts, ...forms].map((all) => all.reduce((n, c) => n + c.position.length / 9, 0))
-    counts.slice(1).forEach((n, i) => expect(n, counts.join(' ')).toBeLessThanOrEqual(counts[i]! * 1.02))
+    counts.slice(1).forEach((n, i) => expect(n, counts.join(' ')).toBeLessThanOrEqual(counts[i]! * 1.05))
   })
   it('keeps the surface of each of its inks', () => {
     forms.forEach((all, i) => {

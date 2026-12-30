@@ -4,7 +4,7 @@
  *   thinner than a dot (a rail, a wire, a stem): a stick of three sides with as much surface, so that it covers as much of a dot as before;
  *   smaller than a dot each way (a bolt, a hand): those that lie together in one ink are one speck with the surface of all;
  *   a board thinner than a quarter of a dot: without its edges (of a strap let into a bale one sees nothing but them, so not sooner);
- *   leaves that are each a small part of a dot: some of them, each made as much larger that together they cover what all did (Cook and others, "Stochastic Simplification of Aggregate Detail", 2007);
+ *   leaves and blades that are each less than a dot: of those that lie together in one ink some, each made as much larger that together they cover what all did (Cook and others, "Stochastic Simplification of Aggregate Detail", 2007);
  *   any other: as many corners as its shape needs (fewer.ts).
  * What is printed or shines is left as it is. Triangles without any surface (a leaf's end is a square drawn to a point) go first, and for everybody: nothing of them is ever to be seen.
  */
@@ -14,10 +14,10 @@ import { add, cross, dot3, fewer, unit, type Face, type V } from './fewer.ts'
 /** What a corner is told by, each list so many numbers a corner; three corners are a triangle and share none. `position` and `normal` have three, `paint` four: an ink, and what surface it is. */
 export interface Lists { readonly position: Float32Array; readonly normal: Float32Array; readonly paint: Float32Array; readonly uv: Float32Array }
 
-/** In dots: how far a surface may move; how large a leaf is made at least, its area; how broad one is made before it is made longer as well; across how many dots specks are one, and
+/** In dots: how far a surface may move; how large a leaf is made at least, its area, and of what share of that it is small; how broad one is made before it is made longer as well; across how many dots specks are one, and
  * how large that one is at least; and the share of a stick's surface that its ends may be: they are left out, and a bale of hay is all ends;
  * and how thick a board is that is drawn without edges. */
-const FORM = { off: 0.3, leaf: 0.6, broad: 0.9, cell: 3, speck: 0.43, ends: 0.12, board: 0.25 } as const
+const FORM = { off: 0.3, leaf: 1, small: 0.7, broad: 0.9, cell: 3, speck: 0.43, ends: 0.12, board: 0.25 } as const
 
 /** `solid`: 1 where it is closed all round and its faces go round the same way seen from without, -1 where they go round so seen from within (all of it is drawn from both sides, so nobody has ever seen
  * which); 0 where neither can be said, and both sides of its faces may be seen. */
@@ -79,9 +79,9 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
   /** Of a body's triangles the one that is most to be seen from that way. */
   const seen = (all: readonly number[], way: V): number => { let best = all[0]!, most = -1; for (const t of all) { const v = areaOf(t) * Math.max(0.001, dot3(facing(t), way)) ** 3; if (v > most) { most = v; best = t } } return best }
   const byInk = (body: readonly number[]): ReadonlyMap<string, readonly number[]> => { const by = new Map<string, number[]>(); for (const t of body) { const k = inkOf(t), had = by.get(k); if (had) had.push(t); else by.set(k, [t]) } return by }
-  /** Some of these leaves for all of them: one for each so much of their surface, the way they lie, ink after ink. */
-  const leaves = (body: readonly number[]): void => {
-    const all = [...byInk(body).values()].flat(), areas = all.map(areaOf), sum = areas.reduce((n, v) => n + v, 0), each = sum / Math.max(1, Math.round(sum / (FORM.leaf * dot * dot)))
+  /** Some of these leaves for all of them: one for each so much of their surface, the way they lie. */
+  const leaves = (all: readonly number[]): void => {
+    const areas = all.map(areaOf), sum = areas.reduce((n, v) => n + v, 0), each = sum / Math.max(1, Math.round(sum / (FORM.leaf * dot * dot)))
     let past = 0, next = each / 2
     all.forEach((t, i) => {
       const area = areas[i]!, from = past
@@ -104,7 +104,7 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
     for (const f of r.faces) face(f.at.map((i) => r.points[i]!) as unknown as readonly [V, V, V], f.was, kind, true)
   }
   interface Speck { readonly mid: V; readonly area: number; readonly of: readonly number[] }
-  const specks = new Map<string, Speck[]>()
+  const specks = new Map<string, Speck[]>(), blades = new Map<string, number[]>(), cellOf = (q: V): string => `${Math.floor(q[0] / (FORM.cell * dot))},${Math.floor(q[1] / (FORM.cell * dot))},${Math.floor(q[2] / (FORM.cell * dot))}`
   /** A new face of a body that was closed, away from its middle on that side. */
   const outer = (corners: readonly [V, V, V], way: V, like: number, kind: Kind): void => { solid = dot3(cross(add(corners[1], corners[0], -1), add(corners[2], corners[0], -1)), way) >= 0 ? 1 : -1; face(corners, like, kind) }
   for (const { triangles: body, points, faces, open, solid: is } of bodiesOf(p)) {
@@ -114,15 +114,19 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
     if (dot <= 0) { for (const t of body) keep(t, 'left'); continue }
     const mid = points.reduce((m, q) => add(m, q, 1 / points.length), [0, 0, 0] as V), axes = axesOf(points, mid)
     const spans = axes.map((x) => { let lo = Infinity, hi = -Infinity; for (const q of points) { const k = dot3(add(q, mid, -1), x); lo = Math.min(lo, k); hi = Math.max(hi, k) } return [lo, hi] as const }), [long, broad, thick] = spans.map(([lo, hi]) => hi - lo) as [number, number, number], area = body.reduce((n, t) => n + areaOf(t), 0)
+    // All that is open and small goes by where each leaf lies and by its ink, whatever it hangs on.
+    if (open && area / body.length < FORM.leaf * FORM.small * dot * dot) {
+      for (const t of body) { const key = `${cellOf(add(add(at(3 * t), at(3 * t + 1)), at(3 * t + 2)).map((v) => v / 3) as unknown as V)}|${inkOf(t)}`, had = blades.get(key); if (had) had.push(t); else blades.set(key, [t]) }
+      continue
+    }
     if (long < dot) {
       // By where it lies, in cells of some dots, and by its ink.
       for (const of of byInk(body).values()) {
-        const ink = [0, 1, 2].map((k) => Math.round(paint[12 * of[0]! + k]! * 12)).join(), key = `${mid.map((v) => Math.floor(v / (FORM.cell * dot))).join()}|${ink}|${paint[12 * of[0]! + 3]}`, had = specks.get(key), speck = { mid, area: of.reduce((n, t) => n + areaOf(t), 0) * (open ? 2 : 1), of }
+        const ink = [0, 1, 2].map((k) => Math.round(paint[12 * of[0]! + k]! * 12)).join(), key = `${cellOf(mid)}|${ink}|${paint[12 * of[0]! + 3]}`, had = specks.get(key), speck = { mid, area: of.reduce((n, t) => n + areaOf(t), 0) * (open ? 2 : 1), of }
         if (had) had.push(speck); else specks.set(key, [speck])
       }
       continue
     }
-    if (open && area / body.length < FORM.leaf * dot * dot * 0.7 && body.length > 1) { leaves(body); continue }
     if (broad < dot && body.length > 6 && !open && byInk(body).size === 1 && body.reduce((n, t) => n + (Math.abs(dot3(facing(t), axes[0])) > 0.7 ? areaOf(t) : 0), 0) < area * FORM.ends) {
       const side = area / (3 * long), wide = side / Math.sqrt(3), [x] = axes, up: V = Math.abs(x[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], y = unit(add(up, x, -dot3(up, x))), z = cross(x, y)
       const rim = [0, 1, 2].map((k): V => { const a = (k * 2 * Math.PI) / 3 + Math.PI; return add([y[0] * wide * Math.cos(a), y[1] * wide * Math.cos(a), y[2] * wide * Math.cos(a)], z, wide * Math.sin(a)) }), [low, high] = spans[0]!.map((k) => add(mid, x, k)) as [V, V]
@@ -135,6 +139,8 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
     const flat = thick < dot * FORM.board ? faces.filter((f) => Math.abs(dot3(facing(f.was), axes[2])) > 0.5) : []
     if (flat.length) less(points, flat, 'boards'); else less(points, faces, 'fewer')
   }
+  solid = 0
+  for (const all of blades.values()) leaves(all)
   // As much is to be seen of a small body, whichever way it is turned, as a quarter of its surface: a cap of three sides of that size each is seen as much.
   for (const near of specks.values()) {
     solid = 0

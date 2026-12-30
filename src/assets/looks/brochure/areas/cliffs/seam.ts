@@ -1,6 +1,7 @@
 // The cliffs (R275): what is drawn for them, and the sizes every piece agrees on. Metres, +Y up, a cell is 24 m; a piece
 // stands at the middle of its footprint with its front to +Z, as every heart's does (areas/hearts.ts).
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Mesh, ShapeUtils, Vector2 } from 'three'
+import { keepsItsCorners } from '../../../../../gfx/form/bySize.ts'
 import type { AssetInstance } from '../../../../../contract/assets.ts'
 import type { Cut, Press } from '../../ink.ts'
 
@@ -108,7 +109,7 @@ export function sunk(mesh: Mesh, opening: readonly (readonly [number, number])[]
   made.setAttribute('position', new Float32BufferAttribute(pos, 3))
   attrs.forEach((a, i) => made.setAttribute(names[i]!, new Float32BufferAttribute(out[i]!, a.itemSize)))
   g.dispose()
-  return new Mesh(made, mesh.material)
+  return keepsItsCorners(new Mesh(made, mesh.material))
 }
 
 /** A point below the ground, moved the same way: where something that flies down there is drawn (y 0 and over stay as they are). */

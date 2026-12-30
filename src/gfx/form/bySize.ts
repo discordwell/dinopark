@@ -16,7 +16,7 @@ import { stretches, type Field, type Stretch } from './laid.ts'
 import { make, type FormAnswer, type FormAsk } from './make.ts'
 
 /** A dot as so many metres of the thing, step by step; a thing is drawn in the last form that is no coarser than its own dot. */
-export const STEPS = [0.07, 0.12, 0.2, 0.32, 0.5, 0.8] as const
+export const STEPS = [0.07, 0.12, 0.2, 0.3, 0.42, 0.6, 0.9, 1.4, 2.2] as const
 /** Of a cut with fewer triangles than this no form is made; and one that keeps more than this share of them is not worth its place on the card. */
 const FEWEST = 24, WORTH = 0.92
 /** Of one form of a wide cut no more stretches than this are drawn; and so many corners between two are drawn along rather than asked for apart. */
@@ -31,12 +31,14 @@ const TAKES = 8
 /** What a wide cut says of itself: metres on a side of its fields, and metres its drawing reaches beyond its corners, as a shadow does. */
 interface ByFields { readonly square: number; readonly over: number }
 export const byFields = (mesh: Mesh, square: number, over = 0): void => { mesh.geometry.userData.fields = { square, over } satisfies ByFields }
+/** This cut lies otherwise than it looks (what is deep in the ground is pressed flat along the line of sight): move a corner by a hand's breadth and it is behind what it stood before. It keeps all its corners. */
+export const keepsItsCorners = (mesh: Mesh): Mesh => { mesh.geometry.userData.exact = true; return mesh }
 /** A shadow is thrown by one side of a thing: the way from it to the sun, as its corners are laid on the ground (the material says so). */
 export const throwsFrom = (material: Material, sun: () => V): void => { material.userData.sun = sun }
 /** All copies of this stand upright, turned any way: from above none of them shows its under side. */
 export const standsUpright = (mesh: InstancedMesh): void => { mesh.userData.upright = true }
-/** What is joined of many things says which stretches of its list are there now, asked after its own `onBeforeRender` has placed them. */
-export const byStretches = (mesh: Mesh, now: () => readonly Stretch[]): void => { mesh.userData.stretches = now }
+/** What is joined of many things says which stretches of its list are there now and in the picture (`seen`, the scene's metres), asked after its own `onBeforeRender` has placed them. */
+export const byStretches = (mesh: Mesh, now: (seen: Frustum) => readonly Stretch[]): void => { mesh.userData.stretches = now }
 
 interface Form { readonly geometry: BufferGeometry; readonly fields: readonly Field[] | null; readonly drawn: Mesh[] }
 /** The forms of a cut as seen from one side alone, or (`eye` null) from any: at 0 the whole one, at n that of STEPS[n - 1]. undefined: never asked for; null: asked for, or there is none worth having. */
@@ -66,7 +68,7 @@ const versionOf = (g: BufferGeometry): number => (g.attributes.position as Buffe
 const nameOf = (o: Object3D): string => { for (let p: Object3D | null = o; p; p = p.parent) if (p.name) return p.name.replace(/@.*/, ''); return '' }
 
 /** What is known of a thing from the last picture it was in. */
-interface Thing { g: BufferGeometry; material: Material; plain: ReadonlySet<number> | null; own: boolean; by: ByFields | null; now: (() => readonly Stretch[]) | null; many: InstancedMesh | null; corners: number; range: number; known: Known | null; side: Side | null; flat: boolean; turn0: number; turn2: number; turn5: number; /** Of what stands: how large it is laid; and, from above, the form it was drawn in, by the dot that was chosen for, and how many forms there had been made by then. */ scale: number; form: Form | null; dot: number; made: number }
+interface Thing { g: BufferGeometry; material: Material; plain: ReadonlySet<number> | null; own: boolean; exact: boolean; by: ByFields | null; now: ((seen: Frustum) => readonly Stretch[]) | null; many: InstancedMesh | null; corners: number; range: number; known: Known | null; side: Side | null; flat: boolean; turn0: number; turn2: number; turn5: number; /** Of what stands: how large it is laid; and, from above, the form it was drawn in, by the dot that was chosen for, and how many forms there had been made by then. */ scale: number; form: Form | null; dot: number; made: number }
 
 export function drawsBySize(scene: Scene): BySize {
   const known = new Map<BufferGeometry, Known>(), things = new WeakMap<Mesh, Thing>(), asked = new Map<number, { readonly g: BufferGeometry; readonly of: Known; readonly side: Side; readonly at: number }>(), answers: FormAnswer[] = []
@@ -206,7 +208,7 @@ export function drawsBySize(scene: Scene): BySize {
   }
   const instead = (o: Mesh, corners: number): void => { o.layers.mask = 0; hidden.push(o); cuts++; before += corners / 3 }
 
-  const lens = new Matrix4(), seen = new Frustum(), forms: (Form | null | undefined)[] = [], those: Field[][] = Array.from({ length: STEPS.length + 1 }, () => [])
+  const lens = new Matrix4(), seen = new Frustum(), picture = new Frustum(), forms: (Form | null | undefined)[] = [], those: Field[][] = Array.from({ length: STEPS.length + 1 }, () => [])
   /** A wide cut: which of its fields can be seen, each in which form, and the stretches that draw them. */
   function drawFields(o: Mesh, t: Thing, by: ByFields, side: Side, camera: Camera, dotAt: number, flat: boolean): void {
     const k = t.known!, whole = formOf(t.g, k, side, 0, by)
@@ -244,7 +246,7 @@ export function drawsBySize(scene: Scene): BySize {
     const was = things.get(o)
     if (was && was.g === g && was.material === o.material && was.range === g.drawRange.count) return was
     const plain = ((o.material as Material).userData?.plain as ReadonlySet<number> | undefined) ?? null
-    const t: Thing = { g, material: o.material as Material, plain, own: Object.hasOwn(o, 'onBeforeRender'), by: (g.userData.fields as ByFields | undefined) ?? null, now: (o.userData.stretches as Thing['now'] | undefined) ?? null, many: o instanceof InstancedMesh ? o : null, corners: g.index ? 0 : countOf(g), range: g.drawRange.count, known: null, side: null, flat: false, turn0: NaN, turn2: NaN, turn5: NaN, scale: 0, form: null, dot: NaN, made: -1 }
+    const t: Thing = { g, material: o.material as Material, plain, own: Object.hasOwn(o, 'onBeforeRender'), exact: g.userData.exact === true, by: (g.userData.fields as ByFields | undefined) ?? null, now: (o.userData.stretches as Thing['now'] | undefined) ?? null, many: o instanceof InstancedMesh ? o : null, corners: g.index ? 0 : countOf(g), range: g.drawRange.count, known: null, side: null, flat: false, turn0: NaN, turn2: NaN, turn5: NaN, scale: 0, form: null, dot: NaN, made: -1 }
     things.set(o, t)
     return t
   }
@@ -256,7 +258,7 @@ export function drawsBySize(scene: Scene): BySize {
       const k = known.get(g) ?? knows(g, { any: { eye: null, forms: [{ geometry: g, fields: null, drawn: [] }] }, sides: new Map(), plain: [], version: 0 })
       o.onBeforeRender(renderer_, scene, camera_, g, t.material, null as never)
       instead(o, t.corners)
-      return drawn(o, k.any.forms[0]!, stretches(t.now(), MOST, ALONG))
+      return drawn(o, k.any.forms[0]!, stretches(t.now(picture), MOST, ALONG))
     }
     if (!t.plain || t.own || t.corners < FEWEST * 3) return
     const k = knownOf(g, t.plain), e = o.matrixWorld.elements
@@ -268,7 +270,7 @@ export function drawsBySize(scene: Scene): BySize {
     if (!(stood && flat && t.dot === dotAt && t.made === made)) {
       const scale = stood || !t.many ? t.scale : scaleOf(o, t.many)
       if (!(scale > 0)) return
-      form = formOf(g, k, t.side!, atOf((flat ? dotAt : dotAt * Math.max(0, awayOf(o, g, scale, t.many))) / scale), null)
+      form = formOf(g, k, t.side!, t.exact ? 0 : atOf((flat ? dotAt : dotAt * Math.max(0, awayOf(o, g, scale, t.many))) / scale), null)
       t.form = form; t.dot = dotAt; t.made = made
     }
     if (!form) return
@@ -299,6 +301,7 @@ export function drawsBySize(scene: Scene): BySize {
     flat = p[15] === 1
     dotAt = (2 * it.per) / (p[5]! * (renderer.getRenderTarget()?.height ?? renderer.domElement.height))
     eye0 = -to[2]!; eye1 = -to[6]!; eye2 = -to[10]!; eye3 = -to[14]!
+    picture.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     look(scene, false)
     if (stands.children.length) { stands.parent = scene; scene.children.push(stands) }
     ms = performance.now() - from

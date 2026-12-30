@@ -1,7 +1,7 @@
 /** What a scene is drawn with (R464): nothing that can be seen is left out, and once the picture is made everything stands there as it did, for whoever reads it. */
 import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector3, type Camera, type WebGLRenderer } from 'three'
 import { describe, expect, it } from 'vitest'
-import { byFields, byStretches, drawsBySize } from './bySize.ts'
+import { byFields, byStretches, drawsBySize, keepsItsCorners } from './bySize.ts'
 
 const HIGH = 860, renderer = { getRenderTarget: () => null, domElement: { height: HIGH } } as unknown as WebGLRenderer
 const inked = (): MeshBasicMaterial => { const m = new MeshBasicMaterial(); m.userData.plain = new Set([0]); return m }
@@ -89,6 +89,18 @@ describe('what a scene is drawn with', () => {
     expect(counts[0]).toBe(6 * 24)
     counts.slice(1).forEach((n, i) => expect(n, counts.join()).toBeLessThanOrEqual(counts[i]!))
     expect(counts.at(-1)!, counts.join()).toBeLessThan(counts[0]! / 2)
+  })
+  it('moves no corner of what is pressed flat to look deep', () => {
+    const scene = new Scene(), post = keepsItsCorners(new Mesh(posts(6, 3), inked())), c = lens(0, 0, 0)
+    scene.add(post)
+    const by = drawsBySize(scene)
+    by.atOnce = true
+    post.position.set(0, 0, 700)
+    scene.updateMatrixWorld()
+    const was = drawn(scene, c).map(told)
+    before(scene, c)
+    expect(drawn(scene, c).map(told)).toEqual(was)
+    after(scene, c)
   })
   it('draws of what is joined only what is there now, and asks for that after it was placed', () => {
     const scene = new Scene(), joined = new Mesh(posts(100, 50), new MeshBasicMaterial()), camera = eyes[8]![1], at = 24 * 3

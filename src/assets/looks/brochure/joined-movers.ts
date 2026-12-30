@@ -65,15 +65,23 @@ export function joinMovers(root: T.Object3D) {
   for (const { source } of parts) source.layers.mask = 0
   /** It hangs under the root yet and nothing over it is hidden. */
   const there = (o: T.Object3D): boolean => { for (let p: T.Object3D | null = o; p; p = p.parent) { if (p === root) return true; if (!p.visible) return false } return false }
-  const at = new T.Matrix4(), one = new T.Matrix4(), now: Stretch[] = []
-  // Of who is hidden, or out of sight, no corner is worked out.
-  byStretches(mesh, () => now)
+  const at = new T.Matrix4(), one = new T.Matrix4(), now: Stretch[] = [], here: Stretch[] = [], round: T.Sphere[] = [], reach = new T.Sphere()
+  // Of who is hidden, or out of the picture, no corner is worked out.
+  byStretches(mesh, (seen) => { here.length = 0; now.forEach((s, i) => { if (seen.intersectsSphere(round[i]!)) here.push(s) }); return here })
   mesh.onBeforeRender = () => {
     const from = places.from(mesh)
     now.length = 0
     for (const { source, first, copies, at: begins, corners: own } of parts) {
       const is = there(source)
-      if (is) now.push({ from: begins, count: own * (source instanceof T.InstancedMesh ? source.count : 1) })
+      if (is) {
+        const g = source.geometry, many = source instanceof T.InstancedMesh ? source : null
+        if (!g.boundingSphere) g.computeBoundingSphere()
+        const s = (round[now.length] ??= new T.Sphere()).copy(g.boundingSphere!)
+        // A pair of legs is where both are.
+        if (many) { s.makeEmpty(); for (let j = 0; j < many.count; j++) { many.getMatrixAt(j, one); s.union(reach.copy(g.boundingSphere!).applyMatrix4(one)) } }
+        s.applyMatrix4(source.matrixWorld)
+        now.push({ from: begins, count: own * (many ? many.count : 1) })
+      }
       if (is) from(at, source.matrixWorld)
       for (let j = 0; j < copies; j++) {
         if (!is || (source instanceof T.InstancedMesh && j >= source.count)) places.none(first + j)
