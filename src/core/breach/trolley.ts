@@ -3,7 +3,7 @@
  * stays where he leaves it for the rest of the night. It belongs to a tunnel by its pen; where it is, it is by its metres along that tunnel from the hall's door, the way
  * everything below is counted (rails.ts). What is over him is the area's own animals, by their own minds: they hear it as they hear a thing that fell (animals/prowl.ts goesAlong).
  */
-import type { Actor, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
+import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
@@ -20,7 +20,6 @@ import { bringsNear, goesAlong } from './animals/prowl.ts'
 import { stride, wrapAngle } from './player.ts'
 import { cornerOf, railAt, railed, railEnds, railSide as side, ridden, trolleyAt, trolleyOf, wayFrom } from './rails.ts'
 import { wayOf, zoneBelow } from './roomPlace.ts'
-import { waitAt } from './rooms.ts'
 import { inTunnel, tunnelMetres } from './tunnelHappens.ts'
 
 const P = T.pace

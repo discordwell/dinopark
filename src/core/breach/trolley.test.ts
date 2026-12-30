@@ -18,9 +18,9 @@ import { alongTunnel, stepTunnels, tunnelMetres } from './tunnelHappens.ts'
 import { usableOf } from './usable.ts'
 
 /** A hall at the origin, 24 by 20, and three tunnels out of it: a straight long one north, one with a corner east, and a short one. */
-const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): HallWay => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as HallWay
-const LONG = hatch(1, { x: 0, z: -10 }, { x: 0, z: -290 }), BENT = hatch(2, { x: 12, z: 0 }, { x: 112, z: 100 }, { x: 112, z: 0 }), LEFT = hatch(4, { x: 12, z: 4 }, { x: 112, z: -100 }, { x: 112, z: 4 }), SHORT = hatch(3, { x: -12, z: 0 }, { x: -72, z: 0 })
-const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: 0, z: 8 }, facing: Math.PI }, hatches: [LONG, BENT, SHORT, LEFT], hall: 'hatchery', silence: 'nobody' } as unknown as ZoneRoom
+const way_ = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): HallWay => ({ id: penId(pen), door: { at, facing: 0, before: at }, at, mouth, ...(bend === undefined ? {} : { bend }) })
+const LONG = way_(1, { x: 0, z: -10 }, { x: 0, z: -290 }), BENT = way_(2, { x: 12, z: 0 }, { x: 112, z: 100 }, { x: 112, z: 0 }), LEFT = way_(4, { x: 12, z: 4 }, { x: 112, z: -100 }, { x: 112, z: 4 }), SHORT = way_(3, { x: -12, z: 0 }, { x: -72, z: 0 })
+const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: 0, z: 8 }, facing: Math.PI }, pens: [], ways: [LONG, BENT, SHORT, LEFT], hall: 'hatchery', silence: 'nobody' } as unknown as ZoneRoom
 const level = { rooms: [room], seed: 5, animals: [], cellWorldMetres: 16 } as unknown as BreachLevel
 const toward = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 
@@ -29,7 +29,7 @@ interface Night { b: BreachState; events: GameEvent[] }
 function night(h: HallWay, metres: number, to: 1 | -1 = 1, quiet = true): Night {
   const { at } = alongTunnel(h, metres), b = {
     tick: tickOf(100), actors: [], player: { at, yaw: toward(at, alongTunnel(h, metres + to * 2).at), pitch: 0, stance: 'walk', sprintLeft: 6, underground: h.id, inside: null, walkedMetres: 0, cooldown: 0 },
-    rooms: { zones: [{ wheels: [], hatches: [], lever: 0, gates: [], stirred: [], risen: [], ...(quiet ? { thrownAt: tickOf(1) } : {}) }] },
+    rooms: { zones: [{ lever: 0, gates: [], stirred: [], risen: [], ...(quiet ? { thrownAt: tickOf(1) } : {}) }] },
   } as unknown as BreachState
   return go({ b, events: [] }, {}, 1)
 }
@@ -281,7 +281,7 @@ describe('R384: never the same twice in a night', () => {
 
 // Found by a scripted night (2026-12-26, seed 2, 1,037 s): the hatchery's door is in the side of the tunnel's end, the trolley he had left stood across the way in, and he pressed against it for a minute.
 describe('R384: a door in the side of the tunnel', () => {
-  const ASIDE = hatch(5, { x: 0, z: 1.5 }, { x: -172, z: 0 }, { x: 0, z: 0 })
+  const ASIDE = way_(5, { x: 0, z: 1.5 }, { x: -172, z: 0 }, { x: 0, z: 0 })
   it('has the rails begin past its corner, with room to walk in and out', () => {
     const [door] = railEnds(ASIDE)
     // The tunnel is 2.9 wide: the trolley's near end stands clear of the door's own width, and a person goes by.

@@ -50,7 +50,7 @@ const scenes: Readonly<Record<string, () => Scene>> = {
   },
   card: () => {
     const z = under.level.rooms!.length - 1, room = under.level.rooms![z]! as ZoneRoom, clock = clockIn(room)!, at = { x: clock.at.x + 1.45 * clock.front.x, z: clock.at.z + 1.45 * clock.front.z }
-    return { state: stands(under, at, Math.atan2(clock.front.x, clock.front.z), -0.12, {}, { underground: room.pens[0]!.pen, feet: undefined }), press: 0.1, at: [0, 0.6, 1.2, 2.2] }
+    return { state: stands(under, at, Math.atan2(clock.front.x, clock.front.z), -0.12, {}, { underground: room.ways[0]!.id, feet: undefined }), press: 0.1, at: [0, 0.6, 1.2, 2.2] }
   },
   roll: () => {
     const { took: _t, ...n } = road.breach.jeeps![0]!, seat = onJeep(n, JEEP.seat), { roll: _r, took: _k, ...own } = road.breach.hands!
@@ -65,10 +65,10 @@ const scenes: Readonly<Record<string, () => Scene>> = {
     return { state: stands(road, by, f.facing, -0.1, { hurt: { at: TICK - 900, by: 'fall' }, hands: { ...road.breach.hands!, roll: true, nearly: true } }), press: 1.7, at: [0, 1.2, 2.8] }
   },
   trolley: () => {
-    const act = [first, under].find((a) => a.level.rooms!.some((r) => r.hall !== undefined && r.pens.some((h) => railed(r, h) && tunnelMetres(h) > 40)))!, z = act.level.rooms!.findIndex((r) => r.hall !== undefined && r.pens.some((h) => railed(r, h) && tunnelMetres(h) > 40))
-    const room = act.level.rooms![z]! as ZoneRoom, hatch = room.pens.findIndex((h) => railed(room, h) && tunnelMetres(h) > 40), h = room.pens[hatch]!, stand = alongTunnel(h, 20), him = alongTunnel(h, 17.2)
-    const rooms = { ...act.breach.rooms!, trolleys: [{ pen: h.pen, metres: 20, pace: 0, way: 1, rolled: 0 }], below: { met: [], stood: [], things: [], at: hatch } }
-    return { state: stands(act, him.at, yawTo(him.at, stand.at), -0.38, { rooms }, { underground: h.pen, feet: undefined }), at: [0.2] }
+    const act = [first, under].find((a) => a.level.rooms!.some((r) => r.hall !== undefined && r.ways.some((h) => railed(r, h) && tunnelMetres(h) > 40)))!, z = act.level.rooms!.findIndex((r) => r.hall !== undefined && r.ways.some((h) => railed(r, h) && tunnelMetres(h) > 40))
+    const room = act.level.rooms![z]! as ZoneRoom, hatch = room.ways.findIndex((h) => railed(room, h) && tunnelMetres(h) > 40), h = room.ways[hatch]!, stand = alongTunnel(h, 20), him = alongTunnel(h, 17.2)
+    const rooms = { ...act.breach.rooms!, trolleys: [{ pen: h.id, metres: 20, pace: 0, way: 1, rolled: 0 }], below: { met: [], stood: [], things: [], at: hatch } }
+    return { state: stands(act, him.at, yawTo(him.at, stand.at), -0.38, { rooms }, { underground: h.id, feet: undefined }), at: [0.2] }
   },
 }
 mkdirSync(out, { recursive: true })

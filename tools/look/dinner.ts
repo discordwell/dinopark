@@ -1,13 +1,12 @@
 // Usage: node tools/look/dinner.ts <out dir> --kept <file> [--only found,takes,...] [--size 480x270]
 // R435, her dinner, in a player's own kept night (`SAVE{...}END`, a night in an area whose tyrannosaur is out), by plain inputs, through his own eyes on the built page:
 //   found   as he comes on it down the tunnel; hand: beside it, his hand out to it; takes, rolls: his hands on its bar, and on the way; room: the ladder's room and the lift as he comes to it; lever; rises
-//   eats    from under the lid of the hatch beside it, she at it; pen: in her pen from twelve metres, she at it; trap: the trap by itself, before
+//   pen: in her pen from twelve metres, she at it; trap: the trap by itself, before
 // DRIVE_NO_BUILD=1 serves the dist/ already built.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
-import type { Tick } from '../../src/contract/ids.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { dinesAt } from '../../src/core/breach/animals/bigOneNight.ts'
 import { dinnerHatch, dinnerNow, leverOf, liftAt, standsNow } from '../../src/core/breach/dinnerAt.ts'
@@ -53,8 +52,7 @@ const sent = goes(atLever, 3, () => ({ use: true }), (a) => d(a)?.sent !== undef
 moments.set('rises', [looks(sent, lift, 0.1), 3.1])
 const eats = goes(sent, 80, () => ({}), (a) => (d(a)?.ate ?? 0) > 2)
 console.log(`it stood ${left.metres.toFixed(0)} m down the tunnel; she is at it ${((eats.breach.tick - sent.breach.tick) / TICK_HZ).toFixed(0)} s after the lever, ${distance(eats.breach.headline.at, lift).toFixed(1)} m off`)
-const zone = level.rooms!.indexOf(its.room), hatch = its.room.pens.indexOf(h), over = (a: BreachAct, at: Vec2, to: Vec2, pitch: number): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at, yaw: yawTo(at, to), pitch, underground: null, feet: groundAt(level, at) } } })
-moments.set('eats', [{ ...eats, breach: { ...eats.breach, rooms: { ...eats.breach.rooms!, peek: { zone, hatch, since: (eats.breach.tick - 30) as Tick } }, player: { ...eats.breach.player, at: h.at, yaw: yawTo(h.at, eats.breach.headline.at), pitch: 0.12, underground: h.id } } }, 4])
+const over = (a: BreachAct, at: Vec2, to: Vec2, pitch: number): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at, yaw: yawTo(at, to), pitch, underground: null, feet: groundAt(level, at) } } })
 /** On a page that has just been opened she stands as she was modelled and turns to her place from there. */
 const TURNS = 4
 // From either side of her, square to the way she stands, to between her and it; and nearer, to it.

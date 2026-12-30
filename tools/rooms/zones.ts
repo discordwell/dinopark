@@ -40,13 +40,12 @@ function show(name: string, act: BreachAct): void {
     const opens = r.pens.filter((h) => h.hold === 'out' || h.hold === 'kept').length
     if (opens > 0) tally.open++
     if (opens === r.pens.length) tally.allOpen++
+    for (const w of r.ways) tally.tunnels.push(tunnelLegs(w).reduce((s, [p, q]) => s + distance(p, q), 0))
     const pens = r.pens.map((h) => {
       const a = level.animals.find((x) => x.pen === h.pen)!
-      const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
-      tally.tunnels.push(long)
       const reached = regionAt(nav, h.fence === 'whole' ? onFoot(h).outside : h.gate.inside) === door
       if (!reached) tally.unreached++
-      return `${h.pen} ${a.species.slice(0, 6)} ${h.hold}${h.fence === 'broken' ? '/broken' : ''}${h.keeps ? `(${h.keeps.pack === null ? 'own' : `pack ${h.keeps.pack}`} ${h.keeps.roundSeconds.toFixed(0)}s)` : ''} tunnel ${long.toFixed(0)} m${reached ? '' : ' NOT REACHED'}`
+      return `${h.pen} ${a.species.slice(0, 6)} ${h.hold}${h.fence === 'broken' ? '/broken' : ''}${h.keeps ? `(${h.keeps.pack === null ? 'own' : `pack ${h.keeps.pack}`} ${h.keeps.roundSeconds.toFixed(0)}s)` : ''}${reached ? '' : ' NOT REACHED'}`
     })
     return `  zone ${z} mast ${r.mast.at.x.toFixed(0)},${r.mast.at.z.toFixed(0)}: ${pens.join(' | ')}`
   })

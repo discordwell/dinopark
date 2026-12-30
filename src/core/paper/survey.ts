@@ -3,7 +3,6 @@
  * gates, its front and its hatch, the houses of an area's heart, the places; and with them the names the player gave, from the builder's park.
  * The boards, the doors and the signposts of the night say what is here. The picture on the sheet is not from here but from the day itself (R445).
  */
-import { onFoot } from '../breach/roomPlace.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -26,15 +25,15 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
   const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
   const corner = (c: SiteCell): Vec2 => ({ x: cellX(c) * m, z: cellY(c) * m })
 
-  const hatches = (level.rooms ?? []).flatMap((r) => r.pens)
+  const nights = (level.rooms ?? []).flatMap((r) => r.pens)
   const cleared = new Set(level.way?.cleared ?? [])
   const fronts = park.views.filter((v) => v.kind !== 'glass' && !cleared.has(v.id as number))
 
   const pens: PaperPen[] = park.pens.map((pen) => {
     const cells = penCells(pen)
     const own = built?.pens.find((p) => p.id === (pen.id as number))
-    // An animal brought into a house for the night has its hatch there, which is the house's (buildingsOf).
-    const hatch = hatches.find((h) => h.pen === pen.id && h.stall === undefined)
+    // An animal brought into a house for the night has its door there, which is the house's (buildingsOf).
+    const its = nights.find((h) => h.pen === pen.id && h.stall === undefined)
     const door = gateInside(park, pen)
     const gate = { at: scale(add(centre(door.inside), centre(door.outside)), 0.5), out: normalize(sub(centre(door.outside), centre(door.inside))) }
     const view = fronts.find((v) => v.pen === pen.id)
@@ -50,9 +49,9 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
       ...(own?.breed === undefined ? {} : { breed: own.breed }),
       fence: FENCE[pen.tier],
       front: view === undefined ? null : { at: centre(view.cells[0]!), to: towardCells(view.cells[0]!, cells), tower: own?.tower !== undefined },
-      // Where the keepers have a gate of their own beside a hatch, the pen's big gate is for its animal.
-      gates: hatch === undefined ? [{ ...gate, for: level.rooms === undefined ? 'keepers' : 'animals' }] : [{ at: hatch.gate.at, out: normalize(sub(onFoot(hatch).outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
-      hatch: hatch?.gate.inside ?? null,
+      // Where the keepers have a gate of their own in its fence the pen's big gate is for its animal; one they come to from below is gone into by a small door in the big one.
+      gates: its === undefined ? [{ ...gate, for: level.rooms === undefined ? 'keepers' : 'animals' }] : its.comesUp === true ? [{ ...gate, for: 'keepers' }] : [{ at: its.gate.at, out: normalize(sub(its.gate.outside, its.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
+      hatch: its?.comesUp === true ? its.gate.at : null,
     }
   })
   for (const g of park.grounds ?? []) {

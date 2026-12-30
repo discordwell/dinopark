@@ -15,7 +15,6 @@ import type { BuildingKind } from '../data/frontBack.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import type { FbBuilding, FbPark, FbPen } from '../frontback/park.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import type { PenId } from '../../contract/ids.ts'
 import type { OwnCoaster, OwnCorners, OwnLine, OwnPark, OwnPiece, OwnTunnel } from '../../contract/ownPark.ts'
 import type { DayHouse, Growth, LaidByDay, ParkStand, PenDoor, TunnelSquare } from '../../contract/park.ts'
 

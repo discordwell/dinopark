@@ -15,10 +15,10 @@ import { TICK_SECONDS } from '../data/scale.ts'
 import { clearBelow, hallBoxes, inTheRoom, walkBelow } from './roomPlace.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 
-const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): HallWay => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as HallWay
+const way_ = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): HallWay => ({ id: penId(pen), door: { at, facing: 0, before: at }, at, mouth, ...(bend === undefined ? {} : { bend }) })
 /** A hall at the origin, 24 by 20: a tunnel out of its south wall that turns half a metre behind its door, as island 16's does; one that turns after 1.5 m; and a straight one. */
-const NEAR = hatch(1, { x: 4, z: 10 }, { x: -240, z: 10.5 }, { x: 4, z: 10.5 }), LATER = hatch(2, { x: 4, z: -10 }, { x: -240, z: -11.5 }, { x: 4, z: -11.5 }), STRAIGHT = hatch(3, { x: 12, z: 0 }, { x: 200, z: 0 })
-const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: -10, z: 0 }, facing: Math.PI / 2 }, hatches: [NEAR, LATER, STRAIGHT], hall: 'hatchery', silence: 'nobody' } as unknown as ZoneRoom
+const NEAR = way_(1, { x: 4, z: 10 }, { x: -240, z: 10.5 }, { x: 4, z: 10.5 }), LATER = way_(2, { x: 4, z: -10 }, { x: -240, z: -11.5 }, { x: 4, z: -11.5 }), STRAIGHT = way_(3, { x: 12, z: 0 }, { x: 200, z: 0 })
+const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: -10, z: 0 }, facing: Math.PI / 2 }, pens: [], ways: [NEAR, LATER, STRAIGHT], hall: 'hatchery', silence: 'nobody' } as unknown as ZoneRoom
 const free = ROOM.tunnelWidthMetres / 2 - PLAYER.radius - 0.02
 
 describe('a tunnel is clear from wall to wall', () => {
@@ -53,7 +53,7 @@ describe('nobody is held below', () => {
     let tried = 0
     const held: string[] = []
     for (const id of HALL_IDS) {
-      const { half } = HALLS[id], of = { ...room, hall: id, hatches: [], room: { at: { x: 0, z: 0 }, half: { x: half.long, z: half.wide } }, lever: { at: { x: -half.long + 1, z: 0 }, facing: Math.PI / 2 } } as unknown as ZoneRoom
+      const { half } = HALLS[id], of = { ...room, hall: id, ways: [], room: { at: { x: 0, z: 0 }, half: { x: half.long, z: half.wide } }, lever: { at: { x: -half.long + 1, z: 0 }, facing: Math.PI / 2 } } as unknown as ZoneRoom
       for (const b of hallBoxes(of)) for (const alongX of [true, false]) {
         const [wide, long] = alongX ? [b.max.z - b.min.z, b.max.x - b.min.x] : [b.max.x - b.min.x, b.max.z - b.min.z]
         if (wide > 1.1 || long < wide) continue

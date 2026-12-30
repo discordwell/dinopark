@@ -47,7 +47,7 @@ it('three of them in twenty minutes, each another man who lives, by the line rec
 it('never while something hunts him near by, below ground, or once one has come for him', () => {
   const men = [1, 2, 3, 4] as unknown as BreachState['withYou'], b = open(men), hunter = act.breach.actors.find((a) => a.pack !== null)!
   expect(goes(b, 10, (x) => ({ ...x, actors: [{ ...hunter, at: { x: x.player.at.x + 12, z: x.player.at.z } }] })).heard).toEqual([])
-  expect(goes(b, 10, (x) => ({ ...x, player: { ...x.player, underground: act.level.rooms![0]!.pens[0]!.pen } })).heard).toEqual([])
+  expect(goes(b, 10, (x) => ({ ...x, player: { ...x.player, underground: act.level.rooms![0]!.ways[0]!.id } })).heard).toEqual([])
   const came = { tick: 60 as Tick, cause: { kind: 'scatter' }, takenBy: 2, died: true } as unknown as BreachState['hits'][number]
   expect(goes(b, 20, (x, s) => (s === 200 ? { ...x, hits: [came], withYou: [1, 3, 4] as unknown as BreachState['withYou'] } : x)).heard).toHaveLength(1)
 })

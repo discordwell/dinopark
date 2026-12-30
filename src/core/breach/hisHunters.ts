@@ -140,6 +140,6 @@ export function whoWalks(level: BreachLevel, his: HisHunters, area: HeartId): Br
   if (empty.size === 0) return { ...level, packs }
   return {
     ...level, packs: packs.filter((p) => !empty.has(p.id)),
-    rooms: level.rooms!.map((r) => ({ ...r, hatches: r.pens.map((h): PenNight => { if (h.keeps?.pack == null || !empty.has(h.keeps.pack)) return h; const { keeps: _k, holder: _h, ...bare } = h; return { ...bare, hold: 'kept' } }) })),
+    rooms: level.rooms!.map((r) => ({ ...r, pens: r.pens.map((h): PenNight => { if (h.keeps?.pack == null || !empty.has(h.keeps.pack)) return h; const { keeps: _k, holder: _h, ...bare } = h; return { ...bare, hold: 'kept' } }) })),
   }
 }

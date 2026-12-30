@@ -11,9 +11,8 @@ import { playIsle } from '../areas/play.ts'
 import { HEART, kindOf, type Kind } from '../data/areas.ts'
 import { HEART_PLANS } from '../data/heartPlans.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
-import { KEEPER_GATE } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
-import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { isReached, netOf, nodeCentre, openNear, PERSON, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
@@ -28,8 +27,6 @@ import { heartOf } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
-import { yawTo } from './room.ts'
-import { usableOf } from './usable.ts'
 import { surveyOf } from '../paper/survey.ts'
 import { houseMovers, houseNames } from '../view/builtView.ts'
 import { breachView } from '../view/firstPersonView.ts'
@@ -91,7 +88,7 @@ describe('a heart by night', () => {
     }
   }, 60_000)
 
-  it('has the first zone: its room under its mast, a stall with a hatch of its own, and a hatch in a pen round it where he has one', () => {
+  it('has the first zone: its room under its mast, a stall of its own, and a pen round it where he has one', () => {
     for (const h of HEARTS) {
       const { level } = night[h]!
       const room = level.rooms![0]!
@@ -100,17 +97,6 @@ describe('a heart by night', () => {
       // Of his cliffs he may have made a net and no pen: the way down by the house is the only one then.
       expect(room.pens.some((x) => x.stall === undefined), h).toBe(level.animals.length > 0)
     }
-  })
-
-  it('puts the hand on the wheel and not on the gate behind you, where both are in reach', () => {
-    const { level, breach } = night.landing!
-    const stall = level.rooms![0]!.pens.find((h) => h.stall !== undefined)!
-    // The landing's cage is three steps across: from the wheel the gate is in reach too, and E went to it.
-    const to = (from: Vec2, p: Vec2) => usableOf(level, { ...breach, player: { ...breach.player, at: from, yaw: yawTo(from, p), underground: null, inside: null } })?.kind
-    const at = lerp(stall.gate.inside, stall.gate.inside, 0.7)
-    expect(distance(at, stall.gate.at)).toBeLessThan(KEEPER_GATE.reachMetres)
-    expect(to(at, stall.gate.inside)).toBe('wheel')
-    expect(to(at, stall.gate.at)).toBe('gate')
   })
 
   it('keeps one of the player\'s own large animals in the stables\' stall and by the nest of the hatchery, asleep, and that animal\'s pen is no way in tonight', () => {

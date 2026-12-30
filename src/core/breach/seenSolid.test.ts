@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
-import { signedDistance } from '../geom/shapes.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { fitsAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { groundOf, intoTheCut } from '../land/ground.ts'
@@ -133,21 +132,6 @@ describe('where nothing stops you', () => {
       const { metres, knocks } = ahead(a, b, 1.6)
       expect(metres, `${a.x},${a.z}`).toBeGreaterThan(1.8)
       expect(knocks, `${a.x},${a.z}`).toBe(0)
-    }
-  })
-})
-
-describe("a hatch's block", () => {
-  it('is walked round and not through', () => {
-    for (const h of level.rooms!.flatMap((r) => r.pens)) {
-      const d = distance(h.gate.inside, h.gate.at)
-      const front = { x: (h.gate.at.x - h.gate.inside.x) / d, z: (h.gate.at.z - h.gate.inside.z) / d }
-      const of = (x: number, z: number): Vec2 => ({ x: h.gate.inside.x + front.x * z - front.z * x, z: h.gate.inside.z + front.z * z + front.x * x })
-      // Since 2026-12-24 he is led round its end (pastThings.ts), and no part of the way lies in it.
-      const block = worldOf(level).set.colliders.filter((c) => c.blocksMove && /^hatch:.*block/.test(c.id)), [from, to] = [of(1.3, -3.2), of(1.3, 0.4)]
-      let p: PlayerState = { ...act.breach.player, at: from, feet: groundAt(level, from), yaw: Math.atan2(from.x - to.x, from.z - to.z), underground: null, inside: null }, nearest = 9
-      for (let t = 0; t < 4 / TICK_SECONDS; t++) { p = movePlayer(level, p, { ...IDLE_INPUT, moveZ: 1 }, TICK_SECONDS).player; nearest = Math.min(nearest, ...block.map((c) => signedDistance(c.shape, p.at).distance)) }
-      expect(nearest, `pen ${h.pen}`).toBeGreaterThan(0.18)
     }
   })
 })

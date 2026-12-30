@@ -67,7 +67,7 @@ const has = (b: BreachState): number => { const g = gunRounds(b); return g.revol
 const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
 
 /** On his feet below ground, at nothing. */
-const below = (b: BreachState): boolean => b.player.underground !== null && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.leaving === undefined
+const below = (b: BreachState): boolean => b.player.underground !== null && b.rooms?.move === undefined && b.leaving === undefined
 
 /** Whether a step on he would have to go down to fit, or stands under something now. */
 function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolean {
@@ -150,7 +150,7 @@ export function player(way: Way, rides = false): (act: BreachAct, still?: number
     if (still > 160 * TICK_HZ && tick > other && b.rooms !== undefined && b.player.underground === null) {
       other = tick + 120 * TICK_HZ
       const in_ = bot.rooms ?? drive.sneak.bot.rooms
-      if (in_ !== undefined && in_.hatch >= 0) { shuns = { zone: in_.zone, hatch: -1, shunned: [...(shuns?.shunned ?? []), { hatch: in_.hatch, until: tick + 900 * TICK_HZ }] }; bot = afresh(MIND); drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } } }
+      if (in_ !== undefined && in_.by >= 0) { shuns = { zone: in_.zone, by: -1, shunned: [...(shuns?.shunned ?? []), { by: in_.by, until: tick + 900 * TICK_HZ }] }; bot = afresh(MIND); drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } } }
     }
     if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } }; stand = null; over = tick }
     if (tick < bold) return aims(act, 8) ?? upright(act)

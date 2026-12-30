@@ -18,10 +18,10 @@ import { clearBelow } from './roomPlace.ts'
 /** The room with its terminal's wall in the south, and a straight tunnel through each of the other three, so far along it from its middle. */
 function roomOf(plan: LaterId, [west, east, north]: readonly [number, number, number]): ZoneRoom {
   const { long, wide } = LATER[plan].half
-  const door = (pen: number, mouth: Vec2, out: Vec2): HallWay => ({ pen: penId(pen), mouth, at: { x: mouth.x + 40 * out.x, z: mouth.z + 40 * out.z } }) as unknown as HallWay
+  const door = (pen: number, mouth: Vec2, out: Vec2): HallWay => ({ id: penId(pen), mouth, at: { x: mouth.x + 40 * out.x, z: mouth.z + 40 * out.z } }) as unknown as HallWay
   return {
     room: { at: { x: 0, z: 0 }, half: { x: wide, z: long } }, lever: { at: { x: 0, z: long - ROOM.leverOffWallMetres }, facing: Math.PI }, hall: 'stables', plan,
-    hatches: [door(1, { x: -wide, z: west }, { x: -1, z: 0 }), door(2, { x: wide, z: east }, { x: 1, z: 0 }), door(3, { x: north, z: -long }, { x: 0, z: -1 })],
+    pens: [], ways: [door(1, { x: -wide, z: west }, { x: -1, z: 0 }), door(2, { x: wide, z: east }, { x: 1, z: 0 }), door(3, { x: north, z: -long }, { x: 0, z: -1 })],
   } as unknown as ZoneRoom
 }
 /** Whether he comes on his feet from a step inside each door to where he stands at the terminal. */
@@ -70,7 +70,7 @@ describe('the small rooms under the later zones of a kind', () => {
     const level = { rooms: [room] } as unknown as BreachLevel, b = { player: { at: before, underground: penId(1) }, rooms: { zones: [{}] }, tick: 0 } as unknown as BreachState
     expect(hallWorkAt(level, b)?.zone).toBe(0)
   })
-  it('cover what he does by their hatches while a machine runs in one, and a shot not', () => {
+  it('cover what he does by their stairs while a machine runs in one, and a shot not', () => {
     const room = roomOf('saw', [0, 0, 0]), level = { rooms: [room] } as unknown as BreachLevel, { at } = room.ways[0]!, far = { x: at.x - HALL_WORK.din.metres - 1, z: at.z }
     const left = (seconds: number, where: Vec2, done: number | undefined = 100): number => underDin(level, { rooms: { zones: [{ own: { share: 0, ...(done === undefined ? {} : { done }) } }] }, tick: 100 + seconds * TICK_HZ } as unknown as BreachState, where)
     expect([left(1, at), left(HALL_WORK.runs.drum - 1, at), left(HALL_WORK.runs.drum + 1, at), left(1, far)]).toEqual([HALL_WORK.din.leaves, HALL_WORK.din.leaves, 1, 1])

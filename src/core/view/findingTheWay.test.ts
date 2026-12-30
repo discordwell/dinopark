@@ -55,13 +55,13 @@ describe.each(nights)('on $name', ({ act }) => {
     }
   })
 
-  it('every hatch has a lamp of its own burning over it, brighter than the bed beside it', () => {
-    for (const h of level.rooms!.flatMap((r) => r.pens)) {
-      const { lamps } = breachView(at({ x: h.gate.inside.x + 12, z: h.gate.inside.z + 9 }), [])
+  it('every door down to a hall has a lamp of its own burning before it, brighter than any bed', () => {
+    for (const w of level.rooms!.flatMap((r) => r.ways)) {
+      const { lamps } = breachView(at({ x: w.door.at.x + 12, z: w.door.at.z + 9 }), [])
       const near = (p: Vec2, by: number) => lamps.filter((l) => l.on && distance(l.at, p) < by)
-      const own = near(h.gate.inside, 2).filter((l) => l.key.startsWith('lamp:hatch:'))
-      expect(own.length, `pen ${h.pen}`).toBe(1)
-      if (h.bed !== undefined) for (const bed of near(h.bed, 0.5)) expect(bed.light!.power).toBeLessThan(own[0]!.light!.power / 2)
+      const own = near(w.door.at, 3).filter((l) => l.key.startsWith('lamp:door:'))
+      expect(own.length, `way ${w.id}`).toBe(1)
+      for (const bed of lamps.filter((l) => l.key.startsWith('lamp:bed:'))) expect(bed.light!.power).toBeLessThan(own[0]!.light!.power / 2)
     }
   })
 

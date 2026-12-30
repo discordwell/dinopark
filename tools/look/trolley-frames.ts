@@ -12,7 +12,6 @@ import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { cornerOf, railEnds, railed } from '../../src/core/breach/rails.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
-import type { PenNight } from '../../src/contract/room.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
 import { driveBuild, root } from '../drive.ts'
@@ -27,13 +26,13 @@ if (args.includes('--list')) {
   journey.areas.forEach((area, k) => { const { level } = laid(k); for (const r of level.rooms) console.log(`${seed} ${area}: ${r.pens.map((h: never) => `${Math.round(tunnelMetres(h))}${cornerOf(h) === null ? '' : 'c'}${railed(r, h) ? '*' : ''}`).join(' ')}`) })
   process.exit(0)
 }
-const act = laid(leg), room = act.level.rooms.at(-1)!, h = args.includes('--tunnel') ? (room.pens as PenNight[])[Number(flag('--tunnel', '0'))] : ([...room.pens] as PenNight[]).filter((x) => railed(room, x)).sort((x, y) => tunnelMetres(y) - tunnelMetres(x))[0]
+const act = laid(leg), room = act.level.rooms.at(-1)!, h = args.includes('--tunnel') ? room.ways[Number(flag('--tunnel', '0'))] : [...room.ways].filter((x) => railed(room, x)).sort((x, y) => tunnelMetres(y) - tunnelMetres(x))[0]
 if (h === undefined) throw new Error('no tunnel of this hall has rails')
 const long = tunnelMetres(h), [first, last] = railEnds(h), metres = from === 'door' ? first - 2.6 : last + 2.6, at = alongTunnel(h, metres).at, to = alongTunnel(h, from === 'door' ? metres + 3 : metres - 3).at, b = act.breach
 const way = from === 'door' ? 1 : -1, place = from === 'door' ? first + 0.5 : last - 0.5, left = way > 0 ? last - place : place - first
 console.log(`${seed} ${journey.areas[leg]}: ${long.toFixed(0)} m${cornerOf(h) === null ? '' : `, a corner at ${cornerOf(h)!.metres.toFixed(0)}`}`)
-const state = { ...act, breach: { ...b, tick: 6000, opening: null, phase: 'crossing', armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, player: { ...b.player, at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: -0.12, underground: h.pen, inside: null, jeep: undefined },
-  rooms: { ...b.rooms, trolleys: [{ pen: h.pen, metres: place, pace: 0, way, rolled: 0 }], below: { ...(b.rooms.below ?? { met: [], stood: [], things: [] }), rode: ['ahead', 'dark', 'sacks', 'small', 'steam', 'heavy', 'phone'].filter((w) => w !== happens) } } } }
+const state = { ...act, breach: { ...b, tick: 6000, opening: null, phase: 'crossing', armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, player: { ...b.player, at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: -0.12, underground: h.id, inside: null, jeep: undefined },
+  rooms: { ...b.rooms, trolleys: [{ pen: h.id, metres: place, pace: 0, way, rolled: 0 }], below: { ...(b.rooms.below ?? { met: [], stood: [], things: [] }), rode: ['ahead', 'dark', 'sacks', 'small', 'steam', 'heavy', 'phone'].filter((w) => w !== happens) } } } }
 mkdirSync(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width, height })

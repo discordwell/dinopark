@@ -28,7 +28,7 @@ beforeAll(() => {
 }, 240_000)
 
 /** Every whole pen there with a great grazer, that one up for the night and nothing else alive, and him some steps in from its gate. */
-const deepIn = (h: PenNight): Vec2 => add(h.gate.inside, scale(sub(h.gate.inside, h.gate.at), 6 / Math.max(1e-6, distance(h.gate.inside, h.gate.at))))
+const deepIn = (h: PenNight): Vec2 => add(h.gate.inside, scale(sub(h.gate.inside, h.gate.at), 14 / Math.max(1e-6, distance(h.gate.inside, h.gate.at))))
 const pens = (): { readonly act: BreachAct; readonly h: PenNight; readonly a: Actor }[] => landings.flatMap((landing) => {
   const { level, breach: b } = landing
   return level.rooms!.flatMap((room, z) => room.pens.flatMap((h, k) => {

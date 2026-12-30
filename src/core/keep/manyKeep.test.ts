@@ -19,7 +19,7 @@ const opened = (text: string): BreachAct => { const { isle: his } = openIsle(enc
 it('is found in the small room of his second stables as he left it there, with all he has seen to', () => {
   const seen = ['landing' as const, oak!, stables!], leg = layLeg(isle, legAfter(isle, { ...begun, seen, done: seen }, second!)), room = leg.level.rooms![0]!
   expect(room.plan).toBeDefined()
-  const below = { ...leg, breach: { ...leg.breach, opening: null, phase: 'crossing' as const, armed: true, player: { ...leg.breach.player, at: room.lever.at, underground: room.pens[0]!.pen, inside: null } } }
+  const below = { ...leg, breach: { ...leg.breach, opening: null, phase: 'crossing' as const, armed: true, player: { ...leg.breach.player, at: room.lever.at, underground: room.ways[0]!.id, inside: null } } }
   const left = seconds(below, 3), text = encodeNight(left, 0), back = opened(text)
   expect(text.length).toBeLessThan(200_000)
   expect(back.level.rooms).toEqual(left.level.rooms)

@@ -456,16 +456,16 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
 /** The keepers' room of a zone and its tunnels, its doors up: what of it is drawn where a body stands, and where a body is stopped by nothing drawn. */
 function below(act: BreachAct, room: ZoneRoom): { kind: Kind; what: string; at: Spot }[] {
   const { level, breach } = act
-  const seenFrom = (at: Vec2, pen: ZoneRoom['hatches'][number]['pen']): readonly EntityView[] => breachView({ ...act, breach: { ...breach, opening: null, rooms: { ...breach.rooms!, doors: room.pens.map(() => 1) }, player: { ...breach.player, at, inside: null, underground: pen } } }, []).entities
+  const seenFrom = (at: Vec2, way: ZoneRoom['ways'][number]['id']): readonly EntityView[] => breachView({ ...act, breach: { ...breach, opening: null, rooms: { ...breach.rooms!, doors: room.ways.map(() => 1) }, player: { ...breach.player, at, inside: null, underground: way } } }, []).entities
   const drawn = [
-    ...seenFrom(room.room.at, room.pens[0]!.pen).filter((e) => e.asset.startsWith('keeper.') && e.asset !== 'keeper.door'),
+    ...seenFrom(room.room.at, room.ways[0]!.id).filter((e) => e.asset.startsWith('keeper.') && e.asset !== 'keeper.door'),
     // Each door as it stands with you in it.
-    ...room.pens.flatMap((h) => seenFrom(h.mouth, h.pen).filter((e) => e.asset === 'keeper.door' && Math.hypot(e.at.x - h.mouth.x, e.at.z - h.mouth.z) < 0.5)),
+    ...room.ways.flatMap((h) => seenFrom(h.mouth, h.id).filter((e) => e.asset === 'keeper.door' && Math.hypot(e.at.x - h.mouth.x, e.at.z - h.mouth.z) < 0.5)),
   ]
   const y = drawn.find((e) => e.key.endsWith(':floor'))!.at.y
   const soups = drawn.map(placed)
   const out: { kind: Kind; what: string; at: Spot }[] = []
-  const places = [...room.pens.flatMap((h) => tunnelLegs(h)).flat(), { x: room.room.at.x - room.room.half.x, z: room.room.at.z - room.room.half.z }, { x: room.room.at.x + room.room.half.x, z: room.room.at.z + room.room.half.z }]
+  const places = [...room.ways.flatMap((h) => tunnelLegs(h)).flat(), { x: room.room.at.x - room.room.half.x, z: room.room.at.z - room.room.half.z }, { x: room.room.at.x + room.room.half.x, z: room.room.at.z + room.room.half.z }]
   const [x0, x1, z0, z1] = [Math.min(...places.map((p) => p.x)) - 2, Math.max(...places.map((p) => p.x)) + 2, Math.min(...places.map((p) => p.z)) - 2, Math.max(...places.map((p) => p.z)) + 2]
   const G = WALLS.square
   const A = WALLS.apart

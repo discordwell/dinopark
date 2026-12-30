@@ -472,7 +472,7 @@ await driveBuild(3000, async (page, url) => {
       await isleOn(1)
       return page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-animal')].filter((c) => c.offsetParent !== null).map((c) => c.textContent).join(' '))
     }
-    const hatches = (): Promise<{ all: number[]; marked: number | null }> => page.evaluate(() => { const { seat } = (window as Win).__areas!; return { all: seat.pens().map((h) => h.pen), marked: seat.marks()?.pen ?? null } })
+    const hatches = (): Promise<{ all: number[]; marked: number | null }> => page.evaluate(() => { const { seat } = (window as Win).__areas!; return { all: seat.hatches().map((h) => h.pen), marked: seat.marks()?.pen ?? null } })
     const pen = pens[0]!, card = await penCard(pen)
     check(card.length > 0 && !HINTS.test(card), 'nor has the card of a pen')
     await page.waitForTimeout(3000)

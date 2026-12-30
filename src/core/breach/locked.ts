@@ -16,7 +16,6 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, ShutKind } from '../../contract/ownHands.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { DOOR_WHEEL } from '../data/look.ts'
-import { ROOM_ART } from '../data/roomArt.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -25,7 +24,6 @@ import { openingPoint } from './opening.ts'
 import { aidPoint } from './power.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { inHut } from '../../level/hutTurn.ts'
-import { tunnelLegs } from './roomPlace.ts'
 
 /** Where on each the hand goes, in its asset's own frame (src/assets/looks/brochure/assets: building.strongpoint, keeper.bay, station.security). */
 const PLACES = { bar: { high: 1.5, half: 1.3 }, bay: { x: 2.93, y: 1.4, z: 0.12, half: 0.85 }, radio: { x: 0.4, y: 1.3, z: -1.07 } } as const

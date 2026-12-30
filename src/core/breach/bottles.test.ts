@@ -28,7 +28,7 @@ const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.roo
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 /** Him before the shelves, looking at them. */
 const before = add(shelf.at, scale(shelf.front, 1.5)), home = hallPoint(room, TUBS.young.hides)
-const stands = (at: Vec2, yaw: number, more: Partial<BreachState> = {}): BreachAct => { const b = laid.breach; return { ...laid, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw, pitch: -0.1, underground: room.pens[0]!.pen, inside: null, stance: 'walk' }, ...more } as BreachState } }
+const stands = (at: Vec2, yaw: number, more: Partial<BreachState> = {}): BreachAct => { const b = laid.breach; return { ...laid, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw, pitch: -0.1, underground: room.ways[0]!.id, inside: null, stance: 'walk' }, ...more } as BreachState } }
 const atShelf = (): BreachAct => stands(before, yawTo(before, shelf.at))
 interface Went { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly cries: number }
 function goes(from: BreachAct, seconds: number, input: Partial<FirstPersonInput> | ((b: BreachState) => Partial<FirstPersonInput>) = {}, till: (b: BreachState) => boolean = () => false): Went {

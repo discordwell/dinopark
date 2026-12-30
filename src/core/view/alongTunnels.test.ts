@@ -35,10 +35,8 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
     }
   })
 
-  it('a pen is named below as the map names it: at its door, on the board, on the way and at its ladder', () => {
+  it('a pen is named below as the map names it, on the board', () => {
     const { namesBelow } = breachScenery(level, act.park)
-    for (const h of level.rooms!.flatMap((r) => r.ways)) {
-      expect(namesBelow!.filter((n) => n.pen === h.id).length, `${park} pen ${h.id}`).toBeGreaterThanOrEqual(3)
-    }
+    for (const h of level.rooms!.flatMap((r) => r.pens)) expect(namesBelow!.filter((n) => n.pen === (h.whose?.pen ?? h.pen)).length, `${park} pen ${h.pen}`).toBeGreaterThanOrEqual(1)
   })
 })

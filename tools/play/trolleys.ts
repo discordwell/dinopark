@@ -30,27 +30,27 @@ if (args[0] === '--sum') {
   process.exit(0)
 }
 const [way = 'sneak', seed = '1', how = 'walk', days = '16', minutes = '120'] = args
-let on: { hatch: number; long: number; from: number; since: number; rode: number; bangs: number; pen: number; rails: boolean } | null = null, up: Went | null = null, upAt = 0, clock = 0
+let on: { way: number; long: number; from: number; since: number; rode: number; bangs: number; pen: number; rails: boolean } | null = null, up: Went | null = null, upAt = 0, clock = 0
 const say = (w: Went): void => console.log(JSON.stringify(w))
 const row = playNight(Number(seed), Number(days), way as Parameters<typeof playNight>[2], Number(minutes), undefined, undefined, undefined, undefined, (act, events, tick) => {
   const b = act.breach, room = zoneBelow(act.level, b.player), here = room === undefined ? null : inTunnel(room, b.player.at)
   clock = tick / TICK_HZ
   if (up !== null && (events.some((e) => (e.kind === 'hurt' || e.kind === 'guardSaves' || (e.kind === 'hit' && e.hit.takenBy === 'player'))) || clock - upAt > 25)) { up.bitten = clock - upAt <= 25; say(up); up = null }
   if (here !== null && room !== undefined) {
-    const h = room.pens[here.hatch]!, long = tunnelMetres(h), t = trolleyOf(b, h.pen)
-    if (on === null || on.hatch !== here.hatch) on = { hatch: here.hatch, long, from: here.metres, since: clock, rode: 0, bangs: 0, pen: h.pen, rails: railed(room, h) }
+    const h = room.ways[here.way]!, long = tunnelMetres(h), t = trolleyOf(b, h.id)
+    if (on === null || on.way !== here.way) on = { way: here.way, long, from: here.metres, since: clock, rode: 0, bangs: 0, pen: h.id, rails: railed(room, h) }
     if (b.rooms?.ride !== undefined) on.rode += 1 / TICK_HZ
     // Hard enough to be heard in all the tunnel; stepped off a little before it, it only touches.
     on.bangs += events.filter((e) => e.kind === 'trolley' && e.what === 'bangs' && e.hard > 0.3).length
     const gone = (metres: number): boolean => Math.abs(metres - on!.from) > long * 0.75
-    if (events.some((e) => e.kind === 'hatchAjar') && gone(here.metres)) {
-      const near = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && distance(a.at, h.gate.inside) < 16), waits = b.prowl?.some((m) => m.guards !== undefined && room.pens[m.guards.n] === h && m.guards.eats !== true) === true
+    if (events.some((e) => e.kind === 'cameUp') && gone(here.metres)) {
+      const near = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && distance(a.at, h.door.at) < 16), waits = b.prowl?.some((m) => m.guards !== undefined && m.guards.eats !== true && distance(room.pens[m.guards.n]!.gate.at, h.door.at) < 16) === true
       up = { seed, how, long: Math.round(long), rails: on.rails, seconds: Math.round(clock - on.since), rode: Math.round(on.rode), out: true, happens: t?.happens?.since === undefined ? null : t.happens.what, bangs: on.bangs, met: near.length, waits, bitten: false, left: t === undefined ? null : Math.round(t.metres) }
       upAt = clock; on = null
     }
   } else if (on !== null) {
     // Into the hall by its door.
-    const h = room?.pens[on.hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
+    const h = room?.ways[on.way], t = h === undefined ? undefined : trolleyOf(b, h.id)
     if (room !== undefined && on.from > on.long * 0.6) say({ seed, how, long: Math.round(on.long), rails: on.rails, seconds: Math.round(clock - on.since), rode: Math.round(on.rode), out: false, happens: t?.happens?.since === undefined ? null : t.happens.what, bangs: on.bangs, met: 0, waits: false, bitten: false, left: t === undefined ? null : Math.round(t.metres) })
     if (b.player.underground === null || room !== undefined) on = null
   }

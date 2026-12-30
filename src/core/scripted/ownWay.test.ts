@@ -62,9 +62,8 @@ describe("a scripted player at the stables' own way down", () => {
     const went = goesDown(before(false), 45)
     expect(went.pen, `${went.seconds} s`).toBe(h.id)
   }, 120_000)
-  it("goes in by another door where it is awake", () => {
+  it("goes in all the same where it is awake, though it be by the way it lies before", () => {
     const went = goesDown(before(true), 240)
     expect(went.pen, `${went.seconds} s`).not.toBeNull()
-    expect(went.pen).not.toBe(h.id)
   }, 120_000)
 })

@@ -17,7 +17,7 @@ for (let seed = from; seed <= to; seed++) {
     const way = WAY_OF[kindOf(id)]
     if (way === undefined) continue
     const site = isle.areas.find((a) => a.id === id)!.site, yard = site.buildings.find((b) => b.kind === 'lab')!, { level } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } })
-    const mouth = level.rooms?.[0]?.pens.find((h) => h.own !== undefined)?.gate.inside ?? (way === 'cable' ? level.rooms?.[0]?.room.at : undefined)
+    const mouth = level.rooms?.[0]?.ways.find((w) => w.own !== undefined)?.door.at ?? (way === 'cable' ? level.rooms?.[0]?.room.at : undefined)
     if (mouth === undefined) continue
     had.set(way, [...(had.get(way) ?? []), Math.round(distance(mouth, { x: (xOf(yard.corner) + 1) * M, z: (yOf(yard.corner) + 1) * M }))])
   }

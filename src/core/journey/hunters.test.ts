@@ -92,7 +92,7 @@ it('writes down who walked and who fell, each by its own home', () => {
       { id: 1, species: 'velociraptor', count: 2, cause: { kind: 'scatter' }, who: [saf, null] },
       { id: 2, species: 'velociraptor', count: 2, cause: { kind: 'fence', pen: 9 }, who: [{ area: AT.hatchery, home: 9, name: 'Nettle' }, saf] },
     ],
-    rooms: [{ hatches: [{ hold: 'held', keeps: { pack: 2 } }] }],
+    rooms: [{ pens: [{ hold: 'held', keeps: { pack: 2 } }] }],
   } as unknown as Pick<BreachLevel, 'packs' | 'rooms'>
   const actors = [[0, 0, 'prowl'], [1, 1, 'dead'], [2, 1, 'dead'], [3, 2, 'dead'], [4, 2, 'prowl']].map(([id, pack, mode]) => ({ id, pack, mode })) as unknown as BreachState['actors']
   const had = hadAfter(NONE_YET, level, { actors }, 0)

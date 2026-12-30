@@ -17,12 +17,13 @@ import { referencePark } from '../testing/referenceParks.ts'
 import { pipeEntities, pipeMoments, slingNow, unaskedEntities, unaskedMoments } from '../view/unaskedView.ts'
 import { spoken } from '../view/speech.ts'
 import { doorsThatSee, pipeAt, pipeIn, withHallPipe } from './knocker.ts'
-import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
+import { alongTunnel } from './tunnelHappens.ts'
 import { withOneNight } from './oneNight.ts'
 import { NETS } from '../data/halls.ts'
 import { clearBelow, hallPoint } from './roomPlace.ts'
 import { unaskedAt, unaskedIn } from './unaskedAt.ts'
 import { usableOf } from './usable.ts'
+import { withLongWay } from '../testing/longWay.ts'
 
 // A hall takes some seconds to lay, and half a minute on a machine that is busy.
 vi.setConfig({ testTimeout: 180_000 })
@@ -69,7 +70,7 @@ describe.each(['landing', 'woods', 'high', 'safari', 'townroad'] as const)('%s',
 })
 
 it.each([['one of his men is near', true], ['nobody of his is left', false]] as const)('whoever knocks can be found, once, and is who is alive in it: %s', (_name, lives) => {
-  const from = at('landing'), { level } = from, z = from.level.unasked!.zone!, nth = level.rooms![z]!.ways.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.ways[nth]!, metres = 32, b0 = from.breach
+  const { act: from, zone: z, n: nth, h } = withLongWay(at('landing'), 60, at('landing').level.unasked!.zone!), { level } = from, metres = 32, b0 = from.breach
   const met = { met: ['knock' as const], stood: [], at: nth, things: [{ way: nth, what: 'knock' as const, metres, out: true, since: (b0.tick - 9 * TICK_HZ) as Tick }] }
   const stands = (p: { readonly x: number; readonly z: number }, yaw: number): BreachAct => ({ ...from, breach: { ...b0, withYou: (lives ? [3, 1] : []) as unknown as BreachState['withYou'], rooms: { ...b0.rooms!, below: met }, player: { ...b0.player, at: p, yaw, underground: h.id } } })
   const pipe = pipeIn(level, stands(alongTunnel(h, metres).at, 0).breach)!, you = { x: pipe.at.x + pipe.front.x * 1.2, z: pipe.at.z + pipe.front.z * 1.2 }, act = stands(you, Math.atan2(pipe.front.x, pipe.front.z))

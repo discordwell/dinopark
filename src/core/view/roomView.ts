@@ -4,7 +4,6 @@
  * is branch home/room-art's, laid by roomPieces.ts and named there (ART). A thing stands on the ground of its place, and a
  * zone's room lies as much deeper as its lowest pen is sunk (depthUnder). A night without rooms gets nothing from here.
  */
-import { usableOf } from '../breach/usable.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -21,7 +20,6 @@ import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
 import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, terminalAt, tunnelLegs, wayOf, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
-import { eyeHeightOf } from '../ground/sight.ts'
 import { PLAYER } from '../data/breach.ts'
 import { KEEPER_GATE, ROOM_LOOK } from '../data/room.ts'
 import { FURNITURE, ROOM_ART } from '../data/roomArt.ts'
@@ -29,10 +27,9 @@ import { HAPPENS } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
-import { HALL_SOUND } from '../data/hallSound.ts'
 import { beatsOf, STIRS } from '../data/silences.ts'
 import { TERMINAL } from '../data/terminal.ts'
-import { add, distance, forward, length, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, length, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { DRESSES } from '../data/dresses.ts'
 import { breathes } from './roomDress.ts'
@@ -43,7 +40,6 @@ import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
 import { hoistNow, mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
 import { onTheWay, wayMouth } from '../breach/wayPlaces.ts'
-import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { DINNER } from '../data/dinner.ts'
@@ -53,7 +49,7 @@ import { inTunnel } from '../breach/tunnelHappens.ts'
 import { currentIn, heldFor, nothingAtAll } from '../breach/silences.ts'
 import { silenceMoments } from './silenceView.ts'
 import { hallWorkOf, workHand } from '../breach/hallAt.ts'
-import { ART, FLOOR_Y, dressOf, facingAlong, plateOf, roomDoors, roomLife, roomPieces, shaftOf } from './roomPieces.ts'
+import { ART, FLOOR_Y, dressOf, facingAlong, plateOf, roomDoors, roomLife, roomPieces } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
 
 type Rooms = Pick<BreachState, 'player' | 'rooms' | 'tick'>
@@ -222,6 +218,8 @@ export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'r
     r.pens.forEach((h, i) => {
       if (h.bed !== undefined && near(h.bed)) out.push({ key: `lamp:bed:${z}:${i}`, at: v3(h.bed.x, 0, h.bed.z), lightY: groundAt(level, h.bed) + ROOM_LOOK.bedLampMetres, colour: ROOM_LOOK.bedLampColour, on: true, light: { power: ROOM_LOOK.bedLampPower, pool: 'ember' } })
     })
+    // The door down to a hall above the ground, known from far off by its lamp; in his tunnels their own light it.
+    r.ways.forEach((w, i) => { const y = beforeDoor(level, w) ?? 0; if (y > -1 && near(w.door.at)) out.push({ key: `lamp:door:${z}:${i}`, at: v3(w.door.before.x, 0, w.door.before.z), lightY: y + ROOM_LOOK.hatchLampMetres, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower, mark: 'hatch' } }) })
     if (b.rooms?.zones[z]?.thrownAt !== undefined) out.push({ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, groundAt(level, r.mast.at) + ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true })
     return out
   })

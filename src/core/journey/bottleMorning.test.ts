@@ -31,7 +31,7 @@ it('is the youngest of the hatchery\'s yard that is not grown and is no hunter, 
   expect(yardIn(with_(one(1), one(4)), his).yard?.name).toBe('Clover4')
   expect(yardIn(with_(one(2, { days: HATCHERY.growDays })), his)).toEqual({})
   expect(yardIn(isle, 'landing')).toEqual({})
-  const level = { animals: [{ pen: 1, species: 'gallimimus' }], yard: yardIn(isle, his).yard } as unknown as BreachLevel, room = { hall: 'hatchery', hatches: [{ pen: 1 }] } as unknown as NonNullable<BreachLevel['rooms']>[number]
+  const level = { animals: [{ pen: 1, species: 'gallimimus' }], yard: yardIn(isle, his).yard } as unknown as BreachLevel, room = { hall: 'hatchery', pens: [{ pen: 1 }], ways: [] } as unknown as NonNullable<BreachLevel['rooms']>[number]
   expect([youngBy(level, room), youngBy({ ...level, yard: undefined } as unknown as BreachLevel, room)]).toEqual(['triceratops', 'gallimimus'])
   expect(fedIn({ ...level, rooms: [room] }, { young: { fed: 5 } } as unknown as BreachState)).toEqual({ fed: { young: 'triceratops', who: 701 } })
   expect(fedIn({ ...level, rooms: [room] }, { young: { lies: 5 } } as unknown as BreachState)).toEqual({})

@@ -1,12 +1,11 @@
 // The areas' own ways down (R402, src/core/data/waysIn.ts) on the built page, through his own eyes, each with its draw calls and triangles:
-//   node tools/look/way-frames.ts OUT [--areas=stables,hatchery,aviary] [--at=gate,board,house,mouth,open,foot,along,low,thing,met,flash,turn,door,hall] [--seed=4] [--days=16] [--size=800x450] [--states]
+//   node tools/look/way-frames.ts OUT [--areas=stables,hatchery,aviary] [--at=gate,board,house,mouth,foot,along,low,thing,met,flash,turn,door,hall] [--seed=4] [--days=16] [--size=800x450] [--states]
 //   gate   as he comes in by the area's gate, looking to the first board of the way; board: ten metres before the second; house: thirty metres before the house
-//   round0 to round3  its mouth from ten metres, or as far off as it is seen from: from before it and from each side; mouth  before it, two steps off; open: it stands open and he looks down it; foot: just come down, looking along it; well: at its foot, looking up
+//   round0 to round3  its mouth from ten metres, or as far off as it is seen from: from before it and from each side; mouth  before it, two steps off; foot: just come down, looking along it; well: at its foot, looking up
 //   along  half way, toward the hall, standing (in the nest on his knees); low: crouched; turn: before its corner; door: its last steps, the hall's end before him; hall: that end from within the hall
 //   awake0 to awake2  before the nest of the three as they are up, 1.3 s apart; left1, left2  before the two nests that are left
 //   thing  three metres before a place where somebody sleeps or a board is gone, half awake; met: what goes wrong there (one that is up and beats at him, the heap and her tread, the head in the hole)
 //   --states only writes dist/look-states/way-AREA-AT.json, to be played from (tools/proof/hand.ts): `play` at its foot, everything alive; `gateplay` at the gate
-import { onFoot } from '../../src/core/breach/roomPlace.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -18,7 +17,6 @@ import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.t
 import { openSide, ownWay, waySpots } from '../../src/core/breach/wayPlaces.ts'
 import { flashAt } from '../../src/core/view/wayInView.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
-import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { clear } from '../../src/core/ground/sight.ts'
@@ -28,7 +26,7 @@ import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'way-frames')
-const areas = (flags.get('areas') ?? 'stables,hatchery,aviary').split(','), ats = (flags.get('at') ?? 'gate,house,mouth,open,foot,along,thing,met,door,hall').split(',')
+const areas = (flags.get('areas') ?? 'stables,hatchery,aviary').split(','), ats = (flags.get('at') ?? 'gate,house,mouth,foot,along,thing,met,door,hall').split(',')
 const seed = Number(flags.get('seed') ?? 4), days = Number(flags.get('days') ?? 16), owned = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
 
 function laid(area: string): BreachAct {
@@ -48,20 +46,19 @@ function stood(act: BreachAct, at: string): BreachAct {
     const { feet: _f, ...body } = b.player
     return { ...act, breach: { ...b, actors: calm, player: { ...body, ...looks(on.at, to, pitch), underground: h.id, stance: low ? 'crouch' : 'walk', ...(low ? { stoop: 1 } : {}) }, rooms: { ...b.rooms!, way: night } } }
   }
-  const front = forward(h.facing), signs = level.waySigns ?? [], gate = level.way!.town.gate, near = spots.at(-1)!, i = spots.length - 1
+  const front = forward(h.door.facing + Math.PI), signs = level.waySigns ?? [], gate = level.way!.town.gate, near = spots.at(-1)!, i = spots.length - 1
   switch (at) {
-    case 'gate': case 'gateplay': return above(add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), signs[0]?.at ?? h.at)
+    case 'gate': case 'gateplay': return above(add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), signs[0]?.at ?? h.door.at)
     case 'board': { const s = signs[Math.min(1, signs.length - 1)]!; return above(add(s.at, { x: Math.sin(s.facing) * 9 + 1.5, z: Math.cos(s.facing) * 9 }), s.at, 0.06) }
-    case 'house': { const s = signs.at(-1)!; return above(add(s.at, { x: Math.sin(s.facing) * 5, z: Math.cos(s.facing) * 5 }), onFoot(h).outside, 0.03) }
+    case 'house': { const s = signs.at(-1)!; return above(add(s.at, { x: Math.sin(s.facing) * 5, z: Math.cos(s.facing) * 5 }), h.door.before, 0.03) }
     // 485: from ten metres, or from as far off as one still sees it that way: before it, then a quarter round and so on.
     case 'round0': case 'round1': case 'round2': case 'round3': {
-      const dir = forward(h.facing + (Number(at.at(-1)) * Math.PI) / 2 + 0.35), over = (p: Vec2, y: number) => ({ x: p.x, z: p.z, y: groundAt(level, p) + y })
-      const far = Array.from({ length: 33 }, (_, k) => 10 - k * 0.25).find((d) => { const p = add(h.at, scale(dir, d)); return Math.abs(groundAt(level, p) - groundAt(level, h.at)) < 1 && fitsAt(worldOf(level), p, groundAt(level, p), 0.35, 1.8) && clear(level, over(p, 1.68), over(h.at, 1.5), 'room') }) ?? 2
+      const dir = forward(h.door.facing + Math.PI + (Number(at.at(-1)) * Math.PI) / 2 + 0.35), over = (p: Vec2, y: number) => ({ x: p.x, z: p.z, y: groundAt(level, p) + y })
+      const far = Array.from({ length: 33 }, (_, k) => 10 - k * 0.25).find((d) => { const p = add(h.door.at, scale(dir, d)); return Math.abs(groundAt(level, p) - groundAt(level, h.door.at)) < 1 && fitsAt(worldOf(level), p, groundAt(level, p), 0.35, 1.8) && clear(level, over(p, 1.68), over(h.door.at, 1.5), 'room') }) ?? 2
       console.log(`${way} ${at}: from ${far} m`)
-      return above(add(h.at, scale(dir, far)), h.at, -0.06)
+      return above(add(h.door.at, scale(dir, far)), h.door.at, -0.06)
     }
-    case 'mouth': return above(add(h.at, scale(front, 2.6)), h.at, -0.32)
-    case 'open': { const a = above(add(h.at, scale(front, 1.35)), h.at, -0.75), z = a.breach.rooms!.zones[own.zone]!; return { ...a, breach: { ...a.breach, rooms: { ...a.breach.rooms!, zones: a.breach.rooms!.zones.map((x, k) => (k !== own.zone ? x : { ...z, wheels: z.wheels.map((w, n) => (n === own.n ? ROOM.wheelSeconds : w)), hatches: z.pens.map((q, n) => (n === own.n ? { state: 'ajar' as const, since: ago(2) } : q)) })) } } } }
+    case 'mouth': return above(add(h.door.at, scale(front, 2.6)), h.door.at, -0.1)
     case 'foot': case 'play': return inside(long - 0.6)
     case 'well': return inside(long - 0.4, {}, false, true, 1.1)
     case 'along': return inside(long * 0.55)

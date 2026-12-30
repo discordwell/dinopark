@@ -64,7 +64,7 @@ describe('a job done wakes the sleeping pairs nearest the jobs left', () => {
   })
 
   it('never wakes the pair a room\'s held pen holds (09 rule 3), and wakes the next nearest in its place', () => {
-    const rooms = [{ hatches: [{ holder: { pack: packId(1), ring: [], roundSeconds: 1 } }] }] as unknown as NonNullable<BreachLevel['rooms']>
+    const rooms = [{ ways: [], pens: [{ holder: { pack: packId(1), ring: [], roundSeconds: 1 } }] }] as unknown as NonNullable<BreachLevel['rooms']>
     const woke = jobWakes({ rooms }, actors, attention, left, YOU, OUT, 1)
     expect(woke.filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])
   })

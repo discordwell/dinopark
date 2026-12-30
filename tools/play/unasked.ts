@@ -29,7 +29,7 @@ function asked(act: BreachAct): { readonly there: boolean; readonly stands: bool
   const { level, breach: b } = act, u = level.unasked, none = { there: false, stands: false, takes: false, walks: false, seconds: null, far: null }
   if (u === undefined) return none
   const front = ahead(u.facing), room = u.zone === undefined ? undefined : level.rooms![u.zone]!, side = { x: front.z, z: -front.x }
-  const him = (p: Vec2): BreachAct => ({ ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), opening: null, phase: 'crossing', armed: true, tick: tickOf(900), player: { ...b.player, at: p, ...(room === undefined ? { feet: groundAt(level, p) } : {}), yaw: Math.atan2(-(u.at.x - p.x), -(u.at.z - p.z)), underground: room?.pens[0]!.pen ?? null, inside: null, stance: 'walk' } } as BreachState })
+  const him = (p: Vec2): BreachAct => ({ ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), opening: null, phase: 'crossing', armed: true, tick: tickOf(900), player: { ...b.player, at: p, ...(room === undefined ? { feet: groundAt(level, p) } : {}), yaw: Math.atan2(-(u.at.x - p.x), -(u.at.z - p.z)), underground: room?.ways[0]!.id ?? null, inside: null, stance: 'walk' } } as BreachState })
   const fits = (p: Vec2): boolean => (room !== undefined ? clearBelow(room, p) : fitsAt(worldOf(level), p, groundAt(level, p), PLAYER.radius, HEIGHTS.you.stand))
   const by = [0.6, 0.8, 1, 1.2].flatMap((d) => [0, 0.35, -0.35, 0.7, -0.7].map((s) => ({ x: u.at.x + front.x * d + side.x * s, z: u.at.z + front.z * d + side.z * s }))).filter(fits)
   if (by.length === 0) return { ...none, there: true }

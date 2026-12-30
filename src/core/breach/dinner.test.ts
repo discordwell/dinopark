@@ -25,6 +25,7 @@ import { dinesAt } from './animals/bigOneNight.ts'
 import { dinnerHatch, dinnerNow, hasDinner, inItsFrame, leftAt, leverOf, liftAt, standsNow } from './dinnerAt.ts'
 import { tunnelMetres } from './tunnelHappens.ts'
 import { usableOf } from './usable.ts'
+import { withLongWay } from '../testing/longWay.ts'
 
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 /** A zoo of a scripted island with a tyrannosaur of its own that is out: the scripted player keeps his, where he has one, in the landing or on the cliffs, so she is given a pen there. */
@@ -33,7 +34,7 @@ beforeAll(() => {
   for (const seed of [4, 5, 6, 7, 8, 9]) {
     const played = playIsle(seed, landingZoo(seed), 'sensible', 16, { desk: 'good' }).isle
     for (const kind of ['townroad', 'woods', 'high'] as const) {
-      const zoo = withKind(played, kind), hers = withPen(zoo.isle, zoo.id, 'tyrannosaurus'), act = legTo(hers, zoo.id), its = dinnerHatch(act.level)
+      const zoo = withKind(played, kind), hers = withPen(zoo.isle, zoo.id, 'tyrannosaurus'), laid = legTo(hers, zoo.id), zone = laid.level.rooms?.findIndex((r) => r.pens.some((p) => p.pen === laid.level.bigOne?.pen)) ?? -1, act = zone < 0 ? laid : withLongWay(laid, 60, zone, laid.level.bigOne!.pen!).act, its = dinnerHatch(act.level)
       if (its === null || dinesAt(act.level) === null) continue
       isle = hers; h = its.h
       night = { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', actors: act.breach.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) } }
@@ -131,7 +132,7 @@ describe('her dinner (R435)', () => {
     const { level } = night, rises = Array.from({ length: 1600 }, (_, k) => ({ x: 60 + (k % 40) * 15, z: 60 + Math.floor(k / 40) * 10 })).find((p) => [0, 3, -3].every((x) => [0, 3, -3].every((z) => groundAt(level, { x: p.x + x, z: p.z + z }) > 0.5)))
     expect(rises, 'ground of some height').toBeDefined()
     const by_ = { x: rises!.x - h.at.x, z: rises!.z - h.at.z }, there: HallWay = { ...h, at: rises!, mouth: add(h.mouth, by_), ...(h.bend === undefined ? {} : { bend: add(h.bend, by_) }) }
-    const on: BreachAct = { ...night, level: { ...level, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.ways.map((x) => (x === h ? there : x)) })) }, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.id, metres: 999, pace: 0, rolled: 9, sent: 1 as Tick, ate: 5 } }, player: { ...night.breach.player, at: add(rises!, { x: 7, z: 0 }), underground: null, inside: null, feet: groundAt(level, add(rises!, { x: 7, z: 0 })) } } }
+    const on: BreachAct = { ...night, level: { ...level, rooms: level.rooms!.map((r) => ({ ...r, ways: r.ways.map((x) => (x === h ? there : x)) })) }, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.id, metres: 999, pace: 0, rolled: 9, sent: 1 as Tick, ate: 5 } }, player: { ...night.breach.player, at: add(rises!, { x: 7, z: 0 }), underground: null, inside: null, feet: groundAt(level, add(rises!, { x: 7, z: 0 })) } } }
     const seen = frameOf(on, []).entities.filter((e) => e.asset === 'keeper.dinner')
     expect(seen.map((e) => e.key).sort()).toEqual(['dinner:platform', 'dinner:trap', 'dinner:trolley'])
     for (const e of seen) expect(Math.abs(e.at.y - groundAt(level, e.at)), e.key).toBeLessThan(0.1)

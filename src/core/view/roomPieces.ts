@@ -18,7 +18,6 @@ import { depthUnder, hallFacing, hallKind, hallPoint, tunnelLegs } from '../brea
 import { TUBS } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
-import { SPECIES } from '../data/species.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { entity, v3 } from './parkPlan.ts'
