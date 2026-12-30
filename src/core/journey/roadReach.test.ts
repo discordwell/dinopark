@@ -10,6 +10,7 @@ import { zonesOn } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { onGround, sentTo, walksOf } from '../breach/wayThrough.ts'
 import { ROAD_LIFE } from '../data/journey.ts'
+import { signedDistance } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { isReached } from '../ground/ways.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -39,6 +40,7 @@ function amiss(spec: RoadSpec): readonly string[] {
     ...goals.filter((g) => !isReached(level, seen, onGround(level, g.at), g.within)).map((g) => `not come to: ${g.name}`),
     // A step less than its round: the rock is laid along that in lengths of four metres.
     ...level.stations.filter((s) => off(cellCentreWorld(s.cell, level.cellWorldMetres)) < ROAD_LIFE.hut.round - 1).map((s) => `where the land ends: station ${s.cell}`),
+    ...level.road!.ends.filter((e) => level.geometry.colliders.some((c) => c.id.startsWith('way:wall') && signedDistance(c.shape, e.at).distance < 1)).map((e) => `walled up: the gate to ${e.to ?? 'where he comes from'}`),
   ]
 }
 
