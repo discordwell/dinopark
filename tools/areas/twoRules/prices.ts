@@ -8,7 +8,7 @@ import { act } from '../../../src/core/frontback/actions.ts'
 import { goodCoaster } from '../../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../../src/core/running/lineBuilders.ts'
 import { createRng } from '../../../src/core/rng.ts'
-import { lent } from '../../../src/core/areas/site.ts'
+import { groundOf, lent } from '../../../src/core/areas/site.ts'
 import { rideGates, rideOn } from '../../../src/core/areas/ride.ts'
 import { tryAct, type AreaAct } from '../../../src/core/areas/acts.ts'
 import { KIND, N, cellOf, isPath, sideOf, xOf, yOf, type FbPark, type Turn } from '../../../src/core/frontback/park.ts'
@@ -167,6 +167,23 @@ export async function islePrices(asked: Asked): Promise<void> {
         return (await stateOf(page)).card !== ''
       })
     }
+    await clear(asked)
+  }
+
+  if (wants('others')) {
+    // The rest of what stands on his island and has a card, one of each.
+    const of = <T>(what: string, all: readonly T[], cell: (x: T) => number): readonly (readonly [string, number])[] => (all.length ? [[what, cell(all[seed % all.length]!)]] : [])
+    const kinds = new Map(isle.areas.flatMap((a) => [
+      ...of('a field', a.ranges, (r) => { const { cells } = groundOf(a, r.id)!; return cells[Math.floor(cells.length / 2)]! }), ...of('the nursery', a.nursery ? [a.nursery] : [], (n) => cellOf(xOf(n.corner) + 1, yOf(n.corner) + 1)),
+      ...of('a lookout', a.sky?.lookouts ?? [], (l) => l.corner), ...of('a mast', a.sky?.masts ?? [], (m) => m), ...of('the trail', a.ride ? [a.ride] : [], (r) => r[Math.floor(r.length / 2)]!),
+      ...of('a coaster', a.site.coasters ?? [], (c) => c.station.corner), ...of('a gondola', a.site.lines ?? [], (l) => { const p = l.posts[0]!; return p.what === 'station' ? p.corner : p.cell }),
+    ].map(([what, cell]) => [what, [a.id, cell]] as const)))
+    for (const [what, [zone, cell]] of kinds) await buttons(asked, `card of ${what}`, '.ar .card, .run-ride', async () => {
+      await over(asked, zone, cell, 130)
+      await clickAt(asked, await spot(asked, zone, cell))
+      await step(0.5)
+      return (await stateOf(page)).card !== ''
+    })
     await clear(asked)
   }
 

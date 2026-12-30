@@ -78,7 +78,7 @@ if (args.includes('--one')) {
 } else {
   const seeds = Array.from({ length: to! - from + 1 }, (_, i) => from + i), all: (Row & { readonly seed: number })[] = [], broke: string[] = []
   // Each part of a seed is a page of its own, so that none takes much over a minute.
-  const parts = only ? [only] : rule === 'back' ? ['tray', 'card'] : where === 'isles' ? ['tile', 'hand', 'card', 'drawn'] : ['tile', 'hand', 'card']
+  const parts = only ? [only] : rule === 'back' ? ['tray', 'card'] : where === 'isles' ? ['tile', 'hand', 'card', 'drawn', 'others'] : ['tile', 'hand', 'card']
   const one = ([seed, part]: readonly [number, string]): Promise<void> => new Promise((done) => {
     const child = spawn(process.execPath, [import.meta.filename, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`], { stdio: ['ignore', 'pipe', 'pipe'] })
     let out = '', err = ''
