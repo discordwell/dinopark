@@ -2,6 +2,7 @@
 //   node tools/look/tunnels-page.ts OUT [names, by commas] [--zoo='seed=45&played=careful&days=9'] [--at=X,Z] [--near=3] [--isle='seed=1&days=16'] [--cost] [--card]
 // DIST=folder: a built page; without it dist/. tools/look/tunnel-places.ts finds zoos where one lies in the open.
 //   day; walk (a guests' walk laid over the tunnel, which lies there from then on); on; hand (a pen in the hand, its keepers as is usual there, and hand-t: the other way); evening; evening-on; whole, whole-on; isle, isle-on, isle-whole (a zone of the island, and all of it)
+//   tile: the tile "Tunnel" by mouse, on a pen, pulled and taken up again
 //   fresh: from a new zoo to its first pen with a tunnel, by mouse
 //   --cost   what a frame of each view costs: calls, triangles, and milliseconds until the graphics card has done with it, the least and the median of 60. --card: on this machine's own card, else in software
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
@@ -173,6 +174,65 @@ if (['day', 'walk', 'on', 'hand', 'evening', 'evening-on', 'whole', 'whole-on'].
     if (wants('whole')) await shot(page, 'whole')
     if (wants('whole-on')) { await show(true); await shot(page, 'whole-on') }
   }
+  await page.close()
+}
+if (names.includes('tile')) {
+  // The tile "Tunnel" by mouse: the view, the price before a click on a pen with a staff path, a pull from a tunnel square by square, and Remove.
+  const page = await opened(`day=run&headless=1&escape=none&${zoo}`)
+  await page.waitForFunction(() => (window as Win).__run !== undefined)
+  const step = (n = 6): Promise<void> => page.evaluate((k) => { for (let i = 0; i < k; i++) (window as Win).__run!.step(0.1) }, n)
+  const parkNow = async (): Promise<FbPark> => JSON.parse(await page.evaluate((f) => { const p = new Function(`return ${f}`)() as (k: string, v: unknown) => unknown; return JSON.stringify((window as Win).__run!.run().park, p) }, plain.toString()), revived) as FbPark
+  const on = (c: number): Promise<{ x: number; y: number } | null> => page.evaluate((k) => (window as Win).__run!.screenAt(k), c)
+  const says = (): Promise<string> => page.evaluate(() => { const e = document.querySelector<HTMLElement>('.run-hand'); return !e || e.hidden ? '(nothing)' : e.innerText.replace(/\s+/g, ' ').trim() })
+  const pressed = (): Promise<string | null> => page.evaluate(() => document.querySelector('[data-sign="tunnels"]')?.getAttribute('aria-pressed') ?? null)
+  const tile = async (name: string): Promise<void> => { if (!(await page.getByText(name, { exact: true }).first().isVisible().catch(() => false))) { await page.locator('[data-b="sign:garden"]').first().evaluate((b) => (b as HTMLElement).click()); await step(3) } await page.locator('button', { hasText: new RegExp(`^${name}`) }).first().evaluate((b) => (b as HTMLElement).click()); await step(3) }
+  const dug = (p: FbPark): number => [...(p.below ?? [])].filter((x) => x !== -2).length
+  await page.evaluate(() => { const r = (window as Win).__run!.run() as { park: FbPark }; r.park = { ...r.park, cashM: 40 } })
+  await step()
+  const was = await parkNow(), pen = was.pens.filter((p) => !p.tunnel && act(was, { type: 'tunnel', id: p.id }).ok).sort((a, b) => Math.abs(xOf(a.corner) - 12) - Math.abs(xOf(b.corner) - 12))[0]
+  await tile('Tunnel')
+  await shot(page, 'tile-held')
+  if (!pen) console.log('every pen here has its tunnel')
+  else {
+    const at = (await on(pen.corner + (W + 1) * 1))!
+    await page.mouse.move(at.x - 20, at.y); await page.mouse.move(at.x, at.y); await step()
+    const quiet = (await parkNow()).cashM
+    await step()
+    const before = await parkNow(), cash = before.cashM, came = cash - quiet, asked = act(before, { type: 'tunnel', id: pen.id })
+    if (asked.ok) console.log(`by the rules it costs $${(cash - asked.park.cashM).toFixed(1)}M`)
+    console.log(`over ${pen.name}, which has a staff path: "${await says()}"; the switch says ${await pressed()}`)
+    await shot(page, 'tile-pen')
+    const purse = (): Promise<string> => page.evaluate(() => /\$[\d.]+[MK]/.exec(document.querySelector<HTMLElement>('.b-bar')?.innerText ?? '')?.[0] ?? '?'), bar = await purse()
+    await page.mouse.click(at.x, at.y); await page.evaluate(() => (window as Win).__run!.step(0.01))
+    console.log(`the bar said ${bar}, and then ${await purse()}`)
+    await step()
+    const then = await parkNow()
+    console.log(`clicked: ${then.pens.find((p) => p.id === pen.id)?.tunnel ? 'it has a tunnel' : 'NOTHING'}, ${dug(then) - dug(was)} squares more, $${(cash - then.cashM).toFixed(1)}M less in the purse, with $${came.toFixed(1)}M taken in by itself in as long`)
+  }
+  // Pulled out of a tunnel over free ground.
+  const now = await parkNow(), free = (c: number): boolean => (now.kind[c] === KIND.free || isPath(now.kind[c]!)) && !isBelow(now, c) && now.terrain[c] === 'open', seen = new Map(await Promise.all([...now.kind.keys()].map(async (c) => [c, await on(c)] as const)))
+  const shown = (c: number): boolean => { const p = seen.get(c); return p != null && p.x > 60 && p.x < 1200 && p.y > 60 && p.y < 600 }
+  const way = [...now.kind.keys()].filter((c) => isBelow(now, c) && now.kind[c] !== KIND.pen).flatMap((c) => [1, -1, W, -W].map((by) => [c, c + by, c + 2 * by])).find((w) => w.slice(1).every(free) && w.every(shown))
+  if (!way) console.log('no free ground beside a tunnel')
+  else {
+    const pts = await Promise.all(way.map(on))
+    await page.mouse.move(pts[0]!.x, pts[0]!.y); await page.mouse.down()
+    for (const p of pts.slice(1)) { await page.mouse.move(p!.x, p!.y, { steps: 4 }); await step(2) }
+    console.log(`pulled over two squares: "${await says()}"`)
+    await shot(page, 'tile-pull')
+    await page.mouse.up(); await step()
+    const then = await parkNow()
+    console.log(`let go: ${dug(then) - dug(now)} squares more`)
+    await tile('Remove')
+    await page.mouse.move(pts[2]!.x - 8, pts[2]!.y); await page.mouse.move(pts[2]!.x, pts[2]!.y); await step()
+    console.log(`Remove over its end: "${await says()}"`)
+    await shot(page, 'tile-remove')
+    await page.mouse.click(pts[2]!.x, pts[2]!.y); await step()
+    console.log(`clicked: ${dug(await parkNow()) - dug(then)} squares`)
+  }
+  await page.keyboard.press('Escape'); await step(8)
+  console.log(`the hand empty, the switch says ${await pressed()}`)
+  await shot(page, 'tile-after')
   await page.close()
 }
 if (names.includes('fresh')) {

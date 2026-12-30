@@ -264,7 +264,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (html !== handHtml && !isPressed(handEl)) handEl.innerHTML = handHtml = html
       const w = wide(handEl), h = tall(handEl)
       const under = foot && foot.y + 12 + h < innerHeight - (ADVISOR * words()) ? { x: foot.x - w / 2, y: foot.y + 12 } : null
-      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ar .tools, ${OPEN_WINDOWS}`)
+      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`)
       const over = (p: { x: number; y: number }, b: Box): boolean => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0
       if (works.length) {
         const on = (p: { x: number; y: number }): number => works.reduce((n, q) => n + (q.x > p.x - CLEAR && q.x < p.x + w + CLEAR && q.y > p.y - CLEAR && q.y < p.y + h + CLEAR ? 1 : 0), 0)
@@ -292,7 +292,9 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       // Off the middle of the window, by the shortest way: that is the ground he is looking at.
       const eye: Box = { x0: innerWidth * MIDDLE.x, x1: innerWidth * (1 - MIDDLE.x), y0: innerHeight * MIDDLE.y0, y1: innerHeight * MIDDLE.y1 }
       const off = near.filter((p) => over(p, eye)).flatMap((p) => [{ x: p.x, y: eye.y1 }, { x: p.x, y: eye.y0 - h }, { x: eye.x1, y: p.y }, { x: eye.x0 - w, y: p.y }]).sort((a, b) => Math.hypot(a.x - first.x, a.y - first.y) - Math.hypot(b.x - first.x, b.y - first.y))
-      const places = [...near.filter((p) => !over(p, eye)), ...off].filter(fits)
+      // Low on the left the tray and the plates over it have its place: then beside what it would lie under, or over that.
+      const round = panels.filter((b) => over(first, b)).flatMap((b) => [{ x: b.x1 + 8, y: first.y }, { x: first.x, y: b.y0 - h - 8 }])
+      const places = [...near.filter((p) => !over(p, eye)), ...off, ...round].filter(fits)
       const to = places.find((p) => !panels.some((b) => over(p, b))) ?? places[0] ?? first
       let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - (ADVISOR * words()) - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.

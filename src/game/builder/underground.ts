@@ -78,10 +78,11 @@ export function tunnelsWith({ from: park, after, of }: Digs): readonly EntityVie
   return all
 }
 
-/** Plain dark earth, where no tunnel is. */
-const EARTH = '#33251f'
-/** How much of the picture that earth is; less of an evening, when the park above it is dark enough. */
-const THROUGH = { day: 0.5, evening: 0.28 } as const
+/**
+ * Plain dark earth, where no tunnel is; how much of the picture that is; and how many times as bright the park over it is drawn. Of an evening the park is dark by itself: there it is made lighter under
+ * the earth, for with more or lighter earth alone it was read no better (2026-12-30).
+ */
+const DAY = { earth: new Color('#33251f'), through: 0.5, lift: 1 } as const, EVENING = { earth: new Color('#4a3a33'), through: 0.38, lift: 1.75 } as const
 /** Seconds the view takes to come and to go. */
 const COMES = 0.25
 
@@ -102,7 +103,7 @@ export interface Underground {
 }
 export function createUnderground(stage: Pick<Stage, 'setBelow'>): Underground {
   const scene = new Scene(), who = createEntityLayer(scene), zones = new Map<string, { readonly root: Group; readonly layer: ReturnType<typeof createEntityLayer> }>()
-  const below: Below = { scene, strength: 0, full: [], earth: new Color(EARTH), through: THROUGH.day }
+  const below: Below = { scene, strength: 0, full: [], earth: DAY.earth.clone(), through: DAY.through, lift: DAY.lift }
   let t = 0
   const off = (): void => { if (t === 0 && below.strength === 0) return; t = 0; below.strength = 0; stage.setBelow(null) }
   return {
@@ -120,7 +121,10 @@ export function createUnderground(stage: Pick<Stage, 'setBelow'>): Underground {
       who.sync(goes)
       below.full = full
       below.strength = t * t * (3 - 2 * t)
-      below.through = THROUGH.evening + (THROUGH.day - THROUGH.evening) * MathUtils.smoothstep((lookStock('builder').stock.uniforms.wash!.value as Vector3).z, 0.62, 0.97)
+      const late = 1 - MathUtils.smoothstep((lookStock('builder').stock.uniforms.wash!.value as Vector3).z, 0.62, 0.97)
+      below.through = MathUtils.lerp(DAY.through, EVENING.through, late)
+      below.lift = MathUtils.lerp(DAY.lift, EVENING.lift, late)
+      below.earth.lerpColors(DAY.earth, EVENING.earth, late)
       stage.setBelow(below)
     },
     off,
