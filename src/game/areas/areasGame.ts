@@ -66,8 +66,9 @@ import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
 import { gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, HAND_SAYS, IS_OUT, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
-import { HEDGE_FIRST, HEDGE_NEED } from '../../core/view/gardenWords.ts'
+import { BACK_HOME, HAND_SAYS, IS_OUT, RUN_FIRST, SOLD, TOWER_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
+import { ticketAt, type Ticket } from '../builder/ticketAt.ts'
+import { HEDGE_FIRST, HEDGE_NEED, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { cellOfSpot, middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { squareOf } from '../../core/frontback/since.ts'
@@ -82,7 +83,7 @@ import { hasTunnels, tunnelsWith, type Digs } from '../builder/underground.ts'
 import { showTunnels } from '../front/showTunnels.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
 import type { Laid } from '../../core/frontback/actions.ts'
-import { servedBy, taken, tunnelFeeds } from '../../core/frontback/serves.ts'
+import { servedBy, taken } from '../../core/frontback/serves.ts'
 import { choiceOn, handServed, servedSo } from '../../core/areas/servedOn.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
@@ -187,7 +188,7 @@ import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
 import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PRINT_SAYS, givesOf } from '../../core/view/partyWords.ts'
 import { ASHORE, atTheRail, partyLacks, partyNames, partyOffer, printOf, partyRow, shipGone, stoneOffer, tailOf, viewingSides } from './partyView.ts'
-import { faceOf, footOf, footSmall, hasHouseFor, mountAreasUi, ridersOf, sameTool, tabOfShelf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
+import { faceOf, footOf, footSmall, hasHouseFor, mountAreasUi, nameOfHeld, ridersOf, sameTool, tabOfShelf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
 import { ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS } from './areasWords.ts'
 import { LOST_SAYS, spotAt } from './lostUi.ts'
@@ -215,7 +216,7 @@ import { asideFor, goesFor } from './aside.ts'
 import { townLights } from './townLife.ts'
 import { ON_ITS_WAY, onItsWay } from './underWay.ts'
 import { letGo, type Waits } from './onPlace.ts'
-import { HEDGE_VIEW } from '../running/gardenHand.ts'
+import { HEDGE_VIEW, WAY_VIEW } from '../running/gardenHand.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
 import { byTheCrates, createCarerStands } from '../running/carerStands.ts'
 import { keeperSays } from '../../core/view/carerWords.ts'
@@ -1800,7 +1801,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     wants: () => wantsNow,
     opens(sign, id) {
       if (sign === 'land' || sign === 'evenings') { if (sign === 'land') { if (view.half <= WHOLE_FROM) { putDown(); inspect = asked = null; staying = null } toLand() } return }
-      if (view.half > WHOLE_FROM || looking) enter(active)
+      // From far out it is for the zone in the middle of the window, and the view comes down to that.
+      if (view.half > WHOLE_FROM && !looking) enter(hoverArea(view) ?? zonesRound(r.isle, view)[0]!.id)
+      else if (looking) enter(active)
       if (id !== tab) uiDoes.tab(id as Tab)
     },
     tile(sign, _, id) {
@@ -1945,7 +1948,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
     hides(id, kind) { putDown(); inspect = asked = staying = null; tab = 'garden'; leadsTo(active, garden.hand.hides(kind, id), HEDGE_VIEW) },
-    feeds(id) { if (!tunnelFeeds(lent(areaOf(r.isle, active)!), id)) return yardFor(active, id); putDown(); inspect = asked = staying = null; tab = 'garden'; garden.hand.hold('tunnel') },
+    feeds(id, by) { if (by === 'yard') return yardFor(active, id); putDown(); inspect = asked = staying = null; tab = 'garden'; leadsTo(active, garden.hand.digsTo(id), WAY_VIEW) },
     // The one it has already is no refusal.
     carer: (id, who) => { if (livingBy(areaOf(r.isle, active)!, id)?.carer !== who && site$({ type: 'carer', id, who })) sound('ui.click') },
     dressing(id, card) {
@@ -2308,7 +2311,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null, ground: null }
 
-  const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
+  const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${esc(tool ? nameOfHeld(tool, r.isle) : '')} ${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
   const worth = (t: Extract<Tried, { ok: true }>): string[] => {
     const out: string[] = []
     const w = Math.round(t.wanted)
@@ -2341,10 +2344,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const order = [...cells].reverse(), join = parent[order[0]!]!
     return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...mid(c), y }))
   }
-  /** What a click lays, for the lines over the ground: the walk, with that round the pen, and the lane or the tunnel. */
-  const laidRoutes = (laid: Laid, site: Area['site']): Parameters<typeof waysPreview>[0] => {
+  /** What a click lays, for the lines over the ground: the walk, with that round the pen, and the lane or the tunnel, each with its price, clear of the tickets that are there. */
+  const laidRoutes = (laid: Laid, site: Area['site'], there: readonly Ticket[] = []): Parameters<typeof waysPreview>[0] => {
+    const on = [...there]
+    const priced = (cells: { x: number; y: number; z: number }[], text: string): { cells: typeof cells; price: string; ticket: (typeof cells)[number] } => { const ticket = ticketAt(cells, text, on, (p) => toPage(p.x, p.z, p.y, handOn)); on.push({ at: ticket, text }); return { cells, price: text, ticket } }
     const to = routeOf(laid.path, site.pathParent, 0.2), ring = (laid.round ?? []).map((c) => ({ ...mid(c), y: 0.2 })), path = to || ring.length ? [...(to ?? []), ...ring] : null, lane = routeOf(laid.lane, site.laneParent, 0.2), dug = laid.tunnel?.length ? routeOf(laid.tunnel, site.below!, 0.2) : null
-    return { ...(path ? { path: { cells: path, price: money(laid.pathM + (laid.roundM ?? 0)) } } : {}), ...(lane ? { lane: { cells: lane, price: money(laid.laneM) } } : dug ? { lane: { cells: dug, price: money(laid.tunnelM!), below: true } } : {}) }
+    return { ...(path ? { path: priced(path, `${LAYS_NAME.path} ${money(laid.pathM + (laid.roundM ?? 0))}`) } : {}), ...(lane ? { lane: priced(lane, `${WAY_NAMES.back} ${money(laid.laneM)}`) } : dug ? { lane: { ...priced(dug, `${WAY_NAMES.tunnel} ${money(laid.tunnelM!)}`), below: true } } : {}) }
   }
 
   /** Round the pointer, for a piece small beside its words. */
@@ -2529,7 +2534,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if ('pen' in p.part && fresh) {
         const row = read.pens.find((q) => q.pen === fresh.pen.id)!
         const spot = mid(penEnds(fresh.pen).front)
-        const routes = laidRoutes(t.laid, after!.site)
+        const routes = laidRoutes(t.laid, after!.site, [{ at: { ...spot, y: 2.8 }, text: `+${Math.round(t.wanted)}`, stars: true }])
         // A gold line to its mate, a red one to the hunter that sees it.
         const parent = read.brood?.parents.find((q) => q.pen === fresh.pen.id)
         const to = (id: number | null | undefined): { x: number; y: number; z: number }[] => { const o = after!.site.pens.find((q) => q.id === id), c = o ? cellOf(xOf(o.corner) + (sideOf(o) >> 1), yOf(o.corner) + (sideOf(o) >> 1)) : -1; return c < 0 ? [] : [{ ...mid(c), y: 4 }] }
@@ -3388,7 +3393,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const dug = planting ? planting.digs : tool ? now.digs : undefined
     scene.frame({
       quiet: pens.map(boardHangs), beside: alive,
-      tunnels: { on: tunnelView.on() || digs() || garden.hand.holding() === 'tunnel', hand: dug ? { area: handOn, all: tunnelsWith(dug) } : null },
+      tunnels: { on: tunnelView.on() || digs() || garden.hand.holding() === 'tunnel' || dug !== undefined, hand: dug ? { area: handOn, all: tunnelsWith(dug) } : null },
       seconds, life, areas: read.areas, active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, heldOff: now.off ? { x: offRoot.position.x, z: offRoot.position.z } : handOn === active ? null : { x: handRoot.position.x, z: handRoot.position.z }, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, r.tick), camps: [...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: light_, crates: isle.crates,
       also: going, far: lines.far, arches: archesOf, looksAt: (id) => seat.where() !== null && (id === active || living.some((z) => z.id === id && z.metres < HILLS)) && seesZone(id), lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourSeen()) : 0, lamps: sits || toWalk ? lights() : [],
       about: present?.is ?? null,
@@ -3558,7 +3563,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     unfilled = 0
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const model: UiModel = {
-      isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$ && threat?.wired.length && line$.text === threat.warns ? { ...line$, act: ((m) => ({ says: FENCE_BUYS(threat.wired.length, m), ...(m > isle.cashM ? { no: unpaid(m) } : {}) }))(fenceM('electric') * threat.wired.length) } : line$,
+      isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking, tab, tool, garden: looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$ && threat?.wired.length && line$.text === threat.warns ? { ...line$, act: ((m) => ({ says: FENCE_BUYS(threat.wired.length, m), ...(m > isle.cashM ? { no: unpaid(m) } : {}) }))(fenceM('electric') * threat.wired.length) } : line$,
 
  watching: watch,
       tip: carried && !carried.at && pointer ? { held: around(pointer), clear: panelsNow(), lines: carried.at ? [] : [`<span class="bad">${PHOTO.not}</span>`], bad: !carried.at } : planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: [...panelsNow(), ...(planting.gold ?? []).flatMap((p) => { const at = toPage(p.x, p.z, 0, handOn); return at ? [{ left: at.x - 14, right: at.x + 14, top: at.y - 9, bottom: at.y + 9 }] : [] })], lines: planting.lines, bad: planting.bad } : null)

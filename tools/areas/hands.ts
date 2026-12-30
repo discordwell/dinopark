@@ -845,10 +845,11 @@ await driveBuild(6000, async (page, url) => {
       if (!from && only('a path')) {
         await drop()
         const { a, cells } = await now(), free = (c: number): boolean => cells.includes(c) && a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open' && !a.ride?.includes(c)
-        const rows = [...a.site.kind.keys()].filter((c) => isPath(a.site.kind[c]!)).flatMap((c) => [1, -1, W, -W].map((d) => [1, 2, 3, 4].map((n) => c + d * n))).filter((r) => r.every(free)), row = rows[0]
+        // In one line: by their numbers a row went on from the zone's east end to its west end, and began outside the window (313, the landing: "$1.8M", and nothing lay there).
+        const rows = [...a.site.kind.keys()].filter((c) => isPath(a.site.kind[c]!)).flatMap((c) => [1, -1, W, -W].map((d) => [1, 2, 3, 4].map((n) => c + d * n))).filter((r) => r.every(free) && Math.abs(xOf(r[3]!) - xOf(r[0]!)) <= 3), row = rows[0]
         if (!row) console.log(`      ${id}: a path: no four free squares lie on from a walk here`)
         else {
-          const pull = async (): Promise<void> => { await over(id, row[0]!); await page.mouse.down(); await step(0.1); for (const c of row.slice(1)) { const q = await spot(id, c); await page.mouse.move(q.x, q.y, { steps: 3 }); await step(0.15) } }
+          const pull = async (): Promise<void> => { await pan(row[1]!); await over(id, row[0]!); await page.mouse.down(); await step(0.1); for (const c of row.slice(1)) { const q = await spot(id, c); await page.mouse.move(q.x, q.y, { steps: 3 }); await step(0.15) } }
           await home(); await tray('garden'); await press('.ar .tools [data-action="shelf"][data-id="path"]'); await step(0.3)
           await pull(); const heard = await hand(); await page.mouse.up(); await step(0.3)
           await tells('a path', a, '', heard)
