@@ -20,7 +20,7 @@ const served = await Promise.all(dists.map((d) => new Promise<string>((done) => 
   server.listen(0, '127.0.0.1', () => done(`http://127.0.0.1:${(server.address() as { port: number }).port}/`))
 })))
 const middle = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1]!
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const told = new Map<string, { fps: number[]; worst: number[]; ms: number[]; cost: string }>()
 for (let k = 0; k < rounds; k++) for (const name of names.split(',')) for (const [i, base] of served.entries()) {
   const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, deviceScaleFactor: 2 })

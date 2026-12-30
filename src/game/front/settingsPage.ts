@@ -96,7 +96,6 @@ export function openSettings(host: SettingsHost = {}): void {
       <h2>${W.picture}</h2>
       ${picks('shake', W.shake, W.shakes.map(([v, says]) => [String(v), says, s.shake === v] as const))}
       ${picks('flash', W.flash, W.flashes.map(([v, says]) => [String(v), says, s.flash === v] as const))}
-      ${tick('lean', s.lean, W.lean)}
       ${document.fullscreenEnabled ? tick('full', document.fullscreenElement !== null, W.full) : ''}
       ${night ? `<h2>${W.look}</h2>${slider('look', s.look, `${s.look.toFixed(2)}×`, W.lookSpeed, 0.25, 3, 0.05)}${tick('upTurned', s.upTurned, W.upTurned)}${tick('sideTurned', s.sideTurned, W.sideTurned)}` : ''}
       <h2>${W.keysAre}</h2>

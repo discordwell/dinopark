@@ -11,7 +11,7 @@ import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
   type Light, type Object3D, type OrthographicCamera, type PerspectiveCamera,
 } from 'three'
-import { lookStock, shadowPass, type Sees } from '../../assets/looks/brochure/index.ts'
+import { lookStock, shadowPass, type Often, type Sees } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { islandBase, shoreOf } from '../../assets/looks/brochure/areas/isle.ts'
 import type { Line } from '../../assets/looks/brochure/areas/land.ts'
@@ -43,7 +43,8 @@ import type { Beside } from './beside.ts'
 import { groundSeen } from './newLand.ts'
 import type { Light as Light_ } from '../running/dusk.ts'
 import { cratesAt } from '../../core/areas/night.ts'
-import { createAreaStage, type About, type Also, type AreaStage, type Held, type Place } from './areaStage.ts'
+import { createAreaStage, type About, type Also, type AreaStage, type Held, type Place, type Thin } from './areaStage.ts'
+import { evenly } from '../../gfx/even/evenly.ts'
 import type { FarScene } from './farScene.ts'
 
 export const SITE_M = { w: W * M, d: H * M }
@@ -453,9 +454,23 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       sight.look(seated ?? camera, looked.map((s) => ({ ...s, x: s.x - base.x, z: s.z - base.z })))
       /** The same by a zone's own metres. */
       const seesIn = (id: HeartId): Sees => { const at = areaSpec(id), dx = at.x - base.x, dz = at.z - base.z; return (x, z, r) => sight.sees(x + dx, z + dz, r) }
+      // What this computer can have of it.
+      evenly.at(seated ? 'foot' : 'above')
+      const detail = evenly.detail(), eye = seated?.position
+      const oftenIn = (id: HeartId): Often | undefined => {
+        if (detail.poses === 1) return undefined
+        if (!eye) return view.half < detail.far ? undefined : () => detail.poses
+        const at = areaSpec(id), dx = at.x - base.x - eye.x, dz = at.z - base.z - eye.z
+        return (x, z) => (Math.hypot(x + dx, z + dz) < detail.far ? 1 : detail.poses)
+      }
+      const thinIn = (id: HeartId): Thin | undefined => {
+        if (!eye || !seated || detail.least === 0) return undefined
+        const at = areaSpec(id), dx = at.x - base.x - eye.x, dz = at.z - base.z - eye.z, high = innerHeight / (2 * Math.tan((seated.fov * Math.PI) / 360))
+        return { least: detail.least, dots: (x, z, r) => high / Math.max(1, Math.hypot(x + dx, z + dz) - r) }
+      }
       fly(flight)
       drive(areas)
-      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: seesIn(active) })
+      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: seesIn(active), often: oftenIn(active), thin: thinIn(active) })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -463,7 +478,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
         // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
         const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
-        if (by) s.draw(a, by.life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip: -1, held: null, occupied: seated !== null, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: seated ? [] : quietPens(a.area.site, view.half, []).map(boardHangs), arches: arches?.(a.area.id) ?? [], sees: seesIn(a.area.id) })
+        if (by) s.draw(a, by.life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip: -1, held: null, occupied: seated !== null, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: seated ? [] : quietPens(a.area.site, view.half, []).map(boardHangs), arches: arches?.(a.area.id) ?? [], sees: seesIn(a.area.id), often: oftenIn(a.area.id), thin: thinIn(a.area.id) })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }

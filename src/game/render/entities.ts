@@ -20,8 +20,8 @@ export interface EntityLayer {
    * one-shot (`oneShots`) gone from `entities` plays on to its clip's end, `frameSeconds` a frame.
    */
   /** `atOnce`: no more than so many are made in this call; one that waits for the next is not there yet, or stands as it was. Gives back how many wait. */
-  /** `sees`: whether anybody at a place could be seen now; who could not stands where he is, and is not posed till he can. */
-  sync(entities: readonly EntityView[], frameSeconds?: number, atOnce?: number, sees?: (x: number, z: number, r: number) => boolean): number
+  /** `sees`: whether anybody at a place could be seen now; who could not stands where he is, and is not posed till he can. `often`: every how manieth picture one at a place is posed in. */
+  sync(entities: readonly EntityView[], frameSeconds?: number, atOnce?: number, sees?: (x: number, z: number, r: number) => boolean, often?: (x: number, z: number) => number): number
   dispose(): void
 }
 
@@ -90,6 +90,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
   /** The views last given, where all of them stand still and none waits: given again, there is nothing to do. */
   let settled: readonly EntityView[] | null = null
   const stands = parent instanceof StandingGroup ? parent : null
+  let beat = 0
 
   const templateOf = (e: EntityView): AssetInstance => {
     const variant = e.variant ?? 0
@@ -135,9 +136,10 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     live.delete(key)
   }
   return {
-    sync(all, frameSeconds = 0, atOnce = Infinity, sees) {
+    sync(all, frameSeconds = 0, atOnce = Infinity, sees, often) {
       if (all === settled) return 0
       let fresh = 0
+      beat++
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
       const repeated = shareStill === true ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
       const entities = repeated.length > 0 ? all.filter((e) => e.clip !== null || !drawnInstanced.has(e.asset)) : all
@@ -177,7 +179,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           if (clip === 'warn') shadowFeet(entry, e)
           else {
             entry.stride = undefined
-            if (clip && !(sees && entry.posed && !sees(e.at.x, e.at.z, e.scale * Math.max(...assetSpec(e.asset).size) + e.at.y))) { entry.instance.setPose(clip, e.clipTime); entry.posed = true }
+            if (clip && !(entry.posed && ((sees && !sees(e.at.x, e.at.z, e.scale * Math.max(...assetSpec(e.asset).size) + e.at.y)) || (often && (beat + seen.size) % often(e.at.x, e.at.z) !== 0)))) { entry.instance.setPose(clip, e.clipTime); entry.posed = true }
           }
           if (clip && oneShots?.(e)) entry.shot ??= { clip, age: e.clipTime }
         }

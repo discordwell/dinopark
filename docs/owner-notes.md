@@ -546,3 +546,9 @@ After he was told that by night 34 of 673 zones lack a piece of his staff paths 
 And, to make sure he was understood:
 
 > night park being the FPS horror level, day park being the park builder
+
+---
+
+## Graphics that set themselves, 2026-12-29
+
+> there are standard things that people have done to optimize game performance: standard graphical techniques. You could dynamically scale the detail. That would be the first one: figure out what is most taxing on the graphics. There is a lot of literature on this exact issue and I think we can take advantage of that. This is a game that you play in your browser. This is not a game that you need to have graphics tuning for. It should just do it for you automatically.
