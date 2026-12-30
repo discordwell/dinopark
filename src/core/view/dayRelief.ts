@@ -39,10 +39,9 @@ export interface Relief {
 }
 /** Not where the bank is lower than this, metres: at its foot a stone would lie in the walk. */
 
-/** `level`: cells the heart's pieces stand on, and any other the day keeps level. */
-export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' | 'decor'>, level: readonly number[] = []): Relief {
-  const g = groundOf(land)
-  const cols = (W * M) / STEP + 1, rows = (H * M) / STEP + 1
+type Site = Pick<FbPark, 'kind' | 'terrain' | 'decor'>
+/** How high a bank may be at a place at the most, for what lies flat round it: `level` are cells the heart's pieces stand on, and any other the day keeps level. */
+function mostAt(park: Site, level: readonly number[]): (x: number, z: number) => number {
   // His own hedges and beds stand on level ground too: the whole square of them, and beside a walk or a lane, whose squares are level along their paving only, the spots themselves
   // and what a height reaches round them (D287: the bench far-8 set by a lane's end stood half in the bank).
   const spots = (park.decor ?? []).flatMap((p) => spotsOf(p) ?? []), whole = new Set(level), kept = new Set([...level, ...spots.map(cellOfSpot)])
@@ -59,11 +58,7 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
     const goes = (dx: number, dy: number): number => (x + dx >= 0 && x + dx < W && y + dy >= 0 && y + dy < H && isFlat(c + dx + dy * W) ? 0 : e)
     return [[x0 + goes(-1, 0), z0 + e, x1 - goes(1, 0), z1 - e], [x0 + e, z0 + goes(0, -1), x1 - e, z1 - goes(0, 1)], ...(set.get(c) ?? [])]
   })
-  const height = new Float32Array(cols * rows)
-  for (let j = 1; j < rows - 1; j++) for (let i = 1; i < cols - 1; i++) {
-    const x = i * STEP, z = j * STEP
-    const top = g.top[z * g.cols + x]!
-    if (top <= LEAST) continue
+  return (x, z) => {
     let near: number = EDGE.most
     const cx = Math.min(W - 1, Math.floor(x / M)), cy = Math.min(H - 1, Math.floor(z / M))
     for (let y = Math.max(0, cy - 1); y <= Math.min(H - 1, cy + 1); y++) for (let w = Math.max(0, cx - 1); w <= Math.min(W - 1, cx + 1); w++) {
@@ -72,7 +67,21 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
         near = Math.min(near, Math.sqrt(dx * dx + dz * dz))
       }
     }
-    height[j * cols + i] = Math.min(top, near * EDGE.slope)
+    return near * EDGE.slope
+  }
+}
+/** The ground as it was, with what stands there now on level ground: a riding trail he had just paid for lay under the old banks, out of sight, till the new ground had been worked out (three players of ten, 2026-12-30). */
+export function levelled(r: Relief, park: Site, level: readonly number[] = []): Relief {
+  const most = mostAt(park, level)
+  return { ...r, height: r.height.map((h, k) => (h === 0 ? 0 : Math.min(h, most((k % r.cols) * r.step, Math.floor(k / r.cols) * r.step)))) }
+}
+export function reliefOf(land: LandLevel, park: Site, level: readonly number[] = []): Relief {
+  const g = groundOf(land), most = mostAt(park, level)
+  const cols = (W * M) / STEP + 1, rows = (H * M) / STEP + 1
+  const height = new Float32Array(cols * rows)
+  for (let j = 1; j < rows - 1; j++) for (let i = 1; i < cols - 1; i++) {
+    const x = i * STEP, z = j * STEP, top = g.top[z * g.cols + x]!
+    if (top > LEAST) height[j * cols + i] = Math.min(top, most(x, z))
   }
   const drops = land.haha.flatMap(({ pen, looks }) => {
     const pit = land.pits.find((p) => p.pen === pen)

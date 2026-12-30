@@ -7,7 +7,7 @@
  *        an arrow or is a button, and changes nothing on the page. A line is pressed with nothing open and with the inbox open.
  * why    Whatever is less than it could be, at which of its signs is no reason told? Of an animal with fewer stars than can be had, or hungry: its card, its tab "Pen", its stars on the card, its sign in the park, its row in the Guests
  *        window. Of a house with empty rooms: its card. Of everything grey: what the pointer says of it.
- * laid   One of each thing that can be laid is laid with the mouse: how many pictures after the click nothing of it is to be seen, neither the plan from his hand nor the thing, and when the thing itself stands. --keep=DIR keeps the pictures.
+ * laid   One of each thing that can be laid is laid with the mouse: how many pictures after the click most of its ground is bare, with neither the plan from his hand nor the thing on it, and when the thing itself stands. --keep=DIR keeps the pictures.
  */
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -293,7 +293,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   // Of the animals two are enough, and what is laid in several presses is asked for by hand (tools/areas/hands.ts far, loop).
   let animals = 0
   await draws(false)
-  const some = flag('things', '').toLowerCase(), wanted = tiles.filter((t) => (t.sign !== 'animals' || t.leaf === 'page:range' || animals++ < 2) && (some === '' || t.name.toLowerCase().includes(some)))
+  const some = flag('things', '').toLowerCase().split(',').filter(Boolean), wanted = tiles.filter((t) => (t.sign !== 'animals' || t.leaf === 'page:range' || animals++ < 2) && (some.length === 0 || some.some((w) => t.name.toLowerCase().includes(w))))
   for (const t of wanted) {
     await bare(); await rich(); await view(t.sign === 'garden' ? 90 : 170)
     let set = false
@@ -317,10 +317,12 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
         const ground = await shot(p)
         await page.mouse.move(p.x - 3, p.y - 2); await page.mouse.move(p.x, p.y); await step(0.15)
         await page.mouse.down(); await page.evaluate(() => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(1 / 30) }); await page.mouse.up()
-        const t0 = clock(), after: string[] = [], ms: number[] = []
+        const t0 = clock(), after: string[] = [], ms: number[] = [], set_ = (await count()) !== was
+        // What stays in the hand for the next one washes the ground it was laid on: put down, so that what is seen is the thing.
+        await page.mouse.move(p.x, 3); if (set_) await page.keyboard.press('Escape')
         for (const [i, n] of LOOKED.entries()) {
           await page.evaluate((k) => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(k / 30) }, n - (LOOKED[i - 1] ?? 0))
-          if (n === 1 && (await count()) === was) break
+          if (!set_) break
           after.push(await shot(p)); ms.push(clock() - t0)
         }
         if (!after.length) { await draws(false); continue }
@@ -329,7 +331,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
         if (flag('keep', '')) { mkdirSync(flag('keep', ''), { recursive: true }); for (const [i, s] of [ground, ...after, stood].entries()) writeFileSync(join(flag('keep', ''), `${t.name.replace(/\W+/g, '-')}-${i === 0 ? 'bare' : i > after.length ? 'stood' : `at-${String(LOOKED[i - 1]).padStart(2, '0')}`}.png`), Buffer.from(s, 'base64')) }
         const [n, ...share] = await shares(ground, stood, await shot(p), after), gone = share.slice(0, after.length), is = share.slice(after.length)
         if (n! < 60) { tell(t.name, 'too small to be asked', true, `${n} pixels`); set = true; break }
-        const blank = LOOKED.slice(0, after.length).filter((_, i) => gone[i]! > 0.8), stands = is.findIndex((s) => s > 0.6), last = blank.length ? LOOKED.indexOf(blank.at(-1)!) : -1
+        const blank = LOOKED.slice(0, after.length).filter((_, i) => gone[i]! > 0.5), stands = is.findIndex((s) => s > 0.6), last = blank.length ? LOOKED.indexOf(blank.at(-1)!) : -1
         tell(t.name, says.slice(0, 60), blank.length === 0, `bare ${gone.map((g) => Math.round(g * 100)).join(' ')}; stands ${is.map((g) => Math.round(g * 100)).join(' ')}`, { n: blank.at(-1) ?? 0, ms: last < 0 ? 0 : ms[last]!, stood: stands < 0 ? 99 : LOOKED[stands]! })
         set = true
         break

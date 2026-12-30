@@ -2,11 +2,11 @@
 import type { Laying } from '../../contract/journey.ts'
 import { groundUnder } from '../breach/oneNight.ts'
 import { kindOf } from '../data/areas.ts'
-import { buildingsOf, cellOf, xOf, yOf } from '../frontback/park.ts'
+import { buildingsOf } from '../frontback/park.ts'
 import { underArches } from '../frontback/staffWay.ts'
 import { reliefOf, type Relief } from '../view/dayRelief.ts'
 import { NO_BRED } from './bred.ts'
-import { areaNight, cutArea, type Cuttable } from './night.ts'
+import { areaNight, cutArea, roundTheDome, type Cuttable } from './night.ts'
 import type { Area } from './state.ts'
 
 /** An area of an island as it stands. */
@@ -22,6 +22,3 @@ export function reliefUnder({ seed, area }: GroundOf): Relief | null {
 }
 /** An area's night as its first leg lays it: his chair is on the landing alone, and every other is come to by road (journey/byRoad.ts). */
 export const asFirstLaid = (area: Area): Laying => ({ halls: 1, hall: kindOf(area.id), late: 0, ...(buildingsOf(area.site, 'control').length > 0 ? { chair: true as const } : {}) })
-/** The squares about the command center: a band of light lies on them, and the banks had cut pieces out of it (D291, "a purple band with square holes", named three times). */
-export const roundTheDome = ({ site }: Pick<Area, 'site'>): readonly number[] =>
-  buildingsOf(site, 'control').flatMap(({ corner }) => [-1, 0, 1, 2].flatMap((dy) => [-1, 0, 1, 2].map((dx) => cellOf(xOf(corner) + dx, yOf(corner) + dy)))).filter((c) => c >= 0)

@@ -1,8 +1,7 @@
 /** One island for `nightGround.ts --things`: a line a zone, `INV` and JSON: its kinds by how each comes into the night (src/core/convert/compare.ts), what of that nobody has named, its staff paths (below.ts), and its ground by day against its ground by night. */
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
-import { roundTheDome } from '../../src/core/areas/relief.ts'
-import { areaNight, standsOf } from '../../src/core/areas/night.ts'
+import { areaNight, roundTheDome, standsOf } from '../../src/core/areas/night.ts'
 import type { Area, Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { onGround, sentTo, walksOf } from '../../src/core/breach/wayThrough.ts'
