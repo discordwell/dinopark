@@ -652,7 +652,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       for (const d of park.drawings ?? []) tiles.push({ id: `coaster:paper:${d.id}`, name: d.name, icon: PAPER_ICON, price: d.shipped ? COASTER_TILES.pieces : COASTER_TILES.paper(money(drawingM(d))), dear: !d.shipped && drawingM(d) > host.cashM(), on: inHand && hold.paper?.id === d.id && !hold.station })
       let under = ''
       if (inHand && hold.station) {
-        const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0)
+        // Offered from the station on, as soon as a way home is known.
+        const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0 || wholeM !== null)
         under = `<div class="fb-line-next"><button data-action="co-down">&minus; ${esc(COASTER_CARD.lower)}<kbd>${esc(KEY.trackDown)}</kbd></button><button disabled style="opacity:1"><b>${hold.wish * COASTER.stepM} m</b><small>high</small></button><button data-action="co-up">+ ${esc(COASTER_CARD.higher)}<kbd>${esc(KEY.trackUp)}</kbd></button></div>` +
           // Pressed, it is answered where the track comes home, yes or no (`hand`).
           `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<br><small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}</small></button>` +
