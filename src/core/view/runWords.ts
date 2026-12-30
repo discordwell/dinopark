@@ -192,7 +192,7 @@ export const CARD_WORDS = {
  */
 /** Under a walk or a tunnel he lays or takes up himself. */
 export const LAY_SAYS = {
-  round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}, +${guests} guests`,
+  round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}${guests > 0 ? `, +${guests} guests` : ''}`,
   unfed: (names: string): string => `Leaves ${names} unfed.`,
   /** jobs-4, 2026-12-30 (c 71, c 74): "$2.0M" for a path beside the yard where it was $200K elsewhere, and no word why. */
   bridge: (m: string): string => `Bridge over a staff path: ${m}`,

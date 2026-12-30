@@ -261,10 +261,11 @@ export function lookedAt(park: Seen, cell: number): Point3[] {
   const y = b ? LOOKS.building[b.kind] : LOOKS.lane
   const x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M, s = LOOKS.spread
   if (park.kind[cell] === KIND.under) {
-    // Where a lane goes under the walk it is seen on either side of it, not through the paving.
+    // Where a lane goes under the walk it is seen on either side of it, not through the paving: nor on a side where the next square is a bridge as well (jobs-4, 2026-12-30: a walk laid along a staff path
+    // showed more of it than there had been to see).
     const { beside: far, across } = LOOKS.crossing
-    const arms = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([i, j]) => { const n = cellOf(xOf(cell) + i, yOf(cell) + j); return n >= 0 && isLane(park.kind[n]!) })
-    if (arms.length) return arms.flatMap(([i, j]) => [-across, across].map((a) => ({ x: x + i * far + j * a, y, z: z + j * far + i * a })))
+    const arms = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).flatMap(([i, j]) => { const n = cellOf(xOf(cell) + i, yOf(cell) + j), k = n < 0 ? KIND.free : park.kind[n]!; return isLane(k) ? [[i, j, k] as const] : [] })
+    if (arms.length) return arms.filter(([, , k]) => k === KIND.lane).flatMap(([i, j]) => [-across, across].map((a) => ({ x: x + i * far + j * a, y, z: z + j * far + i * a })))
   }
   return ([[-s, -s], [s, -s], [-s, s], [s, s]] as const).map(([i, j]) => ({ x: x + i, y, z: z + j }))
 }
@@ -272,6 +273,7 @@ export function lookedAt(park: Seen, cell: number): Point3[] {
 /** How much of the works on a cell these eyes see, 0 to 1: of the looks from each eye at four places on it, those nothing stops. */
 export function worksSeen(park: Seen, eyes: readonly Point3[], cell: number): number {
   const at = lookedAt(park, cell)
+  if (!at.length) return 0
   let seen = 0
   for (const eye of eyes) for (const p of at) if (!hides(park, eye, p)) seen++
   return seen / (eyes.length * at.length)

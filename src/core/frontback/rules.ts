@@ -8,7 +8,7 @@ import {
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { H, KIND, TURNS, W, buildingsOf, cheb, doorOf, doorSquare, isLane, isPath, maxXOf, openTo, penEnds, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
-import { hasMouth, mouthsOf, roundWay, stepsBelow, stepsFrom } from './ways.ts'
+import { goesRound, hasMouth, mouthsOf, stepsBelow, stepsFrom } from './ways.ts'
 import { across } from './pieces.ts'
 import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
@@ -100,17 +100,6 @@ function roundOf(pen: FbPen, walked: Int16Array): number {
   const by = besidePen(pen, walked)
   return by.length ? by.reduce((n, s) => n + s.cells.length, 0) / (3 * sideSquares(pen, pen.turn).length) : 0
 }
-/**
- * Whether guests can walk all the way round a pen: a walk on every square beside it that they could come to along its fence, on at least three of its sides. With a staff path at its back they never
- * can. (The coordinating session, 2026-12-29, for the owner's "letting people walk all the way round is (usually) worth the cost!")
- */
-function isAllRound(park: FbPark, pen: FbPen, walked: Int16Array): boolean {
-  if (!pen.tunnel) return false
-  const way = new Set(roundWay(park, pen))
-  for (const c of way) if (walked[c]! < 0) return false
-  return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => way.has(c)).length >= cells.length }).length >= 3
-}
-
 /** Path cells joined to the visitor center's door. */
 export function seenCells(park: FbPark): Int16Array {
   return stepsFrom(park, [doorOf(park.buildings.find((b) => b.kind === 'visitorCenter')!)], isPath)
@@ -305,7 +294,7 @@ const rounds = new WeakMap<Uint8Array, Map<string, Rounds>>(), NO_ROUND: Rounds 
 /** What guests see of a pen from its other sides, kept with the ground: the same for whatever lives in it, however often its park is read. The zoo by the button has its guests at the fronts alone, as it always did. */
 function roundsOf(park: FbPark, pen: FbPen, walked: Int16Array, kept: boolean): Rounds {
   if (!park.sightlines) return NO_ROUND
-  const now = (): Rounds => ({ round: roundOf(pen, walked), allRound: isAllRound(park, pen, walked) })
+  const now = (): Rounds => ({ round: roundOf(pen, walked), allRound: goesRound(park, pen, walked) })
   if (!kept) return now()
   let of = rounds.get(park.kind)
   if (!of) rounds.set(park.kind, (of = new Map()))

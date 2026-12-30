@@ -7,12 +7,20 @@ import { act } from '../frontback/actions.ts'
 import { cellOf, endsOf, newFbPark, sideOf, type FbPark } from '../frontback/park.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
 import { heldThere, type Held } from './fbView.ts'
-import { platesOf, zooRound } from './wayPlates.ts'
+import { platesOf, roundOffer, zooRound } from './wayPlates.ts'
 
 const was = TUNNELS.offered
 afterEach(() => { TUNNELS.offered = was })
 const meadow = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 1e4, sightlines: true })
 const held: Held = { kind: 'part', part: { type: 'pen', species: 'triceratops', fence: 'wire' } }
+
+// jobs-4, 2026-12-30: "Walk all round -1 $7.3M" on a card, and $7.9M for one that starved a fed animal.
+it('the walk all round is offered where it takes nobody away and leaves the animal fed, and says a number only of those it brings', () => {
+  TUNNELS.offered = true
+  const costs = { priceM: 7.3, guests: 4.2, netM: 1, allRound: true, fed: true }, brings = (guests: number, more: Partial<typeof costs> = {}): number | undefined => roundOffer({ ...costs, guests, ...more }, 50)?.guests
+  expect([4.2, 0.3, -0.3, -0.71, -103].map((g) => { const n = brings(g); return n === undefined ? null : n > 0 ? n : 'no number' })).toEqual([4, 'no number', 'no number', null, null])
+  expect([brings(4.2, { fed: false }), brings(4.2, { allRound: false }), roundOffer(null, 50)]).toEqual([undefined, undefined, null])
+})
 
 describe.each([false, true])('with tunnels offered: %s', (on) => {
   it('the hand has them to choose from, and lays a staff path otherwise', () => {

@@ -125,7 +125,7 @@ export function servedBest(park: FbPark, a: Action): Action {
 export function betterServed(pens: FbPark['pens'], tried: (a: Extract<Action, { readonly type: 'round' }>) => Costs | null, purseM: number): Action | null {
   let top: { readonly a: Action; readonly months: number } | null = null
   for (const { id } of pens) {
-    const a = { type: 'round', id } as const, costs = tried(a), months = costs?.allRound && costs.priceM <= purseM ? monthsOf(costs, null) : Infinity
+    const a = { type: 'round', id } as const, costs = tried(a), months = costs?.allRound && costs.fed && costs.priceM <= purseM ? monthsOf(costs, null) : Infinity
     if (months <= PAYS_IN && (!top || months < top.months)) top = { a, months }
   }
   return top?.a ?? null

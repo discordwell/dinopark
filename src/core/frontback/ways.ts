@@ -3,9 +3,9 @@
  * from the set it joins to the cell that needs it: "a path is never wrong, only long". The price is
  * known before the click because the hand runs the same function on a copy.
  */
-import { DIG, LAY } from '../data/frontBack.ts'
+import { DIG, FB_SPECIES, LAY } from '../data/frontBack.ts'
 import { cellOfSpot, laidOn } from './pieces.ts'
-import { H, KIND, N, W, cellOf, doorOf, doorSquare, inParcel, isLane, isPath, isSolid, linesHere, maxXOf, onSquares, penEnds, sideOf, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type ParcelOf } from './park.ts'
+import { H, KIND, N, TURNS, W, cellOf, doorOf, doorSquare, inParcel, isLane, isPath, isSolid, keepersAt, linesHere, maxXOf, onSquares, penEnds, sideOf, sideSquares, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type ParcelOf } from './park.ts'
 
 /** What lays itself: the guests' path, the keepers' lane over a back area, and their tunnel, which goes under whatever stands. */
 export type Mode = 'path' | 'lane' | 'tunnel'
@@ -216,6 +216,17 @@ export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about'> & Parc
   return out
 }
 
+/**
+ * Whether guests can walk all the way round a pen: a walk on every square beside it that they could come to along its fence, on at least three of its sides. With a staff path at its back they never
+ * can. (The coordinating session, 2026-12-29, for the owner's "letting people walk all the way round is (usually) worth the cost!") `walked`: the walks joined to the entrance.
+ */
+export function goesRound(park: Parameters<typeof roundWay>[0], pen: FbPen, walked: Int16Array): boolean {
+  if (!pen.tunnel) return false
+  const way = new Set(roundWay(park, pen))
+  for (const c of way) if (walked[c]! < 0) return false
+  return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => way.has(c)).length >= cells.length }).length >= 3
+}
+
 /** The new cells a route would lay, its target first; the cell of the set it comes from, and the price. */
 export interface Way { readonly cells: number[]; readonly root: number; readonly priceM: number }
 /** The route to `target`; null when none can reach it. */
@@ -252,8 +263,29 @@ export function layRoute(draft: Draft, mode: Mode, { cells, root }: Pick<Way, 'c
  * After a move or a sale: drops every laid cell nothing still stands at the end of. What a cell
  * keeps is its chain of parents from a pen's front or back, a building's door, a walk laid for itself, or a root.
  * Of the tunnels a mouth stays no longer than something hangs on it.
+ *
+ * What is in use stays as well, whoever it was laid for: the squares somebody is fed over who by his own way alone would be too far from a yard, and the walk that closes the way round a pen. A click in one
+ * corner of a zone had taken both from an animal in another, without a word (2026-12-30: "Walk all round" for a stegosaurus, and a tyrannosaur went hungry).
  */
 export function prune(draft: Draft): void {
+  const { keepPath, keepLane, keepBelow } = heldIn(draft), { below } = draft
+  if (below) for (let c = 0; c < N; c++) if (!keepBelow[c]) below[c] = -2
+  for (let c = 0; c < N; c++) {
+    const k = draft.kind[c]!
+    const p = isPath(k) && !keepPath[c], l = isLane(k) && !keepLane[c]
+    if (!p && !l) continue
+    if (p) draft.pathParent[c] = -2
+    if (l) draft.laneParent[c] = -2
+    const path = isPath(k) && !p, lane = isLane(k) && !l
+    draft.kind[c] = path && lane ? KIND.under : path ? KIND.path : lane ? KIND.lane : KIND.free
+  }
+}
+/** The squares of walk that nothing hangs on: the next `prune` takes them up. */
+export function looseWalk(draft: Draft): readonly number[] {
+  const { keepPath } = heldIn(draft)
+  return Array.from(draft.kind.keys()).filter((c) => isPath(draft.kind[c]!) && !keepPath[c])
+}
+function heldIn(draft: Draft): { readonly keepPath: Uint8Array; readonly keepLane: Uint8Array; readonly keepBelow: Uint8Array } {
   const keepPath = new Uint8Array(N), keepLane = new Uint8Array(N), keepBelow = new Uint8Array(N), below = draft.below
   const dig = (from: number): void => { if (below) climb(keepBelow, below, from) }
   const climb = (keep: Uint8Array, parent: Int16Array, from: number): void => {
@@ -286,16 +318,21 @@ export function prune(draft: Draft): void {
     if (b.kind === 'visitorCenter') climb(keepPath, draft.pathParent, door)
     else { climb(keepLane, draft.laneParent, door); if (b.tunnel) dig(door) }
   }
-  if (below) for (let c = 0; c < N; c++) if (!keepBelow[c]) below[c] = -2
-  for (let c = 0; c < N; c++) {
-    const k = draft.kind[c]!
-    const p = isPath(k) && !keepPath[c], l = isLane(k) && !keepLane[c]
-    if (!p && !l) continue
-    if (p) draft.pathParent[c] = -2
-    if (l) draft.laneParent[c] = -2
-    const path = isPath(k) && !p, lane = isLane(k) && !l
-    draft.kind[c] = path && lane ? KIND.under : path ? KIND.path : lane ? KIND.lane : KIND.free
+  const doors = mouthsOf(draft)
+  const feeds = (tunnel: boolean, keep: Uint8Array, parent: Int16Array, on: (c: number) => boolean): void => {
+    const pens = draft.pens.filter((p) => (p.tunnel === true) === tunnel)
+    if (!pens.length) return
+    const now = stepsOver(doors, on), then = stepsOver(doors, (c) => on(c) && keep[c] === 1), near = (steps: Int16Array, p: FbPen): boolean => { const n = steps[keepersAt(p)] ?? -1; return n >= 0 && n <= FB_SPECIES[p.species].reach + (tunnel ? 1 : 0) }
+    for (const p of pens) if (near(now, p) && !near(then, p)) for (let c = keepersAt(p); c >= 0; c = nextCell(now, c, 0)) climb(keep, parent, c)
   }
+  feeds(false, keepLane, draft.laneParent, (c) => isLane(draft.kind[c]!))
+  if (below) feeds(true, keepBelow, below, (c) => isBelow(draft, c))
+  const center = draft.buildings.find((b) => b.kind === 'visitorCenter')
+  if (center && draft.pens.some((p) => p.tunnel)) {
+    const walked = stepsFrom(draft, [doorOf(center)], isPath)
+    for (const p of draft.pens) if (goesRound(draft, p, walked)) for (const c of roundWay(draft, p)) climb(keepPath, draft.pathParent, c)
+  }
+  return { keepPath, keepLane, keepBelow }
 }
 
 /**

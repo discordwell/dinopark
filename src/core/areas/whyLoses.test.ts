@@ -1,6 +1,6 @@
 /**
  * Frank lost $0.7M a month, three stars and fed; no window said why, and $5.0M for fences did not help (e 14 to 49 of the fourth jobs, 2026-12-30). His kind stands in the resort as well, where it
- * draws less for him.
+ * draws less for him. (Asked of Daisy and Penny on island 2, where it is the same: since what is in use stays when somebody else's way goes, island 7 plays otherwise.)
  */
 import { beforeAll, expect, it } from 'vitest'
 import { tryAct } from './acts.ts'
@@ -12,20 +12,20 @@ import { helpsWith, lostBy, type Helps } from './whyLoses.ts'
 import { landingZoo } from './zoo.ts'
 
 let isles: readonly Isle[] = []
-beforeAll(() => { isles = [playIsle(7, landingZoo(7), 'squares', 11, { keepers: 'tunnel' }).isle, playIsle(15, landingZoo(15), 'squares', 22, { keepers: 'tunnel' }).isle] }, 240_000)
+beforeAll(() => { isles = [playIsle(2, landingZoo(2), 'squares', 11, { keepers: 'tunnel' }).isle, playIsle(15, landingZoo(15), 'squares', 22, { keepers: 'tunnel' }).isle] }, 240_000)
 const helps = (isle: Isle, b: Parameters<typeof helpsWith>[1]): Helps | null => { const steps = helpsWith(isle, b); for (;;) { const s = steps.next(); if (s.done) return s.value } }
 
-it('says of Frank that he takes guests from Tilly, and what brings more than selling him', () => {
-  const isle = isles[0]!, frank = eachBrings(isle).filter(losesMoney).find((b) => b.kind === 'pen' && areaOf(isle, b.area)!.site.pens.find((p) => p.id === b.id)!.name === 'Frank')!
-  expect(frank.leavesM).toBeLessThan(-0.5)
-  const [why] = lostBy(isle, frank), whom = why!.whom!
+it('says of Daisy that she takes guests from Penny, and what brings more than selling her', () => {
+  const isle = isles[0]!, daisy = eachBrings(isle).filter(losesMoney).find((b) => b.kind === 'pen' && areaOf(isle, b.area)!.site.pens.find((p) => p.id === b.id)!.name === 'Daisy')!
+  expect(daisy.leavesM).toBeLessThan(-0.5)
+  const [why] = lostBy(isle, daisy), whom = why!.whom!
   expect(why!.why).toBe('kind')
-  expect(areaOf(isle, whom.area)!.site.pens.find((p) => p.id === whom.id)!.name).toBe('Tilly')
-  // The fence that was bought for him helps by less than a fifth of it.
-  const fenced = tryAct({ ...isle, cashM: LENT_M }, { do: 'site', area: frank.area, action: { type: 'fence', id: frank.id, fence: 'electric' } })
-  expect(fenced.ok && fenced.netM).toBeLessThan(-frank.leavesM / 2)
-  const h = helps(isle, frank)!
-  expect(h.netM).toBeGreaterThanOrEqual(-frank.leavesM)
+  expect(areaOf(isle, whom.area)!.site.pens.find((p) => p.id === whom.id)!.name).toBe('Penny')
+  // The fence that was bought for one like her helps by less than half of it.
+  const fenced = tryAct({ ...isle, cashM: LENT_M }, { do: 'site', area: daisy.area, action: { type: 'fence', id: daisy.id, fence: 'electric' } })
+  expect(fenced.ok && fenced.netM).toBeLessThan(-daisy.leavesM / 2)
+  const h = helps(isle, daisy)!
+  expect(h.netM).toBeGreaterThanOrEqual(-daisy.leavesM)
   expect(h.how).toBe('move')
 }, 60_000)
 
