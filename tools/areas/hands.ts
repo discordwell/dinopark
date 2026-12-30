@@ -863,6 +863,8 @@ await driveBuild(6000, async (page, url) => {
         if (plain && await page.$('.ar .tools [data-action="shelf"][data-id="tunnel"]')) {
           await press('.ar .tools [data-action="shelf"][data-id="tunnel"]'); await step(0.3)
           const on = plain.corner + W + 1
+          // The view lies on the path he laid before, wherever the pen is.
+          if (!from) await pan(on)
           await over(id, on); const heard = await hand(); await click(id, on)
           await tells('a tunnel to a pen', b, '', heard)
         }
