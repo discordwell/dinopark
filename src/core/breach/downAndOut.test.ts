@@ -86,6 +86,10 @@ describe('where his keepers go below', () => {
   // An empty pen whose fence stands had no small door, for one had been thought open; where it was the only one with a round door nobody came to the hall (6 of 96 scripted nights, 2026-12-30).
   it('each hall below has a pen he can go into, and an empty one stands open', () => {
     const { isle } = playIsle(1, landingZoo(1), 'zoos', 18, { desk: 'good', keepers: 'tunnel' }), j = startJourney(isle), all = [...zones, ...j.areas.map((area, n) => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }))]
+    // Its tunnels go from yard to yard and to no pen: there the hall has its door above the ground.
+    const plain = playIsle(1015, landingZoo(1015), 'sensible', 24, { desk: 'good', keepers: 'tunnel' }).isle, k = startJourney(plain), n = k.areas.findIndex((a) => String(a) === 'safari1@1,0')
+    all.push(layLeg(plain, { ...k, seen: k.areas.slice(0, n + 1), done: k.areas.slice(0, n), leg: { kind: 'area', area: k.areas[n]! } }))
+    expect(all.at(-1)!.level.land!.below!.doors).toEqual([])
     let empty = 0
     for (const act of all) {
       const { level } = act, pens = (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.comesUp === true)

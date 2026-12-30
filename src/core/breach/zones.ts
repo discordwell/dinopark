@@ -666,7 +666,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     }
   }
 
-  const { laid } = park, shut = shutBy(park), tunnels = laid?.tunnels ?? [], nets = netsOf(tunnels), yards = (laid?.houses ?? []).filter((h) => h.what === 'yard')
+  const { laid } = park, shut = shutBy(park), opens = new Set<number>((laid?.penDoors ?? []).flatMap((d) => (d.lies === 'in the pen' && d.on !== null ? [d.on] : [])))
+  // Those that a pen's round door opens on. Into one that goes from yard to yard alone nobody comes from above, for its arches are down: a hall whose door was in that had no way in (islands 1006 and 1015, 2026-12-30).
+  const nets = netsOf(laid?.tunnels ?? []).filter((net) => net.some((s) => opens.has(s.cell))), tunnels = nets.flat(), yards = (laid?.houses ?? []).filter((h) => h.what === 'yard')
   for (const group of zonesPens) {
     const z = rooms.length
     const heart = z === 0 && mastAt !== undefined
