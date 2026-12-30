@@ -503,7 +503,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const waiting: Said[] = morn ? [{ who: null, line: SAY.mending, seconds: 8 }] : []
   /** The assistant's own voice, the zoo's (running/voice.ts): a line whose reason goes is taken back, and one that changes says what is so now. */
   const voice = createVoice({ react(text, seconds) { line$ = text === '' ? null : line$ && { ...line$, text, until: clock + seconds } }, reacting: () => line$?.text ?? null })
-  let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
+  let floats: { x: number; z: number; text: string; good: boolean; back: boolean; age: number }[] = []
   let clock = 0, lastSaid = -BREATH
   const said = new Set<string>()
   /** The day each area came to be too safe to be a thrill. */
@@ -533,6 +533,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let bought: { readonly id: HeartId; readonly washes: readonly Wash[]; readonly till: number } | null = null
   const boughtNow = (): typeof bought => (bought && clock < bought.till && areaOf(r.isle, bought.id) ? bought : null)
   const boughtLit = (): readonly Wash[] => { const b = boughtNow(); return b?.id === active ? b.washes : [] }
+  /** The plots he had drawn over as another window took the page. */
+  let landLeft: LandDrawn | undefined
   /** The young one of the yard it goes along with, for as long as its card is open. */
   let beside: number | null = null
   /** The animal he drew himself has come (hisOwn.ts): nobody else speaks till he has seen it. */
@@ -629,7 +631,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
 
   const localOf = (id: HeartId, cell: number): { x: number; z: number } => { const s = areaSpec(id), p = mid(cell); return { x: s.x + p.x, z: s.z + p.z } }
-  const float = (at: { x: number; z: number }, text: string, good: boolean): void => { floats = [...floats, { ...at, text, good, age: 0 }].slice(-8) }
+  const float = (at: { x: number; z: number }, text: string, good: boolean, back = false): void => { floats = [...floats, { ...at, text, good, back, age: 0 }].slice(-8) }
   const middleOf = (id: HeartId, pen: number): { x: number; z: number } | null => {
     const p = areaOf(r.isle, id)?.site.pens.find((q) => q.id === pen), s = areaSpec(id), k = p ? sideOf(p) / 2 : 0
     // One that runs loose is where it runs; before its area has been looked at, in the middle of its range (R425).
@@ -1242,7 +1244,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     enter,
     find,
     goes: toThing,
-    land(use) { if (land.on()) land.shut(); else { hush(SAY.buy); land.open(use && { use }) } },
+    land(use) { if (land.on()) land.shut(); else { hush(SAY.buy); land.open(use ? { use } : landLeft); landLeft = undefined } },
     close() { inspect = null },
     wheel(e) { onWheel(e) },
     line() {
@@ -1504,7 +1506,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const [first] = act.do === 'site' && act.action.type === 'decor' && act.action.put.length === 0 ? act.action.take : [], was = first === undefined ? undefined : areaOf(r.isle, act.area)!.site.decor?.find((d) => d.id === first)
     if (!t.ok) { sound('ui.refuse'); return false }
     if (!doAct(act, spot !== undefined && t.priceM >= 1 ? cellOfSpot(spot) : undefined)) return false
-    if (was && -t.priceM >= 0.0005) { const s = areaSpec(act.area), at = middleOfPiece(was); float({ x: s.x + at.x, z: s.z + at.z }, `+${small(-t.priceM)}`, true) }
+    if (was && -t.priceM >= 0.0005) { const s = areaSpec(act.area), at = middleOfPiece(was); float({ x: s.x + at.x, z: s.z + at.z }, `+${small(-t.priceM)}`, true, true) }
     return true
   }
   /** His animals that live in other areas than this one, or run loose in it: a statue of one can stand here (isle-4b wanted Sorrel's where three were hurt, and she had just gone). */
@@ -1733,6 +1735,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       threatens.toggle()
       sound('ui.card', 0.7)
       if (!threatens.isOpen()) return
+      landAside()
       inspect = asked = null
       if (lines.has(active)) lines.now().close()
     },
@@ -1793,6 +1796,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     busy: () => control !== null || r.escape !== null || handFull() || inspect !== null || threatens.isOpen() || asked !== null || staying !== null || looking === 'town' || breed.isOpen() || ownDay.shows() || ownDay.isOpen() || (lines.has(active) && lines.now().showing() !== false),
     clears() {
+      landAside()
       inspect = asked = null
       threatens.close()
       staying = null
@@ -1875,6 +1879,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     sound: (ok) => sound(ok ? 'park.plot' : 'ui.refuse', ok ? 1 : 0.5),
     opened(open) { paints = false; if (open) { putDown(); inspect = asked = staying = watch = null; looking = null; toLand() } sound('ui.click', 0.6) },
   })
+  /** Another window takes the page: the land's card and grid had stayed over the money and under the next tray (2026-12-29). What he has drawn is there when he opens it again. */
+  function landAside(): void { if (land.on()) { landLeft = land.state(); land.shut() } }
   /** The map goes to the whole island once, as he turns to the land, and stands while he picks: it had moved again with the card, under his next press (2026-12-29). */
   function toLand(): void {
     const to = wholeIsle(), at = glide?.to ?? view
@@ -3474,7 +3480,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : whole && !looking && pointer && handFull() ? { held: around(pointer), clear: panelsNow(), lines: farLines(isle, tool, farTakers(), g && (hoverArea(g) ?? g), tool ? faceOf(tool, isle) : tileHeld()), bad: g !== null && hoverArea(g) === null }
         : now.lines.length && (pointer || onPlace) && (!press?.moved || trails || tool?.kind === 'range') ? { held: now.off ? onPage(0, now.off.side, now.off.high, now.off) : now.ground ? onPage(...now.ground) : around(pointer!), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
-      floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
+      floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, back: f.back, age: f.age } }),
       alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, land: land.on(), busy: planting !== null || ropes?.holding() === true || toWalk || land.on(), road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: looking ? [] : ownDay.isOpen() && !whole ? ownDay.signs() : signsNow(),
       toScreen: scene.toScreen, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }

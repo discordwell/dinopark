@@ -161,7 +161,8 @@ export interface UiModel {
   /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
   readonly tip: { readonly held: Rect; readonly clear: readonly Rect[]; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
-  readonly floats: readonly { readonly x: number; readonly y: number; readonly text: string; readonly good: boolean; readonly age: number }[]
+  /** What rises over the ground. On the page with a bar that is only what his own click gave him `back` (bar/style.ts). */
+  readonly floats: readonly { readonly x: number; readonly y: number; readonly text: string; readonly good: boolean; readonly back: boolean; readonly age: number }[]
   readonly toScreen: (x: number, z: number, y?: number) => { x: number; y: number }
   /** The beginning, and none of them has a place yet: their names and nothing beside them (R421). `opens`: the view is still coming down; `rooms`: they are spoken of. */
   readonly alone: boolean
@@ -789,7 +790,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         }
       }
     }
-    m.floats.forEach((f, i) => pin(`float:${i}`, `float${f.good ? ' good' : ''}`, esc(f.text), { x: f.x, y: f.y - f.age * 26 }))
+    m.floats.forEach((f, i) => pin(`float:${i}`, `float${f.good ? ' good' : ''}${f.back ? ' back' : ''}`, esc(f.text), { x: f.x, y: f.y - f.age * 26 }))
     for (const [k, e] of live) if (!seen.has(k)) { e.remove(); live.delete(k); htmls.delete(e) }
   }
   /** Turned, or taken back whole: what can still be done with a thing just set down. */

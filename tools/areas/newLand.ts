@@ -112,6 +112,7 @@ await driveBuild(3000, async (page, url) => {
     ]
     const zone = zonesOn(now).find((z) => z.id === other)!, middle = zone.squares[0]!
     for (const [i, [list, sel, name]] of TILES.entries()) {
+      if (i >= Number(flag('first', '99'))) break
       await page.evaluate((id) => { (window as Hooked).__areas!.enter(id as HeartId) }, first)
       await step(1.2)
       await openList(page, list, () => step(0.3))
@@ -186,13 +187,24 @@ await driveBuild(3000, async (page, url) => {
       await press(at)
       await step(0.2)
       const done = await does(), stays = (sel === '.b-win' ? false : sel === '.ar .tools' ? key !== 'Buildings' && (await shown(sel)) : await shown(sel))
+      if (name === 'the handbook') await shot(`keys-after-${key.replaceAll(' ', '-')}`)
       says(done && !stays, `with ${name} open one press on ${key} ${done ? 'does it' : 'does not do it'}${stays ? `, and ${name} is still there` : ''}`)
     }
+    // What he had drawn of land is there again after a look at the money.
+    await free()
+    const free_ = forSaleNow(await isle())[3]!
+    await WINDOWS[3]![1]()
+    await click(await plot(free_))
+    await press('.b-bar [data-b="book:money"]')
+    await press('.b-bar [data-b="book:money"]')
+    await WINDOWS[3]![1]()
+    says(/1 plot/.test(await words('.land-card')), `the plot he had drawn is drawn yet after a look at the money: "${(await words('.land-card')).slice(0, 40)}"`)
     await free()
     await WINDOWS[0]![1]()
     await press('.hb input')
     await page.keyboard.type('fence')
     says((await page.evaluate(() => document.querySelector<HTMLInputElement>('.hb input')?.value)) === 'fence', `letters typed into the handbook's search stand there; it lists ${(await words('.hb .list')).slice(0, 90)}`)
+    await shot('keys-search')
     await page.keyboard.press('Escape')
   }
 
@@ -214,6 +226,7 @@ await driveBuild(3000, async (page, url) => {
     await step(0.3)
     await press('.b-sign[data-sign="garden"]')
     await step(0.4)
+    await shot('tray-2-again')
     says(along !== at && (await firstShown()) === at, `the garden's tray opened at "${at}", went along to "${along}", and opens again at "${await firstShown()}"`)
     // A topiary set down and taken away again, which costs money here as few of the garden's things do: what the hand says, and what rises.
     await free()
@@ -266,9 +279,14 @@ await driveBuild(3000, async (page, url) => {
 
   if (wants('move')) {
     await open()
-    const now = await isle(), a = now.areas.find((x) => x.site.pens.length > 1)!, pen = a.site.pens[0]!, alarm = await words('.b-news.alarm p')
-    // Whoever is about to break out has his fence first: the news has room for nobody else then.
-    for (const x of now.areas) for (const p of x.site.pens) if (alarm.includes(p.name)) await page.evaluate(([area, id]) => { (window as Hooked).__areas!.act({ do: 'site', area: area as HeartId, action: { type: 'fence', id: id as number, fence: 'electric' } }) }, [x.id, p.id] as const)
+    const now = await isle(), a = now.areas.find((x) => x.site.pens.length > 1)!, pen = a.site.pens[0]!
+    // Whoever is about to break out has his fence first, and then whoever is next: the news has room for nobody else meanwhile.
+    for (let n = 0; n < 6; n++) {
+      const alarm = await words('.b-news.alarm p')
+      if (alarm === '') break
+      for (const x of now.areas) for (const p of x.site.pens) if (alarm.includes(p.name)) await page.evaluate(([area, id]) => { (window as Hooked).__areas!.act({ do: 'site', area: area as HeartId, action: { type: 'fence', id: id as number, fence: 'electric' } }) }, [x.id, p.id] as const)
+      await step(0.3)
+    }
     await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [a.id, { x: areaSpec(a.id).x + (xOf(pen.corner) + 2) * M, z: areaSpec(a.id).z + (yOf(pen.corner) + 2) * M, half: 120 }] as const)
     await step(0.4)
     await click(await spot(a.id, pen.corner + W + 1))
