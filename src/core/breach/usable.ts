@@ -98,7 +98,7 @@ export type UpUsable =
 export type RoomUsable =
   | { readonly kind: 'gate'; readonly x: PenAt; readonly at: Vec3 }
   /** `up`: they are wound up, and he goes through under them; else from inside they are wound, and from outside nothing moves them. */
-  | { readonly kind: 'arch'; readonly n: number; readonly up: boolean; readonly at: Vec3 }
+  | { readonly kind: 'arch'; readonly n: number; readonly at: Vec3 }
   | { readonly kind: 'way'; readonly x: WayAt; readonly at: Vec3 }
   | { readonly kind: 'terminal'; readonly zone: number; readonly at: Vec3 }
   /** A door or a drawer of a hall's cupboard that is shut and would open (keeperChest.ts). */
@@ -218,7 +218,7 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (n !== null) {
     const m = level.land!.below!.mouths[n]!, up = (b.rooms.arches?.[n] ?? 0) >= 1
     // From outside nothing moves them: there his hand finds nothing (locked.ts has what he says).
-    if (up || (at.x - m.at.x) * m.out.x + (at.z - m.at.z) * m.out.z < 0) add({ kind: 'arch', n, up, at: { x: m.at.x, y: m.y + ROOM_LOOK.gateKeyMetres, z: m.at.z } }, m.half, !up && b.useHeld)
+    if (!up && (at.x - m.at.x) * m.out.x + (at.z - m.at.z) * m.out.z < 0) add({ kind: 'arch', n, at: { x: m.at.x, y: m.y + ROOM_LOOK.gateKeyMetres, z: m.at.z } }, m.half, b.useHeld)
   }
   return found
 }
@@ -333,7 +333,7 @@ export function handIsAt(u: Usable): string {
  * a bolt nobody asked him to draw. What answers a press alone does nothing for a held key anyway; his own arm and a jeep's key go on under one hold, as they are meant to.
  */
 const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['arch', 'lever', 'own', 'cable', 'brake', 'unasked'])
-export const heldFor = (u: Usable): boolean => (HELD_FOR.has(u.kind) && !(u.kind === 'arch' && u.up)) || (u.kind === 'dinner' && u.part === 'lever')
+export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind) || (u.kind === 'dinner' && u.part === 'lever')
 /** 592: at which of them a tap does nothing. */
 export const wantsHold = (u: Usable): boolean => heldFor(u) || u.kind === 'palm' || (u.kind === 'chair' && u.part === 'crank')
 

@@ -160,11 +160,11 @@ describe('the zones (R234), on every test park', () => {
 })
 
 describe('the ways in (R235)', () => {
-  it('asleep: walked up to upright they wake, warned by a sigh; crouched, they sleep on', () => {
+  it('asleep: run up to they wake, warned by a sigh; crouched, they sleep on', () => {
     const act = nightWith('asleep')
     const { z, i, h } = find(act, 'asleep')
     const start = placed(night(act, h), onFoot(h).outside)
-    const loud = hold(goIn(start, h, false, 2.5), 6)
+    const loud = hold(walkTo(hold(press(start), ROOM_MOVES.gate + 0.1), h.keeps!.at, { within: 4, seconds: 20, sprint: true }), 1)
     expect(eventsOf(loud, 'stirs').length).toBeGreaterThan(0)
     expect(eventsOf(loud, 'wakes').length).toBe(1)
     expect(zoneOf(loud, z).risen[i]).not.toBeNull()

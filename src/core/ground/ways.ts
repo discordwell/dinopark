@@ -16,6 +16,7 @@ import { collidersIn } from '../geom/colliders.ts'
 import { gapTo, shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, isThick, onCrossing, surfaceAt, surfaceOver, type Ground } from '../land/ground.ts'
+import { tunnelAt } from '../land/place/below.ts'
 import { heightOn } from '../../level/built.ts'
 import { floorAt, goesPast, inTheWay, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
@@ -194,6 +195,8 @@ function build(level: BreachLevel, w: World): Net {
     for (const n of here) {
       if (here.some((m) => m !== n && y[m]! > y[n]! + 1e-6 && y[m]! <= y[n]! + HEIGHTS.step + 1e-6)) open[n] = 0
       if (w.land === null) continue
+      // Under the hump of a round door it is his tunnel's stair, which is no ground of the net's (ground/tunnelNet.ts).
+      if (tunnelAt(w.land.land.below, at(k).x, at(k).z, y[n]!) !== null) { open[n] = 0; continue }
       const roof = roofAt(w.land, at(k), y[n]!)
       for (const f of FITS) if (roof < y[n]! + HEIGHTS.fits[f].tall) open[n]! &= ~BIT[f]
     }
@@ -918,12 +921,11 @@ export function walksRound(level: BreachLevel, g: Gait, from: Spot, metres: numb
 export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
   const net = netOf(level), start = beginsAt(net, g, from)
   if (start === -1) return new Uint8Array(net.nodes)
-  const pieces = piecesOf(net, g), { of } = pieces, through = new Map<number, number>()
+  const pieces = piecesOf(net, g), { of } = pieces, through: (readonly [number, number])[] = []
   for (const [a, b] of doors) {
     const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
     if (x === -1 || y === -1) continue
-    through.set(x, y)
-    through.set(y, x)
+    through.push([x, y], [y, x])
   }
   return flooded(pieces, pieces.out, [of[start]!], byPiece(pieces, through))
 }

@@ -100,7 +100,7 @@ describe('his pen', () => {
 
   it('leaves a busy hand alone, and strikes it out all the same', () => {
     const at = stands(night, lies, 6), busy = run({ ...at, breach: { ...at.breach, hands: { ...at.breach.hands!, roll: true, binding: 1 } } }, 1.5)
-    expect(busy.act.breach.mapNight!.struck!.map((s) => s.id)).toEqual([bridge.id])
+    expect(busy.act.breach.mapNight!.struck!.map((s) => s.id)).toEqual([lies.id])
     expect(busy.act.breach.hands!.took?.what).not.toBe('pen')
     // And one that has it out puts it away at once for the gun at his eye.
     const { act: writes } = run(stands(night, lies, 6), 1.2), seen = (act: BreachAct) => breachView(act, []).hands?.took?.what

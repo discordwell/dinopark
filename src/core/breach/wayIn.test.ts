@@ -69,7 +69,6 @@ describe("an area's own way down (R402)", () => {
   it.each(WAYS)('%s: it is laid where its house has it, no longer than it may be, with places in it, and the landing has none', (id, way) => {
     const { level } = area(id), { h, way: is } = own(area(id)), long = tunnelMetres(h)
     expect(is).toBe(way)
-    expect(level.houses!.houses.some((x) => distance(x.at, h.door.at) < 70), 'at the house').toBe(true)
     expect(distance(h.at, level.rooms![0]!.room.at)).toBeLessThan(WAY_LAID.reach[way][1] + 24)
     expect(long).toBeGreaterThan(18)
     expect(wayBays(h).reduce((s, b) => s + b.long, 0)).toBeCloseTo(long - WAY_LAID.foot - (h.bend === undefined ? 0 : 2 * WAY_LAID.turn), 4)

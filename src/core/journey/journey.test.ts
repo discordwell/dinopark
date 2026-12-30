@@ -128,14 +128,15 @@ describe('the night across the island', () => {
     /** Seconds from when the leaves are together till it grows dark, he going on with his eyes on it or on the road. */
     const light = (to: 'center' | 'road'): number => {
       const { yaw } = way.town.gate, from = fromGateFrame(way, 0, 9)
-      let act: BreachAct = { ...area, breach: { ...area.breach, trail: [], relaysOn: area.breach.relaysOn.map(() => true), headline: { ...area.breach.headline, phase: 'away' }, actors: area.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...area.breach.player, at: from, yaw: yaw + Math.PI, pitch: 0 } } }
+      let act: BreachAct = { ...area, breach: { ...area.breach, trail: [], relaysOn: area.breach.relaysOn.map(() => true), actors: area.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...area.breach.player, at: from, yaw: yaw + Math.PI, pitch: 0 } } }
       for (let i = 0; i < 20 * TICK_HZ && act.journey!.through === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: i > 7 * TICK_HZ ? 1 : 0 })
       let ticks = 0
       for (; ticks < 20 * TICK_HZ && act.journey!.through!.goes === undefined; ticks++) {
         const { at } = act.breach.player, looks = to === 'road' ? yaw + Math.PI : Math.atan2(-(center.x - at.x), -(center.z - at.z))
         act = step({ ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: looks } } }, { ...IDLE_INPUT, moveZ: distance(at, center) > 12 ? 1 : 0 })
       }
-      return ticks / TICK_HZ - LEG_GATE.shutSeconds
+      // Where the large one came after him it strikes the leaves first.
+      return ticks / TICK_HZ - (act.journey!.through!.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5)
     }
     expect(light('road')).toBeLessThan(1.5)
     expect(light('center')).toBeCloseTo(LEG_GATE.looks, 0)

@@ -36,6 +36,7 @@ import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { beforeDoor, clearBelow, casingAt, stairAt, terminalAt, tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
+import { usableOf } from '../../src/core/breach/usable.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
 import { KINDS, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { HEIGHTS } from '../../src/core/data/ground.ts'
@@ -160,7 +161,9 @@ function tunnels(act: BreachAct): Found[] {
       const p = a.breach.player
       if (a.breach.rooms?.move !== undefined) return {}
       if (!isBelow(a)) return null
-      if (distance(p.at, first.inside) < 0.5 || (distance(p.at, first.m.at) < 1.5 && a.breach.rooms?.arches !== undefined)) return { use: true, yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, first.m.at))) }
+      if ((a.breach.rooms?.arches?.[dug.mouths.indexOf(first.m)] ?? 0) >= 1) return { moveZ: 1, yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, add(first.m.at, scale(first.m.out, 2))))) }
+      // The winch within his hand's reach, and he looks at it: a hall's door may be as near.
+      if (distance(p.at, first.inside) < 0.35 || (distance(p.at, first.m.at) < 1.5 && a.breach.rooms?.arches !== undefined)) return { use: usableOf(level, a.breach)?.kind === 'arch', yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, first.m.at))) }
       const to = onwardInTunnel(level, p.at, first.inside)
       return { moveZ: 1, yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, distance(p.at, first.inside) < 2 ? first.inside : to))) }
     }).act, p = out.breach.player

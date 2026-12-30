@@ -97,7 +97,7 @@ function ring(m: Cut, d: LandTunnelDoor): void {
   })
 }
 
-/** A yard's arch of cut stone over the foot of its ramp, and the bars in it. */
+/** A yard's arch of cut stone over the foot of its ramp, and the winch of its bars, which are a thing of the view's (gate.bars). */
 function arch(m: Cut, q: LandTunnelMouth): void {
   const yaw = Math.atan2(q.out.x, q.out.z), half = q.half
   m.at([q.at.x, q.y, q.at.z], yaw, () => {
@@ -105,8 +105,6 @@ function arch(m: Cut, q: LandTunnelMouth): void {
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) m.box(k % 2 === 0 ? INK.stone : INK.wall[2], s * (half + 0.28), 0.3 + k * 0.6, 0.1, 0.56, 0.58, 0.6)
     for (let k = -3; k <= 3; k++) m.box(k % 2 === 0 ? INK.stone : INK.wall[2], k * 0.55, T.high + 0.32 + 0.16 * (1 - (k / 3) ** 2), 0.1, 0.53, 0.62, 0.6)
     m.surface = tile.enamel
-    for (let x = -half + 0.16; x < half; x += 0.24) m.beam(INK.iron, [x, 0.02, 0], [x, T.high, 0], 0.045)
-    for (const y of [0.3, 1.15, 2]) m.beam(INK.iron, [-half, y, 0], [half, y, 0], 0.055)
     // The winch, inside, at a hand's height.
     m.box(INK.steel, half - 0.12, 1.12, -0.34, 0.18, 0.42, 0.3)
     m.beam(INK.paint, [half - 0.24, 1.12, -0.34], [half - 0.24, 1.36, -0.5], 0.05)

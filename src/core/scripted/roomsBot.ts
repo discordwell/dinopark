@@ -131,12 +131,13 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
   return of.length === 0 ? -1 : of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }
 
-/** The place in his tunnels it makes for once it is out of the hall: an arch, whose bars it winds up, or a round door whose bolt has not gone home and where nothing waits; the nearest, a pen with somebody in it counted for farther. */
-function outBy(level: BreachLevel, b: BreachState, zone: number): { readonly at: Vec2; readonly use: Vec2 } | null {
+/** The place in his tunnels it makes for once it is out of the hall: an arch, whose bars it winds up, or a round door whose bolt has not gone home and where nothing waits; the nearest, a pen with somebody in it counted for farther. `on`: that one stands open, and is walked through to there. */
+function outBy(level: BreachLevel, b: BreachState, zone: number): { readonly at: Vec2; readonly use: Vec2; readonly on?: Vec2 } | null {
   const room = level.rooms![zone]!, dug = level.land!.below!, night = b.rooms!.zones[zone]!
   const all = [
-    ...dug.mouths.map((m, n) => ({ at: add(m.at, scale(m.out, -1)), use: m.at, more: (b.rooms!.arches?.[n] ?? 0) >= 1 ? 0 : 12 })),
-    ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n ? [] : [{ at: h.gate.outside, use: h.gate.at, more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) ? 400 : 0) }])),
+    ...dug.mouths.map((m, n) => ({ at: add(m.at, scale(m.out, -1)), use: m.at, ...((b.rooms!.arches?.[n] ?? 0) >= 1 ? { on: add(m.at, scale(m.out, 2)), more: 0 } : { more: 12 }) })),
+    // A pen whose animal is out of it and whose fence stands is left by its round door alone.
+    ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n || (h.hold === 'out' && h.fence === 'whole') ? [] : [{ at: h.gate.outside, use: h.gate.at, ...(h.hold === 'out' ? { on: h.gate.inside } : {}), more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) ? 400 : 0) }])),
   ].map((x) => ({ ...x, metres: tunnelMetres(level, b.player.at, x.at) + x.more })).filter((x) => x.metres < Infinity)
   return all.length === 0 ? null : all.reduce((x, y) => (y.metres < x.metres ? y : x))
 }
@@ -202,9 +203,10 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (aim !== null && w !== undefined) return { mind, input: distance(b.player.at, w.door.before) < 0.45 ? press(b, w.door.at) : at(w.door.before) }
     const to = outBy(level, b, zone), n = archAt(level, b.player)
     if (to === null) return { mind, input: null }
-    if (distance(b.player.at, to.at) > 0.45) return { mind, input: at(to.at) }
-    // The bars are wound by one hold, and then gone under by a press.
-    return { mind, input: n !== null && (rooms.arches?.[n] ?? 0) < 1 ? { ...IDLE_INPUT, use: true, ...facing(b, to.use) } : press(b, to.use) }
+    if (distance(b.player.at, to.at) > 0.45 && (to.on === undefined || distance(b.player.at, to.use) > 1.6)) return { mind, input: at(to.at) }
+    if (to.on !== undefined) return { mind, input: toward(b, to.on) }
+    // The bars are wound by one hold.
+    return { mind, input: n !== null ? { ...IDLE_INPUT, use: true, ...facing(b, to.use) } : press(b, to.use) }
   }
 
   // ---- stopped by something solid for long, outside a pen or in one (the landing, seeds 7 and 14: the end of a drain's wall, a sleeper across its line)
@@ -228,7 +230,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   if (pen !== undefined && forIt && (pen.h.comesUp === true || ownDoor !== undefined)) {
     const { h } = pen, quiet = (h.hold === 'asleep' || h.hold === 'feeding') && !isUp(rooms, { zone: pen.z, n: pen.i }), door = ownDoor === undefined ? h.gate.inside : ownDoor.door.before, use = ownDoor === undefined ? h.gate.at : ownDoor.door.at
     // At its door: in, whatever comes.
-    if (distance(b.player.at, door) < 1.2) return { mind, input: press(b, use) }
+    if (distance(b.player.at, door) < 1.2) return { mind, input: ownDoor === undefined && h.hold === 'out' ? toward(b, h.gate.outside) : press(b, use) }
     if (threatened && distance(b.player.at, door) > 9) return { mind, input: null }
     return { mind, input: walkIn(level, b, pastItsBody(level, b, h, door), { crouch: quiet && !threatened }) }
   }

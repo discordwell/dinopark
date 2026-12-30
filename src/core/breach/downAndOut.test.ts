@@ -5,8 +5,9 @@ import { IDLE_INPUT } from '../../contract/breach.ts'
 import { stepNight } from '../testing/oneNight.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
+import { ARCH } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, scale } from '../geom/vec2.ts'
+import { add, distance, dot, scale, sub } from '../geom/vec2.ts'
 import { below, feetOf, groundAt, spotOf } from '../ground/world.ts'
 import { tunnelMetres } from '../ground/tunnelNet.ts'
 import { startJourney } from '../journey/areas.ts'
@@ -86,7 +87,17 @@ describe('where his keepers go below', () => {
     const act = zones[0]!, { level } = act, m = level.land!.below!.mouths[0]!, at = (by: number): BreachAct => { const p = add(m.at, scale(m.out, by)); return { ...alone(act, p), breach: { ...alone(act, p).breach, player: { ...alone(act, p).breach.player, feet: by < 0 ? m.y : groundAt(level, p), yaw: Math.atan2(m.out.x * Math.sign(by), m.out.z * Math.sign(by)) } } } }
     expect(archAt(level, at(1.2).breach.player)).toBe(0)
     expect(usableOf(level, at(1.2).breach)?.kind).not.toBe('arch')
-    expect(usableOf(level, at(-1.2).breach)).toMatchObject({ kind: 'arch', up: false })
+    expect(usableOf(level, at(-1.2).breach)).toMatchObject({ kind: 'arch' })
+    const walks = (from: BreachAct, seconds: number, use = false): BreachAct => { let a = from; for (let i = 0; i < seconds * TICK_HZ; i++) a = stepNight(a, { ...IDLE_INPUT, ...(use ? { use: true } : { moveZ: 1 }) }).act; return a }
+    const past = (a: BreachAct): number => dot(sub(a.breach.player.at, m.at), m.out)
+    expect(past(walks(at(1.2), 2))).toBeGreaterThan(0.2)
+    expect(past(walks(at(-1.2), 2))).toBeLessThan(-0.2)
+    // Wound up, they are walked under from either side (till 2026-12-30 they stood in his way still, and he had to press at them).
+    const up = walks(at(-1.2), ARCH.seconds + 0.5, true), again = (by: number): BreachAct => ({ ...at(by), breach: { ...at(by).breach, rooms: up.breach.rooms! } })
+    expect(up.breach.rooms!.arches![0]).toBe(1)
+    expect(usableOf(level, again(-1.2).breach)?.kind).not.toBe('arch')
+    expect(past(walks(again(-1.2), 2))).toBeGreaterThan(1)
+    expect(past(walks(again(1.2), 2))).toBeLessThan(-1)
   })
 })
 

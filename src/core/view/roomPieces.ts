@@ -33,6 +33,7 @@ export const ART = {
   wicket: 'gate.wicket',
   round: 'gate.round',
   small: 'gate.small',
+  bars: 'gate.bars',
   mast: 'prop.mast',
   bed: 'keeper.bed',
   tunnel: 'keeper.tunnel',

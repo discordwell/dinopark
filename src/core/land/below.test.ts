@@ -14,6 +14,7 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { floorBelow, floorOfPiece, halfOfGrate, lampsBelow } from './place/below.ts'
 import { fromSegment } from './place/route.ts'
+import { netOf, nodeNear } from '../ground/ways.ts'
 
 interface Zone { readonly id: string; readonly level: BreachLevel; readonly dug: LandBelow; readonly squares: readonly number[] }
 const zones: Zone[] = []
@@ -124,6 +125,25 @@ describe('his tunnels by night', () => {
       for (const u of [0.8, 2, 3]) expect(Math.abs(groundAt(level, add(m.at, scale(m.out, m.long + u)))), `${id} the head of the ramp of ${m.cell}`).toBeLessThan(0.35)
     }
     expect(arches).toBeGreaterThan(5)
+  })
+
+  // Till 2026-12-30 whoever came off a bank on to the turf over a stair fell through it, and stood walled in on the pen's ground beneath.
+  it('have a hump over the stair at a round door that is stood on, and no place under its turf', () => {
+    let humps = 0
+    for (const { id, level, dug } of zones) for (const d of dug.doors) {
+      const s = dug.tunnels.find((q) => q.cell === d.cell && q.id.endsWith(':stair'))!, w = worldOf(level)
+      for (const k of [0.45, 0.6, 0.75]) {
+        const at = mid(s.a, s.b, k), roof = at.y + LAND.tunnel.high, ground = groundAt(level, at)
+        if (roof < ground + HEIGHTS.step) continue
+        humps++
+        expect(floorAt(w, at, roof + 1), `${id} on the hump of ${d.pen}`).toBeCloseTo(roof, 0)
+        expect(floorAt(w, at, at.y), `${id} on the stair under it`).toBeCloseTo(at.y, 1)
+        const n = netOf(level)
+        const q = nodeNear(n, 'person', { ...at, y: ground }, 0.3)
+        if (q !== -1) expect(Math.abs(n.y[q]! - ground), `${id} under the turf of ${d.pen}`).toBeGreaterThan(0.2)
+      }
+    }
+    expect(humps).toBeGreaterThan(10)
   })
 
   it('are lit every twelve metres, and by no lamp that hangs in a grate', () => {

@@ -16,7 +16,7 @@ import { ARCH, DOOR_WATCH, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import * as exact from '../geom/exactMath.ts'
-import { add, distance, dot, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, lerp, right, scale, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { binds } from './aid.ts'
 import { mend } from './hits.ts'
@@ -112,7 +112,7 @@ const standsAt = (level: BreachLevel, p: Vec2, near: number): number => floorAt(
  * One tick after you moved (acts/breach.ts). `asked` is the input as you gave it (a move takes your feet out of the walk's).
  *
  * - A pen's gate, or its round door: E, either side, takes you through it (ROOM_MOVES.gate), pressed at it or held as you come to it; once for each time it goes down. What was awake to you as you went in by a round door waits there.
- * - The bars in a yard's arch, which the alarm let down: from inside alone E held winds them up (ARCH.seconds), and they stay up for the night; then E takes you through under them, either way.
+ * - The bars in a yard's arch, which the alarm let down: from inside alone E held winds them up (ARCH.seconds), and they stay up for the night: whoever comes there, from either side, walks through under them.
  * - The door of a hall: E takes you in by it and down its stair; from the foot of the stair, up and out.
  * - Coming into a room mends a hurt, and is where a lost night begins again (acts/breach.ts keeps the night as it was).
  */
@@ -163,9 +163,9 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
   // ---- a pen's gate, or its round door
   const gate = works?.kind === 'gate' && n.spent !== true ? works.x : null
-  // ---- an arch: its bars, and the way under them once they are up
-  const arch = works?.kind === 'arch' ? works : null, up = arch === null ? 0 : (n.arches?.[arch.n] ?? 0)
-  if (pressed && works !== null && gate === null && (arch === null || up >= 1)) n = { ...n, spent: true }
+  // ---- the bars of an arch that are not up yet
+  const arch = works?.kind === 'arch' ? works : null
+  if (pressed && works !== null && gate === null && arch === null) n = { ...n, spent: true }
   if (gate !== null) {
     const g = gateOf(gate), comesUp = gate.front === true ? undefined : gate.h.comesUp, inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside), to = inside ? g.outside : g.inside, sill = sillOf(level, gate.h)
     start('gate', gate.zone, gate.n, to, level.heights === undefined ? undefined : [feetOf(level, s.player), standsAt(level, to, comesUp === true ? sill : feetOf(level, s.player))], gate.front)
@@ -177,19 +177,10 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     return { ...s, rooms: { ...n, acts } }
   }
   if (arch !== null) {
-    const m = level.land!.below!.mouths[arch.n]!
-    if (up < 1) {
-      const share = upTo(1, up, 1 / ARCH.seconds), all = level.land!.below!.mouths.map((_, i) => (i === arch.n ? share : (n.arches?.[i] ?? 0)))
-      n = { ...n, arches: all }
-      events.push({ kind: 'arch', n: arch.n, share, at: m.at })
-      acts.push({ what: 'arch', at: m.at })
-      if (share >= 1) n = { ...n, spent: true }
-    } else if (pressed) {
-      const out = dot(sub(s.player.at, m.at), m.out) > 0, to = add(m.at, scale(m.out, out ? -ARCH.stepMetres : ARCH.stepMetres))
-      start('arch', 0, arch.n, to, [feetOf(level, s.player), standsAt(level, to, m.y)])
-      events.push({ kind: 'arch', n: arch.n, share: 1, at: m.at })
-    }
-    return { ...s, rooms: acts.length > 0 ? { ...n, acts } : n }
+    const share = upTo(1, n.arches?.[arch.n] ?? 0, 1 / ARCH.seconds), at = level.land!.below!.mouths[arch.n]!.at, arches = level.land!.below!.mouths.map((_, i) => (i === arch.n ? share : (n.arches?.[i] ?? 0)))
+    events.push({ kind: 'arch', n: arch.n, share, at })
+    acts.push({ what: 'arch', at })
+    return { ...s, rooms: { ...n, arches, ...(share >= 1 ? { spent: true as const } : {}), acts } }
   }
 
   // ---- the door of a hall

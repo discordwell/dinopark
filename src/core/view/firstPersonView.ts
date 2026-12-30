@@ -58,7 +58,7 @@ import { throughScope } from './scopeView.ts'
 import { townBreath } from '../breach/townRoad.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
-import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
+import { archBars, belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, stubPrints, shutLeaves } from './roadView.ts'
 import { gateLamps } from './gateWarns.ts'
@@ -2345,7 +2345,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const bare = new Set(walkLamps(level, park).filter((l) => l.bare === true).map((l) => l.key))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
-  entities.push(...roomEntities(level, b, act.journey))
+  entities.push(...roomEntities(level, b, act.journey), ...(b.player.underground === null ? archBars(level, b) : []))
   lamps.push(...roomLamps(level, b), ...tunnelLamps(level, b), ...beacons)
   // R435: the trap her dinner comes up by.
   if (!belowRoom(level, b)) entities.push(...dinnerAbove(level, b))

@@ -143,6 +143,9 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
   })
 }
 
+/** The bars in the arches of his yards, as far up as each is wound; the arch itself is the ground's (scene/below.ts). */
+export const archBars = (level: BreachLevel, b: BreachState): EntityView[] => (level.land?.below?.mouths ?? []).flatMap((m, n) => (distance(m.at, b.player.at) > ARCH_SEEN ? [] : [entity(`arch:${m.cell}`, ART.bars, at3(m.at, m.y), { facing: facingAlong(m.out), clip: 'open', clipTime: b.rooms?.arches?.[n] ?? 0 })]))
+const ARCH_SEEN = 60
 /** So far off an area's boards for its own way are drawn (R402). */
 const WAY_SIGN_SEEN = 130
 /** How far a room's bay lies behind its wall, metres. */
@@ -253,7 +256,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
 export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): WorldReach {
   if (u.kind === 'gate') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
   if (u.kind === 'way') return { grip: 'press', at: b.player.underground === null ? u.at : v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + 1.2, u.at.z), done: b.useHeld ? 1 : null, strain: 0 }
-  if (u.kind === 'arch') { const share = b.rooms!.arches?.[u.n] ?? 0; return u.up ? { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 } : { grip: 'crank', at: u.at, done: b.useHeld ? share : null, strain: b.useHeld ? 0.6 : 0 } }
+  if (u.kind === 'arch') return { grip: 'crank', at: u.at, done: b.useHeld ? (b.rooms!.arches?.[u.n] ?? 0) : null, strain: b.useHeld ? 0.6 : 0 }
   // R433: to the bottle he looks at.
   if (u.kind === 'bottle') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   // R354: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.

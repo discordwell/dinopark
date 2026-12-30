@@ -13,6 +13,7 @@ import { CELL_WORLD_METRES as M } from '../../data/scale.ts'
 import type { Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import type { Site, SitePen } from './site.ts'
+import type { Surface } from '../../../level/built.ts'
 
 const { min, max, abs } = Math
 const T = LAND.tunnel
@@ -152,6 +153,24 @@ export function lampsBelow(below: LandBelow): { readonly cell: SiteCell; readonl
 
 /** Half an iron grate's size, x and z: its long side along the tunnel. */
 export const halfOfGrate = (g: Pick<LandGrate, 'northSouth'>): Vec2 => (g.northSouth ? { x: LAND.tunnel.grate.across, z: LAND.tunnel.grate.along } : { x: LAND.tunnel.grate.along, z: LAND.tunnel.grate.across })
+
+/**
+ * What stands up out of a pen's ground where a tunnel comes to its round door: the roof of the stair with its turf, low at its back and as high as the door before. It is stood on as any floor is, and so nobody is put,
+ * nor comes, under it on the pen's own ground, which goes on through it.
+ */
+export function humpsBelow(below: LandBelow): Surface[] {
+  const up = T.high + 0.05
+  return below.doors.flatMap((d) => below.tunnels.filter((t) => t.cell === d.cell && /:(climb|turn|stair)$/.test(t.id)).flatMap((t): Surface[] => {
+    const { min: lo, max: hi } = boxOfPiece(t), axis = t.a[0] !== t.b[0] ? 'x' : 'z', k = axis === 'x' ? 0 : 1, [p, q] = t.a[k] <= t.b[k] ? [t.a, t.b] : [t.b, t.a], y0 = p[2] + up, y1 = q[2] + up
+    if (max(y0, y1) <= d.y) return []
+    if (y0 === y1) return [{ box: { min: lo, max: hi }, axis: null, y0, y1 }]
+    // Of one that comes up out of the ground, what is over it.
+    const cut = p[k] + ((q[k] - p[k]) * (d.y - y0)) / (y1 - y0)
+    if (y0 < d.y) return [{ box: { min: { ...lo, [axis]: cut }, max: hi }, axis, y0: d.y, y1 }]
+    if (y1 < d.y) return [{ box: { min: lo, max: { ...hi, [axis]: cut } }, axis, y0, y1: d.y }]
+    return [{ box: { min: lo, max: hi }, axis, y0, y1 }]
+  }))
+}
 
 /** The floor of the tunnel under a place, however high whoever asks for it stands; undefined: there is none. */
 export function floorBelow(below: LandBelow | undefined, x: number, z: number): number | undefined {

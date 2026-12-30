@@ -55,7 +55,8 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     const events: BreachEvent[] = []
     let [heard, nearest, between, still] = [0, Infinity, 0, 0]
     let was = act.breach.headline.at
-    const seconds = 75
+    // On the last of the three he comes up at the far end of the park.
+    const seconds = name === 'exposed' ? 110 : 75
     for (let i = 0; i < seconds * TICK_HZ; i++) {
       const r = stepNight(act, { ...IDLE_INPUT, crouch: i === 0 })
       act = r.act

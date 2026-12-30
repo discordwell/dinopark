@@ -17,6 +17,7 @@ import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type
 import { rackPoint } from './power.ts'
 import { onFoot, penGround, waysIn } from './roomPlace.ts'
 import { floorBelow } from '../land/place/below.ts'
+import { tunnelMetres } from '../ground/tunnelNet.ts'
 
 /** A person who does not mind a drop. */
 export const DROPS: Gait = { ...PERSON, drops: true }
@@ -55,6 +56,18 @@ function beginsAt(level: BreachLevel): Spot {
   const gate = level.road?.ends[0] ?? (level.byRoad === true ? level.way?.town.gate : undefined)
   return onGround(level, gate !== undefined ? add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)) : openingPoint(level, { u: 0, v: -4 }))
 }
+/**
+ * What his keepers' tunnels join above the ground (R465): each round door to an arch of the same net, whose bars he winds up from below. An arch is no way in, but whoever is at one of those doors came by another, and that he
+ * does get along there on his own feet is asked by itself (tools/play/noWayOut.ts `tunnels`).
+ */
+function byHisTunnels(level: BreachLevel): (readonly [Spot, Spot])[] {
+  const dug = level.land?.below
+  if (dug === undefined) return []
+  return dug.doors.flatMap((d) => {
+    const from = add(d.at, scale(d.out, -1.3)), m = dug.mouths.find((x) => tunnelMetres(level, from, add(x.at, scale(x.out, -1))) < Infinity)
+    return m === undefined ? [] : [[onGround(level, add(d.at, scale(d.out, 1.3))), onGround(level, add(m.at, scale(m.out, m.long + 1)))] as const]
+  })
+}
 /** Where he gets to from where he wakes, and from where he gets back there: on his feet alone (`back`), and by the keepers' gates too (`home`). */
 export interface Walks { readonly start: Spot; readonly seen: Uint8Array; readonly back: Uint8Array; readonly home: Uint8Array }
 const walked = new WeakMap<BreachLevel, Walks>()
@@ -63,7 +76,7 @@ export function walksOf(level: BreachLevel): Walks {
   const known = walked.get(level)
   if (known !== undefined) return known
   const start = beginsAt(level)
-  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [onGround(level, onFoot(h).outside), onGround(level, onFoot(h).inside)] as const))
+  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [onGround(level, onFoot(h).outside), onGround(level, onFoot(h).inside)] as const)).concat(byHisTunnels(level))
   const asked: { seen?: Uint8Array; back?: Uint8Array; home?: Uint8Array } = {}
   const walks: Walks = {
     start,

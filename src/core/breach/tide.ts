@@ -36,10 +36,11 @@ export const outOf = (b: Pick<BreachState, 'tide'>): ReadonlySet<number> | undef
 }
 const sets = new WeakMap<readonly number[], ReadonlySet<number>>()
 
-/** What stood in his way and does not any more: the panes that have gone, and the bay of wire they went over. */
-export function goneNow(level: Pick<BreachLevel, 'tide'>, b: Pick<BreachState, 'glass' | 'tide'>): ReadonlySet<string> {
-  const panes = goneOf(b.glass), wire = level.tide?.wire
-  return b.tide === undefined || wire === undefined ? panes : new Set([...panes, wireBay(wire.over)])
+/** What stood in his way and does not any more: the panes that have gone, the bay of wire they went over, and the bars of a yard's arch that he has wound up (`below:bars`, land/ground.ts). */
+export function goneNow(level: Pick<BreachLevel, 'tide' | 'land'>, b: Pick<BreachState, 'glass' | 'tide' | 'rooms'>): ReadonlySet<string> {
+  const panes = goneOf(b.glass), wire = b.tide === undefined ? undefined : level.tide?.wire, arches = b.rooms?.arches
+  const up = arches === undefined ? [] : level.land?.below?.mouths.flatMap((m, n) => ((arches[n] ?? 0) >= 1 ? [`below:bars:${m.cell}`] : [])) ?? []
+  return wire === undefined && up.length === 0 ? panes : new Set([...panes, ...up, ...(wire === undefined ? [] : [wireBay(wire.over)])])
 }
 
 /** The area as the last sensor leaves it. */

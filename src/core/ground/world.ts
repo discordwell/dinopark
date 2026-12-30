@@ -13,7 +13,7 @@ import { moveCircle, type Blocks } from '../geom/move.ts'
 import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, footingAt, groundOf, placedAt, type Ground } from '../land/ground.ts'
-import { tunnelAt, type Within } from '../land/place/below.ts'
+import { humpsBelow, tunnelAt, type Within } from '../land/place/below.ts'
 import { stairFloors } from '../land/stair.ts'
 import { heightOn, surfacesOf, type Surface } from '../../level/built.ts'
 
@@ -33,7 +33,7 @@ export function worldOf(level: BreachLevel): World {
   const had = memo.get(key)
   if (had !== undefined && had.land === level.land && had.houses === level.houses) return had.world
   const land = level.land === undefined ? null : groundOf(level.land)
-  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? []), ...(level.decks ?? []), ...(level.land === undefined || land === null ? [] : stairFloors(level.land, (p) => placedAt(land, p)))]
+  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? []), ...(level.decks ?? []), ...(level.land?.below === undefined ? [] : humpsBelow(level.land.below)), ...(level.land === undefined || land === null ? [] : stairFloors(level.land, (p) => placedAt(land, p)))]
   const over = surfaces.length === 0 ? null : {
     min: { x: Math.min(...surfaces.map((s) => s.box.min.x)), z: Math.min(...surfaces.map((s) => s.box.min.z)) },
     max: { x: Math.max(...surfaces.map((s) => s.box.max.x)), z: Math.max(...surfaces.map((s) => s.box.max.z)) },

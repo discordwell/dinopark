@@ -14,6 +14,7 @@ import { comesTo, HUNTER, openNear, shutIn } from '../../ground/ways.ts'
 import { feetOf, fitsAt, groundAt, worldOf } from '../../ground/world.ts'
 import { oneNight, stepNight } from '../../testing/oneNight.ts'
 import { yawOf } from './prowlRounds.ts'
+import type { Collider } from '../../geom/shapes.ts'
 
 /** Compact's night, its opening behind him and the paper down. */
 const begun = ((): BreachAct => {
@@ -57,6 +58,11 @@ function scene(at: Spot, out: Spot, far: Spot | null): BreachAct {
       hands: { ...b.hands!, chambers: b.hands!.chambers.map(() => 'live' as const), raised: 1 },
     },
   }
+}
+/** The same with four things as high as a hut some metres round him, to lie behind. (Till 2026-12-30 the park's trenches were that; on the island there is as little to be behind as here, on main as well: 0 of 64 pairs came.) */
+function covered(act: BreachAct, at: Spot, away: number): BreachAct {
+  const colliders = [1.3, -1.3, 2.2, -2.2].map((by, k): Collider => { const c = { x: at.x - Math.sin(away + by) * 7.5, z: at.z - Math.cos(away + by) * 7.5 }; return { id: `cover:${k}`, shape: { kind: 'box', min: { x: c.x - 1.6, z: c.z - 1.6 }, max: { x: c.x + 1.6, z: c.z + 1.6 } }, blocksMove: true, blocksSight: true, band: { from: groundAt(level, c) - 1, to: groundAt(level, c) + 3 } } })
+  return { ...act, level: { ...act.level, geometry: { ...act.level.geometry, colliders: [...act.level.geometry.colliders, ...colliders] } } }
 }
 /** He keeps his sights on `id` and fires until one falls; whom, and when, or null. */
 function fells(act: BreachAct, id: ActorId): { readonly act: BreachAct; readonly dead: Actor } | null {
@@ -163,7 +169,7 @@ describe('one falls to his gun, and the rest know it', () => {
       const away = yawOf(at, out)
       const far = [0.6, -0.6, 1.2, -1.2, 2, -2].map((by) => openNear(level, 'small', spot({ x: at.x - Math.sin(away + by) * 30, z: at.z - Math.cos(away + by) * 30 }), 3)).find((p) => p !== null && comesTo(level, HUNTER('velociraptor'), p, at))
       if (far == null) continue
-      const first = scene(at, out, far), shot = fells(first, alive(first, free[0]!)[0]!.id)
+      const first = covered(scene(at, out, far), at, away), shot = fells(first, alive(first, free[0]!)[0]!.id)
       if (shot === null) continue
       asked++
       // The mate is out of it: only the pair that heard is asked.

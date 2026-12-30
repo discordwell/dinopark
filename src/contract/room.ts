@@ -213,9 +213,9 @@ export interface PenKept {
   readonly at: Vec2
 }
 
-/** A step you take through a gate, or in at a way's door and down its stair, or up it and out: the feet are its own until it ends (ROOM_MOVES' seconds). `n`: which of the zone's pens, or of its ways, or of the arches. */
+/** A step you take through a gate, or in at a way's door and down its stair, or up it and out: the feet are its own until it ends (ROOM_MOVES' seconds). `n`: which of the zone's pens, or of its ways. */
 export interface RoomMove {
-  readonly kind: 'gate' | 'arch' | 'down' | 'up'
+  readonly kind: 'gate' | 'down' | 'up'
   readonly zone: number
   readonly n: number
   readonly since: Tick
