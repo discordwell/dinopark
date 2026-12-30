@@ -49,8 +49,9 @@ describe('his tunnels by night', () => {
     for (const { id, level, dug } of zones) {
       const w = worldOf(level), key = (p: Vec2): string => `${Math.round(p.x * 2)},${Math.round(p.z * 2)}`, seen = new Set<string>(), left: { at: Vec2; feet: number }[] = []
       for (const m of dug.mouths) {
-        const foot = { x: m.at.x + m.out.x * 0.3, z: m.at.z + m.out.z * 0.3 }
-        left.push({ at: foot, feet: groundAt(level, foot) })
+        // Behind the bars; and before them the ramp comes down to the same floor.
+        const inside = { x: m.at.x - m.out.x * 0.6, z: m.at.z - m.out.z * 0.6 }, foot = { x: m.at.x + m.out.x * 0.4, z: m.at.z + m.out.z * 0.4 }
+        left.push({ at: inside, feet: m.y })
         expect(Math.abs(groundAt(level, foot) - m.y), `${id} the foot of the ramp`).toBeLessThan(0.5)
       }
       // By the same step a body takes, half a metre each way.
@@ -68,13 +69,14 @@ describe('his tunnels by night', () => {
       const comes = (p: { x: number; z: number }): boolean => [0, 0.5, -0.5].some((a) => [0, 0.5, -0.5].some((b) => seen.has(key({ x: p.x + a, z: p.z + b }))))
       for (const d of dug.doors) {
         doors++
-        const sill = { x: d.at.x - d.out.x * 0.4, z: d.at.z - d.out.z * 0.4 }
+        const sill = { x: d.at.x - d.out.x * 0.9, z: d.at.z - d.out.z * 0.9 }
         expect(comes(sill), `${id} the door of pen ${d.pen}`).toBe(true)
-        // And on into the pen.
-        let at: Vec2 = sill, feet = floorAt(w, sill, d.y)
-        for (let i = 0; i < 12; i++) ({ at, feet } = moveBody(w, at, feet, { x: d.out.x * 0.25, z: d.out.z * 0.25 }, 0.35, HEIGHTS.you.stand, 0.25, false))
-        expect(below(level, { ...at, y: feet }), `${id} out of pen ${d.pen}'s door`).toBeNull()
-        expect((at.x - d.at.x) * d.out.x + (at.z - d.at.z) * d.out.z, `${id} into pen ${d.pen}`).toBeGreaterThan(1.5)
+        // Shut, its leaf holds him there; and through it he is in the pen, on its ground, with room to stand.
+        const out = { x: d.at.x + d.out.x * 1.3, z: d.at.z + d.out.z * 1.3 }
+        if (d.open !== true) { let at: Vec2 = sill, feet = floorAt(w, sill, d.y); for (let i = 0; i < 12; i++) ({ at, feet } = moveBody(w, at, feet, { x: d.out.x * 0.25, z: d.out.z * 0.25 }, 0.35, HEIGHTS.you.stand, 0.25, false)); expect((at.x - d.at.x) * d.out.x + (at.z - d.at.z) * d.out.z, `${id} the leaf of pen ${d.pen}`).toBeLessThan(-0.3) }
+        expect(below(level, { ...out, y: d.y }), `${id} out of pen ${d.pen}'s door`).toBeNull()
+        expect(Math.abs(groundAt(level, out) - d.y), `${id} the ground before pen ${d.pen}'s door`).toBeLessThan(0.45)
+        expect(fitsAt(w, out, groundAt(level, out), 0.35, HEIGHTS.you.stand), `${id} room before pen ${d.pen}'s door`).toBe(true)
       }
       const off = along(dug).filter((p) => !comes(p))
       expect(off.slice(0, 5).map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`), `${id}: ${off.length} places nobody comes to`).toEqual([])

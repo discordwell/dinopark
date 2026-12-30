@@ -198,8 +198,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
 
   // ---- in his tunnels: to the hall's door, or out by an arch or a round door
   if (inTunnelNow(level, spotOf(level, b.player)) !== null) {
-    const at = (p: Vec2): FirstPersonInput => toward(b, onwardInTunnel(level, b.player.at, p)), zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), w = level.rooms![zone]!.ways.find((x) => floorBelow(level.land?.below, x.door.before.x, x.door.before.z) !== undefined)
-    if (aim !== null && w !== undefined && tunnelMetres(level, b.player.at, w.door.before) < Infinity) return { mind, input: distance(b.player.at, w.door.before) < 0.9 ? press(b, w.door.at) : at(w.door.before) }
+    const at = (p: Vec2): FirstPersonInput => toward(b, onwardInTunnel(level, b.player.at, p)), zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), far = (x: HallWay): number => tunnelMetres(level, b.player.at, x.door.before), w = level.rooms![zone]!.ways.filter((x) => far(x) < Infinity).sort((x, y) => far(x) - far(y))[0]
+    if (aim !== null && w !== undefined) return { mind, input: distance(b.player.at, w.door.before) < 0.9 ? press(b, w.door.at) : at(w.door.before) }
     const to = outBy(level, b, zone), n = archAt(level, b.player)
     if (to === null) return { mind, input: null }
     if (distance(b.player.at, to.at) > 0.9) return { mind, input: at(to.at) }

@@ -71,7 +71,7 @@ export interface LandTunnel { readonly id: string; readonly cell: SiteCell; read
 /** A side of it: `from` its lowest floor `to` its highest ceiling. */
 export interface LandTunnelWall { readonly a: Vec2; readonly b: Vec2; readonly from: number; readonly to: number }
 /** Where it comes up in a pen: the middle of the doorway, the unit step out of it into the pen, half its width and its sill. */
-export interface LandTunnelDoor { readonly pen: PenId; readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number }
+export interface LandTunnelDoor { readonly pen: PenId; readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number; /** It stands open: the pen's animal is out. */ readonly open?: true }
 /** Where it goes in at a yard, at the foot of an open ramp (a pit of the land's, `mouth:<cell>`): the middle of the arch, the unit step out through it up the ramp, half its width and its sill. */
 export interface LandTunnelMouth { readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number }
 export interface LandBelow { readonly tunnels: readonly LandTunnel[]; readonly walls: readonly LandTunnelWall[]; readonly doors: readonly LandTunnelDoor[]; readonly mouths: readonly LandTunnelMouth[] }

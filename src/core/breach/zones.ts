@@ -28,6 +28,7 @@ import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { LAND } from '../data/land.ts'
+import * as exact from '../geom/exactMath.ts'
 import { rampOf } from '../land/place/below.ts'
 import { builtColliders } from '../../level/built.ts'
 import { gateInside, levelColliders, levelNav } from '../../level/geometry.ts'
@@ -300,12 +301,28 @@ function inTunnel(laid: LaidByDay, s: TunnelSquare, m: number, want: Vec2): Door
   const on = TO.find((_, i) => (s.joins & (1 << i)) !== 0)!, aside = [{ x: -on.z, z: on.x }, { x: on.z, z: -on.x }].sort((a, b) => toward(b) - toward(a))[0]!, by = add(mid, scale(on, m / 4))
   return { at: add(by, scale(aside, half)), into: aside, before: add(by, scale(aside, half - 1.1)) }
 }
-/** In the wall of a yard's own house, by the square its door opens on; null where nothing of it stands there. */
+/** His tunnels by what hangs together: each pen's is dug to its nearest yard, and a zone with several has several nets of them. */
+function netsOf(tunnels: readonly TunnelSquare[]): readonly (readonly TunnelSquare[])[] {
+  const by = new Map(tunnels.map((s) => [s.cell as number, s])), seen = new Set<number>(), out: TunnelSquare[][] = []
+  for (const s of tunnels) {
+    if (seen.has(s.cell)) continue
+    const net: TunnelSquare[] = [], left = [s]
+    seen.add(s.cell)
+    while (left.length > 0) {
+      const at = left.pop()!
+      net.push(at)
+      TO.forEach((o, i) => { const n = cellAt(cellX(at.cell) + o.x, cellY(at.cell) + o.z), next = n === null ? undefined : by.get(n); if ((at.joins & (1 << i)) !== 0 && next !== undefined && !seen.has(n!)) { seen.add(n!); left.push(next) } })
+    }
+    out.push(net)
+  }
+  return out
+}
+/** In the wall of a yard's own house, on its front, before the square his back area comes to it by; null where nothing of it stands there. */
 function inYard(level: BreachLevel, laid: LaidByDay, yard: DayHouse, m: number): DoorPlace | null {
-  for (const c of laid.doors) for (const into of TO) {
-    const n = cellAt(cellX(c) + into.x, cellY(c) + into.z)
-    if (n === null || !yard.cells.includes(n)) continue
-    const mid = cellCentreWorld(c, m), hit = Array.from({ length: Math.ceil(m / 0.25) }, (_, i) => add(mid, scale(into, i * 0.25))).find((p) => level.geometry.colliders.some((q) => q.blocksMove && signedDistance(q.shape, p).distance < 0.45))
+  const front = { x: Math.round(exact.sin(yard.facing)), z: Math.round(exact.cos(yard.facing)) }, into = { x: 0 - front.x, z: 0 - front.z }, his = new Set<number>([...laid.doors, ...laid.lane])
+  const before = yard.cells.flatMap((c) => { const n = cellAt(cellX(c) + front.x, cellY(c) + front.z); return n === null || yard.cells.includes(n) ? [] : [n] }).sort((a, b) => Number(his.has(b)) - Number(his.has(a)) || a - b)
+  for (const c of before) {
+    const mid = cellCentreWorld(c, m), hit = Array.from({ length: Math.ceil((1.5 * m) / 0.25) }, (_, i) => add(mid, scale(into, i * 0.25))).find((p) => level.geometry.colliders.some((q) => q.blocksMove && signedDistance(q.shape, p).distance < 0.45))
     if (hit !== undefined && distance(hit, mid) > 1) return { at: add(hit, scale(into, 0.35)), into, before: add(hit, scale(into, -0.6)) }
   }
   return null
@@ -639,7 +656,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     }
   }
 
-  const { laid } = park, tunnels = laid?.tunnels ?? [], yards = (laid?.houses ?? []).filter((h) => h.what === 'yard')
+  const { laid } = park, tunnels = laid?.tunnels ?? [], nets = netsOf(tunnels), yards = (laid?.houses ?? []).filter((h) => h.what === 'yard')
   for (const group of zonesPens) {
     const z = rooms.length
     const heart = z === 0 && mastAt !== undefined
@@ -655,17 +672,18 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     // And over the high land's hall the house of its shaft is stood later (R402): four walls of bars and no gate, with a pen's keepers' gate opening into them (island 1020, 2026-12-27). Round, for which way that hall faces is not known yet.
     const standing: BreachLevel = !cable ? solid : { ...solid, geometry: { ...solid.geometry, colliders: [...solid.geometry.colliders, { id: 'line:shaft', shape: { kind: 'circle', center: mast.at, radius: Math.abs(BASIN.z) + LIFT.shaft.half * Math.SQRT2 }, blocksMove: true, blocksSight: false }] } }
     // The one door of the hall (the coordinating session, 2026-12-29): in the wall of his tunnel at the yard nearest the middle of the pens, and the hall behind it; where he has back areas alone, in that yard's own house; where he has
-    // no yard, at the foot of the mast. A hall that lies by its house, or under its cable, stays there, and a passage joins it to the nearest square of his tunnels.
+    // no yard, at the foot of the mast. A hall that lies by its house, or under its cable, stays there. Every net of his tunnels that its door is not in has one of its own, in the square nearest the hall, and a passage from there.
     const fixed = mouth !== undefined || cable, near = <T,>(of: readonly T[], at: (x: T) => Vec2, to: Vec2): T | undefined => [...of].sort((a, b) => distance(at(a), to) - distance(at(b), to))[0], doorSquares = new Set((laid?.penDoors ?? []).map((d) => d.on))
     const centreOf = (s: TunnelSquare): Vec2 => cellCentreWorld(s.cell, m), toPens = sub(mean, mast.at), away: Vec2 = Math.abs(toPens.x) > Math.abs(toPens.z) ? { x: toPens.x > 0 ? 1 : -1, z: 0 } : { x: 0, z: toPens.z > 0 ? 1 : -1 }
-    const atYard = near(tunnels.filter((s) => s.mouth === true), centreOf, mean), beside = near(tunnels.filter((s) => !doorSquares.has(s.cell)), centreOf, mast.at), house = near(yards, (h) => h.at, mean)
-    const by: DoorPlace | null = fixed ? (beside !== undefined ? inTunnel(laid!, beside, m, mast.at) : mouth !== undefined ? null : atMast(mast.at, away)) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean) : (house === undefined ? null : inYard(standing, laid!, house, m)) ?? atMast(mast.at, away)
+    const atYard = near(tunnels.filter((s) => s.mouth === true), centreOf, mean), houses = [...yards].sort((a, b) => distance(a.at, mean) - distance(b.at, mean))
+    const by: DoorPlace | null = fixed ? (mouth !== undefined || tunnels.length > 0 ? null : atMast(mast.at, away)) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean) : houses.map((h) => inYard(standing, laid!, h, m)).find((d) => d !== null) ?? atMast(mast.at, away)
     const heartDoor: DoorPlace | null = mouth === undefined ? null : ((s: HeartStall): DoorPlace => { const front = s.faces ?? scale(sub(s.gate, s.hatch), 1 / Math.max(1e-6, distance(s.gate, s.hatch))); return { at: s.hatch, into: scale(front, -1), before: add(s.hatch, scale(front, 1.3)) } })(stalls[0]!)
-    const faces = hall === undefined ? undefined : fixed ? hallFaces(plan, mast.at, () => [...(mouth === undefined ? [] : [mouth]), ...(by === null ? [] : [add(by.at, scale(by.into, STAIR))])], mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: 0 }) : yawTo(by!.before, by!.at)
+    const others = (at: Vec2): readonly DoorPlace[] => nets.filter((net) => fixed || !net.some((s) => s === atYard)).flatMap((net) => { const s = near(net.filter((q) => !doorSquares.has(q.cell)), centreOf, at) ?? net[0]; return s === undefined ? [] : [inTunnel(laid!, s, m, at)] }), foot = (d: DoorPlace): Vec2 => add(d.at, scale(d.into, STAIR))
+    const faces = hall === undefined ? undefined : fixed ? hallFaces(plan, mast.at, () => [...(mouth === undefined ? [] : [mouth]), ...(by === null ? others(mast.at) : [by]).map(foot)], mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: 0 }) : yawTo(by!.before, by!.at)
     const half = halfFacing(plan, faces ?? 0), centre = fixed ? mast.at : behindDoor(by!, half), roomBox: Bounds = { min: sub(centre, half), max: add(centre, half) }
-    const straight: Way | null = fixed || by === null ? null : { mouth: add(by.at, scale(by.into, STAIR + PASSAGE)) }, feet = [...(mouth === undefined ? [] : [mouth]), ...(by === null ? [] : [add(by.at, scale(by.into, STAIR))])]
-    const passages = straight === null ? tunnelsOf(roomBox, feet, faces === undefined ? {} : doorsOf(plan, faces, mouth === undefined ? undefined : 0)) : [straight]
-    const ways: HallWay[] = [...(heartDoor === null ? [] : [{ ...wayBy(nextPen++ as PenId, heartDoor, passages[0]!), at: mouth!, own: ownWay! }]), ...(by === null ? [] : [wayBy(nextPen++ as PenId, by, passages.at(-1)!)])]
+    // Its first is its own, by its house, or the one straight on from it: whatever the rest have to go round for that.
+    const places = [...(by === null ? [] : [by]), ...(fixed && by !== null ? [] : others(centre))], passages = tunnelsOf(roomBox, [...(mouth === undefined ? [] : [mouth]), ...places.map(foot)], faces === undefined ? { own: 0 } : doorsOf(plan, faces, 0))
+    const ways: HallWay[] = [...(heartDoor === null ? [] : [{ ...wayBy(nextPen++ as PenId, heartDoor, passages[0]!), at: mouth!, own: ownWay! }]), ...places.map((d, i) => wayBy(nextPen++ as PenId, d, passages[i + (heartDoor === null ? 0 : 1)]!))]
     const choices = group.map(choiceOf)
     const holds = holdsOf(choices, given.seed, z, late, group.map((i) => distance(mids[i]!, given.way.town.gate.at)), mayTake - taken.size)
     const nights = group.map((i, k): PenNight => {

@@ -16,7 +16,7 @@ import { tickOf } from '../ids.ts'
 import { doneIn, hallWorkOf, hallOwnOf } from './hallAt.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { wrapAngle } from './player.ts'
-import { casingAt, penOf } from './roomPlace.ts'
+import { casingAt, wayOf } from './roomPlace.ts'
 import { calledUp, roomsOn, withZone } from './rooms.ts'
 import { nobodyComes } from './silences.ts'
 import { usableOf } from './usable.ts'
@@ -45,7 +45,7 @@ export function atTheWires(level: BreachLevel, b: BreachState, input: FirstPerso
   const arm = b.rooms?.arm
   if (arm === undefined || !roomsOn(level)) return [b, input]
   const T = TERMINAL, room = level.rooms[arm.zone]!, night = b.rooms!.zones[arm.zone]!, { arm: _out, ...rooms } = b.rooms!
-  const there = penOf(level, b.player.underground)?.zone === arm.zone
+  const there = wayOf(level, b.player.underground)?.zone === arm.zone
   if (!there) return [{ ...b, rooms }, input]
   const { player } = b, moved = Math.abs(input.yawDelta) > MEANT || Math.abs(input.pitchDelta) > MEANT
   // They are out: his eyes go to the little gate, where the slat falls, and he is free: whatever he does is his.

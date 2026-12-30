@@ -94,6 +94,8 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
     for (const t of [digging, over]) for (const c of site.day.growth) for (const p of partsOfGrowth(c)) if (p.kind !== 'thicket') t.solid({ min: { x: p.x - (p.half ?? 0), z: p.z - (p.half ?? 0) }, max: { x: p.x + (p.half ?? 0), z: p.z + (p.half ?? 0) } }, (q) => distance(q, p) - (p.half ?? 0) - p.radius)
     // His tunnels go under all of it; the open ramp at a yard alone is a cut.
     const dug = tunnelsBelow(site, (p) => (p.sunk ? penY(p) : 0)), cuts = dig(site, digging, { pits: [...(dug?.pits ?? [])], ramps: [...(dug?.ramps ?? [])] })
+    // No hill of a pen's own before its round door: he steps out on its sill's level.
+    for (const { at, out, y } of dug?.below.doors ?? []) cuts.level.push({ ...add(at, scale(out, 1.4)), y })
     const walks = layWalks(site, over, cuts, streams)
     layDoors(site, over, cuts, streams, walks)
     const ride = layRide(site, cuts, streams), flat = layBackAreas(site, cuts, streams)
@@ -119,7 +121,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const bare: LandLevel = {
     bounds: site.bounds, sheet: site.bounds,
     rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
-    ...(below === undefined ? {} : { below }),
+    ...(below === undefined ? {} : { below: { ...below, doors: below.doors.map((d) => (level.rooms?.some((r) => r.pens.some((h) => h.pen === d.pen && (h.hold === 'out' || h.fence === 'broken'))) === true ? { ...d, open: true as const } : d)) } }),
     pits: [...cuts.pits, ...own.map((p, i) => ({ id: `heart:${i}`, box: p.box, y: p.y, round: p.round }))], ways: lain, crossings, clearings: [...site.spots, ...gatesOnTheLevel(site), ...furniture.clearings], pads: [...site.pads, ...gatesOnTheLevel(site).map(({ at }) => ({ box: { min: { x: at.x - 3, z: at.z - 3 }, max: { x: at.x + 3, z: at.z + 3 } }, round: 1 }))], level: cuts.level, mounds: furniture.mounds,
     ramps: [...cuts.ramps, ...own.flatMap((p, i) => (p.slopes ?? []).map((q, k) => ({ id: `heart:${i}:${k}`, pit: `heart:${i}`, head: [q.head.x, q.head.z, 0] as const, foot: [q.foot.x, q.foot.z, p.y] as const, half: q.half, ...(q.fallen === undefined ? {} : { fallen: q.fallen }) })))],
     stands: furniture.beds, stakes: besideTheTrail(lines, cuts), runs: [], things: furniture.things, lamps: furniture.lamps, zones, haha: cuts.haha,

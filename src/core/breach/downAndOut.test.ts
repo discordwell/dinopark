@@ -1,0 +1,116 @@
+/** Down to a hall and out again (R465): in at a pen's front, across it to the round door, by his own tunnel to the hall's one door, and out by the arch, whose bars are wound up from inside; and in a zone of back areas alone by the door in the yard's house. */
+import { describe, expect, it } from 'vitest'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import { stepNight } from '../testing/oneNight.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { add, distance, scale } from '../geom/vec2.ts'
+import { below, feetOf, groundAt, spotOf } from '../ground/world.ts'
+import { tunnelMetres } from '../ground/tunnelNet.ts'
+import { startJourney } from '../journey/areas.ts'
+import { layLeg } from '../journey/legs.ts'
+import { roomsStep, type RoomsMind } from '../scripted/roomsBot.ts'
+import { floorBelow } from '../land/place/below.ts'
+import { archAt, beforeDoor, gateAt, inTheRoom, onFoot, within, penGround } from './roomPlace.ts'
+import { usableOf } from './usable.ts'
+
+const zonesOf = (seed: number, keepers: 'tunnel' | 'back'): BreachAct[] => {
+  const isle = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers }).isle, j = startJourney(isle)
+  return j.areas.map((area, n) => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }))
+}
+/** Him alone there, nothing alive about, standing at a place of the ground. */
+const alone = (act: BreachAct, at: { x: number; z: number }): BreachAct => ({ ...act, breach: { ...act.breach, opening: null, phase: 'crossing', armed: true, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...act.breach.headline, phase: 'away' }, player: { ...act.breach.player, at, feet: groundAt(act.level, at), inside: null, underground: null } } })
+/** The scripted player's own way of it, till `done` or so many seconds. */
+function goes(from: BreachAct, aim: number | null, seconds: number, done: (a: BreachAct) => boolean, events: GameEvent[] = []): { readonly act: BreachAct; readonly seconds: number } {
+  let act = from, mind: RoomsMind | undefined
+  for (let i = 0; i < seconds * TICK_HZ; i++) {
+    if (done(act)) return { act, seconds: i / TICK_HZ }
+    const step = roomsStep(act.level, act.breach, mind, aim !== null && act.breach.rooms!.zones[aim]!.thrownAt === undefined ? aim : null, 'any', false)
+    mind = step.mind
+    const next = stepNight(act, step.input ?? IDLE_INPUT)
+    events.push(...next.events)
+    act = next.act
+  }
+  return { act, seconds }
+}
+
+describe('where his keepers go below', () => {
+  const zones = zonesOf(5, 'tunnel').filter((a) => (a.level.land?.below?.mouths.length ?? 0) > 0 && a.level.rooms !== undefined)
+
+  it('every hall has a door, in the wall of his tunnel at a yard, and every pen its own', () => {
+    expect(zones.length).toBeGreaterThan(3)
+    for (const { level, park } of zones) for (const r of level.rooms!) {
+      const plain = r.ways.filter((w) => w.own === undefined)
+      expect(plain.length).toBeGreaterThan(0)
+      for (const w of plain) expect(floorBelow(level.land!.below, w.door.before.x, w.door.before.z)).toBeDefined()
+      expect(r.pens.filter((h) => h.stall === undefined).map((h) => h.pen).sort()).toEqual(park.pens.filter((p) => !r.pens.some((h) => h.stall !== undefined && h.pen === p.id)).map((p) => p.id).sort())
+      // From a door of the hall by the tunnels to every round door, and to every arch: his yards may have a net each.
+      const from = (p: { x: number; z: number }): number => Math.min(...plain.map((w) => tunnelMetres(level, w.door.before, p)))
+      for (const d of level.land!.below!.doors) expect(from(add(d.at, scale(d.out, -1.3))), `pen ${d.pen}`).toBeLessThan(2000)
+      for (const m of level.land!.below!.mouths) expect(from(add(m.at, scale(m.out, -1)))).toBeLessThan(2000)
+    }
+  })
+
+  it('he goes in at the front of a pen, down at its back, sees to the hall, winds up the bars and is out', () => {
+    let went = 0
+    for (const act of zones) {
+      const { level } = act, h = level.rooms![0]!.pens.find((x) => x.front !== undefined)
+      if (h === undefined) continue
+      went++
+      const begin = alone(act, onFoot(h).outside), events: GameEvent[] = []
+      const inPen = goes(begin, 0, 40, (a) => within(a.breach.player.at, penGround(level, h)) && a.breach.rooms!.move === undefined)
+      expect(inPen.seconds, `into pen ${h.pen}`).toBeLessThan(40)
+      // Creeping, past one that sleeps: the largest pens are 115 m deep.
+      const down = goes(inPen.act, 0, 200, (a) => below(level, spotOf(level, a.breach.player)) !== null && a.breach.rooms!.move === undefined)
+      expect(down.seconds, `down by its round door`).toBeLessThan(200)
+      expect(down.act.breach.rooms!.zones[0]!.cameBy).toBe(level.rooms![0]!.pens.indexOf(h))
+      const hall = goes(down.act, 0, 400, (a) => a.breach.player.underground !== null && inTheRoom(level.rooms![0]!, a.breach.player.at))
+      expect(hall.seconds, 'to the hall').toBeLessThan(400)
+      const done = goes(hall.act, 0, 200, (a) => a.breach.rooms!.zones[0]!.thrownAt !== undefined, events)
+      expect(done.seconds, 'the wires').toBeLessThan(200)
+      // The bolt of the door he came by went home on the wires.
+      expect(done.act.breach.rooms!.zones[0]!.shut).toBe(level.rooms![0]!.pens.indexOf(h))
+      const out = goes(done.act, null, 500, (a) => a.breach.player.underground === null && below(level, spotOf(level, a.breach.player)) === null && a.breach.rooms!.move === undefined, events)
+      expect(out.seconds, 'out again').toBeLessThan(500)
+      expect(Math.abs(feetOf(level, out.act.breach.player) - groundAt(level, out.act.breach.player.at))).toBeLessThan(0.3)
+    }
+    expect(went).toBeGreaterThan(2)
+  }, 600_000)
+
+  it('the bars of an arch are down for whoever comes from outside, and up for good once they are wound from inside', () => {
+    const act = zones[0]!, { level } = act, m = level.land!.below!.mouths[0]!, at = (by: number): BreachAct => { const p = add(m.at, scale(m.out, by)); return { ...alone(act, p), breach: { ...alone(act, p).breach, player: { ...alone(act, p).breach.player, feet: by < 0 ? m.y : groundAt(level, p), yaw: Math.atan2(m.out.x * Math.sign(by), m.out.z * Math.sign(by)) } } } }
+    expect(archAt(level, at(1.2).breach.player)).toBe(0)
+    expect(usableOf(level, at(1.2).breach)?.kind).not.toBe('arch')
+    expect(usableOf(level, at(-1.2).breach)).toMatchObject({ kind: 'arch', up: false })
+  })
+})
+
+describe('where he has back areas alone', () => {
+  it('the hall is gone down to by a door in the yard’s own house, or at the mast, and up again by it', () => {
+    let yards = 0, atHouses = 0
+    for (const act of zonesOf(5, 'back')) {
+      const { level } = act
+      if (level.rooms === undefined) continue
+      expect(level.land!.below).toBeUndefined()
+      for (const w of level.rooms[0]!.ways.filter((x) => x.own === undefined)) {
+        expect(beforeDoor(level, w)).toBeGreaterThan(-0.3)
+        const began = alone(act, w.door.before)
+        const down = goes(began, 0, 60, (a) => a.breach.player.underground !== null && a.breach.rooms!.move === undefined)
+        if (level.rooms[0]!.ways.length > 1) continue
+        expect(down.seconds, `${act.journey!.seen.at(-1)}`).toBeLessThan(60)
+        const done = goes(down.act, 0, 200, (a) => a.breach.rooms!.zones[0]!.thrownAt !== undefined)
+        expect(done.seconds).toBeLessThan(200)
+        const up = goes(done.act, null, 200, (a) => a.breach.player.underground === null && a.breach.rooms!.move === undefined)
+        expect(up.seconds).toBeLessThan(200)
+        expect(distance(up.act.breach.player.at, w.door.before)).toBeLessThan(1)
+        yards++
+        if (distance(w.door.at, level.rooms[0]!.mast.at) > 3) atHouses++
+      }
+      for (const h of level.rooms[0]!.pens) { expect(h.comesUp, `pen ${h.pen}`).toBeUndefined(); expect(gateAt(level, { at: h.gate.outside, underground: null, feet: groundAt(level, h.gate.outside) })?.h === h || h.fence === 'broken' || h.hold === 'out' || h.stall !== undefined).toBe(true) }
+    }
+    expect(yards).toBeGreaterThan(1)
+    expect(atHouses, 'in a yard’s own house wherever he has one').toBe(yards)
+  }, 600_000)
+})
