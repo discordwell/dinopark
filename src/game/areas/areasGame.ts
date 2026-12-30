@@ -1762,6 +1762,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
   /** The box on the page of a square of the area in view, `x` and `y` its corner and `side` its width in squares of the ground. */
   const squareBox = (x: number, y: number, side: number): Rect | null => { const s = areaSpec(active); return boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => scene.toScreen(s.x + (x + i! * side) * M, s.z + (y + j! * side) * M))) }
+  /**
+   * Where a box of the page lies once the view has come to where it glides: a card stands there from the first. It went along with its thing, and a press on its "Animal" opened another animal that had come
+   * under the pointer (e 19 of the fourth jobs, 2026-12-30).
+   */
+  const settled = (b: Rect): Rect => {
+    if (!glide) return b
+    const { to } = glide, mid_ = scene.toScreen(view.x, view.z), then = scene.toScreen(to.x, to.z), k = view.half / to.half, x = (v: number): number => mid_.x + (v - then.x) * k, y = (v: number): number => mid_.y + (v - then.y) * k
+    return { left: x(b.left), right: x(b.right), top: y(b.top), bottom: y(b.bottom) }
+  }
   const toPage = (x: number, z: number, y = 0, on: HeartId = active): { x: number; y: number } | null => {
     const s = areaSpec(on), p = scene.toScreen(s.x + x, s.z + z, y + (on === active ? scene.up(x, z) : scene.stageOf(on)?.up(x, z) ?? 0))
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
@@ -3032,6 +3041,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const onKey = (e: KeyboardEvent): void => {
     if (film.on()) return film.end()
+    // With the window it belongs to, or the card he went to from it: it stayed over the sign he pressed next (e 52 of the fourth jobs, 2026-12-30).
+    if (e.code === 'Escape') ui.account(false)
     if (camera.on() && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); if (e.code === 'Escape') camera.shut(); else camera.press(); return }
     // On the control screen the numbers are its cards' (control/controlScreen.ts).
     if (e.target instanceof HTMLInputElement || control || r.escape) return
@@ -3461,7 +3472,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     const opens = clicked && shownPen && r.escape === null && !ownDay.shows() && hatchOf(shownPen.id) ? { ...clicked, hatch: SEAT_WORDS.lid } : clicked
-    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox, staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '', buyer: opens ? breed.buyer(active, shownWho.id, opens.sellM) : '' } : undefined)
+    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox && settled(itsBox), staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '', buyer: opens ? breed.buyer(active, shownWho.id, opens.sellM) : '' } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.
     if (shownWho?.id !== heardOn) {
       heardOn = shownWho?.id
@@ -3606,7 +3617,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, back: f.back, age: f.age } }),
       alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, land: land.on(), ways, busy: planting !== null || ropes?.holding() === true || toWalk || land.on(), road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: looking ? [] : ownDay.isOpen() && !whole ? ownDay.signs() : signsNow(),
-      toScreen: scene.toScreen, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
+      toScreen: scene.toScreen, settled, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     wantsNow = model.wanted
     ui.draw(model)

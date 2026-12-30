@@ -194,6 +194,8 @@ export interface UiModel {
   readonly young: YoungUse
   /** What would give the hotel whose card is open more to look out on. */
   readonly views: readonly ViewHelp[]
+  /** Where a box of the page lies once the view has come to rest. */
+  readonly settled: (b: Rect) => Rect
   /** Why a thing loses money, and what helps (losesSays.ts); null for one that does not. */
   readonly loses: (t: Holding) => LosesNow | null
   /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
@@ -416,7 +418,7 @@ const netLacks = (s: SkyReading, flyers: number): string | null => (s.wanted > 0
 export const footOf = (isle: Isle, r: IsleReading): string => {
   // What went out by its lines stands over it (bar/books.ts); here what is still to come, and the bank.
   const net = r.takesM - r.costsM, larger = hostBill(isle)
-  return `<div class="isle-foot">${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each zone brings and costs">If nothing changes: ${moneyDelta(net)} a month &#9656;</button>` +
+  return `<div class="isle-foot">${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct">If nothing changes: ${moneyDelta(net)} a month &#9656;</button>` +
     `<div class="loan"><span title="${`Interest: ${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a month per $${LOAN.stepM}M`}">Loan <b>$${isle.loanM}M</b>${isle.loanM >= loanMostM(isle) ? ' (limit)' : ''}</span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 
@@ -837,6 +839,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   /** What the "?" of the card opens. */
   let asked: ReturnType<typeof cardArticle> = null
+  /** Whose card it is: another's opens at its top. */
+  let cardOf = ''
   const drawCard = (m: UiModel): void => {
     const a = m.reading.areas.find((x) => x.area.id === m.active), i = m.inspect
     const s = areaSpec(m.active)
@@ -929,7 +933,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!(card.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement)) set(card, html)
     asked = i ? cardArticle(i.kind, i.kind === 'building' ? a?.area.site.buildings.find((q) => q.id === i.id)?.kind : undefined) : null
     // Drawn once a frame.
-    stands.at(`${m.active}:${JSON.stringify(i)}`, at, 1 / 60)
+    const key = `${m.active}:${JSON.stringify(i)}`
+    if (key !== cardOf) { cardOf = key; card.scrollTop = 0 }
+    stands.at(key, at && m.settled(at), 1 / 60)
   }
 
   return {
