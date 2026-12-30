@@ -1073,7 +1073,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The island is as these clicks make it, one of them turned or gone. */
   const madeSo = (out: Undone, step: Done, how: 'turn' | 'back'): void => {
     const isle = numbered(out.isle, r.isle), m = isle.cashM - r.isle.cashM, at = cellFor(step), set_ = setBy(step)
+    // Land goes back as well: he leaves a zone before it is gone, and nothing of the page's stays for it (looked at from inside, its undo had stopped the page).
+    const gone = r.isle.areas.flatMap((a) => (areaOf(isle, a.id) ? [] : [a.id]))
+    if (gone.includes(active) || gone.includes(handOn)) { setActive(isle.areas[0]!.id); glideTo(wholeIsle()) }
     restood(r, isle)
+    for (const id of gone) { lines.gone(id); for (const m_ of [people, tens, wereThere, lives, besides, answering, stairsOf, seeks, heard, wishSaid] as readonly Map<HeartId, unknown>[]) { (m_.get(id) as { dispose?(): void } | undefined)?.dispose?.(); m_.delete(id) } }
     done = { tick: r.tick, clicks: out.done, isle }
     if (at && how === 'back' && !looking && view.half <= WHOLE_FROM) {
       const p = localOf(at.area, at.cell), q = scene.toScreen(p.x, p.z, 0)
@@ -1993,9 +1997,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const threatens = createThreatCard(overlay, {
     fence(keys) { if (keys.map(goer).map(({ area, pen }) => doAct({ do: 'site', area, action: { type: 'fence', id: pen, fence: 'electric' } })).includes(true)) sound('ui.place') },
     open(key) { const { area, pen } = goer(key); find(area, pen) },
-    helps(key, how) { const { area, pen } = goer(key); find(area, pen); if (how === 'feed') yardFor(area, pen) },
+    helps: (key, how) => takesUp(() => { const { area, pen } = goer(key); find(area, pen); if (how === 'feed') yardFor(area, pen) }),
     closes(shut) { if (doAct({ do: 'storm', shut })) sound('ui.click') },
-    station() { const s = stormTold(r); if (!s) return; enter(s.area); tab = 'build'; hold({ kind: 'building', what: 'station' }) },
+    station: () => takesUp(() => { const s = stormTold(r); if (!s) return; enter(s.area); tab = 'build'; hold({ kind: 'building', what: 'station' }) }),
   })
   const card = createAnimalCard(overlay, {
     rename: (id, name) => void site$({ type: 'rename', id, name }),

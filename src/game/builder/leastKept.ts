@@ -5,7 +5,7 @@
 import { leastM, type LeastOf } from '../../core/frontback/least.ts'
 
 /** Milliseconds of a frame it may take. */
-const MS = 8
+const MS = 5
 export interface LeastKept {
   /** $M, as far as is known: what it cost at the least when it was last looked for, or its price without a way before that. Null: it fits nowhere. `ground`: all of what it depends on, each the same object as long as it is as it was. */
   of(key: string, ground: readonly unknown[], ownM: number, sought: () => LeastOf | null): number | null

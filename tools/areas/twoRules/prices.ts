@@ -106,7 +106,7 @@ export async function islePrices(asked: Asked): Promise<void> {
       if (m !== null) { await purse(asked, m); await step(0.4) }
       const cashM = (await stateOf(page)).cashM
       // The least takes a moment to be found, as it does for him.
-      await step(1.5)
+      await step(m === null ? 1.5 : 0.3)
       for (const t of await pricedIn(page, '.ar .tools')) {
         const d = JSON.parse(t.key) as { a?: string; v?: string; id?: string; in?: string }
         if (d.a === 'hold' && d.v && !d.in) {
