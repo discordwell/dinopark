@@ -38,6 +38,8 @@ const CSS = `
 .fb-line-next button[data-next=glass]{grid-column:1/-1}
 .fb-line-next button{padding:4px 2px;font-size:12px;line-height:1.15}
 .fb-line-next button small{display:block;font-weight:600;color:#45616a}
+/* A key's letter: a small grey Q was read as a 0 (d 73 of the fourth jobs, 2026-12-30). */
+.fb-line-next button kbd{display:block;width:max-content;margin:2px auto 0;padding:0 5px;font:700 14px/1.25 system-ui;border:1.5px solid currentColor;border-radius:4px}
 .fb-line-say{font-size:12px;line-height:1.3;color:#45616a;margin-top:2px}
 `
 const TILE_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 9L34 5" stroke="#123849" stroke-width="2"/><path d="M18 7v6" stroke="#123849" stroke-width="2.4"/><rect x="8" y="12" width="20" height="17" rx="5" fill="#ed4034" stroke="#123849" stroke-width="2.2"/><path d="M10 15h16v6H10z" fill="#fff5d5" stroke="#123849" stroke-width="1.6"/><path d="M18 15v6" stroke="#123849" stroke-width="1.6"/></svg>'

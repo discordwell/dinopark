@@ -802,6 +802,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     hides: (pen, kind) => fromCard(pen, () => { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) }),
     feeds: (pen, by) => fromCard(pen, () => { if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; leadsTo(garden.digsTo(pen), WAY_VIEW) }),
+    digs(to) { if (to.map((id) => doAct({ type: 'tunnel', id })).includes(true)) sound?.play('ui.place') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {

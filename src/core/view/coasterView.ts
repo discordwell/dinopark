@@ -190,14 +190,20 @@ function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; read
   return { station: null, add: [best.n!.to], closes: best.n!.closes, fault: null }
 }
 
+/** The ends the next piece can have, each with the way the track points there. */
+export function headsFor(park: FbPark, hold: CoasterHold): readonly TrackNode[] {
+  const on = hold.station && !hold.glass ? groundOf(park, hold) : null
+  if (!on) return []
+  const { live } = nextFor(hold, on)
+  return (live.length ? live : wayBack(hold, on)?.next ?? []).map((n) => n.to)
+}
 /** The squares to light: where a station fits, or where the next piece can end; and with glass in hand where a way through the home at the pointer comes out. */
 export function litForCoaster(park: FbPark, hold: CoasterHold, at?: { readonly x: number; readonly y: number } | null): readonly number[] {
   if (!hold.station) return [...new Set(stationSpots(park).flatMap((s) => postCells(s.post)))]
   const on = groundOf(park, hold)
   if (!on) return []
   if (hold.glass) return at ? waysOut(on.park, halfOf(hold, on), at) : []
-  const { live } = nextFor(hold, on)
-  return (live.length ? live : wayBack(hold, on)?.next ?? []).map((n) => n.to.cell)
+  return headsFor(park, hold).map((to) => to.cell)
 }
 
 /** Why a piece cannot lie there: the ride it would touch by its name, for a gondola's cabins are in the way of a track as well as another track. */

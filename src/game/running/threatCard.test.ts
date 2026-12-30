@@ -138,6 +138,22 @@ it('has two that go together in one row, by both names, and fences both with one
   expect(poor.buttons().some((b) => b.text.startsWith('Fence all'))).toBe(false)
 })
 
+// He fenced the first of two, shut the window, opened it again and pressed the second row for the second: the first's card opened (a 44 of the fourth jobs, 2026-12-30).
+it('has its rows where they were when it is shut and opened again a moment later, and the weakest fence first after that', () => {
+  const pens = ['Bruno', 'Daisy'], w = opened([], 60, pens), again = (seconds: number): void => { w.card.toggle(); for (let t = 0; t < seconds; t += 0.1) w.draw(); w.card.toggle(); w.draw() }
+  expect(w.rows()).toEqual(['Bruno', 'Daisy'])
+  w.press(w.buttons().find((b) => b.data.action === 'fence' && b.data.key === 'Bruno')!)
+  over = false
+  pens.reverse()
+  again(5)
+  expect(w.rows()).toEqual(['Bruno', 'Daisy'])
+  pens.push('Ida')
+  again(5)
+  expect(w.rows()).toEqual(['Bruno', 'Daisy', 'Ida'])
+  again(70)
+  expect(w.rows()).toEqual(['Daisy', 'Bruno', 'Ida'])
+})
+
 it('fences all of them with one button, whose price is theirs together, and says what is missing where it cannot be paid', () => {
   const all = (w: ReturnType<typeof opened>) => w.buttons().find((b) => b.text.startsWith('Fence all'))
   expect(all(opened(['Frank']))).toBeUndefined()

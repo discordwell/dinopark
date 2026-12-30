@@ -75,6 +75,9 @@ export interface ThreatCardDoes {
   station(): void
 }
 
+/** Seconds within which it is opened again for what he has just read in it. */
+const AGAIN = 60
+
 export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): ThreatCard {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -82,13 +85,16 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
   let open = false
   /** Whom it has named since it was opened, in the order of their rows; null: it has just been opened. And whether it had a button for all of them. */
   let named: string[] | null = null, all = false
-  /** The pens it lists while it names nobody, in the order they had as it was opened: the one he fences would go from under the pointer. */
-  let quiet: readonly string[] | null = null
+  /**
+   * The pens it lists while it names nobody, in the order they had as it was opened: the one he fences would go from under the pointer. Shut and opened again within a minute they have it still: he had
+   * fenced the first of two, and pressed the second row for the second (a 44 of the fourth jobs, 2026-12-30).
+   */
+  let quiet: readonly string[] | null = null, listed = false, shutFor = 0
   /** The two that go together: one row, where the first of them stands. */
   let pair: readonly string[] = []
   /** What that button was pressed for. */
   let wired: readonly string[] = []
-  const shut = (): void => { open = false; named = quiet = null; pair = []; all = false }
+  const shut = (): void => { if (open) shutFor = 0; open = listed = false; named = null; pair = []; all = false }
   const panel = createPanel(overlay, 'run-threatens', (action, data) => {
     if (action === 'x') shut()
     else if (action === 'open') { shut(); on.open(data.key!) }
@@ -128,7 +134,7 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
     isOpen: () => open,
     frame(v, seconds) {
       if (!v) shut()
-      if (!open) place.shut()
+      if (!open) { shutFor += seconds; if (shutFor > AGAIN) quiet = null; place.shut() }
       panel.el.hidden = !open
       if (!v || !open) return
       const now = v.rows.map((r) => r.key)
@@ -141,7 +147,7 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
       }
       const rows = named.flatMap((key) => v.rows.find((r) => r.key === key) ?? v.of(key) ?? []), wires = rows.flatMap((r) => (r.fence ? [{ key: r.key, ...r.fence }] : [])), priceM = wires.reduce((m, w) => m + w.priceM, 0)
       wired = wires.map((w) => w.key)
-      if (!rows.length && !v.storm) quiet ??= v.pens().map((r) => r.key)
+      if (!rows.length && !v.storm && !listed) { const is = v.pens().map((r) => r.key); quiet = [...(quiet ?? []).filter((k) => is.includes(k)), ...is.filter((k) => !quiet?.includes(k))]; listed = true }
       const pens = rows.length || v.storm ? [] : quiet!.flatMap((key) => v.of(key) ?? [])
       const of = pair.flatMap((key) => rows.find((r) => r.key === key) ?? []), two = of.length === 2 ? rows.filter((r) => of.includes(r)) : null, rest = wires.some((w) => !pair.includes(w.key))
       // Of two alone their own key is the one for all of them.

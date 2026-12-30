@@ -154,7 +154,7 @@ function createPage(overlay: HTMLElement): BarPage {
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
   const pen = document.createElement('canvas').getContext('2d')
-  let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }, measured = { of: '', at: -1 }
+  let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }, measured = { of: '', at: -1 }, arrowed = { of: '', says: '' }
   /** `says` in pages, as wide as its type draws it here; worked out anew when the room or the type is another. */
   const pagesHere = (says: string, face: boolean, act: boolean): readonly string[] => {
     // How much room there is is asked of the browser when something else is said, and else four times a second.
@@ -169,13 +169,17 @@ function createPage(overlay: HTMLElement): BarPage {
   const overTray = (): number => BAR_HIGH + 10 + ([...overlay.querySelectorAll<HTMLElement>('.b-tray,.fb-pal,.ar .tools')].some((e) => !e.hidden && e.offsetWidth > told.offsetLeft) ? TRAY_HIGH : 0)
   const drawNews = (): void => {
     // While there is one of the owner's to come nobody else speaks, though the game's name lies over it yet.
-    const his = own.text(), n = his === null ? newsNow() : null, says = alarmed ?? n?.text ?? ''
+    const his = own.text(), n = his === null ? newsNow() : null
     told.hidden = his === null || !ownSeen()
     if (!told.hidden) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(his!)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px`; told.style.bottom = `${overTray()}px` }
     news.classList.toggle('alarm', alarmed !== null)
     // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own.
     // With a button beside it whose words they are is left to the pointer: both did not find room.
-    const act = alarmed ? undefined : n?.act, face = alarmed || act ? undefined : n?.face, parts = pagesHere(says, face !== undefined, act !== undefined), who = n?.who && !alarmed && !act && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
+    const act = alarmed ? undefined : n?.act, face = alarmed || act ? undefined : n?.face, inPages = (text: string): readonly string[] => pagesHere(text, face !== undefined, act !== undefined), plain = alarmed ?? n?.text ?? ''
+    // Whatever leads somewhere has the arrow that "3 eggs: choose one" had alone (b 21 of the fourth jobs, 2026-12-30), where there is room for it: found out once a line, for it is measured.
+    const goes = !alarmed && n?.go !== undefined && !plain.endsWith('▸'), of = `${plain}|${goes}|${innerWidth}`
+    if (arrowed.of !== of) arrowed = { of, says: goes && inPages(`${plain} ▸`).length === inPages(plain).length ? `${plain} ▸` : plain }
+    const { says } = arrowed, parts = inPages(says), who = n?.who && !alarmed && !act && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
     if (paged.of !== says) paged = { of: says, since: time }
     // Once through, a page at a time, and back to its beginning, where it rests; the whole of it is on the pointer.
     let at = 0
@@ -524,6 +528,7 @@ function createPage(overlay: HTMLElement): BarPage {
     },
     post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
+    toMoney() { openBook('money') },
     putAway() { away = { book, sign, page }; openBook(null) },
     putBack() {
       if (away?.book) openBook(away.book)

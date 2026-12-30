@@ -39,6 +39,9 @@ const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nes
 const SMALL = (a: AreaReading, species: SpeciesId): string => `they need a zone of ${roomLacks(a.area, species) ?? USE.hatchery.least} plots`
 export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
 
+/** Of one that hunts, where the babies see it; and of a pair one that hunts sees. */
+export const BABIES_HIDE = 'Can see the nursery: the babies hide'
+export const NOT_BREEDING = (hunter: string, seen: string): string => `Not breeding: ${hunter} can see ${seen}`
 /** In the hand and on its card. It is the babies who bring more, and not the animal that sees them (hatchery.ts HATCHERY.calls). */
 const SEES_BABIES = 'Can see its babies: they bring 50% more guests'
 /** What a pen in the hand means to the nests: its mate, who would see it, whom it would stop, and the yard. `id` is the pen's own. */
@@ -62,7 +65,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   else if (!now.pairs.length) out.push(dim('Needs a mate in view to breed'))
   out.push(...others(before, after, id))
   if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good(SEES_BABIES))
-  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('Can see the nursery: the babies hide') : dim('Can see the nursery: babies will hide'))
+  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad(BABIES_HIDE) : dim('Can see the nursery: babies will hide'))
   return out
 }
 
@@ -103,7 +106,7 @@ export const eggsWhen = (a: AreaReading, p: PairReading): string => (a.area.broo
 export const pairSays = (a: AreaReading, p: PairReading, full = false): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return full ? dim(SAY_REST.full) : p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
-    : p.why === 'hunter' ? bad(`Not breeding: ${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
+    : p.why === 'hunter' ? bad(NOT_BREEDING(whoIs(a, hunted!.hunter!), whoIs(a, hunted!.pen)))
       : p.why === 'hungry' ? bad(`Not breeding: ${a.site.pens.filter((x) => p.pens.includes(x.pen.id) && !x.kept).map((x) => x.pen.name).join(' and ')} without food or path`) : p.why === 'lamps' ? bad('Waiting for an incubator') : p.why === 'small' ? bad(SMALL(a, p.species).replace(/^./, (c) => c.toUpperCase())) : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('You stopped them breeding') : bad(`Not breeding: ${TAKEN(a.brood!)}`)
 }
 

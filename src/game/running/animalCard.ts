@@ -112,6 +112,10 @@ export interface AnimalCardHandlers {
   hides(pen: number, kind: Screen): void
   /** What its line says would feed it goes into the hand, for this animal (three of five pressed the sentence that told them to build a yard, 2026-12-29). */
   feeds(pen: number, by: Cure): void
+  /** The tunnels that take the staff areas out of its guests' sight, to these pens and houses. */
+  digs(to: readonly number[]): void
+  /** Larger planes are what helps it: to where they are sold (areas/losesSays.ts). */
+  planes?(): void
   /** Another of the six looks after it from now on (R410), by his place in ROSTER. */
   carer?(pen: number, who: number): void
   /** R301: the pen's own look: one of its four choices changed. */
@@ -222,6 +226,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'hatch') on.hatch?.(pen)
     else if (action === 'hides') on.hides(pen, data.kind as Screen)
     else if (action === 'feeds') on.feeds(pen, data.cure as Cure)
+    else if (action === 'digs') on.digs(data.of!.split(',').map(Number))
+    else if (action === 'planes') on.planes?.()
     else if (action === 'carers') shares = true
     else if (action === 'carer') { shares = false; on.carer?.(pen, Number(data.who)) }
     else if (action === 'leaf') opened = data.of === 'pen'
@@ -312,7 +318,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       set(glass, `${about ? `<i>${esc(about)}</i>` : ''}${stars}`)
       // Whether it is fed stands first on every card, always; who comes for it beside that; and under it the one thing that keeps more away, with its sign.
       const holds = v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text
-      const held = `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : v.fed.cure ? `<button class="no" data-action="feeds" data-cure="${v.fed.cure}">${esc(v.fed.text)}${restless}</button>` : `<span class="no">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture(v.held.icon)}</i>${v.held.hides && !v.broken ? `<button class="run-hides" data-action="hides" data-kind="${v.held.hides}">${esc(holds)}</button>` : `<p>${esc(holds)}</p>`}` : ''}</div>`
+      const held = `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : v.fed.cure ? `<button class="no" data-action="feeds" data-cure="${v.fed.cure}">${esc(v.fed.text)}${restless}</button>` : `<span class="no">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture(v.held.icon)}</i>${(v.held.hides || v.held.does || v.held.digs) && !v.broken ? `<button class="run-hides" data-action="${v.held.does ?? (v.held.digs ? 'digs' : 'hides')}" data-kind="${v.held.hides ?? ''}" data-of="${v.held.digs?.ids.join() ?? ''}" ${!v.held.digs || v.held.digs.affordable ? '' : unpaid(v.held.digs.priceM)}>${esc(holds)}</button>` : `<p>${esc(holds)}</p>`}` : ''}</div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN

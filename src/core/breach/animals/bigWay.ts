@@ -6,6 +6,7 @@
  */
 import type { HeadlineState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
+import { BIG_ONE_NIGHT } from '../../data/animals.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
@@ -155,7 +156,8 @@ export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: n
     // metres from the hut he hid in (exposed seeds 2 and 6, 2026-12-24).
     const out = fitsAt(worldOf(level), h.at, here.y, HEIGHTS.moves, HEIGHTS.fits.big.tall) ? null : bigStands(level, h.at)
     if (out !== null && distance(out, h.at) > 1e-3) {
-      const step = Math.min(1, (speed * TICK_SECONDS) / distance(out, h.at)), at = add(h.at, scale(sub(out, h.at), step))
+      // By no less than its longest step: at a slower errand's pace the thing it stands in put it back as far each tick (island 52's last road, 2026-12-30).
+      const step = Math.min(1, (Math.max(speed, BIG_ONE_NIGHT.pace.cuts) * TICK_SECONDS) / distance(out, h.at)), at = add(h.at, scale(sub(out, h.at), step))
       return { ...kept, at, feet: here.y + (out.y - here.y) * step, facing, way: { ...way, left: [], asked: tickOf((tick as number) - ASKS_SECONDS * TICK_HZ) } }
     }
     // Held by something its way did not have: from here again.

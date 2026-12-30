@@ -101,5 +101,7 @@ export interface Hud {
   /** An alarm: its open window goes, and is there again after it. */
   putAway(): void
   putBack(): void
+  /** The money's window: a line that names it leads there. */
+  toMoney(): void
   dispose(): void
 }
