@@ -12,7 +12,7 @@ import { cashOf, type Run } from '../running/state.ts'
 import { monthOf } from '../running/clock.ts'
 import { MONTH_TICKS } from '../data/breaks.ts'
 import type { Storm } from '../running/storm.ts'
-import { stirsOf, type Goes, type Restless } from '../running/unrest.ts'
+import { stirsOf, wireDoes, type Goes, type Restless } from '../running/unrest.ts'
 import type { Doing } from './runView.ts'
 import { AFTER_GOAL } from './lineWords.ts'
 import { DOING_SAYS, whenSays } from './runWords.ts'
@@ -40,6 +40,8 @@ export interface ThreatRow {
   readonly next?: boolean
   /** Wire holds it for good. */
   readonly enough?: boolean
+  /** Wire holds one like it as long as it is fed, whoever is the first to go: while nobody is coming no fence is offered for it. */
+  readonly holds?: boolean
 }
 
 /** Over the rows, while a storm is told: where the fences lose their power, and what helps, for no fence does. */
@@ -89,7 +91,7 @@ const WHY: Readonly<Partial<Record<Restless, string>>> = { hungry: 'Hungry', sti
  * What the window says of an animal, and what can be done: `goes` is null for one that stays. That it is hungry stands there for as long as it is so, whatever its fence (2026-12-29: after "Fence all" the word
  * was gone, and nobody heard any more that she was not fed).
  */
-export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'next' | 'enough'>): ThreatRow => {
+export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'next' | 'enough' | 'holds'>): ThreatRow => {
   const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why
   return {
     ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
@@ -121,5 +123,5 @@ export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).fl
 export function rowOf(run: Run, pen: number): ThreatRow | null {
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
   const later = p ? fenceLater(run.park, p) : undefined, fence = p?.fence === 'wire' && !later ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
-  return p ? threatRow(run.park, p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, enough: wireEnough(run, pen) }) : null
+  return p ? threatRow(run.park, p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, enough: wireEnough(run, pen), holds: wireDoes(run.park, pen) }) : null
 }

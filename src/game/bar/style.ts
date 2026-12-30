@@ -172,6 +172,8 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
 .with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
 .with-bar .ar .tools .tile small:not(.bad,.says),.with-bar .ar .tools .tile br{display:none!important}
+/* What he has stands under a price that is more: a line more, for which the picture gives way. */
+.with-bar :is(.fb-pal .dp-tile,.ar .tools .dp-tile,.ar .tools .tile):is([data-dear],[data-needs]):not([data-small]) :is(.ic,svg){height:30px}
 /* What one should know of a thing that can be had all the same. It stands on one line over the price: on two it pushed the picture out at the top. */
 .with-bar .ar .tools .tile:has(small.says),.with-bar .ar .tools .tile[data-a=flyer]{max-width:210px}
 .with-bar .ar .tools .tile small.says{display:block;white-space:pre-line;font:500 11.5px/12px var(--b-type)}
