@@ -2,6 +2,7 @@
 import { Box3, Matrix4, Vector3, type BufferGeometry, type Camera, type Material, type Mesh, type Object3D } from 'three'
 import { seatedFace } from '../../assets/looks/brochure/index.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { canvasBox } from '../../gfx/canvasBox.ts'
 import type { Stage } from '../../gfx/stage.ts'
 
 export interface DrawnBoard {
@@ -29,7 +30,7 @@ function faceBox(g: BufferGeometry): Box3 {
 
 export function boardsOnPage(drawn: readonly Object3D[], stage: Stage, camera: Camera): DrawnBoard[] {
   // The board's own draw hook, run once here and undone, gives the matrix it is drawn with this frame.
-  const rect = stage.renderer.domElement.getBoundingClientRect()
+  const rect = canvasBox(stage.renderer.domElement)
   const out: DrawnBoard[] = []
   for (const o of drawn) {
     // A board drawn as a group (the sale board, a tower) is measured by the face spaceSigns seats, or its first mesh with a draw hook.

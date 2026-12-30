@@ -15,7 +15,7 @@ import { clearsFirst } from './clearing.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { inRing, isCleared } from './crowd.ts'
 import { giveOrder, playEscape, resumeEscape, startEscape, stepEscape, takes } from './escape.ts'
-import { dangerOf, stopOf } from './forecast.ts'
+import { arrives, dangerOf, stopOf } from './forecast.ts'
 import { gatesOf } from './gates.ts'
 import { isShut } from './gateWork.ts'
 import { GROUND, far, lengthOf, squareAt, wayTo } from './ground.ts'
@@ -48,6 +48,29 @@ describe('a small break', () => {
       while (!half.over) { while (next < once.orders.length && once.orders[next]!.tick <= half.tick) giveOrder(half, once.orders[next++]!.order); stepEscape(half) }
       expect(resultOf(half)).toEqual(resultOf(once))
     }
+  })
+
+  // jobs-3, b 47, 2026-12-29: the guards came by the road and stood at the far side while "Attacks in 0.9 s" ran out: a dead guest.
+  it('has guards who came by the road go for what attacks, without an order; an order of his goes before that', () => {
+    const aims = (e: Escape): readonly (number | null)[] => e.units.filter((u) => u.kind === 'team').map((u) => (u.aim && 'beast' in u.aim ? u.aim.beast : null))
+    let went = 0, his = 0
+    for (const { park, c } of each(['hunter', 'pair', 'large'], LATE, [3, 11])) {
+      const far_ = { ...park, buildings: park.buildings.filter((b) => b.kind !== 'station' && b.kind !== 'control') }, e = startEscape(far_, { ...c, road: 12 })
+      until(e, () => e.tick >= ticks(12) + 10)
+      if (!e.beasts.some(loose) || !e.units.some((u) => u.kind === 'team' && Number.isFinite(arrives(e, u, e.beasts[0]!)))) continue
+      went++
+      expect(aims(e).every((b) => b !== null), `${c.kind}: guards who stand there`).toBe(true)
+      expect(e.orders).toEqual([])
+      const other = e.beasts.find((b) => loose(b) && b.id !== aims(e)[0]), team = e.units.find((u) => u.kind === 'team')!
+      if (!other) continue
+      his++
+      expect(giveOrder(e, { kind: 'send', unit: team.id, aim: { beast: other.id } })).toBe(true)
+      until(e, () => !loose(other), 8)
+      expect(aims(e)[0] === other.id || !loose(other)).toBe(true)
+    }
+    expect(Math.min(went, his)).toBeGreaterThan(0)
+    // Those at a station of the park's own wait for him.
+    for (const { park, c } of each(['hunter'], LATE, [3])) { const e = startEscape(park, c); until(e, () => false, 10); expect(aims(e).every((b) => b === null)).toBe(true) }
   })
 
   it('is over by itself when nobody touches anything, and never runs past its time', () => {

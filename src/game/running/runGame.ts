@@ -11,7 +11,7 @@ import { act, withLanesToCome, type Action, type Refusal } from '../../core/fron
 import { caseOf } from '../../core/control/cases.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
-import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, openTo, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import type { Need } from '../../core/frontback/players.ts'
 import { viewsLost } from '../../core/frontback/laneOff.ts'
 import { STAR_ROUND, hasKeepers, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -773,6 +773,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
+    feeds: () => takesYard(),
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
@@ -964,8 +965,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     helps(key, how) {
       rides.close()
       look(Number(key))
-      if (how === 'move') { inspecting = Number(key); return }
-      takes({ type: 'building', kind: 'yard' })
+      if (how === 'move') inspecting = Number(key)
+      else takesYard()
     },
     closes(shut) { if (take({ tick: run.tick, kind: 'storm', shut })) sound?.play('ui.click') },
     station() { rides.close(); takes({ type: 'building', kind: 'station' }) },
@@ -980,6 +981,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (part.type === 'pen') turn = goodSpot(run.park, part.species)?.turn ?? turn
     sound?.play('ui.pick', 0.7)
   }
+  /** A keeper yard for a hungry one: from the Threat list, and from its card. */
+  const takesYard = (): void => takes({ type: 'building', kind: 'yard' })
   /** What wants to be seen and has not taken the view with it: whoever is out, or is named by THREAT while its card is open. An eye at the window's edge points there, and a click on it goes there. */
   const seenEdge = createGoldEdge({ overlay, pageOf: (x, z) => screen.pageOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y) }, { colour: '#ed4034', icon: SEEN_EDGE })
   let leansAt = 0
@@ -1517,7 +1520,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
   const shelvesNow = (park: FbPark): readonly Shelf[] => [
-    ...(run.park.round >= LINE.round ? [rides.shelf()] : []),
+    ...(openTo(run.park) >= LINE.round ? [rides.shelf()] : []),
     garden.shelf(hedgeWanted(park) ?? (run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !hasStatue() ? 'statue' : null)),
   ]
 
@@ -1765,8 +1768,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const strip = pointer.on?.closest('.strip'), tipAt = strip && !no.pointed() ? besidePanel(strip) : pointer
     over_.tip(no.pointed() ?? (answer ? null : pointedAt()), tipAt.x, tipAt.y)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
-    const lying = hud.panels.map((el) => el.getBoundingClientRect())
-    over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => underPanel(lying, x, y), screen.signs(), paused ? 0 : seconds)
+    let lying: readonly DOMRect[] | null = null
+    over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => underPanel((lying ??= hud.panels.map((el) => el.getBoundingClientRect())), x, y), screen.signs(), paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     else if (isStorming(run.storms?.now, run.tick)) dryAt = Math.max(dryAt, clock + 1)

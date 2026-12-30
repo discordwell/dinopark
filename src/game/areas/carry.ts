@@ -16,10 +16,11 @@ import { colOf, rowOf, squareAt, squareIs } from '../../core/data/squares.ts'
 import { forSale } from '../../core/areas/bred.ts'
 import type { InHand } from '../../core/areas/places.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { COSTS_M } from '../../core/areas/faults.ts'
 import { NO_WHY } from '../../core/view/refusals.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { Tool, UiModel } from './areasUi.ts'
-import { SAY, type RoomSays } from './areasWords.ts'
+import { LOSES, SAY, type RoomSays } from './areasWords.ts'
 
 export const CARRY_SAYS = {
   best: (zone: string, m: string): string => `Best place in ${zone} ${m}`,
@@ -50,7 +51,7 @@ export const intoEmpty = (t: Tool, area: HeartId, pen: number): AreaAct | null =
 
 /** Milliseconds of a frame it may take. */
 const MS = 7
-export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with nothing there that stands on ground of its own. `house`: a hotel that is new, over a zone. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand) | null): Takers | null }
+export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with nothing there that stands on ground of its own. `house`: a house that has one best place, over a zone; null over one it is not for. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand | null) | null): Takers | null }
 export function createTakerSeek(now: () => number = () => performance.now()): TakerSeek {
   let of: { readonly areas: Isle['areas']; readonly key: string } | null = null, steps: ReturnType<typeof takersOf> | null = null, found: Takers | null = null
   return {
@@ -75,8 +76,8 @@ const zoneIn = (isle: Isle, id: HeartId): string => inWords(areaName(isle, id))
 /** Under what is in the hand while the place for it is in another zone than the one it is over: a press goes there with it. */
 export function awayRoom(isle: Isle, takers: Takers | null): RoomSays | null {
   if (!takers) return null
-  const { best, zones } = takers
-  return best ? { text: '', button: CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM)), good: true }
+  const { best, zones } = takers, netM = best?.place.way.tried.netM ?? 0, poor = netM <= -COSTS_M
+  return best ? { text: '', button: `${CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true, ...(poor ? { poor } : {}) }
     : zones[0] ? { text: '', button: SAY.goTo(areaName(isle, zones[0])), good: true } : { text: `${CARRY_SAYS.none(CARRY_SAYS.another)}.`, button: null, good: false }
 }
 /** Of a place of the island that is in no zone of his, in its metres: land that is for sale is not his yet, and the sea, the lake and the town are not his. */

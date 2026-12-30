@@ -580,7 +580,13 @@ export function fbMeadow(park: FbPark): MeadowView {
  * ground whole, as a convex outline. (Round twelve, the coordinator's hand play: the view opened closer
  * than one pen, so every spot in view said TAKEN until the wheel went out twice.)
  */
+const openings = new WeakMap<FbPark, GroundOutline>()
 export function fbOpening(park: FbPark): GroundOutline {
+  let out = openings.get(park)
+  if (!out) openings.set(park, (out = openingOf(park)))
+  return out
+}
+function openingOf(park: FbPark): GroundOutline {
   const room = park.pens.length === 0 ? PLAN_LOOK.openingRoomCells.beforePens : FB_VIEW.openingRoomCells
   const site = { x: W * M, z: H * M }
   const pts: { x: number; z: number }[] = []

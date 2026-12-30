@@ -16,6 +16,7 @@ import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, g
 import { guest, inRing, newGuest, strollPlaces } from './crowd.ts'
 import { changeArms, crew, drugs, send, shoot } from './crew.ts'
 import { sights } from './fault.ts'
+import { arrives, dangerOf } from './forecast.ts'
 import { gatesOf } from './gates.ts'
 import { moveGate, stepGates } from './gateWork.ts'
 import { mind } from './minds.ts'
@@ -156,10 +157,29 @@ export function giveOrder(e: Escape, order: Order): boolean {
   return true
 }
 
+/** So many ticks from one look round to the next of guards who have no order. */
+const LOOKS = 5
+/**
+ * Guards who are out, by the road or since he sent them, and have no order go by themselves for the animal that attacks first of those they can reach, and for one nobody is after before one somebody
+ * is. They had come, and stood at the far side while "Attacks in 0.9 s" ran out, and nothing said that he was to click her (jobs-3, 2026-12-29). Those who wait at their own station wait for him, a
+ * quiet one is the keepers', and an order of his goes before all of it.
+ */
+function goThemselves(e: Escape): void {
+  if (e.tick % LOOKS !== 0 || e.clearAt >= 0) return
+  for (const u of e.units) {
+    if (u.kind !== 'team' || !armed(u) || u.aim !== null || (u.mode !== 'post' && u.mode !== 'stand') || u.comesAt > e.tick || !(u.used || u.comesAt > 0)) continue
+    const taken = (b: Beast): boolean => e.units.some((o) => o !== u && o.kind === 'team' && armed(o) && o.aim !== null && 'beast' in o.aim && o.aim.beast === b.id)
+    const of = e.beasts.filter((b) => loose(b) && b.mood !== 'follow' && !(b.wild.nature === 'grazer' && b.mood === 'quiet')).map((b) => ({ b, taken: taken(b), in: dangerOf(e, b)?.seconds ?? Infinity }))
+    const next = of.sort((p, q) => Number(p.taken) - Number(q.taken) || (p.in === q.in ? 0 : p.in - q.in) || p.b.id - q.b.id).find(({ b }) => Number.isFinite(arrives(e, u, b)))
+    if (next) send(e, u, { beast: next.b.id })
+  }
+}
+
 /** One tick of the whole. */
 export function stepEscape(e: Escape): void {
   if (e.over) return
   e.events = []
+  goThemselves(e)
   const before = e.beasts.map((b) => b.fate), full = e.cleared.map((c) => inRing(e, c.at) > 0)
   stepGates(e)
   for (const u of e.units) { if (u.comesAt > 0 && e.tick === u.comesAt) e.events.push({ kind: 'arrive', unit: u.id, at: u.at }); crew(e, u) }

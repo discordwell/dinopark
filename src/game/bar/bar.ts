@@ -149,9 +149,13 @@ function createPage(overlay: HTMLElement): BarPage {
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
   const pen = document.createElement('canvas').getContext('2d')
-  let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }
+  let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }, measured = { of: '', at: -1 }
   /** `says` in pages, as wide as its type draws it here; worked out anew when the room or the type is another. */
   const pagesHere = (says: string, face: boolean, act: boolean): readonly string[] => {
+    // How much room there is is asked of the browser when something else is said, and else four times a second.
+    const of = `${says}|${face}|${act}|${innerWidth}`
+    if (measured.of === of && time - measured.at < 0.25 && time >= measured.at) return cut.parts
+    measured = { of, at: time }
     const room = newsText(overlay.offsetWidth <= NARROW ? Math.min(NEWS_WIDE, overlay.offsetWidth) : news.clientWidth, face) - (act ? NEWS_ACT : 0), s = getComputedStyle(news.querySelector('p') ?? news), font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, by = [says, room, font, document.fonts.status].join('|')
     if (cut.by !== by) { if (pen) pen.font = font; cut = { by, parts: says === '' ? [] : newsPages(says, room, (t) => pen?.measureText(t).width ?? t.length * 7.4) } }
     return cut.parts
@@ -393,9 +397,9 @@ function createPage(overlay: HTMLElement): BarPage {
     tip.hidden = !b || says === '' || opened(b) || (e.type === 'focusin' && !b.matches(':focus-visible'))
     if (tip.hidden || !b) return
     tip.textContent = says
-    const at = b.getBoundingClientRect(), k = words(), beside = b.closest('[data-win]:not([data-win=page])')?.getBoundingClientRect()
+    const at = b.getBoundingClientRect(), k = words(), beside = b.closest('[data-win]:not([data-win=page]),.acct')?.getBoundingClientRect()
     if (beside) {
-      // Of a button in a window it stands beside the window: over the button it lay on the row above, on Sell and on the colors (2026-12-29).
+      // Of a button in a window, or a row of the money's table, it stands beside that: over the button it lay on the row above, on Sell, on the colors and on "2 lose money" (2026-12-29).
       const right = beside.right / k + 6, left = beside.left / k - tip.offsetWidth - 6, x = right + tip.offsetWidth <= innerWidth / k - 4 ? right : left
       if (x >= 4) {
         tip.style.left = `${x}px`
