@@ -82,6 +82,8 @@ export const GARDEN_SAYS = {
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const
 
 export const PEN_HINT = (does: string): string => `Animals ${does} here.`
+/** A feeder's, in the coordinator's words (2026-12-29: whoever looked for a rack of hay knew it by its picture alone): under the pointer on its tile, and with one in hand in place of the above. */
+export const FEEDER_HINT = 'Hay and leaves'
 
 /** Where a piece of its kind has to stand. */
 export const NOT_HERE: Readonly<Record<'walk' | 'works' | 'pen' | 'taken', string>> = {

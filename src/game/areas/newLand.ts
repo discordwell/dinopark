@@ -39,8 +39,10 @@ export function newLandWashes(area: Area): Wash[] {
   ]
 }
 
-/** Its name over the back of its ground, where it lies on nothing that came with it, and what that is. */
+/** Metres its sign stands over the back of its ground: over the roof of a hotel in that corner. */
+const OVER = 55
+/** Its name and what came with it, where they lie on none of that. */
 export function newLandSign(isle: Isle, area: Area): UiModel['signs'][number] {
   const his = area.site.squares ?? EVERY, use = useOf(kindOf(area.id)), s = areaSpec(area.id), side = SQUARE_CELLS * M
-  return { key: 'new', gold: false, text: areaName(isle, area.id), ...(use ? { says: COMES_WITH(use) } : {}), x: s.x + Math.min(...his.map((q) => q % BLOCK.w)) * side, z: s.z + Math.min(...his.map((q) => Math.floor(q / BLOCK.w))) * side }
+  return { key: 'new', gold: false, text: areaName(isle, area.id), ...(use ? { says: COMES_WITH(use) } : {}), up: OVER, x: s.x + Math.min(...his.map((q) => q % BLOCK.w)) * side, z: s.z + Math.min(...his.map((q) => Math.floor(q / BLOCK.w))) * side }
 }

@@ -84,7 +84,7 @@ describe('the hotel manager', () => {
     const isle: Isle = { ...BUSY, host: { says: 'yes', on: 0 }, areas: BUSY.areas.map((a) => ({ ...a, resorts: a.resorts.filter((r) => r.given) })) }, offer = offerNow(isle)!
     const row = plain(offerRow(offer)), out = areaAct(isle, newResort().act(offer.area, offer.place.corner, offer.place.turn))
     expect(row).toContain(`${offer.beds} more guests would come: too few rooms`)
-    expect(row).toMatch(/New resort at/)
+    expect(row).toMatch(/New hotel at/)
     expect(row).toMatch(/\+\$\d+\.\dM a month/)
     expect(out.ok && row).toContain(`$${(out.ok ? out.priceM : NaN).toFixed(1)}M`)
   })

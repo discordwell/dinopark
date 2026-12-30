@@ -235,7 +235,7 @@ import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { bestTower, towerInHand, towerRoom, towerSigns } from './towerInHand.ts'
-import { CARRY_SAYS, awayRoom, createTakerSeek, createZonesLit, farLines, farSigns, goesOf, intoEmpty, intoField, mateOf, ownedBy, whoIn } from './carry.ts'
+import { CARRY_SAYS, awayRoom, createTakerSeek, createZonesLit, farLines, farSigns, goesOf, intoEmpty, intoField, mateOf, notHis, ownedBy, whoIn } from './carry.ts'
 import { byMate, type Goes, type NewPair } from '../../core/areas/newPairs.ts'
 import type { Takers } from '../../core/areas/takers.ts'
 import { byTrail, gateRings } from './trailStart.ts'
@@ -1089,6 +1089,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     glideTo({ x: TOWN.x, z: TOWN.z, half: TOWN_VIEW }, 1.4)
     sound('ui.pick', 0.6)
   }
+  /** What he holds goes along from the zone in view to another where it may stand there: an animal taken up by road (breeds-3: "Move" let go of it on the island's map), but no house that is moved, nothing begun, and no mast where there is no net. */
+  const goesAlong = (t: Tool, was: HeartId, to: HeartId): boolean => {
+    const there = readIsle(r.isle).areas.find((a) => a.area.id === to)
+    return keptIn(r.isle, t, was, was, from !== null || (t.kind === 'loop' && line.length > 1)) === null && !(there && noneThere(r.isle, there, t) !== null)
+  }
   const setActive = (id: HeartId): void => {
     looking = null
     movedFor = -1
@@ -1104,11 +1109,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The window of one of the ten is his, whichever of two zones the middle of the view is in.
     if (inspect?.kind !== 'folk') inspect = null
     if (!piece) garden.hand.putDown()
-    // What he holds goes along where it may stand there: an animal taken up by road (breeds-3: "Move" let go of it on the island's map), but no house that is moved, nothing begun, and no mast where there is no net.
     if (tool) {
-      const there = readIsle(r.isle).areas.find((a) => a.area.id === id)
-      if (keptIn(r.isle, tool, was, was, from !== null || (tool.kind === 'loop' && line.length > 1)) !== null || (there && noneThere(r.isle, there, tool) !== null)) putDown()
-      else if (tool.kind === 'loop' && there) line = [rideGates(there.area)!.out]
+      const there = areaOf(r.isle, id)
+      if (!goesAlong(tool, was, id)) putDown()
+      else if (tool.kind === 'loop' && there) line = [rideGates(there)!.out]
     }
     watch = null
     // What is said of the gold and the red is said of the ground in view.
@@ -1496,9 +1500,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const plants = (act: Extract<AreaAct, { do: 'site' | 'replant' }>): boolean => {
     const t = tryAct(r.isle, act), spot = act.do === 'replant' ? act.put.spot : act.action.type === 'decor' ? act.action.put[0]?.spot : undefined
     // What costs a million or more says so where it stands: from high up it is a few pixels, and the press seemed to have done nothing (day-7, D361).
-    if (t.ok) return doAct(act, spot !== undefined && t.priceM >= 1 ? cellOfSpot(spot) : undefined)
-    sound('ui.refuse')
-    return false
+    // And what a piece taken up brings rises where it stood: a click that removed it was answered by nothing but a hint that nothing is there (2026-12-29).
+    const [first] = act.do === 'site' && act.action.type === 'decor' && act.action.put.length === 0 ? act.action.take : [], was = first === undefined ? undefined : areaOf(r.isle, act.area)!.site.decor?.find((d) => d.id === first)
+    if (!t.ok) { sound('ui.refuse'); return false }
+    if (!doAct(act, spot !== undefined && t.priceM >= 1 ? cellOfSpot(spot) : undefined)) return false
+    if (was && -t.priceM >= 0.0005) { const s = areaSpec(act.area), at = middleOfPiece(was); float({ x: s.x + at.x, z: s.z + at.z }, `+${small(-t.priceM)}`, true) }
+    return true
   }
   /** His animals that live in other areas than this one, or run loose in it: a statue of one can stand here (isle-4b wanted Sorrel's where three were hurt, and she had just gone). */
   const elsewhere = (here: HeartId): readonly StatueOf[] => r.isle.areas.flatMap((a, i) => (a.id === here ? looseIn(a).map((l) => l.who) : livingIn(a)).map((p): StatueOf => ({ pen: -(1000 * (i + 1) + p.id), species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}) })))
@@ -2051,17 +2058,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const seekTakers = createTakerSeek(), zonesLit = createZonesLit()
   scene.over3d.add(zonesLit.root)
   let takers: Takers | null = null
-  /** A house that is new, which may stand in any of his zones: as a thing to find a place for in each. */
-  const newHouse = (t: Tool): ((area: HeartId) => InHand) | null => {
-    if (!(t.kind === 'building' || ((t.kind === 'resort' || t.kind === 'nursery') && t.moving === undefined))) return null
-    const h = toPlace(t)
-    return h && (() => ({ ...h, drawn: undefined }))
-  }
-  /** From over the whole island: the zones what is in his hand is for. Of what has a ground of its own (a mast, a trail, a tower) those that have its house, and of what stays where it is that one. */
+  /** A hotel that is new, over any of his zones: the best place for it is looked for in all of them. A yard's or a station's is chosen in the zone that wants one. */
+  const newHotel = (t: Tool | null): ((area: HeartId) => InHand) | null => { const h = t?.kind === 'resort' && t.moving === undefined ? toPlace(t) : null; return h && (() => ({ ...h, drawn: undefined })) }
+  /** From over the whole island: the zones what is in his hand is for, those with ground for it and the house it wants; of what stays where it is that one. Asked anew only for another thing or another island. */
+  let roomy: { readonly areas: Isle['areas']; readonly key: string; readonly zones: readonly HeartId[] } | null = null
   const farTakers = (): Takers | null => {
-    if (!tool || takers || goesOf(r.isle, tool) || newHouse(tool)) return takers
-    const t = tool, kept = keptIn(r.isle, t, active, handOn, from !== null || (t.kind === 'loop' && line.length > 1))
-    return { zones: r.isle.areas.filter((a) => (kept === null || a.id === kept) && hasHouseFor(a, t.kind)).map((a) => a.id), best: null }
+    if (!tool || takers || goesOf(r.isle, tool)) return takers
+    const t = tool, kept = keptIn(r.isle, t, active, handOn, from !== null || (t.kind === 'loop' && line.length > 1)), key = `${kept}:${JSON.stringify(t)}`
+    if (roomy?.areas !== r.isle.areas || roomy.key !== key) {
+      const part = kept === null ? partOf(t)?.part : undefined
+      roomy = { areas: r.isle.areas, key, zones: r.isle.areas.filter((a) => (kept === null || a.id === kept) && hasHouseFor(a, t.kind) && (!part || TURNS.some((way) => fitCorners(a, part, way).length > 0))).map((a) => a.id) }
+    }
+    return { zones: roomy.zones, best: null }
   }
   /** What the garden's hand or a ride's holds, as its tile has it. */
   const tileHeld = (): readonly [icon: string, name: string] | null => {
@@ -2157,8 +2165,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const leaves = (t: Tool | null): boolean => t?.kind === 'move' && t.away === true && (handOn === t.from || view.half > WHOLE_FROM)
   const roomNow = (): UiModel['room'] => {
     if (leaves(tool)) return awayRoom(r.isle, takers)
-    // A yard's or a station's place is chosen in the zone that wants one.
-    if (view.half > WHOLE_FROM) return takers?.best && tool?.kind !== 'building' && tool?.kind !== 'nursery' ? awayRoom(r.isle, takers) : null
+    if (view.half > WHOLE_FROM) return takers?.best ? awayRoom(r.isle, takers) : null
     if (tool?.kind === 'tower') return towerRoom(r.isle, active)
     const area = areaOf(r.isle, handOn), p = tool && place && partOf(tool)
     const at = handOn === active && forTower && ringNow()
@@ -2277,7 +2284,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** What is in hand over the ground, worked out again only when something it stands on has changed. */
   const updateHand = (): void => {
     const area = areaOf(r.isle, handOn), hover = onPlace ? onPlace.at.corner : handOut && from === null ? null : cellAt(pointer, handOn), mpp = (2 * view.half) / Math.max(1, innerHeight), { seek, seekAsked } = of(seeks, handOn, () => ({ seek: createSeek(), seekAsked: createSeek() }))
-    takers = seekTakers.look(r.isle, tool && !looking && (view.half > WHOLE_FROM || (tool.kind === 'move' && tool.away)) ? tool : null, tool && newHouse(tool))
+    takers = seekTakers.look(r.isle, tool && !looking && (view.half > WHOLE_FROM || (tool.kind === 'move' && tool.away)) ? tool : null, newHotel(tool))
     const held$ = tool && area && !looking && view.half <= WHOLE_FROM && !leaves(tool) ? toPlace(tool) : null
     const about = `${JSON.stringify(tool)}:${[...held$?.drawn ?? []].join()}`, asked$ = tool && held$ ? toAsked(tool, held$) : null
     placeAsked = seekAsked.look(r.isle, handOn, `${about}:${r.isle.party?.on}`, asked$)
@@ -2301,9 +2308,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
 
     // Over land that is nobody's of his it goes along, red, and says so: with the pointer there nothing was under it and nothing was said (2026-12-29).
-    const notHis: Pick<HandNow, 'lines' | 'bad'> | null = off && { lines: [`<span class="bad">${esc(NO_WHY.land)}</span>`], bad: true }
+    const s_ = areaSpec(handOn), out: Pick<HandNow, 'lines' | 'bad'> | null = off && { lines: [`<span class="bad">${esc(notHis({ x: s_.x + (off.x + 0.5) * M, z: s_.z + (off.y + 0.5) * M }))}</span>`], bad: true }
     if (tool.kind === 'range') {
-      if (notHis) return done(notHis)
+      if (out) return done(out)
       const toolId = tool.id
       const own = toolId === null ? [] : groundOf(area, toolId)?.cells ?? []
       const a0 = from ?? hover
@@ -2340,8 +2347,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       ]
       return done({ act, tried: t, stretch, lines, bad: hover !== null && !stretch, three: gateRings([...(line.length <= 1 ? [mid(g.out)] : []), { ...mid(g.home), shut: shutsHome(area, whole) }]), held: { entities: [], pieces: [], trail: { line: whole, home } } })
     }
-    if (tool.kind === 'mast') return done({ ...mastInHand(r.isle, area, hover, washes), ...notHis })
-    if (tool.kind === 'tower') return done({ ...towerInHand(r.isle, area, hover, worth), ...notHis })
+    if (tool.kind === 'mast') return done({ ...mastInHand(r.isle, area, hover, washes), ...out })
+    if (tool.kind === 'tower') return done({ ...towerInHand(r.isle, area, hover, worth), ...out })
     // One of ours held over a range, in its crate or taken up with its pen: let loose there, and the herd takes after it.
     const one = area.ranges.length && carries(tool) ? goesOf(r.isle, tool) : null, over = one && hover !== null ? area.ranges.find((q) => groundOf(area, q.id)!.cells.includes(hover)) : undefined
     if (one && !('buys' in one) && over) {
@@ -2394,7 +2401,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       pieces: 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : [],
       coat: tool!.kind === 'pen' ? bornCoat('pen' in p.part ? p.part.genes : undefined) : tool!.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool!.kind === 'move' ? areaOf(r.isle, tool!.from)?.site.pens.find((q) => q.id === (tool as { id: number }).id)?.coat : undefined,
     })
-    if (hover === null) return done(notHis ? { ...notHis, held: stood(0, false), off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})
+    if (hover === null) return done(out ? { ...out, held: { ...stood(0, false), ...('pen' in p.part ? {} : { look: 'whole' as const }) }, off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})
     // On the marked ground it stands as it was marked.
     const onGold = gold && goldCells.includes(hover) ? gold : null
     const corner = onGold ? onGold.corner : cornerUnder(fits.corners, side, hover)
@@ -2644,7 +2651,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return
     }
     if (!tool || view.half > WHOLE_FROM) {
-      if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h) enter(h); else if (handFull()) sound('ui.refuse'); else if (g && r.isle.town && Math.abs(g.x - TOWN.x) < 165 && Math.abs(g.z - TOWN.z) < 110) toTown(); return }
+      if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h && !(tool && h !== active && !goesAlong(tool, active, h))) enter(h); else if (handFull()) sound('ui.refuse'); else if (g && r.isle.town && Math.abs(g.x - TOWN.x) < 165 && Math.abs(g.z - TOWN.z) < 110) toTown(); return }
       staying = null
       const print = pointer && keepsakes.find((k) => k.under(pointer!.x, pointer!.y))
       if (print) { print.open(); inspect = asked = null; sound('ui.card', 0.7); return }
@@ -3464,7 +3471,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
  watching: watch,
       tip: carried && !carried.at && pointer ? { held: around(pointer), clear: panelsNow(), lines: carried.at ? [] : [`<span class="bad">${PHOTO.not}</span>`], bad: !carried.at } : planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: [...panelsNow(), ...(planting.gold ?? []).flatMap((p) => { const at = toPage(p.x, p.z, 0, handOn); return at ? [{ left: at.x - 14, right: at.x + 14, top: at.y - 9, bottom: at.y + 9 }] : [] })], lines: planting.lines, bad: planting.bad } : null)
-        : whole && !looking && pointer && handFull() ? { held: around(pointer), clear: panelsNow(), lines: farLines(isle, tool, farTakers(), g && (hoverArea(g) ?? 'nobody'), tool ? faceOf(tool, isle) : tileHeld()), bad: g !== null && hoverArea(g) === null }
+        : whole && !looking && pointer && handFull() ? { held: around(pointer), clear: panelsNow(), lines: farLines(isle, tool, farTakers(), g && (hoverArea(g) ?? g), tool ? faceOf(tool, isle) : tileHeld()), bad: g !== null && hoverArea(g) === null }
         : now.lines.length && (pointer || onPlace) && (!press?.moved || trails || tool?.kind === 'range') ? { held: now.off ? onPage(0, now.off.side, now.off.high, now.off) : now.ground ? onPage(...now.ground) : around(pointer!), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),

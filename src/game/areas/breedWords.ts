@@ -275,9 +275,9 @@ const lowFrom = (from: string): string => `${from.charAt(0).toLowerCase()}${from
 export const SAY_ORDER = {
   /** On the animal's own card, over "Sell". */
   sellTo: (from: string): string => `Sell to ${lowFrom(from)}`,
-  first: (from: string): string => `${from} wants to buy an animal: see your inbox.`,
+  first: (from: string): string => `${from} wants to buy an animal.`,
   /** One that the animal he has drawn would do for (R373): as it comes, and on the board. */
-  like: (from: string): string => `${from} wants an animal like your design: see your inbox.`,
+  like: (from: string): string => `${from} wants an animal like your design.`,
   drawn: (name: string): string => `Your design “${name}” fits: breed it.`,
   /** One that would do and is left out (core/areas/dear.ts): it had been missing there without a word. */
   kept: (name: string): string => `${name} fits, but you named, painted or designed it.`,
@@ -289,6 +289,8 @@ export const SAY_ORDER = {
   empty: 'No buyers',
 } as const
 export const SAY_LAB = {
+  /** Opened from a design: which one the egg is for. */
+  forIt: (name: string): string => `For ${name}`,
   /** The first sample, before and after the breeding zone is his. */
   jarFar: (what: string): string => `New DNA sample, ${what}: use it in a breeding zone.`,
   jarHere: (what: string): string => `New DNA sample, ${what}: the lab can add it to an egg.`,

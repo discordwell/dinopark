@@ -492,8 +492,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const drawn = (): { calls: number; triangles: number } => { stage.render(); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }
       const st = stages.get(shownNow ?? 'landing')!, of = new Map<string, Object3D[]>()
       const take = (name: string, o: Object3D): void => void of.set(name, [...(of.get(name) ?? []), o])
-      for (const o of st.root.children) take(o.name || 'the rest of the area', o)
-      for (const o of island.children) take(o.name || (o === plane.root || jeeps.some((j) => j.root === o) ? 'plane, jeeps' : [...pictures.values()].some((p) => p.mesh === o) ? 'the other areas, as pictures' : 'the island: its ground, woods and shore'), o)
+      for (const o of st.root.children) take(o.name || 'zone', o)
+      for (const o of island.children) take(o.name || (o === plane.root || jeeps.some((j) => j.root === o) ? 'traffic' : [...pictures.values()].some((p) => p.mesh === o) ? 'pictures' : 'island'), o)
       const all = drawn()
       const rows = [...of].map(([part, objects]) => {
         const seen = objects.filter((o) => o.visible)

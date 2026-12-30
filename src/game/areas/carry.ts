@@ -12,7 +12,7 @@ import { takersOf, type Takers } from '../../core/areas/takers.ts'
 import { areaName, areaOf, inWords, waysOn, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { bornCoat } from '../../core/data/genes.ts'
-import { colOf, rowOf, squareAt } from '../../core/data/squares.ts'
+import { colOf, rowOf, squareAt, squareIs } from '../../core/data/squares.ts'
 import { forSale } from '../../core/areas/bred.ts'
 import type { InHand } from '../../core/areas/places.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -50,7 +50,7 @@ export const intoEmpty = (t: Tool, area: HeartId, pen: number): AreaAct | null =
 
 /** Milliseconds of a frame it may take. */
 const MS = 7
-export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with nothing there that stands on ground of its own. `house`: one that is new, over a zone. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand) | null): Takers | null }
+export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with nothing there that stands on ground of its own. `house`: a hotel that is new, over a zone. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand) | null): Takers | null }
 export function createTakerSeek(now: () => number = () => performance.now()): TakerSeek {
   let of: { readonly areas: Isle['areas']; readonly key: string } | null = null, steps: ReturnType<typeof takersOf> | null = null, found: Takers | null = null
   return {
@@ -79,6 +79,8 @@ export function awayRoom(isle: Isle, takers: Takers | null): RoomSays | null {
   return best ? { text: '', button: CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM)), good: true }
     : zones[0] ? { text: '', button: SAY.goTo(areaName(isle, zones[0])), good: true } : { text: `${CARRY_SAYS.none(CARRY_SAYS.another)}.`, button: null, good: false }
 }
+/** Of a place of the island that is in no zone of his, in its metres: land that is for sale is not his yet, and the sea, the lake and the town are not his. */
+export const notHis = (at: { readonly x: number; readonly z: number }): string => (squareIs(squareAt(Math.floor(at.x / SQUARE_M), Math.floor(at.z / SQUARE_M))) === 'land' ? NO_WHY.landYet : NO_WHY.land)
 /** Each zone that takes it by its name, at its arch, in the island's metres. */
 export const farSigns = (isle: Isle, takers: Takers | null): UiModel['signs'] => {
   const ways = waysOn(isle)
@@ -86,13 +88,14 @@ export const farSigns = (isle: Isle, takers: Takers | null): UiModel['signs'] =>
 }
 /**
  * Beside the pointer from over the whole island: what is in the hand, by its head or, of anything else, by its picture and its name on its shelf (`face`); and why it does not go where he points (`over`): a zone
- * that has no room for it, or land that is not his. A hotel was gone from the page at the second turn of the wheel, and over the woods beside his zones nothing said that they were not his (2026-12-29).
+ * that has no room for it, or a place that is not his, in the island's metres. A hotel was gone from the page at the second turn of the wheel, and over the woods beside his zones nothing said that they were not his
+ * (2026-12-29).
  */
-export function farLines(isle: Isle, t: Tool | null, takers: Takers | null, over: HeartId | 'nobody' | null, face: readonly [icon: string, name: string] | null): string[] {
+export function farLines(isle: Isle, t: Tool | null, takers: Takers | null, over: HeartId | { readonly x: number; readonly z: number } | null, face: readonly [icon: string, name: string] | null): string[] {
   const g = goesOf(isle, t), his = g && ('buys' in g ? { species: g.buys, coat: bornCoat(forSale(isle, g.buys)), genes: forSale(isle, g.buys), name: animalName(g.buys) } : g)
   const [icon, name] = his ? [animalHead(his.species, his.coat ?? null, his.genes), his.name] : face ?? []
   if (!icon || !name) return []
-  const no = over === 'nobody' ? NO_WHY.land : takers && over && !takers.zones.includes(over) ? CARRY_SAYS.none(zoneIn(isle, over)) : null
+  const no = over !== null && typeof over === 'object' ? notHis(over) : takers && over && !takers.zones.includes(over) ? CARRY_SAYS.none(zoneIn(isle, over)) : null
   return [`<span class="held">${icon}${esc(name)}</span>`, ...(no ? [`<span class="bad">${esc(no)}</span>`] : [])]
 }
 

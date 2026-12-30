@@ -117,6 +117,8 @@ export const WINDOW_CSS = `
 /* With the news on the bar its foot is higher by that. It stood in style.ts, which this comes after: so it never held, and the alarm lay over Move and Sell (2026-12-29). */
 @container page (max-width:${NARROW}px){[data-win]{--b-foot:${BAR_HIGH + NEWS_HIGH}px}}
 [data-win]:not([data-win=page]){width:${WINDOW.wide}px!important;max-height:min(${WINDOW.high}px,calc(100cqh - var(--b-foot) - 16px))!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden!important}
+/* Of an animal that somebody asks for the card has his row more: as much higher, or "Sell" under it was cut in half. */
+.run-animal[data-win]:has([data-b="send"]){max-height:min(${WINDOW.high + 38}px,calc(100cqh - var(--b-foot) - 16px))!important}
 [data-win]{position:absolute;box-sizing:border-box;border:0!important;border-radius:var(--b-round)!important;box-shadow:var(--b-shade)!important;background:var(--b-paper);color:var(--b-ink);font:500 var(--b-size)/1.3 var(--b-type)!important;z-index:4;animation:b-opens var(--b-comes)}
 [data-win][hidden]{display:none!important}
 [data-win] ${HEAD}{flex:none;display:flex;align-items:center;gap:9px;box-sizing:border-box;height:36px;padding:0 0 0 10px;background:var(--b-head);color:var(--b-head-ink);cursor:grab;touch-action:none}

@@ -12,7 +12,7 @@ import type { Asked } from '../../core/data/breeding.ts'
 import { sendsM, sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, forSale, generationOf, kinOf, ownedOf, staysFor, type Owned } from '../../core/areas/bred.ts'
 import { bestBuyer, type Buyer } from '../../core/areas/buyers.ts'
-import { daysLeft, hadBy, hopeOf, mayChoose, nextStep, towards, type Planned, type Step } from '../../core/areas/goal.ts'
+import { daysLeft, eggFor, hadBy, hopeOf, mayChoose, nextStep, towards, type Planned, type Step } from '../../core/areas/goal.ts'
 import { isHis } from '../../core/areas/dear.ts'
 import { mayPair, restsNow, watcherOf, yardFull, type PairReading } from '../../core/areas/hatchery.ts'
 import { hasLab, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
@@ -155,6 +155,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   let page: Page | null = null, draft: Want | null = null, why: string | null = null, labSeen = false
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
   const sends = createTwice()
+  /** The design whose button opened the laboratory, pinned or not: what is done there is for that one, and back on its page it is as he left it (2026-12-29: "Nothing there spoke of my design"). */
+  let labFor: Want | null = null
   let jar: Asked | null = null, egg: EggAt | null = null, wrote: EggAt | null = null, naming = '', familyOf: SpeciesId | null = null
   const { isle } = on, bred = () => isle().bred
   /** Traits named to him: those met, those of the animal he wants, and those there is a jar of (breeds-2 paid $10M for a belly that shines, and the hatched one's card did not list it). */
@@ -191,7 +193,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     wrote = null
     why = null
     sends.letGo()
-    if (p?.kind === 'book' && p.tab === 'want') { draft = bred().want ?? draft ?? blank(); named = !!bred().want }
+    if (p?.kind === 'book' && p.tab === 'want' && labFor) draft = labFor
+    else if (p?.kind === 'book' && p.tab === 'want') { draft = bred().want ?? draft ?? blank(); named = !!bred().want }
+    if (!(p?.kind === 'book' && p.tab === 'lab')) labFor = null
     if (p) on.sound('ui.card', 0.7)
   }
   /** What the nurse has asked for in the builder, till it is done and the asking gives way; and the island it was last looked at on. */
@@ -329,7 +333,14 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'familyOf': familyOf = d.v as SpeciesId; on.sound('ui.click'); break
       case 'fly': { const at = JSON.parse(d.at!) as Planned['at']; if (at.kind === 'egg') { open({ kind: 'lamp', area: at.area, clutch: at.key }); break } open(null); on.find(at); break }
       case 'buys': open(null); on.buys(d.s as SpeciesId); break
-      case 'toLab': open({ kind: 'book', tab: 'lab' }); jar = [d.t as Trait, d.v as Copy]; break
+      case 'toLab': {
+        labFor = page?.kind === 'book' && page.tab === 'want' ? draft : bred().want
+        open({ kind: 'book', tab: 'lab' })
+        jar = [d.t as Trait, d.v as Copy]
+        const best = labFor && eggFor(labFor, jar, eggsNow())
+        if (best) egg = { area: best.area, clutch: best.clutch.key, egg: best.egg }
+        break
+      }
       case 'nameBreed': {
         const b = breedToName(isle(), HATCHERY.growDays)
         if (!b || !on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || freeBreedName(b.who, bred().breeds) })) break
@@ -429,7 +440,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return labHtml({
       has: hasLab(isle()), jars: [...COPIES.coat.map((copy) => bred().jars.find((j) => j.copy === copy) ?? { trait: 'coat' as const, copy, of: null }), ...bred().jars.filter((j) => j.trait !== 'coat')], jar, eggs, on: at ?? null, wrote: done || null,
       after: at && jar && to && to !== g ? { genes: to, priceM: writeM(at.clutch.species, jar), days: at.clutch.needs + LAB.writeDays, affordable: isle().cashM >= writeM(at.clutch.species, jar) } : null,
-    }, names, picture, on.portraits.curled, bred().want)
+    }, names, picture, on.portraits.curled, labFor ?? bred().want, labFor)
   }
   const familyPage = (): string => {
     const i = isle(), own = ownedOf(i, HATCHERY.growDays), here = new Map(own.map((o) => [o.who, o])), { kin } = bred()
@@ -586,9 +597,12 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         case 'order': {
           const o = bred().orders.find((x) => x.key === h.key)
           const want = o && forHis(isle(), o) ? bred().want : null
-          if (o && h.key === 1) on.say(null, SAY_ORDER.first(ORDER_FROM[o.id]!), 9)
-          // Of each animal he draws the first of those who ask for one like it is spoken of; the others hang on the board.
-          else if (o && want) on.once(`like:${want.name}`, null, SAY_ORDER.like(ORDER_FROM[o.id]!), 9)
+          // Of each animal he draws the first of those who ask for one like it is spoken of; the others hang on the board. A press on the line opens it.
+          const from = o ? ORDER_FROM[o.id]! : null, first = h.key === 1, text = from && (first ? SAY_ORDER.first(from) : want ? SAY_ORDER.like(from) : null)
+          if (text && (first || on.once(`like:${want!.name}`, null, text, 9))) {
+            if (first) on.say(null, text, 9)
+            on.leads(text, () => open({ kind: 'book', tab: 'orders' }))
+          }
           on.sound('ui.card', 0.6)
           return true
         }

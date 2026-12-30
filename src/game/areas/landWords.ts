@@ -32,8 +32,6 @@ export const LAND = {
   needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} plots, one with rock` : `${USE[use].least} plots`),
   squares: (n: number): string => (n === 1 ? '1 plot' : `${n} plots`),
   back: (m: string): string => `Sell +${m}`,
-  /** On a zone he has pressed: the squares it can take are lit. */
-  grows: 'Drag over marked plots.',
   /** In a breeding zone, on the row of a kind that lays only in a larger one. */
   breeds: (n: number): string => `Breeds in zones of ${n}+ plots`,
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */

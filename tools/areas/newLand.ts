@@ -4,11 +4,17 @@
  *   buy   a plot pointed at, drawn over and bought: where the view is then, what lies over it and what it says
  *   hand  every thing of his trays in the hand, zoomed out to the whole island, over a zone and over land that is not his, and down again into another zone: it is in his hand all the while
  *   pull  the riding trail pulled with the button down from the red arch to a place and on to the blue one, and a press beside it, which moves the map
+ *   keys  every window open in turn and one press on a key of the bar, which does what it says; letters typed into the handbook's search
+ *   tray  a tray opens where it began, no heading lies under a button, and a piece taken away says what it brought
+ *   sell  the card of one that somebody asks for, sold to him from there; and the board of buyers under the dinosaur
+ *   move  an animal of his to another zone from its card, and what is said of where it is
+ *   lab   the laboratory opened from a design, for that design and with an egg chosen, and back again
  * A line for each: `ok` or `FAILS` with what the page said.
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { tryAct } from '../../src/core/areas/acts.ts'
+import { penSellsM, tryAct } from '../../src/core/areas/acts.ts'
+import { bestBuyer } from '../../src/core/areas/buyers.ts'
 import { landSays, forSaleNow } from '../../src/core/areas/landActs.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
 import { areaUnder, zonesOn, type Isle } from '../../src/core/areas/state.ts'
@@ -30,7 +36,7 @@ const says = (ok: boolean, what: string): void => { if (!ok) failed++; console.l
 await driveBuild(3000, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   page.on('pageerror', (e) => says(false, `the page threw: ${e.message}`))
-  const step = (s: number): Promise<void> => page.evaluate((n) => { const g = (window as Hooked).__areas!; for (let left = n; left > 0.001;) { const d = Math.min(left, 0.05); g.step(d); left -= d } }, s)
+  const step = (s: number): Promise<void> => page.evaluate((n) => { const g = (window as Hooked).__areas!; for (let left = n; left > 0.001;) { const d = Math.min(left, left > 0.4 ? 0.2 : 0.1); g.step(d); left -= d } }, s)
   const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim().replace(/\s*\n\s*/g, ' / ')).join(' || ').slice(0, 400), q)
   const shot = async (n: string): Promise<void> => { await page.screenshot({ path: join(out, `${n}.jpg`), type: 'jpeg', quality: 80 }); console.log(`      picture ${n}.jpg`) }
   const isle = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__areas!.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_, v) => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells as number[]) : v)) as Isle
@@ -38,7 +44,8 @@ await driveBuild(3000, async (page, url) => {
   const pageOf = (x: number, z: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => (window as Hooked).__areas!.pageOf(a!, b!), [x, z])
   const over = async (p: { x: number; y: number }): Promise<void> => { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3) }
   const click = async (p: { x: number; y: number }): Promise<void> => { await over(p); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.2) }
-  const press = async (sel: string): Promise<boolean> => { const at = await page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.getBoundingClientRect(); return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null }, sel); if (at) await click(at); return at !== null }
+  // A tray and a window come up in the browser's own time: where a button stands is asked once they stand.
+  const press = async (sel: string): Promise<boolean> => { await page.waitForTimeout(350); const at = await page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.getBoundingClientRect(); return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null }, sel); if (at) await click(at); return at !== null }
   const plot = (q: number): Promise<{ x: number; y: number }> => pageOf((colOf(q) + 0.5) * SQUARE_M, (rowOf(q) + 0.5) * SQUARE_M)
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => pageOf(areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M)
   const inHand = (): Promise<string> => words('.ar .tip')
@@ -50,14 +57,14 @@ await driveBuild(3000, async (page, url) => {
     await page.evaluate(() => { (window as Hooked).__areas!.isle() })
   }
 
-  if (wants('buy')) {
+  buy: if (wants('buy')) {
     await open()
     // A plot beside his land, once he can pay a hotel on it.
     const plotFor = (i: Isle): number | undefined => { const his = new Set(zonesOn(i).flatMap((z) => z.squares)); return forSaleNow(i).filter((x) => besides(x).some((n) => his.has(n))).find((x) => { const s = landSays(i, [x]); return s.no === null && s.uses.some((u) => u.use === 'resort' && u.priceM <= i.cashM) }) }
     let was = await isle()
     for (let n = 0; n < 20 && plotFor(was) === undefined; n++) { await page.evaluate(() => { const g = (window as Hooked).__areas!; g.skip(300); if (g.run().escape) g.answer() }); was = await isle() }
     const q = plotFor(was)
-    if (q === undefined) return says(false, `no plot he can pay ($${was.cashM.toFixed(1)}M)`)
+    if (q === undefined) { says(false, `no plot he can pay ($${was.cashM.toFixed(1)}M)`); break buy }
     await step(1)
     await press('.b-sign[data-sign="land"]')
     console.log(`      on the bar: ${await words('.b-tile')}`)
@@ -82,7 +89,16 @@ await driveBuild(3000, async (page, url) => {
     says((await words('.chip.here')) === sign, 'and four seconds later')
     await step(6)
     says((await words('.chip.here')) === '', 'gone after ten')
-    await shot('buy-4-later')
+    // The houses he can build there, under their own name; and, once the hotel manager has asked him, no heading under a button.
+    for (let n = 0; n < 24 && !(await isle()).host; n++) { await page.evaluate(() => { const g = (window as Hooked).__areas!; g.skip(300); if (g.run().escape) g.answer(); g.act({ do: 'host', says: 'no' }) }) }
+    await step(1)
+    await press('.b-sign[data-sign="houses"]')
+    await step(1.4)
+    says(/^Hotel/.test(await words('.ar .tools .tile')) && !/Resort/.test(await words('.ar .tools .tile')), `among the buildings: ${(await words('.ar .tools .tile')).slice(0, 60)}`)
+    const over_ = await page.evaluate(() => { const l = document.querySelector<HTMLElement>('.ar .tools')!, sub = [...l.querySelectorAll<HTMLElement>('.sub')].at(-1), b = l.querySelector<HTMLElement>('.beds button'); if (!sub || !b) return null; const r = document.createRange(); r.selectNodeContents(sub); return { says: sub.innerText, foot: r.getBoundingClientRect().bottom, top: b.getBoundingClientRect().top } })
+    if (over_) says(over_.foot <= over_.top + 1, `"${over_.says}" ends at ${Math.round(over_.foot)}, and the button under it begins at ${Math.round(over_.top)}`)
+    else console.log('      nobody has asked him about the rooms here')
+    await shot('buy-4-houses')
   }
 
   if (wants('hand')) {
@@ -132,10 +148,169 @@ await driveBuild(3000, async (page, url) => {
     }
   }
 
-  if (wants('pull')) {
+  const shown = (sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden'), sel)
+  /** The page of a design, from the babies' list where they are bred. */
+  const design = async (): Promise<void> => {
+    const brood = (await isle()).areas.find((a) => a.brood)
+    if (brood) await page.evaluate((id) => (window as Hooked).__areas!.enter(id as HeartId), brood.id)
+    await step(1.2)
+    await openList(page, 'young', () => step(0.3))
+    await press('.ar .tools [data-b="want"]')
+    await step(0.2)
+  }
+  const free = async (): Promise<void> => { for (let n = 0; n < 5; n++) { await page.keyboard.press('Escape'); await step(0.1) } }
+
+  if (wants('keys')) {
+    await open()
+    // Each window that can stand open, and the keys of the bar: one press does what the key says, whatever stands open.
+    const WINDOWS: readonly (readonly [name: string, open: () => Promise<unknown>, sel: string])[] = [
+      ['the handbook', async () => { await press('[data-b="book:menu"]'); await press('.b-win [data-b="handbook"]'); await page.waitForSelector('.hb', { timeout: 20_000 }) }, '.hb'],
+      ['the inbox', () => press('.b-bar [data-b="book:inbox"]'), '.b-win'],
+      ['the menu', () => press('.b-bar [data-b="book:menu"]'), '.b-win'],
+      ['the land', async () => { await press('.b-sign[data-sign="land"]'); await press('[data-b="tile:squares"]'); await step(1) }, '.land-card'],
+      ['the garden', async () => { await press('.b-sign[data-sign="garden"]'); await step(1.4) }, '.ar .tools'],
+      ['the threats', () => press('.b-bar [data-b="do:threat"]'), '.run-threatens'],
+      ['a design', design, '.breed.book'],
+      ['an animal', async () => { await openList(page, 'animals', () => step(0.2)); await page.evaluate(() => document.querySelector<HTMLElement>('.ar .tools [data-a="find"]')?.click()); await step(1.3) }, '.run-animal'],
+    ]
+    const KEYS: readonly (readonly [name: string, sel: string, does: () => Promise<boolean>])[] = [
+      ['the money', '.b-bar [data-b="book:money"]', async () => (await words('.b-win h2')) === 'Money'],
+      ['Buildings', '.b-sign[data-sign="houses"]', async () => { await step(1.2); return /Hotel/.test(await words('.ar .tools .tile')) }],
+    ]
+    for (const [name, opens, sel] of WINDOWS) for (const [key, at, does] of KEYS) {
+      await free()
+      await opens()
+      await step(0.2)
+      if (!(await shown(sel))) { says(false, `${name} did not open`); await shot(`keys-${name.replaceAll(' ', '-')}`); break }
+      await press(at)
+      await step(0.2)
+      const done = await does(), stays = (sel === '.b-win' ? false : sel === '.ar .tools' ? key !== 'Buildings' && (await shown(sel)) : await shown(sel))
+      says(done && !stays, `with ${name} open one press on ${key} ${done ? 'does it' : 'does not do it'}${stays ? `, and ${name} is still there` : ''}`)
+    }
+    await free()
+    await WINDOWS[0]![1]()
+    await press('.hb input')
+    await page.keyboard.type('fence')
+    says((await page.evaluate(() => document.querySelector<HTMLInputElement>('.hb input')?.value)) === 'fence', `letters typed into the handbook's search stand there; it lists ${(await words('.hb .list')).slice(0, 90)}`)
+    await page.keyboard.press('Escape')
+  }
+
+  if (wants('tray')) {
+    await open()
+    const firstShown = (): Promise<string> => page.evaluate(() => { const l = document.querySelector<HTMLElement>('.ar .tools')!, from = l.getBoundingClientRect().left; return `${Math.round(l.scrollLeft)} ${[...l.querySelectorAll<HTMLElement>('.tile,.dp-tile')].find((t) => t.getBoundingClientRect().left >= from - 1 && !t.classList.contains('half'))?.innerText.split('\n')[0] ?? ''}` })
+    await press('.b-sign[data-sign="garden"]')
+    await step(1.2)
+    const at = await firstShown()
+    await press('.b-more:not(.back)')
+    // It goes along in the browser's own time.
+    for (let n = 0; n < 12 && (await firstShown()) === at; n++) await page.waitForTimeout(600)
+    await page.waitForTimeout(900)
+    await step(0.2)
+    const along = await firstShown()
+    const feeder = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('.ar .tools [data-id="rack"]'); b?.scrollIntoView({ inline: 'center' }); const c = b?.getBoundingClientRect(); return c ? { x: c.left + c.width / 2, y: c.top + c.height / 2 } : null })
+    if (feeder) { await step(0.2); await over(feeder); says((await words('.b-tip')) === 'Hay and leaves', `pointed at, the feeder's tile says "${await words('.b-tip')}"`); await shot('tray-1-feeder') }
+    await press('.b-sign[data-sign="garden"]')
+    await step(0.3)
+    await press('.b-sign[data-sign="garden"]')
+    await step(0.4)
+    says(along !== at && (await firstShown()) === at, `the garden's tray opened at "${at}", went along to "${along}", and opens again at "${await firstShown()}"`)
+    // A topiary set down and taken away again, which costs money here as few of the garden's things do: what the hand says, and what rises.
+    await free()
+    const here = (await isle()).areas[0]!, bare = here.site.kind.findIndex((k, c) => k === 0 && here.site.terrain[c] === 'open' && xOf(c) > 6 && xOf(c) < 24 && yOf(c) > 6 && yOf(c) < 16)
+    await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [here.id, { x: areaSpec(here.id).x + (xOf(bare) + 0.5) * M, z: areaSpec(here.id).z + (yOf(bare) + 0.5) * M, half: 110 }] as const)
+    await step(0.3)
+    await openList(page, 'garden', () => step(0.2))
+    const takes = async (id: string): Promise<void> => { await page.evaluate((x) => document.querySelector<HTMLElement>(`.ar .tools [data-id="${x}"]`)?.click(), id); await step(0.2) }
+    await takes('topiary')
+    const p = await spot(here.id, bare), before = (await isle()).areas[0]!.site.decor?.length ?? 0
+    await click(p)
+    const stood = (await isle()).areas[0]!.site.decor?.length ?? 0
+    await takes('take')
+    await click(p)
+    const now = (await isle()).areas[0]!.site.decor?.length ?? 0, rises = await words('.ar .float')
+    says(stood === before + 1 && now === before && !/Nothing/.test(await inHand()) && /\+\$/.test(rises), `a piece taken away where it was set down (${before}, ${stood}, ${now}): the hand says "${await inHand()}", and "${rises}" rises`)
+    await shot('tray-3-taken')
+    await over({ x: p.x + 160, y: p.y + 60 })
+    says(/Nothing/.test(await inHand()), `farther on it says "${await inHand()}"`)
+  }
+
+  sell: if (wants('sell')) {
+    await open()
+    let now = await isle()
+    const pays = (i: Isle) => i.areas.flatMap((a) => a.site.pens.flatMap((pen) => { const b = bestBuyer(i, a.id, pen.id), ownM = penSellsM(a.site, pen); return b && b.paysM > ownM + 0.05 ? [{ a, pen, b, ownM }] : [] }))
+    for (let n = 0; n < 12 && !pays(now).length; n++) { await page.evaluate(() => { const g = (window as Hooked).__areas!; g.skip(300); if (g.run().escape) g.answer() }); now = await isle() }
+    const [one] = pays(now)
+    if (!one) { says(false, 'nobody asks for any of his'); break sell }
+    await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [one.a.id, { x: areaSpec(one.a.id).x + (xOf(one.pen.corner) + 2) * M, z: areaSpec(one.a.id).z + (yOf(one.pen.corner) + 2) * M, half: 120 }] as const)
+    await step(0.4)
+    await click(await spot(one.a.id, one.pen.corner + W + 1))
+    await step(0.6)
+    const card = await words('.run-animal')
+    says(new RegExp(`Sell to .*\\$${one.b.paysM.toFixed(1)}M.*Sell `).test(card), `${one.pen.name}: his card says "${card.slice(card.indexOf('Move to another'), card.indexOf('Move to another') + 170)}"`)
+    says(/Move to another zone\W+from \$1\.0M/.test(card), 'and "from $1.0M" on the way to another zone')
+    await shot('sell-1-card')
+    await press('.run-animal [data-b="send"]')
+    const asks = await words('.run-animal [data-b="send"]')
+    await press('.run-animal [data-b="send"]')
+    await step(0.3)
+    const gone = await isle()
+    says(!gone.areas.some((a) => a.site.pens.some((x) => x.name === one.pen.name)) && gone.cashM > now.cashM + one.ownM, `two presses ("${asks}") sold him: ${now.cashM.toFixed(1)} to ${gone.cashM.toFixed(1)}; "${await words('.b-news p')}"`)
+    await openList(page, 'animals', () => step(0.2))
+    console.log(`      under the dinosaur: ${await words('.b-pages button')}`)
+    await press('.b-pages [data-b="page:orders"]')
+    await step(0.3)
+    says(/Pays \$/.test(await words('.breed.book')), 'and the buyers open from there')
+    await shot('sell-2-buyers')
+  }
+
+  if (wants('move')) {
+    await open()
+    const now = await isle(), a = now.areas.find((x) => x.site.pens.length > 1)!, pen = a.site.pens[0]!
+    await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [a.id, { x: areaSpec(a.id).x + (xOf(pen.corner) + 2) * M, z: areaSpec(a.id).z + (yOf(pen.corner) + 2) * M, half: 120 }] as const)
+    await step(0.4)
+    await click(await spot(a.id, pen.corner + W + 1))
+    await step(0.6)
+    await press('.run-animal [data-action="crate"]')
+    // The place is looked for while the page draws: as many pictures as that takes.
+    for (let n = 0; n < 60 && !/Best place in|Go to/.test(await words('.ar .just')); n++) await step(0.6)
+    const best = await words('.ar .just')
+    await press('.ar .just [data-a="showRoom"]')
+    for (let n = 0; n < 40 && !(await shown('.chip.does')); n++) await step(0.4)
+    const signs = await words('.chip.here')
+    // Once the map stands.
+    await step(1.6)
+    await press('.chip.does')
+    await step(0.4)
+    const there = (await isle()).areas.find((x) => x.id !== a.id && x.site.pens.some((p) => p.name === pen.name))
+    says(there !== undefined, `${pen.name} from ${a.id}: "${best}", then "${signs}", and he is in ${there?.id ?? 'no other zone'}`)
+    for (let n = 0; n < 12 && !(await words('.b-news p')).includes(pen.name); n++) await step(1)
+    says(new RegExp(`${pen.name} is in `).test(await words('.b-news p')), `the news: "${await words('.b-news p')}"`)
+    await shot('move-1-there')
+  }
+
+  lab: if (wants('lab')) {
+    await open()
+    await design()
+    const now = await isle(), kind = now.areas.flatMap((a) => a.brood?.clutches ?? []).find((c) => c.eggs.some((e) => !e.wrote))?.species
+    if (!kind) { says(false, 'no eggs to add to'); break lab }
+    await press(`[data-b="kind"][data-v="${kind}"]`)
+    // A color nobody of the kind has, so that the way to it goes through the lab.
+    for (const c of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.breed [data-b="tin"][data-side="1"]')].flatMap((b) => b.dataset.v || []))) { await press(`.breed [data-b="tin"][data-side="1"][data-v="${c}"]`); if (await page.locator('.breed [data-b="toLab"]').count()) break }
+    const name = await page.evaluate(() => document.querySelector<HTMLInputElement>('.breed [data-b="wantName"]')?.value ?? '')
+    await shot('lab-1-design')
+    if (!(await press('.breed [data-b="toLab"]'))) { says(false, `the design of a ${kind} leads to no lab: ${(await words('.breed')).slice(0, 200)}`); break lab }
+    await step(0.2)
+    says((await words('.breed .for')).includes(name) && (await page.locator('.breed .lab2 .e.on').count()) === 1, `the lab says for which design ("${await words('.breed .for')}") and has chosen an egg: ${(await words('.breed .turn')).slice(0, 120)}`)
+    await shot('lab-2-lab')
+    await press('.breed .tabs [data-v="want"]')
+    await step(0.2)
+    says((await page.evaluate(() => document.querySelector<HTMLInputElement>('.breed [data-b="wantName"]')?.value ?? '')) === name && (await page.locator('.breed [data-b="toLab"]').count()) > 0, `back on its page it is the design he left, ${name}`)
+  }
+
+  pull: if (wants('pull')) {
     await open()
     const now = await isle(), a = now.areas.find((x) => kindOf(x.id) === 'stables')
-    if (!a) return says(false, 'he has no stables')
+    if (!a) { says(false, 'he has no stables'); break pull }
     const { id } = a, gates = rideGates(a)!, all = Array.from({ length: W * H }, (_, c) => c)
     if (a.ride) await page.evaluate((x) => (window as Hooked).__areas!.act({ do: 'ride', area: x as HeartId, line: null }), id)
     const bare = (await isle()).areas.find((x) => x.id === id)!
@@ -143,7 +318,7 @@ await driveBuild(3000, async (page, url) => {
       const one = rideOn(bare, [gates.out], c), line = one && [gates.out, ...one], two = line && rideOn(bare, line, gates.home)
       return two !== null && two !== undefined && line!.length > 7 && line!.length + two.length < 40 && tryAct(now, { do: 'ride', area: id, line: [...line!, ...two] }).ok
     })
-    if (via === undefined) return says(false, `${id}: the rules know no trail here`)
+    if (via === undefined) { says(false, `${id}: the rules know no trail here`); break pull }
     await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [id, { x: areaSpec(id).x + xOf(gates.out) * M, z: areaSpec(id).z + (yOf(gates.out) + 2) * M, half: 170 }] as const)
     await step(0.4)
     await openList(page, 'rides', () => step(0.3))
