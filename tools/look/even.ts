@@ -393,7 +393,7 @@ try {
       for (let i = 0; i < Number(flag('patience', '60')) && loadavg()[0]! > Number(flag('quiet', '12')); i++) await page.waitForTimeout(10_000)
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: p })
       await page.evaluate((k) => { const w = window as unknown as Watched; w.__three.dots = k; w.__three.again(); w.__evenly?.again() }, k)
-      const from = load(), r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), slowly = (last?.is as { slow?: boolean } | undefined)?.slow === true, due = slowly ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length, first = r.levels.slice(1), rests = last?.at ?? 0
+      const from = load(), r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = 16.7 * (((last?.is as { pace?: number } | undefined)?.pace ?? 0) + 1), late = gaps.filter((g) => g > due * 1.4).length, first = r.levels.slice(1), rests = last?.at ?? 0
       // Pictures of the last twenty seconds, when it has come to rest: how many came when they were due.
       let t = 0
       const end = gaps.filter((g) => { t += g; return t > (seconds - 20) * 1000 }), even = end.filter((g) => g <= due * 1.4).length / Math.max(1, end.length)
@@ -401,7 +401,7 @@ try {
       if (out) appendFileSync(out, `${JSON.stringify({ place: place.name, page: p, card: k, dist, load: from, gaps: gaps.length, late, even, levels: r.levels })}\n`)
     }
     if (does === 'minute') {
-      const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = (last?.is as { slow?: boolean } | undefined)?.slow ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length
+      const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = 16.7 * (((last?.is as { pace?: number } | undefined)?.pace ?? 0) + 1), late = gaps.filter((g) => g > due * 1.4).length
       say(`${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second; late ${late} of ${gaps.length}; the middle ${f(mid(gaps))}, 99th ${f(mid(gaps, 0.99))}, longest ${f(Math.max(...gaps))}; the page ${f(mid(r.busy))}, 99th ${f(mid(r.busy, 0.99))}${last ? `; at rest since ${f(last.at)} s, ${r.levels.length - 1} changes: ${JSON.stringify(last.is)}` : ''}; load ${load()}`)
       const bins = new Map<number, number>()
       for (const v of r.asks) bins.set(Math.round(v), (bins.get(Math.round(v)) ?? 0) + 1)

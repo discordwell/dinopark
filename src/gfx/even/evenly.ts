@@ -51,7 +51,7 @@ const now = (): Even => { let e = all.get(where); if (!e) all.set(where, (e = be
 function told(e: Even): void {
   const was = now()
   all.set(where, e)
-  if (was.page !== e.page || was.card !== e.card || was.slow !== e.slow) { changed = e.clock; redotted ||= was.card !== e.card }
+  if (was.page !== e.page || was.card !== e.card || was.pace !== e.pace) { changed = e.clock; redotted ||= was.card !== e.card }
   if (e.clock - changed < RESTS) return
   const text = JSON.stringify({ of: screenNow(), rest: { ...rest, [where]: restOf(e) } } satisfies Kept)
   if (text === saved) return
@@ -118,5 +118,5 @@ export const evenly = {
   /** Tools only: begins anew, as on a computer that has never had the game. */
   again(): void { all.clear(); rest = {}; last = soon = -1; changed = 0; saved = ''; redotted = true },
   /** Tools only: how it stands. */
-  told: (): { readonly where: Where; readonly page: number; readonly card: number; readonly every: number; readonly slow: boolean } => { const { page, card: c, every, slow } = now(); return { where, page, card: c, every, slow } },
+  told: (): { readonly where: Where; readonly page: number; readonly card: number; readonly every: number; readonly pace: number } => { const { page, card: c, every, pace } = now(); return { where, page, card: c, every, pace } },
 }

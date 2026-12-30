@@ -54,7 +54,7 @@ const rests = (r: ReturnType<typeof played>): void => {
   expect(evenFrom(r, 12), JSON.stringify(r.changes)).toBeGreaterThan(0.93)
 }
 
-describe('thirteen computers, five minutes each in one place', () => {
+describe('fourteen computers, five minutes each in one place', () => {
   it.each<readonly [string, Computer, { readonly page: readonly [number, number]; readonly card: readonly [number, number]; readonly every?: number; readonly by?: number }]>([
     ['a fast one gives up nothing', { page: always(6), card: always(3) }, { page: [0, 0], card: [0, 0], every: 1 }],
     ['a slow page, the card told of: the page alone', { page: always(21), card: always(4), tells: true }, { page: [1, 4], card: [0, 0], every: 1, by: 7 }],
@@ -67,6 +67,7 @@ describe('thirteen computers, five minutes each in one place', () => {
     ['one that jitters, now and then a long one', { page: (s) => (Math.floor(s * 60) % 97 === 0 ? 60 : noisy(7, 4)(s)), card: always(5) }, { page: [0, 0], card: [0, 0], every: 1 }],
     ['one held at thirty whatever is done: everything, at an even thirty', { page: always(5), card: always(4), capped: 33.3 }, { page: [0, 0], card: [0, 0], every: 2 }],
     ['one far too slow for sixty: an even thirty, with what thirty can have', { page: always(45), card: always(30), tells: true }, { page: [1, 4], card: [0, 3], every: 2 }],
+    ['one too slow for thirty as well: an even twenty, with what twenty can have', { page: always(75), card: always(10), tells: true }, { page: [2, 4], card: [0, 0], every: 3, by: 22 }],
     ['a screen of 120 it can follow: all of it', { hertz: 120, page: always(5), card: always(4) }, { page: [0, 0], card: [0, 0], every: 1 }],
     ['a screen of 120 it cannot: every second picture of it, and nothing given up', { hertz: 120, page: always(6), card: always(10.5) }, { page: [0, 0], card: [0, 0], every: 2 }],
   ])('%s', (_, computer, { page, card, every, by }) => {
@@ -114,7 +115,7 @@ describe('as he plays', () => {
     e = interrupted(e, EVEN.comes)
     for (let i = 0; i < 25; i++) e = next(e, { gap: 50, tick: 50, page: 45, card: null })
     for (let i = 0; i < 600; i++) e = next(e, { gap: 1000 / 60, tick: 1000 / 60, page: 6, card: null })
-    expect([e.page, e.card, e.slow]).toEqual([0, 0, false])
+    expect([e.page, e.card, e.pace]).toEqual([0, 0, 0])
   })
   it('begins where it came to rest last time, and stays there', () => {
     const slow: Computer = { page: always(4), card: always(26), tells: true }, first = played(slow, 60), again = played(slow, 60, restOf(first.even))
@@ -125,7 +126,7 @@ describe('as he plays', () => {
     let e = begins(LEVERS)
     for (let i = 0; i < 600; i++) { if (i % 150 === 149) e = interrupted(e); const gap = i % 45 === 20 ? 400 : 1000 / 60; e = next(e, { gap, tick: gap, page: 5, card: null }) }
     expect([e.page, e.card, e.every]).toEqual([0, 0, 1])
-    expect(begins(LEVERS, { page: 99, card: Number.NaN, slow: false })).toMatchObject({ page: 4, card: 0, every: 1 })
+    expect(begins(LEVERS, { page: 99, card: Number.NaN, pace: 7 })).toMatchObject({ page: 4, card: 0, pace: 2 })
   })
   it('does not take a screen for a faster one because a busy browser asks twice at once', () => {
     let e = begins(LEVERS)
@@ -144,6 +145,6 @@ describe('as he plays', () => {
     let e = begins(night)
     for (let i = 0; i < 1200; i++) { const gap = i % 2 ? 1000 / 60 : 2000 / 60; e = next(e, { gap, tick: gap, page: 6, card: 24 }) }
     expect(e.card).toBe(0)
-    expect(e.slow).toBe(true)
+    expect(e.pace).toBe(1)
   })
 })

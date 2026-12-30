@@ -15,7 +15,7 @@ export type Side = 'page' | 'card'
 export type Levers = Readonly<Record<Side, readonly number[]>>
 
 /** What is kept in the browser of where it came to rest. */
-export interface Rest { readonly page: number; readonly card: number; readonly slow: boolean }
+export interface Rest { readonly page: number; readonly card: number; readonly pace: number }
 
 /** `from`: the step it stood at when the trouble began, to go back to; `was`: the one before this. */
 interface Look { readonly side: Side; readonly from: number; readonly was: number; readonly before: number; readonly gap: number; readonly misses: number }
@@ -23,10 +23,12 @@ export interface Even {
   /** Steps given up on each side. */
   readonly page: number
   readonly card: number
-  /** Every how manieth picture of the screen is drawn: 1 but on a screen faster than it can follow, or where 60 a second cannot be had with everything given up, and an even 30 is. */
+  /** Every how manieth picture of the screen is drawn: 1 but on a screen faster than it can follow, or at a slower pace. */
   readonly every: number
-  /** Thirty and not sixty. */
-  readonly slow: boolean
+  /** How many pictures a second it aims at: 0 sixty, 1 thirty, where sixty cannot be had with everything given up, 2 twenty, where thirty cannot. */
+  readonly pace: number
+  /** Seconds in a row in which that was not had and nothing more could be given up. */
+  readonly bad: number
   /** Ms from one picture of the screen to the next, as it is known by now. */
   readonly screen: number
   /** Seconds told of in all; how many of the next pictures count for nothing, and till when at the most; and until when none does. */
@@ -37,10 +39,10 @@ export interface Even {
   readonly seen: readonly Told[]
   /** Seconds in a row with room; and how many each side has to have before it is tried again. */
   readonly ease: number
-  readonly wait: Readonly<Record<Side | 'sixty', number>>
-  /** A step down being looked at; a step up (or back to sixty) that may prove too much. */
+  readonly wait: Readonly<Record<Side | 'pace', number>>
+  /** A step down being looked at; a step up (or back to a quicker pace) that may prove too much. */
   readonly look: Look | null
-  readonly up: { readonly side: Side | 'sixty'; readonly at: number; readonly page: number; readonly card: number } | null
+  readonly up: { readonly side: Side | 'pace'; readonly at: number; readonly page: number; readonly card: number } | null
   /** Until when a side that did not help is left alone, and how long next time. */
   readonly idle: Readonly<Record<Side, number>>
   readonly rest: number
@@ -68,31 +70,33 @@ export const EVEN = {
   blame: 4,
   /** Seconds a side that did not help is left alone, at first. */
   idle: 60,
+  /** The slowest pace, an even twenty; and the seconds thirty has not been had for when it goes there. */
+  slowest: 2, sinks: 4,
   /** Steps on one side that may help nothing before the other is tried; and what counts as help. */
   misses: 2, helps: 0.04,
 } as const
 
 /** As it begins: at what this browser came to rest at last time, or with everything. */
 export const begins = (levers: Levers, rest: Rest | null = null): Even => {
-  const step = (side: Side): number => Math.max(0, Math.min(levers[side].length - 1, Math.round(rest?.[side] ?? 0) || 0)), slow = rest?.slow === true
-  return { page: step('page'), card: step('card'), every: slow ? 2 : 1, slow, screen: EVEN.aim, clock: 0, skip: EVEN.settle, skips: EVEN.settles, deaf: EVEN.opens, seen: [], ease: 0, wait: { page: EVEN.ease, card: EVEN.ease, sixty: EVEN.ease }, look: null, up: null, idle: { page: 0, card: 0 }, rest: EVEN.idle, levers }
+  const step = (side: Side): number => Math.max(0, Math.min(levers[side].length - 1, Math.round(rest?.[side] ?? 0) || 0)), pace = Math.max(0, Math.min(EVEN.slowest, Math.round(rest?.pace ?? 0) || 0))
+  return { page: step('page'), card: step('card'), every: pace + 1, pace, bad: 0, screen: EVEN.aim, clock: 0, skip: EVEN.settle, skips: EVEN.settles, deaf: EVEN.opens, seen: [], ease: 0, wait: { page: EVEN.ease, card: EVEN.ease, pace: EVEN.ease }, look: null, up: null, idle: { page: 0, card: 0 }, rest: EVEN.idle, levers }
 }
-export const restOf = ({ page, card, slow }: Even): Rest => ({ page, card, slow })
+export const restOf = ({ page, card, pace }: Even): Rest => ({ page, card, pace })
 
 /** Something happened that says nothing of this computer: a tab he left, a cut, a part being fetched; and for so many seconds nothing does. */
 export const interrupted = (e: Even, seconds = 0): Even => ({ ...e, seen: [], skip: EVEN.settle, skips: e.clock + EVEN.settles, deaf: Math.max(e.deaf, e.clock + seconds) })
 
 const upTo = (all: readonly number[], share: number): number => { const s = [...all].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * share))]! }
 const mean = (all: readonly number[]): number => all.reduce((n, v) => n + v, 0) / all.length
-/** How many of the screen's pictures make one of ours: as many as still give sixty a second, or thirty. */
-const everyOf = (screen: number, slow: boolean): number => Math.max(1, Math.floor(((slow ? 2 : 1) * EVEN.aim) / screen + 0.15))
+/** How many of the screen's pictures make one of ours: as many as still give sixty a second, or thirty, or twenty. */
+const everyOf = (screen: number, pace: number): number => Math.max(1, Math.floor(((pace + 1) * EVEN.aim) / screen + 0.15))
 
 interface Window { readonly due: number; readonly late: number; readonly gap: number; readonly page: number; readonly card: number | null }
 function judged(e: Even, seen: readonly Told[]): Window {
   // The longest of them counts for nothing: one long picture alone is no trouble.
   const longest = seen.reduce((k, t, i) => (t.gap > seen[k]!.gap ? i : k), 0), all = seen.filter((_, i) => i !== longest), cards = all.flatMap((t) => (t.card === null ? [] : [t.card]))
   // On a screen faster than sixty it is even or it is not; for sixty alone something is given up.
-  const own = e.every * e.screen, due = e.every < everyOf(e.screen, e.slow) ? own : Math.max(own, (e.slow ? 2 : 1) * EVEN.aim)
+  const own = e.every * e.screen, due = e.every < everyOf(e.screen, e.pace) ? own : Math.max(own, (e.pace + 1) * EVEN.aim)
   return { due, late: all.filter((t) => t.gap > due * EVEN.late).length / all.length, gap: mean(all.map((t) => t.gap)), page: upTo(all.map((t) => t.page), 0.75), card: cards.length * 2 > all.length ? upTo(cards, 0.75) : null }
 }
 
@@ -124,11 +128,12 @@ const gives = (e: Even, w: Window, side: Side, misses = 0): Even => {
   const cost = costOf(w, side)
   return settled(e, { [side]: goesTo(e, side, cost, w.due), look: { side, from: misses && e.look ? e.look.from : e[side], was: e[side], before: cost, gap: w.gap, misses }, up: null })
 }
-/** Everything has been tried: an even thirty, or, where it is that already whatever is done, everything back and no more tried for a while. */
-function atRest(e: Even, w: Window, from: Pick<Even, 'page' | 'card'>): Even {
-  const idle = { page: e.clock + e.rest, card: e.clock + e.rest }, rest = Math.min(EVEN.longest, e.rest * 2)
-  if (e.slow) return settled(e, { look: null, up: null, idle, rest })
-  return settled(e, { ...from, slow: true, every: everyOf(e.screen, true), look: null, up: null, idle: { page: 0, card: 0 }, wait: { ...e.wait, sixty: w.page < e.screen ? e.wait.sixty : e.wait.sixty * 2 }, rest })
+/** Everything has been tried: an even thirty; and where that is not had for some seconds either, an even twenty. Below that nothing more is tried for a while. */
+function atRest(e: Even, w: Window, long: number, from: Pick<Even, 'page' | 'card'>): Even {
+  const rest = Math.min(EVEN.longest, e.rest * 2), bad = e.bad + long
+  if (e.pace === EVEN.slowest) return settled(e, { look: null, up: null, idle: { page: e.clock + e.rest, card: e.clock + e.rest }, rest })
+  if (e.pace > 0 && bad < EVEN.sinks) return { ...e, ...from, look: null, up: null, bad }
+  return settled(e, { ...from, pace: e.pace + 1, every: everyOf(e.screen, e.pace + 1), bad: 0, look: null, up: null, idle: { page: 0, card: 0 }, wait: { ...e.wait, pace: w.page < w.due ? e.wait.pace : e.wait.pace * 2 }, rest })
 }
 
 /** How fast the screen is: faster than was thought where a good part of the times it asked lie close together at less. Some alone say nothing: after a long picture a browser may ask again at once. */
@@ -150,28 +155,28 @@ export function next(was: Even, told: Told): Even {
 function decided(e: Even, w: Window, long: number): Even {
   if (w.late <= EVEN.trouble) return eased(e, w, long)
   // A screen faster than sixty that is not followed evenly: nothing is given up for that, every second of its pictures is drawn.
-  if (e.every < everyOf(e.screen, e.slow)) return settled(e, { every: everyOf(e.screen, e.slow), look: null })
+  if (e.every < everyOf(e.screen, e.pace)) return settled(e, { every: everyOf(e.screen, e.pace), look: null })
   if (e.up && e.clock - e.up.at < EVEN.blame) {
     const { side, page, card } = e.up, wait = { ...e.wait, [side]: Math.min(EVEN.longest, e.wait[side] * 2) }
-    return side === 'sixty' ? settled(e, { page, card, slow: true, every: everyOf(e.screen, true), wait, up: null }) : settled(e, { page, card, wait, up: null })
+    return side === 'pace' ? settled(e, { page, card, pace: e.pace + 1, every: everyOf(e.screen, e.pace + 1), wait, up: null }) : settled(e, { page, card, wait, up: null })
   }
   if (e.look) {
     const { side, before, gap, from, misses } = e.look, helped = w.gap < gap * (1 - EVEN.helps) || (before > w.due * EVEN.early && costOf(w, side) < before * (1 - EVEN.helps))
     // It helped, and not enough: on with whichever is late now. Time won by a side that was done early is no help.
     if (helped) {
       const taught = learnt(e, w), now = sideOf(w), then = [now, other(now)].find((s) => may(e, w, s))
-      return then ? gives(taught, w, then) : atRest(taught, w, { page: e.page, card: e.card })
+      return then ? gives(taught, w, then) : atRest(taught, w, long, { page: e.page, card: e.card })
     }
     if (misses + 1 < EVEN.misses && !lowest(e, side)) return gives(e, w, side, misses + 1)
     // It did not: back with it, and the other side.
     const back: Even = { ...e, [side]: from, idle: { ...e.idle, [side]: e.clock + e.rest } }
     if (may(back, w, other(side))) return gives(back, w, other(side))
-    return atRest(back, w, { page: back.page, card: back.card })
+    return atRest(back, w, long, { page: back.page, card: back.card })
   }
   const side = [sideOf(w), other(sideOf(w))].find((s) => may(e, w, s))
   if (side) return gives(e, w, side)
   // Whatever could be done has been, not long ago.
-  return e.idle.page > e.clock && e.idle.card > e.clock ? e : atRest(e, w, { page: e.page, card: e.card })
+  return e.idle.page > e.clock && e.idle.card > e.clock ? e : atRest(e, w, long, { page: e.page, card: e.card })
 }
 
 /** What a step was seen to leave of the work, taken half as it was guessed and half as it was seen; nothing where the card's time is not told, for the gap between two pictures is not all of it its. */
@@ -187,12 +192,12 @@ function eased(was: Even, w: Window, long: number): Even {
   const e = learnt(was, w)
   /** What a side would take with one step given back; nothing is known of a card that is not told of. */
   const fits = (s: Side): boolean => { const cost = s === 'page' ? w.page : w.card; return e[s] > 0 && (cost === null || (cost * e.levers[s][e[s] - 1]!) / e.levers[s][e[s]]! <= w.due * EVEN.room) }
-  const sixty = e.slow && w.page <= EVEN.aim * EVEN.room && (w.card === null || w.card <= EVEN.aim * EVEN.room), back = (['page', 'card'] as const).filter(fits)
+  const quicker = e.pace * EVEN.aim * EVEN.room, faster = e.pace > 0 && w.page <= quicker && (w.card === null || w.card <= quicker), back = (['page', 'card'] as const).filter(fits)
   // Ease is seconds in which there was room for something, one after the other.
-  const ease = w.late <= EVEN.well && (sixty || back.length) ? e.ease + long : 0, on: Even = { ...e, ease, look: null, up: e.up && e.clock - e.up.at < EVEN.blame ? e.up : null }
-  const to = (side: Side | 'sixty', what: Partial<Even>): Even => settled(on, { ...what, up: { side, at: e.clock, page: e.page, card: e.card } })
-  // Back to sixty first, where what stands now would go into it.
-  if (sixty && ease >= e.wait.sixty) return to('sixty', { slow: false, every: everyOf(e.screen, false) })
+  const ease = w.late <= EVEN.well && (faster || back.length) ? e.ease + long : 0, on: Even = { ...e, ease, bad: 0, look: null, up: e.up && e.clock - e.up.at < EVEN.blame ? e.up : null }
+  const to = (side: Side | 'pace', what: Partial<Even>): Even => settled(on, { ...what, up: { side, at: e.clock, page: e.page, card: e.card } })
+  // Back to the quicker pace first, where what stands now would go into it.
+  if (faster && ease >= e.wait.pace) return to('pace', { pace: e.pace - 1, every: everyOf(e.screen, e.pace - 1) })
   // Then the side that stands lower.
   const side = back.filter((s) => ease >= e.wait[s]).sort((a, b) => e[b] / e.levers[b].length - e[a] / e.levers[a].length)[0]
   return side ? to(side, { [side]: e[side] - 1 }) : on
