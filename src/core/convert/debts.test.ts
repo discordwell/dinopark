@@ -10,10 +10,10 @@ import { CONVERSION } from './table.ts'
 const DEBTS: Readonly<Record<string, string>> = {
   'garden.*, its height: anew': 'the one ground',
   'coaster, its posts: anew': 'what is left out',
-  'crag: missing': 'what is left out, 4 and 1',
+  'crag: missing': 'what is left out, 2 and 1',
   'net: missing': 'what is left out',
   'lamp: missing': 'the staff ways, 4 and 1',
-  'beside: missing': 'the staff ways, 13 and 0.12',
+  'beside: missing': 'the staff ways, 12 and 0.09',
   'tree: missing': 'the staff ways, 26 and 0.25',
   'tree beside a walk: missing': 'the staff ways, 26 and 0.25',
   'tree by a staff way: missing': 'the staff ways',
@@ -22,7 +22,7 @@ const DEBTS: Readonly<Record<string, string>> = {
   'walk, its height: anew': 'the one ground',
   'walk, its flowers: missing': 'the flowers',
   'staff: anew': 'the staff ways',
-  'keepersDoor: missing': 'the staff ways, 6 and 0.43',
+  'keepersDoor: missing': 'the staff ways, 4 and 1',
   'keepersDoor: moved': 'the staff ways, 5 and 0.84',
   'pen, its fence: anew': 'the pens',
   'pen, its inside: anew': 'the pens',
@@ -42,7 +42,7 @@ const DEBTS: Readonly<Record<string, string>> = {
   'range, its platform: missing': 'what is left out',
   'crate: missing': 'what is left out',
   'river: anew': 'the one ground',
-  'river: missing': 'the one ground, 7 and 1',
+  'river: missing': 'the one ground, 7 and 0.78',
   'ridge: anew': 'the one ground',
 }
 
