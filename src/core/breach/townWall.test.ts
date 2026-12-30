@@ -16,7 +16,9 @@ import { oneNight } from '../testing/oneNight.ts'
 import { furnished } from '../testing/ownZoo.ts'
 import { builtWayPark } from '../testing/wayParks.ts'
 import { forward, scale, add, type Vec2 } from '../geom/vec2.ts'
+import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { withOneNight } from './oneNight.ts'
+import { roadWalls } from './townWall.ts'
 
 const nights: readonly (readonly [string, () => BreachAct])[] = [
   ...(['compact', 'sprawling', 'exposed'] as const).map((name) => [name, () => oneNight(name)] as const),
@@ -25,6 +27,18 @@ const nights: readonly (readonly [string, () => BreachAct])[] = [
   // Where the wall went up over a bank one had ducked under it.
   ['the landing of island 7', () => withOneNight(atTheDoor(cutArea(playIsle(7, landingZoo(7), 'sensible', 22).isle, 'landing')!.act))],
 ]
+
+// On 3 roads of 1332 the way he had come out by lay in the town's line, and its gate stood walled up behind him (2026-12-29).
+it('on a road the town’s wall runs on to both sides and stands across no other gate; on one begun before that, as it did', () => {
+  const ground = { min: { x: 96, z: 0 }, max: { x: 624, z: 480 } }, town = { at: { x: 300, z: 40 }, yaw: 0, to: 'town' as const }, came = { at: { x: 470, z: 41 }, yaw: Math.PI / 2, to: null }
+  const all = roadWalls([came, town], ground, true), now = roadWalls([came, town], ground), off = (c: Collider, p: Vec2): number => signedDistance(c.shape, p).distance
+  expect(all.some((c) => off(c, came.at) < 1)).toBe(true)
+  expect(now.filter((c) => off(c, came.at) < 11)).toEqual([])
+  // The others stand as they stood, by the same names.
+  expect(now).toEqual(all.filter((c) => now.some((x) => x.id === c.id)))
+  expect(all.length - now.length).toBeLessThan(9)
+  expect(roadWalls([town], ground)).toEqual(roadWalls([town], ground, true))
+})
 
 describe.each(nights)('%s', (_, lay) => {
   const { level } = lay()

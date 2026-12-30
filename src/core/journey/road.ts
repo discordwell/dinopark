@@ -81,7 +81,7 @@ const HUT_ROUND: readonly Vec2[] = [{ x: 0, z: 0 }, ...Array.from({ length: 8 },
  * with its door shut in (island 861, 2026-12-29).
  */
 export function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
-  const out: SiteCell[] = [], land = spec.laidBy === undefined && spec.byChance !== true ? landBefore(spec, lies) : undefined
+  const out: SiteCell[] = [], land = (spec.laidBy ?? 4) === 4 && spec.byChance !== true ? landBefore(spec, lies) : undefined
   const open = (at: Vec2): boolean => land === undefined || HUT_ROUND.every((o) => land(add(at, o)) > 0)
   lies.lines.forEach((line, arm) => {
     const share = ROAD_LIFE.hut.at[arm % ROAD_LIFE.hut.at.length]!
@@ -246,7 +246,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: big?.species ?? 'tyrannosaurus', small: 'gallimimus' } },
     way, heights: true, land, road, lie: jeeps.lie,
   }
-  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...roadWalls(lies.ends, ROAD_GROUND), ...landColliders(bare, land), ...(open === null ? [] : fieldBodies(land, open.field))] } }
+  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...roadWalls(lies.ends, ROAD_GROUND, spec.laidBy !== undefined || spec.byChance === true),...landColliders(bare, land), ...(open === null ? [] : fieldBodies(land, open.field))] } }
   const tall = withHeights(solid, park, from.risk)
   const strayed = withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park)
   // R375: no large one, its own or one that got away, has its ground nearer than that to a hut's door: he goes to the huts since each has something for him (walked over the same 92 roads: no bite of theirs
