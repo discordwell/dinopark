@@ -179,7 +179,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   const fresh = { ...laid, player: begins(level, laid.player) }
   const out = act.journey?.through !== undefined
   // 553 (playtest far-11, 2026-12-27): whoever had a lid up and looked out from under it is under it still, where that pen's hatch is still there; he had stood at the ladder's foot, in the dark, each time a new version opened his night.
-  const p = was.rooms?.peek, lid = p === undefined ? undefined : level.rooms?.[p.zone]?.hatches[p.hatch], peek = p !== undefined && lid !== undefined && lid.pen === was.player.underground && distance(lid.at, was.player.at) < 1 ? p : undefined
+  const p = was.rooms?.peek, lid = p === undefined ? undefined : level.rooms?.[p.zone]?.pens[p.hatch], peek = p !== undefined && lid !== undefined && lid.pen === was.player.underground && distance(lid.at, was.player.at) < 1 ? p : undefined
   const you = standing(level, was.player, fresh.player, out), player = peek !== undefined ? { ...you, at: lid!.at, underground: lid!.pen, inside: null } : goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
   const actors = fresh.actors.map((a): Actor => {
     const then = was.actors[a.id]
@@ -193,7 +193,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     const z = rooms?.zones[i]
     // A pen's animals that had got up are back in it, and up; the ground they walk is today's. No door is bolted: it may be the last way out there is on it.
     const { bolted: _b, ...z_ } = z ?? f
-    return z ? { ...z_, wheels: byPlace(z.wheels, f.wheels), hatches: byPlace(z.hatches, f.hatches), gates: byPlace(z.gates, f.gates), stirred: byPlace(z.stirred, f.stirred), risen: f.risen.map((r, k) => (level.rooms![i]!.hatches[k]!.keeps === undefined ? null : z.risen[k] ?? r)) } : f
+    return z ? { ...z_, wheels: byPlace(z.wheels, f.wheels), hatches: byPlace(z.pens, f.pens), gates: byPlace(z.gates, f.gates), stirred: byPlace(z.stirred, f.stirred), risen: f.risen.map((r, k) => (level.rooms![i]!.pens[k]!.keeps === undefined ? null : z.risen[k] ?? r)) } : f
   })
   const { move: _move, peek: _peek, acts: _acts, last, ...kept } = rooms ?? { zones: [] }
   const snapshot = (s: BreachSnapshot): BreachSnapshot => ({ ...s, ...lives, ...jobs, player: standing(level, s.player, fresh.player, out) })

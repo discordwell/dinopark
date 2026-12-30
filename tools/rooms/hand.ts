@@ -83,7 +83,7 @@ const point = (s: string): Vec2 => {
 }
 const hatchOf = (s: string) => {
   const [z, h] = s.split('.').map(Number)
-  return { room: rooms[z!]!, h: rooms[z!]!.hatches[h!]! }
+  return { room: rooms[z!]!, h: rooms[z!]!.pens[h!]! }
 }
 /** Which way something lies, in degrees off straight ahead: right is plus. */
 const side = (at: Vec2, yaw: number, to: Vec2): string => `${Math.round((-wrap(yawTo(at, to) - yaw) * 180) / Math.PI)}deg`

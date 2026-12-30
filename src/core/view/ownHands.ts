@@ -29,7 +29,7 @@ import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
 import { asksToBind, heartUp } from '../breach/aid.ts'
 import { leansOn } from '../breach/leansOn.ts'
-import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
+import { armWants, usableOf, zoneOfWay } from '../breach/usable.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
 import { tornWires } from './hubView.ts'
@@ -302,7 +302,7 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   if (hands === null) return view
   const { keycaps: _keys, foldedMap: _fold, mends: _mends, jobLights: _lights, ...rest } = view
   const taken = act.breach.hands!.taken
-  const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfPen(level, breach.player.underground) : undefined
+  const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfWay(level, breach.player.underground) : undefined
   const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
     key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'treats' ? REVOLVER.chambers + 4 : r.what === 'lamp' ? REVOLVER.chambers + (r.on === undefined ? 3 : 5) : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))

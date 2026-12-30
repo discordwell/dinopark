@@ -77,7 +77,7 @@ const midOf = (level: BreachLevel, gun: Spot, pen: Bounds | null): Spot => { con
 
 /** The keeper's gate of a pen that is shut, when he fired from inside it: by that he comes out. */
 function gateOf(level: BreachLevel, at: Vec2): Vec2 | null {
-  for (const r of level.rooms ?? []) for (const h of r.hatches) if (h.fence === 'whole' && h.hold !== 'out' && within(at, penGround(level, h)) && distance(h.gate.outside, at) <= G.gateMetres) return h.gate.outside
+  for (const r of level.rooms ?? []) for (const h of r.pens) if (h.fence === 'whole' && h.hold !== 'out' && within(at, penGround(level, h)) && distance(h.gate.outside, at) <= G.gateMetres) return h.gate.outside
   return null
 }
 

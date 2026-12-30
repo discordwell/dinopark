@@ -67,7 +67,7 @@ function ofArea(isle: Isle, j: Journey, act: BreachAct): Found[] {
   for (const d of differencesOf(zone, act)) { const t = zone.things.get(d.of)!, what = WAYS[t.kind]; if (what !== undefined && d.how === 'missing' && d.part !== 'flowers') out.push({ what, at: t.at, why: `${d.of} ${d.part ?? ''} missing` }) }
   for (const d of unnamed(zone, act)) out.push({ what: 'unnamed', at: zone.things.get(d.of)!.at, why: `${d.of} ${d.part ?? ''} ${d.how}` })
   out.push(...gates(act))
-  for (const h of (level.rooms ?? []).flatMap((r) => r.hatches)) if (h.fence === 'whole') for (const [side, p] of [['outside', h.gate.outside], ['inside', h.gate.inside]] as const) {
+  for (const h of (level.rooms ?? []).flatMap((r) => r.pens)) if (h.fence === 'whole') for (const [side, p] of [['outside', h.gate.outside], ['inside', h.gate.inside]] as const) {
     // The lodge's cold room is gone into on hands and knees, from under the house (data/houses/hearts/safari.ts).
     const by = standing(level, p, PLAYER.radius, h.stall === undefined ? HEIGHTS.you.stand : HEIGHTS.you.crouch).filter((id) => /^(built|line|way:wall|seen:built)/.test(id))
     if (by.length > 0) out.push({ what: 'door', at: p, why: `pen ${h.pen}${h.stall === undefined ? '' : ', a stall of the house'}, ${side}: ${by.join(', ')}; ${(['in', 'out'] as const).map((way) => (distance(throughKeepers(act, h, way).act.breach.player.at, way === 'in' ? h.gate.inside : h.gate.outside) < 0.6 ? `goes ${way}` : `does NOT go ${way}`)).join(', ')}` })

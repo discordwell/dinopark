@@ -39,7 +39,7 @@ describe.each(nights)('the survey of $name', ({ park, night, paper }) => {
   })
 
   it('shows every hatch the night has', () => {
-    const hatches = night.level.rooms!.flatMap((r) => r.hatches)
+    const hatches = night.level.rooms!.flatMap((r) => r.pens)
     expect(hatches.length).toBeGreaterThan(0)
     expect(paper.pens.filter((p) => p.hatch !== null).map((p) => [p.id, p.hatch])).toEqual(expect.arrayContaining(hatches.map((h) => [h.pen, h.at])))
   })

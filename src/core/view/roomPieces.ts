@@ -10,7 +10,7 @@
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import type { RoomHatch, RoomLevel, ZoneHatch } from '../../contract/room.ts'
+import type { HallWay, RoomLevel, HallWay } from '../../contract/room.ts'
 import type { EntityView, NameSpot, Vec3 } from '../../contract/view.ts'
 import { hasDinner, leftAt } from '../breach/dinnerAt.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
@@ -59,7 +59,7 @@ export const FLOOR_Y = -ROOM.floorDepthMetres
 export const PLATES: readonly SpeciesId[] = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus']
 
 /** The animal of a hatch's pen as its plate's index. */
-export function plateOf(level: Pick<BreachLevel, 'animals'>, h: RoomHatch): number {
+export function plateOf(level: Pick<BreachLevel, 'animals'>, h: HallWay): number {
   const species = level.animals.find((a) => a.pen === h.pen)?.species
   return Math.max(0, species === undefined ? 0 : PLATES.indexOf(species))
 }
@@ -81,7 +81,7 @@ interface Leg {
 }
 
 /** A hatch's tunnel as its straight pieces (tunnelLegs): one, or two about its bend. */
-function legsOf(h: RoomHatch): readonly Leg[] {
+function legsOf(h: HallWay): readonly Leg[] {
   return tunnelLegs(h).map(([a, b]) => {
     const run = { x: b.x - a.x, z: b.z - a.z }
     const length = exact.hypot2(run.x, run.z)
@@ -102,7 +102,7 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
     if (f.kind === 'own') out.push(entity(`${key}:own:${i}`, 'keeper.own.piece', at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: 10 * hall! + f.own! }))
     else if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: f.kind === 'board' || f.kind === 'chest' ? 0 : dress }))
   })
-  room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`, i, room.hall !== undefined)))
+  room.ways.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`, i, room.hall !== undefined)))
   return out
 }
 
@@ -119,19 +119,19 @@ export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, k
     const facing = facingAlong(f.front)
     if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), ...(sling ?? { clip: 'idle' as const, clipTime: seconds % 2.5 }) })]
     if (f.kind !== 'board') return []
-    const u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(room.hatches.length)
-    return room.hatches.map((h, i) => {
-      const at = on(f.at, u, (i - (room.hatches.length - 1) / 2) * TAG.apart * size)
+    const u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(room.ways.length)
+    return room.ways.map((h, i) => {
+      const at = on(f.at, u, (i - (room.ways.length - 1) / 2) * TAG.apart * size)
       return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) || (h.pen as number) === home ? 'dead' : 'on' })
     })
   })
 }
 
 /** Whether what is kept at a hatch is there, as its keepers' board and its door's lamp have it. */
-const atHome = (h: RoomHatch): boolean => h.hold !== 'out'
+const atHome = (h: HallWay): boolean => h.hold !== 'out'
 
 /** What the map prints where a hatch comes up: the pen's name and its kind, or the house it lies in (far-4, 95: "the barn has no name"). */
-export function doorWords(level: BreachLevel, h: Pick<ZoneHatch, 'pen' | 'at' | 'whose'>): { readonly name: string; readonly kind: string | null } {
+export function doorWords(level: BreachLevel, h: Pick<HallWay, 'pen' | 'at' | 'whose'>): { readonly name: string; readonly kind: string | null } {
   const house = level.paper?.houses.find((x) => x.hatch !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
   const species = level.animals.find((a) => a.pen === h.pen)?.species, kind = species === undefined ? null : SPECIES[species].name
   const name = house?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
@@ -142,7 +142,7 @@ export function doorWords(level: BreachLevel, h: Pick<ZoneHatch, 'pen' | 'at' | 
 
 /** The doors of a room, each as far up as `up` says (RoomsNight.doors); the one that is `bolted` with its lamp red. */
 export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', bolted?: number, plates?: readonly number[]): EntityView[] {
-  return room.hatches.map((h, i) => {
+  return room.ways.map((h, i) => {
     const { dir } = legsOf(h)[0]!
     if (h.own !== undefined) return entity(`${key}:door:${i}`, 'keeper.way.door', at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: mouthVariant(h), clip: 'open', clipTime: up?.[i] ?? 0 })
     return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'hold', clipTime: plates![i]! }) })
@@ -166,7 +166,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       const f = facing + turn, [c, s] = [exact.cos(f), exact.sin(f)]
       spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height, ...(door === undefined ? {} : { door }) })
     }
-    const pens = new Map(room.hatches.map((h) => [h.pen as number, h]))
+    const pens = new Map(room.ways.map((h) => [h.pen as number, h]))
     /** The animal whose door it is: a stall's own, not the one that sleeps in it tonight. */
     const beast = (pen: number, e: EntityView, [x, y, z, side]: readonly [number, number, number, number], turn = 0, lit = true): void => {
       hang(pens.get(pen)!.whose?.pen ?? pen, e.at, e.facing, turn === Math.PI ? x : e.asset === ART.tunnel ? -x : x, y, z, side, side, turn)
@@ -207,12 +207,12 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
 /** The room's walls in bays, open where a tunnel comes in. */
 function walls(room: RoomLevel, key: string, dress: number, asset: AssetName = ART.wall): EntityView[] {
   const out: EntityView[] = []
-  const dirs = room.hatches.map((h) => legsOf(h)[0]!.dir)
+  const dirs = room.ways.map((h) => legsOf(h)[0]!.dir)
   for (const s of sidesOf(room)) {
     const middle = on(room.room.at, s.o, s.reach)
     // Along the wall to its right as you face it from inside.
     const u = rightOf(s.o)
-    const mouths = room.hatches.flatMap((h, i) => (dirs[i]!.x * s.o.x + dirs[i]!.z * s.o.z > 0.7 ? [(h.mouth.x - middle.x) * u.x + (h.mouth.z - middle.z) * u.z] : []))
+    const mouths = room.ways.flatMap((h, i) => (dirs[i]!.x * s.o.x + dirs[i]!.z * s.o.z > 0.7 ? [(h.mouth.x - middle.x) * u.x + (h.mouth.z - middle.z) * u.z] : []))
     // The bay stands in the wall's place with its own glass.
     const gaps = [...mouths.map((at): [number, number] => [at - ROOM_ART.tunnel.wide / 2, at + ROOM_ART.tunnel.wide / 2]), ...furnitureOf(room).filter((f) => f.kind === 'bay' && f.wall === s.name).map((f): [number, number] => [f.from, f.to])].sort((a, b) => a[0] - b[0])
     let from = -s.long
@@ -250,18 +250,18 @@ function bayMetres(legs: readonly Leg[], n: number): number {
  * What stands along each hatch's tunnel and along no other of its zone, by the number of its bay from the room: the piece of keeper.along. Nearest the pen what is
  * given to the animal over it, or what that left; nearer the room the keepers' own things, each once in a park while there are any left.
  */
-const alongMemo = new WeakMap<object, ReadonlyMap<RoomHatch, ReadonlyMap<number, number>>>()
-export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals' | 'bigOne'>): ReadonlyMap<RoomHatch, ReadonlyMap<number, number>> {
+const alongMemo = new WeakMap<object, ReadonlyMap<HallWay, ReadonlyMap<number, number>>>()
+export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals' | 'bigOne'>): ReadonlyMap<HallWay, ReadonlyMap<number, number>> {
   const { rooms } = level
   if (rooms === undefined) return new Map()
   let all = alongMemo.get(rooms)
   if (all !== undefined) return all
   const { animals, keepers, apartMetres } = ROOM_ART.along
   const used = new Array<number>(animals + keepers).fill(0)
-  const laid = new Map<RoomHatch, Map<number, number>>()
+  const laid = new Map<HallWay, Map<number, number>>()
   for (const room of rooms) {
     const here = new Set<number>()
-    const slots = room.hatches.map((h) => {
+    const slots = room.ways.map((h) => {
       const legs = legsOf(h)
       const bays = legs.reduce((n, _, k) => n + stretchOf(legs, k).bays, 0)
       const things = bays < 3 ? 0 : Math.max(1, Math.floor((bays * ROOM_ART.tunnel.bay) / apartMetres))
@@ -271,28 +271,28 @@ export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals' | 'bigOne'>
     })
     const lay = (i: number, piece: number): void => {
       const bay = slots[i]!.pop()!
-      laid.get(room.hatches[i]!)!.set(bay, piece)
+      laid.get(room.ways[i]!)!.set(bay, piece)
       here.add(piece)
       used[piece]!++
     }
     const least = (from: readonly number[]): number | undefined => from.filter((p) => !here.has(p)).sort((a, b) => used[a]! - used[b]! || a - b)[0]
-    const his = (i: number): readonly number[] => { const p = plateOf(level, room.hatches[i]!); return hasDinner(level, room, room.hatches[i]!) ? [2 * p + 1] : [2 * p, 2 * p + 1] }
+    const his = (i: number): readonly number[] => { const p = plateOf(level, room.ways[i]!); return hasDinner(level, room, room.ways[i]!) ? [2 * p + 1] : [2 * p, 2 * p + 1] }
     // One of its own animal's for each first, then a second where there is room for it, then the keepers'.
-    for (const again of [false, true]) room.hatches.forEach((_, i) => {
+    for (const again of [false, true]) room.ways.forEach((_, i) => {
       const piece = least(his(i))
       if (slots[i]!.length > (again ? 1 : 0) && piece !== undefined) lay(i, piece)
     })
     // R354: on the journey the keepers' are dealt as he walks, each once in the whole night (breach/tunnelHappens.ts).
     if (room.hall !== undefined) continue
     const own = Array.from({ length: keepers }, (_, i) => animals + i)
-    room.hatches.forEach((_, i) => { while (slots[i]!.length > 0) lay(i, least(own) ?? own[slots[i]!.length % keepers]!) })
+    room.ways.forEach((_, i) => { while (slots[i]!.length > 0) lay(i, least(own) ?? own[slots[i]!.length % keepers]!) })
   }
   alongMemo.set(rooms, (all = laid))
   return all
 }
 
 /** The middle of the bay of a tunnel nearest to `metres` from its door that has nothing along it and no sign, and the way toward its pen there. */
-export function freeBay(level: Pick<BreachLevel, 'rooms' | 'animals'>, h: RoomHatch, metres: number): { readonly at: Vec2; readonly dir: Vec2 } | null {
+export function freeBay(level: Pick<BreachLevel, 'rooms' | 'animals'>, h: HallWay, metres: number): { readonly at: Vec2; readonly dir: Vec2 } | null {
   const legs = legsOf(h), along = alongOf(level).get(h), all = legs.reduce((sum, _, k) => sum + stretchOf(legs, k).bays, 0), found: { at: Vec2; dir: Vec2; off: number }[] = []
   let n = 0, before = 0
   legs.forEach((leg, k) => {
@@ -311,7 +311,7 @@ export function liningOf(all: number, n: number, i: number): 0 | 4 | 5 | 6 {
 }
 
 /** One tunnel: its bays from the wall to the hatch's foot round its corner, what stands along it, its lamps, the foot itself. `i`: which of its room's. */
-function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number, free: boolean): EntityView[] {
+function tunnel(level: BreachLevel, h: HallWay, key: string, i: number, free: boolean): EntityView[] {
   // R402: an area's own way down is all its own.
   if (h.own !== undefined) return wayPieces(h, key)
   const out: EntityView[] = []
@@ -353,13 +353,13 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number, free: 
   })
   out.push(shaftOf(level, h, key, 0, free))
   // R384: and the rails, where it is long enough for a trolley.
-  const room = level.rooms?.find((r) => (r.hatches as readonly RoomHatch[]).includes(h))
-  if (free && room !== undefined) out.push(...railPieces(room, h as ZoneHatch, key))
+  const room = level.rooms?.find((r) => (r.ways as readonly HallWay[]).includes(h))
+  if (free && room !== undefined) out.push(...railPieces(room, h as HallWay, key))
   return out
 }
 
 /** The foot of a hatch with its ladder and its well, up to the ground at `top` over it; `free`: a small room with the ladder standing in it (ROOM_ART.foot). */
-export function shaftOf(level: BreachLevel, h: RoomHatch, key: string, top = 0, free = false): EntityView {
+export function shaftOf(level: BreachLevel, h: HallWay, key: string, top = 0, free = false): EntityView {
   if (h.own !== undefined) return footOf(h, key, top)
   const last = legsOf(h).at(-1)!.dir
   return entity(`${key}:shaft`, ART.shaft, at3(h.at, top + FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(free ? 1 : 0, plateOf(level, h), h.pen) })

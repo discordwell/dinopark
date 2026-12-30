@@ -1,7 +1,7 @@
 /** R354: what happens in the keepers' tunnels (src/core/breach/tunnelHappens.ts), as it is seen and heard: what stands on the wall from the first, and what goes on once he has come to it. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { RoomHatch, ZoneRoom } from '../../contract/room.ts'
+import type { HallWay, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { alongTunnel, cartAt, goesOver, inTunnel, thingsIn } from '../breach/tunnelHappens.ts'
 import { overOf } from '../breach/hallAt.ts'
@@ -22,7 +22,7 @@ const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
 export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: Pick<BreachState, 'rooms' | 'tick' | 'call'>, room: ZoneRoom, key: string, floor: number): EntityView[] {
   const hatch = b.rooms?.below?.at
   if (hatch === undefined) return []
-  const h = room.hatches[hatch]!
+  const h = room.ways[hatch]!
   return thingsIn(b, hatch).flatMap((t, i): EntityView[] => {
     if (t.what === 'cart') {
       const { at, way } = cartAt(h, t)
@@ -58,7 +58,7 @@ export const overSound = (over: HallOver): SoundCue['sound'] => OVER[over]
 export function tunnelMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, floor: number, still = false): OpeningMoment[] {
   const here = inTunnel(room, b.player.at)
   if (here === null) return []
-  const h: RoomHatch = room.hatches[here.hatch]!, out: OpeningMoment[] = [], p = b.player.at
+  const h: HallWay = room.ways[here.hatch]!, out: OpeningMoment[] = [], p = b.player.at
   thingsIn(b, here.hatch).forEach((t, i) => {
     if (t.for === null || (still && t.what !== 'goes' && t.what !== 'phone')) return
     const sign = t.out ? 1 : -1, since = t.for

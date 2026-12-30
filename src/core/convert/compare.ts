@@ -37,7 +37,7 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
   }
   const off = (p: Vec2, of: (w: (typeof land.ways)[number]) => boolean): number => Math.min(Infinity, ...land.ways.filter(of).map((w) => alongWay(w, p.x, p.z).d))
   const planks = (p: Vec2, id: RegExp): number => Math.min(Infinity, ...land.crossings.filter((x) => id.test(x.id)).map((x) => alongWay({ at: [[x.a.x, x.a.z, 0], [x.b.x, x.b.z, 0]] }, p.x, p.z).d))
-  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.stall === undefined)
+  const hatches = (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.stall === undefined)
   const decks = night.filter((e) => e.asset.startsWith('platform.')), gates = night.filter((e) => e.asset === 'gate.pen'), lamps = land.lamps.filter((l) => l.own === undefined && l.bite !== true)
   const trees = land.stands.filter((s) => s.id.startsWith('tree:day:')), beds = land.stands.filter((s) => s.id.startsWith('bed:')), flowers = night.filter((e) => /^(plant|corner)\./.test(e.asset))
   const cableways = [...(level.own?.lines ?? []), ...(level.own?.passing ?? [])]

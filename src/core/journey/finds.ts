@@ -38,7 +38,7 @@ function known(level: BreachLevel): (p: Vec2) => number {
   const at: Vec2[] = [
     ...(land?.lamps ?? []).filter((l) => l.on).map((l) => l.at), ...(land?.things ?? []).filter((t) => t.asset === 'prop.ices' || t.asset === 'prop.flags').map((t) => t.at),
     ...(land?.crossings ?? []).map((c) => scale(add(c.a, c.b), 0.5)), ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)),
-    ...(level.rooms ?? []).flatMap((r) => r.hatches.flatMap((h) => [h.at, h.gate.at])), ...(way === undefined ? [] : [way.town.gate.at, way.airfield.radio]),
+    ...(level.rooms ?? []).flatMap((r) => r.pens.flatMap((h) => [h.at, h.gate.at])), ...(way === undefined ? [] : [way.town.gate.at, way.airfield.radio]),
   ]
   const boxes = houses?.area ?? []
   const toBox = (p: Vec2, b: (typeof boxes)[number]): number => { const x = Math.max(b.min.x - p.x, 0, p.x - b.max.x), z = Math.max(b.min.z - p.z, 0, p.z - b.max.z); return Math.max(x, z) }
@@ -47,13 +47,13 @@ function known(level: BreachLevel): (p: Vec2) => number {
 
 /** They are set by the ways he goes on foot between the gate and every hatch, and on the landing the airfield and the chair, where those are farthest from anything. */
 export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readonly Find[] {
-  const { way } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches.map((h) => h.at))
+  const { way } = level, hatches = (level.rooms ?? []).flatMap((r) => r.pens.map((h) => h.at))
   if (kinds.length === 0 || way === undefined || level.land === undefined || hatches.length === 0) return []
   const spot = (p: Vec2): { x: number; z: number; y: number } => ({ x: p.x, z: p.z, y: groundAt(level, p) })
   const to = [way.town.at, ...(level.byRoad === true ? [] : [way.airfield.radio])]
   const off = known(level), along: { readonly at: Vec2; readonly on: Vec2; readonly gap: number }[] = []
   // The ways to one place are read off one field: every hatch to the gate, and on the landing to the airfield too.
-  for (const b of to) for (const a of [...hatches, ...(level.byRoad === true ? [] : [cellCentreWorld(level.door, level.cellWorldMetres)])]) {
+  for (const b of to) for (const a of [...pens, ...(level.byRoad === true ? [] : [cellCentreWorld(level.door, level.cellWorldMetres)])]) {
     if (distance(a, b) < FINDS.clear * 2) continue
     const goal = spot(b)
     for (let p = spot(a), k = 0; k < 120; k++) {

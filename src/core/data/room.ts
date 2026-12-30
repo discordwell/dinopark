@@ -193,10 +193,9 @@ export const PEN_WAYS = {
 /**
  * R235: what the animals of a pen see and hear of you inside it (src/core/breach/animals/holders.ts). Outside its fence they mind
  * nobody. A pair sees and hears as every prowling pair does (PROWLERS); a large animal sees `largeMetres`, half crouched. Each thing you do carries `metres` and stirs a sleeping or
- * feeding animal by `share` (a second, or at once for a gate and a lid) at no distance, falling to nothing at `metres`;
+ * feeding animal by `share` (a second, or at once for a gate) at no distance, falling to nothing at `metres`;
  * left in quiet it settles by `settlesPerSecond`. At `stirsAt` it sighs and shifts, which is the warning; at 1 it is up. One
- * awake on its round comes to look at a gate or a wheel it hears. A wheel turned crouched turns `quietWheel` as fast and
- * carries less. A shot, and the horns, wake every animal of the zone's pens. [mine] all; undo: any.
+ * awake on its round comes to look at a gate it hears. A shot, and the horns, wake every animal of the zone's pens. [mine] all; undo: any.
  */
 export const KEEPER_EARS = {
   largeMetres: 18,
@@ -204,10 +203,8 @@ export const KEEPER_EARS = {
   run: { metres: 28, share: 1.2 },
   crouch: { metres: 2.5, share: 0.2 },
   gate: { metres: 18, share: 0.6 },
-  wheel: { metres: 16, share: 0.5 },
-  wheelQuiet: { metres: 8, share: 0.16 },
-  lid: { metres: 10, share: 0.12 },
-  quietWheel: 0.5,
+  /** The bars of an arch, wound up. */
+  arch: { metres: 26, share: 0.5 },
   settlesPerSecond: 0.04,
   stirsAt: 0.45,
   stirsAgainSeconds: 3,
@@ -215,32 +212,15 @@ export const KEEPER_EARS = {
   stunnedKeepsAwaySeconds: 40,
 } as const
 
-/** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
-/** `sure`: how sure a pair that lay at the hatch is of you as you come up beside it (PairMind.sure): short of coming, so it warns first. */
-export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6, sure: 0.6 } as const
+/** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go in by a round door waits at it, `offMetres` from it, this long. [09] about 3 minutes. */
+/** `sure`: how sure a pair that lay at the door is of you as you come out beside it (PairMind.sure): short of coming, so it warns first. */
+export const DOOR_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6, sure: 0.6 } as const
 
-/**
- * The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once).
- * 2026-12-23: down was 1.6, half as long as the rungs are heard; it is over the rim and then down.
- */
-export const ROOM_MOVES = { gate: 0.8, down: 2.4, up: 0.7, peek: 1, back: 0.7 } as const
+/** The moves the hands and feet make by themselves, seconds: through a gate or a round door, under the bars of an arch, down the stair of a hall (longer the first time tonight: 540, "I wanted to look down that shaft with wet palms, and was at the bottom before I had looked") and up it. [mine] Undo: 0 (at once). */
+export const ROOM_MOVES = { gate: 0.8, arch: 0.9, down: 2.4, firstDown: 4.2, up: 1.7 } as const
 
-/**
- * 540 (2026-12-27, far-11: "TOO SHORT: I wanted to look down that shaft with wet palms, and was at the bottom before I had looked"): the first time in a night he goes down, one thing after the other, seconds: the
- * `lid` over, over the `rim`, and down the `ladder` hand under hand, so many `rungs`, resting on each for the last share `rests` of it. His look is his own till the last `turns` of it, in which he comes round to
- * the tunnel. Nothing can reach him from the first of it on. Undo: `on` false.
- */
-export const FIRST_DOWN = { on: true, lid: 1.5, rim: 0.8, ladder: 3, rungs: 7, rests: 0.3, turns: 1.1 } as const
-
-/**
- * On a ladder you are in its shaft and nowhere else (2026-12-23: the way down cut slantwise through the shaft's wall, and a player saw it from
- * outside, in black): the share of going down that takes you over the hatch's rim to the middle of the shaft, the rest straight down;
- * of going up to look, to the ladder's foot. `sideMetres`: come at from behind, the lid standing open there is gone round this far out.
- */
-export const LADDER = { rimShare: 1 / 3, footShare: 0.3, sideMetres: 1.45 } as const
-
-/** Looking out from under the lid: the eye's height over the pen's ground, and how far up or down of level it can look, radians (looking at the ladder as you climb, you would else see only the ground at your chin). [mine] */
-export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
+/** The bars the alarm let down in the arch of a yard (the coordinating session, 2026-12-30: they open from inside alone, and he winds them up from below): the seconds of it, held; and how far to either side of them one stands who goes under. [mine] */
+export const ARCH = { seconds: 3.4, stepMetres: 1.3, reachMetres: 1.5 } as const
 
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter

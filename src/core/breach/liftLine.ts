@@ -49,7 +49,7 @@ const step = (a: Vec2, b: Vec2): Vec2 => scale(sub(b, a), 1 / Math.max(1e-6, dis
 function groundOf(level: Zoned, park: ParkState): Ground {
   const m = level.cellWorldMetres, set = levelColliders(level), nav = levelNav(level), door = regionAt(nav, cellCentreWorld(level.door, m)), room = level.rooms[0]!
   const pens = level.animals.map((a): Pen => {
-    const { role } = SPECIES[a.species].breach, hold = room.hatches.find((h) => h.pen === a.pen)?.hold
+    const { role } = SPECIES[a.species].breach, hold = room.pens.find((h) => h.pen === a.pen)?.hold
     return { pen: a.pen, box: penSquare(a.cells, m), large: (role.kind === 'large' || role.kind === 'gentle') && a.state !== 'headline' && level.bigOne?.pen !== a.pen && (hold === undefined ? a.state === 'held' : hold !== 'out' && hold !== 'feeding') }
   })
   const walk = (p: Vec2): boolean => { const c = cellOfWorld(p, m); return c !== null && level.grid[c] === 'path' }

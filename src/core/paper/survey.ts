@@ -25,7 +25,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
   const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
   const corner = (c: SiteCell): Vec2 => ({ x: cellX(c) * m, z: cellY(c) * m })
 
-  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const hatches = (level.rooms ?? []).flatMap((r) => r.pens)
   const cleared = new Set(level.way?.cleared ?? [])
   const fronts = park.views.filter((v) => v.kind !== 'glass' && !cleared.has(v.id as number))
 
@@ -153,7 +153,7 @@ export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
 /** The hatch that comes up inside a piece of an area's heart: of pieces that lie over one another (the net over the gorge), the smallest round it has it. */
 function hatchIn(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperHouse, 'hatch' | 'own'> {
   const m = level.cellWorldMetres, holds = (s: typeof of, p: Vec2): boolean => p.x > s.x * m && p.x < (s.x + s.w) * m && p.z > s.y * m && p.z < (s.y + s.d) * m
-  const h = (level.rooms ?? []).flatMap((r) => r.hatches).find((x) => x.stall !== undefined && stands.filter((s) => holds(s, x.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
+  const h = (level.rooms ?? []).flatMap((r) => r.pens).find((x) => x.stall !== undefined && stands.filter((s) => holds(s, x.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
   return h === undefined ? {} : { hatch: h.at, ...(h.own === undefined ? {} : { own: h.own }) }
 }
 function housesOn(level: BreachLevel, park: PublicPark): PaperHouse[] {

@@ -281,7 +281,7 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
   const { land } = level
   const net = netOf(level)
   const on = (p: Vec2): Spot => ({ ...p, y: groundAt(level, p) })
-  const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const))
+  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const))
   // An area or a road he comes to by road is walked from where he comes in.
   const seen = reached(level, { ...PERSON, drops: true }, on(level.byRoad === true || level.road !== undefined ? act.breach.player.at : openingPoint(level, { u: 0, v: -4 })), gates)
   const { stills, scenery } = drawnStills(act)
@@ -456,16 +456,16 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
 /** The keepers' room of a zone and its tunnels, its doors up: what of it is drawn where a body stands, and where a body is stopped by nothing drawn. */
 function below(act: BreachAct, room: ZoneRoom): { kind: Kind; what: string; at: Spot }[] {
   const { level, breach } = act
-  const seenFrom = (at: Vec2, pen: ZoneRoom['hatches'][number]['pen']): readonly EntityView[] => breachView({ ...act, breach: { ...breach, opening: null, rooms: { ...breach.rooms!, doors: room.hatches.map(() => 1) }, player: { ...breach.player, at, inside: null, underground: pen } } }, []).entities
+  const seenFrom = (at: Vec2, pen: ZoneRoom['hatches'][number]['pen']): readonly EntityView[] => breachView({ ...act, breach: { ...breach, opening: null, rooms: { ...breach.rooms!, doors: room.pens.map(() => 1) }, player: { ...breach.player, at, inside: null, underground: pen } } }, []).entities
   const drawn = [
-    ...seenFrom(room.room.at, room.hatches[0]!.pen).filter((e) => e.asset.startsWith('keeper.') && e.asset !== 'keeper.door'),
+    ...seenFrom(room.room.at, room.pens[0]!.pen).filter((e) => e.asset.startsWith('keeper.') && e.asset !== 'keeper.door'),
     // Each door as it stands with you in it.
-    ...room.hatches.flatMap((h) => seenFrom(h.mouth, h.pen).filter((e) => e.asset === 'keeper.door' && Math.hypot(e.at.x - h.mouth.x, e.at.z - h.mouth.z) < 0.5)),
+    ...room.pens.flatMap((h) => seenFrom(h.mouth, h.pen).filter((e) => e.asset === 'keeper.door' && Math.hypot(e.at.x - h.mouth.x, e.at.z - h.mouth.z) < 0.5)),
   ]
   const y = drawn.find((e) => e.key.endsWith(':floor'))!.at.y
   const soups = drawn.map(placed)
   const out: { kind: Kind; what: string; at: Spot }[] = []
-  const places = [...room.hatches.flatMap((h) => tunnelLegs(h)).flat(), { x: room.room.at.x - room.room.half.x, z: room.room.at.z - room.room.half.z }, { x: room.room.at.x + room.room.half.x, z: room.room.at.z + room.room.half.z }]
+  const places = [...room.pens.flatMap((h) => tunnelLegs(h)).flat(), { x: room.room.at.x - room.room.half.x, z: room.room.at.z - room.room.half.z }, { x: room.room.at.x + room.room.half.x, z: room.room.at.z + room.room.half.z }]
   const [x0, x1, z0, z1] = [Math.min(...places.map((p) => p.x)) - 2, Math.max(...places.map((p) => p.x)) + 2, Math.min(...places.map((p) => p.z)) - 2, Math.max(...places.map((p) => p.z)) + 2]
   const G = WALLS.square
   const A = WALLS.apart

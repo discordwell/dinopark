@@ -56,7 +56,7 @@ describe.each(nights)('on $name', ({ act }) => {
   })
 
   it('every hatch has a lamp of its own burning over it, brighter than the bed beside it', () => {
-    for (const h of level.rooms!.flatMap((r) => r.hatches)) {
+    for (const h of level.rooms!.flatMap((r) => r.pens)) {
       const { lamps } = breachView(at({ x: h.at.x + 12, z: h.at.z + 9 }), [])
       const near = (p: Vec2, by: number) => lamps.filter((l) => l.on && distance(l.at, p) < by)
       const own = near(h.at, 2).filter((l) => l.key.startsWith('lamp:hatch:'))

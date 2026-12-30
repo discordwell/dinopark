@@ -5,7 +5,7 @@
 import { expect, test } from 'vitest'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { buildingDoor, domeOnGate } from '../../level/geometry.ts'
 import { SITE } from '../data/scale.ts'
@@ -51,7 +51,7 @@ test('nothing of the walk stands round a deck’s bench', () => {
 
 test('a pen whose way up to its gate is shut by what is not taken away is not sunk', () => {
   // As the wreck of the airfield lay before the gate of a pen (optimiser 16, careful 29): here across one such way after another, till there is no other out of it.
-  const { park, risk } = built, whole = built.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole').map((h) => h.pen)
+  const { park, risk } = built, whole = built.level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole').map((h) => h.pen)
   let pen: PenId | undefined
   for (const { id, head: a, foot: b } of built.level.land!.ramps.filter((r) => /^pen:\d+:back$/.test(r.id))) {
     const own = Number(id.split(':')[1]) as PenId
@@ -66,7 +66,7 @@ test('a pen whose way up to its gate is shut by what is not taken away is not su
 
 // 2026-12-28: a gatehouse, a stile, a yard's wall and the wall of the great gate had each come to stand before such a gate in one week, all of them laid after it.
 test('a pen whose keepers’ gate is barred by what is never taken away has that gate hung elsewhere', () => {
-  const { park, risk } = built, hatches = (l: BreachLevel): readonly ZoneHatch[] => l.rooms!.flatMap((r) => r.hatches), all = hatches(built.level).filter((h) => h.fence === 'whole' && h.stall === undefined)
+  const { park, risk } = built, hatches = (l: BreachLevel): readonly PenNight[] => l.rooms!.flatMap((r) => r.pens), all = hatches(built.level).filter((h) => h.fence === 'whole' && h.stall === undefined)
   // Every pen comes up out of the ground already, which is tried first.
   const had = { ...NOTHING_OPENED, raised: new Set(all.map((h) => h.pen)) }
   const one = all.find(({ pen, gate }) => {
@@ -74,7 +74,7 @@ test('a pen whose keepers’ gate is barred by what is never taken away has that
     return toOpen({ ...built.level, geometry: { ...built.level.geometry, colliders: [...built.level.geometry.colliders, wall] } }, park, risk, had)?.struck.get(pen)?.some((p) => distance(p, gate.at) < 0.1) === true
   })
   expect(one).toBeDefined()
-  const { today } = builtWayPark(2)!, laid = (struck: ReadonlyMap<PenId, readonly Vec2[]>): ZoneHatch => hatches(withWay(atTheDoor(today), 'map', { rooms: true, struck }).level).find((h) => h.pen === one!.pen)!, was = laid(new Map())
+  const { today } = builtWayPark(2)!, laid = (struck: ReadonlyMap<PenId, readonly Vec2[]>): PenNight => hatches(withWay(atTheDoor(today), 'map', { rooms: true, struck }).level).find((h) => h.pen === one!.pen)!, was = laid(new Map())
   expect(distance(laid(new Map([[one!.pen, [was.gate.at]]])).gate.at, was.gate.at)).toBeGreaterThan(8)
 }, 120_000)
 

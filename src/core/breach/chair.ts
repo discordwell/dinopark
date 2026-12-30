@@ -139,14 +139,14 @@ const TEETH = 22
 export function letDown(level: BreachLevel, c: LiftLine, n: CableNight, b: BreachState): BreachState {
   const x = n.chair!, room = level.rooms![0]!, { player } = b, up = player.up
   if (up?.on !== 'cabin' || (x.does !== 'lowers' && x.does !== 'there')) return b
-  const below = player.underground ?? (up.at.y + PLAYER.eyeHeight < c.lift.shaft.y - RIM ? room.hatches[0]!.pen : null)
+  const below = player.underground ?? (up.at.y + PLAYER.eyeHeight < c.lift.shaft.y - RIM ? room.ways[0]!.pen : null)
   if (x.does === 'lowers' || b.rooms === undefined) return below === player.underground ? b : { ...b, player: { ...player, underground: below, inside: null } }
   const t = (((b.tick as number) - (x.since as number)) / TICK_HZ - C.opens) / C.steps
   if (t <= 0) return b
   const to = stepsTo(room), at = lerp({ x: up.at.x, z: up.at.z }, to, Math.min(1, t))
   if (t < 1) return { ...b, player: { ...player, at } }
   const { up: _u, feet: _f, fell: _l, ...on } = player as PlayerState
-  return { ...b, player: { ...on, at: to, underground: room.hatches[0]!.pen }, rooms: { ...b.rooms, lift: true } }
+  return { ...b, player: { ...on, at: to, underground: room.ways[0]!.pen }, rooms: { ...b.rooms, lift: true } }
 }
 /** How high the floor is he stands on, let down into the hall and stepping off there, world y. */
 export function liftFloor(level: BreachLevel, player: Pick<PlayerState, 'at' | 'up'>): number {

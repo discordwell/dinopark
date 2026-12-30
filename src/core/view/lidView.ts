@@ -105,7 +105,7 @@ export function lidMoments(level: BreachLevel, b: BreachState): OpeningMoment[] 
   if (now.what === 'torn' || now.what === 'open') once(LIDS.bolt.thunder, 'thunder', 'lift.thunder', 40, 0, 0.8)
   if (now.what === 'torn') {
     // Whose pen it was, from wherever it is by now: no nearer than it is, and no farther than it can be heard from.
-    const h = level.rooms!.flatMap((r) => r.hatches).find((x) => distance(x.at, now.from) < 0.01), one = b.actors.find((a) => a.pen === h?.pen && a.mode !== 'dead'), d = one === undefined ? 0 : distance(one.at, now.from), k = Math.min(1, LIDS.bolt.called / Math.max(1, d))
+    const h = level.rooms!.flatMap((r) => r.pens).find((x) => distance(x.at, now.from) < 0.01), one = b.actors.find((a) => a.pen === h?.pen && a.mode !== 'dead'), d = one === undefined ? 0 : distance(one.at, now.from), k = Math.min(1, LIDS.bolt.called / Math.max(1, d))
     if (one !== undefined && t >= LIDS.bolt.calls && t < LIDS.bolt.calls + 0.4) out.push({ key: `lid:${now.since}:calls`, cue: { sound: 'animal.call', at: v3(now.from.x + (one.at.x - now.from.x) * k, groundAt(level, now.from) + 2, now.from.z + (one.at.z - now.from.z) * k), volume: 0.7 } })
   }
   if (now.what === 'ball') { once(0, 'rolls', 'lid.rolls', 5, 0, 1); once(LIDS.ball.seconds - 0.45, 'touches', 'lid.touches', LIDS.ball.close - LIDS.ball.radius, 0, 1) }

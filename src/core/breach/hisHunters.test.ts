@@ -87,7 +87,7 @@ it('makes nobody up where he has too few (R431): those places are open, the pens
   // The first is a stall's: with three out and nobody more to come it has none, and Nettle, who waits at the stables, is not called.
   expect(names(night)).toEqual(['dilop Basil', 'veloc 3', 'dilop Fennel', 'dilop '])
   expect(night.packs.map((p) => p.count)).toEqual([1, 1, 1, 0])
-  expect(night.rooms![0]!.hatches[0]).toEqual({ hold: 'kept' })
+  expect(night.rooms![0]!.pens[0]).toEqual({ hold: 'kept' })
   // With next to nobody she is.
   expect(names(whoWalks(level([pack(0, 5), pack(1, 1), pack(2, 9), pack(3, 2)]), { ...his, back: [] }, 'landing'))).toEqual(['veloc 3', 'dilop Basil', 'veloc Nettle', 'dilop '])
   // Where only raptors are about the open places are theirs, through the houses and all.

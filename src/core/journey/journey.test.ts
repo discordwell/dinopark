@@ -194,7 +194,7 @@ describe('the night across the island', () => {
 
   it('has one hall in an area, and a road to the nearest three of those he has still to see to', () => {
     expect(landing.level.rooms).toHaveLength(1)
-    expect(landing.level.rooms![0]!.hatches.length).toBeGreaterThanOrEqual(2)
+    expect(landing.level.rooms![0]!.pens.length).toBeGreaterThanOrEqual(2)
     expect(road.journey!.done).toEqual(['landing'])
     const left = startJourney(isle).areas.slice(1), to = road.level.road!.ends.slice(1).map((e) => e.to), ways = waysOn(isle), far = (a: (typeof left)[number]): number => metresOf(ways.between('landing', a))
     expect(road.level.road!.ends[0]!.to).toBeNull()
@@ -322,7 +322,7 @@ describe('the night across the island', () => {
     const { finds } = landing.level, lit = landing.level.land!.lamps.filter((l) => l.on)
     expect(finds!.length).toBeGreaterThan(0)
     finds!.forEach((f, i) => {
-      expect(Math.min(...lit.map((l) => distance(l.at, f.at)), ...landing.level.rooms!.flatMap((r) => r.hatches.map((h) => distance(h.at, f.at)))), f.kind).toBeGreaterThan(FINDS.clear * 0.75)
+      expect(Math.min(...lit.map((l) => distance(l.at, f.at)), ...landing.level.rooms!.flatMap((r) => r.pens.map((h) => distance(h.at, f.at)))), f.kind).toBeGreaterThan(FINDS.clear * 0.75)
       const at = { x: f.at.x + 2.5, z: f.at.z }, { feet: _f, ...you } = landing.breach.player
       let act: BreachAct = { ...landing, breach: { ...landing.breach, actors: landing.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: { x: f.at.x + 30, z: f.at.z }, underground: null, inside: null } } }
       act = step(act)
@@ -373,7 +373,7 @@ describe('the night across the island', () => {
   it('begins a night lost in any area again in its hall, where he can walk', () => {
     const his = firstOf(isle, 'stables')!.id, at = layLeg(isle, { ...landing.journey!, seen: ['landing', his], done: ['landing'], leg: { kind: 'area', area: his } })
     for (const area of HALL_IDS) {
-      const room = { ...at.level.rooms![0]!, hall: area }, h = room.hatches[0]!
+      const room = { ...at.level.rooms![0]!, hall: area }, h = room.pens[0]!
       const inside = { ...at, level: { ...at.level, rooms: [room] } }, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }
       let act: BreachAct = { ...inside, breach: { ...inside.breach, armed: true, opening: null, phase: 'crossing', player: { ...inside.breach.player, at: from, yaw: Math.atan2(from.x - way[0].x, from.z - way[0].z), underground: h.pen, inside: null } } }
       for (let i = 0; i < 6 * TICK_HZ && act.breach.rooms!.last === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
@@ -397,7 +397,7 @@ describe('the night across the island', () => {
   // R377: marked as gone and back at their places, they stood about there like statues, whoever had begun again or opened a night kept by an older version.
   it('leaves nobody in the last area after its sensor but the one by the gate, also begun again and opened on other ground', () => {
     const { areas } = landing.journey!, area = areas.at(-1)!, at = layLeg(isle, { ...landing.journey!, seen: areas, done: areas.slice(0, -1), leg: { kind: 'area', area } })
-    const h = at.level.rooms![0]!.hatches[0]!, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }
+    const h = at.level.rooms![0]!.pens[0]!, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }
     let act: BreachAct = { ...at, breach: { ...at.breach, armed: true, opening: null, phase: 'crossing', player: { ...at.breach.player, at: from, yaw: Math.atan2(from.x - way[0].x, from.z - way[0].z), underground: h.pen, inside: null } } }
     for (let i = 0; i < 6 * TICK_HZ && act.breach.rooms!.last === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
     act = step({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map(() => true), rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z) => ({ ...z, thrownAt: act.breach.tick })) } } })

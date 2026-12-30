@@ -600,7 +600,7 @@ function wayOutFrom(level: BreachLevel, p: Vec2, out: Vec2): ReturnType<typeof w
   const spot = (q: Vec2): Spot => ({ x: q.x, z: q.z, y: groundAt(level, q) })
   const down = wayDown(level, spot(p), spot(out))
   if (down !== null) return down
-  const gate = (level.rooms ?? []).flatMap((r) => r.hatches).reduce<Vec2 | null>((best, x) => (best === null || distance(x.gate.outside, p) < distance(best, p) ? x.gate.outside : best), null)
+  const gate = (level.rooms ?? []).flatMap((r) => r.pens).reduce<Vec2 | null>((best, x) => (best === null || distance(x.gate.outside, p) < distance(best, p) ? x.gate.outside : best), null)
   return gate === null ? null : wayDown(level, spot(gate), spot(out))
 }
 
@@ -609,7 +609,7 @@ function comesUpAt(level: BreachLevel, b: BreachState, out: Vec2): Vec2 | null {
   const zone = level.rooms?.find((r) => b.relaysOn[r.job] !== true) ?? level.rooms?.reduce((x, y) => (distance(y.room.at, b.player.at) < distance(x.room.at, b.player.at) ? y : x))
   if (zone === undefined) return null
   let best: { readonly at: Vec2; readonly metres: number } | null = null
-  for (const x of zone.hatches) {
+  for (const x of zone.pens) {
     const down = wayOutFrom(level, x.at, out)
     const metres = down === null ? null : down[down.length - 1]!.metres
     // So near the gate that there is no room to stand ahead of it: only when there is no other.

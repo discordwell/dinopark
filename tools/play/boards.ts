@@ -56,7 +56,7 @@ if (process.argv[1]?.endsWith('boards.ts')) {
     const isle = deserialize(readFileSync(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, j = startJourney(isle)
     j.areas.forEach((area, k) => {
       const { level, breach } = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } }), gate = level.way!.town.gate, name = nameOverGate(gate, (p) => groundAt(level, p)).at
-      for (const h of (level.rooms ?? []).flatMap((r) => r.hatches)) for (const [what, at] of [['hatch', h.at], ['gate', h.gate.outside]] as const) {
+      for (const h of (level.rooms ?? []).flatMap((r) => r.pens)) for (const [what, at] of [['hatch', h.at], ['gate', h.gate.outside]] as const) {
         const row = sum[what], stands = { ...breach.player, at, feet: groundAt(level, at), underground: null, inside: null, stance: 'walk' as const }
         row.all++
         // Under a roof, or behind a bank, he has nothing of it.

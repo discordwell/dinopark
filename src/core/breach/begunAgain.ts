@@ -66,7 +66,7 @@ function asLeft(level: BreachLevel, b: BreachState, was: NonNullable<BreachState
   const { move: _m, peek: _p, acts: _a, ride: _r, arm: _w, ...rooms } = was
   const zones = rooms.zones.map((z, i): ZoneNight => ({
     ...z, lever: z.thrownAt === undefined ? 0 : z.lever, stirred: z.stirred.map(() => 0),
-    risen: level.rooms![i]!.hatches.map((h, k) => (h.keeps === undefined ? null : h.hold === 'held' || z.thrownAt !== undefined ? (z.risen[k] ?? b.tick) : null)),
+    risen: level.rooms![i]!.pens.map((h, k) => (h.keeps === undefined ? null : h.hold === 'held' || z.thrownAt !== undefined ? (z.risen[k] ?? b.tick) : null)),
   }))
   return { ...rooms, zones }
 }

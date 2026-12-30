@@ -42,13 +42,13 @@ const memo = new WeakMap<BreachLevel, readonly Place[]>()
 function placesOf(level: BreachLevel): readonly Place[] {
   const had = memo.get(level)
   if (had !== undefined) return had
-  const { road, land } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const { road, land } = level, hatches = (level.rooms ?? []).flatMap((r) => r.pens)
   const first: readonly Place[] = [
     ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s): Place => ({ what: 'hut', id: `hut:${s.cell}`, at: inHut(level, s.cell, HUT_DOOR.x, HUT_DOOR.z) })),
     ...(level.finds ?? []).map((f, i): Place => ({ what: 'camp', id: `camp:${i}`, at: f.at })),
     ...(road?.fork == null ? [] : [{ what: 'fork' as const, id: 'fork', at: road.fork }]),
     ...(road?.shut ?? []).map((g, i): Place => ({ what: 'gate', id: `gate:${i}`, at: g.at })),
-    ...hatches.flatMap((h): Place[] => [{ what: 'gate', id: `pen:${h.pen}`, at: h.gate.at, side: sub(h.gate.outside, h.gate.at) }, { what: 'hatch', id: `hatch:${h.pen}`, at: h.at, after: true }]),
+    ...pens.flatMap((h): Place[] => [{ what: 'gate', id: `pen:${h.pen}`, at: h.gate.at, side: sub(h.gate.outside, h.gate.at) }, { what: 'hatch', id: `hatch:${h.pen}`, at: h.at, after: true }]),
   ]
   const between: readonly Place[] = [
     ...(level.houses?.houses ?? []).map((h): Place => ({ what: 'house', id: `house:${h.key}`, at: h.at })),

@@ -275,7 +275,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         if (paid > 0) on.float(area, `+${money(paid)}`, true)
         const c = areaOf(isle(), area)?.brood?.clutches.find((x) => x.key === clutch)
         on.sound(c?.settled ? 'island.coin' : 'ui.click')
-        if (c?.settled) { open(null); on.say(null, SAY_BREED.lamp.chosen(c.parents[0], c.parents[1], c.eggs.length, on.hatches(c)), 7) }
+        if (c?.settled) { open(null); on.say(null, SAY_BREED.lamp.chosen(c.parents[0], c.parents[1], c.eggs.length, on.pens(c)), 7) }
         break
       }
       case 'nurse': open({ kind: 'nurse' }); break
@@ -510,7 +510,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const { want, looks } = bred(), names = met()
     if (page.kind === 'lamp') {
       const { clutch } = page, c = areaOf(isle(), page.area)?.brood?.clutches.find((x) => x.key === clutch)
-      return c ? ['breed lampcard', lampHtml(page.area, c, names, want, on.portraits.curled, on.hatches(c.settled ? c : { days: c.days, needs: c.needs + EGGS.waits }), looks ? { called: calls(isle(), c) } : null, c.settled || !mayTell() ? '' : `<button data-b="nurse">${esc(SAY_NURSE.button)}</button>`)] : null
+      return c ? ['breed lampcard', lampHtml(page.area, c, names, want, on.portraits.curled, on.pens(c.settled ? c : { days: c.days, needs: c.needs + EGGS.waits }), looks ? { called: calls(isle(), c) } : null, c.settled || !mayTell() ? '' : `<button data-b="nurse">${esc(SAY_NURSE.button)}</button>`)] : null
     }
     if (page.kind === 'pairs') return ['breed pairs', pairsHtml(seekPairs.look(isle(), page.of), page.of !== null, isle().cashM)]
     if (page.kind === 'nurse') {
@@ -643,7 +643,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       rests: restsOf,
       near: (species, genes) => nearHtml(towards(bred().want, species, genes)),
       calls: (c) => calls(isle(), c),
-      month: on.hatches,
+      month: on.pens,
       looks: () => (!mayTell() ? null : bred().looks ? SAY_NURSE.short(bred().looks!, bred().want?.name ?? null, couples()) : SAY_NURSE.every),
       spare(a) {
         return spareIn(isle(), a.area).map((y) => y.key)

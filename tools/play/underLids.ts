@@ -21,7 +21,7 @@ for (const seed of seeds.split(',').map(Number)) {
     const { act } = legInto(isle, area)
     const fits: Record<string, number> = {}, blind: string[] = []
     let n = 0
-    for (const [hatch, h] of act.level.rooms![0]!.hatches.entries()) for (let k = 0; k < 8; k++) {
+    for (const [hatch, h] of act.level.rooms![0]!.pens.entries()) for (let k = 0; k < 8; k++) {
       const since = 5000 as Tick, at = (tick: number, had: readonly LidSight[]): BreachAct['breach'] => ({ ...act.breach, tick: tick as Tick, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...act.breach.player, at: h.at, yaw: (k * Math.PI) / 4, underground: h.pen }, rooms: { ...act.breach.rooms!, peek: { zone: 0, hatch, since }, lids: { had } } })
       const could = LID_SIGHTS.filter((s) => stepUnderLid(act.level, at(since + LIDS.begins * TICK_HZ, LID_SIGHTS.filter((x) => x !== s))).rooms!.lids!.now !== undefined)
       n++

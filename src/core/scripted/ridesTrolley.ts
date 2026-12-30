@@ -8,7 +8,7 @@ import { TROLLEY as T } from '../data/trolley.ts'
 import * as exact from '../geom/exactMath.ts'
 import { forward } from '../geom/vec2.ts'
 import { wrapAngle } from '../breach/player.ts'
-import { hatchOfPen } from '../breach/roomPlace.ts'
+import { wayOf } from '../breach/roomPlace.ts'
 import { railAt, railEnds, ridden, trolleyAt, trolleyOf } from '../breach/rails.ts'
 
 /** Not for less than this, metres; and he brakes so much sooner than he would have to. */
@@ -18,7 +18,7 @@ export function ridesTrolley({ level, breach: b }: BreachAct): FirstPersonInput 
   const t = ridden(b), press = !b.useHeld
   if (b.player.underground === null || b.rooms?.move !== undefined || b.rooms?.peek !== undefined) return null
   if (t !== undefined) {
-    const [first, last] = railEnds(hatchOfPen(level, t.pen)!.at), left = t.way > 0 ? last - t.metres : t.metres - first, stops = (t.pace * t.pace) / (2 * T.pace.brakes) + SPARE
+    const [first, last] = railEnds(wayOf(level, t.pen)!.at), left = t.way > 0 ? last - t.metres : t.metres - first, stops = (t.pace * t.pace) / (2 * T.pace.brakes) + SPARE
     // What lies on the rails he sees by his lantern, and brakes for it.
     const lies = t.happens?.what === 'sacks' && t.happens.over === undefined ? (t.happens.metres - t.metres) * t.way : Infinity
     if (left < SPARE + 0.4 && t.pace < T.jumps) return { ...IDLE_INPUT, use: press }
@@ -27,7 +27,7 @@ export function ridesTrolley({ level, breach: b }: BreachAct): FirstPersonInput 
   }
   const u = trolleyAt(level, b)
   if (u === null || u.does !== 'takes') return null
-  const x = trolleyOf(b, u.pen)!, h = hatchOfPen(level, u.pen)!.at, [first, last] = railEnds(h), { dir } = railAt(h, x.metres), ahead = forward(b.player.yaw), way = ahead.x * dir.x + ahead.z * dir.z > 0 ? 1 : -1
+  const x = trolleyOf(b, u.pen)!, h = wayOf(level, u.pen)!.at, [first, last] = railEnds(h), { dir } = railAt(h, x.metres), ahead = forward(b.player.yaw), way = ahead.x * dir.x + ahead.z * dir.z > 0 ? 1 : -1
   // Only one that stands before him on his way, with way enough beyond it.
   const to = { x: u.at.x - b.player.at.x, z: u.at.z - b.player.at.z }
   if ((way > 0 ? last - x.metres : x.metres - first) < WORTH || (to.x * dir.x + to.z * dir.z) * way < -0.3) return null

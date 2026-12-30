@@ -53,7 +53,7 @@ const sent = goes(atLever, 3, () => ({ use: true }), (a) => d(a)?.sent !== undef
 moments.set('rises', [looks(sent, lift, 0.1), 3.1])
 const eats = goes(sent, 80, () => ({}), (a) => (d(a)?.ate ?? 0) > 2)
 console.log(`it stood ${left.metres.toFixed(0)} m down the tunnel; she is at it ${((eats.breach.tick - sent.breach.tick) / TICK_HZ).toFixed(0)} s after the lever, ${distance(eats.breach.headline.at, lift).toFixed(1)} m off`)
-const zone = level.rooms!.indexOf(its.room), hatch = its.room.hatches.indexOf(h), over = (a: BreachAct, at: Vec2, to: Vec2, pitch: number): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at, yaw: yawTo(at, to), pitch, underground: null, feet: groundAt(level, at) } } })
+const zone = level.rooms!.indexOf(its.room), hatch = its.room.pens.indexOf(h), over = (a: BreachAct, at: Vec2, to: Vec2, pitch: number): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at, yaw: yawTo(at, to), pitch, underground: null, feet: groundAt(level, at) } } })
 moments.set('eats', [{ ...eats, breach: { ...eats.breach, rooms: { ...eats.breach.rooms!, peek: { zone, hatch, since: (eats.breach.tick - 30) as Tick } }, player: { ...eats.breach.player, at: h.at, yaw: yawTo(h.at, eats.breach.headline.at), pitch: 0.12, underground: h.pen } } }, 4])
 /** On a page that has just been opened she stands as she was modelled and turns to her place from there. */
 const TURNS = 4

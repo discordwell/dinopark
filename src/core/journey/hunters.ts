@@ -91,7 +91,7 @@ export function markOf(home: HomeOf, body: BreachState['actors'][number], b: Pic
 
 /** What the night has had of them once this leg is behind him, or as it stands. Those a shut pen kept all the while have not walked; who fell, fell; and who never came (R431) was not here. */
 export function hadAfter(was: HadHunters, level: Pick<BreachLevel, 'packs' | 'rooms'>, b: Pick<BreachState, 'actors' | 'prowl'>, leg: number): HadHunters {
-  const kept = new Set(level.rooms?.flatMap((r) => r.hatches.flatMap((h) => (h.keeps?.pack != null && h.hold !== 'feeding' ? [h.keeps.pack] : []))) ?? [])
+  const kept = new Set(level.rooms?.flatMap((r) => r.pens.flatMap((h) => (h.keeps?.pack != null && h.hold !== 'feeding' ? [h.keeps.pack] : []))) ?? [])
   let { came, fell } = was, marks = was.marks ?? []
   for (const p of level.packs) {
     if (p.who === undefined) continue

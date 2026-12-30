@@ -4,7 +4,7 @@ import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
-import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import type { TrolleyNight, HallWay, ZoneRoom } from '../../contract/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TROLLEY as T } from '../data/trolley.ts'
@@ -18,7 +18,7 @@ import { alongTunnel, stepTunnels, tunnelMetres } from './tunnelHappens.ts'
 import { usableOf } from './usable.ts'
 
 /** A hall at the origin, 24 by 20, and three tunnels out of it: a straight long one north, one with a corner east, and a short one. */
-const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): ZoneHatch => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as ZoneHatch
+const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): HallWay => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as HallWay
 const LONG = hatch(1, { x: 0, z: -10 }, { x: 0, z: -290 }), BENT = hatch(2, { x: 12, z: 0 }, { x: 112, z: 100 }, { x: 112, z: 0 }), LEFT = hatch(4, { x: 12, z: 4 }, { x: 112, z: -100 }, { x: 112, z: 4 }), SHORT = hatch(3, { x: -12, z: 0 }, { x: -72, z: 0 })
 const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: 0, z: 8 }, facing: Math.PI }, hatches: [LONG, BENT, SHORT, LEFT], hall: 'hatchery', silence: 'nobody' } as unknown as ZoneRoom
 const level = { rooms: [room], seed: 5, animals: [], cellWorldMetres: 16 } as unknown as BreachLevel
@@ -26,7 +26,7 @@ const toward = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(
 
 interface Night { b: BreachState; events: GameEvent[] }
 /** Him in a tunnel, `metres` from its door, looking at the ladder's end or (`to` -1) at the door's; with no sensor seen to yet, or the last of them, when nothing happens on a ride. */
-function night(h: ZoneHatch, metres: number, to: 1 | -1 = 1, quiet = true): Night {
+function night(h: HallWay, metres: number, to: 1 | -1 = 1, quiet = true): Night {
   const { at } = alongTunnel(h, metres), b = {
     tick: tickOf(100), actors: [], player: { at, yaw: toward(at, alongTunnel(h, metres + to * 2).at), pitch: 0, stance: 'walk', sprintLeft: 6, underground: h.pen, inside: null, walkedMetres: 0, cooldown: 0 },
     rooms: { zones: [{ wheels: [], hatches: [], lever: 0, gates: [], stirred: [], risen: [], ...(quiet ? { thrownAt: tickOf(1) } : {}) }] },
@@ -49,10 +49,10 @@ function go(n: Night, keys: Partial<FirstPersonInput>, ticks: number, press = fa
   return { b, events }
 }
 const secs = (s: number): number => Math.round(s * TICK_HZ)
-const car = (n: Night, h: ZoneHatch): TrolleyNight => trolleyOf(n.b, h.pen)!
+const car = (n: Night, h: HallWay): TrolleyNight => trolleyOf(n.b, h.pen)!
 const said = (n: Night): string[] => n.events.flatMap((e) => (e.kind === 'trolley' ? [e.what] : []))
 /** On its board, from the door. */
-const aboard = (h: ZoneHatch, quiet = true): Night => go(night(h, 1.9, 1, quiet), {}, secs(T.onSeconds) + 2, true)
+const aboard = (h: HallWay, quiet = true): Night => go(night(h, 1.9, 1, quiet), {}, secs(T.onSeconds) + 2, true)
 const LAID: TrolleyNight = { pen: LONG.pen, metres: 200, pace: 0, way: 1, rolled: 0 }
 
 /** 441 (three players into the stop at full speed: "the striped board shows only 3 s before"). */
@@ -216,7 +216,7 @@ describe('R384: how it goes', () => {
   })
   // 463 (far-10, 2026-12-27): 280 metres took 36 seconds, and with nothing new in them: "15 s too long".
   it('a long ride is over in twenty-odd seconds, and slows for what there is to see on it; it never checks but at a corner', () => {
-    const ride = (h: ZoneHatch, happens?: TrolleyNight['happens'], again?: true): { readonly seconds: number; readonly at: number } => {
+    const ride = (h: HallWay, happens?: TrolleyNight['happens'], again?: true): { readonly seconds: number; readonly at: number } => {
       let n = aboard(h), seconds = 0, at = 0
       if (happens !== undefined) n = { ...n, b: { ...n.b, rooms: { ...n.b.rooms!, trolleys: [{ ...car(n, h), happens, ...(again === undefined ? {} : { again }) }] } } }
       const [, last] = railEnds(h), corner = h === LONG ? Infinity : 100

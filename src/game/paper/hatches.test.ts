@@ -22,12 +22,12 @@ const owned = playIsle(SEED, landingZoo(SEED), 'sensible', 22, { breeds: 'none' 
 
 describe.each(HEARTS)('%s: the hatches on its map', (area) => {
   const { act } = legInto(owned, area), { level, breach } = act
-  const hatches = level.rooms!.flatMap((r) => r.hatches), onGround = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
+  const hatches = level.rooms!.flatMap((r) => r.pens), onGround = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
 
   it('are the hatches there are, each once, and the way down to the hall is one he can use', () => {
     const order = (ps: readonly Vec2[]) => ps.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).sort(), marks = level.rooms!.map((r) => hallMarks(level, r)), way = WAY_OF[area]
     const lift = marks.filter((m) => m.way === 'cable')
-    expect(order(marks.flatMap((m) => [...m.hatches, ...(m.way === 'cable' ? [] : [m.stair])]))).toEqual(order(hatches.map((h) => h.at)))
+    expect(order(marks.flatMap((m) => [...m.pens, ...(m.way === 'cable' ? [] : [m.stair])]))).toEqual(order(hatches.map((h) => h.at)))
     expect(marks.map((m) => m.way)).toEqual(marks.map(() => way))
     for (const m of lift) expect(level.own!.lines!.some((l) => l.stations.some((s) => distance(s.at, m.stair) < 0.01))).toBe(true)
   })

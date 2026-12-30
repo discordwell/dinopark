@@ -77,7 +77,7 @@ test('it stands to the metre where he laid it: he goes up its stair to the highe
 test('nothing of it cuts a place off, and one walks between its feet', () => {
   const bare = { ...level, own: { ...level.own!, coasters: [], floors: [] }, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((x) => !x.id.startsWith('coaster:')) } }
   const seen = [level, bare].map((l) => {
-    const gates = l.rooms!.flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const)), nodes = reached(l, { ...PERSON, drops: true }, on(openingPoint(l, { u: 0, v: -4 })), gates)
+    const gates = l.rooms!.flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const)), nodes = reached(l, { ...PERSON, drops: true }, on(openingPoint(l, { u: 0, v: -4 })), gates)
     return sentTo(l).map((g) => isReached(l, nodes, on(g.at), g.within))
   })
   expect(seen[0]).toEqual(seen[1])
@@ -168,7 +168,7 @@ test('a pair that is sure of him is not drawn off by it', () => {
 })
 
 test('a large animal of a pen that answered comes to its fence for the train', () => {
-  const h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.pen === large.pen)!
+  const h = level.rooms!.flatMap((r) => r.pens).find((x) => x.pen === large.pen)!
   let p = letOff(atBrake(alone)), nearest = Infinity
   const mid = onRails(c, (large.from + large.to) / 2), box = penGround(level, h), off = (at: Vec2): number => distance(at, { x: Math.max(box.min.x, Math.min(box.max.x, mid.x)), z: Math.max(box.min.z, Math.min(box.max.z, mid.z)) })
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); nearest = Math.min(nearest, off(p.act.breach.actors.find((a) => a.pen === large.pen)!.at)) }
@@ -180,7 +180,7 @@ test('a large animal of a pen that answered comes to its fence for the train', (
 test('one whose pen lies by the station sets out at the bell, and is at its fence as the train goes by', () => {
   // Its stretch beside the first climb, whatever that was by day, and it as far off its place as it walks while the bell rings.
   const by = { ...large, does: 'peers' as const, from: 24, to: 39 }, its = { ...level, own: { ...level.own!, coasters: [{ ...c, of: { ...c.of, answers: c.of.answers.map((a) => (a === large ? by : a)) } }] } }
-  const h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.pen === large.pen)!, box = penGround(level, h), mid = onRails(c, (by.from + by.to) / 2), inside = (at: Vec2, off: number): Vec2 => ({ x: Math.max(box.min.x + off, Math.min(box.max.x - off, at.x)), z: Math.max(box.min.z + off, Math.min(box.max.z - off, at.z)) })
+  const h = level.rooms!.flatMap((r) => r.pens).find((x) => x.pen === large.pen)!, box = penGround(level, h), mid = onRails(c, (by.from + by.to) / 2), inside = (at: Vec2, off: number): Vec2 => ({ x: Math.max(box.min.x + off, Math.min(box.max.x - off, at.x)), z: Math.max(box.min.z + off, Math.min(box.max.z - off, at.z)) })
   const it_ = night.breach.actors.find((a) => a.pen === large.pen)!, fence = inside(mid, 4), middle = { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }, long = distance(fence, middle), far = Math.min(long, speedOf(it_.kind) * SEAT_NIGHT.rings * 0.9)
   const from = openNear(level, 'big', on(add(fence, scale({ x: middle.x - fence.x, z: middle.z - fence.z }, far / long))), 8)!
   const stands = (b: BreachState): BreachState => ({ ...alone(b), actors: alone(b).actors.map((a) => { if (a.id !== it_.id) return a; const { prowl: _p, ...rest } = a; return { ...rest, at: { x: from.x, z: from.z }, feet: from.y } }) })
@@ -250,7 +250,7 @@ test('kept aboard and laid again it goes on as if it had not been; lost and begu
 }, 240_000)
 
 test('no room of the night is dug under its feet, and no tree of the land grows into its rails', () => {
-  for (const r of level.rooms!) for (const h of r.hatches) for (const q of c.bents) for (const f of q.feet) expect(distance(h.at, f)).toBeGreaterThan(2)
+  for (const r of level.rooms!) for (const h of r.pens) for (const q of c.bents) for (const f of q.feet) expect(distance(h.at, f)).toBeGreaterThan(2)
   const trees = level.land!.stands.filter((x) => x.kind === 'tree')
   for (const p of c.path) if (p.y < COASTER_STANDS.treesTo) for (const t of trees) expect(distance(p, t.at)).toBeGreaterThan(5)
 })

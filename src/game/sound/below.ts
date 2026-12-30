@@ -46,7 +46,7 @@ export function createBelow(): { update(below: Below, player: Vec2, animals: rea
         steps.push(a)
         last.set(a.key, { at: a.at, t: now })
       }
-      const hatch = below.hatches.find((h) => apart(h, player) <= R.hatchMetres)
+      const hatch = below.ways.find((h) => apart(h, player) <= R.hatchMetres)
       const atHatch = hatch ? animals.filter((a) => a.key && a.stunned === undefined && apart(a.at, hatch) <= R.animalMetres) : []
       return { steps, atHatch }
     },

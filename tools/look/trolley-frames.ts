@@ -12,7 +12,7 @@ import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { cornerOf, railEnds, railed } from '../../src/core/breach/rails.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
-import type { ZoneHatch } from '../../src/contract/room.ts'
+import type { PenNight } from '../../src/contract/room.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
 import { driveBuild, root } from '../drive.ts'
@@ -24,10 +24,10 @@ const journey = startJourney(isle)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const laid = (k: number): any => { const area = journey.areas[k]!; return layLeg(isle, { ...journey, areas: journey.areas, seen: journey.areas.slice(0, k + 1), done: journey.areas.slice(0, k), leg: { kind: 'area', area } } as never) }
 if (args.includes('--list')) {
-  journey.areas.forEach((area, k) => { const { level } = laid(k); for (const r of level.rooms) console.log(`${seed} ${area}: ${r.hatches.map((h: never) => `${Math.round(tunnelMetres(h))}${cornerOf(h) === null ? '' : 'c'}${railed(r, h) ? '*' : ''}`).join(' ')}`) })
+  journey.areas.forEach((area, k) => { const { level } = laid(k); for (const r of level.rooms) console.log(`${seed} ${area}: ${r.pens.map((h: never) => `${Math.round(tunnelMetres(h))}${cornerOf(h) === null ? '' : 'c'}${railed(r, h) ? '*' : ''}`).join(' ')}`) })
   process.exit(0)
 }
-const act = laid(leg), room = act.level.rooms.at(-1)!, h = args.includes('--tunnel') ? (room.hatches as ZoneHatch[])[Number(flag('--tunnel', '0'))] : ([...room.hatches] as ZoneHatch[]).filter((x) => railed(room, x)).sort((x, y) => tunnelMetres(y) - tunnelMetres(x))[0]
+const act = laid(leg), room = act.level.rooms.at(-1)!, h = args.includes('--tunnel') ? (room.pens as PenNight[])[Number(flag('--tunnel', '0'))] : ([...room.pens] as PenNight[]).filter((x) => railed(room, x)).sort((x, y) => tunnelMetres(y) - tunnelMetres(x))[0]
 if (h === undefined) throw new Error('no tunnel of this hall has rails')
 const long = tunnelMetres(h), [first, last] = railEnds(h), metres = from === 'door' ? first - 2.6 : last + 2.6, at = alongTunnel(h, metres).at, to = alongTunnel(h, from === 'door' ? metres + 3 : metres - 3).at, b = act.breach
 const way = from === 'door' ? 1 : -1, place = from === 'door' ? first + 0.5 : last - 0.5, left = way > 0 ? last - place : place - first

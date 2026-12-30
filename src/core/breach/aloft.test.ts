@@ -22,7 +22,7 @@ const night = oneNight('exposed')
 const { level } = night
 const b: BreachState = { ...night.breach, opening: null }
 const you = (at: Vec2, up = 0): PlayerState => ({ ...b.player, at, feet: groundAt(level, at) + up, inside: null, underground: null })
-const hatches = level.rooms!.flatMap((r) => r.hatches)
+const hatches = level.rooms!.flatMap((r) => r.ways)
 const UP = 8
 
 test('no station he passes over takes him in', () => {
@@ -61,10 +61,10 @@ const input = (player: PlayerState, more: Partial<Parameters<typeof stepAnimals>
 })
 
 test('a large animal under him does not bite him, and one its jaws reach does', () => {
-  const big = b.actors.find((a) => a.pack === null && a.pen !== null && level.rooms!.some((r) => r.hatches.some((h) => h.pen === a.pen && h.keeps !== undefined)))!
+  const big = b.actors.find((a) => a.pack === null && a.pen !== null && level.rooms!.some((r) => r.ways.some((h) => h.pen === a.pen && h.keeps !== undefined)))!
   const pen = hatches.find((h) => h.pen === big.pen)!, at = add(big.at, { x: 1, z: 0 })
   const charging: Actor = { ...big, mode: 'charge', toldAt: b.tick, toldSeen: true } as Actor
-  const rooms = { ...b.rooms!, zones: b.rooms!.zones.map((z, i) => ({ ...z, risen: level.rooms![i]!.hatches.map((h, k) => (h.pen === pen.pen ? b.tick : z.risen[k]!)) })) }
+  const rooms = { ...b.rooms!, zones: b.rooms!.zones.map((z, i) => ({ ...z, risen: level.rooms![i]!.ways.map((h, k) => (h.pen === pen.pen ? b.tick : z.risen[k]!)) })) }
   const run = (up: number): number => {
     let actors = b.actors.map((a) => (a.id === big.id ? charging : a)), attention = b.attention.map((a, i) => (b.actors[i]!.id === big.id ? { ...a, state: 'hostile' as const, seconds: 30, by: 'ground' as const, warned: 9 } : a)), bites = 0, headline = b.headline, prowl = b.prowl
     for (let t = 0; t < 240; t++) {

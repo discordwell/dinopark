@@ -34,8 +34,8 @@ for (const seed of seedsOf(arg('seeds', '1-3'))) for (const days of arg('days', 
       const room = level.rooms?.[0], area = j.leg.kind === 'area' ? areaOf(isle, j.leg.area) : undefined, kept = hunters.filter((a) => keptPenOf(level, a) !== null)
       now = {
         night: `${seed}:${days}`, leg: j.leg.kind === 'area' ? j.leg.area : 'road', zone: j.leg.kind === 'road' ? 'road' : j.seen.length === 1 ? 'landing' : room?.plan === undefined ? 'first' : 'later',
-        pens: area?.site.pens.filter((p) => HUNTS.has(p.species)).length ?? 0, ranges: area?.ranges.filter((r) => r.pack !== undefined).length ?? 0, hatches: room?.hatches.length ?? 0,
-        huntersUnderIt: room?.hatches.filter((h) => HUNTS.has(level.animals.find((a) => a.pen === h.pen)?.species ?? '')).length ?? 0,
+        pens: area?.site.pens.filter((p) => HUNTS.has(p.species)).length ?? 0, ranges: area?.ranges.filter((r) => r.pack !== undefined).length ?? 0, hatches: room?.pens.length ?? 0,
+        huntersUnderIt: room?.pens.filter((h) => HUNTS.has(level.animals.find((a) => a.pen === h.pen)?.species ?? '')).length ?? 0,
         out: hunters.length - kept.length, kept: kept.length, ground: 0, near: 0, nearOut: 0, knows: 0, nearest: Infinity, hurts: 0,
       }
     }

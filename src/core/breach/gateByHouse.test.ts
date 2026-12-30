@@ -23,7 +23,7 @@ it.each<[number, number, IslePlayer, number]>([[1088, 12, 'sensible', 1], [1088,
   for (const id of ids) {
     const { level } = legTo(isle, id)
     const by = (p: Vec2, tall: number): string[] => collidersIn(worldOf(level).set, { min: { x: p.x - 1, z: p.z - 1 }, max: { x: p.x + 1, z: p.z + 1 } }, (c) => /^(built|line):/.test(c.id) && c.blocksMove && inTheWay(c, groundAt(level, p), tall)).filter((c) => signedDistance(c.shape, p).distance < PLAYER.radius + 0.1).map((c) => c.id)
-    const gates = level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole')
+    const gates = level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole')
     expect(gates.length, id).toBeGreaterThan(0)
     // A house's own stall is asked for one who crouches: the lodge's cold room is gone into on hands and knees, from under the house (data/houses/hearts/safari.ts). Measured standing it was told as shut on every safari (673).
     expect(gates.flatMap((h) => [h.gate.outside, h.gate.inside].flatMap((p) => by(p, h.stall === undefined ? HEIGHTS.you.stand : HEIGHTS.you.crouch)).map((what) => `${id}, pen ${h.pen}: ${what}`))).toEqual([])

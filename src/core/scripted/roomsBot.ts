@@ -7,7 +7,7 @@
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { PenHold, ZoneHatch } from '../../contract/room.ts'
+import type { PenHold, PenNight } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -16,7 +16,7 @@ import { cellOfWorld } from '../ids.ts'
 import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { bodyOf } from '../breach/player.ts'
-import { casingAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, terminalAt, keptPenOf, nearestOnSegment, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { casingAt, gateAt, hatchAt, penOf, isUp, stairAt, terminalAt, keptPenOf, nearestOnSegment, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -65,13 +65,13 @@ const facing = (b: BreachState, at: Vec2): Pick<FirstPersonInput, 'yawDelta'> =>
 const press = (b: BreachState, at: Vec2 | null): FirstPersonInput => ({ ...IDLE_INPUT, use: !b.useHeld, ...(at === null ? {} : facing(b, at)) })
 
 /** The animals of a pen that live. */
-const keepersOf = (level: BreachLevel, b: BreachState, h: ZoneHatch): Actor[] => b.actors.filter((a) => a.mode !== 'dead' && keptPenOf(level, a)?.at === h)
+const keepersOf = (level: BreachLevel, b: BreachState, h: PenNight): Actor[] => b.actors.filter((a) => a.mode !== 'dead' && keptPenOf(level, a)?.at === h)
 
 /**
  * Where to walk to on the way to `to` in a pen whose large one lies across the line there: by its head or its tail, whichever turns him less and has room. The walking net knows no bodies: he pushed at the
  * flank of the stables' sleeper for two minutes, whose way to the chute lies right behind it.
  */
-function pastItsBody(level: BreachLevel, b: BreachState, h: ZoneHatch, to: Vec2): Vec2 {
+function pastItsBody(level: BreachLevel, b: BreachState, h: PenNight, to: Vec2): Vec2 {
   const at = b.player.at, straight = yawTo(at, to)
   for (const a of keepersOf(level, b, h)) {
     const body = a.pack === null ? bodyOf(a.kind) : null
@@ -90,7 +90,7 @@ function pastItsBody(level: BreachLevel, b: BreachState, h: ZoneHatch, to: Vec2)
 }
 
 /** Whether a pen's walkers keep `metres` off its hatch for the next `seconds` of their round. */
-function clearFor(level: BreachLevel, b: BreachState, h: ZoneHatch, metres: number, seconds: number): boolean {
+function clearFor(level: BreachLevel, b: BreachState, h: PenNight, metres: number, seconds: number): boolean {
   const keepers = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest')
   if (keepers.length === 0) return true
   if (keepers.some((a) => distance(a.at, h.at) < metres || a.mode === 'search')) return false
@@ -114,10 +114,10 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
   const room = level.rooms![zone]!
   const costs: Readonly<Record<PenHold, number>> = { out: 0, kept: 6, asleep: 18, feeding: 24, held: 30 }
   const tick = b.tick as number
-  const of = room.hatches.map((h, i) => {
+  const of = room.pens.map((h, i) => {
     const goal = h.fence === 'broken' ? h.at : h.gate.outside
     const walk = costTo(level, b, b.player.at, goal, 1)
-    const asked = way === 'any' || (way === 'own' ? h.own !== undefined || !room.hatches.some((x) => x.own !== undefined) : way === 'pens' ? h.own === undefined : h.hold === (way === 'shot' ? 'held' : way))
+    const asked = way === 'any' || (way === 'own' ? h.own !== undefined || !room.pens.some((x) => x.own !== undefined) : way === 'pens' ? h.own === undefined : h.hold === (way === 'shot' ? 'held' : way))
     // One it was turned from is not the one it asked for any more: at the stables' own way, whose sleeper had woken, it chose the same stall again each tick and stood there till the night was given up (islands 1002 and 1015, 2026-12-27).
     const shuns = shunned.some((s) => s.hatch === i && s.until > tick)
     return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + costs[h.hold] + (way !== 'any' && (!asked || shuns) ? 1000 : 0) + (shuns ? 500 : 0) + (way === 'pens' && !asked ? 1e5 : 0) }
@@ -129,7 +129,7 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
 function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind): number {
   const room = level.rooms![zone]!
   const tick = b.tick as number
-  const of = room.hatches.map((h, i) => {
+  const of = room.pens.map((h, i) => {
     const waits = b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, hatch: i }))
     const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
     return { i, cost: long + (waits ? 400 : 0) + (h.hold === 'out' || h.hold === 'kept' ? 0 : 60) + (mind.shunned.some((s) => s.hatch === i && s.until > tick) ? 800 : 0) + (b.rooms!.zones[zone]!.bolted === h.pen ? 1e6 : 0) }
@@ -140,7 +140,7 @@ function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind)
 /** The next point below ground on the way from `at` to `goal`: a hatch's ladder, or the room's terminal (null). */
 const belowTo = (level: BreachLevel, zone: number, at: Vec2, goal: number | null): Vec2 => {
   const room = level.rooms![zone]!
-  return onwardBelow(room, at, goal === null ? room.lever.at : room.hatches[goal]!.at)
+  return onwardBelow(room, at, goal === null ? room.lever.at : room.pens[goal]!.at)
 }
 
 /** The thing of this hall that has to be done before his hand can go behind its terminal (R354: the damper in the high land's), where he works it; null: nothing. */
@@ -177,7 +177,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const by = liftStep(level, b, threatened)
     if (by !== null) return { mind, ...by }
   }
-  const below = hatchOfPen(level, b.player.underground)
+  const below = penOf(level, b.player.underground)
   // ---- below ground
   if (below !== null) {
     const zone = below.zone
@@ -192,7 +192,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
     if (mind.leaving !== true || mind.zone !== zone) { const { looks: _l, ...rest } = mind; mind = { ...rest, zone, hatch: exit(level, b, zone, mind), leaving: true } }
-    const h = level.rooms![zone]!.hatches[mind.hatch]!
+    const h = level.rooms![zone]!.pens[mind.hatch]!
     if (rooms.peek !== undefined) {
       const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || waitsAt(b, a, { zone, hatch: mind.hatch }) || b.attention[a.id]?.state === 'hostile'))
       const waiting = by.some((a) => waitsAt(b, a, { zone, hatch: mind.hatch }))
@@ -208,7 +208,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       }
       return { mind, input: IDLE_INPUT }
     }
-    if (distance(b.player.at, h.at) < 1.1) return { mind, input: press(b, ladderAt(h)) }
+    if (distance(b.player.at, h.at) < 1.1) return { mind, input: press(b, stairAt(h)) }
     return { mind, input: toward(b, belowTo(level, zone, b.player.at, mind.hatch)) }
   }
 
@@ -228,7 +228,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   }
 
   // ---- in a pen: out of it if it is done here, down its hatch if it came for it
-  const pen = level.rooms!.flatMap((r, z) => r.hatches.map((h, i) => ({ h, z, i }))).find(({ h }) => within(b.player.at, squareOf(level, h)))
+  const pen = level.rooms!.flatMap((r, z) => r.pens.map((h, i) => ({ h, z, i }))).find(({ h }) => within(b.player.at, squareOf(level, h)))
   const forIt = pen !== undefined && aim === pen.z && rooms.zones[pen.z]!.thrownAt === undefined
   if (pen !== undefined && forIt) {
     const { h } = pen
@@ -257,7 +257,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   // ---- outside: choose the pen, walk to it, wait at its gate, go in
   if (aim === null) return { mind, input: null }
   if (mind.zone !== aim || mind.leaving === true || mind.hatch < 0) mind = { zone: aim, hatch: choose(level, b, aim, way, mind.zone === aim ? mind.shunned : []), shunned: mind.zone === aim ? mind.shunned : [] }
-  const h = level.rooms![aim]!.hatches[mind.hatch]!
+  const h = level.rooms![aim]!.pens[mind.hatch]!
   if (h.fence === 'broken') return { mind, input: null, goal: { at: h.at, cell: cellOfWorld(h.at, level.cellWorldMetres)! } }
   const g = h.gate
   const goal = { at: g.outside, cell: cellOfWorld(g.outside, level.cellWorldMetres)! }
@@ -268,12 +268,12 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (standing !== undefined && b.rounds > 0) return distance(standing.at, b.player.at) < (standing.pack === null ? 32 : 24) ? { mind, input: null, goal, shoots: standing } : { mind, input: { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, standing.at)) } }
   }
   const about = (h.hold === 'held' || isUp(rooms, { zone: aim, hatch: mind.hatch })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)
-  if (about && h.stall !== undefined && level.rooms![aim]!.hatches.length > 1) {
+  if (about && h.stall !== undefined && level.rooms![aim]!.pens.length > 1) {
     // No place in a stall is that far from its hatch, so its pair up and about never leaves it clear: another of the zone's ways in
     // (the cliffs, seed 6: half an hour crouched at a stall's gate).
     const shunned = [...mind.shunned.filter((s) => s.until > (b.tick as number)), { hatch: mind.hatch, until: (b.tick as number) + STALL_UP_SECONDS * TICK_HZ }]
     const hatch = choose(level, b, aim, way, shunned)
-    const next = level.rooms![aim]!.hatches[hatch]!
+    const next = level.rooms![aim]!.pens[hatch]!
     const at = next.fence === 'broken' ? next.at : next.gate.outside
     return { mind: { zone: aim, hatch, shunned }, input: null, goal: { at, cell: cellOfWorld(at, level.cellWorldMetres)! } }
   }
@@ -282,8 +282,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   return { mind, input: toward(b, g.at) }
 }
 
-const squareMemo = new WeakMap<ZoneHatch, ReturnType<typeof penGround>>()
-function squareOf(level: BreachLevel, h: ZoneHatch): ReturnType<typeof penGround> {
+const squareMemo = new WeakMap<PenNight, ReturnType<typeof penGround>>()
+function squareOf(level: BreachLevel, h: PenNight): ReturnType<typeof penGround> {
   let sq = squareMemo.get(h)
   if (sq === undefined) squareMemo.set(h, (sq = penGround(level, h)))
   return sq

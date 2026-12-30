@@ -10,7 +10,7 @@ it('nothing bites through a shut gate', () => {
   let act = oneNight('compact')
   while (act.breach.opening !== null) act = stepNight(act).act
   const { level, breach: b } = act, one = b.actors.find((a) => a.pack !== null && a.kind === 'velociraptor')!
-  for (const { gate, fence, hold } of level.rooms!.flatMap((r) => r.hatches)) {
+  for (const { gate, fence, hold } of level.rooms!.flatMap((r) => r.pens)) {
     if (fence !== 'whole' || hold === 'out') continue
     const n = scale(sub(gate.outside, gate.inside), 1 / distance(gate.outside, gate.inside)), you = add(gate.at, scale(n, -0.6)), its = add(gate.at, scale(n, 1.2))
     let now = { ...act, breach: { ...b, player: { ...b.player, at: you, feet: groundAt(level, you), underground: null, inside: null, yaw: Math.atan2(-n.x, -n.z) }, actors: b.actors.map((a): Actor => (a.id === one.id ? { ...a, at: its, feet: groundAt(level, its), mode: 'stalk', timer: 0 } : { ...a, mode: 'dead' })),

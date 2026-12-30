@@ -23,14 +23,14 @@ import { breachScenery, breachView } from './firstPersonView.ts'
 
 const roomed = fromCheckpoint(oneNight('compact'))
 const { level } = roomed.act
-const zone = level.rooms!.findIndex((r) => r.hatches.some((h) => h.hold === 'out' && h.fence === 'whole'))
+const zone = level.rooms!.findIndex((r) => r.pens.some((h) => h.hold === 'out' && h.fence === 'whole'))
 const room = level.rooms![zone]!
-const out = room.hatches.findIndex((h) => h.hold === 'out')
+const out = room.pens.findIndex((h) => h.hold === 'out')
 
 /** You put down at a place, above ground or below it, every animal dead. */
 const placed = (p: Played, at: { x: number; z: number }, below: boolean): Played => {
   const { feet: _f, ...player } = p.act.breach.player
-  return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...player, at: { x: at.x, z: at.z }, inside: null, underground: below ? room.hatches[out]!.pen : null } } } }
+  return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...player, at: { x: at.x, z: at.z }, inside: null, underground: below ? room.pens[out]!.pen : null } } } }
 }
 const tick = (p: Played, input: Partial<FirstPersonInput>): Played => step(p, { ...IDLE_INPUT, ...input })
 const moveOf = (p: Played) => p.act.breach.rooms!.move
@@ -47,7 +47,7 @@ describe('the rooms in the frame', () => {
 
   it("the fences of its pens stop either side of each keeper's gate, and each pen's gate stands shut", () => {
     const scenery = breachScenery(level, roomed.act.park).entities
-    for (const h of level.rooms!.flatMap((r) => r.hatches.filter((x) => x.fence === 'whole'))) {
+    for (const h of level.rooms!.flatMap((r) => r.pens.filter((x) => x.fence === 'whole'))) {
       const fences = scenery.filter((e) => e.key.startsWith(`pen:${h.pen}:fence:`) && e.length !== null)
       expect(fences.length).toBeGreaterThan(0)
       for (const e of fences) {
@@ -62,8 +62,8 @@ describe('the rooms in the frame', () => {
 
   it('below, wherever you can stand in a tunnel a piece of it stands round you', () => {
     // So nothing above ground shows (the hand's walk, 2026-12-20, frame 079).
-    const round = seen(placed(roomed, room.hatches[out]!.at, true)).filter((e) => ([ART.tunnel, ART.corner, ART.shaft] as string[]).includes(e.asset))
-    for (const h of room.hatches) for (const [a, b] of tunnelLegs(h)) for (let t = 0; t <= 1; t += 0.01) {
+    const round = seen(placed(roomed, room.pens[out]!.at, true)).filter((e) => ([ART.tunnel, ART.corner, ART.shaft] as string[]).includes(e.asset))
+    for (const h of room.pens) for (const [a, b] of tunnelLegs(h)) for (let t = 0; t <= 1; t += 0.01) {
       const p = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }
       expect(round.some((e) => {
         const [dx, dz] = [p.x - e.at.x, p.z - e.at.z]
@@ -76,7 +76,7 @@ describe('the rooms in the frame', () => {
 
   // 2026-12-23 (playtest two-4, 1509): the red lamp of the siren of then lay in the gutters of the tunnel outside its shut door, and was taken for blood.
   it("no lamp of the room reaches down a tunnel whose door is shut, its bay's and its terminal's among them", () => {
-    const h = room.hatches[out]!
+    const h = room.pens[out]!
     const [mouth, next] = tunnelLegs(h)[0]!
     const long = Math.hypot(next.x - mouth.x, next.z - mouth.z)
     const down = (m: number) => breachView(placed(roomed, { x: mouth.x + ((next.x - mouth.x) * m) / long, z: mouth.z + ((next.z - mouth.z) * m) / long }, true).act, [])
@@ -89,7 +89,7 @@ describe('the rooms in the frame', () => {
   })
 
   it("above ground the empty pen's gate stands bent; below, the eye is on the tunnel's floor, no rain falls, and each pane shows what stands over it", () => {
-    const h = room.hatches[out]!
+    const h = room.pens[out]!
     const above = breachView(placed(roomed, h.at, false).act, [])
     expect(above.room?.below).toBe(false)
     expect(above.entities.find((e) => e.key === `zone${zone}:room:wicket:${out}`)?.clip).toBe('bent')
@@ -99,15 +99,15 @@ describe('the rooms in the frame', () => {
     expect(below.room?.below).toBe(true)
     expect(below.camera.at.y).toBeCloseTo(PLAYER.eyeHeight - ROOM.floorDepthMetres - depthUnder(level, room), 6)
     expect(below.rain).toBe(false)
-    expect(below.entities.filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.hatches.map(() => 1))
+    expect(below.entities.filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.pens.map(() => 1))
     const raptor = roomed.act.breach.actors.find((a) => a.kind === 'velociraptor')!
     const watch: Played = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (a.id === raptor.id ? { ...a, mode: 'rest' as const, at: h.at } : a)) } } }
-    expect(seen(watch).filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.hatches.map((_, i) => (i === out ? 2 : 1)))
+    expect(seen(watch).filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.pens.map((_, i) => (i === out ? 2 : 1)))
   })
 
   // Found by a fresh player (one-1, 479 to 482, 2026-12-23): going down, the view jumped outside, then to a slab in black with plants hanging in it.
   it('down a hatch you go over its rim and down its shaft, and up again by the shaft: your eye is never in the ground or the concrete', () => {
-    const h = room.hatches[out]!
+    const h = room.pens[out]!
     const pen = groundAt(level, h.at)
     // The room under it lies as deep as its zone's: from the lid down, heights are the room's own.
     const over = (p: Played, below: boolean): number => breachView(p.act, []).camera.at.y - (below ? -depthUnder(level, room) : pen)
@@ -150,7 +150,7 @@ describe('the rooms in the frame', () => {
   })
 
   it("your hand goes to a hatch's wheel and round with its knob, and in behind the terminal, and E does nothing where it does not go", () => {
-    const h = room.hatches[out]!
+    const h = room.pens[out]!
     const handOf = (p: Played) => breachView(p.act, []).hands!.reach
     // (The guard post's paper has gone down first: both hands were on it.)
     let p = hold(placed(roomed, { x: h.at.x - Math.sin(h.facing) * 1.4, z: h.at.z - Math.cos(h.facing) * 1.4 }, false), 1.5)
@@ -194,7 +194,7 @@ describe('the terminal among several rooms', () => {
     const zones = many.level.rooms!
     const under = (z: number, signalled: readonly number[]) => {
       const night = many.breach.rooms!
-      const breach = { ...many.breach, player: { ...many.breach.player, at: zones[z]!.lever.at, inside: null, underground: zones[z]!.hatches[0]!.pen }, rooms: { ...night, zones: night.zones.map((x, i) => (signalled.includes(i) ? { ...x, thrownAt: many.breach.tick } : x)) } }
+      const breach = { ...many.breach, player: { ...many.breach.player, at: zones[z]!.lever.at, inside: null, underground: zones[z]!.pens[0]!.pen }, rooms: { ...night, zones: night.zones.map((x, i) => (signalled.includes(i) ? { ...x, thrownAt: many.breach.tick } : x)) } }
       return breachView({ ...many, breach }, []).entities.find((e) => e.asset === 'keeper.terminal')!
     }
     expect(zones.length).toBeGreaterThan(1)
@@ -207,10 +207,10 @@ describe('the terminal among several rooms', () => {
 
   // Fresh player one-3, 2026-12-23: "a ratchet and a heavy clunk" far off after the first of the sirens there were then sent him back across the hall to see what had opened.
   it("its wires out, the slat that falls is heard at the terminal and seen there, and only then counted aloud", () => {
-    const z = level.rooms!.findIndex((r) => r.hatches.length > 1)
+    const z = level.rooms!.findIndex((r) => r.pens.length > 1)
     const lever = level.rooms![z]!.lever
     let p = placed(roomed, lever.at, true)
-    p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: lever.facing, underground: level.rooms![z]!.hatches[0]!.pen }, mapNight: { ...p.act.breach.mapNight!, lockdown: { tick: p.act.breach.tick, at: 'town' as const } } } } }
+    p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: lever.facing, underground: level.rooms![z]!.pens[0]!.pen }, mapNight: { ...p.act.breach.mapNight!, lockdown: { tick: p.act.breach.tick, at: 'town' as const } } } } }
     for (let i = 0; i < (TERMINAL.seconds + 4) * 30 && !p.events.some((e) => e.kind === 'sensorOut'); i++) p = tick({ ...p, events: [] }, { ...IDLE_INPUT, use: true })
     const { sounds, entities } = breachView(p.act, p.events)
     const bolt = sounds.find((c) => c.sound === 'wire.slat')!

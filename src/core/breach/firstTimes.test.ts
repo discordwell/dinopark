@@ -37,7 +37,7 @@ describe('the first time', () => {
 
   it("a pen's hatch is before you, it is named, but only once the night has turned on the rooms", () => {
     const alone = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }
-    const h = start.act.level.rooms!.flatMap((r) => r.hatches).find((x) => x.hold === 'out')!
+    const h = start.act.level.rooms!.flatMap((r) => r.pens).find((x) => x.hold === 'out')!
     const night = start.act.breach.mapNight!
     expect(firsts(hold(put(start.act, h.gate.inside, h.at, alone), 0.3))).toEqual([])
     const told = { ...alone, mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }
@@ -50,7 +50,7 @@ describe('the first time', () => {
   it('it is said of what you look at: not while the lit bed beside the hatch is nearer the middle of your look', () => {
     const night = start.act.breach.mapNight!
     const told = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }
-    const pens = start.act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.bed !== undefined && h.fence === 'whole')
+    const pens = start.act.level.rooms!.flatMap((r) => r.pens).filter((h) => h.bed !== undefined && h.fence === 'whole')
     let looked = 0
     for (const h of pens) {
       const bed = h.bed!

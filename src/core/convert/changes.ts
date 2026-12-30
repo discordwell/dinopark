@@ -28,7 +28,7 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
     if (h.what === 'bridge') { const t = nearest('walk', scale(add(h.a, h.b), 0.5), 24); if (t) breaks(t.id, 'the escape did it', undefined, h.seen) }
   }
   for (const t of all) if (t.kind === 'pen') {
-    const down = level.geometry.colliders.every((c) => !c.id.startsWith(`fence:${t.is.pen.id}:`)) || (level.rooms ?? []).some((r) => r.hatches.some((h) => (h.pen as number) === t.is.pen.id && h.fence === 'broken'))
+    const down = level.geometry.colliders.every((c) => !c.id.startsWith(`fence:${t.is.pen.id}:`)) || (level.rooms ?? []).some((r) => r.pens.some((h) => (h.pen as number) === t.is.pen.id && h.fence === 'broken'))
     if (down) for (const side of SIDES) breaks(t.id, 'the escape did it', `fence ${side}`)
   }
   for (const t of all) if (t.kind === 'tree' && t.is.built === 'on a walk') out.push({ does: 'takes away', of: t.id, why: 'his walk lies over it' })
@@ -44,7 +44,7 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
   // ---- what gave way so that nobody is held or shut off, and what lies where he comes late
   for (const p of level.own?.pieces ?? []) if (p.broken === true) breaks(`garden.${p.kind}:${p.id}`, p.kind === 'statue' && p.dug === true ? 'the escape did it' : p.dug === true ? 'it lies below ground' : 'the story needs it')
   // ---- what lies below, and what leads there and out
-  for (const r of level.rooms ?? []) { adds('mast over a hall', r.mast.at, 'it lies below ground'); for (const h of r.hatches) if (h.stall === undefined) adds('hatch', h.at, 'it lies below ground') }
+  for (const r of level.rooms ?? []) { adds('mast over a hall', r.mast.at, 'it lies below ground'); for (const h of r.pens) if (h.stall === undefined) adds('hatch', h.at, 'it lies below ground') }
   for (const p of land?.pits ?? []) if (p.pen === undefined) adds(p.id.startsWith('court:') ? 'court before a gate' : 'pit', scale(add(p.box.min, p.box.max), 0.5), p.id.startsWith('heart:') ? 'the land has it' : 'it lies below ground')
   for (const s of land?.outs ?? []) adds('lamp by a way out', s.post, 'the story needs it')
   for (const s of level.way?.signs ?? []) adds('sign', s.at, 'the story needs it')

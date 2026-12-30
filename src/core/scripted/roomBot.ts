@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
-import { casingAt, gateAt, hatchAt, ladderAt, terminalAt } from '../breach/roomPlace.ts'
+import { casingAt, gateAt, hatchAt, stairAt, terminalAt } from '../breach/roomPlace.ts'
 import { onward } from './feet.ts'
 import { AIM } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -73,7 +73,7 @@ export function walkTo(p: Played, goal: Vec2, opts: { readonly within?: number; 
 export function using({ act: { level, breach: b } }: Played): FirstPersonInput {
   const zone = terminalAt(level, b)
   const hatch = hatchAt(level, b.player)?.h
-  const thing = hatch === undefined ? gateAt(level, b.player)?.h.gate.at : b.player.underground === null ? hatch.at : ladderAt(hatch)
+  const thing = hatch === undefined ? gateAt(level, b.player)?.h.gate.at : b.player.underground === null ? hatch.at : stairAt(hatch)
   const yaw = zone !== null ? yawTo(b.player.at, casingAt(level.rooms![zone]!)) : thing === undefined || distance(b.player.at, thing) < 0.1 ? b.player.yaw : yawTo(b.player.at, thing)
   return { ...IDLE_INPUT, use: true, yawDelta: wrapAngle(yaw - b.player.yaw) }
 }

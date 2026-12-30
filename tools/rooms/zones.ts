@@ -33,14 +33,14 @@ function show(name: string, act: BreachAct): void {
   const door = regionAt(nav, cellCentreWorld(level.door, level.cellWorldMetres))
   const lines = level.rooms.map((r, z) => {
     tally.zones++
-    tally.pens.push(r.hatches.length)
-    const kinds = new Set(r.hatches.map((h) => h.hold))
-    if (r.hatches.length === 1) tally.one++
+    tally.pens.push(r.pens.length)
+    const kinds = new Set(r.pens.map((h) => h.hold))
+    if (r.pens.length === 1) tally.one++
     if (kinds.size < 2 && !kinds.has('held')) tally.sameWay++
-    const opens = r.hatches.filter((h) => h.hold === 'out' || h.hold === 'kept').length
+    const opens = r.pens.filter((h) => h.hold === 'out' || h.hold === 'kept').length
     if (opens > 0) tally.open++
-    if (opens === r.hatches.length) tally.allOpen++
-    const pens = r.hatches.map((h) => {
+    if (opens === r.pens.length) tally.allOpen++
+    const pens = r.pens.map((h) => {
       const a = level.animals.find((x) => x.pen === h.pen)!
       const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
       tally.tunnels.push(long)

@@ -4,8 +4,8 @@
  * lane/room's prototype of one zone, 2026-12-20; the prototype itself went on 2026-12-22, every zone having its room.
  */
 import type { BreachAct } from '../../contract/game.ts'
-import type { SiteCell, Tick } from '../../contract/ids.ts'
-import type { RoomLevel, RoomNight } from '../../contract/room.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { RoomLevel, RoomNight, ZoneRoom } from '../../contract/room.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { KEEPER_GATE, ROOM } from '../data/room.ts'
 import { add, distance, dot, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -48,7 +48,7 @@ export function mainGate(door: Door, m: number): { readonly at: Vec2; readonly o
  * "Fences and gates stand in every state". Whatever the level stood at the pen's fence before (an open gate's piers and
  * leaves) goes.
  */
-export function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: Pick<RoomLevel, 'hatches'>): Collider[] {
+export function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: Pick<ZoneRoom, 'pens'>): Collider[] {
   const { park, level } = act
   const m = level.cellWorldMetres
   const T = 0.3
@@ -57,7 +57,7 @@ export function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: Pick<Ro
     out.push({ id, shape: { kind: 'wall', a, b, thickness: T }, blocksMove: true, blocksSight: false })
   }
   const glass = (c: SiteCell | null): boolean => c !== null && level.grid[c] === 'glass'
-  for (const h of room.hatches) {
+  for (const h of room.pens) {
     const cells = level.animals.find((a) => a.pen === h.pen)!.cells
     const own = new Set(cells)
     const door = gateInside(park, park.pens.find((p) => p.id === h.pen)!)
@@ -101,10 +101,7 @@ export function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: Pick<Ro
   return out
 }
 
-/** The room's state at the start: every wheel unturned, every hatch shut, the lever up. */
-export function startRoom(room: RoomLevel, tick: Tick): RoomNight {
-  return { wheels: room.hatches.map(() => 0), hatches: room.hatches.map(() => ({ state: 'shut' as const, since: tick })), lever: 0, gates: room.hatches.map(() => null) }
+/** The room's state at the start: the lever up, and nobody through any gate. */
+export function startRoom(room: Pick<ZoneRoom, 'pens'>): RoomNight {
+  return { lever: 0, gates: room.pens.map(() => null) }
 }
-
-/** 09 rule 7's window, from below: whether a living animal stands at a hatch (within ROOM.windowMetres of it, above). */
-export const watched = (hatch: Vec2, actors: readonly { readonly mode: string; readonly at: Vec2 }[]): boolean => actors.some((a) => a.mode !== 'dead' && distance(a.at, hatch) <= ROOM.windowMetres)

@@ -22,7 +22,7 @@ export interface Lid { readonly zone: number; readonly hatch: number }
  * and a half high behind it, does hide what is that way.
  */
 export function seenFrom(level: BreachLevel, { zone, hatch }: Lid, p: Spot): boolean {
-  const h = level.rooms![zone]!.hatches[hatch]!, from = h.at, front = forward(h.stall !== undefined ? h.facing : yawTo(from, h.gate.at)), d = distance(p, from)
+  const h = level.rooms![zone]!.pens[hatch]!, from = h.at, front = forward(h.stall !== undefined ? h.facing : yawTo(from, h.gate.at)), d = distance(p, from)
   if (d > 1e-6 && ((p.x - from.x) * front.x + (p.z - from.z) * front.z) / d < -BEHIND_IT) return false
   return clear(level, { ...from, y: groundAt(level, from) + HATCH_PEEK.eyeMetres }, p, `hatch:${zone}:${hatch}`)
 }
@@ -68,14 +68,14 @@ const ALONG = [-1, -0.5, 0, 0.5, 1] as const
 
 /** The bed of a whole pen whose own is away, seen from its lid: the way to it, and how far; null: it has none, or something keeps it, or it is not before him. */
 function warmBed(level: BreachLevel, lid: Lid, looks: number, round: boolean): { readonly yaw: number; readonly off: number } | null {
-  const h = level.rooms![lid.zone]!.hatches[lid.hatch]!, W = LIDS.warm
+  const h = level.rooms![lid.zone]!.pens[lid.hatch]!, W = LIDS.warm
   if (h.bed === undefined || h.keeps !== undefined || h.stall !== undefined || h.fence !== 'whole') return null
   const off = distance(h.at, h.bed)
   return off <= W.metres && (round || offLook(h.at, looks, h.bed) <= W.aside) && seenFrom(level, lid, { ...h.bed, y: groundAt(level, h.bed) + W.high }) ? { yaw: yawTo(h.at, h.bed), off } : null
 }
 /** Why nobody is in this pen, of what he has not had; `off`: how far off that is. By lightning he sees all of it, wherever he looks but at the block behind him. */
 function ofThePen(level: BreachLevel, lid: Lid, looks: number, round: boolean, nobody: boolean, had: readonly LidSight[]): Pick<LidNow, 'what' | 'yaw' | 'off'> | null {
-  const h = level.rooms![lid.zone]!.hatches[lid.hatch]!, bolt = nobody ? 'open' as const : h.fence === 'broken' ? 'torn' as const : null
+  const h = level.rooms![lid.zone]!.pens[lid.hatch]!, bolt = nobody ? 'open' as const : h.fence === 'broken' ? 'torn' as const : null
   if (bolt !== null && h.stall === undefined && !had.includes(bolt) && (round || offLook(h.at, looks, h.gate.at) <= LIDS.bolt.aside)) return { what: bolt, yaw: yawTo(h.at, h.gate.at), off: distance(h.at, h.gate.at) }
   const bed = had.includes('warm') ? null : warmBed(level, lid, looks, round)
   return bed === null ? null : { what: 'warm', ...bed }
@@ -90,7 +90,7 @@ export function stepUnderLid(level: BreachLevel, b: BreachState): BreachState {
   if (peek === undefined || level.rooms![peek.zone]!.hall === undefined) return b
   const { lids } = b.rooms!, up = (b.tick - peek.since) / TICK_HZ - LIDS.begins, every = Math.round(LIDS.again * TICK_HZ)
   if (up < 0 || up > LIDS.tries || lids?.peek === peek.since || (b.tick - peek.since - Math.round(LIDS.begins * TICK_HZ)) % every !== 0) return b
-  const h = level.rooms![peek.zone]!.hatches[peek.hatch]!, had = lids?.had ?? []
+  const h = level.rooms![peek.zone]!.pens[peek.hatch]!, had = lids?.had ?? []
   const set = (now?: LidNow): BreachState => ({ ...b, rooms: { ...b.rooms!, lids: { ...lids, had: now === undefined ? had : [...had, now.what], peek: peek.since, ...(now === undefined ? {} : { now }), ...(now?.what === 'ball' ? { ball: now } : {}) } } })
   // What lives there is what he sees, and nothing is put beside it.
   if (aliveInSight(level, b, peek)) return set()

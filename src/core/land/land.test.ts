@@ -120,7 +120,7 @@ it('whoever comes out by a keepers’ gate walks on from there, without going ba
   // A drop on his way is no wall: the steps of pen 8's court at island 7's stables come up on the bank of a keepers' road, and he goes on down into that.
   const left = (level: BreachLevel): string[] => {
     const reach = reachOf(level)
-    return level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && (reach.at(h.gate.outside) === null || reach.held.some((p) => distance(p, h.gate.outside) < 1))).map((h) => `pen ${h.pen}`)
+    return level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole' && (reach.at(h.gate.outside) === null || reach.held.some((p) => distance(p, h.gate.outside) < 1))).map((h) => `pen ${h.pen}`)
   }
   for (const { name, act } of nights) expect(left(act.level), name).toEqual([])
   // The walk's bridge stood over the steps of a court on two islands, and on a third a court had no room for steps: every zone with pens of these is asked, for whatever is bought by day moves such a place to another.
@@ -135,7 +135,7 @@ it('a keepers’ gate opens on level ground on all its width', () => {
   const { isle } = withKind(playIsle(1022, landingZoo(1022), 'sensible', 20, { desk: 'good' }).isle, 'high', 4)
   for (const { id } of isle.areas.filter((a) => a.id !== 'landing' && a.site.pens.length > 1)) {
     const { level } = legTo(isle, id)
-    for (const h of level.rooms!.flatMap((r) => r.hatches).filter((x) => x.fence === 'whole')) {
+    for (const h of level.rooms!.flatMap((r) => r.pens).filter((x) => x.fence === 'whole')) {
       const out = scale(sub(h.gate.outside, h.gate.inside), 1 / distance(h.gate.outside, h.gate.inside))
       for (const by of [-0.5, 0, 0.5]) for (const on of [0.4, 0.8, 1.2]) expect(Math.abs(groundAt(level, add(h.gate.at, add(scale(out, on), scale({ x: -out.z, z: out.x }, by))))), `${id}, pen ${h.pen}, ${by} m to a side`).toBeLessThan(0.45)
     }
@@ -173,7 +173,7 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
 it('the ground goes on even through the keepers’ gate of a pen that is not sunk after all', () => {
   // And with that gate on his lane, where the day has it (2026-12-28): the ground there had no height of its own, took that of a track 26 m off beyond the lane, and stood a metre high a step from the leaf.
   const { park, seed } = referencePark('sprawling'), byDay = { act: withOneNight(atTheDoor(nightOf(park, seed as Seed, true).act)) }
-  for (const { act } of [...nights, byDay]) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined && h.fence === 'whole').slice(0, act === byDay.act ? undefined : 3)) {
+  for (const { act } of [...nights, byDay]) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.pens).filter((h) => h.stall === undefined && h.fence === 'whole').slice(0, act === byDay.act ? undefined : 3)) {
     const g = groundOf(landOf(act.level, act.park, [pen])!)
     const y = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2].map((m) => surfaceAt(g, inside.x + (outside.x - inside.x) * m, inside.z + (outside.z - inside.z) * m))
     expect(Math.max(...y.slice(1).map((to, i) => Math.abs(to - y[i]!))), `pen ${pen}: ${y.map((v) => v.toFixed(1)).join(' ')}`).toBeLessThan(0.15)

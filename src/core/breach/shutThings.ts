@@ -66,7 +66,7 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     const south = Math.max(...walls.map((b) => b.max.z)), at = { x: (Math.min(...walls.map((b) => b.min.x)) + Math.max(...walls.map((b) => b.max.x))) / 2, z: south }
     put({ id: `front:${id}`, what: 'front', at, y: groundAt(level, at) + FRONTS.high, along: { x: 1, z: 0 }, half: FRONTS.half })
   }
-  const wickets = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const wickets = (level.rooms ?? []).flatMap((r) => r.pens)
   for (const h of level.houses?.houses ?? []) planOf(h).parts.forEach((p, i) => {
     const id = `${h.key}:${i}`
     const lay = (o: Vec2, along: Vec2, n = ''): { readonly id: string; readonly at: Vec2; readonly along: Vec2 } => { const at = placed(h, o); return { id: `${id}${n}`, at, along: sub(placed(h, add(o, along)), at) } }
@@ -91,7 +91,7 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     }
   })
   level.rooms?.forEach((room, zone) => {
-    room.hatches.forEach((h, i) => {
+    room.pens.forEach((h, i) => {
       // The back of the block a lid leans on: the board with the arrows.
       if (h.stall !== undefined) return
       const front = forward(h.facing), at = add(h.at, scale(front, -(ROOM.hatchBlock.behindMetres + ROOM.hatchBlock.deepMetres / 2)))

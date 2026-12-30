@@ -23,7 +23,7 @@ beforeAll(() => { isle = playIsle(3, landingZoo(3), 'sensible', 22, { breeds: 'n
 
 /** He stands on the ladder of a hatch with its lid a hand's breadth up, his eyes there since just now, looking `yaw`; nothing that hunts or grazes lives, unless `lives`. */
 function under(act: BreachAct, hatch: number, yaw: number, had: readonly LidSight[] = [], lives = false): BreachAct {
-  const h = act.level.rooms![0]!.hatches[hatch]!, b = act.breach, tick = 5000 as Tick
+  const h = act.level.rooms![0]!.pens[hatch]!, b = act.breach, tick = 5000 as Tick
   return { ...act, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick, actors: lives ? b.actors : b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: h.at, yaw, pitch: 0, underground: h.pen, inside: null }, rooms: { ...b.rooms!, peek: { zone: 0, hatch, since: tick }, lids: { had } } } }
 }
 function waits(from: BreachAct, seconds: number, input: Partial<FirstPersonInput> = {}): BreachAct {
@@ -36,7 +36,7 @@ const seen = (act: BreachAct): readonly string[] => { const v = breachView(act, 
 describe('under a lid with nothing alive about', () => {
   it('there is something within ten seconds, whichever way he looks from whichever hatch', () => {
     const none: string[] = []
-    for (const hatch of landing.level.rooms![0]!.hatches.keys()) for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    for (const hatch of landing.level.rooms![0]!.pens.keys()) for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       let act = under(landing, hatch, yaw), any = false
       for (let s = 0; s < 10 && !any; s += 0.5) { act = waits(act, 0.5); any = seen(act).length > 0 || breachView(act, []).sky !== undefined }
       if (!any) none.push(`${hatch} ${yaw.toFixed(1)}`)
@@ -61,8 +61,8 @@ describe('under a lid with nothing alive about', () => {
   }, 240_000)
 
   it('where the pen\'s own has broken out lightning stands over it, once in a night, and it calls from where it is; after the last sensor it stands over the gate', () => {
-    const room = landing.level.rooms![0]!, h = room.hatches[0]!, gate = Math.atan2(-(h.gate.at.x - h.at.x), -(h.gate.at.z - h.at.z))
-    const lay = (silence: 'nobody' | undefined): BreachAct => ({ ...landing, level: { ...landing.level, rooms: [{ ...room, ...(silence === undefined ? {} : { silence }), hatches: room.hatches.map((x, i) => (i === 0 ? { ...x, fence: 'broken' as const } : x)) }] } })
+    const room = landing.level.rooms![0]!, h = room.pens[0]!, gate = Math.atan2(-(h.gate.at.x - h.at.x), -(h.gate.at.z - h.at.z))
+    const lay = (silence: 'nobody' | undefined): BreachAct => ({ ...landing, level: { ...landing.level, rooms: [{ ...room, ...(silence === undefined ? {} : { silence }), hatches: room.pens.map((x, i) => (i === 0 ? { ...x, fence: 'broken' as const } : x)) }] } })
     const looks = (act: BreachAct): { readonly had: readonly LidSight[]; readonly sky: number; readonly heard: ReadonlyMap<string, { readonly x: number; readonly z: number }> } => {
       const heard = new Map<string, { x: number; z: number }>()
       let sky = 0
@@ -86,8 +86,8 @@ describe('under a lid with nothing alive about', () => {
   // 2026-12-27, its first pictures: the pens lie two metres sunk, the frame put that to each thing twice, and all of them were there under the floor, seen by nobody.
   it('each stands on the ground as it is there', () => {
     const stood = new Set<string>()
-    for (const what of LID_SIGHTS) for (const hatch of landing.level.rooms![0]!.hatches.keys()) for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-      const h = landing.level.rooms![0]!.hatches[hatch]!
+    for (const what of LID_SIGHTS) for (const hatch of landing.level.rooms![0]!.pens.keys()) for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const h = landing.level.rooms![0]!.pens[hatch]!
       if (stood.has(what) || groundAt(landing.level, h.at) > -1) continue
       const act = waits(under(landing, hatch, yaw, LID_SIGHTS.filter((x) => x !== what)), 5)
       for (const e of breachView(act, []).entities.filter((x) => x.key.startsWith('lid:'))) { stood.add(what); expect(Math.abs(e.at.y - groundAt(landing.level, e.at)), e.key).toBeLessThan(0.12) }
@@ -97,7 +97,7 @@ describe('under a lid with nothing alive about', () => {
 
   it('after the last sensor nothing in it lives', () => {
     const room = landing.level.rooms![0]!, last: BreachAct = { ...landing, level: { ...landing.level, rooms: [{ ...room, silence: 'nobody' }] } }
-    for (const hatch of room.hatches.keys()) for (const yaw of [0, 1.6, 3.2, 4.8]) {
+    for (const hatch of room.pens.keys()) for (const yaw of [0, 1.6, 3.2, 4.8]) {
       const at = under(last, hatch, yaw), act = waits({ ...at, breach: { ...at.breach, rooms: { ...at.breach.rooms!, zones: at.breach.rooms!.zones.map((z) => ({ ...z, thrownAt: 4000 as Tick })) } } }, 6)
       for (const what of act.breach.rooms!.lids!.had) expect(LIDS.lives).not.toContain(what)
     }
@@ -105,7 +105,7 @@ describe('under a lid with nothing alive about', () => {
 })
 
 it('nothing is put beside what lives there: one that stands before him is what he sees', () => {
-  const act = under(landing, 0, 0, [], true), h = act.level.rooms![0]!.hatches[0]!, one = act.breach.actors.find((a) => a.pack === null && a.mode !== 'dead')!
+  const act = under(landing, 0, 0, [], true), h = act.level.rooms![0]!.pens[0]!, one = act.breach.actors.find((a) => a.pack === null && a.mode !== 'dead')!
   // On the side of the gate, where nothing hides it.
   const yaw = Math.atan2(-(h.gate.at.x - h.at.x), -(h.gate.at.z - h.at.z)), at = { x: h.at.x - 5 * Math.sin(yaw), z: h.at.z - 5 * Math.cos(yaw) }
   const by = { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw }, actors: act.breach.actors.map((a) => (a.id === one.id ? { ...a, at, mode: 'rest' as const } : { ...a, mode: 'dead' as const })) } }

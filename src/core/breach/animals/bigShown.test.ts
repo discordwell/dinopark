@@ -62,7 +62,7 @@ const next = (act: BreachAct, input: Partial<FirstPersonInput>): BreachAct => { 
 /** He walks to the nearest hatch, nothing else about: how near it comes, metres (Infinity: it did not cross), and how many seconds he has it before him. `till`: no farther than that. */
 function walks(act: BreachAct, till: (act: BreachAct) => boolean = () => false): { readonly near: number; readonly before: number; readonly act: BreachAct } {
   let now = alone(act)
-  const { level } = now, gates = level.rooms![0]!.hatches.filter((h) => h.stall === undefined).map((h) => h.gate.outside)
+  const { level } = now, gates = level.rooms![0]!.pens.filter((h) => h.stall === undefined).map((h) => h.gate.outside)
   const to = gates.reduce((a, b) => (distance(b, now.breach.player.at) < distance(a, now.breach.player.at) ? b : a))
   let before = 0, near = Infinity
   for (let t = 0; t < 120 * TICK_HZ; t++) {

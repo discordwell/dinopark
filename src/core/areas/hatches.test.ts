@@ -5,7 +5,7 @@ import { penById, sideOf, xOf, yOf } from '../frontback/park.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { leftEmpty } from './empty.ts'
-import { hatchesOf, type PenWays } from './hatches.ts'
+import { pensIn, type PenWays } from './hatches.ts'
 import { gotAway } from './lost.ts'
 import { playIsle } from './play.ts'
 import { areaOf, withArea, type Area, type Isle } from './state.ts'
@@ -17,13 +17,13 @@ beforeAll(() => {
   const built = playIsle(5, landingZoo(5), 'sensible', 12).isle, at = areaOf(built, 'landing')!, one = at.site.pens.at(-1)!
   isle = gotAway(withArea(built, leftEmpty(at, one, built.day)), at, [one])
   area = areaOf(isle, 'landing')!
-  day = hatchesOf({ seed: isle.seed, area, lost: isle.lost })
+  day = pensIn({ seed: isle.seed, area, lost: isle.lost })
 }, 240_000)
 
 describe('the hatches by day', () => {
   it('stand where the night on that island has them, with their gates and beds, one of his still out', () => {
     expect(isle.lost?.some((l) => l.from.area === 'landing')).toBe(true)
-    const night = layLeg(isle, startJourney(isle)).level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined && penById(area.site, h.pen))
+    const night = layLeg(isle, startJourney(isle)).level.rooms!.flatMap((r) => r.pens).filter((h) => h.stall === undefined && penById(area.site, h.pen))
     expect(night.length).toBeGreaterThan(1)
     for (const h of night) {
       const d = day.find((x) => x.pen === (h.pen as number))

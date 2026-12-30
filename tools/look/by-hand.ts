@@ -22,7 +22,7 @@ const file = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES
 const journey = startJourney(isle), area = journey.areas[leg]!
 const act = layLeg(isle, { ...journey, seen: journey.areas.slice(0, leg + 1), done: journey.areas.slice(0, leg), leg: { kind: 'area', area } } as never) as BreachAct
 const { level, breach: b } = act, zone = level.rooms!.length - 1, room = level.rooms![zone]! as ZoneRoom, TICK = 6000
-const doors = room.hatches.map((h, i) => ({ h, i })).filter(({ h }) => h.own === undefined)
+const doors = room.pens.map((h, i) => ({ h, i })).filter(({ h }) => h.own === undefined)
 const door = doors[0]!, [mouth, on] = tunnelLegs(door.h)[0]!, into = scale(sub(on, mouth), 1 / distance(on, mouth))
 const pen = doors.find(({ h }) => h.stall === undefined && h.hold !== 'out') ?? door
 const unit = (d: Vec2): Vec2 => scale(d, 1 / Math.max(1e-6, distance(d, { x: 0, z: 0 })))
@@ -30,7 +30,7 @@ const unit = (d: Vec2): Vec2 => scale(d, 1 / Math.max(1e-6, distance(d, { x: 0, 
 const stands = (at: Vec2, way: Vec2, pitch: number, below: number | null, rooms: object = {}): object => ({ ...act, breach: { ...b, tick: TICK, opening: null, phase: 'crossing', armed: true, map: { raisedSeconds: 0, circle: null, notes: [] },
   actors: b.actors.map((a) => ({ ...a, mode: 'dead' })), rooms: { ...b.rooms!, ...rooms },
   player: { ...b.player, at, feet: below === null ? groundAt(level, at) : undefined, yaw: Math.atan2(-way.x, -way.z), pitch, underground: below, inside: null, jeep: undefined } } })
-const ajar = { zones: b.rooms!.zones.map((n, z) => (z !== zone ? n : { ...n, wheels: n.wheels.map((w, i) => (i === pen.i ? 99 : w)), hatches: n.hatches.map((x, i) => (i === pen.i ? { state: 'ajar', since: TICK - 60 } : x)) })) }
+const ajar = { zones: b.rooms!.zones.map((n, z) => (z !== zone ? n : { ...n, wheels: n.wheels.map((w, i) => (i === pen.i ? 99 : w)), hatches: n.pens.map((x, i) => (i === pen.i ? { state: 'ajar', since: TICK - 60 } : x)) })) }
 const { h } = pen, front = unit(sub(h.gate.at, h.at)), out_ = unit(sub(h.gate.outside, h.gate.inside))
 const scenes: Readonly<Record<string, { readonly state: object; readonly keys: object; readonly first?: object; readonly at: readonly number[] }>> = {
   plate: { state: stands(add(mouth, scale(into, -2.2)), into, -0.05, door.h.pen), keys: { moveZ: 1 }, at: [0.35, 0.7, 1.1, 1.5, 1.8, 2.1] },

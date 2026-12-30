@@ -47,7 +47,7 @@ function hallOf(level: BreachLevel, ring: Pick<MapNight['rings'][number], 'job'>
 }
 const cellsOf = (level: BreachLevel) => (p: Vec2): { readonly x: number; readonly y: number } => ({ x: p.x / level.cellWorldMetres, y: p.z / level.cellWorldMetres })
 const onPaper = (level: BreachLevel, hall: HallMarks | undefined): Pick<MapNightView['rings'][number], 'hall'> =>
-  hall === undefined ? {} : { hall: { ...(hall.way === undefined ? {} : { way: hall.way }), hatches: hall.hatches.map(cellsOf(level)) } }
+  hall === undefined ? {} : { hall: { ...(hall.way === undefined ? {} : { way: hall.way }), hatches: hall.pens.map(cellsOf(level)) } }
 
 /**
  * Where a ring stands on the paper, site cells: at its sign (R194, R202; R203: the ring is centred on it), a job without

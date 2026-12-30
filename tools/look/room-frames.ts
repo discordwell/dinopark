@@ -47,12 +47,12 @@ interface Stand { readonly at: V; readonly look: V; readonly pitch?: number; rea
 const ago = (seconds: number): Tick => (night.breach.tick - Math.round(seconds * TICK_HZ)) as Tick
 function stood(hatch: number, s: Stand): BreachAct {
   const b = night.breach
-  const h = room.hatches[hatch]!
+  const h = room.pens[hatch]!
   const player = { ...b.player, at: { ...s.at }, yaw: yawTo(s.at, s.look), pitch: s.pitch ?? 0, inside: null, underground: s.below === undefined ? null : h.pen }
   const r = {
     ...own,
     wheels: own.wheels.map((w, i) => (i === hatch ? (s.wheel ?? (s.below === undefined ? 0 : 1)) * ROOM.wheelSeconds : w)),
-    hatches: own.hatches.map((x, i) => (i === hatch && s.ajar ? { state: 'ajar' as const, since: ago(1) } : x)),
+    hatches: own.pens.map((x, i) => (i === hatch && s.ajar ? { state: 'ajar' as const, since: ago(1) } : x)),
     lever: (s.done ? 1 : (s.lever ?? 0)) * full,
     ...(s.done ? { thrownAt: ago(6) } : {}),
   }
@@ -64,8 +64,8 @@ function stood(hatch: number, s: Stand): BreachAct {
 }
 
 const shots: [string, BreachAct][] = []
-const outHatch = Math.max(0, room.hatches.findIndex((h) => h.bend !== undefined))
-room.hatches.forEach((h, i) => {
+const outHatch = Math.max(0, room.pens.findIndex((h) => h.bend !== undefined))
+room.pens.forEach((h, i) => {
   const tag = i === outHatch ? 'a' : `p${i}`
   const front = (d: number, side = 0): V => along(h.at, h.facing, d, side)
   shots.push([`${tag}-gate-12`, stood(i, { at: along(h.gate.at, h.gate.facing, 12, 2), look: h.gate.at })])

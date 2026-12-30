@@ -28,7 +28,7 @@ const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.roo
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 /** Him before the shelves, looking at them. */
 const before = add(shelf.at, scale(shelf.front, 1.5)), home = hallPoint(room, TUBS.young.hides)
-const stands = (at: Vec2, yaw: number, more: Partial<BreachState> = {}): BreachAct => { const b = laid.breach; return { ...laid, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw, pitch: -0.1, underground: room.hatches[0]!.pen, inside: null, stance: 'walk' }, ...more } as BreachState } }
+const stands = (at: Vec2, yaw: number, more: Partial<BreachState> = {}): BreachAct => { const b = laid.breach; return { ...laid, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw, pitch: -0.1, underground: room.pens[0]!.pen, inside: null, stance: 'walk' }, ...more } as BreachState } }
 const atShelf = (): BreachAct => stands(before, yawTo(before, shelf.at))
 interface Went { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly cries: number }
 function goes(from: BreachAct, seconds: number, input: Partial<FirstPersonInput> | ((b: BreachState) => Partial<FirstPersonInput>) = {}, till: (b: BreachState) => boolean = () => false): Went {
@@ -108,7 +108,7 @@ describe('R433: the young one', () => {
   it('stays a step behind him in the hall, not in his way, and does not come out of it: it lies down by a warm tub', () => {
     const fed = goes(goes(awaits(), 30, {}, (b) => b.young?.fed !== undefined).act, 4).act, far = hallPoint(room, { x: 0, z: 5 }), led = goes({ ...fed, breach: { ...fed.breach, player: { ...fed.breach.player, at: far } } }, 9)
     expect(distance(led.act.breach.young!.at, far)).toBeLessThan(B.behind + 0.6)
-    const [mouth, on] = tunnelLegs(room.hatches[0]!)[0]!, out = add(mouth, scale(sub(on, mouth), 6 / distance(mouth, on)))
+    const [mouth, on] = tunnelLegs(room.pens[0]!)[0]!, out = add(mouth, scale(sub(on, mouth), 6 / distance(mouth, on)))
     const gone = goes({ ...led.act, breach: { ...led.act.breach, player: { ...led.act.breach.player, at: out } } }, 25)
     const y = gone.act.breach.young!
     expect(inTheRoom(room, y.at)).toBe(true)

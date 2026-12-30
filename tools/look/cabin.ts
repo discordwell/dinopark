@@ -72,7 +72,7 @@ moments.set('strap', [looks(hangs, handAt(cabinNow(c, hangs.breach.cables![line]
 }
 // The broken post of the fence it went out through, from five metres.
 {
-  const pen = level.bigOne?.pen, cells = level.animals.find((a) => a.pen === pen)?.cells ?? [], m = level.cellWorldMetres, hatch = level.rooms?.flatMap((r) => r.hatches).find((h) => h.pen === pen)
+  const pen = level.bigOne?.pen, cells = level.animals.find((a) => a.pen === pen)?.cells ?? [], m = level.cellWorldMetres, hatch = level.rooms?.flatMap((r) => r.pens).find((h) => h.pen === pen)
   if (hatch !== undefined && cells.length > 0) { const post = { x: 492 + 3.62, z: 288 }, from = { x: post.x + 1, z: post.z + (hatch.at.z > post.z ? 5 : -5) }; moments.set('post', [at(from, post, -0.18, groundAt(level, from)), 0.5]); void m }
 }
 moments.set('map', [at(act.breach.player.at, { x: act.breach.player.at.x, z: act.breach.player.at.z - 9 }, -0.1, groundAt(level, act.breach.player.at)), 0])

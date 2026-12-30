@@ -27,7 +27,7 @@ it('the bell in the hall rings as often as one pulls, once for each pull, and of
   const free = [...new Set(b.actors.filter((a) => a.pack !== null && b.prowl!.some((m) => m.pack === a.pack) && keptPenOf(laid.level, a) === null).map((a) => a.pack as number))].slice(0, 4), away = (k: number) => add(room.mast.at, { x: 40 * Math.cos(k * 1.6), z: 40 * Math.sin(k * 1.6) })
   expect(free.length, 'the ground has pairs that walk').toBeGreaterThanOrEqual(3)
   const stand = (act: BreachAct): BreachAct => ({ ...act, breach: { ...act.breach, prowl: b.prowl!, actors: b.actors.map((a) => { const k = free.indexOf(a.pack as number); return k === -1 ? { ...a, mode: 'dead' as const } : { ...a, at: add(away(k), { x: a.id % 2, z: 0 }) } }) } })
-  let act = stand({ ...laid, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: 5000 as Tick, player: { ...b.player, at: you, yaw: Math.atan2(-(at.x - you.x), -(at.z - you.z)), pitch: 0, inside: null, underground: room.hatches[0]!.pen } } })
+  let act = stand({ ...laid, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: 5000 as Tick, player: { ...b.player, at: you, yaw: Math.atan2(-(at.x - you.x), -(at.z - you.z)), pitch: 0, inside: null, underground: room.ways[0]!.pen } } })
   const goes = (seconds: number, use: boolean): number => {
     let rung = 0
     for (let i = 0; i < seconds * TICK_HZ; i++) { const next = advanceBreach(act, { ...IDLE_INPUT, use }); if (!next.ok || next.state.act !== 'breach') throw new Error('left the hall'); rung += next.events.filter((e) => e.kind === 'hallDone' && e.what === 'bell').length; act = next.state }

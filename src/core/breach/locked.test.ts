@@ -19,7 +19,7 @@ import { yawOf } from './animals/prowlRounds.ts'
 
 /** Before `t`, an arm off on whichever side it can be stood at, looking at it. */
 function before(act: BreachAct, t: LockedThing): BreachAct | null {
-  const pen = t.zone === undefined ? null : act.level.rooms![t.zone]!.hatches[0]!.pen
+  const pen = t.zone === undefined ? null : act.level.rooms![t.zone]!.pens[0]!.pen
   for (let k = 0; k < 16; k++) {
     const a = (Math.PI * k) / 8
     const at = { x: t.at.x + Math.sin(a) * 1.2, z: t.at.z + Math.cos(a) * 1.2 }

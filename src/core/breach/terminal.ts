@@ -17,7 +17,7 @@ import { doneIn, hallWorkOf, hallOwnOf } from './hallAt.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { wrapAngle } from './player.ts'
 import { boltsBehind } from './roomDoors.ts'
-import { casingAt, hatchOfPen } from './roomPlace.ts'
+import { casingAt, penOf } from './roomPlace.ts'
 import { calledUp, roomsOn, withZone } from './rooms.ts'
 import { nobodyComes } from './silences.ts'
 import { usableOf } from './usable.ts'
@@ -46,7 +46,7 @@ export function atTheWires(level: BreachLevel, b: BreachState, input: FirstPerso
   const arm = b.rooms?.arm
   if (arm === undefined || !roomsOn(level)) return [b, input]
   const T = TERMINAL, room = level.rooms[arm.zone]!, night = b.rooms!.zones[arm.zone]!, { arm: _out, ...rooms } = b.rooms!
-  const there = hatchOfPen(level, b.player.underground)?.zone === arm.zone
+  const there = penOf(level, b.player.underground)?.zone === arm.zone
   if (!there) return [{ ...b, rooms }, input]
   const { player } = b, moved = Math.abs(input.yawDelta) > MEANT || Math.abs(input.pitchDelta) > MEANT
   // They are out: his eyes go to the little gate, where the slat falls, and he is free: whatever he does is his.
@@ -137,7 +137,7 @@ function out(level: BreachLevel, s: BreachState, z: number, events: GameEvent[])
     { kind: 'jobPulled', job: room.job, at: mast, packs, done, needed, zone: z },
   )
   // R402: whoever was let down the shaft came by none of its doors.
-  const bolted = s.rooms!.lift === true ? undefined : boltsBehind(level, room, s.player.underground!), hatch = room.hatches.findIndex((h) => h.pen === bolted)
-  if (bolted !== undefined) events.push({ kind: 'doorBolts', zone: z, hatch, at: room.hatches[hatch]!.mouth })
+  const bolted = s.rooms!.lift === true ? undefined : boltsBehind(level, room, s.player.underground!), hatch = room.pens.findIndex((h) => h.pen === bolted)
+  if (bolted !== undefined) events.push({ kind: 'doorBolts', zone: z, hatch, at: room.pens[hatch]!.mouth })
   return { ...s, relaysOn, rooms: withZone(s.rooms!, z, { thrownAt: s.tick, ...(bolted === undefined ? {} : { bolted }) }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
 }

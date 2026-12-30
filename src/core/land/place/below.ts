@@ -7,7 +7,7 @@
  */
 import type { LandBelow, LandPit, LandPoint, LandRamp, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../../contract/land.ts'
 import type { SiteCell } from '../../../contract/ids.ts'
-import type { Overhead, TunnelSquare } from '../../../contract/park.ts'
+import type { LaidByDay, Overhead, TunnelSquare } from '../../../contract/park.ts'
 import { LAND } from '../../data/land.ts'
 import { CELL_WORLD_METRES as M } from '../../data/scale.ts'
 import type { Vec2 } from '../../geom/vec2.ts'
@@ -71,7 +71,7 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
       up.push({ pen: d.pen, cell: s.cell, at: { x: at.x + back.x * door, z: at.z + back.z * door }, out: d.out, half: T.door.half, y: floor })
     }
     if (s.mouth === true) {
-      const o = rampSide(site, s, joins, at)
+      const o = rampOf(site.day, s)
       if (o !== null) {
         const from = T.half, to = from + -y / T.ramp, put = (u: number, v: number): Vec2 => ({ x: at.x + o.x * u - o.z * v, z: at.z + o.z * u + o.x * v }), [p, q] = [put(from, -T.half), put(to, T.half)], id = `mouth:${s.cell}`
         pits.push({ id, box: { min: { x: min(p.x, q.x), z: min(p.z, q.z) }, max: { x: max(p.x, q.x), z: max(p.z, q.z) } }, y, round: 0 })
@@ -89,8 +89,8 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
 }
 
 /** The side of a yard's square its ramp comes down from: the one the arch looks to by day, else the yard's own, else any that no tunnel goes on by; null where one goes on by all four. */
-function rampSide(site: Site, s: TunnelSquare, joins: readonly Side[], at: Vec2): Side | null {
-  const yard = site.day.houses.find((h) => h.what === 'yard' && SIDES.some((o) => h.cells.includes(cellAt(cellX(s.cell) + o.x, cellY(s.cell) + o.z) as SiteCell)))
+export function rampOf(laid: Pick<LaidByDay, 'houses'>, s: TunnelSquare): Side | null {
+  const at = cellCentreWorld(s.cell, M), joins = SIDES.filter((o) => (s.joins & o.bit) !== 0), yard = laid.houses.find((h) => h.what === 'yard' && SIDES.some((o) => h.cells.includes(cellAt(cellX(s.cell) + o.x, cellY(s.cell) + o.z) as SiteCell)))
   const its = yard === undefined ? undefined : SIDES.reduce((a, b) => { const to = (o: Side): number => (yard.at.x - at.x) * o.x + (yard.at.z - at.z) * o.z; return to(b) > to(a) ? b : a })
   // By day it looks to the south or to the east, whichever its yard is not behind (game/builder/staffway.ts `mouthEntity`).
   const looks = its === undefined ? undefined : its.x !== 0 ? (its.x > 0 ? SIDES[1] : SIDES[2]) : its.z > 0 ? SIDES[2] : SIDES[1]
@@ -132,6 +132,11 @@ function wallsOf(pieces: readonly LandTunnel[], open: readonly Vec2[]): LandTunn
   return out
 }
 
+/** The floor of the tunnel under a place, however high whoever asks for it stands; undefined: there is none. */
+export function floorBelow(below: LandBelow | undefined, x: number, z: number): number | undefined {
+  const c = below === undefined ? null : cellAt(Math.floor(x / M), Math.floor(z / M)), its = c === null ? undefined : piecesIn(below!, c).find(({ min: lo, max: hi }) => x >= lo.x && x <= hi.x && z >= lo.z && z <= hi.z)
+  return its === undefined ? undefined : floorOfPiece(its.tunnel, x, z)
+}
 /** The piece of tunnel a place lies in at a height: its floor and its ceiling there. Null: none, or he is over it. */
 export interface Within { readonly tunnel: LandTunnel; readonly floor: number; readonly roof: number }
 const index = new WeakMap<LandBelow, ReadonlyMap<number, readonly { readonly tunnel: LandTunnel; readonly min: Vec2; readonly max: Vec2 }[]>>()

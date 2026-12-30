@@ -222,7 +222,7 @@ function plantedOn(land: LandLevel): ReadonlyMap<string, EntityView> {
 
 /** R370: in a stall whose own is out tonight, the floor it tore up as it went, and what is left of its tie by the half door. */
 function leftStalls(level: BreachLevel): EntityView[] {
-  return (level.rooms ?? []).flatMap((r) => r.hatches).flatMap((h, i): EntityView[] => {
+  return (level.rooms ?? []).flatMap((r) => r.pens).flatMap((h, i): EntityView[] => {
     if (h.whose?.out !== true || h.bed === undefined) return []
     const { inside } = h.gate, y = groundAt(level, h.bed), to = exact.atan2(inside.x - h.bed.x, inside.z - h.bed.z), k = 0.55
     return [

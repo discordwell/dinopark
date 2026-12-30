@@ -99,7 +99,7 @@ function atGates(begun: BreachAct, c: Count, name: string): void {
     act = next.state
   }
   const { level, breach } = act, only = arg('trace', '')
-  const gates = level.rooms!.flatMap((z, zone) => z.hatches.map((h, k) => ({ ...h.gate, id: `gate:${zone}.${k}` })))
+  const gates = level.rooms!.flatMap((z, zone) => z.pens.map((h, k) => ({ ...h.gate, id: `gate:${zone}.${k}` })))
   // One of those that walk free: what is kept in a pen comes at nobody outside it.
   const free = breach.prowl!.map((m) => m.pack).filter((p) => roundOf(level, p)?.pen === undefined && breach.actors.filter((a) => a.pack === p && a.mode !== 'dead').length === 2)
   const pack = free.find((p) => breach.actors.some((a) => a.pack === p && a.kind === (arg('kind', 'dilophosaurus') as Actor['kind']))) ?? free[0]!

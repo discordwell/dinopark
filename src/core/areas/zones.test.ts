@@ -102,7 +102,7 @@ describe('an island with two stables and three zoos', () => {
     const [first, after] = [at(second!, []), at(second!, [stables!])].map((l) => ({ l, room: l.rooms![0]! })) as [{ l: BreachLevel; room: ZoneRoom }, { l: BreachLevel; room: ZoneRoom }]
     expect(first.room.plan).toBeUndefined()
     expect(planOf(after.room)!.half.long * planOf(after.room)!.half.wide).toBeLessThan(planOf(first.room)!.half.long * planOf(first.room)!.half.wide)
-    expect(after.room.hatches.length).toBeLessThanOrEqual(3)
+    expect(after.room.pens.length).toBeLessThanOrEqual(3)
     expect(unreached(after.l, reachOf(after.l))).toEqual([])
     const far = (r: ZoneRoom, l: BreachLevel): number => distance(r.room.at, l.way!.town.gate.at)
     expect(far(after.room, after.l)).toBeLessThanOrEqual(far(first.room, first.l) + 1)
@@ -138,7 +138,7 @@ describe('an island with two stables and three zoos', () => {
         if (!built?.ok) continue
         stood++
         const { level } = withOneNight(atTheDoor(cutArea(built.isle, id)!.act)), shut = unreached(level, reachOf(level))
-        for (const h of level.rooms!.flatMap((r) => r.hatches)) expect(townSide(level, h.gate.outside), `${id}, island ${isle.seed}: the gate of pen ${h.pen}`).toBe(false)
+        for (const h of level.rooms!.flatMap((r) => r.pens)) expect(townSide(level, h.gate.outside), `${id}, island ${isle.seed}: the gate of pen ${h.pen}`).toBe(false)
         expect(shut.filter((n) => /pen/.test(n)), `${id}, island ${isle.seed}`).toEqual([])
       }
     }
@@ -157,7 +157,7 @@ describe('an island with two stables and three zoos', () => {
     }, land.isle)
     const { level } = layLeg(stables, legAfter(stables, { ...startJourney(stables), done: ['landing'] }, id))
     // The dilophosaurus' pen, whose west side is that wall, is one of those with a way up.
-    expect(level.rooms!.flatMap((r) => r.hatches).map((h) => h.pen as number)).toContain(areaOf(stables, id)!.site.pens[0]!.id)
+    expect(level.rooms!.flatMap((r) => r.pens).map((h) => h.pen as number)).toContain(areaOf(stables, id)!.site.pens[0]!.id)
     expect(unreached(level, reachOf(level))).toEqual([])
   }, 60_000)
 
@@ -168,7 +168,7 @@ describe('an island with two stables and three zoos', () => {
     if (!land.ok) throw new Error(JSON.stringify(land.refusal))
     const { id } = land.isle.areas.at(-1)!, built = TURNS.map((turn) => tryAct(land.isle, { do: 'site', area: id, action: { type: 'pen', species: 'velociraptor', corner: cellOf(2, 5), turn, fence: 'electric' } })).find((t) => t.ok)
     if (!built?.ok) throw new Error('no pen there')
-    const { level } = layLeg(built.isle, legAfter(built.isle, { ...startJourney(built.isle), done: ['landing'] }, id)), [walled] = townGround(level), hatches = level.rooms!.flatMap((r) => r.hatches)
+    const { level } = layLeg(built.isle, legAfter(built.isle, { ...startJourney(built.isle), done: ['landing'] }, id)), [walled] = townGround(level), hatches = level.rooms!.flatMap((r) => r.pens)
     expect(hatches.map((h) => h.pen as number)).toContain(areaOf(built.isle, id)!.site.pens[0]!.id)
     for (const { gate: { outside: p } } of hatches) expect(p.x > walled!.min.x && p.x < walled!.max.x && p.z > walled!.min.z && p.z < walled!.max.z, `${p.x},${p.z}`).toBe(false)
   }, 60_000)
@@ -178,7 +178,7 @@ describe('an island with two stables and three zoos', () => {
     let lanes = 0
     for (const id of ids) {
       const { level } = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, id)), { site } = areaOf(isle, id)!, centre = (c: number): { readonly x: number; readonly z: number } => cellCentreWorld(c as SiteCell, level.cellWorldMetres), half = level.cellWorldMetres / 2
-      for (const h of level.rooms!.flatMap((r) => r.hatches).filter((q) => q.stall === undefined)) {
+      for (const h of level.rooms!.flatMap((r) => r.pens).filter((q) => q.stall === undefined)) {
         const pen = site.pens.find((p) => p.id === (h.pen as number))!, { front, back } = penEnds(pen), shut = level.geometry.colliders.find((c) => c.id === `gate:${pen.id}:shut`)
         if (shut?.shape.kind === 'wall') expect(distance({ x: (shut.shape.a.x + shut.shape.b.x) / 2, z: (shut.shape.a.z + shut.shape.b.z) / 2 }, centre(front)), `${id}: the big gate of pen ${pen.id}`).toBeCloseTo(half, 1)
         if (back < 0 || !isLane(site.kind[back]!)) continue
@@ -194,7 +194,7 @@ describe('an island with two stables and three zoos', () => {
     let sunk = 0
     for (const id of ids) {
       const { level } = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, id)), land = level.land!
-      for (const { pen, gate: { outside } } of level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined && land.ways.some((w) => w.id === `road:gate:${h.pen}`))) {
+      for (const { pen, gate: { outside } } of level.rooms!.flatMap((r) => r.pens).filter((h) => h.stall === undefined && land.ways.some((w) => w.id === `road:gate:${h.pen}`))) {
         sunk++
         expect(Math.min(...land.ways.filter((w) => goesUp(w)).map((w) => distance({ x: w.at[0]![0], z: w.at[0]![1] }, outside)), ...land.ways.filter((w) => w.kind === 'road').flatMap((w) => w.at.filter((p) => p[2] > -0.6).map((p) => distance({ x: p[0], z: p[1] }, outside)))), `${id}, pen ${pen}: to a way up`).toBeLessThan(40)
       }

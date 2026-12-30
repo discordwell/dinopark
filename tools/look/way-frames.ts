@@ -60,7 +60,7 @@ function stood(act: BreachAct, at: string): BreachAct {
       return above(add(h.at, scale(dir, far)), h.at, -0.06)
     }
     case 'mouth': return above(add(h.at, scale(front, 2.6)), h.at, -0.32)
-    case 'open': { const a = above(add(h.at, scale(front, 1.35)), h.at, -0.75), z = a.breach.rooms!.zones[own.zone]!; return { ...a, breach: { ...a.breach, rooms: { ...a.breach.rooms!, zones: a.breach.rooms!.zones.map((x, k) => (k !== own.zone ? x : { ...z, wheels: z.wheels.map((w, n) => (n === own.hatch ? ROOM.wheelSeconds : w)), hatches: z.hatches.map((q, n) => (n === own.hatch ? { state: 'ajar' as const, since: ago(2) } : q)) })) } } } }
+    case 'open': { const a = above(add(h.at, scale(front, 1.35)), h.at, -0.75), z = a.breach.rooms!.zones[own.zone]!; return { ...a, breach: { ...a.breach, rooms: { ...a.breach.rooms!, zones: a.breach.rooms!.zones.map((x, k) => (k !== own.zone ? x : { ...z, wheels: z.wheels.map((w, n) => (n === own.hatch ? ROOM.wheelSeconds : w)), hatches: z.pens.map((q, n) => (n === own.hatch ? { state: 'ajar' as const, since: ago(2) } : q)) })) } } } }
     case 'foot': case 'play': return inside(long - 0.6)
     case 'well': return inside(long - 0.4, {}, false, true, 1.1)
     case 'along': return inside(long * 0.55)

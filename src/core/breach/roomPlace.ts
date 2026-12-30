@@ -7,8 +7,9 @@ import type { PackId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState, PlayerState } from '../../contract/breach.ts'
 import { cellX, cellY } from '../ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { RoomHatch, RoomLevel, RoomsNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
-import { HOLDER, KEEPER_GATE, PEN_WAYS, ROOM } from '../data/room.ts'
+import type { HallWay, PenNight, RoomLevel, RoomsNight, ZoneRoom } from '../../contract/room.ts'
+import { floorBelow } from '../land/place/below.ts'
+import { ARCH, HOLDER, KEEPER_GATE, PEN_WAYS, ROOM } from '../data/room.ts'
 import type { Kind } from '../data/areas.ts'
 import { hallOf, type HallPlan } from '../data/halls.ts'
 import { LATER } from '../data/laterHalls.ts'
@@ -23,40 +24,43 @@ import { aloft } from './aloft.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
 /** The pen of a zone `pack` holds, if it holds one. */
-export function holderOf(level: Pick<BreachLevel, 'rooms'>, pack: PackId | null): RoomHatch | undefined {
+export function holderOf(level: Pick<BreachLevel, 'rooms'>, pack: PackId | null): PenNight | undefined {
   if (pack === null || level.rooms === undefined) return undefined
-  for (const r of level.rooms) for (const h of r.hatches) if (h.holder?.pack === pack) return h
+  for (const r of level.rooms) for (const h of r.pens) if (h.holder?.pack === pack) return h
   return undefined
 }
 
-/** home/rooms: the zone and the hatch of `pen` among the night's zones, or null. */
-export function hatchOfPen(level: Pick<BreachLevel, 'rooms'>, pen: PenId | null): { readonly zone: number; readonly hatch: number; readonly at: ZoneHatch } | null {
+/** The zone of a pen and its place among that zone's pens, or null. */
+export function penOf(level: Pick<BreachLevel, 'rooms'>, pen: PenId | null): { readonly zone: number; readonly n: number; readonly at: PenNight } | null {
   if (pen === null || level.rooms === undefined) return null
-  for (let z = 0; z < level.rooms.length; z++) {
-    const i = level.rooms[z]!.hatches.findIndex((h) => h.pen === pen)
-    if (i >= 0) return { zone: z, hatch: i, at: level.rooms[z]!.hatches[i]! }
-  }
+  for (const [zone, r] of level.rooms.entries()) { const n = r.pens.findIndex((h) => h.pen === pen); if (n >= 0) return { zone, n, at: r.pens[n]! } }
+  return null
+}
+/** The zone of a way down by its name (`PlayerState.underground`), and its place among that zone's ways; null: he is not below. */
+export function wayOf(level: Pick<BreachLevel, 'rooms'>, id: PenId | null): { readonly zone: number; readonly n: number; readonly at: HallWay } | null {
+  if (id === null || level.rooms === undefined) return null
+  for (const [zone, r] of level.rooms.entries()) { const n = r.ways.findIndex((w) => w.id === id); if (n >= 0) return { zone, n, at: r.ways[n]! } }
   return null
 }
 
 /** home/rooms: the pen an animal spends the night in as its zone has it (PenKept): a pair's by its pack, a large animal's by its own. Null for any other. */
-export function keptPenOf(level: Pick<BreachLevel, 'rooms'>, a: { readonly pack: PackId | null; readonly pen: PenId | null }): { readonly zone: number; readonly hatch: number; readonly at: ZoneHatch } | null {
+export function keptPenOf(level: Pick<BreachLevel, 'rooms'>, a: { readonly pack: PackId | null; readonly pen: PenId | null }): { readonly zone: number; readonly n: number; readonly at: PenNight } | null {
   if (level.rooms === undefined) return null
-  const found = hatchOfPen(level, a.pack === null ? a.pen : (holderOf(level, a.pack)?.pen ?? null))
+  const found = penOf(level, a.pack === null ? a.pen : (holderOf(level, a.pack)?.pen ?? null))
   return found === null || found.at.keeps === undefined || found.at.keeps.pack !== a.pack ? null : found
 }
 
-/** home/rooms: the zone below whose ground you are, by the pen whose hatch you came down. */
+/** The zone below whose ground you are, by the way you came down. */
 export const zoneBelow = (level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerState, 'underground'>): ZoneRoom | undefined => {
-  const at = hatchOfPen(level, player.underground)
+  const at = wayOf(level, player.underground)
   return at === null ? undefined : level.rooms![at.zone]
 }
 
 /** The ground of a pen as its zone has it: the stall in a heart it stands in, else its pen's square. */
-export const penGround = (level: Pick<BreachLevel, 'animals' | 'cellWorldMetres'>, h: Pick<RoomHatch, 'pen' | 'stall'>): Bounds => h.stall ?? penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)
+export const penGround = (level: Pick<BreachLevel, 'animals' | 'cellWorldMetres'>, h: Pick<PenNight, 'pen' | 'stall'>): Bounds => h.stall ?? penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)
 
 /** Whether a sleeping or feeding pen's animals are up (or it was held from the start). */
-export const isUp = (rooms: RoomsNight | undefined, at: { readonly zone: number; readonly hatch: number }): boolean => rooms?.zones[at.zone]?.risen[at.hatch] != null
+export const isUp = (rooms: RoomsNight | undefined, at: { readonly zone: number; readonly n: number }): boolean => rooms?.zones[at.zone]?.risen[at.n] != null
 
 /** The length of a closed ring of points. */
 export const ringLength = (ring: readonly Vec2[]): number => ring.reduce((t, p, i) => t + distance(p, ring[(i + 1) % ring.length]!), 0)
@@ -95,7 +99,7 @@ export function holderHome(level: Pick<BreachLevel, 'rooms'>, pack: PackId, play
 }
 
 /** home/rooms: where the i-th of a pen's animals is on its round at `tick`: along its ring at its pace, stopping at each corner to listen. The second of a pair is HOLDER.gapMetres behind. */
-export function onRound(h: ZoneHatch, i: number, tick: number): { readonly at: Vec2; readonly listens: boolean } {
+export function onRound(h: PenNight, i: number, tick: number): { readonly at: Vec2; readonly listens: boolean } {
   const keeps = h.keeps!
   const W = keeps.pack === null ? PEN_WAYS.large : PEN_WAYS.pair
   const n = keeps.ring.length
@@ -112,22 +116,28 @@ export function onRound(h: ZoneHatch, i: number, tick: number): { readonly at: V
   return { at: alongRing(keeps.ring, along - i * HOLDER.gapMetres), listens: true }
 }
 
-/** home/rooms: where the i-th of a sleeping or feeding pen's animals lies or eats: side by side across the way to its hatch. */
-export function layAt(h: ZoneHatch, i: number): Vec2 {
+/** home/rooms: where the i-th of a sleeping or feeding pen's animals lies or eats: side by side across the way to its door. */
+export function layAt(h: PenNight, i: number): Vec2 {
   const { at, pack } = h.keeps!
   if (pack === null) return at
-  const to = sub(h.at, at)
+  const to = sub(h.gate.inside, at)
   const long = Math.max(1e-6, length(to))
   return add(at, scale({ x: -to.z / long, z: to.x / long }, (i - 0.5) * PEN_WAYS.apartMetres))
 }
 
 // ---------------------------------------------------------------- below ground
 
+/** How high the floor lies before a way's door: in his tunnel, in a house, or on the ground; undefined on a night without heights. */
+export function beforeDoor(level: BreachLevel, w: HallWay): number | undefined {
+  if (level.heights === undefined) return undefined
+  const { x, z } = w.door.before, below = floorBelow(level.land?.below, x, z)
+  return below ?? groundAt(level, w.door.before)
+}
 const deeper = new WeakMap<RoomLevel, number>()
-/** How much lower than ROOM.floorDepthMetres a zone's room and tunnels lie: as far as its lowest pen is sunk. */
+/** How much lower than ROOM.floorDepthMetres a hall and its passages lie: as far as the lowest of its doors. */
 export function depthUnder(level: BreachLevel, room: RoomLevel): number {
   let d = deeper.get(room)
-  if (d === undefined) deeper.set(room, (d = Math.max(0, ...room.hatches.map((h) => -groundAt(level, h.at)))))
+  if (d === undefined) deeper.set(room, (d = Math.max(0, ...room.ways.map((w) => -(beforeDoor(level, w) ?? 0)))))
   // R402: a hall one is let down into from the cable lies deeper, so that the shaft is a shaft.
   return d + (level.own?.lines?.some((c) => c.lift !== undefined) === true ? LIFT.deeper : 0)
 }
@@ -161,52 +171,38 @@ export function inHallFrame(room: Pick<RoomLevel, 'lever' | 'room'>, p: Vec2): V
   return { x: d.x * f.z - d.z * f.x, z: d.x * f.x + d.z * f.z }
 }
 
-/** Whether a body stands clear in the small room at a ladder's foot (ROOM_ART.foot), of the ladder in the middle of it; null: it is not there. */
-function clearAtFoot(h: RoomHatch, p: Vec2): boolean | null {
-  const F = ROOM_ART.foot, way = tunnelWay(h), d = sub(p, h.at), r = PLAYER.radius
-  const back = dot(d, way), side = Math.abs(d.x * way.z - d.z * way.x)
-  if (back < -F.past + r || back > F.toRoom - r || side > F.half - r) return null
-  // Nor behind it, by its sides: led round it he stood at the blind wall with the ladder at his back and no hand (far-4, 3298; far-6, 3311 to 3320: "walked THROUGH the ladder").
-  return back > F.thick + r - ROOM.rungsMetres
-}
-
-/** The pen whose door nobody goes through; or the pens, and how far off its leaf each holds him, metres: 0 as near as its bulkhead lets him (roomDoors.ts barredBy). */
+/** The way whose door nobody goes through; or the ways, and how far off its leaf each holds him, metres: 0 as near as its bulkhead lets him (roomDoors.ts barredBy). */
 export type Barred = PenId | ReadonlyMap<PenId, number>
-const isBarred = (pen: PenId, by: Barred | undefined): boolean => (typeof by === 'object' ? by.has(pen) : pen === by)
+const isBarred = (id: PenId, by: Barred | undefined): boolean => (typeof by === 'object' ? by.has(id) : id === by)
 
-/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder, and not in the doorway of one that is `bolted`. */
+/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a passage from its mouth to the foot of its stair, and not in the doorway of one that is `bolted`. */
 export function clearBelow(room: RoomLevel, p: Vec2, bolted?: Barred): boolean {
   const r = PLAYER.radius
   // At its plate he stands an arm's length off it.
-  if (typeof bolted === 'object') for (const h of room.hatches) {
-    const off = bolted.get(h.pen) ?? 0
+  if (typeof bolted === 'object') for (const h of room.ways) {
+    const off = bolted.get(h.id) ?? 0
     if (off === 0) continue
     const { along, side } = byDoor(h, p), [mouth, on] = tunnelLegs(h)[0]!
     if (side < ROOM.tunnelWidthMetres / 2 && Math.abs(along - ROOM_ART.door.plate.hub[1]) < off && along < distance(mouth, on) - 0.02) return false
   }
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r))) && !hallBoxes(room).some((f) => within(p, grow(f, r)))
-  // On the journey a ladder stands in a little room and is walked round.
-  if (room.hall !== undefined) for (const h of room.hatches) { const at = clearAtFoot(h, p); if (at !== null) return at }
   const half = ROOM.tunnelWidthMetres / 2 - r
   // A tunnel's floor runs on a step into the room: ended at the wall, a body coming out of its mouth close to one side stood in
   // neither, and one who pressed on aslant stuck there (a scripted player, exposed seed 2, for forty minutes; a hand's step-mode walk, home/room-art).
-  return room.hatches.some((h) => {
+  return room.ways.some((h) => {
     const { along, side } = byDoor(h, p)
     // Its bulkhead stands in from both walls, as it is drawn: by its middle one goes through. And no farther aside than those walls: where the tunnel turns close behind its door this
     // was so down the whole of what lies beyond the corner (belowClear.test.ts).
     // Nor does it reach over the middle line of what lies beyond a corner so close: he who walks down that straight at the door comes to it.
     const [mouth, on] = tunnelLegs(h)[0]!, deep = Math.min(ROOM_ART.door.deep + r, distance(mouth, on) - 0.02)
-    if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || isBarred(h.pen, bolted))) return false
-    // Nor through the ladder at its other end: one who walked on stood between its rungs and the wall, and E there found nothing (2026-12-23, by hand on exposed).
-    const way = tunnelWay(h), past = sub(h.at, p)
-    if (past.x * way.x + past.z * way.z > ROOM.rungsMetres - r && toSegment(p, h.at, ladderAt(h)) < ROOM.tunnelWidthMetres) return false
+    if (along > -r && along < deep && side < ROOM.tunnelWidthMetres / 2 && (side > ROOM_ART.door.half - r || isBarred(h.id, bolted))) return false
     return tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half)
   })
 }
 
 /** Where `p` is by a tunnel's door: metres into the tunnel from its mouth, and off its middle; `toward`, the step to its middle. */
-function byDoor(h: RoomHatch, p: Vec2): { readonly along: number; readonly side: number; readonly in: Vec2; readonly toward: Vec2 } {
+function byDoor(h: HallWay, p: Vec2): { readonly along: number; readonly side: number; readonly in: Vec2; readonly toward: Vec2 } {
   const [a, b] = tunnelLegs(h)[0]!
   const metres = Math.max(1e-6, distance(a, b))
   const u = { x: (b.x - a.x) / metres, z: (b.z - a.z) / metres }
@@ -218,7 +214,7 @@ function byDoor(h: RoomHatch, p: Vec2): { readonly along: number; readonly side:
 /** Pushed against a door's frame by one who goes for the tunnel or comes out of it, the step along it to its way (two-3 slid from side to side of one for 35 seconds). */
 function toTheWay(room: RoomLevel, from: Vec2, delta: Vec2): Vec2 | null {
   const D = ROOM_ART.door
-  for (const h of room.hatches) {
+  for (const h of room.ways) {
     const d = byDoor(h, from)
     if (d.side > D.half + 0.75 || d.side <= D.half - PLAYER.radius || d.along < -1.2 || d.along > D.deep + 0.8) continue
     const ahead = (delta.x * d.in.x + delta.z * d.in.z) * (d.along < D.deep / 2 ? 1 : -1)
@@ -231,25 +227,23 @@ function toTheWay(room: RoomLevel, from: Vec2, delta: Vec2): Vec2 | null {
 const intoTheRoom = (a: Vec2, b: Vec2): Vec2 => add(a, scale(sub(a, b), MOUTH_STEP / Math.max(1e-6, distance(a, b))))
 const MOUTH_STEP = 1
 
-/** A tunnel's straight pieces, from the room's wall to the ladder's foot: one, or two about its bend. */
-export const tunnelLegs = (h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): readonly (readonly [Vec2, Vec2])[] => (h.bend === undefined ? [[h.mouth, h.at]] : [[h.mouth, h.bend], [h.bend, h.at]])
+/** A passage's straight pieces, from the hall's wall to the foot of its stair: one, or two about its bend. */
+export const tunnelLegs = (h: Pick<HallWay, 'mouth' | 'at' | 'bend'>): readonly (readonly [Vec2, Vec2])[] => (h.bend === undefined ? [[h.mouth, h.at]] : [[h.mouth, h.bend], [h.bend, h.at]])
 
-/** The way from a ladder's foot along its tunnel toward the room, one metre of it. */
-export function tunnelWay(h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): Vec2 {
+/** The way from the foot of its stair along a passage toward the hall, one metre of it. */
+export function tunnelWay(h: Pick<HallWay, 'mouth' | 'at' | 'bend'>): Vec2 {
   const [from, foot] = tunnelLegs(h).at(-1)!
   const run = sub(from, foot)
   const metres = length(run)
   return metres < 1e-6 ? { x: 0, z: 1 } : scale(run, 1 / metres)
 }
 
-/** Where a ladder's rungs stand: against the blind end of its shaft, behind you as you face its tunnel (the art's keeper.shaft). */
-export const ladderAt = (h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): Vec2 => add(h.at, scale(tunnelWay(h), -ROOM.rungsMetres))
+/** Where the first step of its stair is: behind you as you face the passage (the art's keeper.shaft). */
+export const stairAt = (h: Pick<HallWay, 'mouth' | 'at' | 'bend'>): Vec2 => add(h.at, scale(tunnelWay(h), -ROOM.rungsMetres))
 
-/** Whether he is by a thing below ground that has a pen's name and picture on it: a ladder's foot, or the door of its tunnel. */
-export function byAName(level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerState, 'at' | 'underground'>): boolean {
-  const room = player.underground === null ? undefined : level.rooms?.find((r) => r.hatches.some((h) => h.pen === player.underground))
-  return room?.hatches.some((h) => distance(ladderAt(h), player.at) <= ROOM.namedMetres || distance(h.mouth, player.at) <= ROOM.namedMetres) === true
-}
+/** Whether he is by a thing below ground that has a name on it: the foot of a stair, or the door of its passage. */
+export const byAName = (level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerState, 'at' | 'underground'>): boolean =>
+  zoneBelow(level, player)?.ways.some((h) => distance(stairAt(h), player.at) <= ROOM.namedMetres || distance(h.mouth, player.at) <= ROOM.namedMetres) === true
 
 /** The floor the terminal stands on, with what is beside it: against its wall, ROOM.panel across and out from it. */
 export function panelBox(room: RoomLevel): Bounds {
@@ -298,9 +292,6 @@ export function stoodIn(room: RoomLevel, came: Vec2, bolted?: Barred): Vec2 {
 /** One step below ground: taken where it ends clear, else along x or z alone, else a little to either side of where you push, else not at all. */
 export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Barred): Vec2 {
   if (length(delta) > 0 && clearBelow(room, add(from, delta), bolted)) return add(from, delta)
-  // Kept standing behind a ladder, where nobody comes any more: out by whatever way he goes from the wall.
-  const foot = clearBelow(room, from) ? undefined : room.hatches.find((h) => distance(h.at, from) < ROOM_ART.foot.past + 0.5)
-  if (foot !== undefined && distance(add(from, delta), foot.at) < distance(from, foot.at)) return add(from, delta)
   for (const step of [toTheWay(room, from, delta), { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
     if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step), bolted)) return add(from, step)
   }
@@ -375,37 +366,55 @@ export function penSquare(cells: readonly SiteCell[], m: number): Bounds {
 
 // ---------------------------------------------------------------- what is in reach of a hand (usable.ts, rooms.ts)
 
-export interface HatchAt { readonly zone: number; readonly hatch: number; readonly h: ZoneHatch }
+export interface PenAt { readonly zone: number; readonly n: number; readonly h: PenNight }
+export interface WayAt { readonly zone: number; readonly n: number; readonly w: HallWay }
 
-const hatches = new WeakMap<readonly ZoneRoom[], HatchAt[]>()
+const pensOf = new WeakMap<readonly ZoneRoom[], PenAt[]>()
 /** Whether one who stands at `p` stands against the leaf of a keepers' gate. */
-export function atLeaf(gate: ZoneHatch['gate'], p: Vec2): boolean {
+export function atLeaf(gate: PenNight['gate'], p: Vec2): boolean {
   const d = sub(p, gate.at), out = forward(gate.facing)
   return Math.abs(dot(d, out)) < KEEPER_GATE.gives.reachMetres && Math.abs(d.x * out.z - d.z * out.x) < KEEPER_GATE.widthMetres / 2
 }
 
-/** Every hatch of the night's zones. */
-export function hatchesOf(level: Pick<BreachLevel, 'rooms'>): readonly HatchAt[] {
+/** Every pen of the night's zones. */
+export function pensIn(level: Pick<BreachLevel, 'rooms'>): readonly PenAt[] {
   if (level.rooms === undefined) return []
-  let all = hatches.get(level.rooms)
-  if (all === undefined) hatches.set(level.rooms, (all = level.rooms.flatMap((r, zone) => r.hatches.map((h, hatch) => ({ zone, hatch, h })))))
+  let all = pensOf.get(level.rooms)
+  if (all === undefined) pensOf.set(level.rooms, (all = level.rooms.flatMap((r, zone) => r.pens.map((h, n) => ({ zone, n, h })))))
   return all
 }
+/** Every way down of them. */
+export const waysIn = (level: Pick<BreachLevel, 'rooms'>): readonly WayAt[] => (level.rooms ?? []).flatMap((r, zone) => r.ways.map((w, n) => ({ zone, n, w })))
 
 type You = Pick<PlayerState, 'at' | 'feet' | 'underground'>
+/** Whether his feet are about as high as a sill. */
+const onSill = (level: BreachLevel, you: You, sill: number): boolean => level.heights === undefined || Math.abs((you.feet ?? groundAt(level, you.at)) - sill) < SILL
+const SILL = 1.2
 
-/** The hatch whose wheel you can work from its pen, or whose ladder you stand at the foot of; null with none. */
-export function hatchAt(level: BreachLevel, player: You): HatchAt | null {
+/** The hall's door you stand at, or whose stair you stand at the foot of; null with none. */
+export function wayAt(level: BreachLevel, player: You): WayAt | null {
   if (aloft(level, player)) return null
-  const below = player.underground === null ? null : hatchOfPen(level, player.underground)
-  const near = hatchesOf(level).filter((x) => (player.underground === null || x.zone === below?.zone) && distance(player.at, x.h.at) <= (player.underground === null ? ROOM.wheelReachMetres : ROOM.reachMetres))
-  return near.sort((a, b) => distance(player.at, a.h.at) - distance(player.at, b.h.at))[0] ?? null
+  const below = wayOf(level, player.underground)
+  const near = waysIn(level).filter((x) => (below === null ? player.underground === null && distance(player.at, x.w.door.at) <= ROOM.wheelReachMetres && onSill(level, player, beforeDoor(level, x.w) ?? 0) : x.zone === below.zone && distance(player.at, x.w.at) <= ROOM.reachMetres))
+  const off = (x: WayAt): number => distance(player.at, below === null ? x.w.door.at : x.w.at)
+  return near.sort((a, b) => off(a) - off(b))[0] ?? null
 }
 
-/** The keeper's gate you stand at, either side of its fence; null with none (an empty pen's is bent open, a broken fence has none). */
-export function gateAt(level: BreachLevel, player: You): HatchAt | null {
+/** The sill of a pen's round door, or the ground at its gate. */
+export const sillOf = (level: BreachLevel, h: PenNight): number => level.land?.below?.doors.find((d) => d.pen === h.pen)?.y ?? groundAt(level, h.gate.inside)
+
+/** The pen's gate or round door you stand at, either side of it; null with none (an empty pen's stands open, a broken fence has no gate). */
+export function gateAt(level: BreachLevel, player: You): PenAt | null {
   if (player.underground !== null || aloft(level, player)) return null
-  return hatchesOf(level).find((x) => x.h.fence === 'whole' && x.h.hold !== 'out' && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres) ?? null
+  return pensIn(level).find((x) => (x.h.comesUp === true || x.h.fence === 'whole') && (x.h.comesUp === true || x.h.hold !== 'out') && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres
+    && (x.h.comesUp !== true || onSill(level, player, sillOf(level, x.h)))) ?? null
+}
+
+/** The arch of a yard whose bars you stand at, either side of them: its place among the land's; null with none. */
+export function archAt(level: BreachLevel, player: You): number | null {
+  if (player.underground !== null) return null
+  const n = level.land?.below?.mouths.findIndex((m) => distance(player.at, m.at) <= ARCH.reachMetres + m.half && Math.abs(dot(sub(player.at, m.at), m.out)) <= ARCH.reachMetres && onSill(level, player, m.y)) ?? -1
+  return n < 0 ? null : n
 }
 
 /** The front of a hall's terminal, where his hand goes round its casing. */
@@ -414,7 +423,7 @@ export const casingAt = (room: Pick<RoomLevel, 'lever'>): Vec2 => add(room.lever
 /** The zone whose terminal you can put your hand behind from where you stand: in its room, before it or to either side, its wires not out yet. */
 export function terminalAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): number | null {
   if (level.rooms === undefined || b.rooms === undefined) return null
-  const z = hatchOfPen(level, b.player.underground)?.zone
+  const z = wayOf(level, b.player.underground)?.zone
   const at = b.player.at
   return z !== undefined && distance(at, nearestOnSegment(at, level.rooms[z]!.lever.at, casingAt(level.rooms[z]!))) <= ROOM.machineReachMetres && b.rooms.zones[z]!.thrownAt === undefined ? z : null
 }

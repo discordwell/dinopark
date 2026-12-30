@@ -75,7 +75,7 @@ function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, 
   const feeds = what === 'feed' || what === 'smoke'
   if (!feeds) s = letGo(s, z)
   if (feeds) {
-    room.hatches.forEach((h, hatch) => {
+    room.ways.forEach((h, hatch) => {
       const own = h.keeps === undefined ? [] : s.actors.filter((a) => calm(a) && keptPenOf(level, a)?.at === h)
       if (own.length > 0) s = sentTo(level, s, { zone: z, hatch, until }, own, (i) => layAt(h, i))
     })

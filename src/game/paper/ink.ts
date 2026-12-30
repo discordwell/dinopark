@@ -180,7 +180,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     // What is done is old ink: where he stands and faces, drawn over it at the box he has just pulled, is what is to be read.
     ctx.globalAlpha = 1 - (1 - INKED.doneShare) * c
     if (r.hall !== undefined) {
-      for (const [k, h] of r.hall.hatches.entries()) { const [hx, hy] = at(h); lid(ctx, hx, hy, INKED.hatch, 31 + 7 * i + k, share, 1.5); mark(hx, hy, INKED.hatch + 1) }
+      for (const [k, h] of r.hall.pens.entries()) { const [hx, hy] = at(h); lid(ctx, hx, hy, INKED.hatch, 31 + 7 * i + k, share, 1.5); mark(hx, hy, INKED.hatch + 1) }
       const big = INKED.stair
       if (r.hall.way === undefined) lid(ctx, x, y, big, 11 + i * 7, share, 2.2)
       else { pen(ctx, loops(x, y, big + 2.5, 1.7, 11 + i * 7, upright), 2, share); if (share === 1) sketch(ctx, x, y, big * 0.66, r.hall.way, 5 + i, r.crossed) }

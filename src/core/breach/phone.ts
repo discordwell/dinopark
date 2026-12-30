@@ -12,7 +12,7 @@ import type { Vec3 } from '../../contract/view.ts'
 import { CALL as C } from '../data/unasked.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
-import { hatchOfPen } from './roomPlace.ts'
+import { wayOf } from './roomPlace.ts'
 import { alongTunnel, thingsIn } from './tunnelHappens.ts'
 
 type Hearing = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'call'>
@@ -23,9 +23,9 @@ export function phoneAt(level: BreachLevel, b: Hearing): { readonly at: Vec3; re
   if (player.jeep !== undefined || player.up !== undefined || b.rooms?.move !== undefined || b.rooms?.ride !== undefined) return null
   // 570 (far-11, 2026-12-27): the one by a road hangs off its hook and purrs: nobody rings there, and he hangs it up (journey/byHand.ts).
   if (player.underground === null) return null
-  const h = hatchOfPen(level, player.underground), hatch = b.rooms?.below?.at
+  const h = wayOf(level, player.underground), hatch = b.rooms?.below?.at
   if (h === null || hatch === undefined) return null
-  const t = thingsIn(b, hatch).find((x) => x.what === 'phone' && x.for !== null && x.over === undefined), tunnel = level.rooms![h.zone]!.hatches[hatch]
+  const t = thingsIn(b, hatch).find((x) => x.what === 'phone' && x.for !== null && x.over === undefined), tunnel = level.rooms![h.zone]!.ways[hatch]
   if (t === undefined || tunnel === undefined) return null
   // On the wall to one side, as it is drawn (view/belowView.ts).
   const on = alongTunnel(tunnel, t.metres), side = scale({ x: -on.dir.z, z: on.dir.x }, t.out ? 1 : -1), p = add(on.at, scale(side, -(ROOM_ART.tunnel.wide / 2 - 0.35)))

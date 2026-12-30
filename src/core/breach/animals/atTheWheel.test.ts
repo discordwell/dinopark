@@ -15,7 +15,7 @@ it('a hunter come up behind one who turns a wheel bites him there within some th
   let act = oneNight('compact')
   while (act.breach.opening !== null) act = stepNight(act).act
   const { level, breach: b } = act, one = b.actors.find((a) => a.pack !== null && a.kind === 'velociraptor')!
-  const h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.hold === 'out' && x.fence === 'broken')!
+  const h = level.rooms!.flatMap((r) => r.pens).find((x) => x.hold === 'out' && x.fence === 'broken')!
   const out = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at)), you = add(h.at, scale(out, ROOM.wheelStandMetres)), its = add(h.at, scale(out, 9))
   /** Seconds from its being there to its bite, and from its growl. */
   const bitten = (more: Partial<BreachState>): { readonly after: number; readonly growled: number } => {

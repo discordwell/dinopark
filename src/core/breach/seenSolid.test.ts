@@ -64,7 +64,7 @@ describe("a tunnel's pressure door", () => {
   // two-1, 986 to 1001 and two-4, 1629: the open leaf stood in the tunnel, in the way of whoever walked by the wall it hung along; two-3, 1543 to 1578: one slid to and fro
   // along its frame for 35 seconds, the way through a hand's width aside.
   it('is a way as wide as it is drawn, with nothing standing in the tunnel behind it, and one who pushes at its frame comes to it', () => {
-    for (const room of level.rooms!) for (const h of room.hatches) {
+    for (const room of level.rooms!) for (const h of room.pens) {
       const [a, b] = tunnelLegs(h)[0]!
       const d = distance(a, b)
       const u = { x: (b.x - a.x) / d, z: (b.z - a.z) / d }
@@ -139,7 +139,7 @@ describe('where nothing stops you', () => {
 
 describe("a hatch's block", () => {
   it('is walked round and not through', () => {
-    for (const h of level.rooms!.flatMap((r) => r.hatches)) {
+    for (const h of level.rooms!.flatMap((r) => r.pens)) {
       const d = distance(h.at, h.gate.at)
       const front = { x: (h.gate.at.x - h.at.x) / d, z: (h.gate.at.z - h.at.z) / d }
       const of = (x: number, z: number): Vec2 => ({ x: h.at.x + front.x * z - front.z * x, z: h.at.z + front.z * z + front.x * x })

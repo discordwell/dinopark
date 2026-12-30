@@ -118,7 +118,7 @@ it('those at a stopped jeep have a place each, also where there is no room by it
 // far-4, 4335 to 4351: two waited at a pen's gate as he came up out of it: "their heads come through the wire, the steel gate, the concrete pillar and the wall ... from terrifying to comic in 3 s".
 it('two that have him before them behind a shut gate stand with their faces at it and never through it, and shift along it', () => {
   const walks = breach.prowl!.map((m) => m.pack).find((p) => roundOf(level, p)!.pen === undefined && breach.actors.filter((a) => a.pack === p).length === 2)!
-  const { gate } = level.rooms![0]!.hatches[0]!, long = distance(gate.outside, gate.at), n = { x: (gate.at.x - gate.outside.x) / long, z: (gate.at.z - gate.outside.z) / long }
+  const { gate } = level.rooms![0]!.pens[0]!, long = distance(gate.outside, gate.at), n = { x: (gate.at.x - gate.outside.x) / long, z: (gate.at.z - gate.outside.z) / long }
   const him = { x: gate.at.x + n.x * 2.2, z: gate.at.z + n.z * 2.2 }, pair = breach.actors.filter((a) => a.pack === walks)
   let now: BreachState = { ...breach, opening: null, armed: true, doorSince: null, player: { ...breach.player, at: him, feet: groundAt(level, him), yaw: Math.atan2(n.x, n.z), underground: null, inside: null },
     actors: breach.actors.map((a) => { const k = pair.findIndex((p) => p.id === a.id), near = openNear(level, 'big', { ...gate.outside, y: groundAt(level, gate.outside) }, 5)!; return k < 0 ? { ...a, mode: 'dead' as const } : { ...a, at: { x: near.x + k * 0.5, z: near.z }, feet: near.y, mode: 'alert' as const, timer: 0.3, prowl: undefined } }) as readonly Actor[],

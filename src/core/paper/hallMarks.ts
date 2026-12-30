@@ -17,7 +17,7 @@ export interface HallMarks {
 }
 
 export function hallMarks(level: BreachLevel, room: ZoneRoom): HallMarks {
-  const plain = room.hatches.filter((h) => h.own === undefined), own = room.hatches.find((h) => h.own !== undefined), lift = (level.own?.lines ?? []).find(isLift)
+  const plain = room.pens.filter((h) => h.own === undefined), own = room.pens.find((h) => h.own !== undefined), lift = (level.own?.lines ?? []).find(isLift)
   if (own !== undefined) return { stair: own.at, way: own.own!, hatches: plain.map((h) => h.at) }
   if (lift !== undefined) return { stair: lift.stations[lift.lift.station]!.at, way: 'cable', hatches: plain.map((h) => h.at) }
   const long = (h: ZoneRoom['hatches'][number]): number => (h.bend === undefined ? distance(h.mouth, h.at) : distance(h.mouth, h.bend) + distance(h.bend, h.at))

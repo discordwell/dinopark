@@ -23,7 +23,7 @@ describe('a keeper room\'s furniture', () => {
   })
 
   it('a player walks from every ladder to the all-clear past it, by the straight way a person takes', () => {
-    for (const [name, room] of rooms) for (const h of room.hatches) {
+    for (const [name, room] of rooms) for (const h of room.ways) {
       const c = room.room.at
       const stops: Vec2[] = [...tunnelLegs(h).map(([a]) => a).reverse(), c, room.lever.at]
       let at: Vec2 = h.at
@@ -41,7 +41,7 @@ describe('a keeper room\'s furniture', () => {
   // The step-mode walk, 2026-12-22 (frames 027 to 035): a hand's width off the tunnel's middle, W held, nobody could step
   // out of the door into the room.
   it('nobody is held in a doorway, wherever in the tunnel he walks', () => {
-    for (const [name, room] of rooms) for (const h of room.hatches) for (const off of [-0.8, -0.5, 0.3, 0.8]) for (const way of [1, -1]) {
+    for (const [name, room] of rooms) for (const h of room.ways) for (const off of [-0.8, -0.5, 0.3, 0.8]) for (const way of [1, -1]) {
       const [mouth, next] = tunnelLegs(h)[0]!
       const d = distance(mouth, next)
       const inward = { x: (mouth.x - next.x) / d, z: (mouth.z - next.z) / d }

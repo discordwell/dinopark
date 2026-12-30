@@ -40,8 +40,8 @@ export interface Stile { readonly at: Vec2; readonly facing: number; readonly y:
 export function withStiles(level: BreachLevel): BreachLevel {
   const gate = level.way?.town.gate, S = STILE
   if (gate === undefined || level.rooms === undefined) return level
-  const name = { x: gate.at.x - exact.sin(gate.yaw) * 1.5, z: gate.at.z - exact.cos(gate.yaw) * 1.5, y: groundAt(level, gate.at) + S.name }, w = worldOf(level), stiles: Stile[] = [], gates = level.rooms.flatMap((r) => r.hatches).map((h) => h.gate.at)
-  for (const h of level.rooms.flatMap((r) => r.hatches)) {
+  const name = { x: gate.at.x - exact.sin(gate.yaw) * 1.5, z: gate.at.z - exact.cos(gate.yaw) * 1.5, y: groundAt(level, gate.at) + S.name }, w = worldOf(level), stiles: Stile[] = [], gates = level.rooms.flatMap((r) => r.pens).map((h) => h.gate.at)
+  for (const h of level.rooms.flatMap((r) => r.pens)) {
     if (h.stall !== undefined || h.fence !== 'whole' || distance(h.at, gate.at) > S.seen || !clear(level, { ...h.at, y: groundAt(level, h.at) + 1.62 }, name)) continue
     const g = penGround(level, h), d = { x: gate.at.x - h.at.x, z: gate.at.z - h.at.z }
     // Where the straight way leaves the pen's square, and by which side.

@@ -8,7 +8,7 @@
 import type { Actor, ActorAttention, AnimalTickInput, BreachState, PlayerState } from '../../../contract/breach.ts'
 import type { GameEvent } from '../../../contract/game.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import type { RoomsNight, ZoneHatch } from '../../../contract/room.ts'
+import type { RoomsNight, PenNight } from '../../../contract/room.ts'
 import { HUNTER_SIGHT, RELAY_SEARCH, TRUCE } from '../../data/animals.ts'
 import { KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { GLASS_NIGHT } from '../../data/ownNight.ts'
@@ -25,7 +25,7 @@ import { speedOf } from './spawn.ts'
 import { setLooking } from './prowl.ts'
 
 /** Whether you stand on the ground of a pen. */
-export const inPen = (level: BreachLevel, h: ZoneHatch, player: Pick<PlayerState, 'at' | 'feet' | 'underground' | 'inside'>): boolean =>
+export const inPen = (level: BreachLevel, h: PenNight, player: Pick<PlayerState, 'at' | 'feet' | 'underground' | 'inside'>): boolean =>
   player.underground === null && player.inside === null && within(player.at, penGround(level, h)) && !aloft(level, player)
 
 /**
@@ -60,7 +60,7 @@ export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: 
   // R389: he whose animal it is stands at its fence.
   const his = homes?.find((h) => h.pen === a.pen)
   if (his !== undefined) return { at: his.at, pace: Math.min(Math.max(pace, 3.8), his.pace), does: his.eats === true ? 'eats' : 'listens', toward: his.toward }
-  if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), ...(a.watches.eats === true ? { does: 'eats' as const } : { does: 'guards' as const, toward: level.rooms[a.watches.zone]!.hatches[a.watches.hatch]!.at }) }
+  if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), ...(a.watches.eats === true ? { does: 'eats' as const } : { does: 'guards' as const, toward: level.rooms[a.watches.zone]!.pens[a.watches.n]!.at }) }
   const pen = keptPenOf(level, a)
   if (pen === null) return null
   if (!isUp(rooms, pen)) return { at: layAt(pen.at, 0), pace: Math.min(pace, 2.5), does: 'lies' }
@@ -102,7 +102,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
   }
   const zones = rooms.zones.map((zone, z) => {
     let { stirred, risen } = zone
-    level.rooms![z]!.hatches.forEach((h, i) => {
+    level.rooms![z]!.pens.forEach((h, i) => {
       const own = (a: Actor): boolean => a.mode !== 'dead' && keptPenOf(level, a)?.at === h
       if (h.keeps === undefined) {
         // A flock bolting from you in its pen: heard once, until it has settled.
@@ -165,6 +165,6 @@ function comesToLook(level: BreachLevel, b: BreachState, actors: readonly Actor[
 }
 
 /** The far corner of a pen from its hatch, where a hurt large animal keeps to. */
-export function farCorner(h: ZoneHatch): Vec2 {
+export function farCorner(h: PenNight): Vec2 {
   return h.keeps!.ring.reduce((far, p) => (distance(p, h.at) > distance(far, h.at) ? p : far))
 }

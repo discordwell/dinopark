@@ -12,7 +12,7 @@ import { OWN_OF, type HallOwn } from '../data/silences.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, forward, right, scale, sub, add, type Vec2 } from '../geom/vec2.ts'
-import { clearBelow, hallFacing, hallKind, hallPoint, hatchOfPen, inHallFrame, inTheRoom, planOf } from './roomPlace.ts'
+import { clearBelow, hallFacing, hallKind, hallPoint, wayOf, inHallFrame, inTheRoom, planOf } from './roomPlace.ts'
 
 /** The thing of the `z`th zone's hall; undefined: it has none. */
 export const hallWorkOf = (level: Pick<BreachLevel, 'rooms'>, z: number): HallPlan['work'] => (level.rooms?.[z] === undefined ? undefined : planOf(level.rooms[z]!)?.work)
@@ -25,7 +25,7 @@ export function overOf(level: Pick<BreachLevel, 'animals'>, room: Pick<ZoneRoom,
   const plan = planOf(room)
   if (plan === undefined || plan.over !== undefined) return plan?.over
   const count = new Map<HallOver, number>()
-  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species; if (s !== undefined) count.set(OVER_OF[s], (count.get(OVER_OF[s]) ?? 0) + 1) }
+  for (const h of room.ways) { const s = level.animals.find((a) => a.pen === h.pen)?.species; if (s !== undefined) count.set(OVER_OF[s], (count.get(OVER_OF[s]) ?? 0) + 1) }
   return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0]
 }
 
@@ -34,7 +34,7 @@ export const doneIn = (level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, '
 
 /** What is left of what he does near a hatch of a hall whose machine runs (`drum`), to whatever has ears there: a share of how far it is heard. It comes up by every one of them. */
 export function underDin(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, at: Vec2): number {
-  const runs = (level.rooms ?? []).some((r, z) => doneIn(level, b, z, 'drum') && b.tick - b.rooms!.zones[z]!.own!.done! < HALL_WORK.runs.drum * TICK_HZ && r.hatches.some((h) => distance(h.at, at) <= HALL_WORK.din.metres))
+  const runs = (level.rooms ?? []).some((r, z) => doneIn(level, b, z, 'drum') && b.tick - b.rooms!.zones[z]!.own!.done! < HALL_WORK.runs.drum * TICK_HZ && r.ways.some((h) => distance(h.at, at) <= HALL_WORK.din.metres))
   return runs ? HALL_WORK.din.leaves : 1
 }
 
@@ -63,7 +63,7 @@ export function workOver(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState,
 }
 /** What he can do by hand from where he stands in an area's own hall; null: nothing, or it is done. */
 export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): { readonly zone: number; readonly hand: Vec3 } | null {
-  const zone = hatchOfPen(level, b.player.underground)?.zone
+  const zone = wayOf(level, b.player.underground)?.zone
   if (zone === undefined || b.rooms === undefined || workOver(level, b, zone)) return null
   const room = level.rooms![zone]!, work = hallWorkOf(level, zone)
   if (work === undefined || !inTheRoom(room, b.player.at)) return null
@@ -75,7 +75,7 @@ export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | '
 export function youngBy(level: Pick<BreachLevel, 'animals' | 'yard'>, room: Pick<ZoneRoom, 'hatches'>): SpeciesId {
   if (level.yard !== undefined) return level.yard.species
   const count = new Map<SpeciesId, number>()
-  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
+  for (const h of room.ways) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
   return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
 }
 

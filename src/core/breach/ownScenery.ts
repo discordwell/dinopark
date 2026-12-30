@@ -187,7 +187,7 @@ export const ownLamps = (level: BreachLevel): { readonly at: Vec2; readonly on: 
 function clearPlaces(level: BreachLevel): { readonly at: Vec2; readonly metres: number }[] {
   const C = OWN_CLEAR, { way } = level
   return [
-    ...(level.rooms ?? []).flatMap((r) => [{ at: r.mast.at, metres: C.mast }, ...r.hatches.flatMap((h) => [{ at: h.at, metres: C.hatch }, { at: h.gate.inside, metres: C.gate }, { at: h.gate.outside, metres: C.gate }, ...(h.keeps === undefined ? [] : [{ at: h.keeps.at, metres: C.bed }])])]),
+    ...(level.rooms ?? []).flatMap((r) => [{ at: r.mast.at, metres: C.mast }, ...r.pens.flatMap((h) => [{ at: h.at, metres: C.hatch }, { at: h.gate.inside, metres: C.gate }, { at: h.gate.outside, metres: C.gate }, ...(h.keeps === undefined ? [] : [{ at: h.keeps.at, metres: C.bed }])])]),
     ...level.stations.map((s) => ({ at: cellCentreWorld(s.cell, level.cellWorldMetres), metres: C.station })),
     ...level.relays.flatMap((r) => (r.zone === undefined ? [{ at: r.box, metres: C.relay }] : [])),
     { at: openingPoint(level, { u: 0, v: -6 }), metres: C.checkpoint }, { at: openingPoint(level, { u: 0, v: -1 }), metres: C.checkpoint },

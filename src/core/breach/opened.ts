@@ -9,7 +9,7 @@
 import type { LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
@@ -76,7 +76,7 @@ function fallenAt(level: BreachLevel, g: Ground, edges: readonly LandEdge[], c: 
     if (d < near) [near, edge] = [d, e]
   }
   if (edge === null) return null
-  const shut = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole')
+  const shut = (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.fence === 'whole')
   // A shut pen's wall holds what is in it.
   if (edge.pen !== undefined && shut.some((h) => h.pen === edge!.pen)) return null
   const head = { x: (edge.a.x + edge.b.x) / 2, z: (edge.a.z + edge.b.z) / 2 }
@@ -85,7 +85,7 @@ function fallenAt(level: BreachLevel, g: Ground, edges: readonly LandEdge[], c: 
   const back = add(head, scale(n, -1.2))
   const off = (p: Vec2): number => fromSegment([back.x, back.z], [foot.x, foot.z], p)
   const F = FALLEN.half + FALLEN.clear
-  if ((level.rooms ?? []).some((r) => off(r.mast.at) < F || r.hatches.some((h) => [h.at, ...(h.stall === undefined && h.fence === 'whole' ? [h.gate.at] : [])].some((p) => off(p) < F)))) return null
+  if ((level.rooms ?? []).some((r) => off(r.mast.at) < F || r.pens.some((h) => [h.at, ...(h.stall === undefined && h.fence === 'whole' ? [h.gate.at] : [])].some((p) => off(p) < F)))) return null
   if (g.land.crossings.some((x) => [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: x.a.x + (x.b.x - x.a.x) * t, z: x.a.z + (x.b.z - x.a.z) * t })).some((p) => off(p) < x.half + FALLEN.half + 0.6))) return null
   // Nor on to what is not taken away: a hut, a deck's legs, a wreck.
   const span = { min: { x: Math.min(back.x, foot.x) - F, z: Math.min(back.z, foot.z) - F }, max: { x: Math.max(back.x, foot.x) + F, z: Math.max(back.z, foot.z) + F } }
@@ -160,17 +160,17 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
 const COURT = 8
 /** The sunk pens whose gate or hatch is shut off, or which one gets into, or into the court of, and not out of. */
 function pensShut(level: BreachLevel, net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): PenId[] {
-  const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => level.land?.pits.some((p) => p.pen === h.pen && p.y < 0) === true)
+  const sunk = (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => level.land?.pits.some((p) => p.pen === h.pen && p.y < 0) === true)
   return shutOf(sunk, net, lost, held).map((h) => h.pen)
 }
 /** Those of these pens whose gate or hatch is shut off, or which one gets into, or into the ground before their gate, and not out of. */
-const shutOf = (of: readonly ZoneHatch[], net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): ZoneHatch[] => [
+const shutOf = (of: readonly PenNight[], net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): PenNight[] => [
   ...lost.flatMap((g) => of.filter((h) => h.pen === g.pen)),
   ...held.filter((h) => h.nodes.length > SLOT.nodes).flatMap(({ nodes, pen }) => of.find((h) => h.pen === pen) ?? of.find((h) => nodes.some((n) => distance(nodeCentre(net, n), h.gate.outside) < COURT)) ?? []),
 ]
 /** The pens so shut whose keepers' gate may hang elsewhere: that of a house's own, or one laid by hand, may not. */
-const gatesBarred = (level: BreachLevel, net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): ZoneHatch[] =>
-  [...new Set(shutOf((level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.stall === undefined && h.fence === 'whole' && level.houses?.gates[h.pen] === undefined), net, lost, held))]
+const gatesBarred = (level: BreachLevel, net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): PenNight[] =>
+  [...new Set(shutOf((level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.stall === undefined && h.fence === 'whole' && level.houses?.gates[h.pen] === undefined), net, lost, held))]
 
 /** Ground this small is a slot; how far what stands in one goes past it, how high it comes over the wall, and its least height, where no wall is near. */
 const SLOT = { nodes: 8, past: 0.4, over: 0.25, least: 1.3 } as const

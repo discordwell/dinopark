@@ -16,7 +16,7 @@ import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { FODDER } from '../../data/animals.ts'
 import { AGAIN, BANG, GRAZE, KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
-import { HATCH_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
+import { DOOR_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { collidersIn } from '../../geom/colliders.ts'
@@ -305,7 +305,7 @@ function searching(tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], ev
 /** The ground of the pen a pair is kept in; null for one that walks free. */
 function penOf(level: BreachLevel, round: ProwlRound): Bounds | null {
   if (round.pen === undefined) return null
-  return penGround(level, level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!)
+  return penGround(level, level.rooms![round.pen.zone]!.pens[round.pen.hatch]!)
 }
 
 /** A place brought inside a pen's wall, as near as what is kept there comes to it. */
@@ -638,7 +638,7 @@ const byHim = (place: Vec2, about: Vec2 | undefined): number => (about !== undef
 /** Where one of a pair that eats or sleeps has its place. */
 function homeSpot(level: BreachLevel, round: ProwlRound, a: Actor, tick: Tick): Spot {
   if (round.pen !== undefined) {
-    const at = layAt(level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!, indexInPack(level, a))
+    const at = layAt(level.rooms![round.pen.zone]!.pens[round.pen.hatch]!, indexInPack(level, a))
     return { ...at, y: round.home.y }
   }
   const pack = level.packs.find((p) => p.id === round.pack)
@@ -1227,7 +1227,7 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   if (a.prowl?.does === 'runs') return a
   const to = g.at[i] ?? g.at[0]!
   // R418: on a road there is no hatch, and a pair is only sent out of the way there (journey/carScenes.ts).
-  const by = g.looks ?? level.rooms?.[g.zone]?.hatches[g.hatch]?.at ?? add(to, forward(a.facing))
+  const by = g.looks ?? level.rooms?.[g.zone]?.pens[g.hatch]?.at ?? add(to, forward(a.facing))
   if (g.eats === true && (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'eats' && distance(a.at, to) <= GUARDS_NEAR))) return inMode(a, doing(a, 'eats', tick))
   if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, by), P.turn.easy) }, doing(a, g.looks === undefined ? 'guards' : 'listens', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
@@ -1248,7 +1248,7 @@ function toTheGlass(level: BreachLevel, a: Actor, mind: PairMind, i: number, tic
 
 /** `pack` set to guard a hatch, until `until`. */
 export const standGuard = (minds: readonly PairMind[], pack: PackId, guards: NonNullable<PairMind['guards']>, tick: Tick): readonly PairMind[] =>
-  minds.map((m) => (m.pack !== pack ? m : m.guards?.zone === guards.zone && m.guards.hatch === guards.hatch && m.guards.eats === guards.eats ? { ...m, guards: { ...m.guards, until: guards.until } } : { ...calmed(m), knows: 'guarding' as const, since: tick, guards }))
+  minds.map((m) => (m.pack !== pack ? m : m.guards?.zone === guards.zone && m.guards.n === guards.n && m.guards.eats === guards.eats ? { ...m, guards: { ...m.guards, until: guards.until } } : { ...calmed(m), knows: 'guarding' as const, since: tick, guards }))
 
 /** A pen's pair that something woke, or up already: it goes to where the sound was. */
 export function setLooking(level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] {
@@ -1265,7 +1265,7 @@ export const looksWhereHeFell = (minds: readonly PairMind[], pack: PackId, at: S
 /** You came up out of a hatch beside a pair that lay at it: it is up, and sure enough of you to need no more than its warning (R81). */
 export const sprung = (level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] => {
   const said: BreachEvent[] = []
-  const next = minds.map((m) => (m.pack === pack && pair.length > 0 ? { ...noticed(tick, m, { ...at, y: groundAt(level, at) }, pair, said), sure: HATCH_WATCH.sure } : m))
+  const next = minds.map((m) => (m.pack === pack && pair.length > 0 ? { ...noticed(tick, m, { ...at, y: groundAt(level, at) }, pair, said), sure: DOOR_WATCH.sure } : m))
   events.push(...said)
   return next
 }

@@ -26,21 +26,21 @@ describe('the door he came by, once its sensor is out', () => {
     const room = level.rooms![0]!, high = (p: Vec2) => ({ ...p, y: groundAt(level, p) }), gate = level.way!.town
     const onward = reached(level, PERSON, [gate.at, sub(gate.gate.at, scale(forward(gate.gate.yaw), -3))].map((p) => openNear(level, 'person', high(p), 4)).find((p) => p !== null)!)
     // Up its ladder, out by its keepers' gate or over its broken fence, and to the way on.
-    const leads = room.hatches.filter((h) => {
+    const leads = room.ways.filter((h) => {
       const up = openNear(level, 'person', high(add(h.at, scale(forward(h.facing), ROOM.hatchBodyMetres + ROOM.upStepMetres / 2))), 2.5)
       if (up === null) return false
       return isReached(level, onward, up, 1.2) || (isReached(level, reached(level, PERSON, up), high(h.gate.inside), 1.2) && isReached(level, onward, high(h.gate.outside), 1.2))
     })
-    expect(leads).toHaveLength(room.hatches.length)
-    for (const came of room.hatches) {
+    expect(leads).toHaveLength(room.ways.length)
+    for (const came of room.ways) {
       const bolted = boltsBehind(level, room, came.pen), left = leads.filter((h) => h.pen !== bolted)
       expect(left.length, `come by ${came.pen}`).toBeGreaterThanOrEqual(bolted === undefined ? 1 : 2)
       // R402: what hangs in an area's own way has no bolt.
       if (came.own !== undefined) expect(bolted).toBeUndefined()
-      else if (room.hatches.length > 3) expect(bolted).toBe(came.pen)
-      if (room.hatches.length <= 2) expect(bolted).toBeUndefined()
+      else if (room.ways.length > 3) expect(bolted).toBe(came.pen)
+      if (room.ways.length <= 2) expect(bolted).toBeUndefined()
       // It holds, and the others do not.
-      for (const h of room.hatches) {
+      for (const h of room.ways) {
         const [mouth, on] = tunnelLegs(h)[0]!, into = scale(sub(on, mouth), 1 / distance(on, mouth))
         let p = sub(mouth, scale(into, 0.5))
         for (let k = 0; k < 60; k++) p = walkBelow(room, p, scale(into, 0.1), bolted)

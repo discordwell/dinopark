@@ -32,7 +32,7 @@ export function passingOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'seen' | 'l
 export function withPassing(level: BreachLevel, kinds: readonly PassingKind[]): BreachLevel {
   if (kinds.length === 0 || level.way === undefined) return level
   const P = PASSING, { road } = level, gate = level.way.town.at, rng = createRng(level.seed).fork('passing')
-  const lines = road !== undefined ? road.lines : (level.rooms ?? []).flatMap((r) => r.hatches.map((h) => walked(level, h.gate.outside, gate)))
+  const lines = road !== undefined ? road.lines : (level.rooms ?? []).flatMap((r) => r.pens.map((h) => walked(level, h.gate.outside, gate)))
   const known: Vec2[] = [gate, ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)), ...(level.finds ?? []).map((f) => f.at), ...(road?.ends ?? []).map((e) => e.at)], places: PassingPlace[] = []
   for (const line of lines) for (let s = P.every / 2; s < metresOf(line); s += P.every / 3) {
     const { at, along: on } = pointAlong(line, s)

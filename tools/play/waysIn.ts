@@ -42,7 +42,7 @@ for (const [n, seed] of seeds.entries()) {
     const { level } = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } })
     const gate = level.way!.town.at, from = openNear(level, 'person', { ...gate, y: groundAt(level, gate) }, 14)
     for (const room of level.rooms ?? []) {
-      const rows = room.hatches.map((h) => {
+      const rows = room.pens.map((h) => {
         const to = h.fence === 'whole' ? h.gate.outside : h.at, goal = from === null ? null : openNear(level, 'person', { ...to, y: groundAt(level, to) }, 6), way = from === null || goal === null ? null : wayBetween(level, PERSON, from, goal, 600_000)
         return { pen: h.pen as number, in: h.stall === undefined ? 'pen' : 'heart', hold: h.hold, straight: Math.round(distance(gate, h.at)), walk: way?.there === true ? Math.round(way.metres) : null, tunnel: Math.round(tunnelLegs(h).reduce((s, [a, b]) => s + distance(a, b), 0)), fromHall: Math.round(distance(h.at, room.room.at)) }
       }).sort((a, b) => (a.walk ?? 9999) - (b.walk ?? 9999))

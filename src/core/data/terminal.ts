@@ -33,7 +33,7 @@ export const TERMINAL = {
   /** What it does over the ground: how far off the pairs that walk there come to the mast for each bark of its horns; and how long what lives in its pens stands over a hatch, no two of a hall alike. */
   earshotMetres: 96,
   /** 2026-12-24 (far-3: "they never leave"): each its own time after the last of it, and goes: one heard overhead is worth a wait, and never a long one. */
-  hatchSeconds: [26, 62] as readonly [number, number],
+  doorSeconds: [26, 62] as readonly [number, number],
   /**
    * The wires out: the picture folds in on itself in `folds`; a relay falls somewhere in the wall after `relay`, and at `slat` the slat with this place's name on it, on the little gate beside the glass: soon enough that he
    * still stands before it. It strains by `strains` of its way while he pulls, and springs apart in `springs`. From `still` on nothing more is heard of it.

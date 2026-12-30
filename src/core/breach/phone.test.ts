@@ -16,7 +16,7 @@ import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { usableOf } from './usable.ts'
 
 const found = referencePark('compact'), laid = withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall: 'landing', late: 0, chair: true as const } })
-const zone = laid.level.rooms!.findIndex((r) => r.hatches.some((h) => tunnelMetres(h) > 45)), hatch = laid.level.rooms![zone]!.hatches.findIndex((h) => tunnelMetres(h) > 45), h = laid.level.rooms![zone]!.hatches[hatch]!, METRES = 26
+const zone = laid.level.rooms!.findIndex((r) => r.ways.some((h) => tunnelMetres(h) > 45)), hatch = laid.level.rooms![zone]!.ways.findIndex((h) => tunnelMetres(h) > 45), h = laid.level.rooms![zone]!.ways[hatch]!, METRES = 26
 /** He stands in the tunnel, so far from the telephone, which has rung for so long; his face to its wall. */
 function rings(from: number, seconds: number, more: Partial<BreachState> = {}): BreachAct {
   const b = laid.breach, below = { met: ['phone' as const], stood: [], at: hatch, things: [{ hatch, what: 'phone' as const, metres: METRES, out: true, since: (b.tick - seconds * TICK_HZ) as Tick }] }

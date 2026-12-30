@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { HallWay } from '../../contract/room.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
@@ -28,7 +28,7 @@ import { usableOf } from './usable.ts'
 
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 /** A zoo of a scripted island with a tyrannosaur of its own that is out: the scripted player keeps his, where he has one, in the landing or on the cliffs, so she is given a pen there. */
-let night: BreachAct, isle: Isle, h: ZoneHatch
+let night: BreachAct, isle: Isle, h: HallWay
 beforeAll(() => {
   for (const seed of [4, 5, 6, 7, 8, 9]) {
     const played = playIsle(seed, landingZoo(seed), 'sensible', 16, { desk: 'good' }).isle
@@ -68,7 +68,7 @@ const sentUp = (from: BreachAct): Went => goes(from, 12, (a) => { const p = a.br
 
 describe('her dinner (R435)', () => {
   it('stands in the tunnel of the one that is out and in no other, on its own, clear of the corner', () => {
-    expect(night.level.rooms!.flatMap((r) => r.hatches.filter((x) => hasDinner(night.level, r, x)))).toEqual([h])
+    expect(night.level.rooms!.flatMap((r) => r.ways.filter((x) => hasDinner(night.level, r, x)))).toEqual([h])
     expect(h.hold).toBe('out')
     expect(leftAt(h)).toBeGreaterThan(3)
     expect(leftAt(h)).toBeLessThan(tunnelMetres(h) - 3)
@@ -131,8 +131,8 @@ describe('her dinner (R435)', () => {
   it('comes up out of the ground and not over it, where the hatch lies on a rise', () => {
     const { level } = night, rises = Array.from({ length: 1600 }, (_, k) => ({ x: 60 + (k % 40) * 15, z: 60 + Math.floor(k / 40) * 10 })).find((p) => [0, 3, -3].every((x) => [0, 3, -3].every((z) => groundAt(level, { x: p.x + x, z: p.z + z }) > 0.5)))
     expect(rises, 'ground of some height').toBeDefined()
-    const by_ = { x: rises!.x - h.at.x, z: rises!.z - h.at.z }, there: ZoneHatch = { ...h, at: rises!, mouth: add(h.mouth, by_), ...(h.bend === undefined ? {} : { bend: add(h.bend, by_) }) }
-    const on: BreachAct = { ...night, level: { ...level, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.hatches.map((x) => (x === h ? there : x)) })) }, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.pen, metres: 999, pace: 0, rolled: 9, sent: 1 as Tick, ate: 5 } }, player: { ...night.breach.player, at: add(rises!, { x: 7, z: 0 }), underground: null, inside: null, feet: groundAt(level, add(rises!, { x: 7, z: 0 })) } } }
+    const by_ = { x: rises!.x - h.at.x, z: rises!.z - h.at.z }, there: HallWay = { ...h, at: rises!, mouth: add(h.mouth, by_), ...(h.bend === undefined ? {} : { bend: add(h.bend, by_) }) }
+    const on: BreachAct = { ...night, level: { ...level, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.ways.map((x) => (x === h ? there : x)) })) }, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.pen, metres: 999, pace: 0, rolled: 9, sent: 1 as Tick, ate: 5 } }, player: { ...night.breach.player, at: add(rises!, { x: 7, z: 0 }), underground: null, inside: null, feet: groundAt(level, add(rises!, { x: 7, z: 0 })) } } }
     const seen = frameOf(on, []).entities.filter((e) => e.asset === 'keeper.dinner')
     expect(seen.map((e) => e.key).sort()).toEqual(['dinner:platform', 'dinner:trap', 'dinner:trolley'])
     for (const e of seen) expect(Math.abs(e.at.y - groundAt(level, e.at)), e.key).toBeLessThan(0.1)

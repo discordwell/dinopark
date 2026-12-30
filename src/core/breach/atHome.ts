@@ -16,7 +16,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { HomeNight, LovedPen, PrintOf } from '../../contract/journey.ts'
 import type { BreachLevel, LevelPack } from '../../contract/level.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
@@ -52,7 +52,7 @@ const within = (p: Vec2, b: Bounds, by: number): Vec2 => {
 /** How far outside a piece of ground a place is; 0 on it. */
 const offGround = (p: Vec2, b: Bounds): number => exact.hypot2(Math.max(0, b.min.x - p.x, p.x - b.max.x), Math.max(0, b.min.z - p.z, p.z - b.max.z))
 
-const hatchOf = (level: BreachLevel, pen: PenId): ZoneHatch | undefined => level.rooms?.flatMap((r) => r.hatches).find((h) => h.pen === pen)
+const hatchOf = (level: BreachLevel, pen: PenId): PenNight | undefined => level.rooms?.flatMap((r) => r.pens).find((h) => h.pen === pen)
 /** The ground of its pen, whatever is on it tonight. */
 function squareOf(level: BreachLevel, pen: PenId): Bounds | null {
   const a = level.animals.find((x) => x.pen === pen)
@@ -181,7 +181,7 @@ function waited(level: BreachLevel, b: BreachState, l: LovedPen, stands: boolean
 function looksHere(level: BreachLevel, b: BreachState, pack: LevelPack, at: Vec2, events: GameEvent[]): BreachState {
   const pair = b.actors.filter((a) => a.pack === pack.id && a.mode !== 'dead')
   if (b.prowl === undefined || pair.length === 0) return b
-  const rooms = b.rooms === undefined ? undefined : { ...b.rooms, zones: b.rooms.zones.map((z, i) => ({ ...z, risen: z.risen.map((r, k) => (r === null && level.rooms![i]!.hatches[k]!.keeps?.pack === pack.id ? b.tick : r)) })) }
+  const rooms = b.rooms === undefined ? undefined : { ...b.rooms, zones: b.rooms.zones.map((z, i) => ({ ...z, risen: z.risen.map((r, k) => (r === null && level.rooms![i]!.pens[k]!.keeps?.pack === pack.id ? b.tick : r)) })) }
   return { ...b, prowl: setLooking(level, b.prowl, pack.id, at, pair, b.tick, events), ...(rooms === undefined ? {} : { rooms }) }
 }
 

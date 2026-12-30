@@ -73,7 +73,7 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
 
 /** R371: the door of a hall whose bolt went home behind him (roomDoors.ts), from either side of it; it rattles as the treatment bay's does. */
 export function boltedDoor(level: BreachLevel, b: Pick<BreachState, 'rooms'>, zone: number): LockedThing | undefined {
-  const pen = b.rooms?.zones[zone]?.bolted, h = level.rooms?.[zone]?.hatches.find((x) => x.pen === pen)
+  const pen = b.rooms?.zones[zone]?.bolted, h = level.rooms?.[zone]?.ways.find((x) => x.pen === pen)
   if (pen === undefined || h === undefined) return undefined
   const [mouth, on] = tunnelLegs(h)[0]!, d = Math.max(1e-6, distance(mouth, on)), into = { x: (on.x - mouth.x) / d, z: (on.z - mouth.z) / d }
   return { id: `bolt:${zone}`, what: 'bay', at: { x: mouth.x + into.x * ROOM_ART.door.deep, y: 1.24, z: mouth.z + into.z * ROOM_ART.door.deep }, along: { x: -into.z, z: into.x }, half: 0.4, zone }

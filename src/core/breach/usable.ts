@@ -19,7 +19,7 @@ import { doorstepOf } from '../../level/geometry.ts'
 import { ARM, BINDING } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
 import { WAY_RADIO } from '../data/look.ts'
-import { ROOM, ROOM_LOOK } from '../data/room.ts'
+import { ROOM_LOOK } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
@@ -27,7 +27,7 @@ import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
-import { casingAt, gateAt, hatchAt, hatchOfPen, ladderAt, terminalAt, type HatchAt } from './roomPlace.ts'
+import { archAt, beforeDoor, casingAt, gateAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
 import { dinnerAt } from './dinnerAt.ts'
@@ -94,11 +94,12 @@ export type UpUsable =
   | { readonly kind: 'seat'; readonly coaster: number; readonly at: Vec3 }
   /** R402: in the cabin that goes to the high land's hall, its brake, its lamp or its crank (chair.ts). */
   | { readonly kind: 'chair'; readonly line: number; readonly part: ChairPart; readonly at: Vec3 }
-/** The keeper rooms' (rooms.ts, terminal.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the hall's terminal. */
+/** The keepers' (rooms.ts, terminal.ts): a pen's gate or its round door, the bars in a yard's arch, the door of a hall or the stair behind it, the hall's terminal. */
 export type RoomUsable =
-  | { readonly kind: 'gate'; readonly x: HatchAt; readonly at: Vec3 }
-  | { readonly kind: 'wheel'; readonly x: HatchAt; readonly at: Vec3 }
-  | { readonly kind: 'ladder'; readonly x: HatchAt; readonly at: Vec3 }
+  | { readonly kind: 'gate'; readonly x: PenAt; readonly at: Vec3 }
+  /** `up`: they are wound up, and he goes through under them; else from inside they are wound, and from outside nothing moves them. */
+  | { readonly kind: 'arch'; readonly n: number; readonly up: boolean; readonly at: Vec3 }
+  | { readonly kind: 'way'; readonly x: WayAt; readonly at: Vec3 }
   | { readonly kind: 'terminal'; readonly zone: number; readonly at: Vec3 }
   /** A door or a drawer of a hall's cupboard that is shut and would open (keeperChest.ts). */
   | { readonly kind: 'chest'; readonly use: ChestUse; readonly at: Vec3 }
@@ -155,8 +156,8 @@ export function offLook(from: Vec2, yaw: number, to: Vec2): number {
   return Math.abs(exact.atan2(side, ahead))
 }
 
-/** The zone a pen's tunnel leads from, or null. */
-export const zoneOfPen = (level: BreachLevel, pen: PenId | null): number | null => hatchOfPen(level, pen)?.zone ?? null
+/** The zone of the hall a way leads to (`PlayerState.underground`), or null. */
+export const zoneOfWay = (level: BreachLevel, id: PenId | null): number | null => wayOf(level, id)?.zone ?? null
 
 /** Nearer a locker than this the hand goes to the lid this far before you, metres. */
 const LID_NEAR = 0.5
@@ -165,11 +166,11 @@ const gap = (a: Vec2, b: Vec2): number => exact.hypot2(a.x - b.x, a.z - b.z)
 const radians = (degrees: number): number => (degrees * Math.PI) / 180
 
 /**
- * What use works of the keeper rooms (rooms.ts keeps their distances), with how far off your look it is: in a pen or at its gate;
- * below, a ladder or the terminal. A wheel under your hands, or the terminal your arm is behind, stays there wherever you look, so you can watch your back.
+ * What use works of the keeper rooms (rooms.ts keeps their distances), with how far off your look it is: at a pen's gate or its round door, at an arch, at a hall's door;
+ * below, a stair or the terminal. The terminal your arm is behind stays there wherever you look, and so do bars you wind, so you can watch your back.
  */
 function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; readonly off: number }[] {
-  if (b.rooms === undefined || b.rooms.move !== undefined || b.rooms.peek !== undefined) return []
+  if (b.rooms === undefined || b.rooms.move !== undefined) return []
   const { at, yaw } = b.player
   const found: { readonly u: Usable; readonly off: number }[] = []
   // `half`: how wide the thing itself is to each side: any of it in the frame is it in the frame (2026-12-23: one-2, 721, bitten pressing E at a
@@ -206,23 +207,19 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (bottle !== null) add({ kind: 'bottle', slot: bottle.slot, at: bottle.at }, 0, false)
   const own = hallWorkAt(level, b)
   if (own !== null) add({ kind: 'own', zone: own.zone, at: own.hand }, ARM.half.gate, b.useHeld && (b.rooms.zones[own.zone]!.own?.share ?? 0) > 0)
-  const x = hatchAt(level, b.player)
+  const x = wayAt(level, b.player)
   if (x !== null) {
-    const night = b.rooms.zones[x.zone]!
-    const turning = b.useHeld && (night.wheels[x.hatch]! > 0 || night.hatches[x.hatch]!.state === 'ajar')
-    if (b.player.underground === null) {
-      // Not from behind its block, with nothing but concrete before you (one-3, 382 to 385).
-      const out = gap(x.h.gate.at, x.h.at)
-      const before = ((at.x - x.h.at.x) * (x.h.gate.at.x - x.h.at.x) + (at.z - x.h.at.z) * (x.h.gate.at.z - x.h.at.z)) / Math.max(out, 1e-6)
-      if (before > ROOM.hatchBlock.deepMetres / 2 - ROOM.hatchBlock.behindMetres) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ARM.half.wheel, turning)
-    }
-    else {
-      const rungs = ladderAt(x.h)
-      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, ARM.half.ladder, turning)
-    }
+    const above = b.player.underground === null, at = above ? x.w.door.at : stairAt(x.w)
+    add({ kind: 'way', x, at: { x: at.x, y: above ? (beforeDoor(level, x.w) ?? 0) + ROOM_LOOK.gateKeyMetres : 0, z: at.z } }, ARM.half.gate, false)
   }
   const g = gateAt(level, b.player)
-  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, ARM.half.gate, false)
+  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: sillOf(level, g.h) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, ARM.half.gate, false)
+  const n = archAt(level, b.player)
+  if (n !== null) {
+    const m = level.land!.below!.mouths[n]!, up = (b.rooms.arches?.[n] ?? 0) >= 1
+    // From outside nothing moves them: there his hand finds nothing (locked.ts has what he says).
+    if (up || (at.x - m.at.x) * m.out.x + (at.z - m.at.z) * m.out.z < 0) add({ kind: 'arch', n, up, at: { x: m.at.x, y: m.y + ROOM_LOOK.gateKeyMetres, z: m.at.z } }, m.half, !up && b.useHeld)
+  }
   return found
 }
 
@@ -315,11 +312,12 @@ export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player
   b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined && b.rooms?.peek === undefined &&
   ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
 
-/** Which thing it is, for whoever asks whether E is still held at the same one: a hatch's wheel, its lid and the ladder under it are one. */
+/** Which thing it is, for whoever asks whether E is still held at the same one: a hall's door and the stair behind it are one. */
 export function handIsAt(u: Usable): string {
   switch (u.kind) {
-    case 'wheel': case 'ladder': return `hatch:${u.x.zone}:${u.x.hatch}`
-    case 'gate': return `gate:${u.x.zone}:${u.x.hatch}`
+    case 'way': return `way:${u.x.zone}:${u.x.n}`
+    case 'gate': return `gate:${u.x.zone}:${u.x.n}`
+    case 'arch': return `arch:${u.n}`
     case 'terminal': case 'own': return `${u.kind}:${u.zone}`
     case 'lever': return `lever:${u.relay.id}`
     case 'cable': return `cable:${u.line}:${u.station}`
@@ -331,13 +329,13 @@ export function handIsAt(u: Usable): string {
   }
 }
 /**
- * 457: what is worked by holding E, and so is begun by a press of its own and never by one that was for something else: a hatch's wheel, a lever, the thing of a hall,
+ * 457: what is worked by holding E, and so is begun by a press of its own and never by one that was for something else: the bars of an arch, a lever, the thing of a hall,
  * a bolt nobody asked him to draw. What answers a press alone does nothing for a held key anyway; his own arm and a jeep's key go on under one hold, as they are meant to.
  */
-const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['wheel', 'ladder', 'lever', 'own', 'cable', 'brake', 'unasked'])
-export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind) || (u.kind === 'dinner' && u.part === 'lever')
-/** 592: at which of them a tap does nothing: a hatch's wheel his hands turn on by themselves (rooms.ts turnsOn), and a ladder answers a press. */
-export const wantsHold = (u: Usable): boolean => (heldFor(u) && u.kind !== 'wheel' && u.kind !== 'ladder') || u.kind === 'palm' || (u.kind === 'chair' && u.part === 'crank')
+const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['arch', 'lever', 'own', 'cable', 'brake', 'unasked'])
+export const heldFor = (u: Usable): boolean => (HELD_FOR.has(u.kind) && !(u.kind === 'arch' && u.up)) || (u.kind === 'dinner' && u.part === 'lever')
+/** 592: at which of them a tap does nothing. */
+export const wantsHold = (u: Usable): boolean => heldFor(u) || u.kind === 'palm' || (u.kind === 'chair' && u.part === 'crank')
 
 /** The one thing use works now, or null. The lever you are pulling stays it until you look well away or step off (ARM.heldDegrees). */
 export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {

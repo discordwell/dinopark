@@ -124,5 +124,5 @@ export function goesRound(level: BreachLevel, { at, yaw }: GateAt, within = Infi
  */
 export function roundPens(level: BreachLevel): { readonly pen: number; readonly at: Vec2; readonly way: readonly Vec2[] | null }[] {
   const grid = askedOf(level), laid = [...(level.stiles ?? []).map((s) => ({ at: s.at, by: 9 }))]
-  return (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && h.hold !== 'out' && h.stall === undefined).map((h) => ({ pen: h.pen as number, at: h.gate.at, way: grid.goes({ from: h.gate.inside, to: h.gate.outside, near: 0.9, holes: false, shut: (p) => laid.some((l) => distance(l.at, p) < l.by) }).way }))
+  return (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.fence === 'whole' && h.hold !== 'out' && h.stall === undefined).map((h) => ({ pen: h.pen as number, at: h.gate.at, way: grid.goes({ from: h.gate.inside, to: h.gate.outside, near: 0.9, holes: false, shut: (p) => laid.some((l) => distance(l.at, p) < l.by) }).way }))
 }

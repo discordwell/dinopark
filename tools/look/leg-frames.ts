@@ -97,7 +97,7 @@ function eyeOf(name: string): Eye {
   }
   if (kind === 'stall') {
     // Before its half door, and from the door over its floor.
-    const h = level.rooms!.flatMap((r) => r.hatches).find((q) => q.stall !== undefined)!, { at, inside, outside } = h.gate, k = n === 0 ? 2.2 : -0.6
+    const h = level.rooms!.flatMap((r) => r.pens).find((q) => q.stall !== undefined)!, { at, inside, outside } = h.gate, k = n === 0 ? 2.2 : -0.6
     return toward({ x: at.x + (outside.x - inside.x) * k, z: at.z + (outside.z - inside.z) * k }, h.bed!, n === 0 ? 1.6 : 0.6)
   }
   if (kind === 'post') {

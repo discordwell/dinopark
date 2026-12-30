@@ -45,7 +45,7 @@ import { whoWalks } from './hisHunters.ts'
 import { withRoamers } from './roamers.ts'
 import { withStrays } from './strays.ts'
 import type { Laying } from '../../contract/journey.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import { gateName } from '../data/journey.ts'
 import { byRoad } from '../journey/byRoad.ts'
 import { darkened, deadOf, thrownDown, stocked } from '../journey/worse.ts'
@@ -112,7 +112,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const frame = frameOf(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
     // And the lamp posts by the hatches.
-    for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.hatches)) if (h.bed !== undefined) frame.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
+    for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.pens)) if (h.bed !== undefined) frame.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
     return { roomed, housed, frame }
   }
   /** And the land dug round them. */
@@ -170,9 +170,9 @@ export function groundUnder(cut: BreachAct, how?: Laying): { readonly land: Land
 }
 export const landUnder = (cut: BreachAct, how?: Laying): LandLevel | undefined => groundUnder(cut, how).land
 /** The hatches of a night on a cut and nothing else of it, for the day to show (areas/hatches.ts): they are chosen before any ground is dug. `stalled` false: a night in which none of his is brought to a stall. */
-export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): readonly ZoneHatch[] {
+export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): readonly PenNight[] {
   const act = withoutRocks(cut), heart = heartOf(act.level, act.park), as = stalled || !heart?.stalls ? heart : { ...heart, stalls: heart.stalls.map((s) => ({ ...s, who: 'sleepers' as const })) }
-  return (roomsLaid(act, as, new Set(), how).level.rooms ?? []).flatMap((r) => r.hatches)
+  return (roomsLaid(act, as, new Set(), how).level.rooms ?? []).flatMap((r) => r.pens)
 }
 
 /** Whether a cable goes down to the hall of a high land on a cut (R402): for his map, which is printed before he comes there. It is hung before any ground is dug. */

@@ -39,7 +39,7 @@ function isleOf(seed: number): Isle {
 
 /** The way out of the Nth pen that lies broken, up its first slope, or of the Nth that stands whole, by its keepers' gate: its middle, and the way in from there. */
 function wayOut(level: BreachLevel, torn: boolean, nth: number): { readonly at: Vec2; readonly yaw: number } {
-  const land = level.land!, hatches = level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined), pits = land.pits.filter((p) => p.pen !== undefined && p.y < 0 && land.outs?.some((o) => o.pen === p.pen) === true && (hatches.find((h) => h.pen === p.pen)?.fence !== 'whole') === torn)
+  const land = level.land!, hatches = level.rooms!.flatMap((r) => r.pens).filter((h) => h.stall === undefined), pits = land.pits.filter((p) => p.pen !== undefined && p.y < 0 && land.outs?.some((o) => o.pen === p.pen) === true && (hatches.find((h) => h.pen === p.pen)?.fence !== 'whole') === torn)
   const pit = pits[nth]
   if (pit === undefined) throw new Error(`only ${pits.length} such pens there`)
   const r = land.ramps.find((q) => q.pit === pit.id), g = hatches.find((h) => h.pen === pit.pen)?.gate

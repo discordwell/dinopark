@@ -5,7 +5,7 @@
 import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { DinnerNight, RoomsEvent, ZoneHatch } from '../../contract/room.ts'
+import type { DinnerNight, RoomsEvent, HallWay } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { DINNER as D } from '../data/dinner.ts'
 import { TICK_HZ, TICK_SECONDS as DT } from '../data/scale.ts'
@@ -85,7 +85,7 @@ export function dinnerStep(level: BreachLevel, b: BreachState, input: FirstPerso
   return { player: { ...rest, at, yaw: wrapAngle(yaw + turn + wrapAngle(yawOf(now.dir) - yaw) * k), pitch, sprintLeft: Math.max(sprintLeft, b.player.sprintLeft), stance: input.crouch ? 'crouch' : 'walk', inside: null, walkedMetres: b.player.walkedMetres + d.pace * dt }, walkedCells: 0 }
 }
 /** A tick of his way round it to its bar: clear of it on the side of the tunnel that is open, back along that, and in behind it. */
-function round(h: ZoneHatch, d: DinnerNight, from: Vec2, to: Vec2): Vec2 {
+function round(h: HallWay, d: DinnerNight, from: Vec2, to: Vec2): Vec2 {
   const l = inItsFrame(h, d, from), open = -(BODY.wide / 2 + PLAYER.radius), back = -BODY.bar.back - 0.35, { at, dir } = standsNow(h, d)
   const by = (along: number, off: number): Vec2 => add(at, add(scale(dir, along), scale(dinnerSide(dir), off)))
   const goal = l.along <= back + 0.05 ? to : l.off > open + 0.02 ? by(l.along, open) : by(back, open), far = distance(from, goal)
@@ -96,7 +96,7 @@ const ROUND = 7
 
 /** On foot he goes round it, by the side it leaves open (tunnelHappens.ts `roundCart`). `was`: where he stood. */
 export function roundDinner(level: BreachLevel, b: Pick<BreachState, 'rooms'>, was: Vec2, player: PlayerState): PlayerState {
-  const room = zoneBelow(level, player), here = room === undefined || pushes(b) ? null : inTunnel(room, player.at), h = here === null ? undefined : room!.hatches[here.hatch]
+  const room = zoneBelow(level, player), here = room === undefined || pushes(b) ? null : inTunnel(room, player.at), h = here === null ? undefined : room!.ways[here.hatch]
   if (h === undefined || !hasDinner(level, room!, h)) return player
   const d = dinnerNow(b, h)
   if (d.sent !== undefined) return player

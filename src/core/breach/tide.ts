@@ -61,7 +61,7 @@ function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {
     const round = roundOf(level, m)
     if (round === undefined || round.pen === undefined || round.ring.length === 0) return round?.pen === undefined ? calm : m
     // At the end of its pen that is farthest from the lid, its head up, its face the way they went.
-    const hatch = room.hatches[round.pen.hatch]!.at, at = round.ring.reduce((p, q) => (distance(q, hatch) > distance(p, hatch) ? q : p))
+    const hatch = room.pens[round.pen.hatch]!.at, at = round.ring.reduce((p, q) => (distance(q, hatch) > distance(p, hatch) ? q : p))
     return { ...calm, knows: 'guarding', guards: { zone: round.pen.zone, hatch: round.pen.hatch, at: [at, { ...at, x: at.x + 1.6 }], until: tickOf(b.tick + ticks(TIDE.pens)), looks: gate } }
   })
   const h = b.headline, { goal: _g, way: _w, hunt: _h, framed: _f, toldAt: _t, toldSeen: _s, ...big } = h

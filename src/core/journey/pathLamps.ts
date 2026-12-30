@@ -25,13 +25,13 @@ export function withPathLamps(level: BreachLevel): BreachLevel {
   const dead = land.lamps.flatMap((l, i) => (!l.on && kiosks.some((t) => shut.has(t.id) && distance(t.at, l.at) <= P.near) ? [{ i, at: over(l.at, LAND.lamp.head) }] : []))
   if (dead.length === 0) return level
   const lights: Spot[] = [
-    ...land.lamps.filter((l) => l.on).map((l) => over(l.at, LAND.lamp.head)), ...rooms.flatMap((r) => r.hatches.map((h) => over(h.at, ROOM_LOOK.hatchLampMetres))),
+    ...land.lamps.filter((l) => l.on).map((l) => over(l.at, LAND.lamp.head)), ...rooms.flatMap((r) => r.pens.map((h) => over(h.at, ROOM_LOOK.hatchLampMetres))),
     ...kiosks.filter((t) => !shut.has(t.id)).map((t) => over({ x: t.at.x + 1.6 * exact.sin(t.facing), z: t.at.z + 1.6 * exact.cos(t.facing) }, 2)), ...level.stations.filter((s) => !s.dark).map((s) => { const c = cellCentreWorld(s.cell, level.cellWorldMetres); return over({ x: c.x, z: c.z + P.hutFront }, 2.4) }),
   ]
   const sees = (from: Spot, l: Spot): boolean => distance(from, l) <= P.seen && clear(level, from, l)
   // The places on his ways from which none is seen, each once.
   let dark: Spot[] = []
-  for (const h of rooms.flatMap((r) => r.hatches)) {
+  for (const h of rooms.flatMap((r) => r.pens)) {
     const line = walked(level, h.gate.outside, way.town.at), long = metresOf(line)
     for (let s = 0; s < long; s += P.every) {
       const p = pointAlong(line, s).at

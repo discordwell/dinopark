@@ -265,7 +265,7 @@ export function ringBeside(ring: readonly Vec2[], path: readonly Vec2[], by: Vec
 export function onOwnSide(level: Partial<Pick<BreachLevel, 'own' | 'rooms'>>, pen: PenId, p: Vec2): Vec2 {
   const g = level.own?.glass?.find((x) => x.of.pen === pen)
   if (g === undefined) return p
-  const h = level.rooms?.flatMap((r) => r.hatches).find((x) => x.pen === pen)
+  const h = level.rooms?.flatMap((r) => r.pens).find((x) => x.pen === pen)
   return besideGlass(g.of.path, h?.at ?? p, p, S.off)
 }
 

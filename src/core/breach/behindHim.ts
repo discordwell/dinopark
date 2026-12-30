@@ -14,7 +14,7 @@ import * as exact from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { hallOwnOf } from './hallAt.ts'
 import { furnitureOf } from './roomFurniture.ts'
-import { hallPoint, hatchOfPen, inHallFrame, inTheRoom } from './roomPlace.ts'
+import { hallPoint, wayOf, inHallFrame, inTheRoom } from './roomPlace.ts'
 import { offLook } from './usable.ts'
 
 type Wound = Pick<ZoneNight, 'lever' | 'behind' | 'own' | 'thrownAt'>
@@ -73,7 +73,7 @@ function placeOf(room: ZoneRoom, own: Exclude<HallOwn, 'lamps'>, step?: number):
 
 /** One tick of it, after the wires came or slid back (terminal.ts stepTerminal). `was`: the night a tick before. */
 export function stepBehind(level: BreachLevel, was: BreachState, b: BreachState, events: GameEvent[]): BreachState {
-  const zone = hatchOfPen(level, b.player.underground)?.zone
+  const zone = wayOf(level, b.player.underground)?.zone
   if (zone === undefined || b.rooms === undefined) return b
   const room = level.rooms![zone]!, n = b.rooms.zones[zone]!, before = was.rooms!.zones[zone]!, own = comesBehind(room, n)
   if (own === undefined || (n.lever === 0 && n.thrownAt === undefined)) return b

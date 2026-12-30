@@ -167,7 +167,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     const door = gateInside(park, state)
     const [i, o] = [centre(door.inside), centre(door.outside)]
     const at = { x: (i.x + o.x) / 2, z: (i.z + o.z) / 2 }
-    const own = rooms.flatMap((r) => r.hatches).find((h) => h.pen === a.pen && h.stall === undefined)
+    const own = rooms.flatMap((r) => r.pens).find((h) => h.pen === a.pen && h.stall === undefined)
     const comesUp = laid?.penDoors?.find((d) => d.pen === a.pen && d.lies === 'in the pen'), gateBack = own === undefined || own.fence === 'broken' || comesUp !== undefined ? null : { at: own.gate.at, out: outOf(box, own.gate.at) }
     // The deck's side first, then every side a guests' walk runs along.
     const deck = park.views.find((v) => v.pen === a.pen)?.cells[0]
@@ -193,7 +193,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   // ---- the zones: the rooms', and the pens no room has by the quarter of the site they lie in
   const penOf = (id: PenId): SitePen => pens.find((p) => p.id === id)!
   const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[], drained = true): SiteZone => ({ mast, room, kept: kept.some((b) => inside(b, mast)), drained, pens: of, box: grown(boundsOf(of.length === 0 ? [{ min: mast, max: mast }] : of.map((p) => p.box)), 12) })
-  const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.hatches.flatMap((h) => (h.stall === undefined ? [penOf(h.pen)] : [])), !kept.some((b) => inside(b, r.mast.at)) || r.hatches.some((h) => h.stall !== undefined)))
+  const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.pens.flatMap((h) => (h.stall === undefined ? [penOf(h.pen)] : [])), !kept.some((b) => inside(b, r.mast.at)) || r.pens.some((h) => h.stall !== undefined)))
   const loose = pens.filter((p) => !zones.some((z) => z.pens.includes(p)))
   const half = { x: (SITE.width * m) / 2, z: (SITE.height * m) / 2 }
   for (const q of [0, 1, 2, 3]) {

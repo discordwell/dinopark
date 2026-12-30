@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
-import type { PenHold, ZoneHatch } from '../../contract/room.ts'
+import type { PenHold, PenNight } from '../../contract/room.ts'
 import { BINDING } from '../data/ownHands.ts'
 import { KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
 import { TERMINAL } from '../data/terminal.ts'
@@ -42,31 +42,31 @@ const rooms = compact.level.rooms!
 const nightWith = (hold_: PenHold, large = false): BreachAct => {
   for (const name of REFERENCE_PARK_NAMES) {
     const act = name === 'compact' ? compact : roomed(today(name))
-    if (act.level.rooms!.some((r) => r.hatches.some((h) => h.hold === hold_ && (h.keeps === undefined || (h.keeps.pack === null) === large)))) return act
+    if (act.level.rooms!.some((r) => r.pens.some((h) => h.hold === hold_ && (h.keeps === undefined || (h.keeps.pack === null) === large)))) return act
   }
   throw new Error(`no ${hold_} pen`)
 }
 /** The first pen of that night, kept by a pair (or, asked for, by its own large animal). */
-const find = (act: BreachAct, hold_: PenHold, large = false): { z: number; i: number; h: ZoneHatch } => {
-  for (const [z, r] of act.level.rooms!.entries()) for (const [i, h] of r.hatches.entries()) if (h.hold === hold_ && (h.keeps === undefined || (h.keeps.pack === null) === large)) return { z, i, h }
+const find = (act: BreachAct, hold_: PenHold, large = false): { z: number; i: number; h: PenNight } => {
+  for (const [z, r] of act.level.rooms!.entries()) for (const [i, h] of r.pens.entries()) if (h.hold === hold_ && (h.keeps === undefined || (h.keeps.pack === null) === large)) return { z, i, h }
   throw new Error(`no ${hold_} pen`)
 }
 /** The night from its checkpoint, every animal dead but the keepers of `h` (all of them alive with none given). */
-function night(act: BreachAct, h?: ZoneHatch): Played {
+function night(act: BreachAct, h?: PenNight): Played {
   const p = fromCheckpoint(act)
   if (h === undefined) return p
   const mine = (a: BreachAct['breach']['actors'][number]): boolean => h.keeps !== undefined && (h.keeps.pack === null ? a.pack === null && a.pen === h.pen : a.pack === h.keeps.pack)
   return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (mine(a) ? a : { ...a, mode: 'dead' as const })) } } }
 }
-const placed = (p: Played, at: Vec2, under: ZoneHatch | null = null): Played => {
+const placed = (p: Played, at: Vec2, under: PenNight | null = null): Played => {
   const { feet: _f, fell: _d, ...player } = p.act.breach.player
   return { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...player, at: { x: at.x, z: at.z }, inside: null, underground: under === null ? null : under.pen } } } }
 }
-const mindOf = (p: Played, h: ZoneHatch) => p.act.breach.prowl!.find((m) => m.pack === h.keeps!.pack)!
-const keepers = (p: Played, h: ZoneHatch) => p.act.breach.actors.filter((a) => h.keeps !== undefined && (h.keeps.pack === null ? a.pack === null && a.pen === h.pen : a.pack === h.keeps.pack))
+const mindOf = (p: Played, h: PenNight) => p.act.breach.prowl!.find((m) => m.pack === h.keeps!.pack)!
+const keepers = (p: Played, h: PenNight) => p.act.breach.actors.filter((a) => h.keeps !== undefined && (h.keeps.pack === null ? a.pack === null && a.pen === h.pen : a.pack === h.keeps.pack))
 const zoneOf = (p: Played, z: number) => p.act.breach.rooms!.zones[z]!
 /** Through the gate, to the hatch, its wheel and down, crouched or not. */
-function goIn(p: Played, h: ZoneHatch, crouch: boolean): Played {
+function goIn(p: Played, h: PenNight, crouch: boolean): Played {
   let s = h.hold === 'out' ? walkTo(p, h.gate.inside, { straight: true, seconds: 10 }) : hold(press(p), ROOM_MOVES.gate + 0.1)
   s = walkTo(s, h.at, { straight: true, within: 2, seconds: 15, crouch })
   for (let i = 0; i < 12 * TICK_HZ && s.act.breach.player.underground === null; i++) s = tick(s, { ...using(s), crouch })
@@ -94,16 +94,16 @@ describe('the zones (R234), on every test park', () => {
       const most = zonesFor(level.animals.length)
       expect(all.length, name).toBeLessThanOrEqual(most)
       expect(all.length, name).toBeGreaterThanOrEqual(Math.min(most, ZONES.least))
-      expect(all.flatMap((r) => r.hatches.map((h) => h.pen)).sort((a, b) => a - b), name).toEqual(level.animals.map((a) => a.pen).sort((a, b) => a - b))
+      expect(all.flatMap((r) => r.pens.map((h) => h.pen)).sort((a, b) => a - b), name).toEqual(level.animals.map((a) => a.pen).sort((a, b) => a - b))
       expect(level.relays.map((r) => r.zone), name).toEqual(all.map((_, z) => z))
       expect(level.doorRelays, name).toEqual(level.relays.map((r) => r.id))
       expect(level.geometry.colliders.some((c) => c.id.startsWith('relay:')), name).toBe(false)
       for (const r of all) {
-        expect(r.hatches.length, name).toBeGreaterThanOrEqual(ZONES.leastPens)
-        const kinds = new Set(r.hatches.map((h) => h.hold))
+        expect(r.pens.length, name).toBeGreaterThanOrEqual(ZONES.leastPens)
+        const kinds = new Set(r.pens.map((h) => h.hold))
         // A pen held on its round is two ways: waited out, or shot or stunned.
         expect(kinds.size + (kinds.has('held') ? 1 : 0), `${name}: ${[...kinds].join()}`).toBeGreaterThanOrEqual(2)
-        expect(r.hatches.every((h) => h.hold === 'out' || h.hold === 'kept'), name).toBe(false)
+        expect(r.pens.every((h) => h.hold === 'out' || h.hold === 'kept'), name).toBe(false)
       }
     }
   })
@@ -112,7 +112,7 @@ describe('the zones (R234), on every test park', () => {
       const door = cellCentreWorld(level.door, level.cellWorldMetres)
       const seen = reached(level, PERSON, { ...door, y: groundAt(level, door) })
       for (const r of level.rooms!) {
-        for (const h of r.hatches) {
+        for (const h of r.pens) {
           const by = h.fence === 'whole' ? h.gate.outside : h.at
           expect(isReached(level, seen, { ...by, y: groundAt(level, by) }), `${name} pen ${h.pen}`).toBe(true)
           for (const [a, b] of [...tunnelLegs(h), [h.mouth, r.room.at] as const, [r.room.at, r.lever.at] as const]) for (let t = 0; t <= 1; t += 0.05) expect(clearBelow(r, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }), `${name} pen ${h.pen}`).toBe(true)
@@ -124,8 +124,8 @@ describe('the zones (R234), on every test park', () => {
   it('an empty pen\'s bent gate is walked through, and a shut one only by its latch', () => {
     for (const name of ['exposed', 'sprawling'] as const) {
       const act = nights.find(([k]) => k === `${name} 2`)![1]
-      const n = night(act, rooms[0]!.hatches[0]!)
-      const whole = act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole')
+      const n = night(act, rooms[0]!.pens[0]!)
+      const whole = act.level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole')
       // Every bent gate, and two shut ones.
       for (const h of [...whole.filter((x) => x.hold === 'out'), ...whole.filter((x) => x.hold !== 'out').slice(0, 2)]) {
         const p = walkTo(placed(n, h.gate.outside), h.gate.inside, { straight: true, within: 0.3, seconds: 2 })
@@ -137,7 +137,7 @@ describe('the zones (R234), on every test park', () => {
   it('what is kept in a pen has no way out of it, nor any other hunter a way in, and its round lies on ground it walks', () => {
     for (const [name, { level }] of nights) for (const r of level.prowl!.rounds) {
       if (r.pen === undefined) continue
-      const h = level.rooms![r.pen.zone]!.hatches[r.pen.hatch]!
+      const h = level.rooms![r.pen.zone]!.pens[r.pen.hatch]!
       const g = HUNTER(level.packs.find((p) => p.id === r.pack)!.species)
       const out = { ...h.gate.outside, y: groundAt(level, h.gate.outside) }
       const inside = reached(level, g, r.home)
@@ -152,7 +152,7 @@ describe('the zones (R234), on every test park', () => {
 })
 
 describe('the hatch\'s wheel answers', () => {
-  const h = rooms[0]!.hatches[0]!
+  const h = rooms[0]!.pens[0]!
   const out = { x: h.gate.at.x - h.at.x, z: h.gate.at.z - h.at.z }
   const long = Math.hypot(out.x, out.z)
   /** `metres` from the hatch toward its gate, `aside` to one side, looking `off` degrees away from its middle. */
@@ -330,7 +330,7 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
     expect(p.act.breach.relaysOn[z]).toBe(true)
     expect(eventsOf(p, 'sensorOut').map((e) => [e.done, e.needed])).toEqual([[1, rooms.length]])
     expect(p.events.filter((e) => e.kind === 'noise' && e.noise.kind === 'relay').length).toBeGreaterThanOrEqual(3)
-    for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
+    for (const [k, x] of room.pens.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
   })
   it('a step back lets go of it as well, his gun is silent while his arm is behind it, and he stands still there', () => {
@@ -372,13 +372,13 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
     let p = waitUntil(press(placed(night(act), room.lever.at, h)), (q) => zoneOf(q, z).thrownAt !== undefined, TERMINAL.seconds + 4)
     expect(zoneOf(p, z).thrownAt).toBeDefined()
     const left = new Map<number, number>()
-    for (let s = 1; s <= TERMINAL.hatchSeconds[1] + 1; s++) {
+    for (let s = 1; s <= TERMINAL.doorSeconds[1] + 1; s++) {
       p = hold(p, 1)
-      for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined && !left.has(k) && !keepers(p, x).some((q) => waitsAt(p.act.breach, q, { zone: z, hatch: k }))) left.set(k, s)
+      for (const [k, x] of room.pens.entries()) if (x.keeps !== undefined && !left.has(k) && !keepers(p, x).some((q) => waitsAt(p.act.breach, q, { zone: z, hatch: k }))) left.set(k, s)
     }
     const at = [...left.values()].sort((x, y) => x - y)
-    expect(at.length).toBe(room.hatches.filter((x) => x.keeps !== undefined).length)
-    expect(at[0]).toBeGreaterThanOrEqual(TERMINAL.hatchSeconds[0])
+    expect(at.length).toBe(room.pens.filter((x) => x.keeps !== undefined).length)
+    expect(at[0]).toBeGreaterThanOrEqual(TERMINAL.doorSeconds[0])
     expect(at.slice(1).every((s, k) => s - at[k]! >= 3)).toBe(true)
     p = hold(p, 25)
     expect(keepers(p, h).every((q) => q.prowl?.does === 'sleeps')).toBe(true)
@@ -389,7 +389,7 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
   it('E held at a hatch a few steps off walks him up to it and turns its wheel', () => {
     const { h, z } = find(compact, 'out')
     const away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at))
-    const from = add(h.at, scale(away, ROOM.wheelReachMetres + 1.2)), i = compact.level.rooms![z]!.hatches.indexOf(h)
+    const from = add(h.at, scale(away, ROOM.wheelReachMetres + 1.2)), i = compact.level.rooms![z]!.pens.indexOf(h)
     let p = placed(night(compact), from)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, underground: null, inside: null, feet: groundAt(p.act.level, from), yaw: Math.atan2(away.x, away.z) } } } }
     p = hold(p, 3, { use: true })
@@ -398,12 +398,12 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
   })
   // Playtest far-4, 744 and 1012 to 1018: "a keepers' gate opens with a short press and not by holding, a hatch by holding and not with a short press: that cost me seconds twice".
   it('a hatch\'s wheel is turned by a press as by holding, and left for a step', () => {
-    const { h, z } = find(compact, 'out'), i = compact.level.rooms![z]!.hatches.indexOf(h), away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at)), from = add(h.at, scale(away, ROOM.wheelStandMetres))
+    const { h, z } = find(compact, 'out'), i = compact.level.rooms![z]!.pens.indexOf(h), away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at)), from = add(h.at, scale(away, ROOM.wheelStandMetres))
     let p = placed(night(compact), from)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, feet: groundAt(p.act.level, from), yaw: Math.atan2(away.x, away.z) } } } }
     const pressed = hold(hold(p, 0.3, { use: true }), ROOM.wheelSeconds + 0.3)
     expect(zoneOf(pressed, z).wheels[i], 'turned to its end').toBe(ROOM.wheelSeconds)
-    expect([zoneOf(pressed, z).hatches[i]!.state, pressed.act.breach.player.underground], 'the lid is up, and he goes down when he says so').toEqual(['ajar', null])
+    expect([zoneOf(pressed, z).pens[i]!.state, pressed.act.breach.player.underground], 'the lid is up, and he goes down when he says so').toEqual(['ajar', null])
     const left = zoneOf(hold(hold(hold(p, 0.3, { use: true }), 0.5), 0.2, { moveX: 1 }), z).wheels[i]!
     expect(left).toBeLessThan(1.2)
     expect(zoneOf(hold(hold(hold(p, 0.3, { use: true }), 0.5), 0.2, { moveX: 1 }), z).wheels[i]).toBe(left)
@@ -411,7 +411,7 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
     expect(zoneOf(hold(hold(p, 1, { use: true }), 1), z).wheels[i]!).toBeLessThan(1.2)
   })
   it('a keepers\' gate opens to E held as he comes up to it, once', () => {
-    const h = compact.level.rooms!.flatMap((r) => r.hatches).find((x) => x.fence === 'whole')!, g = h.gate, out = scale(sub(g.outside, g.at), 1 / distance(g.outside, g.at)), from = add(g.outside, scale(out, 2.2))
+    const h = compact.level.rooms!.flatMap((r) => r.pens).find((x) => x.fence === 'whole')!, g = h.gate, out = scale(sub(g.outside, g.at), 1 / distance(g.outside, g.at)), from = add(g.outside, scale(out, 2.2))
     let p = placed(night(compact), from)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, feet: groundAt(p.act.level, from), yaw: Math.atan2(out.x, out.z) } } } }
     const through = (q: Played): boolean => distance(q.act.breach.player.at, g.inside) < distance(q.act.breach.player.at, g.outside)
@@ -425,7 +425,7 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
   it('who comes down a hatch hurt binds his arm at the foot of its ladder, the lid ajar over him', () => {
     const { h, z, i } = find(compact, 'out'), end = tunnelLegs(h).at(-1)!, on = scale(sub(end[1], end[0]), 1 / distance(end[0], end[1])), at = add(end[1], scale(on, -0.9))
     let p = placed(night(compact), at, h)
-    const b = p.act.breach, rooms_ = b.rooms!, zones = rooms_.zones.map((q, k) => (k !== z ? q : { ...q, wheels: q.wheels.map((w, n) => (n === i ? ROOM.wheelSeconds : w)), hatches: q.hatches.map((x, n) => (n === i ? { ...x, state: 'ajar' as const } : x)) }))
+    const b = p.act.breach, rooms_ = b.rooms!, zones = rooms_.zones.map((q, k) => (k !== z ? q : { ...q, wheels: q.wheels.map((w, n) => (n === i ? ROOM.wheelSeconds : w)), hatches: q.pens.map((x, n) => (n === i ? { ...x, state: 'ajar' as const } : x)) }))
     p = { ...p, act: { ...p.act, breach: { ...b, tick: (b.tick + 400) as typeof b.tick, hurt: { at: b.tick, by: 'fall' as const }, hands: { ...b.hands!, roll: true }, rooms: { ...rooms_, zones }, player: { ...b.player, underground: h.pen, yaw: Math.atan2(on.x, on.z) }, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const, at: { x: 5, z: 5 } })) } } }
     const turned = Array.from({ length: 16 }, (_, k): Played => ({ ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: (k * Math.PI) / 8 } } } }))
     const away = turned.find((q) => usableOf(q.act.level, q.act.breach)?.kind === 'arm')
@@ -439,7 +439,7 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
   })
   // Found playing it (2026-12-23): walked on to the end of a tunnel, he went through the ladder's rungs, stood with it at his back, and E did nothing.
   it('a tunnel walked to its end has its ladder in reach', () => {
-    for (const x of room.hatches) {
+    for (const x of room.pens) {
       const end = tunnelLegs(x).at(-1)!, on = scale(sub(end[1], end[0]), 1 / distance(end[0], end[1]))
       const p = walkTo(placed(night(compact), add(end[1], scale(on, -3)), x), add(end[1], scale(on, 6)), { straight: true, within: 0.5, seconds: 4 })
       expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind, `pen ${x.pen}`).toBe('ladder')
@@ -503,7 +503,7 @@ describe('below', () => {
   // Found by a scripted player (exposed, seed 2): coming out of a tunnel close to one side and pressing on aslant, it stood at the mouth for the night.
   it('a tunnel\'s mouth is walked out of aslant, from either side of it', () => {
     for (const r of rooms) {
-      for (const h of r.hatches) {
+      for (const h of r.pens) {
         const [mouth, next] = tunnelLegs(h)[0]!
         const l = distance(mouth, next)
         const out = { x: (mouth.x - next.x) / l, z: (mouth.z - next.z) / l }

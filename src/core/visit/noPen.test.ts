@@ -45,7 +45,7 @@ describe('a safari of herds, with no pen on it', () => {
       expect(act.park.pens).toEqual([])
       expect(act.level.animals).toEqual([])
       expect(act.level.geometry.colliders.filter((c) => /^(fence|gate|pen):/.test(c.id))).toEqual([])
-      expect(act.level.rooms!.map((r) => r.hatches.map((h) => h.stall !== undefined))).toEqual([[true]])
+      expect(act.level.rooms!.map((r) => r.pens.map((h) => h.stall !== undefined))).toEqual([[true]])
       // His ways lie on it, as on any other ground of his.
       expect(act.level.land!.ways.some((w) => w.kind === 'walk')).toBe(true)
       const { lost, held } = shutOff(act.level)
@@ -119,7 +119,7 @@ it('is laid wherever his ranges lie: one beside another, and one across the whol
   }, onRiver)
   for (const at of [ranged([0, 4, 19, 9, 'velociraptor'], [2, 10, 16, 16, null]), ranged([0, 4, 19, 9, 'velociraptor'])]) for (const kind of ['calm', 'hunted'] as const) {
     const { level } = layVisit(at, there, kind)
-    expect(level.rooms!.flatMap((r) => r.hatches)).toHaveLength(1)
+    expect(level.rooms!.flatMap((r) => r.pens)).toHaveLength(1)
     expect(shutOff(level).held).toEqual([])
   }
 }, 120_000)

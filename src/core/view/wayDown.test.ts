@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { HallWay } from '../../contract/room.ts'
 import { FIRST_DOWN, ROOM_MOVES } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -15,13 +15,13 @@ import { ownHandsOf } from './ownHands.ts'
 import { lidUp } from './roomView.ts'
 
 const act = oneNight('compact'), L = ROOM_ART.lid
-const [zone, i, h] = act.level.rooms!.flatMap((r, z) => r.hatches.map((x, k): [number, number, ZoneHatch] => [z, k, x])).find(([, , x]) => x.hold === 'out' && x.own === undefined)!
+const [zone, i, h] = act.level.rooms!.flatMap((r, z) => r.ways.map((x, k): [number, number, HallWay] => [z, k, x])).find(([, , x]) => x.hold === 'out' && x.own === undefined)!
 /** At the hatch of an empty pen, its wheel turned and its lid ajar, every animal dead. */
 function atLid(): Played {
   const p = fromCheckpoint(act), { feet: _f, fell: _d, ...you } = p.act.breach.player
   const alone = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: h.gate.outside, inside: null } } } }
   let s = walkTo(walkTo(alone, h.gate.inside, { straight: true, seconds: 10 }), h.at, { straight: true, within: 2, seconds: 15 })
-  for (let k = 0; k < 6 * TICK_HZ && s.act.breach.rooms!.zones[zone]!.hatches[i]!.state !== 'ajar'; k++) s = tick(s, using(s))
+  for (let k = 0; k < 6 * TICK_HZ && s.act.breach.rooms!.zones[zone]!.ways[i]!.state !== 'ajar'; k++) s = tick(s, using(s))
   return tick(s, IDLE_INPUT)
 }
 const eye = (p: Played): number => breachView(p.act, []).camera.at.y

@@ -41,7 +41,7 @@ const rooms = act.level.rooms!
 const town = act.level.way!.town
 await keep('map', step(put(act, town.at, town.gate.at), 60))
 for (const [z, room] of rooms.entries()) {
-  for (const [i, h] of room.hatches.entries()) {
+  for (const [i, h] of room.pens.entries()) {
     const out = { x: h.gate.outside.x - h.gate.at.x, z: h.gate.outside.z - h.gate.at.z }
     const k = 12 / Math.hypot(out.x, out.z)
     await keep(`gate-${z}.${i}`, step(put(act, { x: h.gate.at.x + out.x * k, z: h.gate.at.z + out.z * k }, h.at), 3))
@@ -56,6 +56,6 @@ for (const [z, room] of rooms.entries()) {
     await keep(`lid-${z}.${i}`, { ...under, breach: { ...under.breach, rooms: { ...under.breach.rooms!, peek: { zone: z, hatch: i, since: under.breach.tick } } } })
   }
   const wall = { x: room.lever.at.x - Math.sin(room.lever.facing) * 3, z: room.lever.at.z - Math.cos(room.lever.facing) * 3 }
-  await keep(`room-${z}`, put(act, { x: room.room.at.x * 1.4 - room.lever.at.x * 0.4, z: room.room.at.z * 1.4 - room.lever.at.z * 0.4 }, wall, room.hatches[0]!.pen))
-  await keep(`machine-${z}`, put(act, room.lever.at, wall, room.hatches[0]!.pen))
+  await keep(`room-${z}`, put(act, { x: room.room.at.x * 1.4 - room.lever.at.x * 0.4, z: room.room.at.z * 1.4 - room.lever.at.z * 0.4 }, wall, room.pens[0]!.pen))
+  await keep(`machine-${z}`, put(act, room.lever.at, wall, room.pens[0]!.pen))
 }

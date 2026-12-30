@@ -391,7 +391,7 @@ function girdersOf(s: Plan, bents: readonly Bent[], level: BreachLevel, park: Pa
 
 /** A coaster laid over the night's ground, its feet between those he set wherever there is room. */
 export function coasterWayOf(of: OwnCoaster, level: BreachLevel, park: ParkState): CoasterWay {
-  const s = planOf(of, level, park), own = level.rooms?.flatMap((r) => [r.mast.at, ...r.hatches.flatMap((h) => [h.at, h.gate.inside, h.gate.outside])]) ?? []
+  const s = planOf(of, level, park), own = level.rooms?.flatMap((r) => [r.mast.at, ...r.pens.flatMap((h) => [h.at, h.gate.inside, h.gate.outside])]) ?? []
   const main = s.main.map((q): Bent => ({ ...q, ground: Math.min(...q.feet.map((f) => groundAt(level, f))) }))
   const between = s.between.flatMap((ways): Bent[] => {
     for (const q of ways) {

@@ -25,10 +25,10 @@ export interface Goal { readonly name: string; readonly at: Vec2; readonly withi
 
 /** Everywhere the night sends him: each hatch, keepers' gate and hut's rack, the radio, the town's gate. */
 export function sentTo(level: BreachLevel): readonly Goal[] {
-  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const hatches = (level.rooms ?? []).flatMap((r) => r.pens)
   return [
-    ...hatches.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres, pen: h.pen })),
-    ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5, pen: h.pen })),
+    ...pens.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres, pen: h.pen })),
+    ...pens.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5, pen: h.pen })),
     ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
     ...(level.way === undefined || level.road !== undefined ? [] : [...(level.byRoad === true ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }]), { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
     // On a road between two areas: each end of it, the jeep near its beginning and what that wants.
@@ -61,7 +61,7 @@ export function walksOf(level: BreachLevel): Walks {
   const known = walked.get(level)
   if (known !== undefined) return known
   const start = beginsAt(level)
-  const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [onGround(level, h.gate.outside), onGround(level, h.gate.inside)] as const))
+  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [onGround(level, h.gate.outside), onGround(level, h.gate.inside)] as const))
   const asked: { seen?: Uint8Array; back?: Uint8Array; home?: Uint8Array } = {}
   const walks: Walks = {
     start,
@@ -97,7 +97,7 @@ export function shutOff(level: BreachLevel): ShutOff {
 export interface HeldNodes { readonly nodes: readonly number[]; readonly pen?: PenId }
 export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNodes[] {
   // A pen that stands level and a stall of a heart are shut as a sunk one is.
-  const shut = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => ({ pen: h.pen, box: penGround(level, h) })))
+  const shut = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => ({ pen: h.pen, box: penGround(level, h) })))
   const penAt = (n: number): PenId | undefined => {
     const p = nodeCentre(net, n)
     return shut.find(({ box: b }) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)?.pen

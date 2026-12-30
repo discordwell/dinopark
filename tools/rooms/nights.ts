@@ -78,18 +78,18 @@ export function playRooms(start: BreachAct, place: string, seed: number, way: Wa
       else if (e.kind === 'watches') count.watched++
     }
     const zone = mind.rooms?.zone ?? -1
-    if (open === null && zone >= 0 && b.rooms!.zones[zone]!.thrownAt === undefined && b.player.underground === null && rooms[zone]!.hatches.some((h) => distance(h.at, b.player.at) < 60)) open = { zone, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
+    if (open === null && zone >= 0 && b.rooms!.zones[zone]!.thrownAt === undefined && b.player.underground === null && rooms[zone]!.pens.some((h) => distance(h.at, b.player.at) < 60)) open = { zone, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
     for (const e of events) {
       if (e.kind === 'hatchDown' && next.state.act === 'breach' && b.player.underground === null) {
-        const z = rooms.findIndex((r) => r.hatches[e.hatch]?.at === e.at)
+        const z = rooms.findIndex((r) => r.pens[e.hatch]?.at === e.at)
         if (open === null || open.zone !== z) open = { zone: z, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
-        const h = rooms[z]!.hatches[e.hatch]!
+        const h = rooms[z]!.pens[e.hatch]!
         const keepers = h.keeps === undefined ? [] : b.actors.filter((a) => (h.keeps!.pack === null ? a.pen === h.pen && a.pack === null : a.pack === h.keeps!.pack))
         const down = keepers.length > 0 && keepers.every((a) => a.mode === 'dead') ? ' shot' : keepers.some((a) => a.mode === 'stunned' || a.damaged === true) ? ' stunned' : h.hold !== 'held' && h.keeps !== undefined && b.rooms!.zones[z]!.risen[e.hatch] !== null ? ' woken' : ''
         open.in ??= { tick: ticks, hatch: e.hatch, by: `${h.hold}${down}` }
       }
       if (e.kind === 'hatchUp' && open?.in !== undefined && b.rooms!.zones[open.zone]!.thrownAt !== undefined) {
-        const h = rooms[open.zone]!.hatches[e.hatch]!
+        const h = rooms[open.zone]!.pens[e.hatch]!
         rows.push({ zone: open.zone, by: open.in.by, from: open.from, inSeconds: (open.in.tick - open.tick) / TICK_HZ, belowSeconds: (ticks - open.in.tick) / TICK_HZ, sameHatch: open.in.hatch === e.hatch, outBy: h.hold, rounds: count.rounds - open.was.rounds, hurts: count.hurts - open.was.hurts, men: count.men - open.was.men, deaths: count.deaths - open.was.deaths })
         open = null
       }

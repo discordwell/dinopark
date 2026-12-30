@@ -146,7 +146,7 @@ export function belowOf(area: Area, { level }: BreachAct): Below {
   const overHis: Partial<Record<Above, number>> = {}, overNights: Partial<Record<Above, number>> = {}
   for (const c of lane) { const a = over(centre(c)); overHis[a] = (overHis[a] ?? 0) + M }
   overHis['a pen'] = ways.length * ROOM.hatchInsetMetres
-  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches), inPens = hatches.filter((h) => h.stall === undefined), tunnels: number[] = []
+  const hatches = (level.rooms ?? []).flatMap((r) => r.pens), inPens = hatches.filter((h) => h.stall === undefined), tunnels: number[] = []
   for (const h of hatches) {
     const legs = h.bend === undefined ? [[h.mouth, h.at]] : [[h.mouth, h.bend], [h.bend, h.at]] as const
     let long = 0

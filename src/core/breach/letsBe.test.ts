@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { HallWay } from '../../contract/room.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
@@ -28,9 +28,9 @@ beforeAll(() => {
 }, 240_000)
 
 /** Every whole pen there with a great grazer, that one up for the night and nothing else alive, and him by its hatch. */
-const pens = (): { readonly act: BreachAct; readonly h: ZoneHatch; readonly a: Actor }[] => landings.flatMap((landing) => {
+const pens = (): { readonly act: BreachAct; readonly h: HallWay; readonly a: Actor }[] => landings.flatMap((landing) => {
   const { level, breach: b } = landing
-  return level.rooms!.flatMap((room, z) => room.hatches.flatMap((h, k) => {
+  return level.rooms!.flatMap((room, z) => room.ways.flatMap((h, k) => {
     const a = b.actors.find((x) => x.pen === h.pen && x.pack === null && GRAZERS.includes(x.kind))
     if (a === undefined || h.fence !== 'whole') return []
     const zones = b.rooms!.zones.map((n, i) => (i !== z ? n : { ...n, risen: n.risen.map((t, j) => (j === k ? tickOf(1) : t)) }))

@@ -7,14 +7,14 @@
 import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PenId } from '../../contract/ids.ts'
-import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
+import type { HallWay, RoomLevel } from '../../contract/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { distance, dot, length, scale, sub } from '../geom/vec2.ts'
 import { tunnelLegs } from './roomPlace.ts'
 
 /** How far `p` is from the way through a tunnel's bulkhead, side to side: from its sill, or `deep` metres into it. */
-export function fromDoor(h: RoomHatch, p: Vec2, deep = 0): number {
+export function fromDoor(h: HallWay, p: Vec2, deep = 0): number {
   const [mouth, on] = tunnelLegs(h)[0]!
   const d = Math.max(1e-6, distance(mouth, on))
   const side = { x: -(on.z - mouth.z) / d, z: (on.x - mouth.x) / d }
@@ -29,8 +29,8 @@ export function fromDoor(h: RoomHatch, p: Vec2, deep = 0): number {
  */
 export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel, came: PenId): PenId | undefined {
   // R402: what hangs in an area's own way has no bolt.
-  if (room.hatches.find((h) => h.pen === came)?.own !== undefined) return undefined
-  const others = room.hatches.filter((h) => h.pen !== came && !(h.hold === 'held' && level.animals.find((a) => a.pen === h.pen)?.species === 'tyrannosaurus'))
+  if (room.ways.find((h) => h.pen === came)?.own !== undefined) return undefined
+  const others = room.ways.filter((h) => h.pen !== came && !(h.hold === 'held' && level.animals.find((a) => a.pen === h.pen)?.species === 'tyrannosaurus'))
   return room.hall !== undefined && others.length >= ROOM_ART.door.waysLeft ? came : undefined
 }
 
@@ -40,7 +40,7 @@ export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel
  */
 export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, bolted: PenId | undefined, now: DoorsNow | undefined): readonly number[] | undefined {
   if (room.hall === undefined) return undefined
-  const come = room.hatches.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && (now?.plates?.[hatch] ?? 0) >= 1 ? [hatch] : []))
+  const come = room.ways.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && (now?.plates?.[hatch] ?? 0) >= 1 ? [hatch] : []))
   return come.length === 0 ? was : [...(was ?? []), ...come]
 }
 
@@ -52,23 +52,23 @@ export interface DoorsAsked { readonly goes?: Vec2; readonly runs?: boolean; rea
 /** The pens whose doors he cannot go through as they stand: the one that is bolted, and every one with a plate that is not up far enough yet (ROOM_ART.door.plate). */
 export function barredBy(room: RoomLevel, now: DoorsNow | undefined, bolted: PenId | undefined, left: readonly number[] | undefined): ReadonlyMap<PenId, number> {
   const up = (hatch: number): number => now?.doors?.[hatch] ?? (now?.doors === undefined && left?.includes(hatch) === true ? 1 : 0)
-  return new Map(room.hatches.flatMap((h, hatch) => (h.pen === bolted ? [[h.pen, 0] as const] : h.own === undefined && up(hatch) < ROOM_ART.door.plate.through ? [[h.pen, (now?.plates?.[hatch] ?? 0) > 0 ? ROOM_ART.door.plate.stands : 0] as const] : [])))
+  return new Map(room.ways.flatMap((h, hatch) => (h.pen === bolted ? [[h.pen, 0] as const] : h.own === undefined && up(hatch) < ROOM_ART.door.plate.through ? [[h.pen, (now?.plates?.[hatch] ?? 0) > 0 ? ROOM_ART.door.plate.stands : 0] as const] : [])))
 }
 
 /** Whether he is where his hand is on its plate, or is coming to it. */
-export const atPlate = (h: RoomHatch, p: Vec2): boolean => fromDoor(h, p, ROOM_ART.door.plate.hub[1]) <= ROOM_ART.door.plate.reach
+export const atPlate = (h: HallWay, p: Vec2): boolean => fromDoor(h, p, ROOM_ART.door.plate.hub[1]) <= ROOM_ART.door.plate.reach
 
 /**
  * Whether one who would go `goes` from `at` goes for the way through a door, from whichever side: straight on he comes between its frames. 583 (2026-12-27, far-11: "pen doors swing open by themselves as I creep past, three
  * times, groaning, with a sleeper in the room"): he who goes by it does not.
  */
 /** Whether he goes away from a door, back the way he has come to it. */
-function goesFrom(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
+function goesFrom(h: HallWay, at: Vec2, goes: Vec2 | undefined): boolean {
   if (goes === undefined || length(goes) < 1e-9) return false
   const [mouth, on] = tunnelLegs(h)[0]!, way = sub(on, mouth), out = dot(sub(at, mouth), way) / Math.max(1e-6, length(way)) - ROOM_ART.door.plate.hub[1]
   return dot(goes, way) * out > 0
 }
-function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
+function goesFor(h: HallWay, at: Vec2, goes: Vec2 | undefined): boolean {
   if (goes === undefined || length(goes) < 1e-9) return false
   const [mouth, on] = tunnelLegs(h)[0]!, way = scale(sub(on, mouth), 1 / Math.max(1e-6, distance(mouth, on))), aside = { x: way.z, z: -way.x }, step = scale(goes, 1 / length(goes)), from = sub(at, mouth)
   const off = dot(from, way) - ROOM_ART.door.plate.hub[1], ahead = off < 0 ? dot(step, way) : -dot(step, way)
@@ -86,7 +86,7 @@ function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
  */
 export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, bolted, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
   const D = ROOM_ART.door, P = D.plate, plates: number[] = []
-  const doors = room.hatches.map((h, hatch) => {
+  const doors = room.ways.map((h, hatch) => {
     const stays = h.pen !== bolted && (h.pen === swung || left?.includes(hatch) === true)
     const up = was?.doors?.[hatch] ?? (was?.doors === undefined && stays && h.pen !== swung ? 1 : 0)
     const gap = fromDoor(h, at), had = was?.plates?.[hatch] ?? 0

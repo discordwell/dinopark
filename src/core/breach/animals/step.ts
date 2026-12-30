@@ -18,7 +18,7 @@ import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, PLAYER, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { bodyOf } from '../player.ts'
-import type { ZoneHatch } from '../../../contract/room.ts'
+import type { PenNight } from '../../../contract/room.ts'
 import { shutInBy, trunkOf } from '../shoulder.ts'
 import { seesFlare } from '../flare.ts'
 import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
@@ -1252,7 +1252,7 @@ const lettingBe = (a: Actor): boolean => {
   return (a.shoves ?? 0) >= LETS_BE.shoves && !(role.kind === 'large' && role.attack === 'hunt')
 }
 /** Out of his way to the pen's gate and of the way from its hatch to that, no farther than it need; and there it stands and looks at him. */
-function standsAside(t: Tick, a: Actor, pen: ZoneHatch): Actor {
+function standsAside(t: Tick, a: Actor, pen: PenNight): Actor {
   const { penned: _p, searchAt: _s, ...bare } = a, { half, wide } = trunkOf(a.kind)!, f = { x: -exact.sin(a.facing), z: -exact.cos(a.facing) }, gate = pen.gate.inside
   const body = [-half, 0, half].map((m) => ({ x: a.at.x + f.x * m, z: a.at.z + f.z * m }))
   const free = body.every((p) => [t.player.at, pen.at].every((from) => distance(p, nearestOnSegment(p, from, gate)) >= wide + LETS_BE.clear))
