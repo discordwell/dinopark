@@ -73,6 +73,7 @@ import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
 import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { evenly } from '../../gfx/even/evenly.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
@@ -3002,7 +3003,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       opensAgain()
     }
     if (control && !control.holds()) {
-      // The island behind it stands and is not drawn: its picture is made again as the chair begins to turn back.
+      // The island behind it stands and is not drawn: its picture is made again as the chair begins to turn back. How quick that is says nothing of the island.
+      evenly.interrupt()
       stage.render()
       return control.rendered()
     }
@@ -3212,7 +3214,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The zones beside this one live as well: on the page those in the window (beside.ts), and round him on his feet those near him (nearby.ts).
     const spot = afoot && { x: at_.x + afoot.x, z: at_.z + afoot.z }, sights = afoot && sits?.lens ? seesGround(sits.lens) : null
     const seesZone = (id: HeartId): boolean => zonesOn(isle).find((z) => z.id === id)!.squares.some((q) => sights?.(colOf(q) * SQUARE_M - at_.x, rowOf(q) * SQUARE_M - at_.z, SQUARE_M))
-    const living = spot && byDay() ? nearby.frame({ isle, at: spot, active, passed: { seconds, life, ran }, ready: (id) => makes.ready(id) && scene.stageOf(id) !== undefined, sees: seesZone }) : []
+    const living = spot && byDay() ? nearby.frame({ isle, at: spot, active, passed: { seconds, life, ran }, ready: (id) => makes.ready(id) && scene.stageOf(id) !== undefined, sees: seesZone, detail: evenly.detail() }) : []
     livingNow = living
     const others = living.flatMap(({ id, at, metres }) => { const its = at && ridesIn(id, at.seconds), l = at && lifeIn(id, at, its, metres < ROUND.near); return [{ inWay: l?.inWay ?? [], is: { id, about: l?.is ?? null, also: its?.also ?? null, at } }] })
     inHisWay = [...(present?.inWay ?? []), ...others.flatMap((o) => o.inWay)]
@@ -3538,9 +3540,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   let last = performance.now(), raf = 0
   const loop = (t: number): void => {
-    const s = Math.min(0.1, Math.max(0, (t - last) / 1000))
-    last = t
-    if (!over) step(s)
+    if (!over && evenly.due(t)) {
+      const s = Math.min(0.1, Math.max(0, (t - last) / 1000))
+      last = t
+      step(s)
+      evenly.done()
+    }
     if (!over) raf = requestAnimationFrame(loop)
   }
   if (!start.headless) raf = requestAnimationFrame(loop)

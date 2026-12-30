@@ -15,7 +15,7 @@ const query = option('query') ?? 'areas=1&seed=120&days=18&cut=landing&attack=1'
 if (shots !== undefined) mkdirSync(shots, { recursive: true })
 
 interface Seen { frames: [at: number, ms: number][]; zero: number }
-const card = has('card') || option('at') !== undefined ? await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }) : null
+const card = has('card') || option('at') !== undefined ? await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }) : null
 const watched = async (_page: Page | null, url: (file: string) => string): Promise<void> => {
   const page = card === null ? _page! : await card.newPage()
   await page.setViewportSize({ width: w, height: h })

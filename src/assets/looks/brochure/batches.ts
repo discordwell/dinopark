@@ -35,19 +35,25 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
     return { mesh, sources, of: owners.get(part)! }
   })
   /** Of each copy: it is where its asset is, it has just been put nowhere, or it was there already. */
-  const HERE = 0, GOES = 1, GONE = 2, state = new Uint8Array(copies.length)
-  /** `unseen`: the copies nobody can see now, which are put nowhere and cost nothing till they can be. Left out, all are drawn, and the card's library is told how far they reach. */
-  function update(unseen?: (copy: number) => boolean) {
+  const HERE = 0, GOES = 1, GONE = 2, STAYS = 3, state = new Uint8Array(copies.length)
+  let placed = false
+  /**
+   * `unseen`: the copies nobody can see now, which are put nowhere and cost nothing till they can be. Left out, all are drawn, and the card's library is told how far they reach.
+   * `stays`: those that are left in this picture as they were drawn in the last.
+   */
+  function update(unseen?: (copy: number) => boolean, stays?: (copy: number) => boolean) {
     for (let k = 0; k < copies.length; k++) {
-      if (unseen?.(k)) state[k] = state[k] === HERE ? GOES : GONE
+      if (unseen?.(k)) state[k] = state[k] === HERE || state[k] === STAYS ? GOES : GONE
+      else if ((state[k] === HERE || state[k] === STAYS) && placed && stays?.(k)) state[k] = STAYS
       else { state[k] = HERE; copies[k]!.asset.root.updateMatrixWorld(true) }
     }
-    const none = unseen !== undefined && state.every((is) => is !== HERE)
+    placed = true
+    const none = unseen !== undefined && state.every((is) => is === GOES || is === GONE)
     for (const { mesh, sources, of } of batches) {
       let i = 0, changed = false
       for (let s = 0; s < sources.length; s++) {
         const part = sources[s]!, is = state[of[s]!]!, many = part instanceof T.InstancedMesh ? part.count : 1
-        if (is === GONE) { i += many; continue }
+        if (is === GONE || is === STAYS) { i += many; continue }
         changed = true
         if (is === GOES) { for (let j = 0; j < many; j++) mesh.setMatrixAt(i++, NOWHERE); continue }
         if (part instanceof T.InstancedMesh) {
