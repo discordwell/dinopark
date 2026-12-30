@@ -43,6 +43,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
+import { yardFeeds } from '../../core/view/layWay.ts'
 import { BADGE } from './boards.ts'
 import { createQuiet, type Hangs } from '../bar/boards.ts'
 import { TOWER_ICON } from './towerIcon.ts'
@@ -808,10 +809,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const name = PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
     const armoury = b.kind === 'station' && m.park.round >= SECTIONS.s11.round
     const price = (b.armoury ? 0 : ARMOURY.certifyM) + Math.max(0, weaponsNeeded(m.park) - weaponsHeld(m.park)) * ARMOURY.weaponM
-    const key = `b:${b.id}:${b.armoury}:${b.weapons}:${price}:${armoury}:${moveSure === b.id}:${certifySure === b.id}`
+    const feeds = yardFeeds(m.park, b.id) ?? YARD_DOES
+    const key = `b:${b.id}:${b.kind === 'yard' ? feeds : ''}:${b.armoury}:${b.weapons}:${price}:${armoury}:${moveSure === b.id}:${certifySure === b.id}`
     if (card.el.dataset.key !== key) {
       card.el.dataset.key = key
-      card.set(`<div class="row">${b.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: b.kind === 'control' ? 'bunker' : b.kind === 'shelter' ? 'strongpoint' : b.kind === 'yard' ? 'yard' : 'lab' }) ?? ''}<b>${esc(name)}${b.armoury ? ` · ${esc(ARMOURY_WORD)}${b.weapons > 0 ? ` ${b.weapons}` : ''}` : ''}</b><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>${b.kind === 'yard' ? `<div>${esc(YARD_DOES)}</div>` : ''}` +
+      card.set(`<div class="row">${b.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: b.kind === 'control' ? 'bunker' : b.kind === 'shelter' ? 'strongpoint' : b.kind === 'yard' ? 'yard' : 'lab' }) ?? ''}<b>${esc(name)}${b.armoury ? ` · ${esc(ARMOURY_WORD)}${b.weapons > 0 ? ` ${b.weapons}` : ''}` : ''}</b><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>${b.kind === 'yard' ? `<div>${esc(feeds)}</div>` : ''}` +
         `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}" class="${certifySure === b.id ? 'sure' : ''}">${esc(certifySure === b.id ? BUTTON.certifySure : BUTTON.certify)} ${money(price)}</button>` : ''}${moveButton(b.id)}</div>`)
     }
     const at = scene.toScreen((xOf(b.corner) + 2) * M, yOf(b.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }

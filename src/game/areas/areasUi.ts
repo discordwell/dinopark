@@ -56,6 +56,7 @@ import { isPressed } from '../builder/press.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
+import { yardFeeds } from '../../core/view/layWay.ts'
 import { shelfTiles, waysOf, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
@@ -927,7 +928,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (b) {
           place(b.corner, 2)
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals hall' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div>${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${SAY.yardDoes}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div>${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${esc(yardFeeds(a.area.site, b.id) ?? SAY.yardDoes)}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }

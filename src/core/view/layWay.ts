@@ -5,8 +5,11 @@
 import { act, cachedField, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { LAY } from '../data/frontBack.ts'
-import { KIND, doorSquare, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
+import { SPOT } from '../data/scenery.ts'
+import { SW, cornerSpot } from '../frontback/pieces.ts'
+import { KIND, W, doorSquare, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { BESIDE, isBelow, mouthsOf, routeTo } from '../frontback/ways.ts'
+import { feeds, foodOver } from '../running/keepers.ts'
 import { small } from './gardenView.ts'
 import { LAYS_NAME, TAKE_UP } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
@@ -69,8 +72,18 @@ export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): La
 }
 
 /** What a square of the keepers' own is called, for whoever points at it with nothing in his hand: a mouth of the tunnels or the door one comes up at, or a staff path; null for any other. (jobs-4, 2026-12-30: a click on either, and no word.) */
-export function wayNamed(park: FbPark, c: number): string | null {
-  if (c < 0) return null
+/** And whom food comes to over it; `below`: the tunnels are shown, and every square over one is asked for. */
+export function wayNamed(park: FbPark, c: number, below = false): readonly string[] | null {
+  const is = c < 0 ? null : wayIs(park, c, below)
+  return is === null ? null : [is, HAND_SAYS.feeds(namesOf((foodOver(park).get(c) ?? []).map((id) => penById(park, id)!.name)) || 'nobody')]
+}
+/** Whom a yard feeds, by name; null for one that feeds nobody yet. */
+export function yardFeeds(park: FbPark, yard: number): string | null {
+  const pens = feeds(park).get(yard)
+  return pens ? HAND_SAYS.feeds(namesOf(pens.map((id) => penById(park, id)!.name))) : null
+}
+function wayIs(park: FbPark, c: number, below: boolean): string | null {
+  if (below && isBelow(park, c)) return WAY_NAMES.tunnel
   const pen = park.pens.find((p) => p.tunnel && doorSquare(p) === c)
   if ((pen && isBelow(park, c)) || (mouthsOf(park).includes(c) && [0, 1, 2, 3].some((s) => isBelow(park, BESIDE[4 * c + s]!)))) return WAY_NAMES.tunnel
   return isLane(park.kind[c]!) && !isPath(park.kind[c]!) ? WAY_NAMES.back : null
@@ -85,4 +98,24 @@ export function liftPlan(park: FbPark, over: readonly number[]): LayPlan | null 
   const action: Action = { type: what === 'path' ? 'walk' : 'dig', put: [], take }, out = act(park, action)
   const says = what === 'tunnel' ? `${WAY_NAMES.tunnel}: ` : ''
   return { action, out, cells: take, lines: out.ok ? [line('money', `${says}${out.priceM < 0 ? `+${small(-out.priceM)}` : TAKE_UP}`), ...doesTo(park, out.park)] : [no(park, action, out)] }
+}
+
+/** The colour of a back area while the tunnels are shown: a way of the keepers' as they are, and another than theirs. */
+export const BACK_INK = '#ff8a3d'
+const bands = new WeakMap<Uint8Array, readonly number[]>()
+/** The spots (pieces.ts) of a band along every staff path on the ground, joined from square to square: "Show tunnels" lit the tunnels alone, and the yard's card says "by staff path or tunnel" (player c of 2026-12-30). */
+export function backBand({ kind }: Pick<FbPark, 'kind'>): readonly number[] {
+  let out = bands.get(kind)
+  if (out) return out
+  const spots: number[] = [], last = SPOT.aCell - 1
+  kind.forEach((k, c) => {
+    if (!isLane(k)) return
+    const on = [0, 1, 2, 3].map((s) => { const n = BESIDE[4 * c + s]!; return n >= 0 && isLane(kind[n]!) ? n - c : 0 }), to = (by: number): boolean => on.includes(by)
+    for (let j = 0; j <= last; j++) for (let i = 0; i <= last; i++) {
+      const mid = (n: number): boolean => n > 0 && n < last
+      if ((mid(i) && mid(j)) || (mid(j) && ((i === 0 && to(-1)) || (i === last && to(1)))) || (mid(i) && ((j === 0 && to(-W)) || (j === last && to(W))))) spots.push(cornerSpot(c) + i + j * SW)
+    }
+  })
+  bands.set(kind, (out = spots))
+  return out
 }
