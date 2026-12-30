@@ -65,13 +65,13 @@ import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
 import { gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, HAND_SAYS, IS_OUT, RUN_FIRST, SOLD, TOWER_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
+import { BACK_HOME, HAND_SAYS, IS_OUT, PEN_SAYS, RUN_FIRST, SOLD, TOWER_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Ticket } from '../builder/ticketAt.ts'
 import { HEDGE_FIRST, HEDGE_NEED, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { cellOfSpot, middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { squareOf } from '../../core/frontback/since.ts'
-import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
+import { HAMMER_SAYS, LACK_FIRST, SEES_STAFF, animalName } from '../../core/view/fbWords.ts'
 import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -83,7 +83,7 @@ import { hasTunnels, tunnelsWith, type Digs } from '../builder/underground.ts'
 import { showTunnels } from '../front/showTunnels.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
 import type { Laid } from '../../core/frontback/actions.ts'
-import { servedBy, taken } from '../../core/frontback/serves.ts'
+import { servedBy, taken, tunnelsHide } from '../../core/frontback/serves.ts'
 import { choiceOn, handServed, servedSo } from '../../core/areas/servedOn.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
@@ -254,7 +254,7 @@ import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { bestTower, createTowerSeek, together, towerInHand, towerRoom, towerSigns, towersLit } from './towerInHand.ts'
 import type { TowerBy } from '../../core/areas/towerBy.ts'
-import { createLosesSeek, withLoses } from './losesSays.ts'
+import { createLosesSeek, createMoveSeek, withLoses } from './losesSays.ts'
 import { lineGoes, type LineGoes } from './lineGoes.ts'
 import { atRest } from './atRest.ts'
 import { CARRY_SAYS, awayRoom, createTakerSeek, createZonesLit, farLines, farSigns, goesOf, intoEmpty, intoField, mateOf, notHis, ownedBy, whoIn } from './carry.ts'
@@ -1467,7 +1467,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** What would give the hotel whose card is open more to look out on (viewHelps.ts). */
   const views = createViewsOf()
   /** Why something of his loses money, and what helps: for its row in the money's table and for its card. */
-  const losing = createLosesSeek()
+  const losing = createLosesSeek(), movesClear = createMoveSeek()
   const viewsNow = (): readonly ViewHelp[] => { const id = inspect?.kind === 'resort' ? inspect.id : null, h = id === null ? undefined : readIsle(r.isle).areas.find((a) => a.area.id === active)?.resorts.find((x) => x.resort.id === id); return views.look(r.isle, active, h ?? null) }
   const toView = (n: number): void => {
     const v = viewsNow()[n]
@@ -3188,7 +3188,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const lack = read.pens.find((q) => q.pen.id === pen.id)?.lack
     // The same advice as on its card (c48, e45 of the fifteen jobs, 2026-12-29: "turn or move the pen" here and "put a hedge between" there, at once).
     const by = lack === 'eye' ? screenKind(area.site, pen.id) : null
-    return by ? HEDGE_NEED(pen.name, by) : lack ? LACK_FIRST[lack](pen.name) : null
+    return by ? HEDGE_NEED(pen.name, by) : lack === 'eye' ? SEES_STAFF(pen.name, !tunnelsHide(area.site, pen.id) && movesClear(r.isle, active, pen.id)) : lack ? LACK_FIRST[lack](pen.name) : null
   }
 
   // ---------------------------------------------------------------- the frame
@@ -3504,7 +3504,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // With the works its guests see, which are crossed out on the ground: its card lay over half of them (2026-12-29).
     const itsBox = shownPen ? boxOf([squareBox(xOf(shownPen.corner), yOf(shownPen.corner), sideOf(shownPen)), ...worksSeen(shownPen.id).map((c) => squareBox(xOf(c), yOf(c), 1))].flatMap((b) => (b ? [{ x: b.left, y: b.top }, { x: b.right, y: b.bottom }] : [])), 0) : runsAt ? squareBox(runsAt.x / M - 1, runsAt.z / M - 1, 2) : null
     losing.frame()
-    const known = shownPen ? withLoses(animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null), losing.of(isle, { area: active, kind: 'pen', id: shownPen.id })) : runs ? looseOf(r, active, runs.who.id) : null
+    let known = shownPen ? withLoses(animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null), losing.of(isle, { area: active, kind: 'pen', id: shownPen.id })) : runs ? looseOf(r, active, runs.who.id) : null
+    // Told to move only where a move helps.
+    if (known && shownPen && known.held.icon === 'eye' && !known.held.hides && !known.held.digs && !known.held.does && !movesClear(isle, active, shownPen.id)) known = { ...known, held: { icon: 'eye', text: PEN_SAYS.eye(null, null, false) } }
     const ring = ringNow(), set = known && justSet()
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     let clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal

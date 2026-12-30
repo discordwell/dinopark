@@ -39,7 +39,7 @@ export const TOWER_TURN = (name: string, tag: Tag): string => `Viewing tower: tu
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
 const HUNGRY = (name: string): string => `${name} is hungry: build a keeper yard nearby.`
-const SEES_STAFF = (name: string): string => `${name}’s guests see staff areas: move the pen.`
+export const SEES_STAFF = (name: string, moves = true): string => `${name}’s guests see staff areas${moves ? ': move the pen' : ''}.`
 /** The advisor's one line for the one need (04 10). `{name}` is a pen's animal's name. */
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
   // s.11's armoury is certified from a station's own card: the line says where (stranger I, 278, 280).
