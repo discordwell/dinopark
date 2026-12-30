@@ -4,6 +4,17 @@
  */
 import { seekHome, type Half } from '../../core/frontback/coasterWay.ts'
 import type { FbPark, TrackNode } from '../../core/frontback/park.ts'
+import type { HandRow } from '../../core/view/lineView.ts'
+import { CANNOT_FINISH, NO_WHY } from '../../core/view/refusals.ts'
+
+/**
+ * What the hand says with that in it: of what lies (`comes`), and what undoes it; else of the piece he points at (`next`), before it lies there. It is the first of the lines: two rows are all there is beside
+ * the pointer, and what finds no room in them is left out without a word (core/view/twoRows.ts); behind the height of the track it was.
+ */
+export function saysLost(rows: readonly HandRow[], comes: boolean | null, next: boolean | null): readonly HandRow[] {
+  const no = comes === false ? NO_WHY.finish : comes && next === false ? CANNOT_FINISH : null
+  return no === null ? rows : [{ icon: null, text: no, bad: true }, ...rows]
+}
 
 /** Milliseconds of a frame it may take; a search of its own may be longer, and then that is all of the frame. */
 const MS = 5

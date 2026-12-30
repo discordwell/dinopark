@@ -6,7 +6,23 @@ import type { CoasterStation, TrackNode } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { NO_COASTER, groundOf, halfOf, nextFor, type CoasterHold } from '../../core/view/coasterView.ts'
-import { createHomeSeek } from './homeSeek.ts'
+import type { HandRow } from '../../core/view/lineView.ts'
+import { CANNOT_FINISH, NO_WHY } from '../../core/view/refusals.ts'
+import { twoRows } from '../../core/view/twoRows.ts'
+import { createHomeSeek, saysLost } from './homeSeek.ts'
+
+/** 2026-12-30, seen on the page: with "Right click: undo." the sentence was too long to stand behind the height of the track, and was left out. */
+it('has a place in the two rows beside the pointer, whatever else is said there', () => {
+  const rows: readonly HandRow[] = [{ icon: null, text: '24 m high, 20 km/h', bad: false }, { icon: 'money', text: '$18.9M, not paid yet', bad: false }, { icon: null, text: 'Barney may escape sooner', bad: true }, { icon: 'paw', text: 'Ruby +12 guests', bad: false }]
+  const shown = (comes: boolean | null, next: boolean | null): string[] => twoRows(saysLost(rows, comes, next)).rows.flat().map((l) => l.text)
+  expect(shown(false, null)).toContain(NO_WHY.finish)
+  expect(shown(false, false)).not.toContain(CANNOT_FINISH)
+  expect(shown(true, false)).toContain(CANNOT_FINISH)
+  for (const [comes, next] of [[true, true], [true, null], [null, null]] as const) expect(saysLost(rows, comes, next)).toEqual(rows)
+  // The price stands as ever; the height does too, but for a second warning, which comes before it.
+  expect(shown(false, null)).toEqual(expect.arrayContaining(['$18.9M, not paid yet', 'Barney may escape sooner']))
+  expect(twoRows(saysLost(rows.filter((r) => !r.bad), false, null)).rows.flat().map((l) => l.text)).toContain('24 m high, 20 km/h')
+})
 
 it('knows of every piece whether the track comes home from it, as "Finish the track" does, a frame at a time', () => {
   const park = { ...playRunning(5, 'careful', { days: 8, leaves: true, answers: 'closed' }).run.park, cashM: 1000 }, rng = createRng(11)
