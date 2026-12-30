@@ -4,6 +4,7 @@
  * Before a version that touches the trays, the cards or the hand:
  *   OUT=shots node tools/areas/hands.ts tools stands --fresh --days=0 --seed=2      builds the page first; with DRIVE_NO_BUILD=1 it takes the dist/ that is there. On a rented machine, 4 GB; 40 to 60 minutes for each kind of zone, so give each kind a run of its own (--kinds=landing, then stables, safari, aviary, hatchery, high, townroad, woods), four or more at once. It ends with 1 if anything FAILS, if it breaks off or runs out of time (what it had not reached is then not asked, and no green). Every FAILS is to be looked at with its picture (OUT/fails-...jpg) before it is believed: the tool has been wrong more often than the game
  *   and the same with --kinds=high,townroad for the two zoos an island seldom has; `loop jeep` with --days=14 for the rides that need one that is played
+ *          (--tunnels: with tunnels offered, as `?tunnels=1` does)
  *   tools  every tool of every tray in one zone of each kind he has (--kinds=safari,aviary: of those alone, bought if he has none; --only=gondola,coaster: those tools), money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
  *   stands what stands there: moved, taken back, sold or taken down by its card's own buttons, and whether what comes back is what the button said; every piece of the garden's shelf set down, moved and taken up
  *   over   every tool that two of his zones beside one another both have, out of the tray of the one and set down in the other, with the map as it lies: that it stands there and not here, was paid once, and goes back whole with Z; a pen and a bench moved over; and what does not go over says why. A run of its own as well (over --fresh --days=0 --seed=2), a zone of each kind that has another beside it, or --kinds
@@ -83,7 +84,7 @@ await driveBuild(6000, async (page, url) => {
   const takesTrail = async (): Promise<string> => { const all = await tray('rides'); await page.evaluate(() => document.querySelector<HTMLElement>(`.ar .tools [data-v='{"kind":"loop"}']`)?.click()); await step(0.3); return all }
   const open = async (more = ''): Promise<Isle> => {
     // `more` first: of a word that is there twice the page takes the first.
-    await page.goto(url(`index.html?areas=1&headless=1${more}&seed=${flag('seed', '1')}&days=${flag('days', '14')}`))
+    await page.goto(url(`index.html?areas=1&headless=1${args.includes('--tunnels') ? '&tunnels=1' : ''}${more}&seed=${flag('seed', '1')}&days=${flag('days', '14')}`))
     await page.waitForFunction(() => (window as Hooked).__areas !== undefined, undefined, { timeout: 300_000 })
     await step(0.8)
     await page.keyboard.press('Space')
