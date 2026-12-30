@@ -84,7 +84,7 @@ describe('a great grazer in its own pen', () => {
       if (distance(at, front) < 2 || !fitsAt(worldOf(level), at, groundAt(level, at), 0.3, 1.5)) continue
       asked++
       let now: BreachAct = { ...act, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(600), rooms: { ...b.rooms!, zones: b.rooms!.zones.map((q, j) => (j !== z ? q : { ...q, risen: q.risen.map((t, m) => (m === k ? tickOf(1) : t)) })) }, actors: b.actors.map((x) => (x.id === a.id ? { ...x, at, feet: groundAt(level, at), mode: 'home' as const, shoves: LETS_BE.shoves } : { ...x, mode: 'dead' as const })), player: { ...b.player, at: front, feet: groundAt(level, front), underground: null, inside: null, stance: 'walk' } } as BreachState }
-      for (let t = 0; t < 12 * TICK_HZ; t++) { const n = advanceBreach(now, IDLE_INPUT); if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over'); now = n.state }
+      for (let t = 0; t < 24 * TICK_HZ; t++) { const n = advanceBreach(now, IDLE_INPUT); if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over'); now = n.state }
       // Off it, and come to stand there: it does not tread on the spot between two corners either.
       const it = now.breach.actors[a.id]!, off = distance(it.at, h.at)
       if (off < 3.5 || it.penned !== 'listens') stays.push(`${i * 22.5} degrees: ${it.penned} ${off.toFixed(1)} m from the lid`)

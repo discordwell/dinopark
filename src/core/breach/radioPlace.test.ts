@@ -68,9 +68,10 @@ it('one whose airfield has its step on the town’s own gate', () => {
 
 it('one whose night had to supply a hut by the room he wakes in: its dome is not on the side he comes out at', () => {
   // The door as the solids read it, with the supplied huts for his own.
-  const cut = firstWith(155, (n) => { const act = zoo(n, 'careful', true), { level, park } = act, its = buildingDoor({ ...park, stations: level.stations.map((s) => s.cell) }, 'bunker', park.bunker); return its.outside === level.opening.pairCell ? null : act })
+  const cut = firstWith(70, (n) => { const act = zoo(n, 'careful', true), { level, park } = act, its = buildingDoor({ ...park, stations: level.stations.map((s) => s.cell) }, 'bunker', park.bunker); return its.outside === level.opening.pairCell ? null : act })
   const dome = cut.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!.shape as { readonly center: Vec2 }, { door, outward } = cut.level.opening, d = sub(dome.center, door), f = forward(outward)
-  expect(d.x * f.x + d.z * f.z, 'metres before his door').toBeLessThan(0)
+  expect(d.x * f.x + d.z * f.z, 'metres before his door').toBeLessThan(-20)
+  expect(Math.abs(d.x * f.z - d.z * f.x), 'metres off its line').toBeLessThan(1)
   expect(amiss(laidOn(cut))).toEqual([])
 }, 600_000)
 

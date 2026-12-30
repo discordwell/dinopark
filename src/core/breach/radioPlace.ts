@@ -28,15 +28,15 @@ export function radioPlace({ park, level }: Pick<BreachAct, 'park' | 'level'>, s
   // Behind the town's gate is the town's.
   const inside = (p: Vec2): boolean => { const d = sub(p, gate.at), f = forward(gate.yaw), r = right(gate.yaw); return Math.abs(d.x * r.x + d.z * r.z) > TOWN_WALL.gate + 2 || d.x * f.x + d.z * f.z > 1 }
   const door = cellCentreWorld(level.door, level.cellWorldMetres), comes = (p: Vec2): boolean => inside(p) && off(p) > PLAYER.radius + 0.1 && openNear(level, p, 1, door) !== null
-  const reached = (p: Vec2): boolean => {
-    if (!inside(p) || off(p) < RADIO.half) return false
-    // He stands before it, and comes there from farther off on the same side.
+  /** On how many sides together of those round a place he stands before it, and comes there from farther off. */
+  const sides = (p: Vec2): number => {
     const [near, far] = [RADIO.stands, 2 * RADIO.stands].map((m) => around(p, m).map(comes)) as [boolean[], boolean[]]
     let run = 0, most = 0
     for (let k = 0; k < 2 * near.length; k++) { run = near[k % near.length] === true && far[k % near.length] === true ? run + 1 : 0; most = Math.max(most, run) }
-    return most >= RADIO.sides
+    return most
   }
-  if (reached(first)) return first
+  // Where he can press it as it stands it stays, to the bit, from however few sides.
+  if (sides(first) > 0) return first
   const all = Array.from({ length: Math.floor(RADIO.about / RADIO.every) }, (_, k) => around(step, (k + 1) * RADIO.every)).flat().sort((a, b) => distance(a, first) - distance(b, first))
-  return all.find(reached) ?? first
+  return all.find((p) => inside(p) && off(p) >= RADIO.half && sides(p) >= RADIO.sides) ?? first
 }
