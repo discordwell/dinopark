@@ -9,7 +9,7 @@ export interface Ticket { readonly at: Spot; readonly text: string; readonly sta
 /** Pixels a ticket is high, its foot with it. */
 const HIGH = 36
 /** Metres nearer to the eye it is looked for, a step, and how many steps, where no square of the way is clear. */
-const NEARER = 5, STEPS = 24
+const NEARER = 5, STEPS = 60
 
 export function ticketAt(cells: readonly Spot[], text: string, there: readonly Ticket[], toScreen: (p: Spot) => { readonly x: number; readonly y: number } | null): Spot {
   const placed = there.flatMap((t) => { const at = toScreen(t.at); return at ? [{ ...at, wide: ticketWide(t.text, t.stars) }] : [] }), wide = ticketWide(text)

@@ -126,7 +126,6 @@ export const PEN_SAYS = {
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
   dig: 'Not fed: lay a tunnel.',
   shutIn: 'Not fed: no room near it for a keeper yard.',
-  noLane: 'Not fed: no staff path reaches it.',
   noPath: 'Not fed: no path to its front.',
   shut: 'Closed briefly after the escape.',
   filmed: 'Closed to guests this month.',
@@ -195,6 +194,8 @@ export const CARD_WORDS = {
 export const LAY_SAYS = {
   round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}, +${guests} guests`,
   unfed: (names: string): string => `Leaves ${names} unfed.`,
+  /** jobs-4, 2026-12-30 (c 71, c 74): "$2.0M" for a path beside the yard where it was $200K elsewhere, and no word why. */
+  bridge: (m: string): string => `Bridge over a staff path: ${m}`,
 } as const
 export const HAND_SAYS = {
   /** What it is stands before its price, whatever is in the hand (jobs-4, 2026-12-30: "$300K" alone was taken for the way to a yard). */
@@ -203,13 +204,8 @@ export const HAND_SAYS = {
   brings: (m: number): string => (m < 0 ? `you earn ${sum(-m)} less a month` : `earns ${sum(m)} a month`),
   /** The same while the purse is short of it. */
   would: (m: number): string => (m < 0 ? `You would earn ${sum(-m)} less a month here.` : `Would earn ${sum(m)} a month here.`),
-  /** What is wrong and what mends it: the light ground is what the keepers reach. */
-  hungry: 'Hungry here: no staff path can reach it.',
-  /** D299: a yard is near enough, and `thing` lies between. */
-  across: (thing: string): string => `Hungry here: ${thing} blocks the staff path.`,
-  tooFar: (steps: number, reach: number): string => `Hungry here: ${steps} squares from the keepers, limit ${reach}.`,
-  /** The gold square, where it would be fed. */
-  toGold: 'Hungry here: place it on the gold squares.',
+  /** What is wrong, and by that what mends it: the light ground is what the keepers reach. Word for word from jobs-4, J 5, 2026-12-30. */
+  hungry: 'Hungry here: too far from a keeper yard.',
   /** Where a yard would have to stand for it to be fed just here (yardSpot.ts, D314): marked in blue. */
   yardHere: (m: number): string => `A keeper yard on the blue squares feeds it here: $${m.toFixed(1)}M.`,
   yardThere: (m: number): string => `Needs a keeper yard on the blue squares: $${m.toFixed(1)}M.`,
@@ -291,9 +287,6 @@ export const PATH_SAYS = {
   far: (n: number, pen: string): string => `${count(n, 'guest')} turned back this month: ${pen} is too far.`,
   gate: (inside: number): string => `Guests inside: ${inside}`,
 } as const
-
-/** With an animal in hand whose food keepers could bring nowhere: what comes first (zoo-1 looked for ground for three days). */
-export const YARD_FIRST = (animal: string, reach: number): string => `A ${animal} needs a keeper yard within ${reach} squares.`
 
 /** The advisor's needs that spoke of the day's button, on a clock that runs. The rest are fbWords.ts's. */
 export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {

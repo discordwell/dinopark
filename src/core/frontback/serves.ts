@@ -5,7 +5,7 @@
  */
 import { TUNNELS } from '../data/frontBack.ts'
 import { RUN_MONEY } from '../data/running.ts'
-import { act, type Action, type Served } from './actions.ts'
+import { act, servedAs, type Action, type Served } from './actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { reading } from './hand.ts'
 import type { FbPark } from './park.ts'
@@ -24,12 +24,14 @@ export interface Costs {
   readonly netM: number
   /** Guests can walk all the way round the pen it is about. */
   readonly allRound: boolean
+  /** That one is fed. */
+  readonly fed: boolean
 }
 export interface Way<C extends Costs = Costs> extends Served { readonly costs: C }
 export interface Choice<C extends Costs = Costs> {
   /** All the way round, or the tunnel alone; null where there is nothing in either. */
   readonly first: Way<C> | null
-  /** The staff path; null where it cannot be laid. */
+  /** The staff path; null where it cannot be laid, or would not feed it and the other does. Where neither does it is a pen with no way laid to it at all. */
   readonly back: Way<C> | null
   readonly usual: 'first' | 'back'
 }
@@ -38,9 +40,13 @@ export const monthsOf = (first: Costs, back: Costs | null): number => {
   const more = first.priceM - (back?.priceM ?? 0), brings = first.netM - (back?.netM ?? 0)
   return more <= 0 ? 0 : brings > 1e-9 ? more / brings : Infinity
 }
+/** Nobody pays for a way that feeds nobody (jobs-4, 2026-12-30: a staff path of $3.0M from the old yard to a pen out of its reach). */
+const UNLED: Served = { way: 'tunnel', unled: true }
 export function choiceOf<C extends Costs>(isPen: boolean, tried: (s: Served) => C | null): Choice<C> {
   const way = (s: Served): Way<C> | null => { const costs = tried(s); return costs && { ...s, costs } }
-  const back = way({ way: 'back' }), ring = isPen ? way({ way: 'tunnel', round: true }) : null, alone = ring?.costs.allRound ? null : way({ way: 'tunnel' })
+  const all = { back: way({ way: 'back' }), ring: isPen ? way({ way: 'tunnel', round: true }) : null }, single = all.ring?.costs.allRound ? null : way({ way: 'tunnel' }), feeds = (w: Way<C> | null): Way<C> | null => (isPen && !w?.costs.fed ? null : w)
+  const back = feeds(all.back), ring = feeds(all.ring), alone = feeds(single)
+  if (isPen && !back && !ring && !alone) return { first: null, back: way(UNLED) ?? all.back, usual: 'back' }
   const first = ring?.costs.allRound ? ring : alone && (!back || alone.costs.priceM < back.costs.priceM - 1e-9 || alone.costs.netM > back.costs.netM + 1e-9) ? alone : null
   return { first, back, usual: first && (!back || monthsOf(first.costs, back.costs) <= PAYS_IN) ? 'first' : 'back' }
 }
@@ -51,14 +57,14 @@ export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: 
   return !said && way === first && first && back && dear(first) && !dear(back) ? back : way
 }
 /** What of that an act says. */
-export const servedBy = ({ way, round }: Served): Served => ({ ...(way ? { way } : {}), ...(round ? { round } : {}) })
+export const servedBy = servedAs
 
 /** What a click does to a zoo, whatever the purse holds; `pen`: the one it is about. */
 export function costsIn(park: FbPark, a: Action, pen: number): (Costs & { readonly after: FbPark }) | null {
   const out = act({ ...park, cashM: 1e6 }, a)
   if (!out.ok) return null
-  const guests = drawsOf(out.park) - drawsOf(park)
-  return { priceM: out.priceM, guests, netM: guests * GUEST_M, allRound: reading(out.park).pens.find((p) => p.pen.id === pen)?.allRound === true, after: out.park }
+  const guests = drawsOf(out.park) - drawsOf(park), its = reading(out.park).pens.find((p) => p.pen.id === pen)
+  return { priceM: out.priceM, guests, netM: guests * GUEST_M, allRound: its?.allRound === true, fed: its?.kept === true, after: out.park }
 }
 
 // ---------------------------------------------------------------- a scripted player

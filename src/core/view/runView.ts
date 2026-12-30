@@ -8,7 +8,7 @@ import { statueOf } from '../frontback/pieces.ts'
 import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS } from './gardenWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
-import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
+import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, TUNNELS, type PartyId } from '../data/frontBack.ts'
 import type { PartyKind } from '../data/areas.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { bornCoat } from '../data/genes.ts'
@@ -49,7 +49,6 @@ import type { SightMark } from '../frontback/rideSight.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
-import { acrossLane } from './laneWay.ts'
 import { zooRound, type RoundOffer } from './wayPlates.ts'
 import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
@@ -75,7 +74,7 @@ import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { fenceLater, isAbout, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -398,7 +397,6 @@ function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, hous
   if (!r.seen) return { is: false, text: PEN_SAYS.noPath }
   // Before a yard: where one feeds it, it is always the cheaper.
   if (tunnelFeeds(park, r.pen.id)) return { is: false, text: PEN_SAYS.dig, cure: 'tunnel' }
-  if (r.keeperSteps < 0) return { is: false, text: PEN_SAYS.noLane }
   // Shut in by other pens it may have no ground near it for a yard. On the island the hand says that, and what would make room.
   if (!house && !yardToFeed(park, r.pen.id)) return { is: false, text: PEN_SAYS.shutIn }
   return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), cure: 'yard' }
@@ -610,6 +608,8 @@ export interface AnimalView {
   readonly fenced: boolean
   /** The walk all the way round it, with the tunnel that needs (wayPlates.ts). */
   readonly round?: RoundOffer | null
+  /** Or they can already. */
+  readonly allRound?: boolean
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
@@ -707,7 +707,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
-    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }),
+    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }), allRound: TUNNELS.offered && reading(run.park).pens.some((r) => r.pen.id === pen && r.allRound),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
@@ -790,10 +790,8 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     // What another way round would give it, where the player holds it to this one.
     const best = anyWay ? null : bestWay(waysHere(park, held, middleCell(hand), (a, b) => drawsOf(b) - drawsOf(a)), hand.turn)
     if (hasKeepers(park)) {
-      const { reach } = FB_SPECIES[mine.pen.species], gold = golden && !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
-      const across = mine.kept || best?.fed || gold?.fed ? null : acrossLane(park, mine.pen)
       // What is wrong and what mends it are one line.
-      if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold : litFor(park, held, TURNS).near.length ? (across ? HAND_SAYS.across(across) : mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry) : YARD_FIRST(animalName(mine.pen.species).toLowerCase(), reach), true))
+      if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : HAND_SAYS.hungry, true))
       if (!mine.kept && !best?.fed && yard) out.push(line('bowl', HAND_SAYS.yardHere(yard.priceM)))
     }
     if (long < FAR_WALK) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))

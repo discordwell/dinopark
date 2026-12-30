@@ -8,6 +8,7 @@ import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { AreaAct } from '../../core/areas/acts.ts'
 import { ownedOf, type Owned } from '../../core/areas/bred.ts'
 import { takenUp, type Goes } from '../../core/areas/newPairs.ts'
+import { handServed } from '../../core/areas/servedOn.ts'
 import { takersOf, type Takers } from '../../core/areas/takers.ts'
 import { areaName, areaOf, inWords, waysOn, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
@@ -61,7 +62,7 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
       if (of?.areas !== isle.areas || of.key !== key) {
         of = { areas: isle.areas, key }
         found = null
-        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => takenUp(isle, goes, area)!.hand, field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
+        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => handServed(isle, takenUp(isle, goes, area)!.hand), field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
       }
       for (const end = now() + MS; steps; ) {
         const s = steps.next()
@@ -82,10 +83,10 @@ export function awayRoom(isle: Isle, takers: Takers | null): RoomSays | null {
 }
 /** Of a place of the island that is in no zone of his, in its metres: land that is for sale is not his yet, and the sea, the lake and the town are not his. */
 export const notHis = (at: { readonly x: number; readonly z: number }): string => (squareIs(squareAt(Math.floor(at.x / SQUARE_M), Math.floor(at.z / SQUARE_M))) === 'land' ? NO_WHY.landYet : NO_WHY.land)
-/** Each zone that takes it by its name, at its arch, in the island's metres. */
+/** Each zone that takes it by its name, at its arch, in the island's metres; a press on the name is one on the zone: at its arch he pressed land that was not his (jobs-4, 2026-12-30). */
 export const farSigns = (isle: Isle, takers: Takers | null): UiModel['signs'] => {
   const ways = waysOn(isle)
-  return (takers?.zones ?? []).map((id) => ({ key: `to:${id}`, gold: true, text: areaName(isle, id), ...ways.halt(id) }))
+  return (takers?.zones ?? []).map((id) => ({ key: `to:${id}`, gold: true, text: areaName(isle, id), act: 'enter', v: id, ...ways.halt(id) }))
 }
 /**
  * Beside the pointer from over the whole island: what is in the hand, by its head or, of anything else, by its picture and its name on its shelf (`face`); and why it does not go where he points (`over`): a zone

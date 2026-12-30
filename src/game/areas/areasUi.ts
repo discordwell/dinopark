@@ -156,7 +156,7 @@ export interface UiModel {
   /** How keepers would come to what is in hand (bar/wayPlates.ts). */
   readonly ways: readonly WayPlate[]
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
-  readonly signs: readonly { readonly key: string; readonly text: string; /** Under its name, what came with land just bought (newLand.ts). */ readonly says?: string; readonly gold: boolean; readonly x: number; readonly z: number; /** Metres over the ground, and never over the window's top. */ readonly up?: number; /** What a click on it does. */ readonly act?: string }[]
+  readonly signs: readonly { readonly key: string; readonly text: string; /** Under its name, what came with land just bought (newLand.ts). */ readonly says?: string; readonly gold: boolean; readonly x: number; readonly z: number; /** Metres over the ground, and never over the window's top. */ readonly up?: number; /** What a click on it does, and to what. */ readonly act?: string; readonly v?: string }[]
   /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
   /** What was sold off a range this month and can be had back: whose, how many and what it costs. */
   readonly herdSold: { readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind; readonly n: number; readonly m: number } | null
@@ -729,7 +729,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
     const standsAt = (s: UiModel['signs'][number]): { x: number; y: number } => { const at = m.toScreen(s.x, s.z, s.up ?? 2); return s.up === undefined ? at : { x: at.x, y: Math.max(at.y, SIGN_HIGH * words()) } }
-    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}${s.says ? ' new' : m.whole ? ' far' : ''}${s.act ? ' does' : ''}`, `${esc(s.text)}${s.says ? `<small>${esc(s.says)}</small>` : ''}`, standsAt(s), s.act ? { a: s.act } : {})
+    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}${s.says ? ' new' : m.whole ? ' far' : ''}${s.act ? ' does' : ''}`, `${esc(s.text)}${s.says ? `<small>${esc(s.says)}</small>` : ''}`, standsAt(s), s.act ? { a: s.act, ...(s.v ? { v: s.v } : {}) } : {})
     // The eggs that wait for him, over their house in every zone; not while he draws land.
     if (!m.opens && !m.looking && !m.land) for (const s of broodSigns(m.reading.areas, m.active, m.whole, m.young.calls)) { const at = m.toScreen(s.at.x, s.at.z, s.at.y); pin(s.key, s.cls, s.html, { x: at.x, y: at.y - s.up }, s.does) }
     // As the page opens he sees his island, and not what the rest of it costs.

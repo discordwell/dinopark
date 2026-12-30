@@ -5,6 +5,8 @@ import { areaAct, type AreaAct } from '../../core/areas/acts.ts'
 import { fitCorners } from '../../core/areas/fits.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { readIsle } from '../../core/areas/reading.ts'
+import { choiceOn } from '../../core/areas/servedOn.ts'
+import { taken } from '../../core/frontback/serves.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import type { Takers } from '../../core/areas/takers.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
@@ -55,6 +57,19 @@ it('a keeper yard for a hungry one has its zone alone, and the best place there 
     }
   }
   expect(said.feeds, JSON.stringify(said)).toBeGreaterThan(2)
+}, 240_000)
+
+// jobs-4, 2026-12-30 (e 42): "Best place in Cliffs $1.7M" led to "Build here $5.9M": looked for over a staff path, and set down with the walk all round.
+it('one on its way to another zone has on the button what the hand then asks there, whatever is in the purse', () => {
+  let dear = 0
+  for (const cashM of [900, 6]) for (const area of isle.areas) for (const { id, species, genes } of area.site.pens.slice(0, 2)) {
+    const on: Isle = { ...isle, cashM }, t = takersOf({ kind: 'move', id, from: area.id, away: true }, null, on)
+    if (!t?.best) continue
+    const { best } = t, stands: AreaAct = { do: 'rehouse', area: best.area, from: area.id, pen: id, corner: best.place.corner, turn: best.place.turn }, way = taken(choiceOn(on, stands)!, undefined, cashM)!
+    expect(best.place.way.priceM, `${species} ${JSON.stringify(genes ?? null).length} from ${area.id} with ${cashM}`).toBeCloseTo(way.costs.priceM, 6)
+    if (way.round) dear++
+  }
+  expect(dear).toBeGreaterThan(0)
 }, 240_000)
 
 it('without a house or an animal to look for there is none', () => {
