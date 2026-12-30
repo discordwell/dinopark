@@ -3,7 +3,7 @@
  * in `detail()` and `dots()` for whoever draws. No word of it is on the page and no rule of the game hears of it. Off until it is started, and then everything is drawn: so with the tools, which start it only
  * when they are asked to (`&even=1`).
  */
-import { EVEN, begins, halts, interrupted, next, restOf, type Even, type Rest } from './decide.ts'
+import { EVEN, begins, elsewhere, halts, interrupted, next, restOf, type Even, type Rest } from './decide.ts'
 import { DETAIL, DOTS, LEVERS, type Detail, type Where } from './levers.ts'
 
 const KEY = 'dinopark.even'
@@ -106,7 +106,7 @@ export const evenly = {
   at(is: Where): void {
     if (where === is) return
     where = is
-    if (on) all.set(is, interrupted(now(), EVEN.comes))
+    if (on) all.set(is, elsewhere(now()))
     redot()
   },
   detail: (): Detail => (held ? DETAIL[where][Math.min(held.page, DETAIL[where].length - 1)]! : on ? DETAIL[where][now().page] ?? DETAIL[where][0]! : DETAIL.above[0]!),
