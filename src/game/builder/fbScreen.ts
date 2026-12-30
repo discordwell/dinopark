@@ -55,9 +55,10 @@ import './slid.ts'
 import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
-import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
+import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
-import { BEST_PLACE, OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
+import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
+import { ticketAt, type Spot, type Ticket } from './ticketAt.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
@@ -683,15 +684,6 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal) }
     else {
       const after = pr.after
-      /** Where a route's price stands: the cell nearest its middle whose ticket does not lie under the guests' (whole-1, whole-4: hidden on one of four turns). */
-      const priced = (cells: readonly { x: number; z: number; y: number }[]): { x: number; z: number; y: number } => {
-        const middle = cells.length >> 1, own = scene.toScreen(spot.x, spot.z, spot.y)
-        const apart = (c: { x: number; z: number; y: number }): boolean => {
-          const at = scene.toScreen(c.x, c.z, c.y)
-          return !own || !at || Math.abs(at.y - own.y) > 34 || Math.abs(at.x - own.x) > 120
-        }
-        return cells.map((c, i) => ({ c, d: Math.abs(i - middle) })).sort((a, b) => a.d - b.d).find((x) => apart(x.c))?.c ?? [...cells].sort((a, b) => Math.hypot(b.x - spot.x, b.z - spot.z) - Math.hypot(a.x - spot.x, a.z - spot.z))[0]!
-      }
       const path = routeOf(pr.laid.path, after.pathParent, 0.2)
       const lane = routeOf(pr.laid.lane, after.laneParent, 0.2), dug = pr.laid.tunnel?.length ? routeOf(pr.laid.tunnel, after.below!, 0.2) : null, ring = pr.laid.round?.length ? pr.laid.round.map((c) => ({ ...cellCentre(c), y: 0.2 })) : null
       const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, y: 3 }))
@@ -711,14 +703,17 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const at = byNear.find((c) => near(c) >= FB_VIEW.shutTicketCells && clear(c)) ?? byNear.find(clear) ?? where[0]
         if (at !== undefined) shut = { spot: { ...cellCentre(at), y: 2.83 }, reason: gain.ticket }
       }
+      const guests = runningPart ? Math.round(runningPart.gain(park, pr.after)) : gain.guests, on: Ticket[] = [{ at: spot, text: `+${guests}`, stars: true }]
+      /** A way with its price, clear of the tickets that are there. */
+      const priced = (cells: readonly Spot[], text: string): { cells: readonly Spot[]; price: string; ticket: Spot } => { const ticket = ticketAt(cells, text, on, (p) => scene.toScreen(p.x, p.z, p.y)); on.push({ at: ticket, text }); return { cells, price: text, ticket } }
       placement = {
         spot,
         stars: (pr.stars ?? undefined) as Stars,
-        guests: runningPart ? Math.round(runningPart.gain(park, pr.after)) : gain.guests,
+        guests,
         seen: fed,
         spoils,
-        ...(path ?? ring ? { path: { cells: [...(path ?? []), ...(ring ?? [])], price: money(pr.laid.pathM + (pr.laid.roundM ?? 0)), ticket: priced(path ?? ring!) } } : {}),
-        ...(lane ?? dug ? { lane: { cells: (lane ?? dug)!, price: money(lane ? pr.laid.laneM : pr.laid.tunnelM!), ticket: priced((lane ?? dug)!), below: !lane } } : {}),
+        ...(path ?? ring ? { path: { ...priced(path ?? ring!, `${LAYS_NAME.path} ${money(pr.laid.pathM + (pr.laid.roundM ?? 0))}`), cells: [...(path ?? []), ...(ring ?? [])] } } : {}),
+        ...(lane ?? dug ? { lane: { ...priced((lane ?? dug)!, `${WAY_NAMES[lane ? 'back' : 'tunnel']} ${money(lane ? pr.laid.laneM : pr.laid.tunnelM!)}`), below: !lane } } : {}),
       }
     }
     const made = handPreview(placement, mpp)
