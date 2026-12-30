@@ -1,7 +1,8 @@
 // Is the animal the Guests window names the best he can have? (seen-and-said, M 4: "One more gallimimus +46" beside a goal that asks for a third kind, and the stegosaurus brought 108; 2026-12-30)
-//   node tools/areas/nextAnimal.ts zoos 1-24 [--list] [--jobs=4]      every morning of the zoos of scripted builders till the last goal, and each moment a goal is met and its party would see more
-//   node tools/areas/nextAnimal.ts isles 1-12 [--list] [--jobs=4]     three mornings of scripted islands
+//   node tools/areas/nextAnimal.ts zoos 1-24 [--list] [--buy] [--jobs=2]      every morning of the zoos of scripted builders till the last goal, and each moment a goal is met and its party would see more
+//   node tools/areas/nextAnimal.ts isles 1-12 [--list] [--jobs=2]     three mornings of scripted islands
 // Best: of the animals he can pay for within a month (noWords.ts soonM), with the way to it, the one that brings most by the rules' own reading on the gold the hand shows for it, all of them set down.
+// --buy: the one that is named bought by a click of his own, in a copy of the zoo, and three months played on with it and without.
 // "goal": a party would come to see more kinds than he has, and the window names one he has. "number": what the row says is not what the same animal brings once it is bought. "bar": the line of the bar names another.
 import { spawn } from 'node:child_process'
 import type { SpeciesId } from '../../src/contract/park.ts'
@@ -9,11 +10,12 @@ import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
 import { act } from '../../src/core/frontback/actions.ts'
 import { openTo, type FbPark } from '../../src/core/frontback/park.ts'
 import { roomLeft } from '../../src/core/running/advice.ts'
-import { ofMonth } from '../../src/core/running/clock.ts'
+import { MONTH_TICKS, ofMonth } from '../../src/core/running/clock.ts'
 import { shows } from '../../src/core/running/further.ts'
 import { playRunning, type Builder } from '../../src/core/running/play.ts'
 import { dueM } from '../../src/core/running/rounds.ts'
 import { drawsOf } from '../../src/core/running/sights.ts'
+import { enter, tickRun } from '../../src/core/running/step.ts'
 import { cashOf, type Run } from '../../src/core/running/state.ts'
 import { FB_IDLE, fbFrame } from '../../src/core/view/fbView.ts'
 import { goodSpot } from '../../src/core/view/goodSpot.ts'
@@ -29,7 +31,10 @@ import { landingZoo } from '../../src/core/areas/zoo.ts'
 
 interface Can { readonly s: SpeciesId; readonly guests: number; readonly priceM: number; readonly had: boolean }
 /** One morning. `all`: every kind that is for sale and has ground; `said`: the row's number; `asks`: a goal wants more kinds; `bar`: whom the line of the bar names. */
-interface Morning { readonly of: string; readonly cashM: number; readonly soonM: number; readonly all: readonly Can[]; readonly named: SpeciesId | null; readonly said: number; readonly asks: boolean; readonly bar: SpeciesId | null; readonly ms: number }
+interface Morning { readonly of: string; readonly cashM: number; readonly soonM: number; readonly all: readonly Can[]; readonly named: SpeciesId | null; readonly said: number; readonly asks: boolean; readonly bar: SpeciesId | null; readonly ms: number; readonly bought?: Bought | null }
+/** What came of a click of his own on it, with the money there: guests more by the rules at once, and of those who came in the third month after, held against the same zoo without it; null where somebody got out and nobody sat at the desk. */
+interface Bought { readonly rules: number; readonly third: number | null }
+const BUYS = process.argv.includes('--buy')
 const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 
 /** The animal the bar's line names, as runGame.ts comes to it. */
@@ -44,7 +49,16 @@ function zooMorning(run: Run, of: string): Morning {
     return out?.ok ? [{ s, guests: drawsOf(out.park) - drawsOf(park), priceM: out.priceM, had: park.pens.some((p) => p.species === s) }] : []
   })
   const want = run.further?.shown === undefined ? run.further?.want : undefined, kinds = want?.kind === 'kinds' ? shows(run, want) : null
-  return { of, cashM: cashOf(run), soonM: soonM(purseOf(run), dueM(run)), all, named: row?.species ?? null, said: row?.guests ?? 0, asks: kinds !== null && kinds.has < kinds.of, bar: barOf(run), ms }
+  return { of, cashM: cashOf(run), soonM: soonM(purseOf(run), dueM(run)), all, named: row?.species ?? null, said: row?.guests ?? 0, asks: kinds !== null && kinds.has < kinds.of, bar: barOf(run), ms, ...(BUYS && row ? { bought: bought(run, row.species!) } : {}) }
+}
+function bought(run: Run, species: SpeciesId): Bought | null {
+  const at = goodSpot(run.park, species)!, it = structuredClone(run) as Run, without = structuredClone(run) as Run, months = run.past.length + 3
+  for (const r of [it, without]) r.flowM += 60
+  if (!enter(it, { tick: it.tick, kind: 'act', action: { type: 'pen', species, corner: at.corner, turn: at.turn, fence: 'wire' } })) return null
+  const rules = drawsOf(it.park) - drawsOf(run.park)
+  for (const r of [it, without]) for (let i = 0; i < 3 * MONTH_TICKS; i++) tickRun(r)
+  const a = it.past[months - 1], b = without.past[months - 1]
+  return { rules, third: a && b ? a.guests - b.guests : null }
 }
 function isleMorning(isle: Isle, of: string): Morning {
   const from = performance.now(), row = largest(lossesOn(isle), new Proxy({}, { get: () => () => '' }) as never).find((x) => x.species), ms = performance.now() - from
@@ -76,12 +90,12 @@ function mornings(what: string, seed: number): readonly Morning[] {
   return out
 }
 
-const args = process.argv.slice(2), [what = 'zoos', seeds = '1-2'] = args.filter((x) => !x.startsWith('--')), jobs = Number(args.find((x) => x.startsWith('--jobs='))?.slice(7) ?? 4)
+const args = process.argv.slice(2), [what = 'zoos', seeds = '1-2'] = args.filter((x) => !x.startsWith('--')), jobs = Number(args.find((x) => x.startsWith('--jobs='))?.slice(7) ?? 2)
 if (args.includes('--one')) for (const m of mornings(what, Number(seeds))) console.log(JSON.stringify(m))
 else {
   const [a, b] = seeds.split('-').map(Number) as [number, number?], todo = Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i), told: Morning[][] = []
   const child = (n: number): Promise<Morning[]> => new Promise((done, fail) => {
-    const p = spawn(process.execPath, [process.argv[1]!, what, String(n), '--one'], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const p = spawn(process.execPath, [process.argv[1]!, what, String(n), '--one', ...(BUYS ? ['--buy'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
     let text = ''
     p.stdout.on('data', (d) => { text += d })
     p.on('close', (code) => (code === 0 ? done(text.split('\n').filter(Boolean).map((l) => JSON.parse(l) as Morning)) : fail(new Error(`${what} ${n}: exit ${code}`))))
@@ -109,4 +123,8 @@ else {
   console.log(`\n${what} ${seeds}: ${all.length} moments; the window names an animal on ${all.filter((m) => m.named).length}, there is one to be had on ${all.filter((m) => bestOf_(m)).length}, both on ${some.length}`)
   for (const [k, is] of kinds) console.log(`${String(some.filter(is).length).padStart(5)}  ${k}`)
   console.log(`guests the best would have brought over the one named: ${n0(lost)}, ${(lost / Math.max(1, some.length)).toFixed(1)} a time\nthe reading: ${n0(ms[ms.length >> 1] ?? 0)} ms in the middle, ${n0(ms[Math.floor(ms.length * 0.9)] ?? 0)} ms at nine of ten, ${n0(ms.at(-1) ?? 0)} ms at the most`)
+  if (BUYS) {
+    const got = all.flatMap((m) => (m.bought ? [{ said: m.said, ...m.bought }] : [])), share = got.flatMap((g) => (g.said >= 20 && g.third !== null ? [g.third / g.said] : [])).sort((p, q) => p - q)
+    console.log(`bought: ${got.length}, refused ${all.filter((m) => m.bought === null).length}; the rules say another number on ${got.filter((g) => Math.abs(g.rules - g.said) > 1).length}; in the third month came ${n0(share[share.length >> 1]! * 100)}% of the number in the middle, ${n0(share[share.length >> 2]! * 100)}% to ${n0(share[(share.length * 3) >> 2]! * 100)}% in the middle half`)
+  }
 }
