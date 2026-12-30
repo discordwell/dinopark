@@ -24,7 +24,7 @@ interface Given {
   /** When it was given back last, until that is taken again; and when it was taken again, of late. */
   readonly at: number | null
   readonly taken: readonly number[]
-  /** Taken again twice in a short while, as on a computer on which other programs come and go: it is left alone, and this is what a picture took then, ms, with everything drawn; and for how many seconds in a row it has taken plainly less. */
+  /** Taken again twice in a short while, as on a computer on which other programs come and go: it is left alone, and this is the most a picture has taken since, ms, with everything drawn; and for how many seconds in a row it has taken plainly less. */
   readonly left: number | null
   readonly less: number
 }
@@ -109,7 +109,7 @@ export const interrupted = (e: Even, seconds = 0): Even => ({ ...e, seen: [], sk
 export const halts = (since: number, lately: readonly number[]): boolean => since > EVEN.halt && since > EVEN.halts * Math.max(0, ...lately)
 
 /** He is somewhere else in the game: what is made there once counts for nothing, and what was left alone may be tried again. */
-export const elsewhere = (e: Even): Even => ({ ...interrupted(e, EVEN.comes), given: NONE })
+export const elsewhere = (e: Even): Even => ({ ...interrupted(e, EVEN.comes), given: NONE, wait: { page: EVEN.ease, card: EVEN.ease, pace: EVEN.ease } })
 
 const upTo = (all: readonly number[], share: number): number => { const s = [...all].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * share))]! }
 const mean = (all: readonly number[]): number => all.reduce((n, v) => n + v, 0) / all.length
@@ -150,23 +150,25 @@ function goesTo(e: Even, s: Side, cost: number, due: number): number {
 }
 /** What a picture would take of the side with everything drawn; of the pace, of whichever side takes longer. */
 const wholeOf = (e: Even, w: Window, b: Back): number => (b === 'pace' ? Math.max(wholeOf(e, w, 'page'), wholeOf(e, w, 'card')) : costOf(w, b) / e.levers[b][e[b]]!)
-/** One of them has to be taken again, if it had been given back. */
+/** One of them has to be taken again, if it had been given back: next time it waits twice as long, however long this time it held. */
 function taken(e: Even, w: Window, b: Back): Even {
   const g = e.given[b]
   if (g.at === null) return e
   const all = [...g.taken.filter((t) => t > e.clock - EVEN.within), e.clock]
-  return { ...e, given: { ...e.given, [b]: { at: null, taken: all, left: all.length >= EVEN.twice ? wholeOf(e, w, b) : g.left, less: 0 } } }
+  return { ...e, wait: { ...e.wait, [b]: Math.min(EVEN.longest, e.wait[b] * 2) }, given: { ...e.given, [b]: { at: null, taken: all, left: all.length >= EVEN.twice ? wholeOf(e, w, b) : g.left, less: 0 } } }
 }
 /** Some seconds with ease: what is left alone may be tried again once that has plainly been another load for long enough. */
 function calmer(e: Even, w: Window, long: number): Even {
-  const given = { ...e.given }
+  const given = { ...e.given }, wait = { ...e.wait }
   for (const b of ['page', 'card', 'pace'] as const) {
     const g = given[b]
     if (g.left === null) continue
-    const less = wholeOf(e, w, b) <= g.left * EVEN.plainly ? g.less + long : 0
-    given[b] = less >= EVEN.calm ? NEVER : { ...g, less }
+    // The most since then: in the window it was taken again in, whatever came had only begun.
+    const takes = wholeOf(e, w, b), left = Math.max(g.left, takes), less = takes <= left * EVEN.plainly ? g.less + long : 0
+    given[b] = less >= EVEN.calm ? NEVER : { ...g, left, less }
+    if (less >= EVEN.calm) wait[b] = EVEN.ease
   }
-  return { ...e, given }
+  return { ...e, given, wait }
 }
 const settled = (e: Even, to: Partial<Even>): Even => ({ ...e, seen: [], skip: EVEN.settle, skips: e.clock + EVEN.settles, ease: 0, ...to })
 const gives = (was: Even, w: Window, side: Side, misses = 0): Even => {
@@ -203,8 +205,8 @@ function decided(was: Even, w: Window, long: number): Even {
   // A screen faster than sixty that is not followed evenly: nothing is given up for that, every second of its pictures is drawn.
   if (e.every < everyOf(e.screen, e.pace)) return settled(e, { every: everyOf(e.screen, e.pace), look: null })
   if (e.up && e.clock - e.up.at < EVEN.blame) {
-    const { side, page, card } = e.up, wait = { ...e.wait, [side]: Math.min(EVEN.longest, e.wait[side] * 2) }, back = taken(e, w, side)
-    return side === 'pace' ? settled(back, { page, card, pace: e.pace + 1, every: everyOf(e.screen, e.pace + 1), wait, up: null }) : settled(back, { page, card, wait, up: null })
+    const { side, page, card } = e.up, back = taken(e, w, side)
+    return side === 'pace' ? settled(back, { page, card, pace: e.pace + 1, every: everyOf(e.screen, e.pace + 1), up: null }) : settled(back, { page, card, up: null })
   }
   if (e.look) {
     const { side, before, gap, from, misses } = e.look, helped = w.gap < gap * (1 - EVEN.helps) || (before > w.due * EVEN.early && costOf(w, side) < before * (1 - EVEN.helps))
