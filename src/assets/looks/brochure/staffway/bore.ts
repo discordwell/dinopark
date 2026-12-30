@@ -21,10 +21,10 @@ export interface Bore {
   readonly ends: boolean
 }
 /** The profile of a standing wall from its foot up: metres outward, metres high, and the ink up to there. Its last is the rim, which the ground lies on. */
-const WALL = [[0, 0, ''], [0.14, 0.34, '#693936'], [0.5, 1, '#b7754f'], [0.72, 1.9, '#f7d59a'], [0.62, 2.7, '#fdf0cf'], [0.3, 3.3, '#8a5236'], [0.95, 3.3, '#53322b']] as const
+const WALL = [[0, 0, ''], [0.14, 0.34, '#4d2a2b'], [0.5, 1, '#9a5b3c'], [0.72, 1.9, '#dcae72'], [0.62, 2.7, '#efd6a4'], [0.3, 3.3, '#6e3f2d'], [1.1, 3.3, '#36211f']] as const
 /** What would be dug with the thing in the hand, all of it in the hand's own colour: bright blue where it serves, amber and with gaps where it ends too far off, so that the two are told apart without their colours. */
 const INKS: Readonly<Record<Dug, { readonly floor: string; readonly worn: string; readonly wall: string | null; readonly rim: string; readonly kerb: string }>> = {
-  there: { floor: '#dea467', worn: '#c08652', wall: null, rim: '#53322b', kerb: '#9c6240' },
+  there: { floor: '#c48955', worn: '#a36b3f', wall: null, rim: '#36211f', kerb: '#6e3f2d' },
   serves: { floor: '#16cbe6', worn: '#0fb2d0', wall: '#8ff2ff', rim: '#eafdff', kerb: '#0b87a8' },
   tooFar: { floor: '#ff8636', worn: '#ec6d1f', wall: '#ffc79c', rim: '#fff1e2', kerb: '#b8480f' },
 }
@@ -60,8 +60,8 @@ export function bore(m: Cut, { joins, turn, pick, dug, ends }: Bore): void {
     if (dug !== 'there' || (pick + i) % 2) continue
     // A lamp on the wall that is seen, and its light on the floor under it.
     const s = -dz * ex + dx * ez < 0 ? 1 : -1, d = [6.2, 8.8, 7.4, 9.6][pick]!, pool = (col: string, r: number, up: number): void => { const p = at(d, s * (HALF - r * 0.92), up); m.disc(col, p[0], p[1], p[2], r, r, 10) }
-    pool('#efb061', 2.7, 0.03)
-    pool('#ffc55b', 1.9, 0.05)
+    pool('#dc9f5c', 2.9, 0.03)
+    pool('#f3b85c', 2, 0.05)
     m.surface = tile.evening
     pool('#ffe38a', 1.1, 0.07)
     m.surface = tile.enamel
