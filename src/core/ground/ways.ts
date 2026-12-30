@@ -1058,13 +1058,14 @@ function popFrom(f: Field): number {
 
 /**
  * Settles `n`, and from it what is walked to it from. A few steps go one way only, as round the corner of a bridge's end: with those counted, places had a way that broke off on it, and the
- * large one stood in the open for as long as he sat in his hut (island 108's last road, 2026-12-30).
+ * large one stood in the open for as long as he sat in his hut (island 108's last road, 2026-12-30). A person's way by the ways still counts them: what he finds is laid along it
+ * (journey/finds.ts, tide.ts), and asked so 72 landings of 400 had it elsewhere, those of nights kept too.
  */
 function spread(net: Net, f: Field, n: number): void {
   f.settled[n] = 1
   around(net, f.g, n, (m, c) => {
     const cost = f.cost[n]! + c
-    if (cost >= f.cost[m]! || !goesTo(net, f.g, m, n)) return
+    if (cost >= f.cost[m]! || (f.g.ways !== true && !goesTo(net, f.g, m, n))) return
     f.cost[m] = cost
     pushTo(f, m, cost)
   })
