@@ -248,6 +248,7 @@ import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { bestTower, createTowerSeek, together, towerInHand, towerRoom, towerSigns, towersLit } from './towerInHand.ts'
 import type { TowerBy } from '../../core/areas/towerBy.ts'
 import { createLosesSeek, withLoses } from './losesSays.ts'
+import { lineGoes, type LineGoes } from './lineGoes.ts'
 import { CARRY_SAYS, awayRoom, createTakerSeek, createZonesLit, farLines, farSigns, goesOf, intoEmpty, intoField, mateOf, notHis, ownedBy, whoIn } from './carry.ts'
 import { byMate, type Goes, type NewPair } from '../../core/areas/newPairs.ts'
 import type { Takers } from '../../core/areas/takers.ts'
@@ -612,6 +613,34 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const once = (key: string, who: Speaker | null, line: Line, seconds = 7, as?: string): boolean => { if (said.has(key) || wordsOf(line) === null) return false; said.add(key); say(who, line, seconds, undefined, undefined, as); return true }
   /** These words while this holds. */
   const while_ = (text: string, holds: () => boolean) => (): string | null => (holds() ? text : null)
+  /** Where a line leads that says so itself: by its words, for it may have to wait till another has been read. */
+  const ledBy = new Map<string, () => void>()
+  const leads = (text: string, go: () => void): void => { ledBy.delete(text); ledBy.set(text, go); if (ledBy.size > 30) ledBy.delete(ledBy.keys().next().value!) }
+  let namesIn: { readonly areas: Isle['areas']; readonly crates: Isle['crates']; readonly text: string; readonly to: LineGoes | null } | null = null
+  /** What a press on a line does: what it says itself, or to whom or what it names (lineGoes.ts); null for one that leads nowhere, and while something is out. */
+  const lineLeads = (text: string): (() => void) | null => {
+    if (r.escape || control) return null
+    const own = ledBy.get(text), { areas, crates } = r.isle
+    if (own) return own
+    if (namesIn?.text !== text || namesIn.areas !== areas || namesIn.crates !== crates) namesIn = { areas, crates, text, to: lineGoes(r.isle, text) }
+    const { to } = namesIn
+    return to && (() => goThere(to))
+  }
+  const goThere = (to: LineGoes): void => {
+    switch (to.to) {
+      case 'pen': return find(to.area, to.id)
+      case 'young': return findYoung(to.area, to.id)
+      case 'crate': tab = 'animals'; return hold({ kind: 'crate', key: to.id })
+      case 'flyer': return toThing({ area: to.area, kind: 'net', id: 0 })
+      case 'empty': { const at = emptyMid(to.area, to.id); setActive(to.area); putDown(); staying = asked = null; if (at) glideTo({ ...at, half: FOUND * 1.9 }, 1.1); inspect = { kind: 'empty', id: to.id }; return sound('ui.card', 0.7) }
+      case 'zone': return enter(to.area)
+      case 'tab': return uiDoes.tab(to.tab)
+      case 'money': return hud.toMoney()
+      case 'threat': if (!threatens.isOpen()) threatens.toggle()
+    }
+  }
+  /** To a field, with its window open. */
+  const toField = (area: HeartId, range: number): void => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } }
   const wishSaid = new Map<HeartId, number>()
   /** Its row says what is asked for. What is said besides: the owner's own line, as the wish comes; and where he has `clicked` it, the rule it hangs on, if there is one. */
   const sayWish = (h: HeartId, clicked = false): void => {
@@ -740,7 +769,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         pictured = true
         wallsOwn()
         keep()
-        for (const { text, who } of DUSK_FILM(r.isle.parties ?? [], h.day - 1, (who) => partyNames(r.isle, { who: [who] })[0]!)) { say(null, text, 16); ahead(text); leads = { text, go: () => showFilm(who) } }
+        for (const { text, who } of DUSK_FILM(r.isle.parties ?? [], h.day - 1, (who) => partyNames(r.isle, { who: [who] })[0]!)) { say(null, text, 16); ahead(text); leads(text, () => showFilm(who)) }
         break
       case 'post': letterUp(); break
       case 'planes':
@@ -787,7 +816,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         sound('island.young', 0.6)
         break
       }
-      case 'starved': once(`starved:${h.area}:${h.range}:${Math.floor(r.isle.day / 7)}`, h.area, SAY.starved(h.n, ANIMAL_PLURAL[h.of] ?? h.of), 7); break
+      case 'starved': { const text = SAY.starved(h.n, ANIMAL_PLURAL[h.of] ?? h.of); if (once(`starved:${h.area}:${h.range}:${Math.floor(r.isle.day / 7)}`, h.area, text, 7)) leads(text, () => toField(h.area, h.range)); break }
       case 'shot':
       case 'sold': { const g = groundIn(h.area, h.range); if (g) float(g, `${h.n} ${h.kind} +$${h.paidM.toFixed(1)}M`, true); sound(h.kind === 'shot' ? 'day.lethal' : 'island.coin', 0.35); break }
       case 'letter': {
@@ -821,7 +850,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'given': {
         const text = givenComes(h.given, h.name), at = placeOf(h.given)
         if (text) say(null, text, 8)
-        if (text && at) leads = { text, go: () => find(at.area, at.pen) }
+        if (text && at) leads(text, () => find(at.area, at.pen))
         break
       }
       case 'fetched': {
@@ -1079,7 +1108,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!word) return
     const { key, text, as, area, range } = word
     once(key, null, text, 10, as)
-    leads = { text, go: () => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } } }
+    leads(text, () => toField(area, range))
   }
   /** What is in hand may be set down in another area: one of ours in its crate, or taken up with its pen. */
   const carries = (t: Tool | null): boolean => t?.kind === 'crate' || (t?.kind === 'move' && areaOf(r.isle, t.from)?.site.pens.some((p) => p.id === t.id) === true)
@@ -1263,9 +1292,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     close() { inspect = null },
     wheel(e) { onWheel(e) },
     line() {
-      const go = line$?.text === leads?.text ? leads?.go : undefined
+      const go = line$ && lineLeads(line$.text)
       if (line$) line$ = { ...line$, until: clock }
-      leads = null
       go?.()
     },
     // The warning's: a fence round each it speaks of (isleView.ts `wired`), as in the Threat window.
@@ -1507,7 +1535,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       sound('island.crate')
     } else if (t?.kind !== 'crate' || r.isle.day === 0) return
     const c = r.isle.crates.find((x) => x.key === key), text = c && CARRY_SAYS.waits(c.name)
-    if (text && once(`waits:${key}`, null, while_(text, () => r.isle.crates.some((x) => x.key === key)), 8)) { ahead(text); leads = { text, go: () => hold({ kind: 'crate', key }) } }
+    if (text && once(`waits:${key}`, null, while_(text, () => r.isle.crates.some((x) => x.key === key)), 8)) { ahead(text); leads(text, () => hold({ kind: 'crate', key })) }
   }
   const warnRange = (id: number): void => {
     const g = readIsle(r.isle).areas.find((a) => a.area.id === active)?.ranges.find((q) => q.range.id === id)
@@ -1856,7 +1884,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const breed = createBreedGame(overlay, {
     wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),
-    isle: () => r.isle, active: () => active, hatches: (c) => monthNamed(r.isle.since + hatchesIn(r.tick, c)), buyM: (species) => animalPriceM(r.isle, species), act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads: (text, go) => { leads = { text, go } }, hush, sound,
+    isle: () => r.isle, active: () => active, hatches: (c) => monthNamed(r.isle.since + hatchesIn(r.tick, c)), buyM: (species) => animalPriceM(r.isle, species), act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads, hush, sound,
     hear: (species, genes, small) => void cues.push({ sound: 'animal.call', at: null, volume: small ? 0.2 : 0.28, by: species, cents: voiceCents(genes) + (small ? YOUNG_CENTS : 0) }),
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
     door() {
@@ -2790,7 +2818,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (opened_?.strong && !opened_.fence && areaOf(r.isle, there)?.site.pens.at(-1)?.name === opened_.name) {
       const pen = areaOf(r.isle, there)!.site.pens.at(-1)!, area = there, text = SAY.wantsFence(opened_.name, fenceM('electric'))
       // For as long as it is so, and once for each: it was said three times of one whose fence had been bought meanwhile (day-5, D214).
-      if (once(`fence:${opened_.name}`, null, () => (areaOf(r.isle, area)?.site.pens.find((p) => p.id === pen.id)?.fence === 'wire' ? text : null), 11)) leads = { text, go: () => find(area, pen.id) }
+      if (once(`fence:${opened_.name}`, null, () => (areaOf(r.isle, area)?.site.pens.find((p) => p.id === pen.id)?.fence === 'wire' ? text : null), 11)) leads(text, () => find(area, pen.id))
     } else if (opened_?.casts?.length) once('itsStatue', null, SAY.itsStatue(opened_.name), 9)
     // Of two that both move for each other the second follows at once, to be set down where the two breed.
     if ('then' in t && t.then === 'tower') { tab = 'build'; hold({ kind: 'tower' }) }
@@ -3481,14 +3509,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (led) {
       const { deed: d, name } = led, text = LED(name)
       say(d.area, text, 10, undefined, undefined, 'Head keeper')
-      leads = { text, go: () => find(d.area, d.pen) }
+      leads(text, () => find(d.area, d.pen))
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })
     }
     // R435: he took her the dinner nobody had brought her, and whoever looks after her finds the trolley empty. The line leads to her.
     const dined = !led && !line$ && !hushed && !r.escape && !control && !paused ? dinedLastNight(isle) : null
     if (dined) {
       say(dined.area, SEEN_TO, 9, undefined, undefined, dined.carer === null ? 'A keeper' : ROSTER[dined.carer] ?? 'A keeper')
-      leads = { text: SEEN_TO, go: () => find(dined.area, dined.pen) }
+      leads(SEEN_TO, () => find(dined.area, dined.pen))
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'dinner' } })
     }
     // R433: he fed the one that cried in the hatchery's hall, and the head nurse has found a bottle empty. The line leads to whoever had it.
@@ -3496,14 +3524,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (fed) {
       const { area, young } = fed
       say(area, AT_THE_BOTTLES, 9, undefined, undefined, 'Head nurse')
-      if (young !== null) leads = { text: AT_THE_BOTTLES, go: () => findYoung(area, young) }
+      if (young !== null) leads(AT_THE_BOTTLES, () => findYoung(area, young))
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'bottle' } })
     }
     // R434, 650: he met the one that somebody rode away on, and it is home. The line leads to it.
     const rode = !led && !dined && !fed && !line$ && !hushed && !r.escape && !control && !paused ? rodeHome(isle) : null
     if (rode) {
       say(rode.area, RODE, 10, undefined, undefined, 'Stable manager')
-      leads = { text: RODE, go: () => find(rode.area, rode.pen) }
+      leads(RODE, () => find(rode.area, rode.pen))
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'rode' } })
     }
     // R438: and when those have been said, or there is nothing of them, the one of his men who heard his coaster go.
@@ -3517,7 +3545,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tells) {
       const text = SEAT_TOLD[tells.what]
       say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'Head keeper')
-      leads = { text, go: () => { enter(tells.area); putDown(); tab = 'rides'; lines.now().open(tells.ride) } }
+      leads(text, () => { enter(tells.area); putDown(); tab = 'rides'; lines.now().open(tells.ride) })
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldSeat' } })
     }
     // Once, some days after that, while the hatch of the pen whose card is open shows on its ground: one of the men who came home with him (R429).
@@ -3563,7 +3591,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     unfilled = 0
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const model: UiModel = {
-      isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$ && threat?.wired.length && line$.text === threat.warns ? { ...line$, act: ((m) => ({ says: FENCE_BUYS(threat.wired.length, m), ...(m > isle.cashM ? { no: unpaid(m) } : {}) }))(fenceM('electric') * threat.wired.length) } : line$,
+      isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && { ...line$, goes: lineLeads(line$.text) !== null, ...(threat?.wired.length && line$.text === threat.warns ? { act: ((m) => ({ says: FENCE_BUYS(threat.wired.length, m), ...(m > isle.cashM ? { no: unpaid(m) } : {}) }))(fenceM('electric') * threat.wired.length) } : {}) },
 
  watching: watch,
       tip: carried && !carried.at && pointer ? { held: around(pointer), clear: panelsNow(), lines: carried.at ? [] : [`<span class="bad">${PHOTO.not}</span>`], bad: !carried.at } : planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: [...panelsNow(), ...(planting.gold ?? []).flatMap((p) => { const at = toPage(p.x, p.z, 0, handOn); return at ? [{ left: at.x - 14, right: at.x + 14, top: at.y - 9, bottom: at.y + 9 }] : [] })], lines: planting.lines, bad: planting.bad } : null)
@@ -3669,7 +3697,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return null
   }
   /** The way from a line at the foot of the page to what it speaks of. */
-  let leads: { readonly text: string; readonly go: () => void } | null = null
   /** One new thing, in the words of whoever knows of it; false where that has been said. */
   const brings = (thing: Thing): boolean => {
     const { isle } = r

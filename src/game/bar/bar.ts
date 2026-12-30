@@ -524,6 +524,7 @@ function createPage(overlay: HTMLElement): BarPage {
     },
     post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
+    toMoney() { openBook('money') },
     putAway() { away = { book, sign, page }; openBook(null) },
     putBack() {
       if (away?.book) openBook(away.book)
