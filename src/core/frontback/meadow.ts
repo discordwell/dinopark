@@ -19,6 +19,7 @@ import { treesStanding } from './hides.ts'
 import { H, KIND, W, cellOf, isLane, isPath, penEnds, plotOnOffer, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPiece, type Turn } from './park.ts'
 import { JOIN, across, middleOf, spotsOf, sxOf, syOf } from './pieces.ts'
 import { stationsIn } from './rides.ts'
+import { penDoors, tunnelSquares } from './staffWay.ts'
 
 const STEP: Readonly<Record<keyof typeof JOIN, readonly [number, number]>> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }
 const SIDES = Object.keys(JOIN) as (keyof typeof JOIN)[]
@@ -157,6 +158,7 @@ export function laidByDay(park: FbPark, ride: readonly number[] = [], houses: re
   const offHis = (at: Vec2, asset: AssetName): boolean => own.every((d) => hypot2(d.x - at.x, d.z - at.z) >= d.r + walkRadius(asset))
   return {
     walk, joins: walk.map((c) => masks.get(c)!), lane: cells(isLane), doors: Array.from(park.laneParent, (p, c) => (p === -1 ? c : -1)).filter((c) => c >= 0) as SiteCell[],
+    tunnels: tunnelSquares(park, new Set(ride)), penDoors: penDoors(park),
     ride: ride.length > 1 ? rideLine(ride, true).map(([x, z]) => ({ x, z })) : [], growth: growthOf(park, ride), houses,
     trees: [
       ...park.terrain.flatMap((t, c) => (t === 'forest' && park.kind[c] === KIND.free ? treesStanding(park, c).map(({ x, z }) => ({ x, z })) : [])),

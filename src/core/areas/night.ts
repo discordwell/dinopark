@@ -22,7 +22,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { YAW, laidByDay, yardHouse } from '../frontback/meadow.ts'
-import { gatesByDay, onGround, parkStateOf } from '../frontback/night.ts'
+import { gatesByDay, parkStateOf } from '../frontback/night.ts'
 import { ownCoastersOf, ownCornersOf, ownParkOf } from '../frontback/ownPark.ts'
 import { isSolid, H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { newRisk } from '../park/newPark.ts'
@@ -158,17 +158,15 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
     const lives = r?.pack ?? r?.prey
     return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the field' }] : []
   })
-  return onGround({ ...area.site, cashM: 0, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) })
+  return { ...area.site, cashM: 0, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) }
 }
 
 export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState; /** The zone converted (core/convert), of which `state` has what has gone over to it. */ readonly zone: ConvertedPark }
 /** What of the island a night on one of its areas is cut from. */
 export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'> & Partial<Pick<Isle, 'lost' | 'day' | 'crates'>>
 export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
-  const own = areaOf(isle, heart)
-  if (!own) return null
-  // His tunnels as the staff paths they are by night till the horror level has them (frontback/night.ts onGround).
-  const site = onGround(own.site), area: Area = site === own.site ? own : { ...own, site }
+  const area = areaOf(isle, heart)
+  if (!area) return null
   const strays = straysOf(isle, area), out = new Set(strays.filter((s) => s.here).map((s) => s.pen as number))
   const laid = nightPark(area, emptyPens(area.site).filter((g) => out.has(g.id)).map((g) => g.empty.pen))
   const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }

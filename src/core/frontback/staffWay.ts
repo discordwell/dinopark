@@ -8,8 +8,9 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { TUNNELS } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
+import type { Overhead, PenDoor, TunnelSquare } from '../../contract/park.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { KIND, N, TURNS, cellOf, isLane, isPath, keepersAt, penEnds, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
+import { KIND, N, TURNS, cellOf, isLane, isPath, isSolid, keepersAt, penEnds, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
 import { across, laidOn, spotAt } from './pieces.ts'
 import { isBelow, mouthsOf } from './ways.ts'
 
@@ -72,6 +73,21 @@ export function underGlass(site: Pick<FbPark, 'kind' | 'terrain' | 'below'>): re
   const shows = (c: number): boolean => c >= 0 && isBelow(site, c) && ((site.kind[c] === KIND.free && site.terrain[c] !== 'forest') || site.kind[c] === KIND.lane)
   return Array.from(site.kind, (k, c) => (shows(c) || (isPath(k) && isBelow(site, c) && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) => shows(cellOf(xOf(c) + dx, yOf(c) + dy)))) ? c : -1)).filter((c) => c >= 0)
 }
+
+/** What lies over a square of tunnel. `under`: as `openToSky` has it. */
+export function overhead(park: Pick<FbPark, 'below' | 'kind' | 'decor' | 'owner' | 'pens'>, cell: number, under?: ReadonlySet<number>): Overhead {
+  const k = park.kind[cell]!
+  if (isPath(k)) return 'walk'
+  if (k === KIND.pen) return park.pens.some((p) => p.id === park.owner[cell]) ? 'pen' : 'field'
+  if (isSolid(k)) return 'house'
+  if (isLane(k)) return 'staff'
+  return openToSky(park, cell, under) ? 'sky' : 'garden'
+}
+/** The same of all his tunnels as the night is told of them. */
+export const tunnelSquares = (park: FbPark, under?: ReadonlySet<number>): readonly TunnelSquare[] =>
+  staffSquares(park).flatMap(({ cell, way, joins, door }) => (way === 'tunnel' ? [{ cell, joins, over: overhead(park, cell, under), ...(door === true ? { mouth: true as const } : {}) }] : []))
+/** And of the doors of his pens. */
+export const penDoors = (park: FbPark): readonly PenDoor[] => keepersDoors(park).map(({ pen, lies, side, at, on }) => ({ pen, lies, at, out: { x: 0 - TO[side][0], z: 0 - TO[side][1] }, on }))
 
 const kept = new WeakMap<FbPark, readonly StaffSquare[]>()
 /** Every square of the staff ways, the tunnels first, each kind in the order of the squares. */

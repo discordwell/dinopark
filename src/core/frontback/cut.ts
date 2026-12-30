@@ -19,7 +19,7 @@ import { supplyPark } from '../testing/cut.ts'
 import { seedOf } from '../ids.ts'
 import { groundsAtCut, outOf, type CutGround } from './grounds.ts'
 import { reading } from './hand.ts'
-import { onGround, parkStateOf } from './night.ts'
+import { parkStateOf } from './night.ts'
 import { H, W, buildingsOf, cheb, doorOf, doorSide, isLane, isPath, occupiedRoom, penEnds, sideOf, squareCells, type Attack, type FbPark, type PastBreakout, type Turn } from './park.ts'
 import { stepsFrom } from './ways.ts'
 
@@ -177,9 +177,8 @@ export interface CutPark {
   readonly attack: Attack | null
 }
 
-export function cutOf(given: FbPark): CutPark {
-  // Its stars and who is fed as he built it; the ways as the night has them.
-  const r = reading(given), park = onGround(given)
+export function cutOf(park: FbPark): CutPark {
+  const r = reading(park)
   const vc = park.buildings.find((b) => b.kind === 'visitorCenter')!
   const lab = park.buildings.find((b) => b.kind === 'lab')!
   const path: number[] = [], lane: number[] = []

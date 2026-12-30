@@ -17,7 +17,7 @@ import type { FbBuilding, FbPark, FbPen } from '../frontback/park.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { OwnCoaster, OwnCorners, OwnLine, OwnPark, OwnPiece, OwnTunnel } from '../../contract/ownPark.ts'
-import type { DayHouse, Growth, LaidByDay, ParkStand } from '../../contract/park.ts'
+import type { DayHouse, Growth, LaidByDay, ParkStand, PenDoor, TunnelSquare } from '../../contract/park.ts'
 
 // ---------------------------------------------------------------- step 1: what there is by day
 
@@ -37,9 +37,9 @@ export interface Day {
 }
 
 /** A staff way, by the square: below, under a thin slab, or a back area on the level ground. A zone may have both (the owner, 2026-12-29: "you *can* build an ordinary back area but dinosaurs are expensive so it's financial sense"). */
-export interface StaffSquare { readonly way: 'tunnel' | 'back'; /** A yard's door opens on it. */ readonly door?: true; /** It lets light, sound and a claw through. */ readonly grate?: true }
+export type StaffSquare = { readonly way: 'tunnel' } & Omit<TunnelSquare, 'cell'> | { readonly way: 'back'; /** A yard's door opens on it. */ readonly door?: true }
 /** A pen's keepers' door: a place of its own, in the pen or in the ground beside it. */
-export interface KeepersDoor { readonly pen: PenId; readonly lies: 'in the pen' | 'beside it'; /** The staff way it opens on. */ readonly on: DayId<'staff'> | null }
+export interface KeepersDoor extends Omit<PenDoor, 'at' | 'on'> { /** The staff way it opens on. */ readonly on: DayId<'staff'> | null }
 /** Of a square of his walk which way its paving goes on (contract/park.ts `LaidByDay.joins`), and what it wears of the pen beside it (R350). */
 export type WalkSquare = { readonly joins: number; readonly wears?: Omit<OwnCorners['walk'][number], 'cell'> }
 
