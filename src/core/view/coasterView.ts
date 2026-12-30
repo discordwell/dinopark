@@ -10,7 +10,7 @@ import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, stretchesOf, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type CoasterAction, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
-import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
+import { FIRST_UP, blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { stationNear, stationSpots } from '../frontback/lineAct.ts'
@@ -51,7 +51,7 @@ export interface CoasterHold {
   /** What is laid too fast gets a brake as it is laid (D380). */
   readonly brakes?: boolean
 }
-export const NO_COASTER: CoasterHold = { station: null, flip: false, before: [], after: [], wish: 6 }
+export const NO_COASTER: CoasterHold = { station: null, flip: false, before: [], after: [], wish: FIRST_UP }
 
 /** The park as the hand lays on it: with the new station on it and the path to its door. */
 export function groundOf(park: FbPark, hold: Pick<CoasterHold, 'station' | 'of'>): Stood | null {

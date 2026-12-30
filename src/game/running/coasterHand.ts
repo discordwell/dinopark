@@ -196,7 +196,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!inHand) return
     if (homing) goHome(false)
     inHand = homing = pulling = false
-    if (hold.of) { hold = aside?.hold ?? NO_COASTER; whole = aside?.whole ?? null; aside = null } else keep()
+    if (hold.of) { hold = aside?.hold ?? NO_COASTER; whole = aside?.whole ?? null; aside = null } else {
+      keep()
+      // A station with no track is no plan: "Keep editing, $8.4M" lay on his tray for good after the first click (2026-12-30).
+      if (hold.station && !hold.before.length && !hold.after.length && !whole) hold = { ...NO_COASTER, flip: hold.flip, wish: hold.wish }
+    }
     aimKey = ''
   }
   const putAway = (): void => {

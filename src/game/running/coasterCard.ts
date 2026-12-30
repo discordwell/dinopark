@@ -106,7 +106,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt="">${v.photo.says ? `<figcaption>${esc(v.photo.says)}</figcaption>` : ''}</figure>` : ''
   const does = v.build
     ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.does.takes ? `<p class="said cuts">${esc(v.build.does.takes)}</p>` : ''}${cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}${v.build.came ? `<p class="said cuts">${esc(v.build.came)}</p>` : ''}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
-    : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${!c ? '' : c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : `<button disabled>${esc(COASTER_CARD.open)}<span class="pr">&#10003;</span></button>`}</div>${c?.open !== undefined ? seatRow(v.seat) : ''}`
+    : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${!c ? '' : c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : `<b class="is-open">${esc(COASTER_CARD.open)} &#10003;</b>`}</div>${c?.open !== undefined ? seatRow(v.seat) : ''}`
   const hint = v.told && v.hint && c && !p ? `<div class="dim">${esc(COASTER_CARD.hint)}</div>` : ''
   let settings = ''
   if (c && v.told) {
@@ -127,6 +127,8 @@ const CSS = `
 .run-ride .run-photo figcaption{font:italic 600 12px/1.5 Georgia,serif;text-align:center;color:#123849}
 .run-ride .inks button:not(.ink){padding:2px 10px;font-size:13px}
 .run-ride button[data-action="lift"] + b{min-width:44px;text-align:center}
+/* That it is open is said, and is no button: two looked for the word and did not find it (d 35, d 90 of the fourth jobs, 2026-12-30). */
+.run-ride .do .is-open{flex:1;align-self:center;text-align:center;color:var(--b-good,#007b4f)}
 `
 export function createCoasterCard(overlay: HTMLElement, on: RideCardHandlers): RideCard<CoasterCardView> {
   const style = document.createElement('style')

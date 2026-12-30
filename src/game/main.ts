@@ -54,8 +54,7 @@ try {
   say('Dinopark needs WebGL: turn on hardware acceleration, or try another browser.')
   throw error
 }
-// After the WebGL check, so its sentence stays. A frame that throws stops the frame loop; without
-// this the player would look at a frozen picture.
+// After the WebGL check, so its sentence stays. A picture that throws is not drawn, and the next one is asked for all the same (tech/frames.ts); without this nobody would know why it stands still.
 window.addEventListener('error', (e) => {
   // A part did not arrive and the page is asked for again (index.html): that is what is said then.
   if (!isTheGames(e) || document.documentElement.dataset.again) return
