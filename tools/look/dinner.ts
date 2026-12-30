@@ -29,7 +29,7 @@ const { h } = its, yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x)
 const { up: _u, jeep: _j, feet: _f, ...you } = act.breach.player, { hurt: _h, ...whole } = act.breach
 const calm: BreachAct = { ...act, breach: { ...whole, opening: null, phase: 'crossing', armed: true, useHeld: false, actors: whole.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...you, inside: null, stance: 'walk', stoop: 0 } } }
 const left = dinnerNow(calm.breach, h), s = standsNow(h, left), side = { x: -s.dir.z, z: s.dir.x }
-const below = (along: number, off: number, pitch: number, to?: Vec2): BreachAct => { const at = add(add(s.at, scale(s.dir, along)), scale(side, off)); return { ...calm, breach: { ...calm.breach, player: { ...calm.breach.player, at, yaw: yawTo(at, to ?? s.at), pitch, underground: h.pen } } } }
+const below = (along: number, off: number, pitch: number, to?: Vec2): BreachAct => { const at = add(add(s.at, scale(s.dir, along)), scale(side, off)); return { ...calm, breach: { ...calm.breach, player: { ...calm.breach.player, at, yaw: yawTo(at, to ?? s.at), pitch, underground: h.id } } } }
 const goes = (from: BreachAct, seconds: number, how: (a: BreachAct) => Partial<FirstPersonInput>, till: (a: BreachAct) => boolean = () => false): BreachAct => {
   let a = from
   for (let i = 0; i < seconds * TICK_HZ && !till(a); i++) { const r = advanceBreach(a, { ...IDLE_INPUT, ...how(a) }); if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over'); a = r.state }
@@ -54,7 +54,7 @@ moments.set('rises', [looks(sent, lift, 0.1), 3.1])
 const eats = goes(sent, 80, () => ({}), (a) => (d(a)?.ate ?? 0) > 2)
 console.log(`it stood ${left.metres.toFixed(0)} m down the tunnel; she is at it ${((eats.breach.tick - sent.breach.tick) / TICK_HZ).toFixed(0)} s after the lever, ${distance(eats.breach.headline.at, lift).toFixed(1)} m off`)
 const zone = level.rooms!.indexOf(its.room), hatch = its.room.pens.indexOf(h), over = (a: BreachAct, at: Vec2, to: Vec2, pitch: number): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at, yaw: yawTo(at, to), pitch, underground: null, feet: groundAt(level, at) } } })
-moments.set('eats', [{ ...eats, breach: { ...eats.breach, rooms: { ...eats.breach.rooms!, peek: { zone, hatch, since: (eats.breach.tick - 30) as Tick } }, player: { ...eats.breach.player, at: h.at, yaw: yawTo(h.at, eats.breach.headline.at), pitch: 0.12, underground: h.pen } } }, 4])
+moments.set('eats', [{ ...eats, breach: { ...eats.breach, rooms: { ...eats.breach.rooms!, peek: { zone, hatch, since: (eats.breach.tick - 30) as Tick } }, player: { ...eats.breach.player, at: h.at, yaw: yawTo(h.at, eats.breach.headline.at), pitch: 0.12, underground: h.id } } }, 4])
 /** On a page that has just been opened she stands as she was modelled and turns to her place from there. */
 const TURNS = 4
 // From either side of her, square to the way she stands, to between her and it; and nearer, to it.

@@ -14,7 +14,7 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { withKind } from '../testing/isleWith.ts'
 import { boltsBehind } from './roomDoors.ts'
-import { tunnelLegs, walkBelow } from './roomPlace.ts'
+import { tunnelLegs, walkBelow, onFoot } from './roomPlace.ts'
 
 describe('the door he came by, once its sensor is out', () => {
   it.each([[8, 'landing', 0], [8, 'safari', 1], [8, 'stables', 2], [8, 'high', 3], [10, 'hatchery', 3], [10, 'stables', 1]] as const)('is no dead end: island %i, %s, his area %i', (seed, kind, nth) => {
@@ -29,15 +29,15 @@ describe('the door he came by, once its sensor is out', () => {
     const leads = room.ways.filter((h) => {
       const up = openNear(level, 'person', high(add(h.at, scale(forward(h.facing), ROOM.hatchBodyMetres + ROOM.upStepMetres / 2))), 2.5)
       if (up === null) return false
-      return isReached(level, onward, up, 1.2) || (isReached(level, reached(level, PERSON, up), high(h.gate.inside), 1.2) && isReached(level, onward, high(h.gate.outside), 1.2))
+      return isReached(level, onward, up, 1.2) || (isReached(level, reached(level, PERSON, up), high(h.gate.inside), 1.2) && isReached(level, onward, high(onFoot(h).outside), 1.2))
     })
     expect(leads).toHaveLength(room.ways.length)
     for (const came of room.ways) {
-      const bolted = boltsBehind(level, room, came.pen), left = leads.filter((h) => h.pen !== bolted)
-      expect(left.length, `come by ${came.pen}`).toBeGreaterThanOrEqual(bolted === undefined ? 1 : 2)
+      const bolted = boltsBehind(level, room, came.id), left = leads.filter((h) => h.id !== bolted)
+      expect(left.length, `come by ${came.id}`).toBeGreaterThanOrEqual(bolted === undefined ? 1 : 2)
       // R402: what hangs in an area's own way has no bolt.
       if (came.own !== undefined) expect(bolted).toBeUndefined()
-      else if (room.ways.length > 3) expect(bolted).toBe(came.pen)
+      else if (room.ways.length > 3) expect(bolted).toBe(came.id)
       if (room.ways.length <= 2) expect(bolted).toBeUndefined()
       // It holds, and the others do not.
       for (const h of room.ways) {
@@ -45,7 +45,7 @@ describe('the door he came by, once its sensor is out', () => {
         let p = sub(mouth, scale(into, 0.5))
         for (let k = 0; k < 60; k++) p = walkBelow(room, p, scale(into, 0.1), bolted)
         const through = (p.x - mouth.x) * into.x + (p.z - mouth.z) * into.z > 1
-        expect(through, `the door of ${h.pen}`).toBe(h.pen !== bolted)
+        expect(through, `the door of ${h.id}`).toBe(h.id !== bolted)
       }
     }
   }, 240_000)

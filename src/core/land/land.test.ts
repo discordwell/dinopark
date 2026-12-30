@@ -3,6 +3,7 @@
  * stand and what stops them, what is seen over the ground, that everywhere the night sends a player can be got to and out of
  * again, and that each zone's three ways across it can be walked and leave nobody long without something to get behind.
  */
+import { onFoot } from '../breach/roomPlace.ts'
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -120,7 +121,7 @@ it('whoever comes out by a keepers’ gate walks on from there, without going ba
   // A drop on his way is no wall: the steps of pen 8's court at island 7's stables come up on the bank of a keepers' road, and he goes on down into that.
   const left = (level: BreachLevel): string[] => {
     const reach = reachOf(level)
-    return level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole' && (reach.at(h.gate.outside) === null || reach.held.some((p) => distance(p, h.gate.outside) < 1))).map((h) => `pen ${h.pen}`)
+    return level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole' && (reach.at(onFoot(h).outside) === null || reach.held.some((p) => distance(p, onFoot(h).outside) < 1))).map((h) => `pen ${h.pen}`)
   }
   for (const { name, act } of nights) expect(left(act.level), name).toEqual([])
   // The walk's bridge stood over the steps of a court on two islands, and on a third a court had no room for steps: every zone with pens of these is asked, for whatever is bought by day moves such a place to another.
@@ -136,7 +137,7 @@ it('a keepers’ gate opens on level ground on all its width', () => {
   for (const { id } of isle.areas.filter((a) => a.id !== 'landing' && a.site.pens.length > 1)) {
     const { level } = legTo(isle, id)
     for (const h of level.rooms!.flatMap((r) => r.pens).filter((x) => x.fence === 'whole')) {
-      const out = scale(sub(h.gate.outside, h.gate.inside), 1 / distance(h.gate.outside, h.gate.inside))
+      const out = scale(sub(onFoot(h).outside, h.gate.inside), 1 / distance(onFoot(h).outside, h.gate.inside))
       for (const by of [-0.5, 0, 0.5]) for (const on of [0.4, 0.8, 1.2]) expect(Math.abs(groundAt(level, add(h.gate.at, add(scale(out, on), scale({ x: -out.z, z: out.x }, by))))), `${id}, pen ${h.pen}, ${by} m to a side`).toBeLessThan(0.45)
     }
   }

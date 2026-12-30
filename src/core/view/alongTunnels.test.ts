@@ -28,7 +28,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
           for (let m = 0; m <= long; m += 0.5) {
             const p = { x: a.x + ((b.x - a.x) * m) / Math.max(long, 1e-6), z: a.z + ((b.z - a.z) * m) / Math.max(long, 1e-6) }
             since = own.some((o) => distance(o, p) < 2) ? 0 : since + 0.5
-            expect(since / PLAYER.walk, `${park} pen ${h.pen}`).toBeLessThan(15)
+            expect(since / PLAYER.walk, `${park} pen ${h.id}`).toBeLessThan(15)
           }
         }
       })
@@ -38,7 +38,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
   it('a pen is named below as the map names it: at its door, on the board, on the way and at its ladder', () => {
     const { namesBelow } = breachScenery(level, act.park)
     for (const h of level.rooms!.flatMap((r) => r.ways)) {
-      expect(namesBelow!.filter((n) => n.pen === h.pen).length, `${park} pen ${h.pen}`).toBeGreaterThanOrEqual(3)
+      expect(namesBelow!.filter((n) => n.pen === h.id).length, `${park} pen ${h.id}`).toBeGreaterThanOrEqual(3)
     }
   })
 })

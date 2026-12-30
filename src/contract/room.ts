@@ -183,6 +183,8 @@ export interface PenNight {
   readonly gate: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
   /** It is the round door of a tunnel, inside the pen (land/place/below.ts). Absent: a gate in the fence. */
   readonly comesUp?: true
+  /** Of a pen with a round door, which has no gate in its fence for anybody on foot: the small door in the leaf of its big gate, by which he goes in to the animal (the arches of the yards are down). Absent: it is gone into by `gate`, or over a broken fence. */
+  readonly front?: { readonly at: Vec2; readonly facing: number; readonly inside: Vec2; readonly outside: Vec2 }
   /** A held pen's pair: its pack, the round it walks inside the fence (world points, walked in order) and the seconds of one round (09 rule 3). */
   readonly holder?: { readonly pack: PackId; readonly ring: readonly Vec2[]; readonly roundSeconds: number }
   /**
@@ -219,6 +221,8 @@ export interface RoomMove {
   readonly since: Tick
   readonly from: Vec2
   readonly to: Vec2
+  /** A gate: it is the small door in the pen's big one. */
+  readonly front?: true
   /** How high his feet are where it begins and where it ends. Absent: he is below, or the night has no heights. */
   readonly feet?: readonly [from: number, to: number]
   /** 540, down: the first time tonight (data/room.ts FIRST_DOWN). */
@@ -254,7 +258,8 @@ export type FirstTime = 'low' | 'hatch' | 'room' | 'eye' | 'roll'
 
 /** R354: something that happens in one of a hall's tunnels: which, how far along it from its door, whether he set out from the door (`out`) or from the ladder; when he came to it, and when it was over by him. */
 export interface TunnelThing {
-  readonly hatch: number
+  /** Which of the hall's ways. */
+  readonly way: number
   /** `stands`: nothing happens; one of the keepers' own things stands there (`piece`, keeper.along's number), each once in a night as well. */
   readonly what: Happens | 'stands'
   readonly piece?: number

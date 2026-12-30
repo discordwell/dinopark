@@ -139,7 +139,7 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
   const { tick, player } = input, trains = input.trains ?? []
   if (!trains.some((t) => t.moves) && !minds.some((m) => m.runs !== undefined)) return minds
   const say = (m: PairMind, a: Actor | undefined, what: Extract<BreachEvent, { kind: 'prowl' }>['what']): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
-  const penOf = (m: PairMind): Bounds | null => { const pen = roundOf(level, m)!.pen; return pen === undefined ? null : penGround(level, level.rooms![pen.zone]!.pens[pen.hatch]!) }
+  const penOf = (m: PairMind): Bounds | null => { const pen = roundOf(level, m)!.pen; return pen === undefined ? null : penGround(level, level.rooms![pen.zone]!.pens[pen.n]!) }
   const outOfReach = (m: PairMind): boolean => player.up !== undefined || pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
   /** It comes to where it last heard the train, stands there and looks round, and goes home. */
   const comesTo = (m: PairMind, lead: Actor, stays?: number): PairMind => {
@@ -219,7 +219,7 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
 
 /** One tick of one of a pair that goes with a train; `walk` takes it a step down a way (prowl.ts `down`). */
 export function runOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
-  const r = mind.runs!, round = roundOf(level, mind)!, pen = round.pen === undefined ? null : penGround(level, level.rooms![round.pen.zone]!.pens[round.pen.hatch]!)
+  const r = mind.runs!, round = roundOf(level, mind)!, pen = round.pen === undefined ? null : penGround(level, level.rooms![round.pen.zone]!.pens[round.pen.n]!)
   const inMode = (x: Actor, prowl: Prowling): Actor => ({ ...x, mode: 'prowl', timer: 0, prowl })
   const since = (does: Prowling['does']): Tick => (a.prowl?.does === does ? a.prowl.since : tick)
   const looks = (): Actor => inMode({ ...a, facing: turn(a.facing, yawOf(a.at, r.train)) }, { does: 'looks', since: since('looks'), stage: 3 })

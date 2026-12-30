@@ -140,9 +140,9 @@ describe('where nothing stops you', () => {
 describe("a hatch's block", () => {
   it('is walked round and not through', () => {
     for (const h of level.rooms!.flatMap((r) => r.pens)) {
-      const d = distance(h.at, h.gate.at)
-      const front = { x: (h.gate.at.x - h.at.x) / d, z: (h.gate.at.z - h.at.z) / d }
-      const of = (x: number, z: number): Vec2 => ({ x: h.at.x + front.x * z - front.z * x, z: h.at.z + front.z * z + front.x * x })
+      const d = distance(h.gate.inside, h.gate.at)
+      const front = { x: (h.gate.at.x - h.gate.inside.x) / d, z: (h.gate.at.z - h.gate.inside.z) / d }
+      const of = (x: number, z: number): Vec2 => ({ x: h.gate.inside.x + front.x * z - front.z * x, z: h.gate.inside.z + front.z * z + front.x * x })
       // Since 2026-12-24 he is led round its end (pastThings.ts), and no part of the way lies in it.
       const block = worldOf(level).set.colliders.filter((c) => c.blocksMove && /^hatch:.*block/.test(c.id)), [from, to] = [of(1.3, -3.2), of(1.3, 0.4)]
       let p: PlayerState = { ...act.breach.player, at: from, feet: groundAt(level, from), yaw: Math.atan2(from.x - to.x, from.z - to.z), underground: null, inside: null }, nearest = 9

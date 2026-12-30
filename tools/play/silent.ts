@@ -41,7 +41,7 @@ interface Stretch { readonly seconds: number; readonly at: number; readonly leg:
 function places({ level }: BreachAct): { readonly at: Vec2; readonly r: number }[] {
   const out = level.stations.map((s) => ({ at: cellCentreWorld(s.cell, level.cellWorldMetres), r: 4 }))
   for (const h of (level.houses?.houses ?? []) as readonly { at: Vec2; size?: Vec2 }[]) if (h.at !== undefined) out.push({ at: h.at, r: 10 })
-  for (const room of level.rooms ?? []) for (const h of room.pens) out.push({ at: h.at, r: 0 }, { at: h.gate.at, r: 0 })
+  for (const room of level.rooms ?? []) for (const h of room.pens) out.push({ at: h.gate.inside, r: 0 }, { at: h.gate.at, r: 0 })
   for (const d of level.lie ?? []) out.push({ at: d.at, r: -4 })
   for (const m of ((level.road as unknown as { marks?: readonly { at: Vec2 }[] })?.marks ?? [])) out.push({ at: m.at, r: 4 })
   return out

@@ -78,14 +78,14 @@ export function wayLit(level: Pick<BreachLevel, 'seed'>, b: Pick<BreachState, 'r
 export function pastTheNet(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'player' | 'rooms'>, key: string, all: readonly EntityView[]): readonly EntityView[] {
   const here = onTheWay(level, b.player)
   if (here?.way !== 'nets') return all
-  const own = `${key}:tunnel:${here.hatch}:`, door = `${key}:door:${here.hatch}`, hall = here.metres < NEAR_HALL || (b.rooms?.doors?.[here.hatch] ?? 0) > 0
+  const own = `${key}:tunnel:${here.n}:`, door = `${key}:door:${here.n}`, hall = here.metres < NEAR_HALL || (b.rooms?.doors?.[here.n] ?? 0) > 0
   return all.filter((e) => e.key.startsWith(own) || e.key === door || e.asset.startsWith('keeper.way.') || (hall && !e.key.startsWith(`${key}:tunnel:`)))
 }
 const NEAR_HALL = 5
 
 /** Which heap lies in the nest: the young of the large kind there is most of in the hall's pens. */
 function heapKind(level: Pick<BreachLevel, 'animals'>, room: ZoneRoom): number {
-  const kinds: readonly Grown[] = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'], count = kinds.map((k) => room.ways.filter((h) => { const s = level.animals.find((a) => a.pen === h.pen)?.species; return s !== undefined && YOUNG_OF[s] === k }).length)
+  const kinds: readonly Grown[] = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'], count = kinds.map((k) => room.ways.filter((h) => { const s = level.animals.find((a) => a.pen === h.id)?.species; return s !== undefined && YOUNG_OF[s] === k }).length)
   return Math.max(0, count.indexOf(Math.max(...count)))
 }
 const YOUNG_SCALE = [0.24, 0.23, 0.11, 0.33] as const, KINDS = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'] as const
@@ -187,8 +187,9 @@ const CARRIES = { to: 520, every: 9, sound: { feed: 'way.hoist', nest: 'way.broo
 /** 647: where the hoist over the feed's way hangs (HOIST), its foot on the barn's floor, and the way its front looks: up the aisle. Null: the way is another, or it opens in no barn. */
 export function hoistAt(level: BreachLevel): { readonly at: Vec3; readonly facing: number } | null {
   const own = ownWay(level)
-  if (own === null || own.way !== 'feed' || own.h.stall === undefined) return null
-  const { at, inside } = own.h.gate, far = Math.max(1e-6, distance(at, inside)), into = { x: (inside.x - at.x) / far, z: (inside.z - at.z) / far }
+  const stall = level.rooms?.flatMap((r) => r.pens).find((h) => h.stall !== undefined)
+  if (own === null || own.way !== 'feed' || stall === undefined) return null
+  const { at, inside } = stall.gate, far = Math.max(1e-6, distance(at, inside)), into = { x: (inside.x - at.x) / far, z: (inside.z - at.z) / far }
   const p = { x: at.x + into.x * HOIST.inward, z: at.z + into.z * HOIST.inward }
   return { at: v3(p.x, groundAt(level, p), p.z), facing: exact.atan2(-into.x, -into.z) }
 }

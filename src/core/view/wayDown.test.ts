@@ -2,6 +2,7 @@
  * 540 and 542 (playtest far-11, 2026-12-27, who mends lifts): "TOO SHORT: I wanted to look down that shaft with wet palms, and was at the bottom before I had looked"; the lid "went over in half a second and weighs
  * nothing; one hand does it".
  */
+import { onFoot } from '../breach/roomPlace.ts'
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { HallWay } from '../../contract/room.ts'
@@ -19,7 +20,7 @@ const [zone, i, h] = act.level.rooms!.flatMap((r, z) => r.ways.map((x, k): [numb
 /** At the hatch of an empty pen, its wheel turned and its lid ajar, every animal dead. */
 function atLid(): Played {
   const p = fromCheckpoint(act), { feet: _f, fell: _d, ...you } = p.act.breach.player
-  const alone = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: h.gate.outside, inside: null } } } }
+  const alone = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: onFoot(h).outside, inside: null } } } }
   let s = walkTo(walkTo(alone, h.gate.inside, { straight: true, seconds: 10 }), h.at, { straight: true, within: 2, seconds: 15 })
   for (let k = 0; k < 6 * TICK_HZ && s.act.breach.rooms!.zones[zone]!.ways[i]!.state !== 'ajar'; k++) s = tick(s, using(s))
   return tick(s, IDLE_INPUT)
@@ -43,7 +44,7 @@ describe('the way down a hatch', () => {
   it('the first time tonight: the lid, the rim, and three seconds hand under hand, his look his own; later as short as ever', () => {
     const at = atLid(), first = down(at), floor = first.eyes.at(-1)!, top = first.eyes[0]!
     const whole = FIRST_DOWN.lid + FIRST_DOWN.rim + FIRST_DOWN.ladder
-    expect(first.end.act.breach.player.underground).toBe(h.pen)
+    expect(first.end.act.breach.player.underground).toBe(h.id)
     expect(first.eyes.length / TICK_HZ).toBeCloseTo(whole, 0)
     // Between the rim and the floor.
     const ladder = first.eyes.slice(Math.round((FIRST_DOWN.lid + FIRST_DOWN.rim) * TICK_HZ))

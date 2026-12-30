@@ -62,7 +62,7 @@ describe('the rooms in the frame', () => {
 
   it('below, wherever you can stand in a tunnel a piece of it stands round you', () => {
     // So nothing above ground shows (the hand's walk, 2026-12-20, frame 079).
-    const round = seen(placed(roomed, room.pens[out]!.at, true)).filter((e) => ([ART.tunnel, ART.corner, ART.shaft] as string[]).includes(e.asset))
+    const round = seen(placed(roomed, room.pens[out]!.gate.inside, true)).filter((e) => ([ART.tunnel, ART.corner, ART.shaft] as string[]).includes(e.asset))
     for (const h of room.pens) for (const [a, b] of tunnelLegs(h)) for (let t = 0; t <= 1; t += 0.01) {
       const p = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }
       expect(round.some((e) => {
@@ -90,31 +90,31 @@ describe('the rooms in the frame', () => {
 
   it("above ground the empty pen's gate stands bent; below, the eye is on the tunnel's floor, no rain falls, and each pane shows what stands over it", () => {
     const h = room.pens[out]!
-    const above = breachView(placed(roomed, h.at, false).act, [])
+    const above = breachView(placed(roomed, h.gate.inside, false).act, [])
     expect(above.room?.below).toBe(false)
     expect(above.entities.find((e) => e.key === `zone${zone}:room:wicket:${out}`)?.clip).toBe('bent')
-    expect(above.entities.find((e) => e.key === `zone${zone}:room:hatch:${out}`)?.at.y).toBeCloseTo(groundAt(level, h.at), 6)
-    const p = placed(roomed, h.at, true)
+    expect(above.entities.find((e) => e.key === `zone${zone}:room:hatch:${out}`)?.at.y).toBeCloseTo(groundAt(level, h.gate.inside), 6)
+    const p = placed(roomed, h.gate.inside, true)
     const below = breachView(p.act, [])
     expect(below.room?.below).toBe(true)
     expect(below.camera.at.y).toBeCloseTo(PLAYER.eyeHeight - ROOM.floorDepthMetres - depthUnder(level, room), 6)
     expect(below.rain).toBe(false)
     expect(below.entities.filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.pens.map(() => 1))
     const raptor = roomed.act.breach.actors.find((a) => a.kind === 'velociraptor')!
-    const watch: Played = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (a.id === raptor.id ? { ...a, mode: 'rest' as const, at: h.at } : a)) } } }
+    const watch: Played = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (a.id === raptor.id ? { ...a, mode: 'rest' as const, at: h.gate.inside } : a)) } } }
     expect(seen(watch).filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.pens.map((_, i) => (i === out ? 2 : 1)))
   })
 
   // Found by a fresh player (one-1, 479 to 482, 2026-12-23): going down, the view jumped outside, then to a slab in black with plants hanging in it.
   it('down a hatch you go over its rim and down its shaft, and up again by the shaft: your eye is never in the ground or the concrete', () => {
     const h = room.pens[out]!
-    const pen = groundAt(level, h.at)
+    const pen = groundAt(level, h.gate.inside)
     // The room under it lies as deep as its zone's: from the lid down, heights are the room's own.
     const over = (p: Played, below: boolean): number => breachView(p.act, []).camera.at.y - (below ? -depthUnder(level, room) : pen)
-    const off = (p: Played): number => Math.hypot(p.act.breach.player.at.x - h.at.x, p.act.breach.player.at.z - h.at.z)
+    const off = (p: Played): number => Math.hypot(p.act.breach.player.at.x - h.gate.inside.x, p.act.breach.player.at.z - h.gate.inside.z)
     for (const [side, ahead] of [[0, 2], [2, 0], [-1.6, 1], [2.3, -0.7]] as const) {
       const [s, c] = [Math.sin(h.facing), Math.cos(h.facing)]
-      const from = { x: h.at.x - s * ahead + c * side, z: h.at.z - c * ahead - s * side }
+      const from = { x: h.gate.inside.x - s * ahead + c * side, z: h.gate.inside.z - c * ahead - s * side }
       let p = tick(placed(roomed, from, false), using(placed(roomed, from, false)))
       for (let i = 0; i < 300 && p.act.breach.player.underground === null; i++) p = tick(p, using(p))
       expect(moveOf(p)?.kind, `from ${side}, ${ahead}`).toBe('down')
@@ -127,7 +127,7 @@ describe('the rooms in the frame', () => {
         // Lower than a hand over the rim's highest edge, you are inside it.
         if (eye < 1.45) expect(off(p), `eye ${eye.toFixed(2)}`).toBeLessThan(0.8)
         // Its hatch and the shaft under it are there to be seen the whole way, above ground and below.
-        expect(view.entities.some((e) => e.asset === ART.shaft && Math.hypot(e.at.x - h.at.x, e.at.z - h.at.z) < 0.01)).toBe(true)
+        expect(view.entities.some((e) => e.asset === ART.shaft && Math.hypot(e.at.x - h.gate.inside.x, e.at.z - h.gate.inside.z) < 0.01)).toBe(true)
         expect(view.entities.some((e) => e.key === `zone${zone}:room:hatch:${out}`)).toBe(true)
         p = tick(p, {})
       }
@@ -136,7 +136,7 @@ describe('the rooms in the frame', () => {
       // And up to look: along the tunnel's floor to the ladder, then up the shaft.
       const [a, b] = tunnelLegs(h).at(-1)!
       const d = Math.hypot(a.x - b.x, a.z - b.z)
-      p = placed(p, { x: h.at.x + ((a.x - b.x) / d) * 1.6, z: h.at.z + ((a.z - b.z) / d) * 1.6 }, true)
+      p = placed(p, { x: h.gate.inside.x + ((a.x - b.x) / d) * 1.6, z: h.gate.inside.z + ((a.z - b.z) / d) * 1.6 }, true)
       p = tick(p, { ...using(p), crouch: true })
       expect(moveOf(p)?.kind).toBe('peek')
       while (moveOf(p) !== undefined) {
@@ -153,7 +153,7 @@ describe('the rooms in the frame', () => {
     const h = room.pens[out]!
     const handOf = (p: Played) => breachView(p.act, []).hands!.reach
     // (The guard post's paper has gone down first: both hands were on it.)
-    let p = hold(placed(roomed, { x: h.at.x - Math.sin(h.facing) * 1.4, z: h.at.z - Math.cos(h.facing) * 1.4 }, false), 1.5)
+    let p = hold(placed(roomed, { x: h.gate.inside.x - Math.sin(h.facing) * 1.4, z: h.gate.inside.z - Math.cos(h.facing) * 1.4 }, false), 1.5)
     const facing = (q: Played, yaw: number): Played => ({ ...q, act: { ...q.act, breach: { ...q.act.breach, player: { ...q.act.breach.player, yaw } } } })
     // Looked away from, the wheel is nobody's.
     const away = facing(p, h.facing)

@@ -28,7 +28,7 @@ import { cellCentreWorld } from '../../src/core/ids.ts'
 import { railAt, railEnds } from '../../src/core/breach/rails.ts'
 import { isStair } from '../../src/core/land/stair.ts'
 import { TUBS } from '../../src/core/data/halls.ts'
-import { clearBelow, hallPoint } from '../../src/core/breach/roomPlace.ts'
+import { clearBelow, hallPoint, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { onHut } from '../../src/level/hutTurn.ts'
 import { tickOf } from '../../src/core/ids.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
@@ -86,7 +86,7 @@ async function stood(spec: string): Promise<BreachAct> {
   }
   // `lane`: outside the FARth keepers' gate of the area, his face SIDE degrees round from the wall over against it (433).
   if (when === 'lane') {
-    const h = level.rooms![0]!.pens[Number(far)]!, o = h.gate.outside, i = h.gate.inside, l = Math.hypot(o.x - i.x, o.z - i.z), a = (Number(side) * Math.PI) / 180, d = { x: (o.x - i.x) / l, z: (o.z - i.z) / l }
+    const h = level.rooms![0]!.pens[Number(far)]!, o = onFoot(h).outside, i = h.gate.inside, l = Math.hypot(o.x - i.x, o.z - i.z), a = (Number(side) * Math.PI) / 180, d = { x: (o.x - i.x) / l, z: (o.z - i.z) / l }
     return him(o, { x: o.x + d.x * Math.cos(a) - d.z * Math.sin(a), z: o.z + d.z * Math.cos(a) + d.x * Math.sin(a) }, groundAt(level, o) + 1.35)
   }
   // `young`: the hatchery's young one before its lamp burns (407), FAR metres before it: SIDE 0 he stands, 1 he has been down by it for six seconds, 2 for eighteen.

@@ -24,7 +24,7 @@ export function atTheLastRoom(given: BreachAct, zone?: number): BreachAct {
     relaysOn: b.relaysOn.map((on, id) => on || jobs.has(id as never)),
     rooms: { ...b.rooms, zones: b.rooms.zones.map((x, z) => ({ ...x, enteredAt: b.tick, ...(z === last ? {} : { lever: TERMINAL.seconds, thrownAt: b.tick }) })) },
     mapNight: { ...b.mapNight, lockdown: { at: 'town', tick: b.tick } },
-    player: { ...b.player, at: room.lever.at, yaw: room.lever.facing, pitch: 0, underground: room.ways[0]!.pen, inside: null },
+    player: { ...b.player, at: room.lever.at, yaw: room.lever.facing, pitch: 0, underground: room.ways[0]!.id, inside: null },
   }
   return { ...act, breach }
 }

@@ -37,7 +37,7 @@ function byIt(area: Kind, what: 'lamp' | 'roll' = 'lamp'): BreachAct {
   const act = laid.get(area)!, { level, breach: b } = act, zone = level.rooms!.length - 1, l = what === 'lamp' ? lampIn(level, zone)! : looseNow(level, b).find((r) => r.what === 'roll' && r.zone === zone)!
   const from = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: l.at.x + 0.9 * Math.sin((k * Math.PI) / 4), z: l.at.z + 0.9 * Math.cos((k * Math.PI) / 4) }))
   for (const at of from) {
-    const is: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(l.at.x - at.x), -(l.at.z - at.z)), pitch: -0.9, inside: null, underground: level.rooms![zone]!.ways[0]!.pen } } }
+    const is: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(l.at.x - at.x), -(l.at.z - at.z)), pitch: -0.9, inside: null, underground: level.rooms![zone]!.ways[0]!.id } } }
     const u = usableOf(level, is.breach)
     if (u?.kind === 'rounds' && u.rounds.id === l.id) return is
   }
@@ -77,13 +77,13 @@ describe('the hand lamp', () => {
     for (const h of room.ways) {
       // Where he stands as he is down (rooms.ts), and looks.
       const at = h.at, on = add(at, tunnelWay(h))
-      const down: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(on.x - at.x), -(on.z - at.z)), pitch: 0, inside: null, underground: h.pen } } }
+      const down: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(on.x - at.x), -(on.z - at.z)), pitch: 0, inside: null, underground: h.id } } }
       // In the picture from there, and his hand is out to it.
       const l = looseNow(level, b).filter((r) => r.what === 'lamp').reduce((p, q) => (distance(q.at, at) < distance(p.at, at) ? q : p))
-      expect(offLook(at, down.breach.player.yaw, l.at), `pen ${h.pen}`).toBeLessThan((40 * Math.PI) / 180)
-      expect(usableOf(level, down.breach), `pen ${h.pen}`).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
+      expect(offLook(at, down.breach.player.yaw, l.at), `pen ${h.id}`).toBeLessThan((40 * Math.PI) / 180)
+      expect(usableOf(level, down.breach), `pen ${h.id}`).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
       const took = step(down, { use: true })
-      expect(lampBurns(took.act.breach), `pen ${h.pen}`).toBe(true)
+      expect(lampBurns(took.act.breach), `pen ${h.id}`).toBe(true)
       expect(looseNow(level, took.act.breach).filter((r) => r.what === 'lamp')).toEqual([])
     }
   })
@@ -151,9 +151,9 @@ describe('the animals over the doors', () => {
       for (const h of level.rooms!.at(-1)!.ways) {
         // R402: an area's own way down has its own board over its end, and nobody's name.
         if (h.own !== undefined) continue
-        const whose = h.whose?.pen ?? h.pen, here = beasts.filter((s) => s.pen === whose)
+        const whose = h.whose?.pen ?? h.id, here = beasts.filter((s) => s.pen === whose)
         // Over its door, on the board, at the ladder, and on both walls of its tunnel.
-        expect(here.length, `${area} ${h.pen}`).toBeGreaterThanOrEqual(3)
+        expect(here.length, `${area} ${h.id}`).toBeGreaterThanOrEqual(3)
         expect(here.some((s) => s.animal!.lit === (h.hold !== 'out'))).toBe(true)
       }
       const at = beasts.map((s) => [s.at.x, s.at.y, s.at.z, s.facing].map((n) => n.toFixed(2)).join())

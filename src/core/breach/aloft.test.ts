@@ -14,7 +14,7 @@ import { thinkProwl } from './animals/prowl.ts'
 import { outAtTheGate } from './mapNight.ts'
 import { fromGateFrame } from './gateLeave.ts'
 import { movePlayer } from './player.ts'
-import { gateAt, hatchAt, inHeldPen } from './roomPlace.ts'
+import { gateAt, hatchAt, inHeldPen, onFoot } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { rackPoint } from './power.ts'
 
@@ -36,8 +36,8 @@ test('no hatch and no keepers’ gate is worked from the air', () => {
   const h = hatches.find((x) => x.fence === 'whole' && x.hold !== 'out')!
   expect(hatchAt(level, you(h.at))).not.toBeNull()
   expect(hatchAt(level, you(h.at, UP))).toBeNull()
-  expect(gateAt(level, you(h.gate.outside))).not.toBeNull()
-  expect(gateAt(level, you(h.gate.outside, UP))).toBeNull()
+  expect(gateAt(level, you(onFoot(h).outside))).not.toBeNull()
+  expect(gateAt(level, you(onFoot(h).outside, UP))).toBeNull()
 })
 
 test('nor a station’s locker', () => {
@@ -61,10 +61,10 @@ const input = (player: PlayerState, more: Partial<Parameters<typeof stepAnimals>
 })
 
 test('a large animal under him does not bite him, and one its jaws reach does', () => {
-  const big = b.actors.find((a) => a.pack === null && a.pen !== null && level.rooms!.some((r) => r.ways.some((h) => h.pen === a.pen && h.keeps !== undefined)))!
-  const pen = hatches.find((h) => h.pen === big.pen)!, at = add(big.at, { x: 1, z: 0 })
+  const big = b.actors.find((a) => a.pack === null && a.pen !== null && level.rooms!.some((r) => r.ways.some((h) => h.id === a.pen && h.keeps !== undefined)))!
+  const pen = hatches.find((h) => h.id === big.pen)!, at = add(big.at, { x: 1, z: 0 })
   const charging: Actor = { ...big, mode: 'charge', toldAt: b.tick, toldSeen: true } as Actor
-  const rooms = { ...b.rooms!, zones: b.rooms!.zones.map((z, i) => ({ ...z, risen: level.rooms![i]!.ways.map((h, k) => (h.pen === pen.pen ? b.tick : z.risen[k]!)) })) }
+  const rooms = { ...b.rooms!, zones: b.rooms!.zones.map((z, i) => ({ ...z, risen: level.rooms![i]!.ways.map((h, k) => (h.id === pen.id ? b.tick : z.risen[k]!)) })) }
   const run = (up: number): number => {
     let actors = b.actors.map((a) => (a.id === big.id ? charging : a)), attention = b.attention.map((a, i) => (b.actors[i]!.id === big.id ? { ...a, state: 'hostile' as const, seconds: 30, by: 'ground' as const, warned: 9 } : a)), bites = 0, headline = b.headline, prowl = b.prowl
     for (let t = 0; t < 240; t++) {

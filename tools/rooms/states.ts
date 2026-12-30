@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
-import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
 import type { Vec2 } from '../../src/core/geom/vec2.ts'
 import { fromCheckpoint } from '../../src/core/scripted/roomBot.ts'
 import { nightAtTheDoor } from '../play/night.ts'
@@ -42,17 +42,17 @@ const town = act.level.way!.town
 await keep('map', step(put(act, town.at, town.gate.at), 60))
 for (const [z, room] of rooms.entries()) {
   for (const [i, h] of room.pens.entries()) {
-    const out = { x: h.gate.outside.x - h.gate.at.x, z: h.gate.outside.z - h.gate.at.z }
+    const out = { x: onFoot(h).outside.x - h.gate.at.x, z: onFoot(h).outside.z - h.gate.at.z }
     const k = 12 / Math.hypot(out.x, out.z)
-    await keep(`gate-${z}.${i}`, step(put(act, { x: h.gate.at.x + out.x * k, z: h.gate.at.z + out.z * k }, h.at), 3))
-    await keep(`at-${z}.${i}`, step(put(act, { x: h.gate.at.x + out.x * 1.8, z: h.gate.at.z + out.z * 1.8 }, h.bed ?? h.at), 3))
-    await keep(`pen-${z}.${i}`, step(put(act, h.gate.inside, h.at), 2))
-    await keep(`wheel-${z}.${i}`, step(put(act, { x: h.at.x + (h.gate.at.x - h.at.x) * 0.3, z: h.at.z + (h.gate.at.z - h.at.z) * 0.3 }, h.at, null, -0.5), 2))
+    await keep(`gate-${z}.${i}`, step(put(act, { x: h.gate.at.x + out.x * k, z: h.gate.at.z + out.z * k }, h.gate.inside), 3))
+    await keep(`at-${z}.${i}`, step(put(act, { x: h.gate.at.x + out.x * 1.8, z: h.gate.at.z + out.z * 1.8 }, h.bed ?? h.gate.inside), 3))
+    await keep(`pen-${z}.${i}`, step(put(act, h.gate.inside, h.gate.inside), 2))
+    await keep(`wheel-${z}.${i}`, step(put(act, { x: h.gate.inside.x + (h.gate.at.x - h.gate.inside.x) * 0.3, z: h.gate.inside.z + (h.gate.at.z - h.gate.inside.z) * 0.3 }, h.gate.inside, null, -0.5), 2))
     const last = tunnelLegs(h)[tunnelLegs(h).length - 1]!
     const l = Math.max(1e-6, Math.hypot(last[0].x - last[1].x, last[0].z - last[1].z))
-    await keep(`ladder-${z}.${i}`, put(act, { x: h.at.x + ((last[0].x - h.at.x) * Math.min(3, l)) / l, z: h.at.z + ((last[0].z - h.at.z) * Math.min(3, l)) / l }, h.at, h.pen))
+    await keep(`ladder-${z}.${i}`, put(act, { x: h.gate.inside.x + ((last[0].x - h.gate.inside.x) * Math.min(3, l)) / l, z: h.gate.inside.z + ((last[0].z - h.gate.inside.z) * Math.min(3, l)) / l }, h.gate.inside, h.pen))
     await keep(`tunnel-${z}.${i}`, put(act, last[1], last[0], h.pen))
-    const under = put(act, h.at, h.gate.at, h.pen)
+    const under = put(act, h.gate.inside, h.gate.at, h.pen)
     await keep(`lid-${z}.${i}`, { ...under, breach: { ...under.breach, rooms: { ...under.breach.rooms!, peek: { zone: z, hatch: i, since: under.breach.tick } } } })
   }
   const wall = { x: room.lever.at.x - Math.sin(room.lever.facing) * 3, z: room.lever.at.z - Math.cos(room.lever.facing) * 3 }

@@ -53,7 +53,7 @@ function goes(from: BreachAct, seconds: number, how: (a: BreachAct, t: number) =
 /** Stood in it so many metres from the hall's door, to go toward the door; calm above unless `hunters`. */
 function stood(id: Kind, metres: number, hunters = false): BreachAct {
   const act = area(id), { h } = own(act), { at, dir } = alongTunnel(h, metres), b = act.breach
-  return { ...act, breach: { ...b, ...(hunters ? {} : { actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) }), player: { ...b.player, at, underground: h.pen, inside: null, pitch: 0, stance: 'walk', yaw: Math.atan2(dir.x, dir.z) } } }
+  return { ...act, breach: { ...b, ...(hunters ? {} : { actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) }), player: { ...b.player, at, underground: h.id, inside: null, pitch: 0, stance: 'walk', yaw: Math.atan2(dir.x, dir.z) } } }
 }
 /** Toward the hall, by the way as it turns. */
 function toHall(a: BreachAct, input: Partial<FirstPersonInput> = {}): Partial<FirstPersonInput> | null {
@@ -79,11 +79,11 @@ describe("an area's own way down (R402)", () => {
   }, 180_000)
 
   it.each(WAYS)('%s: one goes down it from the house by E alone, and up again', (id) => {
-    const act = area(id), { h, zone, hatch } = own(act), before = { x: h.at.x + Math.sin(0) * 0, z: h.at.z }, front = { x: -Math.sin(h.facing), z: -Math.cos(h.facing) }
+    const act = area(id), { h, zone, n } = own(act), before = { x: h.at.x + Math.sin(0) * 0, z: h.at.z }, front = { x: -Math.sin(h.facing), z: -Math.cos(h.facing) }
     const at = { x: before.x + front.x * 1.3, z: before.z + front.z * 1.3 }, b = act.breach
     const calm: BreachAct = { ...act, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: h.facing + Math.PI, pitch: -0.4, underground: null } } }
     const down = goes(calm, 20, (a) => (a.breach.player.underground !== null && a.breach.rooms!.move === undefined ? null : { use: a.breach.player.underground === null }))
-    expect(down.act.breach.player.underground).toBe(h.pen)
+    expect(down.act.breach.player.underground).toBe(h.id)
     expect(onTheWay(act.level, down.act.breach.player)).toMatchObject({ zone, hatch })
     const w = tunnelWay(h), faces: BreachAct = { ...down.act, breach: { ...down.act.breach, player: { ...down.act.breach.player, yaw: Math.atan2(w.x, w.z) } } }
     const up = goes(faces, 12, (a, t) => (a.breach.player.underground === null && a.breach.rooms!.move === undefined ? null : { use: t % 45 > 20 && t % 45 < 26 }))

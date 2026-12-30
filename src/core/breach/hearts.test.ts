@@ -107,9 +107,9 @@ describe('a heart by night', () => {
     const stall = level.rooms![0]!.pens.find((h) => h.stall !== undefined)!
     // The landing's cage is three steps across: from the wheel the gate is in reach too, and E went to it.
     const to = (from: Vec2, p: Vec2) => usableOf(level, { ...breach, player: { ...breach.player, at: from, yaw: yawTo(from, p), underground: null, inside: null } })?.kind
-    const at = lerp(stall.at, stall.gate.inside, 0.7)
+    const at = lerp(stall.gate.inside, stall.gate.inside, 0.7)
     expect(distance(at, stall.gate.at)).toBeLessThan(KEEPER_GATE.reachMetres)
-    expect(to(at, stall.at)).toBe('wheel')
+    expect(to(at, stall.gate.inside)).toBe('wheel')
     expect(to(at, stall.gate.at)).toBe('gate')
   })
 

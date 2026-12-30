@@ -2,6 +2,7 @@
  * His staff paths as the tunnels they are to be (the owner, 2026-12-29: "The staff paths are presumably tunnels and should be drawn in the day park as such!"), beside the two things the night has in their place: the open
  * trenches (land/place/lanes.ts) and the tunnels it makes up between a hall of its own and the hatches (breach/zones.ts). Numbers of one zone; tools/areas/nightGround.ts --things asks it, tools/areas/thingsTable.ts adds up.
  */
+import { onFoot } from '../../src/core/breach/roomPlace.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Area } from '../../src/core/areas/state.ts'
 import { zoneDay } from '../../src/core/areas/night.ts'
@@ -148,7 +149,7 @@ export function belowOf(area: Area, { level }: BreachAct): Below {
   overHis['a pen'] = ways.length * ROOM.hatchInsetMetres
   const hatches = (level.rooms ?? []).flatMap((r) => r.pens), inPens = hatches.filter((h) => h.stall === undefined), tunnels: number[] = []
   for (const h of hatches) {
-    const legs = h.bend === undefined ? [[h.mouth, h.at]] : [[h.mouth, h.bend], [h.bend, h.at]] as const
+    const legs = h.bend === undefined ? [[h.mouth, h.gate.inside]] : [[h.mouth, h.bend], [h.bend, h.gate.inside]] as const
     let long = 0
     for (const [a, b] of legs as readonly (readonly [Vec2, Vec2])[]) {
       const metres = distance(a, b), n = Math.max(1, Math.round(metres / 2))
@@ -171,7 +172,7 @@ export function belowOf(area: Area, { level }: BreachAct): Below {
   }
   const gate = level.way?.town.gate, spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) }), his = { goes: 0, goMetres: 0, goMetresIn: 0, goesIn: 0 }
   if (gate !== undefined) for (const h of inPens) {
-    const way = wayBetween(level, { ...PERSON, ways: true }, spot(addTo(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres))), spot(h.gate.outside))
+    const way = wayBetween(level, { ...PERSON, ways: true }, spot(addTo(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres))), spot(onFoot(h).outside))
     if (way === null) continue
     let within = 0
     way.at.forEach((b, i) => { const a = way.at[i - 1]; if (a === undefined) return; const long = distance(a, b), n = Math.max(1, Math.round(long)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; if (inTrench({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })) within += long / n } })

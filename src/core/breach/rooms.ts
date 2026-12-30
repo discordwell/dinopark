@@ -25,7 +25,7 @@ import { startRoom } from './room.ts'
 import { doneIn } from './hallAt.ts'
 import { swungIn } from './silences.ts'
 import { barredBy, doorsLeft, doorsMoved } from './roomDoors.ts'
-import { beforeDoor, clearBelow, holderOf, inTheRoom, keptPenOf, sillOf, stoodIn, tunnelWay, wayOf, zoneBelow, type PenAt } from './roomPlace.ts'
+import { beforeDoor, clearBelow, gateOf, holderOf, inTheRoom, keptPenOf, sillOf, stoodIn, tunnelWay, wayOf, zoneBelow, type PenAt } from './roomPlace.ts'
 import { triedAs } from './locked.ts'
 import { usableOf, type Usable, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
@@ -132,8 +132,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     const { feet: _feet, fell: _fell, ...was } = s.player
     s = { ...s, player: { ...was, ...player, ...(feet === undefined ? {} : { feet }) } }
   }
-  const start = (kind: RoomMove['kind'], zone: number, which: number, to: Vec2, feet?: RoomMove['feet']): void => {
-    n = { ...n, spent: true, move: { kind, zone, n: which, since: tick, from: s.player.at, to, ...(feet === undefined ? {} : { feet }) } }
+  const start = (kind: RoomMove['kind'], zone: number, which: number, to: Vec2, feet?: RoomMove['feet'], front?: true): void => {
+    n = { ...n, spent: true, move: { kind, zone, n: which, since: tick, from: s.player.at, to, ...(front === undefined ? {} : { front }), ...(feet === undefined ? {} : { feet }) } }
   }
 
   // ---- a move under way: it ends where it was going
@@ -153,7 +153,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
         go({ at: move.to, underground: null, inside: null, ...(feet === undefined ? {} : { feet }) })
         events.push({ kind: 'cameUp', way: move.n, at: way!.door.at })
       }
-      if (move.kind === 'gate') {
+      if (move.kind === 'gate' && move.front !== true) {
         const x: PenAt = { zone: move.zone, n: move.n, h: level.rooms[move.zone]!.pens[move.n]! }
         if (x.h.comesUp === true && distance(move.to, x.h.gate.inside) < 0.1) s = sprungOn(level, s, x, events)
       }
@@ -170,8 +170,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   const arch = works?.kind === 'arch' ? works : null, up = arch === null ? 0 : (n.arches?.[arch.n] ?? 0)
   if (pressed && works !== null && gate === null && (arch === null || up >= 1)) n = { ...n, spent: true }
   if (gate !== null) {
-    const { gate: g, comesUp } = gate.h, inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside), to = inside ? g.outside : g.inside, sill = sillOf(level, gate.h)
-    start('gate', gate.zone, gate.n, to, level.heights === undefined ? undefined : [feetOf(level, s.player), standsAt(level, to, comesUp === true ? sill : feetOf(level, s.player))])
+    const g = gateOf(gate), comesUp = gate.front === true ? undefined : gate.h.comesUp, inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside), to = inside ? g.outside : g.inside, sill = sillOf(level, gate.h)
+    start('gate', gate.zone, gate.n, to, level.heights === undefined ? undefined : [feetOf(level, s.player), standsAt(level, to, comesUp === true ? sill : feetOf(level, s.player))], gate.front)
     n = withZone(n, gate.zone, { gates: at(n.zones[gate.zone]!.gates, gate.n, tick), ...(comesUp === true && inside ? { cameBy: gate.n } : {}) })
     events.push({ kind: 'keeperGate', pen: gate.n, at: g.at, ...(comesUp === true ? { below: true as const } : {}) })
     acts.push({ what: 'gate', at: g.at })

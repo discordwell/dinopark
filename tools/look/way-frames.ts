@@ -6,6 +6,7 @@
 //   awake0 to awake2  before the nest of the three as they are up, 1.3 s apart; left1, left2  before the two nests that are left
 //   thing  three metres before a place where somebody sleeps or a board is gone, half awake; met: what goes wrong there (one that is up and beats at him, the heap and her tread, the head in the hole)
 //   --states only writes dist/look-states/way-AREA-AT.json, to be played from (tools/proof/hand.ts): `play` at its foot, everything alive; `gateplay` at the gate
+import { onFoot } from '../../src/core/breach/roomPlace.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -45,13 +46,13 @@ function stood(act: BreachAct, at: string): BreachAct {
     const on = alongTunnel(h, metres), to = outward ? add(on.at, on.dir) : add(on.at, scale(on.dir, -1))
     const night: WayNight = { stirs: spots.map(() => 0), woke: spots.map(() => null), was: metres, goes: -1, ...more }
     const { feet: _f, ...body } = b.player
-    return { ...act, breach: { ...b, actors: calm, player: { ...body, ...looks(on.at, to, pitch), underground: h.pen, stance: low ? 'crouch' : 'walk', ...(low ? { stoop: 1 } : {}) }, rooms: { ...b.rooms!, way: night } } }
+    return { ...act, breach: { ...b, actors: calm, player: { ...body, ...looks(on.at, to, pitch), underground: h.id, stance: low ? 'crouch' : 'walk', ...(low ? { stoop: 1 } : {}) }, rooms: { ...b.rooms!, way: night } } }
   }
   const front = forward(h.facing), signs = level.waySigns ?? [], gate = level.way!.town.gate, near = spots.at(-1)!, i = spots.length - 1
   switch (at) {
     case 'gate': case 'gateplay': return above(add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), signs[0]?.at ?? h.at)
     case 'board': { const s = signs[Math.min(1, signs.length - 1)]!; return above(add(s.at, { x: Math.sin(s.facing) * 9 + 1.5, z: Math.cos(s.facing) * 9 }), s.at, 0.06) }
-    case 'house': { const s = signs.at(-1)!; return above(add(s.at, { x: Math.sin(s.facing) * 5, z: Math.cos(s.facing) * 5 }), h.gate.outside, 0.03) }
+    case 'house': { const s = signs.at(-1)!; return above(add(s.at, { x: Math.sin(s.facing) * 5, z: Math.cos(s.facing) * 5 }), onFoot(h).outside, 0.03) }
     // 485: from ten metres, or from as far off as one still sees it that way: before it, then a quarter round and so on.
     case 'round0': case 'round1': case 'round2': case 'round3': {
       const dir = forward(h.facing + (Number(at.at(-1)) * Math.PI) / 2 + 0.35), over = (p: Vec2, y: number) => ({ x: p.x, z: p.z, y: groundAt(level, p) + y })
@@ -60,7 +61,7 @@ function stood(act: BreachAct, at: string): BreachAct {
       return above(add(h.at, scale(dir, far)), h.at, -0.06)
     }
     case 'mouth': return above(add(h.at, scale(front, 2.6)), h.at, -0.32)
-    case 'open': { const a = above(add(h.at, scale(front, 1.35)), h.at, -0.75), z = a.breach.rooms!.zones[own.zone]!; return { ...a, breach: { ...a.breach, rooms: { ...a.breach.rooms!, zones: a.breach.rooms!.zones.map((x, k) => (k !== own.zone ? x : { ...z, wheels: z.wheels.map((w, n) => (n === own.hatch ? ROOM.wheelSeconds : w)), hatches: z.pens.map((q, n) => (n === own.hatch ? { state: 'ajar' as const, since: ago(2) } : q)) })) } } } }
+    case 'open': { const a = above(add(h.at, scale(front, 1.35)), h.at, -0.75), z = a.breach.rooms!.zones[own.zone]!; return { ...a, breach: { ...a.breach, rooms: { ...a.breach.rooms!, zones: a.breach.rooms!.zones.map((x, k) => (k !== own.zone ? x : { ...z, wheels: z.wheels.map((w, n) => (n === own.n ? ROOM.wheelSeconds : w)), hatches: z.pens.map((q, n) => (n === own.n ? { state: 'ajar' as const, since: ago(2) } : q)) })) } } } }
     case 'foot': case 'play': return inside(long - 0.6)
     case 'well': return inside(long - 0.4, {}, false, true, 1.1)
     case 'along': return inside(long * 0.55)

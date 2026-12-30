@@ -6,6 +6,7 @@
  * A shut pen's fence, a house, a hut and the town's wall are never opened. Where one of those stands before a pen's keepers' gate, that gate is hung elsewhere along its fence: its place was chosen before the rest was laid, and
  * four things in a week had each come to stand before one (the gatehouse, a stile, a yard's wall, the great gate's own; 2026-12-28).
  */
+import { onFoot } from './roomPlace.ts'
 import type { LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -85,7 +86,7 @@ function fallenAt(level: BreachLevel, g: Ground, edges: readonly LandEdge[], c: 
   const back = add(head, scale(n, -1.2))
   const off = (p: Vec2): number => fromSegment([back.x, back.z], [foot.x, foot.z], p)
   const F = FALLEN.half + FALLEN.clear
-  if ((level.rooms ?? []).some((r) => off(r.mast.at) < F || r.pens.some((h) => [h.at, ...(h.stall === undefined && h.fence === 'whole' ? [h.gate.at] : [])].some((p) => off(p) < F)))) return null
+  if ((level.rooms ?? []).some((r) => off(r.mast.at) < F || r.pens.some((h) => [h.gate.inside, ...(h.stall === undefined && h.fence === 'whole' ? [h.gate.at] : [])].some((p) => off(p) < F)))) return null
   if (g.land.crossings.some((x) => [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: x.a.x + (x.b.x - x.a.x) * t, z: x.a.z + (x.b.z - x.a.z) * t })).some((p) => off(p) < x.half + FALLEN.half + 0.6))) return null
   // Nor on to what is not taken away: a hut, a deck's legs, a wreck.
   const span = { min: { x: Math.min(back.x, foot.x) - F, z: Math.min(back.z, foot.z) - F }, max: { x: Math.max(back.x, foot.x) + F, z: Math.max(back.z, foot.z) + F } }
@@ -166,7 +167,7 @@ function pensShut(level: BreachLevel, net: Net, lost: readonly Goal[], held: rea
 /** Those of these pens whose gate or hatch is shut off, or which one gets into, or into the ground before their gate, and not out of. */
 const shutOf = (of: readonly PenNight[], net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): PenNight[] => [
   ...lost.flatMap((g) => of.filter((h) => h.pen === g.pen)),
-  ...held.filter((h) => h.nodes.length > SLOT.nodes).flatMap(({ nodes, pen }) => of.find((h) => h.pen === pen) ?? of.find((h) => nodes.some((n) => distance(nodeCentre(net, n), h.gate.outside) < COURT)) ?? []),
+  ...held.filter((h) => h.nodes.length > SLOT.nodes).flatMap(({ nodes, pen }) => of.find((h) => h.pen === pen) ?? of.find((h) => nodes.some((n) => distance(nodeCentre(net, n), onFoot(h).outside) < COURT)) ?? []),
 ]
 /** The pens so shut whose keepers' gate may hang elsewhere: that of a house's own, or one laid by hand, may not. */
 const gatesBarred = (level: BreachLevel, net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): PenNight[] =>

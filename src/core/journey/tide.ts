@@ -3,6 +3,7 @@
  * and the place one of them stands; on the road to the town their trails along it, till they leave it a little before the town, and what they left lying. What of it is there before the last sensor is out (the wire) has its body
  * from the first; the rest is seen from then on (breach/tide.ts). Pure, from the level alone.
  */
+import { onFoot } from '../breach/roomPlace.ts'
 import type { PrintOf, TideLevel } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
@@ -127,7 +128,7 @@ export function withTide(given: BreachLevel): BreachLevel {
   if (way === undefined || room === undefined || given.land === undefined) return given
   const gate = way.town.gate.at, kinds = kindsOf(given), rng = createRng(given.seed).fork('tide'), T = TIDE.trails
   // From outside the keeper's gate of each pen; what lies within it is that pen's own.
-  const ways = room.pens.map((h) => { const out = walked(given, h.gate.outside, way.town.at); return out.length > 1 ? out : walked(given, h.at, way.town.at) })
+  const ways = room.pens.map((h) => { const out = walked(given, onFoot(h).outside, way.town.at); return out.length > 1 ? out : walked(given, h.gate.inside, way.town.at) })
   const { found, clears } = byTheGate(given, kinds, ways.filter((w) => w.length > 1)), level = without(given, clears), at: { readonly at: Vec2; readonly on: Vec2; readonly left: number }[] = []
   const put = (line: readonly Vec2[], s: number): void => {
     const q = pointAlong(line, s)

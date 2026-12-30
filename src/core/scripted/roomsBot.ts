@@ -7,16 +7,18 @@
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { PenHold, PenNight } from '../../contract/room.ts'
+import type { HallWay, PenHold, PenNight } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
-import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { bodyOf } from '../breach/player.ts'
-import { casingAt, gateAt, hatchAt, penOf, isUp, stairAt, terminalAt, keptPenOf, nearestOnSegment, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, penGround, stairAt, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
+import { floorBelow } from '../land/place/below.ts'
+import { below as inTunnelNow, spotOf } from '../ground/world.ts'
+import { onwardInTunnel, tunnelMetres } from '../ground/tunnelNet.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -30,14 +32,12 @@ export type WayIn = 'any' | PenHold | 'shot' | 'own' | 'pens'
 /** What it keeps of a zone between ticks (BotMind.rooms). */
 export interface RoomsMind {
   readonly zone: number
-  /** The hatch it goes in by, then the one it comes out of. */
-  readonly hatch: number
-  /** Out by `hatch`, not in. */
+  /** By which of the zone's ways in it goes (`waysInto`), then by which it comes out. */
+  readonly by: number
+  /** Out, not in. */
   readonly leaving?: true
-  /** Hatches it looked out of and went back down from, and until when it lets them be. */
-  readonly shunned: readonly { readonly hatch: number; readonly until: number }[]
-  /** How many lids it has looked out of and gone down from again, on its way out. */
-  readonly looks?: number
+  /** Ways in it was turned from, and until when it lets them be. */
+  readonly shunned: readonly { readonly by: number; readonly until: number }[]
   /** Stopped by something its way would have it walk through, it walks this heading until then, as a person steps back and round. */
   readonly round?: { readonly yaw: number; readonly until: number }
   /** Where something solid stopped it, and since when. */
@@ -47,7 +47,7 @@ export interface RoomsMind {
 /** Stopped this far by something solid, in one place for so long, it goes round for `seconds` (compact seed 3: 33 minutes between a table and a lamp post). */
 const ROUND = { stoppedMetres: 4, placeMetres: 4, afterSeconds: 30, seconds: 1.5 } as const
 
-const FRESH: RoomsMind = { zone: -1, hatch: -1, shunned: [] }
+const FRESH: RoomsMind = { zone: -1, by: -1, shunned: [] }
 const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 const turn = (from: number, to: number): number => {
   const d = (((to - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
@@ -89,59 +89,60 @@ function pastItsBody(level: BreachLevel, b: BreachState, h: PenNight, to: Vec2):
   return to
 }
 
-/** Whether a pen's walkers keep `metres` off its hatch for the next `seconds` of their round. */
+/** Whether a pen's walkers keep `metres` off its door for the next `seconds` of their round. */
 function clearFor(level: BreachLevel, b: BreachState, h: PenNight, metres: number, seconds: number): boolean {
   const keepers = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest')
   if (keepers.length === 0) return true
-  if (keepers.some((a) => distance(a.at, h.at) < metres || a.mode === 'search')) return false
+  if (keepers.some((a) => distance(a.at, h.gate.inside) < metres || a.mode === 'search')) return false
   const mind = b.prowl?.find((m) => m.pack === h.keeps?.pack)
   for (let s = 0; s <= seconds; s += 0.5) {
     const at = mind === undefined ? onRound(h, 0, (b.tick as number) + s * TICK_HZ).at : roundLater(level, mind, s)
     // A pair that is not on its round is about something.
-    if (at === null || distance(at, h.at) < metres) return false
+    if (at === null || distance(at, h.gate.inside) < metres) return false
   }
   return true
 }
 
-/** Seconds from a gate's outside to under the lid, and a little over: the gate, the walk in, the wheel, the lid. */
-const IN_SECONDS = 9
+/** Seconds from before a pen's gate across it to its round door, and a little over. */
+const IN_SECONDS = 12
 const WALKER_METRES = 21
 /** How long it lets a stall be whose pair it found up. */
 const STALL_UP_SECONDS = 240
 
-/** The hatch of a zone a player that goes in by `way` chooses from where it stands: one that way is, else the one that costs it least. */
+/** A way into a zone's hall from above: over a pen to its round door, or by a door of the hall that stands above ground; `at`: where one stands before going in. */
+interface Into { readonly pen?: PenNight; readonly n?: number; readonly way?: HallWay; readonly at: Vec2 }
+/** Those of a zone, its pens first. */
+function waysInto(level: BreachLevel, zone: number): readonly Into[] {
+  const room = level.rooms![zone]!, inTunnel = (w: HallWay): boolean => floorBelow(level.land?.below, w.door.before.x, w.door.before.z) !== undefined
+  // The hall's door in his tunnel is come to by the pens' round doors.
+  return [...(room.ways.some(inTunnel) ? room.pens.flatMap((pen, n): Into[] => (pen.comesUp === true ? [{ pen, n, at: pen.front?.outside ?? pen.gate.inside }] : [])) : []), ...room.ways.filter((w) => !inTunnel(w)).map((way): Into => ({ way, at: way.own === undefined ? way.door.before : (room.pens.find((h) => h.stall !== undefined)?.gate.outside ?? way.door.before) }))]
+}
+
+/** The way in of a zone a player that goes in by `way` chooses from where it stands: one that is so, else the one that costs it least. */
 function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, shunned: RoomsMind['shunned']): number {
-  const room = level.rooms![zone]!
-  const costs: Readonly<Record<PenHold, number>> = { out: 0, kept: 6, asleep: 18, feeding: 24, held: 30 }
-  const tick = b.tick as number
-  const of = room.pens.map((h, i) => {
-    const goal = h.fence === 'broken' ? h.at : h.gate.outside
-    const walk = costTo(level, b, b.player.at, goal, 1)
-    const asked = way === 'any' || (way === 'own' ? h.own !== undefined || !room.pens.some((x) => x.own !== undefined) : way === 'pens' ? h.own === undefined : h.hold === (way === 'shot' ? 'held' : way))
+  const costs: Readonly<Record<PenHold, number>> = { out: 0, kept: 6, asleep: 18, feeding: 24, held: 30 }, tick = b.tick as number, all = waysInto(level, zone), own = all.some((x) => x.way?.own !== undefined)
+  const of = all.map((x, i) => {
+    const walk = costTo(level, b, b.player.at, x.at, 1), its = x.way?.own !== undefined
+    const asked = way === 'any' || (way === 'own' ? its || !own : way === 'pens' ? !its : x.pen !== undefined && x.pen.hold === (way === 'shot' ? 'held' : way))
     // One it was turned from is not the one it asked for any more: at the stables' own way, whose sleeper had woken, it chose the same stall again each tick and stood there till the night was given up (islands 1002 and 1015, 2026-12-27).
-    const shuns = shunned.some((s) => s.hatch === i && s.until > tick)
-    return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + costs[h.hold] + (way !== 'any' && (!asked || shuns) ? 1000 : 0) + (shuns ? 500 : 0) + (way === 'pens' && !asked ? 1e5 : 0) }
+    const shuns = shunned.some((s) => s.by === i && s.until > tick)
+    return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + (x.pen === undefined ? 0 : costs[x.pen.hold]) + (way !== 'any' && (!asked || shuns) ? 1000 : 0) + (shuns ? 500 : 0) + (way === 'pens' && !asked ? 1e5 : 0) }
   })
-  return of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
+  return of.length === 0 ? -1 : of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }
 
-/** The hatch it leaves a room by: not one something waits at or that it has just looked out of; an open pen's first, then the nearest. */
-function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind): number {
-  const room = level.rooms![zone]!
-  const tick = b.tick as number
-  const of = room.pens.map((h, i) => {
-    const waits = b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, hatch: i }))
-    const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
-    return { i, cost: long + (waits ? 400 : 0) + (h.hold === 'out' || h.hold === 'kept' ? 0 : 60) + (mind.shunned.some((s) => s.hatch === i && s.until > tick) ? 800 : 0) + (b.rooms!.zones[zone]!.bolted === h.pen ? 1e6 : 0) }
-  })
-  return of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
+/** The place in his tunnels it makes for once it is out of the hall: an arch, whose bars it winds up, or a round door whose bolt has not gone home and where nothing waits; the nearest, a pen with somebody in it counted for farther. */
+function outBy(level: BreachLevel, b: BreachState, zone: number): { readonly at: Vec2; readonly use: Vec2 } | null {
+  const room = level.rooms![zone]!, dug = level.land!.below!, night = b.rooms!.zones[zone]!
+  const all = [
+    ...dug.mouths.map((m, n) => ({ at: add(m.at, scale(m.out, -1)), use: m.at, more: (b.rooms!.arches?.[n] ?? 0) >= 1 ? 0 : 12 })),
+    ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n ? [] : [{ at: h.gate.outside, use: h.gate.at, more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) ? 400 : 0) }])),
+  ].map((x) => ({ ...x, metres: tunnelMetres(level, b.player.at, x.at) + x.more })).filter((x) => x.metres < Infinity)
+  return all.length === 0 ? null : all.reduce((x, y) => (y.metres < x.metres ? y : x))
 }
 
-/** The next point below ground on the way from `at` to `goal`: a hatch's ladder, or the room's terminal (null). */
-const belowTo = (level: BreachLevel, zone: number, at: Vec2, goal: number | null): Vec2 => {
-  const room = level.rooms![zone]!
-  return onwardBelow(room, at, goal === null ? room.lever.at : room.pens[goal]!.at)
-}
+/** The next point below ground on the way from `at` to a place in the hall or the foot of one of its stairs. */
+const belowTo = (level: BreachLevel, zone: number, at: Vec2, goal: Vec2 | null): Vec2 => onwardBelow(level.rooms![zone]!, at, goal ?? level.rooms![zone]!.lever.at)
 
 /** The thing of this hall that has to be done before his hand can go behind its terminal (R354: the damper in the high land's), where he works it; null: nothing. */
 function firstBelow(level: BreachLevel, b: BreachState, zone: number): FirstPersonInput | null {
@@ -177,39 +178,33 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const by = liftStep(level, b, threatened)
     if (by !== null) return { mind, ...by }
   }
-  const below = penOf(level, b.player.underground)
+  const under = wayOf(level, b.player.underground)
   // ---- below ground
-  if (below !== null) {
-    const zone = below.zone
-    const signalled = rooms.zones[zone]!.thrownAt !== undefined
-    if (!signalled) {
-      if (rooms.peek !== undefined) return { mind, input: { ...IDLE_INPUT, crouch: true } }
+  if (under !== null) {
+    const zone = under.zone, room = level.rooms![zone]!
+    if (rooms.zones[zone]!.thrownAt === undefined) {
       const first = firstBelow(level, b, zone)
       if (first !== null) return { mind, input: first }
       // One press, and it goes on by itself.
       if (rooms.arm !== undefined) return { mind, input: IDLE_INPUT }
-      if (terminalAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: !b.useHeld, yawDelta: turn(b.player.yaw, yawTo(b.player.at, casingAt(level.rooms![zone]!))) } }
+      if (terminalAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: !b.useHeld, yawDelta: turn(b.player.yaw, yawTo(b.player.at, casingAt(room))) } }
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
-    if (mind.leaving !== true || mind.zone !== zone) { const { looks: _l, ...rest } = mind; mind = { ...rest, zone, hatch: exit(level, b, zone, mind), leaving: true } }
-    const h = level.rooms![zone]!.pens[mind.hatch]!
-    if (rooms.peek !== undefined) {
-      const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || waitsAt(b, a, { zone, hatch: mind.hatch }) || b.attention[a.id]?.state === 'hostile'))
-      const waiting = by.some((a) => waitsAt(b, a, { zone, hatch: mind.hatch }))
-      const free = by.length === 0 && (h.hold === 'out' || h.hold === 'kept' || clearFor(level, b, h, WALKER_METRES, 5))
-      const long = tick - (rooms.peek.since as number)
-      if (free && long > TICK_HZ) return { mind, input: press(b, null) }
-      // Something lies there, or nothing has cleared in a minute: down again, and another. After four of them a person goes, once none of them is at the lid (safari, seed 18: from one lid to the other and back for half an hour).
-      const looks = mind.looks ?? 0
-      if (looks >= 4 && long > 6 * TICK_HZ && by.every((a) => distance(a.at, h.at) > 6)) return { mind, input: press(b, null) }
-      if ((waiting && long > 3 * TICK_HZ) || long > 60 * TICK_HZ) {
-        mind = { zone, hatch: mind.hatch, shunned: [...mind.shunned.filter((s) => s.until > tick), { hatch: mind.hatch, until: tick + 45 * TICK_HZ }], leaving: true, looks: looks + 1 }
-        return { mind: { ...mind, hatch: exit(level, b, zone, mind) }, input: { ...IDLE_INPUT, crouch: true } }
-      }
-      return { mind, input: IDLE_INPUT }
-    }
-    if (distance(b.player.at, h.at) < 1.1) return { mind, input: press(b, stairAt(h)) }
-    return { mind, input: toward(b, belowTo(level, zone, b.player.at, mind.hatch)) }
+    // Up by the stair it came down, or the nearest.
+    const w = [...room.ways].sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]!
+    mind = { zone, by: -1, shunned: mind.shunned, leaving: true }
+    return { mind, input: distance(b.player.at, w.at) < 1.1 ? press(b, stairAt(w)) : toward(b, belowTo(level, zone, b.player.at, w.at)) }
+  }
+
+  // ---- in his tunnels: to the hall's door, or out by an arch or a round door
+  if (inTunnelNow(level, spotOf(level, b.player)) !== null) {
+    const at = (p: Vec2): FirstPersonInput => toward(b, onwardInTunnel(level, b.player.at, p)), zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), w = level.rooms![zone]!.ways.find((x) => floorBelow(level.land?.below, x.door.before.x, x.door.before.z) !== undefined)
+    if (aim !== null && w !== undefined && tunnelMetres(level, b.player.at, w.door.before) < Infinity) return { mind, input: distance(b.player.at, w.door.before) < 0.9 ? press(b, w.door.at) : at(w.door.before) }
+    const to = outBy(level, b, zone), n = archAt(level, b.player)
+    if (to === null) return { mind, input: null }
+    if (distance(b.player.at, to.at) > 0.9) return { mind, input: at(to.at) }
+    // The bars are wound by one hold, and then gone under by a press.
+    return { mind, input: n !== null && (rooms.arches?.[n] ?? 0) < 1 ? { ...IDLE_INPUT, use: true, ...facing(b, to.use) } : press(b, to.use) }
   }
 
   // ---- stopped by something solid for long, outside a pen or in one (the landing, seeds 7 and 14: the end of a drain's wall, a sleeper across its line)
@@ -227,57 +222,46 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     mind = rest
   }
 
-  // ---- in a pen: out of it if it is done here, down its hatch if it came for it
+  // ---- in a pen: down by its round door if it came for that, else out of it by its gate
   const pen = level.rooms!.flatMap((r, z) => r.pens.map((h, i) => ({ h, z, i }))).find(({ h }) => within(b.player.at, squareOf(level, h)))
-  const forIt = pen !== undefined && aim === pen.z && rooms.zones[pen.z]!.thrownAt === undefined
-  if (pen !== undefined && forIt) {
-    const { h } = pen
-    const quiet = h.hold === 'asleep' || h.hold === 'feeding'
-    // Behind its block is nothing but concrete (usable.ts): round to the front of it.
-    const front = forward(h.facing), over = sub(b.player.at, h.at), near = distance(b.player.at, h.at) <= ROOM.reachMetres - 0.4
-    if (near && over.x * front.x + over.z * front.z <= ROOM.hatchBlock.deepMetres / 2 - ROOM.hatchBlock.behindMetres) return { mind, input: walkIn(level, b, add(h.at, scale(front, 1.5)), { crouch: quiet && !threatened }) }
-    const x = hatchAt(level, b.player)
-    // The hatch in reach: down, whatever comes, if it is nearly open; else it fights.
-    if (near && x !== null) {
-      const left = ROOM.wheelSeconds - rooms.zones[pen.z]!.wheels[pen.i]!
-      if (!threatened || left < 1.2) return { mind, input: { ...IDLE_INPUT, ...facing(b, h.at), use: true, crouch: quiet && !threatened && !isUp(rooms, { zone: pen.z, hatch: pen.i }) } }
-      return { mind, input: null }
-    }
-    if (threatened && distance(b.player.at, h.at) > 9) return { mind, input: null }
-    return { mind, input: walkIn(level, b, pastItsBody(level, b, h, h.at), { crouch: quiet && !threatened }) }
+  const forIt = pen !== undefined && aim === pen.z && rooms.zones[pen.z]!.thrownAt === undefined, ownDoor = pen?.h.stall === undefined ? undefined : level.rooms![pen.z]!.ways.find((w) => w.own !== undefined)
+  if (pen !== undefined && forIt && (pen.h.comesUp === true || ownDoor !== undefined)) {
+    const { h } = pen, quiet = (h.hold === 'asleep' || h.hold === 'feeding') && !isUp(rooms, { zone: pen.z, n: pen.i }), door = ownDoor === undefined ? h.gate.inside : ownDoor.door.before, use = ownDoor === undefined ? h.gate.at : ownDoor.door.at
+    // At its door: in, whatever comes.
+    if (distance(b.player.at, door) < 1.2) return { mind, input: press(b, use) }
+    if (threatened && distance(b.player.at, door) > 9) return { mind, input: null }
+    return { mind, input: walkIn(level, b, pastItsBody(level, b, h, door), { crouch: quiet && !threatened }) }
   }
   // Out of a pen whose gate hangs open it goes on as it goes anywhere, by the gate or by whatever else leads out.
   if (pen !== undefined && pen.h.fence === 'whole' && pen.h.hold !== 'out') {
-    const g = pen.h.gate
+    const g = onFoot(pen.h)
     if (threatened && distance(b.player.at, g.inside) > 6) return { mind, input: null }
     if (gateAt(level, b.player) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b, g.at) }
     return { mind, input: walkIn(level, b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
   }
 
-  // ---- outside: choose the pen, walk to it, wait at its gate, go in
+  // ---- outside: choose the way in, walk to it, wait at its gate, go in
   if (aim === null) return { mind, input: null }
-  if (mind.zone !== aim || mind.leaving === true || mind.hatch < 0) mind = { zone: aim, hatch: choose(level, b, aim, way, mind.zone === aim ? mind.shunned : []), shunned: mind.zone === aim ? mind.shunned : [] }
-  const h = level.rooms![aim]!.pens[mind.hatch]!
-  if (h.fence === 'broken') return { mind, input: null, goal: { at: h.at, cell: cellOfWorld(h.at, level.cellWorldMetres)! } }
-  const g = h.gate
-  const goal = { at: g.outside, cell: cellOfWorld(g.outside, level.cellWorldMetres)! }
+  if (mind.zone !== aim || mind.leaving === true || mind.by < 0) mind = { zone: aim, by: choose(level, b, aim, way, mind.zone === aim ? mind.shunned : []), shunned: mind.zone === aim ? mind.shunned : [] }
+  const into = waysInto(level, aim)[mind.by]
+  if (into === undefined) return { mind, input: null }
+  const goal = { at: into.at, cell: cellOfWorld(into.at, level.cellWorldMetres)! }, h = into.pen ?? (into.way?.own === undefined ? undefined : level.rooms![aim]!.pens.find((x) => x.stall !== undefined))
+  // A door of the hall above ground: to it, and in.
+  if (h === undefined) return distance(b.player.at, into.at) > 1.1 || threatened ? { mind, input: null, goal } : { mind, input: press(b, into.way!.door.at) }
+  if (h.fence === 'broken' || (h.hold === 'out' && h.front === undefined && h.stall === undefined)) return { mind, input: null, goal: { at: h.gate.inside, cell: cellOfWorld(h.gate.inside, level.cellWorldMetres)! } }
+  const g = onFoot(h), n = level.rooms![aim]!.pens.indexOf(h)
   if (distance(b.player.at, g.outside) > 2.2 || threatened) return { mind, input: null, goal }
-  if (h.hold === 'out') return { mind, input: walkIn(level, b, h.at) }
   if (h.hold === 'held' && way === 'shot') {
     const standing = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest').sort((p, q) => distance(p.at, b.player.at) - distance(q.at, b.player.at))[0]
     if (standing !== undefined && b.rounds > 0) return distance(standing.at, b.player.at) < (standing.pack === null ? 32 : 24) ? { mind, input: null, goal, shoots: standing } : { mind, input: { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, standing.at)) } }
   }
-  const about = (h.hold === 'held' || isUp(rooms, { zone: aim, hatch: mind.hatch })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)
-  if (about && h.stall !== undefined && level.rooms![aim]!.pens.length > 1) {
-    // No place in a stall is that far from its hatch, so its pair up and about never leaves it clear: another of the zone's ways in
-    // (the cliffs, seed 6: half an hour crouched at a stall's gate).
-    const shunned = [...mind.shunned.filter((s) => s.until > (b.tick as number)), { hatch: mind.hatch, until: (b.tick as number) + STALL_UP_SECONDS * TICK_HZ }]
-    const hatch = choose(level, b, aim, way, shunned)
-    const next = level.rooms![aim]!.pens[hatch]!
-    const at = next.fence === 'broken' ? next.at : next.gate.outside
-    return { mind: { zone: aim, hatch, shunned }, input: null, goal: { at, cell: cellOfWorld(at, level.cellWorldMetres)! } }
+  const about = (h.hold === 'held' || isUp(rooms, { zone: aim, n })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)
+  if (about && waysInto(level, aim).length > 1 && (h.stall !== undefined || (b.player.stoppedMetres ?? 0) === 0 && mind.shunned.length < 6 && tick % (45 * TICK_HZ) === 0)) {
+    // No place in a stall is that far from its door, so its pair up and about never leaves it clear; and at a pen that does not clear one tries another: another of the zone's ways in (the cliffs, seed 6: half an hour crouched at a stall's gate).
+    const shunned = [...mind.shunned.filter((s) => s.until > tick), { by: mind.by, until: tick + STALL_UP_SECONDS * TICK_HZ }], by = choose(level, b, aim, way, shunned), at = waysInto(level, aim)[by]!.at
+    return { mind: { zone: aim, by, shunned }, input: null, goal: { at, cell: cellOfWorld(at, level.cellWorldMetres)! } }
   }
-  if (about) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.at)) } }
+  if (about) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.gate.inside)) } }
   if (gateAt(level, b.player) !== null) return { mind, input: press(b, g.at) }
   return { mind, input: toward(b, g.at) }
 }

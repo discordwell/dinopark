@@ -5,7 +5,6 @@
  * width open that never opened farther (two-1, 986 and 1586; two-3, 1543 to 1578; two-4, 1614 and 1629).
  */
 import type { GameEvent } from '../../contract/game.ts'
-import type { BreachLevel } from '../../contract/level.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { HallWay, RoomLevel } from '../../contract/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -23,24 +22,12 @@ export function fromDoor(h: HallWay, p: Vec2, deep = 0): number {
 }
 
 /**
- * R371, 2026-12-25 (playtest far-5: "the second time the same with nothing: dull"): the lock of the door he came by hangs on the wires he tears out, whose bolt goes
- * home for the night: he leaves by another, in a pen he has not seen. Never where that would leave him one way or none: a hall with so many others he can go up by keeps it. On the
- * journey alone. A pen its own tyrannosaurus is up and about in is not counted as a way.
- */
-export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel, came: PenId): PenId | undefined {
-  // R402: what hangs in an area's own way has no bolt.
-  if (room.ways.find((h) => h.pen === came)?.own !== undefined) return undefined
-  const others = room.ways.filter((h) => h.pen !== came && !(h.hold === 'held' && level.animals.find((a) => a.pen === h.pen)?.species === 'tyrannosaurus'))
-  return room.hall !== undefined && others.length >= ROOM_ART.door.waysLeft ? came : undefined
-}
-
-/**
  * 2026-12-26 (playtest far-7: a hall's doors go up by themselves as he walks by and clang shut after him: "startled me each time, then became noise; it robbed the place of some fear"): on the
  * journey a door does it once. Those he has opened stay up from then on, for the night, as he left them. The same list where none is new.
  */
 export function doorsLeft(room: RoomLevel, was: readonly number[] | undefined, bolted: PenId | undefined, now: DoorsNow | undefined): readonly number[] | undefined {
   if (room.hall === undefined) return undefined
-  const come = room.ways.flatMap((h, hatch) => (h.pen !== bolted && was?.includes(hatch) !== true && (now?.plates?.[hatch] ?? 0) >= 1 ? [hatch] : []))
+  const come = room.ways.flatMap((h, way) => (h.id !== bolted && was?.includes(way) !== true && (now?.plates?.[way] ?? 0) >= 1 ? [way] : []))
   return come.length === 0 ? was : [...(was ?? []), ...come]
 }
 
@@ -51,8 +38,8 @@ export interface DoorsAsked { readonly goes?: Vec2; readonly runs?: boolean; rea
 
 /** The pens whose doors he cannot go through as they stand: the one that is bolted, and every one with a plate that is not up far enough yet (ROOM_ART.door.plate). */
 export function barredBy(room: RoomLevel, now: DoorsNow | undefined, bolted: PenId | undefined, left: readonly number[] | undefined): ReadonlyMap<PenId, number> {
-  const up = (hatch: number): number => now?.doors?.[hatch] ?? (now?.doors === undefined && left?.includes(hatch) === true ? 1 : 0)
-  return new Map(room.ways.flatMap((h, hatch) => (h.pen === bolted ? [[h.pen, 0] as const] : h.own === undefined && up(hatch) < ROOM_ART.door.plate.through ? [[h.pen, (now?.plates?.[hatch] ?? 0) > 0 ? ROOM_ART.door.plate.stands : 0] as const] : [])))
+  const up = (way: number): number => now?.doors?.[way] ?? (now?.doors === undefined && left?.includes(way) === true ? 1 : 0)
+  return new Map(room.ways.flatMap((h, way) => (h.id === bolted ? [[h.id, 0] as const] : h.own === undefined && up(way) < ROOM_ART.door.plate.through ? [[h.id, (now?.plates?.[way] ?? 0) > 0 ? ROOM_ART.door.plate.stands : 0] as const] : [])))
 }
 
 /** Whether he is where his hand is on its plate, or is coming to it. */
@@ -86,26 +73,26 @@ function goesFor(h: HallWay, at: Vec2, goes: Vec2 | undefined): boolean {
  */
 export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, bolted, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
   const D = ROOM_ART.door, P = D.plate, plates: number[] = []
-  const doors = room.ways.map((h, hatch) => {
-    const stays = h.pen !== bolted && (h.pen === swung || left?.includes(hatch) === true)
-    const up = was?.doors?.[hatch] ?? (was?.doors === undefined && stays && h.pen !== swung ? 1 : 0)
-    const gap = fromDoor(h, at), had = was?.plates?.[hatch] ?? 0
+  const doors = room.ways.map((h, way) => {
+    const stays = h.id !== bolted && (h.id === swung || left?.includes(way) === true)
+    const up = was?.doors?.[way] ?? (was?.doors === undefined && stays && h.id !== swung ? 1 : 0)
+    const gap = fromDoor(h, at), had = was?.plates?.[way] ?? 0
     let turned = 1
     if (h.own === undefined && !stays && up === 0) {
       turned = had
-      if (h.pen !== bolted && atPlate(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && !goesFrom(h, at, goes)))) {
+      if (h.id !== bolted && atPlate(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && !goesFrom(h, at, goes)))) {
         turned = Math.min(1, had + dt / (runs === true ? P.runs : P.seconds))
         // Heard as it goes in, and once.
-        if (had === 0) events.push({ kind: 'doorPlate', hatch, at: h.mouth })
+        if (had === 0) events.push({ kind: 'doorPlate', way, at: h.mouth })
       }
     }
     const seconds = h.own === undefined ? P.lifts : D.seconds, means = goesFor(h, at, goes) || gap <= D.near
-    const now = h.pen !== bolted && turned >= 1 && (stays || (up > 0 ? gap < D.shuts : gap <= D.opens && (h.own === undefined || means))) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
-    if (up === 0 && now > 0) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
-    else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
+    const now = h.id !== bolted && turned >= 1 && (stays || (up > 0 ? gap < D.shuts : gap <= D.opens && (h.own === undefined || means))) ? Math.min(1, up + dt / seconds) : Math.max(0, up - dt / seconds)
+    if (up === 0 && now > 0) events.push({ kind: 'roomDoor', way, opens: true, at: h.mouth })
+    else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', way, opens: false, at: h.mouth })
     // His, that is: pushed by him, or gone up to while it stood open; what swings up in the dark is not (silences.ts), and comes down again.
-    const his = had >= 1 || left?.includes(hatch) === true || (h.pen !== swung && now > 0 && gap <= D.opens && (up === 0 || means))
-    plates.push(now === 0 && (up > 0 || h.pen === bolted) ? 0 : h.own === undefined && turned < 1 ? turned : his ? 1 : 0)
+    const his = had >= 1 || left?.includes(way) === true || (h.id !== swung && now > 0 && gap <= D.opens && (up === 0 || means))
+    plates.push(now === 0 && (up > 0 || h.id === bolted) ? 0 : h.own === undefined && turned < 1 ? turned : his ? 1 : 0)
     return now
   })
   return { doors, plates }

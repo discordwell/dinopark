@@ -6,7 +6,7 @@
 import type { BreachState, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
-import type { MetBelow, HallWay, RoomsNight, TunnelThing, HallWay, ZoneRoom } from '../../contract/room.ts'
+import type { HallWay, MetBelow, RoomsNight, TunnelThing, ZoneRoom } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { ANYWHERE, AREAS_OWN, HAPPENS, type Happens } from '../data/tunnelHappens.ts'
@@ -32,14 +32,14 @@ export function alongTunnel(h: HallWay, metres: number): { readonly at: Vec2; re
 }
 
 /** Which tunnel of the hall he is in and how far along it from its door; null in the hall itself. */
-export function inTunnel(room: ZoneRoom, p: Vec2): { readonly hatch: number; readonly metres: number } | null {
+export function inTunnel(room: ZoneRoom, p: Vec2): { readonly way: number; readonly metres: number } | null {
   if (inTheRoom(room, p)) return null
-  let best: { hatch: number; metres: number; off: number } | null = null
-  room.ways.forEach((h, hatch) => {
+  let best: { way: number; metres: number; off: number } | null = null
+  room.ways.forEach((h, way) => {
     let before = 0
     for (const [a, b] of tunnelLegs(h)) {
       const on = nearestOnSegment(p, a, b), off = distance(on, p)
-      if (best === null || off < best.off - 1e-6) best = { hatch, metres: before + distance(a, on), off }
+      if (best === null || off < best.off - 1e-6) best = { way, metres: before + distance(a, on), off }
       before += distance(a, b)
     }
   })
@@ -65,43 +65,43 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
   // Its door opens before he is in it: from then on he sees down it. It stays up as he goes on through the hall (roomDoors.ts doorsLeft), and so what stands in there stands till he is at another.
   const gaps = here !== null ? [] : room.ways.map((h, k) => ((rooms.doors?.[k] ?? 0) > 0 ? fromDoor(h, b.player.at) : Infinity)), least = Math.min(...gaps)
   const opening = least < ROOM_ART.door.shuts ? gaps.indexOf(least) : rooms.below?.looks === true && (gaps[rooms.below.at ?? -1] ?? Infinity) < Infinity ? rooms.below.at! : -1
-  const hatch = here?.hatch ?? (opening < 0 ? null : opening)
-  if (hatch === null && was.at === undefined) return b
+  const way = here?.way ?? (opening < 0 ? null : opening)
+  if (way === null && was.at === undefined) return b
   const { at: _at, looks: _looks, ...rest } = was, kept = { ...(was.rode === undefined ? {} : { rode: was.rode }), ...(was.pushes === undefined ? {} : { pushes: was.pushes }) }
   let below = was
   // He went by its door and no farther: what was laid there is still to come, there or elsewhere.
-  if (was.looks === true && hatch !== was.at) below = { ...rest, things: was.things.filter((t) => t.hatch !== was.at || t.since !== undefined) }
-  if (hatch === null) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
+  if (was.looks === true && way !== was.at) below = { ...rest, things: was.things.filter((t) => t.way !== was.at || t.since !== undefined) }
+  if (way === null) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
   // R402: an area's own way has what lives in it (wayIn.ts), and none of the keepers' tunnels' things.
-  if (room.ways[hatch]!.own !== undefined) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
-  if (was.at !== hatch) {
-    const h = room.ways[hatch]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], dealt = decks(level, room, below, things)
+  if (room.ways[way]!.own !== undefined) return { ...b, rooms: { ...rooms, below: { ...kept, met: below.met, stood: below.stood, things: below.things } } }
+  if (was.at !== way) {
+    const h = room.ways[way]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], dealt = decks(level, room, below, things)
     // R435: nothing else on wheels where her dinner stands, and nothing in its way.
     const dinner = hasDinner(level, room, h) ? leftAt(h) : null, cards = dinner === null ? dealt : { ...dealt, happens: dealt.happens.filter((w) => w !== 'cart') }
     // R377: with the last sensor out it is quiet down there, but for one thing.
     const last = room.silence === 'nobody' && rooms.zones[z!]!.thrownAt !== undefined
-    if (last && out && !below.met.includes('goes') && long >= HAPPENS.goes.least && !things.some((t) => t.what === 'goes')) things.push({ hatch, what: 'goes', metres: Math.max(HAPPENS.goes.from, long * HAPPENS.goes.share), out })
+    if (last && out && !below.met.includes('goes') && long >= HAPPENS.goes.least && !things.some((t) => t.what === 'goes')) things.push({ way, what: 'goes', metres: Math.max(HAPPENS.goes.from, long * HAPPENS.goes.share), out })
     const laidHere = things.filter((t) => t.what !== 'stands' && t.what !== cards.own && t.what !== 'over').length
     let may = Math.ceil((cards.happens.length + laidHere) / Math.max(1, areas)) - laidHere, lately: 'happens' | 'stands' = 'stands', own = last ? null : cards.own
     for (let m = HAPPENS.first as number; m <= long - HAPPENS.end; m += HAPPENS.every) {
       const metres = out ? m : long - m
-      if (things.some((t) => t.hatch === hatch && Math.abs(t.metres - metres) < 14) || (dinner !== null && Math.abs(dinner - metres) < 8)) continue
+      if (things.some((t) => t.way === way && Math.abs(t.metres - metres) < 14) || (dinner !== null && Math.abs(dinner - metres) < 8)) continue
       const happens: Happens | undefined = own ?? (!last && cards.happens.length > 0 && (cards.stands.length === 0 || (may > 0 && lately === 'stands')) ? cards.happens.shift() : undefined)
-      if (happens !== undefined) { if (own === null) may--; own = null; lately = 'happens'; things.push({ hatch, what: happens, metres, out }) }
-      else if (cards.stands.length > 0) { lately = 'stands'; things.push({ hatch, what: 'stands', piece: cards.stands.shift()!, metres, out }) }
+      if (happens !== undefined) { if (own === null) may--; own = null; lately = 'happens'; things.push({ way, what: happens, metres, out }) }
+      else if (cards.stands.length > 0) { lately = 'stands'; things.push({ way, what: 'stands', piece: cards.stands.shift()!, metres, out }) }
       else break
     }
-    below = { ...kept, met: below.met, stood: below.stood, things, at: hatch, ...(here === null ? { looks: true as const } : {}) }
-  } else if (here !== null && was.looks === true) below = { ...rest, at: hatch }
+    below = { ...kept, met: below.met, stood: below.stood, things, at: way, ...(here === null ? { looks: true as const } : {}) }
+  } else if (here !== null && was.looks === true) below = { ...rest, at: way }
   if (here !== null && rooms.move === undefined) {
     let { met, stood } = below
     const things = below.things.map((t): TunnelThing => {
-      if (t.hatch !== here.hatch) return t
+      if (t.way !== here.way) return t
       if (t.since === undefined) {
         // R384: carried by at nine metres a second he would have met them all and seen none: they are for one who walks. What goes over him goes over him either way.
         if (Math.abs(t.metres - here.metres) > HAPPENS.near[t.what] || (rooms.ride !== undefined && t.what !== 'goes' && t.what !== 'over')) return t
         if (t.what === 'stands') stood = [...stood, t.piece!]
-        else { events.push({ kind: 'tunnel', what: t.what, at: alongTunnel(room.ways[t.hatch]!, t.metres).at }); if (!met.includes(t.what)) met = [...met, t.what] }
+        else { events.push({ kind: 'tunnel', what: t.what, at: alongTunnel(room.ways[t.way]!, t.metres).at }); if (!met.includes(t.what)) met = [...met, t.what] }
         return { ...t, since: b.tick }
       }
       // The telephone rings until he answers it (phone.ts), or has been gone from it so long.
@@ -113,8 +113,8 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
 }
 
 /** What is going on in the tunnel he is in, or stands in it: with the seconds since he came to it, null while he has not. */
-export const thingsIn = (b: Pick<BreachState, 'rooms' | 'tick'>, hatch: number): readonly (TunnelThing & { readonly for: number | null })[] =>
-  (b.rooms?.below?.things ?? []).filter((t) => t.hatch === hatch).map((t) => ({ ...t, for: t.since === undefined ? null : (b.tick - t.since) / TICK_HZ }))
+export const thingsIn = (b: Pick<BreachState, 'rooms' | 'tick'>, way: number): readonly (TunnelThing & { readonly for: number | null })[] =>
+  (b.rooms?.below?.things ?? []).filter((t) => t.way === way).map((t) => ({ ...t, for: t.since === undefined ? null : (b.tick - t.since) / TICK_HZ }))
 
 /** R377: seconds since they began to go over the tunnel he is in, or null. */
 export function goesOver(b: Pick<BreachState, 'rooms' | 'tick'>): number | null {
@@ -130,9 +130,9 @@ export function cartAt(h: HallWay, t: TunnelThing & { readonly for: number | nul
 
 /** He goes round the barrow, by the side it leaves open (far-6, 852 to 854: he walked through it "as if it were air"). `was`: where he stood. */
 export function roundCart(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, was: Vec2, player: PlayerState): PlayerState {
-  const hatch = b.rooms?.below?.at
-  if (hatch === undefined || player.underground === null) return player
-  const h = level.rooms?.find((r) => r.ways.some((x) => x.pen === player.underground))?.ways[hatch], t = thingsIn(b, hatch).find((x) => x.what === 'cart' && x.for !== null)
+  const which = b.rooms?.below?.at
+  if (which === undefined || player.underground === null) return player
+  const h = level.rooms?.find((r) => r.ways.some((x) => x.id === player.underground))?.ways[which], t = thingsIn(b, which).find((x) => x.what === 'cart' && x.for !== null)
   if (h === undefined || t === undefined) return player
   const { at, way } = cartAt(h, t), side = { x: -way.z, z: way.x }, B = HAPPENS.barrow, r = PLAYER.radius, off = (p: Vec2): readonly [number, number] => { const d = sub(p, at); return [Math.abs(d.x * way.x + d.z * way.z), Math.abs(d.x * side.x + d.z * side.z)] }
   const into = (p: Vec2): boolean => { const [a, s] = off(p); return a < B.long + r && s < B.wide + r }

@@ -17,7 +17,7 @@ import { crossingAt, goesUp, openBrink } from '../../src/core/land/ground.ts'
 import { fitsAt, floorAt, roofAt, stopsAt, worldOf } from '../../src/core/ground/world.ts'
 import { netOf, nodeCentre, PERSON, reached } from '../../src/core/ground/ways.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
-import { clearBelow, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { clearBelow, tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
 import { openingPoint } from '../../src/core/breach/opening.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
@@ -281,7 +281,7 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
   const { land } = level
   const net = netOf(level)
   const on = (p: Vec2): Spot => ({ ...p, y: groundAt(level, p) })
-  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const))
+  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [on(onFoot(h).outside), on(h.gate.inside)] as const))
   // An area or a road he comes to by road is walked from where he comes in.
   const seen = reached(level, { ...PERSON, drops: true }, on(level.byRoad === true || level.road !== undefined ? act.breach.player.at : openingPoint(level, { u: 0, v: -4 })), gates)
   const { stills, scenery } = drawnStills(act)

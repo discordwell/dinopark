@@ -331,7 +331,7 @@ function penned(level: BreachLevel): ProwlRound[] {
     })
     return [{
       pack: keeps.pack, habit: h.hold === 'asleep' ? 'sleeps' : h.hold === 'feeding' ? 'feeds' : 'rounds', home: { ...keeps.at, y: groundAt(level, keeps.at) },
-      ring, metres: ringMetres(ring), places, pace: PEN_WAYS.pair.pace, pen: { zone, hatch },
+      ring, metres: ringMetres(ring), places, pace: PEN_WAYS.pair.pace, pen: { zone, n: hatch },
     }]
   }))
 }

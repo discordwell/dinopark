@@ -10,7 +10,6 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { HeartId, Kind } from '../core/data/areas.ts'
 import type { ZoneOn } from '../core/squares/zones.ts'
-import type { LidSight } from '../core/data/lids.ts'
 import type { Silence } from '../core/data/silences.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
@@ -121,8 +120,6 @@ export interface Journey {
   readonly below?: MetBelow
   /** R418: the cars he has had tonight, on the roads behind him. Absent: none. */
   readonly cars?: CarsHad
-  /** R418: what he has had from under a lid (RoomsNight.lids): each once tonight. */
-  readonly lids?: readonly LidSight[]
   /**
    * R434, 650 (playtest day-7, of the hall under the stables, where one trestle has no saddle and scrapes lead away from it: "somebody took that saddle in a hurry and rode. Nobody says a word of it"): the one of his that the grooms can
    * saddle on whose back that was. Its pen stands open tonight, and on one road of the night it is met, with nobody on it. `met`: he has. Absent: he has no such animal, or a night from before that.

@@ -1255,9 +1255,9 @@ const lettingBe = (a: Actor): boolean => {
 function standsAside(t: Tick, a: Actor, pen: PenNight): Actor {
   const { penned: _p, searchAt: _s, ...bare } = a, { half, wide } = trunkOf(a.kind)!, f = { x: -exact.sin(a.facing), z: -exact.cos(a.facing) }, gate = pen.gate.inside
   const body = [-half, 0, half].map((m) => ({ x: a.at.x + f.x * m, z: a.at.z + f.z * m }))
-  const free = body.every((p) => [t.player.at, pen.at].every((from) => distance(p, nearestOnSegment(p, from, gate)) >= wide + LETS_BE.clear))
+  const free = body.every((p) => [t.player.at, pen.gate.inside].every((from) => distance(p, nearestOnSegment(p, from, gate)) >= wide + LETS_BE.clear))
   // Not the corner farthest from the hatch: the gate may be in it.
-  const off = (p: Vec2): number => distance(p, nearestOnSegment(p, pen.at, gate)), far = pen.keeps!.ring.reduce((x, p) => (off(p) > off(x) ? p : x)), moved = free || distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
+  const off = (p: Vec2): number => distance(p, nearestOnSegment(p, pen.gate.inside, gate)), far = pen.keeps!.ring.reduce((x, p) => (off(p) > off(x) ? p : x)), moved = free || distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
   const stands = distance(moved.at, a.at) < 1e-3
   return { ...moved, mode: 'home', timer: 0, ...(stands ? { facing: yawTo(a.at, t.player.at) } : {}), penned: stands ? 'listens' : 'walks' }
 }

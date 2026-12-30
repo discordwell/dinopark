@@ -28,7 +28,7 @@ interface Night { b: BreachState; events: GameEvent[] }
 /** Him in a tunnel, `metres` from its door, looking at the ladder's end or (`to` -1) at the door's; with no sensor seen to yet, or the last of them, when nothing happens on a ride. */
 function night(h: HallWay, metres: number, to: 1 | -1 = 1, quiet = true): Night {
   const { at } = alongTunnel(h, metres), b = {
-    tick: tickOf(100), actors: [], player: { at, yaw: toward(at, alongTunnel(h, metres + to * 2).at), pitch: 0, stance: 'walk', sprintLeft: 6, underground: h.pen, inside: null, walkedMetres: 0, cooldown: 0 },
+    tick: tickOf(100), actors: [], player: { at, yaw: toward(at, alongTunnel(h, metres + to * 2).at), pitch: 0, stance: 'walk', sprintLeft: 6, underground: h.id, inside: null, walkedMetres: 0, cooldown: 0 },
     rooms: { zones: [{ wheels: [], hatches: [], lever: 0, gates: [], stirred: [], risen: [], ...(quiet ? { thrownAt: tickOf(1) } : {}) }] },
   } as unknown as BreachState
   return go({ b, events: [] }, {}, 1)
@@ -49,11 +49,11 @@ function go(n: Night, keys: Partial<FirstPersonInput>, ticks: number, press = fa
   return { b, events }
 }
 const secs = (s: number): number => Math.round(s * TICK_HZ)
-const car = (n: Night, h: HallWay): TrolleyNight => trolleyOf(n.b, h.pen)!
+const car = (n: Night, h: HallWay): TrolleyNight => trolleyOf(n.b, h.id)!
 const said = (n: Night): string[] => n.events.flatMap((e) => (e.kind === 'trolley' ? [e.what] : []))
 /** On its board, from the door. */
 const aboard = (h: HallWay, quiet = true): Night => go(night(h, 1.9, 1, quiet), {}, secs(T.onSeconds) + 2, true)
-const LAID: TrolleyNight = { pen: LONG.pen, metres: 200, pace: 0, way: 1, rolled: 0 }
+const LAID: TrolleyNight = { pen: LONG.id, metres: 200, pace: 0, way: 1, rolled: 0 }
 
 /** 441 (three players into the stop at full speed: "the striped board shows only 3 s before"). */
 it('before either end of the rails three boards count down to the stop, on ground where he can still brake, and none hangs in the turn', () => {
@@ -75,7 +75,7 @@ describe('R384: where the trolley stands', () => {
     expect(car(byDoor, LONG).metres).toBeLessThan(5)
     expect(car(byLadder, LONG)).toMatchObject({ way: -1 })
     expect(tunnelMetres(LONG) - car(byLadder, LONG).metres).toBeLessThan(6)
-    expect(trolleyOf(night(SHORT, 1).b, SHORT.pen)).toBeUndefined()
+    expect(trolleyOf(night(SHORT, 1).b, SHORT.id)).toBeUndefined()
     expect(trolleyAt(level, byDoor.b)?.does).toBe('takes')
   })
   it('left where it stood, it stands there when he comes again, by whichever end', () => {
@@ -153,7 +153,7 @@ describe('R384: how it goes', () => {
       const n = aboard(h), corner = 100, yaw0 = n.b.player.yaw
       let was = n.b.player.at, most = 0, slow = Infinity
       const over = go(n, { moveZ: 1 }, secs(22), false, (b) => {
-        const t = trolleyOf(b, h.pen)!
+        const t = trolleyOf(b, h.id)!
         most = Math.max(most, distance(b.player.at, was) / TICK_SECONDS)
         if (Math.abs(t.metres - corner) < 1) slow = Math.min(slow, t.pace)
         was = b.player.at

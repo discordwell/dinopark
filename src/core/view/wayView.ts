@@ -47,7 +47,7 @@ function hallOf(level: BreachLevel, ring: Pick<MapNight['rings'][number], 'job'>
 }
 const cellsOf = (level: BreachLevel) => (p: Vec2): { readonly x: number; readonly y: number } => ({ x: p.x / level.cellWorldMetres, y: p.z / level.cellWorldMetres })
 const onPaper = (level: BreachLevel, hall: HallMarks | undefined): Pick<MapNightView['rings'][number], 'hall'> =>
-  hall === undefined ? {} : { hall: { ...(hall.way === undefined ? {} : { way: hall.way }), hatches: hall.pens.map(cellsOf(level)) } }
+  hall === undefined ? {} : { hall: { ...(hall.way === undefined ? {} : { way: hall.way }), hatches: hall.hatches.map(cellsOf(level)) } }
 
 /**
  * Where a ring stands on the paper, site cells: at its sign (R194, R202; R203: the ring is centred on it), a job without
@@ -115,7 +115,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     // R438: a hut whose rack he has asked the paper for already is noted there by that.
     ...(night.sighted === undefined ? {} : { sighted: { hunters: night.sighted.hunters.map((h) => ({ x: h.at.x / m, y: h.at.z / m, large: h.large === true })), huts: night.sighted.huts.map((h) => ({ x: cellX(h.cell) + 0.5, y: cellY(h.cell) + 0.5, rounds: h.rounds && points === null, aid: h.aid })) } }),
     ...((struck) => (struck.length === 0 ? {} : { struck: struck.map(({ harm: h, at }) => {
-      const name = h.pen === undefined ? null : level.paper?.pens.find((p) => p.kind === 'pen' && p.id === h.pen)?.name ?? null
+      const name = h.pen === undefined ? null : level.paper?.hatches.find((p) => p.kind === 'pen' && p.id === h.pen)?.name ?? null
       return { what: h.what, a: { x: h.a.x / m, y: h.a.z / m }, b: { x: h.b.x / m, y: h.b.z / m }, since: (b.tick - at) / TICK_HZ, ...(name === null ? {} : { name }) }
     }) }))(struckHarm(level, night)),
     lesson,

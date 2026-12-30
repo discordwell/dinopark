@@ -1,16 +1,8 @@
 /**
- * Where a pen's hatch, its keepers' gate and its animal's bed stand by night, for the day to show (R429): asked of the night's own laying, on the area as it stands
- * or as it would with what is in his hand. A pen has none where the night digs no tunnel to it. Only an island whose night has been asks (frontSeat.ts `hasSeat`).
+ * Where a pen's hatch, its keepers' gate and its animal's bed stand by night, for the day to show (R429). Since 2026-12-30 the night has no hatches: one goes down by the round door of his own tunnel, which the day has itself
+ * (frontback/staffWay.ts). There is none to show till the page's own part of it is out (home/one-park, step 2, drawing).
  */
-import { kindOf } from '../data/areas.ts'
-import type { PenNight } from '../../contract/room.ts'
-import { hatchesUnder } from '../breach/oneNight.ts'
-import { penSquare } from '../breach/roomPlace.ts'
-import { bedIn } from '../breach/zones.ts'
-import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { NO_BRED } from './bred.ts'
-import { cutArea } from './night.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import type { GroundOf } from './relief.ts'
 import type { Isle } from './state.ts'
 
@@ -24,20 +16,7 @@ export interface PenWays {
   readonly bed: Vec2
 }
 
-/** An area with who of the island is out and gone: the pen one has left stands there by night too, and the keepers' hall lies among them all. */
+/** An area with who of the island is out and gone. */
 export interface HatchesOf extends GroundOf { readonly lost?: Isle['lost'] }
 
-export function pensIn({ seed, area, lost }: HatchesOf): readonly PenWays[] {
-  const cut = cutArea({ seed, areas: [area], bred: NO_BRED, ...(lost ? { lost } : {}) }, area.id)
-  if (!cut) return []
-  const { park, level } = cut.act, how = { halls: 1, hall: kindOf(area.id), late: 0 } as const, his = new Set(area.site.pens.map((p) => p.id))
-  const inPens = (all: readonly PenNight[]): readonly PenNight[] => all.filter((h) => h.stall === undefined && his.has(h.pen))
-  const night = hatchesUnder(cut.act, how), found = inPens(night), brought = new Set(night.flatMap((h) => (h.stall !== undefined && his.has(h.pen) ? [h.pen] : [])))
-  // One the night brings to a stall has a hatch in its own pen on any night that leaves it there, as the day does.
-  const home = brought.size > 0 ? inPens(hatchesUnder(cut.act, how, false)).filter((h) => brought.has(h.pen)) : []
-  return [...found, ...home].map(({ pen, at, gate, bed }): PenWays => ({
-    pen, hatch: at, gate: gate.at, out: scale(sub(gate.outside, gate.inside), 1 / distance(gate.outside, gate.inside)),
-    // One that breaks out by night leaves none; by day it has its own.
-    bed: bed ?? bedIn(penSquare(level.animals.find((a) => a.pen === pen)!.cells, M), at, gate.at, park.own?.tunnels?.find((t) => t.pen === pen)?.path),
-  }))
-}
+export const hatchesIn = (_: HatchesOf): readonly PenWays[] => []

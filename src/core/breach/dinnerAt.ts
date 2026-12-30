@@ -1,7 +1,7 @@
 /** R435, the places of her dinner (data/dinner.ts): whose there is, where it stands and rolls, its lift and the trap over that, and where his hand goes on it. Apart from its rules (dinner.ts), so that the hand (usable.ts) and the picture read it without them. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { DinnerNight, HallWay, HallWay, ZoneRoom } from '../../contract/room.ts'
+import type { DinnerNight, HallWay, ZoneRoom } from '../../contract/room.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { DINNER as D } from '../data/dinner.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -10,9 +10,12 @@ import { inTunnel, tunnelMetres } from './tunnelHappens.ts'
 
 const BODY = D.body, LIFT = D.lift
 
-/** Whether hers stands in this tunnel: in an area's own hall, the one of the large hunter that is out of the pen over it, and is about tonight. */
+/**
+ * Whether hers stands in this passage: in the one that leads to the pen of the large hunter that is out tonight. Since 2026-12-30 a hall's passages lead to no pen: it waits for his own tunnels, which do (land/place/below.ts), and stands nowhere
+ * till then.
+ */
 export function hasDinner(level: Pick<BreachLevel, 'bigOne'>, room: Pick<ZoneRoom, 'hall'>, h: HallWay): boolean {
-  return room.hall !== undefined && h.own === undefined && h.stall === undefined && h.hold === 'out' && level.bigOne?.pen === h.pen && level.bigOne.species === 'tyrannosaurus' && tunnelMetres(h) >= D.least
+  return room.hall !== undefined && h.own === undefined && level.bigOne?.pen === h.id && level.bigOne.species === 'tyrannosaurus' && tunnelMetres(h) >= D.least
 }
 /** The hatch of hers, and its room. */
 export function dinnerHatch(level: Pick<BreachLevel, 'bigOne' | 'rooms'>): { readonly room: ZoneRoom; readonly h: HallWay } | null {
@@ -44,7 +47,7 @@ export function leftAt(h: HallWay): number {
 }
 /** Its middle as it stands on the lift. */
 export const liftMetres = (h: HallWay): number => tunnelMetres(h) + LIFT.past
-export const dinnerNow = (b: Pick<BreachState, 'rooms'>, h: HallWay): DinnerNight => (b.rooms?.dinner?.pen === h.pen ? b.rooms.dinner : { pen: h.pen, metres: leftAt(h), pace: 0, rolled: 0 })
+export const dinnerNow = (b: Pick<BreachState, 'rooms'>, h: HallWay): DinnerNight => (b.rooms?.dinner?.pen === h.id ? b.rooms.dinner : { pen: h.id, metres: leftAt(h), pace: 0, rolled: 0 })
 
 const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k) }
 /** A place of the line it rolls on, `m` metres along the tunnel, it having rolled so far: from the wall out to its line, along that, and in the ladder's room over to the lift. */
@@ -78,7 +81,7 @@ export function inItsFrame(h: HallWay, d: Pick<DinnerNight, 'metres' | 'rolled'>
 
 /** What his hand finds of it from where he stands: its bar, from anywhere by it; the bar he has hold of; or, with it on the lift, the lever. Heights over the tunnel's floor. */
 export function dinnerAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): { readonly part: 'bar' | 'lever'; readonly held: boolean; readonly at: Vec3 } | null {
-  const room = zoneBelow(level, b.player), here = room === undefined || b.rooms === undefined ? null : inTunnel(room, b.player.at), h = here === null ? undefined : room!.ways[here.hatch]
+  const room = zoneBelow(level, b.player), here = room === undefined || b.rooms === undefined ? null : inTunnel(room, b.player.at), h = here === null ? undefined : room!.ways[here.way]
   if (here === null || h === undefined || !hasDinner(level, room!, h)) return null
   const d = dinnerNow(b, h), you = b.player.at
   if (d.sent !== undefined) return null

@@ -14,7 +14,7 @@ export function dressesOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): readon
   let all = known.get(level.rooms)
   if (all === undefined) {
     const worn: Dress[] = []
-    for (const room of level.rooms) worn.push(room.wears ?? (room.hall === 'landing' ? LANDING_DRESS : dressFor(room.ways.flatMap((h) => level.animals.find((a) => a.pen === h.pen)?.species ?? []), worn)))
+    for (const room of level.rooms) worn.push(room.wears ?? (room.hall === 'landing' ? LANDING_DRESS : dressFor(room.ways.flatMap((h) => level.animals.find((a) => a.pen === h.id)?.species ?? []), worn)))
     known.set(level.rooms, (all = worn))
   }
   return all

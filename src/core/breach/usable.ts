@@ -27,7 +27,7 @@ import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
-import { archAt, beforeDoor, casingAt, gateAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
+import { archAt, beforeDoor, casingAt, gateAt, gateOf, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
 import { dinnerAt } from './dinnerAt.ts'
@@ -213,7 +213,7 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     add({ kind: 'way', x, at: { x: at.x, y: above ? (beforeDoor(level, x.w) ?? 0) + ROOM_LOOK.gateKeyMetres : 0, z: at.z } }, ARM.half.gate, false)
   }
   const g = gateAt(level, b.player)
-  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: sillOf(level, g.h) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, ARM.half.gate, false)
+  if (g !== null) { const { at: p, outside } = gateOf(g); add({ kind: 'gate', x: g, at: { x: p.x, y: (g.h.comesUp === true && g.front !== true ? sillOf(level, g.h) : groundAt(level, outside)) + ROOM_LOOK.gateKeyMetres, z: p.z } }, ARM.half.gate, false) }
   const n = archAt(level, b.player)
   if (n !== null) {
     const m = level.land!.below!.mouths[n]!, up = (b.rooms.arches?.[n] ?? 0) >= 1
@@ -309,7 +309,7 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
  * R375: and with a dressing in his coat in the seat of a jeep before he turns the key, where he has just found one: whoever got in hurt pressed E for his arm and started the motor.
  */
 export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player' | 'rooms' | 'useHeld' | 'jeeps'>): boolean =>
-  b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined && b.rooms?.peek === undefined &&
+  b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined &&
   ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
 
 /** Which thing it is, for whoever asks whether E is still held at the same one: a hall's door and the stair behind it are one. */
@@ -392,7 +392,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: 2 * Math.PI + offLook(at, yaw, p) })
   }
   if (b.player.underground !== null) {
-    const zone = zoneOfPen(level, b.player.underground)
+    const zone = zoneOfWay(level, b.player.underground)
     for (const t of lockedOf(level)) if (t.zone !== undefined && t.zone === zone) locked(t)
     const bolted = zone === null ? undefined : boltedDoor(level, b, zone)
     if (bolted !== undefined) locked(bolted)

@@ -29,7 +29,7 @@ it('at the side of a jeep it is as near as that', () => {
   expect(roomAhead(level, stood(at, { x: 1, z: 0 }, { jeeps: [jeep] as unknown as NonNullable<BreachState['jeeps']> }))).toBeCloseTo(0.5, 1)
 })
 it('below ground it is never more than to the wall he stands at, and his hands are told of it', () => {
-  const zone = level.rooms![0]!, hatch = zone.ways[0]!, below = { ...breach.player, at: hatch.mouth, underground: hatch.pen as PenId }
+  const zone = level.rooms![0]!, hatch = zone.ways[0]!, below = { ...breach.player, at: hatch.mouth, underground: hatch.id as PenId }
   const rooms = Array.from({ length: 24 }, (_, i) => roomAhead(level, stood(hatch.mouth, { x: Math.sin((i * Math.PI) / 12), z: Math.cos((i * Math.PI) / 12) }, { player: { ...below, yaw: (i * Math.PI) / 12 } })))
   expect(Math.min(...rooms)).toBeLessThan(1.2)
   expect(Math.min(...rooms)).toBeGreaterThanOrEqual(PLAYER.radius)

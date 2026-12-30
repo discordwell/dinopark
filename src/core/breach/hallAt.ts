@@ -21,11 +21,11 @@ export const hallWorkOf = (level: Pick<BreachLevel, 'rooms'>, z: number): HallPl
 export const hallOwnOf = (room: Pick<ZoneRoom, 'hall' | 'plan'>): HallOwn | undefined => { const kind = hallKind(room); return hallOf(kind) === undefined ? undefined : OWN_OF[kind as HallId] }
 
 /** What is heard over a hall: its kind's; over a later zone's room, those of its pens that there are most of. Undefined: nobody (a keepers' room as every park has it). */
-export function overOf(level: Pick<BreachLevel, 'animals'>, room: Pick<ZoneRoom, 'hall' | 'plan' | 'hatches'>): HallOver | undefined {
+export function overOf(level: Pick<BreachLevel, 'animals'>, room: Pick<ZoneRoom, 'hall' | 'plan' | 'ways'>): HallOver | undefined {
   const plan = planOf(room)
   if (plan === undefined || plan.over !== undefined) return plan?.over
   const count = new Map<HallOver, number>()
-  for (const h of room.ways) { const s = level.animals.find((a) => a.pen === h.pen)?.species; if (s !== undefined) count.set(OVER_OF[s], (count.get(OVER_OF[s]) ?? 0) + 1) }
+  for (const h of room.ways) { const s = level.animals.find((a) => a.pen === h.id)?.species; if (s !== undefined) count.set(OVER_OF[s], (count.get(OVER_OF[s]) ?? 0) + 1) }
   return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0]
 }
 
@@ -72,10 +72,10 @@ export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | '
 }
 
 /** What the young one of the hatchery's hall is: the player's own (R433), else the kind there is most of over it. */
-export function youngBy(level: Pick<BreachLevel, 'animals' | 'yard'>, room: Pick<ZoneRoom, 'hatches'>): SpeciesId {
+export function youngBy(level: Pick<BreachLevel, 'animals' | 'yard'>, room: Pick<ZoneRoom, 'ways'>): SpeciesId {
   if (level.yard !== undefined) return level.yard.species
   const count = new Map<SpeciesId, number>()
-  for (const h of room.ways) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
+  for (const h of room.ways) { const s = level.animals.find((a) => a.pen === h.id)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
   return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
 }
 

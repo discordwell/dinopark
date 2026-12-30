@@ -266,7 +266,7 @@ export function onOwnSide(level: Partial<Pick<BreachLevel, 'own' | 'rooms'>>, pe
   const g = level.own?.glass?.find((x) => x.of.pen === pen)
   if (g === undefined) return p
   const h = level.rooms?.flatMap((r) => r.pens).find((x) => x.pen === pen)
-  return besideGlass(g.of.path, h?.at ?? p, p, S.off)
+  return besideGlass(g.of.path, h?.gate.inside ?? p, p, S.off)
 }
 
 /** What of the glass a tick changes: the animals' blows, his shot, what goes on breaking by itself; and that he has been in it. */

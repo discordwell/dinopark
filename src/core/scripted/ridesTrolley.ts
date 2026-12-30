@@ -16,7 +16,7 @@ const WORTH = 50, SPARE = 1.6
 
 export function ridesTrolley({ level, breach: b }: BreachAct): FirstPersonInput | null {
   const t = ridden(b), press = !b.useHeld
-  if (b.player.underground === null || b.rooms?.move !== undefined || b.rooms?.peek !== undefined) return null
+  if (b.player.underground === null || b.rooms?.move !== undefined) return null
   if (t !== undefined) {
     const [first, last] = railEnds(wayOf(level, t.pen)!.at), left = t.way > 0 ? last - t.metres : t.metres - first, stops = (t.pace * t.pace) / (2 * T.pace.brakes) + SPARE
     // What lies on the rails he sees by his lantern, and brakes for it.

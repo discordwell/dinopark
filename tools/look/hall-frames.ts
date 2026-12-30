@@ -63,7 +63,7 @@ function stood(act: BreachAct, at: string): BreachAct {
   if (what === 'foot') {
     // The ladder nearest to a walk of twenty seconds from the hall.
     const h = [...room.pens].sort((p, q) => Math.abs(tunnelMetres(p) - 60) - Math.abs(tunnelMetres(q) - 60))[0]!, w = tunnelWay(h)
-    return { ...act, breach: { ...b, player: { ...b.player, at: h.at, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-w.x, -w.z) } } }
+    return { ...act, breach: { ...b, player: { ...b.player, at: h.gate.inside, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-w.x, -w.z) } } }
   }
   if (what === 'tunnel') {
     const h = longest(act), hatch = room.pens.indexOf(h), [, thing, seconds] = at.split(':'), here = alongTunnel(h, TUNNEL_AT - 9)
@@ -81,8 +81,8 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   const h = (x: number, z: number): P => hallPoint(room, { x, z })
   if (name.includes('>')) { const [a, b] = name.split('>').map((s) => s.split(',').map(Number)) as [number[], number[]]; return look(h(a[0]!, a[1]!), h(b[0]!, b[1]!), a[2] ?? 1.68, b[2] ?? 1.4) }
   if (name.startsWith('along')) { const h = longest(act), a = alongTunnel(h, TUNNEL_AT - (name === 'along' ? 11 : 3.5)), t = alongTunnel(h, TUNNEL_AT); return look(a.at, name === 'along' ? alongTunnel(h, TUNNEL_AT + 6).at : { x: t.at.x + t.dir.z * 1.1, z: t.at.z - t.dir.x * 1.1 }, 1.68, 1.5) }
-  const near = [...room.pens].sort((a, b) => distance(a.at, a.mouth) - distance(b.at, b.mouth))[0]!
-  if (name === 'door') { const way = near.bend ?? near.at, d = distance(near.mouth, way), p = { x: near.mouth.x + ((near.mouth.x - way.x) / d) * 0.7, z: near.mouth.z + ((near.mouth.z - way.z) / d) * 0.7 }, m = inHallFrame(room, p); return look(p, h(m.x * 0.1, Math.min(half.long * 0.55, m.z + half.long * 0.8))) }
+  const near = [...room.pens].sort((a, b) => distance(a.gate.inside, a.mouth) - distance(b.gate.inside, b.mouth))[0]!
+  if (name === 'door') { const way = near.bend ?? near.gate.inside, d = distance(near.mouth, way), p = { x: near.mouth.x + ((near.mouth.x - way.x) / d) * 0.7, z: near.mouth.z + ((near.mouth.z - way.z) / d) * 0.7 }, m = inHallFrame(room, p); return look(p, h(m.x * 0.1, Math.min(half.long * 0.55, m.z + half.long * 0.8))) }
   if (name === 'ahead') return look(h(half.wide * 0.42, -half.long + 1.2), h(0, half.long), 1.68, 1.9)
   if (name === 'back') return look(h(-half.wide * 0.42, half.long - 3.2), h(half.wide * 0.2, -half.long), 1.68, 1.5)
   if (name === 'across') return look(h(half.wide - 1, 1), h(-half.wide, -1), 1.68, 1.5)
@@ -91,8 +91,8 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   if (name === 'clock') { const c = clockIn(room); return c === undefined ? null : look({ x: c.at.x + c.front.x * 3.6 + c.front.z * 1.1, z: c.at.z + c.front.z * 3.6 - c.front.x * 1.1 }, c.at, 1.68, 1.1) }
   if (name === 'over') return look(h(0, half.long * 0.3), h(0, -half.long * 0.2), 1.68, 6)
   if (name === 'thing') { const w = hallWorkOf(act.level, 0); if (w === undefined) return null; const { at, facing } = workPlace(room, w); return look({ x: at.x + Math.sin(facing) * 2.3 + Math.cos(facing) * 0.7, z: at.z + Math.cos(facing) * 2.3 - Math.sin(facing) * 0.7 }, at, 1.68, 1.5) }
-  if (name === 'foot-out') { const w = tunnelWay(near); return look(near.at, { x: near.at.x + w.x * 4, z: near.at.z + w.z * 4 }, 1.62, 1.5) }
-  if (name.startsWith('foot')) { const w = tunnelWay(near), back = name === 'foot' ? 6 : 0.4, side = name === 'foot' ? 0.3 : 1.4; return look({ x: near.at.x + w.x * back + w.z * side, z: near.at.z + w.z * back - w.x * side }, { x: near.at.x - w.x * 0.8, z: near.at.z - w.z * 0.8 }, 1.68, 1.9) }
+  if (name === 'foot-out') { const w = tunnelWay(near); return look(near.gate.inside, { x: near.gate.inside.x + w.x * 4, z: near.gate.inside.z + w.z * 4 }, 1.62, 1.5) }
+  if (name.startsWith('foot')) { const w = tunnelWay(near), back = name === 'foot' ? 6 : 0.4, side = name === 'foot' ? 0.3 : 1.4; return look({ x: near.gate.inside.x + w.x * back + w.z * side, z: near.gate.inside.z + w.z * back - w.x * side }, { x: near.gate.inside.x - w.x * 0.8, z: near.gate.inside.z - w.z * 0.8 }, 1.68, 1.9) }
   const f = name.startsWith('piece') ? furnitureOf(room).filter((x) => x.kind === 'own')[Number(name.slice(5))] : undefined
   return f === undefined ? null : look({ x: f.at.x + f.front.x * 3.4 + f.front.z * 0.8, z: f.at.z + f.front.z * 3.4 - f.front.x * 0.8 }, f.at, 1.68, 1.1)
 }

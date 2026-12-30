@@ -57,7 +57,7 @@ describe('a steel door below ground', () => {
       const goes = scale(outOf(h), -Math.sign(from)), leaf = (x: Below): number => Math.abs(beyond(h, x) - W.hub[1])
       for (let k = 0; k < 90 && (w.now?.doors?.[room.ways.indexOf(h)] ?? 0) < W.through; k++) {
         w = walks(room, w, goes, TICK_SECONDS)
-        if ((w.now?.plates?.[room.ways.indexOf(h)] ?? 0) > 0.2) expect(leaf(w), `pen ${h.pen} from ${from}`).toBeGreaterThan(W.stands - 0.12)
+        if ((w.now?.plates?.[room.ways.indexOf(h)] ?? 0) > 0.2) expect(leaf(w), `pen ${h.id} from ${from}`).toBeGreaterThan(W.stands - 0.12)
       }
       expect(leaf(w)).toBeLessThan(W.reach)
       expect(Math.abs((w.at.x - h.mouth.x) * outOf(h).z - (w.at.z - h.mouth.z) * outOf(h).x)).toBeLessThan(0.05)
@@ -107,14 +107,14 @@ describe('a steel door below ground', () => {
     expect(again.now!.doors![0]).toBe(1)
     expect(beyond(h!, again)).toBeLessThan(0)
     expect(again.events.filter((e) => 'hatch' in e && e.hatch === 0)).toEqual([])
-    const bolted = walks(onIsland, { ...again, at: by(h!, 3).at }, goes, 4, { bolted: h!.pen })
+    const bolted = walks(onIsland, { ...again, at: by(h!, 3).at }, goes, 4, { bolted: h!.id })
     expect(bolted.now!.doors![0]).toBe(0)
     expect(beyond(h!, bolted)).toBeLessThan(0)
   })
 
   // silences.ts: in the dark, as he pulls, one stands up with nobody at it; once it is light it is down again.
   it('that went up with nobody at it is none he left open: it comes down', () => {
-    const [h] = onIsland.ways, up = walks(onIsland, by(h!, 8), null, 2, { swung: h!.pen })
+    const [h] = onIsland.ways, up = walks(onIsland, by(h!, 8), null, 2, { swung: h!.id })
     expect(up.now!.doors![0]).toBe(1)
     expect(up.left ?? []).toEqual([])
     expect(walks(onIsland, up, null, 2).now!.doors![0]).toBe(0)

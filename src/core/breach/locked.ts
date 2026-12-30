@@ -9,6 +9,7 @@
  * - `radio`: on a station's bench: nobody.
  * - `aid`: a hut's first-aid box while you are whole and carry its like already: its lid, and nothing you need (else the hand takes the dressing: aid.ts).
  */
+import { sillOf } from './roomPlace.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -17,7 +18,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { DOOR_WHEEL } from '../data/look.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import * as exact from '../geom/exactMath.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, type Vec2, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { openingPoint } from './opening.ts'
@@ -71,12 +72,12 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
   return all
 }
 
-/** R371: the door of a hall whose bolt went home behind him (roomDoors.ts), from either side of it; it rattles as the treatment bay's does. */
+/** R371: the round door of a pen whose bolt went home behind him, from either side of it; it rattles as the treatment bay's does. */
 export function boltedDoor(level: BreachLevel, b: Pick<BreachState, 'rooms'>, zone: number): LockedThing | undefined {
-  const pen = b.rooms?.zones[zone]?.bolted, h = level.rooms?.[zone]?.ways.find((x) => x.pen === pen)
-  if (pen === undefined || h === undefined) return undefined
-  const [mouth, on] = tunnelLegs(h)[0]!, d = Math.max(1e-6, distance(mouth, on)), into = { x: (on.x - mouth.x) / d, z: (on.z - mouth.z) / d }
-  return { id: `bolt:${zone}`, what: 'bay', at: { x: mouth.x + into.x * ROOM_ART.door.deep, y: 1.24, z: mouth.z + into.z * ROOM_ART.door.deep }, along: { x: -into.z, z: into.x }, half: 0.4, zone }
+  const n = b.rooms?.zones[zone]?.shut, h = n === undefined ? undefined : level.rooms?.[zone]?.pens[n]
+  if (h === undefined) return undefined
+  const out = forward(h.gate.facing)
+  return { id: `bolt:${zone}`, what: 'bay', at: { x: h.gate.at.x, y: sillOf(level, h) + 1.24, z: h.gate.at.z }, along: { x: -out.z, z: out.x }, half: 0.4, zone }
 }
 
 /** Where your hand lies on it from where you stand. */

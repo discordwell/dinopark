@@ -2,6 +2,7 @@
  * Playtest far-5, 2026-12-24 (1650 to 1770): the stables' map had a keepers' hatch at the south-east corner of the second barn, and he looked for it there for two minutes
  * and twenty seconds. It lay in the barn's stall, twenty-six metres off. What the map draws is there and can be used, and what is there the map draws.
  */
+import { onFoot } from '../../core/breach/roomPlace.ts'
 import { describe, expect, it } from 'vitest'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { playIsle } from '../../core/areas/play.ts'
@@ -27,7 +28,7 @@ describe.each(HEARTS)('%s: the hatches on its map', (area) => {
   it('are the hatches there are, each once, and the way down to the hall is one he can use', () => {
     const order = (ps: readonly Vec2[]) => ps.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).sort(), marks = level.rooms!.map((r) => hallMarks(level, r)), way = WAY_OF[area]
     const lift = marks.filter((m) => m.way === 'cable')
-    expect(order(marks.flatMap((m) => [...m.pens, ...(m.way === 'cable' ? [] : [m.stair])]))).toEqual(order(hatches.map((h) => h.at)))
+    expect(order(marks.flatMap((m) => [...m.pens, ...(m.way === 'cable' ? [] : [m.stair])]))).toEqual(order(hatches.map((h) => h.gate.inside)))
     expect(marks.map((m) => m.way)).toEqual(marks.map(() => way))
     for (const m of lift) expect(level.own!.lines!.some((l) => l.stations.some((s) => distance(s.at, m.stair) < 0.01))).toBe(true)
   })
@@ -35,12 +36,12 @@ describe.each(HEARTS)('%s: the hatches on its map', (area) => {
   it('can each be walked up to, its gate opened and its wheel turned', () => {
     const at = (p: Vec2, to: Vec2) => usableOf(level, { ...breach, opening: null, player: { ...breach.player, at: p, feet: groundAt(level, p), underground: null, inside: null, yaw: yawOf(p, to) } } as never)
     const shut = hatches.filter((h) => h.fence === 'whole' && h.hold !== 'out')
-    for (const h of shut) expect(at(h.gate.outside, h.gate.at)?.kind, `the gate of ${h.pen}`).toBe('gate')
+    for (const h of shut) expect(at(onFoot(h).outside, h.gate.at)?.kind, `the gate of ${h.pen}`).toBe('gate')
     const start = [level.way!.town.at, level.way!.airfield.at].map((p) => openNear(level, 'person', onGround(p), 4)).find((p) => p !== null)!
-    const seen = reached(level, PERSON, start, shut.map((h) => [onGround(h.gate.outside), onGround(h.gate.inside)] as const))
+    const seen = reached(level, PERSON, start, shut.map((h) => [onGround(onFoot(h).outside), onGround(h.gate.inside)] as const))
     for (const h of hatches) {
-      const stands = [0, 0.5, -0.5, 1, -1].map((turn) => add(h.at, scale(forward(h.facing + turn), ROOM.wheelStandMetres)))
-      expect(stands.some((p) => isReached(level, seen, onGround(p), 0.8) && at(p, h.at)?.kind === 'wheel'), `the lid of ${h.pen} at ${h.at.x},${h.at.z}`).toBe(true)
+      const stands = [0, 0.5, -0.5, 1, -1].map((turn) => add(h.gate.inside, scale(forward(h.facing + turn), ROOM.wheelStandMetres)))
+      expect(stands.some((p) => isReached(level, seen, onGround(p), 0.8) && at(p, h.gate.inside)?.kind === 'wheel'), `the lid of ${h.pen} at ${h.gate.inside.x},${h.gate.inside.z}`).toBe(true)
     }
   })
 }, 60_000)

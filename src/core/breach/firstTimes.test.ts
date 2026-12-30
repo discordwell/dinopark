@@ -39,11 +39,11 @@ describe('the first time', () => {
     const alone = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }
     const h = start.act.level.rooms!.flatMap((r) => r.pens).find((x) => x.hold === 'out')!
     const night = start.act.breach.mapNight!
-    expect(firsts(hold(put(start.act, h.gate.inside, h.at, alone), 0.3))).toEqual([])
+    expect(firsts(hold(put(start.act, h.gate.inside, h.gate.inside, alone), 0.3))).toEqual([])
     const told = { ...alone, mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }
-    const p = hold(put(start.act, h.gate.inside, h.at, told), 0.3)
+    const p = hold(put(start.act, h.gate.inside, h.gate.inside, told), 0.3)
     expect(firsts(p)).toEqual(['hatch'])
-    expect(distance(p.act.breach.player.at, h.at)).toBeLessThan(FIRST_TIMES.hatch.metres)
+    expect(distance(p.act.breach.player.at, h.gate.inside)).toBeLessThan(FIRST_TIMES.hatch.metres)
   })
 
   // Fresh player one-2, 2026-12-23: "There. The hatch" was said as she looked at the lamp over the bed beside it, and she pressed E at the straw.
@@ -56,7 +56,7 @@ describe('the first time', () => {
       const bed = h.bed!
       // From before both of them, the hatch in sight.
       const from = h.gate.inside
-      if (firsts(hold(put(start.act, from, h.at, told), 0.1))[0] !== 'hatch') continue
+      if (firsts(hold(put(start.act, from, h.gate.inside, told), 0.1))[0] !== 'hatch') continue
       looked++
       expect(firsts(hold(put(start.act, from, bed, told), 0.1)), `pen ${h.pen}`).not.toContain('hatch')
     }

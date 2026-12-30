@@ -209,6 +209,8 @@ function walkable(nav: NavGrid, door: number, p: Vec2): boolean {
   return !nav.blocked[k] && nav.region[k] === door
 }
 
+/** The small door in the leaf of a pen's big gate. */
+const smallDoor = ({ at, out }: { readonly at: Vec2; readonly out: Vec2 }): PenNight['gate'] => ({ at, facing: yawTo(at, add(at, out)), inside: add(at, scale(out, -KEEPER_GATE.stepMetres)), outside: add(at, scale(out, KEEPER_GATE.stepMetres)) })
 /** The round door his tunnel comes up at in a pen (contract/park.ts PenDoor), as its gate: one goes through it from the stair behind it. */
 const roundDoor = ({ at, out }: PenDoor): PenNight['gate'] => ({ at, facing: yawTo(at, sub(at, out)), inside: add(at, scale(out, KEEPER_GATE.stepMetres)), outside: add(at, scale(out, -KEEPER_GATE.stepMetres)) })
 
@@ -698,7 +700,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       else if (hold === 'feeding' && role === 'flock') animals.set(animal.pen, { ...own, state: 'loose', night: 'den' })
       else if (hold === 'kept') animals.set(animal.pen, { ...own, state: 'loose' })
       return {
-        pen: animal.pen, hold, gate, ...(round === undefined ? {} : { comesUp: true as const }), fence: broken ? 'broken' : 'whole',
+        pen: animal.pen, hold, gate, ...(round === undefined ? {} : { comesUp: true as const }), ...(round === undefined || broken || hold === 'out' ? {} : { front: smallDoor(mainGate(gateInside(park, c.pen), m)) }), fence: broken ? 'broken' : 'whole',
         ...(broken ? {} : { bed: keeps?.at ?? bedIn(sq, step, gate.at, glass) }),
         ...(keeps === undefined ? {} : { keeps }),
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),

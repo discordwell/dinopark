@@ -16,7 +16,6 @@ import { tickOf } from '../ids.ts'
 import { doneIn, hallWorkOf, hallOwnOf } from './hallAt.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { wrapAngle } from './player.ts'
-import { boltsBehind } from './roomDoors.ts'
 import { casingAt, penOf } from './roomPlace.ts'
 import { calledUp, roomsOn, withZone } from './rooms.ts'
 import { nobodyComes } from './silences.ts'
@@ -136,8 +135,8 @@ function out(level: BreachLevel, s: BreachState, z: number, events: GameEvent[])
     { kind: 'sensorOut', zone: z, at, mast, gate: level.way?.town.gate.at ?? mast, done, needed },
     { kind: 'jobPulled', job: room.job, at: mast, packs, done, needed, zone: z },
   )
-  // R402: whoever was let down the shaft came by none of its doors.
-  const bolted = s.rooms!.lift === true ? undefined : boltsBehind(level, room, s.player.underground!), hatch = room.pens.findIndex((h) => h.pen === bolted)
-  if (bolted !== undefined) events.push({ kind: 'doorBolts', zone: z, hatch, at: room.pens[hatch]!.mouth })
-  return { ...s, relaysOn, rooms: withZone(s.rooms!, z, { thrownAt: s.tick, ...(bolted === undefined ? {} : { bolted }) }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
+  // R371: the lock of the round door he came by hangs on the wires he tears out, and its bolt goes home for the night: he leaves by another, or by the arch, which he can always wind up from below. Whoever came by none keeps them all.
+  const came = room.hall === undefined || (level.land?.below?.mouths.length ?? 0) === 0 ? undefined : s.rooms!.zones[z]!.cameBy
+  if (came !== undefined) events.push({ kind: 'doorBolts', zone: z, n: came, of: 'pen', at: room.pens[came]!.gate.at })
+  return { ...s, relaysOn, rooms: withZone(s.rooms!, z, { thrownAt: s.tick, ...(came === undefined ? {} : { shut: came }) }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
 }

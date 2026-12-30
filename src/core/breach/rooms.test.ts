@@ -25,7 +25,7 @@ import { fromGateFrame } from './gateLeave.ts'
 import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
-import { clearBelow, casingAt, tunnelLegs } from './roomPlace.ts'
+import { clearBelow, casingAt, tunnelLegs, onFoot } from './roomPlace.ts'
 import { wrapAngle } from './player.ts'
 import { standsAt } from './terminal.ts'
 import { usableOf } from './usable.ts'
@@ -68,7 +68,7 @@ const zoneOf = (p: Played, z: number) => p.act.breach.rooms!.zones[z]!
 /** Through the gate, to the hatch, its wheel and down, crouched or not. */
 function goIn(p: Played, h: PenNight, crouch: boolean): Played {
   let s = h.hold === 'out' ? walkTo(p, h.gate.inside, { straight: true, seconds: 10 }) : hold(press(p), ROOM_MOVES.gate + 0.1)
-  s = walkTo(s, h.at, { straight: true, within: 2, seconds: 15, crouch })
+  s = walkTo(s, h.gate.inside, { straight: true, within: 2, seconds: 15, crouch })
   for (let i = 0; i < 12 * TICK_HZ && s.act.breach.player.underground === null; i++) s = tick(s, { ...using(s), crouch })
   return hold(waitUntil(s, (x) => x.act.breach.rooms!.move === undefined, 6), 0.1)
 }
@@ -113,7 +113,7 @@ describe('the zones (R234), on every test park', () => {
       const seen = reached(level, PERSON, { ...door, y: groundAt(level, door) })
       for (const r of level.rooms!) {
         for (const h of r.pens) {
-          const by = h.fence === 'whole' ? h.gate.outside : h.at
+          const by = h.fence === 'whole' ? onFoot(h).outside : h.gate.inside
           expect(isReached(level, seen, { ...by, y: groundAt(level, by) }), `${name} pen ${h.pen}`).toBe(true)
           for (const [a, b] of [...tunnelLegs(h), [h.mouth, r.room.at] as const, [r.room.at, r.lever.at] as const]) for (let t = 0; t <= 1; t += 0.05) expect(clearBelow(r, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }), `${name} pen ${h.pen}`).toBe(true)
         }
@@ -128,7 +128,7 @@ describe('the zones (R234), on every test park', () => {
       const whole = act.level.rooms!.flatMap((r) => r.pens).filter((h) => h.fence === 'whole')
       // Every bent gate, and two shut ones.
       for (const h of [...whole.filter((x) => x.hold === 'out'), ...whole.filter((x) => x.hold !== 'out').slice(0, 2)]) {
-        const p = walkTo(placed(n, h.gate.outside), h.gate.inside, { straight: true, within: 0.3, seconds: 2 })
+        const p = walkTo(placed(n, onFoot(h).outside), h.gate.inside, { straight: true, within: 0.3, seconds: 2 })
         expect(distance(p.act.breach.player.at, h.gate.inside) <= 0.3, `${name} pen ${h.pen} ${h.hold}`).toBe(h.hold === 'out')
       }
     }
@@ -137,15 +137,15 @@ describe('the zones (R234), on every test park', () => {
   it('what is kept in a pen has no way out of it, nor any other hunter a way in, and its round lies on ground it walks', () => {
     for (const [name, { level }] of nights) for (const r of level.prowl!.rounds) {
       if (r.pen === undefined) continue
-      const h = level.rooms![r.pen.zone]!.pens[r.pen.hatch]!
+      const h = level.rooms![r.pen.zone]!.pens[r.pen.n]!
       const g = HUNTER(level.packs.find((p) => p.id === r.pack)!.species)
-      const out = { ...h.gate.outside, y: groundAt(level, h.gate.outside) }
+      const out = { ...onFoot(h).outside, y: groundAt(level, onFoot(h).outside) }
       const inside = reached(level, g, r.home)
       expect(isReached(level, inside, out), `${name} pen ${h.pen}`).toBe(false)
       expect(isReached(level, reached(level, g, out), r.home), `into ${name} pen ${h.pen}`).toBe(false)
       expect(r.ring.filter((p) => !isReached(level, inside, p, 2)), `${name} pen ${h.pen}`).toEqual([])
       // And goes round the hatch, which held a pair a minute at a time where it stood on the line (compact pen 6).
-      const near = r.ring.map((p, i) => Math.min(...[0, 0.25, 0.5, 0.75].map((t) => { const q = r.ring[(i + 1) % r.ring.length]!; return distance({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }, h.at) })))
+      const near = r.ring.map((p, i) => Math.min(...[0, 0.25, 0.5, 0.75].map((t) => { const q = r.ring[(i + 1) % r.ring.length]!; return distance({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }, h.gate.inside) })))
       if (r.habit === 'rounds') expect(Math.min(...near), `${name} pen ${h.pen}`).toBeGreaterThan(1.1)
     }
   }, 120_000)
@@ -153,13 +153,13 @@ describe('the zones (R234), on every test park', () => {
 
 describe('the hatch\'s wheel answers', () => {
   const h = rooms[0]!.pens[0]!
-  const out = { x: h.gate.at.x - h.at.x, z: h.gate.at.z - h.at.z }
+  const out = { x: h.gate.at.x - h.gate.inside.x, z: h.gate.at.z - h.gate.inside.z }
   const long = Math.hypot(out.x, out.z)
   /** `metres` from the hatch toward its gate, `aside` to one side, looking `off` degrees away from its middle. */
   const at = (metres: number, aside: number, off: number): Played => {
-    const p = { x: h.at.x + (out.x * metres - out.z * aside) / long, z: h.at.z + (out.z * metres + out.x * aside) / long }
+    const p = { x: h.gate.inside.x + (out.x * metres - out.z * aside) / long, z: h.gate.inside.z + (out.z * metres + out.x * aside) / long }
     const s = placed(night(compact, h), p)
-    const yaw = Math.atan2(-(h.at.x - p.x), -(h.at.z - p.z)) + (off * Math.PI) / 180
+    const yaw = Math.atan2(-(h.gate.inside.x - p.x), -(h.gate.inside.z - p.z)) + (off * Math.PI) / 180
     return { ...s, act: { ...s.act, breach: { ...s.act.breach, player: { ...s.act.breach.player, yaw, feet: groundAt(s.act.level, p) } } } }
   }
   const E = { ...IDLE_INPUT, use: true }
@@ -170,7 +170,7 @@ describe('the hatch\'s wheel answers', () => {
     for (let i = 0; i < TICK_HZ; i++) s = tick(s, E)
     expect(zoneOf(s, 0).wheels[0]!).toBeGreaterThan(0.9)
     // Its hands on it, he has gone up to it.
-    expect(distance(s.act.breach.player.at, h.at)).toBeLessThan(2.7)
+    expect(distance(s.act.breach.player.at, h.gate.inside)).toBeLessThan(2.7)
   })
   // One-3, 382 to 385: "my face against the hatch's side, wheel clicking, nothing to see".
   it.each([['from behind its block', -2.4, 0, 0], ['with his back to it', 1.3, 0, 150]] as const)('but not %s', (_, metres, aside, off) => {
@@ -184,7 +184,7 @@ describe('the ways in (R235)', () => {
   it('asleep: rushed, the wheel wakes them, warned by a sigh; crouched, they sleep on', () => {
     const act = nightWith('asleep')
     const { z, i, h } = find(act, 'asleep')
-    const start = placed(night(act, h), h.gate.outside)
+    const start = placed(night(act, h), onFoot(h).outside)
     const loud = goIn(start, h, false)
     expect(eventsOf(loud, 'stirs').length).toBeGreaterThan(0)
     expect(eventsOf(loud, 'wakes').length).toBe(1)
@@ -197,7 +197,7 @@ describe('the ways in (R235)', () => {
 
   it('held: watched through the fence it lifts its head and comes no nearer than its wall; waited out it knows of nobody; walked in on, it barks and growls before it bites', () => {
     const { h } = find(compact, 'held')
-    const start = placed(night(compact, h), h.gate.outside)
+    const start = placed(night(compact, h), onFoot(h).outside)
     // Its pair is kept: nobody outside is ever hunted.
     let q = start
     for (let t = 0; t < 90 * TICK_HZ; t++) {
@@ -208,12 +208,12 @@ describe('the ways in (R235)', () => {
     expect(eventsOf(q, 'hurt')).toEqual([])
     const p = waitUntil(start, (s) => [0, 3, 6, 9].every((sec) => {
       const at = roundLater(s.act.level, mindOf(s, h), sec)
-      return at !== null && distance(at, h.at) > 30
-    }) && keepers(s, h).every((a) => distance(a.at, h.at) > 30), 200)
+      return at !== null && distance(at, h.gate.inside) > 30
+    }) && keepers(s, h).every((a) => distance(a.at, h.gate.inside) > 30), 200)
     const waited = goIn(p, h, true)
     expect(waited.act.breach.player.underground).toBe(h.pen)
     expect(eventsOf(waited, 'hurt')).toEqual([])
-    q = waitUntil(start, (s) => keepers(s, h).some((a) => distance(a.at, h.at) < 22), 200)
+    q = waitUntil(start, (s) => keepers(s, h).some((a) => distance(a.at, h.gate.inside) < 22), 200)
     let barked = -1
     let hurt = -1
     for (let t = 0; t < 40 * TICK_HZ && hurt < 0; t++) {
@@ -246,10 +246,10 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
   it('what woke as you went down waits at that hatch, is there under the lid, and warns and comes if you climb out by it', () => {
     const act = nightWith('asleep')
     const { h } = find(act, 'asleep')
-    let p = goIn(placed(night(act, h), h.gate.outside), h, false)
+    let p = goIn(placed(night(act, h), onFoot(h).outside), h, false)
     p = hold(p, 6)
     expect(mindOf(p, h).knows).toBe('guarding')
-    expect(keepers(p, h).every((a) => distance(a.at, h.at) < 5 && a.prowl?.does === 'guards')).toBe(true)
+    expect(keepers(p, h).every((a) => distance(a.at, h.gate.inside) < 5 && a.prowl?.does === 'guards')).toBe(true)
     // At the ladder's foot: up under the lid (E), and down again (crouch).
     p = tick(p, { ...IDLE_INPUT, pitchDelta: -0.6 })
     p = hold(tick(p, using(p)), ROOM_MOVES.peek + 0.2)
@@ -272,7 +272,7 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
 it('C held as you come up to the lid leaves you there; let go and pressed again it takes you down', () => {
   const { h } = find(compact, 'out')
   const crouch = { crouch: true }
-  let p = goIn(placed(night(compact, h), h.gate.outside), h, false)
+  let p = goIn(placed(night(compact, h), onFoot(h).outside), h, false)
   p = hold(tick(p, { ...using(p), ...crouch }), ROOM_MOVES.peek + 1, crouch)
   expect(p.act.breach.rooms!.peek).toBeDefined()
   p = hold(p, 0.2)
@@ -286,7 +286,7 @@ it('C held as you come up to the lid leaves you there; let go and pressed again 
 it('out of a hatch he can run on the way he looks: whoever looks back over its lid comes out beside it on that side, his face off it', () => {
   const { h } = find(compact, 'out')
   for (const look of [0, 1.4, -1.4, 2.2, -2.2, 3, -3]) {
-    let p = goIn(placed(night(compact, h), h.gate.outside), h, false)
+    let p = goIn(placed(night(compact, h), onFoot(h).outside), h, false)
     p = hold(tick(p, using(p)), ROOM_MOVES.peek + 0.2)
     p = tick(p, { ...IDLE_INPUT, yawDelta: h.facing + look - p.act.breach.player.yaw })
     p = hold(tick(p, { ...IDLE_INPUT, use: true }), ROOM_MOVES.up + 0.2)
@@ -302,7 +302,7 @@ it('out of a hatch he can run on the way he looks: whoever looks back over its l
 // Found playing it (2026-12-22): the hand lay on the rungs whichever way you looked, and you came off the ladder with your nose to a wall.
 it('off a ladder you face along its tunnel; its rungs are behind you, and under your hand once you turn to them', () => {
   const { h } = find(compact, 'out')
-  const p = goIn(placed(night(compact, h), h.gate.outside), h, false)
+  const p = goIn(placed(night(compact, h), onFoot(h).outside), h, false)
   const b = p.act.breach
   const [from, foot] = tunnelLegs(h).at(-1)!
   const ahead = add(b.player.at, scale(forward(b.player.yaw), 1))
@@ -388,17 +388,17 @@ describe('the terminal of a zone\'s sensor (R236, R447)', () => {
   // new-2, 1433 to 1438: he held E for three seconds a step too far from a hatch, two dilophosaurs coming, and nothing told him.
   it('E held at a hatch a few steps off walks him up to it and turns its wheel', () => {
     const { h, z } = find(compact, 'out')
-    const away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at))
-    const from = add(h.at, scale(away, ROOM.wheelReachMetres + 1.2)), i = compact.level.rooms![z]!.pens.indexOf(h)
+    const away = scale(sub(h.gate.inside, h.gate.inside), 1 / distance(h.gate.inside, h.gate.inside))
+    const from = add(h.gate.inside, scale(away, ROOM.wheelReachMetres + 1.2)), i = compact.level.rooms![z]!.pens.indexOf(h)
     let p = placed(night(compact), from)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, underground: null, inside: null, feet: groundAt(p.act.level, from), yaw: Math.atan2(away.x, away.z) } } } }
     p = hold(p, 3, { use: true })
-    expect(distance(p.act.breach.player.at, h.at)).toBeLessThan(ROOM.wheelReachMetres)
+    expect(distance(p.act.breach.player.at, h.gate.inside)).toBeLessThan(ROOM.wheelReachMetres)
     expect(p.act.breach.rooms!.zones[z]!.wheels[i]!).toBeGreaterThan(0.5)
   })
   // Playtest far-4, 744 and 1012 to 1018: "a keepers' gate opens with a short press and not by holding, a hatch by holding and not with a short press: that cost me seconds twice".
   it('a hatch\'s wheel is turned by a press as by holding, and left for a step', () => {
-    const { h, z } = find(compact, 'out'), i = compact.level.rooms![z]!.pens.indexOf(h), away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at)), from = add(h.at, scale(away, ROOM.wheelStandMetres))
+    const { h, z } = find(compact, 'out'), i = compact.level.rooms![z]!.pens.indexOf(h), away = scale(sub(h.gate.inside, h.gate.inside), 1 / distance(h.gate.inside, h.gate.inside)), from = add(h.gate.inside, scale(away, ROOM.wheelStandMetres))
     let p = placed(night(compact), from)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, feet: groundAt(p.act.level, from), yaw: Math.atan2(away.x, away.z) } } } }
     const pressed = hold(hold(p, 0.3, { use: true }), ROOM.wheelSeconds + 0.3)
@@ -477,7 +477,7 @@ describe('a lost night (R236; 09 rule 8)', () => {
   it('begins again in the last room reached, with the rounds and men you came into it with and the sensors that are out still out', () => {
     const { z, h } = find(compact, 'out')
     const room = rooms[z]!
-    let p = placed(night(compact), h.at, h)
+    let p = placed(night(compact), h.gate.inside, h)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, rounds: 5, relaysOn: p.act.breach.relaysOn.map((_, i) => i === (z + 1) % rooms.length) } } }
     for (const [mouth] of [...tunnelLegs(h)].reverse()) p = walkTo(p, mouth, { within: 0.4, seconds: 90 })
     p = walkTo(p, room.room.at, { within: 1, seconds: 20 })
@@ -522,7 +522,7 @@ describe('below', () => {
 describe('the hands', () => {
   it('a wheel turned crouched takes twice as long and tells half as far', () => {
     const { z, i, h } = find(compact, 'out')
-    const at = placed(night(compact, h), { x: h.at.x + (h.gate.at.x - h.at.x) * 0.25, z: h.at.z + (h.gate.at.z - h.at.z) * 0.25 })
+    const at = placed(night(compact, h), { x: h.gate.inside.x + (h.gate.at.x - h.gate.inside.x) * 0.25, z: h.gate.inside.z + (h.gate.at.z - h.gate.inside.z) * 0.25 })
     expect(zoneOf(hold(at, 1.5, { use: true }), z).wheels[i]).toBeCloseTo(ROOM.wheelSeconds / 2, 1)
     expect(zoneOf(hold(at, 1.5, { use: true, crouch: true }), z).wheels[i]).toBeCloseTo((ROOM.wheelSeconds / 2) * KEEPER_EARS.quietWheel, 1)
     expect(KEEPER_EARS.wheelQuiet.metres).toBeLessThan(KEEPER_EARS.wheel.metres)

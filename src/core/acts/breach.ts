@@ -61,7 +61,7 @@ import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
 import { nightNow, snapshotOf } from '../breach/begunAgain.ts'
 import { stepReached } from '../breach/reached.ts'
-import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn } from '../breach/rooms.ts'
+import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp } from '../breach/rooms.ts'
 import { atTheWires, stepTerminal } from '../breach/terminal.ts'
 import { atLeaf, pensIn } from '../breach/roomPlace.ts'
 import { takeBottle, withBottle } from '../breach/bottles.ts'
@@ -99,7 +99,6 @@ import { byHisOwn, stepField } from '../breach/field.ts'
 import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { homePlaces, stepHomes } from '../breach/atHome.ts'
 import { stepUnasked } from '../breach/unasked.ts'
-import { stepUnderLid } from '../breach/underLid.ts'
 import { stepPalm } from '../breach/treats.ts'
 import { stepYoung } from '../breach/youngOne.ts'
 import { knocks } from '../breach/knocker.ts'
@@ -189,7 +188,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = pressedOpen(b, input)
   input = heldMapInput(b, handsInput(b, input))
   // A press at a hatch's wheel turns it as holding it does.
-  ;[b, input] = turnsOn(b, input)
   // R447: with his arm behind a hall's terminal his feet are still, and his head goes round by itself.
   ;[b, input] = atTheWires(level, b, input, input.use && !act.breach.useHeld, events)
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
@@ -249,7 +247,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     // R402: what lives in the area's own way down.
     b = stepUnder(level, stepWayIn(level, b, before, events), before, events)
     // R418: what there is to see from under a lid.
-    b = stepUnderLid(level, b)
     player = b.player
   }
 
@@ -424,7 +421,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.flare === undefined ? {} : { flare: b.flare }),
     // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
-    ...(b.rooms !== undefined && b.useHeld && landingNow(level, b) !== 'kills' && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
+    ...(b.rooms !== undefined && b.useHeld && landingNow(level, b) !== 'kills' && usableOf(level, b)?.kind === 'arch' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
   const cleared = { ...stepped, actors: animalsAtGate(level, b, standClear(level, b, player, goesAbout(b.prowl, player, b.actors, stepped.actors, b.tick))) }
   // R371: a large one that walks on shoulders him aside.

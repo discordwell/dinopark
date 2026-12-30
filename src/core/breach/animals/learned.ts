@@ -19,7 +19,7 @@ import { fitOf, openNear, PERSON, shutIn, wayBetween } from '../../ground/ways.t
 import { groundAt, spotOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { metresOf, offLine, pointAlong } from '../../journey/roadLine.ts'
-import { within } from '../roomPlace.ts'
+import { within, onFoot } from '../roomPlace.ts'
 import { deadAbout, empty, goesShy, outOfSight, placesFor, quietWay, sightFrom, STAGE, type ShyNow } from './gunshy.ts'
 import { yawOf } from './prowlRounds.ts'
 
@@ -55,7 +55,7 @@ export function learnedOf(level: BreachLevel, b: BreachState, lit: Learned['lit'
 export function comesByHere(level: BreachLevel, b: BreachState): readonly Vec2[] {
   const you = b.player.at
   if (level.road !== undefined) return level.road.lines.flatMap((l) => { const at = offLine(l, you); return at.d > 14 ? [] : [30, -30].map((m) => pointAlong(l, Math.max(0, Math.min(metresOf(l), at.along + m))).at) })
-  const left = (level.rooms ?? []).flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? r.pens.map((h) => (h.fence === 'broken' ? h.at : h.gate.outside)) : []))
+  const left = (level.rooms ?? []).flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? r.pens.map((h) => (h.fence === 'broken' ? h.gate.inside : onFoot(h).outside)) : []))
   return left.length > 0 || level.way === undefined ? left : [level.way.town.at]
 }
 

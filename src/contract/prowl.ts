@@ -51,7 +51,7 @@ export interface ProwlRound {
    * The pen of a zone it spends the night in (its hatch in `BreachLevel.rooms`), a fence or a wall round it: it stays there.
    * Asleep or at its kill, it walks this round once something wakes it.
    */
-  readonly pen?: { readonly zone: number; readonly hatch: number }
+  readonly pen?: { readonly zone: number; readonly n: number }
 }
 
 export interface ProwlLevel {
@@ -165,7 +165,7 @@ export interface PairMind {
    */
   readonly visits?: { /** R384: it goes along with what rolls under the ground. */ readonly under?: true; readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true; /** R438: it ran after the train he rides till that was gone from it, and does not hear it come home. */ readonly far?: true }
   /** Guarding: the hatch, the place each of the two lies at, and until when. */
-  readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick; /** R354: not at the hatch: called off it, they eat there. */ readonly eats?: true; /** R377: on its feet, its head up, it looks that way and not at the hatch. */ readonly looks?: Vec2 }
+  readonly guards?: { readonly zone: number; readonly n: number; readonly at: readonly Spot[]; readonly until: Tick; /** R354: not at the hatch: called off it, they eat there. */ readonly eats?: true; /** R377: on its feet, its head up, it looks that way and not at the hatch. */ readonly looks?: Vec2 }
   /**
    * R294, following: which of his lines, and where the cabin was last heard, and on which `side` its door is; how many went by it before this pair (`rank`), for they do not walk on each other; once that has stopped, where it `waits` by the stair, and until when. `saw`: it has had
    * him in its eyes up there; `second`: another pair has gone to the stair for it.
@@ -256,7 +256,7 @@ export interface Prowling {
 
 /** A sound you made this tick that an animal can hear, `metres` off at most (src/core/breach/animals/prowl.ts soundsOf). `fall`: you landed off an edge; `wheel` and `lid`: a hatch's; `kick`: a large animal you woke in its stall, at its boards. */
 export interface MadeSound {
-  readonly kind: 'step' | 'run' | 'fall' | 'shot' | 'bump' | 'gate' | 'wheel' | 'lid' | 'horn' | 'kick'
+  readonly kind: 'step' | 'run' | 'fall' | 'shot' | 'bump' | 'gate' | 'arch' | 'horn' | 'kick'
   readonly at: Vec2
   readonly metres: number
 }

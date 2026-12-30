@@ -2,6 +2,7 @@
  * R335: after the last all-clear the opening's animal has the walk to the town's gate, on every park; the gate opens before his eyes, his last steps are his own, and
  * the dark holds a while after the leaves shut. "Nothing chased me through the gate, my hands were taken away for the last steps, and the bright card came a second after the slam."
  */
+import { onFoot } from '../roomPlace.ts'
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type BreachEvent, type FirstPersonInput, type HeadlineState } from '../../../contract/breach.ts'
 import type { BreachAct } from '../../../contract/game.ts'
@@ -42,7 +43,7 @@ function sounded(name: ReferenceParkName, seconds = 60): BreachAct {
 function up(act: BreachAct, metres?: number): BreachAct {
   const { level } = act, out = wayOut(level), spot = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
   const room = level.rooms!.reduce((a, b) => (distance(b.room.at, act.breach.player.at) < distance(a.room.at, act.breach.player.at) ? b : a))
-  const from = room.pens.map((h) => wayDown(level, spot(h.gate.outside), spot(out))).filter((w) => w !== null).sort((a, b) => a.at(-1)!.metres - b.at(-1)!.metres).at(-1)!
+  const from = room.pens.map((h) => wayDown(level, spot(onFoot(h).outside), spot(out))).filter((w) => w !== null).sort((a, b) => a.at(-1)!.metres - b.at(-1)!.metres).at(-1)!
   const long = from.at(-1)!.metres
   const at = metres === undefined ? from[0]!.at : from.findLast((w) => long - w.metres >= metres)!.at
   return { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x: at.x, z: at.z }, feet: at.y, underground: null, inside: null, stance: 'walk' } } }

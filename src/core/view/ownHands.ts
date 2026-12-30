@@ -35,7 +35,6 @@ import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
 import { tornWires } from './hubView.ts'
 import { FLOOR_Y } from './roomPieces.ts'
 import { GRAZE } from '../data/prowl.ts'
-import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { bottleHand } from './bottleView.ts'
@@ -45,7 +44,7 @@ import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
 import { liftGrip } from './liftView.ts'
 import { dinnerHands } from './dinnerView.ts'
-import { belowRoom, cardHand, doorHand, eyeDrop, ladderHand, roomReachOf } from './roomView.ts'
+import { belowRoom, cardHand, doorHand, eyeDrop, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
@@ -83,7 +82,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
   const { breach: b, level } = act
   // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
   if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw) }
-  if (b.rooms?.move !== undefined) return ladderHand(level, b)
+  if (b.rooms?.move !== undefined) return null
   const wheel = cardHand(level, b) ?? (b.useHeld ? null : doorHand(level, b))
   if (wheel !== null) return wheel
   const usable = usableOf(level, b)
@@ -159,11 +158,6 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       default:
         return roomReachOf(level, b, u)
     }
-  }
-  // Under a hatch's lid: the hand is on its rim, before you.
-  if (b.rooms?.peek !== undefined) {
-    const look = forward(b.player.yaw)
-    return { grip: 'lever', at: { x: b.player.at.x + look.x * 0.62, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.17, z: b.player.at.z + look.z * 0.62 }, done: null, strain: 0 }
   }
   const held = leansOn(level, b.player)
   if (held !== null) return { grip: 'lean', at: held, done: null, strain: 0 }

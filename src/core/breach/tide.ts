@@ -57,12 +57,12 @@ function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {
   })
   const prowl = b.prowl?.map((m): PairMind => {
     const calm: PairMind = { pack: m.pack, knows: 'unaware', since: b.tick, sure: 0, along: m.along, ...(m.up === undefined ? {} : { up: m.up }) }
-    if (m.pack === one?.pack) return { ...calm, knows: 'guarding', guards: { zone: z, hatch: 0, at: [{ ...T.stands!.at, y: groundAt(level, T.stands!.at) }], until, looks: over } }
+    if (m.pack === one?.pack) return { ...calm, knows: 'guarding', guards: { zone: z, n: 0, at: [{ ...T.stands!.at, y: groundAt(level, T.stands!.at) }], until, looks: over } }
     const round = roundOf(level, m)
     if (round === undefined || round.pen === undefined || round.ring.length === 0) return round?.pen === undefined ? calm : m
-    // At the end of its pen that is farthest from the lid, its head up, its face the way they went.
-    const hatch = room.pens[round.pen.hatch]!.at, at = round.ring.reduce((p, q) => (distance(q, hatch) > distance(p, hatch) ? q : p))
-    return { ...calm, knows: 'guarding', guards: { zone: round.pen.zone, hatch: round.pen.hatch, at: [at, { ...at, x: at.x + 1.6 }], until: tickOf(b.tick + ticks(TIDE.pens)), looks: gate } }
+    // At the end of its pen that is farthest from its door, its head up, its face the way they went.
+    const hatch = room.pens[round.pen.n]!.gate.inside, at = round.ring.reduce((p, q) => (distance(q, hatch) > distance(p, hatch) ? q : p))
+    return { ...calm, knows: 'guarding', guards: { zone: round.pen.zone, n: round.pen.n, at: [at, { ...at, x: at.x + 1.6 }], until: tickOf(b.tick + ticks(TIDE.pens)), looks: gate } }
   })
   const h = b.headline, { goal: _g, way: _w, hunt: _h, framed: _f, toldAt: _t, toldSeen: _s, ...big } = h
   return {
@@ -93,9 +93,9 @@ export function stepTide(level: BreachLevel, b: BreachState, events: GameEvent[]
   const T = level.tide, z = level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1
   if (T === undefined || z < 0 || b.rooms?.zones[z]!.thrownAt === undefined) return b
   // A night kept from before it was so, he above ground by then, goes on as it was.
-  if (b.tide === undefined) return b.player.underground === null || b.rooms.move !== undefined || b.rooms.peek !== undefined ? b : goneOut(level, b, z)
+  if (b.tide === undefined) return b.player.underground === null || b.rooms.move !== undefined ? b : goneOut(level, b, z)
   let tide: TideNight = b.tide, prowl = b.prowl, { actors } = b
-  if (tide.up === undefined && (b.player.underground === null || b.rooms.peek !== undefined)) tide = { ...tide, up: b.tick }
+  if (tide.up === undefined && b.player.underground === null) tide = { ...tide, up: b.tick }
   const was = tide.one, a = was === undefined ? undefined : actors[was.id], mind = prowl?.find((m) => m.pack === a?.pack)
   if (was !== undefined && a !== undefined && a.mode !== 'dead' && mind?.knows === 'guarding' && mind.guards?.looks !== undefined) {
     const { player } = b, near = player.underground === null && distance(player.at, a.at) <= TIDE.one.sees

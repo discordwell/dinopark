@@ -56,7 +56,7 @@ describe('the stiles', () => {
   // Which of an island's pens has its gate's name over its own fence changes with the island: here the gate is put where it has, seventy metres before a hatch, some way or other.
   const all = legs.filter((a) => a.level.road === undefined).flatMap((act) => {
     for (const h of act.level.rooms!.flatMap((r) => r.pens)) for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4, gate = { ...act.level.way!.town.gate, at: { x: h.at.x - Math.sin(a) * 70, z: h.at.z - Math.cos(a) * 70 }, yaw: a }, { stiles: _s, ...bare } = act.level
+      const a = (k * Math.PI) / 4, gate = { ...act.level.way!.town.gate, at: { x: h.gate.inside.x - Math.sin(a) * 70, z: h.gate.inside.z - Math.cos(a) * 70 }, yaw: a }, { stiles: _s, ...bare } = act.level
       const level = withStiles({ ...bare, way: { ...bare.way!, town: { ...bare.way!.town, gate } } } as BreachLevel)
       if ((level.stiles?.length ?? 0) > 0) return level.stiles!.map((s) => ({ act: { ...act, level }, s }))
     }
@@ -67,7 +67,7 @@ describe('the stiles', () => {
   it('none stands in a keepers\' gateway, though its way over the fence leads just there', () => {
     for (const { act: { level }, s } of all) {
       // As it was before one was laid: without its rails, or it keeps clear of itself.
-      const { stiles: _s, ...laid } = level, bare = { ...laid, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !c.id.startsWith('stile:')) } }, hatches = level.rooms!.flatMap((r) => r.pens), its = hatches.reduce((a, b) => (distance(b.at, s.at) < distance(a.at, s.at) ? b : a))
+      const { stiles: _s, ...laid } = level, bare = { ...laid, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !c.id.startsWith('stile:')) } }, hatches = level.rooms!.flatMap((r) => r.pens), its = hatches.reduce((a, b) => (distance(b.gate.inside, s.at) < distance(a.gate.inside, s.at) ? b : a))
       const moved = withStiles({ ...bare, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.pens.map((h) => (h === its ? { ...h, gate: { ...h.gate, at: s.at } } : h)) })) } as BreachLevel)
       // Half the gate's leaf, half the stile and its rails, and a man between them.
       for (const h of moved.rooms!.flatMap((r) => r.pens)) for (const x of moved.stiles ?? []) expect(distance(x.at, h.gate.at), `a stile at the gate of pen ${h.pen}`).toBeGreaterThan(3)

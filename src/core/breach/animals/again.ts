@@ -38,7 +38,7 @@ export const comesInAt = (level: BreachLevel): Vec2 => level.road?.ends[0]!.at ?
 export function sameOnes(level: BreachLevel, b: BreachState): SameOnes {
   const h = b.hands, hands = h !== undefined && (h.open > 0.2 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined)
   return {
-    hands: hands || (b.useHeld && usableOf(level, b)?.kind === 'wheel'), lamp: lampBurns(b) && b.player.underground === null,
+    hands: hands || (b.useHeld && usableOf(level, b)?.kind === 'arch'), lamp: lampBurns(b) && b.player.underground === null,
     seekers: new Set(A.twos.on ? twosOf(widowed(level, b)).flatMap(({ p, q }) => [p.m.pack, q.m.pack]) : []),
     few: level.prowl?.open !== undefined && b.actors.filter((a) => laidWith(a) !== null && a.mode !== 'dead').length < 4,
   }

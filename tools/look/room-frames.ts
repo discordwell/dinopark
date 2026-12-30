@@ -57,7 +57,7 @@ function stood(hatch: number, s: Stand): BreachAct {
     ...(s.done ? { thrownAt: ago(6) } : {}),
   }
   // An animal at the hatch: the first hunter, alive, at its window.
-  const at = along(h.at, h.facing, 1.2)
+  const at = along(h.gate.inside, h.facing, 1.2)
   let put = false
   const actors = !s.watch ? b.actors : b.actors.map((a) => (put || a.kind !== 'velociraptor' ? a : ((put = true), { ...a, mode: 'rest' as const, at })))
   return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, ...r } : signalled.includes(i) ? { ...x, thrownAt: ago(60) } : x)) }, map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
@@ -67,31 +67,31 @@ const shots: [string, BreachAct][] = []
 const outHatch = Math.max(0, room.pens.findIndex((h) => h.bend !== undefined))
 room.pens.forEach((h, i) => {
   const tag = i === outHatch ? 'a' : `p${i}`
-  const front = (d: number, side = 0): V => along(h.at, h.facing, d, side)
+  const front = (d: number, side = 0): V => along(h.gate.inside, h.facing, d, side)
   shots.push([`${tag}-gate-12`, stood(i, { at: along(h.gate.at, h.gate.facing, 12, 2), look: h.gate.at })])
   shots.push([`${tag}-gate-4`, stood(i, { at: along(h.gate.at, h.gate.facing, 4, 1), look: h.gate.at })])
-  for (const d of [12, 4]) shots.push([`${tag}-hatch-${d}`, stood(i, { at: front(d, d / 6), look: h.at, pitch: -0.6 / d })])
+  for (const d of [12, 4]) shots.push([`${tag}-hatch-${d}`, stood(i, { at: front(d, d / 6), look: h.gate.inside, pitch: -0.6 / d })])
   if (i !== outHatch) return
-  shots.push([`${tag}-hatch-side`, stood(i, { at: along(h.at, h.facing + 1.2, 3), look: h.at, pitch: -0.25 })])
-  for (const w of [0, 0.5, 1]) shots.push([`${tag}-hatch-1-wheel${w * 100}`, stood(i, { at: front(1.9), look: h.at, pitch: -0.55, wheel: w, ajar: w === 1 })])
+  shots.push([`${tag}-hatch-side`, stood(i, { at: along(h.gate.inside, h.facing + 1.2, 3), look: h.gate.inside, pitch: -0.25 })])
+  for (const w of [0, 0.5, 1]) shots.push([`${tag}-hatch-1-wheel${w * 100}`, stood(i, { at: front(1.9), look: h.gate.inside, pitch: -0.55, wheel: w, ajar: w === 1 })])
   // The tunnel's leg at the hatch: straight to the mouth, or to its corner.
   const end = h.bend ?? h.mouth
-  const back = yawTo(h.at, end)
-  const len = Math.hypot(h.at.x - end.x, h.at.z - end.z)
+  const back = yawTo(h.gate.inside, end)
+  const len = Math.hypot(h.gate.inside.x - end.x, h.gate.inside.z - end.z)
   if (h.bend !== undefined) {
     const first = yawTo(h.bend, h.mouth)
-    shots.push([`${tag}-corner-from-pen`, stood(i, { at: along(h.bend, yawTo(h.bend, h.at), 5), look: h.bend, below: i })])
+    shots.push([`${tag}-corner-from-pen`, stood(i, { at: along(h.bend, yawTo(h.bend, h.gate.inside), 5), look: h.bend, below: i })])
     shots.push([`${tag}-corner-from-room`, stood(i, { at: along(h.bend, first, 5, 0.3), look: h.bend, below: i })])
   }
-  shots.push([`${tag}-foot-up`, stood(i, { at: along(h.at, back, 0.35), look: h.at, pitch: 1.2, below: i })])
-  shots.push([`${tag}-foot-up-watched`, stood(i, { at: along(h.at, back, 0.35), look: h.at, pitch: 1.2, below: i, watch: true })])
-  shots.push([`${tag}-foot-up-ajar`, stood(i, { at: along(h.at, back, 0.35), look: h.at, pitch: 1.2, below: i, ajar: true })])
-  shots.push([`${tag}-foot`, stood(i, { at: along(h.at, back, 3), look: h.at, pitch: 0.12, below: i })])
-  shots.push([`${tag}-tunnel-in`, stood(i, { at: along(h.at, back, 0.6), look: end, below: i })])
-  shots.push([`${tag}-tunnel-mid`, stood(i, { at: along(h.at, back, len / 2, 0.4), look: end, below: i })])
-  shots.push([`${tag}-tunnel-wall`, stood(i, { at: along(h.at, back, len / 2 - 3, 0.7), look: along(h.at, back, len / 2, -1.6), below: i })])
-  shots.push([`${tag}-tunnel-end`, stood(i, { at: along(h.mouth, yawTo(h.mouth, h.bend ?? h.at), 5), look: h.mouth, below: i })])
-  shots.push([`${tag}-mouth`, stood(i, { at: along(h.mouth, yawTo(h.mouth, h.bend ?? h.at), 1.2), look: room.room.at, below: i })])
+  shots.push([`${tag}-foot-up`, stood(i, { at: along(h.gate.inside, back, 0.35), look: h.gate.inside, pitch: 1.2, below: i })])
+  shots.push([`${tag}-foot-up-watched`, stood(i, { at: along(h.gate.inside, back, 0.35), look: h.gate.inside, pitch: 1.2, below: i, watch: true })])
+  shots.push([`${tag}-foot-up-ajar`, stood(i, { at: along(h.gate.inside, back, 0.35), look: h.gate.inside, pitch: 1.2, below: i, ajar: true })])
+  shots.push([`${tag}-foot`, stood(i, { at: along(h.gate.inside, back, 3), look: h.gate.inside, pitch: 0.12, below: i })])
+  shots.push([`${tag}-tunnel-in`, stood(i, { at: along(h.gate.inside, back, 0.6), look: end, below: i })])
+  shots.push([`${tag}-tunnel-mid`, stood(i, { at: along(h.gate.inside, back, len / 2, 0.4), look: end, below: i })])
+  shots.push([`${tag}-tunnel-wall`, stood(i, { at: along(h.gate.inside, back, len / 2 - 3, 0.7), look: along(h.gate.inside, back, len / 2, -1.6), below: i })])
+  shots.push([`${tag}-tunnel-end`, stood(i, { at: along(h.mouth, yawTo(h.mouth, h.bend ?? h.gate.inside), 5), look: h.mouth, below: i })])
+  shots.push([`${tag}-mouth`, stood(i, { at: along(h.mouth, yawTo(h.mouth, h.bend ?? h.gate.inside), 1.2), look: room.room.at, below: i })])
   const c = room.room.at
   const { half } = room.room
   const face = along(room.lever.at, room.lever.facing, ROOM.leverOffWallMetres)

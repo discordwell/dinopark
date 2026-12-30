@@ -72,7 +72,7 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   let prowl = b.prowl
   for (const m of b.prowl) {
     const own = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
-    if (own.length > 0 && (m.knows === 'unaware' || m.knows === 'givingUp') && distance(own[0]!.at, player.at) <= FELT.hush.lies) prowl = standGuard(prowl, m.pack, { zone: 0, hatch: 0, at: own.map((a) => ({ ...a.at, y: feetOf(level, a) })), until: tickOf(b.tick + Math.round(FELT.hush.seconds * TICK_HZ)) }, b.tick)
+    if (own.length > 0 && (m.knows === 'unaware' || m.knows === 'givingUp') && distance(own[0]!.at, player.at) <= FELT.hush.lies) prowl = standGuard(prowl, m.pack, { zone: 0, n: 0, at: own.map((a) => ({ ...a.at, y: feetOf(level, a) })), until: tickOf(b.tick + Math.round(FELT.hush.seconds * TICK_HZ)) }, b.tick)
   }
   return { ...next, prowl }
 }
@@ -84,7 +84,7 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
 function quietly(b: BreachState, shows = false): boolean {
   const { player } = b
   if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || (!shows && b.stirs?.on !== undefined)) return false
-  if (b.rooms?.move !== undefined || b.rooms?.peek !== undefined) return false
+  if (b.rooms?.move !== undefined) return false
   return !b.actors.some((a) => a.mode !== 'dead' && a.pack !== null && a.prowl?.does !== 'sleeps' && (!shows || huntsBySight(a.kind)) && distance(a.at, player.at) < (shows ? FELT.shown.clearMetres : FELT.clearMetres))
 }
 

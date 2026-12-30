@@ -3,6 +3,7 @@
  * gates, its front and its hatch, the houses of an area's heart, the places; and with them the names the player gave, from the builder's park.
  * The boards, the doors and the signposts of the night say what is here. The picture on the sheet is not from here but from the day itself (R445).
  */
+import { onFoot } from '../breach/roomPlace.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -50,8 +51,8 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
       fence: FENCE[pen.tier],
       front: view === undefined ? null : { at: centre(view.cells[0]!), to: towardCells(view.cells[0]!, cells), tower: own?.tower !== undefined },
       // Where the keepers have a gate of their own beside a hatch, the pen's big gate is for its animal.
-      gates: hatch === undefined ? [{ ...gate, for: level.rooms === undefined ? 'keepers' : 'animals' }] : [{ at: hatch.gate.at, out: normalize(sub(hatch.gate.outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
-      hatch: hatch?.at ?? null,
+      gates: hatch === undefined ? [{ ...gate, for: level.rooms === undefined ? 'keepers' : 'animals' }] : [{ at: hatch.gate.at, out: normalize(sub(onFoot(hatch).outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
+      hatch: hatch?.gate.inside ?? null,
     }
   })
   for (const g of park.grounds ?? []) {
@@ -150,11 +151,11 @@ export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
   return ring.map(([x, y]) => ({ x: x * m, z: y * m }))
 }
 
-/** The hatch that comes up inside a piece of an area's heart: of pieces that lie over one another (the net over the gorge), the smallest round it has it. */
+/** The area's own way down inside a piece of its heart: of pieces that lie over one another (the net over the gorge), the smallest round it has it. */
 function hatchIn(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperHouse, 'hatch' | 'own'> {
   const m = level.cellWorldMetres, holds = (s: typeof of, p: Vec2): boolean => p.x > s.x * m && p.x < (s.x + s.w) * m && p.z > s.y * m && p.z < (s.y + s.d) * m
-  const h = (level.rooms ?? []).flatMap((r) => r.pens).find((x) => x.stall !== undefined && stands.filter((s) => holds(s, x.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
-  return h === undefined ? {} : { hatch: h.at, ...(h.own === undefined ? {} : { own: h.own }) }
+  const h = (level.rooms ?? []).flatMap((r) => r.ways).find((x) => x.own !== undefined && stands.filter((s) => holds(s, x.door.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
+  return h === undefined ? {} : { hatch: h.door.at, own: h.own! }
 }
 function housesOn(level: BreachLevel, park: PublicPark): PaperHouse[] {
   const m = level.cellWorldMetres, stands = park.stands ?? []

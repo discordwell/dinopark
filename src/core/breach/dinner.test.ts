@@ -46,7 +46,7 @@ beforeAll(() => {
 /** He stands in her tunnel, so far along the trolley from its middle and so far off it to the open side, looking at it. */
 function by(along: number, off = -1.15, a: BreachAct = night): BreachAct {
   const s = standsNow(h, dinnerNow(a.breach, h)), at = add(add(s.at, scale(s.dir, along)), scale({ x: -s.dir.z, z: s.dir.x }, off)), { up: _u, feet: _f, jeep: _j, ...you } = a.breach.player
-  return { ...a, breach: { ...a.breach, useHeld: false, player: { ...you, at, yaw: yawTo(at, s.at), pitch: -0.3, underground: h.pen, inside: null, stance: 'walk' } } }
+  return { ...a, breach: { ...a.breach, useHeld: false, player: { ...you, at, yaw: yawTo(at, s.at), pitch: -0.3, underground: h.id, inside: null, stance: 'walk' } } }
 }
 interface Went { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly seconds: number }
 function goes(from: BreachAct, seconds: number, how: (a: BreachAct) => Partial<FirstPersonInput>, till: (a: BreachAct) => boolean = () => false): Went {
@@ -132,7 +132,7 @@ describe('her dinner (R435)', () => {
     const { level } = night, rises = Array.from({ length: 1600 }, (_, k) => ({ x: 60 + (k % 40) * 15, z: 60 + Math.floor(k / 40) * 10 })).find((p) => [0, 3, -3].every((x) => [0, 3, -3].every((z) => groundAt(level, { x: p.x + x, z: p.z + z }) > 0.5)))
     expect(rises, 'ground of some height').toBeDefined()
     const by_ = { x: rises!.x - h.at.x, z: rises!.z - h.at.z }, there: HallWay = { ...h, at: rises!, mouth: add(h.mouth, by_), ...(h.bend === undefined ? {} : { bend: add(h.bend, by_) }) }
-    const on: BreachAct = { ...night, level: { ...level, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.ways.map((x) => (x === h ? there : x)) })) }, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.pen, metres: 999, pace: 0, rolled: 9, sent: 1 as Tick, ate: 5 } }, player: { ...night.breach.player, at: add(rises!, { x: 7, z: 0 }), underground: null, inside: null, feet: groundAt(level, add(rises!, { x: 7, z: 0 })) } } }
+    const on: BreachAct = { ...night, level: { ...level, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.ways.map((x) => (x === h ? there : x)) })) }, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.id, metres: 999, pace: 0, rolled: 9, sent: 1 as Tick, ate: 5 } }, player: { ...night.breach.player, at: add(rises!, { x: 7, z: 0 }), underground: null, inside: null, feet: groundAt(level, add(rises!, { x: 7, z: 0 })) } } }
     const seen = frameOf(on, []).entities.filter((e) => e.asset === 'keeper.dinner')
     expect(seen.map((e) => e.key).sort()).toEqual(['dinner:platform', 'dinner:trap', 'dinner:trolley'])
     for (const e of seen) expect(Math.abs(e.at.y - groundAt(level, e.at)), e.key).toBeLessThan(0.1)
@@ -161,15 +161,15 @@ describe('her dinner (R435)', () => {
   })
 
   it('is spoken of once in the morning, where she lives and has her pen', () => {
-    const area = (night.journey!.leg as { readonly area: Isle['areas'][number]['id'] }).area, sent = { ...night, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.pen, metres: 1, pace: 0, rolled: 0, sent: 1 as Tick } } } }
+    const area = (night.journey!.leg as { readonly area: Isle['areas'][number]['id'] }).area, sent = { ...night, breach: { ...night.breach, rooms: { ...night.breach.rooms!, dinner: { pen: h.id, metres: 1, pace: 0, rolled: 0, sent: 1 as Tick } } } }
     const left = leftAs(sent, area), card = { fates: [] } as unknown as Parameters<typeof nightDeeds>[2]
-    expect(left.dined).toBe(h.pen)
+    expect(left.dined).toBe(h.id)
     expect(leftAs(night, area).dined).toBeUndefined()
     const told = (more: object): readonly { readonly what: string }[] => nightDeeds(isle, { ...night.journey!, past: [{ ...left, ...more }] }, card, isle.day)
-    expect(told({})).toContainEqual({ what: 'dinner', area, day: isle.day, pen: h.pen })
-    expect(told({ dead: [{ home: h.pen, count: 1 }] }).some((d) => d.what === 'dinner')).toBe(false)
-    const morning = withDeeds({ ...isle, deeds: [], seenWhy: [] }, [{ what: 'dinner', area, day: isle.day, pen: h.pen as number }])
-    expect(dinedLastNight(morning)).toMatchObject({ area, pen: h.pen })
+    expect(told({})).toContainEqual({ what: 'dinner', area, day: isle.day, pen: h.id })
+    expect(told({ dead: [{ home: h.id, count: 1 }] }).some((d) => d.what === 'dinner')).toBe(false)
+    const morning = withDeeds({ ...isle, deeds: [], seenWhy: [] }, [{ what: 'dinner', area, day: isle.day, pen: h.id as number }])
+    expect(dinedLastNight(morning)).toMatchObject({ area, pen: h.id })
     expect(dinedLastNight(saidWhy(morning, 'dinner')!)).toBeNull()
     expect(dinedLastNight({ ...morning, day: isle.day + 2 })).toBeNull()
   })

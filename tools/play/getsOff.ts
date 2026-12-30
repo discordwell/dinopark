@@ -1,4 +1,5 @@
 // His own body, put on a place and asked to get somewhere: what finish.ts and noWayOut.ts ask where the net's half metres have said no, or have not been asked.
+import { onFoot } from '../../src/core/breach/roomPlace.ts'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
@@ -54,7 +55,7 @@ export function throughGate(open: BreachAct, gate: { readonly at: Vec2; readonly
 
 /** Through a keepers' gate, into the pen or out of it: by E, or on his feet where its animal is out and it stands open (half of one opened on a wall of earth, and nothing here asked: island 1022, 2026-12-27). */
 export function throughKeepers(act: BreachAct, h: ZoneRoom['hatches'][number],way: 'in' | 'out'): ReturnType<typeof goesOn> & { readonly from: BreachAct } {
-  const [from, to] = way === 'in' ? [h.gate.outside, h.gate.inside] : [h.gate.inside, h.gate.outside], at = stoodAt(act, from, turnTo(from, 0, h.gate.at))
+  const [from, to] = way === 'in' ? [onFoot(h).outside, h.gate.inside] : [h.gate.inside, onFoot(h).outside], at = stoodAt(act, from, turnTo(from, 0, h.gate.at))
   return { from: at, ...goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : h.hold === 'out' ? { moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, to) } : { use: t % 45 > 3 && t % 45 < 9 })) }
 }
 

@@ -19,7 +19,7 @@ import { ROOM_ART } from '../data/roomArt.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { furnitureBoxes } from './roomFurniture.ts'
-import { groundAt } from '../ground/world.ts'
+import { below, groundAt, spotOf } from '../ground/world.ts'
 import { aloft } from './aloft.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
@@ -366,7 +366,11 @@ export function penSquare(cells: readonly SiteCell[], m: number): Bounds {
 
 // ---------------------------------------------------------------- what is in reach of a hand (usable.ts, rooms.ts)
 
-export interface PenAt { readonly zone: number; readonly n: number; readonly h: PenNight }
+export interface PenAt { readonly zone: number; readonly n: number; readonly h: PenNight; /** It is the small door in its big gate he is at. */ readonly front?: true }
+/** The gate or the door of a pen that he is at. */
+export const gateOf = (x: Pick<PenAt, 'h' | 'front'>): PenNight['gate'] => (x.front === true ? x.h.front! : x.h.gate)
+/** By which one on foot above ground goes into a pen that stands whole: the gate in its fence, or the small door in its big one. */
+export const onFoot = (h: PenNight): PenNight['gate'] => h.front ?? h.gate
 export interface WayAt { readonly zone: number; readonly n: number; readonly w: HallWay }
 
 const pensOf = new WeakMap<readonly ZoneRoom[], PenAt[]>()
@@ -406,8 +410,12 @@ export const sillOf = (level: BreachLevel, h: PenNight): number => level.land?.b
 /** The pen's gate or round door you stand at, either side of it; null with none (an empty pen's stands open, a broken fence has no gate). */
 export function gateAt(level: BreachLevel, player: You): PenAt | null {
   if (player.underground !== null || aloft(level, player)) return null
-  return pensIn(level).find((x) => (x.h.comesUp === true || x.h.fence === 'whole') && (x.h.comesUp === true || x.h.hold !== 'out') && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres
-    && (x.h.comesUp !== true || onSill(level, player, sillOf(level, x.h)))) ?? null
+  for (const x of pensIn(level)) {
+    const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres
+    if (h.comesUp === true ? near(h.gate) && onSill(level, player, sillOf(level, h)) : h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
+    if (h.front !== undefined && near(h.front) && below(level, spotOf(level, player)) === null) return { ...x, front: true }
+  }
+  return null
 }
 
 /** The arch of a yard whose bars you stand at, either side of them: its place among the land's; null with none. */

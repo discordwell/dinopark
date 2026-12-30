@@ -18,7 +18,7 @@ const standing = (act: BreachAct, at: { readonly x: number; readonly z: number }
 it('what he can do for an animal in a hall stands on that hall\'s floor, however deep its zone lies', () => {
   let deeper = 0
   laid.level.rooms!.forEach((room, zone) => {
-    const pen = room.ways[0]!.pen, at = room.room.at, act = standing({ ...laid, level: { ...laid.level, unasked: { what: 'hollow', zone, at, high: 1, facing: 0 } } }, at, {}), under = { ...act, breach: { ...act.breach, player: { ...act.breach.player, underground: pen } } }
+    const pen = room.ways[0]!.id, at = room.room.at, act = standing({ ...laid, level: { ...laid.level, unasked: { what: 'hollow', zone, at, high: 1, facing: 0 } } }, at, {}), under = { ...act, breach: { ...act.breach, player: { ...act.breach.player, underground: pen } } }
     const all = breachView(under, []).entities, hall = all.find((e) => e.key.startsWith(`zone${zone}:room`) && e.asset === 'keeper.door')!, it = all.find((e) => e.key === 'unasked:hollow')!
     if (depthUnder(laid.level, room) > 0.1) deeper++
     expect(it.at.y, `zone ${zone}`).toBeCloseTo(hall.at.y, 3)

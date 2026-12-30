@@ -322,7 +322,7 @@ describe('the night across the island', () => {
     const { finds } = landing.level, lit = landing.level.land!.lamps.filter((l) => l.on)
     expect(finds!.length).toBeGreaterThan(0)
     finds!.forEach((f, i) => {
-      expect(Math.min(...lit.map((l) => distance(l.at, f.at)), ...landing.level.rooms!.flatMap((r) => r.pens.map((h) => distance(h.at, f.at)))), f.kind).toBeGreaterThan(FINDS.clear * 0.75)
+      expect(Math.min(...lit.map((l) => distance(l.at, f.at)), ...landing.level.rooms!.flatMap((r) => r.pens.map((h) => distance(h.gate.inside, f.at)))), f.kind).toBeGreaterThan(FINDS.clear * 0.75)
       const at = { x: f.at.x + 2.5, z: f.at.z }, { feet: _f, ...you } = landing.breach.player
       let act: BreachAct = { ...landing, breach: { ...landing.breach, actors: landing.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: { x: f.at.x + 30, z: f.at.z }, underground: null, inside: null } } }
       act = step(act)
@@ -401,7 +401,7 @@ describe('the night across the island', () => {
     let act: BreachAct = { ...at, breach: { ...at.breach, armed: true, opening: null, phase: 'crossing', player: { ...at.breach.player, at: from, yaw: Math.atan2(from.x - way[0].x, from.z - way[0].z), underground: h.pen, inside: null } } }
     for (let i = 0; i < 6 * TICK_HZ && act.breach.rooms!.last === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
     act = step({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map(() => true), rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z) => ({ ...z, thrownAt: act.breach.tick })) } } })
-    const about = (a: BreachAct): number => a.breach.actors.filter((x) => x.pack !== null && x.mode !== 'dead' && x.id !== a.breach.tide?.one?.id && at.level.prowl!.rounds.some((r) => r.pack === x.pack && r.pen === undefined) && distance(x.at, h.at) < 700).length
+    const about = (a: BreachAct): number => a.breach.actors.filter((x) => x.pack !== null && x.mode !== 'dead' && x.id !== a.breach.tide?.one?.id && at.level.prowl!.rounds.some((r) => r.pack === x.pack && r.pen === undefined) && distance(x.at, h.gate.inside) < 700).length
     expect([about(at) > 0, about(act)], 'as its note stands').toEqual([true, 0])
     expect(about(step({ ...act, breach: nightLost(act.breach, act.level) })), 'begun again').toBe(0)
     expect(about(openNight(encodeNight(act, 0), { ...at, ground: 'another' })!), 'opened on other ground').toBe(0)

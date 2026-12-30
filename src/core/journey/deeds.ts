@@ -60,7 +60,7 @@ function ledInto(was: LedInto | undefined, level: Pick<BreachLevel, 'animals' | 
   }
   if (!now) return was
   const hatch = level.rooms?.flatMap((r) => r.pens).find((h) => (h.pen as number) === now!.pen)
-  const over = now.hatch || ((below as number | null) === now.pen && hatch !== undefined && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, hatch.at) <= OVER)), slept = now.slept && sleeps(now.pen)
+  const over = now.hatch || ((below as number | null) === now.pen && hatch !== undefined && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, hatch.gate.inside) <= OVER)), slept = now.slept && sleeps(now.pen)
   return over === now.hatch && slept === now.slept ? now : { ...now, hatch: over, slept }
 }
 

@@ -37,7 +37,7 @@ function at(hall: Kind): BreachAct {
     const unasked = unaskedIn(laid.level)!, room = laid.level.rooms![unasked.zone!]!, out = { x: Math.sin(unasked.facing), z: Math.cos(unasked.facing) }, you = { x: unasked.at.x + out.x * 0.75, z: unasked.at.z + out.z * 0.75 }
     expect(clearBelow(room, you), `${hall}: one can stand before it`).toBe(true)
     const b = laid.breach
-    act = { ...laid, level: { ...laid.level, unasked }, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at: you, yaw: Math.atan2(out.x, out.z), underground: room.ways[0]!.pen, inside: null, stance: 'walk' } } as BreachState }
+    act = { ...laid, level: { ...laid.level, unasked }, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at: you, yaw: Math.atan2(out.x, out.z), underground: room.ways[0]!.id, inside: null, stance: 'walk' } } as BreachState }
     nights.set(hall, act)
   }
   return act
@@ -71,7 +71,7 @@ describe.each(['landing', 'woods', 'high', 'safari', 'townroad'] as const)('%s',
 it.each([['one of his men is near', true], ['nobody of his is left', false]] as const)('whoever knocks can be found, once, and is who is alive in it: %s', (_name, lives) => {
   const from = at('landing'), { level } = from, z = from.level.unasked!.zone!, hatch = level.rooms![z]!.ways.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.ways[hatch]!, metres = 32, b0 = from.breach
   const met = { met: ['knock' as const], stood: [], at: hatch, things: [{ hatch, what: 'knock' as const, metres, out: true, since: (b0.tick - 9 * TICK_HZ) as Tick }] }
-  const stands = (p: { readonly x: number; readonly z: number }, yaw: number): BreachAct => ({ ...from, breach: { ...b0, withYou: (lives ? [3, 1] : []) as unknown as BreachState['withYou'], rooms: { ...b0.rooms!, below: met }, player: { ...b0.player, at: p, yaw, underground: h.pen } } })
+  const stands = (p: { readonly x: number; readonly z: number }, yaw: number): BreachAct => ({ ...from, breach: { ...b0, withYou: (lives ? [3, 1] : []) as unknown as BreachState['withYou'], rooms: { ...b0.rooms!, below: met }, player: { ...b0.player, at: p, yaw, underground: h.id } } })
   const pipe = pipeIn(level, stands(alongTunnel(h, metres).at, 0).breach)!, you = { x: pipe.at.x + pipe.front.x * 1.2, z: pipe.at.z + pipe.front.z * 1.2 }, act = stands(you, Math.atan2(pipe.front.x, pipe.front.z))
   expect(clearBelow(level.rooms![z]!, you)).toBe(true)
   // Behind where he met the knocks, and his hand goes to nothing there before they are over.
@@ -128,7 +128,7 @@ it('where nobody has knocked back, the knocks come again in the hall of a later 
     expect(p, area).toBeDefined()
     const room = level.rooms![p!.zone]!, you = { x: p!.at.x + p!.front.x * 1, z: p!.at.z + p!.front.z * 1 }
     expect(clearBelow(room, you), `${area}: one can stand before it`).toBe(true)
-    const after = (seconds: number, more: Partial<BreachState> = {}): BreachState => ({ ...b0, tick: (3000 + seconds * TICK_HZ) as Tick, withYou: [3, 1] as unknown as BreachState['withYou'], ...more, rooms: { ...b0.rooms!, zones: b0.rooms!.zones.map((z, i) => (i === p!.zone ? { ...z, enteredAt: 3000 as Tick } : z)) }, player: { ...b0.player, at: you, yaw: Math.atan2(p!.front.x, p!.front.z), underground: room.ways[0]!.pen } })
+    const after = (seconds: number, more: Partial<BreachState> = {}): BreachState => ({ ...b0, tick: (3000 + seconds * TICK_HZ) as Tick, withYou: [3, 1] as unknown as BreachState['withYou'], ...more, rooms: { ...b0.rooms!, zones: b0.rooms!.zones.map((z, i) => (i === p!.zone ? { ...z, enteredAt: 3000 as Tick } : z)) }, player: { ...b0.player, at: you, yaw: Math.atan2(p!.front.x, p!.front.z), underground: room.ways[0]!.id } })
     const knocks = [...Array(20 * TICK_HZ).keys()].flatMap((t) => pipeMoments(level, after(t / TICK_HZ)).map((m) => m.key))
     expect(new Set(knocks).size, `${area}: knocks`).toBe(3)
     expect(pipeAt(level, after(7 + 8.3)), area).not.toBeNull()
@@ -156,7 +156,7 @@ it('where nobody has knocked back, the knocks come again in the hall of a later 
 it('whoever is near answers his knocks, whether he has been heard of or not', () => {
   const { level: bare, breach: b0 } = hallOf('stables'), level = withHallPipe(bare, 1), p = level.hallPipe!, room = level.rooms![p.zone]!
   let a: BreachAct = { ...hallOf('stables'), level, breach: { ...b0, opening: null, phase: 'crossing', armed: true, tick: 6000 as Tick, actors: b0.actors.map((x) => ({ ...x, mode: 'dead' as const })), withYou: [3, 1] as unknown as BreachState['withYou'], men: { since: 0 as Tick, calm: 0 as Tick, heard: [1, 3] },
-    rooms: { ...b0.rooms!, zones: b0.rooms!.zones.map((z, i) => (i === p.zone ? { ...z, enteredAt: 3000 as Tick } : z)) }, player: { ...b0.player, at: { x: p.at.x + p.front.x * 3, z: p.at.z + p.front.z * 3 }, yaw: Math.atan2(p.front.x, p.front.z), inside: null, underground: room.ways[0]!.pen } } }
+    rooms: { ...b0.rooms!, zones: b0.rooms!.zones.map((z, i) => (i === p.zone ? { ...z, enteredAt: 3000 as Tick } : z)) }, player: { ...b0.player, at: { x: p.at.x + p.front.x * 3, z: p.at.z + p.front.z * 3 }, yaw: Math.atan2(p.front.x, p.front.z), inside: null, underground: room.ways[0]!.id } } }
   const said: number[] = []
   for (let t = 0; t < 6 * TICK_HZ; t++) { const r = stepNight(a, { ...IDLE_INPUT, use: t > 2 && t < 6 }); a = r.act; for (const e of r.events) if (e.kind === 'manHeard') said.push(e.by) }
   expect(said).toEqual([3])

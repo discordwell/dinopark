@@ -95,11 +95,11 @@ function smallOnes(b: BreachState, h: HallWay, t: TrolleyNight, key: string): En
 }
 
 /** 587: what is painted on its ends. */
-const itsNumber = (room: ZoneRoom, t: TrolleyNight): number => numberOf(room.hall!, Math.max(0, room.ways.filter((h) => railed(room, h)).findIndex((h) => h.pen === t.pen)))
+const itsNumber = (room: ZoneRoom, t: TrolleyNight): number => numberOf(room.hall!, Math.max(0, room.ways.filter((h) => railed(room, h)).findIndex((h) => h.id === t.pen)))
 
 /** What stands on the rails of the tunnel he is in or looks down. */
 export function trolleyThings(b: BreachState, room: ZoneRoom, key: string): EntityView[] {
-  const hatch = b.rooms?.below?.at, h = hatch === undefined ? undefined : room.ways[hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
+  const hatch = b.rooms?.below?.at, h = hatch === undefined ? undefined : room.ways[hatch], t = h === undefined ? undefined : trolleyOf(b, h.id)
   if (h === undefined || t === undefined) return []
   const { at, dir } = railAt(h, t.metres), way = { x: dir.x * t.way, z: dir.z * t.way }, swings = t.swings === undefined ? 1 : Math.min(1, ago(b, t.swings) / T.swingSeconds)
   const out = [entity(`${key}:trolley`, 'keeper.handcar', v3(at.x, FLOOR_Y, at.z), { facing: spanAlong(way), variant: lantern(b, t) + 10 * itsNumber(room, t), ...(swings < 1 ? { clip: 'hold' as const, clipTime: swings } : { clip: 'on' as const, clipTime: t.rolled }) })]
@@ -150,7 +150,7 @@ const v = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 export function trolleyMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, seconds: number): OpeningMoment[] {
   const out: OpeningMoment[] = []
   for (const t of b.rooms?.trolleys ?? []) {
-    const h = room.ways.find((x) => x.pen === t.pen)
+    const h = room.ways.find((x) => x.id === t.pen)
     if (h === undefined) continue
     const at = railAt(h, t.metres).at, say = (key: string, sound: SoundCue['sound'], p: Vec3, volume: number, more: Partial<SoundCue> = {}): void => void out.push({ key: `trolley:${t.pen}:${key}`, cue: { sound, at: p, volume, ...more } })
     if (t.pace > 0.3) {

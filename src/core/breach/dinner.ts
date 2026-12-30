@@ -96,7 +96,7 @@ const ROUND = 7
 
 /** On foot he goes round it, by the side it leaves open (tunnelHappens.ts `roundCart`). `was`: where he stood. */
 export function roundDinner(level: BreachLevel, b: Pick<BreachState, 'rooms'>, was: Vec2, player: PlayerState): PlayerState {
-  const room = zoneBelow(level, player), here = room === undefined || pushes(b) ? null : inTunnel(room, player.at), h = here === null ? undefined : room!.ways[here.hatch]
+  const room = zoneBelow(level, player), here = room === undefined || pushes(b) ? null : inTunnel(room, player.at), h = here === null ? undefined : room!.ways[here.way]
   if (h === undefined || !hasDinner(level, room!, h)) return player
   const d = dinnerNow(b, h)
   if (d.sent !== undefined) return player

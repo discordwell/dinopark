@@ -10,7 +10,7 @@
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import type { HallWay, RoomLevel, HallWay } from '../../contract/room.ts'
+import type { HallWay, PenNight, RoomLevel, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, NameSpot, Vec3 } from '../../contract/view.ts'
 import { hasDinner, leftAt } from '../breach/dinnerAt.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
@@ -58,8 +58,8 @@ export const FLOOR_Y = -ROOM.floorDepthMetres
 /** The animals in the order of the kit's plates (its penPlateVariant: 200 and this index). */
 export const PLATES: readonly SpeciesId[] = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus']
 
-/** The animal of a hatch's pen as its plate's index. */
-export function plateOf(level: Pick<BreachLevel, 'animals'>, h: HallWay): number {
+/** The animal of a pen as its plate's index. */
+export function plateOf(level: Pick<BreachLevel, 'animals'>, h: PenNight): number {
   const species = level.animals.find((a) => a.pen === h.pen)?.species
   return Math.max(0, species === undefined ? 0 : PLATES.indexOf(species))
 }
@@ -114,48 +114,33 @@ const TAG = { apart: 0.64, rail: 2.9, hangs: 0.74, board: 3.3 } as const
 export const tagSize = (pens: number): number => Math.min(1, TAG.board / (pens * TAG.apart))
 
 /** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out. */
-export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null, /** R435: whose own has come home to its dinner. */ home: number | null = null): EntityView[] {
+export function roomLife(level: BreachLevel, room: ZoneRoom, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null, /** R435: whose own has come home to its dinner. */ home: number | null = null): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
     if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), ...(sling ?? { clip: 'idle' as const, clipTime: seconds % 2.5 }) })]
     if (f.kind !== 'board') return []
-    const u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(room.ways.length)
-    return room.ways.map((h, i) => {
-      const at = on(f.at, u, (i - (room.ways.length - 1) / 2) * TAG.apart * size)
+    const u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(room.pens.length)
+    return room.pens.map((h, i) => {
+      const at = on(f.at, u, (i - (room.pens.length - 1) / 2) * TAG.apart * size)
       return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) || (h.pen as number) === home ? 'dead' : 'on' })
     })
   })
 }
 
-/** Whether what is kept at a hatch is there, as its keepers' board and its door's lamp have it. */
-const atHome = (h: HallWay): boolean => h.hold !== 'out'
-
-/** What the map prints where a hatch comes up: the pen's name and its kind, or the house it lies in (far-4, 95: "the barn has no name"). */
-export function doorWords(level: BreachLevel, h: Pick<HallWay, 'pen' | 'at' | 'whose'>): { readonly name: string; readonly kind: string | null } {
-  const house = level.paper?.houses.find((x) => x.hatch !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
-  const species = level.animals.find((a) => a.pen === h.pen)?.species, kind = species === undefined ? null : SPECIES[species].name
-  const name = house?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
-  // A stall's own, by its name (R370).
-  const own = h.whose === undefined ? undefined : level.paper?.pens.find((p) => p.id === h.whose!.pen)?.name
-  return name === null ? { name: kind ?? '', kind: null } : { name, kind: own ?? kind }
-}
+/** Whether what is kept in a pen is there, as its keepers' board has it. */
+const atHome = (h: PenNight): boolean => h.hold !== 'out'
 
 /** The doors of a room, each as far up as `up` says (RoomsNight.doors); the one that is `bolted` with its lamp red. */
 export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', bolted?: number, plates?: readonly number[]): EntityView[] {
   return room.ways.map((h, i) => {
     const { dir } = legsOf(h)[0]!
     if (h.own !== undefined) return entity(`${key}:door:${i}`, 'keeper.way.door', at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: mouthVariant(h), clip: 'open', clipTime: up?.[i] ?? 0 })
-    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'hold', clipTime: plates![i]! }) })
+    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(h.id === bolted ? 2 : 0, 0, 0), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'hold', clipTime: plates![i]! }) })
   })
 }
 
-/** Where the words lie on the board over a door (keeper.door), out from the middle of its sill, metres. */
-const DOOR_SIGN = { x: 0.5, y: 3.8, z: 0.14, wide: 2.1, high: 0.86 } as const
-
-/** Where the kit has the plate of a kind (keeper.ts plateOf) over a door, on a tunnel's sign, at a corner, at the foot of a ladder and on the board: there hangs the pen's own animal (R381). Out from the piece's middle, up, off its face, and its side, metres. */
-const PLATE = {
-  door: [-1.08, 3.8, 0.17, 0.88], tag: [0, 0.24, 0.23, 0.46], corner: [0, 1.64, -1.44, 0.56], sign: [1.47, 1.66, -1.436, 0.78], foot: [0, 1.52, -ROOM_ART.foot.past + 0.06, 1], ladder: [-0.88, 1.78, -1.43, 0.66],
-} as const
+/** Where the kit has the plate of a kind (keeper.ts plateOf) on a tag of the board: there hangs the pen's own animal (R381). Out from the piece's middle, up, off its face, and its side, metres. */
+const PLATE = { tag: [0, 0.24, 0.23, 0.46] } as const
 /** Every such place of every room of the night, for the plates the pens' gates wear (src/game/horror/namePlates.ts): a pen has one name, above and below and on the map. */
 export function nameSpots(level: BreachLevel): NameSpot[] {
   return (level.rooms ?? []).flatMap((room) => {
@@ -166,7 +151,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       const f = facing + turn, [c, s] = [exact.cos(f), exact.sin(f)]
       spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height, ...(door === undefined ? {} : { door }) })
     }
-    const pens = new Map(room.ways.map((h) => [h.pen as number, h]))
+    const pens = new Map(room.pens.map((h) => [h.pen as number, h]))
     /** The animal whose door it is: a stall's own, not the one that sleeps in it tonight. */
     const beast = (pen: number, e: EntityView, [x, y, z, side]: readonly [number, number, number, number], turn = 0, lit = true): void => {
       hang(pens.get(pen)!.whose?.pen ?? pen, e.at, e.facing, turn === Math.PI ? x : e.asset === ART.tunnel ? -x : x, y, z, side, side, turn)
@@ -175,21 +160,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
     for (const e of [...roomPieces(level, room), ...roomDoors(level, room, undefined), ...roomLife(level, room, 0)]) {
       const pen = Math.floor((e.variant ?? 0) / 100) - (e.asset === ART.board ? 10 : 0)
       if (!pens.has(pen)) continue
-      if (e.asset === ART.door) {
-        const home = atHome(pens.get(pen)!)
-        hang(pen, e.at, e.facing, DOOR_SIGN.x, DOOR_SIGN.y, DOOR_SIGN.z, DOOR_SIGN.wide, DOOR_SIGN.high, 0, { ...doorWords(level, pens.get(pen)!), home })
-        beast(pen, e, PLATE.door, 0, home)
-      } else if (e.asset === ART.shaft) {
-        const free = (e.variant ?? 0) % 10 === 1
-        if (free) hang(pen, e.at, e.facing, 0, 2.16, -ROOM_ART.foot.past + 0.06, 1.7, 0.5); else hang(pen, e.at, e.facing, 0.88, 1.78, -1.45, 0.92, 0.28)
-        beast(pen, e, free ? PLATE.foot : PLATE.ladder)
-      } else if (e.asset === ART.corner) {
-        hang(pen, e.at, e.facing, 0, 2.1, -1.44, 1.1, 0.27, -Math.PI / 2)
-        beast(pen, e, PLATE.corner, -Math.PI / 2)
-      } else if (e.asset === ART.tunnel && (e.variant ?? 0) % 10 === 2) for (const [turn, x] of [[0, -0.2], [Math.PI, 0.2]] as const) {
-        hang(pen, e.at, e.facing, x, 1.66, -1.45, 1.5, 0.44, turn)
-        beast(pen, e, PLATE.sign, turn)
-      } else if (e.asset === ART.board && e.key.includes(':tag:')) {
+      if (e.asset === ART.board && e.key.includes(':tag:')) {
         const k = e.scale, [x, y, z, side] = PLATE.tag
         hang(pen, e.at, e.facing, 0, -0.16 * k, 0.215 * k, 0.52 * k, 0.15 * k)
         beast(pen, e, [x * k, y * k, z * k, side * k])
@@ -276,7 +247,7 @@ export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals' | 'bigOne'>
       used[piece]!++
     }
     const least = (from: readonly number[]): number | undefined => from.filter((p) => !here.has(p)).sort((a, b) => used[a]! - used[b]! || a - b)[0]
-    const his = (i: number): readonly number[] => { const p = plateOf(level, room.ways[i]!); return hasDinner(level, room, room.ways[i]!) ? [2 * p + 1] : [2 * p, 2 * p + 1] }
+    const his = (i: number): readonly number[] => { const p = 0; return hasDinner(level, room, room.ways[i]!) ? [2 * p + 1] : [2 * p, 2 * p + 1] }
     // One of its own animal's for each first, then a second where there is room for it, then the keepers'.
     for (const again of [false, true]) room.ways.forEach((_, i) => {
       const piece = least(his(i))
@@ -316,7 +287,7 @@ function tunnel(level: BreachLevel, h: HallWay, key: string, i: number, free: bo
   if (h.own !== undefined) return wayPieces(h, key)
   const out: EntityView[] = []
   const T = ROOM_ART.tunnel
-  const plate = plateOf(level, h)
+  const plate = 0
   const legs = legsOf(h)
   const along = alongOf(level).get(h)
   const all = legs.reduce((sum, _, k) => sum + stretchOf(legs, k).bays, 0)
@@ -332,7 +303,7 @@ function tunnel(level: BreachLevel, h: HallWay, key: string, i: number, free: bo
       const kind = signed ? 2 : i === 0 && n === Math.min(3, all - 1) && thing === undefined ? 3 : i === 1 && n === Math.min(4, all - 1) && thing === undefined ? 1 : liningOf(all, n, i)
       const bay = (to - from) / bays
       const at = at3(on(leg.from, leg.dir, from + (j + 0.5) * bay), FLOOR_Y)
-      out.push(entity(`${key}:bay:${n}`, ART.tunnel, at, { facing: spanAlong(leg.dir), length: bay, variant: tunnelVariant(kind, plate, h.pen) }))
+      out.push(entity(`${key}:bay:${n}`, ART.tunnel, at, { facing: spanAlong(leg.dir), length: bay, variant: tunnelVariant(kind, plate, h.id) }))
       // On one wall and then the other.
       if (thing !== undefined) out.push(entity(`${key}:along:${n}`, ART.along, at, { facing: spanAlong(leg.dir) + (n % 2 === 0 ? Math.PI : 0), variant: thing }))
     }
@@ -340,7 +311,7 @@ function tunnel(level: BreachLevel, h: HallWay, key: string, i: number, free: bo
     for (let j = 0; j < lamps; j++) {
       // One keepers' way has its old amber lamps, the next cold tubes; here and there one is out, but not over a thing with no light of its own.
       const over = n - bays + ((j + 0.5) * bays) / lamps
-      const dark = lamps > 2 && (j + h.pen) % 5 === 3 && ![...(along ?? [])].some(([at, piece]) => Math.abs(at + 0.5 - over) < 2 && !(ROOM_ART.along.lit as readonly number[]).includes(piece))
+      const dark = lamps > 2 && (j + h.id) % 5 === 3 && ![...(along ?? [])].some(([at, piece]) => Math.abs(at + 0.5 - over) < 2 && !(ROOM_ART.along.lit as readonly number[]).includes(piece))
       const lamp = dark ? 2 : i % 2
       out.push(entity(`${key}:lamp:${k}:${j}`, ART.lamp, at3(on(leg.from, leg.dir, from + ((j + 0.5) * (to - from)) / lamps), FLOOR_Y + T.high - T.lampHangs), { facing: spanAlong(leg.dir), variant: lamp }))
     }
@@ -348,7 +319,7 @@ function tunnel(level: BreachLevel, h: HallWay, key: string, i: number, free: bo
       // The corner: come into along its +X, left toward its +Z (0) or its -Z (1).
       const next = legs[k + 1]!.dir
       const f = spanAlong(leg.dir)
-      out.push(entity(`${key}:corner`, ART.corner, at3(legs[k + 1]!.from, FLOOR_Y), { facing: f, variant: tunnelVariant(next.x * exact.sin(f) + next.z * exact.cos(f) > 0 ? 0 : 1, plate, h.pen) }))
+      out.push(entity(`${key}:corner`, ART.corner, at3(legs[k + 1]!.from, FLOOR_Y), { facing: f, variant: tunnelVariant(next.x * exact.sin(f) + next.z * exact.cos(f) > 0 ? 0 : 1, plate, h.id) }))
     }
   })
   out.push(shaftOf(level, h, key, 0, free))
@@ -362,5 +333,5 @@ function tunnel(level: BreachLevel, h: HallWay, key: string, i: number, free: bo
 export function shaftOf(level: BreachLevel, h: HallWay, key: string, top = 0, free = false): EntityView {
   if (h.own !== undefined) return footOf(h, key, top)
   const last = legsOf(h).at(-1)!.dir
-  return entity(`${key}:shaft`, ART.shaft, at3(h.at, top + FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(free ? 1 : 0, plateOf(level, h), h.pen) })
+  return entity(`${key}:shaft`, ART.shaft, at3(h.at, top + FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(free ? 1 : 0, 0, 0) })
 }

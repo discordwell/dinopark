@@ -11,7 +11,7 @@ import { playIsle } from '../areas/play.ts'
 import { firstOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { withOneNight } from '../breach/oneNight.ts'
-import { keptPenOf } from '../breach/roomPlace.ts'
+import { keptPenOf, onFoot } from '../breach/roomPlace.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cutJourney, layingOf, layLeg, onToLeg, stepInto } from '../journey/legs.ts'
@@ -32,13 +32,13 @@ const laid = [10, 11, 12, 13, 14, 15, 16, 17].reduce<BreachAct | null>((found, s
   const l = stables(seed), way = ownWay(l.level)
   return way && l.breach.actors.some((a) => a.mode !== 'dead' && keptPenOf(l.level, a)?.at === way.h) ? l : null
 }, null)!
-const { zone, hatch, h } = ownWay(laid.level)!
+const { zone, n, h } = ownWay(laid.level)!
 
 /** Him before the stall's half door, and nobody about but whoever sleeps in it. */
 function before(awake: boolean): BreachAct {
   const b = laid.breach, tick = (120 * TICK_HZ) as Tick, zones = b.rooms!.zones.map((z, i) => (i === zone ? { ...z, risen: z.risen.map((r, k) => (k !== hatch ? r : awake ? tick : null)) } : z))
   const actors = b.actors.map((a) => (keptPenOf(laid.level, a)?.at === h ? a : { ...a, mode: 'dead' as const }))
-  return { ...laid, breach: { ...b, tick, armed: true, rounds: 6, opening: null, phase: 'crossing', actors, headline: { ...b.headline, phase: 'away' }, rooms: { ...b.rooms!, zones }, player: { ...b.player, at: h.gate.outside, inside: null, underground: null, stance: 'walk' } } }
+  return { ...laid, breach: { ...b, tick, armed: true, rounds: 6, opening: null, phase: 'crossing', actors, headline: { ...b.headline, phase: 'away' }, rooms: { ...b.rooms!, zones }, player: { ...b.player, at: onFoot(h).outside, inside: null, underground: null, stance: 'walk' } } }
 }
 /** The pen whose hatch he is down by, and after how many seconds. */
 function goesDown(from: BreachAct, seconds: number): { readonly pen: number | null; readonly seconds: number } {
@@ -56,11 +56,11 @@ describe("a scripted player at the stables' own way down", () => {
   it('has somebody asleep in the stall before it', () => expect(laid.breach.actors.some((a) => a.mode !== 'dead' && keptPenOf(laid.level, a)?.at === h)).toBe(true))
   it('gets by it asleep, and down', () => {
     const went = goesDown(before(false), 45)
-    expect(went.pen, `${went.seconds} s`).toBe(h.pen)
+    expect(went.pen, `${went.seconds} s`).toBe(h.id)
   }, 120_000)
   it("goes in by a pen's hatch where it is awake", () => {
     const went = goesDown(before(true), 240)
     expect(went.pen, `${went.seconds} s`).not.toBeNull()
-    expect(went.pen).not.toBe(h.pen)
+    expect(went.pen).not.toBe(h.id)
   }, 120_000)
 })

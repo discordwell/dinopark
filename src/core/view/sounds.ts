@@ -19,7 +19,7 @@ import { hypot } from '../geom/exactMath.ts'
 import { right } from '../geom/vec2.ts'
 import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { FIRST_DOWN, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { cableCues } from './cableView.ts'
 import { jeepCues } from './jeepView.ts'
@@ -382,23 +382,16 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'keeperGate':
       // And behind you by itself: new-2 (1155) did not know, and opened it again to what was after him.
       return [cue('gate.clack', ground(event.at)), { ...cue('gate.falls', ground(event.at)), after: ROOM_MOVES.gate + 0.15 }]
-    case 'wheel': {
-      // R402: no ratchet and no steel where an area's own way goes down: a rope and boards, straw, a bolt in its rust; now and then as it gives.
-      const own = hearing?.ownWayAt?.(event.at) ?? null
-      if (own !== null) return Math.floor(event.share * 5) !== Math.floor((event.share - 0.012) * 5) ? [cue(own === 'nest' ? 'way.straw' : own === 'feed' ? 'train.creaks' : 'hall.give', ground(event.at), own === 'feed' ? 0.7 : 1)] : []
-      return [{ ...cue('hatch.handle', ground(event.at)), share: event.share }]
-    }
-    case 'hatchAjar': {
-      const own = hearing?.ownWayAt?.(event.at) ?? null
-      return [cue(own === null ? 'hatch.ajar' : own === 'nest' ? 'way.straw' : own === 'feed' ? 'train.creaks' : 'gate.clack', ground(event.at))]
-    }
-    case 'hatchDown':
-    case 'hatchUp': {
+    // The bars of an arch go up a hand at a time under his winch, and stop with a clang over it.
+    case 'arch':
+      return event.share < 1 ? [{ ...cue('hatch.handle', ground(event.at)), share: event.share }] : [cue('hatch.open', ground(event.at), 0.8)]
+    case 'wentDown':
+    case 'cameUp': {
       const own = hearing?.ownWayAt?.(event.at) ?? null
       if (own === 'nets') return [{ ...cue('ladder.climb'), count: 3 }]
-      if (own !== null) return [...[0, 0.35, 0.75, 1.2].map((after) => ({ ...cue('way.straw', null, 1.3), after })), ...(own === 'feed' && event.kind === 'hatchDown' ? [{ ...cue('step.land'), after: ROOM_MOVES.down - 0.1 }] : [])]
-      // 540: the first time tonight his boots go to every rung, once the lid is over (it clangs a second after it groans) and he is over the rim.
-      return [{ ...cue('hatch.open', ground(event.at), 0.8), ...(event.kind === 'hatchDown' && event.first === true ? { after: FIRST_DOWN.lid - 1 } : {}) }, event.kind === 'hatchDown' && event.first === true ? { ...cue('ladder.climb'), count: FIRST_DOWN.rungs, after: FIRST_DOWN.lid + FIRST_DOWN.rim } : { ...cue('ladder.climb'), count: 3 }]
+      if (own !== null) return [...[0, 0.35, 0.75, 1.2].map((after) => ({ ...cue('way.straw', null, 1.3), after })), ...(own === 'feed' && event.kind === 'wentDown' ? [{ ...cue('step.land'), after: ROOM_MOVES.down - 0.2 }] : [])]
+      // 540: the first time tonight he takes the stair slowly.
+      return [cue('gate.clack', ground(event.at)), { ...cue('ladder.climb'), count: event.kind === 'wentDown' && event.first === true ? 7 : 4 }]
     }
     case 'roomEntered':
       return []

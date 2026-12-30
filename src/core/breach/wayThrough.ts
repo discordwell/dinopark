@@ -15,7 +15,8 @@ import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec
 import { groundAt, inTheWay, isEdge } from '../ground/world.ts'
 import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type Gait, type Net } from '../ground/ways.ts'
 import { rackPoint } from './power.ts'
-import { penGround } from './roomPlace.ts'
+import { onFoot, penGround, waysIn } from './roomPlace.ts'
+import { floorBelow } from '../land/place/below.ts'
 
 /** A person who does not mind a drop. */
 export const DROPS: Gait = { ...PERSON, drops: true }
@@ -23,12 +24,13 @@ const S = HEIGHTS.net
 
 export interface Goal { readonly name: string; readonly at: Vec2; readonly within: number; readonly pen?: PenId }
 
-/** Everywhere the night sends him: each hatch, keepers' gate and hut's rack, the radio, the town's gate. */
+/** Everywhere the night sends him on foot above ground: each pen's gate, the step inside its round door, each hall's door that is above, a hut's rack, the radio, the town's gate. */
 export function sentTo(level: BreachLevel): readonly Goal[] {
-  const hatches = (level.rooms ?? []).flatMap((r) => r.pens)
+  const pens = (level.rooms ?? []).flatMap((r) => r.pens), above = waysIn(level).filter(({ w }) => floorBelow(level.land?.below, w.door.before.x, w.door.before.z) === undefined)
   return [
-    ...pens.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres, pen: h.pen })),
-    ...pens.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5, pen: h.pen })),
+    ...above.map(({ w }) => ({ name: 'the door of a hall', at: w.door.before, within: ROOM.reachMetres })),
+    ...pens.filter((h) => h.comesUp === true).map((h) => ({ name: `the round door of pen ${h.pen}`, at: h.gate.inside, within: ROOM.reachMetres, pen: h.pen })),
+    ...pens.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: onFoot(h).outside, within: 1.5, pen: h.pen })),
     ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
     ...(level.way === undefined || level.road !== undefined ? [] : [...(level.byRoad === true ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }]), { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
     // On a road between two areas: each end of it, the jeep near its beginning and what that wants.
@@ -61,7 +63,7 @@ export function walksOf(level: BreachLevel): Walks {
   const known = walked.get(level)
   if (known !== undefined) return known
   const start = beginsAt(level)
-  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [onGround(level, h.gate.outside), onGround(level, h.gate.inside)] as const))
+  const gates = (level.rooms ?? []).flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [onGround(level, onFoot(h).outside), onGround(level, onFoot(h).inside)] as const))
   const asked: { seen?: Uint8Array; back?: Uint8Array; home?: Uint8Array } = {}
   const walks: Walks = {
     start,

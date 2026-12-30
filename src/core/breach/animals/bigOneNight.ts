@@ -9,6 +9,8 @@
  * (`stepHunt`), at the errand's pace, and charges when it sees you. Passing by, it is told where you are as an errand is
  * planned, to keep off you; hunting, it knows only where it last heard or saw you (`heard`). It never stands within `hunts.gateMetres` of the town's gate.
  */
+import { onFoot } from '../roomPlace.ts'
+import { LAND } from '../../data/land.ts'
 import type { BigHunt, BreachEvent, BreachState, HeadlineState, HuntLeg } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
@@ -301,7 +303,7 @@ function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEve
   const gap = distance(h.at, b.player.at)
   if (bigByNet(level)) {
     const L = N.last
-    if (b.player.underground !== null || !events.some((e) => (e.kind === 'footstep' && e.stance !== 'crouch' && gap <= (e.stance === 'sprint' ? L.runMetres : L.walkMetres)) || ((e.kind === 'shot' || e.kind === 'hatchUp' || e.kind === 'gateOpens') && gap <= L.shotMetres))) return b
+    if (b.player.underground !== null || !events.some((e) => (e.kind === 'footstep' && e.stance !== 'crouch' && gap <= (e.stance === 'sprint' ? L.runMetres : L.walkMetres)) || ((e.kind === 'shot' || e.kind === 'cameUp' || e.kind === 'gateOpens') && gap <= L.shotMetres))) return b
     return { ...b, headline: { ...h, hunt: { ...h.hunt, heard: b.player.at } } }
   }
   if (gap > N.hunts.hearsMetres || !events.some((e) => e.kind === 'footstep' || e.kind === 'shot')) return b
@@ -600,20 +602,20 @@ function wayOutFrom(level: BreachLevel, p: Vec2, out: Vec2): ReturnType<typeof w
   const spot = (q: Vec2): Spot => ({ x: q.x, z: q.z, y: groundAt(level, q) })
   const down = wayDown(level, spot(p), spot(out))
   if (down !== null) return down
-  const gate = (level.rooms ?? []).flatMap((r) => r.pens).reduce<Vec2 | null>((best, x) => (best === null || distance(x.gate.outside, p) < distance(best, p) ? x.gate.outside : best), null)
+  const gate = (level.rooms ?? []).flatMap((r) => r.pens).reduce<Vec2 | null>((best, x) => (best === null || distance(onFoot(x).outside, p) < distance(best, p) ? onFoot(x).outside : best), null)
   return gate === null ? null : wayDown(level, spot(gate), spot(out))
 }
 
-/** Of the hatches of the room you go to last, or are in, the one with the shortest walk out: ahead of that one it is ahead of them all. */
+/** Of the places he can come up at from the hall he goes to last, or is in, the one with the shortest walk out: ahead of that one it is ahead of them all. */
 function comesUpAt(level: BreachLevel, b: BreachState, out: Vec2): Vec2 | null {
   const zone = level.rooms?.find((r) => b.relaysOn[r.job] !== true) ?? level.rooms?.reduce((x, y) => (distance(y.room.at, b.player.at) < distance(x.room.at, b.player.at) ? y : x))
   if (zone === undefined) return null
   let best: { readonly at: Vec2; readonly metres: number } | null = null
-  for (const x of zone.pens) {
-    const down = wayOutFrom(level, x.at, out)
+  for (const x of [...zone.pens.map((h) => h.gate.inside), ...(level.land?.below?.mouths ?? []).map((m) => add(m.at, scale(m.out, -m.y / LAND.tunnel.ramp + 1)))]) {
+    const down = wayOutFrom(level, x, out)
     const metres = down === null ? null : down[down.length - 1]!.metres
     // So near the gate that there is no room to stand ahead of it: only when there is no other.
-    if (metres !== null && (best === null || (metres >= N.last.ahead[0]! + N.last.gateMetres ? best.metres < N.last.ahead[0]! + N.last.gateMetres || metres < best.metres : metres > best.metres))) best = { at: x.at, metres }
+    if (metres !== null && (best === null || (metres >= N.last.ahead[0]! + N.last.gateMetres ? best.metres < N.last.ahead[0]! + N.last.gateMetres || metres < best.metres : metres > best.metres))) best = { at: x, metres }
   }
   return best?.at ?? null
 }

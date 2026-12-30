@@ -24,7 +24,7 @@ import { onRails } from './coasters.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
-import { penGround } from './roomPlace.ts'
+import { penGround, onFoot } from './roomPlace.ts'
 import { drowned, hearsFar, inBrakeLight, roundSeconds, trainFronts } from './train.ts'
 import { usableOf } from './usable.ts'
 import { sentTo } from './wayThrough.ts'
@@ -77,7 +77,7 @@ test('it stands to the metre where he laid it: he goes up its stair to the highe
 test('nothing of it cuts a place off, and one walks between its feet', () => {
   const bare = { ...level, own: { ...level.own!, coasters: [], floors: [] }, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((x) => !x.id.startsWith('coaster:')) } }
   const seen = [level, bare].map((l) => {
-    const gates = l.rooms!.flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const)), nodes = reached(l, { ...PERSON, drops: true }, on(openingPoint(l, { u: 0, v: -4 })), gates)
+    const gates = l.rooms!.flatMap((r) => r.pens.filter((h) => h.fence === 'whole').map((h) => [on(onFoot(h).outside), on(h.gate.inside)] as const)), nodes = reached(l, { ...PERSON, drops: true }, on(openingPoint(l, { u: 0, v: -4 })), gates)
     return sentTo(l).map((g) => isReached(l, nodes, on(g.at), g.within))
   })
   expect(seen[0]).toEqual(seen[1])
@@ -250,7 +250,7 @@ test('kept aboard and laid again it goes on as if it had not been; lost and begu
 }, 240_000)
 
 test('no room of the night is dug under its feet, and no tree of the land grows into its rails', () => {
-  for (const r of level.rooms!) for (const h of r.pens) for (const q of c.bents) for (const f of q.feet) expect(distance(h.at, f)).toBeGreaterThan(2)
+  for (const r of level.rooms!) for (const h of r.pens) for (const q of c.bents) for (const f of q.feet) expect(distance(h.gate.inside, f)).toBeGreaterThan(2)
   const trees = level.land!.stands.filter((x) => x.kind === 'tree')
   for (const p of c.path) if (p.y < COASTER_STANDS.treesTo) for (const t of trees) expect(distance(p, t.at)).toBeGreaterThan(5)
 })

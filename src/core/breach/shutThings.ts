@@ -91,12 +91,6 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     }
   })
   level.rooms?.forEach((room, zone) => {
-    room.pens.forEach((h, i) => {
-      // The back of the block a lid leans on: the board with the arrows.
-      if (h.stall !== undefined) return
-      const front = forward(h.facing), at = add(h.at, scale(front, -(ROOM.hatchBlock.behindMetres + ROOM.hatchBlock.deepMetres / 2)))
-      put({ id: `back:${zone}:${i}`, what: 'back', at, y: groundAt(level, h.at) + 0.75, along: { x: -front.z, z: front.x }, half: 1.6 })
-    })
     for (const f of furnitureOf(room)) if (f.kind === 'lockers' || f.kind === 'rack') {
       const deep = f.kind === 'lockers' ? 0.65 : 0.8, at = add(f.at, scale(f.front, deep))
       put({ id: `${f.kind}:${zone}`, what: f.kind === 'lockers' ? 'cupboard' : 'gunRack', at, y: 1.2, along: { x: -f.front.z, z: f.front.x }, half: 1.3, zone })

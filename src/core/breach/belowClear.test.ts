@@ -36,7 +36,7 @@ describe('a tunnel is clear from wall to wall', () => {
         const d = distance(p, to)
         p = walkBelow(room, p, { x: ((to.x - p.x) / d) * 0.1, z: ((to.z - p.z) / d) * 0.1 })
       }
-      expect(inTheRoom(room, p), `pen ${h.pen}: he is in the hall`).toBe(true)
+      expect(inTheRoom(room, p), `pen ${h.id}: he is in the hall`).toBe(true)
     }
   })
   it('and its door\'s frame stands where it is drawn: through the middle of it one goes, and by its sides not', () => {

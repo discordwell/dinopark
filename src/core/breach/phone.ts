@@ -39,5 +39,5 @@ export function lifts(level: BreachLevel, b: BreachState, events: GameEvent[]): 
   const who = b.withYou.find((m) => b.men?.heard.includes(m as number) !== true), below = b.rooms?.below, place: Vec2 = { x: p.at.x, z: p.at.z }
   events.push({ kind: 'phoneLifted', at: place })
   const call = { at: b.tick, place, find: p.find, who: who === undefined ? null : (who as number) }
-  return { ...b, call, ...(p.find >= 0 || below === undefined ? {} : { rooms: { ...b.rooms!, below: { ...below, things: below.things.map((t) => (t.hatch === below.at && t.what === 'phone' ? { ...t, over: b.tick } : t)) } } }) }
+  return { ...b, call, ...(p.find >= 0 || below === undefined ? {} : { rooms: { ...b.rooms!, below: { ...below, things: below.things.map((t) => (t.way === below.at && t.what === 'phone' ? { ...t, over: b.tick } : t)) } } }) }
 }

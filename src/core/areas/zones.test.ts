@@ -9,7 +9,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { SQUARE_M, heartOf, kindOf, type HeartId } from '../data/areas.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
-import { planOf } from '../breach/roomPlace.ts'
+import { planOf, onFoot } from '../breach/roomPlace.ts'
 import { goesUp } from '../land/ground.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { townGround, townSide } from '../breach/townWall.ts'
@@ -138,7 +138,7 @@ describe('an island with two stables and three zoos', () => {
         if (!built?.ok) continue
         stood++
         const { level } = withOneNight(atTheDoor(cutArea(built.isle, id)!.act)), shut = unreached(level, reachOf(level))
-        for (const h of level.rooms!.flatMap((r) => r.pens)) expect(townSide(level, h.gate.outside), `${id}, island ${isle.seed}: the gate of pen ${h.pen}`).toBe(false)
+        for (const h of level.rooms!.flatMap((r) => r.pens)) expect(townSide(level, onFoot(h).outside), `${id}, island ${isle.seed}: the gate of pen ${h.pen}`).toBe(false)
         expect(shut.filter((n) => /pen/.test(n)), `${id}, island ${isle.seed}`).toEqual([])
       }
     }

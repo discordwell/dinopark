@@ -31,7 +31,7 @@ beforeAll(() => {
 const pens = (): { readonly act: BreachAct; readonly h: HallWay; readonly a: Actor }[] => landings.flatMap((landing) => {
   const { level, breach: b } = landing
   return level.rooms!.flatMap((room, z) => room.ways.flatMap((h, k) => {
-    const a = b.actors.find((x) => x.pen === h.pen && x.pack === null && GRAZERS.includes(x.kind))
+    const a = b.actors.find((x) => x.pen === h.id && x.pack === null && GRAZERS.includes(x.kind))
     if (a === undefined || h.fence !== 'whole') return []
     const zones = b.rooms!.zones.map((n, i) => (i !== z ? n : { ...n, risen: n.risen.map((t, j) => (j === k ? tickOf(1) : t)) }))
     const breach = {

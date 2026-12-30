@@ -185,7 +185,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
       gate: { at, out: { x: Math.sign(o.x - i.x), z: Math.sign(o.z - i.z) } },
       gateBack,
       looks: runs.filter((r) => r.share > 0.3).sort((p, q) => q.share - p.share).map((r) => r.side),
-      level: [...(comesUp === undefined ? [] : [2, 4].map((far) => ({ x: comesUp.at.x + comesUp.out.x * far, z: comesUp.at.z + comesUp.out.z * far }))), ...(own === undefined ? [] : [own.at, own.gate.inside]), ...(own?.bed === undefined ? [] : [own.bed]), ...ownInPen(level, a.pen as number)],
+      level: [...(comesUp === undefined ? [] : [2, 4].map((far) => ({ x: comesUp.at.x + comesUp.out.x * far, z: comesUp.at.z + comesUp.out.z * far }))), ...(own === undefined ? [] : [own.gate.inside, own.gate.inside]), ...(own?.bed === undefined ? [] : [own.bed]), ...ownInPen(level, a.pen as number)],
       ring: own?.keeps?.ring ?? own?.holder?.ring ?? [],
     }
   })

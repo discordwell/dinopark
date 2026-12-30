@@ -22,7 +22,7 @@ const asHall = (hall: ZoneRoom['hall']): BreachAct => ({ ...night, level: { ...n
 /** Him before it, `x` along it, looking at it. */
 function before(act: BreachAct, x: number, more: Partial<BreachState> = {}): BreachAct {
   const room = act.level.rooms![0]! as ZoneRoom, chest = chestOf(room)!, b = act.breach
-  return { ...act, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(900), ...more, player: { ...b.player, at: onChest(chest, x, CHEST.deep + 0.75), yaw: Math.atan2(chest.front.x, chest.front.z), pitch: 0, underground: room.ways[0]!.pen, inside: null } } as BreachState }
+  return { ...act, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(900), ...more, player: { ...b.player, at: onChest(chest, x, CHEST.deep + 0.75), yaw: Math.atan2(chest.front.x, chest.front.z), pitch: 0, underground: room.ways[0]!.id, inside: null } } as BreachState }
 }
 /** E pressed and let go. */
 function press(act: BreachAct): { readonly act: BreachAct; readonly events: readonly { readonly kind: string }[] } {
@@ -103,7 +103,7 @@ describe("the cupboard in a keepers' hall", () => {
   it('gives the roll on the medicine rack\'s bench to one who bleeds: there it lay for the eye alone', () => {
     const from = asHall('landing'), rack = furnitureOf(from.level.rooms![0]!).find((f) => f.kind === 'rack')!, b = from.breach
     const act = { ...from, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(900), hurt: { at: tickOf(890), by: 'fall' }, hands: { ...b.hands!, roll: undefined } as never,
-      player: { ...b.player, at: onChest(rack, CHEST.rack.x, 1.5), yaw: Math.atan2(rack.front.x, rack.front.z), pitch: 0, underground: from.level.rooms![0]!.ways[0]!.pen, inside: null } } as BreachState } as BreachAct
+      player: { ...b.player, at: onChest(rack, CHEST.rack.x, 1.5), yaw: Math.atan2(rack.front.x, rack.front.z), pitch: 0, underground: from.level.rooms![0]!.ways[0]!.id, inside: null } } as BreachState } as BreachAct
     expect(usableOf(act.level, act.breach)).toMatchObject({ kind: 'rounds', rounds: { what: 'roll' } })
     expect(press(act).act.breach.hands!.roll).toBe(true)
   })

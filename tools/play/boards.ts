@@ -12,7 +12,7 @@ import { IDLE_INPUT, type PlayerState } from '../../src/contract/breach.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { movePlayer } from '../../src/core/breach/player.ts'
-import { penGround } from '../../src/core/breach/roomPlace.ts'
+import { penGround, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { TICK_SECONDS } from '../../src/core/data/scale.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { clear } from '../../src/core/ground/sight.ts'
@@ -56,7 +56,7 @@ if (process.argv[1]?.endsWith('boards.ts')) {
     const isle = deserialize(readFileSync(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, j = startJourney(isle)
     j.areas.forEach((area, k) => {
       const { level, breach } = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } }), gate = level.way!.town.gate, name = nameOverGate(gate, (p) => groundAt(level, p)).at
-      for (const h of (level.rooms ?? []).flatMap((r) => r.pens)) for (const [what, at] of [['hatch', h.at], ['gate', h.gate.outside]] as const) {
+      for (const h of (level.rooms ?? []).flatMap((r) => r.pens)) for (const [what, at] of [['hatch', h.gate.inside], ['gate', onFoot(h).outside]] as const) {
         const row = sum[what], stands = { ...breach.player, at, feet: groundAt(level, at), underground: null, inside: null, stance: 'walk' as const }
         row.all++
         // Under a roof, or behind a bank, he has nothing of it.

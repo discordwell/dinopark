@@ -1,4 +1,5 @@
 /** 541, 546 and 547 (playtest far-11, 2026-12-27, who mends lifts): what hangs in a frame gives, what hangs on a board hangs on it, and a kettle on a glowing plate is heard. */
+import { onFoot } from '../breach/roomPlace.ts'
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
@@ -18,7 +19,7 @@ const act = oneNight('compact')
 describe('a shut keepers\' gate', () => {
   it('gives in its frame and rattles when he walks into it, and hangs still when he lets it be', () => {
     const h = act.level.rooms!.flatMap((r) => r.ways).find((x) => x.hold !== 'out')!, p = fromCheckpoint(act), { feet: _f, fell: _d, ...you } = p.act.breach.player
-    const there: Played = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: h.gate.outside, inside: null } } } }
+    const there: Played = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: onFoot(h).outside, inside: null } } } }
     // A step off it, his face to it, and on.
     const at = walkTo(there, h.gate.at, { straight: true, within: 0.9, seconds: 2 }), leaf = (s: Played): number => breachView(s.act, []).entities.find((e) => e.key.includes(':wicket:') && distance({ x: e.at.x, z: e.at.z }, h.gate.at) < 0.1)!.clipTime
     let s = at
@@ -55,7 +56,7 @@ it('a kettle on its glowing plate sings, low, to whoever is by it; and no bench 
     for (const room of night.level.rooms!) {
       const bench = furnitureOf(room).find((f) => f.kind === 'bench')
       if (bench === undefined) continue
-      const b = { ...night.breach, player: { ...night.breach.player, at: bench.at, underground: room.ways[0]!.pen } }
+      const b = { ...night.breach, player: { ...night.breach.player, at: bench.at, underground: room.ways[0]!.id } }
       const cues = Array.from({ length: 5 * TICK_HZ }, (_, i) => roomMoments(night.level, b, i / TICK_HZ)).flat().filter((m) => m.cue.sound === 'still.kettle')
       if (DRESSES.indexOf(dressOf(night.level, room)) === 0) { sung++; expect(cues.length).toBeGreaterThan(1); for (const c of cues) expect(c.cue.volume).toBeLessThanOrEqual(ROOM_LOOK.kettle.volume) } else { silent++; expect(cues).toEqual([]) }
     }

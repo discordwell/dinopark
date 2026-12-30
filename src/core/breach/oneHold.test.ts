@@ -54,7 +54,7 @@ describe('592: a tap at what is worked by holding E', () => {
     expect(s.events.filter((e) => e.kind === 'handSlips')).toEqual([])
   })
   it('and at a hatch\'s wheel a press of four tenths of a second is a tap: his hands turn it on by themselves', () => {
-    const { act: from } = { act: laid.get('stables')! }, x = from.level.rooms![0]!.pens[0]!, front = x.facing, at = { x: x.at.x - 1.3 * Math.sin(front), z: x.at.z - 1.3 * Math.cos(front) }, b = from.breach
+    const { act: from } = { act: laid.get('stables')! }, x = from.level.rooms![0]!.pens[0]!, front = x.facing, at = { x: x.gate.inside.x - 1.3 * Math.sin(front), z: x.gate.inside.z - 1.3 * Math.cos(front) }, b = from.breach
     let act: BreachAct = { ...from, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: Math.max(b.tick, 5000) as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet: groundAt(from.level, at), yaw: front + Math.PI, underground: null, inside: null } } }
     expect(usableOf(act.level, act.breach)?.kind).toBe('wheel')
     for (let i = 0; i < 0.45 * TICK_HZ; i++) act = step(act, { use: true }).act

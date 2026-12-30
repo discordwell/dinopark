@@ -78,10 +78,10 @@ export function playRooms(start: BreachAct, place: string, seed: number, way: Wa
       else if (e.kind === 'watches') count.watched++
     }
     const zone = mind.rooms?.zone ?? -1
-    if (open === null && zone >= 0 && b.rooms!.zones[zone]!.thrownAt === undefined && b.player.underground === null && rooms[zone]!.pens.some((h) => distance(h.at, b.player.at) < 60)) open = { zone, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
+    if (open === null && zone >= 0 && b.rooms!.zones[zone]!.thrownAt === undefined && b.player.underground === null && rooms[zone]!.pens.some((h) => distance(h.gate.inside, b.player.at) < 60)) open = { zone, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
     for (const e of events) {
       if (e.kind === 'hatchDown' && next.state.act === 'breach' && b.player.underground === null) {
-        const z = rooms.findIndex((r) => r.pens[e.hatch]?.at === e.at)
+        const z = rooms.findIndex((r) => r.pens[e.hatch]?.gate.inside === e.at)
         if (open === null || open.zone !== z) open = { zone: z, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
         const h = rooms[z]!.pens[e.hatch]!
         const keepers = h.keeps === undefined ? [] : b.actors.filter((a) => (h.keeps!.pack === null ? a.pen === h.pen && a.pack === null : a.pack === h.keeps!.pack))

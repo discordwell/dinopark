@@ -6,7 +6,7 @@
 import { builtWayPark } from '../../src/core/testing/wayParks.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { regionAt } from '../../src/core/breach/bodies.ts'
-import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { tourOf } from '../../src/core/breach/zones.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
@@ -44,7 +44,7 @@ function show(name: string, act: BreachAct): void {
       const a = level.animals.find((x) => x.pen === h.pen)!
       const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
       tally.tunnels.push(long)
-      const reached = regionAt(nav, h.fence === 'whole' ? h.gate.outside : h.at) === door
+      const reached = regionAt(nav, h.fence === 'whole' ? onFoot(h).outside : h.gate.inside) === door
       if (!reached) tally.unreached++
       return `${h.pen} ${a.species.slice(0, 6)} ${h.hold}${h.fence === 'broken' ? '/broken' : ''}${h.keeps ? `(${h.keeps.pack === null ? 'own' : `pack ${h.keeps.pack}`} ${h.keeps.roundSeconds.toFixed(0)}s)` : ''} tunnel ${long.toFixed(0)} m${reached ? '' : ' NOT REACHED'}`
     })

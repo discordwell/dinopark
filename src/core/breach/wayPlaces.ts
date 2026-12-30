@@ -1,7 +1,7 @@
 /** R402: where the pieces of an area's own way down lie (data/waysIn.ts), for its rules (wayIn.ts) and its view (view/wayInView.ts) alike. It knows of no animal and no night. */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PlayerState } from '../../contract/breach.ts'
-import type { HallWay, HallWay, ZoneRoom } from '../../contract/room.ts'
+import type { HallWay, ZoneRoom } from '../../contract/room.ts'
 import { WAY_BAYS, WAY_LAID as L, type WayBelow, type WayIn } from '../data/waysIn.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { wayOf, tunnelLegs } from './roomPlace.ts'
@@ -48,18 +48,18 @@ export function sleeperAt(h: HallWay, i: number): { readonly at: Vec2; readonly 
   return { at: { x: at.x + side.x * off, z: at.z + side.z * off }, side, dir }
 }
 
-export interface OnTheWay { readonly room: ZoneRoom; readonly zone: number; readonly hatch: number; readonly h: HallWay; readonly way: WayBelow; readonly metres: number }
+export interface OnTheWay { readonly room: ZoneRoom; readonly zone: number; readonly n: number; readonly h: HallWay; readonly way: WayBelow; readonly metres: number }
 /** Whether he is in an area's own way now, and how far along it from the hall's door. */
 export function onTheWay(level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerState, 'at' | 'underground'>): OnTheWay | null {
   const zone = wayOf(level, player.underground)?.zone
   if (zone === undefined) return null
-  const room = level.rooms![zone]!, here = inTunnel(room, player.at), h = here === null ? undefined : room.ways[here.hatch]!
-  return h?.own === undefined ? null : { room, zone, hatch: here!.hatch, h, way: h.own, metres: here!.metres }
+  const room = level.rooms![zone]!, here = inTunnel(room, player.at), h = here === null ? undefined : room.ways[here.way]!
+  return h?.own === undefined ? null : { room, zone, n: here!.way, h, way: h.own, metres: here!.metres }
 }
 
 /** The own way of a level's hall, if it has one. */
-export function ownWay(level: Pick<BreachLevel, 'rooms'>): { readonly zone: number; readonly hatch: number; readonly h: HallWay; readonly way: WayBelow } | null {
-  for (const [zone, room] of (level.rooms ?? []).entries()) { const hatch = room.ways.findIndex((h) => h.own !== undefined); if (hatch >= 0) return { zone, hatch, h: room.ways[hatch]!, way: room.ways[hatch]!.own! } }
+export function ownWay(level: Pick<BreachLevel, 'rooms'>): { readonly zone: number; readonly n: number; readonly h: HallWay; readonly way: WayBelow } | null {
+  for (const [zone, room] of (level.rooms ?? []).entries()) { const n = room.ways.findIndex((h) => h.own !== undefined); if (n >= 0) return { zone, n, h: room.ways[n]!, way: room.ways[n]!.own! } }
   return null
 }
 
@@ -69,7 +69,7 @@ export function ownWay(level: Pick<BreachLevel, 'rooms'>): { readonly zone: numb
  */
 export function wayMouth(level: Pick<BreachLevel, 'rooms' | 'own'>): { readonly way: WayIn; readonly zone: number; readonly at: Vec2; readonly from: Vec2 } | null {
   const own = ownWay(level)
-  if (own !== null) return { way: own.way, zone: own.zone, at: own.h.at, from: own.h.gate.outside }
+  if (own !== null) return { way: own.way, zone: own.zone, at: own.h.at, from: level.rooms![own.zone]!.pens.find((h) => h.stall !== undefined)!.gate.outside }
   const c = level.own?.lines?.find((x) => x.lift !== undefined), s = c?.stations[c.lift!.station]
   return s === undefined ? null : { way: 'cable', zone: 0, at: s.at, from: s.stair.foot }
 }

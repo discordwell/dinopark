@@ -33,7 +33,7 @@ describe('a keeper room\'s furniture', () => {
           const step = Math.min(d, PLAYER.walk * TICK_SECONDS)
           at = walkBelow(room, at, { x: ((to.x - at.x) / d) * step, z: ((to.z - at.z) / d) * step })
         }
-        expect(distance(at, to), `${name}, pen ${h.pen}`).toBeLessThanOrEqual(0.2)
+        expect(distance(at, to), `${name}, pen ${h.id}`).toBeLessThanOrEqual(0.2)
       }
     }
   })
@@ -50,7 +50,7 @@ describe('a keeper room\'s furniture', () => {
       let at: Vec2 = start
       const step = PLAYER.walk * TICK_SECONDS
       for (let i = 0; i < 60; i++) at = walkBelow(room, at, { x: inward.x * step * way, z: inward.z * step * way })
-      expect(((at.x - mouth.x) * inward.x + (at.z - mouth.z) * inward.z) * way, `${name}, pen ${h.pen}, ${off} off, ${way > 0 ? 'in' : 'out'}`).toBeGreaterThan(1)
+      expect(((at.x - mouth.x) * inward.x + (at.z - mouth.z) * inward.z) * way, `${name}, pen ${h.id}, ${off} off, ${way > 0 ? 'in' : 'out'}`).toBeGreaterThan(1)
     }
   })
 

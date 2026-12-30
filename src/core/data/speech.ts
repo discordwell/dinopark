@@ -44,7 +44,7 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   // R266, likewise the session's: what you are there to do, said where it comes up (view/speech.ts, breach/firstTimes.ts).
   'you.out': { by: 'you', text: 'The airfield. The helicopters are at the airfield.' },
   'you.low': { by: 'you', text: "Get down. It hasn't seen me. Stay low." },
-  'you.hatch': { by: 'you', text: 'There. The hatch. That is the way down.' },
+  'you.hatch': { by: 'you', text: 'There. A door. That is the way down.' },
   // R447 (2026-12-27): what is to be done at a hall's terminal, and what holds the gates: its sensor.
   'you.room': { by: 'you', text: 'The sensor. The wires are round the back. Tear them out.' },
   // R447: his hand bitten behind the high land's terminal, what bit it: the rain comes down the shaft till its louvres are shut.

@@ -100,7 +100,7 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
     if (droppedMetres(before, player) >= HEIGHTS.fall.loud) out.push({ kind: 'fall', at: player.at, metres: E.fall })
     if (shotFrom !== null) out.push({ kind: 'shot', at: shotFrom, metres: E.shot })
   }
-  for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: a.what === 'lid' ? 'lid' : 'wheel', at: a.at, metres: KEEPER_EARS[a.what].metres })
+  for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: 'arch', at: a.at, metres: KEEPER_EARS.arch.metres })
   if (horn !== null) out.push({ kind: 'horn', ...horn })
   for (const e of events) if (e.kind === 'wakes' && e.kicks === true) out.push({ kind: 'kick', at: e.at, metres: E.kick })
   // Beside his fountain, still running, the water covers it.
@@ -305,7 +305,7 @@ function searching(tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], ev
 /** The ground of the pen a pair is kept in; null for one that walks free. */
 function penOf(level: BreachLevel, round: ProwlRound): Bounds | null {
   if (round.pen === undefined) return null
-  return penGround(level, level.rooms![round.pen.zone]!.pens[round.pen.hatch]!)
+  return penGround(level, level.rooms![round.pen.zone]!.pens[round.pen.n]!)
 }
 
 /** A place brought inside a pen's wall, as near as what is kept there comes to it. */
@@ -574,7 +574,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       return (m.follows ?? m.runs)?.waits !== undefined && strong && !aloft(level, player) ? searching(tick, at, spot(heard!.s.at), pair, events) : at
     case 'guarding': {
       if (best !== null && sure >= P.sure.curious) return noticed(tick, at, you, pair, events, best.a, winded(now))
-      if (heard !== null && heard.s.kind !== 'wheel' && heard.s.kind !== 'lid') return noticed(tick, at, spot(heard.s.at), pair, events)
+      if (heard !== null && heard.s.kind !== 'arch') return noticed(tick, at, spot(heard.s.at), pair, events)
       return m.guards === undefined || tick >= m.guards.until ? { ...calmed(at), knows: 'givingUp', since: tick } : at
     }
     default:
@@ -638,7 +638,7 @@ const byHim = (place: Vec2, about: Vec2 | undefined): number => (about !== undef
 /** Where one of a pair that eats or sleeps has its place. */
 function homeSpot(level: BreachLevel, round: ProwlRound, a: Actor, tick: Tick): Spot {
   if (round.pen !== undefined) {
-    const at = layAt(level.rooms![round.pen.zone]!.pens[round.pen.hatch]!, indexInPack(level, a))
+    const at = layAt(level.rooms![round.pen.zone]!.pens[round.pen.n]!, indexInPack(level, a))
     return { ...at, y: round.home.y }
   }
   const pack = level.packs.find((p) => p.id === round.pack)
@@ -1227,7 +1227,7 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   if (a.prowl?.does === 'runs') return a
   const to = g.at[i] ?? g.at[0]!
   // R418: on a road there is no hatch, and a pair is only sent out of the way there (journey/carScenes.ts).
-  const by = g.looks ?? level.rooms?.[g.zone]?.pens[g.hatch]?.at ?? add(to, forward(a.facing))
+  const by = g.looks ?? level.rooms?.[g.zone]?.pens[g.n]?.gate.inside ?? add(to, forward(a.facing))
   if (g.eats === true && (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'eats' && distance(a.at, to) <= GUARDS_NEAR))) return inMode(a, doing(a, 'eats', tick))
   if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, by), P.turn.easy) }, doing(a, g.looks === undefined ? 'guards' : 'listens', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]

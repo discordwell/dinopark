@@ -9,7 +9,7 @@ import type { ZoneRoom } from '../../src/contract/room.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { add, distance, scale, sub, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
@@ -31,12 +31,12 @@ const stands = (at: Vec2, way: Vec2, pitch: number, below: number | null, rooms:
   actors: b.actors.map((a) => ({ ...a, mode: 'dead' })), rooms: { ...b.rooms!, ...rooms },
   player: { ...b.player, at, feet: below === null ? groundAt(level, at) : undefined, yaw: Math.atan2(-way.x, -way.z), pitch, underground: below, inside: null, jeep: undefined } } })
 const ajar = { zones: b.rooms!.zones.map((n, z) => (z !== zone ? n : { ...n, wheels: n.wheels.map((w, i) => (i === pen.i ? 99 : w)), hatches: n.pens.map((x, i) => (i === pen.i ? { state: 'ajar', since: TICK - 60 } : x)) })) }
-const { h } = pen, front = unit(sub(h.gate.at, h.at)), out_ = unit(sub(h.gate.outside, h.gate.inside))
+const { h } = pen, front = unit(sub(h.gate.at, h.gate.inside)), out_ = unit(sub(onFoot(h).outside, h.gate.inside))
 const scenes: Readonly<Record<string, { readonly state: object; readonly keys: object; readonly first?: object; readonly at: readonly number[] }>> = {
   plate: { state: stands(add(mouth, scale(into, -2.2)), into, -0.05, door.h.pen), keys: { moveZ: 1 }, at: [0.35, 0.7, 1.1, 1.5, 1.8, 2.1] },
   back: { state: stands(add(mouth, scale(into, 2.6)), scale(into, -1), -0.05, door.h.pen), keys: { moveZ: 1 }, at: [0.8, 1.6] },
-  handle: { state: stands(add(h.at, scale(front, 1.75)), scale(front, -1), -0.55, null), keys: { use: true }, at: [0.03, 0.5, 1.2, 2.2, 3.1] },
-  lid: { state: stands(add(h.at, scale(front, 1.75)), scale(front, -1), -0.25, null, ajar), first: { use: true }, keys: {}, at: [0.1, 0.35, 0.65, 0.85, 1.05, 1.5, 2.3, 3.1, 3.7, 4.7] },
+  handle: { state: stands(add(h.gate.inside, scale(front, 1.75)), scale(front, -1), -0.55, null), keys: { use: true }, at: [0.03, 0.5, 1.2, 2.2, 3.1] },
+  lid: { state: stands(add(h.gate.inside, scale(front, 1.75)), scale(front, -1), -0.25, null, ajar), first: { use: true }, keys: {}, at: [0.1, 0.35, 0.65, 0.85, 1.05, 1.5, 2.3, 3.1, 3.7, 4.7] },
   gate: { state: stands(add(h.gate.at, scale(out_, 0.95)), scale(out_, -1), -0.1, null), keys: { moveZ: 1 }, at: [0, 0.2, 0.3, 0.4, 1.2] },
 }
 mkdirSync(out, { recursive: true })

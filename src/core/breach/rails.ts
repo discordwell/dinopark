@@ -71,7 +71,7 @@ export function trolleyAt(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'pl
   const his = ridden(b), room = zoneBelow(level, b.player)
   if (room === undefined || b.rooms?.trolleys === undefined) return null
   if (his !== undefined) return { pen: his.pen, does: 'leaves', at: railAt(wayOf(level, his.pen)!.at, his.metres + his.way * BODY.bar.x).at, high: BODY.bar.y, body: [] }
-  const here = inTunnel(room, b.player.at), h = here === null ? undefined : room.ways[here.hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
+  const here = inTunnel(room, b.player.at), h = here === null ? undefined : room.ways[here.way], t = h === undefined ? undefined : trolleyOf(b, h.id)
   // One that rolls by itself nobody gets on.
   if (here === null || h === undefined || t === undefined || t.pace > T.pace.stands) return null
   if (Math.abs(here.metres - t.metres) > BODY.long / 2 + T.reach) return null

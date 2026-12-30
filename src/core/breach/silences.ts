@@ -41,8 +41,8 @@ function flinches(held: number | null): number {
 export function swungIn(room: ZoneRoom, n: ZoneNight, tick: number, came: PenId | null, you: Vec2): PenId | undefined {
   const held = heldFor(n, tick), D = SILENCE.lamps.door
   if (hallOwnOf(room) !== 'lamps' || (held === null ? drawn(n) < D.at : held > D.stays)) return undefined
-  const door = room.ways.filter((h) => h.pen !== came && h.pen !== n.bolted).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]
-  return door === undefined || (held !== null && distance(door.mouth, you) < D.shyMetres) ? undefined : door.pen
+  const door = room.ways.filter((h) => h.id !== came && h.id !== n.bolted).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]
+  return door === undefined || (held !== null && distance(door.mouth, you) < D.shyMetres) ? undefined : door.id
 }
 
 /** Whether it is as still as the last sensor leaves it, below ground and above; or, below, between the answers to the third; or as an area's largest hunter goes by (felt.ts). */
@@ -67,19 +67,19 @@ export function nobodyComes(level: BreachLevel, given: BreachState, z: number): 
     if (m.knows === 'coming') continue
     const round = roundOf(level, m)
     if (round === undefined) continue
-    // One of a pen stays in it, at the end of its round that is farthest from the hatch.
-    const own = round.pen === undefined ? [] : round.ring, hatch = round.pen === undefined ? 0 : round.pen.hatch
+    // One of a pen stays in it, at the end of its round that is farthest from its door.
+    const own = round.pen === undefined ? [] : round.ring, door = round.pen === undefined ? 0 : round.pen.n
     const from: readonly Spot[] = own.length > 0 ? own : round.pen !== undefined ? [round.home] : rings
-    const far = (p: Vec2): number => (round.pen === undefined ? Math.min(SILENCE.nobody.awayMetres, off(p)) + Math.min(24, ...taken.map((t) => distance(t, p))) * 0.5 : distance(p, room.ways[hatch]!.at))
+    const far = (p: Vec2): number => (round.pen === undefined ? Math.min(SILENCE.nobody.awayMetres, off(p)) + Math.min(24, ...taken.map((t) => distance(t, p))) * 0.5 : distance(p, room.pens[door]!.gate.inside))
     const at = from.length === 0 ? round.home : from.reduce((a, p) => (far(p) > far(a) ? p : a))
     taken.push(at)
-    prowl = standGuard(prowl!, m.pack, { zone: z, hatch, at: [at, { ...at, x: at.x + 1.6 }], until }, given.tick)
+    prowl = standGuard(prowl!, m.pack, { zone: z, n: door, at: [at, { ...at, x: at.x + 1.6 }], until }, given.tick)
   }
   const actors = given.actors.map((a): Actor => {
     if (a.pack !== null || a.mode === 'dead' || a.mode === 'stunned' || a.busy !== undefined) return a
     const pen = keptPenOf(level, a), ring = pen?.at.keeps?.ring
     if (pen === null || pen.zone !== z || ring === undefined || ring.length === 0) return a
-    return waits(a, { zone: z, hatch: pen.hatch, at: ring.reduce((p, q) => (distance(q, pen.at.at) > distance(p, pen.at.at) ? q : p)), until })
+    return waits(a, { zone: z, n: pen.n, at: ring.reduce((p, q) => (distance(q, pen.at.gate.inside) > distance(p, pen.at.gate.inside) ? q : p)), until })
   })
   return { ...given, actors, ...(prowl === undefined ? {} : { prowl }) }
 }
