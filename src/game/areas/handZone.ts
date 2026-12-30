@@ -26,6 +26,8 @@ export function handZone(isle: Pick<Isle, 'areas'>, at: { readonly x: number; re
 /** The zone a tool cannot leave: a house, a field or a trail that is there already is moved, enlarged and drawn where it is. An animal goes by road (`rehouse`). `begun`: the corner of a field is set, or a stretch of trail. */
 export function keptIn(isle: Isle, t: Tool, tray: HeartId, on: HeartId, begun: boolean): HeartId | null {
   if (begun) return on
+  // A yard for a hungry one feeds it from nowhere else.
+  if (t.kind === 'building' && t.whom) return t.whom.area
   if (t.kind === 'move') return isle.areas.find((a) => a.id === t.from)?.site.pens.some((p) => p.id === t.id) ? null : t.from
   return (t.kind === 'range' && t.id !== null) || ('moving' in t && t.moving !== undefined) ? tray : null
 }

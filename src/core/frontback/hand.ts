@@ -8,7 +8,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { ADVISOR, FB_SPECIES, SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from './actions.ts'
-import { endsOf, penEnds, sideOf, type FbPark } from './park.ts'
+import { endsOf, openTo, penEnds, sideOf, type FbPark } from './park.ts'
 import { STAR_ROUND, pensOf, readPark, sceneCount, type ParkReading } from './rules.ts'
 
 /** Gold lines: one scene the spot would count toward, as "have of need" for the screen to word ("Hunters 2 of 3"). */
@@ -91,7 +91,7 @@ export function preview(park: FbPark, action: Action): Preview {
     spoiledBy: pen ? pen.spoiledBy : [],
     spoils: others.filter((r) => starsBefore.get(r.pen.id) === 3 && r.stars < 3).map((r) => r.pen.id),
     feeds: others.filter((r) => !(keptBefore.get(r.pen.id) ?? false) && r.kept).map((r) => r.pen.id),
-    scenes: pen && park.round >= STAR_ROUND.scenes ? scenesAt(out.park, pen.pen.species, penEnds(pen.pen).front) : [],
+    scenes: pen && openTo(park) >= STAR_ROUND.scenes ? scenesAt(out.park, pen.pen.species, penEnds(pen.pen).front) : [],
     after: out.park,
     reading: after,
   }
