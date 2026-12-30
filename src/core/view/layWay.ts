@@ -6,8 +6,10 @@ import { act, cachedField, type Action, type Outcome } from '../frontback/action
 import { reading } from '../frontback/hand.ts'
 import { LAY } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
+import { bridgesOf } from '../frontback/meadow.ts'
 import { SW, cornerSpot } from '../frontback/pieces.ts'
 import { KIND, W, doorSquare, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
+import { pulledWay } from '../frontback/pulledWay.ts'
 import { BESIDE, isBelow, mouthsOf, routeTo } from '../frontback/ways.ts'
 import { feeds, foodOver } from '../running/keepers.ts'
 import { small } from './gardenView.ts'
@@ -60,18 +62,20 @@ export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): La
     if (pen !== undefined) return tunnelFor(park, pen)
   }
   const mouths = what === 'tunnel' ? new Set(mouthsOf(park)) : null, there = (c: number): boolean => (mouths ? isBelow(park, c) || mouths.has(c) : isPath(park.kind[c]!))
-  const way = there(first) ? null : routeTo(cachedField(park, what), first)
-  let put = [...new Set([...(there(first) ? [] : way ? [...way.cells].reverse() : [first]), ...pulled.slice(1)])].filter((c) => !there(c))
+  const way = there(first) ? null : routeTo(cachedField(park, what), first), line = [...(way ? [way.root, ...[...way.cells].reverse()] : [first]), ...pulled.slice(1)]
+  let put = [...new Set(what === 'path' && (way || there(first)) ? pulledWay(park, line) : line)].filter((c) => !there(c))
   if (!put.length) return null
-  // It ends before what is in its way, as long as some of it can be laid.
-  for (;;) {
+  // It ends before what is in its way, as long as some of it can be laid, and on no staff path: a bridge leads to its other side.
+  for (let refused: LayPlan | null = null; ;) {
+    if (what === 'path') { put = put.slice(0, put.findLastIndex((c) => !isLane(park.kind[c]!)) + 1); if (!put.length) return refused }
     const action: Action = { type: what === 'path' ? 'walk' : 'dig', put, take: [] }, out = act(park, action), at = out.ok || !('cell' in out.refusal) ? -1 : put.indexOf(out.refusal.cell as number)
     if (at <= 0) return plan(action, out, put)
+    refused = plan(action, out, put)
     put = put.slice(0, at)
   }
 }
 
-/** What a square of the keepers' own is called, for whoever points at it with nothing in his hand: a mouth of the tunnels or the door one comes up at, or a staff path; null for any other. (jobs-4, 2026-12-30: a click on either, and no word.) */
+/** What a square of the keepers' own is called, for whoever points at it with nothing in his hand: a mouth of the tunnels or the door one comes up at, a staff path, or a bridge over one; null for any other. (jobs-4, 2026-12-30: a click on either, and no word.) */
 /** And whom food comes to by it; `below`: the tunnels are shown, and the one under a staff path is named after that. */
 export function wayNamed(park: FbPark, c: number, below = false): readonly string[] | null {
   const is = c < 0 ? null : wayIs(park, c), under = below && isBelow(park, c) && is !== WAY_NAMES.tunnel, { back, below: dug } = foodOver(park)
@@ -87,7 +91,7 @@ export function yardFeeds(park: FbPark, yard: number): string | null {
 function wayIs(park: FbPark, c: number): string | null {
   const pen = park.pens.find((p) => p.tunnel && doorSquare(p) === c)
   if ((pen && isBelow(park, c)) || (mouthsOf(park).includes(c) && [0, 1, 2, 3].some((s) => isBelow(park, BESIDE[4 * c + s]!)))) return WAY_NAMES.tunnel
-  return isLane(park.kind[c]!) ? WAY_NAMES.back : null
+  return bridgesOf(park).has(c) ? LAY_SAYS.bridge() : isLane(park.kind[c]!) ? WAY_NAMES.back : null
 }
 
 /** Whether something of what he can take up lies on a square: a walk he laid, or a tunnel under it. */

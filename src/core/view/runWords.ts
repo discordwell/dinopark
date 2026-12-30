@@ -195,7 +195,7 @@ export const LAY_SAYS = {
   round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}${guests > 0 ? `, +${guests} guests` : ''}`,
   unfed: (names: string): string => `Leaves ${names} unfed.`,
   /** jobs-4, 2026-12-30 (c 71, c 74): "$2.0M" for a path beside the yard where it was $200K elsewhere, and no word why. */
-  bridge: (m: string): string => `Bridge over a staff path: ${m}`,
+  bridge: (m?: string): string => `Bridge over a staff path${m === undefined ? '' : `: ${m}`}`,
 } as const
 export const HAND_SAYS = {
   /** What it is stands before its price, whatever is in the hand (jobs-4, 2026-12-30: "$300K" alone was taken for the way to a yard). */

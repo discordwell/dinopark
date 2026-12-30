@@ -83,7 +83,8 @@ export function enterCosts(park: Pick<FbPark, 'kind'> & Dug & ParcelOf, mode: Mo
  */
 const GOES_ROUND_M = { path: 1, lane: 0.6, tunnel: 0 } as const
 const gardens = new WeakMap<readonly FbPiece[], Uint8Array>()
-function gardened(decor: FbPark['decor']): Uint8Array | null {
+/** The squares he has something of his on, a 1 each; null: none. */
+export function gardened(decor: FbPark['decor']): Uint8Array | null {
   if (!decor?.length) return null
   let out = gardens.get(decor)
   if (!out) {

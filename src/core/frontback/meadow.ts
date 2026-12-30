@@ -16,7 +16,7 @@ import { walkLife, walkRadius } from '../view/walkLife.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { growthOf } from './growth.ts'
 import { treesStanding } from './hides.ts'
-import { H, KIND, W, cellOf, isLane, isPath, penEnds, plotOnOffer, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPiece, type Turn } from './park.ts'
+import { H, KIND, W, cellOf, doorOf, isLane, isPath, penEnds, plotOnOffer, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPiece, type Turn } from './park.ts'
 import { JOIN, across, middleOf, spotsOf, sxOf, syOf } from './pieces.ts'
 import { stationsIn } from './rides.ts'
 import { penDoors, tunnelSquares } from './staffWay.ts'
@@ -44,15 +44,69 @@ export function pathMasks(park: FbPark): Map<number, number> {
   return out
 }
 
+/**
+ * A square on which the guests go over a staff path by a bridge: one answer for the day's picture (game/builder/walkBridge.ts), the night's ground (land/place/cuts.ts) and the hand that lays a path (pulledWay.ts). "Bridge over a staff
+ * path: $1.0M" was said, and a flat walk lay across the brown road, which ended before it and began again behind it (player c, 2026-12-30). Its sides as bits (`JOIN`).
+ */
+export interface Bridge {
+  /** Where the guests go on; and where of those they stay up, for the next square is a bridge as well: elsewhere they come down to the ground at its edge. */
+  readonly walk: number
+  readonly on: number
+  /** Where the staff path goes on, under it. */
+  readonly lane: number
+}
+/** The squares of walk something stands on: a pen's platform, the foot of a ride's stairs, a door's step. */
+const standsOnWalk = (park: FbPark): ReadonlySet<number> => new Set([...park.pens.map((p) => penEnds(p).front), ...park.grounds.map((g) => g.front), ...stationsIn(park).map((p) => p.door), ...park.buildings.map(doorOf)])
+/**
+ * Whether a bridge has room on a square: nothing stands there already, it is not in the river, and no tunnel is under it, for by night the road goes down there.
+ */
+export function bridgeRoom(park: FbPark): (c: number) => boolean {
+  const stood = standsOnWalk(park)
+  return (c) => !stood.has(c) && park.terrain[c] !== 'water' && park.terrain[c] !== 'ridge' && (park.below?.[c] ?? -2) === -2
+}
+/** Where a staff path goes on from a square: to the squares of it beside, and in at a pen's gate. */
+export function laneMask(park: FbPark, c: number): number {
+  return park.pens.reduce((mask, p) => (!p.tunnel && penEnds(p).back === c ? mask | JOIN[p.turn] : mask), joinMask(c, (n) => isLane(park.kind[n]!)))
+}
+const bridged = new WeakMap<FbPark, ReadonlyMap<number, Bridge>>()
+/** The bridges of a park by their squares. Where the one of the two only ends on the other there is none; nor beside a square of both that has none, where both go on to it: there one walks on the ground, as ever. */
+export function bridgesOf(park: FbPark): ReadonlyMap<number, Bridge> {
+  let out = bridged.get(park)
+  if (!out) bridged.set(park, (out = readBridges(park)))
+  return out
+}
+function readBridges(park: FbPark): ReadonlyMap<number, Bridge> {
+  const both = Array.from(park.kind.keys()).filter((c) => park.kind[c] === KIND.under), out = new Map<number, Bridge>()
+  if (!both.length) return out
+  const masks = pathMasks(park), room = bridgeRoom(park)
+  const free = new Map(both.filter(room).map((c) => [c, { walk: masks.get(c)!, lane: laneMask(park, c) }]))
+  for (const [c, { walk, lane }] of free) if (sidesOf(walk) < 2 || sidesOf(lane) < 2) free.delete(c)
+  for (let left = -1; left !== free.size;) {
+    left = free.size
+    for (const [c, { walk, lane }] of free) if ((walk & lane & ~joinMask(c, (n) => free.has(n))) !== 0) free.delete(c)
+  }
+  for (const [c, of] of free) out.set(c, { ...of, on: of.walk & joinMask(c, (n) => free.has(n)) })
+  return out
+}
+/** The squares of his walk that lie on boards over water, as by night: where they go on, and where of those to more of the kind. Before a pen's platform or a ride's stairs it is paved. */
+export function boardwalks(park: FbPark): ReadonlyMap<number, Pick<Bridge, 'walk' | 'on'>> {
+  const wet = Array.from(park.kind.keys()).filter((c) => park.terrain[c] === 'water' && park.kind[c] === KIND.path)
+  if (!wet.length) return new Map()
+  const masks = pathMasks(park), stood = standsOnWalk(park), laid = new Set(wet.filter((c) => !stood.has(c)))
+  return new Map([...laid].map((c) => [c, { walk: masks.get(c)!, on: joinMask(c, (n) => laid.has(n)) }]))
+}
+/** On how many sides. */
+export const sidesOf = (mask: number): number => [1, 2, 4, 8].filter((bit) => (mask & bit) !== 0).length
+
 /** Whether a piece of the walk runs straight, and which way; null for a bend, a fork or an end. */
 export const straight = (mask: number): 'x' | 'z' | null => (mask === (JOIN.east | JOIN.west) ? 'x' : mask === (JOIN.north | JOIN.south) ? 'z' : null)
 
 /** The lamp beside every straight square of the guests' walk, on one hand and then the other. */
-export function walkLampsOf(masks: ReadonlyMap<number, number>, park: Pick<FbPark, 'kind'>): readonly { readonly cell: number; readonly at: Vec2; readonly facing: number }[] {
+export function walkLampsOf(masks: ReadonlyMap<number, number>, park: Pick<FbPark, 'kind' | 'terrain'>): readonly { readonly cell: number; readonly at: Vec2; readonly facing: number }[] {
   const by = PLAN_LOOK.walkDressing.lampOffset
   return [...masks].flatMap(([cell, mask]) => {
     const runs = straight(mask)
-    if (runs === null || isLane(park.kind[cell]!)) return []
+    if (runs === null || isLane(park.kind[cell]!) || park.terrain[cell] === 'water') return []
     const side = (xOf(cell) + yOf(cell)) % 2 === 0 ? 1 : -1, x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M
     return [runs === 'x' ? { cell, at: { x, z: z + side * by }, facing: side > 0 ? Math.PI : 0 } : { cell, at: { x: x + side * by, z }, facing: side > 0 ? -Math.PI / 2 : Math.PI / 2 }]
   })
@@ -123,7 +177,8 @@ export function meadowIn(park: FbPark, also: readonly number[] = []): MeadowView
     seed: park.mapSeed,
     clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i) && !forSale(park, i) ? [i as SiteCell] : [])),
     walks: pathRuns(park),
-    keepFree: [],
+    // Beside a bridge is the staff path, and beside boards the water: a kiosk stood in the lake (player c, 2026-12-30).
+    keepFree: [...bridgesOf(park).keys(), ...boardwalks(park).keys()].map((c) => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M, r: M / 2 + 2 })),
     ...(park.decor?.length ? { over: laidGround(park) } : {}),
   }
 }
