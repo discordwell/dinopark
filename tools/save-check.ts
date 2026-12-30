@@ -427,7 +427,7 @@ await driveBuild(3000, async (page, url) => {
     const ridden = playRunning(SEED, 'careful', { days: 10, lines: 'good', coasters: 'good' }), inZoo = ridden.run.park
     await lay(stands({ at: 'zoo', zoo: keepZoo(zooOf({ seed: SEED, endsAt: 3, entries: ridden.entries, tick: ridden.run.tick - 40 })) }))
     let all = await settingsToo()
-    await goOn(/^zoo/i)
+    await goOn(/^(Zoo|Closing zoo), \w+, year/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await zooOn(1)
     const z = await looked(zooOn, ridesOf(inZoo))
