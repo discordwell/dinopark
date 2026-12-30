@@ -5,6 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { OWN_CROWN, atShoulders, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
+import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Asked, Whom } from '../../core/data/breeding.ts'
 import type { Missing, Planned, Step } from '../../core/areas/goal.ts'
 import { sideOf } from '../../core/frontback/park.ts'
@@ -298,7 +299,7 @@ export const SAY_LAB = {
   jarHere: (what: string): string => `New DNA sample, ${what}: the lab can add it to an egg.`,
   jarSent: (c: Copy): string => (c === 'pale' ? 'New DNA sample: glowing belly.' : `New DNA sample: ${COPY_NAME[c]}.`),
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
-  dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
+  dart: OWNER_LINES.clone,
   extra: (what: string): string => `Bonus trait: ${what}.`,
   far: 'Buy a breeding zone to use the lab.',
   /** The hatchery is ours, and an egg is on a lamp. */

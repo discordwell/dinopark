@@ -381,7 +381,11 @@ export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolea
   if (!known) drawnKept.set(park, (known = new Map()))
   const key = `${of?.id}:${of?.cabin}:${of?.cabins}:${of?.fareM}:${of?.theme}:${ring}:${JSON.stringify(posts)}`
   let out = known.get(key)
-  if (!out && beyond) known.set(key, (out = beyond.reads(posts, ring, of)))
+  if (!out && beyond) {
+    const read = beyond.reads(posts, ring, of)
+    if (read) known.set(key, read)
+    return read
+  }
   if (!out) {
     const laid = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring }), line = laid.ok ? (of ? lineById(laid.park, of.id) : laid.park.lines!.at(-1)) : undefined
     known.set(key, (out = laid.ok && line ? { ...readLine(laid.park, line), ...(of ? {} : { id: -1 }) } : readLine(park, of ? { ...of, posts, ring } : asDrawn(park, posts, ring))))
