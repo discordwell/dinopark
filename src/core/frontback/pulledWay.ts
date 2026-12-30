@@ -7,8 +7,11 @@ import { bridgeRoom, laneMask, sidesOf } from './meadow.ts'
 import { KIND, N, inParcel, isLane, isPath, xOf, yOf, type FbPark } from './park.ts'
 import { BESIDE, gardened } from './ways.ts'
 
-/** What a square is worth in steps over open land: a bridge as its price is (LAY), and far more where none has room; water, by which a lake is gone round at its edge and crossed in its middle; what he planted. A bend, and a square off the way he pulled, decide between ways as long. */
-const STEPS = { walked: 0.5, wet: 2.5, garden: 5, bridge: 5, noBridge: 25, bend: 0.2, off: 0.1 } as const
+/**
+ * What a square is worth in steps over open land: a bridge nearly as its price is (LAY), and far more where none has room; water, by which a lake is gone round at its edge and crossed in its middle; what he planted. A square off the way he
+ * pulled counts so much more, so that he comes over a road where he pulled over it and not by a walk of his farther on; and a bend decides between ways as long.
+ */
+const STEPS = { wet: 3.5, garden: 5, bridge: 4, noBridge: 25, off: 0.3, bend: 0.2 } as const
 /** Squares off what he pulled that are looked at; and the good squares between two bad stretches that are mended as one. */
 const ROOM = 6, NEAR = 3
 /** The most squares of staff path one bridge goes over. */
@@ -91,7 +94,7 @@ function search(park: FbPark, line: readonly number[], from: number, to: readonl
   const step = (at: number, was: number, side: number, d: number): void => {
     const n = BESIDE[4 * at + side]!
     if (n < 0 || !near(n) || !free(n)) return
-    const cost = isPath(park.kind[n]!) ? STEPS.walked : over(n) ? (bridges(n, side) ? STEPS.bridge : STEPS.noBridge) : (wet(n) ? STEPS.wet : 1) + (garden?.[n] ? STEPS.garden : 0)
+    const cost = isPath(park.kind[n]!) ? 1 : over(n) ? (bridges(n, side) ? STEPS.bridge : STEPS.noBridge) : (wet(n) ? STEPS.wet : 1) + (garden?.[n] ? STEPS.garden : 0)
     const next = d + cost + STEPS.off * off[n]! + (was >= 0 && (was & 3) !== side ? STEPS.bend : 0), k = 4 * n + side
     if (next < dist[k]! - 1e-9) { dist[k] = next; prev[k] = was; open.push(k) }
   }
