@@ -117,7 +117,7 @@ import { createQuiet, furnishes, quietPens } from '../bar/boards.ts'
 import { ASIDE, TOP, WINDOW, roomOver } from '../bar/style.ts'
 import { viewBeside } from './besideTable.ts'
 import { boardHangs } from '../builder/fbScene.ts'
-import { boxOf } from '../bar/window.ts'
+import { HEADROOM, boxOf } from '../bar/window.ts'
 import { barPage } from '../bar/bar.ts'
 import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
@@ -1764,7 +1764,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
   /** The box on the page of a square of the area in view, `x` and `y` its corner and `side` its width in squares of the ground. */
   const squareBox = (x: number, y: number, side: number): Rect | null => { const s = areaSpec(active); return boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => scene.toScreen(s.x + (x + i! * side) * M, s.z + (y + j! * side) * M))) }
-  const settled = (b: Rect): Rect => (glide ? atRest(b, view, glide.to, (x, z) => scene.toScreen(x, z)) : b)
+  const settled = (b: Rect): Rect => (glide ? atRest(b, view, glide.to, (x, z) => scene.toScreen(x, z), HEADROOM) : b)
   const toPage = (x: number, z: number, y = 0, on: HeartId = active): { x: number; y: number } | null => {
     const s = areaSpec(on), p = scene.toScreen(s.x + x, s.z + z, y + (on === active ? scene.up(x, z) : scene.stageOf(on)?.up(x, z) ?? 0))
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
