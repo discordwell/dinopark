@@ -1975,6 +1975,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
     round: (id) => { if (site$({ type: 'round', id })) sound('ui.place') },
+    digs(to) { if (to.map((id) => site$({ type: 'tunnel', id })).includes(true)) sound('ui.place') },
     unfence: (id) => { if (site$({ type: 'fence', id, fence: 'wire' })) sound('island.coin') },
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },

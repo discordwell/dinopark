@@ -794,6 +794,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
+    digs(to) { if (to.map((id) => doAct({ type: 'tunnel', id })).includes(true)) sound?.play('ui.place') },
     feeds(pen, by) { if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; leadsTo(garden.digsTo(pen), WAY_VIEW) },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),

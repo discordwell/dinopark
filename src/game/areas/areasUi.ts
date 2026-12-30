@@ -27,7 +27,7 @@ import { jeepGateCells, rangeNight, starvesIn } from '../../core/areas/range.ts'
 import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { billsM, leaseShareOf } from '../../core/areas/day.ts'
-import { areaName, areaOf, inWords, waysOn, type Area, type Isle, type Range } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, nameOf, waysOn, type Area, type Isle, type Range } from '../../core/areas/state.ts'
 import { placeOnIsle } from '../../core/journey/place.ts'
 import { USE, type Use } from '../../core/data/squares.ts'
 import { TOWER_ICON } from '../builder/towerIcon.ts'
@@ -86,6 +86,7 @@ import { ANIMAL_NOTE, ANIMAL_PLURAL, FLYERS_LIMIT, FLYERS_SAY, HUNT_REST, HUNT_S
 import type { RideReading } from '../../core/areas/ride.ts'
 import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
+import { COASTER_CARD } from '../../core/view/coasterWords.ts'
 
 export type Tab = Exclude<OwnShelf, 'loop'> | 'garden' | 'rides'
 /** The tab on which lies what an ask is about: the riding trail lies with the other rides. */
@@ -663,7 +664,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const rideRows = (a: AreaReading): string => {
     const r = a.ride!
     // How many the animals carry is said while it is they that hold the number down.
-    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : 'Nothing to see'}</div>${r.crossings ? `<div class="bad">${SAY.crossed(r.crossings, Math.round(Math.min(0.8, RIDE.crossing * r.crossings) * 100))}</div>` : ''}`
+    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="bad">${SAY.crossed(r.crossings, Math.round(Math.min(0.8, RIDE.crossing * r.crossings) * 100))}</div>` : ''}`
   }
 
   const drawAcct = (m: UiModel): void => {
@@ -912,7 +913,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         // Beside all of the trail: it lay over half of it.
         const xs = a.area.ride!.map((c) => c % 30), ys = a.area.ride!.map((c) => Math.floor(c / 30)), x0 = Math.min(...xs), y0 = Math.min(...ys)
         place(y0 * 30 + x0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1)
-        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
+        html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div><div class="good">${esc(COASTER_CARD.open)} &#10003;</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
       } else if (i.kind === 'building') {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {

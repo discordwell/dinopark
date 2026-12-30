@@ -36,7 +36,7 @@ import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
 import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
-import { tunnelFeeds } from '../frontback/serves.ts'
+import { tunnelFeeds, tunnelsHide, type TunnelsHide } from '../frontback/serves.ts'
 import { FAR_WALK, drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
 import { rideRead } from '../running/ride.ts'
@@ -378,7 +378,7 @@ export interface Fed { readonly is: boolean; readonly text: string; readonly cur
 /** What its line says would feed it, which is what a press on the line puts in the hand (jobs-4, 2026-12-30: "build a keeper yard" had put a tunnel there). */
 export type Cure = 'tunnel' | 'yard'
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { readonly hides?: Screen; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
+export type HeldBack = Says & { readonly hides?: Screen; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -404,6 +404,12 @@ export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReadin
   return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), cure: 'yard' }
 }
 
+/** Of a pen whose guests see staff areas: that, and what helps: a row of hedge, else tunnels and their price; other ground for it only where neither can be. */
+export function worksSays(park: FbPark, pen: number, cashM: number): HeldBack {
+  const by = screenKind(park, pen), digs = by ? null : tunnelsHide(park, pen)
+  return { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null, digs), ...(by ? { hides: by } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
+}
+
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
 export function penSays(run: Run, pen: number): PenSaysView | null {
   const { park, today } = run
@@ -417,8 +423,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   if (run.shut.has(pen)) return { ...count, held: { icon: 'shut', text: PEN_SAYS.shut } }
   if (r.broken) return { ...count, held: !r.seen ? { icon: 'path', text: PEN_SAYS.downUnseen } : { icon: 'shut', text: r.kept ? PEN_SAYS.down : PEN_SAYS.downHungry } }
   if (r.lack === 'path' || !s) return { ...count, held: { icon: 'path', text: PEN_SAYS.path } }
-  const by = s.lack === 'eye' ? screenKind(park, pen) : null
-  if (s.lack === 'eye') return { ...count, held: { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null), ...(by ? { hides: by } : {}) } }
+  if (s.lack === 'eye') return { ...count, held: worksSays(park, pen, cashOf(run)) }
   const worst = now ? worstOf(now.gaveUp) : null
   if (worst && now && worst.n * 10 > now.looked) return { ...count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' ') } }
   if (s.nth > 1) return { ...count, held: { icon: 'same', text: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } }

@@ -8,7 +8,7 @@ import { RUN_MONEY } from '../data/running.ts'
 import { act, type Action, type Served } from './actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { reading } from './hand.ts'
-import type { FbPark } from './park.ts'
+import { doorOf, isLane, penEnds, type FbPark } from './park.ts'
 import { hasKeepers } from './rules.ts'
 
 /** Months in which the dearer way has to have paid for itself to be the one that is taken by itself. */
@@ -75,6 +75,39 @@ export function tunnelFeeds(park: FbPark, pen: number): boolean {
   let feeds = of.get(pen)
   if (feeds === undefined) { const out = act({ ...park, cashM: 1e6 }, { type: 'tunnel', id: pen }); of.set(pen, (feeds = out.ok && (reading(out.park).pens.find((p) => p.pen.id === pen)?.kept ?? false))) }
   return feeds
+}
+const hidesFor = new WeakMap<FbPark, Map<number, TunnelsHide | null>>()
+/** To which pens and houses tunnels go, one after the other, and what they cost together. */
+export interface TunnelsHide { readonly ids: readonly number[]; readonly priceM: number }
+/**
+ * The tunnels after which a pen's guests see no staff areas any more, whatever he has in hand for them: to everything whose staff path runs over a square they see, for as long as one of them has it the
+ * path lies there. Null where they look at a yard, the lab or a station, which no tunnel hides. "Staff areas in view: move the pen." was all that was said, and every place she could go to lost $0.6M a
+ * month; two tunnels for $1.4M clear her view (e 61 to 83 of the fourth jobs, 2026-12-30).
+ */
+export function tunnelsHide(park: FbPark, pen: number): TunnelsHide | null {
+  if (!TUNNELS.offered || !hasKeepers(park)) return null
+  let of = hidesFor.get(park)
+  if (!of) hidesFor.set(park, (of = new Map()))
+  let out = of.get(pen)
+  if (out === undefined) of.set(pen, (out = dugOut(park, pen)))
+  return out
+}
+function dugOut(park: FbPark, pen: number): TunnelsHide | null {
+  const pens = reading(park).pens, seen = new Set(pens.find((p) => p.pen.id === pen)?.spoiledBy), fed = (p: FbPark): number => reading(p).pens.filter((x) => x.kept).length
+  if (!seen.size || [...seen].some((c) => !isLane(park.kind[c]!))) return null
+  const over = (from: number): boolean => { for (let c = from; c >= 0; c = park.laneParent[c]!) if (seen.has(c)) return true; return false }
+  const theirs = [...park.pens.filter((p) => !p.tunnel && over(penEnds(p).back)), ...park.buildings.filter((b) => !b.tunnel && over(doorOf(b)))].map((x) => x.id)
+  let then: FbPark = { ...park, cashM: 1e6 }, priceM = 0
+  const ids: number[] = []
+  for (const id of theirs) {
+    const dug = act(then, { type: 'tunnel', id })
+    // The lab stays where its door is.
+    if (!dug.ok) continue
+    then = dug.park
+    priceM += dug.priceM
+    ids.push(id)
+  }
+  return ids.length && reading(then).pens.find((p) => p.pen.id === pen)?.lack === null && fed(then) >= fed(park) ? { ids, priceM } : null
 }
 /** The same click, served as is usual there, where he has the money for it. Till keepers come nothing is laid for them, and it is as it was. */
 export function servedBest(park: FbPark, a: Action): Action {

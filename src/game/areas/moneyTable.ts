@@ -75,7 +75,7 @@ export interface MoneyTable {
  * Of a zone what no row of a thing has: its houses and keeper yards; and between what is taken there and what each thing would be missed by, what comes in with any one of them gone as well, or what their
  * guests spend elsewhere. "Stables 13.6" stood over rows of -0.4, 0.3, 0.9, 1.7 and 4.0, and Cliffs' 5.0 over one of 7.4 (e of the fourth jobs, 2026-12-30).
  */
-const REST = { upkeep: 'Keeper yards, upkeep', shared: 'Shared by these', away: 'Spent in other zones' } as const
+const REST = { upkeep: 'Upkeep', shared: 'Shared by these', away: 'Spent elsewhere' } as const
 const keyOf = (t: Holding): string => `${t.area}|${t.kind}|${t.id}`
 
 export function createMoneyTable(goes: (t: Holding) => void): MoneyTable {

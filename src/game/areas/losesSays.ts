@@ -7,8 +7,8 @@ import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaName, areaOf, inWords, type Isle } from '../../core/areas/state.ts'
 import { helpsWith, lostBy, type Helps, type Loses } from '../../core/areas/whyLoses.ts'
-import { fedSays, type AnimalView } from '../../core/view/runView.ts'
-import { CARD_WORDS, SEES_WORKS } from '../../core/view/runWords.ts'
+import { fedSays, worksSays, type AnimalView } from '../../core/view/runView.ts'
+import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { ANIMAL_NOTE, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
 import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
 import { STATION_SAYS } from './stationSays.ts'
@@ -37,7 +37,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     case 'road': return ANIMAL_NOTE.walk(1 - a.road)
     case 'far': return ANIMAL_NOTE.walk(1 - row!.walk)
     case 'loud': return ANIMAL_NOTE.loud(row!.loud!)
-    case 'works': return SEES_WORKS
+    case 'works': return worksSays(a.area.site, t.id, 0).text.replace(/\.$/, '')
     case 'beds': return SAY.noRooms
     case 'seats': return SAY.noSeats
     case 'rooms': return ROOMS_EMPTY(r.heldBy, Math.round(r.wanted), r.rooms)
@@ -60,9 +60,9 @@ export interface LosesNow {
   /** It helps in another zone than its own. */
   readonly away: boolean
 }
-/** Its animal's card with it: on the line for what holds it back, and a press on that is a press on the button that helps. What feeds it stands over that line already, and so does a hedge that would do. */
+/** Its animal's card with it: on the line for what holds it back, and a press on that is a press on the button that helps. What feeds it stands over that line already, and what hides the staff areas on it. */
 export function withLoses(v: AnimalView | null, l: LosesNow | null): AnimalView | null {
-  if (!v || !l || v.broken || l.why === 'hungry' || (l.why === 'works' && v.held.hides)) return v
+  if (!v || !l || v.broken || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
   const does = l.helps && l.helps.how !== 'sell' ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : {}
   return { ...v, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: `${l.says}.`, ...does } }
 }

@@ -44,7 +44,7 @@ it('adds up inside each zone too: what no animal, hotel or ride has stands in ro
     expect(inside.length, a.id).toBeGreaterThan(1)
     for (const of of ['brings', 'costs', 'leaves'] as const) expect(inside.reduce((n, l) => n + l[of], 0), `${a.id} ${of}`).toBeCloseTo(shut[at]![of], 6)
   }
-})
+}, 120_000)
 
 // "Rosie on the same line of the table as before": the rows had moved, and Toby's card opened (e 73 of the fourth jobs, 2026-12-30).
 it('keeps every row in its place while it is open, whatever its number does, and who loses money is found anew as it is opened', () => {

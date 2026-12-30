@@ -4,7 +4,8 @@
  * by the acts the page has for it.
  */
 import { HOLD, type HeartId } from '../data/areas.ts'
-import { PAYS_IN } from '../frontback/serves.ts'
+import { screenKind } from '../frontback/screen.ts'
+import { PAYS_IN, tunnelsHide } from '../frontback/serves.ts'
 import { tryAct, type AreaAct } from './acts.ts'
 import { ownedOf } from './bred.ts'
 import { readWithout, type Holding } from './eachBrings.ts'
@@ -85,10 +86,12 @@ const sale = ({ area, kind, id }: Holding): AreaAct | null =>
   kind === 'pen' || kind === 'ride' ? { do: 'site', area, action: { type: 'sell', id } } : kind === 'resort' ? { do: 'pullDown', area, resort: id } : null
 /**
  * What helps most, all the island's money told: an electric fence, larger planes, other ground for it here or in another zone; and that it is sold, where none of these brings as much. In small
- * steps, for a screen that draws meanwhile; the ground is looked over as the hand looks it over. Of one that goes hungry nothing is looked for: what feeds it stands on its card.
+ * steps, for a screen that draws meanwhile; the ground is looked over as the hand looks it over. Of one that goes hungry, or whose guests see staff areas, nothing is
+ * looked for where its card says what feeds it or hides them.
  */
 export function* helpsWith(poor: Isle, thing: Holding): Generator<void, Helps | null> {
-  if (lostBy(poor, thing)[0]?.why === 'hungry') return null
+  const why = lostBy(poor, thing)[0]?.why, ground = areaOf(poor, thing.area)?.site
+  if (why === 'hungry' || (why === 'works' && ground && (screenKind(ground, thing.id) || tunnelsHide(ground, thing.id)))) return null
   const isle: Isle = { ...poor, cashM: LENT_M }, { area, kind, id } = thing
   const done = (how: Helps['how'], act: AreaAct | null): Helps[] => { const t = act && tryAct(isle, act); return t && t.ok && t.netM >= LEAST ? [{ how, act, netM: t.netM, priceM: t.priceM }] : [] }
   const sold = done('sell', sale(thing))[0] ?? null, all: Helps[] = []
