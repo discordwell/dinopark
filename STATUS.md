@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-30T21:01Z.** Live: candidate 321. **What one animal gets no longer takes from another.** Buying land, laying a walk or a tunnel, or selling an animal could take up paths that others were fed or visited by. Now what is in use stays. **Nobody pays for a way that feeds nobody**, and "Walk all round" shows what it lays before the press, and is not offered where it would cost guests. **Moving:** the zones that take the animal are lit and named at once; Escape leads back to the card and the view. A bridge over a staff path is named in the price.
+
 **From home, 2026-12-30T19:00Z.** Live: candidate 320. **Rides say what they cost and when they are open.** The coaster's card says "from $18M", its rings show where the track will point, and the hand offers no station from which no track goes on. A trail says in which zone there is nothing to see. **Lists and cards keep still:** a card opens at its top and stays put while the view glides, Escape shuts a window with its table. In the zoo too a message leads to the animal it names. **One fault no longer stops the page:** the next picture is drawn whatever happens in this one.
 
 **From home, 2026-12-30T17:12Z.** Live: candidate 319. **A frozen page.** With a gondola in the hand, one station set near the edge of your land and the pointer over the land next door, the whole page stood still for good. Mended.
