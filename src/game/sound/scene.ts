@@ -43,6 +43,7 @@ import type { Flight } from './wayOut.ts'
 import { padOf } from '../fp/flight.ts'
 import type { AnimalKind } from './voices.ts'
 import { inATunnel } from '../../core/breach/aloft.ts'
+import { onIron } from '../../core/view/staffTunnelView.ts'
 import { LAND } from '../../core/data/land.ts'
 import { tunnelAt } from '../../core/land/place/below.ts'
 
@@ -279,6 +280,8 @@ function underfoot(level: BreachLevel, you: BreachState['player']): Surface {
     return cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass'
   }
   if (inATunnel(level, you)) return 'paving'
+  // His own boot on the bars over one rings as an animal's does.
+  if (onIron(level, you.at)) return 'grille'
   const on = footingOf(level, you.at, feetOf(level, you))
   return on === 'water' ? 'water' : rings(on) ? 'paving' : 'grass'
 }
