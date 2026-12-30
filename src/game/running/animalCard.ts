@@ -125,6 +125,8 @@ export interface AnimalCardHandlers {
 
 /** The look to draw a pen in (R350), its rail furnished (R376), or the walk all round it with the tunnel that needs. */
 export type Tries = { readonly pen: number } & ({ readonly does: 'dress'; readonly look: PenLook } | { readonly does: 'furnish' | 'round' })
+/** The squares of walk that would lie round it are lit as well: among the walks that are there they were not seen to come. */
+export const LAID = { colour: '#fff3a8', opacity: 0.8 } as const
 export const triedAct = (park: FbPark, t: Tries): Action | null => (t.does === 'dress' ? { type: 'dress', id: t.pen, look: t.look } : t.does === 'round' ? { type: 'round', id: t.pen } : atItsRail(park, t.pen))
 export interface AnimalCard {
   readonly el: HTMLElement

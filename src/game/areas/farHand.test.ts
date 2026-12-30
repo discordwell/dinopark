@@ -26,7 +26,7 @@ const act = (area: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'reso
 function takersOf(t: Tool, house: ((area: HeartId) => InHand | null) | null, on: Isle = isle): Takers | null {
   const seek = createTakerSeek(() => 0)
   let found: Takers | null = null
-  for (let n = 0; n < 4000 && !found; n++) found = seek.look(on, t, house)
+  for (let n = 0; n < 4000 && (!found || found.seeks); n++) found = seek.look(on, t, house)
   return found
 }
 
@@ -71,6 +71,18 @@ it('one on its way to another zone has on the button what the hand then asks the
   }
   expect(dear).toBeGreaterThan(0)
 }, 240_000)
+
+it('the zones that take an animal are lit before the best place is found, and nothing is promised till it is', () => {
+  const [area] = isle.areas.filter((a) => a.site.pens.length), { id } = area!.site.pens[0]!, tool: Tool = { kind: 'move', id, from: area!.id, away: true }, whole = takersOf(tool, null)!
+  let time = 0
+  // A step a picture.
+  const seek = createTakerSeek(() => (time += 1000))
+  let first: Takers | null = null
+  for (let n = 0; n <= isle.areas.length && !first; n++) first = seek.look(isle, tool)
+  expect(first).toMatchObject({ zones: whole.zones, seeks: true, best: null })
+  expect(farSigns(isle, first).map((s) => [s.act, s.v])).toEqual(whole.zones.map((z) => ['enter', z]))
+  expect(awayRoom(isle, first)).toBeNull()
+}, 120_000)
 
 it('without a house or an animal to look for there is none', () => {
   expect(createTakerSeek(() => 0).look(isle, { kind: 'mast' })).toBeNull()

@@ -52,7 +52,7 @@ export const intoEmpty = (t: Tool, area: HeartId, pen: number): AreaAct | null =
 
 /** Milliseconds of a frame it may take. */
 const MS = 7
-export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with nothing there that stands on ground of its own. `house`: a house that has one best place, over a zone; null over one it is not for. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand | null) | null): Takers | null }
+export interface TakerSeek { /** The zones that take what is in the hand, and the best place as soon as it is found; null while the zones are looked for, or with nothing there that stands on ground of its own. `house`: a house that has one best place, over a zone; null over one it is not for. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand | null) | null): Takers | null }
 export function createTakerSeek(now: () => number = () => performance.now()): TakerSeek {
   let of: { readonly areas: Isle['areas']; readonly key: string } | null = null, steps: ReturnType<typeof takersOf> | null = null, found: Takers | null = null
   return {
@@ -66,7 +66,9 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
       }
       for (const end = now() + MS; steps; ) {
         const s = steps.next()
-        if (s.done) { steps = null; found = s.value } else if (now() >= end) break
+        if (s.value) found = s.value
+        if (s.done) steps = null
+        else if (now() >= end) break
       }
       return found
     },
@@ -76,7 +78,7 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
 const zoneIn = (isle: Isle, id: HeartId): string => inWords(areaName(isle, id))
 /** Under what is in the hand while the place for it is in another zone than the one it is over: a press goes there with it. */
 export function awayRoom(isle: Isle, takers: Takers | null): RoomSays | null {
-  if (!takers) return null
+  if (!takers || takers.seeks) return null
   const { best, zones } = takers, netM = best?.place.way.tried.netM ?? 0, poor = netM <= -COSTS_M
   return best ? { text: '', button: `${CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true, ...(poor ? { poor } : {}) }
     : zones[0] ? { text: '', button: SAY.goTo(areaName(isle, zones[0])), good: true } : { text: `${CARRY_SAYS.none(CARRY_SAYS.another)}.`, button: null, good: false }

@@ -102,7 +102,7 @@ import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
-import { createAnimalCard, triedAct } from '../running/animalCard.ts'
+import { LAID, createAnimalCard, triedAct } from '../running/animalCard.ts'
 import { asideFrom, inSight, intoRoom, underPanel } from '../builder/boxPlace.ts'
 import { roundIt, type RideHand } from '../running/rideHand.ts'
 import { createThreatCard } from '../running/threatCard.ts'
@@ -257,7 +257,7 @@ import { houseOn, standsUnder, type Drawing, type Drawn, type Pointed } from './
 import { OF_THE_HALL } from './houseCard.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 import { NEW_LAND_SECONDS, newLandSign, newLandWashes } from './newLand.ts'
-import { amongWashes } from './heldLook.ts'
+import { amongWashes, overWashes } from './heldLook.ts'
 import { animalOf, askOf, fenceRowsOn, looseOf, stormTold, threatOf, threatRowOf, whyOf } from './isleView.ts'
 import { isStorming } from '../../core/running/storm.ts'
 
@@ -1994,12 +1994,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     close() { inspect = null; staying = null; before = null },
   })
   /** The island with the walk to a pen in its look, its rail furnished or the walk all round it, while the button for it is pointed at (R350, R376). */
-  let tried: { readonly of: Isle; readonly key: string; readonly isle: Isle } | null = null
+  let tried: { readonly of: Isle; readonly key: string; readonly isle: Isle; readonly lays: readonly number[] } | null = null
   const asTried = (isle: Isle): Isle => {
     const t = card.tries()
     if (!t) return isle
     const key = `${active}:${t.pen}:${t.does}`
-    if (tried?.of !== isle || tried.key !== key) { const site = areaOf(isle, active)?.site, action = site ? triedAct(site, t) : null, out = action ? tryAct(isle, { do: 'site', area: active, action }) : { ok: false as const }; tried = { of: isle, key, isle: out.ok ? out.isle : isle } }
+    if (tried?.of !== isle || tried.key !== key) { const site = areaOf(isle, active)?.site, action = site ? triedAct(site, t) : null, out = action ? tryAct(isle, { do: 'site', area: active, action }) : { ok: false as const }; tried = { of: isle, key, isle: out.ok ? out.isle : isle, lays: out.ok ? out.laid.round ?? [] : [] } }
     return tried.isle
   }
   const dusk = createDusk(stage.scene)
@@ -2563,7 +2563,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           spot: { ...spot, y: 2.8 }, stars: fresh.stars, guests: Math.round(t.wanted), seen: to(parent?.mate), spoils: [...fresh.spoiledBy.map((c) => ({ ...mid(c), y: 3 })), ...to(parent?.hunter)],
           ...routes,
         }
-        three = together(handPreview(placement, mpp), towersLit(r.isle, area, p.part.pen, after))
+        three = together(overWashes(handPreview(placement, mpp)), towersLit(r.isle, area, p.part.pen, after))
         // In the hatchery what it is to the nests comes first.
         const shows = tool.kind === 'pen' && p.part.genes ? breed.shows(p.part.pen, p.part.genes) : ''
         const asks_ = askedOf(t.isle)
@@ -2628,7 +2628,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // What a click lays with a house it shows, as with a pen; and what it takes away is marked where it stands (D294, day-6: a yard's lane took the ground its pen was to have, "without a word").
     if (t.ok && !three) {
       const routes = laidRoutes(t.laid, after!.site)
-      if (routes.path || routes.lane) three = waysPreview(routes, mpp)
+      if (routes.path || routes.lane) three = overWashes(waysPreview(routes, mpp))
     }
     if (t.ok) washes.push({ cells: goesFor(area.site, after!.site), colour: '#ed4034', opacity: 0.8, metres: SPOT.metres, size: 1 })
     // Moved aside to the nearest ground that takes it, it says for what.
@@ -3296,7 +3296,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       carried.wall.frame(p !== null)
     }
     marks.show(whole ? [] : ropes?.holding() || drags ? handOut ? [] : washesOf(ropes?.marks() ?? []) : planting?.washes ?? now.washes)
-    sideMarks.show(whole || ropes?.holding() || drags || planting ? [] : [...sidesNow(), ...boughtLit()])
+    sideMarks.show(whole || ropes?.holding() || drags || planting ? [] : [...sidesNow(), ...boughtLit(), ...(asTried(isle) === isle ? [] : [{ cells: tried!.lays, ...LAID }])])
     hatchMarks.show(whole || looking || seat.on() || planting || control ? null : hatchShown(now), (2 * view.half) / Math.max(1, innerHeight), seconds, scene.up)
     const read = readIsle(asTried(isle)), run = walkOf(r, active), light_ = lightOn(r, owed)
     const frac = paused ? 0 : Math.min(1, owed), soon = threatOf(r)?.soon ?? [], at_ = areaSpec(active)
