@@ -33,6 +33,7 @@ import { esc, money } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
 import type { StatueOf } from '../../core/frontback/pieces.ts'
+import type { Digs } from '../builder/underground.ts'
 import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
 import { nestWashes } from './broodHand.ts'
@@ -72,6 +73,8 @@ export interface AreaPlanting {
   readonly lines: readonly string[]
   readonly bad: boolean
   readonly three: Object3D | null
+  /** The tunnel he would lay. */
+  readonly digs?: Digs
   /** The gold spots, in the area's metres: its lines keep off them. */
   readonly gold?: readonly { readonly x: number; readonly z: number }[]
 }
@@ -241,6 +244,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
       const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
       const works = crosses(now.after, now.crossed, mpp)
       return {
+        ...(now.digs ? { digs: { from: park(), after: now.after, of: -1 } } : {}),
         held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
         washes: [...(post?.washes ?? []), ...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
         lines: [...(post?.lines ?? []), ...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,

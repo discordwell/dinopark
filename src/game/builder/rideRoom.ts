@@ -8,7 +8,8 @@ import { OPEN_DECK } from '../../assets/looks/brochure/index.ts'
 import { TUNNEL_ART } from '../../assets/looks/brochure/tunnel/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, RideRoom } from '../../contract/view.ts'
-import { linesHere, type FbPark } from '../../core/frontback/park.ts'
+import { KIND, linesHere, type FbPark } from '../../core/frontback/park.ts'
+import { grates } from '../../core/frontback/staffWay.ts'
 import { slotsOf, type Slot } from './rideWays.ts'
 
 const GRID = 12
@@ -125,6 +126,18 @@ export const roundLid = (room: RideRoom | null, at: { readonly x: number; readon
 
 /** Metres across a flat thing in a pen may be and still be a flower, and not its ground. */
 const FLOWER = 6
+/** Metres about the middle of a grate that stay clear of what grows. */
+const BY_GRATE = 3.4
+/** What a pen's inside leaves room for: the rides, and the grates over the tunnels below it. */
+export function insideRoom(park: FbPark, rides: RideRoom | null): RideRoom | null {
+  const lie = grates(park).filter((g) => park.kind[g.cell] === KIND.pen)
+  if (!lie.length) return rides
+  return {
+    key: `${rides?.key ?? ''}#${lie.map((g) => `${g.x},${g.z}`).join()}`,
+    strikes: (x, z, r, low, top) => rides?.strikes(x, z, r, low, top) === true || lie.some((g) => Math.hypot(g.x - x, g.z - z) < r + BY_GRATE),
+    clears: (all) => rides?.clears(all) ?? all,
+  }
+}
 /** The pens' insides as they were first made, by what is drawn of them now. */
 const whole = new WeakMap<Object3D, { readonly of: BufferGeometry; readonly key: string }>()
 /**

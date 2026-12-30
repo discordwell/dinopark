@@ -37,7 +37,7 @@ function handOn(first: FbPark): { readonly hand: GardenHand; park(): FbPark; at(
 describe('Path in the hand', () => {
   it('is first on the tray, and Tunnel beside it', () => {
     const { hand } = handOn(pen(meadow(), 8, 10, 'back'))
-    expect(hand.shelf(null).tiles.map((t) => t.name).slice(0, 2)).toEqual(['Path', 'Tunnel'])
+    expect(hand.shelf(null).tiles.slice(0, 2).map((t) => [t.name, t.price])).toEqual([['Path', '$200K'], ['Tunnel', '$300K']])
     TUNNELS.offered = false
     expect(hand.shelf(null).tiles.map((t) => t.name).filter((n) => n === 'Path' || n === 'Tunnel')).toEqual(['Path'])
     TUNNELS.offered = true

@@ -3,7 +3,6 @@
  * at one angle, through a lens in which nothing gets smaller. So whatever lies below is pressed up to the grass along the eye's own line: on the screen every point
  * of it stays where it is, and what is nearer still hides what is farther. From any other side it is a picture lying on the ground.
  */
-import { Matrix4 } from 'three'
 import { Cut, tile, type V } from '../ink.ts'
 import type { Quarter } from './seam.ts'
 
@@ -17,8 +16,6 @@ export function toEye(turn: Quarter): readonly [x: number, z: number] {
 /** Pressed, the deepest there is lies at the first of these heights over the grass, and what is level with it at the second. */
 const PRESSED = [0.03, 0.4] as const, DEEPEST = 14
 const pressed = (y: number): number => PRESSED[0] + (PRESSED[1] - PRESSED[0]) * (1 + y / DEEPEST)
-/** The same for a whole thing that stands below, a keeper or his cart: in a group that has this matrix it lies among what is pressed as it stands, before the far wall and behind an arch. */
-export const PRESS = ((): Matrix4 => { const by = (PRESSED[1] - PRESSED[0]) / DEEPEST, on = pressed(0) * SLANT, x = (by - 1) * SLANT; return new Matrix4().set(1, x, 0, on, 0, by, 0, pressed(0), 0, x, 1, on, 0, 0, 0, 1) })()
 /** The day's three values of a flat ink, by how a facet lies to the sun (press.ts): pressed flat, every facet would have the first. */
 const SUN: V = [-0.479, 0.538, 0.694], VALUES = { level: [1, 1, 1], lit: [0.99, 0.98, 0.95], dark: [0.77, 0.84, 0.89] } as const
 /** These have no such value by day. */

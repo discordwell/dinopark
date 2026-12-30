@@ -5,7 +5,7 @@
  * Every square is level round its middle and slopes in its outer half to where the next one begins, down to the lower of the two: under a pen, which is sunk, it lies lower than under a lawn. In a pen's last square the way comes
  * up to its door: straight in where it comes from behind the pen, else past the door along its side and up a stair behind it. At a yard an open ramp goes down to its arch.
  */
-import type { LandBelow, LandPit, LandPoint, LandRamp, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../../contract/land.ts'
+import type { LandBelow, LandGrate, LandPit, LandPoint, LandRamp, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../../contract/land.ts'
 import type { SiteCell } from '../../../contract/ids.ts'
 import type { LaidByDay, Overhead, TunnelSquare } from '../../../contract/park.ts'
 import { LAND } from '../../data/land.ts'
@@ -47,7 +47,7 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
     return behind(c) === s ? b : behind(n) === opposite(s) ? a : min(a, b)
   }
 
-  const tunnels: LandTunnel[] = [], walls: LandTunnelWall[] = [], up: LandTunnelDoor[] = [], mouths: LandTunnelMouth[] = [], pits: LandPit[] = [], ramps: LandRamp[] = []
+  const tunnels: LandTunnel[] = [], walls: LandTunnelWall[] = [], up: LandTunnelDoor[] = [], mouths: LandTunnelMouth[] = [], grates: LandGrate[] = [], pits: LandPit[] = [], ramps: LandRamp[] = []
   for (const s of squares) {
     const at = middle(s.cell), y = own.get(s.cell)!, joins = SIDES.filter((o) => (s.joins & o.bit) !== 0 && by.has(next(s.cell, o) ?? -1)), pieces: LandTunnel[] = []
     /** A straight piece in the square's own frame: `out` metres toward a side and `aside` to its right. */
@@ -83,9 +83,14 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
     // Where a piece goes on: to the next square, out of a door, up a ramp.
     const open = [...joins.map((o) => ({ x: at.x + o.x * edge, z: at.z + o.z * edge })), ...up.filter((d) => d.cell === s.cell).map((d) => d.at), ...mouths.filter((q) => q.cell === s.cell).map((q) => q.at)]
     tunnels.push(...pieces)
+    // Where it lies by day; and where no tunnel is under that, for a pen's last square has its way up at the back, over the nearest of its floor.
+    if (s.grate !== undefined) {
+      const g = s.grate, on = pieces.map((p) => { const b = boxOfPiece(p), q = { x: max(b.min.x, min(b.max.x, g.x)), z: max(b.min.z, min(b.max.z, g.z)) }; return { p, q, d: abs(q.x - g.x) + abs(q.z - g.z) } }).reduce((a, b) => (b.d < a.d - 1e-9 ? b : a)), pen = penAt(s.cell)
+      grates.push({ cell: s.cell, at: on.q, northSouth: g.northSouth, top: pen === undefined ? 0 : floorOf(pen), floor: floorOfPiece(on.p, on.q.x, on.q.z) })
+    }
     walls.push(...wallsOf(pieces, open))
   }
-  return { below: { tunnels, walls, doors: up, mouths }, pits, ramps }
+  return { below: { tunnels, grates, walls, doors: up, mouths }, pits, ramps }
 }
 
 /** The side of a yard's square its ramp comes down from: the one the arch looks to by day, else the yard's own, else any that no tunnel goes on by; null where one goes on by all four. */

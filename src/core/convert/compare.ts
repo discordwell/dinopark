@@ -96,7 +96,8 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
         if (its.way === 'tunnel') {
           const mine = (land.below?.tunnels ?? []).filter((q) => (q.cell as number) === cell)
           if (mine.length === 0) say(t, 'missing')
-          else for (const [bit] of ARMS) if ((its.joins & bit) !== 0 && !mine.some((q) => q.id.endsWith(`:to:${bit}`) || !q.id.includes(':to:') && q.id.endsWith(':stair'))) say(t, 'missing', 'arm')
+          else if (its.grate !== undefined) { const g = land.below!.grates.find((q) => (q.cell as number) === cell), far = g === undefined ? undefined : distance(g.at, its.grate); if (far === undefined) say(t, 'missing', 'grate'); else if (far > 2) say(t, 'moved', 'grate', far) }
+          if (mine.length > 0) for (const [bit] of ARMS) if ((its.joins & bit) !== 0 && !mine.some((q) => q.id.endsWith(`:to:${bit}`) || !q.id.includes(':to:') && q.id.endsWith(':stair'))) say(t, 'missing', 'arm')
           break
         }
         // One square of both is his walk, which is over it.

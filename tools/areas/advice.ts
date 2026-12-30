@@ -13,7 +13,7 @@ import { tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
 import { ownedOf } from '../../src/core/areas/bred.ts'
 import { findOffer, newResort } from '../../src/core/areas/hostOffer.ts'
 import { takenUp } from '../../src/core/areas/newPairs.ts'
-import { servedOn } from '../../src/core/areas/servedOn.ts'
+import { handServed, servedOn } from '../../src/core/areas/servedOn.ts'
 import { takersOf } from '../../src/core/areas/takers.ts'
 import { viewHelps } from '../../src/core/areas/viewHelps.ts'
 import { faultsOf, type Fault } from '../../src/core/areas/faults.ts'
@@ -67,7 +67,8 @@ function least(rich: Isle, id: HeartId, { hand }: Asked, own: number, does: (f: 
 function isle(seed: number): void {
   const days = [6, 11, 16, 22][seed % 4]!, squares = seed % 2 === 1
   const now = playIsle(seed, landingZoo(seed), squares ? 'squares' : 'sensible', days, { breeds: squares ? 'none' : 'goal', keepers: tunnels ? 'tunnel' : 'back' }).isle, rich: Isle = { ...now, cashM: 1e6 }
-  for (const area of now.areas) for (const q of asks(now, area.id)) {
+  for (const area of now.areas) for (const plain of asks(now, area.id)) {
+    const q: Asked = { ...plain, hand: { ...plain.hand, ...handServed(now, plain.hand) } }
     const s = sumOf(q.kind), from = performance.now(), steps = findPlace(now, area.id, q.hand)
     let found: Found
     for (;;) { const step = steps.next(); if (step.done) { found = step.value; break } }
@@ -109,7 +110,7 @@ function isle(seed: number): void {
   const all = <T>(steps: Generator<void, T>): T => { for (;;) { const s = steps.next(); if (s.done) return s.value } }
   for (const who of ownedOf(now, 1).filter((o) => o.at.kind === 'pen').filter((_, i) => i % 4 === 0)) {
     const at = who.at as { readonly area: HeartId; readonly pen: number }, from = performance.now()
-    const over = (id: HeartId): InHand => ({ ...takenUp(now, who, id)!.hand }), { best } = all(takersOf(now, at.area, { over, field: () => null, empty: () => null }))
+    const over = (id: HeartId): InHand => handServed(now, { ...takenUp(now, who, id)!.hand }), { best } = all(takersOf(now, at.area, { over, field: () => null, empty: () => null }))
     if (best) told('to another zone', best.area, over(best.area).act(best.area, best.place.corner, best.place.turn), areaOf(now, best.area)!.site.nextId, () => Math.min(...now.areas.filter((a) => a.id !== at.area).map((a) => least(rich, a.id, { kind: '', hand: over(a.id) }, a.site.nextId, (f) => !f.includes('hungry')))), performance.now() - from)
   }
   const from = performance.now(), offer = all(findOffer(now))

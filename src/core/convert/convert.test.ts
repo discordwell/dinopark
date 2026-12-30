@@ -49,6 +49,18 @@ describe.each(ISLES)('the island of %s', (_, made) => {
   })
 })
 
+// Until the horror level has the tunnels themselves they lie there as staff paths, wherever one finds a way (frontback/night.ts onGround, 2026-12-29).
+it('differs in nothing that is not said where he has tunnels either', () => {
+  const isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'tunnel' }).isle, j = startJourney(isle)
+  let below = 0
+  for (const n of [0, 1]) {
+    const id = j.areas[n]!, act = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } })
+    below += isle.areas.find((a) => a.id === id)!.site.pens.filter((p) => p.tunnel).length
+    expect(unnamed(areaNight(isle, id)!.zone, act).map((d) => `${d.of} ${d.part ?? ''} ${d.how} ${d.by?.toFixed(1) ?? ''}`), id).toEqual([])
+  }
+  expect(below).toBeGreaterThan(2)
+}, 240_000)
+
 /**
  * 2026-12-29: of 1332 zones 72 lacked a square of his staff ways by night and 28 squares of his walk, by one player with one purse none: a yard's doorstep, a ring of walk round the nursery, a walk that stopped short of the gate that
  * stands on it. On each of these islands one zone did. (Till 2026-12-30 areas/matches.test.ts.)

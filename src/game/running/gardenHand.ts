@@ -27,7 +27,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { isFolkThing } from '../../core/data/folk.ts'
-import { TUNNELS } from '../../core/data/frontBack.ts'
+import { DIG, LAY, TUNNELS } from '../../core/data/frontBack.ts'
 import { createGoldRows, fillsGold, type GoldRow, type GoldRows } from '../../core/view/goldRows.ts'
 import { darkWalk, gardenList, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
@@ -85,6 +85,8 @@ export interface GardenNow {
   readonly marks: readonly CellMark[]
   /** The park as the click would leave it. */
   readonly after: FbPark
+  /** A tunnel is in his hand: it is seen below, where it would be dug (builder/underground.ts). */
+  readonly digs?: true
   /** The pens whose lines to the works are drawn while something that hides is in hand. */
   readonly crossed: readonly number[]
   readonly lines: readonly HandLine[]
@@ -477,7 +479,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const laysNow = (p: LayPlan | null, colour: string): GardenNow => {
     const park = host.park(), works = (p?.cells ?? []).map(middleOfCell), xs = works.map((m) => m.x), zs = works.map((m) => m.z), half = (SPOT.metres * SPOT.aCell) / 2
     return {
-      ghost: [], marks: (p?.cells ?? []).map((cell): CellMark => ({ cell: cell as never, colour: p!.out.ok ? colour : '#ed4034', opacity: p!.out.ok ? 0.85 : 0.55, ...(held === 'tunnel' ? { through: true as const } : {}) })),
+      ghost: [], marks: held === 'tunnel' && p?.out.ok ? [] : (p?.cells ?? []).map((cell): CellMark => ({ cell: cell as never, colour: p!.out.ok ? colour : '#ed4034', opacity: p!.out.ok ? 0.85 : 0.55, ...(held === 'tunnel' ? { through: true as const } : {}) })),
+      ...(held === 'tunnel' ? { digs: true as const } : {}),
       after: p?.out.ok ? p.out.park : park, crossed: [], lines: p?.lines ?? [], foot: works.length ? { x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half } : null, works,
     }
   }
@@ -629,7 +632,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
       const lays: Lays[] = [...(kinds.length ? ['path' as const] : []), ...(TUNNELS.offered && hasKeepers(park) && kinds.length ? ['tunnel' as const] : [])]
       // First on the tray: behind its arrow nobody had found them.
-      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], '') : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
+      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], small(id === 'path' ? LAY.path.open : DIG.squareM)) : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
       let under = ''
       if (held && held !== 'take' && !isLays(held)) {
         const wait = moving ? [] : boxes(park, held), out = boxed(park), came_ = moving ? [] : sorts(park, held), ours = out ? undefined : sortNow(park)
