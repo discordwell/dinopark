@@ -260,7 +260,7 @@ const signOf = (page: Page, pen: number): Promise<{ left: number; top: number; w
 
 // ---------------------------------------------------------------- c: what one sees of a thing as it is laid
 /** The pictures after a click that are looked at, by their number at thirty a second; those between are not drawn. */
-const LOOKED = [1, 2, 4, 7, 12, 20, 35, 60]
+const LOOKED = [1, 3, 8, 20, 45]
 async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   const { step, press, bare, words } = on, draws = (yes: boolean): Promise<void> => page.evaluate((y) => { (window as unknown as { __still: boolean }).__still = !y }, yes), reads = await (await page.context().browser()!.newContext()).newPage(), clock = Date.now
   /** Of the pixels in which the ground with the thing differs from the bare ground: the share of them that are still the bare ground's in each picture. */
@@ -282,13 +282,12 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   /** Places of the window clear of the bar and the trays, from its middle outward. */
   const spots = Array.from({ length: 77 }, (_, i) => ({ x: 200 + (i % 11) * 88, y: 110 + Math.floor(i / 11) * 78 })).sort((p, q) => Math.hypot(p.x - 640, p.y - 340) - Math.hypot(q.x - 640, q.y - 340))
   const shot = async (p: { x: number; y: number }, wide = 220): Promise<string> => { const high = wide * 0.8, x = Math.max(0, Math.min(1280 - wide, p.x - wide / 2)), y = Math.max(0, Math.min(740 - high, p.y - high / 2)); return (await page.screenshot({ type: 'png', clip: { x, y, width: wide, height: high } })).toString('base64') }
+  /** The ground as it is with nothing in the hand and no tray open, both of which wash it. */
+  const bareAt = async (p: { x: number; y: number }, wide = 220): Promise<string> => { await bare(); await page.mouse.move(p.x, 3); await draws(true); await step(0.1); const is = await shot(p, wide); await draws(false); return is }
   /** What stands under `p` from the press that sets it down on; false: nothing was set down. `press_`: that press. */
-  const watched = async (name: string, says: string, p: { x: number; y: number }, press_: () => Promise<void>, wide = 220): Promise<boolean> => {
-    // The bare ground: with the pointer off it a moment, at the same place.
+  const watched = async (name: string, says: string, ground: string, p: { x: number; y: number }, press_: () => Promise<void>, wide = 220): Promise<boolean> => {
     const was = await count()
     await draws(true)
-    await page.mouse.move(p.x, 3); await step(0.1)
-    const ground = await shot(p, wide)
     await press_()
     const t0 = clock(), after: string[] = [], ms: number[] = [], laid_ = (await count()) !== was
     // What stays in the hand for the next one washes the ground it was laid on: put down, so that what is seen is the thing.
@@ -312,11 +311,13 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   }
   const tiles: { readonly sign: string; readonly leaf: string; readonly key: string; readonly name: string }[] = []
   for (const sign of ['animals', 'houses', 'rides', 'garden']) {
-    await bare(); await press(`.b-sign[data-sign="${sign}"]:not(.on)`); await step(0.2)
+    await bare()
+    if (!(await press(`.b-sign[data-sign="${sign}"]:not(.on):not([aria-disabled="true"])`))) continue
+    await step(0.2)
     const leaves = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-pages button[data-b^="page:"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.dataset.b!))
     for (const leaf of leaves.length ? leaves : ['']) {
       if (leaf) { await page.evaluate((l) => document.querySelector<HTMLElement>(`.b-pages [data-b="${l}"]:not(.on)`)?.click(), leaf); await step(0.2) }
-      tiles.push(...(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].filter((b) => (b.dataset.a === 'hold' || b.dataset.action === 'hold' || b.dataset.action === 'shelf') && b.dataset.id !== 'take').map((b) => ({ key: JSON.stringify({ a: b.dataset.a, action: b.dataset.action, id: b.dataset.id, v: b.dataset.v }), name: b.innerText.trim().split('\n')[0]! })))).map((t) => ({ ...t, sign, leaf })))
+      tiles.push(...(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].filter((b) => (b.dataset.a === 'hold' || b.dataset.action === 'hold' || b.dataset.action === 'shelf') && b.dataset.id !== 'take').map((b) => ({ key: JSON.stringify({ a: b.dataset.a, action: b.dataset.action, id: b.dataset.id, v: b.dataset.v }), name: b.querySelector('b')?.textContent ?? b.innerText.trim().split('\n')[0]! })))).map((t) => ({ ...t, sign, leaf })))
     }
   }
   // The riding trail, drawn as he draws it: from the red arch to a place, and on to the blue one.
@@ -325,11 +326,12 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     const way = Array.from({ length: 600 }, (_, c) => { const out = rideOn(a, [g.out], c), home = out?.length ? rideOn(a, [g.out, ...out], g.home) : null; return { c, all: home ? [g.out, ...out!, ...home] : [] } }).filter((w) => w.all.length >= RIDE.least + 4).sort((p, q) => p.all.length - q.all.length)[0]
     if (!way) continue
     await bare(); await rich(); await page.evaluate(([id, x, z]) => { const h = (window as Hooked).__areas!; h.enter(id as HeartId); h.look({ x: x as number, z: z as number, half: 170 }) }, [a.id, s.x + ((xOf(way.c) + xOf(g.home)) / 2) * M, s.z + ((yOf(way.c) + yOf(g.home)) / 2) * M] as const); await step(0.4)
+    const mid = await at_(way.all[Math.floor(way.all.length / 2)]!), ground = await bareAt(mid, 640)
     await press('.b-sign[data-sign="rides"]:not(.on)'); await step(0.2)
     await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="hold"]')].find((b) => b.dataset.v?.includes('loop'))?.click()); await step(0.3)
     await on.click(await at_(way.c)); await step(0.2)
     const home = await at_(g.home)
-    if (!(await watched('Riding trail', `${way.all.length} squares`, await at_(way.all[Math.floor(way.all.length / 2)]!), async () => { await page.mouse.move(home.x - 3, home.y - 2); await page.mouse.move(home.x, home.y); await step(0.2); await page.mouse.down(); await page.evaluate(() => (window as Hooked).__areas!.step(1 / 30)); await page.mouse.up() }, 640))) tell('Riding trail', 'not laid', true, 'not laid')
+    if (!(await watched('Riding trail', `${way.all.length} squares`, ground, mid, async () => { await page.mouse.move(home.x - 3, home.y - 2); await page.mouse.move(home.x, home.y); await step(0.2); await page.mouse.down(); await page.evaluate(() => (window as Hooked).__areas!.step(1 / 30)); await page.mouse.up() }, 640))) tell('Riding trail', 'not laid', true, 'not laid')
   }
   // Of the animals two are enough, and what is laid in several presses is asked for by hand (tools/areas/hands.ts far, loop).
   let animals = 0
@@ -341,20 +343,24 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     for (const [vx, vz] of [[0, 0], [90, 60], [-90, -60], [120, -90]] as const) {
       if (set) break
       await bare(); await view(t.sign === 'garden' ? 90 : 170, vx, vz)
-      await press(`.b-sign[data-sign="${t.sign}"]:not(.on)`); await step(0.2)
-      if (t.leaf) { await page.evaluate((l) => document.querySelector<HTMLElement>(`.b-pages [data-b="${l}"]:not(.on)`)?.click(), t.leaf); await step(0.2) }
-      const held = await page.evaluate((k) => { const b = [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].find((x) => JSON.stringify({ a: x.dataset.a, action: x.dataset.action, id: x.dataset.id, v: x.dataset.v }) === k); b?.click(); return b !== undefined }, t.key)
-      if (!held) break
+      const takes_ = async (): Promise<boolean> => {
+        await press(`.b-sign[data-sign="${t.sign}"]:not(.on)`); await step(0.2)
+        if (t.leaf) { await page.evaluate((l) => document.querySelector<HTMLElement>(`.b-pages [data-b="${l}"]:not(.on)`)?.click(), t.leaf); await step(0.2) }
+        return page.evaluate((k) => { const b = [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].find((x) => JSON.stringify({ a: x.dataset.a, action: x.dataset.action, id: x.dataset.id, v: x.dataset.v }) === k); b?.click(); return b !== undefined }, t.key)
+      }
+      if (!(await takes_())) break
       await step(0.3)
       for (const p of spots.slice(0, 26)) {
         if (!(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y) instanceof HTMLCanvasElement, p))) continue
         await page.mouse.move(p.x, p.y); await step(0.15)
-        const says = await words('.ar .tip,.run-hand,.fb-hand,.over-hand'), isBad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tip .bad,.run-hand .bad')].some((e) => e.getBoundingClientRect().width > 0))
-        // Of what the island's hand holds the page itself knows whether a click takes it: a yard that costs a star says so in red and stands all the same.
-        const takes = game === 'isle' && !t.key.includes('"shelf"') ? await page.evaluate(() => (window as Hooked).__areas!.zones().priceM !== null) : !isBad && (says.includes('$') || /free/i.test(says))
+        const says = await words('.ar .tip,.run-hand,.fb-hand,.over-hand')
+        // A click takes it where its price is told: a refusal has none, and a yard that costs a star says so in red and stands all the same.
+        const takes = game === 'isle' && !t.key.includes('"shelf"') ? await page.evaluate(() => (window as Hooked).__areas!.zones().priceM !== null) : /\$\d|free/i.test(says)
         if (!takes) continue
         const down = async (): Promise<void> => { await page.mouse.move(p.x - 3, p.y - 2); await page.mouse.move(p.x, p.y); await step(0.15); await page.mouse.down(); await page.evaluate(() => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(1 / 30) }); await page.mouse.up() }
-        if (!(await watched(t.name, says, p, down))) continue
+        const ground = await bareAt(p)
+        await takes_(); await step(0.2)
+        if (!(await watched(t.name, says, ground, p, down))) { await takes_(); continue }
         set = true
         break
       }
