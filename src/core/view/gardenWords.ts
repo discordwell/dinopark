@@ -128,7 +128,8 @@ export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate' | 'names'>): str
 export const CRATED = {
   will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates' : 'goes into a crate'}, free to place again.`,
   did: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'are in crates' : 'is in a crate'}, under Garden.`,
-  tile: 'free',
+  /** On a tile: how many of them cost nothing yet. A hedge was "Free", and after the first row "$50K" (d 91, d 94 of the fourth jobs, 2026-12-30). */
+  tile: (n: number): string => `${n} free`,
   asks: 'In crates, free',
   fresh: 'Buy new',
   listed: 'Free to place',

@@ -246,6 +246,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** Which of those that wait in crates is in hand (FbPark.crated), by its id; null: a new one. Out of the tab the first of its kind. */
   let box: number | null = null
   const boxes = (park: FbPark, k: Held | null): readonly FbPiece[] => (park.crated ?? []).filter((p) => p.kind === k)
+  /** How many of a kind are left of those that came with him out of the zoo's garden. */
+  const cameAlong = (park: FbPark, k: SceneryKind): number => (park.brought ?? []).reduce((n, b) => n + (b.kind === k ? b.n : 0), 0)
   const boxed = (park: FbPark): FbPiece | undefined => (moving || box === null ? undefined : boxes(park, held).find((p) => p.id === box))
   /** R420: what came of the zoo's garden is set out by its look and colour, and the hand has it as it stood there; null: a new one is in hand. */
   let sort: Pick<Brought, 'look' | 'ink'> | null = null
@@ -637,7 +639,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set([...(park.shed ?? SCENERY_KINDS), ...SHED.first]))
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(id === 'rack' ? { tip: FEEDER_HINT } : {}), ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !isLays(id) && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
-      const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, TILE_NAME(k), CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, TILE_NAME(k), CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, TILE_NAME(k), CAME_ALONG) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
+      const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, TILE_NAME(k), CRATED.tile(boxes(park, k).length)), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, TILE_NAME(k), CAME_ALONG), wanted: held !== k } : cameAlong(park, k) > 0 ? tile(k, TILE_NAME(k), CRATED.tile(cameAlong(park, k))) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
       const lays: Lays[] = [...(kinds.length ? ['path' as const] : []), ...(TUNNELS.offered && hasKeepers(park) && kinds.length ? ['tunnel' as const] : [])]
       // First on the tray: behind its arrow nobody had found them.
