@@ -31,6 +31,7 @@ import { guestScale } from '../../assets/looks/brochure/guests.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import { gateCell } from '../builder/backGate.ts'
 import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
+import { headroom, onBoards } from '../builder/walkBridge.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
 import { childrenOf } from '../../core/running/playground.ts'
@@ -141,8 +142,9 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
     return last.slot
   }
 
-  /** Where a party's figure `k` of so many should be, and which way it looks. */
-  const aim = (run: Run, p: Party, k: number, frac: number, of = drawn.get(p.id)?.figures.length ?? figuresOf(p.size, run.parties.length)): Placed => {
+  /** Where a party's figure `k` of so many should be, and which way it looks: up on the boards, where its way goes over a bridge. */
+  const aim = (run: Run, p: Party, k: number, frac: number, of?: number): Placed => onBoards(run.park, stands(run, p, k, frac, of))
+  const stands = (run: Run, p: Party, k: number, frac: number, of = drawn.get(p.id)?.figures.length ?? figuresOf(p.size, run.parties.length)): Placed => {
     const { park } = run
     if (p.doing === 'rest' && p.play) {
       const first = of - smallOf(p, of), at = k >= first ? children.child(p, k - first) : children.grown(p, k)
@@ -329,11 +331,11 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       // The six by name are one figure each, on the lane and off it (sixByDay.ts).
-      const keepers: GuestView[] = [], below: EntityView[] = []
+      const keepers: Walker[] = [], below: EntityView[] = []
       for (const k of run.keepers) {
         if (six && k.who !== undefined) continue
         const at = laneKeeper(run, k, frac), variant = k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, stands = run.tick < k.feedUntil
-        if (seenThere(run.park, at.x, at.z)) keepers.push({ ...at, variant, ...(stands ? { clip: 'idle' as const } : {}) })
+        if (seenThere(run.park, at.x, at.z)) keepers.push({ ...at, variant, ...headroom(run.park, at.x, at.z, guestScale(half)), ...(stands ? { clip: 'idle' as const } : {}) })
         else below.push(...belowViews(run.park, `below:${k.id}`, at, { variant, clip: 'walk', clipTime: clock + k.id * 0.37 }, guestScale(half)))
       }
       return { guests: people, keepers: [...keepers, ...crew(run)], below, play }

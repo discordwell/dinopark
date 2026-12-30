@@ -347,7 +347,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const fences = site.grounds, round = beyond(), arched = [...round.joins].join()
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip || entityFor.arched !== arched) {
         // Its paving goes on under an arch into the next zone's.
-        const entities = areaEntities(a.area, skip).map((e) => { const side = e.asset === 'ground.path' && e.key.startsWith('walk:') ? round.joins.get(Number(e.key.slice(5))) : undefined; return side === undefined ? e : { ...e, key: `${e.key}>`, variant: (e.variant ?? 0) | side } })
+        const entities = areaEntities(a.area, skip).map((e) => { const side = (e.asset === 'ground.path' && e.key.startsWith('walk:')) || e.asset === 'walk.bridge' ? round.joins.get(Number(e.key.split(':')[1])) : undefined; return side === undefined ? e : { ...e, key: `${e.key}>`, variant: (e.variant ?? 0) | side } })
         const stands = withEmpty(site)
         entityFor = { site, ride, ranges: fences, skip, arched, entities, plans: fbPenPlans(stands), stands, exhibits: fbExhibits(stands) }
         coats = new Map(stands.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))

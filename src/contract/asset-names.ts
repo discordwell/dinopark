@@ -126,6 +126,7 @@ export const ASSETS = [
   { name: 'staff.bore', size: [CELL + 1, 4.2, CELL + 1], pivot: 'centre', clips: [], what: 'A square of a keepers’ tunnel as it lies below, by the sides it goes on to: seen with “Show tunnels” alone.' },
   { name: 'staff.stairs', size: [CELL, 4.6, CELL], pivot: 'centre', clips: [], what: 'The way up from below to a pen’s door, and the ramp up to a yard’s arch: seen with “Show tunnels” alone.' },
   { name: 'staff.cart', size: [3, 3, 6], pivot: 'base', clips: ['idle'], what: 'What a keeper goes with below: seen with “Show tunnels” alone.' },
+  { name: 'walk.bridge', size: [CELL, 5.4, CELL], pivot: 'tile', clips: [], what: 'The guests’ footbridge of planks over a staff path, or boards over water; its variant names its sides (looks/brochure/bridge.ts).' },
   { name: 'walk.lookout', size: [CELL, 2.5, CELL], pivot: 'tile', clips: [], what: 'Paving and a rail between a walk and the side of a pen it runs along, a flower bed at either end.' },
   { name: 'ground.moat', size: [8, 2.5, 3], pivot: 'span', clips: [], what: 'The moat ditch inside a tier-3 wall bay.' },
   { name: 'plant.sea-almond', size: [8.5, 7.5, 8.5], pivot: 'base', clips: [], what: 'Sea almond tree in forest cells and habitat pens.' },

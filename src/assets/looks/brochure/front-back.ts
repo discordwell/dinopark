@@ -109,20 +109,24 @@ export function lanePiece(p: Point, mask: number, look: Look = 'builder'): Entit
 }
 
 /** Inputs are world cell centres. A port opens an extra half-run in
- * its outside cell. Keep guest and keeper connectivity independent. */
+ * its outside cell. Keep guest and keeper connectivity independent.
+ * Under one of the `bridges` the road runs on as it is. No rail or barrier stands there. */
 export function lanePieces(
   cells: readonly Point[],
   ends: readonly Port[],
   walks: readonly Point[],
   look: Look,
+  bridges: readonly Point[] = [],
 ) {
+  const under = new Set(bridges.map(key))
   const lanes = new Map(cells.map((p) => [key(p), p]))
   const paths = new Set(walks.map(key))
   const ports = new Map<string, number>()
   for (const { cell, bit } of ends) ports.set(key(cell), (ports.get(key(cell)) ?? 0) | bit)
   const pieces: EntityView[] = []
   for (const [k, p] of lanes) {
-    const walk = paths.has(k)
+    const bridge = under.has(k)
+    const walk = paths.has(k) && !bridge
     let mask = ports.get(k) ?? 0
     for (let i = 0; i < 4; i++) {
       const next = key(offset(p, i, 24))
@@ -130,7 +134,7 @@ export function lanePieces(
       if (lanes.has(next)) {
         mask |= 1 << i
         if (walk && !paths.has(next)) pieces.push(piece('fence.service', id, offset(p, i, 5.2), (i + 2) % 4))
-      } else if (!walk && paths.has(next) && !(mask & (1 << i))) {
+      } else if (!walk && !bridge && paths.has(next) && !(mask & (1 << i))) {
         // The repeated scenery cache compares keys alone. Moving the rail
         // to clear a new hopper must invalidate it even on the same edge.
         const distance = ports.has(k) ? 10.6 : 6
@@ -143,7 +147,7 @@ export function lanePieces(
     }
     const road = lanePiece(p, mask, look)
     const straight = mask === 5 || mask === 10
-    if (straight && !walk && !ports.has(k)) {
+    if (straight && !walk && !bridge && !ports.has(k)) {
       // Run the pale top rail beside the wheels. Leave ports and the
       // whole of every turn open to a truck and the keeper at the reel.
       for (const i of mask === 5 ? [1, 3] : [0, 2]) {
