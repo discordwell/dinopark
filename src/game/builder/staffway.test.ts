@@ -160,7 +160,7 @@ describe('the keepers’ tunnels', () => {
   })
 
   it('are fewer things to draw than the road was', () => {
-    // What a frame costs is measured on the page: tools/look/staffway-page.ts --cost.
+    // What a frame costs is measured on the page: tools/look/tunnels-page.ts --cost.
     const road = assets(park, ROAD)
     expect(assets(all, BELOW)).toBeLessThan(road)
   })
