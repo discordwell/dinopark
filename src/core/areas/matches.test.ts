@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
-import { isleWith } from '../testing/isleWith.ts'
+import { firstWith, isleWith } from '../testing/isleWith.ts'
 import { dayHouses } from './night.ts'
 import { matchesOf, type Matched } from './matches.ts'
 import { playIsle } from './play.ts'
@@ -40,10 +40,10 @@ describe('an area by night is the area he built', () => {
 
 /**
  * 2026-12-29: by one player with one purse every way of his lay there; of 1332 zones of four players with 0.8, 1 and 1.3 times the money 72 lacked a square of his lanes and 28 squares of his walks (tools/areas/nightGround.ts counts them).
- * On each of these islands one zone had such squares: a yard's doorstep, a ring of walk round the nursery, a walk that stopped short of the gate that stands on it.
+ * On each of these islands one zone had such squares: a yard's doorstep, a ring of walk round the nursery, a walk that stopped short of the gate that stands on it. Where a rule of the day changes what is built, it is the next island that has one.
  */
 describe('every square of his ways lies there by night, whoever built it and with however much money', () => {
-  it.each([[4, 'sensible', 0.8, 14, 'safari1@0,1'], [31, 'hasty', 0.8, 22, 'hatchery1@1,6'], [32, 'squares', 0.8, 22, 'stables1@0,1'], [57, 'breeder', 1.3, 18, 'hatchery1@1,5']] as const)('island %i, %s with %f times the money', (seed, player, purse, days, lacked) => {
+  it.each([[4, 'sensible', 0.8, 14], [31, 'hasty', 0.8, 22], [32, 'squares', 0.8, 22], [57, 'breeder', 1.3, 18]] as const)('from island %i on, %s with %f times the money', (from, player, purse, days) => void firstWith(from, (seed) => {
     const zoo = landingZoo(seed), isle = playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, player, days, { desk: 'good' }).isle, j = startJourney(isle), paved: string[] = []
     for (const [n, area] of j.areas.entries()) {
       const leg = (laidBy?: 2): BreachAct => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area, ...(laidBy === undefined ? {} : { laidBy }) } }), act = leg()
@@ -55,6 +55,6 @@ describe('every square of his ways lies there by night, whoever built it and wit
       const was = leg(2), chosen = ({ level, breach }: BreachAct): object => ({ stands: level.land!.stands, things: level.land!.things, loose: level.loose, who: breach.actors.map((a) => [a.kind, a.at]), rounds: level.prowl!.rounds.map((r) => [r.pack, r.habit, r.metres, [r.home, ...r.ring, ...r.places.map((p) => p.at)].map((p) => [p.x, p.z])]) })
       expect(chosen(act), area).toEqual(chosen(was))
     }
-    expect(paved).toContain(lacked)
-  }, 240_000)
+    return paved.length > 0 ? paved : null
+  }), 600_000)
 })
