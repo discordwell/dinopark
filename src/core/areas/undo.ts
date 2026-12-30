@@ -30,9 +30,12 @@ export function goneOn(s: Stood, isle: Isle, tick: number): Stood | null {
   return clicks.length ? { tick, isle, clicks } : null
 }
 /** What else than an act on a site is a step for Z: what he sets on the ground of an area, or draws on it. */
-const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 'rehouse', 'carry', 'found', 'crate', 'sellLoose', 'replant', 'resort', 'nursery', 'lookout', 'range', 'ride', 'mast', 'nameHouse'])
+const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 'rehouse', 'carry', 'found', 'crate', 'sellLoose', 'replant', 'resort', 'nursery', 'lookout', 'range', 'ride', 'mast', 'nameHouse', 'lot', 'flyer', 'planes', 'refill', 'swap', 'zone', 'moreLand'])
 /** The click Z takes back next; -1 with none. */
 export const lastStep = (done: readonly Done[]): number => nextBack(done, ({ act }) => (act.do === 'site' ? act.action : STEPS.has(act.do)))
+
+/** What click `i` cost him, $M: less than nothing where it brought something. */
+export const costOf = ({ clicks, isle }: Pick<Stood, 'clicks' | 'isle'>, i: number): number => clicks[i]!.before.cashM - (clicks[i + 1]?.before ?? isle).cashM
 
 /** The thing a click sets down, or moves; null for one that sets nothing with a front. */
 export function setBy({ act, before }: Done): Set | null {

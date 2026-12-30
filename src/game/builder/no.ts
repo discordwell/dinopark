@@ -6,21 +6,29 @@
  * `unpaid`), is said while it is pointed at, and answers a press with it.
  */
 import { px, tall, wide } from '../front/words.ts'
-import { NAME_FULL, shortOf, type Purse } from '../../core/view/noWords.ts'
+import { HAS, NAME_FULL, shortOf, type Purse } from '../../core/view/noWords.ts'
 import { isOver } from './fullName.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { SURE_MS, sameStand } from '../running/twice.ts'
-import { esc } from './panels.ts'
+import { esc, money } from './panels.ts'
 
 /** On a button that can do nothing now: why. */
 export const cannot = (why: string): string => `aria-disabled="true" data-no="${esc(why)}"`
-/** On one there is no money for yet: how much is missing is worked out as it is read. */
-export const unpaid = (priceM: number): string => `aria-disabled="true" data-needs="${priceM}"`
+/**
+ * On one there is no money for yet: how much is missing is worked out as it is read, and what he has stands on it, under its price (the owner, 2026-12-30: "The same everywhere", as the land's list has it:
+ * "Plots $25M, you have $11.1M"). "Walk all round +1 $10.8M" was gray with $0.1M in hand, and nothing said why. `small`: a sign of one letter, whose price stands beside it.
+ */
+export const unpaid = (priceM: number, small = false): string => `aria-disabled="true" data-needs="${priceM}"${small ? ' data-small' : ''}`
+/** The same on what can be taken up all the same, to be looked at: a tile of a list. */
+export const dear = (priceM: number, cashM: number): string => (priceM > cashM + 1e-9 ? 'data-dear' : '')
 const GREY = '[data-no],[data-needs]'
 
 const CSS = `
 .overlay [data-no],.overlay [data-needs]{opacity:.45;cursor:default}
 .overlay button[data-no],.overlay button[data-needs]{background:none}
+.overlay [data-needs]:not([data-small]){opacity:1;color:#12384973}.overlay button[data-needs]:not([data-small],.tile,.dp-tile,.b-tile){flex-wrap:wrap}.overlay [data-needs]:not([data-small])>*{opacity:.5}
+.overlay [data-needs]:not([data-small])::after,.overlay [data-dear]::after{content:var(--purse);display:block;flex:0 0 100%;font:600 12px/1.2 var(--b-type,system-ui);color:var(--b-low,#b3261e);text-align:inherit;white-space:nowrap}
+.overlay :is(.tile,.dp-tile,.b-tile)::after{flex:none!important}
 .dp-no{position:absolute;left:0;top:0;z-index:60;max-width:250px;box-sizing:border-box;background:#fff5d5;color:#123849;border:2px solid #c0341f;border-radius:10px;padding:7px 11px;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .dp-no[hidden]{display:none}
 .dp-no::after{content:'';position:absolute;border:7px solid transparent}
@@ -54,7 +62,7 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
   const el = Object.assign(document.createElement('div'), { className: 'dp-no', hidden: true })
   el.setAttribute('role', 'alert')
   host.overlay.append(style, el)
-  let left = 0
+  let left = 0, has = ''
   const pointer = { x: innerWidth / 2, y: innerHeight / 2 }
   /** What was pressed last: the button's place, and that of the card or the list it is on, or a point of the ground. Kept as they were: a card may be written anew by the press. */
   let at: { readonly on: Box; readonly panel: Box } | null = null
@@ -125,6 +133,8 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
     pointed: () => (el.hidden ? whyOf(host.overlay.querySelector(GREY.split(',').map((g) => `${g}:hover`).join())) : null),
     at: () => pointer,
     frame(seconds) {
+      const now = `"${HAS(money(host.purse().cashM))}"`
+      if (now !== has) host.overlay.style.setProperty('--purse', (has = now))
       if (el.hidden) return
       left -= seconds
       // He has gone on, and what is in his hand has come under it.

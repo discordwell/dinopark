@@ -31,7 +31,7 @@ export interface Way<C extends Costs = Costs> extends Served { readonly costs: C
 export interface Choice<C extends Costs = Costs> {
   /** All the way round, or the tunnel alone; null where there is nothing in either. */
   readonly first: Way<C> | null
-  /** The staff path; null where it cannot be laid, or would not feed it and the other does. Where neither does it is a pen with no way laid to it at all. */
+  /** The staff path; null where it cannot be laid, or would not feed it and the other does. Where neither does it is a pen with no way laid to it at all. For the hand (`plain`) it is, where no staff path feeds it, the tunnel without the walk round. */
   readonly back: Way<C> | null
   readonly usual: 'first' | 'back'
 }
@@ -42,20 +42,25 @@ export const monthsOf = (first: Costs, back: Costs | null): number => {
 }
 /** Nobody pays for a way that feeds nobody (jobs-4, 2026-12-30: a staff path of $3.0M from the old yard to a pen out of its reach). */
 const UNLED: Served = { way: 'tunnel', unled: true }
-export function choiceOf<C extends Costs>(isPen: boolean, tried: (s: Served) => C | null): Choice<C> {
+export function choiceOf<C extends Costs>(isPen: boolean, tried: (s: Served) => C | null, plain = false): Choice<C> {
   const way = (s: Served): Way<C> | null => { const costs = tried(s); return costs && { ...s, costs } }
-  const all = { back: way({ way: 'back' }), ring: isPen ? way({ way: 'tunnel', round: true }) : null }, single = all.ring?.costs.allRound ? null : way({ way: 'tunnel' }), feeds = (w: Way<C> | null): Way<C> | null => (isPen && !w?.costs.fed ? null : w)
+  const all = { back: way({ way: 'back' }), ring: isPen ? way({ way: 'tunnel', round: true }) : null }, single = all.ring?.costs.allRound && !(plain && !all.back?.costs.fed) ? null : way({ way: 'tunnel' }), feeds = (w: Way<C> | null): Way<C> | null => (isPen && !w?.costs.fed ? null : w)
   const back = feeds(all.back), ring = feeds(all.ring), alone = feeds(single)
   if (isPen && !back && !ring && !alone) return { first: null, back: way(UNLED) ?? all.back, usual: 'back' }
+  if (plain && ring?.costs.allRound && !back && alone) return { first: ring, back: alone, usual: 'back' }
   const first = ring?.costs.allRound ? ring : alone && (!back || alone.costs.priceM < back.costs.priceM - 1e-9 || alone.costs.netM > back.costs.netM + 1e-9) ? alone : null
   return { first, back, usual: first && (!back || monthsOf(first.costs, back.costs) <= PAYS_IN) ? 'first' : 'back' }
 }
 
-/** The way it goes down: as he has chosen himself (`said`), else as is usual, and at the back where the purse is short of the other. Null: neither can be done there. */
-export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: 'first' | 'back' | undefined, cashM: number): Way<C> | null {
-  const way = (said ?? usual) === 'first' ? first ?? back : back ?? first, dear = (w: Way): boolean => w.costs.priceM > cashM + 1e-9
+/** Which of the two he has, before he chooses: the hand on the page holds the plain one, and after that the one he chose last (the owner, 2026-12-30: "Stegosaurus $19.9M" lay in the hand, and the plain one for $11.4M was a small picture below). */
+export type Prefers = 'first' | 'back'
+/** The way it goes down: as he has chosen himself (`said`), else as he does (`prefers`), a scripted player as is usual; and at the back where the purse is short of the other. Null: neither can be done there. */
+export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: Prefers | undefined, cashM: number, prefers: Prefers = usual): Way<C> | null {
+  const way = (said ?? prefers) === 'first' ? first ?? back : back ?? first, dear = (w: Way): boolean => w.costs.priceM > cashM + 1e-9
   return !said && way === first && first && back && dear(first) && !dear(back) ? back : way
 }
+/** Whether what goes down is the first of the two. */
+export const isFirst = ({ first }: Choice, as: Served | { readonly kind: 'stake' }): boolean => first !== null && 'way' in as && as.way === first.way && (as.round === true) === (first.round === true)
 /** What of that an act says. */
 export const servedBy = servedAs
 

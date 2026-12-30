@@ -48,7 +48,8 @@ import { TOWER_ICON } from './towerIcon.ts'
 import { TOWER_HAND } from '../../core/view/towerHand.ts'
 import { TOP } from '../bar/style.ts'
 import { wheelThrough } from './wheelThrough.ts'
-import { cannot, unpaid } from './no.ts'
+import { cannot, dear, unpaid } from './no.ts'
+import { FROM } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch, type NoRoom } from '../../core/view/roomFor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import './slid.ts'
@@ -57,12 +58,15 @@ import { looseAt, withLoose } from './loose.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
+import { placesOf } from '../../core/view/leastZoo.ts'
+import { createLeastKept } from './leastKept.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Spot, type Ticket } from './ticketAt.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
+import { isFirst } from '../../core/frontback/serves.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -420,7 +424,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let plates: readonly WayPlate[] = []
   /** What is in the hand would bring a tunnel. */
   let digs = false
-  const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v === 'back' ? 'back' : 'first') })
+  const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v === plates[0]?.is ? 'first' : 'back') })
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
     if (action === 'ask') return on.ask?.()
@@ -440,7 +444,6 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** When the open park was first drawn: its day and the parts staked then (its first line is the project's until either moves). */
   let openAt: { day: number; staked: number } | null = null
   /** The id whose move has been pressed once: the second press lifts it (stranger L: "I moved Marrow by accident"). */
-  let moveSure: number | null = null
   /**
    * The station whose Armoury has been pressed once: the second press certifies it. Stranger R: Move and Sell each
    * took two clicks (the button grows) and the Armoury one; all three now take two, as the money moved is alike.
@@ -449,13 +452,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** When either was pressed last: a click that was on its way answers neither. */
   let pressedAt = 0
   const card = createPanel(overlay, 'fb-card', (action, data) => {
-    if (action === 'move') {
-      const id = Number(data.id)
-      if (moveSure === id && performance.now() - pressedAt >= SURE_MS) {
-        moveSure = null
-        on.move(id)
-      } else { moveSure = id; pressedAt = performance.now() }
-    }
+    // One press takes it up, as on the island: nothing is paid till it is set down, and Escape puts it back.
+    if (action === 'move') on.move(Number(data.id))
     if (action === 'certify') {
       const id = Number(data.id)
       if (certifySure === id && performance.now() - pressedAt >= SURE_MS) {
@@ -475,10 +473,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return
     if (e.code === 'KeyR' && !e.repeat) on.turn()
-    if (e.code === 'KeyT' && !e.repeat && plates.length) on.way?.(plates.some((p) => p.on && p.is === 'back') ? 'first' : 'back')
+    if (e.code === 'KeyT' && !e.repeat && plates.length) on.way?.(plates[1]!.on ? 'first' : 'back')
     if (e.code === 'Escape') {
       lostShown = null
-      moveSure = null
       certifySure = null
       on.putDown()
     }
@@ -740,13 +737,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   // ---------------------------------------------------------------- drawing
 
+  /** What each tile costs with its ways. */
+  const least = createLeastKept()
   /** What has no ground on our land, said on its row (D112). A row grows by a line for it, so while the pointer is on the list it stays as it was (R380). */
   const rooms = createRoomWatch(() => performance.now()), noRoom = new Map<string, NoRoom | null>()
   const roomOf = (park: FbPark, part: Part): NoRoom | null => rooms.of(park, part.type === 'pen' ? { pen: part.species } : { house: part.kind })
   /** Over the tray and not in it, where they would lie past its end; nor by the pointer, for what is in the hand goes with that. */
   const drawWays = (m: FbModel): void => {
     if (!m.held) plates = []
-    else if (m.frame.hand) { const { choice, held } = m.frame.hand; plates = choice ? platesOf(choice, heldWay(m.park, held)) : [] }
+    else if (m.frame.hand) { const { choice, held } = m.frame.hand; plates = choice ? platesOf(choice, isFirst(choice, held)) : [] }
     waysAt.el.hidden = m.phase.kind !== 'build' || !plates.length
     if (!waysAt.el.hidden) waysAt.set(platesHtml(plates, 'data-action', KEY.way))
   }
@@ -770,12 +769,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // (39 s at the fastest speed with every button grey, play-run-2). It is taken in hand all the same: what it would bring is seen before it is paid for (day-3).
     if (!pal.el.matches(':hover')) for (const t of f.palette) noRoom.set(t.id, roomOf(m.park, t.part))
     rooms.step()
+    // What each costs with its ways, at the least (the owner, 2026-12-30: "Stegosaurus $8.0M", and at its place $13.0M).
+    const leastOf = new Map(f.palette.map((t) => [t.id, noRoom.get(t.id) ? null : least.of(t.id, [m.park.kind, m.park.pens, m.park.buildings, m.park.plots, m.park.decor], t.priceM, () => placesOf(m.park, t.id))]))
+    least.step()
     // Where none of the animals fits it is said once, over them, and their rows are only grey.
     const animals = f.palette.filter((t) => t.part.type === 'pen'), without = animals.flatMap((t) => { const no = noRoom.get(t.id); return no ? [{ what: t.name.toLowerCase(), no }] : [] }), none = animals.length > 1 && without.length === animals.length
-    const filled = (t: PaletteTile): string => (t.affordable ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
+    const wholeM = (t: PaletteTile): number => leastOf.get(t.id) ?? t.priceM, costs = (t: PaletteTile): string => (leastOf.get(t.id) == null ? money(t.priceM) : FROM(money(wholeM(t)))), filled = (t: PaletteTile): string => (wholeM(t) <= m.running.cashM + 1e-9 ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / wholeM(t)) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
-      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" ${t.part.type === 'building' && t.part.kind === 'yard' && !noRoom.get(t.id) ? `data-tip="${esc(YARD_DOES)}" ` : ''}data-sort="${t.part.type === 'pen' ? 'pen' : 'house'}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
-      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${money(t.priceM)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${money(t.priceM)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
+      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} ${dear(wholeM(t), m.running.cashM)} data-action="hold" data-id="${t.id}" ${t.part.type === 'building' && t.part.kind === 'yard' && !noRoom.get(t.id) ? `data-tip="${esc(YARD_DOES)}" ` : ''}data-sort="${t.part.type === 'pen' ? 'pen' : 'house'}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
+      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${costs(t)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${costs(t)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     const ask = m.running.ask ? `<button class="turn ask" data-action="ask"><b>${esc(m.running.ask)}</b>${m.running.ask === OWN_WAY.always ? '' : `<kbd>${esc(KEY.ask)}</kbd>`}</button>` : ''
@@ -785,14 +787,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // for the project's sentence (the words lane: seed 1's follower saw "Mammoth ground" before the sentence said it).
     const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
-    const up = m.running.tower, tower = up ? `<button class="dp-tile${up.on ? ' on' : ''}" data-action="tower" data-sort="house" title="${esc(BUTTON.tower)}">${TOWER_ICON}<span class="nm"><b>${esc(BUTTON.tower)}</b><span class="sub">${esc(TOWER_HAND.wants)} <span class="pr">${money(up.priceM)}</span></span></span></button>` : ''
+    const up = m.running.tower, tower = up ? `<button class="dp-tile${up.on ? ' on' : ''}" ${dear(up.priceM, m.running.cashM)} data-action="tower" data-sort="house" title="${esc(BUTTON.tower)}">${TOWER_ICON}<span class="nm"><b>${esc(BUTTON.tower)}</b><span class="sub">${esc(TOWER_HAND.wants)} <span class="pr">${money(up.priceM)}</span></span></span></button>` : ''
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
     pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${tower}${stake}</div>${turn}${ask}`)
   }
 
-  /** The card's move: once pressed it turns gold and says Move; the second press lifts (moveSure). */
-  const moveButton = (id: number): string =>
-    `<button data-action="move" data-id="${id}" class="${moveSure === id ? 'sure' : ''}" style="margin-left:auto">&#10021; ${moveSure === id ? `${esc(BUTTON.moveSure)} ` : ''}${money(MOVE.priceM)}</button>`
+  /** The card's move, with what it costs at the least. */
+  const moveButton = ({ park }: FbModel, id: number): string =>
+    `<button data-action="move" data-id="${id}" style="margin-left:auto">&#10021; ${esc(BUTTON.moveSure)} ${FROM(money(least.of(`move:${id}`, [park.kind, park.pens, park.buildings, park.plots, park.decor], MOVE.priceM, () => placesOf(park, { moving: id })) ?? MOVE.priceM))}</button>`
 
   /** A building's card: its name, its move, and for a station from the tyrannosaur's round the armoury (s.11). An animal's is the zoo's own (src/game/running/animalCard.ts). */
   const drawCard = (m: FbModel) => {
@@ -802,11 +804,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const name = PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
     const armoury = b.kind === 'station' && m.park.round >= SECTIONS.s11.round
     const price = (b.armoury ? 0 : ARMOURY.certifyM) + Math.max(0, weaponsNeeded(m.park) - weaponsHeld(m.park)) * ARMOURY.weaponM
-    const key = `b:${b.id}:${b.armoury}:${b.weapons}:${price}:${armoury}:${moveSure === b.id}:${certifySure === b.id}`
+    const key = `b:${b.id}:${b.armoury}:${b.weapons}:${price}:${armoury}:${least.of(`move:${b.id}`, [m.park.kind, m.park.pens, m.park.buildings, m.park.plots, m.park.decor], MOVE.priceM, () => placesOf(m.park, { moving: b.id }))}:${certifySure === b.id}`
     if (card.el.dataset.key !== key) {
       card.el.dataset.key = key
       card.set(`<div class="row">${b.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: b.kind === 'control' ? 'bunker' : b.kind === 'shelter' ? 'strongpoint' : b.kind === 'yard' ? 'yard' : 'lab' }) ?? ''}<b>${esc(name)}${b.armoury ? ` · ${esc(ARMOURY_WORD)}${b.weapons > 0 ? ` ${b.weapons}` : ''}` : ''}</b><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>${b.kind === 'yard' ? `<div>${esc(YARD_DOES)}</div>` : ''}` +
-        `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}" class="${certifySure === b.id ? 'sure' : ''}">${esc(certifySure === b.id ? BUTTON.certifySure : BUTTON.certify)} ${money(price)}</button>` : ''}${moveButton(b.id)}</div>`)
+        `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}" class="${certifySure === b.id ? 'sure' : ''}">${esc(certifySure === b.id ? BUTTON.certifySure : BUTTON.certify)} ${money(price)}</button>` : ''}${moveButton(m, b.id)}</div>`)
     }
     const at = scene.toScreen((xOf(b.corner) + 2) * M, yOf(b.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
     card.el.style.left = px(Math.min(innerWidth - 216 * words(), Math.max(8, at.x + 8)))

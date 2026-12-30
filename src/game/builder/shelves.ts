@@ -21,6 +21,8 @@ export interface ShelfTile {
   readonly price: string
   /** The purse is too light for it, whose price in $M this is. */
   readonly shut?: number
+  /** It costs more than he has, at the least, and can be taken in hand all the same: what he has stands under its price. */
+  readonly dear?: boolean
   /** In hand. */
   readonly on?: boolean
   /** Ringed gold: the assistant just named it. */
@@ -79,7 +81,7 @@ const nameOn = (name: string): string => { const long = Math.max(...name.split('
 export const shelfTiles = (shelf: Shelf): string =>
   shelf.tiles.map((t) => {
     const fills = t.shut !== undefined && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
-    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut === undefined ? '' : unpaid(t.shut)} ${t.tip ? `data-tip="${esc(t.tip)}"` : `title="${esc(t.title ?? t.name)}"`}>${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm">${shelf.small ? `<b>${esc(t.name)}</b>` : nameOn(t.name)}<span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
+    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut === undefined ? (t.dear ? 'data-dear' : '') : unpaid(t.shut)} ${t.tip ? `data-tip="${esc(t.tip)}"` : `title="${esc(t.title ?? t.name)}"`}>${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm">${shelf.small ? `<b>${esc(t.name)}</b>` : nameOn(t.name)}<span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
   }).join('')
 
 export const SHELF_CSS = `

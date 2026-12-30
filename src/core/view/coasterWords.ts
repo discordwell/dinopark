@@ -41,7 +41,10 @@ export const COASTER_HAND = {
   high: (m: number, kmh: number): string => `${m} m high, ${kmh} km/h`,
   chain: (m: number): string => `Chain lift: ${sum(m)}`,
   lifted: (over: string): string => `Lowest possible over ${over}`,
-  soFar: (m: number): string => `${sum(m)}, not paid yet`,
+  /** From the first piece on: what it will cost brought home the shortest way, which the game knows (the owner, 2026-12-30: "from $18M" became $30.1M, and only the last click said so). */
+  finished: (m: number, have: number): string => `Finished: ${sum(m)}${m > have + 1e-9 ? `, you have ${sum(have)}` : ''}`,
+  /** Before that, and where it finds no way home: the least. */
+  least: (m: number, have: number): string => `From ${sum(m)}${m > have + 1e-9 ? `, you have ${sum(have)}` : ''}`,
   inAll: (m: number, guests: number): string => `${sum(m)}, ${guestsAMonth(guests)}`,
   short: (m: number, have: number): string => `Costs ${sum(m)}, you have ${sum(have)}. The plan is kept.`,
   far: (n: number): string => `${n} pieces`,

@@ -292,8 +292,9 @@ function glassOf(on: Stood, hold: CoasterHold, aim: CoasterAim, run: TrackRun): 
   return [row(null, TUNNEL_HAND.through(t.place.name ? capital(t.place.name) : '', t.long, glassM(long))), ...(t.place.kind === 'pen' && !t.place.lives ? [row(null, TUNNEL_HAND.empty)] : []), ...(things.length ? [row(null, TUNNEL_HAND.takes(things.map((p) => p.kind)), true)] : [])]
 }
 /** The lines under the hand: how high and how fast there, who will answer and what for, what it costs; or why it cannot be. */
-export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
-  if (aim.shut) { const { shut, ...near } = aim; return [row(null, COASTER_HAND.notOurs[shut], true), ...coasterSays(park, hold, near, on, now, before, does, cashM)] }
+/** `wholeM`: what the track will cost brought home from there, where that is known. */
+export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number, wholeM: number | null = null): HandRow[] {
+  if (aim.shut) { const { shut, ...near } = aim; return [row(null, COASTER_HAND.notOurs[shut], true), ...coasterSays(park, hold, near, on, now, before, does, cashM, wholeM)] }
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer(aim.offers))] : []
   if (aim.fault) {
     const { code } = aim.fault
@@ -311,11 +312,11 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
       const { before, after, wrong } = aim.laid, run = runFor({ station: aim.station, track: before })
       const priceM = run ? coasterPrice(park, aim.station, before, run, null, hold.paper).priceM + st.pathM : 0
       if (!after.length) return [does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)), ...(does.says ?? [])]
-      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.soFar(priceM))]
+      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.least(priceM, cashM), priceM > cashM)]
     }
     // In the zoo people walk there from the gate and home again.
     const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
-    return [row(null, COASTER_HAND.first), ...(aim.aside ? [row(null, FITS_ASIDE)] : []), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : []), ...cutRows(st && !('code' in st) ? cutUnder(park, st.park, [], { path: st.path, lane: [] }) : null)]
+    return [row(null, COASTER_HAND.first), ...(aim.aside ? [row(null, FITS_ASIDE)] : []), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.least(COASTER.leastM + wayM, cashM), COASTER.leastM + wayM > cashM), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : []), ...cutRows(st && !('code' in st) ? cutUnder(park, st.park, [], { path: st.path, lane: [] }) : null)]
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out
@@ -345,7 +346,8 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   }
   const track = wholeOf(halfOf(hold, on), aim.add) ?? [...hold.before, ...aim.add], priceM = laidPriceM(park, hold, on, track)
   if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
-  else out.push(row('money', COASTER_HAND.soFar(priceM)))
+  else if (hold.of && wholeM === null) out.push(row('money', COASTER_HAND.change(priceM)))
+  else out.push(wholeM === null ? row('money', COASTER_HAND.least(Math.max(COASTER.leastM, priceM), cashM), Math.max(COASTER.leastM, priceM) > cashM) : row('money', COASTER_HAND.finished(wholeM, cashM), wholeM > cashM + 1e-9))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   if (aim.closes && does.takes) out.push(row(null, does.takes, true))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))

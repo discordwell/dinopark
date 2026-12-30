@@ -15,6 +15,7 @@ import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { colOf, rowOf } from '../../core/data/squares.ts'
 import { TURNS, type Turn } from '../../core/frontback/park.ts'
 import { faceOf, type Tool } from './areasUi.ts'
+import { chose } from '../bar/wayPrefers.ts'
 import { awayRoom, createTakerSeek, farLines, farSigns } from './carry.ts'
 
 const isle: Isle = { ...playIsle(5, landingZoo(5), 'squares', 11, { breeds: 'none' }).isle, cashM: 900 }
@@ -62,10 +63,11 @@ it('a keeper yard for a hungry one has its zone alone, and the best place there 
 // jobs-4, 2026-12-30 (e 42): "Best place in Cliffs $1.7M" led to "Build here $5.9M": looked for over a staff path, and set down with the walk all round.
 it('one on its way to another zone has on the button what the hand then asks there, whatever is in the purse', () => {
   let dear = 0
-  for (const cashM of [900, 6]) for (const area of isle.areas) for (const { id, species, genes } of area.site.pens.slice(0, 2)) {
-    const on: Isle = { ...isle, cashM }, t = takersOf({ kind: 'move', id, from: area.id, away: true }, null, on)
+  // Either way he holds it (bar/wayPrefers.ts): the plain one, and once he has chosen it the walk all round.
+  for (const is of ['back', 'first'] as const) for (const cashM of [900, 6]) for (const area of isle.areas) for (const { id, species, genes } of area.site.pens.slice(0, 2)) {
+    const on: Isle = { ...isle, cashM }, t = (chose(is), takersOf)({ kind: 'move', id, from: area.id, away: true }, null, on)
     if (!t?.best) continue
-    const { best } = t, stands: AreaAct = { do: 'rehouse', area: best.area, from: area.id, pen: id, corner: best.place.corner, turn: best.place.turn }, way = taken(choiceOn(on, stands)!, undefined, cashM)!
+    const { best } = t, stands: AreaAct = { do: 'rehouse', area: best.area, from: area.id, pen: id, corner: best.place.corner, turn: best.place.turn }, way = taken(choiceOn(on, stands, true)!, undefined, cashM, is)!
     expect(best.place.way.priceM, `${species} ${JSON.stringify(genes ?? null).length} from ${area.id} with ${cashM}`).toBeCloseTo(way.costs.priceM, 6)
     if (way.round) dear++
   }
