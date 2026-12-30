@@ -60,6 +60,7 @@ import { backNow } from '../../core/running/back.ts'
 import { towerNeed } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, heldThere, penClickedThrough, saleSign, screenAdvice, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
+import { tunnelFeeds } from '../../core/frontback/serves.ts'
 import { yardForHand, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
@@ -783,7 +784,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
-    feeds: () => takesYard(),
+    // A tunnel where one would feed it: a click on its pen lays it.
+    feeds(pen) { if (!tunnelFeeds(run.park, pen)) return void takesYard(); inspecting = null; tab = 'garden'; garden.hold('tunnel') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {

@@ -191,7 +191,7 @@ export const CARD_WORDS = {
  */
 /** Under a walk or a tunnel he lays or takes up himself. */
 export const LAY_SAYS = {
-  round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}, +${guests}`,
+  round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}, +${guests} guests`,
   unfed: (names: string): string => `Leaves ${names} unfed.`,
 } as const
 export const HAND_SAYS = {

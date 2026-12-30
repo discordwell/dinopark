@@ -35,9 +35,9 @@ function handOn(first: FbPark): { readonly hand: GardenHand; park(): FbPark; at(
 }
 
 describe('Path in the hand', () => {
-  it('is on the tray with Tunnel, before Remove', () => {
-    const { hand } = handOn(pen(meadow(), 8, 10, 'back')), names = hand.shelf(null).tiles.map((t) => t.name), i = names.indexOf('Path')
-    expect(names.slice(i, i + 3)).toEqual(['Path', 'Tunnel', 'Remove'])
+  it('is first on the tray, and Tunnel beside it', () => {
+    const { hand } = handOn(pen(meadow(), 8, 10, 'back'))
+    expect(hand.shelf(null).tiles.map((t) => t.name).slice(0, 2)).toEqual(['Path', 'Tunnel'])
     TUNNELS.offered = false
     expect(hand.shelf(null).tiles.map((t) => t.name).filter((n) => n === 'Path' || n === 'Tunnel')).toEqual(['Path'])
     TUNNELS.offered = true
@@ -54,7 +54,7 @@ describe('Path in the hand', () => {
     for (const c of order.slice(0, -1)) h.hand.drawn(h.at(c), false)
     expect(h.says(order.at(-2)!)).not.toContain('Walk all round')
     h.hand.drawn(h.at(order.at(-1)!), false)
-    expect(h.says(order.at(-1)!)).toMatch(new RegExp(`Walk all round: ${p.name}, \\+\\d+`))
+    expect(h.says(order.at(-1)!)).toMatch(new RegExp(`Walk all round: ${p.name}, \\+\\d+ guests`))
     // Back by three squares, and on again.
     h.hand.drawn(h.at(order.at(-4)!), false)
     expect(h.says(order.at(-4)!)).not.toContain('Walk all round')

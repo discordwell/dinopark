@@ -628,7 +628,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, TILE_NAME(k), CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, TILE_NAME(k), CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, TILE_NAME(k), CAME_ALONG) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
       const lays: Lays[] = [...(kinds.length ? ['path' as const] : []), ...(TUNNELS.offered && hasKeepers(park) && kinds.length ? ['tunnel' as const] : [])]
-      const tiles = gardenList(kinds).flatMap((id): readonly (Held)[] => (id === 'take' ? [...lays, id] : [id])).map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], '') : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
+      // First on the tray: behind its arrow nobody had found them.
+      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], '') : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
       let under = ''
       if (held && held !== 'take' && !isLays(held)) {
         const wait = moving ? [] : boxes(park, held), out = boxed(park), came_ = moving ? [] : sorts(park, held), ours = out ? undefined : sortNow(park)

@@ -80,7 +80,7 @@ import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { litWays, waysLit } from '../builder/staffway.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
 import type { Laid } from '../../core/frontback/actions.ts'
-import { servedBy, taken } from '../../core/frontback/serves.ts'
+import { servedBy, taken, tunnelFeeds } from '../../core/frontback/serves.ts'
 import { choiceOn, servedSo } from '../../core/areas/servedOn.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
@@ -1941,7 +1941,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
     hides(id, kind) { putDown(); inspect = asked = staying = null; tab = 'garden'; leadsTo(active, garden.hand.hides(kind, id), HEDGE_VIEW) },
-    feeds: (id) => yardFor(active, id),
+    feeds(id) { if (!tunnelFeeds(lent(areaOf(r.isle, active)!), id)) return yardFor(active, id); putDown(); inspect = asked = staying = null; tab = 'garden'; garden.hand.hold('tunnel') },
     // The one it has already is no refusal.
     carer: (id, who) => { if (livingBy(areaOf(r.isle, active)!, id)?.carer !== who && site$({ type: 'carer', id, who })) sound('ui.click') },
     dressing(id, card) {

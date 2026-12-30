@@ -36,6 +36,7 @@ import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
 import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
+import { tunnelFeeds } from '../frontback/serves.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
 import { rideRead } from '../running/ride.ts'
@@ -372,7 +373,7 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
-export interface Fed { readonly is: boolean; readonly text: string; /** Another keeper yard is what would feed it. */ readonly yard?: true }
+export interface Fed { readonly is: boolean; readonly text: string; /** Another keeper yard is what would feed it, or a tunnel to it. */ readonly yard?: true; readonly tunnel?: true }
 /** `hides`: what would hide the works from its guests. */
 export type HeldBack = Says & { readonly hides?: Screen }
 export interface PenSaysView {
@@ -391,8 +392,9 @@ function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, hous
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
   if (!hasKeepers(park)) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests, came) }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
-  if (!r.seen || r.keeperSteps < 0) return { is: false, text: r.seen ? PEN_SAYS.noLane : PEN_SAYS.noPath }
-  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), yard: true }
+  const dug = r.seen && tunnelFeeds(park, r.pen.id) ? { tunnel: true as const } : {}
+  if (!r.seen || r.keeperSteps < 0) return { is: false, text: r.seen ? PEN_SAYS.noLane : PEN_SAYS.noPath, ...dug }
+  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), yard: true, ...dug }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */

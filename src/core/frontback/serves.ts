@@ -3,6 +3,7 @@
  * for a pen a tunnel with the walk all the way round it, or a staff path at its back. Where a walk cannot go round, and for a house, the tunnel alone, if there is anything in it. The hand on the
  * page and the scripted players choose by this same function.
  */
+import { TUNNELS } from '../data/frontBack.ts'
 import { RUN_MONEY } from '../data/running.ts'
 import { act, type Action, type Served } from './actions.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -64,6 +65,17 @@ export function costsIn(park: FbPark, a: Action, pen: number): (Costs & { readon
 
 /** 'tunnel': he takes a tunnel wherever it is the usual choice. 'back': he knows nothing of them, nor of a walk round a pen. */
 export type Keeping = 'tunnel' | 'back'
+
+const digsFor = new WeakMap<FbPark, Map<number, boolean>>()
+/** Whether a pen that goes hungry would be fed by a tunnel dug to it, whatever he has in hand for it; asked of a window in every picture. */
+export function tunnelFeeds(park: FbPark, pen: number): boolean {
+  if (!TUNNELS.offered) return false
+  let of = digsFor.get(park)
+  if (!of) digsFor.set(park, (of = new Map()))
+  let feeds = of.get(pen)
+  if (feeds === undefined) { const out = act({ ...park, cashM: 1e6 }, { type: 'tunnel', id: pen }); of.set(pen, (feeds = out.ok && (reading(out.park).pens.find((p) => p.pen.id === pen)?.kept ?? false))) }
+  return feeds
+}
 /** The same click, served as is usual there, where he has the money for it. Till keepers come nothing is laid for them, and it is as it was. */
 export function servedBest(park: FbPark, a: Action): Action {
   if ((a.type !== 'pen' && a.type !== 'building' && a.type !== 'move') || a.way || !hasKeepers(park)) return a
