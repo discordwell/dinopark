@@ -57,7 +57,8 @@ const CSS = `
 .land-card .what{margin:6px 0 8px;min-height:19px}.land-card .bad{color:#b3261e}
 .land-card .use{display:grid;grid-template-columns:30px 1fr auto;gap:1px 8px;align-items:center;width:100%;text-align:left;margin:0 0 5px;padding:5px 8px}.land-card .use svg{width:28px;height:28px;grid-row:1/3}.land-card .use b{font:700 14.5px Georgia,serif}.land-card .use small{grid-column:2/4;font-weight:500;color:#45616a}.land-card .use small.bad{color:#b3261e}.land-card button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:6px 11px;cursor:pointer}.land-card button:hover:not(:disabled){border-color:#ffb928;background:#fff}.land-card button.on{background:#ffe7a8;border-color:#123849}.land-card button:disabled{opacity:.55;cursor:default}
 .land-card input{width:100%;box-sizing:border-box;margin:4px 0 8px;font:700 16px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:5px 8px}
-.land-card .buy{width:100%;background:#ffb928;border-color:#123849}
+/* It stays at the foot, and what is over it goes along under it: in the largest words only the wheel had brought it up (2026-12-29). The shadow is the card's own paper, down to its edge. */
+.land-card .buy{width:100%;background:#ffb928;border-color:#123849;position:sticky;bottom:0;box-shadow:0 0 0 6px #fff6dd,0 12px 0 6px #fff6dd}
 `
 
 /** What he has drawn or pressed, and the kind he has picked for it. */

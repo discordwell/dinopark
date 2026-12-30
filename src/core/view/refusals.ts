@@ -9,6 +9,9 @@ import { KEY } from './keyNames.ts'
 
 const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 
+/** Of a piece of track he points at, before it lies there; `NO_WHY.finish` of what lies already. */
+export const CANNOT_FINISH = 'Cannot finish the track from here.'
+
 export const NO_WHY = {
   cash: (needs: string, has: string): string => `Costs ${needs}, you have ${has}.`,
   // The ground.
@@ -37,7 +40,7 @@ export const NO_WHY = {
   turn: 'Turn too sharp: add a pylon.',
   steep: 'Too steep.',
   support: 'No room for a support.',
-  finish: 'Cannot finish the track from here. Right click: undo.',
+  finish: `${CANNOT_FINISH} Right click: undo.`,
   apart: `Stations must be at least ${LINE.least} squares apart.`,
   // What is there already, what is missing, and when.
   done: 'Already done.',
