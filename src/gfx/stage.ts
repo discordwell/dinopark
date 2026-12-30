@@ -3,6 +3,7 @@ import { compiled } from './compiled.ts'
 import { byProgram } from './order.ts'
 import { evenly } from './even/evenly.ts'
 import { ratioOf } from './even/levers.ts'
+import { drawsBySize, type BySize } from './form/bySize.ts'
 
 export const SKY = 0xa9c8e8
 const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
@@ -29,6 +30,8 @@ export interface Stage {
   /** Hands the drawing of every frame to `print` until it is given back with null. */
   setPrint(print: Print | null): void
   render(): void
+  /** What stands in the scene is drawn in the form its size on the screen asks for. */
+  readonly forms: BySize
   /** What `render` would draw now is made ready on the card without the page waiting for it. */
   readied(): Promise<unknown>
 }
@@ -45,6 +48,7 @@ export function createStage(): Stage {
 
   const scene = new Scene()
   scene.background = new Color(SKY)
+  const forms = drawsBySize(scene)
   const sun = new DirectionalLight(0xfff2dd, 2.2)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
@@ -81,6 +85,7 @@ export function createStage(): Stage {
     renderer,
     scene,
     camera,
+    forms,
     lightArea,
     useCamera: (next) => {
       view = next

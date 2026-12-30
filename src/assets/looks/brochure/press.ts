@@ -925,9 +925,12 @@ function printShop(night: boolean) {
   })
   // Every other cut has no hide of its own and is not given one.
   Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
+  // From far off a cut in these is drawn in a simpler form (src/gfx/form): they are one ink all over, and nothing is printed on them by its place on the cut.
+  if (!night) stock.userData.plain = new Set<number>([tile.enamel, tile.hide, tile.tooth, tile.cap, tile.enamelRed, tile.skin, tile.leaflet, tile.brush])
   /** The same for things drawn together, each where a picture of places says it is (joined-movers.ts). */
   const stockAt = night ? undefined : (places: T.Texture): T.ShaderMaterial => {
     const m = stock.clone()
+    m.userData = {}
     m.uniforms = { ...stock.uniforms, places: { value: places } }
     m.defines = { ...stock.defines, MOVES: 1 }
     m.defaultAttributeValues = stock.defaultAttributeValues
@@ -980,7 +983,9 @@ function printShop(night: boolean) {
         fragmentShader: `
           void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
       })
-  const shadow = night ? undefined : cast(), shadowAt = night ? undefined : (places: T.Texture) => cast(places)
+  const shadow = night ? undefined : cast()
+  if (shadow) shadow.userData.plain = new Set([0])
+  const shadowAt = night ? undefined : (places: T.Texture) => cast(places)
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {
     if (state.sun) sun.set(...state.sun).normalize()

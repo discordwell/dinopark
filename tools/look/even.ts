@@ -8,6 +8,7 @@
 //   minute  on the clock, as one plays, with the governor (--even=0: without): pictures a second, how many are late, the 99th of a hundred, and where the governor stands (its own account, `__even`), second by second.
 //   shots   a picture of each place, or `--many` of them `--apart` seconds, into `--to`.
 //   rules  that the park is the same whatever is drawn: the place played for --seconds with everything at sixty pictures a second, and with everything given up at thirty, and the rules' own state compared at every tick.
+//   forms  the same moment with everything whole and in the form its size asks for (src/gfx/form), into --to, and how far the two differ.
 //   sheet, film  its steps to look at.  steps  what each saves.
 //   --soft=1  on a machine with no card, all of it drawn by its processor; EVEN_NIGHT says where the night lies.  --blind=1  nothing is drawn: the page's work alone, for such a machine.
 //   --edges=0  with no edge smoothed.  --page=N  the page's thread N times slower (Chrome's own throttle); --card=N  N times the dots drawn for the card, whatever the page asks for; --ask  more of an address, as `even=1`: with the governor.
@@ -31,6 +32,7 @@ type Watched = Hooked & {
   __timed: { begin(): void; end(): void; all(): Promise<number[]> }
   __evenly?: { told(): unknown; again(): void; hold(steps: { readonly page: number; readonly card: number } | null): void }
   __loop: { from: number; to: number; at: number }
+  __forms?: { per: number; whole: boolean; atOnce: boolean; only: string | null; names(): readonly string[]; told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number } }
 }
 interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
 interface Renderer { isWebGLRenderer?: true; render(scene: Thing, camera: unknown): void; setPixelRatio(r: number): void; getPixelRatio(): number; readonly info: { render: { calls: number; triangles: number } }; getContext(): WebGL2RenderingContext }
@@ -155,7 +157,7 @@ async function profiled(page: Page, cdp: CDPSession, n: number): Promise<{ whole
 /** What hangs in the scene that is drawn, by the names from its root down, as far as names go. */
 const tree = (page: Page): Promise<{ path: string; calls: number; triangles: number }[]> => page.evaluate(() => {
   const w = window as unknown as Watched, rows = new Map<string, { calls: number; triangles: number }>()
-  const pathOf = (o: Thing): string => { const names: string[] = []; for (let p: Thing | null = o; p; p = p.parent) names.unshift(p.name || p.type); return names.slice(0, 5).join(' > ') }
+  const pathOf = (o: Thing): string => { const names: string[] = []; for (let p: Thing | null = o; p; p = p.parent) names.unshift(p.name || p.type); const k = o.parent?.children.indexOf(o as never) ?? 0; return names.slice(0, 5).join(' > ') + (o.name ? '' : ` #${k} beside ${(o.parent?.children ?? []).map((c) => c.name).filter(Boolean).slice(0, 3).join(', ')}`) }
   w.__hand(1 / 60); w.__step(1 / 60)
   for (const s of w.__three.scenes) if (s.type === 'Scene') {
     const go = (o: Thing): void => {
@@ -366,6 +368,51 @@ try {
       say(`${[sum((r) => r.triangles), sum((r) => r.out), ...[0, 1, 2, 3].map((i) => sum((r) => r.under[i]!))].map(k).join(' ')}  | all of it`)
       for (const r of rows.slice(0, top)) say(`${[r.triangles, r.out, ...r.under].map(k).join(' ')}  | ${r.copies}, ${f(r.high[0], 0)} (${f(r.high[1], 0)} to ${f(r.high[2], 0)}), ${f(r.away, 0)} m | ${r.name}: ${r.of.map(([what, n, small]) => `${what} ${f(n / 1000)} (${f(small / 1000)})`).join(', ')}`)
       Object.assign(kept, { rows })
+    }
+    if (does === 'forms') for (let k = 0; k < Number(flag('many', '1')); k++) {
+      if (k === 0) await page.evaluate((per) => { (window as unknown as Watched).__forms!.per = per }, Number(flag('per', '1')))
+      const r = await page.evaluate((n) => {
+        const w = window as unknown as Watched, r = w.__three.renderer!, canvas = r.getContext().canvas as HTMLCanvasElement
+        for (let i = 0; i < n; i++) { w.__hand(1 / 60); w.__step(1 / 60) }
+        const drawn = (whole: boolean): { url: string; dots: Uint8ClampedArray; triangles: number; calls: number } => {
+          w.__forms!.whole = whole
+          w.__step(0)
+          w.__three.drawn = { calls: 0, triangles: 0 }
+          w.__step(0)
+          const { triangles, calls } = w.__three.drawn, plate = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), g = plate.getContext('2d', { willReadFrequently: true })!
+          g.drawImage(canvas, 0, 0)
+          return { url: plate.toDataURL('image/png'), dots: g.getImageData(0, 0, plate.width, plate.height).data, triangles, calls }
+        }
+        const a = drawn(true), b = drawn(false), told = w.__forms!.told(), W = canvas.width, H = canvas.height, C = 8, blocks = new Float64Array(Math.ceil(W / C) * Math.ceil(H / C) * 3)
+        // A dot that is another says little: an edge a hair further is that. What one sees is whether a small patch as a whole is lighter, darker or of another ink.
+        let sum = 0, other = 0
+        for (let i = 0; i < a.dots.length; i += 4) {
+          const x = (i / 4) % W, y = Math.floor(i / 4 / W), at = (Math.floor(y / C) * Math.ceil(W / C) + Math.floor(x / C)) * 3
+          let most = 0
+          for (let c = 0; c < 3; c++) { const d = b.dots[i + c]! - a.dots[i + c]!; sum += Math.abs(d); most = Math.max(most, Math.abs(d)); blocks[at + c]! += d / (C * C) }
+          if (most > 24) other++
+        }
+        const by = Array.from({ length: blocks.length / 3 }, (_, i) => Math.max(...[0, 1, 2].map((c) => Math.abs(blocks[i * 3 + c]!)))), order = by.map((v, i) => [v, i] as const).sort((p, q) => q[0] - p[0])
+        // How long the same picture takes both ways, waited for, turn about.
+        const gl = r.getContext(), px = new Uint8Array(4), ms: number[][] = [[], []]
+        for (let i = 0; i < 14; i++) { w.__forms!.whole = i % 2 === 0; const t = performance.now(); w.__step(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 3) ms[i % 2]!.push(performance.now() - t) }
+        const [slow, quick] = ms.map((all) => all.sort((p, q) => p - q)[all.length >> 1]!) as [number, number]
+        // Whose other form it is that shows, kind by kind: how much of what differs in patches is each one's alone.
+        const whose = w.__forms!.names().map((name) => {
+          w.__forms!.only = name
+          const c = drawn(false).dots, sums = new Float64Array(blocks.length), cut = w.__forms!.told()
+          for (let i = 0; i < c.length; i += 4) { const at = (Math.floor(Math.floor(i / 4 / W) / C) * Math.ceil(W / C) + Math.floor(((i / 4) % W) / C)) * 3; for (let k = 0; k < 3; k++) sums[at + k]! += (c[i + k]! - a.dots[i + k]!) / (C * C) }
+          const by = Array.from({ length: sums.length / 3 }, (_, i) => Math.max(...[0, 1, 2].map((k) => Math.abs(sums[i * 3 + k]!)))), worst = by.reduce((m, v, i) => (v > by[m]! ? i : m), 0)
+          return { name, cuts: cut.cuts, before: cut.before, after: cut.after, over: by.filter((v) => v > 6).length / by.length, worst: by[worst]!, x: (worst % Math.ceil(W / C)) * C, y: Math.floor(worst / Math.ceil(W / C)) * C }
+        }).sort((p, q) => q.over - p.over)
+        w.__forms!.only = null
+        return { slow, quick, whose, a: a.url, b: b.url, from: a.triangles, to: b.triangles, calls: [a.calls, b.calls], told, mean: sum / (a.dots.length / 4) / 3, other: other / (a.dots.length / 4), worst: order.slice(0, 5).map(([v, i]) => ({ v, x: (i % Math.ceil(W / C)) * C, y: Math.floor(i / Math.ceil(W / C)) * C })), over: [6, 12, 24].map((t) => by.filter((v) => v > t).length / by.length) }
+      }, k ? Number(flag('apart', '3')) * 60 : 30)
+      mkdirSync(flag('to', '.audit/forms'), { recursive: true })
+      for (const [name, url] of [['whole', r.a], ['by-size', r.b]] as const) writeFileSync(`${flag('to', '.audit/forms')}/${place.name}-${k}-${name}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
+      say(`  one picture, waited for: ${f(r.slow, 1)} ms whole, ${f(r.quick, 1)} by size (${f(r.quick / r.slow, 2)})`)
+      say(`  ${(r.from / 1000).toFixed(0)}k to ${(r.to / 1000).toFixed(0)}k triangles, ${r.calls.join(' to ')} calls; ${r.told.cuts} cuts in another form, ${(r.told.before / 1000).toFixed(0)}k to ${(r.told.after / 1000).toFixed(0)}k; the pictures differ by ${f(r.mean, 2)} of 255 at the mean, ${f(r.other * 100, 2)} % of the dots by more than 24; patches of 8 dots that differ as a whole by more than 6: ${f(r.over[0]! * 100, 2)} %, 12: ${f(r.over[1]! * 100, 2)} %, 24: ${f(r.over[2]! * 100, 2)} %; the worst ${r.worst.map((q) => `${f(q.v, 0)} at ${q.x},${q.y}`).join(', ')}`)
+      for (const o of r.whose.slice(0, top)) say(`    ${o.name.padEnd(24)} ${String(o.cuts).padStart(4)} cuts, ${(o.before / 1000).toFixed(1).padStart(6)}k to ${(o.after / 1000).toFixed(1).padStart(6)}k; patches over 6: ${f(o.over * 100, 3)} %, the worst ${f(o.worst, 0)} at ${o.x},${o.y}`)
     }
     if (does === 'tree') for (const r of (await tree(page)).slice(0, top)) say(`  ${String(r.calls).padStart(5)} calls ${(r.triangles / 1000).toFixed(1).padStart(7)}k  ${r.path}`)
     if (does === 'parts') {
