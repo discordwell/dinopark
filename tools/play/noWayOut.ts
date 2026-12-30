@@ -8,6 +8,8 @@
 // `--rest`: in place of that night's legs, the areas that are not in it (the scripted players seldom open some of them).
 // `--drove=2`: he has driven so many cars on every road behind him: with two, each road ends its car at the large one that feeds across it (R418).
 // `--far=2`: with so many gondolas from zone to zone laid over it first (tools/areas/farOn.ts).
+// `--walked=FILE`: in place of `--islands`, the scripted nights of a file of ways.ts' rows, each by the way it took from zone to zone: a road goes by the zones seen before it, so the search's own way never lays
+// the road a night stood still on (night 107:18, 2026-12-30: its last road was not asked). With ISLES, the islands they were played on.
 // ISLES: a folder of islands ways.ts has kept, asked in place of today's (an island is another one as soon as its days go otherwise).
 //
 // - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body. A gate that is not come to whose hatch is: a `note`.
@@ -221,8 +223,8 @@ function cable(act: BreachAct): Found[] {
 
 const CHECKS: Readonly<Record<Check, (act: BreachAct) => Found[]>> = { reach, gates, keepers, hatches, cable, again, jeeps, covers }
 
-/** The legs of one night on the island, from each fork by the arm its number says. */
-function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAct]> {
+/** The legs of one night on the island, from each fork by the arm to the zone that is next in `walked`; past its end, or without it, by the arm its number says. */
+function* legsOf(isle: Isle, seed: number, walked: readonly string[] = []): Generator<readonly [string, BreachAct]> {
   const cut = cutJourney(isle)
   if (cut === null) return
   // The landing as he has it once its first scene is over: where he begins again there is before the guard post.
@@ -233,7 +235,7 @@ function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAc
     yield [leg.kind === 'area' ? leg.area : `road from ${leg.road.from}`, act]
     if (leg.kind === 'road' && leg.road.to[0] === 'town') return
     // The arm he takes stands first, for `onToLeg` goes by the first.
-    if (leg.kind === 'road') { const to = goalsOf(act.journey!), k = (seed + n) % to.length; act = { ...act, journey: { ...act.journey!, leg: { ...leg, road: { ...leg.road, to: [to[k]!, ...to.filter((_, i) => i !== k)] } } } } }
+    if (leg.kind === 'road') { const to = goalsOf(act.journey!), next = walked[act.journey!.seen.length], k = next === undefined ? (seed + n) % to.length : to.findIndex((t) => t === next); if (k < 0) throw new Error(`that night went on to ${next}, and this road goes to ${to.join(' and ')}: another island?`); act = { ...act, journey: { ...act.journey!, leg: { ...leg, road: { ...leg.road, to: [to[k]!, ...to.filter((_, i) => i !== k)] } } } } }
     if (DROVE !== '') act = { ...act, journey: { ...act.journey!, cars: { drove: Number(DROVE), died: true } } }
     act = onToLeg(isle, act, 1)
   }
@@ -262,7 +264,7 @@ if (process.argv.includes('--one')) {
   if (FAR) console.log(`${seed} on ${days}: ${isle.far?.length ?? 0} gondolas from zone to zone, ${(isle.far ?? []).map((l) => l.posts.length).join(' and ')} posts`)
   let last = performance.now()
   try {
-    for (const [name, act] of process.argv.includes('--rest') ? restOf(isle) : legsOf(isle, Number(seed))) {
+    for (const [name, act] of process.argv.includes('--rest') ? restOf(isle) : legsOf(isle, Number(seed), arg('by', '').split(' ').filter(Boolean))) {
       const found = only.flatMap((c) => { try { return CHECKS[c](act) } catch (e) { return [{ what: `the ${c} check broke`, at: { x: 0, z: 0 }, why: String((e as Error).stack).slice(0, 300) } as Found] } })
       console.log(`${found.every((f) => f.only) ? 'ok ' : 'BAD'} ${seed}:${days}:${player} ${name} ${((performance.now() - last) / 1000).toFixed(0)} s`)
       found.forEach((f, i) => {
@@ -276,10 +278,13 @@ if (process.argv.includes('--one')) {
 }
 
 const days = arg('days', '18,20,22,24').split(','), players = arg('players', 'sensible').split(',')
-const todo = seedsOf(arg('islands', '1001-1030')).map((s) => `${s}:${days[s! % days.length]}:${players[s! % players.length]}`), asked = { legs: 0, bad: 0 }
+/** A night to ask, and the zones it went through, in their order; none: the search's own way. */
+interface Asked { readonly what: string; readonly by: readonly string[] }
+const nights = (file: string): Asked[] => readFileSync(file, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as { seed: number; days: number; legs: readonly { leg: string }[] }).map((r) => ({ what: `${r.seed}:${r.days}:${players[0]}`, by: r.legs.map((x) => x.leg).filter((x) => x !== 'road') }))
+const todo = arg('walked', '') !== '' ? nights(arg('walked', '')) : seedsOf(arg('islands', '1001-1030')).map((s): Asked => ({ what: `${s}:${days[s! % days.length]}:${players[s! % players.length]}`, by: [] })), asked = { legs: 0, bad: 0 }
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--only=${only.join(',')}`, ...(process.argv.includes('--rest') ? ['--rest'] : []), ...(DROVE === '' ? [] : [`--drove=${DROVE}`]), ...(FAR ? [`--far=${FAR}`] : []), ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next.what}`, ...(next.by.length === 0 ? [] : [`--by=${next.by.join(' ')}`]),`--only=${only.join(',')}`, ...(process.argv.includes('--rest') ? ['--rest'] : []), ...(DROVE === '' ? [] : [`--drove=${DROVE}`]), ...(FAR ? [`--far=${FAR}`] : []), ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))

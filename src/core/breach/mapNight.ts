@@ -24,6 +24,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
 import { blockerKindOf, buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
+import { radioPlace } from './radioPlace.ts'
 import { doorRelaysOf, rackPoint, socketsDone, socketsOf } from './power.ts'
 import { openBetween } from '../ground/sight.ts'
 import { strikesOut } from '../journey/struckOut.ts'
@@ -97,8 +98,8 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const along = yawTo(pad, foot)
   const step = cellCentreWorld(level.strongpointStep, m)
   const apron = add(step, scale(forward(yawTo(pad, step)), MAP_LIE.apronOutMetres))
-  const radio = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
-  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw })).map((w, i) => clearOfWire(act, w, i, [radio, step]))
+  const byStep = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
+  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw })).map((w, i) => clearOfWire(act, w, i, [byStep, step]))
   // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park. R199 (F):
   // the gate has a body, so where you stand at it is out on the park's side of its leaves.
   const door = buildingDoor(park, 'visitorCenter', park.visitorCenter)
@@ -106,6 +107,8 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const townAt = cellCentreWorld(door.outside, m)
   const gate = { at: townAt, yaw: yawTo(inside, townAt) }
   const town = { cell: door.outside, at: add(townAt, scale(forward(gate.yaw), WAY_BODIES.gateFrontMetres)), gate }
+  // There, or where he can come to it (radioPlace.ts).
+  const radio = radioPlace(act, step, byStep, gate, wayColliders({ checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio: byStep }, town }))
   // R194 (A): the airfield's sign on the apron's middle line, facing the way you come, where nothing stops a walk round
   // it (the wrecks' bodies counted); the town's name on its gate.
   const things = { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio, ...(park.aviary ? { met: true as const } : {}) }, town }
