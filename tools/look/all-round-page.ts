@@ -53,7 +53,7 @@ async function opened(park: FbPark, at: { readonly x: number; readonly y: number
   page.setDefaultTimeout(600_000)
   await page.addInitScript(keepPointerInPage)
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
-  await page.goto(`http://127.0.0.1:${port}/index.html?day=run&headless=1&escape=none&seed=7&played=careful&days=4`)
+  await page.goto(`http://127.0.0.1:${port}/index.html?tunnels=1&day=run&headless=1&escape=none&seed=7&played=careful&days=4`)
   await page.waitForFunction(() => (window as Win).__run !== undefined)
   await page.evaluate(({ text, f }) => {
     const revive = new Function(`return ${f}`)() as (k: string, v: never) => unknown, r = (window as Win).__run!.run() as { park: FbPark; parties: unknown[]; keepers: unknown[] }, p = JSON.parse(text, revive as never) as FbPark
