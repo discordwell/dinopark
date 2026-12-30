@@ -767,11 +767,14 @@ await driveBuild(6000, async (page, url) => {
       // A coaster: its station, some track with the pointer led round before it, and home by itself.
       if (only('a coaster')) {
         await drop()
-        const { a, cells } = await now(), laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(5), 90, 60)
-        if (laid?.type !== 'coaster' || laid.do !== 'lay') console.log(`      ${id}: a coaster: a scripted builder lays none here`)
-        else {
+        const { a, cells } = await now()
+        // Where a scripted builder would, a few times over, the station with the most open ground about it first: in the stables of seed 2 the first he thought of lay in a corner from which no track came home (far-faults 702).
+        const room = (corner: number): number => cells.filter((c) => a.site.kind[c] === KIND.free && Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)) < 9).length
+        const places = [5, 6, 7, 8, 9, 10].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' ? [laid.station] : [] }).filter((s, i, all) => all.findIndex((o) => o.corner === s.corner) === i).sort((p, q) => room(q.corner) - room(p.corner))
+        if (!places.length) console.log(`      ${id}: a coaster: a scripted builder lays none here`)
+        let heard = ''
+        for (const { corner, turn } of places) {
           await home(); await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="coaster:lay"]'); await step(0.3)
-          const { corner, turn } = laid.station
           if (from) await see(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
@@ -791,8 +794,13 @@ await driveBuild(6000, async (page, url) => {
           await press(homes); await step(0.6)
           // Boxed in, as in a small zone full of things: piece by piece back, as the hand says, till the track finds home (301, stables of seed 2).
           for (let back = 0; back < 12 && /cannot finish/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
-          const heard = await hand()
+          heard = await hand()
           await shot(`coaster-${kind}`)
+          if (!/cannot finish/i.test(heard)) break
+          console.log(`      from ${xOf(corner)},${yOf(corner)} it finds no way home: another place`)
+          await drop()
+        }
+        if (places.length) {
           await press('[data-action="co-yes"]'); await step(0.6)
           await tells('a coaster', a, '', heard)
           // The card of what he has built moves the map aside; shut again he has his own zone's trays, and not the next one's.
