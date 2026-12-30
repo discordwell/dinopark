@@ -36,7 +36,7 @@ import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
 import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
-import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
+import { FAR_WALK, drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
 import { rideRead } from '../running/ride.ts'
 import { hypot2 } from '../geom/exactMath.ts'
@@ -778,7 +778,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold : litFor(park, held, TURNS).near.length ? (across ? HAND_SAYS.across(across) : mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry) : YARD_FIRST(animalName(mine.pen.species).toLowerCase(), reach), true))
       if (!mine.kept && !best?.fed && yard) out.push(line('bowl', HAND_SAYS.yardHere(yard.priceM)))
     }
-    if (long < 0.9) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
+    if (long < FAR_WALK) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(each(spoilt), false), true))
     out.push(...cutRows(cut))
     // From the first lanes on, though it is a star only from the third letter: by then three of a stranger's views were gone (day-2).
