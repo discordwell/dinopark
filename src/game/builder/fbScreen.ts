@@ -60,7 +60,7 @@ import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Spot, type Ticket } from './ticketAt.ts'
-import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
+import { SHELF_CSS, shelfTiles, tabOpen, tabRow, waysOf, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
@@ -437,6 +437,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     if (action === 'tab') return on.tab?.(data.tab as PaletteTab)
     if (openTab !== 'animals') on.shelf?.(openTab, action, data)
+    else if (action === 'shelf') on.shelf?.('garden', action, data)
   })
   /** The palette's tab as last drawn: whose click it is. */
   let openTab: PaletteTab = 'animals'
@@ -791,7 +792,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
     const up = m.running.tower, tower = up ? `<button class="dp-tile${up.on ? ' on' : ''}" data-action="tower" data-sort="house" title="${esc(BUTTON.tower)}">${TOWER_ICON}<span class="nm"><b>${esc(BUTTON.tower)}</b><span class="sub">${esc(TOWER_HAND.wants)} <span class="pr">${money(up.priceM)}</span></span></span></button>` : ''
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
-    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${tower}${stake}</div>${turn}${ask}`)
+    const ways = waysOf(shelves.find((s) => s.tab === 'garden'))
+    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${ways ? shelfTiles(ways, 'house') : ''}${tiles}${tower}${stake}</div>${turn}${ask}`)
   }
 
   /** The card's move: once pressed it turns gold and says Move; the second press lifts (moveSure). */

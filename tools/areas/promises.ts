@@ -52,7 +52,7 @@ async function one(ask: Ask, game: Game, seed: number): Promise<void> {
       for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const draws = gl[k]!; gl[k] = function (...a) { if (!w.__still) draws.apply(this, a) } }
     }, ask !== 'laid')
     page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
-    await page.goto(url(game === 'isle' ? `index.html?areas=1&headless=1&seed=${seed}&days=${flag('days', '11')}` : `index.html?day=1&played=careful&headless=1&escape=none&seed=${seed}&days=${flag('days', String(4 + (seed % 6)))}`))
+    await page.goto(url(game === 'isle' ? `index.html?areas=1&headless=1&seed=${seed}&days=${flag('days', '11')}` : `index.html?day=1&played=careful&headless=1&escape=none&seed=${seed}&days=${flag('days', String(seed % 3 === 1 ? 1 : 3 + (seed % 6)))}`))
     await page.waitForFunction(() => ((window as Hooked).__areas ?? (window as Hooked).__run) !== undefined)
     await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}' })
     const on = onPage(page)
@@ -109,7 +109,7 @@ const typed = (_: string, v: { readonly $?: string; readonly cells?: number[] } 
 const alike = (t: string): string => t.replace(/[a-z]+\d@\d+,\d+/gi, 'zone').replace(/\d+(\.\d+)?/g, '#').replace(/"(name|key)":"[^"]*"/g, '')
 
 async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
-  const { step, press, bare, looks } = on, done = new Set<string>()
+  const { step, press, bare, looks, boxOf, over } = on, done = new Set<string>()
   const goes = (): Promise<{ readonly says: string; readonly goes: boolean }> => page.evaluate(() => { const b = document.querySelector<HTMLElement>('.b-news button[data-b="news"]'); return { says: b?.innerText.trim().replace(/\s+/g, ' ') ?? '', goes: b?.classList.contains('goes') === true } })
   /** The line that is up now, pressed with nothing open and with the inbox open. */
   const line = async (from: string, again: () => Promise<void>): Promise<void> => {
@@ -119,8 +119,12 @@ async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void
       const { says, goes: arrow } = await goes()
       if (!says) return
       if (!arrow) { if (open === 'nothing') tell(`line, ${from}`, 'no arrow', true, says); return }
-      const was = await looks()
-      await press('.b-news button[data-b="news"]')
+      const was = await looks(), on_ = await boxOf('.b-news button[data-b="news"]')
+      if (!on_) return
+      await over(on_)
+      // Another line came meanwhile, of itself.
+      if ((await goes()).says !== says) return
+      await page.mouse.down(); await step(0.05); await page.mouse.up()
       await step(1.2)
       // The inbox shut, and nothing else, is no answer.
       await page.evaluate(() => document.querySelector<HTMLElement>('.b-bar [data-b="book:inbox"].on')?.click()); await step(0.1)
