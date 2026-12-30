@@ -251,14 +251,16 @@ export function drawsBySize(scene: Scene): BySize {
   function drawFields(o: Mesh, t: Thing, by: ByFields, side: Side, camera: Camera, dotAt: number, flat: boolean): void {
     const k = t.known!, whole = formOf(t.g, k, side, 0, by)
     if (!whole) return
-    lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(o.matrixWorld)
-    seen.setFromProjectionMatrix(lens)
-    for (let j = 0; j < 6; j++) { const { normal: n, constant } = seen.planes[j]!; six[j * 4] = n.x; six[j * 4 + 1] = n.y; six[j * 4 + 2] = n.z; six[j * 4 + 3] = constant }
+    // In its own metres: a wide cut stands somewhere and is as good as never turned.
+    const m = o.matrixWorld.elements, tx = m[12]!, ty = m[13]!, tz = m[14]!, straight = m[0] === 1 && m[5] === 1 && m[10] === 1
+    if (!straight) seen.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(o.matrixWorld))
+    for (let j = 0; j < 6; j++) { const { normal: n, constant } = (straight ? picture : seen).planes[j]!; six[j * 4] = n.x; six[j * 4 + 1] = n.y; six[j * 4 + 2] = n.z; six[j * 4 + 3] = straight ? constant + n.x * tx + n.y * ty + n.z * tz : constant }
     instead(o, t.corners)
     // All of it first, then eight fields at once, and only where the picture's edge goes through those, one by one.
     const over = by.over, boxes = whole.boxes!, n = whole.fields!.length, whether = lies(whole.all!, 0, over)
     if (whether === OUT) return
-    const e = lens.elements, e3 = e[3]!, e7 = e[7]!, e11 = e[11]!, e15 = e[15]!, scale = scaleOf(o, null), one = atOf(dotAt / scale)
+    // How deep a place of its lies in the picture.
+    const e3 = eye0 * m[0]! + eye1 * m[1]! + eye2 * m[2]!, e7 = eye0 * m[4]! + eye1 * m[5]! + eye2 * m[6]!, e11 = eye0 * m[8]! + eye1 * m[9]! + eye2 * m[10]!, e15 = eye0 * tx + eye1 * ty + eye2 * tz + eye3, scale = straight ? 1 : scaleOf(o, null), one = atOf(dotAt / scale)
     forms.length = 0
     for (let from = 0, q = 0; from < n; from += 8, q += 6) {
       const those8 = whether === IN ? IN : lies(whole.eights!, q, over)
@@ -327,13 +329,33 @@ export function drawsBySize(scene: Scene): BySize {
     t.stood = stood; t.from = goes; t.form = form; t.dot = dotAt; t.made = made
     if (form) swaps(o, g, t, form)
   }
+  /** Of what stands together, the cuts there is anything to choose for: kept till something in it is another, for most of a scene's nodes are among them and most of those are none of these. */
+  const lists = new WeakMap<StandingGroup, { readonly times: number; readonly many: number; readonly cuts: readonly Mesh[] }>()
+  function listOfCuts(group: StandingGroup): readonly Mesh[] {
+    const had = lists.get(group)
+    if (had && had.times === group.times && had.many === group.children.length) return had.cuts
+    const all: Mesh[] = []
+    group.traverse((o) => { if (o instanceof Mesh && ((o.material as Material).userData?.plain || o.userData.stretches)) all.push(o) })
+    lists.set(group, { times: group.times, many: group.children.length, cuts: all })
+    return all
+  }
   function look(o: Object3D, stood: boolean): void {
     if (!o.visible || o.userData.drawnElsewhere === true) return
+    if (o instanceof StandingGroup) {
+      const all = listOfCuts(o)
+      for (let i = 0; i < all.length; i++) {
+        const m = all[i]!
+        if (!m.layers.test(camera_.layers)) continue
+        let p: Object3D | null = m
+        while (p && p !== o && p.visible) p = p.parent
+        if (p === o) thing(m, true)
+      }
+      return
+    }
     if ((o as Mesh).isMesh && o.layers.test(camera_.layers)) thing(o as Mesh, stood)
     const all = o.children, n = all.length
     if (!n) return
-    const stand = stood || o instanceof StandingGroup
-    for (let i = 0; i < n; i++) look(all[i]!, stand)
+    for (let i = 0; i < n; i++) look(all[i]!, stood)
   }
 
   scene.onBeforeRender = (renderer: WebGLRenderer, _scene: Scene, camera: Camera) => {

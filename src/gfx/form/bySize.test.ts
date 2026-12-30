@@ -1,6 +1,7 @@
 /** What a scene is drawn with (R464): nothing that can be seen is left out, and once the picture is made everything stands there as it did, for whoever reads it. */
 import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector3, type Camera, type WebGLRenderer } from 'three'
 import { describe, expect, it } from 'vitest'
+import { StandingGroup } from '../standing.ts'
 import { byFields, byStretches, drawsBySize, keepsItsCorners } from './bySize.ts'
 
 const HIGH = 860, renderer = { getRenderTarget: () => null, domElement: { height: HIGH } } as unknown as WebGLRenderer
@@ -134,6 +135,25 @@ describe('what a scene is drawn with', () => {
       for (let i = 0; i < p.count; i++) if (p.getY(i) > 1) p.setY(i, p.getY(i) + 1)
       p.needsUpdate = true
     }
+  })
+  it('sees at once what is new in a group that stands, what is taken out of it, and what is hidden', () => {
+    const scene = new Scene(), group = new StandingGroup(), camera = lens(0, 0, 0), at = (z: number): Mesh => { const m = new Mesh(posts(6, 3), inked()); m.position.set(0, 0, z); return m }, a = at(200), b = at(300), holds = new Group()
+    scene.add(group)
+    group.add(a)
+    const by = drawsBySize(scene), cuts = (): number => { before(scene, camera); const n = by.told().cuts; after(scene, camera); return n }
+    by.atOnce = true
+    expect(cuts()).toBe(1)
+    holds.add(b)
+    group.add(holds)
+    expect(cuts()).toBe(2)
+    holds.visible = false
+    expect(cuts()).toBe(1)
+    holds.visible = true
+    group.remove(a)
+    expect(cuts()).toBe(1)
+    // Taken out of something in the group, and nobody has said so.
+    b.removeFromParent()
+    expect(cuts()).toBe(0)
   })
   it('lets go of all it made when the thing is done with', () => {
     const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), camera = eyes[9]![1]
