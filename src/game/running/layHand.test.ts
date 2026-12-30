@@ -128,6 +128,12 @@ describe('a path pulled along a staff path', () => {
       expect(says).toMatch(/^Path \$[\d.]+M$/)
     }
   })
+  it('goes over it to a walk that lies beside it already', () => {
+    const first = pulled(road(), [[7, 6], [8, 7], [18, 7]]).park, below = pulled(first, [[7, 6], [6, 6], [6, 10], [12, 10], [12, 9]]).park
+    const { park, says } = pulled(below, [[12, 9], [12, 7]])
+    expect(bridgesOf(park).has(cellOf(12, 8))).toBe(true)
+    expect(says).toBe('Path $1.0M | Bridge over a staff path: $1.0M')
+  })
   it('goes over it where he points at it alone, down to the land beyond, and the mouse says then what stands there', () => {
     const { park, last } = pulled(road(), [[12, 8]])
     expect(isPath(park.kind[last + W]!) && isPath(park.kind[last - W]!)).toBe(true)
