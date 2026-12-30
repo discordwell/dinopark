@@ -232,13 +232,18 @@ export function layRoute(draft: Draft, mode: Mode, { cells, root }: Pick<Way, 'c
   if (mode === 'tunnel') {
     const below = (draft.below ??= new Int16Array(N).fill(-2))
     cells.forEach((c, i) => { below[c] = cells[i + 1] ?? root })
-    if (root >= 0 && below[root] === -2) below[root] = -1
+    if (root < 0) return
+    // A mouth that hung on what is dug on from it now is an end of its own: the two had pointed at each other, and led nowhere (2026-12-30).
+    let at = root
+    for (let n = 0; at >= 0 && n < N && !cells.includes(at); n++) at = below[at]!
+    if (below[root] === -2 || at >= 0) below[root] = -1
     return
   }
   const parent = mode === 'path' ? draft.pathParent : draft.laneParent
   cells.forEach((c, i) => {
     const k = draft.kind[c]!
-    draft.kind[c] = k === KIND.free ? (mode === 'path' ? KIND.path : KIND.lane) : KIND.under
+    // One of its own kind stays what it is: the bit of staff path before a yard joined from below lies by itself, and guests had walked on it (2026-12-30).
+    if (!(mode === 'path' ? isPath(k) : isLane(k))) draft.kind[c] = k === KIND.free ? (mode === 'path' ? KIND.path : KIND.lane) : KIND.under
     parent[c] = cells[i + 1] ?? root
   })
 }

@@ -27,7 +27,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { isFolkThing } from '../../core/data/folk.ts'
-import { TUNNELS } from '../../core/data/frontBack.ts'
+import { DIG, LAY, TUNNELS } from '../../core/data/frontBack.ts'
 import { createGoldRows, fillsGold, type GoldRow, type GoldRows } from '../../core/view/goldRows.ts'
 import { darkWalk, gardenList, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
@@ -632,7 +632,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
       const lays: Lays[] = [...(kinds.length ? ['path' as const] : []), ...(TUNNELS.offered && hasKeepers(park) && kinds.length ? ['tunnel' as const] : [])]
       // First on the tray: behind its arrow nobody had found them.
-      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], '') : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
+      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], small(id === 'path' ? LAY.path.open : DIG.squareM)) : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
       let under = ''
       if (held && held !== 'take' && !isLays(held)) {
         const wait = moving ? [] : boxes(park, held), out = boxed(park), came_ = moving ? [] : sorts(park, held), ours = out ? undefined : sortNow(park)

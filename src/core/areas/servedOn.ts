@@ -6,6 +6,8 @@ import { LENT_M } from './site.ts'
 import { tryAct, type AreaAct, type Tried } from './acts.ts'
 import { areaOf, type Isle } from './state.ts'
 import type { HeartId } from '../data/areas.ts'
+import { TUNNELS } from '../data/frontBack.ts'
+import type { InHand } from './places.ts'
 
 export type IsleCosts = Costs & { readonly tried: Extract<Tried, { readonly ok: true }> }
 /** What an act does to the island, whatever its purse holds; `pen`: the one in that zone it is about. */
@@ -33,6 +35,12 @@ export function servedOn(isle: Isle, a: AreaAct): AreaAct {
   const c = choiceOn(isle, a)
   const way = c && taken(c, undefined, isle.cashM)
   return way ? servedSo(a, servedBy(way))! : a
+}
+/** What is in the hand while tunnels are offered, looked for a place as it goes down there: all round, from below, or over a staff path. */
+export const handServed = (isle: Isle, hand: InHand): InHand => {
+  if (!TUNNELS.offered || !('pen' in hand.part || hand.kind)) return hand
+  const rich: Isle = { ...isle, cashM: LENT_M }
+  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(rich, hand.act(area, corner, turn)) }
 }
 /** What he does for a pen that stands, over all his zones: he spends no more on it at once than a third of what he has. */
 export function betterIsle(isle: Isle): AreaAct | null {
