@@ -17,7 +17,7 @@ import { viewsLost } from '../../core/frontback/laneOff.ts'
 import { STAR_ROUND, hasKeepers, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { palette, type Part } from '../../core/frontback/view.ts'
 import { MONTH_TICKS, dateOf, ofMonth } from '../../core/running/clock.ts'
-import { moreDraw, roomLeft, type More } from '../../core/running/advice.ts'
+import { roomLeft } from '../../core/running/advice.ts'
 import { comingNow, dueEscape } from '../../core/running/escapes.ts'
 import { UNREST } from '../../core/data/breaks.ts'
 import { fenceRows, rowOf, stormIn, threatRows } from '../../core/view/threatRows.ts'
@@ -152,7 +152,7 @@ import { towerRings } from '../builder/towerRings.ts'
 import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
-import { pensZoo, shortZoo } from '../../core/view/whyGuests.ts'
+import { buyNow, nextAnimal, pensZoo, shortZoo } from '../../core/view/whyGuests.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherSaid, furtherStill } from '../../core/view/furtherWords.ts'
 import { cellOfSpot, middleOf } from '../../core/frontback/pieces.ts'
@@ -480,12 +480,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return read.park
   }
 
-  /** The animal that would make up what the walk keeps away, while the advisor has nothing else to ask for and the day falls short. */
-  const moreNow = (park: FbPark, need: string): More | null => {
-    const ask = askOf(run)
-    return need === 'open' && ask !== null && drawsOf(park) < ask ? moreDraw(park) : null
-  }
-
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
   document.body.append(overlay)
   const sound = createRunSound(options.headless ?? false)
@@ -671,8 +665,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       turn = towerTurn(parkNow(), held, turn)
       // The advisor's good spot is a place and a way round: the part he names comes turned as he means it (whole-4: the
       // gold square cost 72 guests as it came to hand and brought 114 turned once).
-      const says = screenAdvice(parkNow())
-      const named = says.click ?? moreNow(parkNow(), says.need.kind)?.action ?? null
+      const named = screenAdvice(parkNow()).click
       if (named && ((named.type === 'pen' && tile.part.type === 'pen' && named.species === tile.part.species) || (named.type === 'building' && tile.part.type === 'building' && named.kind === tile.part.kind))) turn = named.turn
     },
     stake() {
@@ -1627,11 +1620,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const hover = builtUnder === null ? at : null
     const park = parkNow()
     if (free && held && hover !== null && turnsItself()) turn = itsTurn(park, held, hover)
-    const base = fbFrame(park, { held: free ? held : null, turn, hover })
+    const base = fbFrame(park, { held: free ? held : null, turn, hover, next: () => nextAnimal(run)?.species })
     // While something still fits nobody needs more land: the sign by the field says that it is for sale.
     const need: Need = base.need.kind === 'land' && roomLeft(park) ? { kind: 'open' } : base.need
     spoken = spokenNext(spoken, need, run.park.day, seconds, free && !held && inspecting === null && screen.reacting() === null && !screen.speaks(), need.kind === 'eye' ? screenKind(park, need.pen) : null)
-    const more = moreNow(park, need.kind)
+    const more = need.kind === 'open' ? buyNow(run) : null
     const meant = free && screen.speaksOf() === 'tower' ? towerMeant(park) : null
     // The best place for the animal in hand, in gold, whatever the purse holds; and none where keepers could feed it nowhere.
     const kind = held?.kind === 'part' && held.part.type === 'pen' ? held.part.species : null

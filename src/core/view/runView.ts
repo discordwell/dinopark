@@ -29,7 +29,6 @@ import { MONTH_TICKS, dateOf, months, monthsAt, ofMonth } from '../running/clock
 import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
-import type { More } from '../running/advice.ts'
 import { nextNow, wireEnough } from '../running/escapes.ts'
 import { restless } from '../running/unrest.ts'
 import { leftOf } from '../running/weight.ts'
@@ -58,7 +57,7 @@ import { isPatient } from '../running/offers.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
-import { guestsOf } from './whyGuests.ts'
+import { guestsOf, type Next } from './whyGuests.ts'
 import { screenKind, type Screen } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays, wellSays } from './carerWords.ts'
@@ -246,7 +245,7 @@ export function whyToday(run: Run): Why {
 }
 
 /** The advisor's line when the stars promise the ask and the walk keeps it from coming: null when it comes. */
-export function shortOf(run: Run, more: More | null): string | null {
+export function shortOf(run: Run, more: Next | null): string | null {
   const ask = askOf(run)
   const draws = Math.round(drawsOf(run.park))
   if (ask === null) return null
@@ -257,7 +256,7 @@ export function shortOf(run: Run, more: More | null): string | null {
     if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_COMES(TALK_OF(run.talk, 1 - talkNow(run)))
     return settledDraw(run) && by < ask ? SHORT_COMES(holdsBack(why.kind) ? why.text : '') : null
   }
-  if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
+  if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.guests)))
   const far = sightsOf(run.park).map((s) => ({ s, lost: s.guests * (1 - wordShare(walkTo(run.park, s.pen))) })).sort((a, b) => b.lost - a.lost)[0]
   return SHORT_DRAW(draws, ask, far && far.lost >= 5 ? WHY_LINE.far(nameOf(run.park, far.s.pen)) : '')
 }

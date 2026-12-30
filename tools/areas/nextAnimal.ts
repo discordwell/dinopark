@@ -8,17 +8,17 @@ import type { SpeciesId } from '../../src/contract/park.ts'
 import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
 import { act } from '../../src/core/frontback/actions.ts'
 import { openTo, type FbPark } from '../../src/core/frontback/park.ts'
-import { moreDraw } from '../../src/core/running/advice.ts'
+import { roomLeft } from '../../src/core/running/advice.ts'
 import { ofMonth } from '../../src/core/running/clock.ts'
 import { shows } from '../../src/core/running/further.ts'
 import { playRunning, type Builder } from '../../src/core/running/play.ts'
-import { askOf, dueM } from '../../src/core/running/rounds.ts'
+import { dueM } from '../../src/core/running/rounds.ts'
 import { drawsOf } from '../../src/core/running/sights.ts'
 import { cashOf, type Run } from '../../src/core/running/state.ts'
-import { screenAdvice } from '../../src/core/view/fbView.ts'
+import { FB_IDLE, fbFrame } from '../../src/core/view/fbView.ts'
 import { goodSpot } from '../../src/core/view/goodSpot.ts'
 import { purseOf, soonM } from '../../src/core/view/noWords.ts'
-import { shortZoo } from '../../src/core/view/whyGuests.ts'
+import { buyNow, largest, nextAnimal, shortZoo } from '../../src/core/view/whyGuests.ts'
 import { forSale } from '../../src/core/areas/bred.ts'
 import { lossesOn } from '../../src/core/areas/whyFew.ts'
 import { bestOf } from '../../src/core/areas/places.ts'
@@ -26,7 +26,6 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import { LENT_M } from '../../src/core/areas/site.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { largest } from '../../src/core/view/whyGuests.ts'
 
 interface Can { readonly s: SpeciesId; readonly guests: number; readonly priceM: number; readonly had: boolean }
 /** One morning. `all`: every kind that is for sale and has ground; `said`: the row's number; `asks`: a goal wants more kinds; `bar`: whom the line of the bar names. */
@@ -35,9 +34,8 @@ const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 
 /** The animal the bar's line names, as runGame.ts comes to it. */
 function barOf(run: Run): SpeciesId | null {
-  const park: FbPark = { ...run.park, cashM: cashOf(run) }, { need } = screenAdvice(park), ask = askOf(run)
-  if (need.kind === 'animal') return need.scene ? null : need.species
-  return need.kind === 'open' && ask !== null && drawsOf(park) < ask ? moreDraw(park)?.species ?? null : null
+  const park: FbPark = { ...run.park, cashM: cashOf(run) }, { need } = fbFrame(park, { ...FB_IDLE, next: () => nextAnimal(run)?.species })
+  return need.kind === 'animal' ? (need.scene ? null : need.species) : need.kind === 'open' || (need.kind === 'land' && roomLeft(park)) ? buyNow(run)?.species ?? null : null
 }
 function zooMorning(run: Run, of: string): Morning {
   const { park } = run, from = performance.now(), row = shortZoo(run).find((x) => x.species), ms = performance.now() - from, rich: FbPark = { ...park, cashM: 1e6 }
