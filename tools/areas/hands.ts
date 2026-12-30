@@ -804,10 +804,10 @@ await driveBuild(6000, async (page, url) => {
           for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/not paid yet/.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
           await press(homes); await step(0.6)
           // Boxed in, as in a small zone full of things: piece by piece back, as the hand says, till the track finds home (301, stables of seed 2).
-          for (let back = 0; back < 12 && /cannot finish/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
+          for (let back = 0; back < 12 && /cannot finish|dead end/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
           heard = await hand()
           await shot(`coaster-${kind}`)
-          if (!/cannot finish/i.test(heard)) break
+          if (!/cannot finish|dead end/i.test(heard)) break
           console.log(`      from ${xOf(corner)},${yOf(corner)} it finds no way home: another place`)
           await drop()
         }

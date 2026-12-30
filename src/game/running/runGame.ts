@@ -71,6 +71,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { Group, type Object3D } from 'three'
 import type { Stage } from '../../gfx/stage.ts'
 import { eachFrame } from '../tech/frames.ts'
+import { firstNamed } from '../../core/view/nameAt.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
@@ -1174,6 +1175,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       paper.close()
     },
     sound: (name, volume) => sound?.play(name, volume),
+    // "Bruno's first star." and the like: to him (b 21 of the fourth jobs, 2026-12-30, which was on the island).
+    names(text) { const p = control || !building() ? undefined : firstNamed(text, run.park.pens, (x) => x.name); return p ? () => hudDoes.why(String(p.id)) : null },
     inbox: { kept: options.inbox ?? null, keep: (text) => options.onInbox?.(text) },
   }
   const tunnelView = showTunnels(run.seed)

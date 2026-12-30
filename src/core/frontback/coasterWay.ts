@@ -317,10 +317,13 @@ function* further(park: FbPark, h: Half, most?: number, pieces = 2): Generator<v
   if (pieces > 1) for (const { to } of on.slice(0, 3)) { const way = yield* further(park, { ...h, before: [...h.before, to] }, most, pieces - 1); if (way) return [to, ...way] }
   return null
 }
+/** Steps up at which the hand lays its first piece. */
+export const FIRST_UP = 6
 const homes = new WeakMap<FbPark, Map<string, boolean>>()
 /**
  * Whether a train that leaves a station could come home to it at all: a fence too high to come down over shuts some places in, a quarter of
- * them. Asked before it is set, as the pointer moves: a short search, which says no to two in a hundred where a longer one finds a way.
+ * them. Asked before it is set, as the pointer moves: a short search, which says no to two in a hundred where a longer one finds a way. And whether a piece can be laid from it that something can follow:
+ * of 5,098 stations the hand offered two had none, and "Dead end" was all it said once one was set (tools/areas/coasterStarts.ts, 2026-12-30).
  */
 export function comesHome(park: FbPark, station: CoasterStation): boolean {
   let of = homes.get(park)
@@ -330,7 +333,7 @@ export function comesHome(park: FbPark, station: CoasterStation): boolean {
   if (out === undefined) {
     const on = stood(park, station)
     const h = !('code' in on) && { station, before: [], after: [], of: on.id }, end = h && goalOf(h)
-    of.set(key, (out = h && end && !('code' in on) ? [2, 5].some((cruise) => { const way = searched(on.park, h, { cell: end.cell, end }, cruise, end.up, 700); return way !== null && stands(on.park, h, way) }) : false))
+    of.set(key, (out = h && end && !('code' in on) ? [2, 5].some((cruise) => { const way = searched(on.park, h, { cell: end.cell, end }, cruise, end.up, 700); return way !== null && stands(on.park, h, way) }) && nextPieces(on.park, h, FIRST_UP).some((n) => n.closes || goesOn(on.park, { ...h, before: [n.to] })) : false))
   }
   return out
 }
