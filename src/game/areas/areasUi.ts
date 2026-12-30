@@ -78,6 +78,7 @@ import { PLACE } from '../../core/view/runWords.ts'
 import { emptyCard, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, roomsHtml } from './hostUi.ts'
 import { MONEY_CSS, createMoneyTable } from './moneyTable.ts'
+import type { LosesNow } from './losesSays.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_WORDS } from './townPost.ts'
@@ -192,6 +193,8 @@ export interface UiModel {
   readonly young: YoungUse
   /** What would give the hotel whose card is open more to look out on. */
   readonly views: readonly ViewHelp[]
+  /** Why a thing loses money, and what helps (losesSays.ts); null for one that does not. */
+  readonly loses: (t: Holding) => LosesNow | null
   /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
   readonly party: PartyRow | null
   /** One more resort, as the hotel manager offers it (hostUi.ts). */
@@ -663,7 +666,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     hidden(acct, !acctOpen)
     ASIDE.wide = acctOpen ? acct.offsetWidth + 8 : 0
     if (!acctOpen) return
-    set(acct, table.draw(m.isle, m.reading))
+    set(acct, table.draw(m.isle, m.reading, m.loses))
   }
 
   /**
@@ -849,7 +852,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (r) {
           place(r.resort.corner, r.resort.side)
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="Hotel" aria-label="Name" spellcheck="false">${x}</div><div class="n">${Math.round((r.rooms * m.reading.guests) / Math.max(1, m.reading.rooms))} of ${r.beds} rooms taken, $${r.roomM.toFixed(2)}M each</div>` +
-            roomsHtml(m.isle, a, r) +
+            roomsHtml(m.isle, a, r) + ((l) => (l ? `<div class="bad">${esc(l.says)}</div>` : ''))(m.loses({ area: a.area.id, kind: 'resort', id: i.id })) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>` + viewHelpsHtml(m.views, m.isle.cashM) +
             (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
         }

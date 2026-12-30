@@ -118,6 +118,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 }
 
 /** What a pen's card says of its month. */
+/** Of a pen whose guests see a keeper yard or a staff path. */
+export const SEES_WORKS = 'Staff areas in view'
 export const PEN_SAYS = {
   /** First on the card of every animal, always. */
   fed: 'Fed',
@@ -133,7 +135,7 @@ export const PEN_SAYS = {
   downHungry: 'Fence not repaired: keepers cannot reach it.',
   downUnseen: 'Fence not repaired: no path to its front.',
   /** `by`: what would hide them there, or null where nothing would. */
-  eye: (by: string | null): string => (by ? `Staff areas in view: put ${by} between.` : 'Staff areas in view: move the pen.'),
+  eye: (by: string | null): string => `${SEES_WORKS}: ${by ? `put ${by} between` : 'move the pen'}.`,
   same: (kind: string, share: number): string => `Another ${kind}: ${Math.round(share * 100)}% as many guests.`,
   starLater: '★★★ after the second goal',
 } as const

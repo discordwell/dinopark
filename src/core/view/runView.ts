@@ -374,8 +374,8 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
 export interface Fed { readonly is: boolean; readonly text: string; /** Another keeper yard is what would feed it, or a tunnel to it. */ readonly yard?: true; readonly tunnel?: true }
-/** `hides`: what would hide the works from its guests. */
-export type HeldBack = Says & { readonly hides?: Screen }
+/** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
+export type HeldBack = Says & { readonly hides?: Screen; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -388,7 +388,7 @@ export interface PenSaysView {
 export const FINE: Says = { icon: null, text: '' }
 
 /** `house`: what food comes from is called a keeper yard there, the first one as well. */
-function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, house: boolean): Fed {
+export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, house: boolean): Fed {
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
   if (!hasKeepers(park)) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests, came) }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).

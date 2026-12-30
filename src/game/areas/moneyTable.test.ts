@@ -27,8 +27,8 @@ it('adds up as it is read: along every row, and down the zones to the total', ()
   expect(total.leaves).toBeCloseTo(Math.round((r.takesM - r.costsM) * 10) / 10, 6)
   const less = eachBrings(isle).find((b) => b.bringsM < -0.06)
   if (less) expect(all.some((l) => l.brings < 0)).toBe(true)
-  // What that is stands under the pointer on its row, and on no other.
-  for (const [, row, brings] of table.draw(isle, r).matchAll(/<button (class="line thing[^>]*)>.*?<\/span><span>([^<]*)<\/span>/g)) expect(row!.includes('data-tip'), row).toBe(brings!.startsWith('−'))
+  // Why, and what helps, stands under the pointer on the row of whatever loses money, and on no other.
+  for (const [, row] of table.draw(isle, r, () => ({ says: 'why' })).matchAll(/<button (class="line thing[^>]*)>/g)) expect(row!.includes('data-tip="why"'), row).toBe(row!.includes(' loses'))
   expect(at('Total')).toEqual(total)
   expect(tenths([1.04, 1.04, 1.04], 3.1)).toEqual([1.1, 1, 1])
 })

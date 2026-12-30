@@ -1,0 +1,110 @@
+/**
+ * Why a thing costs the island more than it brings, and what helps. The money's table named the loser and no reason ("More comes in without it"), its card said "Fed" and three stars, and $5.0M
+ * went into fences that did not help it (e 14 to 49 of the fourth jobs, 2026-12-30). The reason is what is different on the island without it, in guests, the largest; what helps is tried on a copy,
+ * by the acts the page has for it.
+ */
+import { HOLD, type HeartId } from '../data/areas.ts'
+import { PAYS_IN } from '../frontback/serves.ts'
+import { tryAct, type AreaAct } from './acts.ts'
+import { ownedOf } from './bred.ts'
+import { readWithout, type Holding } from './eachBrings.ts'
+import { takenUp } from './newPairs.ts'
+import { bestOf, type Place } from './places.ts'
+import { readIsle, type AreaReading } from './reading.ts'
+import { handServed } from './servedOn.ts'
+import { LENT_M } from './site.ts'
+import { areaOf, type Isle } from './state.ts'
+import { takersOf } from './takers.ts'
+import { lacksAt } from './whyFew.ts'
+
+export type LosesWhy =
+  /** Another of its kind draws less for it: in a later zone of his, or beside it. */
+  | 'kind'
+  /** Its zone is less safe for it, or safer than guests like it. */
+  | 'danger' | 'safe'
+  /** It sees two that would lay, or the babies. */
+  | 'nests'
+  /** Its guests sleep far away. */
+  | 'road'
+  /** No more can come than do, whatever there is to see. */
+  | 'beds' | 'seats'
+  /** No keeper feeds it; its guests see the works; planes or guns are heard; few walk so far. */
+  | 'hungry' | 'works' | 'loud' | 'far'
+  /** More rooms than guests. */
+  | 'rooms'
+  /** A field nothing lives in, that no path reaches, or with little to see. */
+  | 'bare' | 'path' | 'few'
+export interface Loses { readonly why: LosesWhy; /** Guests a month that are lost by it. */ readonly guests: number; /** Whom it costs them the most, where that is somebody. */ readonly whom?: Holding }
+
+const pairsOf = (a: AreaReading): number => a.brood?.pairs.filter((p) => p.lays).length ?? 0
+const sum = (rows: readonly { readonly guests: number }[]): number => rows.reduce((n, x) => n + x.guests, 0)
+/** Everything the island loses by a thing's standing there, the most first; none where nothing is found, or it cannot be taken away. */
+export function lostBy(isle: Isle, thing: Holding): readonly Loses[] {
+  const now = readIsle(isle), then = readWithout(isle, thing), all = new Map<LosesWhy, { guests: number; most: number; whom?: Holding }>()
+  if (!then) return []
+  const add = (why: LosesWhy, guests: number, whom?: Holding): void => {
+    if (guests <= 1e-9) return
+    const of = all.get(why) ?? { guests: 0, most: 0 }
+    of.guests += guests
+    if (guests > of.most) { of.most = guests; if (whom) of.whom = whom }
+    all.set(why, of)
+  }
+  // Where rooms or seats hold everybody back, with it and without, nothing else does: whoever stayed away for it had found no room.
+  const held = now.heldBy !== 'wanted' && then.heldBy === now.heldBy
+  if (now.heldBy !== 'wanted') add(now.heldBy, now.wanted - now.guests)
+  if (!held) for (const was of now.areas) {
+    const { id: area } = was.area, is = then.areas.find((a) => a.area.id === area)
+    if (!is) continue
+    const k = is.comfort * is.road
+    for (const p of was.pens) add('kind', ((is.pens.find((x) => x.pen === p.pen)?.guests ?? 0) - p.guests) * k, { area, kind: 'pen', id: p.pen })
+    for (const p of was.ranges) add('kind', ((is.ranges.find((x) => x.range.id === p.range.id)?.wanted ?? 0) - p.wanted) * k, { area, kind: 'range', id: p.range.id })
+    add('kind', (sum(is.decks) - sum(was.decks)) * k, { area, kind: 'net', id: 0 })
+    if (pairsOf(is) > pairsOf(was) || was.brood?.watched !== is.brood?.watched) add('nests', (sum(is.rail) - sum(was.rail)) * k)
+    add(is.rating > was.rating ? 'danger' : 'safe', was.wanted * (is.comfort / was.comfort - 1))
+    if (was.road > 0) add('road', was.wanted * (is.road / was.road - 1))
+  }
+  const at = now.areas.find((a) => a.area.id === thing.area)!, worthM = now.takesM / Math.max(1, now.guests)
+  if (thing.kind === 'pen') for (const { why, guests } of lacksAt(at, thing.id)) {
+    if (why === 'hungry') add(why, (held ? 0 : guests) + HOLD.vetM / worthM)
+    else if (!held && why !== 'path' && why !== 'broken') add(why, guests)
+  }
+  if (thing.kind === 'resort' && !held) add('rooms', now.rooms - now.guests)
+  const field = thing.kind === 'range' && !held ? at.ranges.find((x) => x.range.id === thing.id) : undefined
+  if (field) add(!field.range.prey && !field.range.pack && !field.range.named?.length ? 'bare' : field.wanted <= 0 ? 'path' : 'few', 1)
+  return [...all].map(([why, { guests, whom }]): Loses => ({ why, guests, ...(whom ? { whom } : {}) })).sort((p, q) => q.guests - p.guests)
+}
+
+/** One thing that can be done about it, and $M a month the island has more by it; `to`: the zone it goes to. */
+export interface Helps { readonly how: 'fence' | 'planes' | 'move' | 'sell'; readonly to?: HeartId; readonly act: AreaAct; readonly netM: number; readonly priceM: number }
+/** What it leaves in the time within which whatever the game chooses for him has to pay (frontback/serves.ts). */
+const leaves = (h: Helps): number => h.netM * PAYS_IN - h.priceM
+/** $M a month under which nobody needs to be told; and the places looked at in its own zone. */
+const LEAST = 0.1, LOOKS = 40
+
+const sale = ({ area, kind, id }: Holding): AreaAct | null =>
+  kind === 'pen' || kind === 'ride' ? { do: 'site', area, action: { type: 'sell', id } } : kind === 'resort' ? { do: 'pullDown', area, resort: id } : null
+/**
+ * What helps most, all the island's money told: an electric fence, larger planes, other ground for it here or in another zone; and that it is sold, where none of these brings as much. In small
+ * steps, for a screen that draws meanwhile; the ground is looked over as the hand looks it over. Of one that goes hungry nothing is looked for: what feeds it stands on its card.
+ */
+export function* helpsWith(poor: Isle, thing: Holding): Generator<void, Helps | null> {
+  if (lostBy(poor, thing)[0]?.why === 'hungry') return null
+  const isle: Isle = { ...poor, cashM: LENT_M }, { area, kind, id } = thing
+  const done = (how: Helps['how'], act: AreaAct | null): Helps[] => { const t = act && tryAct(isle, act); return t && t.ok && t.netM >= LEAST ? [{ how, act, netM: t.netM, priceM: t.priceM }] : [] }
+  const sold = done('sell', sale(thing))[0] ?? null, all: Helps[] = []
+  yield
+  if (readIsle(isle).heldBy === 'seats') all.push(...done('planes', { do: 'planes' }))
+  yield
+  const pen = kind === 'pen' ? areaOf(isle, area)?.site.pens.find((p) => p.id === id) : undefined, who = pen && ownedOf(isle, 0).find((o) => o.at.kind === 'pen' && o.at.area === area && o.at.pen === id)
+  if (pen?.fence === 'wire') all.push(...done('fence', { do: 'site', area, action: { type: 'fence', id, fence: 'electric' } }))
+  yield
+  if (pen && who) {
+    const over = (to: HeartId) => handServed(isle, takenUp(isle, who, to)!.hand), moved = (to: HeartId, p: Place): Helps => ({ how: 'move', to, act: over(to).act(to, p.corner, p.turn), netM: p.way.tried.netM, priceM: p.way.tried.priceM })
+    const here = yield* bestOf(isle, area, over(area), LOOKS, pen.corner)
+    if (here && here.way.fed > 0) all.push(moved(area, here))
+    const { best } = yield* takersOf(isle, area, { over, field: () => null, empty: () => null })
+    if (best) all.push(moved(best.area, best.place))
+  }
+  const best = all.filter((h) => h.netM >= Math.max(LEAST, sold?.netM ?? 0) && leaves(h) > 0).sort((p, q) => leaves(q) - leaves(p))[0]
+  return best ?? sold
+}

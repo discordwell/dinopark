@@ -1,0 +1,98 @@
+/**
+ * What the page says of a thing that loses money (core/areas/whyLoses.ts): the largest reason, and what helps with what it brings a month; under the pointer on its row of the money's table, and on its
+ * card, where a press does it. What helps is looked for while the page draws, a few thousandths of a second a frame.
+ */
+import { bringsOf, losesMoney, type Holding } from '../../core/areas/eachBrings.ts'
+import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
+import { lent } from '../../core/areas/site.ts'
+import { areaName, areaOf, inWords, type Isle } from '../../core/areas/state.ts'
+import { helpsWith, lostBy, type Helps, type Loses } from '../../core/areas/whyLoses.ts'
+import { fedSays, type AnimalView } from '../../core/view/runView.ts'
+import { CARD_WORDS, SEES_WORKS } from '../../core/view/runWords.ts'
+import { ANIMAL_NOTE, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
+import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
+import { STATION_SAYS } from './stationSays.ts'
+
+export const LOSES_SAYS = {
+  kind: (from: string): string => `Takes guests from ${from}: same kind`,
+  danger: (rating: number): string => `Frightens guests: safety ${rating}/10`,
+  few: 'Too few animals',
+} as const
+
+const NAMED = (isle: Isle, { area, kind, id }: Holding): string => { const a = areaOf(isle, area)!; return kind === 'net' ? 'the pteranodons' : a.site.pens.find((p) => p.id === id)?.name ?? THING(a, id) }
+/** Whom one that hunts keeps from laying, or that the babies hide from it. */
+function nestsSay(a: AreaReading, id: number): string {
+  const { pairs, parents } = a.brood!, seen = pairs.filter((p) => p.why === 'hunter').flatMap((p) => p.pens).find((q) => parents.find((o) => o.pen === q)?.hunter === id)
+  return seen === undefined ? BABIES_HIDE : NOT_BREEDING(whoIs(a, id), whoIs(a, seen))
+}
+/** The reason in words; null for what has none that anybody could do something about. */
+function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
+  const r = readIsle(isle), a = r.areas.find((x) => x.area.id === t.area)!, row = a.pens.find((p) => p.pen === t.id)
+  if (t.kind === 'station') return STATION_SAYS.safety(a.rating)
+  switch (l?.why) {
+    case 'kind': return LOSES_SAYS.kind(NAMED(isle, l.whom!))
+    case 'danger': return LOSES_SAYS.danger(a.rating)
+    case 'nests': return nestsSay(a, t.id)
+    case 'hungry': return fedSays({ park: lent(a.area), came: 0 }, a.site.pens.find((p) => p.pen.id === t.id)!, false).text.replace(/\.$/, '')
+    case 'road': return ANIMAL_NOTE.walk(1 - a.road)
+    case 'far': return ANIMAL_NOTE.walk(1 - row!.walk)
+    case 'loud': return ANIMAL_NOTE.loud(row!.loud!)
+    case 'works': return SEES_WORKS
+    case 'beds': return SAY.noRooms
+    case 'seats': return SAY.noSeats
+    case 'rooms': return ROOMS_EMPTY(r.heldBy, Math.round(r.wanted), r.rooms)
+    case 'path': return LOOSE_SAYS.seen(0, false)
+    case 'bare': case 'few': return LOSES_SAYS.few
+    default: return null
+  }
+}
+const helpSays = (isle: Isle, t: Holding, h: Helps): string => {
+  const name = t.kind === 'pen' ? NAMED(isle, t) : ''
+  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : h.how === 'sell' ? `${SAY.herd.sell} ${name}`.trim() : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM)
+}
+
+export interface LosesNow {
+  /** The largest reason; null for none that is known. */
+  readonly why: Loses['why'] | null
+  readonly says: string
+  /** What helps; null while it is looked for, and where nothing does. */
+  readonly helps: Helps | null
+  /** It helps in another zone than its own. */
+  readonly away: boolean
+}
+/** Its animal's card with it: on the line for what holds it back, and a press on that is a press on the button that helps. What feeds it stands over that line already, and so does a hedge that would do. */
+export function withLoses(v: AnimalView | null, l: LosesNow | null): AnimalView | null {
+  if (!v || !l || v.broken || l.why === 'hungry' || (l.why === 'works' && v.held.hides)) return v
+  const does = l.helps && l.helps.how !== 'sell' ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : {}
+  return { ...v, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: `${l.says}.`, ...does } }
+}
+export interface LosesSeek {
+  /** What is said of a thing that loses money; null of one that does not, and where nothing is known. Looks on for what helps, as long as `work` allows. */
+  of(isle: Isle, t: Holding): LosesNow | null
+  /** A new frame: so many milliseconds for all who ask. */
+  frame(): void
+}
+/** Milliseconds of a frame it may take. */
+const MS = 5
+interface Known { readonly why: Loses | null; steps: ReturnType<typeof helpsWith> | null; helps: Helps | null }
+export function createLosesSeek(now: () => number = () => performance.now()): LosesSeek {
+  let of: Pick<Isle, 'areas' | 'planes' | 'town'> | null = null, known = new Map<string, Known>(), left = MS
+  return {
+    frame() { left = MS },
+    of(isle, t) {
+      const b = bringsOf(isle, t)
+      if (!b || !losesMoney(b)) return null
+      if (of?.areas !== isle.areas || of.planes !== isle.planes || of.town !== isle.town) { of = isle; known = new Map() }
+      const key = `${t.area}|${t.kind}|${t.id}`
+      let k = known.get(key)
+      if (!k) known.set(key, (k = { why: lostBy(isle, t)[0] ?? null, steps: helpsWith(isle, t), helps: null }))
+      while (k.steps && left > 0) {
+        const from = now(), s = k.steps.next()
+        if (s.done) { k.steps = null; k.helps = s.value }
+        left -= now() - from
+      }
+      const why = reasonSays(isle, t, k.why), helps = k.helps
+      return why === null && !helps ? null : { why: k.why?.why ?? null, says: [...(why ? [why] : []), ...(helps ? [helpSays(isle, t, helps)] : [])].join('. '), helps, away: helps?.to !== undefined && helps.to !== t.area }
+    },
+  }
+}
