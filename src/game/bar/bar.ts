@@ -391,9 +391,9 @@ function createPage(overlay: HTMLElement): BarPage {
     tip.hidden = !b || says === '' || opened(b) || (e.type === 'focusin' && !b.matches(':focus-visible'))
     if (tip.hidden || !b) return
     tip.textContent = says
-    const at = b.getBoundingClientRect(), k = words(), beside = b.closest('[data-win]:not([data-win=page])')?.getBoundingClientRect()
+    const at = b.getBoundingClientRect(), k = words(), beside = b.closest('[data-win]:not([data-win=page]),.acct')?.getBoundingClientRect()
     if (beside) {
-      // Of a button in a window it stands beside the window: over the button it lay on the row above, on Sell and on the colors (2026-12-29).
+      // Of a button in a window, or a row of the money's table, it stands beside that: over the button it lay on the row above, on Sell, on the colors and on "2 lose money" (2026-12-29).
       const right = beside.right / k + 6, left = beside.left / k - tip.offsetWidth - 6, x = right + tip.offsetWidth <= innerWidth / k - 4 ? right : left
       if (x >= 4) {
         tip.style.left = `${x}px`

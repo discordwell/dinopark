@@ -3,6 +3,7 @@ import type { Camp, RoadThing } from '../../contract/journey.ts'
 import type { Crew, CrewMan, Hunt, Hunted, LostMan, Post, Truck } from '../areas/crew.ts'
 import type { Deed, DeedKind } from '../areas/deeds.ts'
 import type { Host } from '../areas/host.ts'
+import type { ItsUnrest } from '../areas/itsUnrest.ts'
 import type { Litter } from '../areas/litter.ts'
 import type { LooksFor } from '../areas/looksFor.ts'
 import type { IsleRun } from '../areas/run.ts'
@@ -46,7 +47,7 @@ const young = thing<Young>({ key: num, who: num, species, name: str, coat: maybe
 const brood = later(thing<Brood>({ courting: list(courting), clutches: list(clutch), young: list(young), sold: list(thing<Brood['sold'][number]>({ species, days: num })), away: num, next: num, lamp: maybe(num) }), NO_BROOD)
 const nursery = thing<Nursery>({ id: num, corner: num, turn })
 const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, name: str, coat: maybe(str) })), lookouts: list(thing<Lookout>({ id: num, corner: num, turn })) })
-const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), carer: maybe(num), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, knows: flag, killed, fence: maybe(fence) }
+const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), carer: maybe(num), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, knows: flag, killed, fence: maybe(fence), unrest: maybe(thing<ItsUnrest>({ at: num, named: maybe(num), first: flag })) }
 const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), named: maybe(list(thing<Roamer>({ id: num, lately, ...animal }))), young: maybe(list(thing<Calf>({ key: num, species, of: pair(num, num), genes, born: num }))), hunted: bool })
 /** The house that came with a zone, as it was fitted onto its squares (R449). */
 const place = thing<HeartSpec['halt']>({ x: num, y: num, turn }), cell2 = pair(num, num)

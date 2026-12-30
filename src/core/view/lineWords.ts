@@ -15,6 +15,8 @@ export const fareSum = (m: number): string => (m <= 0 ? 'Free' : `$${Math.round(
 export const of = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
 export const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth']
 export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
+/** When what a round brings can be had: on the bar's grey signs, and where a fence will be. */
+export const AFTER_GOAL = (round: number): string => `after your ${NTH[round - 1]} goal`
 /** What an animal gives a ride that passes it, before the click and beside it: its name and the number; the ride shows the rest. */
 export const REACTS = (name: string, worth: number): string => `${name.charAt(0).toUpperCase()}${name.slice(1)}: Thrill ${worth < 0 ? '−' : '+'}${Math.abs(worth).toFixed(1)}`
 
