@@ -4,6 +4,7 @@
 //   parts   unhurried: so many pictures one after another. The page's milliseconds whole and by function (what is called from each counted in it), the card's by its own clock (EXT_disjoint_timer_query_webgl2),
 //           calls and triangles; then the same picture standing still with one part of the scene left out, turn about with the whole: what each part takes of the card and of the page's drawing.
 //   tree    what hangs in the scene, by name, with calls and triangles.
+//   corners  the triangles by kind of thing: how many, how many are out of the picture or smaller than a dot, how high such a thing stands there, and what it is of.
 //   minute  on the clock, as one plays, with the governor (--even=0: without): pictures a second, how many are late, the 99th of a hundred, and where the governor stands (its own account, `__even`), second by second.
 //   shots   a picture of each place, or `--many` of them `--apart` seconds, into `--to`.
 //   rules  that the park is the same whatever is drawn: the place played for --seconds with everything at sixty pictures a second, and with everything given up at thirty, and the rules' own state compared at every tick.
@@ -16,6 +17,7 @@ import { loadavg } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { chromium, type CDPSession, type Page } from 'playwright'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
+import { corners } from './even-corners.ts'
 import { CARD, NIGHT, PLACES, type EvenPlace, type Hooked } from './even-places.ts'
 
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
@@ -221,20 +223,23 @@ const DOTS = [2, 1.5, 1.25, 1, 0.75]
 const PARTS = flag('without', 'what stands|ground.exhibit|platform|patch:|building|growth.clump|ground\\.|suburb;shadows|^Scene > Mesh$;person|shirt|> arm$|> leg$;animal\\.;patch:;what moves;flowers and stones|plant.meadow;the banks|the rope|the drops;^Scene > Group > Group > Mesh$|ground.suburb;look.land;own hands;horror').split(';').filter(Boolean)
 
 /** A minute as one plays it, on the browser's clock. */
-const minute = (page: Page): Promise<{ gaps: number[]; asks: number[]; busy: number[]; levels: { at: number; is: unknown }[] }> => page.evaluate((s) => new Promise((done) => {
-  const w = window as unknown as Watched, gaps: number[] = [], asks: number[] = [], busy: number[] = [], levels: { at: number; is: unknown }[] = [], gl = w.__three.renderer!.getContext()
+const minute = (page: Page): Promise<{ gaps: number[]; asks: number[]; busy: number[]; levels: { at: number; is: unknown }[]; halts: { at: number; what: string }[] }> => page.evaluate((s) => new Promise((done) => {
+  const w = window as unknown as Watched, gaps: number[] = [], asks: number[] = [], busy: number[] = [], levels: { at: number; is: unknown }[] = [], halts: { at: number; what: string }[] = [], gl = w.__three.renderer!.getContext()
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-  let last = 0, began = 0, was = '', beat = 0, drawn = w.__three.times
+  let last = 0, began = 0, was = '', beat = 0, drawn = w.__three.times, halted = false
+  // What is on the page while the island is not drawn: what lies in the middle of it, which pages are open, and whether something is out.
+  const lies = (): string => { const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), names: string[] = []; for (let p = el; p && p !== document.body; p = p.parentElement) names.unshift(`${p.tagName.toLowerCase()}${p.id ? `#${p.id}` : ''}${typeof p.className === 'string' && p.className ? `.${p.className.split(' ')[0]}` : ''}`); return `${names.slice(0, 5).join(' > ')}; canvases ${document.querySelectorAll('canvas').length}; escape ${Boolean((w.__areas?.run() as { escape?: unknown } | undefined)?.escape)}; "${(el?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 80)}"` }
   // The page goes by itself, by its own loop, as in play; here only the hand is moved, and what it drew since the last time is told.
   const tick = (now: number): void => {
     if (!began) { began = last = beat = now; drawn = w.__three.times; requestAnimationFrame(tick); return }
-    if (w.__three.times !== drawn) { drawn = w.__three.times; gaps.push(now - last); last = now; busy.push(w.__loop.to - w.__loop.from) }
+    if (w.__three.times === drawn && now - last > 500 && !halted) { halted = true; halts.push({ at: (last - began) / 1000, what: lies() }) }
+    if (w.__three.times !== drawn) { halted = false; drawn = w.__three.times; gaps.push(now - last); last = now; busy.push(w.__loop.to - w.__loop.from) }
     asks.push(now - beat)
     w.__hand(Math.min(0.1, (now - beat) / 1000))
     beat = now
     const is = w.__evenly?.told(), said = JSON.stringify(is)
     if (said !== was) { was = said; levels.push({ at: (now - began) / 1000, is }) }
-    if (now - began < s * 1000) requestAnimationFrame(tick); else done({ gaps, asks, busy, levels })
+    if (now - began < s * 1000) requestAnimationFrame(tick); else done({ gaps, asks, busy, levels, halts })
   }
   requestAnimationFrame(tick)
 }), seconds)
@@ -355,6 +360,13 @@ try {
       say(`${rows.nodes} things hang in the scenes, ${rows.visible} of them to be seen`)
       for (const [k, v] of rows.rows.slice(0, top)) say(`  ${String(v.calls).padStart(5)} calls ${(v.triangles / 1000).toFixed(1).padStart(7)}k  ${k}`)
     }
+    if (does === 'corners') {
+      const rows = await corners(page), k = (n: number): string => (n / 1000).toFixed(1).padStart(7), sum = (of: (r: (typeof rows)[number]) => number): number => rows.reduce((n, r) => n + of(r), 0)
+      say('     all, k  outside    <0.5      <1      <2      <8  | copies, dots high (10th to 90th), metres | what')
+      say(`${[sum((r) => r.triangles), sum((r) => r.out), ...[0, 1, 2, 3].map((i) => sum((r) => r.under[i]!))].map(k).join(' ')}  | all of it`)
+      for (const r of rows.slice(0, top)) say(`${[r.triangles, r.out, ...r.under].map(k).join(' ')}  | ${r.copies}, ${f(r.high[0], 0)} (${f(r.high[1], 0)} to ${f(r.high[2], 0)}), ${f(r.away, 0)} m | ${r.name}: ${r.of.map(([what, n, small]) => `${what} ${f(n / 1000)} (${f(small / 1000)})`).join(', ')}`)
+      Object.assign(kept, { rows })
+    }
     if (does === 'tree') for (const r of (await tree(page)).slice(0, top)) say(`  ${String(r.calls).padStart(5)} calls ${(r.triangles / 1000).toFixed(1).padStart(7)}k  ${r.path}`)
     if (does === 'parts') {
       await unhurried(page, 60, false)
@@ -406,6 +418,11 @@ try {
       const bins = new Map<number, number>()
       for (const v of r.asks) bins.set(Math.round(v), (bins.get(Math.round(v)) ?? 0) + 1)
       say(`   the browser asked every so many ms: ${[...bins].sort((a, b) => b[1] - a[1]).slice(0, 14).sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}: ${n}`).join(', ')}`)
+      // The gaps that are no late picture and no even pace, and what stood on the page after them: a page that lies over the canvas is none of the governor's.
+      let when = 0
+      const halts = gaps.flatMap((g) => { when += g; return g > 500 ? [`${f((when - g) / 1000, 0)} to ${f(when / 1000, 0)} s`] : [] })
+      if (halts.length) say(`   nothing drawn from ${halts.join(', ')}; without those ${f((1000 * (gaps.length - halts.length)) / gaps.reduce((n, g) => n + (g > 500 ? 0 : g), 0))} a second`)
+      for (const h of r.halts.slice(0, 12)) say(`   ${f(h.at)} s  not drawn, on the page: ${h.what}`)
       for (const l of r.levels.slice(0, 40)) say(`   ${f(l.at)} s  ${JSON.stringify(l.is)}`)
       Object.assign(kept, { fps: (1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0), late, of: gaps.length, gap99: mid(gaps, 0.99), longest: Math.max(...gaps), busy: mid(r.busy), busy99: mid(r.busy, 0.99), levels: r.levels })
     }

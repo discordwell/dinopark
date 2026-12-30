@@ -3003,7 +3003,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       opensAgain()
     }
     if (control && !control.holds()) {
-      // The island behind it stands and is not drawn: its picture is made again as the chair begins to turn back.
+      // The island behind it stands and is not drawn: its picture is made again as the chair begins to turn back. How quick that is says nothing of the island.
+      evenly.interrupt()
       stage.render()
       return control.rendered()
     }

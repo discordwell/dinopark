@@ -134,6 +134,13 @@ describe('as he plays', () => {
     expect(e.screen).toBeGreaterThan(13)
     expect(e.every).toBeLessThanOrEqual(3)
   })
+  it('gives nothing back while a page lies over the island, however long and however quick that is', () => {
+    const slow = played({ page: always(4), card: always(26), tells: true }, 40).even
+    expect(slow.card).toBeGreaterThan(0)
+    let e = slow
+    for (let i = 0; i < 60 * 90; i++) e = next(interrupted(e), { gap: EVEN.aim, tick: EVEN.aim, page: 1, card: 0.5 })
+    expect([e.page, e.card, e.pace]).toEqual([slow.page, slow.card, slow.pace])
+  })
   it('does not wait for ever where a picture takes a second: within a quarter of a minute it has given up what there is', () => {
     const r = played({ page: always(25), card: always(1100) }, 40)
     expect(r.changes[0]!.at, JSON.stringify(r.changes)).toBeLessThan(9)
