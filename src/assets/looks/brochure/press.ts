@@ -11,6 +11,7 @@ import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { HOLDS, THROUGH, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
+import { ROW } from './places.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
@@ -111,6 +112,15 @@ function printShop(night: boolean) {
     viewport: { value: viewport },
   }
   const printInk = { value: true }
+  /** Where each of the things drawn together is, by the number each corner bears (places.ts). */
+  const placeOf = `
+          attribute float of;
+          uniform highp sampler2D places;
+          mat4 placeOf(){
+            int which=int(of+.5);
+            ivec2 its=ivec2((which%${ROW})*4,which/${ROW});
+            return mat4(texelFetch(places,its,0),texelFetch(places,its+ivec2(1,0),0),texelFetch(places,its+ivec2(2,0),0),texelFetch(places,its+ivec2(3,0),0));
+          }`
   // Pens whose ground lies under the lawn's (R444): as rectangles, how deep, and how many. Nothing that lies flat on the lawn is printed over one.
   const holes = { holes: { value: Array.from({ length: HOLES }, () => new T.Vector4()) }, holeDeep: { value: new Float32Array(HOLES) }, holeCount: { value: 0 } }
   const stock = new T.ShaderMaterial({
@@ -133,8 +143,14 @@ function printShop(night: boolean) {
       varying vec2 st, printUV;
       uniform vec2 viewport;
       ${wornTin}
+      #ifdef MOVES
+      ${placeOf}
+      #endif
       void main() {
         mat4 transform=modelMatrix;
+        #ifdef MOVES
+          transform*=placeOf();
+        #endif
         #ifdef USE_INSTANCING
           transform*=instanceMatrix;
         #endif
@@ -917,6 +933,14 @@ function printShop(night: boolean) {
   })
   // Every other cut has no hide of its own and is not given one.
   Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
+  /** The same for things drawn together, each where a picture of places says it is (joined-movers.ts). */
+  const stockAt = night ? undefined : (places: T.Texture): T.ShaderMaterial => {
+    const m = stock.clone()
+    m.uniforms = { ...stock.uniforms, places: { value: places } }
+    m.defines = { ...stock.defines, MOVES: 1 }
+    m.defaultAttributeValues = stock.defaultAttributeValues
+    return m
+  }
   // The far painting of a building over the near one (frontage.ts selectFrontage): the same print, mixed with what is under it.
   const fades = night ? stock.clone() : undefined
   if (fades) {
@@ -937,10 +961,9 @@ function printShop(night: boolean) {
   gl_FragColor.a*=mix(.3,1.,day);
 }`)
   }
-  // A single impression per pixel, even under overlapping canopies.
-  const shadow = night
-    ? undefined
-    : new T.ShaderMaterial({
+  // A single impression per pixel, even under overlapping canopies. With `places`, a picture of where each thing is, a corner is told by its thing's own metres (moving-shadows.ts).
+  const cast = (places?: T.Texture) => new T.ShaderMaterial({
+        ...(places ? { defines: { MOVES: 1 } } : {}),
         transparent: true,
         side: T.DoubleSide,
         forceSinglePass: true,
@@ -949,15 +972,21 @@ function printShop(night: boolean) {
         stencilFunc: T.EqualStencilFunc,
         stencilRef: 0,
         stencilZPass: T.IncrementStencilOp,
-        uniforms: { sun: { value: sun }, ...holes },
+        uniforms: { sun: { value: sun }, ...holes, ...(places ? { places: { value: places } } : {}) },
         // What stands in a sunk pen throws its shadow on that pen's ground, and so does what stands by it and whose shadow falls in. By the corners alone: a fragment that
         // may be thrown away is worked out before the stencil can turn it down, and under a tree a picture took a second (2026-12-27).
         vertexShader: `
           uniform vec3 sun;
           ${holesGLSL}
+          #ifdef MOVES
+          ${placeOf}
+          #endif
           void main(){
             vec2 fall=sun.xz*.49/max(.26,sun.y);
             vec3 p=position;
+            #ifdef MOVES
+              p=(placeOf()*vec4(p,1.)).xyz;
+            #endif
             float deep=0.;
             if(holeCount>0){
               // The pens' places are the scene's metres; a caster's, those of whatever it was set up in: a zone beside the one in view stands at a corner of its own (till 2026-12-29 its shadows lay in the other).
@@ -972,6 +1001,7 @@ function printShop(night: boolean) {
         fragmentShader: `
           void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
       })
+  const shadow = night ? undefined : cast(), shadowAt = night ? undefined : (places: T.Texture) => cast(places)
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {
     if (state.sun) sun.set(...state.sun).normalize()
@@ -1053,5 +1083,5 @@ function printShop(night: boolean) {
     const n = (holes.holeCount.value = Math.min(HOLES, of.length))
     for (let i = 0; i < n; i++) { const h = of[i]!; holes.holes.value[i]!.set(h.x0, h.z0, h.x1, h.z1); holes.holeDeep.value[i] = h.deep }
   }
-  return { night, stock, fades, glass, shadow, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
+  return { night, stock, stockAt, fades, glass, shadow, shadowAt, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
 }

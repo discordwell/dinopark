@@ -340,6 +340,8 @@ const FILM_HOUR = 21.2
 const NIGHT_HOUR = 23
 /** Milliseconds of a picture that go to reading the ground he is on his way to walk on (R444), and to what he will see of the zones he comes near. */
 const READS_MS = 4
+/** Seconds between two fillings of the page's boxes while none of them is seen. */
+const BOXES_S = 0.15
 /** Metres to a zone within which he would see a hill of it spring up. */
 const HILLS = 200
 /** Metres from which he knows one who was there (whoWasThere.ts) by his own eyes; and what is told of the view farther off: near enough to see him stand, and not who he is. */
@@ -1737,6 +1739,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** The tab of the area's list on which lies what was just spoken of (UiModel.wanted). */
   let wantsNow: Tab | null = null
+  /** Seconds since the page's boxes were last filled. */
+  let unfilled = 0
   /** To eggs that wait: before the lamp, or to the window of their house (eggsWait.ts). */
   const toEggs = ({ area, clutch }: EggsAt): void => {
     if (clutch !== null) return breed.open({ kind: 'lamp', area, clutch })
@@ -3158,8 +3162,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (at.shut && !f.shut) { f.shut = true; if (pen.carer !== undefined) keeperStands.stand(pen.carer, pen, f.area, isle.day, at.keeper) }
       return [{ area: f.area, pen: pen.id, ...at }]
     })
+    /** Where the panels lie, asked of the browser once a picture and only if somebody has to know. */
+    let panes: readonly Rect[] | null = null, lying: readonly Rect[] | null = null
     // By his own eyes, while he has them there; else on the page, and under a panel nobody sees him.
-    const inSight = (x: number, z: number, on: HeartId = active): boolean => { if (eyes) { const s = areaSpec(on); return eyes(x + s.x - at_.x, 1, z + s.z - at_.z) } const p = toPage(x, z, 0, on); return p !== null && !underPanel([...hud.panels, ...ui.panels].map((el) => el.getBoundingClientRect()), p.x, p.y) }
+    const inSight = (x: number, z: number, on: HeartId = active): boolean => { if (eyes) { const s = areaSpec(on); return eyes(x + s.x - at_.x, 1, z + s.z - at_.z) } const p = toPage(x, z, 0, on); return p !== null && !underPanel((panes ??= [...hud.panels, ...ui.panels].map((el) => el.getBoundingClientRect())), p.x, p.y) }
     keeperStands.frame(run && !looking ? active : null, isle.day, seconds, inSight)
     six.frame(run && !looking && !isle.crew ? {
       on: active, site: run.park, seed: isle.seed, day: isle.day, part: ofMonth(r.tick) / MONTH_TICKS, lanes: lanesOf(run, paused ? 0 : Math.min(1, owed)), visit: !isle.crew && visitAt(isle.day, isle.seed, ofMonth(r.tick) / MONTH_TICKS), out: new Set(r.escape?.area === active ? r.escape.case.pens : []),
@@ -3319,8 +3325,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Not while he looks out of the pen its card is of.
     const window_ = seat.on() ? null : card.window()
     // The window is a hole to the animal: a card so long that it starts beside the letter would show the letter in it, so that waits.
-    const letter = hud.panels[0]!, by = letter.getBoundingClientRect()
-    letter.style.visibility = window_ && window_.top < by.bottom && window_.left < by.right && window_.right > by.left ? 'hidden' : ''
+    const letter = hud.panels[0]!, by = window_ && letter.getBoundingClientRect(), covers = by && window_.top < by.bottom && window_.left < by.right && window_.right > by.left ? 'hidden' : ''
+    if (letter.style.visibility !== covers) letter.style.visibility = covers
     if (window_ && shownWho) scene.closeUp(shownWho.id, window_)
 
     // One voice at a time (R310): a letter that comes is read before anything more is said, and lines wait for one another.
@@ -3405,6 +3411,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The hotel's manager, who asks for a resort, waits as his word does (hint): till they are all out of their crates, or somebody finds no room.
     const asks = (h: HeartId): boolean => !alone && !(h === 'landing' && !rooms && isle.crates.some((c) => c.zoo))
     const wishes: Ask[] = inOrder(isle).flatMap(({ id: h }) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
+    // On foot and in a cabin none of the page's own boxes is seen (frontSeat.ts, `seated`): they are filled now and then, to be right when he is up again.
+    unfilled += seconds
+    if (!seat.on() || unfilled > BOXES_S) {
     page.learns(alone)
     page.far(view.half > NEAR_HALF)
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
@@ -3417,7 +3426,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       cashM: isle.cashM, money: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), { n: isle.since + isle.day + 1, inM: r.inM, outM: r.outM, by: booksOf(r) }], guests: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), { n: isle.since + isle.day + 1, guests: isle.guests }], short: () => (!rooms ? [] : [...(whyNow.text && whyNow.left === undefined ? [{ key: 'said', says: whyNow.text, guests: 0 }] : []), ...largest(lossesOn(isle, whyNow.left !== undefined), WHY_FEWER)]), pens: () => pensOn(isle).map((p) => ({ ...p, icon: thingIs(isle, { ...goesFrom(p.to), kind: 'pen' }).icon })),
       inM: r.inM, outM: r.outM, day: isle.day + 1, speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,
       foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read) : footSmall(),
-    }, seconds)
+    }, unfilled)
+    unfilled = 0
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const model: UiModel = {
       isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$ && threat?.wired.length && line$.text === threat.warns ? { ...line$, act: ((m) => ({ says: FENCE_BUYS(threat.wired.length, m), ...(m > isle.cashM ? { no: unpaid(m) } : {}) }))(fenceM('electric') * threat.wired.length) } : line$,
@@ -3434,6 +3444,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     wantsNow = model.wanted
     ui.draw(model)
     breed.frame({ quiet: control !== null || looking !== null || (!whole && (tool !== null || planting !== null)) })
+    }
 
     // Over their heads: what guests think as they turn from a thing, the money as it moves, the cameras.
     if (run && folk && !whole) {
@@ -3483,8 +3494,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }, seconds)
     if (roped) roped.card(!control && !r.escape, seconds)
     else if (lines.has(active)) lines.now().card(false, 0)
-    const lying = [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())
-    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel(lying, x, y), [], whole ? 99 : paused ? 0 : seconds)
+    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel((lying ??= [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())), x, y), [], whole ? 99 : paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     else if (isStorming(isle.storms?.now, r.tick)) dryAt = Math.max(dryAt, clock + 1)
