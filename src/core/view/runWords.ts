@@ -167,6 +167,8 @@ export const CARD_WORDS = {
   /** Beside its price where it would do no more than the wire does. */
   wireDoes: (kind: string): string => `Wire holds a fed ${kind}`,
   crate: 'Move to another zone', here: 'Move within this zone',
+  /** Of its price: the ways to its new pen come to it. "$1.0M" stood here and "$1.2M" on the next button (2026-12-29). */
+  from: (m: string): string => `from ${m}`,
   /** It is in the hand at the press, and no more in a crate at once (2026-12-29). */
   crateDoes: 'Put away, it waits in a crate.',
   /** R425: one that runs on a range, off it and into the hand. */

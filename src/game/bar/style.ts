@@ -160,7 +160,7 @@ export const BAR_CSS = `
 /* The game's own list as a tray, till one is drawn for both halves; and what the bar has taken the place of. */
 .with-bar .fb-pal,.with-bar .ar .tools{top:auto!important;left:0;bottom:${BAR_HIGH}px;width:auto;max-width:min(100%,${TRAY_WIDE}px);height:${TRAY_HIGH}px;max-height:none!important;box-sizing:border-box;padding:0 6px;flex-direction:row;align-items:stretch;gap:0;overflow:auto hidden;scrollbar-width:thin;background:var(--b-tray);color:var(--b-tray-ink);font-family:var(--b-type);border:0;border-top:var(--b-tray-edge) solid var(--hue);border-radius:0;box-shadow:var(--b-shade);z-index:6}
 .with-bar:not([data-tray=list]) .fb-pal,.with-bar:not([data-tray=list]) .ar .tools{display:none!important}
-.with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .run-float,.with-bar .ar .float{display:none!important}
+.with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .run-float,.with-bar .ar .float:not(.back){display:none!important}
 .with-bar[data-page=animals] .fb-pal [data-sort=house],.with-bar[data-page=houses] .fb-pal [data-sort=pen]{display:none}
 .with-bar .fb-pal .dp-tiles,.with-bar .fb-pal .dp-tiles.small,.with-bar .ar .tools .gd,.with-bar .ar .tools .rd,.with-bar .ar .tools .crates{display:flex;flex-direction:row;flex-wrap:nowrap;gap:0}
 .with-bar .fb-pal .dp-tile,.with-bar .ar .tools .dp-tile,.with-bar .ar .tools .tile{flex:none;width:auto;min-width:88px;max-width:132px;min-height:0;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 5px;text-align:center;font:500 var(--b-size)/1.15 var(--b-type);color:inherit;background:none;border:0;border-radius:0;box-shadow:none;animation:none}
@@ -186,6 +186,8 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/18px var(--b-type)!important;color:var(--b-dim)}
 .with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{padding-top:17px!important}.with-bar :is(.dp-tiles,.gd,.rd)>i:not(:first-child)+*,.with-bar .ar .tools>.sub:not(:first-child)+*{border-left:1px solid var(--b-rule)!important}
 .with-bar .ar .tools{width:max-content}.with-bar .ar .tools>*{flex:none}
+/* The two answers under a heading leave its line free as the tiles do: the red one had lain over "Rooms and planes" (2026-12-29). */
+.with-bar .ar .tools .beds{box-sizing:border-box;height:100%;padding:21px 8px 8px}
 /* A row that does something and has no picture is a button: as bare words in their cell two of them were read and never pressed (60, 63 of the strangers' pictures, 2026-12-29). */
 .with-bar .ar .tools .tile.do{align-self:center;height:auto;max-width:150px;margin:0 10px;padding:7px 12px!important;border:0!important;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font-weight:600}.with-bar .ar .tools .tile.do:hover{background:var(--b-act-over)}
 /* The young, two by two and one by one: a row of the old list is a tile as wide as its words. */

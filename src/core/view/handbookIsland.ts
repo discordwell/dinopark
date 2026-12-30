@@ -80,7 +80,7 @@ const ISLAND = [
       ['Predators in a [field](#fields)', `${signed(RATING.loose)}, more than ${RATING.many}: ${signed(RATING.loose + RATING.manyLoose)}`]),
     table(['Safety', ...comfort.map(({ from, to }) => (from === to ? String(from) : `${from} to ${to}`))], ['Guests', ...comfort.map(({ is }) => percent(is))])),
 
-  article('resorts', 'Resorts',
+  article('hotels', 'Hotels',
     `A room costs ${millions(RESORT.roomM)}, and $${RESORT.viewM.toFixed(2)}M more for each different view, up to ${inWords(RESORT.viewsMost)}: water, a kind of animal, a herd or a ride within ${RESORT.viewCells} squares in front.`,
     table(['Too loud', 'With fewer free squares than', 'Rooms empty', 'Pens there bring'],
       ['Airstrip', LOUD.strip, percent(1 - LOUD.roomsLet), `${change(LOUD.penDraw - 1)} guests`], ['Hunting', LOUD.guns, percent(1 - LOUD.roomsLet), `${change(LOUD.penDraw - 1)} guests`], ['Animal with a deep voice', VOICE.cells, `up to ${percent(VOICE.empties)}`, '']),
@@ -112,7 +112,7 @@ const ISLAND = [
 
   article('money-on-the-island', 'Money on the island',
     table(['*Lease*', 'Each month'], ['In any case', millions(HOLD.leaseM)], [`Of income between ${millions(HOLD.clearM)} and ${millions(HOLD.richM)}`, percent(HOLD.leaseShare)], ['Of all above', percent(HOLD.richShare)], ['Once you own the town', 'none']),
-    table(['*Prices*: each one you have', 'The next costs more'], ['Animal of a kind', change(DEARER.animal)], ['Resort', `+${millions(DEARER.resortM)}`], ['Plot', change(LAND_M.more)]),
+    table(['*Prices*: each one you have', 'The next costs more'], ['Animal of a kind', change(DEARER.animal)], ['Hotel', `+${millions(DEARER.resortM)}`], ['Plot', change(LAND_M.more)]),
     `An empty plot sells for ${share(LAND_M.back)}.`,
     'In the table of zones a thing *brings* what the island would earn less each month without it, rooms and all.'),
 ] as const
