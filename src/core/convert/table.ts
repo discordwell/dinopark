@@ -32,7 +32,7 @@ export const CONVERSION: Conversion = {
     : built === 'on a range or under a ride' ? theOldWay(owes('what is left out', 'missing', 'nobody hands it over')) : byDay(givesWay(26, 0.25)))(),
   walk: byDay(
     owes('the staff ways', 'anew', 'a footbridge over a trench or the river'), onTheGround, owes('the flowers', 'missing', 'nobody hands them over', 'flowers')),
-  staff: theOldWay(owes('the staff ways', 'anew', 'an open trench')),
+  staff: byDay(),
   keepersDoor: theOldWay(some([4, 1], 'the staff ways', 'missing', 'the night gives this pen no way below'), some([2, 1], 'the staff ways', 'moved', 'something bars it there, and it is hung elsewhere along the fence')),
   pen: theOldWay(
     owes('the pens', 'anew', 'the look he gave its fence is lost', 'fence'), owes('the pens', 'anew', 'planted by the land, and not as by day', 'inside'), owes('the pens', 'missing', 'where the pen broke its gate is not drawn', 'gate'), owes('the pens', 'anew', 'its fence is drawn lying and stops him all the same', 'fence drawn down'),

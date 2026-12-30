@@ -38,7 +38,7 @@ export const LAND = {
   /** How high a post of the island road's edge stands (LandLevel.stakes; where they stand, data/journey.ts). */
   stake: 0.74,
   /** The earth behind a pen's big gate goes down at `slope`, `half` to each side, the first of them that keeps `clear` metres off its hatch and keepers' gate; where a wall has fallen in, at `fallen`. */
-  ramp: { gate: [{ slope: 0.27, half: 2.8 }, { slope: 0.4, half: 2.4 }, { slope: 0.55, half: 2 }], clear: 2.4, fallen: 0.5 },
+  ramp: { gate: [{ slope: 0.27, half: 2.8 }, { slope: 0.4, half: 2.4 }, { slope: 0.55, half: 2 }], /** Behind its keepers' gate on the ground. */ back: { slope: 0.4, half: 1.6 }, clear: 2.4, fallen: 0.5 },
   /** Half the width of each way, metres; `gap`: a track's way out through a bank. */
   half: { walk: 4, drive: 2.3, track: 1.3, gap: 1.1 },
   /** His walk's paving is eight metres broad by day, and the ground as level for three beside it (view/dayRelief.ts); the riders' trail, from the day's drawing of it (looks/brochure/areas/land.ts bridlePath), its pale posts `off` its middle. */

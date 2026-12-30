@@ -105,48 +105,16 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
   return out
 }
 
-/** Those squares of his lanes that are not sunk, for something of the night's stands on their level: gravel, from edge to edge. */
-export function layLevelLanes(site: Site, cuts: Cuts, streams: readonly LandWay[]): Paths {
-  const out: Paths = { ways: [], crossings: [] }, half = site.m / 2
-  for (const c of site.day.lane) {
-    if (site.lanes.has(c) || !['square', 'lane'].includes(site.use[c]!)) continue
-    const at = cellCentreWorld(c, site.m), ends = SIDES.filter(({ out: o }) => { const n = cellAt(cellX(c) + o.x, cellY(c) + o.z); return n !== null && site.day.lane.includes(n) }).map(({ out: o }) => { const far = site.lanes.has(cellAt(cellX(c) + o.x, cellY(c) + o.z)!) ? 2 * half : half; return { x: at.x + o.x * far, z: at.z + o.z * far } })
-    ends.forEach((e, i) => lay(out, cuts, streams, { id: `drive:${c}:${i}`, kind: 'drive', half: LAND.half.drive }, [at, e]))
-  }
-  return out
-}
-
-/** The longest piece of a line that keeps so far off everything dug: paving over a court's steps shut the pen behind them, and it was raised for it (7 of 1332 zones). */
-function offCuts(cuts: Cuts, line: readonly Vec2[], by: number): readonly Vec2[] {
-  let best: Vec2[] = [], run: Vec2[] = []
-  for (const p of resampled(line, 0.5)) { run = outOfCuts(cuts, p) > by ? [...run, p] : []; if (run.length > best.length) best = run }
-  return best
-}
-
-/**
- * What of his ways no line goes by, once all lines are laid (`kinds`: of his lanes alone, since his walks lie square by square; of both on a leg begun before): every square of his walks and lanes lies there by night (R445, "the map must match the park"). A lane of one square, the doorstep of a yard, made no line; one that the night's
- * own walk does not reach was taken for open ground; a ring of walk was routed from a square to itself, and a walk stopped short of the gate that stands on it (2026-12-29: 98 of 1332 zones lacked some). Each is paved on the level from
- * its middle to the ways beside it, or, where there are none, toward what it is before.
- */
-export function layRest(site: Site, cuts: Cuts, streams: readonly LandWay[], kinds: readonly ('walk' | 'drive')[], laid: Paths): Paths {
-  const out: Paths = { ways: [], crossings: [] }, his = { walk: new Set<number>(site.day.walk), drive: new Set<number>(site.day.lane.filter((c) => !site.day.walk.includes(c))) }
-  const lies = (kind: 'walk' | 'drive', at: Vec2, c: number): boolean => liesBy(laid, kind, at) || ((kind === 'drive' || site.day.lane.includes(c as SiteCell)) && liesBy(laid, 'road', at))
-  for (const kind of kinds) {
-    const lacks = new Set([...his[kind]].filter((c) => !['pen', 'building', 'kept'].includes(site.use[c]!) && !lies(kind, cellCentreWorld(c as SiteCell, site.m), c)))
-    for (const c of lacks) {
-      const at = cellCentreWorld(c as SiteCell, site.m), beside = SIDES.map(({ out: o }) => ({ o, n: cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z) as number | null }))
-      const to = (o: Vec2, metres: number): Vec2 => ({ x: at.x + o.x * metres, z: at.z + o.z * metres })
-      // To the middle of its side, where the next begins that lacked one too; else on to the line that goes by the next.
-      const ends = beside.flatMap(({ o, n }): Vec2[][] => {
-        if (n === null || !(his.walk.has(n) || his.drive.has(n))) return []
-        const side = to(o, site.m / 2), mid = to(o, site.m), line = lacks.has(n) ? undefined : laid.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive').map((w) => onto(w.at, mid)).reduce<ReturnType<typeof onto> | undefined>((a, b) => (a === undefined || b.d < a.d ? b : a), undefined)
-        return [line === undefined || line.d > LAND.bends ? [at, side] : [at, side, { x: line.at[0], z: line.at[1] }]]
-      })
-      // A doorstep lies before its house. Where the square is the ground before a pen's gate as well, the steps out of that pen's court come up in its middle.
-      const before = beside.find(({ n }) => n !== null && ['building', 'kept', 'square'].includes(site.use[n]!)) ?? beside.find(({ n }) => n !== null && site.use[n] === 'pen') ?? beside[0]!
-      const half = LAND.half[kind], verge = kind === 'walk' ? { verge: LAND.verge.walk } : {}
-      ;(ends.length > 0 ? ends : [[at, to(before.o, site.m / 2)]]).map((line) => (kind === 'walk' ? line : offCuts(cuts, line, half + 0.3))).forEach((line, i) => { if (line.length > 1) lay(out, cuts, streams, { id: `${kind}:rest:${c}:${i}`, kind, half, ...verge, rest: true }, line) })
-    }
+/** His back areas (R465): gravel on the level, from the middle of each of his squares to the middle of every other beside it, as by day. */
+export function layBackAreas(site: Site, cuts: Cuts, streams: readonly LandWay[]): Paths {
+  const out: Paths = { ways: [], crossings: [] }, lies = new Set<number>(site.day.lane.filter((c) => !['pen', 'building', 'kept', 'walk'].includes(site.use[c]!))), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m), way = { kind: 'drive', half: LAND.half.drive } as const
+  new Net(lies, () => true).chains(() => false).forEach((chain, i) => { const line = chain.map(middle); if (line.length > 1) lay(out, cuts, streams, { id: `drive:${i}`, ...way }, line, line) })
+  // To the edge toward his walk, a yard's door or a pen's gate; and one square alone from edge to edge.
+  for (const c of lies) {
+    const mid = middle(c), beside = SIDES.map((s) => ({ ...s, n: cellAt(cellX(c as SiteCell) + s.out.x, cellY(c as SiteCell) + s.out.z) })), to = beside.filter(({ n }) => n !== null && !lies.has(n) && (site.day.lane.includes(n)
+      || (site.day.doors.includes(c as SiteCell) && ['building', 'square'].includes(site.use[n]!)) || site.pens.some(({ gateBack: g }) => g !== null && inside(cellBox(c, site.m), g.at, 0.1) && inside(cellBox(n, site.m), g.at, 0.1))))
+    const ends = to.length === 0 && beside.every(({ n }) => n === null || !lies.has(n)) ? beside.slice(2) : to
+    for (const { side, out: o } of ends) lay(out, cuts, streams, { id: `drive:${c}:${side}`, ...way }, [mid, { x: mid.x + (o.x * site.m) / 2, z: mid.z + (o.z * site.m) / 2 }])
   }
   return out
 }

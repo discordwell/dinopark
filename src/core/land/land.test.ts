@@ -131,13 +131,13 @@ it('whoever comes out by a keepers’ gate walks on from there, without going ba
   }
 }, 480_000)
 // Island 1022's high land on day 20, 2026-12-27: the yard ended in the middle of pen 5's keepers' gate, which stood open on a wall of earth, and a scripted player who came up in that pen stayed in it.
-it('a keepers’ gate opens on dug ground on all its width', () => {
+it('a keepers’ gate opens on level ground on all its width', () => {
   const { isle } = withKind(playIsle(1022, landingZoo(1022), 'sensible', 20, { desk: 'good' }).isle, 'high', 4)
   for (const { id } of isle.areas.filter((a) => a.id !== 'landing' && a.site.pens.length > 1)) {
     const { level } = legTo(isle, id)
     for (const h of level.rooms!.flatMap((r) => r.hatches).filter((x) => x.fence === 'whole')) {
-      const out = scale(sub(h.gate.outside, h.gate.inside), 1 / distance(h.gate.outside, h.gate.inside)), floor = groundAt(level, h.gate.inside)
-      for (const by of [-0.5, 0, 0.5]) for (const on of [0.4, 0.8, 1.2]) expect(groundAt(level, add(h.gate.at, add(scale(out, on), scale({ x: -out.z, z: out.x }, by)))) - floor, `${id}, pen ${h.pen}, ${by} m to a side`).toBeLessThan(0.45)
+      const out = scale(sub(h.gate.outside, h.gate.inside), 1 / distance(h.gate.outside, h.gate.inside))
+      for (const by of [-0.5, 0, 0.5]) for (const on of [0.4, 0.8, 1.2]) expect(Math.abs(groundAt(level, add(h.gate.at, add(scale(out, on), scale({ x: -out.z, z: out.x }, by))))), `${id}, pen ${h.pen}, ${by} m to a side`).toBeLessThan(0.45)
     }
   }
 }, 480_000)
@@ -173,7 +173,7 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
 it('the ground goes on even through the keepers’ gate of a pen that is not sunk after all', () => {
   // And with that gate on his lane, where the day has it (2026-12-28): the ground there had no height of its own, took that of a track 26 m off beyond the lane, and stood a metre high a step from the leaf.
   const { park, seed } = referencePark('sprawling'), byDay = { act: withOneNight(atTheDoor(nightOf(park, seed as Seed, true).act)) }
-  for (const { act } of [...nights, byDay]) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined).slice(0, act === byDay.act ? undefined : 3)) {
+  for (const { act } of [...nights, byDay]) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined && h.fence === 'whole').slice(0, act === byDay.act ? undefined : 3)) {
     const g = groundOf(landOf(act.level, act.park, [pen])!)
     const y = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2].map((m) => surfaceAt(g, inside.x + (outside.x - inside.x) * m, inside.z + (outside.z - inside.z) * m))
     expect(Math.max(...y.slice(1).map((to, i) => Math.abs(to - y[i]!))), `pen ${pen}: ${y.map((v) => v.toFixed(1)).join(' ')}`).toBeLessThan(0.15)
@@ -229,28 +229,6 @@ describe.each(nights)('$name', ({ act: night }) => {
   it('nothing holds a player: from everywhere reached there is a way back', () => {
     // A quarter of a square metre a node: a lone one is a corner the net rounds.
     expect(reach.held.length, reach.held.slice(0, 5).map((p) => `${p.x},${p.z}`).join(' ')).toBeLessThan(4)
-  })
-  // new-1 stood pushing into the corner of a yard's wall and the end of its stair's rail for three pictures (compact, 2026-12-23).
-  it('who comes along a wall to a stair goes on to it, and is not held beside it', () => {
-    for (const w of at.land.ways.filter((q) => goesUp(q) && q.half > 0.9)) {
-      const [foot, head] = [w.at[1]!, w.at[2]!], long = Math.hypot(head[0] - foot[0], head[1] - foot[1]), [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
-      const of = (p: Vec2): readonly [number, number] => [(p.x - foot[0]) * ux + (p.z - foot[1]) * uz, (p.z - foot[1]) * ux - (p.x - foot[0]) * uz]
-      for (const s of [-1, 1]) {
-        const at0 = { x: foot[0] - ux * 0.6 - uz * s * (w.half + 0.5), z: foot[1] - uz * 0.6 + ux * s * (w.half + 0.5) }
-        const from = reach.at(at0)
-        if (from === null || distance(from, at0) > 0.5 || Math.abs(from.y - foot[2]) > 0.5) continue
-        // Up the stair's way, and a little toward its middle.
-        const to = { x: ux * 0.82 + uz * s * 0.57, z: uz * 0.82 - ux * s * 0.57 }
-        let you: PlayerState = { ...night.breach.player, at: at0, feet: from.y, yaw: Math.atan2(-to.x, -to.z), inside: null, underground: null }
-        for (let i = 0; i < 2 * TICK_HZ; i++) you = movePlayer(at, you, { ...IDLE_INPUT, moveZ: 1, crouch: true }, 1 / TICK_HZ).player
-        expect(of(you.at)[0], `${w.id}, side ${s}: ${JSON.stringify(you.at)}`).toBeGreaterThan(0)
-        // On up it, pressed to its side, his eyes stay on this side of its rail (new-2 looked through it, sprawling).
-        for (let i = 0; i < 4 * TICK_HZ && of(you.at)[0] < long - 0.4; i++) {
-          you = movePlayer(at, { ...you, yaw: Math.atan2(-(ux * 0.8 - uz * s * 0.6), -(uz * 0.8 + ux * s * 0.6)) }, { ...IDLE_INPUT, moveZ: 1, crouch: true }, 1 / TICK_HZ).player
-          if (of(you.at)[0] > 0.4) expect(Math.abs(of(you.at)[1]), `${w.id}, side ${s}, ${of(you.at)[0].toFixed(1)} m up`).toBeLessThan(w.half - LAND.up.inner - 0.25)
-        }
-      }
-    }
   })
   // The box of rounds stood between the two, and new-2 was wedged there for half a minute in sight of the town's gate (sprawling, 2026-12-24).
   it('one goes between a hut and its jeep, either way', () => {

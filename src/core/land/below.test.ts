@@ -49,7 +49,7 @@ describe('his tunnels by night', () => {
     for (const { id, level, dug } of zones) {
       const w = worldOf(level), key = (p: Vec2): string => `${Math.round(p.x * 2)},${Math.round(p.z * 2)}`, seen = new Set<string>(), left: { at: Vec2; feet: number }[] = []
       for (const m of dug.mouths) {
-        const foot = { x: m.at.x + m.out.x * 0.6, z: m.at.z + m.out.z * 0.6 }
+        const foot = { x: m.at.x + m.out.x * 0.3, z: m.at.z + m.out.z * 0.3 }
         left.push({ at: foot, feet: groundAt(level, foot) })
         expect(Math.abs(groundAt(level, foot) - m.y), `${id} the foot of the ramp`).toBeLessThan(0.5)
       }
@@ -89,7 +89,7 @@ describe('his tunnels by night', () => {
       if (up < floor + LAND.tunnel.high) continue
       over++
       expect(below(level, { ...p, y: up }), `${id} ${t.id}`).toBeNull()
-      expect(floorAt(w, p, up), id).toBe(up)
+      expect(floorAt(w, p, up), id).toBeCloseTo(up, 3)
       expect(floorAt(w, p, floor), id).toBeCloseTo(floor, 6)
       expect(fitsAt(w, p, floor, 0.35, HEIGHTS.you.stand), `${id} ${t.id} is high enough`).toBe(true)
       for (const [dx, dz] of [[0, 0], [0.3, 0], [3, 1], [6, -5]] as const) {

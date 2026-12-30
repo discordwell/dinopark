@@ -46,7 +46,6 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
   // ---- what lies below, and what leads there and out
   for (const r of level.rooms ?? []) { adds('mast over a hall', r.mast.at, 'it lies below ground'); for (const h of r.hatches) if (h.stall === undefined) adds('hatch', h.at, 'it lies below ground') }
   for (const p of land?.pits ?? []) if (p.pen === undefined) adds(p.id.startsWith('court:') ? 'court before a gate' : 'pit', scale(add(p.box.min, p.box.max), 0.5), p.id.startsWith('heart:') ? 'the land has it' : 'it lies below ground')
-  for (const w of land?.ways ?? []) if (w.kind === 'steps') adds('steps', { x: w.at[0]![0], z: w.at[0]![1] }, 'it lies below ground')
   for (const s of land?.outs ?? []) adds('lamp by a way out', s.post, 'the story needs it')
   for (const s of level.way?.signs ?? []) adds('sign', s.at, 'the story needs it')
   for (const s of level.stiles ?? []) adds('stile', s.at, 'the story needs it')

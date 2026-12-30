@@ -3,8 +3,6 @@
  * step of the change-over, among what the table still owes (table.ts). Wide: `node tools/areas/nightGround.ts --things`.
  */
 import { describe, expect, it } from 'vitest'
-import type { BreachAct } from '../../contract/game.ts'
-import type { LaidBy } from '../../contract/journey.ts'
 import { playIsle } from '../areas/play.ts'
 import type { IslePlayer } from '../areas/players.ts'
 import { areaNight, dayHouses, standsOf, zoneDay } from '../areas/night.ts'
@@ -14,7 +12,6 @@ import { laidByDay } from '../frontback/meadow.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { furnish } from '../testing/furnishedIsle.ts'
-import { firstWith } from '../testing/isleWith.ts'
 import { changesOf } from './changes.ts'
 import { differencesOf, unnamed } from './compare.ts'
 import { handedOver } from './handOver.ts'
@@ -67,25 +64,6 @@ describe('every square of his ways lies there by night, whoever built it and wit
   }, 240_000)
 })
 
-/**
- * The squares of his ways that no line went by were paved last of all (305, land/place/paths.ts `layRest`), and what had been chosen for the night without them kept its place: where one hides, what lies about, who is there and where the
- * hunters stop. Asked of legs begun before, of which 2 lacks them and 3 has them; today his lanes alone still have such squares. (Till 2026-12-30 areas/matches.test.ts.)
- */
-it('nothing of what was chosen for a night is another for the squares that were paved last', () => {
-  const chosen = ({ level, breach }: BreachAct): object => ({ stands: level.land!.stands, things: level.land!.things, loose: level.loose, who: breach.actors.map((a) => [a.kind, a.at]), rounds: level.prowl!.rounds.map((r) => [r.pack, r.habit, r.metres, [r.home, ...r.ring, ...r.places.map((p) => p.at)].map((p) => [p.x, p.z])]) })
-  firstWith(31, (seed) => {
-    const zoo = landingZoo(seed), isle = playIsle(seed, { ...zoo, cashM: zoo.cashM * 0.8 }, 'hasty', 22, { desk: 'good' }).isle, j = startJourney(isle)
-    let paved = 0
-    for (const [n, area] of j.areas.entries()) {
-      const leg = (laidBy: LaidBy): BreachAct => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area, laidBy } }), third = leg(3)
-      if (third.level.land!.ways.every((w) => w.rest !== true)) continue
-      paved++
-      expect(chosen(third), area).toEqual(chosen(leg(2)))
-    }
-    return paved > 0 ? paved : null
-  })
-}, 600_000)
-
 describe('what is not said of a night', () => {
   const isle = furnish(played(7, 'breeder', 1)), j = startJourney(isle), id = j.areas[1]!, act = layLeg(isle, { ...j, seen: j.areas.slice(0, 2), done: [j.areas[0]!], leg: { kind: 'area', area: id } }), { zone } = areaNight(isle, id)!
   const { level } = act, land = level.land!, own = level.own!, kinds = (more: Partial<typeof level>): string[] => [...new Set(unnamed(zone, { ...act, level: { ...level, ...more } }).map((d) => `${zone.things.get(d.of)!.kind.replace(/\..*/, '')} ${d.how}`))]
@@ -94,12 +72,30 @@ describe('what is not said of a night', () => {
     expect(kinds({ own: { ...own, pieces: own.pieces.map((p, i) => (i === 0 ? { ...p, x: p.x + 4 } : p)) } })).toEqual(['garden moved'])
     expect(kinds({ own: { ...own, pieces: own.pieces.slice(1) } })).toEqual(['garden missing'])
     expect(kinds({ own: { ...own, lines: [] } })).toEqual(['line missing'])
-    expect(kinds({ animals: level.animals.slice(1) })).toEqual(['pen missing'])
+    const gone = level.animals[0]!.pen
+    expect(kinds({ animals: level.animals.slice(1), rooms: level.rooms!.map((r) => ({ ...r, hatches: r.hatches.filter((h) => h.pen !== gone) })) }).filter((k) => k !== 'keepersDoor missing')).toEqual(['pen missing'])
     // A tree may give way to a stair, and a whole wood may not.
     expect(kinds({ land: { ...land, stands: land.stands.filter((s) => !s.id.startsWith('grown:') && !s.id.startsWith('tree:day:')) } }).sort()).toEqual(['clump missing', 'tree missing'].filter((k) => [...zone.things.values()].filter((t) => t.kind === k.split(' ')[0] && (t.is as { built?: string }).built === undefined).length > (k.startsWith('tree') ? 4 : 0)))
     expect(kinds({ land: { ...land, lamps: [] } })).toEqual(['lamp missing'])
   })
 })
+
+// Till 2026-12-30 every tunnel lay there as a back area on the ground.
+it('his tunnels lie there by night, each square under its own and going on where it goes on, and one that does not is named', () => {
+  const isle = playIsle(5, landingZoo(5), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle)
+  let squares = 0
+  for (const [n, id] of j.areas.entries()) {
+    const act = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } }), { zone } = areaNight(isle, id)!, staff = (a: typeof act): string[] => differencesOf(zone, a).filter((d) => d.of.startsWith('staff:')).map((d) => `${d.of} ${d.how} ${d.part ?? ''}`)
+    expect(staff(act), id).toEqual([])
+    const mine = [...zone.things.values()].filter((t) => t.kind === 'staff' && t.is.way === 'tunnel')
+    squares += mine.length
+    if (mine.length === 0) continue
+    const { below, ...land } = act.level.land!, one = below!.tunnels[0]!.cell
+    expect(staff({ ...act, level: { ...act.level, land } }), id).toHaveLength(mine.length)
+    expect(staff({ ...act, level: { ...act.level, land: { ...land, below: { ...below!, tunnels: below!.tunnels.filter((t) => t.cell !== one) } } } }), id).toEqual([`staff:${one}.below missing `])
+  }
+  expect(squares).toBeGreaterThan(60)
+}, 600_000)
 
 it('says what it could not read, and hands over the rest', () => {
   const area = played(2, 'squares', 1).areas[0]!, day = zoneDay(area), broken: Day = { ...day, laid: null as never }

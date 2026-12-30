@@ -66,7 +66,7 @@ function overGround(land: Ground | null, a: Spot, b: Spot, flat: number): number
     // In a tunnel nothing of the ground is in the way; into one and out of it a look goes by its ends, and not through its ceiling.
     if (land.land.below !== undefined) {
       const here = tunnelAt(land.land.below, x, z, y), left = here === null && within ? tunnelAt(land.land.below, x, z, was) : null
-      if ((here !== null && !within && was >= here.roof) || (left !== null && y >= left.roof)) return t
+      if ((here !== null && !within && was >= here.roof) || (left !== null && y >= left.roof)) return (k - 0.5) / n
       within = here !== null
       if (within) { was = y; continue }
     }

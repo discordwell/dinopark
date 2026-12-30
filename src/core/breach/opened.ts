@@ -43,10 +43,8 @@ export interface Opened {
   readonly raised: ReadonlySet<PenId>
   /** By its pen, each place where its keepers' gate hung and was barred. The night is laid again from its rooms, with the gate elsewhere. */
   readonly struck: ReadonlyMap<PenId, readonly Vec2[]>
-  /** Squares of his keepers' lanes that are not sunk after all: what stands on them held him down there. The land is dug again round those. */
-  readonly levelled: ReadonlySet<number>
 }
-export const NOTHING_OPENED: Opened = { land: new Set(), gone: new Set(), solids: new Set(), own: new Set(), ramps: [], fills: [], raised: new Set(), struck: new Map(), levelled: new Set() }
+export const NOTHING_OPENED: Opened = { land: new Set(), gone: new Set(), solids: new Set(), own: new Set(), ramps: [], fills: [], raised: new Set(), struck: new Map() }
 
 /** In half metres walked: what each costs beside going round. */
 const PRICE = { stand: 8, mark: 60, lamp: 12, own: 14, scenery: 16, body: 30, fence: 50, wall: 40 } as const
@@ -125,7 +123,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
       return f === null ? null : PRICE.wall
     },
   }
-  const more = { land: new Set(had.land), gone: new Set(had.gone), solids: new Set(had.solids), own: new Set(had.own), ramps: [...had.ramps], fills: [...had.fills], raised: new Set(had.raised), struck: had.struck, levelled: had.levelled }
+  const more = { land: new Set(had.land), gone: new Set(had.gone), solids: new Set(had.solids), own: new Set(had.own), ramps: [...had.ramps], fills: [...had.fills], raised: new Set(had.raised), struck: had.struck }
   const leaveOut = (c: Collider): void => {
     const [kind] = c.id.split(':')
     if (kind === 'land') more.land.add(landId(c))
@@ -147,18 +145,15 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
   }
   const size = (o: Opened): number => o.land.size + o.gone.size + o.solids.size + o.own.size + o.ramps.length + o.fills.length + o.raised.size
   if (size(more) > size(had)) return more
-  // Nothing helps: the lane he is held in is level there, as it is by day. Before the pens are asked: held ground by a pen's gate is the lane's fault as often as the pen's.
-  const squares = lanesShut(level, net, held).filter((c) => !had.levelled.has(c))
-  if (squares.length > 0) return { ...NOTHING_OPENED, raised: had.raised, struck: had.struck, levelled: new Set([...had.levelled, ...squares]) }
-  // Or the pen it is about comes up out of the ground, and its keepers' gate opens on the level.
+  // Nothing helps: the pen it is about comes up out of the ground, and its keepers' gate opens on the level.
   for (const pen of pensShut(level, net, lost, held)) more.raised.add(pen)
-  if (more.raised.size > had.raised.size) return { ...NOTHING_OPENED, raised: more.raised, struck: had.struck, levelled: had.levelled }
+  if (more.raised.size > had.raised.size) return { ...NOTHING_OPENED, raised: more.raised, struck: had.struck }
   // A slot no wider than he is, which nothing opens: something stands in it.
   if (land !== undefined) for (const { nodes } of held) if (nodes.length <= SLOT.nodes && nodes.every((n) => n < net.cols * net.rows)) more.fills.push(filled(level, nodes.map((n) => nodeCentre(net, n)), more.fills.length))
   if (size(more) > size(had)) return more
   // Nor is it the pen's ground: what bars its gate stands there for good.
   const barred = gatesBarred(level, net, lost, held).filter((h) => !had.struck.get(h.pen)?.some((p) => distance(p, h.gate.at) < 0.1))
-  return barred.length === 0 ? null : { ...NOTHING_OPENED, raised: had.raised, levelled: had.levelled, struck: new Map([...had.struck, ...barred.map((h) => [h.pen, [...(had.struck.get(h.pen) ?? []), h.gate.at]] as const)]) }
+  return barred.length === 0 ? null : { ...NOTHING_OPENED, raised: had.raised, struck: new Map([...had.struck, ...barred.map((h) => [h.pen, [...(had.struck.get(h.pen) ?? []), h.gate.at]] as const)]) }
 }
 
 /** How far from a keepers' gate held ground is still its court. */
@@ -176,15 +171,6 @@ const shutOf = (of: readonly ZoneHatch[], net: Net, lost: readonly Goal[], held:
 /** The pens so shut whose keepers' gate may hang elsewhere: that of a house's own, or one laid by hand, may not. */
 const gatesBarred = (level: BreachLevel, net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): ZoneHatch[] =>
   [...new Set(shutOf((level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.stall === undefined && h.fence === 'whole' && level.houses?.gates[h.pen] === undefined), net, lost, held))]
-
-/**
- * The squares of his sunk lanes that one gets down into and not up out of. A lane has its ends and its steps, laid as it is dug; what is stood on it after that knows nothing of them: a deck by a pen, whose square is
- * his walk's and a lane's both, stood on the lane's floor with its stair and its board across it, and the walk's bridge along the lane lay over the end where it comes up (the landing of island 18, 2026-12-28).
- */
-function lanesShut(level: BreachLevel, net: Net, held: readonly HeldNodes[]): number[] {
-  const on = (p: Vec2): number[] => { const c = cellOfWorld(p, level.cellWorldMetres); return c === null ? [] : [c] }, lanes = new Set((level.land?.ways ?? []).filter((w) => w.kind === 'road').flatMap((w) => w.at.flatMap(([x, z]) => on({ x, z }))))
-  return [...new Set(held.filter((h) => h.pen === undefined && h.nodes.length > SLOT.nodes).flatMap(({ nodes }) => nodes.map((n) => nodeCentre(net, n)).filter((p) => p.y < -LAND.stepUp).flatMap(on)))].filter((c) => lanes.has(c))
-}
 
 /** Ground this small is a slot; how far what stands in one goes past it, how high it comes over the wall, and its least height, where no wall is near. */
 const SLOT = { nodes: 8, past: 0.4, over: 0.25, least: 1.3 } as const

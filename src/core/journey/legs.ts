@@ -61,7 +61,7 @@ import { yardIn } from './yard.ts'
  */
 function printed(isle: Cuttable, j: Journey): Journey {
   const high = j.areas.filter((a) => WAY_OF[kindOf(a)] === 'cable')
-  if (high.length !== 1 || (j.leg.kind === 'area' && j.leg.laidBy === 2)) return j
+  if (high.length !== 1) return j
   const cut = cutArea(isle, high[0]!), there: Journey = { ...j, seen: [j.areas[0]!, high[0]!], leg: { kind: 'area', area: high[0]! } }
   return cut === null || cableUnder(cut.act, layingOf(isle, there)) ? j : { ...j, noCable: true }
 }
@@ -93,7 +93,7 @@ function roomTill(isle: Pick<Cuttable, 'areas' | 'seed'>, seen: Journey['seen'])
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
   const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
   const room = j.small === true ? roomTill(isle, j.seen) : undefined
-  return { halls: 1, area, hall, ...(j.leg.kind === 'area' && j.leg.laidBy !== undefined ? { laidBy: j.leg.laidBy } : {}), ...room, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && room === undefined ? { lift: liftLook(isle, area) } : {}) }
+  return { halls: 1, area, hall, ...room, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && room === undefined ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
