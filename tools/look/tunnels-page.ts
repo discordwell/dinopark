@@ -2,6 +2,7 @@
 //   node tools/look/tunnels-page.ts OUT [names, by commas] [--zoo='seed=45&played=careful&days=9'] [--at=X,Z] [--near=3] [--isle='seed=1&days=16'] [--cost] [--card]
 // DIST=folder: a built page; without it dist/. tools/look/tunnel-places.ts finds zoos where one lies in the open.
 //   day; walk (a guests' walk laid over the tunnel, which lies there from then on); on; hand (a pen in the hand, its keepers as is usual there, and hand-t: the other way); evening; evening-on; whole, whole-on; isle, isle-on, isle-whole (a zone of the island, and all of it)
+//   fresh: from a new zoo to its first pen with a tunnel, by mouse
 //   --cost   what a frame of each view costs: calls, triangles, and milliseconds until the graphics card has done with it, the least and the median of 60. --card: on this machine's own card, else in software
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -172,6 +173,40 @@ if (['day', 'walk', 'on', 'hand', 'evening', 'evening-on', 'whole', 'whole-on'].
     if (wants('whole')) await shot(page, 'whole')
     if (wants('whole-on')) { await show(true); await shot(page, 'whole-on') }
   }
+  await page.close()
+}
+if (names.includes('fresh')) {
+  // From a new zoo to the first pen with a tunnel, by mouse and keys as anybody plays it: what stands on the bar and in the hand on the way there.
+  const page = await opened(`day=run&headless=1&escape=none&seed=${new URLSearchParams(zoo).get('seed') ?? 45}`)
+  await page.waitForFunction(() => (window as Win).__run !== undefined)
+  const step = (n = 8): Promise<void> => page.evaluate((k) => { for (let i = 0; i < k; i++) (window as Win).__run!.step(0.1) }, n)
+  const now = async (): Promise<{ park: FbPark; tick: number; guests: number }> => { const r = JSON.parse(await page.evaluate((f) => { const q = new Function(`return ${f}`)() as (k: string, v: unknown) => unknown, run = (window as Win).__run!.run(); return JSON.stringify({ park: run.park, tick: run.tick, guests: (run as unknown as { today?: { guests?: number } }).today?.guests ?? 0 }, q) }, plain.toString()), revived) as { park: FbPark; tick: number; guests: number }; return r }
+  const sign = (): Promise<string> => page.evaluate(() => { const b = document.querySelector<HTMLElement>('[data-sign="tunnels"]'); return !b || b.hidden ? 'no switch' : b.getAttribute('aria-pressed') === 'true' ? 'switch on' : 'switch off' })
+  await step(10)
+  console.log(`a new zoo: ${await sign()}`)
+  let done = false
+  for (let turn = 0; turn < 60 && !done; turn++) {
+    const { park, tick } = await now(), tile = page.locator('[data-action="hold"][data-id*="gallimimus"]').first()
+    const spots = roomNear({ ...park, cashM: 500 }, 290, 290, 400).filter((r) => r.name === 'gallimimus').sort((a, b) => Math.hypot(xOf(a.centre) - 12, yOf(a.centre) - 12) - Math.hypot(xOf(b.centre) - 12, yOf(b.centre) - 12)), spot = spots.find((r) => r.dug > 0) ?? spots[0]
+    if (park.cashM < 13 || !spot) { await page.evaluate((m) => (window as Win).__run!.skip(m), Math.round(MONTH_TICKS / 4)); await step(4); continue }
+    if (!(await tile.isVisible().catch(() => false))) { await page.locator('[data-b="sign:animals"]').first().evaluate((b) => (b as HTMLElement).click()); await step(3) }
+    await tile.evaluate((b) => (b as HTMLElement).click())
+    await step(3)
+    const at = await page.evaluate((c) => (window as Win).__run!.screenAt(c), spot.centre)
+    if (!at) { console.log('the place is not on the page'); break }
+    await page.mouse.move(at.x - 30, at.y); await page.mouse.move(at.x, at.y); await step(6)
+    const plates = await page.evaluate(() => document.querySelectorAll('[data-v="back"],[data-v="allRound"],[data-v="tunnel"]').length)
+    if (plates && (await page.evaluate(() => document.querySelector('[data-v="back"].on') !== null))) { await page.keyboard.press('KeyT'); await step(6) }
+    if (plates) await shot(page, 'fresh-hand')
+    await page.mouse.click(at.x, at.y)
+    await step(6)
+    await page.keyboard.press('Escape')
+    await step(6)
+    const then = (await now()).park, pen = then.pens.at(-1)
+    console.log(`month ${(tick / MONTH_TICKS).toFixed(1)}: ${then.pens.length} pens, the last ${pen?.tunnel ? 'with a tunnel' : 'without one'}; plates ${plates}; ${await sign()}`)
+    if (pen?.tunnel) { done = true; await shot(page, 'fresh-stands'); await page.keyboard.press('KeyV'); await step(6); console.log(await sign()); await shot(page, 'fresh-on'); await page.keyboard.press('KeyV'); await step(6); console.log(await sign()) }
+  }
+  if (!done) console.log('no pen with a tunnel came of it')
   await page.close()
 }
 if (['isle', 'isle-on', 'isle-whole'].some(wants)) {
