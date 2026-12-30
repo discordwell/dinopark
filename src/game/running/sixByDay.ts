@@ -21,6 +21,8 @@ import { yardOf } from '../../core/running/carers.ts'
 import type { Run } from '../../core/running/state.ts'
 import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
+import { gateCell } from '../builder/backGate.ts'
+import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
 /** Shares of a month: when two of them sit on the bench; when the tin goes to Abara, and till when it stands there; when the two carry the bucket; and when Lindqvist's daughter is there. A round takes a keeper a good part of it, and so does a walk to somebody else. */
@@ -88,7 +90,9 @@ export function placeBy(site: FbPark, pen: FbPen): Place {
   const kept = placesIn.get(site) ?? new Map<number, Place>(), had = kept.get(pen.id)
   placesIn.set(site, kept)
   if (had) return had
-  const ends = penEnds(pen), c = cellMid(ends.back >= 0 ? ends.back : ends.front), half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
+  // Served from below, it is before the door inside the fence.
+  if (fromBelow(pen)) { const at: Place = { ...doorstep(pen), facing: TO_VIEW }; kept.set(pen.id, at); return at }
+  const ends = penEnds(pen), c = cellMid(ends.back >= 0 ? gateCell(site, pen) : ends.front), half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
   // The pen's edge is straight ahead: north, east, south or west.
   const dx = mid.x - c.x, dz = mid.z - c.z, to = Math.abs(dx) - half > Math.abs(dz) - half ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) }
   const at = (p: (typeof TRIED)[number]): At => ({ x: c.x + to.x * p.toward + to.z * p.along, z: c.z + to.z * p.toward + to.x * p.along })
@@ -256,6 +260,7 @@ export function createSixByDay(): SixByDay {
       }
       for (const [who, m] of men) {
         const scene = scenes.get(who), there = scene !== undefined && !m.moves && !m.lane && !m.halts
+        if (!seenThere(g.site, m.x, m.z)) { out.push(...belowViews(g.site, `six:${who}`, m, { variant: KEEPER_SIX + who, clip: m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3 }, size)); continue }
         const aside = there ? (scene.bench ?? 0) * size : 0, at: Place ={ x: m.x + Math.cos(m.facing) * aside, z: m.z - Math.sin(m.facing) * aside, facing: m.facing }
         out.push({
           key: `six:${who}`, asset: 'person.keeper', variant: KEEPER_SIX + who, at: { x: at.x, y: 0.12, z: at.z }, facing: at.facing,
@@ -281,6 +286,7 @@ export function createSixByDay(): SixByDay {
     at(p, page) {
       let best: number | null = null, near = PICK
       for (const [who, m] of men) {
+        if (ground && !seenThere(ground.site, m.x, m.z)) continue
         const foot = page(m.x, m.z, 0), head = page(m.x, m.z, tall)
         if (!foot || !head) continue
         const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)

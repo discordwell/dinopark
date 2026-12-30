@@ -4,8 +4,10 @@
  */
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { stepsWithFood } from '../frontback/facing.ts'
-import { N, isLane, isPath, penEnds, type FbPark } from '../frontback/park.ts'
-import { hasKeepers, keeperSteps, type PenReading } from '../frontback/rules.ts'
+import { N, doorOf, isPath, type FbPark } from '../frontback/park.ts'
+import { fedFrom, hasKeepers, stepsTo, type PenReading } from '../frontback/rules.ts'
+import { waysOffered } from '../frontback/staffWay.ts'
+import { stepsDug } from '../frontback/ways.ts'
 import type { HandFrame } from './fbView.ts'
 import { HAND_SAYS } from './runWords.ts'
 
@@ -14,7 +16,7 @@ const CARRIED = { grazer: Math.max(...Object.values(FB_SPECIES).map((s) => s.rea
 /** Of those nobody feeds the one it is least too far from: squares of lane from this yard to its pen, -1 with none, and how many its feed is carried. */
 export interface Misses { readonly name: string; readonly steps: number; readonly reach: number }
 export interface YardReach {
-  /** Squares where the back of a pen would be near enough with it, and is not without it: for whatever lives there; and for a grazer alone. */
+  /** Squares up to which a pen's food would be carried with it, over the ground or below, and is not without it: for whatever lives there; and for a grazer alone. */
   readonly all: readonly number[]
   readonly grazers: readonly number[]
   /** Null: nobody is hungry. */
@@ -26,16 +28,15 @@ const NOTHING: YardReach = { all: [], grazers: [], misses: null }
 export function yardReach(before: FbPark, after: FbPark, yard: number, pens: readonly Pick<PenReading, 'pen' | 'kept'>[]): YardReach {
   const house = after.buildings.find((b) => b.id === yard)
   if (!house) return NOTHING
-  const had = stepsWithFood(before), has = stepsWithFood(after), all: number[] = [], grazers: number[] = []
-  const within = (steps: Int16Array, c: number, reach: number): boolean => steps[c]! >= 0 && steps[c]! <= reach
-  // A walk is gone under, and no pen has its back there.
+  const steps = (on: FbPark): readonly Int16Array[] => waysOffered().map((way) => (way === 'back' ? stepsWithFood(on) : stepsDug(on))), had = steps(before), has = steps(after), all: number[] = [], grazers: number[] = []
+  const within = (by: readonly Int16Array[], c: number, reach: number): boolean => by.some((s) => s[c]! >= 0 && s[c]! <= reach)
   for (let c = 0; c < N; c++) if (!isPath(after.kind[c]!)) {
     if (within(has, c, CARRIED.hunter) && !within(had, c, CARRIED.hunter)) all.push(c)
     else if (within(has, c, CARRIED.grazer) && !within(had, c, CARRIED.grazer)) grazers.push(c)
   }
   // From this one alone: the others were too far already.
-  const from = keeperSteps({ kind: after.kind, buildings: [house] }), short = (m: Misses): number => (m.steps < 0 ? Infinity : m.steps - m.reach)
-  const hungry = pens.filter((p) => !p.kept).map(({ pen }): Misses => { const { back } = penEnds(pen); return { name: pen.name, steps: back < 0 || !isLane(after.kind[back]!) ? -1 : from[back]!, reach: FB_SPECIES[pen.species].reach } })
+  const from = fedFrom(after, [doorOf(house)]), short = (m: Misses): number => (m.steps < 0 ? Infinity : m.steps - m.reach)
+  const hungry = pens.filter((p) => !p.kept).map(({ pen }): Misses => ({ name: pen.name, steps: stepsTo(from, pen), reach: FB_SPECIES[pen.species].reach }))
   return { all, grazers, misses: hungry.length ? hungry.reduce((a, b) => (short(b) < short(a) ? b : a)) : null }
 }
 /** In words, for one that feeds nobody new. */

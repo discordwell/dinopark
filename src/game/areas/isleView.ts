@@ -30,6 +30,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
 import { buildingsOf, penById } from '../../core/frontback/park.ts'
+import { costsOn } from '../../core/areas/servedOn.ts'
+import { roundOffer, type RoundOffer } from '../../core/view/wayPlates.ts'
 import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
@@ -192,6 +194,15 @@ export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | nul
     ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
   }
 }
+const rounds = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof costsOn>>>()
+/** The walk all the way round a pen, as its window offers it, by what it does to the guests of the island. */
+function roundOn(isle: Isle, area: HeartId, pen: number): RoundOffer | null {
+  let of = rounds.get(isle.areas)
+  if (!of) rounds.set(isle.areas, (of = new Map()))
+  const key = `${area}:${pen}`
+  if (!of.has(key)) of.set(key, costsOn(isle, area, { do: 'site', area, action: { type: 'round', id: pen } }, pen))
+  return roundOffer(of.get(key)!, isle.cashM)
+}
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
 export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null): AnimalView | null {
   const run = walkOf(r, area), at = areaOf(r.isle, area)
@@ -216,6 +227,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
       ...(row?.own === 'drawn' ? [{ good: true, text: ANIMAL_NOTE.drawn }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []),
     ],
+    round: roundOn(r.isle, area, own.id),
     crateM: MOVE_IN.crateM, sellM: penSellsM(site, own),...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),
   }
 }

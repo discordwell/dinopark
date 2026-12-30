@@ -117,6 +117,7 @@ function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): Abou
   const young = area.brood?.young.length ?? 0, yardCells = yard ? yard.yard : pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells), saddled = area.site.pens.filter((p) => RIDE.saddles[p.species]).length
   out = {
     kept: new Set([...(area.ride ?? []), ...gateCells(area)]),
+    undug: new Set([...area.site.terrain.flatMap((t, c) => (t === 'water' || t === 'ridge' ? [c] : [])), ...pieces.filter((p) => p.what === 'gorge').flatMap(pieceCells)]),
     high: new Map([
       ...pieces.flatMap((p) => { const m = DRAWN_M[p.what]; return m && p.highM < TALL ? pieceCells(p).map((c) => [c, m] as const) : [] }),
       ...(area.id === 'landing' ? [] : squareCells(cellOf(heartOf(area).halt.x, heartOf(area).halt.y), 2) ?? []).map((c) => [c, DRAWN_M.halt] as const),

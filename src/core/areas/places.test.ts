@@ -59,9 +59,8 @@ it('has a best place for a nursery only where two would breed by it, and else no
 
 /** day-6 (D350): a raptor in the hand refused at twenty places with four words each, "On the keepers' lane", a quarter of an hour. */
 it('refused where he wants it, it has the nearest place to there at which it would be fed, and none nearer would do', () => {
-  const { isle } = playIsle(3, landingZoo(3), 'sensible', 12, { breeds: 'goal' }), rich = { ...isle, cashM: 1e6 }
   let found = 0
-  for (const { id, site } of isle.areas) for (const species of ['velociraptor', 'triceratops'] as const) {
+  for (const seed of [3, 5]) { const { isle } = playIsle(seed, landingZoo(seed), 'sensible', 12, { breeds: 'goal' }), rich = { ...isle, cashM: 1e6 }; for (const { id, site } of isle.areas) for (const species of ['velociraptor', 'triceratops'] as const) {
     // In the middle of a lane.
     const lanes = [...site.kind.keys()].filter((c) => site.kind[c] === KIND.lane), cell = lanes[lanes.length >> 1]
     if (cell === undefined) continue
@@ -72,9 +71,9 @@ it('refused where he wants it, it has the nearest place to there at which it wou
     found++
     expect(near.way.fed, `${species} at ${id}`).toBe(1)
     expect(far(near.corner), `${species} at ${id}`).toBeCloseTo(Math.min(...does_), 6)
-  }
+  } }
   expect(found).toBeGreaterThan(2)
-}, 120_000)
+}, 240_000)
 
 describe('a pen that stands empty', () => {
   // Played by hand: a raptor moved into the pen of a runner that had got away, and went hungry there: its food is carried less far.

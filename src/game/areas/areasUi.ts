@@ -58,6 +58,8 @@ import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
+import { platesHtml } from '../bar/wayPlates.ts'
+import type { WayPlate } from '../../core/view/wayPlates.ts'
 import { boxOf, windowPlace } from '../bar/window.ts'
 import { ASIDE } from '../bar/style.ts'
 import { clearOf, setApart } from './clearOf.ts'
@@ -151,6 +153,8 @@ export interface UiModel {
   readonly line: { readonly who: Speaker | null; readonly text: string; readonly by?: WishId; /** Somebody else of that heart's than who runs it. */ readonly as?: string; /** A click on it leads somewhere. */ readonly goes?: boolean; /** The button beside it. */ readonly act?: { readonly says: string; readonly no?: string } } | null
   /** Under what is in hand: its best place here, or the one thing that would make one (areasWords.ts ROOM_SAYS); null while that is being looked for. */
   readonly room: RoomSays | null
+  /** How keepers would come to what is in hand (bar/wayPlates.ts). */
+  readonly ways: readonly WayPlate[]
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
   readonly signs: readonly { readonly key: string; readonly text: string; /** Under its name, what came with land just bought (newLand.ts). */ readonly says?: string; readonly gold: boolean; readonly x: number; readonly z: number; /** Metres over the ground, and never over the window's top. */ readonly up?: number; /** What a click on it does. */ readonly act?: string }[]
   /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
@@ -674,7 +678,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       hidden(just, false)
       just.classList.add('held')
       const r = m.room
-      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}${r.poor ? ' poor' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
+      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}${r.poor ? ' poor' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${platesHtml(m.ways, 'data-a', KEY.way)}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
       just.style.top = px(tools.getBoundingClientRect().bottom + 8)
       return
     }

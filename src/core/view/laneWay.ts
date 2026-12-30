@@ -12,7 +12,8 @@ import { thingAt } from './lineView.ts'
 /** `pen` as it would stand on the ground of `park`, where it does not yet, or stands elsewhere; null: nothing does by itself, or no yard is so near. */
 export function acrossLane(park: FbPark, pen: FbPen): string | null {
   const from = penEnds(pen).back, { reach } = FB_SPECIES[pen.species]
-  if (from < 0) return null
+  // Nothing lies across the way of a tunnel.
+  if (from < 0 || pen.tunnel) return null
   // The ground with the pen in hand where it is held, and not where it was.
   const own = new Set(squareCells(pen.corner, sideOf(pen))), kind = Uint8Array.from(park.kind, (k, c) => (own.has(c) ? KIND.pen : park.owner[c] === pen.id && isSolid(k) ? KIND.free : k))
   const goes = enterCosts({ ...park, kind }, 'lane'), steps = keeperSteps(park)

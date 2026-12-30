@@ -115,6 +115,8 @@ export interface AreasScene {
     readonly dark?: number
     /** Boards of the area in view that are not drawn now (bar/boards.ts), in its own metres. */
     readonly quiet?: readonly Hangs[]
+    /** Laid over the zone in view (areaStage.ts). */
+    readonly lit?: readonly EntityView[]
     readonly lamps?: readonly Light_[]
   }): void
   /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page; or a point of its air, a gondola's cabin. */
@@ -414,7 +416,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [], lit = [] }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -470,7 +472,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       }
       fly(flight)
       drive(areas)
-      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: seesIn(active), often: oftenIn(active), thin: thinIn(active) })
+      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, lit, arches: arches?.(active) ?? [], sees: seesIn(active), often: oftenIn(active), thin: thinIn(active) })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)

@@ -7,7 +7,8 @@ import { round, starRow, type Stars } from './signs.ts'
 // World metres. Route centres in walking order, including the join at
 // either end. The routing rule supplies the price and clear ticket seat.
 type Point = { x: number; z: number; y?: number }
-type Route = { cells: readonly Point[]; price: string; ticket?: Point }
+/** `below`: it is a tunnel, shown by its own pieces (staffway/), and here by its price alone. */
+type Route = { cells: readonly Point[]; price: string; ticket?: Point; below?: boolean }
 export type Ways = { path?: Route; lane?: Route }
 export type Placement = { spot: Point; quoteSide?: -1 | 0 | 1 } & (
   | { reason: string }
@@ -152,7 +153,7 @@ function ways(m: Cut, { lane, path }: Ways, unit: number): void {
   for (const r of [lane, path]) {
     if (!r?.cells.length) continue
     const back = r === lane
-    route(m, r.cells, back)
+    if (!r.below) route(m, r.cells, back)
     upright(m)(priceAt(r), () => ticket(m, r.price, back ? clay : paving), unit)
   }
 }
