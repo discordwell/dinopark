@@ -2,6 +2,8 @@ import { tile, type V } from './ink.ts'
 import { FAR_GROUND, LAWN_SHEEN, NIGHT_PRINT as print } from '../../../core/data/look.ts'
 
 export const lampSlots = 16
+/** The bars of a grate as its light has them: one every so many metres from so far before its end on, and half as wide as they stand there. They are 5 cm thick and throw a broader shadow, for in a picture of so few rows the true one is less than a point. */
+const GRATE_BARS = { every: 0.22, first: 1.58, half: 0.048 } as const
 /**
  * What a thing says of itself in the frame's fourth number, which no eye sees, to the last pass (game/horror/dark.ts); 1 else. `shines`: a letter that burns, and by how much more than that it gives way to another, to `gone`.
  * `far`: it stands past the last of what is drawn and is only drawn at its edge; and by how much more than that the air has it already, to `lost`. `lives`: a body. A drop of rain before any of them takes a little of it.
@@ -138,9 +140,44 @@ vec3 air(vec3 dir, float clock) {
 }
 `
 
+/** So many iron grates let light through at once, the nearest. */
+export const GRATES = 2
+/**
+ * What comes down through an iron grate into a keepers' tunnel, and is cut on its way by the bars, by the sides of its shaft and by whatever stands on it: how much of it there is at a place, 0 to 1. Whoever draws such a place asks this one
+ * function: the floor and the walls (illuminate, below), the air between (game/horror/storm.ts) and the rain (game/scene/throughGrates.ts), so that what goes over it goes over all three at once.
+ */
+export const grateGLSL = `
+uniform int grateCount;
+uniform vec4 grateAt[${GRATES}];   // its middle, x and z; half its size
+uniform vec4 grateLie[${GRATES}];  // how high its bars lie, its tunnel's ceiling and its floor; 1: its bars run along x
+uniform vec2 grateOver[${GRATES}]; // 1: something stands over it (grateSeen has it); how much of the sky it still lets by
+uniform vec3 grateTo;              // the way to the light
+uniform vec3 grateInk;             // its colour, as strong as it is
+uniform sampler2D grateSeen;       // what stands over them as the light sees it, one beside the other
+// What stands on it and is in the way, at a place of its bars ('on': -1 to 1 each way).
+float grateShut(int i, vec2 on){ return grateOver[i].x>0. ? texture2D(grateSeen,vec2((float(i)+clamp(.5+.5*on.x,.01,.99))/${GRATES}.,.5+.5*on.y)).r : 0.; }
+float grateBars(int i, vec2 off, float soft){
+  float along=grateLie[i].w>.5 ? off.y : off.x, across=grateLie[i].w>.5 ? off.x : off.y;
+  float half_=grateLie[i].w>.5 ? grateAt[i].z : grateAt[i].w;
+  float bar=abs(fract((along+${(GRATE_BARS.first).toFixed(2)})/${GRATE_BARS.every}+.5)-.5)*${GRATE_BARS.every};
+  float beam=abs(abs(across)-.5*half_);
+  return smoothstep(${GRATE_BARS.half}-soft,${GRATE_BARS.half}+soft,bar)*smoothstep(.045-soft,.045+soft,beam);
+}
+float throughGrate(int i, vec3 p){
+  vec4 lie=grateLie[i];
+  if(p.y>lie.x-.02) return 0.;
+  vec2 lean=grateTo.xz/grateTo.y;
+  vec2 top=p.xz+lean*(lie.x-p.y)-grateAt[i].xy, sill=p.xz+lean*max(0.,lie.y-p.y)-grateAt[i].xy;
+  vec2 in_=grateAt[i].zw-max(abs(top),abs(sill));
+  if(min(in_.x,in_.y)<0.) return 0.;
+  return grateBars(i,top,.012+.012*(lie.x-p.y))*(1.-grateShut(i,top/grateAt[i].zw));
+}
+`
+
 const vec3 = (v: readonly number[]) => 'vec3(' + v.map(x => x.toFixed(4)).join(',') + ')'
 export const lightGLSL = `
 ${fogGLSL}
+${grateGLSL}
 uniform vec4 lamps[${lampSlots}];
 uniform int lampCount, deckCount;
 uniform float deckY;
@@ -242,6 +279,19 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
     if(wet>0. && cone>0. && rr<dp.wet.within*dp.wet.within) {
       vec3 h=normalize(normalize(delta)-eye);
       shine+=col*wet*pow(max(h.y,0.),dp.wet.exponent)*min(3.,abs(power))*dp.wet.strength*cone*min(1.,shape.y*4.);
+    }
+  }
+  for(int i=0;i<grateCount;i++) {
+    // Only what lies under it: the ground over it and the tunnel farther on ask no more than this.
+    vec2 away=abs(world.xz-grateAt[i].xy)-grateAt[i].zw;
+    if(world.y>grateLie[i].x || max(away.x,away.y)>3.) continue;
+    bounce+=grateInk*(throughGrate(i,world)*max(0.,dot(n,grateTo)));
+    // The rain has wetted the floor there, and the opening stands in it.
+    if(n.y>.8 && world.y<grateLie[i].z+.3) {
+      vec3 up=reflect(eye,normalize(n+.035*vec3(sin(world.x*31.+time*5.)+sin(world.z*23.-time*7.),0.,sin(world.z*29.+time*6.)+sin(world.x*19.+time*4.))));
+      vec2 at=world.xz+up.xz*(grateLie[i].x-world.y)/max(.05,up.y)-grateAt[i].xy, in_=grateAt[i].zw-abs(at);
+      float wet_=1.-smoothstep(.0,1.1,max(away.x,away.y));
+      if(min(in_.x,in_.y)>0.) shine+=grateInk*wet_*(.10+.55*pow(1.-clamp(up.y,0.,1.),3.))*grateBars(i,at,.05)*(1.-grateShut(i,at/grateAt[i].zw));
     }
   }
   spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;

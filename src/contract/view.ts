@@ -617,6 +617,20 @@ export interface Breathing {
   readonly clock: number
 }
 
+/** An iron grate over a keepers' tunnel (LandGrate) as he has it near him. */
+export interface GrateView {
+  readonly at: Vec2
+  readonly northSouth: boolean
+  /** How high its bars lie, the ceiling its shaft comes out of, and the floor under it. */
+  readonly top: number
+  readonly roof: number
+  readonly floor: number
+  /** How much of it is shut by what stands on it, 0 to 1. */
+  readonly shut: number
+  /** It rains through it. */
+  readonly rain: boolean
+}
+
 export interface FirstPersonView {
   readonly camera: CameraView
   /** R224: absent while your breath is easy. */
@@ -645,6 +659,8 @@ export interface FirstPersonView {
   readonly roofed?: true
   /** You are in one of the keepers' tunnels (R465): under a closed ceiling, where its own lamps are all the light there is beside yours. Absent: not. */
   readonly covered?: true
+  /** The iron grates near him, the nearest first: where a tunnel and the open lie on either side of the same bars. Absent: none. */
+  readonly grates?: readonly GrateView[]
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
   /** R402: how bright lightning stands over the land now, 0 to 1: the ground lies in its light as far as `over` goes, and whoever walks on it is dark against that. Absent: none does. */

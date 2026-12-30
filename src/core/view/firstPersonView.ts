@@ -6,7 +6,7 @@
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
  */
 import { halfOfGrate } from '../land/place/below.ts'
-import { inTunnel, tunnelLamps } from './staffTunnelView.ts'
+import { gratesNear, inTunnel, tunnelLamps, type Lies } from './staffTunnelView.ts'
 import { HEART_PIECES } from '../data/heartPieces.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { coatOf as coatText, coatParts } from '../data/coatMix.ts'
@@ -1018,6 +1018,9 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
 }
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
+
+/** The animals of the frame as what they cover of the ground: a box's breadth and length are the widest of them, and their middle is rounder. */
+const bodiesOf = (entities: readonly EntityView[]): Lies[] => entities.flatMap((e) => { if (!e.asset.startsWith('animal.')) return []; const [wide, , long] = assetSpec(e.asset).size; return [{ at: e.at, facing: e.facing, half: [wide * e.scale * 0.5, long * e.scale * 0.42] }] })
 
 /** R50: an animal of a gentle species (the diplodocus). */
 const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
@@ -2460,6 +2463,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     ...(inTunnel(level, b) ? { covered: true as const } : {}),
+    ...((grates) => (grates.length === 0 ? {} : { grates }))(gratesNear(level, b, bodiesOf(entities), act.visit !== 'calm')),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
     moments: [...truceMoments(b), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],

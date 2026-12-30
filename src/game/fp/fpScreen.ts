@@ -4,6 +4,7 @@
  * Entities whose asset pivot is `eye` (the hands, the rifle) hang on the camera; everything else is
  * in the world. The app renders the stage after each draw.
  */
+import { createThroughGrates } from '../scene/throughGrates.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
@@ -177,6 +178,8 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)
+  // What comes down through the iron grates of his tunnels.
+  const throughGrates = night && scenery.land?.below?.grates.length ? createThroughGrates(root) : null
   const actors = createActors(scenery.animals, horror, relief === undefined ? undefined : (x, z) => surfaceAt(relief, x, z))
   // A member drawn for a hit he lived stays put, and is not taken away while you look at him (figures.ts, round six).
   const figures = createFigures()
@@ -493,11 +496,13 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,
           covered,
+          ...(view.grates === undefined ? {} : { grates: view.grates }),
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: shotLight,
           ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
         })
         horror?.frame(at)
+        throughGrates?.frame(renderer, view.grates ?? [], [movingGroup, ...(root.getObjectByName('horror') ? [root.getObjectByName('horror')!] : [])])
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
         // A look tool may draw the frame without the jobs' lights, to find them by difference (tools/look/job-light-frames.ts); play never sets it.
@@ -560,6 +565,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         })
       }
       horror?.dispose()
+      throughGrates?.dispose()
       moving.dispose()
       manFlash.dispose()
       held.dispose()

@@ -13,6 +13,7 @@
  * - What a round does (pose.ts, hide.ts, blood.ts), and where one goes that meets no body (strikes.ts); what eyes give back of your light (eyes.ts).
  */
 import * as T from 'three'
+import { OVER_GRATES } from '../scene/throughGrates.ts'
 import { animalGaze, coatInk, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -154,6 +155,7 @@ export const makeHorror: MakeHorror = (stage) => {
 
   /** Drawn by itself, wherever the frame says. */
   const put = (o: T.Object3D): void => {
+    o.traverse(overGrates)
     o.matrixAutoUpdate = false
     o.frustumCulled = false
     o.visible = false
@@ -243,6 +245,8 @@ export const makeHorror: MakeHorror = (stage) => {
     if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = stock
   }
   const [dress, clothe, bleed] = [dressed(press.stock), dressed(cloth), dressed(spilt)]
+  /** It stands in the light that falls through a grate (scene/throughGrates.ts). */
+  const overGrates = (o: T.Object3D): void => o.layers.enable(OVER_GRATES)
 
   /** It gives on the side a round has met it from. */
   const jolted = (e: EntityView, instance: AssetInstance): void => {
@@ -336,6 +340,7 @@ export const makeHorror: MakeHorror = (stage) => {
           if (e.over?.foot) footDown(instance, e.over.foot)
         }
         r.traverseVisible(dress)
+        r.traverseVisible(overGrates)
         const line = lines.get(e.key)
         if (line) {
           lines.delete(e.key)
@@ -348,7 +353,10 @@ export const makeHorror: MakeHorror = (stage) => {
       if (seen && metres < (thrown !== null ? 150 : view?.moon ? 40 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown !== null ? { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown, wide: BOLT.wide } : view?.moon ? { half: (assetSpec(e.asset).size[1] * e.scale * MOON.high.along) / MOON.high.up / 2, way: view.moon.yaw, wide: 0.3 } : undefined)
       trail(e, r, hip, seen)
     },
-    person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),
+    person: (e, instance) => {
+      instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe)
+      instance.root.traverseVisible(overGrates)
+    },
     struck: () => true,
     gazes: () => [],
     lamps: weather.lamps,

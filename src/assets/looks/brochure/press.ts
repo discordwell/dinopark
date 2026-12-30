@@ -5,7 +5,7 @@ import { signFragment, signVertex } from './wayout.ts'
 import { smearGLSL } from './hurt.ts'
 import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
-import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS } from './illumination.ts'
+import { adjust, GRATES, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS } from './illumination.ts'
 import { FAR_FRONT as front, FAR_GROUND, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
@@ -108,6 +108,14 @@ function printShop(night: boolean) {
     deckY: { value: 0 },
     arcOn: { value: 0 },
     lamps: { value: lamps },
+    // What comes down through the iron grates (illumination.ts grateGLSL; game/scene/throughGrates.ts sets them): none.
+    grateCount: { value: 0 },
+    grateAt: { value: Array.from({ length: GRATES }, () => new T.Vector4()) },
+    grateLie: { value: Array.from({ length: GRATES }, () => new T.Vector4()) },
+    grateOver: { value: Array.from({ length: GRATES }, () => new T.Vector2(0, 1)) },
+    grateTo: { value: new T.Vector3(0, 1, 0) },
+    grateInk: { value: new T.Vector3() },
+    grateSeen: { value: null as T.Texture | null },
     time: { value: 0 },
     viewport: { value: viewport },
   }
