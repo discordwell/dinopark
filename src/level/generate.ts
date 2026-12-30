@@ -476,7 +476,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const by = left.length ? [...g.cells].sort((a, b) => reach(a) - reach(b) || a - b)[0] : undefined
     fences.set(g.id, new Set(by === undefined ? [] : g.cells.filter((c) => apart(c, by) <= LEVEL_WORLD.brokenFenceCells)))
   }
-  const geometry = buildGeometry(nightPark, nightGrid, CELL_WORLD_METRES, fences)
+  // By the doors as they were read above: a hut the night had to supply stood by the room he wakes in, its door was read again from beside that, and he came out into its dome (careful 155's zoo, 2026-12-30).
+  const geometry = buildGeometry(nightPark, nightGrid, CELL_WORLD_METRES, fences, doors)
   const colliders = createColliderSet(geometry.colliders)
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)

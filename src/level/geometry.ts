@@ -187,7 +187,7 @@ export function gateInside(park: ParkState, pen: ParkState['pens'][number]): Doo
 /** Metres of paving round a building of an area's heart, inside its cells. */
 const STAND_PAVING = 6
 
-export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellWorldMetres: number, fences: ReadonlyMap<number, ReadonlySet<SiteCell>> = new Map()): LevelGeometry {
+export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellWorldMetres: number, fences: ReadonlyMap<number, ReadonlySet<SiteCell>> = new Map(), doors = buildingDoors(park)): LevelGeometry {
   const m = cellWorldMetres
   const W = LEVEL_WORLD
   const colliders: Collider[] = []
@@ -290,7 +290,6 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
 
   // r74: buildings block, all but the door cell, which is walled with a doorway toward its door. R39:
   // the command centers you did not sit in are buildings as the one you did.
-  const doors = buildingDoors(park)
   const buildings = [
     ...(['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const).map((kind) => ({ kind: kind as string, door: doors[kind], cells: buildingCells(kind, park[kind]) })),
     ...park.otherCenters.map((corner) => ({ kind: `center:${corner}`, door: buildingDoor(park, 'bunker', corner), cells: buildingCells('bunker', corner) })),
