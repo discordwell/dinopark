@@ -43,6 +43,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
+import { BADGE } from './boards.ts'
 import { createQuiet, type Hangs } from '../bar/boards.ts'
 import { TOWER_ICON } from './towerIcon.ts'
 import { TOWER_HAND } from '../../core/view/towerHand.ts'
@@ -127,6 +128,8 @@ export interface RunningPart {
   /** The hand turns what it holds by itself (R312): the ground is lit for every way round. */
   readonly anyWay?: boolean
   /** Where what the assistant asks for is done: these squares, and `there` as the view sets out for them. */
+  /** Why a pen has fewer stars than three, as its card says it. */
+  why?(pen: number): string | null
   readonly asked?: { readonly cells: readonly number[]; there(): void; /** The line is not of what the zoo lacks: no picture of that beside it. */ readonly bare?: true } | null
   /** Each animal where its own day has it (src/game/running/life.ts). */
   readonly poses: ReadonlyMap<string, AnimalPose>
@@ -156,7 +159,8 @@ export interface FbHandlers {
   ask?(): void
   putDown(): void
   /** A click on a gate sign's name: its pen's card opens with the name ready to type over (R111). */
-  nameSign(pen: number): void
+  /** `badge`: on the sign for what it lacks, at the board's right end. */
+  nameSign(pen: number, badge: boolean): void
   move(id: number): void
   /** s.11: certify a station as the armoury, with the weapons the Act wants. */
   certify(id: number): void
@@ -858,7 +862,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // A sign explains itself on hover: its name, and its plate's rule (stranger N: "Hovering the eye explained nothing").
       const sign = m.frame.signs.find((x) => String(x.pen) === pen)
       const down = sign !== undefined && m.park.broken.includes(sign.pen)
-      const title = !sign ? '' : down ? HAMMER_SAYS(sign.name, m.frame.mends.find((r) => r.pen === sign.pen)?.days ?? null, reading(m.park).pens.find((p) => p.pen.id === sign.pen)?.seen === true) : sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name
+      const title = !sign ? '' : down ? HAMMER_SAYS(sign.name, m.frame.mends.find((r) => r.pen === sign.pen)?.days ?? null, reading(m.park).pens.find((p) => p.pen.id === sign.pen)?.seen === true) : (sign.stars < 3 ? m.running.why?.(sign.pen) : null) ?? (sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name)
       if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
         el.title = title
@@ -1020,7 +1024,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       else if (sale.asks && (e.target as Element).closest('[data-yes]')) { sale = { ...sale, asks: false }; on.buy() }
       else sale = { ...sale, asks: !sale.asks }
     }
-    if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen))
+    if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen), t.dataset.lack !== '' && e.clientX > t.getBoundingClientRect().right - (1 + BADGE) * t.getBoundingClientRect().height)
     if (t instanceof HTMLButtonElement && t.dataset.action === 'lost' && t.dataset.id) {
       on.closeCard()
       lostShown = Number(t.dataset.id)

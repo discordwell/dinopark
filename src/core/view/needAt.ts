@@ -8,7 +8,7 @@ import { screenFor } from '../frontback/screen.ts'
 import type { Need } from '../frontback/players.ts'
 import { H, W, cellOf, penById, plotOnOffer, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
 
-export interface NeedAt { readonly cells: readonly number[]; readonly pen: number | null; readonly tab: 'animals' | 'garden' | null; /** One of this kind comes into the hand. */ readonly species?: SpeciesId }
+export interface NeedAt { readonly cells: readonly number[]; readonly pen: number | null; readonly tab: 'animals' | 'garden' | null; /** What comes into the hand: one of this kind, or a keeper yard for this pen. */ readonly species?: SpeciesId; readonly yardFor?: number }
 
 export function needAt(park: FbPark, need: Need): NeedAt | null {
   const penAt = (id: number, tab: NeedAt['tab'], card: boolean): NeedAt | null => { const p = penById(park, id); return p ? { cells: squareCells(p.corner, sideOf(p)) ?? [], pen: card ? id : null, tab } : null }
@@ -16,7 +16,7 @@ export function needAt(park: FbPark, need: Need): NeedAt | null {
     // The card has the button, or says what is wrong and has "Move".
     case 'path': case 'mend': case 'tower': return penAt(need.pen, null, true)
     case 'eye': return screenFor(park, need.pen) ? penAt(need.pen, 'garden', false) : penAt(need.pen, null, true)
-    case 'bowl': return penAt(need.pen, 'animals', false)
+    case 'bowl': { const at = penAt(need.pen, 'animals', false); return at && { ...at, yardFor: need.pen } }
     case 'animal': return { cells: [], pen: null, tab: 'animals', species: need.species }
     // The sign stands in the middle of the strip next door.
     case 'land': case 'no-room': {

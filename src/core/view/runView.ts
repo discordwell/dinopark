@@ -601,6 +601,8 @@ export interface AnimalView {
   readonly fed: Fed | null
   readonly where?: string
   readonly held: HeldBack
+  /** What the pen itself lacks, where `held` says why it loses money (areas/losesSays.ts): its stars and its tab speak of that. */
+  readonly lacks?: HeldBack
   /** What one of those at its rail says now. */
   readonly quote: string | null
   readonly broken: boolean

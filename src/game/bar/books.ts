@@ -6,7 +6,7 @@ import { LINES_IN, LINES_OUT, type BookLine, type Books } from '../../core/runni
 import { monthNamed } from '../../core/running/clock.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { Letter } from './inbox.ts'
-import { LACK_IS } from '../../core/view/whyWords.ts'
+import type { Reason } from '../../core/view/penReason.ts'
 import type { PenLine, Short } from '../../core/view/whyGuests.ts'
 import { picture } from '../running/overheads.ts'
 import { bringsHtml } from './brings.ts'
@@ -17,7 +17,7 @@ import { starsHtml } from './stars.ts'
 export interface MoneyMonth { readonly n: number; readonly inM: number; readonly outM: number; readonly by?: Books | undefined }
 export interface GuestMonth { readonly n: number; readonly guests: number }
 /** One of his pens as its row has it; `icon`: the animal's head, as html. */
-export interface PenView extends PenLine { readonly icon: string }
+export interface PenView extends PenLine { readonly icon: string; /** What it lacks, in the words of its card, and whether a press on their sign does something about it. */ readonly why?: Reason | null }
 
 export const PAGES = [['money', 'Money'], ['guests', 'Guests'], ['goals', 'Goals']] as const
 export type BookPage = (typeof PAGES)[number][0]
@@ -57,7 +57,7 @@ export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: num
 /** Why not more of them come: a key for each reason, with how many more there would be without it; one that leads nowhere is a line. */
 const shortHtml = (all: readonly Short[]): string => all.map((s) => { const row = `<span>${esc(s.says)}</span>${s.guests > 0 ? bringsHtml(s.guests) : ''}`; return s.to || s.tray ? `<button class="b-short b-key" data-b="short:${esc(s.key)}">${row}</button>` : `<div class="b-short">${row}</div>` }).join('')
 /** His pens, fewest stars first: name, stars, guests, and the sign for what is missing. */
-const pensHtml = (all: readonly PenView[]): string => (!all.length ? '' : `<div class="b-pens">${all.map((p) => `<button class="b-pen b-key" data-b="to:${esc(p.to)}"><i>${p.icon}</i><span>${esc(p.name)}</span>${starsHtml(p.stars)}<b>${count(p.guests)}</b><i${p.lack ? ` data-tip="${esc(LACK_IS[p.lack])}"` : ''}>${picture(p.lack)}</i></button>`).join('')}</div>`)
+const pensHtml = (all: readonly PenView[]): string => (!all.length ? '' : `<div class="b-pens">${all.map((p) => `<button class="b-pen b-key" data-b="to:${esc(p.to)}"${p.why && p.stars < 3 ? ` data-tip="${esc(p.why.text)}"` : ''}><i>${p.icon}</i><span>${esc(p.name)}</span>${starsHtml(p.stars)}<b>${count(p.guests)}</b><i${p.lack && p.why?.press ? ` data-b="mends:${esc(p.to)}"` : ''}>${picture(p.lack)}</i></button>`).join('')}</div>`)
 
 /** `ask`: how many are wanted, a line across the bars. The headline says the number: on the line it ran into it (a26 of the fifteen jobs, 2026-12-29). */
 export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, head: string, rows: string, short: readonly Short[], pens: readonly PenView[]): string {
