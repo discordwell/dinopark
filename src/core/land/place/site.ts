@@ -92,7 +92,7 @@ export interface Site {
   /** Whether a place lies on the paving of his walk, which is known before anything is dug. Absent: a park made by hand, or a leg begun before, whose walks are searched for when all is dug. */
   readonly paving?: (p: Vec2) => boolean
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
-  readonly day: Pick<LaidByDay, 'walk' | 'joins' | 'lane' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
+  readonly day: Pick<LaidByDay, 'walk' | 'joins' | 'lane' | 'tunnels' | 'penDoors' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
   /** The squares of water a way of his goes over. */
   readonly wet: ReadonlySet<number>
   /** The squares whose walk lamp burns tonight. */

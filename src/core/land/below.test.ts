@@ -1,0 +1,112 @@
+/** His keepers' tunnels by night (place/below.ts): square by square where he laid them, one walks all of them, and nobody over one is in it. */
+import { beforeAll, describe, expect, it } from 'vitest'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { LandBelow } from '../../contract/land.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { LAND } from '../data/land.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { clear } from '../ground/sight.ts'
+import { below, feetOf, fitsAt, floorAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
+import { startJourney } from '../journey/areas.ts'
+import { layLeg } from '../journey/legs.ts'
+import { floorOfPiece } from './place/below.ts'
+
+interface Zone { readonly id: string; readonly level: BreachLevel; readonly dug: LandBelow; readonly squares: readonly number[] }
+const zones: Zone[] = []
+beforeAll(() => {
+  for (const seed of [5, 8]) {
+    const isle = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle)
+    for (const [n, area] of j.areas.entries()) {
+      const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }), dug = level.land?.below
+      if (dug !== undefined) zones.push({ id: `${seed} ${area}`, level, dug, squares: park.laid!.tunnels!.map((t) => t.cell) })
+    }
+  }
+}, 600_000)
+
+const mid = (p: readonly [number, number, number], q: readonly [number, number, number], t: number): { x: number; z: number; y: number } => ({ x: p[0] + (q[0] - p[0]) * t, z: p[1] + (q[1] - p[1]) * t, y: p[2] + (q[2] - p[2]) * t })
+/** Every place a metre apart along the pieces of a zone. */
+const along = (dug: LandBelow): { x: number; z: number; y: number }[] => dug.tunnels.flatMap((t) => { const n = Math.max(1, Math.round(distance({ x: t.a[0], z: t.a[1] }, { x: t.b[0], z: t.b[1] }))); return Array.from({ length: n + 1 }, (_, i) => mid(t.a, t.b, i / n)) })
+
+describe('his tunnels by night', () => {
+  it('lie under every square he laid them on, and nowhere else', () => {
+    expect(zones.length).toBeGreaterThan(3)
+    for (const { id, dug, squares } of zones) expect([...new Set(dug.tunnels.map((t) => t.cell as number))].sort((a, b) => a - b), id).toEqual([...squares].sort((a, b) => a - b))
+  })
+
+  it('have ground over them everywhere, as thick as it is to be at the least, but where one comes up to a door', () => {
+    for (const { id, level, dug } of zones) {
+      const doors = new Set(dug.doors.map((d) => d.cell as number)), thin: string[] = []
+      for (const t of dug.tunnels) if (!doors.has(t.cell)) for (const k of [0.05, 0.5, 0.95]) { const p = mid(t.a, t.b, k), over = groundAt(level, p) - (p.y + LAND.tunnel.high); if (over < LAND.tunnel.cover.thin - 0.12) thin.push(`${t.id} ${over.toFixed(2)}`) }
+      expect(thin, id).toEqual([])
+    }
+  })
+
+  it('are walked from every yard to every door on foot, a step at a time, and out at the door into the pen', () => {
+    let doors = 0
+    for (const { id, level, dug } of zones) {
+      const w = worldOf(level), key = (p: Vec2): string => `${Math.round(p.x * 2)},${Math.round(p.z * 2)}`, seen = new Set<string>(), left: { at: Vec2; feet: number }[] = []
+      for (const m of dug.mouths) {
+        const foot = { x: m.at.x + m.out.x * 0.6, z: m.at.z + m.out.z * 0.6 }
+        left.push({ at: foot, feet: groundAt(level, foot) })
+        expect(Math.abs(groundAt(level, foot) - m.y), `${id} the foot of the ramp`).toBeLessThan(0.5)
+      }
+      // By the same step a body takes, half a metre each way.
+      while (left.length > 0) {
+        const { at, feet } = left.pop()!
+        for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]] as const) {
+          const to = { x: at.x + dx, z: at.z + dz }
+          if (seen.has(key(to))) continue
+          const got = moveBody(w, at, feet, { x: dx, z: dz }, 0.35, HEIGHTS.you.stand, 0.5, false)
+          if (distance(got.at, to) > 0.2 || below(level, { ...got.at, y: got.feet }) === null) continue
+          seen.add(key(to))
+          left.push({ at: got.at, feet: got.feet })
+        }
+      }
+      const comes = (p: { x: number; z: number }): boolean => [0, 0.5, -0.5].some((a) => [0, 0.5, -0.5].some((b) => seen.has(key({ x: p.x + a, z: p.z + b }))))
+      for (const d of dug.doors) {
+        doors++
+        const sill = { x: d.at.x - d.out.x * 0.4, z: d.at.z - d.out.z * 0.4 }
+        expect(comes(sill), `${id} the door of pen ${d.pen}`).toBe(true)
+        // And on into the pen.
+        let at: Vec2 = sill, feet = floorAt(w, sill, d.y)
+        for (let i = 0; i < 12; i++) ({ at, feet } = moveBody(w, at, feet, { x: d.out.x * 0.25, z: d.out.z * 0.25 }, 0.35, HEIGHTS.you.stand, 0.25, false))
+        expect(below(level, { ...at, y: feet }), `${id} out of pen ${d.pen}'s door`).toBeNull()
+        expect((at.x - d.at.x) * d.out.x + (at.z - d.at.z) * d.out.z, `${id} into pen ${d.pen}`).toBeGreaterThan(1.5)
+      }
+      const off = along(dug).filter((p) => !comes(p))
+      expect(off.slice(0, 5).map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`), `${id}: ${off.length} places nobody comes to`).toEqual([])
+    }
+    expect(doors).toBeGreaterThan(5)
+  }, 600_000)
+
+  it('are nothing to whoever goes over them: he stands on the ground there, and neither sees in nor is seen', () => {
+    let over = 0
+    for (const { id, level, dug } of zones) for (const t of dug.tunnels.filter((q) => q.id.endsWith(':middle'))) {
+      const p = mid(t.a, t.b, 0.5), floor = floorOfPiece(t, p.x, p.z), up = groundAt(level, p), w = worldOf(level)
+      if (up < floor + LAND.tunnel.high) continue
+      over++
+      expect(below(level, { ...p, y: up }), `${id} ${t.id}`).toBeNull()
+      expect(floorAt(w, p, up), id).toBe(up)
+      expect(floorAt(w, p, floor), id).toBeCloseTo(floor, 6)
+      expect(fitsAt(w, p, floor, 0.35, HEIGHTS.you.stand), `${id} ${t.id} is high enough`).toBe(true)
+      for (const [dx, dz] of [[0, 0], [0.3, 0], [3, 1], [6, -5]] as const) {
+        expect(clear(level, { x: p.x, z: p.z, y: floor + 1.6 }, { x: p.x + dx, z: p.z + dz, y: up + 1 + Math.abs(dx) }), `${id} ${t.id} up through its ceiling`).toBe(false)
+        expect(clear(level, { x: p.x + dx, z: p.z + dz, y: up + 1 + Math.abs(dx) }, { x: p.x, z: p.z, y: floor + 1.6 }), `${id} ${t.id} down through it`).toBe(false)
+      }
+      expect(feetOf(level, { at: { x: p.x, z: p.z } }), id).toBe(up)
+    }
+    expect(over).toBeGreaterThan(20)
+  })
+
+  it('let one look along them', () => {
+    for (const { id, level, dug } of zones) for (const t of dug.tunnels.filter((q) => q.id.includes(':to:'))) {
+      const [p, q] = [mid(t.a, t.b, 0.05), mid(t.a, t.b, 0.95)]
+      expect(clear(level, { ...p, y: p.y + 1.6 }, { ...q, y: q.y + 1.2 }), `${id} ${t.id}`).toBe(true)
+    }
+  })
+})
+
+it('a square is as broad as the night takes it for', () => expect(M).toBe(24))

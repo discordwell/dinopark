@@ -15,7 +15,8 @@
  */
 import type { Kind } from '../core/data/areas.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
-import type { PenId } from './ids.ts'
+import type { PenId, SiteCell } from './ids.ts'
+import type { Overhead } from './park.ts'
 
 /** A point of a way: world x and z, and the way's height there. */
 export type LandPoint = readonly [x: number, z: number, y: number]
@@ -63,6 +64,19 @@ export interface LandPit {
   /** The pen it is; absent, a court. */
   readonly pen?: PenId
 }
+
+/**
+ * A straight piece of his keepers' tunnels (land/place/below.ts): a covered cut, its floor from `a` to `b`, `half` to each side, LAND.tunnel.high clear under its ceiling. One goes in it under whatever lies over it, and over it as if it were
+ * not there.
+ */
+export interface LandTunnel { readonly id: string; readonly cell: SiteCell; readonly over: Overhead; readonly half: number; readonly a: LandPoint; readonly b: LandPoint }
+/** A side of it: `from` its lowest floor `to` its highest ceiling. */
+export interface LandTunnelWall { readonly a: Vec2; readonly b: Vec2; readonly from: number; readonly to: number }
+/** Where it comes up in a pen: the middle of the doorway, the unit step out of it into the pen, half its width and its sill. */
+export interface LandTunnelDoor { readonly pen: PenId; readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number }
+/** Where it goes in at a yard, at the foot of an open ramp (a pit of the land's, `mouth:<cell>`): the middle of the arch, the unit step out through it up the ramp, half its width and its sill. */
+export interface LandTunnelMouth { readonly cell: SiteCell; readonly at: Vec2; readonly out: Vec2; readonly half: number; readonly y: number }
+export interface LandBelow { readonly tunnels: readonly LandTunnel[]; readonly walls: readonly LandTunnelWall[]; readonly doors: readonly LandTunnelDoor[]; readonly mouths: readonly LandTunnelMouth[] }
 
 /** Where one layer passes over the other, along the line `a` to `b`, `half` to each side: a footbridge, walked on at `upper` and walked under. */
 export interface LandCrossing {
@@ -228,6 +242,8 @@ export interface LandLevel {
   readonly pits: readonly LandPit[]
   readonly ways: readonly LandWay[]
   readonly crossings: readonly LandCrossing[]
+  /** His keepers' tunnels. Absent: none. */
+  readonly below?: LandBelow
   /** Where no spoil was thrown: level ground at a place guests stand. */
   readonly clearings: readonly { readonly at: Vec2; readonly radius: number }[]
   /** Level ground under a building, or ground something else lays (`BreachLevel.houses`), at height 0. */

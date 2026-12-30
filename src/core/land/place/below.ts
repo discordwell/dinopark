@@ -1,0 +1,157 @@
+/**
+ * His keepers' tunnels as the night digs them (R465): a covered cut of the land, square by square under the squares he laid them on. Whoever is in one is in the same world as everybody, with his feet lower: what is
+ * over him is `over` of the square, and the ground goes on above it as it is.
+ *
+ * Every square is level round its middle and slopes in its outer half to where the next one begins, down to the lower of the two: under a pen, which is sunk, it lies lower than under a lawn. In a pen's last square the way comes
+ * up to its door: straight in where it comes from behind the pen, else past the door along its side and up a stair behind it. At a yard an open ramp goes down to its arch.
+ */
+import type { LandBelow, LandPit, LandPoint, LandRamp, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../../contract/land.ts'
+import type { SiteCell } from '../../../contract/ids.ts'
+import type { Overhead, TunnelSquare } from '../../../contract/park.ts'
+import { LAND } from '../../data/land.ts'
+import { CELL_WORLD_METRES as M } from '../../data/scale.ts'
+import type { Vec2 } from '../../geom/vec2.ts'
+import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
+import type { Site, SitePen } from './site.ts'
+
+const { min, max, abs } = Math
+const T = LAND.tunnel
+
+/** The four sides, by the bit each has in `joins`. */
+const SIDES = [{ bit: 1, x: 0, z: -1 }, { bit: 2, x: 1, z: 0 }, { bit: 4, x: 0, z: 1 }, { bit: 8, x: -1, z: 0 }] as const
+type Side = (typeof SIDES)[number]
+const opposite = (s: Side): Side => SIDES.find((o) => o.x === -s.x && o.z === -s.z)!
+/** Under a walk or a house the cover is thick. */
+export const coverOver = (over: Overhead): number => (over === 'walk' || over === 'house' ? T.cover.thick : T.cover.thin)
+
+/** What is dug for his tunnels: `below` goes into the land as it is, a mouth's ramp is an open cut like any other. */
+export interface Dug { readonly below: LandBelow; readonly pits: readonly LandPit[]; readonly ramps: readonly LandRamp[] }
+
+/** A pen's floor by night. */
+type FloorOf = (p: SitePen) => number
+
+export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
+  const squares = site.day.tunnels ?? []
+  if (squares.length === 0) return null
+  const m = site.m, by = new Map<number, TunnelSquare>(squares.map((s) => [s.cell, s])), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, m)
+  const penAt = (c: number): SitePen | undefined => { const p = middle(c); return site.pens.find(({ box }) => p.x > box.min.x && p.x < box.max.x && p.z > box.min.z && p.z < box.max.z) }
+  const next = (c: number, s: Side): number | null => cellAt(cellX(c as SiteCell) + s.x, cellY(c as SiteCell) + s.z)
+  /** How deep a square lies round its middle: under what is over it, or under a pen's own floor. */
+  const own = new Map<number, number>(squares.map((s) => { const p = penAt(s.cell); return [s.cell, (p === undefined ? 0 : min(0, floorOf(p))) - coverOver(s.over) - T.high] }))
+  const doors = new Map((site.day.penDoors ?? []).flatMap((d) => { const p = site.pens.find((q) => q.id === d.pen); return d.lies !== 'in the pen' || d.on === null || p === undefined || !by.has(d.on) ? [] : [[d.on as number, { d, p }] as const] }))
+  /** The side of a pen's last square that its fence is on. */
+  const behind = (c: number): Side | undefined => { const o = doors.get(c)?.d.out; return o === undefined ? undefined : SIDES.find((s) => s.x === -o.x && s.z === -o.z) }
+  /** The height at which two squares meet; where a way comes to a pen's door from behind it stays as high as it came. */
+  const meets = (c: number, s: Side): number => {
+    const n = next(c, s)!, a = own.get(c)!, b = own.get(n) ?? a
+    return behind(c) === s ? b : behind(n) === opposite(s) ? a : min(a, b)
+  }
+
+  const tunnels: LandTunnel[] = [], walls: LandTunnelWall[] = [], up: LandTunnelDoor[] = [], mouths: LandTunnelMouth[] = [], pits: LandPit[] = [], ramps: LandRamp[] = []
+  for (const s of squares) {
+    const at = middle(s.cell), y = own.get(s.cell)!, joins = SIDES.filter((o) => (s.joins & o.bit) !== 0 && by.has(next(s.cell, o) ?? -1)), pieces: LandTunnel[] = []
+    /** A straight piece in the square's own frame: `out` metres toward a side and `aside` to its right. */
+    const piece = (o: Side, name: string, half: number, [u0, v0, y0]: readonly [number, number, number], [u1, v1, y1]: readonly [number, number, number]): void => {
+      const put = (u: number, v: number, h: number): LandPoint => [at.x + o.x * u - o.z * v, at.z + o.z * u + o.x * v, h]
+      pieces.push({ id: `below:${s.cell}:${name}`, cell: s.cell, over: s.over, half, a: put(u0, v0, y0), b: put(u1, v1, y1) })
+    }
+    const back = behind(s.cell), edge = m / 2, straight = back !== undefined && joins.includes(back), arms = joins.filter((o) => o !== back)
+    if (arms.length > 0 || back === undefined) piece(SIDES[1], 'middle', T.half, [-T.half, 0, y], [T.half, 0, y])
+    for (const o of arms) piece(o, `to:${o.bit}`, T.half, [T.half, 0, y], [edge, 0, meets(s.cell, o)])
+    if (back !== undefined) {
+      const { d, p } = doors.get(s.cell)!, floor = floorOf(p), door = edge - T.door.in, turn = edge - 2 * T.door.half
+      const lands = straight ? meets(s.cell, back) : max(y, floor - (turn - door) * T.door.stair)
+      if (arms.length > 0) {
+        const aside = 2 * T.door.half + T.door.wall, from = T.half - 2 * T.door.half, climbs = straight ? T.half : max(T.half, turn - abs(lands - y) / T.door.climb)
+        piece(back, 'past', T.door.half, [from, aside, y], [climbs, aside, y])
+        piece(back, 'climb', T.door.half, [climbs, aside, y], [turn, aside, lands])
+        piece(back, 'turn', T.door.half, [turn + T.door.half, aside + T.door.half, lands], [turn + T.door.half, -T.door.half, lands])
+        piece(back, 'stair', T.door.half, [turn, 0, lands], [door, 0, floor])
+      } else piece(back, 'stair', T.door.half, [edge, 0, lands], [door, 0, floor])
+      up.push({ pen: d.pen, cell: s.cell, at: { x: at.x + back.x * door, z: at.z + back.z * door }, out: d.out, half: T.door.half, y: floor })
+    }
+    if (s.mouth === true) {
+      const o = rampSide(site, s, joins, at)
+      if (o !== null) {
+        const from = T.half, to = from + -y / T.ramp, put = (u: number, v: number): Vec2 => ({ x: at.x + o.x * u - o.z * v, z: at.z + o.z * u + o.x * v }), [p, q] = [put(from, -T.half), put(to, T.half)], id = `mouth:${s.cell}`
+        pits.push({ id, box: { min: { x: min(p.x, q.x), z: min(p.z, q.z) }, max: { x: max(p.x, q.x), z: max(p.z, q.z) } }, y, round: 0 })
+        const [head, foot] = [put(to, 0), put(from, 0)]
+        ramps.push({ id: `${id}:ramp`, pit: id, head: [head.x, head.z, 0], foot: [foot.x, foot.z, y], half: T.half })
+        mouths.push({ cell: s.cell, at: put(from, 0), out: { x: o.x, z: o.z }, half: T.half, y })
+      }
+    }
+    // Where a piece goes on: to the next square, out of a door, up a ramp.
+    const open = [...joins.map((o) => ({ x: at.x + o.x * edge, z: at.z + o.z * edge })), ...up.filter((d) => d.cell === s.cell).map((d) => d.at), ...mouths.filter((q) => q.cell === s.cell).map((q) => q.at)]
+    tunnels.push(...pieces)
+    walls.push(...wallsOf(pieces, open))
+  }
+  return { below: { tunnels, walls, doors: up, mouths }, pits, ramps }
+}
+
+/** The side of a yard's square its ramp comes down from: the one the arch looks to by day, else the yard's own, else any that no tunnel goes on by; null where one goes on by all four. */
+function rampSide(site: Site, s: TunnelSquare, joins: readonly Side[], at: Vec2): Side | null {
+  const yard = site.day.houses.find((h) => h.what === 'yard' && SIDES.some((o) => h.cells.includes(cellAt(cellX(s.cell) + o.x, cellY(s.cell) + o.z) as SiteCell)))
+  const its = yard === undefined ? undefined : SIDES.reduce((a, b) => { const to = (o: Side): number => (yard.at.x - at.x) * o.x + (yard.at.z - at.z) * o.z; return to(b) > to(a) ? b : a })
+  // By day it looks to the south or to the east, whichever its yard is not behind (game/builder/staffway.ts `mouthEntity`).
+  const looks = its === undefined ? undefined : its.x !== 0 ? (its.x > 0 ? SIDES[1] : SIDES[2]) : its.z > 0 ? SIDES[2] : SIDES[1]
+  return [looks, its, ...SIDES].find((o) => o !== undefined && !joins.includes(o)) ?? null
+}
+
+/** The box a piece takes on the plan. */
+export const boxOfPiece = ({ a, b, half }: Pick<LandTunnel, 'a' | 'b' | 'half'>): { readonly min: Vec2; readonly max: Vec2 } => {
+  const wide = a[0] === b[0] ? { x: half, z: 0 } : { x: 0, z: half }
+  return { min: { x: min(a[0], b[0]) - wide.x, z: min(a[1], b[1]) - wide.z }, max: { x: max(a[0], b[0]) + wide.x, z: max(a[1], b[1]) + wide.z } }
+}
+/** A piece's floor at a place on it. */
+export const floorOfPiece = ({ a, b }: Pick<LandTunnel, 'a' | 'b'>, x: number, z: number): number => {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]], l2 = dx * dx + dz * dz, t = l2 === 0 ? 0 : max(0, min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2))
+  return a[2] + (b[2] - a[2]) * t
+}
+
+/** The walls round the pieces of a square: every side of them that no other piece lies against, but where one goes on (`open`, the middle of each way out). */
+function wallsOf(pieces: readonly LandTunnel[], open: readonly Vec2[]): LandTunnelWall[] {
+  const boxes = pieces.map((p) => ({ p, box: boxOfPiece(p) })), lines = (k: 'x' | 'z'): number[] => [...new Set(boxes.flatMap(({ box }) => [box.min[k], box.max[k]]))].sort((a, b) => a - b)
+  const xs = lines('x'), zs = lines('z'), on = (x: number, z: number): LandTunnel | undefined => boxes.find(({ box: b }) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z)?.p, out: LandTunnelWall[] = []
+  const add = (a: Vec2, b: Vec2, away: Vec2, p: LandTunnel): void => {
+    const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, along = a.x === b.x ? 'z' : 'x'
+    if (open.some((o) => abs((o.x - mid.x) * away.x + (o.z - mid.z) * away.z) < 0.05 && abs(o[along] - mid[along]) < p.half)) return
+    const y = min(floorOfPiece(p, a.x, a.z), floorOfPiece(p, b.x, b.z)), to = max(floorOfPiece(p, a.x, a.z), floorOfPiece(p, b.x, b.z)) + T.high, last = out.at(-1)
+    // One wall goes on in the next, where both are as high.
+    if (last !== undefined && last.b.x === a.x && last.b.z === a.z && last.from === y && last.to === to && (last.a.x === b.x || last.a.z === b.z)) out[out.length - 1] = { ...last, b }
+    else out.push({ a, b, from: y, to })
+  }
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
+    const [x0, x1, z0, z1] = [xs[i]!, xs[i + 1]!, zs[j]!, zs[j + 1]!], [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2], p = on(x, z)
+    if (p === undefined) continue
+    for (const { x: ox, z: oz } of SIDES) {
+      const beside: Vec2 = { x: ox === 0 ? x : ox > 0 ? x1 + 0.005 : x0 - 0.005, z: oz === 0 ? z : oz > 0 ? z1 + 0.005 : z0 - 0.005 }
+      if (on(beside.x, beside.z) !== undefined) continue
+      add(oz === 0 ? { x: ox > 0 ? x1 : x0, z: z0 } : { x: x0, z: oz > 0 ? z1 : z0 }, oz === 0 ? { x: ox > 0 ? x1 : x0, z: z1 } : { x: x1, z: oz > 0 ? z1 : z0 }, { x: ox, z: oz }, p)
+    }
+  }
+  return out
+}
+
+/** The piece of tunnel a place lies in at a height: its floor and its ceiling there. Null: none, or he is over it. */
+export interface Within { readonly tunnel: LandTunnel; readonly floor: number; readonly roof: number }
+const index = new WeakMap<LandBelow, ReadonlyMap<number, readonly { readonly tunnel: LandTunnel; readonly min: Vec2; readonly max: Vec2 }[]>>()
+const piecesIn = (below: LandBelow, cell: number): readonly { readonly tunnel: LandTunnel; readonly min: Vec2; readonly max: Vec2 }[] => {
+  let all = index.get(below)
+  if (all === undefined) {
+    const by = new Map<number, { tunnel: LandTunnel; min: Vec2; max: Vec2 }[]>()
+    for (const tunnel of below.tunnels) { const of = by.get(tunnel.cell); if (of === undefined) by.set(tunnel.cell, [{ tunnel, ...boxOfPiece(tunnel) }]); else of.push({ tunnel, ...boxOfPiece(tunnel) }) }
+    index.set(below, (all = by))
+  }
+  return all.get(cell) ?? []
+}
+export function tunnelAt(below: LandBelow | undefined, x: number, z: number, y: number): Within | null {
+  if (below === undefined) return null
+  const c = cellAt(Math.floor(x / M), Math.floor(z / M))
+  if (c === null) return null
+  for (const { tunnel, min: lo, max: hi } of piecesIn(below, c)) {
+    if (x < lo.x || x > hi.x || z < lo.z || z > hi.z) continue
+    const floor = floorOfPiece(tunnel, x, z), roof = floor + T.high
+    if (y < roof && y > floor - T.under) return { tunnel, floor, roof }
+  }
+  return null
+}
