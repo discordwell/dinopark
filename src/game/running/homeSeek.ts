@@ -1,5 +1,5 @@
 /**
- * Whether a track can still come home, looked for while the page draws. The hand had said it only to whoever pressed *Finish the track*: of 248 tracks laid piece by piece without a plan about half had come to a
+ * Whether a track can still come home, looked for while the page draws. The hand had said it only to whoever pressed *Finish the track*: of 232 tracks laid piece by piece without a plan 129 had come to a
  * point from which none could, and it went on lighting rings (the whole mouse test on 310, 2026-12-29).
  */
 import { seekHome, type Half } from '../../core/frontback/coasterWay.ts'
