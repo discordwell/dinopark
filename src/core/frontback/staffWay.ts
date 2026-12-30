@@ -11,7 +11,7 @@ import { SPOT } from '../data/scenery.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { KIND, N, TURNS, cellOf, isLane, keepersAt, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
 import { across, laidOn, spotAt } from './pieces.ts'
-import { habitatPlan, mirroredIn } from '../data/habitatPlan.ts'
+import { habitatPlan, landmarkAt, mirroredIn, type Point } from '../data/habitatPlan.ts'
 import { sin } from '../geom/exactMath.ts'
 import { hash } from '../land/ground.ts'
 import { growthOf } from './growth.ts'
@@ -80,8 +80,8 @@ const TAKEN = { trees: 11, rack: 8, stone: 7 } as const
 /** Whether a grate at (x, z), metres from the pen's own corner, would lie clear of what the pen has: its water, its trees, its stone and its rack. */
 function clearIn(p: FbPen, x: number, z: number): boolean {
   const id = Math.abs(p.id) % 252, plan = habitatPlan(p.species, id % 3), unit = (sideOf(p) * M) / 100, half = GRATE.half / unit, v = z / unit, u = mirroredIn(id) > 0 ? x / unit : 100 - x / unit
-  const off = ([a, b]: readonly [number, number], r: number): boolean => Math.hypot(u - a, v - b) > r + half
-  if (!off(plan.stone, TAKEN.stone) || !off(plan.food, TAKEN.rack) || !plan.stands.every((s) => off(s, TAKEN.trees))) return false
+  const off = ([a, b]: Point, r: number, at = u): boolean => Math.hypot(at - a, v - b) > r + half
+  if (!off(landmarkAt(unit), TAKEN.rack, x / unit) || !off(plan.stone, TAKEN.stone) || !off(plan.food, TAKEN.rack) || !plan.stands.every((s) => off(s, TAKEN.trees))) return false
   // As the bank is drawn, the shore with it.
   return plan.water.every(([cx, cz, w, d, bend, slope]) => {
     const pad = half + 4, t = Math.max(-1, Math.min(1, (u - cx) / w)), mid = cz + slope * t + bend * sin(t * 3.1), steep = (Math.abs(slope) + Math.abs(bend) * 3.1) / w

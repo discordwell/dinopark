@@ -1,7 +1,7 @@
 import { Cut, arc, define, flat, instance, paper, random, tile, type V } from '../kit.ts'
 import { exhibition, type Resident } from '../exhibits.ts'
 import { PEN_LOOKS } from '../pen-look.ts'
-import { habitatPlan, mirroredIn, type Point, type Pool } from '../../../../core/data/habitatPlan.ts'
+import { habitatPlan, landmarkAt, mirroredIn, type Point, type Pool } from '../../../../core/data/habitatPlan.ts'
 import { bone, carnivore, crag, feeder, habitats, rosette, snag, tree } from '../habitat.ts'
 
 
@@ -488,7 +488,7 @@ export default define('ground.exhibit', (press, variant) => {
       }
     }
     // One close landmark in the gate light, even with the resident gone.
-    const east = Math.min(27, 19 / unit)
+    const [east] = landmarkAt(unit)
     const edge = mirror > 0 ? east : 100 - east
     if (hunter) {
       if (!wet(edge, 10, 2) && clear(edge, 10, 2 * size))

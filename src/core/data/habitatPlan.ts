@@ -124,3 +124,5 @@ export function habitatPlan(species: Kept, layout: number): HabitatPlan {
 
 /** Which way round a pen's plan is laid, by its number (at most 251); the plan itself is the number's remainder by three. */
 export const mirroredIn = (id: number): -1 | 1 => (Math.floor(id / 3) % 2 === 0 ? -1 : 1)
+/** What stands nearest the north-west corner of every pen, a rack for some and a tree or a log for others: hundredths from its west and its north fence, however the plan is laid. `unit`: metres to a hundredth of its side. */
+export const landmarkAt = (unit: number): Point => [Math.min(27, 19 / unit), 10]
