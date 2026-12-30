@@ -93,6 +93,9 @@ describe('Tunnel in the hand', () => {
     h.hand.hold('take')
     expect(h.says(open)).toContain(`Leaves ${p.name} unfed.`)
     expect(h.says(open)).toMatch(/^Tunnel: \+\$/)
+    // And it is seen as it is while he does (2026-12-30: "Remove" lay over a tunnel nobody saw).
+    expect(h.hand.frame(h.at(open))!.digs).toBe(h.park())
+    expect(h.hand.frame(h.at([...h.park().kind.keys()].find((c) => !isBelow(h.park(), c))!))!.digs).toBeUndefined()
     h.hand.click(h.at(open))
     expect(reading(h.park()).pens.find((q) => q.pen.id === p.id)!.kept).toBe(false)
     h.hand.hold('tunnel')

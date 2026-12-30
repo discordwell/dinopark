@@ -85,8 +85,8 @@ export interface GardenNow {
   readonly marks: readonly CellMark[]
   /** The park as the click would leave it. */
   readonly after: FbPark
-  /** A tunnel is in his hand: it is seen below, where it would be dug (builder/underground.ts). */
-  readonly digs?: true
+  /** A tunnel is in his hand, or would be taken up: the ground whose tunnels are seen below then, with what would be dug or with what is still there (builder/underground.ts). */
+  readonly digs?: FbPark
   /** The pens whose lines to the works are drawn while something that hides is in hand. */
   readonly crossed: readonly number[]
   readonly lines: readonly HandLine[]
@@ -480,11 +480,11 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
 
   /** What he lays himself, or takes up of it, as it is drawn: his squares in the walk's colour or the tunnel's, those that cannot be in red. */
   const laysNow = (p: LayPlan | null, colour: string): GardenNow => {
-    const park = host.park(), works = (p?.cells ?? []).map(middleOfCell), xs = works.map((m) => m.x), zs = works.map((m) => m.z), half = (SPOT.metres * SPOT.aCell) / 2
+    const park = host.park(), after = p?.out.ok ? p.out.park : park, lifts = held === 'take' && p?.action.type === 'dig', works = (p?.cells ?? []).map(middleOfCell), xs = works.map((m) => m.x), zs = works.map((m) => m.z), half = (SPOT.metres * SPOT.aCell) / 2
     return {
-      ghost: [], marks: held === 'tunnel' && p?.out.ok ? [] : (p?.cells ?? []).map((cell): CellMark => ({ cell: cell as never, colour: p!.out.ok ? colour : '#ed4034', opacity: p!.out.ok ? 0.85 : 0.55, ...(held === 'tunnel' ? { through: true as const } : {}) })),
-      ...(held === 'tunnel' ? { digs: true as const } : {}),
-      after: p?.out.ok ? p.out.park : park, crossed: [], lines: p?.lines ?? [], foot: works.length ? { x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half } : null, works,
+      ghost: [], marks: held === 'tunnel' && p?.out.ok ? [] : (p?.cells ?? []).map((cell): CellMark => ({ cell: cell as never, colour: p!.out.ok ? colour : '#ed4034', opacity: p!.out.ok ? 0.85 : 0.55, ...(held === 'tunnel' || lifts ? { through: true as const } : {}) })),
+      ...(lifts ? { digs: park } : held === 'tunnel' ? { digs: after } : {}),
+      after, crossed: [], lines: p?.lines ?? [], foot: works.length ? { x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half } : null, works,
     }
   }
   const INK = { path: '#f7dfac', tunnel: '#19d3f5' } as const

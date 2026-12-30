@@ -134,7 +134,7 @@ export interface RunningPart {
   /** Pens whose view is crossed out from their platform to every lane and yard their guests see. */
   readonly crossed: readonly number[]
   /** The scenery in hand (gardenHand.ts): how it would stand, the ground it is laid on, and the park as it would be, for the lines from each platform to the works. */
-  readonly garden?: { readonly ghost: readonly EntityView[]; readonly marks: readonly CellMark[]; readonly after: FbPark; /** A tunnel is in the hand. */ readonly digs?: true; readonly crossed: readonly number[] } | null
+  readonly garden?: { readonly ghost: readonly EntityView[]; readonly marks: readonly CellMark[]; readonly after: FbPark; /** A tunnel is in the hand, or would be taken up: the ground whose tunnels are seen. */ readonly digs?: FbPark; readonly crossed: readonly number[] } | null
   /** The palette's tabs beside the animals' (shelves.ts), and the one chosen; absent, the animals alone. */
   readonly shelves?: readonly Shelf[]
   readonly tab?: PaletteTab
@@ -1441,7 +1441,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also, play: m.running.play,
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
         coverage,
-        tunnels: { on: m.running.tunnels === true || digs, all: () => (digs && hand?.preview.ok ? tunnelsWith({ from: m.park, after: hand.preview.after, of: inHand }) : m.running.garden?.digs ? tunnelsWith({ from: m.park, after: m.running.garden.after, of: -1 }) : tunnelsOf(m.park)) },
+        tunnels: { on: m.running.tunnels === true || digs || m.running.garden?.digs !== undefined, all: () => (digs && hand?.preview.ok ? tunnelsWith({ from: m.park, after: hand.preview.after, of: inHand }) : m.running.garden?.digs ? tunnelsWith({ from: m.park, after: m.running.garden.digs, of: -1 }) : tunnelsOf(m.park)) },
         extra: m.running.rings ? m.running.rings : m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
     },
