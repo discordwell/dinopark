@@ -65,23 +65,45 @@ export function joinMovers(root: T.Object3D) {
   for (const { source } of parts) source.layers.mask = 0
   /** It hangs under the root yet and nothing over it is hidden. */
   const there = (o: T.Object3D): boolean => { for (let p: T.Object3D | null = o; p; p = p.parent) { if (p === root) return true; if (!p.visible) return false } return false }
-  const at = new T.Matrix4(), one = new T.Matrix4(), now: Stretch[] = [], here: Stretch[] = [], round: T.Sphere[] = [], reach = new T.Sphere()
+  const at = new T.Matrix4(), one = new T.Matrix4(), now: Stretch[] = [], reach = new T.Sphere(), foot = new T.Vector3()
+  // Whose each part is: the parts of one animal follow one another, and it is in the picture or it is not. How far it reaches from its own foot, it says as it is joined; and half as far again, for it moves.
+  interface Owner { readonly root: T.Object3D; readonly from: number; to: number; reach: number }
+  const owners: Owner[] = []
+  root.updateWorldMatrix(true, true)
+  parts.forEach(({ source }, i) => {
+    let own: T.Object3D = source
+    while (own.parent && own.parent !== root) own = own.parent
+    let last = owners.at(-1)
+    if (last?.root !== own) owners.push((last = { root: own, from: i, to: i, reach: 0 }))
+    last.to = i + 1
+    foot.setFromMatrixPosition(own.matrixWorld)
+    if (!source.geometry.boundingSphere) source.geometry.computeBoundingSphere()
+    for (let j = 0; j < (source instanceof T.InstancedMesh ? source.instanceMatrix.count : 1); j++) {
+      reach.copy(source.geometry.boundingSphere!)
+      if (source instanceof T.InstancedMesh) { source.getMatrixAt(j, one); reach.applyMatrix4(one) }
+      reach.applyMatrix4(source.matrixWorld)
+      last.reach = Math.max(last.reach, (reach.center.distanceTo(foot) + reach.radius) * 1.5 + 1)
+    }
+  })
   // Of who is hidden, or out of the picture, no corner is worked out.
-  byStretches(mesh, (seen) => { here.length = 0; now.forEach((s, i) => { if (seen.intersectsSphere(round[i]!)) here.push(s) }); return here })
+  byStretches(mesh, (seen) => {
+    now.length = 0
+    for (const { root: own, from, to, reach: r } of owners) {
+      reach.center.setFromMatrixPosition(own.matrixWorld)
+      reach.radius = r
+      if (seen.intersectsSphere(reach)) for (let i = from; i < to; i++) if (is_[i]) { const p = parts[i]!; now.push({ from: p.at, count: p.corners * (p.source instanceof T.InstancedMesh ? p.source.count : 1) }) }
+    }
+    return now
+  })
+  const is_ = new Uint8Array(parts.length)
+  // Whoever is joined whole need not be gone through for what is to be drawn.
+  const mine = new Set<T.Object3D>(parts.map((p) => p.source)), whole = [...new Set(owners.map((o) => o.root))].filter((o) => { let all = true; o.traverse((c) => { if (c instanceof T.Mesh && !mine.has(c)) all = false }); return all })
+  for (const o of whole) o.userData.drawnElsewhere = true
   mesh.onBeforeRender = () => {
     const from = places.from(mesh)
-    now.length = 0
-    for (const { source, first, copies, at: begins, corners: own } of parts) {
-      const is = there(source)
-      if (is) {
-        const g = source.geometry, many = source instanceof T.InstancedMesh ? source : null
-        if (!g.boundingSphere) g.computeBoundingSphere()
-        const s = (round[now.length] ??= new T.Sphere()).copy(g.boundingSphere!)
-        // A pair of legs is where both are.
-        if (many) { s.makeEmpty(); for (let j = 0; j < many.count; j++) { many.getMatrixAt(j, one); s.union(reach.copy(g.boundingSphere!).applyMatrix4(one)) } }
-        s.applyMatrix4(source.matrixWorld)
-        now.push({ from: begins, count: own * (many ? many.count : 1) })
-      }
+    for (let i = 0; i < parts.length; i++) {
+      const { source, first, copies } = parts[i]!, is = there(source)
+      is_[i] = Number(is)
       if (is) from(at, source.matrixWorld)
       for (let j = 0; j < copies; j++) {
         if (!is || (source instanceof T.InstancedMesh && j >= source.count)) places.none(first + j)
@@ -113,6 +135,6 @@ export function joinMovers(root: T.Object3D) {
       }
       return true
     },
-    dispose(): void { parts.forEach(back); mesh.removeFromParent(); geometry.dispose(); material.dispose(); places.dispose() },
+    dispose(): void { parts.forEach(back); for (const o of whole) delete o.userData.drawnElsewhere; mesh.removeFromParent(); geometry.dispose(); material.dispose(); places.dispose() },
   }
 }

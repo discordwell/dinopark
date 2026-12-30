@@ -32,7 +32,7 @@ type Watched = Hooked & {
   __timed: { begin(): void; end(): void; all(): Promise<number[]> }
   __evenly?: { told(): unknown; again(): void; hold(steps: { readonly page: number; readonly card: number } | null): void }
   __loop: { from: number; to: number; at: number }
-  __forms?: { per: number; whole: boolean; atOnce: boolean; only: string | null; names(): readonly string[]; told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number; readonly ms: number } }
+  __forms?: { makes(): { readonly times: number; readonly ms: number; readonly by: Readonly<Record<string, number>> }; per: number; whole: boolean; atOnce: boolean; only: string | null; names(): readonly string[]; told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number; readonly ms: number } }
 }
 interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
 interface Renderer { isWebGLRenderer?: true; render(scene: Thing, camera: unknown): void; setPixelRatio(r: number): void; getPixelRatio(): number; readonly info: { render: { calls: number; triangles: number } }; getContext(): WebGL2RenderingContext }
@@ -378,7 +378,7 @@ try {
     }
     if (does === 'forms') for (let k = 0; k < Number(flag('many', '1')); k++) {
       if (k === 0) await page.evaluate((per) => { (window as unknown as Watched).__forms!.per = per }, Number(flag('per', '1')))
-      const r = await page.evaluate(({ n, kinds }) => {
+      const r = await page.evaluate(({ n, kinds, few }) => {
         const w = window as unknown as Watched, r = w.__three.renderer!, canvas = r.getContext().canvas as HTMLCanvasElement
         for (let i = 0; i < n; i++) { w.__hand(1 / 60); w.__step(1 / 60) }
         const drawn = (whole: boolean): { url: string; dots: Uint8ClampedArray; triangles: number; calls: number } => {
@@ -402,10 +402,10 @@ try {
         const by = Array.from({ length: blocks.length / 3 }, (_, i) => Math.max(...[0, 1, 2].map((c) => Math.abs(blocks[i * 3 + c]!)))), order = by.map((v, i) => [v, i] as const).sort((p, q) => q[0] - p[0])
         // How long the same picture takes both ways, waited for, turn about.
         const gl = r.getContext(), px = new Uint8Array(4), ms: number[][] = [[], []]
-        for (let i = 0; i < 14; i++) { w.__forms!.whole = i % 2 === 0; const t = performance.now(); w.__step(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 3) ms[i % 2]!.push(performance.now() - t) }
+        for (let i = 0; i < (few ? 9 : 14); i++) { w.__forms!.whole = i % 2 === 0; const t = performance.now(); w.__step(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > (few ? 1 : 3)) ms[i % 2]!.push(performance.now() - t) }
         const hook: number[] = []
-        for (let i = 0; i < 60; i++) { w.__step(0); hook.push(w.__forms!.told().ms) }
-        const chosen = hook.sort((p, q) => p - q)[30]!, [slow, quick] = ms.map((all) => all.sort((p, q) => p - q)[all.length >> 1]!) as [number, number]
+        for (let i = 0; i < (few ? 3 : 60); i++) { w.__step(0); hook.push(w.__forms!.told().ms) }
+        const chosen = hook.sort((p, q) => p - q)[hook.length >> 1]!, [slow, quick] = ms.map((all) => all.sort((p, q) => p - q)[all.length >> 1]!) as [number, number]
         // Whose other form it is that shows, kind by kind: how much of what differs in patches is each one's alone.
         const whose = (kinds ? w.__forms!.names() : []).map((name) => {
           w.__forms!.only = name
@@ -416,7 +416,17 @@ try {
         }).sort((p, q) => q.over - p.over)
         w.__forms!.only = null
         return { slow, quick, chosen, whose, a: a.url, b: b.url, from: a.triangles, to: b.triangles, calls: [a.calls, b.calls], told, mean: sum / (a.dots.length / 4) / 3, other: other / (a.dots.length / 4), worst: order.slice(0, 5).map(([v, i]) => ({ v, x: (i % Math.ceil(W / C)) * C, y: Math.floor(i / Math.ceil(W / C)) * C })), over: [6, 12, 24].map((t) => by.filter((v) => v > t).length / by.length) }
-      }, { n: k ? Number(flag('apart', '3')) * 60 : 30, kinds: top > 0 })
+      }, { n: k ? Number(flag('apart', '3')) * 60 : 30, kinds: top > 0, few: soft })
+      // What the page's thread works for a picture, both ways turn about: by its own time, whatever else the machine does.
+      if ((!soft || flag('blind', '0') === '1') && k === 0) {
+        const work: number[][] = [[], []], steps = (whole: boolean): Promise<void> => page.evaluate((whole) => { const w = window as unknown as Watched; w.__forms!.whole = whole; for (let i = 0; i < 40; i++) { w.__hand(1 / 60); w.__step(1 / 60) } }, whole)
+        await steps(true); await steps(false)
+        const made = (): Promise<{ readonly times: number; readonly ms: number; readonly by: Readonly<Record<string, number>> }> => page.evaluate(() => (window as unknown as Watched).__forms!.makes()), before = await made()
+        // In play the forms are made off the page's thread; here on it, so that is taken off.
+        for (let i = 0; i < 12; i++) { const from = await worked(cdp), m = (await made()).ms; await steps(i % 2 === 0); work[i % 2]!.push(((await worked(cdp)) - from - ((await made()).ms - m)) / 40) }
+        const after = await made(), by = Object.entries(after.by).map(([name, n]) => [name, n - (before.by[name] ?? 0)] as const).filter(([, n]) => n).sort((a, b) => b[1] - a[1])
+        say(`  the page's thread at work: ${f(mid(work[0]!), 2)} ms a picture whole, ${f(mid(work[1]!), 2)} by size; meanwhile ${after.times - before.times} forms made in 240 pictures, ${f((after.ms - before.ms) / Math.max(1, after.times - before.times), 1)} ms each: ${by.slice(0, 8).map(([name, n]) => `${name} ${n}`).join(', ')}`)
+      }
       mkdirSync(flag('to', '.audit/forms'), { recursive: true })
       for (const [name, url] of [['whole', r.a], ['by-size', r.b]] as const) writeFileSync(`${flag('to', '.audit/forms')}/${place.name}-${k}-${name}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
       say(`  one picture, waited for: ${f(r.slow, 1)} ms whole, ${f(r.quick, 1)} by size (${f(r.quick / r.slow, 2)}); the page's own part in it, to choose: ${f(r.chosen, 2)} ms`)
