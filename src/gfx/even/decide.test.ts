@@ -101,6 +101,11 @@ describe('the form everything is drawn in, which nobody sees', () => {
     expect(r.even, says).toMatchObject({ form: 1, card: 0, page: 0, pace: 0 })
     rests(r)
   })
+  it.each([[14, 45, true], [14, 45, false], [18, 700, true], [18, 700, false]] as const)('goes on first where the page is slow as well but the card is far slower, %i and %i ms (the card told of: %s)', (page, card, tells) => {
+    const r = played({ page: always(page), card: always(card), tells }, 120), says = JSON.stringify(r.changes)
+    expect(r.changes[0], says).toMatchObject({ form: 1, card: 0 })
+    expect(r.even.form, says).toBe(1)
+  })
   it.each([true, false])('leaves more of the dots to a card that is much too slow (the card told of: %s)', (tells) => {
     const with_ = played({ page: always(4), card: always(26), tells }, 300), without = played({ page: always(4), card: always(26), tells, leaves: { form: [1, 1] } }, 300)
     expect(with_.changes[0]).toMatchObject({ form: 1, card: 0 })

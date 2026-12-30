@@ -80,6 +80,8 @@ export const EVEN = {
   settle: 10, settles: 1.2,
   /** The share of a picture's time a side may fill: more, and it is that side that is late; what a step down goes for; what a step up may come to; and less than what is no matter at all. */
   full: 0.75, goal: 0.82, room: 0.7, early: 0.45,
+  /** The least share of the longest there is in a picture, the card's time or else the picture's own, that makes the page what holds it up: 13 ms are most of 17, and nothing where a picture takes 600. */
+  part: 0.45,
   /** Seconds of ease before a step up, and the longest that grows to. */
   ease: 8, longest: 512,
   /** Seconds that count for nothing as the game opens, and as he comes to be somewhere else in it: things are made then that are made once. */
@@ -132,20 +134,22 @@ function judged(e: Even, seen: readonly Told[]): Window {
   return { makes: seen.some((t) => t.makes === true), due, late: all.filter((t) => t.gap > due * EVEN.late).length / all.length, gap: mean(all.map((t) => t.gap)), page: upTo(all.map((t) => t.page), 0.75), card: cards.length * 2 > all.length ? upTo(cards, 0.75) : null }
 }
 
+/** The page takes more than that share of the time there is, and is what holds the picture up. */
+const pageLate = (w: Window, share: number): boolean => w.page > w.due * share && w.page > (w.card ?? w.gap) * EVEN.part
 const lowest = (e: Even, s: Side): boolean => e[s] >= e.levers[s].length - 1
 /** Whether a step of that side is worth trying: it has one left, was not found useless just now, and is not known to be done long before the picture is due while the other is not. */
 const may = (e: Even, w: Window, s: Side): boolean => {
   const early = (ms: number | null): boolean => ms !== null && ms < w.due * EVEN.early
   // Whatever makes work for the page is not tried where that is late.
-  if (s === 'form' && w.page > w.due * EVEN.full) return false
+  if (s === 'form' && pageLate(w, EVEN.full)) return false
   // Nor are dots given up where the page alone takes longer than there is, whatever the card does.
-  if (s === 'card' && w.page > w.due) return false
+  if (s === 'card' && pageLate(w, 1)) return false
   return !lowest(e, s) && e.idle[s] <= e.clock && !(early(s === 'page' ? w.page : w.card) && !early(s === 'page' ? w.card : w.page) && w.card !== null)
 }
 /** What holds the picture up: the side whose own time fills it; where the browser does not tell the card's, that is reckoned from a page that is done early. */
 function sideOf(w: Window): Side {
   if (w.card !== null && w.card > w.page && w.card > w.due * EVEN.full * 0.8) return 'card'
-  if (w.page > w.due * EVEN.full) return 'page'
+  if (pageLate(w, EVEN.full)) return 'page'
   // Neither of them is late by its own clock: it is the way between them, which the page's many calls fill.
   return w.card !== null ? 'page' : 'card'
 }
@@ -190,7 +194,7 @@ const gives = (was: Even, w: Window, side: Side, misses = 0): Even => {
   return settled(e, { [side]: goesTo(e, side, cost, w.due), look: { side, from: misses && e.look ? e.look.from : e[side], was: e[side], before: cost, gap: w.gap, misses }, up: null, ...(side === 'form' ? { waits: e.clock + EVEN.makes } : {}) })
 }
 /** The page is late, and the choosing of forms is its work: that is taken off it first. Null: it is not on, or was found to be worth it just now. */
-const unforms = (e: Even, w: Window): Even | null => (e.form === 0 || e.idle.form > e.clock || w.page <= w.due * EVEN.full || sideOf(w) !== 'page' ? null
+const unforms = (e: Even, w: Window): Even | null => (e.form === 0 || e.idle.form > e.clock || !pageLate(w, EVEN.full) || sideOf(w) !== 'page' ? null
   : settled(e, { form: 0, idle: { ...e.idle, form: e.clock + e.rest }, look: { side: 'form', from: e.form, was: e.form, before: w.page, gap: w.gap, misses: 0 }, up: null }))
 /** Everything has been tried: an even thirty; and where that is not had for some seconds either, an even twenty. Below that nothing more is tried for a while. */
 function atRest(was: Even, w: Window, long: number, from: Pick<Even, 'page' | 'form' | 'card'>): Even {
