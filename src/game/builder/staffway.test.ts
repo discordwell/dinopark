@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEEP, boreOf } from '../../assets/looks/brochure/staffway/index.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { act } from '../../core/frontback/actions.ts'
-import { KIND, W, isLane, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { KIND, W, isLane, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { fedFrom, stepsTo } from '../../core/frontback/rules.ts'
 import { testPlace } from '../../../tools/look/staffway-park.ts'
@@ -11,10 +11,13 @@ import { playRunning } from '../../core/running/play.ts'
 import { tickRun } from '../../core/running/step.ts'
 import { laneKeeper } from '../running/people.ts'
 import { fbEntities, penEntities } from './fbScene.ts'
+import { spotAt } from '../../core/frontback/pieces.ts'
 import { isBelow } from '../../core/frontback/ways.ts'
+import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
 import { growthOf } from '../../core/frontback/growth.ts'
 import { splitStill } from './still.ts'
-import { belowAt, belowViews, doorstep, grates, seenThere, staffwayOf } from './staffway.ts'
+import { grates, keepersDoor } from '../../core/frontback/staffWay.ts'
+import { belowAt, belowViews, doorstep, seenThere, staffwayOf } from './staffway.ts'
 import { hasTunnels, tunnelsOf, tunnelsWith } from './underground.ts'
 
 /** A zoo from before there were tunnels, and the same with every back area in it made one where a tunnel can go: some of it lies across a river. */
@@ -64,7 +67,7 @@ describe('the keepers’ tunnels', () => {
     const { park: p, at } = testPlace(), open = Uint8Array.from(p.kind)
     for (let x = 4; x < 13; x++) open[at.y * W + x] = KIND.free
     let most = 0
-    const cells = (kind: Uint8Array, seed: number): number[] => grates({ ...p, decor: [], kind, mapSeed: seed }).map((e) => Math.floor(e.at.z / 24) * W + Math.floor(e.at.x / 24))
+    const cells = (kind: Uint8Array, seed: number): number[] => grates({ ...p, decor: [], kind, mapSeed: seed }).map((g) => g.cell as number).filter((c) => kind[c] !== KIND.pen)
     const places = new Set<number>()
     for (let seed = 1; seed <= 30; seed++) {
       const lie = cells(open, seed)
@@ -84,6 +87,28 @@ describe('the keepers’ tunnels', () => {
     expect(cells(short, 1)).toEqual([])
   })
 
+  it('have one in a pen they go under as well, clear of its door and of what stands in it', () => {
+    let pens = 0
+    const over = grates(all)
+    for (const p of all.pens) {
+      const side = sideOf(p), own = over.filter((g) => all.owner[g.cell] === p.id && all.kind[g.cell] === KIND.pen), door = p.tunnel ? keepersDoor(all, p).at : null
+      expect(own.length, p.name).toBeLessThanOrEqual(side >= 5 ? 2 : 1)
+      if (own.length) pens++
+      for (const g of own) {
+        expect(isBelow(all, g.cell)).toBe(true)
+        if (door) expect(Math.hypot(g.x - door.x, g.z - door.z), p.name).toBeGreaterThanOrEqual(14)
+        // As the day draws that pen (looks/brochure/assets/ground.exhibit.ts): its pool, its rack and the shade of its trees.
+        const { food, shade } = habitatPlaces(p.species, p.id), x0 = xOf(p.corner) * 24, z0 = yOf(p.corner) * 24
+        for (const at of [food, shade]) expect(Math.hypot(x0 + at.x * side * 24 - g.x, z0 + at.z * side * 24 - g.z), p.name).toBeGreaterThan(5)
+      }
+    }
+    expect(pens).toBeGreaterThan(0)
+    // His own feeder set on it: it lies elsewhere, or is gone.
+    const one = over.find((g) => all.kind[g.cell] === KIND.pen)!, sx = Math.floor(one.x / 6), sy = Math.floor(one.z / 6)
+    const spots = [[sx - 1, sy - 1], [sx, sy - 1], [sx - 1, sy], [sx, sy], [sx + 1, sy], [sx, sy + 1]] as const, set = { ...all, decor: [...(all.decor ?? []), ...spots.map(([x, y], i) => ({ id: 9000 + i, kind: 'flowers' as const, spot: spotAt(x, y), turn: 'south' as const, look: 0, ink: 0, day: 0 }))] }
+    expect(grates(set).some((g) => g.x === one.x && g.z === one.z)).toBe(false)
+  })
+
   it('are all there below, with a way up at every door and arch', () => {
     const bores = tunnelsOf(all).filter((e) => e.asset === 'staff.bore'), ups = tunnelsOf(all).filter((e) => e.asset === 'staff.stairs'), at = (c: number): string => `${(xOf(c) + 0.5) * 24},${(yOf(c) + 0.5) * 24}`
     expect(bores.map((e) => `${e.at.x},${e.at.z}`).sort()).toEqual([...all.below!].flatMap((from, c) => (from === -2 ? [] : [at(c)])).sort())
@@ -97,7 +122,7 @@ describe('the keepers’ tunnels', () => {
       const before = dugFor(park, id), after = act({ ...before, cashM: 1e6 }, { type: 'tunnel', id })
       if (!after.ok) throw new Error(name)
       const pen = after.park.pens.find((p) => p.id === id)!, n = stepsTo(fedFrom(after.park), pen), fresh = [...after.park.below!].filter((from, c) => from !== -2 && before.below![c] === -2).length
-      const dug = tunnelsWith(before, after.park, id).filter((e) => e.asset === 'staff.bore').map((e) => boreOf(e.variant!).dug)
+      const dug = tunnelsWith({ from: before, after: after.park, of: id }).filter((e) => e.asset === 'staff.bore').map((e) => boreOf(e.variant!).dug)
       expect(dug.filter((d) => d !== 'there'), name).toHaveLength(fresh)
       if (n >= 0 && n <= FB_SPECIES[species].reach) expect(dug, name).not.toContain('tooFar')
       else if (fresh) expect(dug, name).toContain('tooFar')

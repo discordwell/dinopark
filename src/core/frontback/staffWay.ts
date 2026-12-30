@@ -9,8 +9,13 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { TUNNELS } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { KIND, N, TURNS, cellOf, isLane, keepersAt, penEnds, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
+import { KIND, N, TURNS, cellOf, isLane, keepersAt, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
 import { across, laidOn, spotAt } from './pieces.ts'
+import { habitatPlan, mirroredIn } from '../data/habitatPlan.ts'
+import { sin } from '../geom/exactMath.ts'
+import { hash } from '../land/ground.ts'
+import { growthOf } from './growth.ts'
+import { glassCells } from './tunnel.ts'
 import { isBelow, mouthsOf } from './ways.ts'
 
 const BACK: readonly StaffWay[] = ['back'], EITHER: readonly StaffWay[] = ['back', 'tunnel']
@@ -61,6 +66,65 @@ export function openToSky(park: Pick<FbPark, 'below' | 'kind' | 'decor'>, cell: 
   if (!park.decor?.length) return true
   const laid = laidOn(park.decor)
   return !middleSpots(cell).some((s) => laid.has(s))
+}
+
+/** An iron grate over a tunnel, in the site's metres; `northSouth`: which way its long side lies, along the tunnel. */
+export interface Grate { readonly cell: SiteCell; readonly x: number; readonly z: number; readonly northSouth: boolean }
+/**
+ * On open ground about one square in `every`, none on a stretch of fewer than `least`, and `apart` squares or more between two. In a pen one, and two where it is `large` squares across. Metres it lies
+ * off the middle of its square at most, half of its longer side, and how far from a pen's door.
+ */
+const GRATE = { every: 5, least: 3, apart: 2, large: 5, off: 3.3, half: 2.7, door: 14 } as const
+/** Hundredths of a pen's side about the middle of a stand of trees and about its rack that they take. */
+const TAKEN = { trees: 11, rack: 8, stone: 7 } as const
+/** Whether a grate at (x, z), metres from the pen's own corner, would lie clear of what the pen has: its water, its trees, its stone and its rack. */
+function clearIn(p: FbPen, x: number, z: number): boolean {
+  const id = Math.abs(p.id) % 252, plan = habitatPlan(p.species, id % 3), unit = (sideOf(p) * M) / 100, half = GRATE.half / unit, v = z / unit, u = mirroredIn(id) > 0 ? x / unit : 100 - x / unit
+  const off = ([a, b]: readonly [number, number], r: number): boolean => Math.hypot(u - a, v - b) > r + half
+  if (!off(plan.stone, TAKEN.stone) || !off(plan.food, TAKEN.rack) || !plan.stands.every((s) => off(s, TAKEN.trees))) return false
+  // As the bank is drawn, the shore with it.
+  return plan.water.every(([cx, cz, w, d, bend, slope]) => {
+    const pad = half + 4, t = Math.max(-1, Math.min(1, (u - cx) / w)), mid = cz + slope * t + bend * sin(t * 3.1), steep = (Math.abs(slope) + Math.abs(bend) * 3.1) / w
+    return ((u - cx) / (1.075 * w + pad)) ** 2 + ((v - mid) / (1.075 * d + pad * (1 + steep))) ** 2 >= 1
+  })
+}
+const grated = new WeakMap<FbPark, readonly Grate[]>()
+/**
+ * Where an iron grate lies over a tunnel, by day and by night (the owner, 2026-12-30: "maybe instead of a skylight it's a grate"): here and there on open ground, and in the pens, for those lie under the
+ * sky as well and most tunnels run below them. None under a walk, a house, a ride or a bed of flowers. Where something is built it is gone, or lies at the next place that is free. Nobody pays for it and
+ * it stops nothing. `under`: squares something goes over that the site does not know of, as a riding loop on the island.
+ */
+export function grates(park: FbPark, under?: ReadonlySet<number>): readonly Grate[] {
+  let out = grated.get(park)
+  if (!out) grated.set(park, (out = gratesOf(park)))
+  return under?.size ? out.filter((g) => !under.has(g.cell)) : out
+}
+function gratesOf(park: FbPark): readonly Grate[] {
+  const { below } = park, out: Grate[] = []
+  if (!below) return out
+  const roll = (c: number, k: number): number => hash(c + k * N, park.mapSeed), far = (a: number, b: number): number => Math.abs(xOf(a) - xOf(b)) + Math.abs(yOf(a) - yOf(b))
+  const at = (c: number, off: number): Grate => { const northSouth = (joinsOf(c, (n) => isBelow(park, n)) & 5) !== 0; return { cell: c as SiteCell, x: (xOf(c) + 0.5) * M + (northSouth ? 0 : off), z: (yOf(c) + 0.5) * M + (northSouth ? off : 0), northSouth } }
+  const grown = new Set(growthOf(park).map((g) => g.cell)), free = (c: number): boolean => openToSky(park, c) && park.terrain[c] === 'open' && !grown.has(c), seen = new Set<number>()
+  for (let c = 0; c < N; c++) {
+    if (seen.has(c) || !free(c)) continue
+    const stretch = [c]
+    seen.add(c)
+    for (const s of stretch) for (const t of TURNS) { const n = cellOf(xOf(s) + TO[t][0], yOf(s) + TO[t][1]); if (n >= 0 && !seen.has(n) && free(n)) { seen.add(n); stretch.push(n) } }
+    if (stretch.length < GRATE.least) continue
+    const lie: number[] = [], most = Math.max(1, Math.round(stretch.length / GRATE.every))
+    for (const s of [...stretch].sort((a, b) => roll(a, 1) - roll(b, 1))) if (lie.length < most && lie.every((o) => far(o, s) > GRATE.apart)) lie.push(s)
+    out.push(...lie.map((s) => at(s, (roll(s, 2) - 0.5) * 2 * GRATE.off)))
+  }
+  const laid = laidOn(park.decor), glass = glassCells(park)
+  for (const p of park.pens) {
+    const cells = (squareCells(p.corner, sideOf(p)) ?? []).filter((c) => isBelow(park, c) && !glass.has(c) && !middleSpots(c).some((s) => laid.has(s)))
+    if (!cells.length) continue
+    const door = p.tunnel ? keepersDoor(park, p).at : null, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, lie: Grate[] = []
+    const fits = cells.flatMap((c) => [-1, 0, 1].map((k) => ({ g: at(c, k * GRATE.off), by: roll(c, 4 + k) }))).filter(({ g }) => (!door || Math.hypot(g.x - door.x, g.z - door.z) >= GRATE.door) && clearIn(p, g.x - x0, g.z - z0)).sort((a, b) => a.by - b.by)
+    for (const { g } of fits) if (lie.length < (sideOf(p) >= GRATE.large ? 2 : 1) && lie.every((o) => far(o.cell, g.cell) >= GRATE.apart)) lie.push(g)
+    out.push(...lie)
+  }
+  return out
 }
 
 /** The squares a yard's arch stands on: they lie level by day, for a bank of the land went through it (2026-12-29). Over the rest of a tunnel the land is what it is. */

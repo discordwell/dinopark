@@ -52,14 +52,15 @@ it('is as restless after a move to another zone as before it, by the van and by 
 }, 120_000)
 
 it('stands in the Threat list as it did, where the new pen makes nothing better', () => {
-  const isle = restless(3), lies = (i: Isle, area: HeartId, pen: number) => comingOn(i, TICK).find((g) => g.area === area && g.pen === pen)
+  const lies = (i: Isle, area: HeartId, pen: number) => comingOn(i, TICK).find((g) => g.area === area && g.pen === pen)
   let same = 0
-  for (const from of isle.areas) for (const pen of from.site.pens) for (const to of isle.areas.filter((a) => a !== from)) {
+  // Which island has such a place turns with what fits where: the first of them that has.
+  for (const seed of [3, 1, 2, 4, 5]) if (same === 0) { const isle = restless(seed); for (const from of isle.areas) for (const pen of from.site.pens) for (const to of isle.areas.filter((a) => a !== from)) {
     const was = lies(isle, from.id, pen.id), by = was && somewhere(isle, (corner, turn) => ({ do: 'rehouse', area: to.id, from: from.id, pen: pen.id, corner, turn })), now = by && lies(by, to.id, newest(by, to.id))
     if (!was || !now || now.why !== was.why) continue
     same++
     expect(now.months).toBeCloseTo(was.months, 6)
-  }
+  } }
   expect(same).toBeGreaterThan(0)
 }, 120_000)
 

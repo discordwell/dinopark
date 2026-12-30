@@ -41,7 +41,7 @@ import { growthOf } from '../../core/frontback/growth.ts'
 import { builtCells, forSale, joinMask, laidGround, meadowIn, pathMasks, straight, walkLampsOf } from '../../core/frontback/meadow.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { cellOfSpot, kindOn, statueOf } from '../../core/frontback/pieces.ts'
-import { rideRoomOf } from './rideRoom.ts'
+import { insideRoom, rideRoomOf } from './rideRoom.ts'
 import { movedGates, type BackGate } from './backGate.ts'
 import { bareOver, doorEntity, lookouts, fromBelow, staffwayOf } from './staffway.ts'
 import { clearOf } from './walkLife.ts'
@@ -604,7 +604,8 @@ export function fbMeadow(park: FbPark): MeadowView {
   const rides = rideRoomOf(park), own = meadowIn(park), over = bareOver(park), roads = new Set([...movedGates(park).values()].flatMap((g) => (g?.laid ? [g.cell] : [])))
   // Over a tunnel the meadow goes on.
   const grown = over.grown.length || over.bare.length ? { clear: [...own.clear, ...over.grown.map((c) => c as SiteCell)], over: [...(own.over ?? []), ...over.bare] } : {}
-  const out: MeadowView = { ...own, ...grown, ...wearsOnWalks(park), ...(rides ? { rides } : {}) }
+  const inside = insideRoom(park, rides)
+  const out: MeadowView = { ...own, ...grown, ...wearsOnWalks(park), ...(rides ? { rides } : {}), ...(inside ? { inside } : {}) }
   if (roads.size) { const bare: MeadowView = { ...out, clear: out.clear.filter((c) => !roads.has(c)) }; meadows.set(park, bare); return bare }
   meadows.set(park, out)
   return out

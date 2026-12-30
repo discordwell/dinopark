@@ -564,3 +564,15 @@ Later that day he was shown two looks of the tunnel by day: A, a low grass back 
 ## Graphics that set themselves, 2026-12-29
 
 > there are standard things that people have done to optimize game performance: standard graphical techniques. You could dynamically scale the detail. That would be the first one: figure out what is most taxing on the graphics. There is a lot of literature on this exact issue and I think we can take advantage of that. This is a game that you play in your browser. This is not a game that you need to have graphics tuning for. It should just do it for you automatically.
+
+---
+
+## Show tunnels, 2026-12-30
+
+After he had seen the keepers' tunnels as a round roof of glass that ran on through the grass:
+
+> I mean the glass roof, the thing with tunnels: you can build over them. I feel like it should be shown if you have "Show tunnels" on. Show it as, I don't know. Look at how Roller Coaster Tycoon did it, where it's high, like half-opacity kind of. The tunnels are there, they're opaque. You can indicate it where there's nothing else over it, as I kind of like the idea of skylights. Not like one skylight every time because also the thing is, you should be able to build a path over a tunnel. The point behind, the reason that you have a tunnel, is that you can go under something.
+
+An hour later, of the brief that was made of it:
+
+> We don't need a major. The thing is we should also have an option to place tunnels automatically because you need to have your dinosaur pens connected to somewhere where people can deliver food and shit. maybe instead of a skylight it's a grate.

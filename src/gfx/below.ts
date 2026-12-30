@@ -12,11 +12,12 @@ export interface Below {
   strength: number
   /** What of the ordinary picture keeps its full strength: signs and numbers. */
   full: readonly Object3D[]
-  /** What one sees through the ground where nothing is. */
+  /** What one sees through the ground where nothing is, and how much of the picture that is: about half. */
   readonly earth: Color
+  through: number
 }
-/** How much of the picture is what is below, when it is all there: through the ground half, and where something is there it is solid, with a breath of what stands over it. */
-const THROUGH = { earth: 0.5, solid: 0.86 } as const
+/** How much of the picture something below is: solid, with a breath of what stands over it. */
+const SOLID = 0.86
 /** A layer nothing else is on: what is drawn once more, over it. */
 const AGAIN = 29
 
@@ -24,10 +25,10 @@ export function createBelowPicture(renderer: WebGLRenderer): { lay(below: Below,
   let target: WebGLRenderTarget | null = null
   const size = new Vector2(), cleared = new Color(), lens = new OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new Scene()
   const laid = new ShaderMaterial({
-    uniforms: { picture: { value: null }, much: { value: 0 }, earth: { value: new Color() } },
+    uniforms: { picture: { value: null }, much: { value: 0 }, through: { value: 0 }, earth: { value: new Color() } },
     vertexShader: 'varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}',
     // Its inks are written as they are seen (looks/brochure/press.ts), and are laid on as they are.
-    fragmentShader: `uniform sampler2D picture;uniform float much;uniform vec3 earth;varying vec2 at;void main(){vec4 p=texture2D(picture,at);gl_FragColor=vec4(p.rgb+earth*(1.-p.a),much*mix(${THROUGH.earth.toFixed(2)},${THROUGH.solid.toFixed(2)},p.a));}`,
+    fragmentShader: `uniform sampler2D picture;uniform float much,through;uniform vec3 earth;varying vec2 at;void main(){vec4 p=texture2D(picture,at);gl_FragColor=vec4(p.rgb+earth*(1.-p.a),much*mix(through,${SOLID.toFixed(2)},p.a));}`,
     transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
   })
   const quad = new Mesh(new PlaneGeometry(2, 2), laid)
@@ -50,6 +51,7 @@ export function createBelowPicture(renderer: WebGLRenderer): { lay(below: Below,
       renderer.setRenderTarget(was)
       laid.uniforms.picture!.value = target.texture
       laid.uniforms.much!.value = below.strength
+      laid.uniforms.through!.value = below.through
       // As it is seen: the inks are written so.
       ;(laid.uniforms.earth!.value as Color).copy(below.earth).convertLinearToSRGB()
       renderer.autoClear = false

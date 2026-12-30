@@ -2,17 +2,15 @@
  * What of the keepers' tunnels is on the ground: where their doors and arches stand, a grate here and there, and the rails all round a pen (looks/brochure/staffway has the pieces). What runs below and
  * what is a back area on the ground the rules say (core/frontback/staffWay.ts). The ground over a tunnel is any ground (R465); the tunnels themselves are underground.ts's.
  */
-import { DEEP, door as doorPiece, doorOf as doorIs, doorVariant, grate, mouth as mouthPiece, mouthOf, mouthVariant, shinesOf, type Door, type Mouth, type Quarter, type Shine } from '../../assets/looks/brochure/staffway/index.ts'
+import { DEEP, door as doorPiece, doorOf as doorIs, doorVariant, grate as gratePiece, mouth as mouthPiece, mouthOf, mouthVariant, shinesOf, type Door, type Mouth, type Quarter, type Shine } from '../../assets/looks/brochure/staffway/index.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { Disc, EntityView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { KIND, TURNS, W, doorOf, doorSquare, isLane, isPath, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
-import { growthOf } from '../../core/frontback/growth.ts'
 import { joinMask } from '../../core/frontback/meadow.ts'
 import { sidesOf } from '../../core/frontback/rules.ts'
-import { DOOR_IN, TO, openToSky } from '../../core/frontback/staffWay.ts'
+import { DOOR_IN, TO, grates } from '../../core/frontback/staffWay.ts'
 import { hasMouth, isBelow } from '../../core/frontback/ways.ts'
-import { createRng } from '../../core/rng.ts'
 
 /** Whether a pen is served from below. */
 export const fromBelow = (pen: Pick<FbPen, 'tunnel'>): boolean => pen.tunnel === true
@@ -47,34 +45,8 @@ export function mouthEntity(b: FbBuilding, cell: number): EntityView {
   return entity(`mouth:${b.id}`, 'staff.mouth', x, z, at[0], mouthVariant({ yard: at[1], turn: quarters(at[0]) }), 'none')
 }
 
-/**
- * Where a grate lies in the grass over a tunnel (the owner, 2026-12-30: "maybe instead of a skylight it's a grate"): about one in five of the squares on which nothing stands, at uneven distances; one at
- * the least on a stretch of three or more, and none on a shorter one. Where something is built it is gone, or lies at the next place that is free. Nobody pays for it and it stops nothing.
- */
-const GRATE = { every: 5, least: 3, apart: 2, off: 7 } as const
-const grated = new WeakMap<FbPark, readonly EntityView[]>()
-export function grates(park: FbPark): readonly EntityView[] {
-  let out = grated.get(park)
-  if (out) return out
-  const grown = new Set(growthOf(park).map((g) => g.cell)), free = (c: number): boolean => openToSky(park, c) && park.terrain[c] === 'open' && !grown.has(c), seen = new Set<number>(), all: EntityView[] = []
-  const beside = (c: number): number[] => TURNS.map((t) => c + TO[t][0] + TO[t][1] * W), rng = createRng(park.mapSeed), roll = (c: number, k: string): number => rng.fork(`grate:${k}:${c}`).next()
-  for (let c = 0; park.below && c < park.kind.length; c++) {
-    if (seen.has(c) || !free(c)) continue
-    const stretch = [c]
-    seen.add(c)
-    for (const at of stretch) for (const n of beside(at)) if (n >= 0 && n < park.kind.length && !seen.has(n) && free(n)) { seen.add(n); stretch.push(n) }
-    if (stretch.length < GRATE.least) continue
-    const lies: number[] = [], far = (a: number, b: number): number => Math.abs(xOf(a) - xOf(b)) + Math.abs(yOf(a) - yOf(b))
-    for (const at of [...stretch].sort((a, b) => roll(a, 'first') - roll(b, 'first'))) if (lies.length < Math.max(1, Math.round(stretch.length / GRATE.every)) && lies.every((o) => far(o, at) > GRATE.apart)) lies.push(at)
-    for (const at of lies) {
-      // Along the tunnel, off the middle of its square.
-      const mask = joinMask(at, (n) => isBelow(park, n)), { x, z } = middle(at), by = (roll(at, 'off') - 0.5) * 2 * GRATE.off, along = (mask & 10) === 0
-      all.push(entity(`grate:${at}`, 'staff.grate', x + (along || (mask & 5) !== 0 ? 0 : by), z + (along ? by : 0), along ? 0 : Math.PI / 2, 0, 'none'))
-    }
-  }
-  grated.set(park, (out = all))
-  return out
-}
+/** The grates over the tunnels (core/frontback/staffWay.ts says where). */
+const gratesOver = (park: FbPark): readonly EntityView[] => grates(park).map((g) => entity(`grate:${g.cell}`, 'staff.grate', g.x, g.z, g.northSouth ? 0 : Math.PI / 2, 0, 'none'))
 
 /** The squares before a door from below on which nothing of a back area lies but that door's own. */
 function mouthsAlone(park: FbPark): ReadonlySet<number> {
@@ -91,7 +63,7 @@ export function staffwayOf(park: FbPark, shown: (cell: number) => boolean = () =
   if (!park.below) return null
   const alone = mouthsAlone(park), road = new Set(Array.from(park.kind, (k, c) => (isLane(k) && !alone.has(c) ? c : -1)).filter((c) => c >= 0)), pieces: EntityView[] = []
   for (const b of park.buildings) if (b.kind !== 'visitorCenter' && (b.tunnel || hasMouth(b))) { const door = doorOf(b); if (door >= 0 && isBelow(park, door) && shown(door)) pieces.push(mouthEntity(b, door)) }
-  return { pieces: [...pieces, ...grates(park)], road }
+  return { pieces: [...pieces, ...gratesOver(park)], road }
 }
 
 /** The middle of the bay in a pen's fence that its back is at. */
@@ -158,7 +130,7 @@ export function waysLit(park: FbPark): readonly { readonly x: number; readonly z
   out = [...(staffwayOf(park)?.pieces ?? []), ...doors].flatMap((e) => {
     const key = `${e.asset}:${e.variant}`, v = e.variant ?? 0
     let of = shines.get(key)
-    if (!of) shines.set(key, (of = shinesOf((m) => { if (e.asset === 'staff.grate') grate(m); else if (e.asset === 'staff.door') doorPiece(m, doorIs(v)); else mouthPiece(m, mouthOf(v)) })))
+    if (!of) shines.set(key, (of = shinesOf((m) => { if (e.asset === 'staff.grate') gratePiece(m); else if (e.asset === 'staff.door') doorPiece(m, doorIs(v)); else mouthPiece(m, mouthOf(v)) })))
     const s = Math.sin(e.facing), c = Math.cos(e.facing)
     return of.map(([x, y, z, r]) => ({ x: e.at.x + x * c + z * s - (y > 1 ? y * BEHIND : 0), z: e.at.z - x * s + z * c - (y > 1 ? y * BEHIND : 0), r: e.asset === 'staff.grate' ? r : r + ROUND + (y > 1 ? 1.5 : 0) }))
   })
@@ -167,7 +139,7 @@ export function waysLit(park: FbPark): readonly { readonly x: number; readonly z
 }
 
 /** What grows by itself keeps off a grate and off an arch, metres; and where there is nothing of a back area but the square before a door, the meadow goes on. */
-const BARE = { grate: 2.6, mouth: 12 } as const
+const BARE = { grate: 3.4, mouth: 12 } as const
 export function bareOver(park: FbPark): { readonly grown: readonly number[]; readonly bare: readonly Disc[] } {
   const laid = staffwayOf(park)
   if (!laid) return { grown: [], bare: [] }

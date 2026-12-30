@@ -124,7 +124,7 @@ const ZOO = [
 
 const BEASTS = [
   article('keepers-and-hunger', 'Keepers and hunger',
-    TUNNELS.offered ? 'Keepers carry food from the lab and keeper yards, along staff paths or through tunnels, which no guest sees.' : 'Keepers carry food along the brown staff paths from the lab and from keeper yards.',
+    TUNNELS.offered ? 'Keepers carry food from the lab and keeper yards, along staff paths or through tunnels, which no guest sees. “Show tunnels” shows where they run.' : 'Keepers carry food along the brown staff paths from the lab and from keeper yards.',
     table(['Animal', 'Squares they walk to it'], ['Plant-eaters', FB_SPECIES.gallimimus.reach], [kinds('dilophosaurus', 'velociraptor'), FB_SPECIES.velociraptor.reach], [kinds('tyrannosaurus'), FB_SPECIES.tyrannosaurus.reach]),
     points(
       `A hungry animal brings fewer guests, [escapes sooner](#when-animals-escape) and costs ${millions(RUN_KEEPERS.vetM)} a month for the vet.`,

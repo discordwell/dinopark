@@ -3,7 +3,8 @@
  * laid under the ordinary picture (gfx/below.ts). It is a view and no mode: whoever builds, clicks or sells does it as ever. While something that brings a tunnel is in the hand the view is there by itself,
  * with what would be dug in the hand's colour.
  */
-import { Color, Group, Scene, type Object3D } from 'three'
+import { Color, Group, MathUtils, Scene, type Object3D, type Vector3 } from 'three'
+import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { boreVariant, stairsVariant, type Dug, type Joins, type Quarter } from '../../assets/looks/brochure/staffway/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
@@ -32,6 +33,9 @@ export function hasTunnels({ below }: Pick<FbPark, 'below'>): boolean {
   return is
 }
 
+/** What a click would dig with the thing in the hand: the ground before and after it, and what it is dug for by its number; -1: for nothing yet. */
+export interface Digs { readonly from: FbPark; readonly after: FbPark; readonly of: number }
+
 const NONE: ReadonlyMap<number, Dug> = new Map()
 const kept = new WeakMap<FbPark, readonly EntityView[]>(), held = new WeakMap<FbPark, { readonly from: FbPark; readonly all: readonly EntityView[] }>()
 /** Every tunnel of a park, with the ways up. `dug`: the squares that are not there yet. */
@@ -46,7 +50,8 @@ function laid(park: FbPark, dug: ReadonlyMap<number, Dug>): readonly EntityView[
     const variant = boreVariant(joins as Joins, (turn % 4) as Quarter, ((c * 7 + yOf(c) * 5) % 4) as Quarter, as(c), joins === 1 && doors.has(c))
     out.push({ key: `bore:${c}:${variant}`, asset: 'staff.bore', at: { x: (xOf(c) + 0.5) * M, y: 0, z: (yOf(c) + 0.5) * M }, facing: (-turn * Math.PI) / 2, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant })
   }
-  const up = (e: EntityView, c: number): void => void out.push({ ...e, key: `up:${e.key}:${as(c)}`, asset: 'staff.stairs', variant: stairsVariant(e.asset === 'staff.mouth' ? 'mouth' : 'door', e.variant ?? 0, as(c)) })
+  /** The door or arch itself stands solid too, with the way down from it; one that is in the hand is drawn there. */
+  const up = (e: EntityView, c: number): void => { if (as(c) === 'there') out.push({ ...e, key: `is:${e.key}` }); out.push({ ...e, key: `up:${e.key}:${as(c)}`, asset: 'staff.stairs', variant: stairsVariant(e.asset === 'staff.mouth' ? 'mouth' : 'door', e.variant ?? 0, as(c)) }) }
   for (const p of park.pens) if (fromBelow(p) && on(doorSquare(p))) up(doorEntity(`${p.id}`, TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!, gateOf(p)), doorSquare(p))
   for (const b of park.buildings) { const door = b.kind === 'visitorCenter' ? -1 : doorOf(b); if (door >= 0 && on(door)) up(mouthEntity(b, door), door) }
   return out
@@ -57,8 +62,8 @@ export function tunnelsOf(park: FbPark): readonly EntityView[] {
   if (!out) kept.set(park, (out = laid(park, NONE)))
   return out
 }
-/** And as they would be with the thing `of` set down that is in the hand: what is dug for it in the hand's colour, and in another where it ends too far off for its keepers. */
-export function tunnelsWith(park: FbPark, after: FbPark, of: number): readonly EntityView[] {
+/** And as they would be after that click: what is dug for it in the hand's colour, and in another where it ends too far off for its keepers. */
+export function tunnelsWith({ from: park, after, of }: Digs): readonly EntityView[] {
   const known = held.get(after)
   if (known?.from === park) return known.all
   const dug = new Map<number, Dug>(), fresh = (c: number): boolean => isBelow(after, c) && !isBelow(park, c), far = new Set<number>(), pen = after.pens.find((p) => p.id === of)
@@ -75,6 +80,8 @@ export function tunnelsWith(park: FbPark, after: FbPark, of: number): readonly E
 
 /** Plain dark earth, where no tunnel is. */
 const EARTH = '#33251f'
+/** How much of the picture that earth is; less of an evening, when the park above it is dark enough. */
+const THROUGH = { day: 0.5, evening: 0.28 } as const
 /** Seconds the view takes to come and to go. */
 const COMES = 0.25
 
@@ -95,7 +102,7 @@ export interface Underground {
 }
 export function createUnderground(stage: Pick<Stage, 'setBelow'>): Underground {
   const scene = new Scene(), who = createEntityLayer(scene), zones = new Map<string, { readonly root: Group; readonly layer: ReturnType<typeof createEntityLayer> }>()
-  const below: Below = { scene, strength: 0, full: [], earth: new Color(EARTH) }
+  const below: Below = { scene, strength: 0, full: [], earth: new Color(EARTH), through: THROUGH.day }
   let t = 0
   const off = (): void => { if (t === 0 && below.strength === 0) return; t = 0; below.strength = 0; stage.setBelow(null) }
   return {
@@ -113,6 +120,7 @@ export function createUnderground(stage: Pick<Stage, 'setBelow'>): Underground {
       who.sync(goes)
       below.full = full
       below.strength = t * t * (3 - 2 * t)
+      below.through = THROUGH.evening + (THROUGH.day - THROUGH.evening) * MathUtils.smoothstep((lookStock('builder').stock.uniforms.wash!.value as Vector3).z, 0.62, 0.97)
       stage.setBelow(below)
     },
     off,

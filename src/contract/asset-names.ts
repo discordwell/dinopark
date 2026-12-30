@@ -122,7 +122,7 @@ export const ASSETS = [
   // The keepers' way under the ground (looks/brochure/staffway): its variants name a look, a state and a piece.
   { name: 'staff.door', size: [16.5, 11, 16.5], pivot: 'base', clips: [], what: 'The keepers’ door inside a pen, that the tunnel comes up at.' },
   { name: 'staff.mouth', size: [CELL, 16, CELL], pivot: 'base', clips: [], what: 'Where keepers and their cart go down before a yard.' },
-  { name: 'staff.grate', size: [3.3, 0.3, 3.9], pivot: 'base', clips: [], what: 'An iron grate level with the turf over a keepers’ tunnel, here and there (R465).' },
+  { name: 'staff.grate', size: [4.5, 0.35, 5.3], pivot: 'base', clips: [], what: 'An iron grate level with the turf over a keepers’ tunnel, here and there (R465).' },
   { name: 'staff.bore', size: [CELL + 1, 4.2, CELL + 1], pivot: 'centre', clips: [], what: 'A square of a keepers’ tunnel as it lies below, by the sides it goes on to: seen with “Show tunnels” alone.' },
   { name: 'staff.stairs', size: [CELL, 4.6, CELL], pivot: 'centre', clips: [], what: 'The way up from below to a pen’s door, and the ramp up to a yard’s arch: seen with “Show tunnels” alone.' },
   { name: 'staff.cart', size: [3, 3, 6], pivot: 'base', clips: ['idle'], what: 'What a keeper goes with below: seen with “Show tunnels” alone.' },

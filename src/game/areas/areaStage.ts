@@ -64,7 +64,7 @@ const linesKey = (also: Also | null, site: Pick<FbPark, 'lines'>): string => als
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp', 'corner.plant'])
 const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower'])
 /** What lies, grows, stands or lives on a pen's own ground, and goes down with it: neither its fence nor its gates. */
-const SINKS = /^(ground\.exhibit|staff\.door|plant\.|corner\.plant|garden\.|prop\.(left|post)|animal\.)/
+const SINKS = /^(ground\.exhibit|staff\.(door|grate)|plant\.|corner\.plant|garden\.|prop\.(left|post)|animal\.)/
 /** Whoever is drawn this high, metres, is no longer on the ground: in a cabin, a car of a coaster, on a platform. */
 const OVER_GROUND = 2
 
@@ -409,7 +409,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? sunk(clearOfRides(banks.on(views, drops?.fenced), site)) : clearOfRides(views, site))
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
-      const rode = fbMeadow(stands).rides ?? null
+      const rode = fbMeadow(stands).inside ?? null
       clearInside(laidRoot, about?.under ? roundLid(rode, about.under) : rode)
       flowers.sync(on(day.flowers))
       pieces(pieceSet)

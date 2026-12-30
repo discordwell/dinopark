@@ -623,7 +623,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         ways = null
       }
       layer.sync(day.park)
-      clearInside(laidRoot, meadow?.rides ?? null)
+      clearInside(laidRoot, meadow?.inside ?? null)
       island.sync(day.island)
       coats = painted ?? new Map()
       looked = looks

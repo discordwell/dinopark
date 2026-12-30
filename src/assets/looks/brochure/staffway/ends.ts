@@ -283,6 +283,11 @@ export function door(m: Cut, d: Door) {
 
 // The grate of the first look B (2026-12-29): slats over the dark, a zinc rim, a lamp's light at its ends. Level with the turf.
 export function grate(m: Cut) {
+  m.at([0, 0, 0], 0, () => lid(m), LARGE)
+}
+/** So much larger than a man would need it, so that it is seen from where the day looks. */
+const LARGE = 1.35
+function lid(m: Cut) {
   const rim = (x: number, z: number, y: number): V[] => [[-x + 0.45, y, z], [x - 0.45, y, z], [x, y, z - 0.45], [x, y, -z + 0.45], [x - 0.45, y, -z], [-x + 0.45, y, -z], [-x, y, -z + 0.45], [-x, y, z - 0.45]]
   const foot = rim(1.62, 1.92, 0.01), lip = rim(1.44, 1.74, 0.11)
   for (let i = 0; i < 8; i++) m.quad(zinc, foot[i]!, foot[(i + 1) % 8]!, lip[(i + 1) % 8]!, lip[i]!)
