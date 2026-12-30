@@ -128,7 +128,7 @@ describe('the night across the island', () => {
     /** Seconds from when the leaves are together till it grows dark, he going on with his eyes on it or on the road. */
     const light = (to: 'center' | 'road'): number => {
       const { yaw } = way.town.gate, from = fromGateFrame(way, 0, 9)
-      let act: BreachAct = { ...area, breach: { ...area.breach, trail: [], relaysOn: area.breach.relaysOn.map(() => true), actors: area.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...area.breach.player, at: from, yaw: yaw + Math.PI, pitch: 0 } } }
+      let act: BreachAct = { ...area, breach: { ...area.breach, trail: [], relaysOn: area.breach.relaysOn.map(() => true), headline: { ...area.breach.headline, phase: 'away' }, actors: area.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...area.breach.player, at: from, yaw: yaw + Math.PI, pitch: 0 } } }
       for (let i = 0; i < 20 * TICK_HZ && act.journey!.through === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: i > 7 * TICK_HZ ? 1 : 0 })
       let ticks = 0
       for (; ticks < 20 * TICK_HZ && act.journey!.through!.goes === undefined; ticks++) {

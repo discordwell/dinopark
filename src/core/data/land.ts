@@ -11,9 +11,9 @@ export const LAND = {
   cutMetres: 2.4,
   /**
    * His keepers' tunnels (R465): so high under the ceiling, and so thick over it, `thick` under a walk or a house; half their width; how steep a yard's ramp goes down. `door`: in a pen it stands so far in from the fence, half its width,
-   * the way past it and its stair as wide, `wall` between the two; `climb` and `stair`, how steep those go up. `under`: feet so far under its floor are still on it. `grate`: half an iron grate, across the tunnel and along it.
+   * the way past it and its stair as wide, `wall` between the two; `climb` and `stair`, how steep those go up. `under`: feet so far under its floor are still on it. `grate`: half an iron grate, across the tunnel and along it. `heard`: the share of what he does there that is heard above, and how near a grate all of it is.
    */
-  tunnel: { high: 2.2, cover: { thin: 0.3, thick: 0.6 }, half: 1.5, ramp: 0.27, door: { in: 4.6, half: 1, wall: 0.2, climb: 0.25, stair: 0.7 }, under: 0.6, grate: { across: 1.2, along: 1.7 } },
+  tunnel: { high: 2.2, cover: { thin: 0.3, thick: 0.6 }, half: 1.5, ramp: 0.27, door: { in: 4.6, half: 1, wall: 0.2, climb: 0.25, stair: 0.7 }, under: 0.6, grate: { across: 1.2, along: 1.7 }, heard: { share: 0.3, grate: 6 } },
   /** Spoil: level ground this far out from a way or a cut, then up as the zone's own banks go (LAND_CHARACTERS); a bank cut in steps has them `step` high; `steepest`: no steeper anywhere than a person walks up (HEIGHTS.step a half metre of the walking net). */
   bank: { shoulder: 0.8, step: 0.95, steepest: 0.8 },
   /** A pen's floor is not a floor but ground: low swells `rise` high every `every` metres, level by its wall, its hatch, its gate and on a round. */

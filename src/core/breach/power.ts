@@ -19,6 +19,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { huntsBySight } from './sight.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
+import { underGround } from './aloft.ts'
 
 /** R39: a command center you did not sit in is a refuge with nothing in it. 05 rule 10: every station is lit. */
 export function refugeDark(level: BreachLevel, _relaysOn: readonly boolean[], cell: SiteCell): boolean {
@@ -141,7 +142,7 @@ export function rackInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 
     const u = usableOf(level, b)
     return u?.kind === 'rack' ? u.station : null
   }
-  if (b.player.underground !== null) return null
+  if (underGround(level, b.player)) return null
   const st = level.stations.find((s) => b.player.inside === s.cell || distance(rackPoint(level, s.cell), b.player.at) <= PLAYER.useRangeMetres)
   return st === undefined || refugeDark(level, b.relaysOn, st.cell) ? null : st.cell
 }

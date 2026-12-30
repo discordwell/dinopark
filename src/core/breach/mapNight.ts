@@ -10,7 +10,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { PenId, RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
-import { aloft } from './aloft.ts'
+import { underGround, offTheGround } from './aloft.ts'
 import { FIELD_MAKES } from '../data/field.ts'
 import { GATE_LEAVE, GATE_WARNS, LESSON, BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
@@ -600,13 +600,13 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     turned: wrapAngle(b.player.yaw - before.player.yaw),
     running: b.player.stance === 'sprint',
     struck,
-    nearSign: b.player.underground === null && (signNear(way, b.player.at, night.lockdown !== undefined) !== null || atAPlace(level, b.player.at)),
-    lit: b.player.underground !== null || b.player.inside !== null || burningAt(level, b.relaysOn, b.player.at),
+    nearSign: !underGround(level, b.player) && (signNear(way, b.player.at, night.lockdown !== undefined) !== null || atAPlace(level, b.player.at)),
+    lit: underGround(level, b.player) || b.player.inside !== null || burningAt(level, b.relaysOn, b.player.at),
     seed: level.seed,
   }, TICK_SECONDS)
   // Below ground the name and the picture at a ladder or a tunnel's door tell him, and so his paper, where he is, map up or not (playtest far-3: it had him under the next pen).
   // R375 (far-6, 207): down from a jeep he knows the place, and wherever he stands on a road he knows by it which way he faces.
-  const down = before.player.jeep !== undefined && b.player.jeep === undefined, onRoad = b.player.underground === null && level.road?.lines.some((l) => offLine(l, b.player.at).d <= ROAD_LIES.half) === true
+  const down = before.player.jeep !== undefined && b.player.jeep === undefined, onRoad = !underGround(level, b.player) && level.road?.lines.some((l) => offLine(l, b.player.at).d <= ROAD_LIES.half) === true
   const bearings = byAName(level, b.player) || down ? tightened(stepped) : onRoad ? { ...stepped, fanDegrees: Math.min(stepped.fanDegrees, BEARINGS.onRoadDegrees) } : stepped
   // R182 (6): each hurt is kept with whether the map was up as it landed.
   if (wasUp) events.forEach((e, i) => {
@@ -645,7 +645,7 @@ const ticksOf = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
 
 /** MAP_LIE.seen null (ruling B undone): whether `to` is found from where you stand: within MAP_LIE.findMetres, above ground, nothing walled between `from` and one of `sights`. */
 function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Vec2[]): boolean {
-  if (b.player.underground !== null || distance(b.player.at, to) > MAP_LIE.findMetres) return false
+  if (underGround(level, b.player) || distance(b.player.at, to) > MAP_LIE.findMetres) return false
   return sights.some((p) => openBetween(level, b.player.at, p))
 }
 
@@ -654,9 +654,9 @@ function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Ve
  * MAP_LIE.seen.holdSeconds together, or you have reached it (`reached`). Returns whether it turns now and the tick it has
  * stood in view since (undefined when it is not in view, or once it has turned).
  */
-function turnsNow(b: BreachState, inSight: boolean, since: Tick | undefined, reached: boolean): { readonly now: boolean; readonly since: Tick | undefined } {
+function turnsNow(level: BreachLevel, b: BreachState, inSight: boolean, since: Tick | undefined, reached: boolean): { readonly now: boolean; readonly since: Tick | undefined } {
   const viewing = inSight ? (since ?? b.tick) : undefined
-  const now = (b.player.underground === null && reached) || (viewing !== undefined && b.tick - viewing >= ticksOf(MAP_LIE.seen?.holdSeconds ?? 0))
+  const now = (!underGround(level, b.player) && reached) || (viewing !== undefined && b.tick - viewing >= ticksOf(MAP_LIE.seen?.holdSeconds ?? 0))
   return { now, since: now ? undefined : viewing }
 }
 
@@ -686,7 +686,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   if (n.wrecksFound === undefined) {
     const t = MAP_LIE.seen === null
       ? { now: found(level, b, way.airfield.at, [way.airfield.at, cellCentreWorld(level.strongpointStep, level.cellWorldMetres)]), since: undefined }
-      : turnsNow(b, inView(level, way, b.player), n.wreckInViewSince, distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres)
+      : turnsNow(level, b, inView(level, way, b.player), n.wreckInViewSince, distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres)
     n = withSince(n, 'wreckInViewSince', t.since)
     if (t.now) {
       events.push({ kind: 'wrecksFound', at: way.airfield.at })
@@ -696,7 +696,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   // The radio answers a press, one answer at a time.
   const answering = n.radioAt !== undefined && tick - n.radioAt < ticksOf(RADIO.answerSeconds)
   // lane/no-screen (R237): with your own hands, when the free hand is out to it.
-  const atRadio = b.hands === undefined ? b.player.underground === null && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres : usableOf(level, b)?.kind === 'radio'
+  const atRadio = b.hands === undefined ? !underGround(level, b.player) && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres : usableOf(level, b)?.kind === 'radio'
   if (pressedUse && !answering && atRadio) {
     events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy(way) })
     n = { ...n, radioAt: tick }
@@ -705,7 +705,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   let gateFoundNow = false
   if (n.gateFound === undefined && n.gateOpens === undefined && n.gateUnlocked === undefined) {
     // In the one night only at the gate itself: "Locked" was said 25 m before he had touched it (playtest far-1, 279).
-    const t = turnsNow(b, b.rooms === undefined && gateNameInView(level, way, b.player), n.gateInViewSince, atTheGate(way, b.player.at))
+    const t = turnsNow(level, b, b.rooms === undefined && gateNameInView(level, way, b.player), n.gateInViewSince, atTheGate(way, b.player.at))
     n = withSince(n, 'gateInViewSince', t.since)
     gateFoundNow = t.now
   }
@@ -757,7 +757,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, [asYouCome ? 'gateUnlocked' : 'gateOpens']: tick }
     changed()
   }
-  if (n.gateOpens === undefined && n.gateUnlocked !== undefined && b.player.underground === null && comesToTheGate(level, b, way.town.gate.at)) {
+  if (n.gateOpens === undefined && n.gateUnlocked !== undefined && !underGround(level, b.player) && comesToTheGate(level, b, way.town.gate.at)) {
     events.push({ kind: 'gateWarns', at: way.town.gate.at }, { kind: 'gateOpens', at: way.town.gate.at })
     n = { ...n, gateOpens: tick }
   }
@@ -773,7 +773,7 @@ const comesToTheGate = (level: BreachLevel, b: BreachState, gate: Vec2): boolean
 /** R178 (4): the night ends at the town's gate once it stands open and you are at it. */
 export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   const opens = b.mapNight?.gateOpens
-  if (level.way === undefined || opens === undefined || b.player.underground !== null || aloft(level, b.player)) return false
+  if (level.way === undefined || opens === undefined || b.player.underground !== null || offTheGround(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)
   // On the one night he has gone through between its leaves by his own feet (gateLeave.ts `throughTheGap`) and is a step or two past them.

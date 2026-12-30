@@ -332,6 +332,8 @@ function inYard(level: BreachLevel, laid: LaidByDay, yard: DayHouse, m: number):
 const atMast = (mast: Vec2, into: Vec2): DoorPlace => ({ at: add(mast, scale(into, -0.9)), into, before: add(mast, scale(into, -2)) })
 /** From a door to the foot of its stair, and from there to its hall, metres. */
 const STAIR = 3.2, PASSAGE = 6
+/** Two halls of one night have not the same yard's house to go down by: nearer than this he would be let down to the first of them alone. */
+const DOORS_APART = 6
 /** The hall behind a door, straight on from it: its middle, for one that is so large. */
 const behindDoor = (d: DoorPlace, half: Vec2): Vec2 => add(d.at, scale(d.into, STAIR + PASSAGE + Math.abs(d.into.x) * half.x + Math.abs(d.into.z) * half.z))
 const wayBy = (id: PenId, d: DoorPlace, legs: Way): HallWay => ({ id, door: { at: d.at, facing: yawTo(d.before, d.at), before: d.before }, at: add(d.at, scale(d.into, STAIR)), ...legs })
@@ -621,7 +623,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const packs = new Map<PackId, LevelPack>(given.packs.map((p) => [p.id, p]))
   const animals = new Map<PenId, LevelAnimal>(given.animals.map((a) => [a.pen, a]))
   const penCellsAll = new Set(given.animals.flatMap((a) => a.cells))
-  const masts = new Set<SiteCell>()
+  const masts = new Set<SiteCell>(), doorsTaken: Vec2[] = []
   let nextPack = Math.max(-1, ...given.packs.map((p) => p.id as number)) + 1
   let nextPen = Math.max(99, ...park.pens.map((p) => p.id as number)) + 1
   const rooms: ZoneRoom[] = []
@@ -677,7 +679,8 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const fixed = mouth !== undefined || cable, near = <T,>(of: readonly T[], at: (x: T) => Vec2, to: Vec2): T | undefined => [...of].sort((a, b) => distance(at(a), to) - distance(at(b), to))[0], doorSquares = new Set((laid?.penDoors ?? []).map((d) => d.on))
     const centreOf = (s: TunnelSquare): Vec2 => cellCentreWorld(s.cell, m), toPens = sub(mean, mast.at), away: Vec2 = Math.abs(toPens.x) > Math.abs(toPens.z) ? { x: toPens.x > 0 ? 1 : -1, z: 0 } : { x: 0, z: toPens.z > 0 ? 1 : -1 }
     const atYard = near(tunnels.filter((s) => s.mouth === true), centreOf, mean), houses = [...yards].sort((a, b) => distance(a.at, mean) - distance(b.at, mean))
-    const by: DoorPlace | null = fixed ? (mouth !== undefined || tunnels.length > 0 ? null : atMast(mast.at, away)) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean) : houses.map((h) => inYard(standing, laid!, h, m)).find((d) => d !== null) ?? atMast(mast.at, away)
+    const by: DoorPlace | null = fixed ? (mouth !== undefined || tunnels.length > 0 ? null : atMast(mast.at, away)) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean) : houses.map((h) => inYard(standing, laid!, h, m)).find((d) => d !== null && doorsTaken.every((p) => distance(p, d.at) > DOORS_APART)) ?? atMast(mast.at, away)
+    if (by !== null) doorsTaken.push(by.at)
     const heartDoor: DoorPlace | null = mouth === undefined ? null : ((s: HeartStall): DoorPlace => { const front = s.faces ?? scale(sub(s.gate, s.hatch), 1 / Math.max(1e-6, distance(s.gate, s.hatch))); return { at: s.hatch, into: scale(front, -1), before: add(s.hatch, scale(front, 1.3)) } })(stalls[0]!)
     const others = (at: Vec2): readonly DoorPlace[] => nets.filter((net) => fixed || !net.some((s) => s === atYard)).flatMap((net) => { const s = near(net.filter((q) => !doorSquares.has(q.cell)), centreOf, at) ?? net[0]; return s === undefined ? [] : [inTunnel(laid!, s, m, at)] }), foot = (d: DoorPlace): Vec2 => add(d.at, scale(d.into, STAIR))
     const faces = hall === undefined ? undefined : fixed ? hallFaces(plan, mast.at, () => [...(mouth === undefined ? [] : [mouth]), ...(by === null ? others(mast.at) : [by]).map(foot)], mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: 0 }) : yawTo(by!.before, by!.at)

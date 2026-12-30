@@ -41,6 +41,7 @@ import { bigAnswers } from './alongside.ts'
 import { comesToIt, placeAhead, stepsAside, stepsOff, type Shown } from './bigShown.ts'
 import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
+import { underGround } from '../aloft.ts'
 
 /** Whether this night's big one goes by the rules here: the map's night with a big one out, and not the one-room prototype. */
 export const huntsTheNight = (level: BreachLevel): level is BreachLevel & { readonly way: WayLevel } =>
@@ -285,11 +286,11 @@ function toDinner(level: BreachLevel, b: BreachState, h: HeadlineState): Headlin
   const to = place.stands, you = b.player.at, { way: _w, until: _u, turnedAt: _t, ...free } = h, on = errand({ ...free, phase: 'called' }, b, 'dines', to, kept(h.hunt))
   if (distance(h.at, to) <= W.walks) return on
   // He is under the ground and sees nothing of it, or is far enough from there.
-  if (b.player.underground === null && distance(h.at, you) < W.unseen) return on
+  if (!underGround(level, b.player) && distance(h.at, you) < W.unseen) return on
   const from = exact.atan2(h.at.x - to.x, h.at.z - to.z)
   for (const far of W.from) for (const turn of [0, 0.4, -0.4, 0.9, -0.9, 1.5, -1.5, 2.3, -2.3, Math.PI]) {
     const at = bigComesTo(level, add(to, { x: exact.sin(from + turn) * far, z: exact.cos(from + turn) * far }))
-    if (at === null || (b.player.underground === null && distance(at, you) < W.unseen)) continue
+    if (at === null || (!underGround(level, b.player) && distance(at, you) < W.unseen)) continue
     const { feet: _f, ...off } = free
     return errand({ ...off, phase: 'called', at: { x: at.x, z: at.z }, facing: yawTo(at, to) }, b, 'dines', to, kept(h.hunt))
   }
@@ -303,7 +304,7 @@ function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEve
   const gap = distance(h.at, b.player.at)
   if (bigByNet(level)) {
     const L = N.last
-    if (b.player.underground !== null || !events.some((e) => (e.kind === 'footstep' && e.stance !== 'crouch' && gap <= (e.stance === 'sprint' ? L.runMetres : L.walkMetres)) || ((e.kind === 'shot' || e.kind === 'cameUp' || e.kind === 'gateOpens') && gap <= L.shotMetres))) return b
+    if (underGround(level, b.player) || !events.some((e) => (e.kind === 'footstep' && e.stance !== 'crouch' && gap <= (e.stance === 'sprint' ? L.runMetres : L.walkMetres)) || ((e.kind === 'shot' || e.kind === 'cameUp' || e.kind === 'gateOpens') && gap <= L.shotMetres))) return b
     return { ...b, headline: { ...h, hunt: { ...h.hunt, heard: b.player.at } } }
   }
   if (gap > N.hunts.hearsMetres || !events.some((e) => e.kind === 'footstep' || e.kind === 'shot')) return b
@@ -328,7 +329,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
   const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
   // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you: a train (R326) does not keep it from that.
-  if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || ((hunt.leg === 'about' || hunt.leg === 'train') && hunt.crossed >= hunt.sensors))))) {
+  if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (underGround(level, b.player) || hunt.leg === 'cuts' || hunt.leg === 'stands' || ((hunt.leg === 'about' || hunt.leg === 'train') && hunt.crossed >= hunt.sensors))))) {
     const walks = theLastWalk(level, b, h, hunt, events, last)
     // No place ahead of him yet: about as before. It stood where it was, 36 m from the hut he hid in, for the rest of the night (exposed seed 4, 2026-12-24).
     if (walks !== h || last || hunt.leg !== 'about') return walks
@@ -356,7 +357,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
     case 'about': {
       if (last) return comesForYou(level, b, h, hunt)
       // R371: it is to be seen once in an area he came to by road. It stands before him somewhere on his way; from there, or from wherever else it can be, breach/felt.ts has it cross.
-      const before = hunt.shows === true && b.player.underground === null && b.player.up === undefined ? placeAhead(level, b, h.at) : null
+      const before = hunt.shows === true && !underGround(level, b.player) && b.player.up === undefined ? placeAhead(level, b, h.at) : null
       if (before !== null) {
         const { way: _w, feet: _f, ...on } = h
         return { ...on, at: before, goal: before, facing: yawTo(before, you), hunt: { ...kept(hunt), leg: 'waits', since: b.tick, until: tickOf(tick + ticks(FELT.shown.waits.seconds)) } }
@@ -393,7 +394,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
         if (hunt.until === undefined) return !there && !inItsWay(h, you, Math.min(FELT.shown.turnsAside, distance(h.at, you) - 1)) ? h : hunt.shows !== true ? errand(h, b, 'about', h.at, kept(hunt)) : stands('waits', FELT.shown.waits.seconds, yawTo(h.at, you))
         // He has come upon it, or goes another way than it stands by.
         if (distance(h.at, you) < FELT.shown.passes || tick >= (hunt.until as number) || (tick % THINKS === 0 && !comesToIt(level, b, h.at))) return errand(h, b, 'about', h.at, kept(hunt))
-        const aside = b.player.underground === null && distance(h.at, you) < FELT.shown.unheard ? stepsAside(level, b, h.at) : null
+        const aside = !underGround(level, b.player) && distance(h.at, you) < FELT.shown.unheard ? stepsAside(level, b, h.at) : null
         return aside === null ? h : walksTo(h, b, hunt, aside)
       }
       const over = hunt.over
@@ -487,7 +488,7 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
   const L = N.last
   const tick = b.tick as number
   const out = wayOut(level)
-  const under = b.player.underground !== null
+  const under = underGround(level, b.player)
   const you = b.player.at
   const keeps = { ...kept(hunt), ...(hunt.up === undefined ? {} : { up: hunt.up }) }
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)

@@ -16,6 +16,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { levelColliders } from '../../level/geometry.ts'
+import { underGround } from './aloft.ts'
 
 /** A place that differs from the park as built; `cells` are where it can be seen from (a pen's every cell). */
 interface Changed {
@@ -46,7 +47,7 @@ export function pickUpMap(level: BreachLevel, tick: Tick): MapState {
 
 /** The cell of `cells` you see from where you stand, or null. */
 function seen(level: BreachLevel, from: PlayerState, cells: readonly SiteCell[]): SiteCell | null {
-  if (from.underground !== null || from.inside !== null) return null
+  if (underGround(level, from) || from.inside !== null) return null
   const m = level.cellWorldMetres
   for (const c of cells) {
     const centre = cellCentreWorld(c, m)

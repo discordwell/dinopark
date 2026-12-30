@@ -164,7 +164,7 @@ describe('the ways in (R235)', () => {
     const act = nightWith('asleep')
     const { z, i, h } = find(act, 'asleep')
     const start = placed(night(act, h), onFoot(h).outside)
-    const loud = goIn(start, h, false, 3)
+    const loud = hold(goIn(start, h, false, 2.5), 6)
     expect(eventsOf(loud, 'stirs').length).toBeGreaterThan(0)
     expect(eventsOf(loud, 'wakes').length).toBe(1)
     expect(zoneOf(loud, z).risen[i]).not.toBeNull()

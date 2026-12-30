@@ -10,7 +10,6 @@ import { SQUARE_M, heartOf, kindOf, type HeartId } from '../data/areas.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
 import { planOf, onFoot } from '../breach/roomPlace.ts'
-import { goesUp } from '../land/ground.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { townGround, townSide } from '../breach/townWall.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -97,15 +96,13 @@ describe('an island with two stables and three zoos', () => {
   })
 
   // R448, R449: nobody wants the same seven minutes at every one of twenty.
-  it('has a hall of a kind under the first he comes to alone, and under the next a small room by its gate, dressed as none he has been in', () => {
+  it('has a hall of a kind under the first he comes to alone, and under the next a small room, dressed as none he has been in', () => {
     const begun = startJourney(isle), at = (id: HeartId, before: readonly HeartId[]) => layLeg(isle, legAfter(isle, { ...begun, seen: ['landing', ...before], done: ['landing', ...before] }, id)).level
     const [first, after] = [at(second!, []), at(second!, [stables!])].map((l) => ({ l, room: l.rooms![0]! })) as [{ l: BreachLevel; room: ZoneRoom }, { l: BreachLevel; room: ZoneRoom }]
     expect(first.room.plan).toBeUndefined()
     expect(planOf(after.room)!.half.long * planOf(after.room)!.half.wide).toBeLessThan(planOf(first.room)!.half.long * planOf(first.room)!.half.wide)
     expect(after.room.pens.length).toBeLessThanOrEqual(3)
     expect(unreached(after.l, reachOf(after.l))).toEqual([])
-    const far = (r: ZoneRoom, l: BreachLevel): number => distance(r.room.at, l.way!.town.gate.at)
-    expect(far(after.room, after.l)).toBeLessThanOrEqual(far(first.room, first.l) + 1)
     // Every room of a whole night, in the order the night has them in: each another, or the whole hall of a kind he has not been in.
     const rooms = begun.areas.map((id, i) => layingOf(isle, { ...begun, seen: begun.areas.slice(0, i + 1), leg: { kind: 'area', area: id } })), names = rooms.map((r) => r.plan ?? r.hall)
     expect(rooms.filter((r) => r.plan !== undefined).length).toBeGreaterThan(3)
@@ -190,18 +187,6 @@ describe('an island with two stables and three zoos', () => {
   }, 120_000)
 
   // 2026-12-28, as the gates came to stand on his lanes: from some it was more than 45 m along the sunk lane to the first stair out of it.
-  it('has a way up out of the sunk lane within reach of each keepers’ gate that opens on one', () => {
-    let sunk = 0
-    for (const id of ids) {
-      const { level } = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, id)), land = level.land!
-      for (const { pen, gate: { outside } } of level.rooms!.flatMap((r) => r.pens).filter((h) => h.stall === undefined && land.ways.some((w) => w.id === `road:gate:${h.pen}`))) {
-        sunk++
-        expect(Math.min(...land.ways.filter((w) => goesUp(w)).map((w) => distance({ x: w.at[0]![0], z: w.at[0]![1] }, outside)), ...land.ways.filter((w) => w.kind === 'road').flatMap((w) => w.at.filter((p) => p[2] > -0.6).map((p) => distance({ x: p[0], z: p[1] }, outside)))), `${id}, pen ${pen}: to a way up`).toBeLessThan(40)
-      }
-    }
-    expect(sunk).toBeGreaterThan(3)
-  }, 120_000)
-
   // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
   it('has every road’s gates clear of one another, whichever zones a night goes through', () => {
     for (const seed of [1, 2, 3, 4]) {

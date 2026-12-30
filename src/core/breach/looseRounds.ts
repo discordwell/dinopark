@@ -59,8 +59,10 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     const out2 = (r.facing ?? 0) + Math.PI
     const stand = add(r.box, scale(forward(out2), 1.3)), room = r.zone === undefined ? undefined : level.rooms?.[r.zone]
     if (room !== undefined) {
+      // From where he stands at its terminal, into the hall: which lies by its door, and not under its mast.
+      const into = room.lever.facing + Math.PI
       const n = LOOSE.atJobs[i % LOOSE.atJobs.length]!
-      const at = [near, far, 0.9].flatMap((m) => [1, -1].flatMap((s) => [0.4, 1.4, 2.4].map((f) => add(stand, add(scale(right(out2), s * m), scale(forward(out2), f)))))).find((p) => clearBelow(room, p))
+      const at = [near, far, 0.9].flatMap((m) => [1, -1].flatMap((s) => [0.4, 1.4, 2.4].map((f) => add(room.lever.at, add(scale(right(into), s * m), scale(forward(into), f)))))).find((p) => clearBelow(room, p))
       if (n > 0 && at !== undefined) out.push({ id: out.length, at, zone: r.zone!, facing: (out.length * 2.399) % (2 * Math.PI), what: n >= LOOSE.box ? 'box' : 'rounds', rounds: n })
       return
     }

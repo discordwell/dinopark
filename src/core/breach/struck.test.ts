@@ -22,8 +22,8 @@ import { pickUpMap } from './map.ts'
 const onWays = (harm: readonly LandHarm[]): LandHarm[] => harm.filter((h) => h.what !== 'pen')
 const mid = (h: LandHarm): Vec2 => scale(add(h.a, h.b), 0.5)
 
-/** The first island whose first area has a bridge down, something lying over a walk, and a pen broken. */
-const isle = isleWith((i) => { const j = startJourney(i), harm = layLeg(i, j).level.land?.harm ?? []; return harm.some((h) => h.what === 'bridge') && harm.some((h) => h.what === 'tree' || h.what === 'wire') && harm.some((h) => h.what === 'pen') }, 14, 6)
+/** The first island whose first area has something lying over a walk and a pen broken. (A bridge down too till 2026-12-30: there are bridges over the river alone since.) */
+const isle = isleWith((i) => { const j = startJourney(i), harm = layLeg(i, j).level.land?.harm ?? []; return harm.some((h) => h.what === 'tree' || h.what === 'wire') && harm.some((h) => h.what === 'pen') }, 14, 6)
 const journey = startJourney(isle), first = layLeg(isle, journey), harm = first.level.land!.harm!
 
 /** Each area of the night as he comes to it, laid once. */
@@ -77,13 +77,13 @@ function run(act: BreachAct, seconds: number): { readonly act: BreachAct; readon
 const pencil = (events: readonly GameEvent[]): GameEvent[] => events.filter((e) => e.kind === 'rings' && e.why === 'struck')
 
 describe('his pen', () => {
-  const night: BreachAct = first, bridge = harm.find((h) => h.what === 'bridge')!
+  const night: BreachAct = first, lies = harm.find((h) => h.what !== 'pen')!
 
   it('comes out by itself as he has it before his eyes, is heard once, and has struck it out on the sheet', () => {
-    const seen = run(stands(night, bridge, 6), 2)
+    const seen = run(stands(night, lies, 6), 2)
     expect(pencil(seen.events)).toHaveLength(1)
     expect(seen.act.breach.hands!.took).toMatchObject({ what: 'pen', own: true })
-    expect(mapNightViewOf(seen.act)!.struck!.map((s) => s.what)).toEqual(['bridge'])
+    expect(mapNightViewOf(seen.act)!.struck!.map((s) => s.what)).toEqual([lies.what])
     expect(pencil(run(seen.act, 3).events)).toEqual([])
   })
 
@@ -94,16 +94,16 @@ describe('his pen', () => {
   })
 
   it('does not for what is behind him or far off', () => {
-    expect(pencil(run(stands(night, bridge, 6, { away: true }), 2).events)).toEqual([])
-    expect(pencil(run(stands(night, bridge, 34), 1).events).length).toBe(0)
+    expect(pencil(run(stands(night, lies, 6, { away: true }), 2).events)).toEqual([])
+    expect(pencil(run(stands(night, lies, 34), 1).events).length).toBe(0)
   })
 
   it('leaves a busy hand alone, and strikes it out all the same', () => {
-    const at = stands(night, bridge, 6), busy = run({ ...at, breach: { ...at.breach, hands: { ...at.breach.hands!, roll: true, binding: 1 } } }, 1.5)
+    const at = stands(night, lies, 6), busy = run({ ...at, breach: { ...at.breach, hands: { ...at.breach.hands!, roll: true, binding: 1 } } }, 1.5)
     expect(busy.act.breach.mapNight!.struck!.map((s) => s.id)).toEqual([bridge.id])
     expect(busy.act.breach.hands!.took?.what).not.toBe('pen')
     // And one that has it out puts it away at once for the gun at his eye.
-    const { act: writes } = run(stands(night, bridge, 6), 1.2), seen = (act: BreachAct) => breachView(act, []).hands?.took?.what
+    const { act: writes } = run(stands(night, lies, 6), 1.2), seen = (act: BreachAct) => breachView(act, []).hands?.took?.what
     expect(seen(writes)).toBe('pen')
     expect(seen({ ...writes, breach: { ...writes.breach, hands: { ...writes.breach.hands!, raised: 1 } } })).toBeUndefined()
   })
@@ -115,7 +115,7 @@ describe('his pen', () => {
   })
 
   it('stands there in a kept night, and is gone in the next area', () => {
-    const seen = run(stands(night, bridge, 6), 2).act, kept = encodeNight(seen, 0), again = openNight(kept, layLeg(isle, journeyIn(kept, isle)!))!
+    const seen = run(stands(night, lies, 6), 2).act, kept = encodeNight(seen, 0), again = openNight(kept, layLeg(isle, journeyIn(kept, isle)!))!
     expect(seen.breach.mapNight!.struck).toHaveLength(1)
     expect(again.breach.mapNight!.struck).toEqual(seen.breach.mapNight!.struck)
     const areas = journey.areas.slice(0, 2), next = stepInto(seen, layLeg(isle, { ...journey, seen: areas, done: areas.slice(0, 1), leg: { kind: 'area', area: areas[1]! } }))

@@ -9,10 +9,11 @@ import { CRATES } from '../data/ownHands.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { gunRounds } from './ownHands.ts'
+import { underGround } from './aloft.ts'
 
 export function stepCrates(level: BreachLevel, b: BreachState): BreachState {
   const { player, hands } = b
-  if (hands === undefined || (b.tick as number) % 10 !== 0 || player.underground !== null || player.inside !== null) return b
+  if (hands === undefined || (b.tick as number) % 10 !== 0 || underGround(level, player) || player.inside !== null) return b
   const near = level.stations.filter((s) => s.rounds > CRATES.leaves && !b.racksTaken.includes(s.cell) && b.racksSeen?.some((r) => r.station === s.cell) !== true && distance(cellCentreWorld(s.cell, level.cellWorldMetres), player.at) <= CRATES.near)
   if (near.length === 0) return b
   const has = gunRounds(b)

@@ -8,6 +8,7 @@
  * not whether his gun has spoken. A bang that hits nobody is a fright: the pair near by runs (prowl.ts `BANG`) and begins its count again, and may come to know him later the same night. One that hurt an animal is told by
  * its cry and its blood to all who hear it. And a shot that misses one close by is meant for it, and it knows that as well as if it had been hit: it was looked at down a barrel, and the crack went by its head.
  */
+import type { BreachLevel } from '../../../contract/level.ts'
 import type { Actor, PlayerState } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
 import type { HandsState } from '../../../contract/ownHands.ts'
@@ -17,6 +18,7 @@ import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, sub } from '../../geom/vec2.ts'
 import { yawOf } from './prowlRounds.ts'
+import { underGround } from '../aloft.ts'
 
 type His = NonNullable<PairMind['his']>
 const NONE: His = { times: 0 }
@@ -46,7 +48,7 @@ const goesBy = (you: PlayerState, a: Actor): boolean => {
 }
 
 /** What it keeps of him after this tick: `was` before it, `now` as it thinks. `loud`: a shot this tick; `hits`: it hit an animal. */
-export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick, hits = false, learns = false): PairMind {
+export function kept(level: Pick<BreachLevel, 'land'>, was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick, hits = false, learns = false): PairMind {
   if (!K.on) return now
   const his = now.his ?? NONE, put = (to: His): PairMind => (to === his ? now : { ...now, his: to }), off = loud?.kind !== 'shot' ? Infinity : Math.min(...pair.map((a) => distance(a.at, loud.at)))
   const bang = loud?.kind === 'shot' && now.knows === 'ending' && now.ends?.how === 'flees' && now.ends.since === tick ? { bang: tick } : his.bang === undefined ? {} : { bang: his.bang }
@@ -56,7 +58,7 @@ export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], playe
   // After him, and it has given him up. R431: that is nothing it comes to know him by any more, but by which it learns (prowl.ts `learnt`): with the same few again and again all of them knew him by the second area.
   if (now.knows === 'givingUp' && was.knows !== 'givingUp' && (was.knows === 'searching' || was.knows === 'coming' || (was.knows === 'ending' && was.ends?.how !== 'greets'))) return put({ ...without(his), times: his.times + (learns ? 0 : 1) })
   if (now.knows === 'coming' || now.knows === 'searching') return his.by === true ? put(without(his)) : now
-  const near = player.underground !== null || player.inside !== null ? Infinity : Math.min(...pair.map((a) => distance(a.at, player.at)))
+  const near = underGround(level, player) || player.inside !== null ? Infinity : Math.min(...pair.map((a) => distance(a.at, player.at)))
   if (his.by !== true) return near <= K.byMetres && now.knows === 'unaware' ? put({ ...his, by: true }) : now
   return near > K.offMetres ? put({ ...without(his), times: his.times + 1 }) : now
 }
@@ -66,8 +68,8 @@ const without = ({ by: _b, ...rest }: His): His => rest
  * One that knows him and whose way leads through where he stands goes by him: its steps are its own, and it is put aside, square to where it goes, as far as it takes to clear him, each always to the same
  * side. Where he stands on the very place it goes to, it stops before him and looks at him. Any other has noticed him long before it is so near.
  */
-export function goesAbout(minds: readonly PairMind[] | undefined, player: PlayerState, before: readonly Actor[], actors: readonly Actor[], tick: Tick): readonly Actor[] {
-  if (minds === undefined || player.underground !== null || !minds.some((m) => m.his?.met !== undefined)) return actors
+export function goesAbout(level: Pick<BreachLevel, 'land'>, minds: readonly PairMind[] | undefined, player: PlayerState, before: readonly Actor[], actors: readonly Actor[], tick: Tick): readonly Actor[] {
+  if (minds === undefined || underGround(level, player) || !minds.some((m) => m.his?.met !== undefined)) return actors
   return actors.map((a, i): Actor => {
     const d = distance(a.at, player.at), was = before[i] ?? a, m = a.pack === null || d >= K.asideMetres ? undefined : minds.find((x) => x.pack === a.pack)
     // All it does on its way up to him is its own.

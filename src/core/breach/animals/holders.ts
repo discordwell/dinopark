@@ -14,7 +14,7 @@ import { KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { GLASS_NIGHT } from '../../data/ownNight.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { aloft } from '../aloft.ts'
+import { underGround, offTheGround } from '../aloft.ts'
 import { underDin } from '../hallAt.ts'
 import { isUp, keptPenOf, layAt, onRound, penGround, within } from '../roomPlace.ts'
 import { glassAt } from '../tunnels.ts'
@@ -26,7 +26,7 @@ import { setLooking } from './prowl.ts'
 
 /** Whether you stand on the ground of a pen. */
 export const inPen = (level: BreachLevel, h: PenNight, player: Pick<PlayerState, 'at' | 'feet' | 'underground' | 'inside'>): boolean =>
-  player.underground === null && player.inside === null && within(player.at, penGround(level, h)) && !aloft(level, player)
+  player.underground === null && player.inside === null && within(player.at, penGround(level, h)) && !offTheGround(level, player)
 
 /**
  * Whether a large animal of a pen minds you: up, and you on its ground within its sight, half as far crouched. Null for
@@ -86,7 +86,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
   const you = b.player
   const acts = rooms.acts ?? []
   const inGlass = b.glass === undefined ? null : glassAt(level, you)
-  const above = you.underground === null
+  const above = !underGround(level, you)
   const moved = above && distance(before.at, you.at) > 0.01
   const shots = b.noises.filter((n) => n.kind === 'shot')
   const covered = underDin(level, b, you.at)

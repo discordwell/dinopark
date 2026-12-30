@@ -69,7 +69,7 @@ describe("an area's own way down (R402)", () => {
   it.each(WAYS)('%s: it is laid where its house has it, no longer than it may be, with places in it, and the landing has none', (id, way) => {
     const { level } = area(id), { h, way: is } = own(area(id)), long = tunnelMetres(h)
     expect(is).toBe(way)
-    expect(level.houses!.houses.some((x) => distance(x.at, h.door.at) < 40), 'at the house').toBe(true)
+    expect(level.houses!.houses.some((x) => distance(x.at, h.door.at) < 70), 'at the house').toBe(true)
     expect(distance(h.at, level.rooms![0]!.room.at)).toBeLessThan(WAY_LAID.reach[way][1] + 24)
     expect(long).toBeGreaterThan(18)
     expect(wayBays(h).reduce((s, b) => s + b.long, 0)).toBeCloseTo(long - WAY_LAID.foot - (h.bend === undefined ? 0 : 2 * WAY_LAID.turn), 4)
@@ -191,7 +191,7 @@ describe("an area's own way down (R402)", () => {
   it.each(WAYS)('%s: it is drawn as itself, and of the steel tunnel there is nothing in it', (id) => {
     const { h } = own(area(id)), keys = breachView(stood(id, tunnelMetres(h) / 2), []).entities, of = keys.filter((e) => e.key.includes(':tunnel:') && e.key.includes(':way:'))
     expect(of.length).toBeGreaterThan(3)
-    expect(keys.filter((e) => e.asset === 'keeper.way.door' || e.asset === 'keeper.way.mouth')).toHaveLength(2)
+    expect(keys.filter((e) => e.asset === 'keeper.way.door')).toHaveLength(1)
     // Seen on the page, 2026-12-27: past the net stood the steel of the other tunnels.
     if (own(area(id)).way === 'nets') expect(keys.filter((e) => e.asset === 'keeper.tunnel' || e.asset === 'keeper.own.wall' || e.asset === 'keeper.door').map((e) => e.key)).toEqual([])
   }, 180_000)

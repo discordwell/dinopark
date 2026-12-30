@@ -16,6 +16,7 @@ import { add, distance, forward, scale } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { eatsYet } from './eats.ts'
 import { usableOf } from './usable.ts'
+import { underGround } from './aloft.ts'
 
 /** The stables with the bag on their store's counter; any other area as it is. */
 export function withTreats(level: BreachLevel): BreachLevel {
@@ -30,7 +31,7 @@ const MOUTH: Readonly<Partial<Record<string, number>>> = { triceratops: 0.36, st
 
 /** Whoever of his stands at its fence before him and is not eating yet, and where its mouth is; null: nobody, or he has no treat. */
 export function mouthBy(level: BreachLevel, b: Pick<BreachState, 'homes' | 'hands' | 'actors' | 'player' | 'tick'>): { readonly pen: PenId; readonly at: Vec3 } | null {
-  if ((b.hands?.treats ?? 0) <= 0 || b.homes === undefined || b.player.underground !== null) return null
+  if ((b.hands?.treats ?? 0) <= 0 || b.homes === undefined || underGround(level, b.player)) return null
   for (const n of b.homes) {
     if (n.does !== 'stands' || n.home !== undefined || eatsYet(n.fed, b.tick)) continue
     const a = b.actors.find((x) => x.pen === n.pen && x.pack === null && x.mode !== 'dead'), high = a === undefined ? undefined : MOUTH[a.kind]

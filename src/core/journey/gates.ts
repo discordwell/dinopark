@@ -39,6 +39,7 @@ import { leavesLying } from './leavesLying.ts'
 import { struckOut } from './struckOut.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './place.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** Which way out of the leg he has just gone, if any: the road out of an area, or a road's end. Null: none; and never the town's gate, which ends the night. */
 export function wentThrough(level: BreachLevel, b: BreachState): Goal | 'road' | null {
@@ -72,7 +73,7 @@ const comesInward = (level: BreachLevel, b: BreachState): boolean => {
 }
 /** He is a step or two past it on its inner side, and came under it from the outer one. */
 function cameInward(level: BreachLevel, b: BreachState): boolean {
-  if (level.way === undefined || b.hands === undefined || b.player.underground !== null || gateParted(b) <= 0) return false
+  if (level.way === undefined || b.hands === undefined || underGround(level, b.player) || gateParted(b) <= 0) return false
   const { across, out } = gateFrame(level.way, b.player.at)
   return Math.abs(across) <= TOWN_GATE.gap.half && out >= TOWN_GATE.comes.past && out <= TOWN_GATE.comes.beyond && fromBeyond(level, b, 1)
 }
@@ -165,7 +166,7 @@ function looksInto({ level, park }: Pick<BreachAct, 'level' | 'park'>, { at, yaw
 
 /** One tick between the leaves and the next leg: his feet, his eyes and his hands are his own, and what he left goes on behind steel. */
 export function stepThrough(act: BreachAct, given: FirstPersonInput, events: GameEvent[]): BreachAct {
-  const { level } = act, journey = act.journey!, gone = journey.through!, [b, input] = asksPast(act.breach, given)
+  const { level } = act, journey = act.journey!, gone = journey.through!, [b, input] = asksPast(level, act.breach, given)
   const inward = gone.inward === true, before = b.player, way = inward ? turned(gateTo(level, gone.to)) : gateTo(level, gone.to)
   const player = goesOn(level, way, before, level.road === undefined ? gateParted(b) : 1, input, true)
   const own = Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)

@@ -13,6 +13,9 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { roomsStep, type RoomsMind } from '../scripted/roomsBot.ts'
 import { floorBelow } from '../land/place/below.ts'
+import { jawsReach, offTheGround, underGround } from './aloft.ts'
+import { inPen } from './animals/holders.ts'
+import { soundsOf } from './animals/prowl.ts'
 import { archAt, beforeDoor, gateAt, inTheRoom, onFoot, within, penGround } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 
@@ -84,6 +87,37 @@ describe('where his keepers go below', () => {
     expect(archAt(level, at(1.2).breach.player)).toBe(0)
     expect(usableOf(level, at(1.2).breach)?.kind).not.toBe('arch')
     expect(usableOf(level, at(-1.2).breach)).toMatchObject({ kind: 'arch', up: false })
+  })
+})
+
+// The one question (aloft.ts underGround): whoever is up there goes by his place on the plan, and he is not there.
+describe('below, under what goes on above', () => {
+  const zones = zonesOf(5, 'tunnel').filter((a) => (a.level.land?.below?.tunnels.some((t) => t.over === 'pen') ?? false) && a.level.rooms !== undefined)
+  /** In the middle of a tunnel's square under a pen, and on the ground over that. */
+  const places = (act: BreachAct) => act.level.land!.below!.tunnels.filter((t) => t.over === 'pen' && t.id.endsWith(':middle')).slice(0, 4).map((t) => { const p = { x: (t.a[0] + t.b[0]) / 2, z: (t.a[1] + t.b[1]) / 2 }; return { p, floor: t.a[2], pen: penWith(act, p) } })
+  const penWith = (act: BreachAct, p: { x: number; z: number }) => act.level.rooms!.flatMap((r) => r.pens).find((h) => h.stall === undefined && within(p, penGround(act.level, h)))!
+
+  it('he is in no pen he goes under, no animal of it reaches him, and it does not wake', () => {
+    let asked = 0
+    for (const act of zones) for (const { p, floor, pen } of places(act)) {
+      if (pen === undefined) continue
+      asked++
+      const { level } = act, you = (feet: number) => ({ ...act.breach.player, at: p, feet, underground: null, inside: null }), over = you(groundAt(level, p)), down = you(floor)
+      expect([underGround(level, down), offTheGround(level, down), underGround(level, over)], `under pen ${pen.pen}`).toEqual([true, true, false])
+      expect([inPen(level, pen, over), inPen(level, pen, down)]).toEqual([true, false])
+      const its = act.breach.actors.find((a) => a.mode !== 'dead')!, on = { ...its, at: p, feet: groundAt(level, p) }
+      expect([jawsReach(level, on, over), jawsReach(level, on, down)]).toEqual([true, false])
+      expect(gateAt(level, down)).toBeNull()
+    }
+    expect(asked).toBeGreaterThan(3)
+  })
+
+  it('his steps there are heard above but faintly, and by an iron grate as they are', () => {
+    const act = zones.find((a) => a.level.land!.below!.grates.length > 0)!, { level } = act, dug = level.land!.below!
+    const heard = (p: { x: number; z: number }, feet: number): number => { const you = { ...act.breach.player, at: p, feet, underground: null, inside: null }; return soundsOf(level, you, you, [], [{ kind: 'footstep', stance: 'sprint', at: p } as unknown as GameEvent], null, null)[0]!.metres }
+    const g = dug.grates[0]!, far = dug.tunnels.filter((t) => t.id.endsWith(':middle')).map((t) => ({ p: { x: (t.a[0] + t.b[0]) / 2, z: (t.a[1] + t.b[1]) / 2 }, y: t.a[2] })).find(({ p }) => dug.grates.every((x) => distance(x.at, p) > 12))!
+    expect(heard(far.p, far.y)).toBeLessThan(0.5 * heard(far.p, groundAt(level, far.p)))
+    expect(heard(g.at, g.floor)).toBeGreaterThan(2 * heard(far.p, far.y))
   })
 })
 

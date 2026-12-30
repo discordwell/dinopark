@@ -13,6 +13,7 @@ import { STRUCK_OUT as S } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale } from '../geom/vec2.ts'
 import { youSee } from '../ground/sight.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** The road off this one whose end he has before his eyes and has not struck out yet; -1: none. */
 function sees(level: BreachLevel, you: PlayerState, done: readonly number[]): number {
@@ -26,7 +27,7 @@ function sees(level: BreachLevel, you: PlayerState, done: readonly number[]): nu
 /** One tick of it. */
 export function strikesOut(level: BreachLevel, b: Pick<BreachState, 'player' | 'tick'>, night: MapNight, events: GameEvent[]): MapNight {
   if (level.road?.stubs === undefined) return night
-  const { shutSince: was, ...rest } = night, done = night.shutRoads ?? [], stub = b.player.underground !== null || b.player.inside !== null ? -1 : sees(level, b.player, done)
+  const { shutSince: was, ...rest } = night, done = night.shutRoads ?? [], stub = underGround(level, b.player) || b.player.inside !== null ? -1 : sees(level, b.player, done)
   if (stub < 0) return was === undefined ? night : rest
   const since = was?.stub === stub ? was.at : b.tick
   if ((b.tick as number) - (since as number) < S.seconds * TICK_HZ) return { ...rest, shutSince: { stub, at: since } }

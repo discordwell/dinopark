@@ -20,6 +20,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { metresOf, pointAlong } from './roadLine.ts'
 import { walked } from './tide.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** Which a leg has: all the kinds in an order of the island's own, so many an area and so many a road. */
 export function passingOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'seen' | 'leg'>): readonly PassingKind[] {
@@ -51,7 +52,7 @@ export function stepPassing(level: BreachLevel, b: BreachState, events: readonly
   const { passing } = level, { player } = b, P = PASSING
   if (passing === undefined || b.opening !== null) return b
   const was = b.passed ?? { quiet: b.tick, met: [] }
-  if (player.underground !== null || player.inside !== null || player.jeep !== undefined || player.up !== undefined || b.tide !== undefined || !nothingAfterHim(b) || livingHeard(b, events)) return { ...b, passed: { ...was, quiet: b.tick } }
+  if (underGround(level, player) || player.inside !== null || player.jeep !== undefined || player.up !== undefined || b.tide !== undefined || !nothingAfterHim(b) || livingHeard(b, events)) return { ...b, passed: { ...was, quiet: b.tick } }
   if (was.met.length >= passing.kinds.length || (b.tick as number) % 5 !== 0 || b.tick - was.quiet < P.quiet * TICK_HZ || nothingAtAll(level, b)) return b.passed === undefined ? { ...b, passed: was } : b
   const place = passing.places.findIndex((x) => distance(x.at, player.at) <= P.near)
   if (place < 0 || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < P.clear)) return b

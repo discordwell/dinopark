@@ -27,6 +27,7 @@ import { prowlStart, roundOf, slotOf, startAlong, yawOf } from './animals/prowlR
 import { againFrom, nightNow } from './begunAgain.ts'
 import { gunRounds } from './ownHands.ts'
 import { goneAgain } from './tide.ts'
+import { underGround } from './aloft.ts'
 
 const R = REACHED
 /** A hut's door, from its middle (the art's own: station.security). */
@@ -101,13 +102,13 @@ const sees = (level: BreachLevel, from: Vec2, { what, at, size = what === 'house
   openBetween(level, from, size === 0 ? at : add(at, scale(sub(from, at), Math.min(1, size / Math.max(1e-6, distance(from, at))))), over)
 
 /** On his own feet above ground, in the night's own hands. */
-const onFoot = (b: BreachState): boolean =>
-  b.opening === null && b.phase === 'crossing' && b.armed && b.hands !== undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.underground === null && b.player.up === undefined
+const onFoot = (level: BreachLevel, b: BreachState): boolean =>
+  b.opening === null && b.phase === 'crossing' && b.armed && b.hands !== undefined && b.leaving === undefined && b.rooms?.move === undefined && !underGround(level, b.player) && b.player.up === undefined
   && (b.player.jeep === undefined || b.jeeps?.[b.player.jeep.id]?.runs !== true)
 
 /** One tick of it: at one of them, the night as it is now is what he wakes to there, till he goes on. */
 export function stepReached(level: BreachLevel, b: BreachState, journey?: Journey): BreachState {
-  if (!R.on || !onFoot(b)) return b
+  if (!R.on || !onFoot(level, b)) return b
   const here = placeHere(level, b)
   if (here === null) return b
   const { what, id, at } = here, was = b.reached ?? [], last = was.at(-1), fell = was.find((r) => r.id === id)?.fell

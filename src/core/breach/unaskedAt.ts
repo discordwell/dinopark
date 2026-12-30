@@ -21,6 +21,7 @@ import { onRectangle } from '../land/bodies.ts'
 import { placed } from '../../level/built.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { hallFacing, hallKind, hallPoint, wayOf, inTheRoom } from './roomPlace.ts'
+import { underGround } from './aloft.ts'
 
 /** A step the way an entity's facing looks. */
 export const ahead = (facing: number): Vec2 => ({ x: exact.sin(facing), z: exact.cos(facing) })
@@ -88,7 +89,7 @@ export function unaskedAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'u
   const u = level.unasked, { player } = b
   if (u === undefined || b.unasked?.done !== undefined || distance(u.at, player.at) > U.reach) return null
   if (u.zone !== undefined) return wayOf(level, player.underground)?.zone === u.zone && inTheRoom(level.rooms![u.zone]!, player.at) ? { x: u.at.x, y: u.high, z: u.at.z } : null
-  if (player.underground !== null || player.inside !== null || player.jeep !== undefined || player.up !== undefined) return null
+  if (underGround(level, player) || player.inside !== null || player.jeep !== undefined || player.up !== undefined) return null
   const at = { x: u.at.x, y: groundAt(level, u.at) + u.high, z: u.at.z }
   return clear(level, yourEye(level, player), at) ? at : null
 }

@@ -28,7 +28,7 @@ import { groundAt } from '../ground/world.ts'
 import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { archAt, beforeDoor, casingAt, gateAt, gateOf, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
-import { aloft } from './aloft.ts'
+import { offTheGround } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
 import { dinnerAt } from './dinnerAt.ts'
 import { hallWorkAt } from './hallAt.ts'
@@ -417,7 +417,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   if (b.player.up !== undefined) return best()
   if (b.player.jeep === undefined) { const feet = b.player.feet ?? groundAt(level, at); for (const t of shutThings(level)) if (t.zone === undefined) shut(t, feet) }
-  if (aloft(level, b.player)) return best()
+  if (offTheGround(level, b.player)) return best()
   const uses = jeepUses(level, b)
   // At the wheel the hand goes to the key or the door wherever he looks.
   if (b.player.jeep !== undefined) { const u = uses[0], door = u?.does === 'shut' && b.jeeps?.[u.id]?.comes === true /* R430: something comes: the door before his arm. */, arm = door ? undefined : found.find((x) => x.u.kind === 'arm'); return arm !== undefined ? arm.u : u === undefined ? null : { kind: 'jeep', use: u, at: { x: u.at.x, y: (b.player.feet ?? 0) + u.high, z: u.at.z } } }

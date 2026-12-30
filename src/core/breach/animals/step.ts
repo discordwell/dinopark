@@ -10,7 +10,7 @@ import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt,
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
-import { aloft, jawsReach } from '../aloft.ts'
+import { jawsReach, underGround, offTheGround } from '../aloft.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, MEANS_IT, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -114,7 +114,7 @@ export const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: nul
 
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
   const player = input.player
-  const safe = player.underground !== null || player.inside !== null || input.shutIn === true
+  const safe = underGround(level, player) || player.inside !== null || input.shutIn === true
   const { attention, heard, scatter, search } = attend(level, input)
   // R232: a prowling pair goes by its own eyes and ears (prowl.ts) in place of the sight clock and the loud acts above.
   const prowl = input.prowl === undefined ? null : thinkProwl(level, input, input.prowl)
@@ -202,7 +202,7 @@ const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? 
  */
 function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, number> {
   const player = input.player
-  const hidden = player.inside !== null || player.underground !== null || input.doorGrace
+  const hidden = player.inside !== null || underGround(level, player) || input.doorGrace
   const reach = sightMetres(player, input.lit)
   const seen = new Map<string, boolean>()
   const was = new Map<string, number>()
@@ -374,7 +374,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   }
   // R81: a large animal you come up to on its ground, or into a held one's pen, warns, then turns;
   // leave before it turns and it lets you go.
-  const hidden = input.player.inside !== null || input.player.underground !== null
+  const hidden = input.player.inside !== null || underGround(level, input.player)
   const playerCell = cellOfWorld(input.player.at, m)
   for (const a of alive) {
     if (a.pack !== null || !(a.kind in SPECIES) || SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'flock') continue
@@ -1209,7 +1209,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
     const moved = walkTo(t, a, home, LARGE.wanderSpeed)
     return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left }
   }
-  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !aloft(t.level, t.player)
+  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !offTheGround(t.level, t.player)
   const his = inPen ? undefined : t.input.homes?.find((h) => h.pen === a.pen)
   if (his !== undefined) return { ...toHim(t, a, his), mode: 'home' }
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
@@ -1662,7 +1662,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
     // Round twenty (actors' 13:58Z (2)): turned, it is drawn limping until it is home or comes again.
     return { ...goHome(h, ticksAfter(t, BIG_ONE.restSeconds)), turnedAt: t.input.tick }
   }
-  if (p.underground !== null) return lostYou(t, h, 'underground')
+  if (underGround(t.level, p)) return lostYou(t, h, 'underground')
   if (p.inside !== null) return lostYou(t, h, 'station')
   // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
   const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
@@ -2111,5 +2111,5 @@ export function walkPointOn(level: BreachLevel, from: Vec2, to: Vec2, speed: num
 
 /** lane/pack, 2026-12-19 (R162 (2), asked of the rules lane): R139's frame record of a point after this tick (`framedNext`, `inFrame`), for the second fight's followers. */
 export function framedAfter(level: BreachLevel, input: AnimalTickInput, framed: Framed | undefined, at: Vec2): Framed | undefined {
-  return framedNext({ level, input, player: input.player, safe: input.player.underground !== null || input.player.inside !== null } as Tick, framed, at)
+  return framedNext({ level, input, player: input.player, safe: underGround(level, input.player) || input.player.inside !== null } as Tick, framed, at)
 }

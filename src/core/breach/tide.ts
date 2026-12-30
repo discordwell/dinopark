@@ -20,6 +20,7 @@ import { roundOf, yawOf } from './animals/prowlRounds.ts'
 import { IGNORING } from './animals/step.ts'
 import { keptPenOf } from './roomPlace.ts'
 import { goneOf } from './tunnels.ts'
+import { underGround } from './aloft.ts'
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 /** Till the leg is over. */
@@ -85,7 +86,7 @@ export function goneAgain(level: BreachLevel, b: BreachState, was: TideNight | u
   const z = level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1
   if (level.tide === undefined || z < 0 || b.rooms?.zones[z]?.thrownAt === undefined) return b
   const gone = goneOut(level, b, z)
-  return b.player.underground !== null ? gone : { ...gone, tide: { ...gone.tide!, up: was?.up ?? b.tick } }
+  return underGround(level, b.player) ? gone : { ...gone, tide: { ...gone.tide!, up: was?.up ?? b.tick } }
 }
 
 /** One tick of it, in the area whose sensor was the last. */
@@ -93,12 +94,12 @@ export function stepTide(level: BreachLevel, b: BreachState, events: GameEvent[]
   const T = level.tide, z = level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1
   if (T === undefined || z < 0 || b.rooms?.zones[z]!.thrownAt === undefined) return b
   // A night kept from before it was so, he above ground by then, goes on as it was.
-  if (b.tide === undefined) return b.player.underground === null || b.rooms.move !== undefined ? b : goneOut(level, b, z)
+  if (b.tide === undefined) return !underGround(level, b.player) || b.rooms.move !== undefined ? b : goneOut(level, b, z)
   let tide: TideNight = b.tide, prowl = b.prowl, { actors } = b
-  if (tide.up === undefined && b.player.underground === null) tide = { ...tide, up: b.tick }
+  if (tide.up === undefined && !underGround(level, b.player)) tide = { ...tide, up: b.tick }
   const was = tide.one, a = was === undefined ? undefined : actors[was.id], mind = prowl?.find((m) => m.pack === a?.pack)
   if (was !== undefined && a !== undefined && a.mode !== 'dead' && mind?.knows === 'guarding' && mind.guards?.looks !== undefined) {
-    const { player } = b, near = player.underground === null && distance(player.at, a.at) <= TIDE.one.sees
+    const { player } = b, near = !underGround(level, player) && distance(player.at, a.at) <= TIDE.one.sees
     let one = was
     if (one.seen === undefined && near && (b.tick as number) % 6 === 0 && youSee(level, player, a)) one = { ...one, seen: b.tick }
     // He lets it be, and it has stood long enough: it says so to the others, and goes.

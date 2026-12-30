@@ -4,6 +4,7 @@
  * says it once, MEN_HEARD.after has how many and when, and it is no direction and no hint. Once one of them has come for him they are heard of by that, and this is over. The time is the night's own: it goes on from
  * area to road and from road to area (387: far-8 heard nobody in 198 either, 144 s of the 150 in one area and then a road, where nobody could speak and from which every count began anew).
  */
+import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { RoomsEvent } from '../../contract/room.ts'
@@ -15,22 +16,23 @@ import { tickOf } from '../ids.ts'
 import { heartUp } from './aid.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { nothingAfterHim } from './mapNight.ts'
+import { underGround } from './aloft.ts'
 
 /** Whether one of them has come for him tonight: the man in the control room fell before anybody was asked. */
 const oneCame = (b: BreachState): boolean => b.hits.some((h) => h.takenBy !== 'player' && h.cause.kind !== 'opening')
 
 /** He is out in the open on his feet with nothing after him and nothing that hunts near. */
-export const quiet = (b: BreachState): boolean =>
-  b.player.underground === null && b.player.jeep === undefined && b.player.up === undefined && (b.wokeAt === undefined || b.tick - b.wokeAt > M.woke * TICK_HZ) && nothingAfterHim(b) && !heartUp(b) && !bigOneNear(b) && b.actors.every((a) => a.pack === null || a.mode === 'dead' || distance(a.at, b.player.at) > M.clear)
+export const quiet = (level: BreachLevel, b: BreachState): boolean =>
+  !underGround(level, b.player) && b.player.jeep === undefined && b.player.up === undefined && (b.wokeAt === undefined || b.tick - b.wokeAt > M.woke * TICK_HZ) && nothingAfterHim(b) && !heartUp(level, b) && !bigOneNear(b) && b.actors.every((a) => a.pack === null || a.mode === 'dead' || distance(a.at, b.player.at) > M.clear)
 
-export function stepMenHeard(b: BreachState, seed: number, events: GameEvent[]): BreachState {
+export function stepMenHeard(level: BreachLevel, b: BreachState, seed: number, events: GameEvent[]): BreachState {
   if (b.mapNight === undefined || b.hands === undefined || b.opening !== null || b.leaving !== undefined) return b
   const heard = b.men?.heard ?? [], wait = M.after[heard.length], left = b.withYou.filter((m) => !heard.includes(m as number))
   if (wait === undefined || left.length === 0 || oneCame(b)) return b
   // What he says himself, or hears said, is no moment for it either: the time is counted from that.
   const spoke = events.some((e) => e.kind === 'firstTime' || e.kind === 'lockdown' || e.kind === 'radio' || e.kind === 'jobPulled' || e.kind === 'wrecksFound')
   // Taken back to an earlier tick by a lost night, it has waited since then.
-  const since = tickOf(Math.min(b.men?.since ?? b.tick, b.tick)), calm = !quiet(b) || spoke ? b.tick : tickOf(Math.min(b.men?.calm ?? b.tick, b.tick))
+  const since = tickOf(Math.min(b.men?.since ?? b.tick, b.tick)), calm = !quiet(level, b) || spoke ? b.tick : tickOf(Math.min(b.men?.calm ?? b.tick, b.tick))
   if (b.tick - since < wait * TICK_HZ || b.tick - calm < M.calm * TICK_HZ) return b.men !== undefined && calm === b.men.calm && since === b.men.since ? b : { ...b, men: { since, calm, heard } }
   // Another each time; the one who is near him last (hits.ts `manNear`): it is he who has more to say, down a pipe or a telephone.
   const others = left.filter((m) => m !== b.withYou[0]), of = others.length > 0 ? others : left, by = of[seed % of.length]! as number

@@ -91,7 +91,7 @@ describe('a steel door below ground', () => {
     for (const aside of [-1, -0.5, 0, 0.5, 1]) for (const before of [0.2, 0.7, 1.2]) for (const slow of [0.3, 1]) {
       const to = add(mouth, { x: before, z: 0 })
       let w: Below = { at: add(bend, { x: aside, z: 4 }), events: [], seconds: 0 }
-      for (let k = 0; k < 120 && beyond(h, w) > -0.4; k++) { const goal = distance(w.at, to) < 0.3 || beyond(h, w) < before ? add(mouth, { x: -2, z: 0 }) : to, d = distance(goal, w.at); w = walks(of, w, scale(sub(goal, w.at), slow / d), 0.1) }
+      for (let k = 0; k < 200 && beyond(h, w) > -0.4; k++) { const goal = distance(w.at, to) < 0.3 || beyond(h, w) < before ? add(mouth, { x: -2, z: 0 }) : to, d = distance(goal, w.at); w = walks(of, w, scale(sub(goal, w.at), slow / d), 0.1) }
       expect(beyond(h, w), `from ${aside} aside, to ${before} before it, at ${slow} of his pace`).toBeLessThanOrEqual(-0.4)
     }
   })

@@ -166,7 +166,7 @@ export function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omi
     return d
   }
   const wide = min(of.half, ford ? 1.05 : 1.75)
-  // Across the whole width of its planks: one that goes over askew begins where both its corners stand on the bank.
+  // Across the whole width of its planks: one that goes over askew begins where both its corners stand on the bank, of a river as of a cut (till 2026-12-30 not of a river: beside the lower corner one pressed at its post).
   const gap = line.map((p, i) => {
     const [a, b] = [line[max(0, i - 1)]!, line[min(line.length - 1, i + 1)]!]
     const l = max(1e-6, distance(a, b))
@@ -174,7 +174,7 @@ export function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omi
     // Where a ramp has come up to the ground there is nothing to go over.
     const cutAt = (q: Vec2): number => { const d = outOfCuts(cuts, q); return d < 1 && floorAt(cuts, q) > -LAND.stepUp ? 1 : d }
     const cut = min(cutAt(p), cutAt({ x: p.x + n.x, z: p.z + n.z }), cutAt({ x: p.x - n.x, z: p.z - n.z }))
-    return { cut: cut - 0.25, wet: ford ? Infinity : wet(p) }
+    return { cut: cut - 0.25, wet: ford ? Infinity : min(wet(p), wet({ x: p.x + n.x, z: p.z + n.z }), wet({ x: p.x - n.x, z: p.z - n.z })) }
   })
   const over = gap.map((g) => min(g.cut, g.wet) < 0)
   // Spans of it over nothing, near ones taken together.

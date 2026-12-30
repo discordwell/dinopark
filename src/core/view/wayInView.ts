@@ -85,7 +85,7 @@ const NEAR_HALL = 5
 
 /** Which heap lies in the nest: the young of the large kind there is most of in the hall's pens. */
 function heapKind(level: Pick<BreachLevel, 'animals'>, room: ZoneRoom): number {
-  const kinds: readonly Grown[] = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'], count = kinds.map((k) => room.ways.filter((h) => { const s = level.animals.find((a) => a.pen === h.id)?.species; return s !== undefined && YOUNG_OF[s] === k }).length)
+  const kinds: readonly Grown[] = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'], count = kinds.map((k) => room.pens.filter((h) => { const s = level.animals.find((a) => a.pen === h.pen)?.species; return s !== undefined && YOUNG_OF[s] === k }).length)
   return Math.max(0, count.indexOf(Math.max(...count)))
 }
 const YOUNG_SCALE = [0.24, 0.23, 0.11, 0.33] as const, KINDS = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'] as const

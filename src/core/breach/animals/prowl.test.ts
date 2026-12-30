@@ -414,7 +414,9 @@ describe('the switch', () => {
     for (let i = 0; i < 3 * TICK_HZ; i++) a = step(a).act
     const back = JSON.parse(JSON.stringify(a)) as BreachAct
     expect(back.breach).toEqual(a.breach)
+    // Two that were read back: the ways the large one had begun to look for on the old ground are remembered beside the state, and it may set out for another place without them (main has it so, 2026-12-30).
     let b = back
+    a = { ...a, level: (JSON.parse(JSON.stringify(a)) as BreachAct).level }
     for (let i = 0; i < 6 * TICK_HZ; i++) {
       a = step(a).act
       b = step(b).act

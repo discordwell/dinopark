@@ -41,6 +41,7 @@ import type { Eating } from './feeding.ts'
 import type { Flight } from './wayOut.ts'
 import { padOf } from '../fp/flight.ts'
 import type { AnimalKind } from './voices.ts'
+import { inATunnel } from '../../core/breach/aloft.ts'
 
 /** An animal the night can hear, where it stands. */
 export interface HeardAnimal {
@@ -272,6 +273,7 @@ function underfoot(level: BreachLevel, you: BreachState['player']): Surface {
     const cell = cellOfWorld(you.at, level.cellWorldMetres)
     return cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass'
   }
+  if (inATunnel(level, you)) return 'paving'
   const on = footingOf(level, you.at, feetOf(level, you))
   return on === 'water' ? 'water' : rings(on) ? 'paving' : 'grass'
 }
@@ -390,7 +392,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
     ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}), hatches: [] } } : {}),
-    ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ, ...(b.hands !== undefined && heartUp(b) ? { hurtNear: true as const } : {}) } : {}),
+    ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ, ...(b.hands !== undefined && heartUp(level, b) ? { hurtNear: true as const } : {}) } : {}),
     ...breathOfYou(level, b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
     ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),

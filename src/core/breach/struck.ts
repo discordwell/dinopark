@@ -14,6 +14,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
 import { youSee } from '../ground/sight.ts'
 import { offLook } from './usable.ts'
+import { underGround } from './aloft.ts'
 
 /** The harm of a level he has struck out, in the order he saw it, each with when. */
 export const struckHarm = (level: Pick<BreachLevel, 'land'>, night: Pick<MapNight, 'struck'>): readonly { readonly harm: LandHarm; readonly at: number }[] =>
@@ -22,7 +23,7 @@ export const struckHarm = (level: Pick<BreachLevel, 'land'>, night: Pick<MapNigh
 /** What he has before his eyes that is not struck out yet, the nearest; of a pen with one side struck, nothing more. */
 function sees(level: BreachLevel, b: Pick<BreachState, 'player'>, night: MapNight): LandHarm | undefined {
   const { player: you } = b, done = struckHarm(level, night)
-  if (you.underground !== null || you.inside !== null || you.jeep !== undefined) return undefined
+  if (underGround(level, you) || you.inside !== null || you.jeep !== undefined) return undefined
   let best: { harm: LandHarm; metres: number } | undefined
   for (const harm of level.land?.harm ?? []) {
     if (done.some((d) => d.harm.id === harm.id || (harm.pen !== undefined && d.harm.pen === harm.pen))) continue

@@ -19,8 +19,8 @@ import { ROOM_ART } from '../data/roomArt.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { furnitureBoxes } from './roomFurniture.ts'
-import { below, groundAt, spotOf } from '../ground/world.ts'
-import { aloft } from './aloft.ts'
+import { below, groundAt } from '../ground/world.ts'
+import { aloft, offTheGround, inATunnel } from './aloft.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
 /** The pen of a zone `pack` holds, if it holds one. */
@@ -351,7 +351,7 @@ export function holderPen(level: BreachLevel, pack: PackId | null): Bounds | nul
 /** Whether the player stands in the pen `pack` holds (above ground): only there does its pair turn on you. */
 export function inHeldPen(level: BreachLevel, pack: PackId | null, player: Pick<PlayerState, 'at' | 'feet' | 'underground'>): boolean {
   const sq = holderPen(level, pack)
-  return sq !== null && player.underground === null && within(player.at, sq) && !aloft(level, player)
+  return sq !== null && player.underground === null && within(player.at, sq) && !offTheGround(level, player)
 }
 
 
@@ -408,10 +408,11 @@ export const sillOf = (level: BreachLevel, h: PenNight): number => level.land?.b
 /** The pen's gate or round door you stand at, either side of it; null with none (an empty pen's stands open, a broken fence has no gate). */
 export function gateAt(level: BreachLevel, player: You): PenAt | null {
   if (player.underground !== null || aloft(level, player)) return null
+  const under = inATunnel(level, player)
   for (const x of pensIn(level)) {
     const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres
-    if (h.comesUp === true ? h.hold !== 'out' && near(h.gate) && onSill(level, player, sillOf(level, h)) : h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
-    if (h.front !== undefined && near(h.front) && below(level, spotOf(level, player)) === null) return { ...x, front: true }
+    if (h.comesUp === true ? h.hold !== 'out' && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
+    if (h.front !== undefined && near(h.front) && !under) return { ...x, front: true }
   }
   return null
 }

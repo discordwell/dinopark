@@ -15,7 +15,7 @@ import { feetOf, fitsAt, floorAt, isEdge, roofAt, settled, stopsAt, underFoot, w
 import { wadedStep, wades } from '../ground/wade.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow, type Barred } from './roomPlace.ts'
-import { aloft } from './aloft.ts'
+import { underGround, offTheGround } from './aloft.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { bearsHim, getsOver, lowTop, pastThings, squeezed, topOf } from './pastThings.ts'
@@ -53,7 +53,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
       ? { at: walkBelow(below, player.at, scale(dir, metres), barred), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
 
-  const inside = moved.underground === null && !aloft(level, moved) ? insideOf(level, moved.at) : null
+  const inside = moved.underground === null && !offTheGround(level, moved) ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
   const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, leant: _leant, peers: _peers, ...body } = player
   // 599: he looks over it for as long as he pushes, and stands up again.
@@ -79,7 +79,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
     ...(peers === 0 ? {} : { peers }),
   }
   // r89: only walking above ground outside stations counts toward the headline's next strike.
-  const counts = moved.underground === null && inside === null && player.underground === null
+  const counts = !underGround(level, moved) && inside === null && !underGround(level, player)
   return { player: next, walkedCells: counts ? step / level.cellWorldMetres : 0 }
 }
 

@@ -43,6 +43,8 @@ export function doorsThatSee(room: ZoneRoom, { at, front }: PipePlace): number {
     return stands.every(({ min, max }) => rayHit({ kind: 'box', min, max }, from, way, 1) === null)
   }).length
 }
+/** To be in sight of all a hall's doors weighs as it did when it had so many. */
+const SEEN_OF = 5
 function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
   const { at } = room.room, H = K.hall, things = furnitureOf(room), drawn = (H.drawn as Partial<Record<string, readonly (Vec2 & { readonly r: number })[]>>)[room.hall!] ?? []
   let best: (PipePlace & { readonly off: number }) | null = null
@@ -57,7 +59,7 @@ function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
       if (![before(0.5), before(0.5, 0.45), before(0.5, -0.45), before(1), before(1.5)].every((q) => clearBelow(room, q))) continue
       if (room.ways.some((h) => distance(h.mouth, p) < H.door) || distance(room.lever.at, p) < H.terminal || (other !== null && distance(other, p) < H.other)) continue
       // Not far from the terminal, which he comes for, and in sight from the doors.
-      const place = { at: p, front: scale(o, -1) }, off = Math.abs(distance(room.lever.at, p) - H.best) - H.sight * doorsThatSee(room, place)
+      const place = { at: p, front: scale(o, -1) }, off = Math.abs(distance(room.lever.at, p) - H.best) - (H.sight * SEEN_OF * doorsThatSee(room, place)) / room.ways.length
       if (best === null || off < best.off - 1e-6) best = { ...place, off }
     }
   }

@@ -29,7 +29,7 @@ import { TIDE } from '../data/tide.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, isEdge, worldOf } from '../ground/world.ts'
-import { aloft } from './aloft.ts'
+import { aloft, underGround } from './aloft.ts'
 import { pensOfPacks } from './animals/alongside.ts'
 import { laidWith } from './animals/spawn.ts'
 import { bigComesTo } from './animals/bigWay.ts'
@@ -96,7 +96,7 @@ export function whereIs(level: BreachLevel, b: Pick<BreachState, 'actors' | 'hea
 /** Whom of those he is fond of he stands by, on his feet and outside: at its pen, or at the stall it was brought in to. */
 export function standsBy(level: BreachLevel, b: Pick<BreachState, 'player' | 'opening' | 'leaving'>): LovedPen | null {
   const { player } = b
-  if (level.loved === undefined || b.opening !== null || b.leaving !== undefined || player.underground !== null || player.jeep !== undefined || player.up !== undefined || player.inside !== null) return null
+  if (level.loved === undefined || b.opening !== null || b.leaving !== undefined || underGround(level, player) || player.jeep !== undefined || player.up !== undefined || player.inside !== null) return null
   // On his gondola or his coaster's head, or on the feeding deck before it (decks.ts).
   const up = aloft(level, player) || (player.feet ?? 0) - groundAt(level, player.at) > 1.5, by = up ? H.above : H.by
   let best: LovedPen | null = null, near = Infinity
@@ -191,7 +191,7 @@ function goesOn(level: BreachLevel, b: BreachState, n: HomeNight, shot: boolean)
   const l = level.loved!.find((x) => x.pen === n.pen), where = l === undefined ? null : whereIs(level, b, l)
   if (l === undefined || where === null) return n
   const you = b.player.at, away = Math.min(offGround(you, squareOf(level, n.pen)!), where.is === 'kept' ? offGround(you, where.ground) : Infinity)
-  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || b.player.underground !== null
+  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || underGround(level, b.player)
   if (where.is === 'kept') {
     // Whatever he does, it finishes what it has.
     if (eatsYet(n.fed, b.tick)) return n

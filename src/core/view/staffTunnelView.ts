@@ -4,12 +4,12 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LampView } from '../../contract/view.ts'
 import { ROOM_LOOK } from '../data/room.ts'
 import { distance } from '../geom/vec2.ts'
-import { below, spotOf } from '../ground/world.ts'
+import { inATunnel } from '../breach/aloft.ts'
 import { lampsBelow } from '../land/place/below.ts'
 import { v3 } from './parkPlan.ts'
 
 /** Whether he is in one: under a roof, and where no rain falls. */
-export const inTunnel = (level: BreachLevel, b: Pick<BreachState, 'player'>): boolean => b.player.underground === null && b.player.up === undefined && below(level, spotOf(level, b.player)) !== null
+export const inTunnel = (level: BreachLevel, b: Pick<BreachState, 'player'>): boolean => inATunnel(level, b.player)
 
 /** So many burn about him, the nearest: from inside those of the next squares, from above what shines out at an arch or up through a grate. */
 const LIT = { inside: 6, above: 3, metres: 80 } as const

@@ -22,6 +22,7 @@ import { metresOf, offLine, pointAlong } from '../../journey/roadLine.ts'
 import { within, onFoot } from '../roomPlace.ts'
 import { deadAbout, empty, goesShy, outOfSight, placesFor, quietWay, sightFrom, STAGE, type ShyNow } from './gunshy.ts'
 import { yawOf } from './prowlRounds.ts'
+import { underGround } from '../aloft.ts'
 
 const L = PROWLERS.learns, G = PROWLERS.gun
 const DEGREES = Math.PI / 180
@@ -132,7 +133,7 @@ export function thinkLearned(level: BreachLevel, m: PairMind, now: LearnedNow): 
   const bare = (a: Actor): boolean => learned.busy || you.stance === 'sprint' || between(you.yaw, yawOf(you.at, a.at)) > L.backDegrees * DEGREES
   if (fresh) for (const a of flank) if (there(a) && (distance(a.at, you.at) <= L.springsMetres || (distance(a.at, you.at) <= L.opensMetres && bare(a)))) return { comes: a }
   // The click of a gun taken open, cloth torn: that near it hears what his hands are at.
-  if (learned.busy && you.underground === null && you.inside === null) for (const a of flank) if (there(a) && distance(a.at, you.at) <= L.opensMetres) return { comes: a }
+  if (learned.busy && !underGround(level, you) && you.inside === null) for (const a of flank) if (there(a) && distance(a.at, you.at) <= L.opensMetres) return { comes: a }
   const lair = g.posts.find((p) => p.actor !== g.shows)
   // He has come round to where he has it before him: it does not lie there to be shot at.
   const bared = had !== null && m.sure >= 0.95 && flank.some((a) => there(a) && distance(a.at, you.at) > L.springsMetres && !bare(a) && clear(level, yourEye(level, you), eyeOf(level, a)))

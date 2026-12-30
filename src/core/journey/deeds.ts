@@ -15,12 +15,13 @@ import { nothingAfterHim } from '../breach/mapNight.ts'
 import { hallKind } from '../breach/roomPlace.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** The journey after a tick in an area; the same one while nothing of it has changed. */
-export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'animals' | 'rooms' | 'packs' | 'own'>, b: Pick<BreachState, 'player' | 'armed' | 'actors' | 'prowl' | 'hurt' | 'coasters'>, events: readonly GameEvent[]): Journey {
+export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'animals' | 'rooms' | 'packs' | 'own' | 'land'>, b: Pick<BreachState, 'player' | 'armed' | 'actors' | 'prowl' | 'hurt' | 'coasters'>, events: readonly GameEvent[]): Journey {
   if (stood.leg.kind !== 'area') return stood
   const led = ledInto(stood.led, level, b), j = led === stood.led ? stood : { ...stood, led: led! }
-  const shots = events.reduce((n, e) => n + (e.kind === 'shot' ? 1 : 0), 0), cell = b.player.underground === null ? cellOfWorld(b.player.at, M) : null
+  const shots = events.reduce((n, e) => n + (e.kind === 'shot' ? 1 : 0), 0), cell = !underGround(level, b.player) ? cellOfWorld(b.player.at, M) : null
   const fresh = j.stood === was.stood || !b.armed ? [] : j.stood!.filter((p) => !was.stood?.includes(p)), steps = cell !== null && !j.trod?.includes(cell)
   const hit = events.flatMap((e) => (e.kind === 'shot' && e.hit !== null ? [penOf(level, b, e.hit)] : [])).filter((p): p is number => p !== null && !j.struck?.includes(p))
   // R438: home again on a coaster of his.
@@ -49,8 +50,8 @@ const OVER = 3.5
  * far-9, 2026-12-27, who had fled into Quill's pen with two hunters behind it: "I fear for Quill: I brought them to him ... unknown." The first such pen of an area, from the moment one that is
  * after him is inside its fence with him, or left there by him who has gone down by its round door: never a pen he only went by, nor one of his that hunts, nor an empty one.
  */
-function ledInto(was: LedInto | undefined, level: Pick<BreachLevel, 'animals' | 'rooms'>, b: Pick<BreachState, 'player' | 'actors' | 'prowl' | 'hurt' | 'rooms'>): LedInto | undefined {
-  const below = b.player.underground, here = below === null ? cellOfWorld(b.player.at, M) : null
+function ledInto(was: LedInto | undefined, level: Pick<BreachLevel, 'animals' | 'rooms' | 'land'>, b: Pick<BreachState, 'player' | 'actors' | 'prowl' | 'hurt' | 'rooms'>): LedInto | undefined {
+  const below = b.player.underground, here = below === null && !underGround(level, b.player) ? cellOfWorld(b.player.at, M) : null
   const sleeps = (pen: number): boolean => { const own = b.actors.filter((a) => a.pen === pen && a.pack === null); return own.length > 0 && own.every((a) => a.penned === 'lies') }
   let now = was
   if (!now && !nothingAfterHim(b as BreachState)) {

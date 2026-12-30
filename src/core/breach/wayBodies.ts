@@ -20,6 +20,7 @@ import * as exact from '../geom/exactMath.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { underOverhead } from './overhead.ts'
 import { wrapAngle } from './player.ts'
+import { underGround } from './aloft.ts'
 
 /** A point of a thing standing at `at` with its +Z facing `yaw` (as PlayerState.yaw), from its own `[x, z]`: +X is its left as it faces you (the art's frame). */
 export const onThing = (at: Vec2, yaw: number, [x, z]: readonly [number, number]): Vec2 => sub(add(at, scale(forward(yaw), z)), scale(right(yaw), x))
@@ -74,7 +75,7 @@ const inFrame = (from: Vec2, yaw: number, p: Vec2): boolean => Math.abs(wrapAngl
  */
 export function inView(level: BreachLevel, way: WayLevel, player: Pick<PlayerState, 'at' | 'yaw' | 'inside' | 'underground'>): boolean {
   const seen = MAP_LIE.seen
-  if (seen === null || player.underground !== null || player.inside !== null) return false
+  if (seen === null || underGround(level, player) || player.inside !== null) return false
   const set = levelColliders(level)
   return wreckSights(way).some((t) => t.points.some((p) => {
     const d = distance(player.at, p)
@@ -220,7 +221,7 @@ export const beforeTheGatesName = (way: Pick<WayLevel, 'town'>, p: Vec2, what: '
  * place is, its name read from whichever side.
  */
 export function gateNameInView(level: BreachLevel, way: WayLevel, player: Pick<PlayerState, 'at' | 'yaw' | 'inside' | 'underground'>): boolean {
-  if (player.underground !== null || player.inside !== null) return false
+  if (underGround(level, player) || player.inside !== null) return false
   const faces = gateNameFaces(way)
   const most = exact.cos((PLACE_SIGNS.gateName.offSquareDegrees * Math.PI) / 180)
   return (PLACE_SIGNS.gateFoundFromEverySide ? faces : faces.slice(0, 1)).some((f) => {

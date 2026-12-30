@@ -23,6 +23,7 @@ import { groundAt, worldOf } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { openBetween } from '../ground/sight.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** Which of them an area of the night has: all the kinds over all its areas, in an order of the island's own, the first areas the more; where the areas are more than they, now and then one has none. */
 export function findsOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'areas' | 'seen'>): readonly FindKind[] {
@@ -100,7 +101,7 @@ export function setDown(level: BreachLevel, finds: readonly Find[]): BreachLevel
 /** Whether he has come to one of them, by the tick: from there on it does its one thing (view/findsView.ts). */
 export function stepFinds(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   const { finds } = level
-  if (finds === undefined || finds.length === 0 || b.player.underground !== null) return b
+  if (finds === undefined || finds.length === 0 || underGround(level, b.player)) return b
   const met = b.finds ?? finds.map(() => null), now = finds.map((f, i): Tick | null => met[i] ?? (distance(f.at, b.player.at) <= FINDS.near[f.kind] ? b.tick : null))
   finds.forEach((f, i) => { if ((met[i] ?? null) === null && now[i] !== null) events.push({ kind: 'find', what: f.kind, at: f.at }) })
   if (now.every((t, i) => t === (met[i] ?? null))) return b

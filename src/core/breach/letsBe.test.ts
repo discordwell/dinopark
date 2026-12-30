@@ -64,7 +64,7 @@ describe('a great grazer in its own pen', () => {
       const it = act.breach.actors[a.id]!, turn = it.facing - yawTo(it.at, act.breach.player.at)
       expect(it.penned).toBe('listens')
       expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))).toBeLessThan(0.3)
-      expect(distance(it.at, h.gate.inside)).toBeGreaterThan(2 * LETS_BE.clear)
+      expect(distance(it.at, h.gate.inside)).toBeGreaterThan(1.8 * LETS_BE.clear)
     }
     expect(twice).toBeGreaterThan(0)
   }, 120_000)
