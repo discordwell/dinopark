@@ -250,6 +250,12 @@ export function ownerMoment(park: FbPark, before: FbPark | null): OwnerMoment | 
   return null
 }
 
+/**
+ * Whether the time for one of them is past, read or not: the first is of the moment before there is an animal. It had stood there from the first picture, he took an animal in hand, and with that set down
+ * the same line came back word for word (a 11 of the fourth jobs, 2026-12-30).
+ */
+export const momentPast = (moment: OwnerMoment, park: Pick<FbPark, 'pens'>): boolean => moment === 'clone' && park.pens.length > 0
+
 /** The square a held part covers, centred on the pointer's cell. */
 export function sideOfHeld(park: FbPark, held: Held): number {
   if (held.kind === 'part') return held.part.type === 'pen' ? sideOf(held.part.species) : 2

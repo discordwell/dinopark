@@ -250,6 +250,7 @@ import { bestTower, createTowerSeek, together, towerInHand, towerRoom, towerSign
 import type { TowerBy } from '../../core/areas/towerBy.ts'
 import { createLosesSeek, withLoses } from './losesSays.ts'
 import { lineGoes, type LineGoes } from './lineGoes.ts'
+import { atRest } from './atRest.ts'
 import { CARRY_SAYS, awayRoom, createTakerSeek, createZonesLit, farLines, farSigns, goesOf, intoEmpty, intoField, mateOf, notHis, ownedBy, whoIn } from './carry.ts'
 import { byMate, type Goes, type NewPair } from '../../core/areas/newPairs.ts'
 import type { Takers } from '../../core/areas/takers.ts'
@@ -1762,15 +1763,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
   /** The box on the page of a square of the area in view, `x` and `y` its corner and `side` its width in squares of the ground. */
   const squareBox = (x: number, y: number, side: number): Rect | null => { const s = areaSpec(active); return boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => scene.toScreen(s.x + (x + i! * side) * M, s.z + (y + j! * side) * M))) }
-  /**
-   * Where a box of the page lies once the view has come to where it glides: a card stands there from the first. It went along with its thing, and a press on its "Animal" opened another animal that had come
-   * under the pointer (e 19 of the fourth jobs, 2026-12-30).
-   */
-  const settled = (b: Rect): Rect => {
-    if (!glide) return b
-    const { to } = glide, mid_ = scene.toScreen(view.x, view.z), then = scene.toScreen(to.x, to.z), k = view.half / to.half, x = (v: number): number => mid_.x + (v - then.x) * k, y = (v: number): number => mid_.y + (v - then.y) * k
-    return { left: x(b.left), right: x(b.right), top: y(b.top), bottom: y(b.bottom) }
-  }
+  const settled = (b: Rect): Rect => (glide ? atRest(b, view, glide.to, (x, z) => scene.toScreen(x, z)) : b)
   const toPage = (x: number, z: number, y = 0, on: HeartId = active): { x: number; y: number } | null => {
     const s = areaSpec(on), p = scene.toScreen(s.x + x, s.z + z, y + (on === active ? scene.up(x, z) : scene.stageOf(on)?.up(x, z) ?? 0))
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
