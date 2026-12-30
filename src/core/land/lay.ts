@@ -29,6 +29,7 @@ import { escaped } from './place/escape.ts'
 import { bridgeDown, bridgeHarm, marksOf, overWalks, penHarm, walksBroken } from './place/harm.ts'
 import { layDoors, layLevelLanes, layRest, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
+import { searchedWalks } from './place/searchedWalks.ts'
 import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
 import { LAND_ENDS } from '../data/wild.ts'
 import { outsOf } from './outs.ts'
@@ -96,11 +97,11 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
     for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
     // What stands on the open ground by day stands there first: nothing is dug or trodden through it.
     for (const t of [digging, over]) for (const c of site.day.growth) for (const p of partsOfGrowth(c)) if (p.kind !== 'thicket') t.solid({ min: { x: p.x - (p.half ?? 0), z: p.z - (p.half ?? 0) }, max: { x: p.x + (p.half ?? 0), z: p.z + (p.half ?? 0) } }, (q) => distance(q, p) - (p.half ?? 0) - p.radius)
-    const cuts = dig(site, digging, laidBy === undefined && level.way !== undefined ? gatesWay(level.way) : undefined)
+    const cuts = dig(site, digging, laidBy !== 2 && level.way !== undefined ? gatesWay(level.way) : undefined)
     // A walk goes over a road on a footbridge; over a flight of steps its rail would stand where they come up, so it keeps off a gate's own court too.
     for (const w of cuts.ways) over.line(w.at, w.half + 1.2, w.kind === 'steps' ? LAND.price.steps : LAND.price.road)
     for (const q of cuts.pits) if (q.id.startsWith('court:')) over.over(q.box, LAND.half.walk, (k) => { over.laid[k] = LAND.price.steps })
-    const walks = layWalks(site, over, cuts, streams)
+    const walks = laidBy === undefined ? layWalks(site, over, cuts, streams) : searchedWalks(site, over, cuts, streams)
     layDoors(site, over, cuts, streams, walks)
     const ride = layRide(site, cuts, streams), flat = layLevelLanes(site, cuts, streams)
     walks.ways.push(...flat.ways)
@@ -149,9 +150,9 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   // A park made by hand has no escape to have left anything.
   if (park.laid === undefined) return grownLand
   const land: LandLevel = { ...grownLand, things: [...escaped(site, grownLand, cuts, solids, gate, seed), ...marksOf(site, grownLand.harm ?? [])] }
-  if (laidBy !== undefined) return land
+  if (laidBy === 2) return land
   // Last of all, so that nothing else has another place for it.
-  const rest = layRest(site, cuts, streams, { ways: [...walks.ways, ...tracks.ways, ...cuts.ways], crossings: [...walks.crossings, ...tracks.crossings] })
+  const rest = layRest(site, cuts, streams, laidBy === undefined ? ['drive'] : ['walk', 'drive'], { ways: [...walks.ways, ...tracks.ways, ...cuts.ways], crossings: [...walks.crossings, ...tracks.crossings] })
   if (rest.ways.length === 0) return land
   const over = [...crossings, ...rest.crossings]
   return { ...land, ways: [...land.ways, ...rolled(site, cuts, streams, over, rest.ways, tiles)], crossings: over }

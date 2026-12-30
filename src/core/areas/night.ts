@@ -74,7 +74,7 @@ export const crateStands = (area: Hearted, crates: readonly Crate[]): readonly {
   return cratesAt(id, crates).slice(0, 11).map((crate, i) => ({ crate, ...(id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (halt.x + (halt.turn === 'west' ? 1.4 - i * 1.1 : (east ? 0.6 : 3) + i * 1.1)) * M, z: (halt.y + (east ? 2.7 : 0.6)) * M }) }))
 }
 
-const NOTHING_LAID: LaidByDay = { walk: [], lane: [], doors: [], ride: [], growth: [], houses: [], trees: [], lamps: [], beside: [] }
+const NOTHING_LAID: LaidByDay = { walk: [], joins: [], lane: [], doors: [], ride: [], growth: [], houses: [], trees: [], lamps: [], beside: [] }
 /** The day of a zone, as the day reads it, for the one conversion (core/convert). `park`: its site, with the pens in it whose animal broke out. What cannot be read is told in `unread`, and a night goes on without it. */
 export function zoneDay(area: Area, park: FbPark = area.site, crates: readonly Crate[] = []): Day {
   const unread: string[] = []
