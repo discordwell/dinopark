@@ -31,7 +31,7 @@ import { areaUnder, zonesOn, type Area, type FarLine, type FarPost, type Isle } 
 import { KINDS, NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { SCENERY, type SceneryKind } from '../../src/core/data/scenery.ts'
 import { USE, colOf, kindFor, rowOf, useOf } from '../../src/core/data/squares.ts'
-import { H, KIND, TURNS, W, cellOf, keepersAt, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
+import { H, KIND, TURNS, W, cellOf, isPath, keepersAt, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
 import { isBelow } from '../../src/core/frontback/ways.ts'
 import { SH, SW, middleOf, sxOf, syOf, type Placed } from '../../src/core/frontback/pieces.ts'
 import { createRng } from '../../src/core/rng.ts'
@@ -435,7 +435,7 @@ await driveBuild(6000, async (page, url) => {
     /** How much of everything a zone has: what a click has set down shows in it. */
     const holds = (a: Area): Record<string, number> => ({
       pens: a.site.pens.length, towers: a.site.pens.reduce((n, p) => n + (p.tower ?? 0), 0), houses: a.site.buildings.length, resorts: a.resorts.length, nursery: a.nursery ? 1 : 0, garden: a.site.decor?.length ?? 0, lines: a.site.lines?.length ?? 0, coasters: a.site.coasters?.length ?? 0,
-      ranges: a.ranges.length, fenced: a.ranges.reduce((n, r) => n + groundOf(a, r.id)!.cells.length, 0), heads: a.ranges.reduce((n, r) => n + (r.prey?.n ?? 0) + (r.pack?.n ?? 0), 0), masts: a.sky?.masts.length ?? 0, lookouts: a.sky?.lookouts.length ?? 0, flyers: a.sky?.flyers.length ?? 0,
+      walk: a.site.byHand?.walk.length ?? 0, dug: a.site.byHand?.tunnel.length ?? 0, below: a.site.pens.filter((p) => p.tunnel).length, ranges: a.ranges.length, fenced: a.ranges.reduce((n, r) => n + groundOf(a, r.id)!.cells.length, 0), heads: a.ranges.reduce((n, r) => n + (r.prey?.n ?? 0) + (r.pack?.n ?? 0), 0), masts: a.sky?.masts.length ?? 0, lookouts: a.sky?.lookouts.length ?? 0, flyers: a.sky?.flyers.length ?? 0,
     })
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); if (b) { b.scrollIntoView({ block: 'nearest' }); b.click() } return b !== null }, sel)
     const hold = (t: Tool): Promise<boolean> => page.evaluate((v) => { const b = [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="hold"]')].find((x) => x.dataset.v === v); b?.click(); return b !== undefined }, JSON.stringify(t))
@@ -829,6 +829,31 @@ await driveBuild(6000, async (page, url) => {
         // One that came with its animal is stood up beside it, for nothing, and nowhere else.
         if (from && piece === 'statue' && /^Must be inside /.test(await hand())) { console.log(`      ${from}: ${what}: it came with its animal, and stays: "${await hand()}"`); continue }
         if ((await tells(what, a, '', await hand())) && from) await wasOver(what)
+      }
+      // What he lays himself: a path pulled over four squares on from a walk, taken up again; and, where tunnels are offered (?tunnels=1), one dug to a pen by a click on it.
+      if (!from && only('a path')) {
+        await drop()
+        const { a, cells } = await now(), free = (c: number): boolean => cells.includes(c) && a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open' && !a.ride?.includes(c)
+        const rows = [...a.site.kind.keys()].filter((c) => isPath(a.site.kind[c]!)).flatMap((c) => [1, -1, W, -W].map((d) => [1, 2, 3, 4].map((n) => c + d * n))).filter((r) => r.every(free)), row = rows[0]
+        if (!row) console.log(`      ${id}: a path: no four free squares lie on from a walk here`)
+        else {
+          const pull = async (): Promise<void> => { await over(id, row[0]!); await page.mouse.down(); await step(0.1); for (const c of row.slice(1)) { const q = await spot(id, c); await page.mouse.move(q.x, q.y, { steps: 3 }); await step(0.15) } }
+          await home(); await tray('garden'); await press('.ar .tools [data-action="shelf"][data-id="path"]'); await step(0.3)
+          await pull(); const heard = await hand(); await page.mouse.up(); await step(0.3)
+          await tells('a path', a, '', heard)
+          const laid = await area(id)
+          await press('.ar .tools [data-action="shelf"][data-id="take"]'); await step(0.3)
+          await pull(); const back = await hand(); await page.mouse.up(); await step(0.3)
+          const left = holds(await area(id)).walk!
+          says(left < holds(laid).walk!, `${id}: that path taken up again, ${holds(laid).walk} -> ${left}; the hand said: ${back}`)
+        }
+        const { a: b } = await now(), plain = b.site.pens.find((p) => !p.tunnel)
+        if (plain && await page.$('.ar .tools [data-action="shelf"][data-id="tunnel"]')) {
+          await press('.ar .tools [data-action="shelf"][data-id="tunnel"]'); await step(0.3)
+          const on = plain.corner + W + 1
+          await over(id, on); const heard = await hand(); await click(id, on)
+          await tells('a tunnel to a pen', b, '', heard)
+        }
       }
       await drop()
       if (wants('tools') && !from) await shot(`tools-${kind}`)

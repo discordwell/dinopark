@@ -1,10 +1,15 @@
 /** The walk and the tunnel he lays himself (the owner, 2026-12-30: "you should be able to build a path over a tunnel"; and tunnels lay themselves, and he can lay them too). */
 import { describe, expect, it } from 'vitest'
 import { ALL_ROUND, DIG, LAY } from '../data/frontBack.ts'
+import { playIsle } from '../areas/play.ts'
+import { lent } from '../areas/site.ts'
+import { landingZoo } from '../areas/zoo.ts'
 import { counting } from '../keep/keep.ts'
 import { parkShape } from '../keep/parkShape.ts'
+import { createRng } from '../rng.ts'
+import { layPlan, liftPlan } from '../view/layWay.ts'
 import { act, type Action, type Outcome } from './actions.ts'
-import { W, cellOf, doorOf, doorSquare, isPath, newFbPark, penById, penEnds, type FbPark } from './park.ts'
+import { W, cellOf, doorOf, doorSquare, isLane, isPath, newFbPark, penById, penEnds, type FbPark } from './park.ts'
 import { reading } from './hand.ts'
 import { isBelow, ledBelow, roundWay } from './ways.ts'
 
@@ -118,6 +123,47 @@ describe('a tunnel dug by hand', () => {
     expect(refused(act(again.park, { type: 'tunnel', id: p.id }))).toBe('same')
   })
 })
+
+// Asked by machine (tools/areas/advice.ts --tunnels, 2026-12-30): 33 animals of sixteen islands went hungry with tunnels where 9 did without, and no yard helped them: its mouth hung on nothing.
+it('a yard set down for an animal that is served from below and goes hungry digs to it by itself, for what that costs', () => {
+  const bare = meadow(), far = Array.from({ length: 600 }, (_, corner) => corner).reverse().flatMap((corner) => { const out = act(bare, { type: 'pen', species: 'velociraptor', corner, turn: 'south', fence: 'wire', way: 'tunnel' }); return out.ok && !read(out.park).kept && read(out.park).seen ? [out.park] : [] })[0]!
+  const yards = Array.from({ length: 600 }, (_, corner) => corner).flatMap((corner) => (['back', 'tunnel'] as const).flatMap((way) => { const out = act(far, { type: 'building', kind: 'yard', corner, turn: 'south', way }); return out.ok ? [{ way, out }] : [] }))
+  const fed = yards.filter(({ out }) => read(out.park, last(far).id).kept)
+  expect(new Set(fed.map((f) => f.way))).toEqual(new Set(['back', 'tunnel']))
+  const { out } = fed.find((f) => f.way === 'back')!
+  expect(out.laid.tunnelM).toBeCloseTo(out.laid.tunnel!.length * DIG.squareM, 9)
+  expect(out.priceM).toBeGreaterThan(out.laid.tunnelM! + 5.9)
+  // One too far off digs nothing.
+  expect(yards.some(({ way, out: o }) => way === 'back' && o.laid.tunnel === undefined && !read(o.park, last(far).id).kept)).toBe(true)
+})
+
+/**
+ * Found by laying, taking up, building and selling at random (2026-12-30): a yard's door and the first square of a tunnel dug on from it had pointed at each other, and staff path laid over the bit before a yard that is joined from
+ * below had become a walk for guests; and a walk was taken up whose far end hung on the arch to the next zone alone, with a pen on it.
+ */
+it('whatever he lays, takes up, builds and sells, every square leads home, and no pen loses its guests by a walk he takes up', () => {
+  const lost = (parent: Int16Array): number => { let n = 0; for (let c = 0; c < 600; c++) if (parent[c] !== -2) { let at = c, k = 0; while (at >= 0 && k++ < 700 && parent[at] !== -2) at = parent[at]!; if (at !== -1) n++ } return n }
+  const { isle } = playIsle(3, landingZoo(3), 'sensible', 12, { keepers: 'tunnel' })
+  let acts = 0
+  for (const area of isle.areas) {
+    const rng = createRng(3).fork(area.id)
+    let park: FbPark = { ...lent(area), cashM: 500 }
+    expect([lost(park.pathParent), lost(park.laneParent), park.below ? lost(park.below) : 0], area.id).toEqual([0, 0, 0])
+    for (let n = 0; n < 90; n++) {
+      const c = rng.int(600), what = rng.int(6), line = [c, c + 1, c + 2, c + 3].filter((q) => q < 600), his = [...(park.byHand?.walk ?? []), ...(park.walks ?? []), ...(park.below ? [...park.below.keys()].filter((q) => isBelow(park, q)) : [])]
+      const a: Action | undefined = what < 2 ? layPlan(park, 'path', line)?.action : what === 2 ? layPlan(park, 'tunnel', line)?.action : what < 5 ? liftPlan(park, his.length ? [his[rng.int(his.length)]!] : [])?.action : { type: 'building', kind: 'yard', corner: c, turn: 'south' }
+      const out = a && act(park, a)
+      if (!out?.ok) continue
+      acts++
+      const now = out.park, had = new Set(reading(park).pens.filter((p) => p.seen).map((p) => p.pen.id)), says = `${area.id} ${n} ${JSON.stringify(a)}`
+      expect([lost(now.pathParent), lost(now.laneParent), now.below ? lost(now.below) : 0], says).toEqual([0, 0, 0])
+      expect([...now.kind.keys()].filter((q) => isPath(now.kind[q]!) !== (now.pathParent[q] !== -2) || isLane(now.kind[q]!) !== (now.laneParent[q] !== -2)), says).toEqual([])
+      if (a!.type === 'walk') expect(reading(now).pens.filter((p) => !p.seen && had.has(p.pen.id)), says).toEqual([])
+      park = now
+    }
+  }
+  expect(acts).toBeGreaterThan(60)
+}, 240_000)
 
 it('is kept', () => {
   const bare = meadow(), park = does(does(bare, { type: 'walk', put: rowFrom(bare, 2), take: [] }), pen(8, 10))
