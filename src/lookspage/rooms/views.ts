@@ -1,7 +1,5 @@
 export const views: Record<string, [number, number, string]> = {
   rain: [3, 1, 'Across the pen · 30, 12 and 6 m'],
-  wheel: [2, 3, 'Wheel · start, half, end, listen, open, crouched'],
-  glass: [2, 2, 'Ladder · clear, velociraptor, dilophosaurus, apex'],
   wicket: [3, 3, 'Wicket · 40, 20 and 6 m · closed, open, bent by row'],
   inside: [3, 1, 'Inside the fence · closed, pushed out, bent'],
   room: [2, 4, 'Alarm on and off · ladder, panel, rack, bay'],

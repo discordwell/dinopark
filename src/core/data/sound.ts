@@ -1771,10 +1771,7 @@ export const BEHIND = {
  * - `stumble`, `slur`: a darted animal (3.1): its feet going from under it and its call slowed and sagging.
  * - `overhead`: from below, an animal walking within `metres` overhead, its feet through the ground (`lowpassHz`), at most one
  *   step each `stepSeconds` for one that has moved `movedMetres` since its last.
- * - `rumble`: from below, at a hatch (`hatchMetres`), an animal standing within `animalMetres` of it heard through the steel:
- *   its breath and its weight shifting, under `lowpassHz`, and its breath's throat (`throatHz`) faintly, so a laptop plays it;
- *   with none there, nothing. Levels set by the table: the first render had the gate, the lever, the rumble and the feet
- *   overhead under the night's bed on a laptop's speakers.
+ *   Levels set by the table: the first render had the gate, the lever and the feet overhead under the night's bed on a laptop's speakers.
  */
 export const ROOM_SOUND = {
   gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.3, latchAt: 0.24, latchHz: [2600, 1400], latch: 1.6, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.6, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.25 },
@@ -1791,7 +1788,6 @@ export const ROOM_SOUND = {
   stumble: { level: 1.4, feet: [0, 0.17, 0.52], dragAt: 0.6, dragSeconds: 0.45, dragHz: 380, drag: 0.5 },
   slur: { level: 0.9, long: 1.9, cents: [-80, -700] },
   overhead: { metres: 14, lowpassHz: 450, volume: 1.2, stepSeconds: 0.55, movedMetres: 0.6 },
-  rumble: { level: 0.9, rowSeconds: 5, heldSeconds: 30, hatchMetres: 3, animalMetres: 4, lowpassHz: 170, breathHz: 0.35, breath: 0.8, throatHz: 380, throatQ: 1.2, throat: 0.5, shiftEverySeconds: [2, 4.5], shiftHz: 48, shiftSeconds: 0.35, shift: 0.6, inSeconds: 0.6, outSeconds: 0.4 },
 } as const
 
 /**
@@ -1807,8 +1803,7 @@ export const KEEPER_SOUND = {
   shut: { level: 0.8, groanHz: [58, 70], groanBandHz: 320, groanSeconds: 0.35, groan: 0.5, clangAt: 0.32, clangHz: 410, clangSeconds: 1.5, clang: 0.9, thudHz: 88, thudSeconds: 0.35, thud: 1, dogsAt: [0.62, 0.74], dogHz: 1250, dog: 0.5 },
   drip: { level: 0.32, hz: [820, 1500], seconds: 0.07, echoes: [[0.16, 0.4], [0.37, 0.18]], everySeconds: 2.3, metres: 7 },
   monitor: { level: 0.16, hz: 940, seconds: 0.1, everySeconds: 1.9, metres: 16 },
-  /** 2026-12-23. `rain`: drops on a hatch's lid, one row of them every `everySeconds`, heard to `metres`: the one hollow thing in a pen. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. */
-  rain: { level: 0.2, everySeconds: 1.3, metres: 11, drops: 6, hz: [1180, 1740, 2650], ringSeconds: 0.16, bodyHz: 210, body: 0.35 },
+  /** 2026-12-23. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. */
   stones: { level: 0.34, gritHz: 2600, gritSeconds: 0.09, grit: 0.5, landsAt: [0.34, 0.47, 0.71], landsHz: [1250, 1700, 980], lands: 0.9 },
   grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
 } as const

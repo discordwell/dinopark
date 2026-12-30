@@ -257,11 +257,6 @@ const cueRows: readonly Row[] = [
   { id: 'behind.drop', sound: 'behind.drop', cue: ahead('behind.drop', 1, 10), seconds: 2, tells: 'And now it does not rain', event: 'something stands over the shaft', reach: 'the hall', deserves: 4 },
   { id: 'behind.leans', sound: 'behind.leans', cue: ahead('behind.leans', 1, 10), seconds: 4, tells: 'Something leans on the tree', event: "the old woods' terminal, as he pulls", reach: 'the hall', deserves: 4 },
   { id: 'behind.stamps', sound: 'behind.stamps', cue: ahead('behind.stamps', 1, 5), seconds: 3, tells: 'It is the end of the shift', event: "the town road's terminal, as he pulls, once for each who lives", reach: 'the hall', deserves: 3 },
-  { id: 'lid.trot', sound: 'lid.trot', cue: ahead('lid.trot', 1, 8), seconds: 1, tells: 'Something small is coming', event: 'from under a lid (R418), each step of it', reach: 'to some 15 m', deserves: 4 },
-  { id: 'lid.sniffs', sound: 'lid.sniffs', cue: ahead('lid.sniffs', 1, 1), seconds: 2, tells: 'Its nose is in the gap', event: 'from under a lid', reach: 'at his face', deserves: 4 },
-  { id: 'lid.sneezes', sound: 'lid.sneezes', cue: ahead('lid.sneezes', 1, 1), seconds: 1, tells: 'It meant no harm', event: 'from under a lid', reach: 'at his face', deserves: 3 },
-  { id: 'lid.rolls', sound: 'lid.rolls', cue: ahead('lid.rolls', 1, 5), seconds: 7, tells: 'Something comes, with no feet', event: 'from under a lid', reach: 'to some 10 m', deserves: 4 },
-  { id: 'lid.touches', sound: 'lid.touches', cue: ahead('lid.touches', 1, 1), seconds: 1, tells: 'It has come to him', event: 'the ball at the lid', reach: 'at his face', deserves: 3 },
   { id: 'over.answer', sound: 'over.answer', cue: { ...ahead('over.answer', 1, 60), count: 1 }, seconds: 4, tells: 'They have heard it stop', event: 'the third terminal, once the wires are out', reach: 'all over the island', deserves: 4 },
   { id: 'far.call', sound: 'far.call', cue: { ...ahead('far.call', 2.6, 80), count: 2 }, seconds: 4, tells: 'They are all over there, and going', event: 'after the last terminal', reach: 'all over the last area and the last road', deserves: 4 },
   { id: 'over.roof', sound: 'over.roof', cue: ahead('over.roof', 1, 6), seconds: 7, tells: 'And it is here', event: 'the last of the answers', reach: 'right over him', deserves: 5 },
@@ -419,7 +414,6 @@ const cueRows: readonly Row[] = [
     { id: `animal.stumble:${kind}`, sound: 'animal.stumble', cue: ahead('animal.stumble', 1, 15), kind, tells: 'The dart took it: it is going down', event: 'a darted animal (rule 5; not in the room lane yet)', reach: 'where it stands', deserves: 3 },
     { id: `animal.slur:${kind}`, sound: 'animal.slur', cue: ahead('animal.slur', 1, 15), kind, seconds: 5, tells: 'It is drugged', event: 'a darted animal (rule 5; not in the room lane yet)', reach: 'where it stands', deserves: 3 },
     { id: `animal.overhead:${kind}`, sound: 'animal.overhead', cue: ahead('animal.overhead', ROOM_SOUND.overhead.volume, 8), kind, tells: 'Something walks up there, over you', event: 'the scene: below, an animal moving within ROOM_SOUND.overhead.metres', reach: `within ${ROOM_SOUND.overhead.metres} m`, deserves: 4 },
-    { id: `hatch.rumble:${kind}`, sound: 'hatch.rumble', cue: ahead('hatch.rumble', 1, 2), kind, seconds: 6, tells: 'Something is waiting on the other side', event: 'the scene: below at a hatch, an animal standing over it (held; this row is five seconds of it)', reach: `within ${ROOM_SOUND.rumble.animalMetres} m of the hatch`, deserves: 2 },
   ]),
 ]
 

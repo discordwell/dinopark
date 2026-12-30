@@ -29,7 +29,6 @@ import { footOf, mouthVariant, wayPieces } from './wayInView.ts'
 
 /** Which art stands for each piece. */
 export const ART = {
-  hatch: 'zone.hatch',
   wicket: 'gate.wicket',
   round: 'gate.round',
   small: 'gate.small',

@@ -184,17 +184,6 @@ const drip = (s: Strike): void => {
   }
 }
 
-/** 2026-12-23: rain on a hatch's lid: a row of drops, each a small ring of the hollow steel. */
-const lidRain = (s: Strike): void => {
-  const v = KS.rain
-  for (let i = 0; i < v.drops; i++) {
-    const at = later(s, s.rng() * v.everySeconds * 0.92)
-    const loud = 0.35 + 0.65 * s.rng()
-    v.hz.forEach((hz, k) => burst(at, hz * (0.97 + 0.06 * s.rng()), 26, v.ringSeconds / (1 + k * 0.6), loud * (1 - k * 0.28)))
-    thud(at, v.bodyHz, v.bodyHz * 0.8, 0.06, v.body * loud)
-  }
-}
-
 /** 2026-12-23: grit rolling under a boot at an edge, and the stones that go over it, landing. */
 const looseStones = (s: Strike): void => {
   const v = KS.stones
@@ -481,7 +470,7 @@ function underLintel(s: Strike): void {
   noise(s, s.t, v.rain.seconds + 0.3).connect(filter(s.ctx, 'bandpass', v.rain.hz, 0.6)).connect(r).connect(s.out)
 }
 
-export type ProtoCue = Extract<SoundName, 'hatch.handle' | 'door.plate' | 'gate.bell' | 'desk.tone' | 'desk.tick' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
+export type ProtoCue = Extract<SoundName, 'hatch.handle' | 'door.plate' | 'gate.bell' | 'desk.tone' | 'desk.tick' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -503,7 +492,6 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'house.lift.shuts': (s) => lift(into(s, H.lift.level), false),
   'house.belt': (s) => belt(into(s, H.belt.level)),
   'house.creaks': (s) => creaks(into(s, H.creaks.level)),
-  'hatch.rain': (s) => lidRain(into(s, KS.rain.level)),
   'edge.stones': (s) => looseStones(into(s, KS.stones.level)),
   'room.monitor': (s) => monitor(into(s, KS.monitor.level)),
   'animal.sleep': (s) => sleeping(into(s, C.sleep.level)),
