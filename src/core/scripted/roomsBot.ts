@@ -15,6 +15,7 @@ import { cellOfWorld } from '../ids.ts'
 import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { bodyOf } from '../breach/player.ts'
+import { usableOf } from '../breach/usable.ts'
 import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, penGround, stairAt, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
 import { floorBelow } from '../land/place/below.ts'
 import { below as inTunnelNow, spotOf } from '../ground/world.ts'
@@ -205,8 +206,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (to === null) return { mind, input: null }
     if (distance(b.player.at, to.at) > 0.45 && (to.on === undefined || distance(b.player.at, to.use) > 1.6)) return { mind, input: at(to.at) }
     if (to.on !== undefined) return { mind, input: toward(b, to.on) }
-    // The bars are wound by one hold.
-    return { mind, input: n !== null ? { ...IDLE_INPUT, use: true, ...facing(b, to.use) } : press(b, to.use) }
+    // The bars are wound by one hold, begun once they are what his hand is at: the hall's door is in the same square, and pressed while he still turned from that it took him down again, over and over.
+    return { mind, input: n !== null ? { ...IDLE_INPUT, use: usableOf(level, b)?.kind === 'arch', ...facing(b, to.use) } : press(b, to.use) }
   }
 
   // ---- stopped by something solid for long, outside a pen or in one (the landing, seeds 7 and 14: the end of a drain's wall, a sleeper across its line)
@@ -255,6 +256,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   }
   // A door of the hall above ground: to it, and in.
   if (h === undefined) return distance(b.player.at, into.at) > 1.1 || threatened ? { mind, input: null, goal } : { mind, input: press(b, into.way!.door.at) }
+  // An empty pen's small door stands open: to it, and through it; and so to the round door across the pen. Sent to that from outside he went up and down along the nearest fence.
+  if (h.hold === 'out' && h.fence === 'whole' && h.front !== undefined && !within(b.player.at, penGround(level, h))) return distance(b.player.at, h.front.outside) > 1.2 || threatened ? { mind, input: null, goal } : { mind, input: toward(b, h.front.inside) }
   if (h.fence === 'broken' || (h.hold === 'out' && h.stall === undefined)) return { mind, input: null, goal: { at: h.gate.inside, cell: cellOfWorld(h.gate.inside, level.cellWorldMetres)! } }
   const g = onFoot(h), n = level.rooms![aim]!.pens.indexOf(h)
   if (distance(b.player.at, g.outside) > 2.2 || threatened) return { mind, input: null, goal }

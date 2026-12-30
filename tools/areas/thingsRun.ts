@@ -78,7 +78,7 @@ const lostIn = ({ level }: BreachAct): string[] => { const { seen } = walksOf(le
 
 export function islandOf(what: string): void {
   const [seed, days, player, purse, all] = what.split(':') as [string, string, IslePlayer, string, string | undefined], zoo = landingZoo(Number(seed))
-  const played = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good' }).isle, isle: Isle = all === undefined ? played : furnish(played), j = startJourney(isle)
+  const played = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good', ...(process.argv.includes('--keepers=tunnel') ? { keepers: 'tunnel' as const } : {}) }).isle, isle: Isle = all === undefined ? played : furnish(played), j = startJourney(isle)
   for (const [n, id] of j.areas.entries()) {
     const area = isle.areas.find((a) => a.id === id)!
     try {

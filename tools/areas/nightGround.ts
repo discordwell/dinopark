@@ -11,7 +11,7 @@
  * - shut: the entrance of a zone by a road, which he has not been to and the night still goes to.
  * `--prints`: each leg's ground as its print, to count between two commits how many are another. `--before`: each leg as one begun before 2026-12-29 is laid (Leg.laidBy): its prints are those of version 303. `--legs=1`: the first so many zones of a night alone.
  * `--things`: in place of all that, of each zone every kind of thing the day draws and how the night has it (src/core/convert), his staff paths as tunnels, and the day's ground against the night's (thingsRun.ts): a line of JSON a
- * zone, which thingsTable.ts adds up. `--furnished`: every second island is one whose player builds everything there is (src/core/testing/furnishedIsle.ts).
+ * zone, which thingsTable.ts adds up. `--keepers=tunnel`: his player digs his keepers' ways and lays none over the ground (areas/play.ts). `--furnished`: every second island is one whose player builds everything there is (src/core/testing/furnishedIsle.ts).
  */
 import { onFoot } from '../../src/core/breach/roomPlace.ts'
 import { spawn } from 'node:child_process'
@@ -123,7 +123,7 @@ if (things && process.argv.includes('--one')) {
 if (process.argv.includes('--one')) {
   const [seed, days, player, purse] = arg('what', '').split(':') as [string, string, IslePlayer, string]
   try {
-    const zoo = landingZoo(Number(seed)), isle = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good' }).isle
+    const zoo = landingZoo(Number(seed)), isle = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good', ...(process.argv.includes('--keepers=tunnel') ? { keepers: 'tunnel' as const } : {}) }).isle
     for (const [name, found, print] of legsOf(isle)) {
       const name_ = `${seed}:${days}:${player}:${purse} ${name}`
       try {
@@ -143,7 +143,7 @@ const todo = seedsOf(arg('islands', '1-50')).map(Number).map((s) => `${s}:${days
 const legs = { zones: 0, roads: 0, broke: 0 }, on = new Map<string, Set<string>>()
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...process.argv.filter((a) => a === '--prints' || a === '--before' || a === '--things' || a.startsWith('--legs='))], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...process.argv.filter((a) => a === '--prints' || a === '--before' || a === '--things' || a === '--keepers=tunnel' || a.startsWith('--legs='))], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))

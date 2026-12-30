@@ -26,7 +26,7 @@ import { penCells as cellsOfPen } from '../../park/footprint.ts'
 import { shapeBounds, signedDistance, type Collider } from '../../geom/shapes.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
-import { dayHouseBodies } from '../../breach/heights.ts'
+import { dayHouseBodies } from '../../breach/dayBodies.ts'
 
 export type Use = 'pen' | 'water' | 'building' | 'walk' | 'lane' | 'square' | 'open' | 'forest' | 'kept'
 

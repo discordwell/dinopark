@@ -5,6 +5,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { LandSide } from '../../contract/land.ts'
 import { siteOf } from '../land/place/site.ts'
+import { signedDistance } from '../geom/shapes.ts'
 import { distance, scale, add, type Vec2 } from '../geom/vec2.ts'
 import type { Change, ConvertedPark, DayId, NightThing, Why } from './kinds.ts'
 
@@ -43,6 +44,12 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
   for (const w of level.way?.airfield.wrecks ?? []) adds('helicopter down', w.at, 'the escape did it')
   // ---- what gave way so that nobody is held or shut off, and what lies where he comes late
   for (const p of level.own?.pieces ?? []) if (p.broken === true) breaks(`garden.${p.kind}:${p.id}`, p.kind === 'statue' && p.dug === true ? 'the escape did it' : p.dug === true ? 'it lies below ground' : 'the story needs it')
+  // ---- what stood where the night has its great gate, the wall of that, or the wire
+  const gates = level.geometry.colliders.filter((c) => /^(way:(gate|wall)|tide:wire)/.test(c.id))
+  for (const t of all) {
+    const gone = t.kind === 'lamp' ? !(land?.lamps ?? []).some((l) => distance(l.at, t.at) < 0.6) : t.kind === 'clump' ? !(land?.stands ?? []).some((s) => s.id.startsWith(`grown:${t.id.slice('clump:'.length)}:`)) : false
+    if (gone && gates.some((c) => signedDistance(c.shape, t.at).distance < 2.2)) out.push({ does: 'takes away', of: t.id, why: 'the story needs it' })
+  }
   // ---- what lies below, and what leads there and out
   for (const r of level.rooms ?? []) { adds('mast over a hall', r.mast.at, 'it lies below ground'); for (const w of r.ways) adds('door down to the hall', w.door.at, 'it lies below ground'); for (const h of r.pens) if (h.front !== undefined) adds('small door in a big gate', h.front.at, 'the story needs it') }
   for (const m of land?.below?.mouths ?? []) {
