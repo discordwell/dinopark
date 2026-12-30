@@ -56,7 +56,7 @@ it('an area with tunnels has their staff paths by night, and all else that he bu
  * On each of these islands one zone had such squares: a yard's doorstep, a ring of walk round the nursery, a walk that stopped short of the gate that stands on it.
  */
 describe('every square of his ways lies there by night, whoever built it and with however much money', () => {
-  it.each([[4, 'sensible', 0.8, 14, 'safari1@0,1'], [31, 'hasty', 0.8, 22, 'hatchery1@1,6'], [32, 'squares', 0.8, 22, 'stables1@0,1'], [57, 'breeder', 1.3, 18, 'hatchery1@1,5']] as const)('island %i, %s with %f times the money', (seed, player, purse, days, lacked) => {
+  it.each([[4, 'sensible', 0.8, 14, 'safari1@0,1'], [2, 'hasty', 0.8, 22, 'safari1@1,5'], [32, 'squares', 0.8, 22, 'stables1@0,1'], [55, 'breeder', 1.3, 18, 'hatchery1@1,1']] as const)('island %i, %s with %f times the money', (seed, player, purse, days, lacked) => {
     const zoo = landingZoo(seed), isle = playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, player, days, { desk: 'good' }).isle, j = startJourney(isle), paved: string[] = []
     for (const [n, area] of j.areas.entries()) {
       const leg = (laidBy?: 2): BreachAct => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area, ...(laidBy === undefined ? {} : { laidBy }) } }), act = leg()

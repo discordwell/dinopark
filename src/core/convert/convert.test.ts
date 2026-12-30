@@ -50,7 +50,7 @@ describe.each(ISLES)('the island of %s', (_, made) => {
 })
 
 describe('what is not said of a night', () => {
-  const isle = furnish(played(3, 'breeder', 1)), j = startJourney(isle), id = j.areas[1]!, act = layLeg(isle, { ...j, seen: j.areas.slice(0, 2), done: [j.areas[0]!], leg: { kind: 'area', area: id } }), { zone } = areaNight(isle, id)!
+  const isle = furnish(played(7, 'breeder', 1)), j = startJourney(isle), id = j.areas[1]!, act = layLeg(isle, { ...j, seen: j.areas.slice(0, 2), done: [j.areas[0]!], leg: { kind: 'area', area: id } }), { zone } = areaNight(isle, id)!
   const { level } = act, land = level.land!, own = level.own!, kinds = (more: Partial<typeof level>): string[] => [...new Set(unnamed(zone, { ...act, level: { ...level, ...more } }).map((d) => `${zone.things.get(d.of)!.kind.replace(/\..*/, '')} ${d.how}`))]
   it('is named, whatever it is', () => {
     expect(kinds({})).toEqual([])

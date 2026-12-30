@@ -185,7 +185,7 @@ describe("the high land's cable (R402)", () => {
 
   // 691 (2026-12-28): three high lands of 24 bought on squares hung none, though his map marks it: their pens lie all the way from the gate to the hall, and there was no ground for two towers in a line.
   it('hangs by one tower where there is ground for no more, and takes him down all the same', () => {
-    const isle = playIsle(6, landingZoo(6), 'squares', 20, { desk: 'good' }).isle, there = withKind({ ...isle, areas: isle.areas.filter((a) => kindOf(a.id) !== 'high') }, 'high', 2, [3])
+    const isle = playIsle(23, landingZoo(23), 'squares', 20, { desk: 'good' }).isle, there = withKind({ ...isle, areas: isle.areas.filter((a) => kindOf(a.id) !== 'high') }, 'high', 2, [3])
     const act = legTo(there.isle, there.id), n = act.level.own!.lines!.findIndex(isLift), l = act.level.own!.lines![n] as LiftLine, his = (a: BreachAct): ChairNight => a.breach.cables![n]!.chair!
     expect(l.line.posts.map((p) => p.what)).toEqual(['station', 'high', 'shaft'])
     const p = cabinNow(l, act.breach.cables![n]!, 0), up = { on: 'cabin' as const, line: n, cabin: 0, at: { x: p.x, z: p.z, y: p.y }, facing: p.facing }

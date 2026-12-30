@@ -5,9 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Goal, RoadSpec } from '../../contract/journey.ts'
-import { playIsle } from '../areas/play.ts'
 import { zonesOn } from '../areas/state.ts'
-import { landingZoo } from '../areas/zoo.ts'
 import { onGround, sentTo, walksOf } from '../breach/wayThrough.ts'
 import { ROAD_LIFE } from '../data/journey.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -16,8 +14,8 @@ import { cellCentreWorld } from '../ids.ts'
 import { crosses } from '../paper/onIsle.ts'
 import { MANY_ISLES } from '../testing/manyOfAKind.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { roadFrom, startJourney } from './areas.ts'
 import { wayBetween } from './place.ts'
+import ROAD_861 from './road861.json' with { type: 'json' }
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
 
@@ -51,7 +49,8 @@ describe.each(MANY_ISLES.map((isle, i) => [i, isle] as const))('the roads of isl
 })
 
 it('nor is a hut shut in on the first road of the island where one was; whoever is on that road since before has it as it was', () => {
-  const isle = playIsle(861, landingZoo(861), 'squares', 20, { desk: 'good' }).isle, road = roadFrom(isle, { ...startJourney(isle), done: ['landing'] })
+  // As it was that day: whoever plays that island now builds another.
+  const road = ROAD_861 as unknown as RoadSpec
   expect(amiss(road)).toEqual([])
   expect(amiss({ ...road, laidBy: 3 })).toEqual(['not come to: station 315', 'where the land ends: station 315'])
 }, 240_000)
