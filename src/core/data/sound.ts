@@ -1734,9 +1734,9 @@ export const TUNNEL_SOUND = {
   earth: { thin: { hz: 420, db: -4 }, thick: { hz: 240, db: -11 } },
   grate: { whole: 1.9, slides: 0.35, hz: [9000, 700], db: -4 },
   bed: { hz: [210, 5200], share: [0.45, 0.95], metres: 7, seconds: 0.35 },
-  iron: { level: 0.75, ringHz: [523, 811, 1370, 2210], ring: [1, 0.7, 0.45, 0.2], ringSeconds: 0.42, knockHz: 170, knock: 0.9, clickHz: 2700, click: 0.9, seatAt: 0.085, seat: 0.45 },
+  iron: { level: 0.26, ringHz: [523, 811, 1370, 2210], ring: [1, 0.7, 0.45, 0.2], ringSeconds: 0.34, knockHz: 170, knock: 0.9, clickHz: 2700, click: 0.9, seatAt: 0.085, seat: 0.45 },
   rain: {
-    level: 0.34, metres: 16, inSeconds: 0.6, outSeconds: 0.6, shut: 0.8, law: { nearMetres: 1.8, power: 1.2 }, drops: 34,
+    level: 0.55, metres: 16, inSeconds: 0.6, outSeconds: 0.6, shut: 0.8, law: { nearMetres: 1.8, power: 1.2 }, drops: 34,
     hiss: { hz: 3600, q: 0.5, gain: 0.05 }, patter: { hz: [900, 4600], seconds: 0.012, gain: 0.34, q: 3 }, plip: { share: 0.14, hz: [520, 1150], rise: 1.7, seconds: 0.05, gain: 0.22 },
   },
 } as const
