@@ -1,0 +1,374 @@
+/**
+ * Three questions the page is asked of everything at once, on scripted zoos and islands (2026-12-30: ten people did the same fifteen jobs, and each place that was mended was made up for by another):
+ *   node tools/areas/promises.ts all OUT [--zoos=1-12] [--isles=1-12] [--at=3] [--only=press,why,laid]     builds the page first (DRIVE_NO_BUILD=1: takes the dist/ that is there); every game a process, `at` at once
+ *   node tools/areas/promises.ts table OUT          the tables of what lies there, in Markdown
+ *   node tools/areas/promises.ts press|why|laid zoo|isle SEED     one game, about a minute
+ * press  What does a press do that promises something? Every line the bar can say (src/game/bar/newsLines.ts), those it says by itself in the next months, and every button of every window, card and tray: which of them carries
+ *        an arrow or is a button, and changes nothing on the page. A line is pressed with nothing open and with the inbox open.
+ * why    Whatever is less than it could be, at which of its signs is no reason told? Of an animal with fewer stars than can be had, or hungry: its card, its tab "Pen", its stars on the card, its sign in the park, its row in the Guests
+ *        window. Of a house with empty rooms: its card. Of everything grey: what the pointer says of it.
+ * laid   One of each thing that can be laid is laid with the mouse: how many pictures after the click nothing of it is to be seen, neither the plan from his hand nor the thing, and when the thing itself stands. --keep=DIR keeps the pictures.
+ */
+import { spawn } from 'node:child_process'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { cpus } from 'node:os'
+import { join } from 'node:path'
+import type { Page } from 'playwright'
+import { runnerImport } from 'vite'
+import { readIsle } from '../../src/core/areas/reading.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
+import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { ROSTER } from '../../src/core/data/risk.ts'
+import { reading } from '../../src/core/frontback/hand.ts'
+import { penEnds, sideOf, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { animalName } from '../../src/core/view/fbWords.ts'
+import { mostStars } from '../../src/core/view/whyGuests.ts'
+import type { newsLines as Said } from '../../src/game/bar/newsLines.ts'
+import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import type { RunHooks } from '../../src/game/running/runGame.ts'
+import { driveBuild } from '../drive.ts'
+
+type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks }
+type Game = 'zoo' | 'isle'
+type Ask = 'press' | 'why' | 'laid'
+/** One thing asked: `ok`: it does what it promises; `n`: pictures with nothing of it, of the third question; `ms`, `stood`: the same in milliseconds, and pictures till it stands. */
+interface Row { readonly ask: Ask; readonly game: Game; readonly seed: number; readonly what: string; readonly at: string; readonly ok: boolean; readonly says: string; readonly n?: number; readonly ms?: number; readonly stood?: number }
+
+const M = 24, args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
+const [first = 'all', second = '', third = '1'] = args.filter((a) => !a.startsWith('--'))
+const range = (t: string): number[] => { const [a, b] = t.split('-').map(Number) as [number, number?]; return Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i) }
+
+// ---------------------------------------------------------------- one game
+async function one(ask: Ask, game: Game, seed: number): Promise<void> {
+  const row = (what: string, at: string, ok: boolean, says = '', more: Pick<Row, 'n' | 'ms' | 'stood'> = {}): void => console.log(`ROW ${JSON.stringify({ ask, game, seed, what, at, ok, says: says.slice(0, 160), ...more } satisfies Row)}`)
+  await driveBuild(400, async (from, url) => {
+    // The page as large as a player's and drawn coarsely: a picture of the ground takes a machine without a graphics card longer than everything else, and only the third question looks at any.
+    const page = await from.context().browser()!.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: ask === 'laid' ? 0.5 : 0.2 }), t0 = Date.now()
+    page.setDefaultTimeout(60_000)
+    // Nothing is drawn while `__still` is set: a machine without a graphics card takes up to a second for each picture, and the words need none.
+    await page.addInitScript((still) => {
+      const w = window as unknown as { __still: boolean }, gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => void>
+      w.__still = still
+      for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const draws = gl[k]!; gl[k] = function (...a) { if (!w.__still) draws.apply(this, a) } }
+    }, ask !== 'laid')
+    page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
+    await page.goto(url(game === 'isle' ? `index.html?areas=1&headless=1&seed=${seed}&days=${flag('days', '11')}` : `index.html?day=1&played=careful&headless=1&escape=none&seed=${seed}&days=${flag('days', String(4 + (seed % 6)))}`))
+    await page.waitForFunction(() => ((window as Hooked).__areas ?? (window as Hooked).__run) !== undefined)
+    await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}' })
+    const on = onPage(page)
+    await on.step(1)
+    await page.evaluate(() => { const g = (window as Hooked).__areas; if (g?.run().escape) g.answer() })
+    await page.keyboard.press('Space')
+    await on.step(0.3)
+    console.log(`open after ${Date.now() - t0} ms`)
+    if (ask === 'press') await pressed(page, on, game, row)
+    else if (ask === 'why') await reasons(page, on, game, row)
+    else await laid(page, on, game, row)
+  })
+}
+type Tell = (what: string, at: string, ok: boolean, says?: string, more?: Pick<Row, 'n' | 'ms' | 'stood'>) => void
+type On = ReturnType<typeof onPage>
+
+/** What a person does on the page, and what stands there. */
+function onPage(page: Page) {
+  const step = (s: number): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001;) { const d = Math.min(left, 0.1); g.step(d); left -= d } }, s)
+  const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => (e.innerText ?? '').trim().replace(/\s+/g, ' ')).join(' || ').slice(0, 600), q)
+  const boxOf = (sel: string, nth = 0): Promise<{ x: number; y: number } | null> => page.evaluate(([s, n]) => {
+    const e = [...document.querySelectorAll<HTMLElement>(s as string)].filter((o) => o.getBoundingClientRect().width > 0)[n as number]
+    e?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const b = e?.getBoundingClientRect()
+    return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null
+  }, [sel, nth] as const)
+  const over = async (p: { x: number; y: number }): Promise<void> => { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.1) }
+  const click = async (p: { x: number; y: number }): Promise<void> => { await over(p); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.05) }
+  const press = async (sel: string, nth = 0): Promise<boolean> => { const at = await boxOf(sel, nth); if (at) await click(at); return at !== null }
+  /** Everything put down and shut; with nothing open Escape would open the menu. */
+  const bare = async (): Promise<void> => {
+    for (let n = 0; n < 6; n++) {
+      const open = await page.evaluate(() => { const seen = (s: string): boolean => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0); return seen('.b-win,[data-win],.b-tray,.fb-pal,.ar .tools,.tile.on,.dp-tile.on,.ar .tip,.run-hand,.land-card,[role="dialog"]') })
+      if (!open) return
+      await page.keyboard.press('Escape')
+      await step(0.1)
+    }
+  }
+  /** All one sees change by a press, but for the line itself, the date and the money: the words, what is open, what is lit, what is in the hand, and where the view is. */
+  const looks = (): Promise<string> => page.evaluate(() => {
+    const w = window as Hooked, r1 = (n: number): number => Math.round(n), v = w.__areas ? w.__areas.view() : w.__run!.viewNow(), seen = [...document.querySelectorAll<HTMLElement>('.overlay *, body > div *')].filter((e) => e.childElementCount === 0 && !e.closest('.b-news,.b-date,.b-purse,.b-tip,.float,.fb-float') && e.getBoundingClientRect().width > 0)
+    const lit = [...document.querySelectorAll<HTMLElement>('.on,.sure,.wanted,[aria-expanded="true"]')].filter((e) => e.getBoundingClientRect().width > 0 && !e.closest('.b-news')).map((e) => `${e.className}${e.dataset.b ?? e.dataset.v ?? e.dataset.id ?? ''}`)
+    const fields = [...document.querySelectorAll<HTMLInputElement>('input')].map((i) => i.value)
+    return JSON.stringify([r1(v.x), r1(v.z), r1(v.half), document.body.dataset.sign, document.body.dataset.page, seen.map((e) => e.textContent).join('|'), lit.join('|'), fields.join('|'), w.__areas ? [w.__areas.acts().length, w.__areas.isle().cashM.toFixed(2), JSON.stringify(w.__areas.zones())] : [w.__run!.log().entries.length, w.__run!.run().park.cashM.toFixed(2)]])
+  })
+  const isle = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__areas!.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), typed) as Isle
+  const park = async (): Promise<FbPark> => JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__run!.run().park, (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), typed) as FbPark
+  return { step, words, boxOf, over, click, press, bare, looks, isle, park }
+}
+const typed = (_: string, v: { readonly $?: string; readonly cells?: number[] } | null): unknown => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells) : v)
+
+// ---------------------------------------------------------------- a: what a press does
+/** One of each: names, sums and places left out of a button's own word. */
+const alike = (t: string): string => t.replace(/[a-z]+\d@\d+,\d+/gi, 'zone').replace(/\d+(\.\d+)?/g, '#').replace(/"(name|key)":"[^"]*"/g, '')
+
+async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
+  const { step, press, bare, looks } = on, done = new Set<string>()
+  const goes = (): Promise<{ readonly says: string; readonly goes: boolean }> => page.evaluate(() => { const b = document.querySelector<HTMLElement>('.b-news button[data-b="news"]'); return { says: b?.innerText.trim().replace(/\s+/g, ' ') ?? '', goes: b?.classList.contains('goes') === true } })
+  /** The line that is up now, pressed with nothing open and with the inbox open. */
+  const line = async (from: string, again: () => Promise<void>): Promise<void> => {
+    for (const open of ['nothing', 'the inbox'] as const) {
+      await bare(); await again()
+      if (open === 'the inbox') { await press('.b-bar [data-b="book:inbox"]'); await again() }
+      const { says, goes: arrow } = await goes()
+      if (!says) return
+      if (!arrow) { if (open === 'nothing') tell(`line, ${from}`, 'no arrow', true, says); return }
+      const was = await looks()
+      await press('.b-news button[data-b="news"]')
+      await step(1.2)
+      // The inbox shut, and nothing else, is no answer.
+      await page.evaluate(() => document.querySelector<HTMLElement>('.b-bar [data-b="book:inbox"].on')?.click()); await step(0.1)
+      const is = await looks()
+      if (open === 'the inbox') { await bare(); await again() }
+      tell(`line, ${from}`, `with ${open} open`, is !== was && !(open === 'the inbox' && is === (await looks())), says)
+    }
+  }
+  const names = game === 'isle' ? (await on.isle()).areas.flatMap((a) => a.site.pens.map((p) => p.name)) : (await on.park()).pens.map((p) => p.name), [NAME = 'Max', SECOND = NAME] = names
+  const say = (text: string) => async (): Promise<void> => { await page.evaluate((t) => { const w = window as Hooked; (w.__areas ?? w.__run)!.said(t) }, text); await step(0.1) }
+  if (args.includes('--lines') || !args.includes('--buttons')) {
+    // By vite: the words come with the page's pictures, which node alone does not read.
+    const { newsLines } = (await runnerImport<{ readonly newsLines: typeof Said }>('./src/game/bar/newsLines.ts')).module
+    const lines = Object.entries(newsLines({ NAME, SECOND, MAN: ROSTER[0]!, KIND: animalName('triceratops').toLowerCase(), SPECIES: 'triceratops' })).flatMap(([t, of]) => of.flatMap((l) => (l ? [[t, l] as const] : [])))
+    // A twelfth of them in each game: together the games of a table say all of them.
+    const mine = lines.filter((_, i) => flag('lines', '') === 'all' || i % 12 === Number(third) % 12)
+    for (const [t, l] of mine) await line(t, say(l))
+    // And what is said by itself, a week at a time.
+    for (let n = 0; n < 24; n++) {
+      await bare()
+      await page.evaluate(() => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; g.skip(120); if (w.__areas?.run().escape) w.__areas.answer() }); await step(0.2)
+      const { says, goes: arrow } = await goes()
+      if (!says || !arrow || done.has(alike(says))) continue
+      done.add(alike(says))
+      await line('said by itself', async () => {})
+    }
+  }
+  if (args.includes('--lines')) return
+  /** Every button within `win`, one of each, each pressed as the window has just been opened. */
+  const buttons = async (what: string, open: () => Promise<void>, win: string, most = 14): Promise<void> => {
+    await bare(); await open()
+    const all = await page.evaluate((w) => [...document.querySelectorAll<HTMLElement>(w)].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => [...e.querySelectorAll<HTMLElement>('button,[data-do],[data-b]')]).filter((b) => b.getBoundingClientRect().width > 0 && !(b as HTMLButtonElement).disabled && b.getAttribute('aria-disabled') !== 'true' && b.dataset.needs === undefined && b.dataset.no === undefined && !b.classList.contains('on')).map((b) => ({ key: JSON.stringify({ ...b.dataset, html: undefined, tip: undefined }), says: b.innerText.trim().replace(/\s+/g, ' ') || b.getAttribute('aria-label') || '' })), win)
+    const kinds = all.map((b, i) => ({ ...b, i })).filter((b) => { const k = `${what}|${alike(b.key)}`; if (done.has(k)) return false; done.add(k); return true }).slice(0, most)
+    for (const b of kinds) {
+      await bare(); await open()
+      const was = await looks(), at = await page.evaluate(([w, key]) => { const b_ = [...document.querySelectorAll<HTMLElement>(w!)].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => [...e.querySelectorAll<HTMLElement>('button,[data-do],[data-b]')]).find((x) => JSON.stringify({ ...x.dataset, html: undefined, tip: undefined }) === key); b_?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b_?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, [win, b.key] as const)
+      if (!at) continue
+      await on.click(at); await step(1)
+      tell(what, alike(b.key).slice(0, 90), (await looks()) !== was || b.key.includes('"article"'), b.says)
+      // Another month, or a game that is over: nothing after it is the same.
+      await page.evaluate(() => { for (const c of document.querySelectorAll<HTMLElement>('.hb-close,[data-close]')) c.click() })
+    }
+  }
+  for (const book of ['inbox', 'goals', 'money', 'guests']) await buttons(`window ${book}`, async () => { await press(`.b-bar [data-b="book:${book}"]:not(.on)`); await step(0.2) }, '.b-win')
+  await buttons('window threat', async () => { await press('.b-shield:not(.none)'); await step(0.2) }, '[data-win]:not([hidden])')
+  for (const sign of ['land', 'animals', 'houses', 'rides', 'garden', 'evenings']) await buttons(`tray ${sign}`, async () => { await press(`.b-sign[data-sign="${sign}"]:not(.on)`); await step(0.2) }, '.b-tray,.b-pages,.fb-pal,.ar .tools', 5)
+  // A card of his: the animal with the fewest stars, and one house of each kind.
+  for (const { what, open } of await cards(page, on, game)) await buttons(`card ${what}`, open, '.run-animal,.ar .card,.fb-card,.run-place', 12)
+}
+
+/** The cards of his things: each with how it is opened. */
+async function cards(page: Page, on: On, game: Game): Promise<readonly { readonly what: string; readonly open: () => Promise<void> }[]> {
+  const pen = async (): Promise<void> => { await on.press('.b-bar [data-b="book:guests"]:not(.on)'); await on.step(0.2); await on.press('.b-pen'); await on.step(1.3) }
+  if (game === 'zoo') return [{ what: 'animal', open: pen }]
+  const isle = await on.isle(), houses = isle.areas.flatMap((a) => [...a.resorts.slice(0, 1).map((h) => ({ what: 'hotel', area: a.id, corner: h.corner, side: 2 })), ...a.site.buildings.filter((b) => b.kind !== 'visitorCenter').slice(0, 1).map((b) => ({ what: b.kind, area: a.id, corner: b.corner, side: 2 }))]), once = new Set<string>()
+  return [{ what: 'animal', open: pen }, ...houses.filter((h) => !once.has(h.what) && once.add(h.what)).map((h) => ({ what: h.what, open: async (): Promise<void> => { await at(page, on, h.area, h.corner, h.side); await on.step(0.4) } }))]
+}
+/** The view over a thing of a zone, and a click on its middle. */
+async function at(page: Page, on: On, area: HeartId, corner: number, side: number, click = true): Promise<{ x: number; y: number }> {
+  const s = areaSpec(area), p = { x: s.x + (xOf(corner) + side / 2) * M, z: s.z + (yOf(corner) + side / 2) * M }
+  await page.evaluate(([id, x, z]) => { const g = (window as Hooked).__areas!; g.enter(id as HeartId); g.look({ x: x as number, z: z as number, half: 110 }) }, [area, p.x, p.z] as const)
+  await on.step(0.3)
+  const to = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [p.x, p.z])
+  if (click) await on.click(to)
+  return to
+}
+
+// ---------------------------------------------------------------- b: where the reason stands
+/** What of an animal's reason must be read at a sign: a word of it, whatever sentence it stands in. */
+const REASONS: Readonly<Record<string, RegExp>> = { bowl: /not fed|hungry|tunnel|keeper yard|feed/i, eye: /staff areas?/i, path: /path|walk/i, goal: /goal|yard/i }
+
+async function reasons(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
+  const { step, words, press, bare, over, boxOf } = on, tip = async (): Promise<string> => `${await words('.b-tip')} ${await words('.ar .tip,.fb-tip,.run-says,.ar .says,.dp-tip,.over-tip')}`.trim()
+  /** The pointer on something: all that comes up which was not there before, the news in the bar among it. */
+  const told = async (p: { x: number; y: number } | null): Promise<string> => {
+    if (!p) return ''
+    await page.mouse.move(640, 5); await step(0.2)
+    const all = (): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.overlay *, body > div *')].filter((e) => e.childElementCount === 0 && e.getBoundingClientRect().width > 0).map((e) => (e.innerText ?? '').trim()).filter(Boolean))
+    const before = new Set(await all())
+    await over(p); await step(0.4)
+    return [...new Set([...(await all()).filter((t) => !before.has(t)), await tip()])].join(' ').replace(/\s+/g, ' ').trim()
+  }
+  interface Below { readonly name: string; readonly why: string; readonly stars: number; readonly to: string; readonly pen: number; readonly area: HeartId | null; readonly front: { readonly x: number; readonly z: number } }
+  const less: Below[] = []
+  if (game === 'isle') {
+    const isle = await on.isle()
+    for (const a of readIsle(isle).areas) for (const p of a.site.pens) if (p.stars < 3) less.push({ name: p.pen.name, why: !p.kept ? 'bowl' : p.lack ?? 'path', stars: p.stars, to: `pen|${p.pen.id}|${a.area.id}`, pen: p.pen.id, area: a.area.id, front: middle(p.pen, areaSpec(a.area.id)) })
+  } else {
+    const park = await on.park(), most = mostStars(park)
+    for (const p of reading(park).pens) if (p.stars < 3) less.push({ name: p.pen.name, why: p.lack ?? (p.stars >= most ? 'goal' : 'path'), stars: p.stars, to: `${p.pen.id}`, pen: p.pen.id, area: null, front: middle(p.pen, { x: 0, z: 0 }) })
+  }
+  // Two of each reason.
+  const by = new Map<string, Below[]>()
+  for (const b of less) by.set(b.why, [...(by.get(b.why) ?? []), b])
+  for (const [why, of] of by) for (const b of of.slice(0, 2)) {
+    const says = (at_: string, text: string): void => tell(`animal, ${why}`, at_, REASONS[why]!.test(text), `${b.name}: ${text}`), row = `.b-win [data-b="to:${b.to}"]`
+    await bare()
+    await press('.b-bar [data-b="book:guests"]:not(.on)'); await step(0.2)
+    says('its row in the Guests window', `${await words(row)} ${await told(await boxOf(`${row} .b-stars`))} ${await told(await boxOf(`${row} > i:last-child`))}`)
+    await press(row); await step(1.4)
+    says('its card', await words('.run-animal .paper'))
+    says('the stars on its card', await told(await boxOf('.run-animal .b-stars')))
+    await press('.run-animal .leaves [data-of="pen"]'); await step(0.2)
+    says('its tab Pen', await words('.run-animal .paper'))
+    await bare()
+    const sign = await signOf(page, b.pen)
+    if (sign) { says('the stars on its sign', await told({ x: sign.left + sign.width * 0.45, y: sign.top + sign.height * 0.78 })); says('the badge on its sign', await told({ x: sign.left + sign.width * 0.94, y: sign.top + sign.height * 0.5 })) }
+  }
+  if (game === 'isle') {
+    const isle = await on.isle()
+    for (const { area, resort, rooms, beds } of readIsle(isle).areas.flatMap((a) => a.resorts.map((h) => ({ area: a.area.id, resort: h.resort, rooms: h.rooms, beds: h.beds }))).filter((h) => h.rooms < h.beds).slice(0, 3)) {
+      await bare(); await at(page, on, area, resort.corner, 2); await step(0.4)
+      const text = await words('.ar .card')
+      tell('empty rooms', 'its card', /too |far|guests|planes|staff|near|want/i.test(text), `${rooms} of ${beds}: ${text}`)
+    }
+  }
+  // What is grey says why under the pointer, wherever it lies.
+  for (const sign of ['land', 'animals', 'houses', 'rides', 'garden', 'evenings']) {
+    await bare()
+    const shut = await page.evaluate((s) => document.querySelector<HTMLElement>(`.b-sign[data-sign="${s}"]`)?.getAttribute('aria-disabled') === 'true', sign)
+    if (shut) { const says = await told(await boxOf(`.b-sign[data-sign="${sign}"]`)); tell('grey sign', sign, /:|from|own/i.test(says), says); continue }
+    await press(`.b-sign[data-sign="${sign}"]:not(.on)`); await step(0.2)
+    const n = await page.evaluate(() => { let k = 0; for (const b of document.querySelectorAll<HTMLElement>('.b-tray button,.fb-pal button,.ar .tools button')) if (b.getBoundingClientRect().width > 0 && ((b as HTMLButtonElement).disabled || b.getAttribute('aria-disabled') === 'true' || b.classList.contains('off'))) b.dataset.grey = String(k++); return k })
+    for (let k = 0; k < Math.min(n, 4); k++) { const own = await words(`[data-grey="${k}"]`), says = await told(await boxOf(`[data-grey="${k}"]`)); tell('grey tile', sign, says.length > 4 || /no room|\$/i.test(own), `${own}: ${says}`) }
+  }
+}
+const middle = (p: Parameters<typeof penEnds>[0], s: { readonly x: number; readonly z: number }): { readonly x: number; readonly z: number } => ({ x: s.x + (xOf(p.corner) + sideOf(p) / 2) * M, z: s.z + (yOf(p.corner) + sideOf(p) / 2) * M })
+const signOf = (page: Page, pen: number): Promise<{ left: number; top: number; width: number; height: number } | null> => page.evaluate((id) => {
+  const g = (window as Hooked).__areas, dom = document.querySelector<HTMLElement>(`.fb-name[data-pen="${id}"]`)?.getBoundingClientRect(), s = g ? g.signs().find((x) => x.pen === id) : dom
+  return s && s.width > 0 ? { left: s.left, top: s.top, width: s.width, height: s.height } : null
+}, pen)
+
+// ---------------------------------------------------------------- c: what one sees of a thing as it is laid
+/** The pictures after a click that are looked at, by their number at thirty a second; those between are not drawn. */
+const LOOKED = [1, 2, 4, 7, 12, 20, 35, 60]
+async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
+  const { step, press, bare, words } = on, draws = (yes: boolean): Promise<void> => page.evaluate((y) => { (window as unknown as { __still: boolean }).__still = !y }, yes), reads = await (await page.context().browser()!.newContext()).newPage(), clock = Date.now
+  /** Of the pixels in which the ground with the thing differs from the bare ground: the share of them that are still the bare ground's in each picture. */
+  const shares = (bare_: string, stood: string, later: string, between: readonly string[]): Promise<readonly number[]> => reads.evaluate(async (all) => {
+    const of = async (t: string): Promise<Uint8ClampedArray> => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${t}`)).blob()), c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d')!; g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data }
+    const [a, b, c, ...more] = await Promise.all(all.map(of)), off = (p: Uint8ClampedArray, q: Uint8ClampedArray, k: number): number => Math.abs(p[k]! - q[k]!) + Math.abs(p[k + 1]! - q[k + 1]!) + Math.abs(p[k + 2]! - q[k + 2]!), at: number[] = []
+    // Not where something moves: both pictures of the thing are the same there.
+    for (let k = 0; k < a!.length; k += 4) if (off(a!, b!, k) > 40 && off(b!, c!, k) < 12) at.push(k)
+    return [at.length, ...more.map((p) => at.filter((k) => off(p, a!, k) < 20).length / Math.max(1, at.length)), ...more.map((p) => at.filter((k) => off(p, b!, k) < 20).length / Math.max(1, at.length))]
+  }, [bare_, stood, later, ...between])
+  const count = (): Promise<string> => page.evaluate(() => { const w = window as Hooked; return w.__areas ? `${w.__areas.acts().length}|${w.__areas.isle().cashM.toFixed(3)}` : `${w.__run!.log().entries.length}` })
+  const rich = (): Promise<void> => page.evaluate(() => { const w = window as Hooked; if (w.__areas) { const r = w.__areas.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } } else { const r = w.__run!.run() as unknown as { park: FbPark }; r.park = { ...r.park, cashM: 900 } } })
+  const zone = game === 'isle' ? (await on.isle()).areas.map((a) => ({ id: a.id, room: (a.site.squares?.length ?? 6) * 100 - a.site.pens.length * 16 })).sort((a, b) => b.room - a.room)[0]!.id : null
+  const view = async (half: number, dx = 0, dz = 0): Promise<void> => {
+    if (zone) await page.evaluate(([id, h, x, z]) => { const g = (window as Hooked).__areas!; g.enter(id as HeartId); g.look({ x: x as number, z: z as number, half: h as number }) }, [zone, half, ...(await middleOf(on, zone)).map((v, i) => v + [dx, dz][i]!)] as const)
+    else await page.evaluate(([x, z]) => (window as Hooked).__run!.look(x!, z!, 1), [dx, dz])
+    await step(0.4)
+  }
+  /** Places of the window clear of the bar and the trays, from its middle outward. */
+  const spots = Array.from({ length: 77 }, (_, i) => ({ x: 200 + (i % 11) * 88, y: 110 + Math.floor(i / 11) * 78 })).sort((p, q) => Math.hypot(p.x - 640, p.y - 340) - Math.hypot(q.x - 640, q.y - 340))
+  const shot = async (p: { x: number; y: number }): Promise<string> => (await page.screenshot({ type: 'png', clip: { x: Math.max(0, p.x - 110), y: Math.max(0, p.y - 90), width: 220, height: 180 } })).toString('base64')
+  const tiles: { readonly sign: string; readonly leaf: string; readonly key: string; readonly name: string }[] = []
+  for (const sign of ['animals', 'houses', 'rides', 'garden']) {
+    await bare(); await press(`.b-sign[data-sign="${sign}"]:not(.on)`); await step(0.2)
+    const leaves = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-pages button[data-b^="page:"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.dataset.b!))
+    for (const leaf of leaves.length ? leaves : ['']) {
+      if (leaf) { await page.evaluate((l) => document.querySelector<HTMLElement>(`.b-pages [data-b="${l}"]:not(.on)`)?.click(), leaf); await step(0.2) }
+      tiles.push(...(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].filter((b) => (b.dataset.a === 'hold' || b.dataset.action === 'hold' || b.dataset.action === 'shelf') && b.dataset.id !== 'take').map((b) => ({ key: JSON.stringify({ a: b.dataset.a, action: b.dataset.action, id: b.dataset.id, v: b.dataset.v }), name: b.innerText.trim().split('\n')[0]! })))).map((t) => ({ ...t, sign, leaf })))
+    }
+  }
+  // Of the animals two are enough, and what is laid in several presses is asked for by hand (tools/areas/hands.ts far, loop).
+  let animals = 0
+  await draws(false)
+  const some = flag('things', '').toLowerCase(), wanted = tiles.filter((t) => (t.sign !== 'animals' || t.leaf === 'page:range' || animals++ < 2) && (some === '' || t.name.toLowerCase().includes(some)))
+  for (const t of wanted) {
+    await bare(); await rich(); await view(t.sign === 'garden' ? 90 : 170)
+    let set = false
+    for (const [vx, vz] of [[0, 0], [90, 60], [-90, -60], [120, -90]] as const) {
+      if (set) break
+      await bare(); await view(t.sign === 'garden' ? 90 : 170, vx, vz)
+      await press(`.b-sign[data-sign="${t.sign}"]:not(.on)`); await step(0.2)
+      if (t.leaf) { await page.evaluate((l) => document.querySelector<HTMLElement>(`.b-pages [data-b="${l}"]:not(.on)`)?.click(), t.leaf); await step(0.2) }
+      const held = await page.evaluate((k) => { const b = [...document.querySelectorAll<HTMLElement>('.fb-pal button,.ar .tools button')].find((x) => JSON.stringify({ a: x.dataset.a, action: x.dataset.action, id: x.dataset.id, v: x.dataset.v }) === k); b?.click(); return b !== undefined }, t.key)
+      if (!held) break
+      await step(0.3)
+      for (const p of spots.slice(0, 26)) {
+        if (!(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y) instanceof HTMLCanvasElement, p))) continue
+        await page.mouse.move(p.x, p.y); await step(0.15)
+        const says = await words('.ar .tip,.run-hand,.fb-hand,.over-hand'), isBad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tip .bad,.run-hand .bad')].some((e) => e.getBoundingClientRect().width > 0))
+        if (isBad || !says.includes('$') && !/free/i.test(says)) continue
+        // The bare ground: with the hand empty a moment, at the same place.
+        const was = await count()
+        await draws(true)
+        await page.mouse.move(p.x, 3); await step(0.1)
+        const ground = await shot(p)
+        await page.mouse.move(p.x - 3, p.y - 2); await page.mouse.move(p.x, p.y); await step(0.15)
+        await page.mouse.down(); await page.evaluate(() => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(1 / 30) }); await page.mouse.up()
+        const t0 = clock(), after: string[] = [], ms: number[] = []
+        for (const [i, n] of LOOKED.entries()) {
+          await page.evaluate((k) => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(k / 30) }, n - (LOOKED[i - 1] ?? 0))
+          if (n === 1 && (await count()) === was) break
+          after.push(await shot(p)); ms.push(clock() - t0)
+        }
+        if (!after.length) { await draws(false); continue }
+        await draws(false); await page.mouse.move(p.x, 3); await bare(); await page.waitForTimeout(400); await step(1.5); await draws(true); await step(0.1)
+        const stood = await shot(p); await step(0.1)
+        if (flag('keep', '')) { mkdirSync(flag('keep', ''), { recursive: true }); for (const [i, s] of [ground, ...after, stood].entries()) writeFileSync(join(flag('keep', ''), `${t.name.replace(/\W+/g, '-')}-${i === 0 ? 'bare' : i > after.length ? 'stood' : `at-${String(LOOKED[i - 1]).padStart(2, '0')}`}.png`), Buffer.from(s, 'base64')) }
+        const [n, ...share] = await shares(ground, stood, await shot(p), after), gone = share.slice(0, after.length), is = share.slice(after.length)
+        if (n! < 60) { tell(t.name, 'too small to be asked', true, `${n} pixels`); set = true; break }
+        const blank = LOOKED.slice(0, after.length).filter((_, i) => gone[i]! > 0.8), stands = is.findIndex((s) => s > 0.6), last = blank.length ? LOOKED.indexOf(blank.at(-1)!) : -1
+        tell(t.name, says.slice(0, 60), blank.length === 0, `bare ${gone.map((g) => Math.round(g * 100)).join(' ')}; stands ${is.map((g) => Math.round(g * 100)).join(' ')}`, { n: blank.at(-1) ?? 0, ms: last < 0 ? 0 : ms[last]!, stood: stands < 0 ? 99 : LOOKED[stands]! })
+        set = true
+        break
+      }
+    }
+    if (!set) tell(t.name, 'no place found for it', true, 'not laid')
+    await draws(false)
+  }
+}
+const middleOf = async (on: On, id: HeartId): Promise<readonly [number, number]> => { const a = (await on.isle()).areas.find((x) => x.id === id)!, q = a.site.squares ?? [0, 1, 2, 3, 4, 5], s = areaSpec(id); return [s.x + (q.reduce((n, k) => n + (k % 3) + 0.5, 0) / q.length) * 240, s.z + (q.reduce((n, k) => n + Math.floor(k / 3) + 0.5, 0) / q.length) * 240] }
+
+// ---------------------------------------------------------------- all of them, and the tables
+async function all(out: string): Promise<void> {
+  mkdirSync(out, { recursive: true })
+  if (process.env.DRIVE_NO_BUILD !== '1') await new Promise<void>((r) => spawn('pnpm', ['-s', 'exec', 'vite', 'build'], { stdio: 'ignore' }).on('exit', () => r()))
+  const asks = flag('only', 'press,why,laid').split(',') as Ask[], jobs = asks.flatMap((ask) => ([['zoo', flag('zoos', '1-12')], ['isle', flag('isles', '1-12')]] as const).flatMap(([game, of]) => (of === '0' ? [] : range(of).map((seed) => [ask, game, String(seed)] as const))))
+  const next = async (): Promise<void> => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) await new Promise<void>((r) => {
+      const p = spawn('node', ['tools/areas/promises.ts', ...job!, ...args.filter((a) => a.startsWith('--'))], { env: { ...process.env, DRIVE_NO_BUILD: '1' } }), said: Buffer[] = []
+      p.stdout.on('data', (d: Buffer) => said.push(d)); p.stderr.on('data', (d: Buffer) => said.push(d))
+      p.on('exit', () => { writeFileSync(join(out, `${job!.join('-')}.txt`), Buffer.concat(said)); r() })
+    })
+  }
+  await Promise.all(Array.from({ length: Math.min(Number(flag('at', '3')), cpus().length) }, next))
+  table(out)
+}
+
+function table(out: string): void {
+  const files = readdirSync(out).filter((f) => /^(press|why|laid)-/.test(f)), text = files.map((f) => readFileSync(join(out, f), 'utf8')), rows = text.flatMap((t) => t.split('\n').filter((l) => l.startsWith('ROW ')).map((l) => JSON.parse(l.slice(4)) as Row)), broke = files.filter((_, i) => /page error|timed out|Error:/.test(text[i]!))
+  const say = (...c: (string | number)[]): void => console.log(`| ${c.join(' | ')} |`), head = (...c: string[]): void => { say(...c); say(...c.map(() => '---')) }, group = <T>(of: readonly T[], by: (t: T) => string): Map<string, T[]> => { const m = new Map<string, T[]>(); for (const x of of) m.set(by(x), [...(m.get(by(x)) ?? []), x]); return m }
+  console.log(`${files.length} games${broke.length ? `, of which broke: ${broke.join(', ')}` : ''}\n`)
+  const press = rows.filter((r) => r.ask === 'press'), arrows = press.filter((r) => r.at !== 'no arrow')
+  console.log('## A press that changes nothing\n'); head('where', 'pressed', 'nothing changed', 'which')
+  for (const [k, of] of group(arrows, (r) => (r.what.startsWith('line') ? 'a line with an arrow' : r.what))) { const bad = of.filter((r) => !r.ok); say(k, of.length, bad.length, [...new Set(bad.map((r) => (r.what.startsWith('line') ? `"${r.says}" ${r.at}` : `${r.says} \`${r.at}\``)))].slice(0, 6).join('; ')) }
+  console.log(`\nLines with no arrow: ${new Set(press.filter((r) => r.at === 'no arrow').map((r) => r.says)).size}\n`)
+  console.log('## A sign at which no reason stands\n'); head('what is less than it could be', 'sign', 'asked', 'no reason there', 'one of them')
+  for (const [k, of] of [...group(rows.filter((r) => r.ask === 'why'), (r) => `${r.what} | ${r.at}`)].sort(([a], [b]) => a.localeCompare(b))) { const bad = of.filter((r) => !r.ok); say(k, of.length, bad.length, bad[0]?.says.slice(0, 80) ?? '') }
+  console.log('\n## Laid, and nothing of it to be seen\n'); head('thing', 'laid', 'times nothing was there', 'pictures, the most', 'ms, the most', 'pictures till it stood, the most')
+  for (const [k, of] of [...group(rows.filter((r) => r.ask === 'laid' && r.n !== undefined), (r) => r.what)].sort(([, a], [, b]) => b.filter((r) => !r.ok).length - a.filter((r) => !r.ok).length)) say(k, of.length, of.filter((r) => !r.ok).length, Math.max(...of.map((r) => r.n!)), Math.max(...of.map((r) => r.ms!)), Math.max(...of.map((r) => r.stood!)))
+  const not = [...group(rows.filter((r) => r.ask === 'laid' && r.says === 'not laid'), (r) => r.what)]
+  console.log(`\nFound no place for: ${not.map(([k, of]) => `${k} (${of.length})`).join(', ') || 'none'}`)
+}
+
+if (first === 'all') await all(second)
+else if (first === 'table') table(second)
+else await one(first as Ask, second as Game, Number(third))

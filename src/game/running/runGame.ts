@@ -196,6 +196,8 @@ export interface RunHooks {
   /** Moves the page's clock on, for a headless check. */
   step(seconds: number): void
   act(action: Action): boolean
+  /** Checks only: this line said now, as the assistant's are. */
+  said(text: string): void
   /** Any entry of a log, taken now (the picture tools play a scripted builder's game on the page). */
   enter(e: Entry): boolean
   /** The clock `ticks` on with nothing drawn; it stops where the clock does. */
@@ -2023,6 +2025,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     log: () => ({ seed: run.seed, endsAt: run.endsAt, entries: entries ?? [], tick: run.tick, ...((fight) => (fight ? { fight } : {}))(fightNow()) }),
     step: advance,
     act: doAct,
+    said: (text) => voice.say(text, 600),
     enter: (e) => take({ ...e, tick: run.tick }),
     skip(ticks) { for (let i = 0; i < ticks && runs(run); i++) tickRun(run) },
     async answer() {
