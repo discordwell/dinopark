@@ -22,8 +22,9 @@ export const STEPS = [0.07, 0.12, 0.2, 0.3, 0.42, 0.6, 0.9, 1.4, 2.2] as const
 const ON_FOOT = 2, FROM_ABOVE = 1.25, OF_SHADE = 2
 /** Of a cut with fewer triangles than this no form is made; and one that keeps more than this share of them is not worth its place on the card. */
 const FEWEST = 24, WORTH = 0.92
-/** Of one form of a wide cut no more stretches than this are drawn; and so many corners between two are drawn along rather than asked for apart. */
-const MOST = 3, ALONG = 900
+/** Of one form of a wide cut no more stretches than this are drawn; and so many corners between two are drawn along rather than asked for apart, for a call takes the page as long as some hundred triangles the
+ * card. And on foot, where its fields lie at every distance at once, only every so manieth step of it is used: each is calls of its own. */
+const MOST = 3, ALONG = 1800, APART = 3
 /** A cut whose corners were written again so often after a form was made of it is one that bends, and is drawn as it is. */
 const BENDS = 3
 /** A thing that is seen from more sides than so many is not made for each of them. */
@@ -290,7 +291,7 @@ export function drawsBySize(scene: Scene): BySize {
       for (let i = from, end = Math.min(n, from + 8), b = from * 6; i < end; i++, b += 6) {
         if (those8 === PARTLY && lies(boxes, b, over) === OUT) continue
         // The nearest of its corners, into the picture.
-        const at = flat ? one : atOf((dotAt * Math.max(0, e3 * (e3 > 0 ? boxes[b]! - over : boxes[b + 3]! + over) + e7 * (e7 > 0 ? Math.min(boxes[b + 1]!, 0) : boxes[b + 4]!) + e11 * (e11 > 0 ? boxes[b + 2]! - over : boxes[b + 5]! + over) + e15)) / scale)
+        const step = flat ? one : atOf((dotAt * Math.max(0, e3 * (e3 > 0 ? boxes[b]! - over : boxes[b + 3]! + over) + e7 * (e7 > 0 ? Math.min(boxes[b + 1]!, 0) : boxes[b + 4]!) + e11 * (e11 > 0 ? boxes[b + 2]! - over : boxes[b + 5]! + over) + e15)) / scale), at = flat ? step : step - (step % APART)
         const form = (forms[at] ??= formOf(t.g, k, side, at, by) ?? whole)
         those[at]!.push(form.fields![i]!)
       }

@@ -291,6 +291,20 @@ try {
     }
     // Everything as it was made (src/gfx/form), to compare.
     if (flag('whole', '0') === '1') await page.evaluate(() => { (window as unknown as Watched).__forms!.whole = true })
+    // The governor stands at these steps (page.card) and does nothing of its own.
+    if (flag('hold', '')) await page.evaluate(([p, c]) => { (window as unknown as Watched).__evenly!.hold({ page: p!, card: c! }) }, flag('hold', '').split('.').map(Number))
+    // As in play, whole and by size turn about: what a picture takes the page, by the thread's own time and by the clock.
+    if (does === 'minute-turns') {
+      const rows: { cpu: number[]; ms: number[] }[] = [{ cpu: [], ms: [] }, { cpu: [], ms: [] }]
+      for (let i = 0; i < 2 * Number(flag('turns', '6')); i++) {
+        await page.evaluate((whole) => { (window as unknown as Watched).__forms!.whole = whole }, i % 2 === 0)
+        await page.waitForTimeout(1500)
+        const from = await worked(cdp), r = await minute(page), cpu = (await worked(cdp)) - from
+        rows[i % 2]!.cpu.push(cpu / Math.max(1, r.gaps.length)); rows[i % 2]!.ms.push(mid(r.busy))
+      }
+      const [w, s] = rows as [typeof rows[0], typeof rows[0]]
+      say(`  the page a picture, as in play: whole ${f(mid(w.cpu), 2)} ms of its thread (${w.cpu.map((v) => f(v, 1)).join(' ')}), ${f(mid(w.ms), 2)} by the clock; by size ${f(mid(s.cpu), 2)} (${s.cpu.map((v) => f(v, 1)).join(' ')}), ${f(mid(s.ms), 2)}`)
+    }
     const kept: Record<string, unknown> = { place: place.name, says, width, height, dots, slow, ask, load: loadavg()[0] }
     if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow })
     // A picture every so many seconds of the place, to see that it is the place: what is measured where nothing is to be seen tells nothing.
