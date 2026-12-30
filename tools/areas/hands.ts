@@ -784,7 +784,7 @@ await driveBuild(6000, async (page, url) => {
           if (from) await see(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
-          const refuses = async (): Promise<boolean> => { const said = await words('.run-hand'); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|not your land|must be /i.test(said) }
+          const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|not your land|must be /i.test(said) }
           // Up to three squares about it: the hand takes the nearest place for a station and its side by itself, and R turns only its train (310: in the resort of seed 2, with a pen, a yard and guards, eight places of a hundred squares).
           const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
           look: for (const [dx, dy] of about) for (let r = 0; r < 2; r++) {
@@ -792,8 +792,9 @@ await driveBuild(6000, async (page, url) => {
             if (r > 0) { await page.keyboard.press('KeyR'); await step(0.2) } else await over(id, on)
             if (!(await refuses())) break look
           }
+          const said = await hand()
           await click(id, on)
-          console.log(`      its station: ${await hand()}`)
+          console.log(`      its station, ${xOf(on) - xOf(corner)},${yOf(on) - yOf(corner)} from the builder's: "${said}", then "${await hand()}"`)
           if (from) { await isNext('a coaster'); await look(id, 230) }
           else if (/not paid yet/.test(await hand())) await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
@@ -821,9 +822,8 @@ await driveBuild(6000, async (page, url) => {
       for (const [piece, what] of [['trees', 'a tree'], ['bench', 'a bench'], ['fountain', 'a fountain'], ...(from ? [['statue', 'a statue'], ['hedge', 'a row of hedges']] as const : [])] as const) {
         if (!only(what)) continue
         await drop()
-        const { a, cells } = await now(), free = (c: number): boolean => a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open' && !a.ride?.includes(c)
-        // A row is pulled over two squares more, and all of it has to be free.
-        const bare = cells.filter((c) => free(c) && (piece !== 'hedge' || (yOf(c) + 2 < H && free(cellOf(xOf(c), yOf(c) + 1)) && free(cellOf(xOf(c), yOf(c) + 2))))).slice(0, 3)
+        // Of a row only the first square is asked to be free: at the edge of a zone the rest of it lies outside, and what is inside has to stand (309: none of it did).
+        const { a, cells } = await now(), bare = cells.filter((c) => a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open' && !a.ride?.includes(c)).slice(0, 3)
         await home(); await tray('garden')
         if (from && !(await page.$(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { console.log(`      ${from}: ${what}: not in its tray yet`); continue }
         if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { await shot(`fails-${kind}-${piece}`); says(false, `${id}: ${what}: no such tile in the tray, where there is ${(await words('.ar .tools')).slice(0, 160) || 'nothing'}`); continue }

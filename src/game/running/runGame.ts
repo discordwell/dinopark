@@ -299,6 +299,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The hand turns what it holds to the way that works best at a spot, until the player turns it. */
   const turnsItself = (): boolean => held !== null && turned !== held
   let inspecting: number | null = null
+  /** Where the button went down last, on the plan. */
+  let pressedAt: { readonly x: number; readonly z: number } | null = null
   let naming: number | null = null
   let builtUnder: number | null = null
   let asked: Asked | null = null
@@ -723,10 +725,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       garden.pressed(action, data)
       // The view stays where he has it: it had gone in to a rail as the first piece was taken in hand, and the first click missed (day-4, D128). The shelf says how to come nearer.
     },
-    draws: () => building() && (garden.holding() !== null ? garden.draws() : !held && ((furnishes() && !rides.holding() && garden.pulls(screen.pointer())) || rides.draws())),
+    // Asked as he presses: there a row begins.
+    draws: () => (pressedAt = screen.pointer(), building()) && (garden.holding() !== null ? garden.draws() : !held && ((furnishes() && !rides.holding() && garden.pulls(screen.pointer())) || rides.draws())),
     drawn(done) {
       if (garden.pulling()) { naming = asked = null; inspecting = null }
-      if (garden.holding() !== null || garden.pulling()) garden.drawn(building() ? screen.pointer() : null, done)
+      if (garden.holding() !== null || garden.pulling()) garden.drawn(building() ? screen.pointer() : null, done, pressedAt)
       else rides.drawn(done)
     },
     ask() {

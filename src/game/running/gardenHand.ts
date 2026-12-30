@@ -123,8 +123,11 @@ export interface GardenHand {
   frame(point: Point | null): GardenNow | null
   /** The plan clicked where the pointer stands. True: the click was the garden's. */
   click(point: Point | null): boolean
-  /** The press moved, or was let go. */
-  drawn(point: Point | null, done: boolean): void
+  /**
+   * The press moved, or was let go. `pressed`: where it began, which is where a row begins: the mouse tells of the first place it comes to after that, and a quick pull lost its first hedges, one over the
+   * edge of a zone all of them, without a word (2026-12-29).
+   */
+  drawn(point: Point | null, done: boolean, pressed?: Point | null): void
   /** A press with nothing in hand on a piece that stands: moved, it takes the piece along (`drawn`), and where it is let go the piece stands. */
   pulls(point: Point | null): boolean
   pulling(): boolean
@@ -721,7 +724,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return pulled !== null
     },
     pulling: () => pulled !== null,
-    drawn(point, done) {
+    drawn(point, done, pressed = null) {
       if (pulled !== null) {
         const p = moving ?? host.park().decor?.find((x) => x.id === pulled)
         if (p && !moving) carry(p)
@@ -734,13 +737,11 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       }
       if (!held || !point) { if (done) { line = null; lifting = new Set() } return }
       if (held === 'take') {
-        const p = pieceUnder(host.park(), point.x, point.z)
-        if (p) lifting.add(p.id)
+        for (const at of [pressed, point]) { const p = at && pieceUnder(host.park(), at.x, at.z); if (p) lifting.add(p.id) }
         if (done) { takeUp([...lifting]); lifting = new Set() }
         return
       }
-      const s = spotUnder(point.x, point.z)
-      if (s >= 0) line = drawTo(line ?? [], { i: sxOf(s), j: syOf(s) })
+      for (const at of [line ? null : pressed, point]) { const s = at ? spotUnder(at.x, at.z) : -1; if (s >= 0) line = drawTo(line ?? [], { i: sxOf(s), j: syOf(s) }) }
       if (done) { place(point); line = null }
     },
     open(id) { held = moving = null; looked = id; if (id === invited) invited = null },

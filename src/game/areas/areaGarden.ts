@@ -230,7 +230,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
 
   return {
     // A click and a pull are for the ground he points at; the tray, the card and the plates are of the one in view.
-    hand: { ...hand, click: (point) => there(() => hand.click(point)), drawn: (point, done) => there(() => hand.drawn(point, done)) },
+    hand: { ...hand, click: (point) => there(() => hand.click(point)), drawn: (point, done, pressed) => there(() => hand.drawn(point, done, pressed)) },
     bound: () => hand.bound(STONE_BOX),
     shelf: () => hand.shelf(wanted()?.kind ?? null),
     wanted,

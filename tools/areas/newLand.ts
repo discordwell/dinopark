@@ -104,6 +104,16 @@ await driveBuild(3000, async (page, url) => {
     return says_
   }
 
+  /** Whether the one key of a window can be pressed as the window opens, before any wheel. */
+  const atHand = async (sel: string, what: string): Promise<void> => {
+    const is = await page.evaluate((s) => {
+      const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0), r = b?.getBoundingClientRect()
+      return !b || !r ? null : { says: b.innerText.replace(/\s+/g, ' ').slice(0, 40), foot: Math.round(r.bottom), high: innerHeight, on: b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 4)) && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 4)) }
+    }, sel)
+    if (is) says(is.on, `${what}: "${is.says}" ${is.on ? 'is at hand' : 'is NOT at hand'}, its foot at ${is.foot} of ${is.high}`)
+    else console.log(`      ${what}: no such key now`)
+  }
+
   buy: if (wants('buy')) {
     await open()
     // A plot beside his land, once he can pay a hotel on it.
@@ -124,6 +134,7 @@ await driveBuild(3000, async (page, url) => {
     await press('.land-card [data-v="resort"]')
     console.log(`      picked: ${await words('.land-card .use.on, .land-card .buy')}`)
     await shot('buy-2-picked')
+    await atHand('.land-card .buy', 'the land')
     await press('.land-card .buy')
     await step(1.3)
     const now = await isle(), zone = now.areas.at(-1)!, v = await view()
@@ -306,6 +317,13 @@ await driveBuild(3000, async (page, url) => {
       await step(0.2)
       if (!(await shown(sel))) { says(false, `${name} did not open`); await shot(`keys-${name.replaceAll(' ', '-')}`); break }
       if (large && key === KEYS[0]![0]) await shot(`large-${name.replaceAll(' ', '-')}`)
+      if (key === KEYS[0]![0] && name === 'the threats') await atHand('.run-threatens .buy', name)
+      if (key === KEYS[0]![0] && name === 'the inbox') {
+        await press('.b-letter:not(.open) .b-key')
+        await step(0.2)
+        if (large) await shot('large-a-letter')
+        await atHand('.b-letter.open .acts button', 'a letter')
+      }
       // In the largest words a window may lie over the bar as well: then there is no key to press.
       if (await page.evaluate(([s, w]) => { const b = document.querySelector<HTMLElement>(s!)!.getBoundingClientRect(), on = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !on?.closest('.b-bar') && !!on?.closest(w!) }, [at, sel])) { says(large, `${name} lies over ${key}`); continue }
       await press(at)
@@ -401,6 +419,7 @@ await driveBuild(3000, async (page, url) => {
     await step(0.3)
     says(/Pays \$/.test(await words('.breed.book')), 'and the buyers open from there')
     await shot('sell-2-buyers')
+    await atHand('.breed .note .go button', 'the buyers')
   }
 
   if (wants('move')) {
@@ -450,6 +469,7 @@ await driveBuild(3000, async (page, url) => {
     await step(0.2)
     says((await words('.breed .for')).includes(name) && (await page.locator('.breed .lab2 .e.on').count()) === 1, `the lab says for which design ("${await words('.breed .for')}") and has chosen an egg: ${(await words('.breed .turn')).slice(0, 120)}`)
     await shot('lab-2-lab')
+    await atHand('.breed .turn button', 'the lab')
     await press('.breed .tabs [data-v="want"]')
     await step(0.2)
     says((await page.evaluate(() => document.querySelector<HTMLInputElement>('.breed [data-b="wantName"]')?.value ?? '')) === name && (await page.locator('.breed [data-b="toLab"]').count()) > 0, `back on its page it is the design he left, ${name}`)
