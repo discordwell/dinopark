@@ -3,11 +3,11 @@
  * It takes some tens of milliseconds for a full area, so it is done a little in each picture while he comes down.
  */
 import { InstancedMesh, Matrix4, Mesh, type BufferAttribute, type InterleavedBufferAttribute, type Object3D } from 'three'
-import { tile } from '../../assets/looks/brochure/index.ts'
+import { JOINED, MOVES_JOINED, tile } from '../../assets/looks/brochure/index.ts'
 import { SORT, worldMaker, type DrawnWorld, type Sort, type WorldMaker } from '../../core/geom/drawnWorld.ts'
 
-/** What lies on the ground or is only shown there, by the names the stage gives. */
-const NOT: ReadonlySet<string> = new Set(['shadows', 'flowers and stones', 'lit'])
+/** What lies on the ground or is only shown there, by the names the stage gives; and what is read piece by piece already, each by its own name. */
+const NOT: ReadonlySet<string> = new Set(['shadows', 'flowers and stones', 'lit', JOINED, MOVES_JOINED])
 /** Of what the stage moves or poses, these stand where they are. */
 const STANDS = /^(gate|building|station|platform|prop)\./
 const GROWS = /^(plant\.|corner\.plant|garden\.(flowers|trees)|prop\.flowerbed)/
@@ -44,7 +44,7 @@ export function* footing(root: Object3D, box: { readonly x0: number; readonly z0
   const maker = worldMaker(box), meshes: { readonly o: Mesh; readonly sort: Sort; /** Where it stands in the site: as it is now, for the site itself may be moved while its ground is read. */ readonly at: Matrix4 }[] = []
   const walk = (o: Object3D, sort: Sort, moves: boolean): void => {
     const name = o.name.replace(/@.*/, '')
-    if (!o.visible || NOT.has(name)) return
+    if ((!o.visible && !o.userData.joined) || NOT.has(name)) return
     if (name === 'what moves') { for (const c of o.children) if (STANDS.test(c.name)) walk(c, SORT.thing, false); return }
     const mine = GROWS.test(name) ? SORT.plant : sort, { stops } = o.userData as { readonly stops?: Float32Array }
     // What says itself where it stops him: the cliffs' net, whose web hangs over him.

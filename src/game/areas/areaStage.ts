@@ -6,13 +6,14 @@
  */
 import { Group, type Mesh, type Object3D, type Raycaster } from 'three'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { batchWays, commandGlow, guestOutfits, guestScale, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, joinMovers, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, type Sees } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { kindOf } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { StandingGroup } from '../../gfx/standing.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Beyond } from '../../core/areas/crossings.ts'
@@ -112,7 +113,9 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number }; /** The arches he can go through on his feet, in the site's metres: the rope at its edge is open there. */ readonly arches?: readonly Place[] }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number }; /** The arches he can go through on his feet, in the site's metres: the rope at its edge is open there. */ readonly arches?: readonly Place[]; /** What can be seen of the site in this picture, by its own metres: who is out of sight is neither posed nor laid a shadow for. Left out, all of it is drawn. */ readonly sees?: Sees | undefined }): void
+  /** All who were left out of the last frame as out of sight, drawn after all: somebody looks at a place through another lens. */
+  whole(): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
   up(x: number, z: number): number
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -164,8 +167,12 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   stillRoot.name = 'what stands'; flowerRoot.name = 'flowers and stones'; movingRoot.name = 'what moves'; pieceRoot.name = 'the heart and resorts'
   stillRoot.add(pieceRoot)
   root.add(stillRoot, flowerRoot, movingRoot, heldRoot)
-  const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
-  const flowers = createEntityLayer(flowerRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
+  // What is laid stands till something is laid anew; rides, pieces and rocks beside it look after themselves.
+  const laidRoot = new StandingGroup(), flowersLaid = new StandingGroup()
+  stillRoot.add(laidRoot)
+  flowerRoot.add(flowersLaid)
+  const layer = createEntityLayer(laidRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
+  const flowers = createEntityLayer(flowersLaid, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
   let coats: ReadonlyMap<string, string> = new Map()
   /** The coats of those who have come over for an evening. */
   let visitors: ReadonlyMap<string, string> = new Map()
@@ -224,22 +231,26 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   }
   const laidTrail = trail(root), heldTrail = trail(heldRoot)
 
-  type Pass = ReturnType<typeof shadowPass>
-  const pass: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
-  const swap = (old: Pass | null, of: Group): Pass => {
+  const pass: { still: ReturnType<typeof shadowPass> | null; stillKey: string; moving: ReturnType<typeof movingShadows> | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
+  const swap = <P extends { readonly mesh: Mesh; dispose(): void }>(old: P | null, cut: (roots: readonly Object3D[]) => P, of: Group): P => {
     old?.mesh.removeFromParent()
     old?.dispose()
-    const p = shadowPass([of])
+    const p = cut([of])
     p.mesh.name = 'shadows'
     root.add(p.mesh)
     return p
   }
-  let ways: { key: string; batch: ReturnType<typeof batchWays> } | null = null
+  let ways: { readonly key: string; readonly on: DayGround | null; readonly batch: ReturnType<typeof batchWays> } | null = null
   let time = 0
-  let entityFor: { site: unknown; ride: unknown; ranges: unknown; skip: number; arched: string; entities: readonly EntityView[]; plans: readonly PenPlan[] } | null = null
+  let entityFor: { site: unknown; ride: unknown; ranges: unknown; skip: number; arched: string; entities: readonly EntityView[]; plans: readonly PenPlan[]; stands: FbPark; exhibits: ReturnType<typeof fbExhibits> } | null = null
+  /** A pen's wire as it is seen from high up, the same one for the same wire. */
+  const farWires = new WeakMap<EntityView, EntityView>()
+  const farWire = (e: EntityView): EntityView => { let f = farWires.get(e); if (!f) farWires.set(e, (f = { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` })); return f }
+  /** Draws whoever was left out of the last frame. */
+  let everybody: (() => void) | null = null
   let seated: readonly Object3D[] = []
   let bodies = new Map<string, Body>()
-  let watched: string | null = null
+  let watched: string | null = null, joined: ReturnType<typeof joinMovers> = null
   /** The metres each has gone while it is drawn as large as life. */
   const went = new Map<string, { x: number; z: number; metres: number }>()
   const gone = (key: string, at: AnimalPose): number => {
@@ -306,20 +317,21 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   return {
     root,
     ground: groundOf,
-    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], arches = NO_ARCHES }) {
+    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], arches = NO_ARCHES, sees }) {
       time += seconds
       // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
       root.position.set(0, 0, 0)
-      const { site, ride } = a.area, stands = withEmpty(site)
+      const { site, ride } = a.area
       const fences = site.grounds, round = beyond(), arched = [...round.joins].join()
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip || entityFor.arched !== arched) {
         // Its paving goes on under an arch into the next zone's.
         const entities = areaEntities(a.area, skip).map((e) => { const side = e.asset === 'ground.path' && e.key.startsWith('walk:') ? round.joins.get(Number(e.key.slice(5))) : undefined; return side === undefined ? e : { ...e, key: `${e.key}>`, variant: (e.variant ?? 0) | side } })
-        entityFor = { site, ride, ranges: fences, skip, arched, entities, plans: fbPenPlans(stands) }
+        const stands = withEmpty(site)
+        entityFor = { site, ride, ranges: fences, skip, arched, entities, plans: fbPenPlans(stands), stands, exhibits: fbExhibits(stands) }
         coats = new Map(stands.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
       }
       visitors = about?.walking?.coats ?? NO_COATS
-      const { plans } = entityFor
+      const { plans, stands, exhibits } = entityFor
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
       const callers = new Set(a.brood?.young.flatMap((y) => (y.calls === null ? [] : [y.calls]))), to = a.brood ? yardMid(a) : null
       const byKey = new Map(plans.map((p) => [p.animal, p]))
@@ -341,7 +353,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
           const home = byKey.get(animalKey(e.key))
           // Out of its pen it is as large as the plan draws it in it (builder/loose.ts).
           if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true, e.scale); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
-          return far && e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
+          return far && e.asset === 'fence.wire' ? farWire(e) : e
         }
         const lived = about?.poses.get(e.key)
         if (lived) {
@@ -359,28 +371,29 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       })
       const { still: all, moving } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
       const still = all.filter((e) => !isGarden(e))
-      const day = dayOf(still, fbExhibits(stands), fbMeadow(stands), posed)
+      const day = dayOf(still, exhibits, fbMeadow(stands), posed)
       const foot = Boolean(about?.afoot)
       const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds)).map((p) => (foot && p.name === 'jeepYard' ? { ...p, variant: { ...p.variant, empty: true } } : p))
-      const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot, foot, round.walks) ?? ''
       const standing = `${foot ? 'afoot' : ''}${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
-      if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
-      const banked = groundOf(a)
-      stand(level ? null : banked, foot)
+      const banked = groundOf(a), ground_ = level ? null : banked
+      // From high up its ways are many and small, and on foot there are several zones round him: they are joined into one mesh, on the ground they lie on now.
+      const waysKey = far || foot ? day.key : ''
+      if (ways && (ways.key !== waysKey || ways.on !== ground_ || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
+      stand(ground_, foot)
       dig(foot ? banks : null, site, arches)
       const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? sunk(clearOfRides(banks.on(views, drops?.fenced), site)) : clearOfRides(views, site))
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
       const rode = fbMeadow(stands).rides ?? null
-      clearInside(stillRoot, about?.under ? roundLid(rode, about.under) : rode)
+      clearInside(laidRoot, about?.under ? roundLid(rode, about.under) : rode)
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
       const planted = all.filter(isGarden)
       garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half, about?.play && { ...about.play, coats: on(about.play.coats) })
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
       // And those of a zone that comes to live round him, or that he comes down to: they are cut finer for him than for one above.
-      const wait = movers.sync(banks ? moving.map((e) => sinks(onGround(e))) : moving, 0, about?.out.length || foot ? 2 : Infinity)
+      const goes = banks ? moving.map((e) => sinks(onGround(e))) : moving, wait = movers.sync(goes, 0, about?.out.length || foot ? 2 : Infinity, sees)
       heldCoat = held?.coat ?? null
       if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
@@ -411,19 +424,32 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const near = half <= 330
       const feet = (all: readonly Walker[] | undefined): readonly Walker[] => (!near || !all ? [] : banks ? all.map(onFeet) : all)
       // Round him on his feet each stands where he has walked to (running/beside.ts).
-      const crowdChanged = guests.draw(foot ? about!.guests : feet(about?.guests), time, guestScale(half))
-      const keepersChanged = keepers.draw(feet(about?.keepers), time, guestScale(half))
+      const people = foot ? about!.guests : feet(about?.guests), crew = feet(about?.keepers), size = guestScale(half), clock = time
+      const crowdChanged = guests.draw(people, clock, size, sees)
+      const keepersChanged = keepers.draw(crew, clock, size, sees)
+      everybody = sees ? () => { movers.sync(goes); guests.draw(people, clock, size); keepers.draw(crew, clock, size); pass.moving?.update() } : null
       if (standing !== pass.stillKey) {
         pass.stillKey = standing
-        pass.still = swap(pass.still, stillRoot)
+        pass.still = swap(pass.still, shadowPass, stillRoot)
       }
-      if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
+      if (waysKey && !ways) ways = { key: waysKey, on: ground_, batch: batchWays(stillRoot) }
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + `#${wait}` + (also?.keys.moving ?? '') + (walking?.keys.moving ?? '')
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
-        pass.moving = swap(pass.moving, movingRoot)
-      } else pass.moving?.update()
-      seated = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
+        pass.moving = swap(pass.moving, movingShadows, movingRoot)
+        joined?.dispose()
+        joined = null
+      }
+      pass.moving?.update(sees)
+      // All that moves part by part is one call; made again when who is there changes, or one of them is another cut now.
+      if (!joined?.update()) {
+        joined?.dispose()
+        joined = joinMovers(movingRoot)
+        if (joined) root.add(joined.mesh)
+      }
+      const boards = laidRoot.children.filter((o) => SEATED.has(o.name))
+      laidRoot.loose(boards)
+      seated = [...boards, ...movingRoot.children.filter((o) => SEATED.has(o.name))]
       const hides = seated.filter((o) => o.name === 'prop.sign.gate' && isQuiet(quiet, o.position))
       for (const o of seated) o.visible = !hides.includes(o)
       seated = seated.filter((o) => o.visible)
@@ -431,6 +457,15 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const seat = occupied && heart === 'landing' ? occupiedGlow(site) : null
       glow.visible = seat !== null
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
+    },
+    whole() {
+      if (!everybody) return
+      const { x, y, z } = root.position
+      root.position.set(0, 0, 0)
+      everybody()
+      everybody = null
+      root.position.set(x, y, z)
+      root.updateMatrixWorld()
     },
     struck: (ray) => ray.intersectObject(stillRoot, true).filter((h) => shows(h.object)).map((h) => root.worldToLocal(h.point)),
     rides: (pen) => herds.riding().has(pen),
@@ -469,6 +504,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     boards: () => seated,
     dispose() {
       looked.back?.()
+      joined?.dispose()
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()
