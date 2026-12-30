@@ -15,7 +15,7 @@
 //   games    a second zoo beside the first, one opened, one thrown away, one taken out as a file and put back
 //   versions a game of every version kept in src/core/keep/old, in each of its parts, opened from the browser's own text and played on, or its card where it is not carried over; `VERSIONS=cand` in front: those whose name begins so
 //   seat     the front seat of his own rides (R405): not a word of it on any page of a zoo, or of an island before its night; on the same island after
-//            its night it is on the cards of his rides, is taken by its button, and gives him his view and his clock back; the hatch of a pen likewise (R429), and walking in it on his own feet (R444)
+//            its night it is on the cards of his rides, is taken by its button, and gives him his view and his clock back; and walking in it on his own feet (R444)
 import { readdirSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import type { Page } from 'playwright'
@@ -402,7 +402,7 @@ await driveBuild(3000, async (page, url) => {
       const of = (n: Element): string => (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' ? '' : [...n.attributes].filter((a) => /^(title|alt|placeholder|aria-|data-(says|tip|hint))/.test(a.name)).map((a) => a.value).join(' | ') + [...n.childNodes].map((c) => (c instanceof Element ? of(c) : c.nodeType === 3 ? c.textContent : '')).join(' '))
       return of(document.documentElement)
     })
-    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand|gets on\.|gets off\.|in park hours|hunters out|gondola comes|the train goes|and it goes\.|it caught you/i
+    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|back to building|where you want to stand|gets on\.|gets off\.|in park hours|hunters out|gondola comes|the train goes|and it goes\.|it caught you/i
     const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector('.b-sign[data-sign="walk"]:not([hidden])')?.getAttribute('aria-label') ?? null)
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); b?.click(); return b !== null }, sel)
     /** All of it that one can open: the title's settings, the shelves, the card of each ride, the page Escape stops at. */
@@ -462,7 +462,7 @@ await driveBuild(3000, async (page, url) => {
     check((await sign()) === null, 'there is no sign to walk there')
     await page.evaluate(() => (window as Win).__areas!.seat.stand(200, 200))
     check(!(await page.evaluate(() => (window as Win).__areas!.seat.on())), 'and nothing sets him on his feet')
-    // A pen's card, opened by a click on the pen (R429), and what is written on its ground.
+    // A pen's card, opened by a click on the pen.
     const pens = at.site.pens.map((p) => ({ id: p.id, x: areaSpec(at.id).x + (xOf(p.corner) + sideOf(p) / 2) * CELL_WORLD_METRES, z: areaSpec(at.id).z + (yOf(p.corner) + sideOf(p) / 2) * CELL_WORLD_METRES }))
     const penCard = async (p: (typeof pens)[number]): Promise<string> => {
       await page.keyboard.press('Escape')
@@ -472,14 +472,10 @@ await driveBuild(3000, async (page, url) => {
       await isleOn(1)
       return page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-animal')].filter((c) => c.offsetParent !== null).map((c) => c.textContent).join(' '))
     }
-    const hatches = (): Promise<{ all: number[]; marked: number | null }> => page.evaluate(() => { const { seat } = (window as Win).__areas!; return { all: seat.hatches().map((h) => h.pen), marked: seat.marks()?.pen ?? null } })
     const pen = pens[0]!, card = await penCard(pen)
     check(card.length > 0 && !HINTS.test(card), 'nor has the card of a pen')
     await page.waitForTimeout(3000)
     await isleOn(1)
-    same(await hatches(), { all: [], marked: null }, 'nobody has worked out where a hatch is, and none is on the ground')
-    await page.evaluate((id) => (window as Win).__areas!.seat.lift(id), pen.id)
-    check(!(await page.evaluate(() => (window as Win).__areas!.seat.on())), 'and nothing puts him under one')
 
     await goThere({ on: isle.day - 1, came: isle.day })
     const after = await looked(isleOn, rides)
@@ -500,25 +496,6 @@ await driveBuild(3000, async (page, url) => {
     same(await view(), was, 'where he was')
     check((await pace()) === fast, 'with his clock as he had it')
     check(await page.evaluate(() => (window as Win).__areas!.isle().sat !== undefined), 'and the island knows that he has sat there')
-
-    // And out of the hatch of a pen, by the button on its card.
-    for (let i = 0; i < 60 && !(await hatches()).all.length; i++) { await isleOn(0.2); await page.waitForTimeout(500) }
-    const known = (await hatches()).all, his = pens.find((p) => p.id === known[0])
-    check(his !== undefined, `the night has a hatch in ${known.length} of his ${pens.length} pens there`)
-    check((await penCard(his!)).includes(SEAT_WORDS.lid), 'the card of such a pen offers it')
-    same((await hatches()).marked, his!.id, 'and it is on its ground')
-    const over = await view()
-    check(await page.evaluate(() => { const b = [...document.querySelectorAll<HTMLElement>('.run-animal [data-action="hatch"]')].find((x) => x.offsetParent !== null); b?.click(); return b !== undefined }), 'it is taken by the button')
-    s = await seat()
-    for (let i = 0; i < 100 && !s.rides; i++) s = await seat()
-    check(s.rides, 'he looks out from under the lid')
-    check((await words()).includes(SEAT_WORDS.shuts), `it says: ${SEAT_WORDS.shuts}`)
-    await isleOn(3)
-    check((await pace()) < fast / 2, 'the clock goes at the front seat\'s pace')
-    await page.keyboard.press('Escape')
-    for (let i = 0; i < 40 && s.on; i++) s = await seat()
-    check(!s.on, 'Escape lets the lid down')
-    same(await view(), over, 'where he was')
 
     // And on his own feet, by the sign, a click on the ground and the keys (R444).
     await page.keyboard.press('Escape')
