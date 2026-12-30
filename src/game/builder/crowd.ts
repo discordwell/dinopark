@@ -5,7 +5,7 @@
  * frame poses and moves them and nothing else; with nobody to show it costs nothing.
  */
 import type { Object3D } from 'three'
-import { batchCopies, type Sees } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, type Often, type Sees } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -28,9 +28,9 @@ export interface Walker extends GuestView {
 export interface Crowd {
   /**
    * Shows `people` (at most `most` of them), walking, drawn `size` times life size. True when the batch was rebuilt.
-   * `sees`: whether anybody at a place could be seen now; who could not is neither posed nor drawn. Without it everybody is.
+   * `sees`: whether anybody at a place could be seen now; who could not is neither posed nor drawn. Without it everybody is. `often`: every how manieth picture somebody at a place takes a step in.
    */
-  draw(people: readonly Walker[], seconds: number, size: number, sees?: Sees): boolean
+  draw(people: readonly Walker[], seconds: number, size: number, sees?: Sees, often?: Often): boolean
   /** Makes `by` more copies ahead of a crowd of so many, of which the first is dressed as 0 is, the next as 1; false once there are enough. */
   warm(people: number, by: number): boolean
   /** Lets go of the copies nobody has been drawn by since: a crowd that was larger does not come again. */
@@ -48,14 +48,16 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
   const spare = Array.from({ length: outfits }, () => [] as AssetInstance[])
   let batch: ReturnType<typeof batchCopies> | null = null
   let copies: { copy: AssetInstance; phase: number }[] = []
-  let shape = ''
+  let shape = '', beat = 0
+  /** Who was drawn in the last picture. */
+  let there: readonly boolean[] = []
   const release = () => {
     batch?.root.removeFromParent()
     batch?.dispose()
     batch = null
   }
   return {
-    draw(people, seconds, size, sees) {
+    draw(people, seconds, size, sees, often) {
       const shown = people.slice(0, most)
       const outfit = (p: GuestView) => ((p.variant % outfits) + outfits) % outfits
       const next = shown.map(outfit).join(',')
@@ -78,8 +80,11 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
         rebuilt = true
       }
       const tall = size * TALL, unseen = shown.map((p) => p.hidden === true || (sees !== undefined && !sees(p.x, p.z, tall + (p.y ?? 0))))
+      beat++
+      const stays = often === undefined || rebuilt ? null : shown.map((p, i) => there[i] === true && (beat + i) % often(p.x, p.z) !== 0)
+      there = unseen.map((u) => !u)
       shown.forEach((person, i) => {
-        if (unseen[i]) return
+        if (unseen[i] || stays?.[i]) return
         const { copy, phase } = copies[i]!
         copy.root.position.set(person.x, person.y ?? 0, person.z)
         copy.root.rotation.set(-(person.tilt ?? 0), person.facing, 0, 'YXZ')
@@ -87,7 +92,7 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
         if (person.clip && spec.clips.includes(person.clip)) copy.setPose(person.clip, person.clipTime ?? seconds + phase)
         else if (walks) copy.setPose('walk', person.clipTime ?? seconds + phase)
       })
-      batch?.update((i) => unseen[i]!)
+      batch?.update((i) => unseen[i]!, stays === null ? undefined : (i) => stays[i]!)
       return rebuilt
     },
     warm(people, by) {

@@ -20,21 +20,25 @@ export interface Carried {
   readonly field: (area: HeartId, range: number) => AreaAct | null
   readonly empty: (area: HeartId, pen: number) => AreaAct | null
 }
-/** Places looked at whole in each zone, and in the one that has the best. */
+/** Places looked at whole in each zone, and in the one that has the best; and while that has something to complain of, in the others as well (places.ts `bestOf`). */
 const LOOKS = { each: 6, best: 40 } as const
 
 /** `not`: the zone it is to leave. In small steps, as the search for a place is (places.ts). */
 export function* takersOf(poor: Isle, not: HeartId | null, { over, field, empty }: Carried): Generator<void, Takers> {
   const isle: Isle = { ...poor, cashM: LENT_M }, zones: HeartId[] = [], ok = (a: AreaAct | null): boolean => a !== null && areaAct(isle, a).ok
-  let top: { readonly area: HeartId; readonly place: Place } | null = null
+  let top: Takers['best'] = null
+  const fits: HeartId[] = [], look = function* (id: HeartId, n: number, had: Takers['best']): Generator<void, Takers['best']> {
+    const place = yield* bestOf(isle, id, over(id), n, null, n > LOOKS.each)
+    return place && place.way.fed > 0 && (!had || better(place.way, had.place.way) > 0) ? { area: id, place } : had
+  }
   for (const a of isle.areas) {
     if (a.id === not) continue
     const ground = fitsFed(isle, a, over(a.id))
     yield
     if (ground || emptyPens(a.site).some((g) => ok(empty(a.id, g.id))) || a.ranges.some((r) => ok(field(a.id, r.id)))) zones.push(a.id)
-    const place = ground ? yield* bestOf(isle, a.id, over(a.id), LOOKS.each) : null
-    if (place && place.way.fed > 0 && (!top || better(place.way, top.place.way) > 0)) top = { area: a.id, place }
+    if (ground) { fits.push(a.id); top = yield* look(a.id, LOOKS.each, top) }
   }
-  const more = top && (yield* bestOf(isle, top.area, over(top.area), LOOKS.best))
-  return { zones, best: top && more && better(more.way, top.place.way) > 0 ? { area: top.area, place: more } : top }
+  const first = top?.area
+  for (const id of [...fits.filter((x) => x === first), ...fits.filter((x) => x !== first)]) { top = yield* look(id, LOOKS.best, top); if (top?.place.way.faults === 0) break }
+  return { zones, best: top }
 }

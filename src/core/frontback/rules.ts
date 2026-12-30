@@ -7,7 +7,7 @@ import {
   ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STAR_SHARE, TAGS, TOWER,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
-import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
+import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, openTo, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { stepsFrom } from './ways.ts'
 import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
@@ -298,7 +298,7 @@ export function pensOf(park: FbPark): PensRead {
 }
 /** The towers of a park were `pens` its pens: the same in the same places, but for their towers. What each draws by itself no tower changes, so one look at the park answers for every platform of it. */
 export const towersWith = (park: FbPark, pens: readonly FbPen[], { base, plain }: PensRead = pensOf(park)): TowerReading[] =>
-  park.round >= STAR_ROUND.scenes ? towersOf(pens, base.map((b) => b.seen && !b.broken), plain.map((p) => p.g)) : []
+  openTo(park) >= STAR_ROUND.scenes ? towersOf(pens, base.map((b) => b.seen && !b.broken), plain.map((p) => p.g)) : []
 
 /** The stars and guests of every pen and of the park. */
 export function readPark(park: FbPark, read: PensRead = readPens(park)): ParkReading {

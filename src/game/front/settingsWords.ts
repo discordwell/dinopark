@@ -18,7 +18,6 @@ export const SETTINGS_WORDS = {
   shakes: [[1, 'Normal'], [0.4, 'Less'], [0, 'None']],
   flash: 'Flashing lights',
   flashes: [[1, 'Normal'], [0.3, 'Less']],
-  lean: 'Low graphics',
   full: 'Full screen',
   look: 'Mouse look',
   lookSpeed: 'Speed',

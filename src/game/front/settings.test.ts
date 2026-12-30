@@ -24,6 +24,9 @@ describe('the settings as they were kept', () => {
     again.readSettings()
     expect(again.settings()).toEqual({ ...STANDARD, words: 1.3, shake: 0, loud: { ...STANDARD.loud, music: 0.25 }, keys: { 'day.turn': 'KeyT' } })
   })
+  it('is not troubled by the switch for a slow machine that there was till 2026-12-29 (R464)', () => {
+    expect(settingsOf({ lean: true, shake: 0 })).toEqual({ ...STANDARD, shake: 0 })
+  })
   it('is the game\'s own wherever what was kept is no value of today\'s', () => {
     for (const raw of [null, 7, 'x', [], { words: 9, look: -1, shake: 'much', loud: { voices: 4 }, keys: { 'day.turn': 3 }, muted: 'yes' }]) expect(settingsOf(raw)).toEqual(STANDARD)
   })

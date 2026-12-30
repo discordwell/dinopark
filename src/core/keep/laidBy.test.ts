@@ -1,4 +1,4 @@
-/** A leg begun before 2026-12-29 is laid as it was: some squares of his ways lacking (areas/matches.test.ts), a court before its gate (land/lanes.test.ts), two gates of a road in one another; and he goes on in it to the bit. The next leg is of today's. */
+/** A leg begun before 2026-12-29 is laid as it was: some squares of his ways lacking (convert/convert.test.ts), a court before its gate (land/lanes.test.ts), two gates of a road in one another; and he goes on in it to the bit. The next leg is of today's. */
 import { expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Journey, RoadSpec } from '../../contract/journey.ts'
@@ -37,7 +37,11 @@ it('a zone he was in as the version changed has the ground it had, and he goes o
 }, 240_000)
 
 it('one of this version is of this version’s ground; and a road he was on is marked, and by that alone no other road', () => {
-  expect(journeyIn(asWritten(layLeg(isle, there), 3), isle)!.leg).toEqual(there.leg)
+  expect(journeyIn(asWritten(layLeg(isle, there), 5), isle)!.leg).toEqual(there.leg)
+  // One of 3 or of 4 has its walks as they were searched for, and all else as this one has it.
+  const third = layLeg(isle, { ...there, leg: { kind: 'area', area: zone, laidBy: 3 } })
+  for (const writing of [3, 4]) expect(journeyIn(asWritten(third, writing), isle)!.leg).toEqual({ kind: 'area', area: zone, laidBy: 3 })
+  expect([paved(third), third.ground === layLeg(isle, there).ground]).toEqual([true, false])
   const on: Journey = { ...there, done: ['landing', zone] }, road = roadFrom(isle, on), leg = layLeg(isle, { ...on, leg: { kind: 'road', road } }), j = journeyIn(asWritten(leg, 2), isle)!
   expect(j.leg).toEqual({ kind: 'road', road: { ...JSON.parse(JSON.stringify(road)), laidBy: 2 } })
   const back = layLeg(isle, j)

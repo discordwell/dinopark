@@ -29,14 +29,12 @@ export interface Settings {
   /** How much of the shake and the flashes is left: 1 all of it, 0 none. */
   readonly shake: number
   readonly flash: number
-  /** Less to draw, for a slow machine. */
-  readonly lean: boolean
   /** The key of each thing it is another than the game's own for (keys.ts), by `KeyboardEvent.code`. */
   readonly keys: Readonly<Partial<Record<KeyId, string>>>
 }
 
 export const STANDARD: Settings = {
-  look: 1, upTurned: false, sideTurned: false, all: 1, loud: { voices: 1, animals: 1, music: 1, rest: 1 }, muted: false, ears: 'speakers', soundMarks: false, written: false, words: 1, shake: 1, flash: 1, lean: false, keys: {},
+  look: 1, upTurned: false, sideTurned: false, all: 1, loud: { voices: 1, animals: 1, music: 1, rest: 1 }, muted: false, ears: 'speakers', soundMarks: false, written: false, words: 1, shake: 1, flash: 1, keys: {},
 }
 
 /** What browsers that played before there was this page kept, each under a name of its own. */
@@ -53,7 +51,7 @@ export function settingsOf(raw: unknown): Settings {
   return {
     look: typeof r.look === 'number' && r.look >= 0.25 && r.look <= 3 ? r.look : S.look, upTurned: yes(r.upTurned, S.upTurned), sideTurned: yes(r.sideTurned, S.sideTurned),
     all: share(r.all, S.all), loud: { voices: share(loud.voices, 1), animals: share(loud.animals, 1), music: share(loud.music, 1), rest: share(loud.rest, 1) }, muted: yes(r.muted, S.muted), ears: r.ears === 'headphones' ? 'headphones' : 'speakers',
-    soundMarks: yes(r.soundMarks, S.soundMarks), written: yes(r.written, S.written), words: WORD_SIZES.find((w) => w === r.words) ?? S.words, shake: share(r.shake, S.shake), flash: share(r.flash, S.flash), lean: yes(r.lean, S.lean),
+    soundMarks: yes(r.soundMarks, S.soundMarks), written: yes(r.written, S.written), words: WORD_SIZES.find((w) => w === r.words) ?? S.words, shake: share(r.shake, S.shake), flash: share(r.flash, S.flash),
     keys: Object.fromEntries(Object.entries((typeof r.keys === 'object' && r.keys) || {}).filter(([, code]) => typeof code === 'string' && code !== '')),
   }
 }

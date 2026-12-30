@@ -11,7 +11,7 @@ import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/gro
 import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
-import { BEAST_IS, GATE_IS, KEEPERS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
+import { BEAST_IS, GATE_IS, KEEPERS, NEEDS_DARTS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
 import { MANEATER_TAG } from '../../core/view/runWords.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
@@ -347,7 +347,8 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         plate(c, name, { x: p.x, y }, ui, LOOK.out, 1)
         const top = y - 21 * ui, left = p.x - 46 * ui, soon = d !== null && d.seconds < 15, big = (late && soon ? 44 + 4 * Math.sin(now * 9) * COMFORT.shake : late || soon ? 38 : 30) * ui
         const wide = d && d.seconds < SHOWN ? countdown(c, d.seconds, { x: left, y: top }, big, ui, LOOK.out, { word: WILL[d.kind], solid: late }) + 4 * ui : 0
-        if (stop) countdown(c, stop.seconds, { x: left + wide, y: top }, 30 * ui, ui, stop.arms === 'lethal' ? LOOK.round : LOOK.asleep, { word: WILL[stop.arms], darts: stop.arms === 'stun' ? (b.darts ? { of: b.wild.darts, n: b.darts } : null) : b.rounds ? { of: b.wild.rounds, n: b.rounds } : null })
+        if (stop) countdown(c, stop.seconds, { x: left + wide, y: top }, 30 * ui, ui, stop.arms === 'lethal' ? LOOK.round : LOOK.asleep, { word: WILL[stop.arms] })
+        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
       }
 
       if (shown) {
@@ -366,15 +367,15 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
 
 /**
  * A number of seconds with a clock that runs down beside it and, over it, what happens when they are over; its bottom at `p.y`, its left side at `p.x`, or its middle
- * with `mid`. `darts`: how many are in, of how many. Gives its width.
+ * with `mid`. Gives its width.
  */
-function countdown(c: Ctx, seconds: number, p: Point, px: number, ui: number, colour: string, { word = '', solid = false, mid = false, darts = null }: { readonly word?: string; readonly solid?: boolean; readonly mid?: boolean; readonly darts?: { readonly n: number; readonly of: number } | null } = {}): number {
+function countdown(c: Ctx, seconds: number, p: Point, px: number, ui: number, colour: string, { word = '', solid = false, mid = false }: { readonly word?: string; readonly solid?: boolean; readonly mid?: boolean } = {}): number {
   const [n, unit = ''] = saidIn(seconds).split(' ') as [string, string?], number = `800 ${px}px ${LOOK.font}`, small = `700 ${px * 0.62}px ${LOOK.font}`, over = `700 ${Math.max(13 * ui, px * 0.4)}px ${LOOK.font}`
   const wide = (font: string, text: string): number => { c.font = font; return c.measureText(text).width }
   c.save()
   c.textAlign = 'left'
   c.textBaseline = 'alphabetic'
-  const r = px * 0.34, gap = px * 0.2, pad = 7 * ui, wn = wide(number, n), row = r * 2 + gap + wn + (unit ? px * 0.14 + wide(small, unit) : 0) + (darts ? gap + darts.of * 9 * ui : 0)
+  const r = px * 0.34, gap = px * 0.2, pad = 7 * ui, wn = wide(number, n), row = r * 2 + gap + wn + (unit ? px * 0.14 + wide(small, unit) : 0)
   const w = Math.max(row, word ? wide(over, word) : 0) + pad * 2, up = word ? Math.max(13 * ui, px * 0.4) * 1.25 : 0, h = px * 0.98 + up + 4 * ui, x = p.x - (mid ? w / 2 : 0), base = p.y - px * 0.16 - 1 * ui
   c.fillStyle = solid ? colour : 'rgba(5,7,8,.84)'
   c.fillRect(x, p.y - h, w, h)
@@ -388,10 +389,6 @@ function countdown(c: Ctx, seconds: number, p: Point, px: number, ui: number, co
   c.fillText(n, at.x + r + gap, base)
   c.font = small
   c.fillText(unit, at.x + r + gap + wn + px * 0.14, base)
-  if (darts) for (let i = 0; i < darts.of; i++) {
-    c.beginPath(); c.arc(x + w - pad - (darts.of - i - 0.5) * 9 * ui, at.y, 3.2 * ui, 0, 7); c.lineWidth = 1.4 * ui; c.stroke()
-    if (i < darts.n) c.fill()
-  }
   c.restore()
   return w
 }

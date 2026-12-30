@@ -32,8 +32,8 @@ export type ZoneNames = Readonly<Partial<Record<HeartId, string>>>
 export type Leg =
   | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters; readonly laidBy?: LaidBy }
   | { readonly kind: 'road'; readonly road: RoadSpec }
-/** The writing of the night (keep/nightKeep.ts) by whose rules the ground of a leg begun before 2026-12-29 was laid: it is laid so again. Absent: today's. */
-export type LaidBy = 2
+/** The writing of the night (keep/nightKeep.ts) by whose rules the ground of a leg begun before was laid: it is laid so again. Absent: today's. */
+export type LaidBy = 2 | 3
 
 /** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own; one that is for sale (R431) by its kind's (data/journey.ts `FOR_SALE`). */
 export interface HomeOf { readonly area: HeartId; readonly home: number }

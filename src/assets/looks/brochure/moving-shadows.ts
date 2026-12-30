@@ -5,6 +5,9 @@ import { lookStock } from './press.ts'
 /** Whether anything within `r` metres of a place on the ground can be seen now, in the metres of the zone it stands in. */
 export type Sees = (x: number, z: number, r: number) => boolean
 
+/** Every how manieth picture somebody at a place is posed anew in: 1, each. */
+export type Often = (x: number, z: number) => number
+
 /** Metres of ground a shadow goes out for each metre of height, at the most (the shadow's own shader, with the sun as it stands by day). */
 const FALL = 0.8
 

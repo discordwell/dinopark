@@ -587,6 +587,8 @@ export interface FbPark {
   readonly sightlines?: true
   /** $M the keepers' first lanes cost, which come off the next party's money; there from the moment the keepers are, where the hundredth guest came before the letter (rules.ts hasKeepers). */
   readonly keepersM?: number
+  /** The round whose things are for sale since the goal before it was met, while that one's letter is on its way or lies there unopened (`openTo`). */
+  readonly opened?: number
   /** R449: on the island, the squares of the site's block that are his (0 to 5, of ten by ten cells, row by row); absent: all of it. The rest of it is a building of nobody's (areas/site.ts NOT_HIS). */
   readonly squares?: readonly number[]
   /** R299: the player's own scenery, oldest first; absent while he has laid none. */
@@ -686,13 +688,19 @@ export const maxXOf = (park: ParcelOf): number => {
 }
 
 /**
+ * How far the goals have opened what can be had: what comes with a goal is there as soon as it is met, and not only once the next letter is opened. The bar stood grey, "after your first goal", over a goal that
+ * was met (H 6, 2026-12-29). What a letter asks for, clear views and all, begins with the letter.
+ */
+export const openTo = (park: Pick<FbPark, 'round' | 'opened'>): number => Math.max(park.round, park.opened ?? 0)
+
+/**
  * R148: the plot for sale now, or null: none left, its round not come, or the zoo over. `plot` is its index in
  * LAND.plots; it runs the site's full depth from column `x` (the first beyond the land owned, bridge aside),
  * `columns` wide (the last ones cut at the site's edge).
  */
-export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly plot: number; readonly priceM: number; readonly x: number; readonly columns: number } | null {
+export function plotOnOffer(park: Pick<FbPark, 'round' | 'opened' | 'bought'>): { readonly plot: number; readonly priceM: number; readonly x: number; readonly columns: number } | null {
   const plot = LAND.plots[park.bought]
-  if (!plot || park.round < plot.round || park.round >= LAND.offeredUntil) return null
+  if (!plot || openTo(park) < plot.round || park.round >= LAND.offeredUntil) return null
   const x = maxXOf({ round: park.round, bought: park.bought, bridged: false, late: false }) + 1
   return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
 }

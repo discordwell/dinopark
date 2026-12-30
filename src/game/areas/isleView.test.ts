@@ -8,7 +8,7 @@ import type { HeartId } from '../../core/data/areas.ts'
 import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
 import { withKind, withPen, type ZoneThere } from '../../core/testing/isleWith.ts'
 import { parentSays } from './broodWords.ts'
-import { headsOf, threatOf, threatRowOf, whyOf } from './isleView.ts'
+import { fenceRowsOn, headsOf, threatOf, threatRowOf, whyOf } from './isleView.ts'
 
 // breeds-1 to breeds-3: three animals lost, and nobody had named one of them or said what would hold it (R332).
 it('names who goes next, where, and what would hold it, and says so aloud only as it is about to', () => {
@@ -34,6 +34,25 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   const left = threatRowOf(r, 'landing', pen.id)!
   expect([left.fence, left.fenced]).toEqual([null, true])
   expect(now.all.length > 0).toBe(left.lacks === 'feed')
+})
+
+/** 2026-12-29: after "Fence all" the word "Hungry" was gone from her row, and nobody heard any more that she was not fed. */
+it('says that one is hungry for as long as it is so, whatever its fence and whether it may escape or not', () => {
+  const isle = landIsle(3, { cashM: 900, crates: [{ species: 'velociraptor', name: 'Fennel' }] }), bare = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) }
+  const hungry = (i: Isle): boolean => readIsle(i).areas[0]!.site.pens[0]?.lack === 'bowl'
+  let far = null as Isle | null
+  for (let corner = 0; corner < N && !far; corner++) { const out = areaAct(bare, { do: 'uncrate', area: 'landing', crate: 1, corner, turn: 'west' }); if (out.ok && hungry(out.isle)) far = out.isle }
+  const r = startIsle(far!), pen = areaOf(r.isle, 'landing')!.site.pens[0]!, says = () => threatRowOf(r, 'landing', pen.id)!
+  expect(says()).toMatchObject({ lacks: 'feed', why: 'Hungry' })
+  expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
+  expect(threatOf(r)!.all).toEqual([])
+  expect(says()).toMatchObject({ when: null, fenced: true, lacks: 'feed', why: 'Hungry' })
+  expect(fenceRowsOn(r).map((x) => x.why)).toEqual(['Hungry'])
+  // Fed, it is not said any more.
+  let fed = null as Isle | null
+  for (let corner = 0; corner < N && !fed; corner++) for (const turn of TURNS) { const out = areaAct({ ...r.isle, cashM: 900 }, { do: 'site', area: 'landing', action: { type: 'building', kind: 'yard', corner, turn } }); if (out.ok && !hungry(out.isle)) { fed = out.isle; break } }
+  r.isle = fed!
+  expect(says()).toMatchObject({ lacks: null, why: null })
 })
 
 const RICH = { cashM: 900, crates: [] } as const
