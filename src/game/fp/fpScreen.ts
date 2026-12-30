@@ -180,6 +180,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)
   // What comes down through the iron grates of his tunnels.
   const throughGrates = night && scenery.land?.below?.grates.length ? createThroughGrates(root) : null
+  const bodies = [movingGroup, ...root.children.filter((o) => o.name === 'horror')]
   const actors = createActors(scenery.animals, horror, relief === undefined ? undefined : (x, z) => surfaceAt(relief, x, z))
   // A member drawn for a hit he lived stays put, and is not taken away while you look at him (figures.ts, round six).
   const figures = createFigures()
@@ -502,7 +503,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
         })
         horror?.frame(at)
-        throughGrates?.frame(renderer, view.grates ?? [], [movingGroup, ...(root.getObjectByName('horror') ? [root.getObjectByName('horror')!] : [])])
+        throughGrates?.frame(renderer, view.grates ?? [], bodies)
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
         // A look tool may draw the frame without the jobs' lights, to find them by difference (tools/look/job-light-frames.ts); play never sets it.
