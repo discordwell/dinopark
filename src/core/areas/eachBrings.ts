@@ -23,9 +23,10 @@ export interface Brings extends Holding {
   readonly fixed: boolean
 }
 
-/** $M a month under nothing from where on a thing loses money: what is less is as good as nothing. */
-const LOSES = 0.15
-export const losesMoney = (b: Brings): boolean => !b.fixed && b.leavesM < -LOSES
+/** Millions as the table writes them, to a tenth. */
+export const asWritten = (m: number): number => Math.round(m * 10) / 10
+/** Whether a thing loses money: from −0.1 on as it is written. Millie stood there with −0.1 in black, and was not counted (e 56 of the fourth jobs, 2026-12-30). */
+export const losesMoney = (b: Brings): boolean => !b.fixed && asWritten(b.bringsM) - asWritten(b.costsM) < -0.05
 
 interface Gone extends Holding { readonly fixed: boolean; /** The act that takes it away, or the zone without it where no one act does. */ readonly by: AreaAct | Area }
 function thingsIn(a: Area): Gone[] {
@@ -61,11 +62,21 @@ export function bringsOf(isle: Isle, { area, kind, id }: Holding): Brings | unde
 }
 const upkeep = (r: IsleReading): number => r.areas.reduce((n, a) => n + a.costsM, 0), net = (r: IsleReading): number => r.takesM - r.costsM
 const kept = new WeakMap<Isle['areas'], { readonly planes: number; readonly town: boolean; readonly all: readonly Brings[] }>()
+/** The island as it reads with a thing gone; none where it cannot be taken away. */
+function readGone(isle: Isle, a: Area, by: Gone['by']): IsleReading | undefined {
+  if (!('do' in by)) return readIsle({ ...isle, areas: isle.areas.map((x) => (x === a ? by : x)) })
+  // What taking it away costs or brings back is none of a month's.
+  const out = tryAct({ ...isle, cashM: 1e6 }, by)
+  return out.ok ? out.after : undefined
+}
+export function readWithout(isle: Isle, { area, kind, id }: Holding): IsleReading | undefined {
+  const a = isle.areas.find((x) => x.id === area), t = a && thingsIn(a).find((x) => x.kind === kind && x.id === id)
+  return a && t && readGone(isle, a, t.by)
+}
 /** What a month has less of without it; none where it cannot be taken away. */
 function worthOf(isle: Isle, now: IsleReading, a: Area, { by, ...thing }: Gone): Brings | undefined {
-  let then: IsleReading
-  // What taking it away costs or brings back is none of a month's.
-  if ('do' in by) { const out = tryAct({ ...isle, cashM: 1e6 }, by); if (!out.ok) return undefined; then = out.after } else then = readIsle({ ...isle, areas: isle.areas.map((x) => (x === a ? by : x)) })
+  const then = readGone(isle, a, by)
+  if (!then) return undefined
   const costsM = upkeep(now) - upkeep(then), leavesM = net(now) - net(then)
   return { ...thing, bringsM: leavesM + costsM, costsM, leavesM }
 }

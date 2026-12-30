@@ -106,7 +106,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt="">${v.photo.says ? `<figcaption>${esc(v.photo.says)}</figcaption>` : ''}</figure>` : ''
   const does = v.build
     ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.does.takes ? `<p class="said cuts">${esc(v.build.does.takes)}</p>` : ''}${cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}${v.build.came ? `<p class="said cuts">${esc(v.build.came)}</p>` : ''}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
-    : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${c && c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : ''}</div>${c?.open !== undefined ? seatRow(v.seat) : ''}`
+    : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${!c ? '' : c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : `<button disabled>${esc(COASTER_CARD.open)}<span class="pr">&#10003;</span></button>`}</div>${c?.open !== undefined ? seatRow(v.seat) : ''}`
   const hint = v.told && v.hint && c && !p ? `<div class="dim">${esc(COASTER_CARD.hint)}</div>` : ''
   let settings = ''
   if (c && v.told) {
@@ -118,7 +118,8 @@ function write(v: CoasterCardView, sure: boolean): string {
       (v.dressing ? `<div class="set"><span>${esc(COASTER_CARD.look)}</span>${looks}` + inkRow(COASTER_CARD.partTrain, 'train', c.ink.train) + inkRow(COASTER_CARD.partRails, 'rails', c.ink.rails) + inkRow(COASTER_CARD.partPosts, 'posts', c.ink.posts) + tuneRow(c.tune) + '</div>' : '') + glassRow(v.glass) +
       `<div class="do"><button data-action="dressing" class="${v.dressing ? 'on' : ''}">${esc(COASTER_CARD.dressing)}</button><button data-action="draw" ${v.drawn ? 'disabled' : ''}>${esc(v.drawn ? COASTER_CARD.drawn : COASTER_CARD.draw)}</button></div>` + endRow(v.backM, v.sellM, sure)
   }
-  return profileSvg(r, v.notes, v.at, v.pickedPiece) + nums + photo + said + brakes + does + piece + hint + settings
+  // What there is to press stands before what there is to read: under the picture "Test ride" was cut off at the card's foot (d 90 of the fourth jobs, 2026-12-30).
+  return profileSvg(r, v.notes, v.at, v.pickedPiece) + nums + does + piece + brakes + photo + said + hint + settings
 }
 const CSS = `
 .run-ride .run-photo{margin:2px auto 0;padding:5px 5px 1px;background:#fffdf4;border:1px solid #c9c2a6;box-shadow:2px 3px 0 #03263333;transform:rotate(-1.4deg);width:198px}

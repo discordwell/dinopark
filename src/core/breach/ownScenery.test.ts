@@ -97,7 +97,9 @@ test('what the night digs beside his garden has its way up: nobody falls in and 
   // What the builder lays changes with the builder: the first zoo where something had to make way (2026-12-29: 9, 14, 16, 20 and 21 of 30), and nobody is trapped on those before it either.
   firstWith(9, (seed) => {
     const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
-    expect(ownOpened(level).traps).toEqual([])
+    const { traps } = ownOpened(level)
+    expect(traps.filter((t) => t.lost === undefined), 'holds him').toEqual([])
+    expect(traps.map((t) => t.lost), 'not come to').toEqual([])
     // A few of his things, and no more, are down for it.
     const { pieces } = level.own!
     expect(pieces.filter((p) => p.broken).length).toBeLessThan(pieces.length / 12)

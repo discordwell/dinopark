@@ -30,6 +30,8 @@ export const COASTER = {
   post: 6,
   /** Squares between two posts where there is room. */
   postWanted: 2,
+  /** $M: what the cheapest whole one costs, station, a train and the way home. "$40M" stood on its tile, and a small one cost $32.7M (d 61 of the fourth jobs, 2026-12-30). [measured: 17.6 to 20.0 on fourteen grounds] */
+  leastM: 18,
   /** $M: the station with its first train, a square of track, each step it stands over the lowest, a square of chain, another train. [11] */
   priceM: { station: 8, square: 0.6, step: 0.1, chain: 0.6, train: 2.5 },
   /** $M a piece costs that is laid into a standing coaster, over its price. */

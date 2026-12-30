@@ -1,0 +1,48 @@
+/** "Molly is grown up: sell it or move it to a pen." did nothing when it was pressed (b 21 of the fourth jobs, 2026-12-30). Whatever a message names, a press leads there. */
+import { beforeAll, expect, it } from 'vitest'
+import { playIsle } from '../../core/areas/play.ts'
+import { nameOf, type Isle } from '../../core/areas/state.ts'
+import { landingZoo } from '../../core/areas/zoo.ts'
+import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
+import { PARTY_ENDS } from '../../core/view/partyWords.ts'
+import { SAY, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
+import { SAY_BREED, SAY_LAB, SAY_ORDER, WAY_SAYS } from './breedWords.ts'
+import { SAY_BROOD } from './broodWords.ts'
+import { CARRY_SAYS } from './carry.ts'
+import { LAND } from './landWords.ts'
+import { lineGoes } from './lineGoes.ts'
+import { LOST_SAYS } from './lostUi.ts'
+
+let isle: Isle
+beforeAll(() => { isle = playIsle(7, landingZoo(7), 'squares', 11, { keepers: 'tunnel' }).isle }, 240_000)
+
+it('leads to the animal, the young one or the crate a message names, the first of two', () => {
+  const zone = isle.areas.find((a) => a.site.pens.length > 1)!, [one, two] = zone.site.pens as unknown as readonly { readonly id: number; readonly name: string }[]
+  const pen = { to: 'pen', area: zone.id, id: one!.id }
+  for (const text of [
+    SAY.mended(one!.name), THREAT_WARNS([one!.name, two!.name], 'fence'), THREAT_WARNS([one!.name], 'feed'), PARTY_ENDS.gone('The opera house', one!.name), HEDGE_FIRST(one!.name, 'hedge'), LOST_SAYS.home(one!.name, true),
+    WAY_SAYS.apart(one!.name, two!.name), WAY_SAYS.watched(one!.name, two!.name), SAY_LAB.twin(one!.name, 2),
+  ]) expect(lineGoes(isle, text), text).toEqual(pen)
+  const nursery = isle.areas.find((a) => a.brood)!, young = { key: 91, name: 'Molly' }, grown: Isle = { ...isle, areas: isle.areas.map((a) => (a === nursery ? { ...a, brood: { ...a.brood!, young: [young as never] } } : a)) }
+  for (const text of [SAY_BROOD.grown('Molly'), SAY_ORDER.fits('Molly', 'The opera house'), SAY_BREED.nearest('Molly')]) expect(lineGoes(grown, text), text).toEqual({ to: 'young', area: nursery.id, id: 91 })
+  const crated: Isle = { ...isle, crates: [{ key: 5, name: 'Pip' } as never] }
+  expect(lineGoes(crated, LOST_SAYS.home('Pip', false))).toEqual({ to: 'crate', id: 5 })
+})
+
+it('leads to the tray, the window or the zone a message names', () => {
+  const [first] = isle.areas
+  expect(lineGoes(isle, STORM_WARNS(nameOf(first!)))).toEqual({ to: 'threat' })
+  expect(lineGoes(isle, SAY.gondola)).toEqual({ to: 'tab', tab: 'rides' })
+  expect(lineGoes(isle, SAY.drawing('The Big One'))).toEqual({ to: 'tab', tab: 'rides' })
+  expect(lineGoes(isle, SAY.itsStatue('Frank'))).toEqual({ to: 'tab', tab: 'garden' })
+  expect(lineGoes(isle, SAY.firstBeds)).toEqual({ to: 'tab', tab: 'build' })
+  expect(lineGoes(isle, SAY_BREED.nursery('Frank', 'Tilly'))).toEqual({ to: 'tab', tab: 'build' })
+  expect(lineGoes(isle, SAY.debt)).toEqual({ to: 'money' })
+  for (const a of isle.areas) expect(lineGoes(isle, `A plane has come to ${nameOf(a).replace(/^The /, 'the ')}.`), nameOf(a)).toEqual({ to: 'zone', area: a.id })
+})
+
+it('leads nowhere where nothing of his is named', () => {
+  for (const text of [LAND.variety, CARRY_SAYS.sold('Nobody', '$4.0M'), SAY.town, SAY_BROOD.full]) expect(lineGoes(isle, text), text).toBeNull()
+  const { name } = isle.areas[0]!.site.pens[0]!
+  expect(lineGoes(isle, `${name}ina and Mc${name} are here.`)).toBeNull()
+})
