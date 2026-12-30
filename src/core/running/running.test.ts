@@ -105,8 +105,8 @@ describe('the clock', () => {
     let spent = 0
     const shadow = startRun({ seed: 3, endsAt: 3 })
     let grants = RUN_START_M
-    for (const e of entries) {
-      while (shadow.tick < e.tick) {
+    const runsTo = (tick: number): void => {
+      while (shadow.tick < tick) {
         const before = cashOf(shadow), was = days.length
         const flows = shadow.today.takenM - shadow.today.keptM - shadow.today.escapesM
         tickRun(shadow)
@@ -114,10 +114,15 @@ describe('the clock', () => {
         if (shadow.events.some((x) => x.tick === shadow.tick && x.kind === 'party')) grants += cashOf(shadow) - before - (shadow.today.takenM - shadow.today.keptM - shadow.today.escapesM - flows)
         expect(was).toBe(days.length)
       }
+    }
+    for (const e of entries) {
+      runsTo(e.tick)
       const before = cashOf(shadow), bills = shadow.today.escapesM
       enter(shadow, e)
       spent += before - cashOf(shadow) - (shadow.today.escapesM - bills)
     }
+    // And what comes by post after his last click.
+    runsTo(run.tick)
     expect(cashOf(run)).toBeCloseTo(grants + flow - spent, 6)
   })
 })

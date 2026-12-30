@@ -9,7 +9,7 @@ import { landingZoo } from './zoo.ts'
 
 it('names only what he has the money for, at a place where it stands, and by its sum', () => {
   let animals = 0, moves = 0
-  for (const seed of [7, 5]) {
+  for (const seed of [3, 4]) {
     const isle: Isle = { ...playIsle(seed, landingZoo(seed), 'squares', 11).isle, cashM: 30 }
     for (const a of readIsle(isle).areas) for (const h of a.resorts) {
       const all = viewHelps(isle, a.area.id, h.resort.id)

@@ -28,7 +28,7 @@ function done(isle: Isle, p: NewPair): Isle {
 
 it('names pairs of his that lay once it is done as it says, for what it says, on islands as he has them', () => {
   const kinds = { nursery: 0, one: 0, room: 0, both: 0, buys: 0 }
-  for (const seed of [3, 5, 7, 9]) {
+  for (const seed of [3, 4, 19, 23]) {
     const { isle: played } = playIsle(seed, landingZoo(seed), 'squares', 11, { breeds: 'none' }), isle = { ...played, cashM: RICH }, all = newPairsOf(isle)
     for (const p of all) {
       const [a, b] = p.two
