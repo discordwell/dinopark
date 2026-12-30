@@ -80,7 +80,7 @@ const ISLAND = [
       ['Predators in a [field](#fields)', `${signed(RATING.loose)}, more than ${RATING.many}: ${signed(RATING.loose + RATING.manyLoose)}`]),
     table(['Safety', ...comfort.map(({ from, to }) => (from === to ? String(from) : `${from} to ${to}`))], ['Guests', ...comfort.map(({ is }) => percent(is))])),
 
-  article('resorts', 'Hotels',
+  article('hotels', 'Hotels',
     `A room costs ${millions(RESORT.roomM)}, and $${RESORT.viewM.toFixed(2)}M more for each different view, up to ${inWords(RESORT.viewsMost)}: water, a kind of animal, a herd or a ride within ${RESORT.viewCells} squares in front.`,
     table(['Too loud', 'With fewer free squares than', 'Rooms empty', 'Pens there bring'],
       ['Airstrip', LOUD.strip, percent(1 - LOUD.roomsLet), `${change(LOUD.penDraw - 1)} guests`], ['Hunting', LOUD.guns, percent(1 - LOUD.roomsLet), `${change(LOUD.penDraw - 1)} guests`], ['Animal with a deep voice', VOICE.cells, `up to ${percent(VOICE.empties)}`, '']),

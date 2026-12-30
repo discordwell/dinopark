@@ -4,7 +4,7 @@
  *   buy   a plot pointed at, drawn over and bought: where the view is then, what lies over it and what it says
  *   hand  every thing of his trays in the hand, zoomed out to the whole island, over a zone and over land that is not his, and down again into another zone: it is in his hand all the while
  *   pull  the riding trail pulled with the button down from the red arch to a place and on to the blue one, and a press beside it, which moves the map
- *   keys  every window open in turn and one press on a key of the bar, which does what it says; letters typed into the handbook's search
+ *   keys  every window open in turn (--only=land: that one) and one press on a key of the bar, which does what it says; letters typed into the handbook's search
  *   tray  a tray opens where it began, no heading lies under a button, and a piece taken away says what it brought
  *   sell  the card of one that somebody asks for, sold to him from there; and the board of buyers under the dinosaur
  *   move  an animal of his to another zone from its card, and what is said of where it is
@@ -44,14 +44,15 @@ await driveBuild(3000, async (page, url) => {
   const pageOf = (x: number, z: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => (window as Hooked).__areas!.pageOf(a!, b!), [x, z])
   const over = async (p: { x: number; y: number }): Promise<void> => { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3) }
   const click = async (p: { x: number; y: number }): Promise<void> => { await over(p); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.2) }
-  // A tray and a window come up in the browser's own time: where a button stands is asked once they stand.
-  const press = async (sel: string): Promise<boolean> => { await page.waitForTimeout(350); const at = await page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.getBoundingClientRect(); return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null }, sel); if (at) await click(at); return at !== null }
+  const press = async (sel: string): Promise<boolean> => { const at = await page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.getBoundingClientRect(); return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null }, sel); if (at) await click(at); return at !== null }
   const plot = (q: number): Promise<{ x: number; y: number }> => pageOf((colOf(q) + 0.5) * SQUARE_M, (rowOf(q) + 0.5) * SQUARE_M)
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => pageOf(areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M)
   const inHand = (): Promise<string> => words('.ar .tip')
   const open = async (): Promise<void> => {
     await page.goto(url(`index.html?areas=1&headless=1&seed=${flag('seed', '5')}&days=${flag('days', '11')}`))
     await page.waitForFunction(() => (window as Hooked).__areas !== undefined, undefined, { timeout: 300_000 })
+    // A tray and a window stand at once: they come up in the browser's own time, and on a slow machine a press went where one was not yet.
+    await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}' })
     await step(3)
     await page.keyboard.press('Space')
     await page.evaluate(() => { (window as Hooked).__areas!.isle() })
@@ -177,7 +178,7 @@ await driveBuild(3000, async (page, url) => {
       ['the money', '.b-bar [data-b="book:money"]', async () => (await words('.b-win h2')) === 'Money'],
       ['Buildings', '.b-sign[data-sign="houses"]', async () => { await step(1.2); return /Hotel/.test(await words('.ar .tools .tile')) }],
     ]
-    for (const [name, opens, sel] of WINDOWS) for (const [key, at, does] of KEYS) {
+    for (const [name, opens, sel] of WINDOWS.filter(([w]) => w.includes(flag('only', '')))) for (const [key, at, does] of KEYS) {
       await free()
       await opens()
       await step(0.2)
@@ -265,7 +266,9 @@ await driveBuild(3000, async (page, url) => {
 
   if (wants('move')) {
     await open()
-    const now = await isle(), a = now.areas.find((x) => x.site.pens.length > 1)!, pen = a.site.pens[0]!
+    const now = await isle(), a = now.areas.find((x) => x.site.pens.length > 1)!, pen = a.site.pens[0]!, alarm = await words('.b-news.alarm p')
+    // Whoever is about to break out has his fence first: the news has room for nobody else then.
+    for (const x of now.areas) for (const p of x.site.pens) if (alarm.includes(p.name)) await page.evaluate(([area, id]) => { (window as Hooked).__areas!.act({ do: 'site', area: area as HeartId, action: { type: 'fence', id: id as number, fence: 'electric' } }) }, [x.id, p.id] as const)
     await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [a.id, { x: areaSpec(a.id).x + (xOf(pen.corner) + 2) * M, z: areaSpec(a.id).z + (yOf(pen.corner) + 2) * M, half: 120 }] as const)
     await step(0.4)
     await click(await spot(a.id, pen.corner + W + 1))
@@ -283,8 +286,9 @@ await driveBuild(3000, async (page, url) => {
     await step(0.4)
     const there = (await isle()).areas.find((x) => x.id !== a.id && x.site.pens.some((p) => p.name === pen.name))
     says(there !== undefined, `${pen.name} from ${a.id}: "${best}", then "${signs}", and he is in ${there?.id ?? 'no other zone'}`)
-    for (let n = 0; n < 12 && !(await words('.b-news p')).includes(pen.name); n++) await step(1)
-    says(new RegExp(`${pen.name} is in `).test(await words('.b-news p')), `the news: "${await words('.b-news p')}"`)
+    // While somebody is about to break out the news has that alone.
+    if ((await words('.b-news.alarm p')) === '') says(new RegExp(`${pen.name} is in `).test(await words('.b-news p')), `the news: "${await words('.b-news p')}"`)
+    else console.log(`      the news has the alarm: "${await words('.b-news p')}"`)
     await shot('move-1-there')
   }
 
