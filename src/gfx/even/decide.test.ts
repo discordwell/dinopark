@@ -20,6 +20,8 @@ interface Computer {
   readonly leaves?: Partial<Record<Side, readonly number[]>>
   /** The browser tells the card's time. */
   readonly tells?: boolean
+  /** What the browser says instead of the card's time, ms: a processor that draws. */
+  readonly claims?: (s: number) => number
   /** Whatever is done, no picture sooner than this, ms. */
   readonly capped?: number
 }
@@ -37,7 +39,7 @@ function played(c: Computer, seconds: number, rest: Rest | null = null): { reado
     // The next: when the page is free, the card no more than a picture behind, and ours is due.
     const free = Math.max(done, cardFree - tick, at + (c.capped ?? 0) - 1, at + (even.every - 0.5) * tick)
     at = Math.ceil(free / tick - 1e-6) * tick
-    const gap = at - last, told: Told = { gap, tick: even.every > 1 ? tick : gap, page, card: c.tells ? card : null, makes }, was = even
+    const gap = at - last, told: Told = { gap, tick: even.every > 1 ? tick : gap, page, card: c.claims ? c.claims(at / 1000) : c.tells ? card : null, makes }, was = even
     last = at
     even = next(even, told)
     if (even.form > was.form && at / 1000 > unwanted + 30) wanted = at / 1000
@@ -105,6 +107,11 @@ describe('the form everything is drawn in, which nobody sees', () => {
     const r = played({ page: always(page), card: always(card), tells }, 120), says = JSON.stringify(r.changes)
     expect(r.changes[0], says).toMatchObject({ form: 1, card: 0 })
     expect(r.even.form, says).toBe(1)
+  })
+  it.each([4, 30])('stays on where a processor draws, whatever is said of a card there is none of (%i ms)', (ms) => {
+    const r = played({ page: noisy(12, 16), card: always(700), claims: noisy(ms, 12) }, 240), says = JSON.stringify(r.changes)
+    expect(r.changes[0], says).toMatchObject({ form: 1, card: 0 })
+    expect(r.changes.every((c) => c.form === 1), says).toBe(true)
   })
   it.each([true, false])('leaves more of the dots to a card that is much too slow (the card told of: %s)', (tells) => {
     const with_ = played({ page: always(4), card: always(26), tells }, 300), without = played({ page: always(4), card: always(26), tells, leaves: { form: [1, 1] } }, 300)

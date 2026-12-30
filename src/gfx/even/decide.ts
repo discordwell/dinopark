@@ -82,6 +82,8 @@ export const EVEN = {
   full: 0.75, goal: 0.82, room: 0.7, early: 0.45,
   /** The least share of the longest there is in a picture, the card's time or else the picture's own, that makes the page what holds it up: 13 ms are most of 17, and nothing where a picture takes 600. */
   part: 0.45,
+  /** Of a picture that is late both together are at least so much, or what is said of the card is not true: a processor that draws answers too, with some time that has nothing to do with it. */
+  told: 0.4,
   /** Seconds of ease before a step up, and the longest that grows to. */
   ease: 8, longest: 512,
   /** Seconds that count for nothing as the game opens, and as he comes to be somewhere else in it: things are made then that are made once. */
@@ -131,7 +133,8 @@ function judged(e: Even, seen: readonly Told[]): Window {
   const longest = seen.reduce((k, t, i) => (t.gap > seen[k]!.gap ? i : k), 0), all = seen.filter((_, i) => i !== longest), cards = all.flatMap((t) => (t.card === null ? [] : [t.card]))
   // On a screen faster than sixty it is even or it is not; for sixty alone something is given up.
   const own = e.every * e.screen, due = e.every < everyOf(e.screen, e.pace) ? own : Math.max(own, (e.pace + 1) * EVEN.aim)
-  return { makes: seen.some((t) => t.makes === true), due, late: all.filter((t) => t.gap > due * EVEN.late).length / all.length, gap: mean(all.map((t) => t.gap)), page: upTo(all.map((t) => t.page), 0.75), card: cards.length * 2 > all.length ? upTo(cards, 0.75) : null }
+  const gap = mean(all.map((t) => t.gap)), page = upTo(all.map((t) => t.page), 0.75), says = cards.length * 2 > all.length ? upTo(cards, 0.75) : null
+  return { makes: seen.some((t) => t.makes === true), due, late: all.filter((t) => t.gap > due * EVEN.late).length / all.length, gap, page, card: says !== null && gap > due * EVEN.late && page + says < gap * EVEN.told ? null : says }
 }
 
 /** The page takes more than that share of the time there is, and is what holds the picture up. */
