@@ -23,6 +23,7 @@ import { colOf, rowOf } from '../../src/core/data/squares.ts'
 import { H, W, xOf, yOf } from '../../src/core/frontback/park.ts'
 import { besides } from '../../src/core/squares/zones.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import { WORD_SIZES } from '../../src/game/front/settings.ts'
 import { driveBuild } from '../drive.ts'
 import { openList } from '../onBar.ts'
 
@@ -34,7 +35,10 @@ let failed = 0
 const says = (ok: boolean, what: string): void => { if (!ok) failed++; console.log(`${ok ? 'ok   ' : 'FAILS'} ${what}`) }
 
 await driveBuild(3000, async (page, url) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
+  // --large: the largest words in a small window.
+  const large = args.includes('--large')
+  await page.setViewportSize(large ? { width: 1100, height: 700 } : { width: 1280, height: 800 })
+  if (large) await page.addInitScript((words) => { localStorage.setItem('dinopark.settings', JSON.stringify({ words })) }, WORD_SIZES.at(-1)!)
   page.on('pageerror', (e) => says(false, `the page threw: ${e.message}`))
   const step = (s: number): Promise<void> => page.evaluate((n) => { const g = (window as Hooked).__areas!; for (let left = n; left > 0.001;) { const d = Math.min(left, left > 0.4 ? 0.2 : 0.1); g.step(d); left -= d } }, s)
   const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim().replace(/\s*\n\s*/g, ' / ')).join(' || ').slice(0, 400), q)
