@@ -17,7 +17,7 @@ const SEEN = { across: 40, high: 7 } as const
 const RAIN = { drops: 46, splashes: 14 } as const
 
 export interface ThroughGrates {
-  /** The frame's grates; `seen`: what moves, among which are those that may stand on one. */
+  /** The frame's grates, before it is drawn; `seen`: what moves, among which are those that may stand on one. */
   frame(renderer: T.WebGLRenderer, grates: readonly GrateView[], seen: readonly T.Object3D[]): void
   dispose(): void
 }
@@ -40,7 +40,6 @@ export function createThroughGrates(root: T.Object3D): ThroughGrates {
   const rain = drops()
   root.add(rain)
   u.grateTo.value.set(...L.to).normalize()
-  u.grateSeen.value = shape.texture
   /** Slantwise, as the light comes: every place over the bars lands where its shadow falls on them. */
   const look = (g: GrateView): void => {
     const half = halfOfGrate(g), [lx, lz] = [L.to[0] / L.to[1], L.to[2] / L.to[1]], y0 = g.top - 0.03
@@ -58,12 +57,13 @@ export function createThroughGrates(root: T.Object3D): ThroughGrates {
       rain.visible = near.some((g) => g.rain)
       if (near.length === 0) return
       u.grateInk.value.set(...L.ink).multiplyScalar(strength)
+      u.grateSeen.value = shape.texture
       let drawn = false
       near.forEach((g, i) => {
         const half = halfOfGrate(g)
         u.grateAt.value[i]!.set(g.at.x, g.at.z, half.x, half.z)
         u.grateLie.value[i]!.set(g.top + 0.03, g.roof, g.floor, g.northSouth ? 1 : 0)
-        u.grateOver.value[i]!.set(g.shut > 0 ? 1 : 0, 1 - g.shut)
+        u.grateOver.value[i] = g.shut > 0 ? 1 : 0
         if (g.shut <= 0) return
         const was = { target: renderer.getRenderTarget(), clear: renderer.autoClear }
         if (!drawn) { renderer.setRenderTarget(target); renderer.clear() }

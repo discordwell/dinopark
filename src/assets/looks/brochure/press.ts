@@ -112,7 +112,7 @@ function printShop(night: boolean) {
     grateCount: { value: 0 },
     grateAt: { value: Array.from({ length: GRATES }, () => new T.Vector4()) },
     grateLie: { value: Array.from({ length: GRATES }, () => new T.Vector4()) },
-    grateOver: { value: Array.from({ length: GRATES }, () => new T.Vector2(0, 1)) },
+    grateOver: { value: new Float32Array(GRATES) },
     grateTo: { value: new T.Vector3(0, 1, 0) },
     grateInk: { value: new T.Vector3() },
     grateSeen: { value: null as T.Texture | null },

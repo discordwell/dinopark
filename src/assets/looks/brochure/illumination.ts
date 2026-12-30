@@ -150,12 +150,12 @@ export const grateGLSL = `
 uniform int grateCount;
 uniform vec4 grateAt[${GRATES}];   // its middle, x and z; half its size
 uniform vec4 grateLie[${GRATES}];  // how high its bars lie, its tunnel's ceiling and its floor; 1: its bars run along x
-uniform vec2 grateOver[${GRATES}]; // 1: something stands over it (grateSeen has it); how much of the sky it still lets by
+uniform float grateOver[${GRATES}]; // 1: something stands over it, and grateSeen has it
 uniform vec3 grateTo;              // the way to the light
 uniform vec3 grateInk;             // its colour, as strong as it is
 uniform sampler2D grateSeen;       // what stands over them as the light sees it, one beside the other
 // What stands on it and is in the way, at a place of its bars ('on': -1 to 1 each way).
-float grateShut(int i, vec2 on){ return grateOver[i].x>0. ? texture2D(grateSeen,vec2((float(i)+clamp(.5+.5*on.x,.01,.99))/${GRATES}.,.5+.5*on.y)).r : 0.; }
+float grateShut(int i, vec2 on){ return grateOver[i]>0. ? texture2D(grateSeen,vec2((float(i)+clamp(.5+.5*on.x,.01,.99))/${GRATES}.,.5+.5*on.y)).r : 0.; }
 float grateBars(int i, vec2 off, float soft){
   float along=grateLie[i].w>.5 ? off.y : off.x, across=grateLie[i].w>.5 ? off.x : off.y;
   float half_=grateLie[i].w>.5 ? grateAt[i].z : grateAt[i].w;

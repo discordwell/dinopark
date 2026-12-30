@@ -160,9 +160,9 @@ export const LAND_LOOK = {
   lampPower: 11,
   /**
    * What comes down through an iron grate (game/scene/throughGrates.ts). `to`: the way to the light, the same over the whole island, so that it falls slantwise in a tunnel whichever way that runs, some of it up a wall. `ink`: its colour at a strength of one.
-   * `strength`: 2026-12-30, of three that were filmed. `air`: how much of it the wet air in the tunnel shows. `sky`: the lamp's power that stands for all that comes in from no one side. `metres`: from how far one sees it, under the ground and from over it.
+   * `strength`: 2026-12-30, of three that were filmed, a quarter, a half and this: people who knew nothing of the game saw by each that something went over, and by this alone, without the sound, which way. `air`: how much of it the wet air in the tunnel shows. `sky`: the lamp's power that stands for all that comes in from no one side. `metres`: from how far one sees it, under the ground and from over it.
    */
-  grate: { to: [0.24, 1, 0.2], ink: [0.42, 0.6, 0.72], strength: 1, air: 0.055, sky: 0.2, metres: { below: 26, above: 16 } },
+  grate: { to: [0.24, 1, 0.2], ink: [0.42, 0.6, 0.72], strength: 2, air: 0.055, sky: 0.2, metres: { below: 26, above: 16 } },
 } as const
 
 /** How deep each fence's pen is sunk behind its wall, by tier (src/core/data/parts.ts FENCES): a wire pen, an electric one, a moated one. */
