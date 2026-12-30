@@ -40,9 +40,9 @@ const FEWEST = 0.7
 /** Dots a page's dot for a screen that has `own`: at most two, or a fine screen is given four times the work. */
 export const ratioOf = (own: number, share: number): number => { const full = Math.min(own, 2); return Math.max(full * share, Math.min(full, FEWEST)) }
 
-/** What is left of each side's work at each step, to begin with: measured on one machine (tools/look/even.ts), and learnt on every other as it goes. */
+/** What is left of each side's work at each step, to begin with: the page's as it was measured on a fast machine, the card's where a processor did the drawing (tools/look/even.ts, 2026-12-29); and learnt on every other as it goes. */
 export const LEVERS: Readonly<Record<Where, Levers>> = {
-  above: { page: [1, 0.94, 0.9], card: [1, 0.82, 0.68, 0.56, 0.47] },
-  foot: { page: [1, 0.93, 0.89, 0.84], card: [1, 0.82, 0.68, 0.56, 0.47] },
+  above: { page: [1, 0.94, 0.9], card: [1, 0.88, 0.8, 0.66, 0.61] },
+  foot: { page: [1, 0.93, 0.89, 0.84], card: [1, 0.88, 0.8, 0.66, 0.61] },
   night: { page: [1], card: [1] },
 }
