@@ -440,7 +440,7 @@ export interface Isle {
   readonly sat?: number
   /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
   readonly seat?: SeatTold
-  /** The day one of the men spoke to him of a pen's hatch (hatchTold.ts, R429); absent till then. */
+  /** The day one of the men spoke to him of a pen's hatch (R429), of an island kept before 2026-12-30: nobody does any more, and nothing asks for it. */
   readonly hatch?: number
   /** What has been bred, and what is wanted (R290 to R293). */
   readonly bred: Bred

@@ -32,27 +32,9 @@ export const ROOM_ART = {
     plate: { reach: 1.5, stands: 0.9, seconds: 1, runs: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.42, 0.34], off: 0.11, sinks: 0.03, rises: 2.26 } },
   /** The terminal stands this far out from its wall by its own origin (keeper.terminal: its back at Z -0.70). */
   clearBack: 0.7,
-  /**
-   * The handle your free hand has a hatch open by (zone.hatch; R447, until then a wheel), sunk in its lid: in the lid's own frame its middle, the lid's `slope`, where on it the hand is, from its middle; it comes up by `lifts` in the first
-   * `by` of the whole, and then goes round by `turns`, toward him. `rungs`: a ladder's rungs, over the floor: one every so many metres, and between which a hand goes to the one he looks at.
-   */
-  grip: { handle: { turns: 0.25, hub: [0, 0.13, 1.38], slope: 0.61, radius: 0.19, lifts: 0.17, by: 0.2 }, rungs: { every: 0.3, from: 0.6, to: 2.1 },
-    /** Its handle turned, the hand goes in under the lid's edge (in the lid's own frame) and tries its weight: so far more open, so often. That E lifts it now is said by the hand. */
-    rim: { at: [-0.5, -0.03, 1.8], lifts: 0.022, everySeconds: 1.5 } },
-  /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
-  sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
-  /**
-   * The lid's share open: a hand's width, how long it takes to come up to it, and so far with E held on, his weight under it. 542 (2026-12-27, far-11: "went over in half a second and weighs nothing; one hand does it"):
-   * then up in `up` seconds, the first time tonight in `slow`, slower and slower to where it stands on its hinge, `height`; past that it falls over by its own weight in `falls`, till its chain holds it at `over`, and knocks back once by `knock`. Out of
-   * his hand from `lets` on. (1: the 1.91 radians it stood open until then, short of upright, for its lamp was behind it.)
-   */
-  lid: { ajar: 0.03, seconds: 0.25, strains: 0.42, up: 0.7, slow: 1.2, height: 1.142, falls: 0.3, over: 1.325, knock: 0.045, lets: 0.55 },
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
   light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85, /** R371: what of these is left with every lamp out. */ dark: 0.2 },
 } as const
-
-/** The hatch's variant with its well open under it, in place of the picture of one that a hatch far off has (zone.hatch). */
-export const HATCH_OPEN = 5
 
 export type FurnitureKind = 'bay' | 'rack' | 'board' | 'bench' | 'lockers' | 'stores' | 'trolley'
 
@@ -82,9 +64,3 @@ export const FURNITURE = {
 }
 /** What a piece of furniture is put near. */
 export type StandsBy = 'far' | 'lever' | 'bay' | 'bench' | 'mouth'
-
-/** R447: how far up a hatch's handle is out of its lid, and how far round, 0 to 1 each, `share` of the whole of it (ROOM_ART.grip.handle). Its art (zone.hatch) and his hand (view/roomView.ts) both go by it. */
-export function handleAt(share: number): { readonly up: number; readonly round: number } {
-  const { by } = ROOM_ART.grip.handle, s = Math.max(0, Math.min(1, share)), from = 0.6 * by
-  return { up: Math.min(1, s / by), round: Math.max(0, (s - from) / (1 - from)) }
-}

@@ -162,7 +162,7 @@ export type SoundScene =
        * numbers (engine.ts eventDice) and two replays of a night name the same voices. Absent off the rules (the sounds page).
        */
       readonly tick?: number
-      /** Sound sixteen (ROOM_SOUND, below.ts): below ground under prototype 1's room: in the room or a tunnel, and the hatches. */
+      /** Sound sixteen (ROOM_SOUND, below.ts): below ground under prototype 1's room: in the room or a tunnel. */
       readonly below?: Below
       /** Sound sixteen (RAIN): it rains (the storm night); set only while RAIN.on. */
       readonly rain?: boolean
@@ -386,12 +386,12 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
     ...postsNear(view, p),
     fallen,
-    // Six metres of earth lie over the keepers' way: what stands at its hatches is heard through the steel (below.ts), and no chewing.
+    // Six metres of earth lie over the keepers' way: no chewing is heard down there.
     feeding: under !== undefined ? [] : [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
-    // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
-    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}), hatches: [] } } : {}),
+    // home/rooms: below, its hum and the feet overhead (below.ts).
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}) } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ, ...(b.hands !== undefined && heartUp(level, b) ? { hurtNear: true as const } : {}) } : {}),
     ...breathOfYou(level, b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.

@@ -12,7 +12,7 @@ import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 import { topsOf } from '../../core/breach/moon.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { MOON } from '../../core/data/moon.ts'
-import { alongWay, groundOf, surfaceAt, walled } from '../../core/land/ground.ts'
+import { alongWay, walled } from '../../core/land/ground.ts'
 import { CALM, inkGLSL } from './calm.ts'
 
 /** Bearings the light of far fires and lamps is told by, a turn. */
@@ -76,23 +76,10 @@ export function glowsAt(into: Float32Array, eye: { readonly x: number; readonly 
   for (let i = 0; i < BEARINGS; i++) into[i] = 1 - Math.exp(-into[i]!)
 }
 
-/** Whether he is down in a keepers' lane, between its walls, 0 to 1, and how high its rim lies: `into` goes there over a moment. */
-export function laneAt(into: T.Vector2, { land }: Pick<SceneryView, 'land'>, x: number, z: number, seconds: number): void {
-  let rim = -Infinity
-  if (land !== undefined && land.ways.some((w) => walled(w) && alongWay(w, x, z).d < w.half + 0.3)) {
-    const g = groundOf(land), feet = surfaceAt(g, x, z)
-    for (let i = 0; i < 8; i++) rim = Math.max(rim, surfaceAt(g, x + 5 * Math.sin((i * Math.PI) / 4), z + 5 * Math.cos((i * Math.PI) / 4)))
-    if (rim - feet < 1.2) rim = -Infinity
-  }
-  if (rim > -Infinity) into.y = rim
-  into.x += ((rim > -Infinity ? 1 : 0) - into.x) * Math.min(1, seconds * 2)
-}
-
 /** What `dark` may read; `Here`: a point of the picture. */
 export const darkHeadGLSL = `
       uniform sampler2D layMap;
       uniform float glows[${BEARINGS}];
-      uniform vec2 lane; // whether he stands in a keepers' lane, 0 to 1, and how high its rim lies
       uniform vec3 moonAt; // R424: where the middle of the moon's light lies, and how far the cloud is open, 0 to 1
       uniform vec3 moonTo; // the way to the moon
       uniform float calm; // R444: a calm night, visited (calm.ts), 1; else 0
@@ -158,7 +145,7 @@ export const darkGLSL = `
         strip=mix(strip,dot(strip,vec3(.3,.59,.11))*vec3(1.50,.98,.55),.8*smoothstep(.16,.66,burns)*(1.-smoothstep(.03,.21,altitude)));
         return strip+vec3(1.32,.86,.46)*.115*burns*exp(-altitude*mix(13.,7.,tear))*(.7+.5*tear);
       }
-      // What the night's own air was over a thing this far off: a lamp's light and a keepers' lane are seen through it still.
+      // What the night's own air was over a thing this far off: a lamp's light is seen through it still.
       vec3 airBefore(Here h, float feet){
         float gone=smoothstep(8.,26.,h.r), veil=gone*smoothstep(17.5,26.,h.r), mist=exp(-max(0.,h.at.y-feet-.53)*1.35)*smoothstep(5.,16.,h.r);
         float y=h.ray.y, bend=sin(dot(h.ray.xz,vec2(6.1,5.2))+h.clock*.067), drift=sin(dot(h.ray.xz,vec2(-13.,8.))+h.clock*.093);
@@ -242,16 +229,15 @@ export const darkGLSL = `
         vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
         if(own.a<${((SAYS.gone + SAYS.far) / 2).toFixed(4)}) return mix(laid(light),own.rgb*vec3(.68,.75,1.),clamp((${SAYS.gone.toFixed(2)}-own.a)*${(1 / (SAYS.gone - SAYS.shines)).toFixed(2)},0.,1.));
         bool beyond=own.a<${((SAYS.lost + SAYS.lives) / 2).toFixed(4)}, lives=!beyond && own.a<${((SAYS.lives + 1) / 2 + 0.01).toFixed(3)};
-        // Down in a keepers' lane its walls stand before the strip: there it stays as it was, under the sky it had.
         float feet=lie(origin.xz).r;
         // Under the horizon the land goes on, and is darker than the strip it ends at.
         vec3 end=light*(h.ray.y<0.?mix(.42,.74,smoothstep(.055,.004,-h.ray.y)):1.);
         if(h.sky){
           vec3 sky=laid(end);
-          return c+(1.-h.lamp)*mix(sky,max(sky,airBefore(h,feet)),max(lane.x,bolt));
+          return c+(1.-h.lamp)*mix(sky,max(sky,airBefore(h,feet)),bolt);
         }
         // And while lightning stands over the land, which lights all of it and throws shadows, nothing is laid on them.
-        float keep=max(bolt,max(h.lamp,lane.x*smoothstep(.1,.6,lane.y-h.at.y)));
+        float keep=max(bolt,h.lamp);
         // From high up all of it lies so much farther out, as sight does.
         float r=h.r*34./far;
         // Under a roof no sky lies on anything.

@@ -10,10 +10,9 @@ import { LAMP } from '../../core/data/ownHands.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
-import { BEARINGS, darkGLSL, darkHeadGLSL, glowsAt, laneAt, layOf } from './dark.ts'
+import { BEARINGS, darkGLSL, darkHeadGLSL, glowsAt, layOf } from './dark.ts'
 import { CALM, calmGLSL } from './calm.ts'
 import { earth, earthGLSL, type Earth } from './earth.ts'
-import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 
 interface Shadows {
   readonly ground: Earth
@@ -53,18 +52,15 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const cloth = calm ? null : bunting(stage.root)
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
-  const lay = layOf(stage.scenery, ground.heights), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }, lane = { value: new T.Vector2() }
+  const lay = layOf(stage.scenery, ground.heights), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }
   /** R424: the night's one tear in the cloud (FirstPersonView.moon). */
   const moonAt = { value: new T.Vector3() }, moonTo = { value: new T.Vector3() }
-  let drawn = false
   const { drops, feet, thins, shelter } = squall(ground)
   stage.root.add(drops)
   const indoors = { value: false }
   const buried = { value: false }
   /** His eye at a telescope: how far its picture has opened, 0 to 1 (FirstPersonView.scope). */
   const glass = { value: 0 }
-  /** The shaft open before you (a hatch with its lid up), and how wide round its middle no ground lies; none: 0. */
-  const well = { value: new T.Vector3() }
   const rainClock = { value: 0 }
   /** How far the eye is over the mist (FirstPersonView.over). */
   const over = { value: 0 }
@@ -158,14 +154,10 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       feet.value = Math.max(lie, stage.camera.position.y - 7.5)
       buried.value = below
       glass.value = view.scope === undefined ? 0 : Math.min(1, 0.12 + view.scope.seconds / SCOPE.finds)
-      const open = view.entities.find((e) => e.asset === 'zone.hatch' && e.variant === HATCH_OPEN)
-      well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
       over.value = view.over ?? 0
       bolt.value = below ? 0 : view.sky ?? 0
       thins.value = Math.min(1, Math.max(0, (over.value - 0.9) / 0.8))
       rainClock.value = seconds % 60
-      laneAt(lane.value, stage.scenery, x, z, below ? 0 : drawn ? Math.max(0, seconds - clock.value) : Infinity)
-      drawn = true
       clock.value = seconds
       glowsAt(glows.value, stage.camera.position, view, stage.scenery)
       moonAt.value.set(view.moon?.at.x ?? 0, view.moon?.at.z ?? 0, view.moon?.open ?? 0)
@@ -192,7 +184,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         passage,
         buried,
         glass,
-        well,
         over,
         bolt,
         rainClock,
@@ -201,7 +192,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         soil: ground.soil,
         layMap: { value: lay },
         glows,
-        lane,
         moonAt,
         moonTo,
         calm: quiet,
@@ -225,7 +215,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ${earthGLSL}
       uniform mat3 basis;
       uniform vec3 origin;
-      uniform vec3 well;
       uniform float span, over, rainClock, lantern, bolt, glass;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
@@ -278,7 +267,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           float down=-dot(normalize(ray),up);
           // The ground itself, however it lies: wet under the open sky, and dry earth where a roof keeps the sky off it (a floor there is the floor's own).
           float open = here.g<pos.y+.4 ? 1. : 0.;
-          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5 && length(pos.xz-well.xy)>=well.z){
+          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5){
             // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
             // R350: and where a corner of his lies, or under a lamp of his with a colour of its own, the ground keeps its colour: he knows whose corner he is in.
             float warm = .5*beam, his = keeps(pos.xz);

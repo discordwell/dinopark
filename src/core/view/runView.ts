@@ -633,8 +633,6 @@ export interface AnimalView {
   readonly crateM?: number
   /** On the island: it runs loose on a range (R425), and has no pen to be spoken of. */
   readonly loose?: true
-  /** The words of one more button of its pen, on the island alone (areas/areasGame.ts). */
-  readonly hatch?: string
   /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */
   readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string; /** Why it costs something to take it back. */ readonly why?: string }
   /** What its electric fence brings back, taken down: on the island what it cost, in the zoo nothing but its cost a day. */

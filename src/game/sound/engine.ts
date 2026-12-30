@@ -38,7 +38,7 @@ import { createSpeech } from './speech.ts'
 import { outLoud, SPEECH_SOUND } from '../../core/data/speech.ts'
 import { HALL_SOUND } from '../../core/data/hallSound.ts'
 import { EARS_RING } from '../../core/data/ownHands.ts'
-import { alarmOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf, type Surface, type AnimalKind } from './voices.ts'
+import { alarmOf, callOf, limpStepOf, overheadOf, stepOn, tellOf, VOICE, warningOf, type Surface, type AnimalKind } from './voices.ts'
 
 export interface Listener {
   readonly x: number
@@ -447,12 +447,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       for (const k of LOUDS) dayCues.loud[k].gain.value = level[k]
     }
   }
-  // Sound sixteen (ROOM_SOUND): from below, under prototype 1's room: its hum while you are in it, the feet overhead, and an
-  // animal standing over the hatch you are at, through the steel (below.ts says which).
+  // Sound sixteen (ROOM_SOUND): from below, under prototype 1's room: its hum while you are in it, and the feet overhead
+  // (below.ts says which).
   const belowClock = createBelow()
   type Running = { readonly level: GainNode; readonly sources: readonly AudioScheduledSourceNode[] }
   let hum: Running | null = null
-  const rumbles = new Map<string, Running & { readonly until: number; readonly heard: Heard }>()
   const cut = (r: Running, now: number, seconds: number): void => {
     r.level.gain.cancelScheduledValues(now)
     r.level.gain.setTargetAtTime(0, now, seconds / 3)
@@ -473,29 +472,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       hum = null
       started.push(heldAtYou('room.hum:stop', 0))
     }
-    const heard = scene && below ? belowClock.update(below, scene.player, scene.animals, now) : { steps: [], atHatch: [] }
+    const heard = scene && below ? belowClock.update(below, scene.player, scene.animals, now) : { steps: [] }
     for (const a of heard.steps) {
       const { node, heard: h } = place({ sound: 'animal.overhead', at: { x: a.at.x, y: 0, z: a.at.z }, volume: R.overhead.volume, over: ROOM.floorDepthMetres })
       overheadOf({ ctx, out: node, t: now, rng }, a.kind)
       started.push({ ...heldAt('animal.overhead', h), ...(a.key ? { who: a.key } : {}) })
-    }
-    const there = new Set(heard.atHatch.map((a) => a.key))
-    for (const [key, r] of rumbles) {
-      if (there.has(key)) continue
-      cut(r, now, R.rumble.outSeconds)
-      rumbles.delete(key)
-      started.push({ ...heldAt('hatch.rumble:stop', r.heard), who: key })
-    }
-    for (const a of heard.atHatch) {
-      const key = a.key ?? ''
-      const was = rumbles.get(key)
-      if (was && now < was.until) continue
-      if (was) cut(was, now, R.rumble.inSeconds)
-      const { node, heard: h } = place({ sound: 'hatch.rumble', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1, over: ROOM.floorDepthMetres })
-      const level = gain(ctx, R.rumble.level)
-      level.connect(node)
-      rumbles.set(key, { level, sources: rumbleOf({ ctx, out: level, t: now, rng }, a.kind, R.rumble.heldSeconds), until: now + R.rumble.heldSeconds - R.rumble.outSeconds, heard: h })
-      if (!was) started.push({ ...heldAt('hatch.rumble', h), who: key })
     }
     return started
   }

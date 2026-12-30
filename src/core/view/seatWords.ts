@@ -27,9 +27,4 @@ export const SEAT_WORDS = {
   get rungs(): string { return `${KEY.use} climbs.` },
   get rope(): string { return `${KEY.use}: climb along the cable.` },
   steps: 'Walk in to ride.',
-  /** On a pen's card (R429), and how he goes from there. */
-  lid: 'Look out of the hatch',
-  shuts: 'Esc: close the hatch.',
-  /** Said once by one of the men who came home with him, with a pen's card open (areas/hatchTold.ts). */
-  told: 'You can look out from the hatch by its fence.',
 } as const

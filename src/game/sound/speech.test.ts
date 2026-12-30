@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const ear = { x: 0, y: 1.7, z: 0, yaw: 0 }
 const raptor = (z: number): HeardAnimal => ({ at: { x: 0, z }, kind: 'velociraptor', hunts: true, key: 'actor:3', voice: 0.4, stirred: 'found' })
-const night = (animals: HeardAnimal[], below = false): SoundScene => ({ kind: 'night', ...(below ? { below: { inRoom: true, hatches: [] } } : {}), speaks: true, player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: 40, visitorCenter: null })
+const night = (animals: HeardAnimal[], below = false): SoundScene => ({ kind: 'night', ...(below ? { below: { inRoom: true } } : {}), speaks: true, player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: 40, visitorCenter: null })
 const say = (line: string, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line })
 
 /** What is said and broken off over `seconds` of a night whose animals `there` gives, `cues` started at their times. */

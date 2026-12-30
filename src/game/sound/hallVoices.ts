@@ -74,7 +74,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | `lid.${string}` | `bottle.${string}` | 'crank.torn' | `wire.${string}` | `mast.${string}` | `felt.${string}` | 'animal.shoulders' | 'far.call'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | `bottle.${string}` | 'crank.torn' | `wire.${string}` | `mast.${string}` | `felt.${string}` | 'animal.shoulders' | 'far.call'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -260,34 +260,6 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     tick(s, 0.05, v.clackHz, 2, 1, 0.04)
     v.bellHz.forEach((hz, i) => ring(s, v.bellAt, 'sine', hz, hz * 0.999, 0.34 / (i + 1), v.rings / (1 + 0.6 * i)))
     tick(s, 0.42, v.clackHz * 0.7, 2, 0.35, 0.05)
-  },
-  // ---- R418: from under a lid
-  'lid.trot': (given) => {
-    const v = V.lid.trot, s = into(given, v.level)
-    for (const at of [0, v.apart + 0.03 * s.rng()]) { tick(s, at, v.hz * (0.8 + 0.4 * s.rng()), 1.4, 0.55, 0.05); ring(s, at, 'sine', v.padHz, v.padHz * 0.7, 0.5, 0.05) }
-  },
-  'lid.sniffs': (given) => {
-    const v = V.lid.sniffs, s = into(given, v.level)
-    for (const at of v.at) air(s, at, v.long, 'bandpass', v.hz * (0.92 + 0.16 * s.rng()), 1.6, 0.8, 0.03, 0.06)
-    air(s, 0.72, 0.3, 'bandpass', v.outHz, 1.2, 0.5, 0.04, 0.2)
-  },
-  'lid.sneezes': (given) => {
-    const v = V.lid.sneezes, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number]
-    air(s, 0, 0.1, 'bandpass', v.inHz, 1.4, 0.35, 0.07, 0.02)
-    air(s, 0.12, v.seconds, 'bandpass', from, 0.9, 1, 0.005, 0.12)
-    ring(s, 0.12, 'triangle', from * 0.5, to * 0.5, 0.45, v.seconds)
-    for (let i = 0; i < v.shakes; i++) tick(s, 0.36 + i * 0.055, 1800, 1.5, 0.28, 0.03)
-  },
-  'lid.rolls': (given) => {
-    const v = V.lid.rolls, s = into(given, v.level)
-    air(s, 0, v.seconds, 'bandpass', v.hz, 0.7, 0.42, 0.4, v.seconds * 0.6)
-    // Its bumps come farther and farther apart as it slows.
-    for (let i = 0; i < v.bumps; i++) ring(s, v.seconds * (i / v.bumps) ** 1.9 * 0.96, 'sine', v.bumpHz * (0.9 + 0.3 * s.rng()), v.bumpHz * 0.7, 0.5 * (1 - 0.6 * (i / v.bumps)), 0.09)
-  },
-  'lid.touches': (given) => {
-    const v = V.lid.touches, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number]
-    ring(s, 0, 'sine', from, to, 1, 0.16)
-    ring(s, 0.01, 'triangle', v.ringHz, v.ringHz * 0.99, 0.22, v.seconds)
   },
   'over.answer': (given) => {
     const v = V.answers, voice = v.voices[((given.count ?? 1) - 1) % v.voices.length]!, s = into(given, v.level)

@@ -1,8 +1,7 @@
 /**
  * Sound sixteen (R188 (2); 09 sections 2, 3.1 and 12): prototype 1's room by ear, through the game's own engine with no sound
  * made (nullAudio.ts): the wheel's ratchet follows the turning and stops when let go; from below, the room hums while you are
- * in it, an animal walking overhead is heard a step at a time, and one standing over the hatch you are at is heard through
- * the steel, with nothing when none waits.
+ * in it, and an animal walking overhead is heard a step at a time.
  */
 import { describe, expect, it } from 'vitest'
 import { ROOM_SOUND } from '../../core/data/sound.ts'
@@ -33,14 +32,13 @@ describe("the hatch's wheel", () => {
   })
 })
 
-describe('from below (09: "hooves and claws overhead", "a rumble through the steel")', () => {
-  const hatch = { x: 0, z: 0 }
+describe('from below (09: "hooves and claws overhead")', () => {
 
   it('hums while you are in the room, and stops as you leave it', () => {
     const engine = engineAt()
-    expect(engine.update(night([], { inRoom: true, hatches: [] }), ear, 0).map((h) => h.key)).toContain('room.hum')
-    expect(engine.update(night([], { inRoom: true, hatches: [] }), ear, 1).map((h) => h.key)).not.toContain('room.hum')
-    expect(engine.update(night([], { inRoom: false, hatches: [] }), ear, 2).map((h) => h.key)).toContain('room.hum:stop')
+    expect(engine.update(night([], { inRoom: true }), ear, 0).map((h) => h.key)).toContain('room.hum')
+    expect(engine.update(night([], { inRoom: true }), ear, 1).map((h) => h.key)).not.toContain('room.hum')
+    expect(engine.update(night([], { inRoom: false }), ear, 2).map((h) => h.key)).toContain('room.hum:stop')
   })
 
   // 593 (playtest day-6, 2026-12-27, 363 to 386: "something ground its teeth close at my right all the time"): whoever is over him is not at his shoulder.
@@ -51,14 +49,14 @@ describe('from below (09: "hooves and claws overhead", "a rumble through the ste
       return out
     }
     expect(heard().has('animal.prowl')).toBe(true)
-    const under = heard({ inRoom: true, hatches: [] })
+    const under = heard({ inRoom: true })
     expect(under.has('animal.prowl')).toBe(false)
     expect(under.has('animal.overhead')).toBe(true)
   })
 
   it('hears an animal walking overhead a step at a time, as that animal, and nothing of one standing still', () => {
     const engine = engineAt()
-    const below = { inRoom: true, hatches: [] }
+    const below = { inRoom: true }
     const steps = (from: number, move: boolean): string[] => {
       const out: string[] = []
       for (let i = 0; i < 60; i++) {
@@ -71,15 +69,5 @@ describe('from below (09: "hooves and claws overhead", "a rumble through the ste
     expect(walking.length).toBeGreaterThanOrEqual(2)
     expect(new Set(walking)).toEqual(new Set(['actor:5']))
     expect(steps(10, false)).toEqual([])
-  })
-
-  it('hears an animal standing over the hatch you are at through the steel, and nothing when none waits', () => {
-    const engine = engineAt()
-    const below = { inRoom: false, hatches: [hatch] }
-    expect(engine.update(night([raptor(30, 0)], below), ear, 0).filter((h) => h.key.startsWith('hatch.rumble'))).toEqual([])
-    const there = engine.update(night([raptor(1.5, 1)], below), ear, 1).filter((h) => h.key === 'hatch.rumble')
-    expect(there.map((h) => h.who)).toEqual(['actor:5'])
-    expect(engine.update(night([raptor(1.5, 1)], below), ear, 2).filter((h) => h.key.startsWith('hatch.rumble'))).toEqual([])
-    expect(engine.update(night([raptor(30, 0)], below), ear, 3).map((h) => h.key)).toContain('hatch.rumble:stop')
   })
 })
