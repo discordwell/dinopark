@@ -18,7 +18,7 @@ const found = referencePark('compact'), laid = withOneNight(atTheDoor(nightOf(fo
 const z = level.rooms!.findIndex((r) => r.hall === 'hatchery'), room = level.rooms![z]!, place = hallPoint(room, TUBS.young.hides)
 /** Clear floor so far from it, whichever way there is some. */
 const off = (metres: number): Vec2 => { for (let k = 0; k < 24; k++) { const a = (k * Math.PI) / 12, p = add(place, { x: Math.sin(a) * metres, z: Math.cos(a) * metres }); if (clearBelow(room, p) && clearBelow(room, add(place, scale(sub(p, place), 0.6)))) return p } throw new Error('no floor by it') }
-const at = (p: Vec2): BreachAct => { const b = laid.breach; return { ...laid, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at: p, yaw: Math.atan2(-(place.x - p.x), -(place.z - p.z)), underground: room.hatches[0]!.pen, inside: null, stance: 'walk' } } as BreachState } }
+const at = (p: Vec2): BreachAct => { const b = laid.breach; return { ...laid, breach: { ...b, opening: null, phase: 'crossing', armed: true, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })), player: { ...b.player, at: p, yaw: Math.atan2(-(place.x - p.x), -(place.z - p.z)), underground: room.ways[0]!.id, inside: null, stance: 'walk' } } as BreachState } }
 function goes(from: BreachAct, seconds: number, input: Partial<FirstPersonInput> = {}): { readonly act: BreachAct; readonly cries: number; readonly sleeps: boolean } {
   let act = from, cries = 0, sleeps = false
   for (let t = 0; t < seconds * TICK_HZ; t++) {

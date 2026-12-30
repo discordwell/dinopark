@@ -20,7 +20,7 @@ for (const player of flag('players', 'squares,breeder,sensible').split(',') as I
       if (kind !== 'stables' && kind !== 'hatchery') continue
       const cut = cutArea(isle, a.id), large = a.site.pens.filter((p) => SPECIES[p.species].breach.role.kind === 'large').length
       if (!cut) continue
-      const { level } = withOneNight(atTheDoor(cut.act)), stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)
+      const { level } = withOneNight(atTheDoor(cut.act)), stall = level.rooms![0]!.pens.find((x) => x.stall !== undefined)
       const says = stall === undefined ? 'no stall' : stall.hold !== 'kept' ? stall.hold : stall.whose?.out === true ? 'straw: it is out' : large === 0 ? 'straw: he has none here' : `straw, with ${large} here`
       const of = sums.get(kind) ?? new Map<string, number>()
       of.set(says, (of.get(says) ?? 0) + 1)

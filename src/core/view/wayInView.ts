@@ -1,7 +1,7 @@
 /** R402: an area's own way down to its keepers' hall (data/waysIn.ts, breach/wayIn.ts) as it is seen and heard: the way itself, who sleeps along it, who walks on its boards; and from its gate on, its board and its sound. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { RoomHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
+import type { HallWay, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { gustAt } from '../breach/wayIn.ts'
 import { nestAt, onTheWay, openSide, ownWay, sleeperAt, wayBays, wayMouth, waySpots } from '../breach/wayPlaces.ts'
@@ -28,7 +28,7 @@ const variantOf = (way: WayIn, piece: number): number => 10 * WAY_IDS.indexOf(wa
 const ago = (b: Pick<BreachState, 'tick'>, t: number | null | undefined): number => (t == null ? Infinity : (b.tick - t) / TICK_HZ)
 
 /** The way itself, that stands still: its bays from the hall's door outward, the square where it turns, its outer end; along the nets, what lies past them. */
-export function wayPieces(h: RoomHatch, key: string): EntityView[] {
+export function wayPieces(h: HallWay, key: string): EntityView[] {
   const way = h.own!, out: EntityView[] = [], legs = tunnelLegs(h), dirs = legs.map(([a, b]) => { const d = Math.max(1e-6, distance(a, b)); return { x: (b.x - a.x) / d, z: (b.z - a.z) / d } })
   /** Laid along its leg, its open side to the outside of the turn. */
   const facingOn = (leg: number): number => { const f = spanAlong(dirs[leg]!), z = zOf(f), o = openSide(h, leg); return way === 'nets' && z.x * o.x + z.z * o.z < 0 ? f + Math.PI : f }
@@ -46,12 +46,12 @@ export function wayPieces(h: RoomHatch, key: string): EntityView[] {
   return out
 }
 /** Its outer end with the well over it, up to the ground at `top`. */
-export function footOf(h: RoomHatch, key: string, top = 0): EntityView {
+export function footOf(h: HallWay, key: string, top = 0): EntityView {
   const [a, b] = tunnelLegs(h).at(-1)!
   return entity(`${key}:foot`, 'keeper.way.bay', v3(h.at.x, top + FLOOR_Y, h.at.z), { facing: exact.atan2(a.x - b.x, a.z - b.z), variant: variantOf(h.own!, PIECE.foot), clip: 'idle', clipTime: 0 })
 }
 /** Its mouth in the place of a hatch, and what hangs at its hall's end in the place of a door. */
-export const mouthVariant = (h: RoomHatch): number => variantOf(h.own!, 0)
+export const mouthVariant = (h: HallWay): number => variantOf(h.own!, 0)
 
 /** Far off over the gorge the sky lights up by itself now and then, and says nothing: 0 to 1. */
 export function flashAt(seed: number, tick: number): number {
@@ -78,14 +78,14 @@ export function wayLit(level: Pick<BreachLevel, 'seed'>, b: Pick<BreachState, 'r
 export function pastTheNet(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'player' | 'rooms'>, key: string, all: readonly EntityView[]): readonly EntityView[] {
   const here = onTheWay(level, b.player)
   if (here?.way !== 'nets') return all
-  const own = `${key}:tunnel:${here.hatch}:`, door = `${key}:door:${here.hatch}`, hall = here.metres < NEAR_HALL || (b.rooms?.doors?.[here.hatch] ?? 0) > 0
+  const own = `${key}:tunnel:${here.n}:`, door = `${key}:door:${here.n}`, hall = here.metres < NEAR_HALL || (b.rooms?.doors?.[here.n] ?? 0) > 0
   return all.filter((e) => e.key.startsWith(own) || e.key === door || e.asset.startsWith('keeper.way.') || (hall && !e.key.startsWith(`${key}:tunnel:`)))
 }
 const NEAR_HALL = 5
 
 /** Which heap lies in the nest: the young of the large kind there is most of in the hall's pens. */
 function heapKind(level: Pick<BreachLevel, 'animals'>, room: ZoneRoom): number {
-  const kinds: readonly Grown[] = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'], count = kinds.map((k) => room.hatches.filter((h) => { const s = level.animals.find((a) => a.pen === h.pen)?.species; return s !== undefined && YOUNG_OF[s] === k }).length)
+  const kinds: readonly Grown[] = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'], count = kinds.map((k) => room.pens.filter((h) => { const s = level.animals.find((a) => a.pen === h.pen)?.species; return s !== undefined && YOUNG_OF[s] === k }).length)
   return Math.max(0, count.indexOf(Math.max(...count)))
 }
 const YOUNG_SCALE = [0.24, 0.23, 0.11, 0.33] as const, KINDS = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'] as const
@@ -94,7 +94,7 @@ const BOARDS = 2.4, HEAD = { back: { velociraptor: 1.6, dilophosaurus: 3 }, tilt
 
 /** What lives in it, or is after him out of it, while he is below. */
 export function wayThings(level: BreachLevel, b: BreachState, room: ZoneRoom, key: string): EntityView[] {
-  const own = room.hatches.find((h) => h.own !== undefined), n = b.rooms?.way
+  const own = room.ways.find((h) => h.own !== undefined), n = b.rooms?.way
   if (own === undefined) return []
   const seconds = b.tick / TICK_HZ, spots = waySpots(own), out: EntityView[] = [], way = own.own!, legOf = (m: number): number => (own.bend === undefined || m < distance(own.mouth, own.bend) ? 0 : 1)
   if (way !== 'feed') spots.forEach((m, i) => {
@@ -132,7 +132,7 @@ export function wayThings(level: BreachLevel, b: BreachState, room: ZoneRoom, ke
 /** 514 (far-10: "they hold quite still for seconds, a bit like toys"): how far one is from sleep, and the tick with it, so that what is awake lives (assets/keeper.way.sleeper.ts reads both out of one number). */
 const HELD = 2
 /** How far along it `p` is, by the nearest of its legs. */
-function alongOf(h: RoomHatch, p: Vec2): number {
+function alongOf(h: HallWay, p: Vec2): number {
   let best = { off: Infinity, metres: 0 }, before = 0
   for (const [a, b] of tunnelLegs(h)) { const long = Math.max(1e-6, distance(a, b)), t = Math.max(0, Math.min(long, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / long)), off = distance(p, { x: a.x + ((b.x - a.x) * t) / long, z: a.z + ((b.z - a.z) * t) / long }); if (off < best.off) best = { off, metres: before + t }; before += long }
   return best.metres
@@ -187,8 +187,9 @@ const CARRIES = { to: 520, every: 9, sound: { feed: 'way.hoist', nest: 'way.broo
 /** 647: where the hoist over the feed's way hangs (HOIST), its foot on the barn's floor, and the way its front looks: up the aisle. Null: the way is another, or it opens in no barn. */
 export function hoistAt(level: BreachLevel): { readonly at: Vec3; readonly facing: number } | null {
   const own = ownWay(level)
-  if (own === null || own.way !== 'feed' || own.h.stall === undefined) return null
-  const { at, inside } = own.h.gate, far = Math.max(1e-6, distance(at, inside)), into = { x: (inside.x - at.x) / far, z: (inside.z - at.z) / far }
+  const stall = level.rooms?.flatMap((r) => r.pens).find((h) => h.stall !== undefined)
+  if (own === null || own.way !== 'feed' || stall === undefined) return null
+  const { at, inside } = stall.gate, far = Math.max(1e-6, distance(at, inside)), into = { x: (inside.x - at.x) / far, z: (inside.z - at.z) / far }
   const p = { x: at.x + into.x * HOIST.inward, z: at.z + into.z * HOIST.inward }
   return { at: v3(p.x, groundAt(level, p), p.z), facing: exact.atan2(-into.x, -into.z) }
 }
@@ -213,4 +214,4 @@ export const waySigns = (level: BreachLevel, near: (p: Vec2) => boolean): Entity
   return own === null ? [] : signs!.filter((s) => near(s.at)).map((s, i) => entity(`way:sign:${i}`, 'keeper.way.sign', v3(s.at.x, groundAt(level, s.at), s.at.z), { facing: s.facing, scale: WAY_SIGN.scale, variant: variantOf(own.way, 0) }))
 }
 /** Bays a way has; for the tools. */
-export const wayLong = (h: RoomHatch): number => tunnelMetres(h) / WAY_LAID.bay
+export const wayLong = (h: HallWay): number => tunnelMetres(h) / WAY_LAID.bay

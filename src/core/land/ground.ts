@@ -3,6 +3,7 @@
  * One answer for the rules (where feet stand, what an edge stops, what hides what) and for the picture (the mesh is cut from
  * the same grids, src/game/scene/land.ts). Built once a LandLevel.
  */
+import { boxOfPiece, coverOver, floorOfPiece, tunnelAt } from './place/below.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { LandCrossing, LandLevel, LandPit, LandPoint, LandSide, LandStand, LandWay } from '../../contract/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -149,7 +150,7 @@ export function groundOf(land: LandLevel): Ground {
   let g = memo.get(land)
   if (g === undefined) {
     const same = shaped.get(land.ways)
-    g = same !== undefined && same.land.pits === land.pits && same.land.mounds === land.mounds && same.land.ramps === land.ramps && same.land.clearings === land.clearings && same.land.crossings === land.crossings ? { ...same, land } : build(land)
+    g = same !== undefined && same.land.pits === land.pits && same.land.mounds === land.mounds && same.land.ramps === land.ramps && same.land.clearings === land.clearings && same.land.below === land.below && same.land.crossings === land.crossings ? { ...same, land } : build(land)
     shaped.set(land.ways, g)
     memo.set(land, g)
   }
@@ -429,7 +430,17 @@ function build(land: LandLevel): Ground {
     })
   }
 
-  const edges = edgesOf(land, cols, rows, top, floor, out)
+  // Over a tunnel that lies wholly under it the ground is never lower than its cover, whatever dips there: a stream's bank, the ground of a pen. Where one comes up, to a door or by a yard's ramp, it is left as it is.
+  for (const t of land.below?.tunnels ?? []) over(boxOfPiece(t), 1, (k, x, z) => {
+    const cut = out[k]! < 0, its = cut ? land.pits[pit[k]!] : undefined, level = !cut ? 0 : its?.pen === undefined ? -Infinity : its.y, least = floorOfPiece(t, x, z) + LAND.tunnel.high + coverOver(t.over), at = cut ? floor : top
+    if (least <= level + 0.01 && at[k]! < least) at[k] = least
+  })
+
+  const edges = edgesOf(land, cols, rows, top, floor, out).map((e) => {
+    // Where a yard's ramp goes on in its tunnel the end of the cut stands over the arch alone.
+    const mouth = land.below?.mouths.find((m) => { const mid = { x: (e.a.x + e.b.x) / 2 - m.at.x, z: (e.a.z + e.b.z) / 2 - m.at.z }; return Math.abs(mid.x * m.out.x + mid.z * m.out.z) < 0.8 && Math.abs(mid.x * m.out.z) + Math.abs(mid.z * m.out.x) < m.half - 0.2 })
+    return mouth === undefined ? e : { ...e, low: max(e.low, mouth.y + LAND.tunnel.high) }
+  })
   const shape = { land, cols, rows, top, floor, out }
   // What is no higher than your waist is drawn as a wall and got up on (HEIGHTS.clamber).
   const walls = edges.flatMap((e, k): Collider[] => e.high - e.low <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }])
@@ -437,7 +448,11 @@ function build(land: LandLevel): Ground {
     const at = bollardOn(land, e, () => intoTheCut(shape, e))
     return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + LAND.brink.kerb + LAND.brink.high } }]
   })
-  return { ...shape, edges, stops: [...walls, ...posts, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...underDeck(shape, c)]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
+  const below = (land.below?.walls ?? []).map((w, k): Collider => ({ id: `below:${k}`, shape: { kind: 'wall', a: w.a, b: w.b, thickness: 0.1 }, blocksMove: true, blocksSight: true, band: { from: w.from - 0.5, to: w.to } }))
+  // A round door's leaf, and the bars the alarm let down in an arch: one goes through either by the hand's own move (breach/rooms.ts).
+  const shutAt = (id: string, at: Vec2, out: Vec2, half: number, y: number, sight: boolean): Collider => ({ id, shape: { kind: 'wall', a: { x: at.x - out.z * half, z: at.z + out.x * half }, b: { x: at.x + out.z * half, z: at.z - out.x * half }, thickness: 0.12 }, blocksMove: true, blocksSight: sight, band: { from: y - 0.5, to: y + LAND.tunnel.high } })
+  below.push(...(land.below?.doors ?? []).flatMap((d) => (d.open === true ? [] : [shutAt(`below:door:${d.pen}`, d.at, d.out, d.half, d.y, true)])), ...(land.below?.mouths ?? []).map((m) => shutAt(`below:bars:${m.cell}`, m.at, m.out, m.half, m.y, false)))
+  return { ...shape, edges, stops: [...walls, ...posts, ...below, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...underDeck(shape, c)]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
 }
 
 const inAPit = (land: LandLevel, p: Vec2): boolean => land.pits.some((q) => q.y !== 0 && outOfBox(q.box, q.round, p.x, p.z) < 0)
@@ -775,7 +790,7 @@ export function crossingAt(g: Ground, p: Vec2, y: number): LandCrossing | null {
 
 /** Where feet at `p` stand, for one whose feet were at height `y` a step ago. */
 export function footingAt(g: Ground, p: Vec2, y: number): number {
-  return crossingAt(g, p, y)?.upper ?? surfaceAt(g, p.x, p.z)
+  return crossingAt(g, p, y)?.upper ?? tunnelAt(g.land.below, p.x, p.z, y)?.floor ?? surfaceAt(g, p.x, p.z)
 }
 
 /** The feet of something put down at `p` with nothing known of where it came from. */

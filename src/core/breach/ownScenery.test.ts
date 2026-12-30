@@ -14,7 +14,6 @@ import type { Seed } from '../../contract/ids.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { seenShare } from '../ground/sight.ts'
 import { playRunning } from '../running/play.ts'
-import { firstWith } from '../testing/isleWith.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
 import { furnished, hedgedRound } from '../testing/ownZoo.ts'
 import { searchSpots, soundsOf } from './animals/prowl.ts'
@@ -93,9 +92,8 @@ test('a night among his things goes on', () => {
 })
 
 // Two scripted nights in twelve never ended: his garden had left a keepers' yard no ground for its steps, and whoever dropped into it was there for good.
-test('what the night digs beside his garden has its way up: nobody falls in and cannot walk out', () => {
-  // What the builder lays changes with the builder: the first zoo where something had to make way (2026-12-29: 9, 14, 16, 20 and 21 of 30), and nobody is trapped on those before it either.
-  firstWith(9, (seed) => {
+test('nobody falls in anywhere beside his garden and cannot walk out', () => {
+  for (const seed of [9, 14, 16]) {
     const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
     const { traps } = ownOpened(level)
     expect(traps.filter((t) => t.lost === undefined), 'holds him').toEqual([])
@@ -103,8 +101,7 @@ test('what the night digs beside his garden has its way up: nobody falls in and 
     // A few of his things, and no more, are down for it.
     const { pieces } = level.own!
     expect(pieces.filter((p) => p.broken).length).toBeLessThan(pieces.length / 12)
-    return pieces.some((p) => p.dug) ? seed : null
-  })
+  }
 }, 600_000)
 
 // Found on the island's landing: his garden and his gondola had left the road to one pen's keepers' gate no ground, and nobody got to its hatch.

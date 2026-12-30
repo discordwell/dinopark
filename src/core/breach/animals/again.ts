@@ -25,6 +25,7 @@ import { comesByHere } from './learned.ts'
 import { isLone } from './lonely.ts'
 import { nearestAlong, prowlStart, roundOf, startAlong } from './prowlRounds.ts'
 import { laidWith, spawnActors } from './spawn.ts'
+import { underGround } from '../aloft.ts'
 
 const A = AGAIN
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
@@ -38,7 +39,7 @@ export const comesInAt = (level: BreachLevel): Vec2 => level.road?.ends[0]!.at ?
 export function sameOnes(level: BreachLevel, b: BreachState): SameOnes {
   const h = b.hands, hands = h !== undefined && (h.open > 0.2 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined)
   return {
-    hands: hands || (b.useHeld && usableOf(level, b)?.kind === 'wheel'), lamp: lampBurns(b) && b.player.underground === null,
+    hands: hands || (b.useHeld && usableOf(level, b)?.kind === 'arch'), lamp: lampBurns(b) && !underGround(level, b.player),
     seekers: new Set(A.twos.on ? twosOf(widowed(level, b)).flatMap(({ p, q }) => [p.m.pack, q.m.pack]) : []),
     few: level.prowl?.open !== undefined && b.actors.filter((a) => laidWith(a) !== null && a.mode !== 'dead').length < 4,
   }
@@ -62,7 +63,7 @@ export function stepAgain(level: BreachLevel, given: BreachState): BreachState {
 function near(level: BreachLevel, b: BreachState, p: Spot, metres: number): boolean {
   const you = b.player, d = distance(p, you.at)
   // Below the ground he hears what treads over him, and sees nothing. A hut has a door and a window.
-  if (you.underground !== null) return d <= A.below
+  if (underGround(level, you)) return d <= A.below
   return d <= metres || (d <= A.sees && clear(level, yourEye(level, you), p))
 }
 

@@ -196,7 +196,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   if (shellsOn(b, n)) {
     set(s.id, { ...n, shells: true })
     events.push({ kind: 'roundsTaken', what: 'rounds', rounds: J.shells.rounds, at: onJeep(n, J.shells) })
-    return fillsWith({ ...b, hands: { ...b.hands!, loose: b.hands!.loose + J.shells.rounds, took: { tick: b.tick, what: 'rounds', rounds: J.shells.rounds } } }, 'rounds')
+    return fillsWith(level, { ...b, hands: { ...b.hands!, loose: b.hands!.loose + J.shells.rounds, took: { tick: b.tick, what: 'rounds', rounds: J.shells.rounds } } }, 'rounds')
   }
   if (n.took !== true && b.hands !== undefined && b.hands.roll !== true && (b.hands.took === undefined || seconds(b, b.hands.took.tick) > tookFor(b.hands.took.what))) {
     const at = onJeep(n, J.roll)

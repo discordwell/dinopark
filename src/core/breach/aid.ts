@@ -15,6 +15,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { packOf } from './power.ts'
 import { usableOf } from './usable.ts'
+import { underGround } from './aloft.ts'
 
 /** The night's huts with their dressings laid: about `AID.share` of them, far apart, those without rounds first and one that has both. */
 export function withAid(level: BreachLevel): BreachLevel {
@@ -53,9 +54,9 @@ export function takeAid(level: BreachLevel, b: BreachState, events: GameEvent[])
 export const binds = (b: BreachState): BreachState => (b.hurt === undefined || b.hands === undefined || b.hands.binding !== undefined ? b : { ...b, hands: { ...b.hands, binding: 0 } })
 
 /** Whether he knows of something after him now: one that hunts him, one on its feet near enough to be heard, the big one come for him. */
-export function knowsOfOne(b: BreachState): boolean {
+export function knowsOfOne(level: BreachLevel, b: BreachState): boolean {
   if (bigOneNear(b)) return true
-  const near = b.player.underground === null && b.player.inside === null
+  const near = !underGround(level, b.player) && b.player.inside === null
   return b.actors.some((a) => {
     if (a.mode === 'dead' || a.mode === 'stunned') return false
     if (b.prowl?.find((m) => m.pack === a.pack)?.knows === 'coming') return distance(a.at, b.player.at) < 45
@@ -65,8 +66,8 @@ export function knowsOfOne(b: BreachState): boolean {
 }
 
 /** R377: whether his heart is up for something by him: what he knows of, and one that has just asked after him or looks for him, stand it as still as it may. One that lies silent for him is not told of: his heart would give it away. */
-export const heartUp = (b: BreachState): boolean =>
-  knowsOfOne(b) || (b.player.underground === null && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, b.player.at) <= BINDING.own.hearsMetres && ['curious', 'searching', 'atGlass'].includes(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '')))
+export const heartUp = (level: BreachLevel, b: BreachState): boolean =>
+  knowsOfOne(level, b) || (!underGround(level, b.player) && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, b.player.at) <= BINDING.own.hearsMetres && ['curious', 'searching', 'atGlass'].includes(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '')))
 
 const OWN = Math.round(BINDING.own.seconds * TICK_HZ), OWN_TIGHT = Math.round(BINDING.tightAt * OWN), FEELS = Math.round(0.35 * TICK_HZ)
 /** 624: so far round, ticks, nothing but its last pull is left. */

@@ -44,6 +44,7 @@ import { ridesTrolley } from '../../src/core/scripted/ridesTrolley.ts'
 import { mindsTheWay } from '../../src/core/scripted/mindsTheWay.ts'
 import { inTheLift } from '../../src/core/breach/underChair.ts'
 import { onTheWay } from '../../src/core/breach/wayPlaces.ts'
+import { inATunnel } from '../../src/core/breach/aloft.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { STAND, hunters, inSight, shoots, standAt } from './stand.ts'
@@ -51,6 +52,9 @@ import { STAND, hunters, inSight, shoots, standAt } from './stand.ts'
 /** One who looks after himself goes some way for a first-aid box he knows of; those who run or shoot their way through take what they come by. */
 const IN = process.argv.find((a) => a.startsWith('--in='))?.slice(5) as BotMind['waysIn'], MIND: BotMind = { ...FRESH_MIND, ...(IN === undefined ? {} : { waysIn: IN }) }
 const CAREFUL: DriverMind = { ...FRESH_DRIVER, sneak: { ...FRESH_DRIVER.sneak, bot: { ...MIND, cares: 45 } } }
+
+/** `--arch=open`: the bars of his yards' arches stand up from the first (R465), for the comparison. */
+const ARCH = process.argv.find((a) => a.startsWith('--arch='))?.slice(7)
 
 /** `never` is sneak with no finger on the trigger: sneak itself fires at what is on him, a few times a night. */
 type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns' | 'never' | 'sky' | 'skies'
@@ -67,7 +71,7 @@ const has = (b: BreachState): number => { const g = gunRounds(b); return g.revol
 const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
 
 /** On his feet below ground, at nothing. */
-const below = (b: BreachState): boolean => b.player.underground !== null && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.leaving === undefined
+const below = (b: BreachState): boolean => b.player.underground !== null && b.rooms?.move === undefined && b.leaving === undefined
 
 /** Whether a step on he would have to go down to fit, or stands under something now. */
 function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolean {
@@ -150,7 +154,7 @@ export function player(way: Way, rides = false): (act: BreachAct, still?: number
     if (still > 160 * TICK_HZ && tick > other && b.rooms !== undefined && b.player.underground === null) {
       other = tick + 120 * TICK_HZ
       const in_ = bot.rooms ?? drive.sneak.bot.rooms
-      if (in_ !== undefined && in_.hatch >= 0) { shuns = { zone: in_.zone, hatch: -1, shunned: [...(shuns?.shunned ?? []), { hatch: in_.hatch, until: tick + 900 * TICK_HZ }] }; bot = afresh(MIND); drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } } }
+      if (in_ !== undefined && in_.by >= 0) { shuns = { zone: in_.zone, by: -1, shunned: [...(shuns?.shunned ?? []), { by: in_.by, until: tick + 900 * TICK_HZ }] }; bot = afresh(MIND); drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } } }
     }
     if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } }; stand = null; over = tick }
     if (tick < bold) return aims(act, 8) ?? upright(act)
@@ -183,7 +187,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   let plays = player(way, trolley), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
   const by: Record<string, number> = {}, whose = (e: { by?: unknown }): string => { const a = typeof e.by === 'number' ? act.breach.actors[e.by] : undefined, k = e.by === 'headline' ? 'the big one' : a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : a.kind; by[k] = (by[k] ?? 0) + 1; return k }
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
-  const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
+  const n = { /** Through a keepers' gate or the small door of a pen, in or out; ticks in his keepers' tunnels. */ pens: 0, tunnel: 0, fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
   let atJeep: number | undefined
@@ -223,7 +227,8 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
       if (e.kind === 'way') { const k = (e as unknown as { way: string; what: string }), at = `${k.way} ${k.what}`; own[at] = (own[at] ?? 0) + 1 }
       // By the high land's cable: the brake let go, what came under him and did, and the way in as with the others'.
       if (e.kind === 'cable' && inTheLift(act.level, act.breach) !== null) { const { what } = e as unknown as { what: string }; if (what !== 'tooth') { own[`cable ${what}`] = (own[`cable ${what}`] ?? 0) + 1; if (what === 'lands') own['in by cable'] = (own['in by cable'] ?? 0) + 1 } }
-      if (e.kind === 'hatchDown' && onTheWay(act.level, next.state.act === 'breach' ? next.state.breach.player : act.breach.player) !== null) { const at = `in by ${onTheWay(act.level, (next.state as BreachAct).breach.player)!.way}`; own[at] = (own[at] ?? 0) + 1 }
+      if (e.kind === 'keeperGate' && (e as unknown as { below?: true }).below !== true) n.pens++
+      if (e.kind === 'wentDown' && onTheWay(act.level, next.state.act === 'breach' ? next.state.breach.player : act.breach.player) !== null) { const at = `in by ${onTheWay(act.level, (next.state as BreachAct).breach.player)!.way}`; own[at] = (own[at] ?? 0) + 1 }
       if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
       if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt by ${whose(e)} at ${where(act)}: ${how(e)}`) }
@@ -245,6 +250,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (n.fell3 === 0 && (next.state.breach.hands?.fell ?? 0) >= 3) n.fell3 = Math.round(ticks / TICK_HZ / 6) / 10
     if (from !== undefined && again) { done(); return row('again') }
     act = next.state
+    if (ARCH === 'open' && act.breach.rooms !== undefined && act.breach.rooms.arches === undefined && act.level.land?.below !== undefined) act = { ...act, breach: { ...act.breach, rooms: { ...act.breach.rooms, arches: act.level.land.below.mouths.map(() => 1) } } }
     if (lamp !== undefined && (lamp === 'on' || act.journey!.seen.length > 2 || (act.journey!.seen.length === 2 && act.level.relays.every((x) => act.breach.relaysOn[x.id] === true))) && act.breach.hands !== undefined && act.breach.hands.lamp?.on !== true) act = { ...act, breach: { ...act.breach, hands: { ...act.breach.hands, lamp: { on: true, at: act.breach.tick, told: true } } } }
     watch?.(act, next.events, ticks)
     const b = act.breach, gained = has(b) - before + shots
@@ -257,6 +263,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (b.jeeps?.[0] !== undefined && (b.player.jeep !== undefined) !== (atJeep !== undefined)) { say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s ${b.player.jeep !== undefined ? 'gets in' : `down after ${Math.round((ticks - atJeep!) / TICK_HZ)} s`}${b.hurt === undefined ? '' : ', hurt'}${b.hands?.roll === true ? ', a roll' : ''}, ${b.jeeps[0].bitten ?? 0} bites at the window`); atJeep = b.player.jeep !== undefined ? ticks : undefined }
     if (b.armed) { n.armed++; if (has(b) === 0) n.dry++ }
     if (b.player.underground !== null) n.below++
+    else if (inATunnel(act.level, b.player)) n.tunnel++
     else if (b.player.jeep !== undefined) n.jeep++
     if (hunters(b).some((a) => distance(a.at, b.player.at) < 20)) n.near++
     if (b.prowl?.some((m) => (m as { does?: string }).does === 'hunts' || (m as { hunt?: unknown }).hunt !== undefined)) n.chased++
@@ -281,6 +288,6 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
 if (process.argv[1]?.endsWith('play/ways.ts')) {
   const flag = (name: string): string | undefined => process.argv.find((x) => x.startsWith(`--${name}=`))?.slice(name.length + 3)
   const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--')), r = playNight(Number(seed), Number(days), way as Way, Number(minutes), process.argv.includes('--trace') ? (text) => console.error(text) : undefined, flag('states'), flag('roads'), flag('from'), undefined, flag('lamp')) as Record<string, unknown>
-  for (const k of ['bled', 'dry', 'armed', 'below', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
+  for (const k of ['bled', 'dry', 'armed', 'below', 'tunnel', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
   console.log(JSON.stringify(r))
 }

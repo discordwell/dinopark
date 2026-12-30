@@ -83,7 +83,7 @@ describe('R215: the quiet sends a pair', () => {
   })
 
   it("never sends a held pen's pair (lane/room), and sends the next nearest in its place", () => {
-    const rooms = [{ hatches: [{ holder: { pack: packId(0), ring: [], roundSeconds: 1 } }] }] as unknown as NonNullable<BreachLevel['rooms']>
+    const rooms = [{ ways: [], pens: [{ holder: { pack: packId(0), ring: [], roundSeconds: 1 } }] }] as unknown as NonNullable<BreachLevel['rooms']>
     const sent = stepQuiet({ ...MAP, rooms }, quietFor(MAP, AFTER, actors)).actors.filter((a) => a.mode === 'search').map((a) => a.pack)
     expect(sent).toEqual([packId(1), packId(1)])
   })

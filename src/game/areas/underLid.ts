@@ -7,10 +7,11 @@ import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { lidOver } from '../../assets/looks/brochure/ways/underLid.ts'
 import { SEAT } from '../../core/areas/frontSeat.ts'
 import type { PenWays } from '../../core/areas/hatches.ts'
-import { HATCH_PEEK } from '../../core/data/room.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import type { PerspectiveCamera } from 'three'
 import { eased, type Perch } from './perch.ts'
+
+const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 
 export interface UnderLid extends Perch {
   readonly pen: number

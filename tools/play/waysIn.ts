@@ -11,7 +11,7 @@ import { deserialize, serialize } from 'node:v8'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { onFoot } from '../../src/core/breach/roomPlace.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { openNear, PERSON, wayBetween } from '../../src/core/ground/ways.ts'
@@ -42,9 +42,9 @@ for (const [n, seed] of seeds.entries()) {
     const { level } = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } })
     const gate = level.way!.town.at, from = openNear(level, 'person', { ...gate, y: groundAt(level, gate) }, 14)
     for (const room of level.rooms ?? []) {
-      const rows = room.hatches.map((h) => {
-        const to = h.fence === 'whole' ? h.gate.outside : h.at, goal = from === null ? null : openNear(level, 'person', { ...to, y: groundAt(level, to) }, 6), way = from === null || goal === null ? null : wayBetween(level, PERSON, from, goal, 600_000)
-        return { pen: h.pen as number, in: h.stall === undefined ? 'pen' : 'heart', hold: h.hold, straight: Math.round(distance(gate, h.at)), walk: way?.there === true ? Math.round(way.metres) : null, tunnel: Math.round(tunnelLegs(h).reduce((s, [a, b]) => s + distance(a, b), 0)), fromHall: Math.round(distance(h.at, room.room.at)) }
+      const rows = room.pens.map((h) => {
+        const to = h.fence === 'whole' ? onFoot(h).outside : h.gate.inside, goal = from === null ? null : openNear(level, 'person', { ...to, y: groundAt(level, to) }, 6), way = from === null || goal === null ? null : wayBetween(level, PERSON, from, goal, 600_000)
+        return { pen: h.pen as number, in: h.stall === undefined ? 'pen' : 'heart', hold: h.hold, straight: Math.round(distance(gate, h.gate.inside)), walk: way?.there === true ? Math.round(way.metres) : null, round: h.comesUp === true, fromHall: Math.round(distance(h.gate.inside, room.room.at)) }
       }).sort((a, b) => (a.walk ?? 9999) - (b.walk ?? 9999))
       const heart = rows.findIndex((r) => r.in === 'heart')
       console.log(JSON.stringify({ seed, area, nth: k, pens: rows.length, hall: Math.round(distance(gate, room.room.at)), nearest: rows[0], heart: heart < 0 ? null : { place: heart + 1, ...rows[heart] }, ...(args.includes('--rows') ? { rows } : {}) }))

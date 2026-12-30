@@ -1,4 +1,5 @@
 /** R377: what is met where his ways are emptiest (data/passing.ts): dealt out over the legs of the night, laid with the ground, and how he comes to one. */
+import { onFoot } from '../breach/roomPlace.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { Journey, PassingPlace } from '../../contract/journey.ts'
@@ -19,6 +20,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { metresOf, pointAlong } from './roadLine.ts'
 import { walked } from './tide.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** Which a leg has: all the kinds in an order of the island's own, so many an area and so many a road. */
 export function passingOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'seen' | 'leg'>): readonly PassingKind[] {
@@ -32,7 +34,7 @@ export function passingOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'seen' | 'l
 export function withPassing(level: BreachLevel, kinds: readonly PassingKind[]): BreachLevel {
   if (kinds.length === 0 || level.way === undefined) return level
   const P = PASSING, { road } = level, gate = level.way.town.at, rng = createRng(level.seed).fork('passing')
-  const lines = road !== undefined ? road.lines : (level.rooms ?? []).flatMap((r) => r.hatches.map((h) => walked(level, h.gate.outside, gate)))
+  const lines = road !== undefined ? road.lines : (level.rooms ?? []).flatMap((r) => r.pens.map((h) => walked(level, onFoot(h).outside, gate)))
   const known: Vec2[] = [gate, ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)), ...(level.finds ?? []).map((f) => f.at), ...(road?.ends ?? []).map((e) => e.at)], places: PassingPlace[] = []
   for (const line of lines) for (let s = P.every / 2; s < metresOf(line); s += P.every / 3) {
     const { at, along: on } = pointAlong(line, s)
@@ -50,7 +52,7 @@ export function stepPassing(level: BreachLevel, b: BreachState, events: readonly
   const { passing } = level, { player } = b, P = PASSING
   if (passing === undefined || b.opening !== null) return b
   const was = b.passed ?? { quiet: b.tick, met: [] }
-  if (player.underground !== null || player.inside !== null || player.jeep !== undefined || player.up !== undefined || b.tide !== undefined || !nothingAfterHim(b) || livingHeard(b, events)) return { ...b, passed: { ...was, quiet: b.tick } }
+  if (underGround(level, player) || player.inside !== null || player.jeep !== undefined || player.up !== undefined || b.tide !== undefined || !nothingAfterHim(b) || livingHeard(b, events)) return { ...b, passed: { ...was, quiet: b.tick } }
   if (was.met.length >= passing.kinds.length || (b.tick as number) % 5 !== 0 || b.tick - was.quiet < P.quiet * TICK_HZ || nothingAtAll(level, b)) return b.passed === undefined ? { ...b, passed: was } : b
   const place = passing.places.findIndex((x) => distance(x.at, player.at) <= P.near)
   if (place < 0 || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < P.clear)) return b

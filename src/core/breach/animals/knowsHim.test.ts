@@ -81,7 +81,7 @@ describe('a pair that finds one who has never fired', () => {
   it('knows no one who has hurt one within its hearing, or whose shot went close by its head; a bang that hits nobody has it begin its count again', () => {
     expect(knowsHim({ his: { times: 9, hurt: true } })).toBe(false)
     const { breach: b } = before(OFTEN), m = b.prowl!.find((x) => x.pack === pack)!, two = b.actors.filter((a) => a.pack === pack), at = two[0]!.at
-    const shot = (metres: number, hits: boolean, you: Partial<BreachState['player']>) => kept(m, m, two, { ...b.player, ...you }, { kind: 'shot', at: b.player.at, metres }, b.tick, hits).his, past = { yaw: yawOf(b.player.at, at), pitch: 0 }, sky = { ...past, pitch: 1.2 }, away = { yaw: past.yaw + Math.PI, pitch: 0 }
+    const shot = (metres: number, hits: boolean, you: Partial<BreachState['player']>) => kept(level, m, m, two, { ...b.player, ...you }, { kind: 'shot', at: b.player.at, metres }, b.tick, hits).his, past = { yaw: yawOf(b.player.at, at), pitch: 0 }, sky = { ...past, pitch: 1.2 }, away = { yaw: past.yaw + Math.PI, pitch: 0 }
     expect(shot(60, true, sky)?.hurt).toBe(true)
     expect(shot(60, false, past)?.hurt, 'meant for it').toBe(true)
     for (const you of [sky, away]) expect(shot(60, false, you)).toEqual({ times: 0 })

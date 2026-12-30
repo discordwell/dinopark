@@ -45,6 +45,7 @@ import { atTheLastThing } from './reached.ts'
 import { atTheRoomAgain } from './rooms.ts'
 import { freshHands, knowsStill } from './ownHands.ts'
 import * as exact from '../geom/exactMath.ts'
+import { underGround } from './aloft.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
 export const landingNow = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'hurt' | 'withYou' | 'hits' | 'hands'>): 'hurts' | 'saves' | 'kills' =>
@@ -342,7 +343,7 @@ export function seenDown(b: Pick<BreachState, 'hits' | 'tick'>, member: MemberId
  */
 export function seeTheFallen(b: BreachState, level: BreachLevel): BreachState {
   const p = b.player
-  if (p.inside !== null || p.underground !== null) return b
+  if (p.inside !== null || underGround(level, p)) return b
   const half = (NIGHT_PRINT.fovDegrees * Math.PI) / 360
   const look = forward(p.yaw)
   const inFrame = (at: Vec2): boolean => {

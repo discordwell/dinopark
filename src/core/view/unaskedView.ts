@@ -108,7 +108,7 @@ function sackRuns(level: BreachLevel, u: Unasked, b: BreachState, t: number | nu
   if (t === null || t < S.drops) return null
   const from = add(u.at, scale(ahead(u.facing), 0.25)), to = (p: Vec2, q: Vec2): number => exact.atan2(q.x - p.x, q.z - p.z), room = level.rooms![u.zone!]!
   if (t < S.runs) return { at: from, up: 0.9 * (1 - smooth((t - S.drops) / 0.4)), facing: t < S.looks ? u.facing : to(from, b.player.at), runs: false }
-  const mouths = room.hatches.map((h) => ({ h, at: alongTunnel(h, 0).at })), way = mouths.reduce((x, y) => (distance(y.at, from) > distance(x.at, from) ? y : x)), long = distance(from, way.at), there = long / S.pace, s = t - S.runs
+  const mouths = room.ways.map((h) => ({ h, at: alongTunnel(h, 0).at })), way = mouths.reduce((x, y) => (distance(y.at, from) > distance(x.at, from) ? y : x)), long = distance(from, way.at), there = long / S.pace, s = t - S.runs
   if (s < there) return { at: add(from, scale({ x: way.at.x - from.x, z: way.at.z - from.z }, s / there)), up: 0, facing: to(from, way.at), runs: true }
   if (s < there + S.back) return { at: way.at, up: 0, facing: to(way.at, b.player.at), runs: false }
   const in_ = (s - there - S.back) * S.pace

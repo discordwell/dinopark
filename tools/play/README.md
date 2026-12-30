@@ -200,6 +200,14 @@ A row that ends `stuck` is a question. `noWayOut.ts --walked=ROWS` (below) says 
 comes at him, she loses him and goes back to stand before the town's gate, and so on till his half hour is up (night 107:18 of `hasty` with 1.3 times the money, 2026-12-30). That one is his own: from four moments of it who walked on, ran, went
 low, ran only as she came or shot at her was at the gate in 21 to 86 seconds, all twenty times. The other four asked that day (204, 217, 221, 228) were the night's fault.
 
+```sh
+node tools/play/nights.ts play before.txt --islands=1-96 --keepers=tunnel --jobs=8      # `sneak` on each, a row a night; any other flag goes to ways.ts (--arch=open)
+node tools/play/nights.ts compare before.txt after.txt                                   # night by night: out, hurts, minutes, and where and by whom the hurts fell
+```
+
+What a change does to the hurts and the minutes: the same islands before it and after it. The same number is always the same island, so rows of two checkouts can be compared. Eight nights take four minutes on eight cores, 96 some 45. The error
+of 96 is 0.2 to 0.25 hurts of some 3 a night: a tenth more shows only just.
+
 ## The held map's circle and fan
 
 ```sh

@@ -99,7 +99,7 @@ const nearLine = (line: readonly (readonly [number, number, number])[], half: nu
 const EVERY = 10
 export function stepMoon(level: BreachLevel, b: BreachState, journey: Journey | undefined): BreachState {
   if (!M.on || b.moon !== undefined || journey === undefined || level.road === undefined || level.land === undefined || b.hands === undefined || b.leaving !== undefined || b.tick % EVERY !== 0) return b
-  if (b.tick < M.after * TICK_HZ || !quiet(b) || (b.men !== undefined && b.tick - b.men.calm < M.calm * TICK_HZ)) return b
+  if (b.tick < M.after * TICK_HZ || !quiet(level, b) || (b.men !== undefined && b.tick - b.men.calm < M.calm * TICK_HZ)) return b
   const { at, yaw } = b.player
   if (!worthAMoon(level.land, at, yaw, journey.seen.length) || !coverBy(level.land, at, yaw)) return b
   const to = forward(yaw)

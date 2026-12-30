@@ -29,7 +29,7 @@ import { cornerGround } from '../scene/cornerGround.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { brassPoints, createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
-import { eyePairs, type Gaze } from '../../assets/looks/brochure/index.ts'
+import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen } from './actors.ts'
 import { nightStills } from './stills.ts'
 import { createManFlash } from './manFlash.ts'
@@ -60,7 +60,6 @@ import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
 import { makeHorror } from '../horror/index.ts'
-import { underLid } from '../horror/storm.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 
@@ -472,13 +471,15 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         // R102: the opening's room and tunnel keep their paper print.
         const opening = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel'
         const g = scenery.land === undefined ? null : groundOf(scenery.land)
-        const feet = g === null || buried ? null : surfaceAt(g, camera.position.x, camera.position.z)
+        // A keepers' tunnel has the light of their rooms, and the land goes on round it.
+        const covered = view.covered === true
+        const feet = g === null || buried || covered ? null : surfaceAt(g, camera.position.x, camera.position.z)
         // lane/no-screen: your own shot lights what an old gun's did (brief.ts reads the held rifle's fire).
         const shot = own?.flash() ?? null
         const firing: EntityView[] = shot === null || shot > 0.3 ? [] : [{ key: 'held:rifle', asset: 'fp.rifle', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'fire', clipTime: shot, scale: 1, length: null, tint: 'none' }]
         const shown = firing.length === 0 ? view.entities : [...view.entities, ...firing]
         const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(shown) * COMFORT.flash
-        const at = { view, seconds: time, interior: opening || buried, below: buried, feet: feet ?? 0, flash: shotLight }
+        const at = { view, seconds: time, interior: opening || buried, below: buried || covered, feet: feet ?? 0, flash: shotLight }
         horrorSize.copy(printer!.viewport)
         night.frame(lamps, brief.frame({ ...view, entities: shown }, camera.position, time), camera.position, time, carriedNow, {
           interior: opening,
@@ -491,6 +492,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,
+          covered,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: shotLight,
           ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
@@ -504,17 +506,10 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
         // Marks and eyes are drawn over the finished picture. Under the ground nothing on it shows (2026-12-23: a lamp's dot hung in the
-        // shaft), and under a hatch's lid only what its gap leaves.
-        const shut = view.room?.lid ?? 0
-        const covered = shut > 0 ? (x: number, y: number) => underLid(shut, x, y) : undefined
-        const seen = (g: Gaze): boolean => {
-          if (covered === undefined) return true
-          const p = g.left.clone().add(g.right).multiplyScalar(0.5).project(camera)
-          return !covered((p.x / 2) * camera.aspect, p.y / 2)
-        }
-        const pairs = buried ? [] : actors.pairs().filter(seen)
+        // shaft).
+        const pairs = buried ? [] : actors.pairs()
         const nothing = unmarked || buried
-        marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities, ...(covered === undefined ? {} : { covered }) })
+        marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
         points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps), ...brassPoints(entities, camera.position, time)], time)
         eyes?.set(horror ? horror.gazes(pairs) : pairs)
       }

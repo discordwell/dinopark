@@ -11,9 +11,8 @@ import { playIsle } from '../areas/play.ts'
 import { HEART, kindOf, type Kind } from '../data/areas.ts'
 import { HEART_PLANS } from '../data/heartPlans.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
-import { KEEPER_GATE } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
-import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { isReached, netOf, nodeCentre, openNear, PERSON, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
@@ -28,8 +27,6 @@ import { heartOf } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
-import { yawTo } from './room.ts'
-import { usableOf } from './usable.ts'
 import { surveyOf } from '../paper/survey.ts'
 import { houseMovers, houseNames } from '../view/builtView.ts'
 import { breachView } from '../view/firstPersonView.ts'
@@ -53,7 +50,7 @@ beforeAll(() => {
   Object.assign(door, islandOf(10, HEARTS, 16))
   for (const h of HEARTS) night[h] = withOneNight(door[h]!)
   // The stables of an island with a large plant-eater to spare for the stall: on half of them its only one leads the night, or is its big one, and the stall stands empty, as it may.
-  const sleeps = (act: BreachAct): boolean => act.level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!.hold === 'asleep'
+  const sleeps = (act: BreachAct): boolean => act.level.rooms![0]!.pens.find((x) => x.stall !== undefined)!.hold === 'asleep'
   const stables = [door.stables!], laid = [night.stables!], busy = (i: number): boolean => throughOf(laid[i]!).length >= 2
   for (const seed of [2, 3, 5, 8, 4]) if (!laid.some(sleeps) || !laid.some((_, i) => busy(i))) { stables.push(islandOf(seed, ['stables'], 16).stables!); laid.push(withOneNight(stables.at(-1)!)) }
   const i = laid.findIndex((_, k) => busy(k)), asleep = laid.find(sleeps)
@@ -91,33 +88,22 @@ describe('a heart by night', () => {
     }
   }, 60_000)
 
-  it('has the first zone: its room under its mast, a stall with a hatch of its own, and a hatch in a pen round it where he has one', () => {
+  it('has the first zone: its room under its mast, a stall of its own, and a pen round it where he has one', () => {
     for (const h of HEARTS) {
       const { level } = night[h]!
       const room = level.rooms![0]!
       expect(inArea(level, room.mast.at), h).toBe(true)
-      expect(room.hatches.filter((x) => x.stall !== undefined), h).toHaveLength(1)
+      expect(room.pens.filter((x) => x.stall !== undefined), h).toHaveLength(1)
       // Of his cliffs he may have made a net and no pen: the way down by the house is the only one then.
-      expect(room.hatches.some((x) => x.stall === undefined), h).toBe(level.animals.length > 0)
+      expect(room.pens.some((x) => x.stall === undefined), h).toBe(level.animals.length > 0)
     }
-  })
-
-  it('puts the hand on the wheel and not on the gate behind you, where both are in reach', () => {
-    const { level, breach } = night.landing!
-    const stall = level.rooms![0]!.hatches.find((h) => h.stall !== undefined)!
-    // The landing's cage is three steps across: from the wheel the gate is in reach too, and E went to it.
-    const to = (from: Vec2, p: Vec2) => usableOf(level, { ...breach, player: { ...breach.player, at: from, yaw: yawTo(from, p), underground: null, inside: null } })?.kind
-    const at = lerp(stall.at, stall.gate.inside, 0.7)
-    expect(distance(at, stall.gate.at)).toBeLessThan(KEEPER_GATE.reachMetres)
-    expect(to(at, stall.at)).toBe('wheel')
-    expect(to(at, stall.gate.at)).toBe('gate')
   })
 
   it('keeps one of the player\'s own large animals in the stables\' stall and by the nest of the hatchery, asleep, and that animal\'s pen is no way in tonight', () => {
     for (const { level, breach } of [spare, nest!]) {
-      const stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
+      const stall = level.rooms![0]!.pens.find((x) => x.stall !== undefined)!
       expect(stall.hold).toBe('asleep')
-      expect(level.rooms!.flatMap((r) => r.hatches).filter((x) => x.pen === stall.pen)).toHaveLength(1)
+      expect(level.rooms!.flatMap((r) => r.pens).filter((x) => x.pen === stall.pen)).toHaveLength(1)
       const sleeper = breach.actors.find((a) => a.pack === null && a.pen === stall.pen)!
       expect(['stegosaurus', 'triceratops']).toContain(sleeper.kind)
       expect(distance(sleeper.at, stall.bed!)).toBeLessThan(0.01)
@@ -132,7 +118,7 @@ describe('a heart by night', () => {
       for (const a of isle.areas.filter((x) => kindOf(x.id) === 'stables' || kindOf(x.id) === 'hatchery')) {
         const large = a.site.pens.filter((p) => { const { role } = SPECIES[p.species].breach; return role.kind === 'large' && role.attack !== 'hunt' })
         if (large.length === 0) continue
-        const { level } = withOneNight(atTheDoor(cutArea(isle, a.id)!.act)), stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
+        const { level } = withOneNight(atTheDoor(cutArea(isle, a.id)!.act)), stall = level.rooms![0]!.pens.find((x) => x.stall !== undefined)!
         expect(stall.hold, `${a.id}, island ${seed}: ${large.map((p) => p.name).join(', ')}`).toBe('asleep')
         expect(level.bigOne?.pen).not.toBe(stall.pen)
         if (large.length === 1) one++
@@ -146,12 +132,12 @@ describe('a heart by night', () => {
     const { level } = door.hatchery!
     const none = level.animals.filter((a) => SPECIES[a.species].breach.role.kind !== 'large' || level.bigOne?.pen === a.pen)
     const laid = withOneNight({ ...door.hatchery!, level: { ...level, animals: none } }).level.rooms![0]!
-    expect(laid.hatches.find((x) => x.stall !== undefined)!.hold).toBe('kept')
+    expect(laid.pens.find((x) => x.stall !== undefined)!.hold).toBe('kept')
   }, 30_000)
 
   it('wakes that sleeper when you run about it, and its kick at the boards brings hunters to look', () => {
     const start = fromCheckpoint(spare).act
-    const stall = start.level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
+    const stall = start.level.rooms![0]!.pens.find((x) => x.stall !== undefined)!
     const nearest = (r: { readonly ring: readonly Vec2[] }): number => Math.min(...r.ring.map((p) => distance(p, stall.gate.outside)))
     const pair = start.level.prowl!.rounds.filter((r) => r.pen === undefined).sort((a, b) => nearest(a) - nearest(b))[0]!
     // That pair stands about the end of the aisle; you go round inside the stall.

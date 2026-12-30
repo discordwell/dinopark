@@ -23,6 +23,7 @@ import { groundAt, worldOf } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { openBetween } from '../ground/sight.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** Which of them an area of the night has: all the kinds over all its areas, in an order of the island's own, the first areas the more; where the areas are more than they, now and then one has none. */
 export function findsOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'areas' | 'seen'>): readonly FindKind[] {
@@ -38,22 +39,22 @@ function known(level: BreachLevel): (p: Vec2) => number {
   const at: Vec2[] = [
     ...(land?.lamps ?? []).filter((l) => l.on).map((l) => l.at), ...(land?.things ?? []).filter((t) => t.asset === 'prop.ices' || t.asset === 'prop.flags').map((t) => t.at),
     ...(land?.crossings ?? []).map((c) => scale(add(c.a, c.b), 0.5)), ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)),
-    ...(level.rooms ?? []).flatMap((r) => r.hatches.flatMap((h) => [h.at, h.gate.at])), ...(way === undefined ? [] : [way.town.gate.at, way.airfield.radio]),
+    ...(level.rooms ?? []).flatMap((r) => r.pens.flatMap((h) => [h.gate.inside, h.gate.at])), ...(way === undefined ? [] : [way.town.gate.at, way.airfield.radio]),
   ]
   const boxes = houses?.area ?? []
   const toBox = (p: Vec2, b: (typeof boxes)[number]): number => { const x = Math.max(b.min.x - p.x, 0, p.x - b.max.x), z = Math.max(b.min.z - p.z, 0, p.z - b.max.z); return Math.max(x, z) }
   return (p) => Math.min(...at.map((q) => distance(p, q)), ...boxes.map((b) => toBox(p, b)))
 }
 
-/** They are set by the ways he goes on foot between the gate and every hatch, and on the landing the airfield and the chair, where those are farthest from anything. */
+/** They are set by the ways he goes on foot between the gate and every pen's door, and on the landing the airfield and the chair, where those are farthest from anything. */
 export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readonly Find[] {
-  const { way } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches.map((h) => h.at))
-  if (kinds.length === 0 || way === undefined || level.land === undefined || hatches.length === 0) return []
+  const { way } = level, pens = (level.rooms ?? []).flatMap((r) => r.pens.map((h) => h.gate.inside))
+  if (kinds.length === 0 || way === undefined || level.land === undefined || pens.length === 0) return []
   const spot = (p: Vec2): { x: number; z: number; y: number } => ({ x: p.x, z: p.z, y: groundAt(level, p) })
   const to = [way.town.at, ...(level.byRoad === true ? [] : [way.airfield.radio])]
   const off = known(level), along: { readonly at: Vec2; readonly on: Vec2; readonly gap: number }[] = []
-  // The ways to one place are read off one field: every hatch to the gate, and on the landing to the airfield too.
-  for (const b of to) for (const a of [...hatches, ...(level.byRoad === true ? [] : [cellCentreWorld(level.door, level.cellWorldMetres)])]) {
+  // The ways to one place are read off one field: every pen's door to the gate, and on the landing to the airfield too.
+  for (const b of to) for (const a of [...pens, ...(level.byRoad === true ? [] : [cellCentreWorld(level.door, level.cellWorldMetres)])]) {
     if (distance(a, b) < FINDS.clear * 2) continue
     const goal = spot(b)
     for (let p = spot(a), k = 0; k < 120; k++) {
@@ -100,7 +101,7 @@ export function setDown(level: BreachLevel, finds: readonly Find[]): BreachLevel
 /** Whether he has come to one of them, by the tick: from there on it does its one thing (view/findsView.ts). */
 export function stepFinds(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   const { finds } = level
-  if (finds === undefined || finds.length === 0 || b.player.underground !== null) return b
+  if (finds === undefined || finds.length === 0 || underGround(level, b.player)) return b
   const met = b.finds ?? finds.map(() => null), now = finds.map((f, i): Tick | null => met[i] ?? (distance(f.at, b.player.at) <= FINDS.near[f.kind] ? b.tick : null))
   finds.forEach((f, i) => { if ((met[i] ?? null) === null && now[i] !== null) events.push({ kind: 'find', what: f.kind, at: f.at }) })
   if (now.every((t, i) => t === (met[i] ?? null))) return b

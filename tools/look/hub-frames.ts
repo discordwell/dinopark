@@ -35,7 +35,7 @@ function stood(act: BreachAct): object {
   const own = flags.has('left') ? {} : { own: { share: 1, done: tick - 60 * TICK_HZ } }
   return { ...act, breach: { ...b, tick, opening: null, doorSince: null, armed: true, rounds: 6, phase: 'crossing', actors: b.actors.map((a) => ({ ...a, mode: 'dead' })), withYou: act.park.detail.slice(1, 5).map((m) => m.id),
     mapNight: { ...b.mapNight!, holstered: undefined }, rooms: { ...b.rooms!, first: ['low', 'hatch', 'room', 'eye', 'roll'], zones: b.rooms!.zones.map((z, i) => (i === 0 ? { ...z, ...own } : z)) },
-    player: { ...b.player, at: { x: s.x + Math.sin(facing) * back, z: s.z + Math.cos(facing) * back }, underground: room.hatches[0]!.pen, inside: null, pitch: num('pitch', -0.06), yaw: facing + num('turn', 0) } } }
+    player: { ...b.player, at: { x: s.x + Math.sin(facing) * back, z: s.z + Math.cos(facing) * back }, underground: room.ways[0]!.id, inside: null, pitch: num('pitch', -0.06), yaw: facing + num('turn', 0) } } }
 }
 
 mkdirSync(out, { recursive: true })

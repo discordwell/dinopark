@@ -222,7 +222,7 @@ function plantedOn(land: LandLevel): ReadonlyMap<string, EntityView> {
 
 /** R370: in a stall whose own is out tonight, the floor it tore up as it went, and what is left of its tie by the half door. */
 function leftStalls(level: BreachLevel): EntityView[] {
-  return (level.rooms ?? []).flatMap((r) => r.hatches).flatMap((h, i): EntityView[] => {
+  return (level.rooms ?? []).flatMap((r) => r.pens).flatMap((h, i): EntityView[] => {
     if (h.whose?.out !== true || h.bed === undefined) return []
     const { inside } = h.gate, y = groundAt(level, h.bed), to = exact.atan2(inside.x - h.bed.x, inside.z - h.bed.z), k = 0.55
     return [
@@ -258,7 +258,7 @@ const WALK_LAMPS = /^lamp:\d+$/
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
 /** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), the houses with what moves in them (builtView.ts), what the player built (ownView.ts), the small ones that run across (stirs.ts), what is seen from under a lid (lidView.ts), and her dinner (dinnerView.ts). */
-const OWN_HEIGHT = /^(zone\d|room:|way:sign:|built:|mover:|own:|stir:|jeep:|lid:|dinner:|find:|tide:|field:|dear:|home:|unasked:|stile:|lamp:(bed|hatch|mast|built|own):)/
+const OWN_HEIGHT = /^(zone\d|room:|arch:|way:sign:|built:|mover:|own:|stir:|jeep:|lid:|dinner:|find:|tide:|field:|dear:|home:|unasked:|stile:|lamp:(bed|hatch|mast|built|own):)/
 
 /** The light of a corner's lamp, where its glass has a colour. */
 function tinted(l: LandLevel['lamps'][number], worn: ReturnType<typeof wornOn>, own: BreachLevel['own']): Pick<LampView, 'tint'> {

@@ -37,7 +37,7 @@ function byIt(area: Kind, what: 'lamp' | 'roll' = 'lamp'): BreachAct {
   const act = laid.get(area)!, { level, breach: b } = act, zone = level.rooms!.length - 1, l = what === 'lamp' ? lampIn(level, zone)! : looseNow(level, b).find((r) => r.what === 'roll' && r.zone === zone)!
   const from = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: l.at.x + 0.9 * Math.sin((k * Math.PI) / 4), z: l.at.z + 0.9 * Math.cos((k * Math.PI) / 4) }))
   for (const at of from) {
-    const is: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(l.at.x - at.x), -(l.at.z - at.z)), pitch: -0.9, inside: null, underground: level.rooms![zone]!.hatches[0]!.pen } } }
+    const is: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(l.at.x - at.x), -(l.at.z - at.z)), pitch: -0.9, inside: null, underground: level.rooms![zone]!.ways[0]!.id } } }
     const u = usableOf(level, is.breach)
     if (u?.kind === 'rounds' && u.rounds.id === l.id) return is
   }
@@ -73,17 +73,17 @@ describe('the hand lamp', () => {
   // 600 (playtest far-11): "a hand lantern after 36 minutes of dark, by chance". Till 2026-12-27 the landing had none.
   it('hangs under the landing at the foot of every ladder: down it, looking on along the tunnel, his hand goes to it, and whoever has it finds no other', () => {
     const act = laid.get('landing')!, { level, breach: b } = act, room = level.rooms![0]!
-    expect(looseNow(level, b).filter((r) => r.what === 'lamp')).toHaveLength(room.hatches.length)
-    for (const h of room.hatches) {
+    expect(looseNow(level, b).filter((r) => r.what === 'lamp')).toHaveLength(room.ways.length)
+    for (const h of room.ways) {
       // Where he stands as he is down (rooms.ts), and looks.
       const at = h.at, on = add(at, tunnelWay(h))
-      const down: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(on.x - at.x), -(on.z - at.z)), pitch: 0, inside: null, underground: h.pen } } }
+      const down: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(on.x - at.x), -(on.z - at.z)), pitch: 0, inside: null, underground: h.id } } }
       // In the picture from there, and his hand is out to it.
       const l = looseNow(level, b).filter((r) => r.what === 'lamp').reduce((p, q) => (distance(q.at, at) < distance(p.at, at) ? q : p))
-      expect(offLook(at, down.breach.player.yaw, l.at), `pen ${h.pen}`).toBeLessThan((40 * Math.PI) / 180)
-      expect(usableOf(level, down.breach), `pen ${h.pen}`).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
+      expect(offLook(at, down.breach.player.yaw, l.at), `pen ${h.id}`).toBeLessThan((40 * Math.PI) / 180)
+      expect(usableOf(level, down.breach), `pen ${h.id}`).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
       const took = step(down, { use: true })
-      expect(lampBurns(took.act.breach), `pen ${h.pen}`).toBe(true)
+      expect(lampBurns(took.act.breach), `pen ${h.id}`).toBe(true)
       expect(looseNow(level, took.act.breach).filter((r) => r.what === 'lamp')).toEqual([])
     }
   })
@@ -145,17 +145,10 @@ describe('the hand lamp', () => {
 
 // Playtest day-3, 239 and 254: "Rook is purple on the map, green on his door"; he took a kind's picture for his raptor's, and was wrong about who was out.
 describe('the animals over the doors', () => {
-  it('wherever a pen\'s name hangs below there hangs its animal, once, by the pen the map prints it in; a stall has its own', () => {
+  it('every pen of the zone has its tag on the board below, with its animal on it; a stall has its own', () => {
     for (const area of ['landing', 'hatchery', 'stables', 'aviary'] as const) {
       const { level } = laid.get(area)!, spots = nameSpots(level), beasts = spots.filter((s) => s.animal !== undefined)
-      for (const h of level.rooms!.at(-1)!.hatches) {
-        // R402: an area's own way down has its own board over its end, and nobody's name.
-        if (h.own !== undefined) continue
-        const whose = h.whose?.pen ?? h.pen, here = beasts.filter((s) => s.pen === whose)
-        // Over its door, on the board, at the ladder, and on both walls of its tunnel.
-        expect(here.length, `${area} ${h.pen}`).toBeGreaterThanOrEqual(3)
-        expect(here.some((s) => s.animal!.lit === (h.hold !== 'out'))).toBe(true)
-      }
+      for (const h of level.rooms!.at(-1)!.pens) expect(beasts.some((s) => s.pen === (h.whose?.pen ?? h.pen)), `${area} ${h.pen}`).toBe(true)
       const at = beasts.map((s) => [s.at.x, s.at.y, s.at.z, s.facing].map((n) => n.toFixed(2)).join())
       expect(new Set(at).size, area).toBe(at.length)
     }

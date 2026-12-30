@@ -41,8 +41,8 @@ export const INKED = {
   band: 14,
   /** The pointer out of the band's middle: how far past it, and half its foot. */
   pointer: { long: 34, half: 12 },
-  /** Half the width of his mark at a hatch, and of the one where the way down to a hall is. */
-  hatch: 5.4,
+  /** Half the width of his mark at a round door, and of the one where the way down to a hall is. */
+  door: 5.4,
   stair: 11,
   /** Half his cross over a path that is gone. */
   gone: 8.5,
@@ -150,10 +150,10 @@ export function trail(ctx: Ctx, way: readonly Point[], seed: number): void {
   if (out.length > 1) pen(ctx, out, 2.4)
 }
 
-/** A hatch as he notes it: its lid, with the wheel on it. */
-function lid(ctx: Ctx, x: number, y: number, r: number, seed: number, share: number, width: number): void {
-  pen(ctx, loops(x, y, r, 1.6, seed, upright), width, share)
-  if (share > 0.6) for (const a of [0.5, 2.6, 4.7]) pen(ctx, [[x, y], [x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92]], width * 0.8)
+/** A door of his keepers' as he notes it: the paw that is on it. */
+function paw(ctx: Ctx, x: number, y: number, r: number, seed: number, share: number, width: number): void {
+  pen(ctx, loops(x, y + r * 0.34, r * 0.54, 1.6, seed, upright), width, share)
+  if (share > 0.6) for (const [k, [u, v]] of ([[-0.8, -0.2], [-0.3, -0.72], [0.3, -0.72], [0.8, -0.2]] as const).entries()) pen(ctx, loops(x + u * r, y + v * r, r * 0.2, 1.2, seed + k, upright), width * 0.9)
 }
 
 const drawn = (since: number): number => (since >= INKED.drawSeconds ? 1 : Math.max(0, since / INKED.drawSeconds))
@@ -180,9 +180,9 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     // What is done is old ink: where he stands and faces, drawn over it at the box he has just pulled, is what is to be read.
     ctx.globalAlpha = 1 - (1 - INKED.doneShare) * c
     if (r.hall !== undefined) {
-      for (const [k, h] of r.hall.hatches.entries()) { const [hx, hy] = at(h); lid(ctx, hx, hy, INKED.hatch, 31 + 7 * i + k, share, 1.5); mark(hx, hy, INKED.hatch + 1) }
+      for (const [k, h] of r.hall.hatches.entries()) { const [hx, hy] = at(h); paw(ctx, hx, hy, INKED.door, 31 + 7 * i + k, share, 1.5); mark(hx, hy, INKED.door + 1) }
       const big = INKED.stair
-      if (r.hall.way === undefined) lid(ctx, x, y, big, 11 + i * 7, share, 2.2)
+      if (r.hall.way === undefined) paw(ctx, x, y, big, 11 + i * 7, share, 2.2)
       else { pen(ctx, loops(x, y, big + 2.5, 1.7, 11 + i * 7, upright), 2, share); if (share === 1) sketch(ctx, x, y, big * 0.66, r.hall.way, 5 + i, r.crossed) }
       mark(x, y, big + 3)
     } else { pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7), 2, share); own.push({ x: x - reach(r), y: y - reach(r) / 2, w: 2 * reach(r), h: reach(r) }) }

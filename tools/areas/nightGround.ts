@@ -11,8 +11,9 @@
  * - shut: the entrance of a zone by a road, which he has not been to and the night still goes to.
  * `--prints`: each leg's ground as its print, to count between two commits how many are another. `--before`: each leg as one begun before 2026-12-29 is laid (Leg.laidBy): its prints are those of version 303. `--legs=1`: the first so many zones of a night alone.
  * `--things`: in place of all that, of each zone every kind of thing the day draws and how the night has it (src/core/convert), his staff paths as tunnels, and the day's ground against the night's (thingsRun.ts): a line of JSON a
- * zone, which thingsTable.ts adds up. `--furnished`: every second island is one whose player builds everything there is (src/core/testing/furnishedIsle.ts).
+ * zone, which thingsTable.ts adds up. `--keepers=tunnel`: his player digs his keepers' ways and lays none over the ground (areas/play.ts). `--furnished`: every second island is one whose player builds everything there is (src/core/testing/furnishedIsle.ts).
  */
+import { onFoot } from '../../src/core/breach/roomPlace.ts'
 import { spawn } from 'node:child_process'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Journey } from '../../src/contract/journey.ts'
@@ -67,10 +68,10 @@ function ofArea(isle: Isle, j: Journey, act: BreachAct): Found[] {
   for (const d of differencesOf(zone, act)) { const t = zone.things.get(d.of)!, what = WAYS[t.kind]; if (what !== undefined && d.how === 'missing' && d.part !== 'flowers') out.push({ what, at: t.at, why: `${d.of} ${d.part ?? ''} missing` }) }
   for (const d of unnamed(zone, act)) out.push({ what: 'unnamed', at: zone.things.get(d.of)!.at, why: `${d.of} ${d.part ?? ''} ${d.how}` })
   out.push(...gates(act))
-  for (const h of (level.rooms ?? []).flatMap((r) => r.hatches)) if (h.fence === 'whole') for (const [side, p] of [['outside', h.gate.outside], ['inside', h.gate.inside]] as const) {
+  for (const h of (level.rooms ?? []).flatMap((r) => r.pens)) if (h.fence === 'whole') for (const [side, p] of [['outside', onFoot(h).outside], ['inside', h.gate.inside]] as const) {
     // The lodge's cold room is gone into on hands and knees, from under the house (data/houses/hearts/safari.ts).
     const by = standing(level, p, PLAYER.radius, h.stall === undefined ? HEIGHTS.you.stand : HEIGHTS.you.crouch).filter((id) => /^(built|line|way:wall|seen:built)/.test(id))
-    if (by.length > 0) out.push({ what: 'door', at: p, why: `pen ${h.pen}${h.stall === undefined ? '' : ', a stall of the house'}, ${side}: ${by.join(', ')}; ${(['in', 'out'] as const).map((way) => (distance(throughKeepers(act, h, way).act.breach.player.at, way === 'in' ? h.gate.inside : h.gate.outside) < 0.6 ? `goes ${way}` : `does NOT go ${way}`)).join(', ')}` })
+    if (by.length > 0) out.push({ what: 'door', at: p, why: `pen ${h.pen}${h.stall === undefined ? '' : ', a stall of the house'}, ${side}: ${by.join(', ')}; ${(['in', 'out'] as const).map((way) => (distance(throughKeepers(act, h, way).act.breach.player.at, way === 'in' ? h.gate.inside : onFoot(h).outside) < 0.6 ? `goes ${way}` : `does NOT go ${way}`)).join(', ')}` })
   }
   for (const e of breachScenery(level, park).entities.filter((x) => x.asset === 'platform.deck')) { const y = groundAt(level, e.at); if (y < -1) out.push({ what: 'deck', at: e.at, why: `${e.key} ${y.toFixed(1)}` }) }
   const marks = isleSheetOf(j).areas.find((a) => a.id === area.id) as { way?: string } | undefined
@@ -122,7 +123,7 @@ if (things && process.argv.includes('--one')) {
 if (process.argv.includes('--one')) {
   const [seed, days, player, purse] = arg('what', '').split(':') as [string, string, IslePlayer, string]
   try {
-    const zoo = landingZoo(Number(seed)), isle = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good' }).isle
+    const zoo = landingZoo(Number(seed)), isle = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good', ...(process.argv.includes('--keepers=tunnel') ? { keepers: 'tunnel' as const } : {}) }).isle
     for (const [name, found, print] of legsOf(isle)) {
       const name_ = `${seed}:${days}:${player}:${purse} ${name}`
       try {
@@ -142,7 +143,7 @@ const todo = seedsOf(arg('islands', '1-50')).map(Number).map((s) => `${s}:${days
 const legs = { zones: 0, roads: 0, broke: 0 }, on = new Map<string, Set<string>>()
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...process.argv.filter((a) => a === '--prints' || a === '--before' || a === '--things' || a.startsWith('--legs='))], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...process.argv.filter((a) => a === '--prints' || a === '--before' || a === '--things' || a === '--keepers=tunnel' || a.startsWith('--legs='))], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))

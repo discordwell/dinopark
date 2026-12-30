@@ -12,6 +12,7 @@
  * What hides him behind a piece, what searches there and what stops at it is what does so for every solid (src/core/ground).
  * A park with none is laid as it was, to the bit.
  */
+import { onFoot } from './roomPlace.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { NightPiece, OwnPiece, OwnTurn } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
@@ -187,7 +188,7 @@ export const ownLamps = (level: BreachLevel): { readonly at: Vec2; readonly on: 
 function clearPlaces(level: BreachLevel): { readonly at: Vec2; readonly metres: number }[] {
   const C = OWN_CLEAR, { way } = level
   return [
-    ...(level.rooms ?? []).flatMap((r) => [{ at: r.mast.at, metres: C.mast }, ...r.hatches.flatMap((h) => [{ at: h.at, metres: C.hatch }, { at: h.gate.inside, metres: C.gate }, { at: h.gate.outside, metres: C.gate }, ...(h.keeps === undefined ? [] : [{ at: h.keeps.at, metres: C.bed }])])]),
+    ...(level.rooms ?? []).flatMap((r) => [{ at: r.mast.at, metres: C.mast }, ...r.ways.map((w) => ({ at: w.door.before, metres: C.hatch })), ...r.pens.flatMap((h) => [{ at: h.gate.inside, metres: C.hatch }, { at: h.gate.inside, metres: C.gate }, { at: onFoot(h).outside, metres: C.gate }, ...(h.keeps === undefined ? [] : [{ at: h.keeps.at, metres: C.bed }])])]),
     ...level.stations.map((s) => ({ at: cellCentreWorld(s.cell, level.cellWorldMetres), metres: C.station })),
     ...level.relays.flatMap((r) => (r.zone === undefined ? [{ at: r.box, metres: C.relay }] : [])),
     { at: openingPoint(level, { u: 0, v: -6 }), metres: C.checkpoint }, { at: openingPoint(level, { u: 0, v: -1 }), metres: C.checkpoint },

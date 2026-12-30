@@ -49,7 +49,7 @@ function night(way: string, seed: number, minutes: number): object {
     for (const e of events) if (e.kind === 'doorPlate') { plateAt = tick; hurt.plates++ } else if ((e.kind === 'hurt' || e.kind === 'guardSaves') && act.breach.player.underground !== null) {
       const b = act.breach, m = b.rooms?.move, by = typeof e.by === 'number' ? b.actors[e.by]?.kind : e.by
       hurt.below++
-      belowHow.push(`${m === undefined ? (b.rooms?.peek !== undefined ? 'under the lid' : 'in the tunnels') : m.kind} by ${by} ${Math.round(distance(e.at, b.player.at))} m, last door ${Math.round((tick - plateAt) / TICK_HZ)} s ago`)
+      belowHow.push(`${m === undefined ? 'in the passages' : m.kind} by ${by} ${Math.round(distance(e.at, b.player.at))} m, last door ${Math.round((tick - plateAt) / TICK_HZ)} s ago`)
     }
     for (const e of events) if (e.kind === 'grazed') hurt.grazed++; else if ((e.kind === 'hurt' || e.kind === 'guardSaves') && typeof e.by === 'number' && act.breach.actors[e.by]?.grazed !== undefined) hurt.bit++
     if (was !== null && was.level === act.level) for (const a of was.breach.actors) if (a.grazed?.away !== undefined && act.breach.actors[a.id]?.mode !== 'dead' && act.breach.actors[a.id]?.grazed !== undefined && act.breach.actors[a.id]!.grazed!.away === undefined) hurt.back++

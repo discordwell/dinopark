@@ -62,12 +62,12 @@ function lay(room: RoomLevel): Furniture[] {
   const F = FURNITURE
   const out: Furniture[] = []
   const c = room.room.at
-  const legs = room.hatches.flatMap((h) => tunnelLegs(h))
+  const legs = room.ways.flatMap((h) => tunnelLegs(h))
   const machine = panelBox(room)
   // The ground kept open: before the all-clear, and where you come in at each mouth.
   const lever = on(room.lever.at, forward(room.lever.facing), -F.clear.lever)
   const open: Bounds[] = [boundsOf(on(lever, rightOf(forward(room.lever.facing)), -1.2), on(on(room.lever.at, rightOf(forward(room.lever.facing)), 1.2), forward(room.lever.facing), 0.6))]
-  for (const h of room.hatches) {
+  for (const h of room.ways) {
     const [a, b] = tunnelLegs(h)[0]!
     const d = distance(a, b)
     const inward = { x: (a.x - b.x) / d, z: (a.z - b.z) / d }
@@ -78,7 +78,7 @@ function lay(room: RoomLevel): Furniture[] {
     lever: () => [room.lever.at],
     bay: () => out.filter((f) => f.kind === 'bay').map((f) => f.at),
     bench: () => out.filter((f) => f.kind === 'bench').map((f) => f.at),
-    mouth: () => room.hatches.map((h) => h.mouth),
+    mouth: () => room.ways.map((h) => h.mouth),
     far: () => [],
   }
   const toTerminal = forward(room.lever.facing)

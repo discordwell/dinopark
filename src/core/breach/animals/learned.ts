@@ -19,9 +19,10 @@ import { fitOf, openNear, PERSON, shutIn, wayBetween } from '../../ground/ways.t
 import { groundAt, spotOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { metresOf, offLine, pointAlong } from '../../journey/roadLine.ts'
-import { within } from '../roomPlace.ts'
+import { within, onFoot } from '../roomPlace.ts'
 import { deadAbout, empty, goesShy, outOfSight, placesFor, quietWay, sightFrom, STAGE, type ShyNow } from './gunshy.ts'
 import { yawOf } from './prowlRounds.ts'
+import { underGround } from '../aloft.ts'
 
 const L = PROWLERS.learns, G = PROWLERS.gun
 const DEGREES = Math.PI / 180
@@ -55,7 +56,7 @@ export function learnedOf(level: BreachLevel, b: BreachState, lit: Learned['lit'
 export function comesByHere(level: BreachLevel, b: BreachState): readonly Vec2[] {
   const you = b.player.at
   if (level.road !== undefined) return level.road.lines.flatMap((l) => { const at = offLine(l, you); return at.d > 14 ? [] : [30, -30].map((m) => pointAlong(l, Math.max(0, Math.min(metresOf(l), at.along + m))).at) })
-  const left = (level.rooms ?? []).flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? r.hatches.map((h) => (h.fence === 'broken' ? h.at : h.gate.outside)) : []))
+  const left = (level.rooms ?? []).flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? r.pens.map((h) => (h.fence === 'broken' ? h.gate.inside : onFoot(h).outside)) : []))
   return left.length > 0 || level.way === undefined ? left : [level.way.town.at]
 }
 
@@ -132,7 +133,7 @@ export function thinkLearned(level: BreachLevel, m: PairMind, now: LearnedNow): 
   const bare = (a: Actor): boolean => learned.busy || you.stance === 'sprint' || between(you.yaw, yawOf(you.at, a.at)) > L.backDegrees * DEGREES
   if (fresh) for (const a of flank) if (there(a) && (distance(a.at, you.at) <= L.springsMetres || (distance(a.at, you.at) <= L.opensMetres && bare(a)))) return { comes: a }
   // The click of a gun taken open, cloth torn: that near it hears what his hands are at.
-  if (learned.busy && you.underground === null && you.inside === null) for (const a of flank) if (there(a) && distance(a.at, you.at) <= L.opensMetres) return { comes: a }
+  if (learned.busy && !underGround(level, you) && you.inside === null) for (const a of flank) if (there(a) && distance(a.at, you.at) <= L.opensMetres) return { comes: a }
   const lair = g.posts.find((p) => p.actor !== g.shows)
   // He has come round to where he has it before him: it does not lie there to be shot at.
   const bared = had !== null && m.sure >= 0.95 && flank.some((a) => there(a) && distance(a.at, you.at) > L.springsMetres && !bare(a) && clear(level, yourEye(level, you), eyeOf(level, a)))

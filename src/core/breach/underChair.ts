@@ -15,7 +15,7 @@ import { add, distance, forward, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { intoCabin, type Pose } from './cabin.ts'
 import { cabinNow } from './cableways.ts'
 import { isLift, type LiftLine } from './chair.ts'
-import { hatchOfPen, penGround } from './roomPlace.ts'
+import { penOf, penGround } from './roomPlace.ts'
 import { bitten } from './wayIn.ts'
 
 /** The line that is the high land's way, as it is now, with him in its cabin; null: he is not. */
@@ -31,7 +31,7 @@ const alive = (a: Actor): boolean => a.mode !== 'dead' && a.mode !== 'stunned' &
 /** The large animal of a pen the dip hangs over or beside, up or not to be waked; null where none is. */
 function ofThePen(level: BreachLevel, b: Pick<BreachState, 'actors' | 'headline'>, dip: Vec2): Actor | null {
   const near = b.actors.flatMap((a) => {
-    const h = a.pack === null && a.pen !== null && alive(a) && (a.mode === 'home' || a.mode === 'feeding') ? hatchOfPen(level, a.pen)?.at : undefined
+    const h = a.pack === null && a.pen !== null && alive(a) && (a.mode === 'home' || a.mode === 'feeding') ? penOf(level, a.pen)?.at : undefined
     if (h === undefined || h.hold === 'out' || h.hold === 'asleep' || !(a.kind in SPECIES) || !['large', 'gentle'].includes(SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind)) return []
     const off = offBox(penGround(level, h), dip)
     return off <= U.penMetres ? [{ a, off }] : []
@@ -55,7 +55,7 @@ export function chairHeard(c: LiftLine, n: CableNight, low: boolean): { readonly
 /** Where the large one that has come for it stands: as near under it as its ground goes, its face to it. Null: none has. */
 export function chairPlace(level: BreachLevel, chair: { readonly actor: number; readonly at: Vec2 } | undefined, a: Actor): { readonly at: Vec2; readonly toward: Vec2 } | null {
   if (chair === undefined || chair.actor !== a.id || a.pen === null) return null
-  const h = hatchOfPen(level, a.pen)?.at
+  const h = penOf(level, a.pen)?.at
   if (h === undefined) return null
   const { min, max } = penGround(level, h), by = 4.5, within = { x: Math.max(min.x + by, Math.min(max.x - by, chair.at.x)), z: Math.max(min.z + by, Math.min(max.z - by, chair.at.z)) }
   // Straight under it its back would be under the floor: a length off, toward the middle of its own ground.

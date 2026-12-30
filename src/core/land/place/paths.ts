@@ -7,7 +7,7 @@ import type { SiteCell } from '../../../contract/ids.ts'
 import { LAND } from '../../data/land.ts'
 import { distance, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
-import { hash, liesBy, noise } from '../ground.ts'
+import { hash, noise, outOfBox } from '../ground.ts'
 import { outOfCuts, point, type Cuts } from './cuts.ts'
 import { Net, resampled, rounded } from './net.ts'
 import { inside, pairKey, SIDES, type Site } from './site.ts'
@@ -105,48 +105,16 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
   return out
 }
 
-/** Those squares of his lanes that are not sunk, for something of the night's stands on their level: gravel, from edge to edge. */
-export function layLevelLanes(site: Site, cuts: Cuts, streams: readonly LandWay[]): Paths {
-  const out: Paths = { ways: [], crossings: [] }, half = site.m / 2
-  for (const c of site.day.lane) {
-    if (site.lanes.has(c) || !['square', 'lane'].includes(site.use[c]!)) continue
-    const at = cellCentreWorld(c, site.m), ends = SIDES.filter(({ out: o }) => { const n = cellAt(cellX(c) + o.x, cellY(c) + o.z); return n !== null && site.day.lane.includes(n) }).map(({ out: o }) => { const far = site.lanes.has(cellAt(cellX(c) + o.x, cellY(c) + o.z)!) ? 2 * half : half; return { x: at.x + o.x * far, z: at.z + o.z * far } })
-    ends.forEach((e, i) => lay(out, cuts, streams, { id: `drive:${c}:${i}`, kind: 'drive', half: LAND.half.drive }, [at, e]))
-  }
-  return out
-}
-
-/** The longest piece of a line that keeps so far off everything dug: paving over a court's steps shut the pen behind them, and it was raised for it (7 of 1332 zones). */
-function offCuts(cuts: Cuts, line: readonly Vec2[], by: number): readonly Vec2[] {
-  let best: Vec2[] = [], run: Vec2[] = []
-  for (const p of resampled(line, 0.5)) { run = outOfCuts(cuts, p) > by ? [...run, p] : []; if (run.length > best.length) best = run }
-  return best
-}
-
-/**
- * What of his ways no line goes by, once all lines are laid (`kinds`: of his lanes alone, since his walks lie square by square; of both on a leg begun before): every square of his walks and lanes lies there by night (R445, "the map must match the park"). A lane of one square, the doorstep of a yard, made no line; one that the night's
- * own walk does not reach was taken for open ground; a ring of walk was routed from a square to itself, and a walk stopped short of the gate that stands on it (2026-12-29: 98 of 1332 zones lacked some). Each is paved on the level from
- * its middle to the ways beside it, or, where there are none, toward what it is before.
- */
-export function layRest(site: Site, cuts: Cuts, streams: readonly LandWay[], kinds: readonly ('walk' | 'drive')[], laid: Paths): Paths {
-  const out: Paths = { ways: [], crossings: [] }, his = { walk: new Set<number>(site.day.walk), drive: new Set<number>(site.day.lane.filter((c) => !site.day.walk.includes(c))) }
-  const lies = (kind: 'walk' | 'drive', at: Vec2, c: number): boolean => liesBy(laid, kind, at) || ((kind === 'drive' || site.day.lane.includes(c as SiteCell)) && liesBy(laid, 'road', at))
-  for (const kind of kinds) {
-    const lacks = new Set([...his[kind]].filter((c) => !['pen', 'building', 'kept'].includes(site.use[c]!) && !lies(kind, cellCentreWorld(c as SiteCell, site.m), c)))
-    for (const c of lacks) {
-      const at = cellCentreWorld(c as SiteCell, site.m), beside = SIDES.map(({ out: o }) => ({ o, n: cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z) as number | null }))
-      const to = (o: Vec2, metres: number): Vec2 => ({ x: at.x + o.x * metres, z: at.z + o.z * metres })
-      // To the middle of its side, where the next begins that lacked one too; else on to the line that goes by the next.
-      const ends = beside.flatMap(({ o, n }): Vec2[][] => {
-        if (n === null || !(his.walk.has(n) || his.drive.has(n))) return []
-        const side = to(o, site.m / 2), mid = to(o, site.m), line = lacks.has(n) ? undefined : laid.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive').map((w) => onto(w.at, mid)).reduce<ReturnType<typeof onto> | undefined>((a, b) => (a === undefined || b.d < a.d ? b : a), undefined)
-        return [line === undefined || line.d > LAND.bends ? [at, side] : [at, side, { x: line.at[0], z: line.at[1] }]]
-      })
-      // A doorstep lies before its house. Where the square is the ground before a pen's gate as well, the steps out of that pen's court come up in its middle.
-      const before = beside.find(({ n }) => n !== null && ['building', 'kept', 'square'].includes(site.use[n]!)) ?? beside.find(({ n }) => n !== null && site.use[n] === 'pen') ?? beside[0]!
-      const half = LAND.half[kind], verge = kind === 'walk' ? { verge: LAND.verge.walk } : {}
-      ;(ends.length > 0 ? ends : [[at, to(before.o, site.m / 2)]]).map((line) => (kind === 'walk' ? line : offCuts(cuts, line, half + 0.3))).forEach((line, i) => { if (line.length > 1) lay(out, cuts, streams, { id: `${kind}:rest:${c}:${i}`, kind, half, ...verge, rest: true }, line) })
-    }
+/** His back areas (R465): gravel on the level, from the middle of each of his squares to the middle of every other beside it, as by day. */
+export function layBackAreas(site: Site, cuts: Cuts, streams: readonly LandWay[]): Paths {
+  const out: Paths = { ways: [], crossings: [] }, lies = new Set<number>(site.day.lane.filter((c) => !['pen', 'building', 'kept', 'walk'].includes(site.use[c]!))), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m), way = { kind: 'drive', half: LAND.half.drive } as const
+  new Net(lies, () => true).chains(() => false).forEach((chain, i) => { const line = chain.map(middle); if (line.length > 1) lay(out, cuts, streams, { id: `drive:${i}`, ...way }, line, line) })
+  // To the edge toward his walk, a yard's door or a pen's gate; and one square alone from edge to edge.
+  for (const c of lies) {
+    const mid = middle(c), beside = SIDES.map((s) => ({ ...s, n: cellAt(cellX(c as SiteCell) + s.out.x, cellY(c as SiteCell) + s.out.z) })), to = beside.filter(({ n }) => n !== null && !lies.has(n) && (site.day.lane.includes(n)
+      || (site.day.doors.includes(c as SiteCell) && ['building', 'square'].includes(site.use[n]!)) || site.pens.some(({ gateBack: g }) => g !== null && inside(cellBox(c, site.m), g.at, 0.1) && inside(cellBox(n, site.m), g.at, 0.1))))
+    const ends = to.length === 0 && beside.every(({ n }) => n === null || !lies.has(n)) ? beside.slice(2) : to
+    for (const { side, out: o } of ends) lay(out, cuts, streams, { id: `drive:${c}:${side}`, ...way }, [mid, { x: mid.x + (o.x * site.m) / 2, z: mid.z + (o.z * site.m) / 2 }])
   }
   return out
 }
@@ -181,6 +149,15 @@ export function bends(line: readonly Vec2[], i: number, j: number): number[] {
 
 /** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks; a bridge that bends is several, end to end. `corners`: points of it that it goes through and does not cut. */
 export function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandWay, 'at'>, points: readonly Vec2[], corners: readonly Vec2[] = []): void {
+  const arches = cuts.pits.filter((p) => p.arch === true)
+  if (arches.length > 0) {
+    // The ramp of a yard's arch is the way there: what comes to it ends at it, and what goes by behind it goes over the tunnel, which is no cut.
+    const rest = { ...cuts, pits: cuts.pits.filter((p) => p.arch !== true) }, on = (p: Vec2): boolean => arches.some((a) => outOfBox(a.box, a.round, p.x, p.z) < 0), fine = resampled(points, 0.5)
+    if (!fine.some(on)) return lay(out, rest, streams, of, points, corners)
+    const parts: Vec2[][] = [[]]
+    for (const p of fine) if (!on(p)) parts[parts.length - 1]!.push(p); else if (parts[parts.length - 1]!.length > 0) parts.push([])
+    return parts.filter((p) => p.length > 2).forEach((p, k) => lay(out, rest, streams, k === 0 ? of : { ...of, id: `${of.id}/${k}` }, p, corners.filter((c) => p.some((q) => distance(q, c) < 0.3))))
+  }
   const line = resampled(points, 0.5)
   const ford = of.bare === true
   const wet = (p: Vec2): number => {
@@ -189,7 +166,7 @@ export function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omi
     return d
   }
   const wide = min(of.half, ford ? 1.05 : 1.75)
-  // Across the whole width of its planks: one that goes over askew begins where both its corners stand on the bank.
+  // Across the whole width of its planks: one that goes over askew begins where both its corners stand on the bank, of a river as of a cut (till 2026-12-30 not of a river: beside the lower corner one pressed at its post).
   const gap = line.map((p, i) => {
     const [a, b] = [line[max(0, i - 1)]!, line[min(line.length - 1, i + 1)]!]
     const l = max(1e-6, distance(a, b))
@@ -197,7 +174,7 @@ export function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omi
     // Where a ramp has come up to the ground there is nothing to go over.
     const cutAt = (q: Vec2): number => { const d = outOfCuts(cuts, q); return d < 1 && floorAt(cuts, q) > -LAND.stepUp ? 1 : d }
     const cut = min(cutAt(p), cutAt({ x: p.x + n.x, z: p.z + n.z }), cutAt({ x: p.x - n.x, z: p.z - n.z }))
-    return { cut: cut - 0.25, wet: ford ? Infinity : wet(p) }
+    return { cut: cut - 0.25, wet: ford ? Infinity : min(wet(p), wet({ x: p.x + n.x, z: p.z + n.z }), wet({ x: p.x - n.x, z: p.z - n.z })) }
   })
   const over = gap.map((g) => min(g.cut, g.wet) < 0)
   // Spans of it over nothing, near ones taken together.

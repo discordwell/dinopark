@@ -40,14 +40,14 @@ export interface Stile { readonly at: Vec2; readonly facing: number; readonly y:
 export function withStiles(level: BreachLevel): BreachLevel {
   const gate = level.way?.town.gate, S = STILE
   if (gate === undefined || level.rooms === undefined) return level
-  const name = { x: gate.at.x - exact.sin(gate.yaw) * 1.5, z: gate.at.z - exact.cos(gate.yaw) * 1.5, y: groundAt(level, gate.at) + S.name }, w = worldOf(level), stiles: Stile[] = [], gates = level.rooms.flatMap((r) => r.hatches).map((h) => h.gate.at)
-  for (const h of level.rooms.flatMap((r) => r.hatches)) {
-    if (h.stall !== undefined || h.fence !== 'whole' || distance(h.at, gate.at) > S.seen || !clear(level, { ...h.at, y: groundAt(level, h.at) + 1.62 }, name)) continue
-    const g = penGround(level, h), d = { x: gate.at.x - h.at.x, z: gate.at.z - h.at.z }
+  const name = { x: gate.at.x - exact.sin(gate.yaw) * 1.5, z: gate.at.z - exact.cos(gate.yaw) * 1.5, y: groundAt(level, gate.at) + S.name }, w = worldOf(level), stiles: Stile[] = [], gates = level.rooms.flatMap((r) => r.pens).map((h) => h.gate.at)
+  for (const h of level.rooms.flatMap((r) => r.pens)) {
+    if (h.stall !== undefined || h.fence !== 'whole' || distance(h.gate.inside, gate.at) > S.seen || !clear(level, { ...h.gate.inside, y: groundAt(level, h.gate.inside) + 1.62 }, name)) continue
+    const g = penGround(level, h), d = { x: gate.at.x - h.gate.inside.x, z: gate.at.z - h.gate.inside.z }
     // Where the straight way leaves the pen's square, and by which side.
-    const tx = d.x > 0 ? (g.max.x - h.at.x) / d.x : d.x < 0 ? (g.min.x - h.at.x) / d.x : Infinity, tz = d.z > 0 ? (g.max.z - h.at.z) / d.z : d.z < 0 ? (g.min.z - h.at.z) / d.z : Infinity, t = Math.min(tx, tz)
+    const tx = d.x > 0 ? (g.max.x - h.gate.inside.x) / d.x : d.x < 0 ? (g.min.x - h.gate.inside.x) / d.x : Infinity, tz = d.z > 0 ? (g.max.z - h.gate.inside.z) / d.z : d.z < 0 ? (g.min.z - h.gate.inside.z) / d.z : Infinity, t = Math.min(tx, tz)
     if (t >= 1) continue
-    const out: Vec2 = tx < tz ? { x: Math.sign(d.x), z: 0 } : { x: 0, z: Math.sign(d.z) }, along: Vec2 = { x: -out.z, z: out.x }, meets = add(h.at, scale(d, t))
+    const out: Vec2 = tx < tz ? { x: Math.sign(d.x), z: 0 } : { x: 0, z: Math.sign(d.z) }, along: Vec2 = { x: -out.z, z: out.x }, meets = add(h.gate.inside, scale(d, t))
     const [lo, hi, own] = tx < tz ? [g.min.z, g.max.z, meets.z] : [g.min.x, g.max.x, meets.x], sign = tx < tz ? along.z : along.x
     for (let k = 0; k <= (2 * S.slides) / S.by; k++) {
       const off = (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * S.by, on = own + off * sign

@@ -10,7 +10,6 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { HeartId, Kind } from '../core/data/areas.ts'
 import type { ZoneOn } from '../core/squares/zones.ts'
-import type { LidSight } from '../core/data/lids.ts'
 import type { Silence } from '../core/data/silences.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
@@ -30,10 +29,8 @@ export type ZoneNames = Readonly<Partial<Record<HeartId, string>>>
 
 /** One leg of the night. */
 export type Leg =
-  | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters; readonly laidBy?: LaidBy }
+  | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters }
   | { readonly kind: 'road'; readonly road: RoadSpec }
-/** The writing of the night (keep/nightKeep.ts) by whose rules the ground of a leg begun before was laid: it is laid so again. Absent: today's. */
-export type LaidBy = 2 | 3
 
 /** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own; one that is for sale (R431) by its kind's (data/journey.ts `FOR_SALE`). */
 export interface HomeOf { readonly area: HeartId; readonly home: number }
@@ -123,8 +120,6 @@ export interface Journey {
   readonly below?: MetBelow
   /** R418: the cars he has had tonight, on the roads behind him. Absent: none. */
   readonly cars?: CarsHad
-  /** R418: what he has had from under a lid (RoomsNight.lids): each once tonight. */
-  readonly lids?: readonly LidSight[]
   /**
    * R434, 650 (playtest day-7, of the hall under the stables, where one trestle has no saddle and scrapes lead away from it: "somebody took that saddle in a hurry and rode. Nobody says a word of it"): the one of his that the grooms can
    * saddle on whose back that was. Its pen stands open tonight, and on one road of the night it is met, with nobody on it. `met`: he has. Absent: he has no such animal, or a night from before that.
@@ -201,7 +196,6 @@ export interface Laying {
   readonly his?: HisHunters
   /** R446: it begins with the shutters and the man outside. Absent: a night from before that, whose ground is laid as it was. */
   readonly opens?: 'shutters'
-  readonly laidBy?: LaidBy
 }
 /** R402: the cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). 630: not its name, which is that line's own, where it hangs. */
 export type LiftLook = Partial<Pick<OwnLine, 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
@@ -322,7 +316,7 @@ export interface RoadSpec {
    * A road he was on before the version changed: in one of 4 and before (306) the town's wall may stand across another gate (breach/townWall.ts `roadWalls`), in one of 3 and before (305) a hut where its land ends (road.ts `hutsOf`),
    * and in one of 2 two of its gates nearer than AS_PRINTED.gatesLeast.
    */
-  readonly laidBy?: LaidBy | 3 | 4
+  readonly laidBy?: 2 | 3 | 4
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
   readonly camps?: readonly CampOnRoad[]
   /** Those of the ten that stand on his land because he built them, and by none of its roads (breach/ownFolk.ts). Absent: he built none. */

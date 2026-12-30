@@ -11,11 +11,12 @@ import type { Kind } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { FEED, HOIST, NETS, WAY_LAID, WAY_LIFTS, WAY_OF, type WayBelow, type WayIn } from '../data/waysIn.ts'
 import { distance } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { legInto } from '../testing/isleWith.ts'
 import { breachView } from '../view/firstPersonView.ts'
-import { tunnelWay } from './roomPlace.ts'
+import { tunnelWay, within } from './roomPlace.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { gustAt } from './wayIn.ts'
 import { hoistAt, wayThings } from '../view/wayInView.ts'
@@ -53,7 +54,7 @@ function goes(from: BreachAct, seconds: number, how: (a: BreachAct, t: number) =
 /** Stood in it so many metres from the hall's door, to go toward the door; calm above unless `hunters`. */
 function stood(id: Kind, metres: number, hunters = false): BreachAct {
   const act = area(id), { h } = own(act), { at, dir } = alongTunnel(h, metres), b = act.breach
-  return { ...act, breach: { ...b, ...(hunters ? {} : { actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) }), player: { ...b.player, at, underground: h.pen, inside: null, pitch: 0, stance: 'walk', yaw: Math.atan2(dir.x, dir.z) } } }
+  return { ...act, breach: { ...b, ...(hunters ? {} : { actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) }), player: { ...b.player, at, underground: h.id, inside: null, pitch: 0, stance: 'walk', yaw: Math.atan2(dir.x, dir.z) } } }
 }
 /** Toward the hall, by the way as it turns. */
 function toHall(a: BreachAct, input: Partial<FirstPersonInput> = {}): Partial<FirstPersonInput> | null {
@@ -68,7 +69,6 @@ describe("an area's own way down (R402)", () => {
   it.each(WAYS)('%s: it is laid where its house has it, no longer than it may be, with places in it, and the landing has none', (id, way) => {
     const { level } = area(id), { h, way: is } = own(area(id)), long = tunnelMetres(h)
     expect(is).toBe(way)
-    expect(h.stall, 'in the house').toBeDefined()
     expect(distance(h.at, level.rooms![0]!.room.at)).toBeLessThan(WAY_LAID.reach[way][1] + 24)
     expect(long).toBeGreaterThan(18)
     expect(wayBays(h).reduce((s, b) => s + b.long, 0)).toBeCloseTo(long - WAY_LAID.foot - (h.bend === undefined ? 0 : 2 * WAY_LAID.turn), 4)
@@ -79,12 +79,11 @@ describe("an area's own way down (R402)", () => {
   }, 180_000)
 
   it.each(WAYS)('%s: one goes down it from the house by E alone, and up again', (id) => {
-    const act = area(id), { h, zone, hatch } = own(act), before = { x: h.at.x + Math.sin(0) * 0, z: h.at.z }, front = { x: -Math.sin(h.facing), z: -Math.cos(h.facing) }
-    const at = { x: before.x + front.x * 1.3, z: before.z + front.z * 1.3 }, b = act.breach
-    const calm: BreachAct = { ...act, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: h.facing + Math.PI, pitch: -0.4, underground: null } } }
+    const act = area(id), { h, zone, n } = own(act), at = h.door.before, b = act.breach
+    const calm: BreachAct = { ...act, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet: groundAt(act.level, at), yaw: h.door.facing, pitch: -0.2, underground: null } } }
     const down = goes(calm, 20, (a) => (a.breach.player.underground !== null && a.breach.rooms!.move === undefined ? null : { use: a.breach.player.underground === null }))
-    expect(down.act.breach.player.underground).toBe(h.pen)
-    expect(onTheWay(act.level, down.act.breach.player)).toMatchObject({ zone, hatch })
+    expect(down.act.breach.player.underground).toBe(h.id)
+    expect(onTheWay(act.level, down.act.breach.player)).toMatchObject({ zone, n })
     const w = tunnelWay(h), faces: BreachAct = { ...down.act, breach: { ...down.act.breach, player: { ...down.act.breach.player, yaw: Math.atan2(w.x, w.z) } } }
     const up = goes(faces, 12, (a, t) => (a.breach.player.underground === null && a.breach.rooms!.move === undefined ? null : { use: t % 45 > 20 && t % 45 < 26 }))
     expect(up.act.breach.player.underground).toBeNull()
@@ -191,14 +190,14 @@ describe("an area's own way down (R402)", () => {
   it.each(WAYS)('%s: it is drawn as itself, and of the steel tunnel there is nothing in it', (id) => {
     const { h } = own(area(id)), keys = breachView(stood(id, tunnelMetres(h) / 2), []).entities, of = keys.filter((e) => e.key.includes(':tunnel:') && e.key.includes(':way:'))
     expect(of.length).toBeGreaterThan(3)
-    expect(keys.filter((e) => e.asset === 'keeper.way.door' || e.asset === 'keeper.way.mouth')).toHaveLength(2)
+    expect(keys.filter((e) => e.asset === 'keeper.way.door')).toHaveLength(1)
     // Seen on the page, 2026-12-27: past the net stood the steel of the other tunnels.
     if (own(area(id)).way === 'nets') expect(keys.filter((e) => e.asset === 'keeper.tunnel' || e.asset === 'keeper.own.wall' || e.asset === 'keeper.door').map((e) => e.key)).toEqual([])
   }, 180_000)
 
   // 647 (playtest far-11, 2026-12-27, a lift man): "The hoist that drew me into the barn: heard all the time, close, and never seen."
   it('the hoist that is heard over the feed\'s way hangs there, goes as it is heard, and rests once the sensor under it is out', () => {
-    const act = area('stables'), { level } = act, { h, zone } = own(act), hoist = hoistAt(level)!, { at, inside } = h.gate, step = { x: inside.x - at.x, z: inside.z - at.z }, off = { x: hoist.at.x - at.x, z: hoist.at.z - at.z }
+    const act = area('stables'), { level } = act, { h: way, zone } = own(act), h = level.rooms![zone]!.pens.find((p) => p.stall !== undefined && within(way.door.at, p.stall))!, hoist = hoistAt(level)!, { at, inside } = h.gate, step = { x: inside.x - at.x, z: inside.z - at.z }, off = { x: hoist.at.x - at.x, z: hoist.at.z - at.z }
     // In the great stall and straight in from its half door, at the end of the aisle.
     expect(hoist.at.x > h.stall!.min.x && hoist.at.x < h.stall!.max.x && hoist.at.z > h.stall!.min.z && hoist.at.z < h.stall!.max.z).toBe(true)
     expect(Math.abs(step.x * off.z - step.z * off.x)).toBeLessThan(1e-6)

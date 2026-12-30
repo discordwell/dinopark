@@ -1,7 +1,7 @@
 /** R354: what happens in the keepers' tunnels (src/core/breach/tunnelHappens.ts), as it is seen and heard: what stands on the wall from the first, and what goes on once he has come to it. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { RoomHatch, ZoneRoom } from '../../contract/room.ts'
+import type { HallWay, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { alongTunnel, cartAt, goesOver, inTunnel, thingsIn } from '../breach/tunnelHappens.ts'
 import { overOf } from '../breach/hallAt.ts'
@@ -22,7 +22,7 @@ const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
 export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: Pick<BreachState, 'rooms' | 'tick' | 'call'>, room: ZoneRoom, key: string, floor: number): EntityView[] {
   const hatch = b.rooms?.below?.at
   if (hatch === undefined) return []
-  const h = room.hatches[hatch]!
+  const h = room.ways[hatch]!
   return thingsIn(b, hatch).flatMap((t, i): EntityView[] => {
     if (t.what === 'cart') {
       const { at, way } = cartAt(h, t)
@@ -39,10 +39,10 @@ export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: P
 }
 
 /** Whether a tunnel's lamp `metres` along it from its door is out now, for the dark that comes down it. */
-export function lampOut(b: Pick<BreachState, 'rooms' | 'tick' | 'player'>, hatch: number, metres: number, every: number, his = 0): boolean {
+export function lampOut(b: Pick<BreachState, 'rooms' | 'tick' | 'player'>, way: number, metres: number, every: number, his = 0): boolean {
   const over = goesOver(b)
   if (over !== null && Math.abs(metres - his) < HAPPENS.goes.lampMetres && HAPPENS.goes.lamps.some(([from, to]) => over >= from && over < to)) return true
-  const t = thingsIn(b, hatch).find((x) => x.what === 'dark')
+  const t = thingsIn(b, way).find((x) => x.what === 'dark')
   if (t === undefined || t.for === null) return false
   const D = HAPPENS.dark, ahead = (metres - t.metres) * (t.out ? 1 : -1)
   if (ahead > D.ahead) return t.for < D.back + 1.4
@@ -58,16 +58,16 @@ export const overSound = (over: HallOver): SoundCue['sound'] => OVER[over]
 export function tunnelMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, floor: number, still = false): OpeningMoment[] {
   const here = inTunnel(room, b.player.at)
   if (here === null) return []
-  const h: RoomHatch = room.hatches[here.hatch]!, out: OpeningMoment[] = [], p = b.player.at
-  thingsIn(b, here.hatch).forEach((t, i) => {
+  const h: HallWay = room.ways[here.way]!, out: OpeningMoment[] = [], p = b.player.at
+  thingsIn(b, here.way).forEach((t, i) => {
     if (t.for === null || (still && t.what !== 'goes' && t.what !== 'phone')) return
     const sign = t.out ? 1 : -1, since = t.for
-    const place = (metres: number): Vec2 => alongTunnel(h as ZoneRoom['hatches'][number], metres).at
+    const place = (metres: number): Vec2 => alongTunnel(h, metres).at
     /** Once, `when` seconds after he came to it. */
     const once = (when: number, sound: SoundCue['sound'], metres: number, volume: number, high = 1.4, over?: number): void => {
       if (since < when || since >= when + 0.5) return
       const at = place(metres)
-      out.push({ key: `tunnel:${here.hatch}:${i}:${sound}:${when}`, cue: { sound, at: v3(at.x, over === undefined ? floor + high : 0, at.z), volume, ...(over === undefined ? {} : { over }) } })
+      out.push({ key: `tunnel:${here.way}:${i}:${sound}:${when}`, cue: { sound, at: v3(at.x, over === undefined ? floor + high : 0, at.z), volume, ...(over === undefined ? {} : { over }) } })
     }
     switch (t.what) {
       case 'over': {

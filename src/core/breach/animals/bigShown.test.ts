@@ -1,4 +1,5 @@
 /** far-faults 179 (2026-12-25): the tyrannosaurus of an area he comes to by road "crosses his way once, to be seen", and in 15 areas of 27 it found no place to in 200 seconds of walking; where it did he had it before him for three seconds in two. */
+import { onFoot } from '../roomPlace.ts'
 import { expect, test } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../../contract/breach.ts'
 import type { BreachAct } from '../../../contract/game.ts'
@@ -62,7 +63,7 @@ const next = (act: BreachAct, input: Partial<FirstPersonInput>): BreachAct => { 
 /** He walks to the nearest hatch, nothing else about: how near it comes, metres (Infinity: it did not cross), and how many seconds he has it before him. `till`: no farther than that. */
 function walks(act: BreachAct, till: (act: BreachAct) => boolean = () => false): { readonly near: number; readonly before: number; readonly act: BreachAct } {
   let now = alone(act)
-  const { level } = now, gates = level.rooms![0]!.hatches.filter((h) => h.stall === undefined).map((h) => h.gate.outside)
+  const { level } = now, gates = level.rooms![0]!.pens.filter((h) => h.stall === undefined).map((h) => onFoot(h).outside)
   const to = gates.reduce((a, b) => (distance(b, now.breach.player.at) < distance(a, now.breach.player.at) ? b : a))
   let before = 0, near = Infinity
   for (let t = 0; t < 120 * TICK_HZ; t++) {

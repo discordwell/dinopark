@@ -18,7 +18,7 @@ for (const file of process.argv.slice(2)) {
   const raw = readFileSync(file), act = (file.endsWith('.json') ? JSON.parse(raw.toString()) : deserialize(raw)) as BreachAct, { level, breach: b } = act, p = b.player, y = feetOf(level, p)
   console.log(`=== ${file}: ${act.journey === undefined ? '' : JSON.stringify(act.journey.leg).slice(0, 80)} tick ${b.tick} (${(b.tick / TICK_HZ / 60).toFixed(1)} min on this leg) phase ${b.phase}`)
   console.log(`he: ${f(p.at.x)},${f(p.at.z)} feet ${f(y)} ground ${f(groundAt(level, p.at))} ${p.underground === null ? 'above ground' : `below, pen ${p.underground}`} ${p.stance} ${p.inside === null ? '' : `inside ${JSON.stringify(p.inside)}`} ${p.up === undefined ? '' : 'up on something'} ${p.jeep === undefined ? '' : 'in a jeep'} hurt ${JSON.stringify(b.hurt ?? null)}`)
-  console.log(`jobs done ${JSON.stringify(b.relaysOn)} rooms ${JSON.stringify(b.rooms?.zones.map((z) => ({ thrown: z.thrownAt, bolted: z.bolted })))} rounds ${b.rounds}`)
+  console.log(`jobs done ${JSON.stringify(b.relaysOn)} rooms ${JSON.stringify(b.rooms?.zones.map((z) => ({ thrown: z.thrownAt, bolted: z.shut })))} rounds ${b.rounds}`)
   const near = collidersIn(worldOf(level).set, { min: { x: p.at.x - 3, z: p.at.z - 3 }, max: { x: p.at.x + 3, z: p.at.z + 3 } }, (c) => c.blocksMove).map((c) => ({ c, d: signedDistance(c.shape, p.at).distance })).filter((q) => q.d < 2.5).sort((q, r) => q.d - r.d).slice(0, 14)
   console.log(`about him: ${near.map(({ c, d }) => `${c.id}${isEdge(c) ? ' (an edge)' : ''} ${f(d)} m${c.band === undefined ? '' : ` ${f(c.band.from)}..${f(c.band.to)}`}`).join('; ')}`)
   if (p.underground === null) {

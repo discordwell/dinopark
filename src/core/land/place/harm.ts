@@ -23,17 +23,9 @@ const worth = (site: Site, seed: number, p: Vec2, k: number): number => -Math.mi
 /** Clear of the ground that is kept for what the night does, and of the gate he leaves by. */
 const clear = (site: Site, gate: Vec2, p: Vec2): boolean => distance(p, gate) > HARM.offGate && site.spots.every((s) => distance(s.at, p) > s.radius + 2) && !site.kept.some((b) => inside(b, p, 6))
 
-/** The footbridge of his walks that is down: over the river, whose banks are walked anywhere, or over a lane with a stair up on either side of it near by. */
+/** The footbridge of his walks that is down: over the river, whose banks are walked anywhere. */
 export function bridgeDown(site: Site, cuts: Cuts, walks: readonly LandWay[], crossings: readonly LandCrossing[], gate: Vec2, seed: number): LandCrossing | undefined {
-  const can = crossings.filter((c) => {
-    if (!walks.some((w) => w.kind === 'walk' && c.id.startsWith(`${w.id}:`)) || distance(c.a, c.b) > HARM.bridge.long) return false
-    const mid = scale(add(c.a, c.b), 0.5), lane = cuts.ways.find((w) => w.id.startsWith('road:') && alongWay(w, mid.x, mid.z).d < w.half)
-    if (!clear(site, gate, mid)) return false
-    if (lane === undefined) return outOfCuts(cuts, mid) > 0
-    const heads = cuts.ways.flatMap((w) => (w.kind === 'steps' && w.id.startsWith(`steps:${lane.id}:`) ? [{ x: w.at.at(-1)![0], z: w.at.at(-1)![1] }] : [])).filter((h) => distance(h, mid) < HARM.bridge.stair)
-    const side = (h: Vec2): number => (h.x - mid.x) * (c.b.x - c.a.x) + (h.z - mid.z) * (c.b.z - c.a.z)
-    return heads.some((h) => side(h) > 0) && heads.some((h) => side(h) < 0)
-  })
+  const can = crossings.filter((c) => { const mid = scale(add(c.a, c.b), 0.5); return walks.some((w) => w.kind === 'walk' && c.id.startsWith(`${w.id}:`)) && distance(c.a, c.b) <= HARM.bridge.long && clear(site, gate, mid) && outOfCuts(cuts, mid) > 0 })
   return can.sort((a, b) => worth(site, seed, b.a, 1) - worth(site, seed, a.a, 1))[0]
 }
 export const bridgeHarm = (c: LandCrossing): LandHarm => ({ id: `bridge:${c.id}`, what: 'bridge', seen: [c.a, c.b], a: c.a, b: c.b, deck: c })

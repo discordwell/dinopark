@@ -22,6 +22,7 @@ import { across, edgeAcross } from './longBody.ts'
 import { lies as fallen, restOf } from './lieDown.ts'
 import { roundOf } from './prowlRounds.ts'
 import { byJeeps, inAJeep } from '../../journey/jeep.ts'
+import { underGround } from '../aloft.ts'
 
 type Standing = Pick<BreachState, 'jeeps' | 'actors'>
 type Body = Pick<Actor, 'kind' | 'at' | 'feet'>
@@ -89,7 +90,7 @@ export function standClear(level: BreachLevel, { jeeps, actors: before }: Standi
   const out = actors.map((a): Actor => {
     const was = before[a.id]
     // One that has died comes to lie where there is room for it. What lies in a zone's rooms below is left where it fell.
-    if (a.mode === 'dead' && a.rests === undefined && a.gone === undefined && player.underground === null && fallen(a.kind) && distance(a.at, player.at) <= STANDS_CLEAR.metres) {
+    if (a.mode === 'dead' && a.rests === undefined && a.gone === undefined && !underGround(level, player) && fallen(a.kind) && distance(a.at, player.at) <= STANDS_CLEAR.metres) {
       const rests = restOf(level, { jeeps, actors }, a, player.at)
       if (rests !== null) { changed = true; return { ...a, rests } }
     }

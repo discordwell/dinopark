@@ -1,7 +1,7 @@
 /** Where the night puts a pen's keepers' gate (zones.ts): never with what he built standing before it. His yards get their bodies long after the gates have their places, and one gate opened 1.2 m before a yard's wall: nobody came in by it, and who came up from below did not get away (island 71 on squares, 2026-12-28). */
 import { expect, it } from 'vitest'
 import type { DayHouse, PublicPark } from '../../contract/park.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
 import { atan2 } from '../geom/exactMath.ts'
 import { signedDistance } from '../geom/shapes.ts'
@@ -14,7 +14,7 @@ import { withOneNight } from './oneNight.ts'
 
 const SIDE = 2 * M
 /** His yard with its back wall against the fence, the pen's gate in the middle of that side. */
-const yardBefore = ({ gate }: ZoneHatch): DayHouse => {
+const yardBefore = ({ gate }: PenNight): DayHouse => {
   const out = scale(sub(gate.outside, gate.at), 1 / distance(gate.outside, gate.at)), at = add(gate.at, scale(out, SIDE / 2))
   return { key: 'yard:test', what: 'yard', at, facing: atan2(out.x, out.z), scale: 2, cells: [] }
 }
@@ -22,7 +22,7 @@ const yardBefore = ({ gate }: ZoneHatch): DayHouse => {
 it('has no yard of his before it: it goes to the next place round the fence', () => {
   const isle = isleWith((i) => cutJourney(i) !== null), cut = cutJourney(isle)!, how = layingOf(isle, cut.act.journey!), door = atTheDoor(cut.act), { park } = cut.act
   const lay = (p: PublicPark) => withOneNight({ ...door, park: p }, { built: cut.built, how }).level
-  const hatches = (level: ReturnType<typeof lay>): ZoneHatch[] => (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.stall === undefined && h.fence === 'whole')
+  const hatches = (level: ReturnType<typeof lay>): PenNight[] => (level.rooms ?? []).flatMap((r) => r.pens).filter((h) => h.stall === undefined && h.fence === 'whole')
   const first = lay(park), pens = first.animals.flatMap((a) => a.cells.map((c): { pen: number; at: Vec2 } => ({ pen: a.pen, at: { x: ((c % SITE.width) + 0.5) * M, z: (Math.floor(c / SITE.width) + 0.5) * M } })))
   // One with room for a yard there: on the site, over no other pen, house or hut, and off the way he comes.
   const free = (y: DayHouse, pen: number): boolean => {

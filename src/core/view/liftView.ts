@@ -12,7 +12,7 @@ import { deckGate } from '../breach/deckGate.ts'
 import { cabinNow } from '../breach/cableways.ts'
 import { isLift, type LiftLine } from '../breach/chair.ts'
 import { depthUnder } from '../breach/roomPlace.ts'
-import { overTheGround } from '../breach/aloft.ts'
+import { overTheGround, underGround } from '../breach/aloft.ts'
 import { CHAIR, CHAIR_HANDS as HANDS, LIFT, SKY, UNDER } from '../data/chair.ts'
 import { CABIN_KINDS, LINE_INKS } from '../data/gondola.ts'
 import { WARNING } from '../data/look.ts'
@@ -236,7 +236,7 @@ const HEARD = 60
 /** How bright the sky stands over the high land now, 0 to 1: a flicker, and then a full second of it (SKY.beats). */
 export function skyLit(level: BreachLevel, b: BreachState): number {
   const sky = liftNow(level, b)?.n.chair!.sky
-  return sky === undefined || b.player.underground !== null ? 0 : boltAt((b.tick - sky) / TICK_HZ)
+  return sky === undefined || underGround(level, b.player) ? 0 : boltAt((b.tick - sky) / TICK_HZ)
 }
 /** How bright one stroke of lightning stands, `t` seconds after it began. */
 export const boltAt = (t: number, beats: typeof SKY.beats = SKY.beats): number => COMFORT.flash * beats.reduce((most, [at, how, holds, gone]) => Math.max(most, t < at || t >= at + gone ? 0 : t <= at + holds ? how : how * (1 - (t - at - holds) / (gone - holds))), 0)

@@ -58,7 +58,7 @@ export function playRooms(start: BreachAct, place: string, seed: number, way: Wa
   const count = { rounds: 0, hurts: 0, men: 0, deaths: 0, woke: 0, watched: 0 }
   const rows: ZoneRow[] = []
   const rooms = start.level.rooms ?? []
-  let open: { zone: number; from: number; tick: number; was: typeof count; in?: { tick: number; hatch: number; by: string } } | null = null
+  let open: { zone: number; from: number; tick: number; was: typeof count; by?: string; in?: { tick: number; way: number; by: string } } | null = null
   const most = minutes * 60 * TICK_HZ
   let ticks = 0
   for (; state.act === 'breach' && ticks < most; ticks++) {
@@ -78,26 +78,29 @@ export function playRooms(start: BreachAct, place: string, seed: number, way: Wa
       else if (e.kind === 'watches') count.watched++
     }
     const zone = mind.rooms?.zone ?? -1
-    if (open === null && zone >= 0 && b.rooms!.zones[zone]!.thrownAt === undefined && b.player.underground === null && rooms[zone]!.hatches.some((h) => distance(h.at, b.player.at) < 60)) open = { zone, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
+    if (open === null && zone >= 0 && b.rooms!.zones[zone]!.thrownAt === undefined && b.player.underground === null && rooms[zone]!.pens.some((h) => distance(h.gate.inside, b.player.at) < 60)) open = { zone, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
     for (const e of events) {
-      if (e.kind === 'hatchDown' && next.state.act === 'breach' && b.player.underground === null) {
-        const z = rooms.findIndex((r) => r.hatches[e.hatch]?.at === e.at)
+      // In to a pen: its animals as he left them behind him tell how it was gone through.
+      if (e.kind === 'keeperGate' && next.state.act === 'breach') {
+        const z = rooms.findIndex((r) => r.pens.some((h) => h.pen === e.pen)), n = rooms[z]!.pens.findIndex((h) => h.pen === e.pen), h = rooms[z]!.pens[n]!
         if (open === null || open.zone !== z) open = { zone: z, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
-        const h = rooms[z]!.hatches[e.hatch]!
         const keepers = h.keeps === undefined ? [] : b.actors.filter((a) => (h.keeps!.pack === null ? a.pen === h.pen && a.pack === null : a.pack === h.keeps!.pack))
-        const down = keepers.length > 0 && keepers.every((a) => a.mode === 'dead') ? ' shot' : keepers.some((a) => a.mode === 'stunned' || a.damaged === true) ? ' stunned' : h.hold !== 'held' && h.keeps !== undefined && b.rooms!.zones[z]!.risen[e.hatch] !== null ? ' woken' : ''
-        open.in ??= { tick: ticks, hatch: e.hatch, by: `${h.hold}${down}` }
+        open.by = `${h.hold}${keepers.length > 0 && keepers.every((a) => a.mode === 'dead') ? ' shot' : keepers.some((a) => a.mode === 'stunned' || a.damaged === true) ? ' stunned' : h.hold !== 'held' && h.keeps !== undefined && b.rooms!.zones[z]!.risen[n] !== null ? ' woken' : ''}`
       }
-      if (e.kind === 'hatchUp' && open?.in !== undefined && b.rooms!.zones[open.zone]!.thrownAt !== undefined) {
-        const h = rooms[open.zone]!.hatches[e.hatch]!
-        rows.push({ zone: open.zone, by: open.in.by, from: open.from, inSeconds: (open.in.tick - open.tick) / TICK_HZ, belowSeconds: (ticks - open.in.tick) / TICK_HZ, sameHatch: open.in.hatch === e.hatch, outBy: h.hold, rounds: count.rounds - open.was.rounds, hurts: count.hurts - open.was.hurts, men: count.men - open.was.men, deaths: count.deaths - open.was.deaths })
+      if (e.kind === 'wentDown' && next.state.act === 'breach') {
+        const z = rooms.findIndex((r) => r.ways.some((w) => w.door.at === e.at))
+        if (open === null || open.zone !== z) open = { zone: z, from: ticks / TICK_HZ / 60, tick: ticks, was: { ...count } }
+        open.in ??= { tick: ticks, way: e.way, by: open.by ?? 'by no pen' }
+      }
+      if (e.kind === 'cameUp' && open?.in !== undefined && b.rooms!.zones[open.zone]!.thrownAt !== undefined) {
+        rows.push({ zone: open.zone, by: open.in.by, from: open.from, inSeconds: (open.in.tick - open.tick) / TICK_HZ, belowSeconds: (ticks - open.in.tick) / TICK_HZ, sameHatch: open.in.way === e.way, outBy: `way ${e.way}`, rounds: count.rounds - open.was.rounds, hurts: count.hurts - open.was.hurts, men: count.men - open.was.men, deaths: count.deaths - open.was.deaths })
         open = null
       }
     }
     state = next.state
   }
   const b = last.breach
-  const stuck = state.act === 'breach' ? { stuckAt: `${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)} under ${b.player.underground} zone ${mind.rooms?.zone}.${mind.rooms?.hatch} rounds ${b.rounds} rings ${b.mapNight?.rings.map((r) => `${r.kind}${r.crossed ? 'x' : ''}`).join(',')}` } : {}
+  const stuck = state.act === 'breach' ? { stuckAt: `${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)} under ${b.player.underground} zone ${mind.rooms?.zone}.${mind.rooms?.by} rounds ${b.rounds} rings ${b.mapNight?.rings.map((r) => `${r.kind}${r.crossed ? 'x' : ''}`).join(',')}` } : {}
   return { place, seed, way, ended: state.act === 'ending' ? state.card.ending : null, minutes: ticks / TICK_HZ / 60, ...count, signalled: b.relaysOn.filter(Boolean).length, zones: rooms.length, rows, ...stuck }
 }
 

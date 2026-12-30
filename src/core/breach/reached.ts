@@ -3,6 +3,7 @@
  * left it there (`BreachState.reached`), and killed, he wakes before the last one that is not where he fell, looking at it. Before him it is as it was; behind him what he had done stands. Those that killed him are up ahead, looking for him.
  * With none kept he wakes as he always did: in the keepers' hall he has been in, else at the gate he came in by (hits.ts atTheDoorAgain). Pure.
  */
+import { onFoot as goesInBy } from './roomPlace.ts'
 import type { Actor, BreachState, PlayerState, Reached } from '../../contract/breach.ts'
 import type { PackId } from '../../contract/ids.ts'
 import type { Journey } from '../../contract/journey.ts'
@@ -26,6 +27,7 @@ import { prowlStart, roundOf, slotOf, startAlong, yawOf } from './animals/prowlR
 import { againFrom, nightNow } from './begunAgain.ts'
 import { gunRounds } from './ownHands.ts'
 import { goneAgain } from './tide.ts'
+import { underGround } from './aloft.ts'
 
 const R = REACHED
 /** A hut's door, from its middle (the art's own: station.security). */
@@ -42,13 +44,13 @@ const memo = new WeakMap<BreachLevel, readonly Place[]>()
 function placesOf(level: BreachLevel): readonly Place[] {
   const had = memo.get(level)
   if (had !== undefined) return had
-  const { road, land } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
+  const { road, land } = level, pens = (level.rooms ?? []).flatMap((r) => r.pens)
   const first: readonly Place[] = [
     ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s): Place => ({ what: 'hut', id: `hut:${s.cell}`, at: inHut(level, s.cell, HUT_DOOR.x, HUT_DOOR.z) })),
     ...(level.finds ?? []).map((f, i): Place => ({ what: 'camp', id: `camp:${i}`, at: f.at })),
     ...(road?.fork == null ? [] : [{ what: 'fork' as const, id: 'fork', at: road.fork }]),
     ...(road?.shut ?? []).map((g, i): Place => ({ what: 'gate', id: `gate:${i}`, at: g.at })),
-    ...hatches.flatMap((h): Place[] => [{ what: 'gate', id: `pen:${h.pen}`, at: h.gate.at, side: sub(h.gate.outside, h.gate.at) }, { what: 'hatch', id: `hatch:${h.pen}`, at: h.at, after: true }]),
+    ...pens.flatMap((h): Place[] => [{ what: 'gate', id: `pen:${h.pen}`, at: goesInBy(h).at, side: sub(goesInBy(h).outside, goesInBy(h).at) }]),
   ]
   const between: readonly Place[] = [
     ...(level.houses?.houses ?? []).map((h): Place => ({ what: 'house', id: `house:${h.key}`, at: h.at })),
@@ -100,13 +102,13 @@ const sees = (level: BreachLevel, from: Vec2, { what, at, size = what === 'house
   openBetween(level, from, size === 0 ? at : add(at, scale(sub(from, at), Math.min(1, size / Math.max(1e-6, distance(from, at))))), over)
 
 /** On his own feet above ground, in the night's own hands. */
-const onFoot = (b: BreachState): boolean =>
-  b.opening === null && b.phase === 'crossing' && b.armed && b.hands !== undefined && b.leaving === undefined && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.player.underground === null && b.player.up === undefined
+const onFoot = (level: BreachLevel, b: BreachState): boolean =>
+  b.opening === null && b.phase === 'crossing' && b.armed && b.hands !== undefined && b.leaving === undefined && b.rooms?.move === undefined && !underGround(level, b.player) && b.player.up === undefined
   && (b.player.jeep === undefined || b.jeeps?.[b.player.jeep.id]?.runs !== true)
 
 /** One tick of it: at one of them, the night as it is now is what he wakes to there, till he goes on. */
 export function stepReached(level: BreachLevel, b: BreachState, journey?: Journey): BreachState {
-  if (!R.on || !onFoot(b)) return b
+  if (!R.on || !onFoot(level, b)) return b
   const here = placeHere(level, b)
   if (here === null) return b
   const { what, id, at } = here, was = b.reached ?? [], last = was.at(-1), fell = was.find((r) => r.id === id)?.fell

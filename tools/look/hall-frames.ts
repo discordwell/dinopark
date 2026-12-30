@@ -54,7 +54,7 @@ function laid(hall: string): BreachAct {
 function asRead(act: BreachAct): BreachAct {
   return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }
-const longest = (act: BreachAct) => [...act.level.rooms![0]!.hatches].sort((p, q) => tunnelMetres(q) - tunnelMetres(p))[0]!
+const longest = (act: BreachAct) => [...act.level.rooms![0]!.ways].sort((p, q) => tunnelMetres(q) - tunnelMetres(p))[0]!
 /** How far down it from its door a thing is set to be looked at. */
 const TUNNEL_AT = 27
 /** He stands in the middle of the hall, and it is as `at` says. */
@@ -62,18 +62,18 @@ function stood(act: BreachAct, at: string): BreachAct {
   const room = act.level.rooms![0]!, b = act.breach, [what, n] = at.split(':'), ago = (s: number): Tick => (b.tick - Math.round(s * TICK_HZ)) as Tick
   if (what === 'foot') {
     // The ladder nearest to a walk of twenty seconds from the hall.
-    const h = [...room.hatches].sort((p, q) => Math.abs(tunnelMetres(p) - 60) - Math.abs(tunnelMetres(q) - 60))[0]!, w = tunnelWay(h)
-    return { ...act, breach: { ...b, player: { ...b.player, at: h.at, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-w.x, -w.z) } } }
+    const h = [...room.ways].sort((p, q) => Math.abs(tunnelMetres(p) - 60) - Math.abs(tunnelMetres(q) - 60))[0]!, w = tunnelWay(h)
+    return { ...act, breach: { ...b, player: { ...b.player, at: h.at, underground: h.id, inside: null, pitch: 0, yaw: Math.atan2(-w.x, -w.z) } } }
   }
   if (what === 'tunnel') {
-    const h = longest(act), hatch = room.hatches.indexOf(h), [, thing, seconds] = at.split(':'), here = alongTunnel(h, TUNNEL_AT - 9)
-    return { ...act, breach: { ...b, player: { ...b.player, at: here.at, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-here.dir.x, -here.dir.z) }, rooms: { ...b.rooms!, below: { met: [thing as Happens], stood: [], at: hatch, things: [{ hatch, what: thing as Happens, metres: TUNNEL_AT, out: true, since: ago(Number(seconds)) }] } } } }
+    const h = longest(act), hatch = room.ways.indexOf(h), [, thing, seconds] = at.split(':'), here = alongTunnel(h, TUNNEL_AT - 9)
+    return { ...act, breach: { ...b, player: { ...b.player, at: here.at, underground: h.id, inside: null, pitch: 0, yaw: Math.atan2(-here.dir.x, -here.dir.z) }, rooms: { ...b.rooms!, below: { met: [thing as Happens], stood: [], at: hatch, things: [{ way: hatch, what: thing as Happens, metres: TUNNEL_AT, out: true, since: ago(Number(seconds)) }] } } } }
   }
   // With the wind in it the high land's siren is not wound, and the eggs answer once the young one lies warm.
   const winds = what === 'wound' || what === 'gone', first = winds && ['damper', 'lamp'].includes(hallWorkOf(act.level, 0)?.what ?? '')
   const own = what === 'held' ? { own: { share: 0.6 } } : what === 'done' || what === 'sounded' || first ? { own: { share: 1, done: ago(what === 'done' ? Number(n) : 60) } } : {}
   const zone = { ...b.rooms!.zones[0]!, ...own, ...(what === 'sounded' ? { thrownAt: ago(Number(n)), lever: 10 } : what === 'wound' ? { lever: Number(n) } : what === 'gone' ? { lever: 8.5, behind: { at: ago(Number(n)), share: 1 } } : {}) }
-  return { ...act, breach: { ...b, ...(winds ? { withYou: act.park.detail.slice(1, 5).map((m) => m.id) } : {}), actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: hallPoint(room, { x: 1.8, z: 6 }), underground: room.hatches[0]!.pen, inside: null, pitch: 0, yaw: room.lever.facing }, rooms: { ...b.rooms!, zones: [zone] } } }
+  return { ...act, breach: { ...b, ...(winds ? { withYou: act.park.detail.slice(1, 5).map((m) => m.id) } : {}), actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: hallPoint(room, { x: 1.8, z: 6 }), underground: room.ways[0]!.id, inside: null, pitch: 0, yaw: room.lever.facing }, rooms: { ...b.rooms!, zones: [zone] } } }
 }
 function eyeOf(act: BreachAct, name: string): Eye | null {
   const room = act.level.rooms![0]!, floor = -ROOM.floorDepthMetres - depthUnder(act.level, room), half = planOf(room)?.half ?? { long: 10, wide: 10 }
@@ -81,7 +81,7 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   const h = (x: number, z: number): P => hallPoint(room, { x, z })
   if (name.includes('>')) { const [a, b] = name.split('>').map((s) => s.split(',').map(Number)) as [number[], number[]]; return look(h(a[0]!, a[1]!), h(b[0]!, b[1]!), a[2] ?? 1.68, b[2] ?? 1.4) }
   if (name.startsWith('along')) { const h = longest(act), a = alongTunnel(h, TUNNEL_AT - (name === 'along' ? 11 : 3.5)), t = alongTunnel(h, TUNNEL_AT); return look(a.at, name === 'along' ? alongTunnel(h, TUNNEL_AT + 6).at : { x: t.at.x + t.dir.z * 1.1, z: t.at.z - t.dir.x * 1.1 }, 1.68, 1.5) }
-  const near = [...room.hatches].sort((a, b) => distance(a.at, a.mouth) - distance(b.at, b.mouth))[0]!
+  const near = [...room.ways].sort((a, b) => distance(a.at, a.mouth) - distance(b.at, b.mouth))[0]!
   if (name === 'door') { const way = near.bend ?? near.at, d = distance(near.mouth, way), p = { x: near.mouth.x + ((near.mouth.x - way.x) / d) * 0.7, z: near.mouth.z + ((near.mouth.z - way.z) / d) * 0.7 }, m = inHallFrame(room, p); return look(p, h(m.x * 0.1, Math.min(half.long * 0.55, m.z + half.long * 0.8))) }
   if (name === 'ahead') return look(h(half.wide * 0.42, -half.long + 1.2), h(0, half.long), 1.68, 1.9)
   if (name === 'back') return look(h(-half.wide * 0.42, half.long - 3.2), h(half.wide * 0.2, -half.long), 1.68, 1.5)

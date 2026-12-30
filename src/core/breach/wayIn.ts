@@ -128,9 +128,9 @@ const PASSES = 0.9
 /** What hunts near is called to a place, as by the first bark of the horns. */
 const called = (b: BreachState, at: Vec2, metres: number): BreachState => ({ ...b, horn: { at, left: 1, next: tickOf(b.tick + 1), metres } })
 /** She sleeps no more, and stands by the way he came. */
-function upAndAbout(b: BreachState, { zone, hatch, h }: OnTheWay): BreachState {
-  const z = b.rooms!.zones[zone]!
-  return h.keeps === undefined || z.risen[hatch] !== null ? b : { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, risen: x.risen.map((r, k) => (k === hatch ? b.tick : r)) } : x)) } }
+function upAndAbout(b: BreachState, { zone, room }: OnTheWay): BreachState {
+  const z = b.rooms!.zones[zone]!, hatch = room.pens.findIndex((h) => h.stall !== undefined)
+  return room.pens[hatch]?.keeps === undefined || z.risen[hatch] !== null ? b : { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, risen: x.risen.map((r, k) => (k === hatch ? b.tick : r)) } : x)) } }
 }
 
 // ---------------------------------------------------------------- who walks on the boards

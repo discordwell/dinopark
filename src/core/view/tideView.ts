@@ -14,6 +14,7 @@ import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 import { rested } from '../land/rests.ts'
 import { createRng } from '../rng.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** The park's own toy among what visitors leave (prop.left). */
 const PIP = 1
@@ -84,7 +85,7 @@ function whereNow(level: BreachLevel, T: TideLevel, b: BreachState): { readonly 
 
 export function tideMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const T = level.tide
-  if (T === undefined || (b.player.underground !== null && b.rooms?.peek === undefined)) return []
+  if (T === undefined || underGround(level, b.player)) return []
   const out: OpeningMoment[] = [], now = whereNow(level, T, b), C = TIDE.calls, you = b.player.at
   const put = (key: string, sound: SoundCue['sound'], at: Vec2, volume: number, count?: number): void => void out.push({ key: `tide:${key}`, cue: { sound, at: v3(at.x, groundAt(level, at) + 2, at.z), volume, ...(count === undefined ? {} : { count }) } })
   // While something is after him he has no ear for them.

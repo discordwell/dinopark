@@ -36,6 +36,7 @@ import { huntsBySight } from '../sight.ts'
 import { feedingSpot, indexInPack, speedOf } from './spawn.ts'
 import { framedAfter, IGNORING, stepAnimals, walkPointOn } from './step.ts'
 import * as exact from '../../geom/exactMath.ts'
+import { underGround } from '../aloft.ts'
 
 /** What makes you easy prey this tick (pack.md): the rifle holds no round, or you are hurt or were hit a moment ago. */
 export interface Prey {
@@ -264,7 +265,7 @@ function away(level: BreachLevel, input: AnimalTickInput, a: Actor): Actor {
 }
 
 /** You are where no animal reaches you: in a station or the strongpoint, under ground, or in the door's grace. */
-const safe = (input: AnimalTickInput): boolean => input.player.inside !== null || input.player.underground !== null || input.doorGrace
+const safe = (level: BreachLevel, input: AnimalTickInput): boolean => input.player.inside !== null || underGround(level, input.player) || input.doorGrace
 
 /** One tick of a pair stepped here: running, keeping, crying or rising, each animal with the attention it shows. */
 function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pair: readonly Actor[], prey: Prey): [Actor, ActorAttention][] {
@@ -274,7 +275,7 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
   const phase = members[0]?.turned?.phase ?? 'keep'
   const since = (members[0]?.turned?.since ?? tick) as number
   const avenges = members[0]?.turned?.avenges
-  const easy = (prey.empty || prey.hurt) && !safe(input)
+  const easy = (prey.empty || prey.hurt) && !safe(level, input)
   const colliders = levelColliders(level)
   const seesYou = members.some((a) => distance(a.at, input.player.at) <= WOUND.riseMetres && openBetween(level, a.at, input.player.at, 1.2))
   const facing = (a: Actor): number => yawTo(a.at, input.player.at)

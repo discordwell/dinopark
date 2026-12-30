@@ -1,13 +1,14 @@
 // His own body, put on a place and asked to get somewhere: what finish.ts and noWayOut.ts ask where the net's half metres have said no, or have not been asked.
+import { onFoot, sillOf } from '../../src/core/breach/roomPlace.ts'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
-import type { ZoneRoom } from '../../src/contract/room.ts'
+import type { PenNight } from '../../src/contract/room.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { walksOf, type ShutOff } from '../../src/core/breach/wayThrough.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
-import { groundAt, spotOf, topAt } from '../../src/core/ground/world.ts'
+import { floorAt, groundAt, spotOf, topAt, worldOf } from '../../src/core/ground/world.ts'
 import { netOf, nodeNear, onwardTo } from '../../src/core/ground/ways.ts'
 
 /** The night with him at a place on the ground and no animal alive. */
@@ -53,8 +54,8 @@ export function throughGate(open: BreachAct, gate: { readonly at: Vec2; readonly
 }
 
 /** Through a keepers' gate, into the pen or out of it: by E, or on his feet where its animal is out and it stands open (half of one opened on a wall of earth, and nothing here asked: island 1022, 2026-12-27). */
-export function throughKeepers(act: BreachAct, h: ZoneRoom['hatches'][number],way: 'in' | 'out'): ReturnType<typeof goesOn> & { readonly from: BreachAct } {
-  const [from, to] = way === 'in' ? [h.gate.outside, h.gate.inside] : [h.gate.inside, h.gate.outside], at = stoodAt(act, from, turnTo(from, 0, h.gate.at))
+export function throughKeepers(act: BreachAct, h: PenNight, way: 'in' | 'out', gate = onFoot(h)): ReturnType<typeof goesOn> & { readonly from: BreachAct } {
+  const [from, to] = way === 'in' ? [gate.outside, gate.inside] : [gate.inside, gate.outside], at = stoodAt(act, from, turnTo(from, 0, gate.at), gate === h.gate && h.comesUp === true ? floorAt(worldOf(act.level), from, sillOf(act.level, h)) : undefined)
   return { from: at, ...goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : h.hold === 'out' ? { moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, to) } : { use: t % 45 > 3 && t % 45 < 9 })) }
 }
 

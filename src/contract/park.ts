@@ -296,6 +296,13 @@ export interface DayHouse {
 }
 
 /** The ways he laid, square by square, and what stands beside them and on the ground left over by day. */
+/** What lies over a square of his tunnels: of these a walk and a house lie thick on it, all else thin (round 15, the owner: "thinly covered"). `garden`: plain ground with something of his standing on it; `field`: a range or an empty pen. */
+export type Overhead = 'sky' | 'garden' | 'staff' | 'field' | 'pen' | 'walk' | 'house'
+/** A square of his keepers' tunnels. `joins`: the sides it goes on by, as `LaidByDay.joins`; `mouth`: a yard's arch stands on it. */
+export interface TunnelSquare { readonly cell: SiteCell; readonly joins: number; readonly over: Overhead; readonly mouth?: true; /** An iron grate over it, open to rain and sound: its middle, metres, and whether its longer side goes north and south. The day has it at the same place (frontback/staffWay.ts `grates`). */ readonly grate?: { readonly x: number; readonly z: number; readonly northSouth: boolean } }
+/** Where a pen's keepers come to it: up out of a tunnel by a door inside its fence, or by a gate in it from a back area. `out`: the unit step one takes who comes through it into the pen; `on`: the square it opens from, null where no way of his comes to it. */
+export interface PenDoor { readonly pen: PenId; readonly lies: 'in the pen' | 'beside it'; readonly at: { readonly x: number; readonly z: number }; readonly out: { readonly x: number; readonly z: number }; readonly on: SiteCell | null }
+
 export interface LaidByDay {
   readonly walk: readonly SiteCell[]
   /** Which way the paving of each of `walk` goes on, in their order, as bits (north 1, east 2, south 4, west 8): to the squares beside it, a house's door, a pen's front, the foot of a ride's stairs. */
@@ -303,6 +310,9 @@ export interface LaidByDay {
   /** His keepers' lanes, and the squares before the doors they begin at. */
   readonly lane: readonly SiteCell[]
   readonly doors: readonly SiteCell[]
+  /** His keepers' tunnels, and the doors of his pens. Absent: a park kept from before 2026-12-30. */
+  readonly tunnels?: readonly TunnelSquare[]
+  readonly penDoors?: readonly PenDoor[]
   /** The line of the riders' trail, from the stables' out gate to its home gate, metres. */
   readonly ride: readonly { readonly x: number; readonly z: number }[]
   readonly growth: readonly Growth[]

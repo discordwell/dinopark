@@ -19,14 +19,14 @@ import { yawOf } from './animals/prowlRounds.ts'
 
 /** Before `t`, an arm off on whichever side it can be stood at, looking at it. */
 function before(act: BreachAct, t: LockedThing): BreachAct | null {
-  const pen = t.zone === undefined ? null : act.level.rooms![t.zone]!.hatches[0]!.pen
+  const way = t.zone === undefined ? null : act.level.rooms![t.zone]!.ways[0]!.id
   for (let k = 0; k < 16; k++) {
     const a = (Math.PI * k) / 8
     const at = { x: t.at.x + Math.sin(a) * 1.2, z: t.at.z + Math.cos(a) * 1.2 }
     // Where there is room for you, and not in the wall it hangs on.
-    if (pen === null && t.station === undefined && !fitsAt(worldOf(act.level), at, groundAt(act.level, at), PLAYER.radius, HEIGHTS.you.stand)) continue
+    if (way === null && t.station === undefined && !fitsAt(worldOf(act.level), at, groundAt(act.level, at), PLAYER.radius, HEIGHTS.you.stand)) continue
     const { feet: _f, fell: _g, ...player } = act.breach.player
-    const s: BreachAct = { ...act, breach: { ...act.breach, player: { ...player, at, yaw: yawOf(at, t.at), pitch: 0, underground: pen, inside: t.station ?? null, ...(pen === null ? { feet: groundAt(act.level, at) } : {}) } } }
+    const s: BreachAct = { ...act, breach: { ...act.breach, player: { ...player, at, yaw: yawOf(at, t.at), pitch: 0, underground: way, inside: t.station ?? null, ...(way === null ? { feet: groundAt(act.level, at) } : {}) } } }
     const u = usableOf(s.level, s.breach)
     if (u?.kind === 'locked' && u.thing.id === t.id) return s
   }

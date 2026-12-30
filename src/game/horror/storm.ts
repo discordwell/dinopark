@@ -22,12 +22,6 @@ interface Shadows {
   shade(root: T.Object3D, width: number, length: number, thrown?: { readonly half: number; readonly way: number; readonly wide: number }): void
 }
 
-/** Whether the lid over your eyes (`lid`, RoomView.lid) covers the picture at `x`, `y` from its middle, in heights of it: the steel the grade below lays there. */
-export function underLid(lid: number, x: number, y: number): boolean {
-  const bow = 0.16 * x * x
-  return lid > 0 && Math.max(y - (0.5 - 0.36 * lid - bow), -0.5 + 0.31 * lid - bow * 0.7 - y) > 0
-}
-
 /** R416: out of doors the last pass lays the air (dark.ts); what is seen from the opening's door has it as it was. */
 const AIR = { bank: 0.32, colour: [0.003, 0.006, 0.009] } as const
 /** `was`: as it was; `sky`: how bright lightning stands (FirstPersonView.sky), which the far air takes. */
@@ -67,8 +61,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   stage.root.add(drops)
   const indoors = { value: false }
   const buried = { value: false }
-  /** A hatch's lid over your eyes, how far it still shuts the view (RoomView.lid). */
-  const lid = { value: 0 }
   /** His eye at a telescope: how far its picture has opened, 0 to 1 (FirstPersonView.scope). */
   const glass = { value: 0 }
   /** The shaft open before you (a hatch with its lid up), and how wide round its middle no ground lies; none: 0. */
@@ -165,7 +157,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       // From high up it falls past you and on down, out of sight.
       feet.value = Math.max(lie, stage.camera.position.y - 7.5)
       buried.value = below
-      lid.value = view.room?.lid ?? 0
       glass.value = view.scope === undefined ? 0 : Math.min(1, 0.12 + view.scope.seconds / SCOPE.finds)
       const open = view.entities.find((e) => e.asset === 'zone.hatch' && e.variant === HATCH_OPEN)
       well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
@@ -200,7 +191,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         indoors,
         passage,
         buried,
-        lid,
         glass,
         well,
         over,
@@ -236,7 +226,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform mat3 basis;
       uniform vec3 origin;
       uniform vec3 well;
-      uniform float span, lid, over, rainClock, lantern, bolt, glass;
+      uniform float span, over, rainClock, lantern, bolt, glass;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
@@ -340,22 +330,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c += aim*vec3(.026,.025,.021)*smoothstep(1.5,9.,r);
           bool sky = metres>far*.985;
           c = dark(c,Here(pos,normalize(ray),r,sky,!sky && abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5,up,here,layAt(pos.xz),faceAt(uv,pos),uv,spot,smoothstep(.16,.34,y),clock));
-        }
-        // R418: seen from a hand's breadth over the ground lightning stands behind everything: the wet air far off goes pale, and what stands in it is black before that.
-        if (lid>0. && bolt>0. && metres>1.05) c = mix(c*(1.-.35*bolt),vec3(.76,.9,.98),.9*bolt*smoothstep(25.,46.,r));
-        // Under a hatch's lid (R235): its steel over your eyes, the hatch's rim under them, and a hand's width of the night between. What is
-        // in your own hands is this side of it.
-        if (lid>0. && metres>1.05) {
-          float bow = .16*spot.x*spot.x;
-          float over = spot.y-(.5-.36*lid-bow), low = (-.5+.31*lid-bow*.7)-spot.y;
-          if (max(over,low)>0.) {
-            float worn = texture2D(textureWear,over>0.?vec2(spot.x*1.9,spot.y*3.1):vec2(spot.x*2.6,spot.y*4.7)).r;
-            float into = over>0.?over:low;
-            // The tunnel's lamp comes up from under you and is lost along the lid; the seal is black, its lip rubbed bright.
-            vec3 steel = vec3(.105,.082,.05)*(.35+1.1*worn)*exp(-into*(over>0.?5.:9.));
-            steel += vec3(.11,.16,.185)*(1.-smoothstep(.004,.013,into));
-            c = mix(steel,vec3(.004),smoothstep(.013,.018,into)*(1.-smoothstep(.03,.036,into)));
-          }
         }
         // R439, 651: his eye at a telescope: a round picture in the dark, dimmer toward its edge, a thin light along it where the tube's wall is wet, and the rain's drops on the glass before it, that run down when they are heavy.
         if (glass>0.) {

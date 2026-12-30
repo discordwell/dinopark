@@ -15,12 +15,13 @@ import { nothingAfterHim } from '../breach/mapNight.ts'
 import { hallKind } from '../breach/roomPlace.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
+import { underGround } from '../breach/aloft.ts'
 
 /** The journey after a tick in an area; the same one while nothing of it has changed. */
-export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'animals' | 'rooms' | 'packs' | 'own'>, b: Pick<BreachState, 'player' | 'armed' | 'actors' | 'prowl' | 'hurt' | 'coasters'>, events: readonly GameEvent[]): Journey {
+export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'animals' | 'rooms' | 'packs' | 'own' | 'land'>, b: Pick<BreachState, 'player' | 'armed' | 'actors' | 'prowl' | 'hurt' | 'coasters'>, events: readonly GameEvent[]): Journey {
   if (stood.leg.kind !== 'area') return stood
   const led = ledInto(stood.led, level, b), j = led === stood.led ? stood : { ...stood, led: led! }
-  const shots = events.reduce((n, e) => n + (e.kind === 'shot' ? 1 : 0), 0), cell = b.player.underground === null ? cellOfWorld(b.player.at, M) : null
+  const shots = events.reduce((n, e) => n + (e.kind === 'shot' ? 1 : 0), 0), cell = !underGround(level, b.player) ? cellOfWorld(b.player.at, M) : null
   const fresh = j.stood === was.stood || !b.armed ? [] : j.stood!.filter((p) => !was.stood?.includes(p)), steps = cell !== null && !j.trod?.includes(cell)
   const hit = events.flatMap((e) => (e.kind === 'shot' && e.hit !== null ? [penOf(level, b, e.hit)] : [])).filter((p): p is number => p !== null && !j.struck?.includes(p))
   // R438: home again on a coaster of his.
@@ -43,24 +44,24 @@ export const deedsOf = ({ shots, trod, faced, struck, led, train }: Journey): De
 /** He fell, and the area begins again at its door, or where he had come by `then` (R436): what he had done in it since has not happened, and nobody tells of it. */
 export const begunAgain = (j: Journey, then: Deeds = {}): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, train: _o, ...rest } = j; return { ...rest, ...then } }
 
-/** How near one of them is to stand over a hatch, metres. */
+/** How near one of them is to stand to the round door he has gone down by, metres. */
 const OVER = 3.5
 /**
  * far-9, 2026-12-27, who had fled into Quill's pen with two hunters behind it: "I fear for Quill: I brought them to him ... unknown." The first such pen of an area, from the moment one that is
- * after him is inside its fence with him, or over him there: never a pen he only went by, nor one of his that hunts, nor an empty one.
+ * after him is inside its fence with him, or left there by him who has gone down by its round door: never a pen he only went by, nor one of his that hunts, nor an empty one.
  */
-function ledInto(was: LedInto | undefined, level: Pick<BreachLevel, 'animals' | 'rooms'>, b: Pick<BreachState, 'player' | 'actors' | 'prowl' | 'hurt'>): LedInto | undefined {
-  const below = b.player.underground, here = below === null ? cellOfWorld(b.player.at, M) : null
+function ledInto(was: LedInto | undefined, level: Pick<BreachLevel, 'animals' | 'rooms' | 'land'>, b: Pick<BreachState, 'player' | 'actors' | 'prowl' | 'hurt' | 'rooms'>): LedInto | undefined {
+  const below = b.player.underground, here = below === null && !underGround(level, b.player) ? cellOfWorld(b.player.at, M) : null
   const sleeps = (pen: number): boolean => { const own = b.actors.filter((a) => a.pen === pen && a.pack === null); return own.length > 0 && own.every((a) => a.penned === 'lies') }
   let now = was
   if (!now && !nothingAfterHim(b as BreachState)) {
-    const pen = level.animals.find((a) => a.state === 'held' && a.night !== 'out' && YOUNG_OF[a.species] !== undefined && (below === null ? here !== null && a.cells.includes(here) : (below as number) === (a.pen as number)))
+    const pen = level.animals.find((a) => a.state === 'held' && a.night !== 'out' && YOUNG_OF[a.species] !== undefined && here !== null && a.cells.includes(here))
     const after = new Set((b.prowl ?? []).filter((m) => m.knows !== 'unaware' && m.knows !== 'guarding' && m.knows !== 'givingUp').map((m) => m.pack))
     if (pen && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && after.has(a.pack) && ((c) => c !== null && pen.cells.includes(c))(cellOfWorld(a.at, M)))) now = { pen: pen.pen as number, slept: sleeps(pen.pen as number), hatch: false }
   }
   if (!now) return was
-  const hatch = level.rooms?.flatMap((r) => r.hatches).find((h) => (h.pen as number) === now!.pen)
-  const over = now.hatch || ((below as number | null) === now.pen && hatch !== undefined && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, hatch.at) <= OVER)), slept = now.slept && sleeps(now.pen)
+  const its = level.rooms?.flatMap((r, zone) => r.pens.map((h, n) => ({ h, zone, n }))).find(({ h }) => (h.pen as number) === now!.pen), down = its !== undefined && its.h.comesUp === true && b.rooms?.zones[its.zone]?.cameBy === its.n && (here === null || !level.animals.some((a) => a.pen === its.h.pen && a.cells.includes(here)))
+  const over = now.hatch || (down && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, its!.h.gate.inside) <= OVER)), slept = now.slept && sleeps(now.pen)
   return over === now.hatch && slept === now.slept ? now : { ...now, hatch: over, slept }
 }
 

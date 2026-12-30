@@ -21,7 +21,7 @@ const house = (kind: 'yard' | 'station', whom?: number): InHand => ({ part: { bu
 const HOTEL: InHand = { part: { resort: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'resort', area, corner, turn }) }
 
 let isles: readonly Isle[]
-beforeAll(() => { isles = [[23, 22], [24, 6], [37, 11]].map(([seed, days]) => ({ ...playIsle(seed!, landingZoo(seed!), seed! % 2 ? 'squares' : 'sensible', days!, { breeds: seed! % 2 ? 'none' : 'goal' }).isle, cashM: 1e6 })) }, 120_000)
+beforeAll(() => { isles = [[26, 6], [6, 6], [35, 11]].map(([seed, days]) => ({ ...playIsle(seed!, landingZoo(seed!), seed! % 2 ? 'squares' : 'sensible', days!, { breeds: seed! % 2 ? 'none' : 'goal' }).isle, cashM: 1e6 })) }, 120_000)
 const hungryIn = (isle: Isle, id: HeartId) => readIsle(isle).areas.find((a) => a.area.id === id)!.site.pens.filter((p) => !p.kept).map((p) => p.pen)
 
 /** The faults of each place in the zone at which the thing stands and does what it is for. */

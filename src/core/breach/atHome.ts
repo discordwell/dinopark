@@ -16,7 +16,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { HomeNight, LovedPen, PrintOf } from '../../contract/journey.ts'
 import type { BreachLevel, LevelPack } from '../../contract/level.ts'
-import type { ZoneHatch } from '../../contract/room.ts'
+import type { PenNight } from '../../contract/room.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
@@ -29,7 +29,7 @@ import { TIDE } from '../data/tide.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, isEdge, worldOf } from '../ground/world.ts'
-import { aloft } from './aloft.ts'
+import { aloft, underGround } from './aloft.ts'
 import { pensOfPacks } from './animals/alongside.ts'
 import { laidWith } from './animals/spawn.ts'
 import { bigComesTo } from './animals/bigWay.ts'
@@ -37,7 +37,7 @@ import { homeward } from './animals/bigOneNight.ts'
 import { comesHome, setLooking } from './animals/prowl.ts'
 import { nothingAfterHim } from './mapNight.ts'
 import { eatsYet } from './eats.ts'
-import { alongRing, penSquare, ringLength } from './roomPlace.ts'
+import { alongRing, onFoot, penSquare, ringLength } from './roomPlace.ts'
 
 /** An entity's facing that looks from one place to another. */
 const toward = (from: Vec2, to: Vec2): number => exact.atan2(to.x - from.x, to.z - from.z)
@@ -52,7 +52,7 @@ const within = (p: Vec2, b: Bounds, by: number): Vec2 => {
 /** How far outside a piece of ground a place is; 0 on it. */
 const offGround = (p: Vec2, b: Bounds): number => exact.hypot2(Math.max(0, b.min.x - p.x, p.x - b.max.x), Math.max(0, b.min.z - p.z, p.z - b.max.z))
 
-const hatchOf = (level: BreachLevel, pen: PenId): ZoneHatch | undefined => level.rooms?.flatMap((r) => r.hatches).find((h) => h.pen === pen)
+const hatchOf = (level: BreachLevel, pen: PenId): PenNight | undefined => level.rooms?.flatMap((r) => r.pens).find((h) => h.pen === pen)
 /** The ground of its pen, whatever is on it tonight. */
 function squareOf(level: BreachLevel, pen: PenId): Bounds | null {
   const a = level.animals.find((x) => x.pen === pen)
@@ -96,7 +96,7 @@ export function whereIs(level: BreachLevel, b: Pick<BreachState, 'actors' | 'hea
 /** Whom of those he is fond of he stands by, on his feet and outside: at its pen, or at the stall it was brought in to. */
 export function standsBy(level: BreachLevel, b: Pick<BreachState, 'player' | 'opening' | 'leaving'>): LovedPen | null {
   const { player } = b
-  if (level.loved === undefined || b.opening !== null || b.leaving !== undefined || player.underground !== null || player.jeep !== undefined || player.up !== undefined || player.inside !== null) return null
+  if (level.loved === undefined || b.opening !== null || b.leaving !== undefined || underGround(level, player) || player.jeep !== undefined || player.up !== undefined || player.inside !== null) return null
   // On his gondola or his coaster's head, or on the feeding deck before it (decks.ts).
   const up = aloft(level, player) || (player.feet ?? 0) - groundAt(level, player.at) > 1.5, by = up ? H.above : H.by
   let best: LovedPen | null = null, near = Infinity
@@ -181,13 +181,13 @@ function waited(level: BreachLevel, b: BreachState, l: LovedPen, stands: boolean
 function looksHere(level: BreachLevel, b: BreachState, pack: LevelPack, at: Vec2, events: GameEvent[]): BreachState {
   const pair = b.actors.filter((a) => a.pack === pack.id && a.mode !== 'dead')
   if (b.prowl === undefined || pair.length === 0) return b
-  const rooms = b.rooms === undefined ? undefined : { ...b.rooms, zones: b.rooms.zones.map((z, i) => ({ ...z, risen: z.risen.map((r, k) => (r === null && level.rooms![i]!.hatches[k]!.keeps?.pack === pack.id ? b.tick : r)) })) }
+  const rooms = b.rooms === undefined ? undefined : { ...b.rooms, zones: b.rooms.zones.map((z, i) => ({ ...z, risen: z.risen.map((r, k) => (r === null && level.rooms![i]!.pens[k]!.keeps?.pack === pack.id ? b.tick : r)) })) }
   return { ...b, prowl: setLooking(level, b.prowl, pack.id, at, pair, b.tick, events), ...(rooms === undefined ? {} : { rooms }) }
 }
 
-/** Whether he stands at a pen's keepers' gate and what lies under its hatch is still to be done. */
+/** Whether he stands at the gate a pen is gone into by, and what lies below its zone is still to be done. */
 function waitsToGoIn(level: BreachLevel, b: BreachState, pen: PenId): boolean {
-  return level.rooms?.some((r, z) => b.rooms?.zones[z]?.thrownAt === undefined && r.hatches.some((h) => h.pen === pen && h.fence === 'whole' && distance(b.player.at, h.gate.outside) < H.gate.by)) === true
+  return level.rooms?.some((r, z) => b.rooms?.zones[z]?.thrownAt === undefined && r.pens.some((h) => h.pen === pen && h.fence === 'whole' && distance(b.player.at, onFoot(h).outside) < H.gate.by)) === true
 }
 
 /** What has come, one tick on: along the fence with him, away as he goes; the one that is out over its ground and out again. */
@@ -196,7 +196,7 @@ function goesOn(level: BreachLevel, b: BreachState, n: HomeNight, shot: boolean)
   const l = level.loved!.find((x) => x.pen === n.pen), where = l === undefined ? null : whereIs(level, b, l)
   if (l === undefined || where === null) return n
   const you = b.player.at, away = Math.min(offGround(you, squareOf(level, n.pen)!), where.is === 'kept' ? offGround(you, where.ground) : Infinity)
-  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || b.player.underground !== null || (n.does === 'stands' && b.tick - n.since > ticks(H.gate.stands) && waitsToGoIn(level, b, n.pen))
+  const leaves = away > H.leaves || shot || !nothingAfterHim(b) || underGround(level, b.player) || (n.does === 'stands' && b.tick - n.since > ticks(H.gate.stands) && waitsToGoIn(level, b, n.pen))
   if (where.is === 'kept') {
     // Whatever he does, it finishes what it has.
     if (eatsYet(n.fed, b.tick)) return n

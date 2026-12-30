@@ -5,6 +5,7 @@
  *
  * Laid twice, as the gondolas are (cableways.ts): its footprints before the land, which goes round them, and the whole of it on the land that lies.
  */
+import { onFoot } from './roomPlace.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -391,7 +392,7 @@ function girdersOf(s: Plan, bents: readonly Bent[], level: BreachLevel, park: Pa
 
 /** A coaster laid over the night's ground, its feet between those he set wherever there is room. */
 export function coasterWayOf(of: OwnCoaster, level: BreachLevel, park: ParkState): CoasterWay {
-  const s = planOf(of, level, park), own = level.rooms?.flatMap((r) => [r.mast.at, ...r.hatches.flatMap((h) => [h.at, h.gate.inside, h.gate.outside])]) ?? []
+  const s = planOf(of, level, park), own = level.rooms?.flatMap((r) => [r.mast.at, ...r.pens.flatMap((h) => [h.gate.inside, h.gate.inside, onFoot(h).outside])]) ?? []
   const main = s.main.map((q): Bent => ({ ...q, ground: Math.min(...q.feet.map((f) => groundAt(level, f))) }))
   const between = s.between.flatMap((ways): Bent[] => {
     for (const q of ways) {

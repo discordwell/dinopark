@@ -29,15 +29,14 @@ import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
 import { asksToBind, heartUp } from '../breach/aid.ts'
 import { leansOn } from '../breach/leansOn.ts'
-import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
+import { armWants, usableOf, zoneOfWay } from '../breach/usable.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
 import { tornWires } from './hubView.ts'
 import { FLOOR_Y } from './roomPieces.ts'
 import { GRAZE } from '../data/prowl.ts'
-import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
-import { feetOf, groundAt } from '../ground/world.ts'
+import { feetOf } from '../ground/world.ts'
 import { bottleHand } from './bottleView.ts'
 import { jeepHands } from './jeepView.ts'
 import { onTheBar } from '../breach/ride.ts'
@@ -45,7 +44,7 @@ import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
 import { liftGrip } from './liftView.ts'
 import { dinnerHands } from './dinnerView.ts'
-import { belowRoom, cardHand, doorHand, eyeDrop, ladderHand, roomReachOf } from './roomView.ts'
+import { belowRoom, cardHand, doorHand, eyeDrop, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
@@ -83,7 +82,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
   const { breach: b, level } = act
   // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
   if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw) }
-  if (b.rooms?.move !== undefined) return ladderHand(level, b)
+  if (b.rooms?.move !== undefined) return null
   const wheel = cardHand(level, b) ?? (b.useHeld ? null : doorHand(level, b))
   if (wheel !== null) return wheel
   const usable = usableOf(level, b)
@@ -160,11 +159,6 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
         return roomReachOf(level, b, u)
     }
   }
-  // Under a hatch's lid: the hand is on its rim, before you.
-  if (b.rooms?.peek !== undefined) {
-    const look = forward(b.player.yaw)
-    return { grip: 'lever', at: { x: b.player.at.x + look.x * 0.62, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.17, z: b.player.at.z + look.z * 0.62 }, done: null, strain: 0 }
-  }
   const held = leansOn(level, b.player)
   if (held !== null) return { grip: 'lean', at: held, done: null, strain: 0 }
   // The opening's door: what the other nights drew an E on.
@@ -211,7 +205,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     chambers: h.chambers,
     shot: ((s) => (s === null || s > 3 ? null : s))(secondsSince(b, h.shotAt)),
     open: h.open,
-    ...(h.open > 0 && h.looked < 0 ? { shuts: true as const } : {}), ...(h.open > 0 && heartUp(b) ? { shakes: true as const } : {}),
+    ...(h.open > 0 && h.looked < 0 ? { shuts: true as const } : {}), ...(h.open > 0 && heartUp(act.level, b) ? { shakes: true as const } : {}),
     loading: gun === 'revolver' ? loading : null,
     palm: gun === 'revolver' ? inPalm(h) : 0,
     ...casesBy(act),
@@ -302,7 +296,7 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   if (hands === null) return view
   const { keycaps: _keys, foldedMap: _fold, mends: _mends, jobLights: _lights, ...rest } = view
   const taken = act.breach.hands!.taken
-  const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfPen(level, breach.player.underground) : undefined
+  const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfWay(level, breach.player.underground) : undefined
   const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
     key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'treats' ? REVOLVER.chambers + 4 : r.what === 'lamp' ? REVOLVER.chambers + (r.on === undefined ? 3 : 5) : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))

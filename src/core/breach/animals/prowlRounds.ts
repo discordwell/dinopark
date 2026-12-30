@@ -315,7 +315,7 @@ function outside(level: BreachLevel, pack: LevelPack, r: GivenRound, among: Uint
 
 /** The pairs that spend the night in a pen: round inside its fence with a stop at each corner; or asleep, or at a kill, until something wakes them. */
 function penned(level: BreachLevel): ProwlRound[] {
-  return (level.rooms ?? []).flatMap((r, zone) => r.hatches.flatMap((h, hatch): ProwlRound[] => {
+  return (level.rooms ?? []).flatMap((r, zone) => r.pens.flatMap((h, hatch): ProwlRound[] => {
     const keeps = h.keeps
     if (keeps === undefined || keeps.pack === null) return []
     // Round what stands in the pen: its own hatch lies on the line between two corners as often as not, and held a pair a minute at a time.
@@ -331,7 +331,7 @@ function penned(level: BreachLevel): ProwlRound[] {
     })
     return [{
       pack: keeps.pack, habit: h.hold === 'asleep' ? 'sleeps' : h.hold === 'feeding' ? 'feeds' : 'rounds', home: { ...keeps.at, y: groundAt(level, keeps.at) },
-      ring, metres: ringMetres(ring), places, pace: PEN_WAYS.pair.pace, pen: { zone, hatch },
+      ring, metres: ringMetres(ring), places, pace: PEN_WAYS.pair.pace, pen: { zone, n: hatch },
     }]
   }))
 }

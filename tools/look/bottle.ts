@@ -42,9 +42,9 @@ const { level, breach: b } = act, room = level.rooms!.find((r) => r.hall === 'ha
 console.log(`the one of the yard: ${JSON.stringify(level.yard ?? null)?.slice(0, 160)}; kept: ${JSON.stringify(b.young ?? null)}, siren ${b.rooms?.zones.map((z) => z.thrownAt ?? '-').join()}`)
 const before = add(shelf.at, scale(shelf.front, 1.55)), tub = hallPoint(room, TUBS.dark)
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
-const { peek: _p, move: _m, ride: _r, ...rooms } = b.rooms!, { jeep: _j, up: _u, feet: _f, ...you } = b.player
+const { move: _m, ride: _r, ...rooms } = b.rooms!, { jeep: _j, up: _u, feet: _f, ...you } = b.player
 const stands = (at: Vec2, yaw: number, pitch: number): object => ({ ...act, breach: { ...b, rooms, opening: null, phase: 'crossing', armed: true, useHeld: false, map: { raisedSeconds: 0, circle: null, notes: [] }, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' })),
-  player: { ...you, at, yaw, pitch, underground: b.player.underground ?? room.hatches[0]!.pen, inside: null, stance: 'walk' } } })
+  player: { ...you, at, yaw, pitch, underground: b.player.underground ?? room.ways[0]!.id, inside: null, stance: 'walk' } } })
 
 /** The page's own side: ticks with keys, his look going to what it is told to. */
 type Look = 'keep' | 'young' | 'shelf'

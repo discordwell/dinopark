@@ -27,7 +27,7 @@ export function lonely(level: BreachLevel, tick: Tick, was: PairMind, now: PairM
   const notices = now.knows === 'coming' || now.knows === 'searching' || now.knows === 'curious'
   const unsaid = (): void => { for (let i = events.length - 1; i >= 0; i--) { const e = events[i]!; if (e.kind === 'prowl' && e.pack === now.pack && e.what !== 'contact') events.splice(i, 1) } }
   /** It stands where it called from, its head up and round, and listens for the other. */
-  const waits = (lone: NonNullable<PairMind['lone']>): PairMind => ({ ...calm(now), lone, knows: 'guarding', since: lone.at, guards: { zone: 0, hatch: 0, at: [lone.from], looks: you.at, until: tickOf((lone.at as number) + L.waits * TICK_HZ) } })
+  const waits = (lone: NonNullable<PairMind['lone']>): PairMind => ({ ...calm(now), lone, knows: 'guarding', since: lone.at, guards: { zone: 0, n: 0, at: [lone.from], looks: you.at, until: tickOf((lone.at as number) + L.waits * TICK_HZ) } })
   if (said !== undefined && since < L.waits) { unsaid(); return waits(said) }
   // Nobody has come: it goes on its way, minds nothing, and does not call a second time (seen 2026-12-27 in a scripted night: twice on one road).
   if (said !== undefined) { if (!notices) return now; unsaid(); return { ...calm(now), knows: 'givingUp', since: was.knows === 'givingUp' ? was.since : tick } }

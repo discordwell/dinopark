@@ -282,7 +282,7 @@ export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapIn
 }
 
 /** On a ladder or under a hatch's lid: there C is only its key, held or pressed, and means down again (rooms.ts). */
-export const climbs = (b: Pick<BreachState, 'rooms'>): boolean => b.rooms?.move !== undefined || b.rooms?.peek !== undefined
+export const climbs = (b: Pick<BreachState, 'rooms'>): boolean => b.rooms?.move !== undefined
 
 const mapIsUp = (b: Pick<BreachState, 'map'>): boolean => b.map !== null && b.map.raisedSeconds > 0
 

@@ -53,7 +53,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
   it('a raptor at a shut gate or a pen\'s wall keeps its head on its own side', () => {
     const { level } = oneNight(park)
     let asked = 0
-    for (const { gate } of level.rooms!.flatMap((z) => z.hatches)) {
+    for (const { gate } of level.rooms!.flatMap((z) => z.pens)) {
       for (const [from, to] of [[gate.outside, gate.at], [gate.inside, gate.at]] as const) {
         const far = distance(from, to)
         const at = { x: to.x + ((from.x - to.x) / far) * 0.5, z: to.z + ((from.z - to.z) / far) * 0.5 }

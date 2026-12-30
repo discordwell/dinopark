@@ -8,13 +8,13 @@
 import type { Actor, ActorAttention, AnimalTickInput, BreachState, PlayerState } from '../../../contract/breach.ts'
 import type { GameEvent } from '../../../contract/game.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import type { RoomsNight, ZoneHatch } from '../../../contract/room.ts'
+import type { RoomsNight, PenNight } from '../../../contract/room.ts'
 import { HUNTER_SIGHT, RELAY_SEARCH, TRUCE } from '../../data/animals.ts'
 import { KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { GLASS_NIGHT } from '../../data/ownNight.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { aloft } from '../aloft.ts'
+import { underGround, offTheGround } from '../aloft.ts'
 import { underDin } from '../hallAt.ts'
 import { isUp, keptPenOf, layAt, onRound, penGround, within } from '../roomPlace.ts'
 import { glassAt } from '../tunnels.ts'
@@ -25,8 +25,8 @@ import { speedOf } from './spawn.ts'
 import { setLooking } from './prowl.ts'
 
 /** Whether you stand on the ground of a pen. */
-export const inPen = (level: BreachLevel, h: ZoneHatch, player: Pick<PlayerState, 'at' | 'feet' | 'underground' | 'inside'>): boolean =>
-  player.underground === null && player.inside === null && within(player.at, penGround(level, h)) && !aloft(level, player)
+export const inPen = (level: BreachLevel, h: PenNight, player: Pick<PlayerState, 'at' | 'feet' | 'underground' | 'inside'>): boolean =>
+  player.underground === null && player.inside === null && within(player.at, penGround(level, h)) && !offTheGround(level, player)
 
 /**
  * Whether a large animal of a pen minds you: up, and you on its ground within its sight, half as far crouched. Null for
@@ -60,7 +60,7 @@ export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: 
   // R389: he whose animal it is stands at its fence.
   const his = homes?.find((h) => h.pen === a.pen)
   if (his !== undefined) return { at: his.at, pace: Math.min(Math.max(pace, 3.8), his.pace), does: his.eats === true ? 'eats' : 'listens', toward: his.toward }
-  if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), ...(a.watches.eats === true ? { does: 'eats' as const } : { does: 'guards' as const, toward: level.rooms[a.watches.zone]!.hatches[a.watches.hatch]!.at }) }
+  if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), ...(a.watches.eats === true ? { does: 'eats' as const } : { does: 'guards' as const, toward: level.rooms[a.watches.zone]!.pens[a.watches.n]!.gate.inside }) }
   const pen = keptPenOf(level, a)
   if (pen === null) return null
   if (!isUp(rooms, pen)) return { at: layAt(pen.at, 0), pace: Math.min(pace, 2.5), does: 'lies' }
@@ -86,7 +86,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
   const you = b.player
   const acts = rooms.acts ?? []
   const inGlass = b.glass === undefined ? null : glassAt(level, you)
-  const above = you.underground === null
+  const above = !underGround(level, you)
   const moved = above && distance(before.at, you.at) > 0.01
   const shots = b.noises.filter((n) => n.kind === 'shot')
   const covered = underDin(level, b, you.at)
@@ -102,7 +102,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
   }
   const zones = rooms.zones.map((zone, z) => {
     let { stirred, risen } = zone
-    level.rooms![z]!.hatches.forEach((h, i) => {
+    level.rooms![z]!.pens.forEach((h, i) => {
       const own = (a: Actor): boolean => a.mode !== 'dead' && keptPenOf(level, a)?.at === h
       if (h.keeps === undefined) {
         // A flock bolting from you in its pen: heard once, until it has settled.
@@ -127,14 +127,14 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
         // R351: a pair that walks its round and minds nothing looks up at who goes through its pen in glass, unless he goes through it on his knees.
         if (inGlass !== null && level.own!.glass![inGlass]!.of.pen === h.pen && you.stance !== 'crouch' && b.tick % (GLASS_NIGHT.looksSeconds * TICK_HZ) === 0 && prowl?.find((m) => m.pack === mine[0]!.pack)?.knows === 'unaware') return look(mine, you.at)
         // A pair hears for itself (prowl.ts soundsOf).
-        const at = loud.find((x) => x.what !== 'lid')?.at
+        const at = loud[0]?.at
         if (at !== undefined && mine[0]!.pack === null) look(mine, at)
         return
       }
       const step = !moved || !inPen(level, h, you) ? 0 : heard(you.stance === 'sprint' ? KEEPER_EARS.run : you.stance === 'crouch' ? KEEPER_EARS.crouch : KEEPER_EARS.walk, near(you.at)) * TICK_SECONDS +
         // R351: and one who goes through their pen in glass is seen, and not only heard.
         (inGlass === null || level.own!.glass![inGlass]!.of.pen !== h.pen ? 0 : GLASS_NIGHT.stirs * (you.stance === 'crouch' ? GLASS_NIGHT.crouched : 1) * TICK_SECONDS)
-      const did = loud.reduce((s, x) => s + heard(KEEPER_EARS[x.what], near(x.at)) * (x.what === 'gate' || x.what === 'lid' ? 1 : TICK_SECONDS), 0)
+      const did = loud.reduce((s, x) => s + heard(KEEPER_EARS[x.what], near(x.at)) * (x.what === 'gate' ? 1 : TICK_SECONDS), 0)
       const was = stirred[i]!
       const now = shot !== undefined ? 1 : Math.min(1, Math.max(0, step + did > 0 ? was + (step + did) * covered : was - KEEPER_EARS.settlesPerSecond * TICK_SECONDS))
       if (now === was) return
@@ -165,6 +165,6 @@ function comesToLook(level: BreachLevel, b: BreachState, actors: readonly Actor[
 }
 
 /** The far corner of a pen from its hatch, where a hurt large animal keeps to. */
-export function farCorner(h: ZoneHatch): Vec2 {
-  return h.keeps!.ring.reduce((far, p) => (distance(p, h.at) > distance(far, h.at) ? p : far))
+export function farCorner(h: PenNight): Vec2 {
+  return h.keeps!.ring.reduce((far, p) => (distance(p, h.gate.inside) > distance(far, h.gate.inside) ? p : far))
 }

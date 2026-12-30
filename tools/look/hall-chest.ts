@@ -25,7 +25,7 @@ const room = act.level.rooms!.at(-1)! as ZoneRoom, chest = chestOf(room), rack =
 if (chest === undefined) throw new Error('no cupboard in this hall')
 /** Him before a piece, `x` along it and `z` out, hurt and with no roll. */
 const stands = (by: typeof chest, x: number, z: number, pitch: number): object => ({ ...act, breach: { ...b, tick: 6000, opening: null, phase: 'crossing', armed: true, ...(flag('--well', '') === '' ? { hurt: { at: 5000, by: 'fall' } } : {}), map: { raisedSeconds: 0, circle: null, notes: [] },
-  hands: { ...b.hands!, roll: undefined, tried: [] }, player: { ...b.player, at: onChest(by, x, z), yaw: Math.atan2(by.front.x, by.front.z), pitch, underground: room.hatches[0]!.pen, inside: null, jeep: undefined } } })
+  hands: { ...b.hands!, roll: undefined, tried: [] }, player: { ...b.player, at: onChest(by, x, z), yaw: Math.atan2(by.front.x, by.front.z), pitch, underground: room.ways[0]!.id, inside: null, jeep: undefined } } })
 mkdirSync(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width, height })
