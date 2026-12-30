@@ -14,7 +14,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { kindOf } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { apart } from '../../gfx/form/apart.ts'
+import { byFields } from '../../gfx/form/bySize.ts'
 import { StandingGroup } from '../../gfx/standing.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -103,8 +103,8 @@ export interface About {
 
 export interface Place { readonly x: number; readonly z: number }
 const NO_ARCHES: readonly Place[] = [], NOTHING_BEYOND: Beyond = { walks: [], joins: new Map() }
-/** Metres on a side of the squares the shadows of what stands are drawn by, and how far one may fall beyond what throws it. */
-const SHADOWS = 96, FALLS = 16
+/** Metres on a side of the fields the shadows of what stands are drawn by, and how far one may fall beyond what throws it. */
+const FIELD = 40, FALLS = 16
 /** People made ahead at a time: a millisecond and a half of them. */
 const WARMS = 20
 const shows = (o: Object3D | null): boolean => o === null || (o.visible && shows(o.parent))
@@ -447,7 +447,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (standing !== pass.stillKey) {
         pass.stillKey = standing
         pass.still = swap(pass.still, shadowPass, stillRoot)
-        apart(pass.still.mesh, SHADOWS, FALLS)
+        byFields(pass.still.mesh, FIELD, FALLS)
       }
       if (waysKey && !ways) ways = { key: waysKey, on: ground_, batch: batchWays(stillRoot) }
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + `#${wait}` + (also?.keys.moving ?? '') + (walking?.keys.moving ?? '')

@@ -8,39 +8,27 @@
  *   any other: as many corners as its shape needs (fewer.ts).
  * What is printed or shines is left as it is. Triangles without any surface (a leaf's end is a square drawn to a point) go first, and for everybody: nothing of them is ever to be seen.
  */
+import { bodiesIn, weld } from './bodies.ts'
 import { add, cross, dot3, fewer, unit, type Face, type V } from './fewer.ts'
 
 /** What a corner is told by, each list so many numbers a corner; three corners are a triangle and share none. `position` and `normal` have three, `paint` four: an ink, and what surface it is. */
 export interface Lists { readonly position: Float32Array; readonly normal: Float32Array; readonly paint: Float32Array; readonly uv: Float32Array }
 
-/** Corners this close, metres, are one. */
-const WELD = 2048
 /** In dots: how far a surface may move; how large a leaf is made at least, its area; how broad one is made before it is made longer as well; across how many dots specks are one, and
  * how large that one is at least; and the share of a stick's surface that its ends may be: they are left out, and a bale of hay is all ends;
  * and how thick a board is that is drawn without edges. */
 const FORM = { off: 0.3, leaf: 0.6, broad: 0.9, cell: 3, speck: 0.43, ends: 0.12, board: 0.25 } as const
 
 interface Body { readonly triangles: readonly number[]; readonly points: readonly V[]; readonly faces: readonly Face[]; readonly open: boolean }
-/** Which triangles hang together, corner on corner. */
-export function bodiesOf(p: Float32Array): readonly Body[] {
-  const n = p.length / 3, up = new Int32Array(n), first = new Map<string, number>(), same = new Int32Array(n)
-  const root = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]!]!; return i }
-  for (let i = 0; i < n; i++) up[i] = i
-  for (let i = 0; i < n; i++) {
-    const key = `${Math.round(p[3 * i]! * WELD)},${Math.round(p[3 * i + 1]! * WELD)},${Math.round(p[3 * i + 2]! * WELD)}`, had = first.get(key)
-    if (had === undefined) first.set(key, i)
-    else up[root(i)] = root(had)
-    same[i] = had ?? i
-  }
-  const dead = (t: number): boolean => same[3 * t] === same[3 * t + 1] || same[3 * t + 1] === same[3 * t + 2] || same[3 * t] === same[3 * t + 2]
-  for (let i = 0; i < n; i += 3) if (!dead(i / 3)) { up[root(i + 1)] = root(i); up[root(i + 2)] = root(i) }
-  const all = new Map<number, number[]>()
-  for (let t = 0; t < n / 3; t++) if (!dead(t)) { const r = root(3 * t), had = all.get(r); if (had) had.push(t); else all.set(r, [t]) }
-  return [...all.values()].map((triangles) => {
-    const number = new Map<number, number>(), points: V[] = [], edges = new Map<string, number>()
+/** Its bodies, each with its corners by number; open: with a border. */
+function bodiesOf(p: Float32Array): readonly Body[] {
+  const same = weld(p), { of, count } = bodiesIn(same), all: number[][] = Array.from({ length: count }, () => [])
+  of.forEach((b, t) => { if (b >= 0) all[b]!.push(t) })
+  return all.map((triangles) => {
+    const number = new Map<number, number>(), points: V[] = [], edges = new Map<number, number>()
     const faces = triangles.map((t): Face => {
       const at = [0, 1, 2].map((k) => { const i = same[3 * t + k]!; let is = number.get(i); if (is === undefined) { number.set(i, (is = points.length)); points.push([p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!]) } return is }) as [number, number, number]
-      for (const [a, b] of [[at[0], at[1]], [at[1], at[2]], [at[2], at[0]]] as const) { const e = a < b ? `${a},${b}` : `${b},${a}`; edges.set(e, (edges.get(e) ?? 0) + 1) }
+      for (const [a, b] of [[at[0], at[1]], [at[1], at[2]], [at[2], at[0]]] as const) { const e = Math.min(a, b) * 1048576 + Math.max(a, b); edges.set(e, (edges.get(e) ?? 0) + 1) }
       return { at, was: t }
     })
     return { triangles, points, faces, open: [...edges.values()].some((v) => v === 1) }

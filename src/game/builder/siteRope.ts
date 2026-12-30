@@ -1,5 +1,6 @@
 /** The edge of an area for one who walks in it (R444): posts and two ropes round his land, a metre inside its line. From above that line is drawn on the ground; he would come to its end and see nothing that held him. */
 import type { Mesh } from 'three'
+import { byFields } from '../../gfx/form/bySize.ts'
 import { Cut, lookStock } from '../../assets/looks/brochure/index.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { BLOCK, SQUARE_CELLS } from '../../core/data/squares.ts'
@@ -55,5 +56,6 @@ export function siteRope(up: (x: number, z: number) => number, free: (x: number,
   for (const run of ropeRuns(squares)) for (const r of openAt(run, arches)) side(...r)
   const mesh = m.finish(false)
   mesh.name = 'the rope'
+  byFields(mesh, 40)
   return mesh
 }

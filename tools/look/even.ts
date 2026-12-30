@@ -246,6 +246,13 @@ const minute = (page: Page): Promise<{ gaps: number[]; asks: number[]; busy: num
   requestAnimationFrame(tick)
 }), seconds)
 
+/** How many came later than they were due, each by the pace that was aimed at just then: an even thirty is not late. */
+const lateOf = ({ gaps, levels }: { readonly gaps: readonly number[]; readonly levels: readonly { readonly at: number; readonly is: unknown }[] }): number => {
+  let t = 0, late = 0
+  gaps.forEach((g, i) => { t += g / 1000; const pace = (levels.filter((l) => l.at <= t).at(-1)?.is as { pace?: number } | undefined)?.pace ?? 0; if (i > 1 && g > 16.7 * (pace + 1) * 1.4) late++ })
+  return late
+}
+
 try {
   if (does === 'rules') for (const place of PLACES.filter((p) => at.includes(p.name))) {
     const told: Map<number, string>[] = []
@@ -371,7 +378,7 @@ try {
     }
     if (does === 'forms') for (let k = 0; k < Number(flag('many', '1')); k++) {
       if (k === 0) await page.evaluate((per) => { (window as unknown as Watched).__forms!.per = per }, Number(flag('per', '1')))
-      const r = await page.evaluate((n) => {
+      const r = await page.evaluate(({ n, kinds }) => {
         const w = window as unknown as Watched, r = w.__three.renderer!, canvas = r.getContext().canvas as HTMLCanvasElement
         for (let i = 0; i < n; i++) { w.__hand(1 / 60); w.__step(1 / 60) }
         const drawn = (whole: boolean): { url: string; dots: Uint8ClampedArray; triangles: number; calls: number } => {
@@ -398,7 +405,7 @@ try {
         for (let i = 0; i < 14; i++) { w.__forms!.whole = i % 2 === 0; const t = performance.now(); w.__step(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 3) ms[i % 2]!.push(performance.now() - t) }
         const [slow, quick] = ms.map((all) => all.sort((p, q) => p - q)[all.length >> 1]!) as [number, number]
         // Whose other form it is that shows, kind by kind: how much of what differs in patches is each one's alone.
-        const whose = w.__forms!.names().map((name) => {
+        const whose = (kinds ? w.__forms!.names() : []).map((name) => {
           w.__forms!.only = name
           const c = drawn(false).dots, sums = new Float64Array(blocks.length), cut = w.__forms!.told()
           for (let i = 0; i < c.length; i += 4) { const at = (Math.floor(Math.floor(i / 4 / W) / C) * Math.ceil(W / C) + Math.floor(((i / 4) % W) / C)) * 3; for (let k = 0; k < 3; k++) sums[at + k]! += (c[i + k]! - a.dots[i + k]!) / (C * C) }
@@ -407,7 +414,7 @@ try {
         }).sort((p, q) => q.over - p.over)
         w.__forms!.only = null
         return { slow, quick, whose, a: a.url, b: b.url, from: a.triangles, to: b.triangles, calls: [a.calls, b.calls], told, mean: sum / (a.dots.length / 4) / 3, other: other / (a.dots.length / 4), worst: order.slice(0, 5).map(([v, i]) => ({ v, x: (i % Math.ceil(W / C)) * C, y: Math.floor(i / Math.ceil(W / C)) * C })), over: [6, 12, 24].map((t) => by.filter((v) => v > t).length / by.length) }
-      }, k ? Number(flag('apart', '3')) * 60 : 30)
+      }, { n: k ? Number(flag('apart', '3')) * 60 : 30, kinds: top > 0 })
       mkdirSync(flag('to', '.audit/forms'), { recursive: true })
       for (const [name, url] of [['whole', r.a], ['by-size', r.b]] as const) writeFileSync(`${flag('to', '.audit/forms')}/${place.name}-${k}-${name}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
       say(`  one picture, waited for: ${f(r.slow, 1)} ms whole, ${f(r.quick, 1)} by size (${f(r.quick / r.slow, 2)})`)
@@ -452,7 +459,7 @@ try {
       for (let i = 0; i < Number(flag('patience', '60')) && loadavg()[0]! > Number(flag('quiet', '12')); i++) await page.waitForTimeout(10_000)
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: p })
       await page.evaluate((k) => { const w = window as unknown as Watched; w.__three.dots = k; w.__three.again(); w.__evenly?.again() }, k)
-      const from = load(), r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = 16.7 * (((last?.is as { pace?: number } | undefined)?.pace ?? 0) + 1), late = gaps.filter((g) => g > due * 1.4).length, first = r.levels.slice(1), rests = last?.at ?? 0
+      const from = load(), r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), late = lateOf(r), due = 16.7 * (((last?.is as { pace?: number } | undefined)?.pace ?? 0) + 1), first = r.levels.slice(1), rests = last?.at ?? 0
       // Pictures of the last twenty seconds, when it has come to rest: how many came when they were due.
       let t = 0
       const end = gaps.filter((g) => { t += g; return t > (seconds - 20) * 1000 }), even = end.filter((g) => g <= due * 1.4).length / Math.max(1, end.length)
@@ -460,7 +467,7 @@ try {
       if (out) appendFileSync(out, `${JSON.stringify({ place: place.name, page: p, card: k, dist, load: from, gaps: gaps.length, late, even, levels: r.levels })}\n`)
     }
     if (does === 'minute') {
-      const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = 16.7 * (((last?.is as { pace?: number } | undefined)?.pace ?? 0) + 1), late = gaps.filter((g) => g > due * 1.4).length
+      const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), late = lateOf(r)
       say(`${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second; late ${late} of ${gaps.length}; the middle ${f(mid(gaps))}, 99th ${f(mid(gaps, 0.99))}, longest ${f(Math.max(...gaps))}; the page ${f(mid(r.busy))}, 99th ${f(mid(r.busy, 0.99))}${last ? `; at rest since ${f(last.at)} s, ${r.levels.length - 1} changes: ${JSON.stringify(last.is)}` : ''}; load ${load()}`)
       const bins = new Map<number, number>()
       for (const v of r.asks) bins.set(Math.round(v), (bins.get(Math.round(v)) ?? 0) + 1)

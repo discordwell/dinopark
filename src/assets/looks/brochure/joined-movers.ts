@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { byStretches } from '../../../gfx/form/bySize.ts'
+import type { Stretch } from '../../../gfx/form/laid.ts'
 import { createPlaces } from './places.ts'
 import { lookStock } from './press.ts'
 
@@ -37,10 +39,10 @@ export function joinMovers(root: T.Object3D) {
   let corners = 0, count = 0
   root.traverseVisible((o) => {
     // Neither a crowd, nor a board that turns to whoever looks, nor what is laid over a picture.
-    if (!(o instanceof T.Mesh) || (o instanceof T.InstancedMesh && (o.count > CROWD || o.instanceColor)) || o.material !== stock || o.renderOrder !== 0 || Object.hasOwn(o, 'onBeforeRender') || o.layers.mask !== 1 || o.geometry.userData.bends) return
+    if (!(o instanceof T.Mesh) || (o instanceof T.InstancedMesh && (o.instanceMatrix.count > CROWD || o.instanceColor)) || o.material !== stock || o.renderOrder !== 0 || Object.hasOwn(o, 'onBeforeRender') || o.layers.mask !== 1 || o.geometry.userData.bends) return
     const g = o.geometry as T.BufferGeometry, n = g.index ? 0 : listOf(g, 'position')?.count ?? 0
     if (!n || g.drawRange.start !== 0 || g.drawRange.count < n) return
-    const copies = o instanceof T.InstancedMesh ? o.count : 1
+    const copies = o instanceof T.InstancedMesh ? o.instanceMatrix.count : 1
     parts.push({ source: o, geometry: g, at: corners, corners: n, first: count, copies, versions: NAMES.map((name) => listOf(g, name)?.version ?? 0), bent: 0 })
     corners += n * copies
     count += copies
@@ -63,14 +65,18 @@ export function joinMovers(root: T.Object3D) {
   for (const { source } of parts) source.layers.mask = 0
   /** It hangs under the root yet and nothing over it is hidden. */
   const there = (o: T.Object3D): boolean => { for (let p: T.Object3D | null = o; p; p = p.parent) { if (p === root) return true; if (!p.visible) return false } return false }
-  const at = new T.Matrix4(), one = new T.Matrix4()
+  const at = new T.Matrix4(), one = new T.Matrix4(), now: Stretch[] = []
+  // Of who is hidden, or out of sight, no corner is worked out.
+  byStretches(mesh, () => now)
   mesh.onBeforeRender = () => {
     const from = places.from(mesh)
-    for (const { source, first, copies } of parts) {
+    now.length = 0
+    for (const { source, first, copies, at: begins, corners: own } of parts) {
       const is = there(source)
+      if (is) now.push({ from: begins, count: own * (source instanceof T.InstancedMesh ? source.count : 1) })
       if (is) from(at, source.matrixWorld)
       for (let j = 0; j < copies; j++) {
-        if (!is) places.none(first + j)
+        if (!is || (source instanceof T.InstancedMesh && j >= source.count)) places.none(first + j)
         else if (source instanceof T.InstancedMesh) { source.getMatrixAt(j, one); places.set(first + j, one.premultiply(at)) }
         else places.set(first, at)
       }

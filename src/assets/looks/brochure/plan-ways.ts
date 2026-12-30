@@ -1,6 +1,6 @@
 import { InstancedMesh, Mesh, type Object3D } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { apart } from '../../../gfx/form/apart.ts'
+import { byFields } from '../../../gfx/form/bySize.ts'
 import { lookStock } from './press.ts'
 
 // Each strip has its own turns and painted crossings. Only these rigid
@@ -11,8 +11,8 @@ const ways = new Set([
   'growth.clump',
 ])
 
-/** Metres on a side of the squares they are drawn by. */
-const SQUARE = 96
+/** Metres on a side of the fields they are drawn by. */
+const FIELD = 40
 
 /** What the joined ways are called; each of the ways joined in it says so of itself (`userData.joined`), for whoever reads what stands there and not what is drawn. */
 export const JOINED = 'the ways, joined'
@@ -33,7 +33,7 @@ export function batchWays(root: Object3D) {
   for (const piece of pieces) piece.dispose()
   batch.name = JOINED
   for (const o of sources) { o.visible = false; o.userData.joined = true }
-  apart(batch, SQUARE)
+  byFields(batch, FIELD)
   root.add(batch)
   return {
     dispose() {
