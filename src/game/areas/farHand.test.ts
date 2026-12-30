@@ -64,7 +64,7 @@ it('a keeper yard for a hungry one has its zone alone, and the best place there 
 it('one on its way to another zone has on the button what the hand then asks there, whatever is in the purse', () => {
   let dear = 0
   // Either way he holds it (bar/wayPrefers.ts): the plain one, and once he has chosen it the walk all round.
-  for (const is of ['back', 'first'] as const) for (const cashM of [900, 6]) for (const area of isle.areas) for (const { id, species, genes } of area.site.pens.slice(0, 2)) {
+  for (const is of ['plain', 'first'] as const) for (const cashM of [900, 6]) for (const area of isle.areas) for (const { id, species, genes } of area.site.pens.slice(0, 2)) {
     const on: Isle = { ...isle, cashM }, t = (chose(is), takersOf)({ kind: 'move', id, from: area.id, away: true }, null, on)
     if (!t?.best) continue
     const { best } = t, stands: AreaAct = { do: 'rehouse', area: best.area, from: area.id, pen: id, corner: best.place.corner, turn: best.place.turn }, way = taken(choiceOn(on, stands, true)!, undefined, cashM, is)!

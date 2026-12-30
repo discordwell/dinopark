@@ -53,10 +53,12 @@ export function choiceOf<C extends Costs>(isPen: boolean, tried: (s: Served) => 
 }
 
 /** Which of the two he has, before he chooses: the hand on the page holds the plain one, and after that the one he chose last (the owner, 2026-12-30: "Stegosaurus $19.9M" lay in the hand, and the plain one for $11.4M was a small picture below). */
-export type Prefers = 'first' | 'back'
+export type Prefers = 'first' | 'back' | 'plain'
+/** Of the two the plain one is the one that costs less, which for a house far from the staff paths is the tunnel. */
+const plainOf = ({ first, back }: Pick<Choice, 'first' | 'back'>): 'first' | 'back' => (first && back && first.costs.priceM < back.costs.priceM - 1e-9 ? 'first' : 'back')
 /** The way it goes down: as he has chosen himself (`said`), else as he does (`prefers`), a scripted player as is usual; and at the back where the purse is short of the other. Null: neither can be done there. */
-export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: Prefers | undefined, cashM: number, prefers: Prefers = usual): Way<C> | null {
-  const way = (said ?? prefers) === 'first' ? first ?? back : back ?? first, dear = (w: Way): boolean => w.costs.priceM > cashM + 1e-9
+export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: 'first' | 'back' | undefined, cashM: number, prefers: Prefers = usual): Way<C> | null {
+  const way = (said ?? (prefers === 'plain' ? plainOf({ first, back }) : prefers)) === 'first' ? first ?? back : back ?? first, dear = (w: Way): boolean => w.costs.priceM > cashM + 1e-9
   return !said && way === first && first && back && dear(first) && !dear(back) ? back : way
 }
 /** Whether what goes down is the first of the two. */

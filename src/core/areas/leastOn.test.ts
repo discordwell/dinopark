@@ -12,6 +12,7 @@ import { TURNS } from '../frontback/park.ts'
 import { taken } from '../frontback/serves.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from '../data/areas.ts'
+import { FB_BUILDING } from '../data/frontBack.ts'
 
 const isle: Isle = { ...playIsle(1, landingZoo(1), 'squares', 4, { breeds: 'none' }).isle, cashM: 900 }
 const sought = (area: HeartId, species: SpeciesId): Sought => ({ part: { pen: species }, ignore: -1, act: (corner, turn): AreaAct => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) })
@@ -33,8 +34,25 @@ it('is found at no place of the zone for less, is found at one, and is more than
   expect(dearer).toBeGreaterThan(0)
 })
 
-it('lies in the hand the plain way first, and after that the way he chose last, whatever is usual', () => {
-  let two = 0
+// Seen by tools/areas/twoRules.ts: every house had the yard's price, and a station said "from $6.0M" where $8.0M is paid.
+it('knows each house by its own price', () => {
+  for (const kind of ['yard', 'station'] as const) {
+    const s: Sought = { part: { building: true }, ignore: -1, act: (corner, turn) => ({ do: 'site', area: isle.areas[0]!.id, action: { type: 'building', kind, corner, turn } }) }
+    expect(ownM(isle, s)).toBe(FB_BUILDING[kind].priceM)
+    expect(leastNow(leastOf(isle, isle.areas[0]!.id, s)!)).toBeGreaterThanOrEqual(FB_BUILDING[kind].priceM)
+  }
+})
+
+it('lies in the hand the plain way first, the one that costs less, and after that the way he chose last, whatever is usual', () => {
+  let two = 0, dug = 0
+  for (const area of isle.areas) for (const turn of TURNS) for (const corner of fitCorners(area, { building: true }, turn).slice(0, 60)) {
+    const c = choiceOn(isle, { do: 'site', area: area.id, action: { type: 'building', kind: 'yard', corner, turn } }, true)
+    if (!c?.first || !c.back) continue
+    const plain = taken(c, undefined, 900, 'plain')!
+    expect(plain.costs.priceM).toBeCloseTo(Math.min(c.first.costs.priceM, c.back.costs.priceM), 6)
+    if (plain === c.first) dug++
+  }
+  expect(dug).toBeGreaterThan(0)
   for (const area of isle.areas) for (const turn of TURNS) for (const corner of fitCorners(area, { pen: 'triceratops' }, turn).slice(0, 12)) {
     const c = choiceOn(isle, sought(area.id, 'triceratops').act(corner, turn), true)
     if (!c?.first || !c.back) continue

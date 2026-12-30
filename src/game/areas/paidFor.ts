@@ -21,6 +21,8 @@ export function paidFor(was: Isle, a: AreaAct): string | null {
     case 'ride': return SAY.trail
     case 'lot': return ANIMAL_PLURAL[a.kind] ?? animalName(a.kind)
     case 'refill': return animalName(a.species)
+    case 'ask': return animalName(a.species)
+    case 'twin': return areaOf(was, a.area)?.site.pens.find((p) => p.id === a.pen)?.name ?? null
     case 'flyer': return 'Pteranodon'
     case 'planes': return SAY.planes
     case 'zone': case 'moreLand': return LAND.squaresTile

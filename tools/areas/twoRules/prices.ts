@@ -106,7 +106,9 @@ export async function islePrices(asked: Asked): Promise<void> {
       if (m !== null) { await purse(asked, m); await step(0.4) }
       const cashM = (await stateOf(page)).cashM
       // The least takes a moment to be found, as it does for him.
-      await step(m === null ? 1.5 : 0.3)
+      // As many pictures as he has in the second and a half in which he reads the list: it is worked out a few thousandths of a second in each.
+      if (m === null) for (let k = 0; k < 9; k++) await page.evaluate(() => { for (let i = 0; i < 10; i++) (window as Hooked).__areas!.step(0.017) })
+      else await step(0.3)
       for (const t of await pricedIn(page, '.ar .tools')) {
         const d = JSON.parse(t.key) as { a?: string; v?: string; id?: string; in?: string }
         if (d.a === 'hold' && d.v && !d.in) {
@@ -276,7 +278,7 @@ async function drawn(asked: Asked, isle: Isle): Promise<void> {
     await step(0.6)
     // Where he points at a piece from which no way home is found there is no whole price to say, and that is said.
     const paid = before.cashM - (await stateOf(page)).cashM
-    if (!/Cannot finish/.test(pointed)) row('drawn: a coaster, whole price first', a.id, /Finished:? \$([\d.]+)M/.test(pointed) ? '' : 'unsaid', `"${pointed.slice(0, 160)}"`)
+    if (!/Cannot finish|Click beside a path/.test(pointed)) row('drawn: a coaster, whole price first', a.id, /Finished:? \$([\d.]+)M/.test(pointed) ? '' : 'unsaid', `"${pointed.slice(0, 160)}"`)
     row('drawn: a coaster', a.id, near(asks, paid) || near(asks.split('Build').at(-1)!, paid) ? '' : 'short', `"${asks}", paid ${says$(paid)}`)
     if (paid > 0.01) await undone(asked, 'drawn: a coaster, had back', a.id, before)
     await end()

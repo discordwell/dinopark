@@ -30,7 +30,7 @@ export function goneOn(s: Stood, isle: Isle, tick: number): Stood | null {
   return clicks.length ? { tick, isle, clicks } : null
 }
 /** What else than an act on a site is a step for Z: what he sets on the ground of an area, or draws on it. */
-const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 'rehouse', 'carry', 'found', 'crate', 'sellLoose', 'replant', 'resort', 'nursery', 'lookout', 'range', 'ride', 'mast', 'nameHouse', 'lot', 'flyer', 'planes', 'refill', 'swap', 'zone', 'moreLand', 'pullDown'])
+const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 'rehouse', 'carry', 'found', 'crate', 'sellLoose', 'replant', 'resort', 'nursery', 'lookout', 'range', 'ride', 'mast', 'nameHouse', 'lot', 'flyer', 'planes', 'refill', 'swap', 'zone', 'moreLand', 'pullDown', 'twin', 'ask'])
 /** The click Z takes back next; -1 with none. */
 export const lastStep = (done: readonly Done[]): number => nextBack(done, ({ act }) => (act.do === 'site' ? act.action : STEPS.has(act.do)))
 

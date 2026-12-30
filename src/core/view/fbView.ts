@@ -21,7 +21,7 @@ import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LIN
 import * as exact from '../geom/exactMath.ts'
 
 /** `said`: which of the two plates he has chosen himself (serves.ts Choice). How it goes down is found out for each place it is held over (heldThere). */
-interface HeldServed extends Served { readonly said?: Prefers; /** The page's hand: which it has till he says (serves.ts). Absent: a scripted player's. */ readonly prefers?: Prefers }
+interface HeldServed extends Served { readonly said?: 'first' | 'back'; /** The page's hand: which it has till he says (serves.ts). Absent: a scripted player's. */ readonly prefers?: Prefers }
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
   | ({ readonly kind: 'part'; readonly part: Part } & HeldServed)

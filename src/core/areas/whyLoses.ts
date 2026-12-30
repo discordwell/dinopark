@@ -120,7 +120,7 @@ export function* helpsWith(poor: Isle, thing: Holding): Generator<unknown, Helps
   if (pen?.fence === 'wire') all.push(...done('fence', { do: 'site', area, action: { type: 'fence', id, fence: 'electric' } }))
   yield
   if (pen && who) {
-    const over = (to: HeartId) => handServed(isle, takenUp(isle, who, to)!.hand, 'back'), moved = (to: HeartId, p: Place): Helps => ({ how: 'move', to, act: over(to).act(to, p.corner, p.turn), netM: p.way.tried.netM, priceM: p.way.tried.priceM })
+    const over = (to: HeartId) => handServed(isle, takenUp(isle, who, to)!.hand, 'plain'), moved = (to: HeartId, p: Place): Helps => ({ how: 'move', to, act: over(to).act(to, p.corner, p.turn), netM: p.way.tried.netM, priceM: p.way.tried.priceM })
     const here = yield* bestOf(isle, area, over(area), LOOKS, pen.corner)
     if (here && here.way.fed > 0) all.push(moved(area, here))
     const { best } = yield* takersOf(isle, area, { over, field: () => null, empty: () => null })

@@ -14,10 +14,10 @@ export interface Sought { readonly part: Part; readonly ignore: number; readonly
 
 /** Its price before any way is laid to it. */
 export function ownM(isle: Isle, { part, ignore, act }: Sought): number {
-  const { do: does } = act(0, 'south')
+  const a = act(0, 'south'), { do: does } = a
   if (does === 'uncrate') return MOVE_IN.crateM
   if (ignore >= 0 || does === 'rehouse') return MOVE.priceM
-  return 'pen' in part ? animalPriceM(isle, part.pen) : 'resort' in part ? resortPriceM(isle) : 'nursery' in part ? NURSERY.priceM : 'lookout' in part ? NET.lookoutM : FB_BUILDING.yard.priceM
+  return 'pen' in part ? animalPriceM(isle, part.pen) : 'resort' in part ? resortPriceM(isle) : 'nursery' in part ? NURSERY.priceM : 'lookout' in part ? NET.lookoutM : a.do === 'site' && a.action.type === 'building' ? FB_BUILDING[a.action.kind].priceM : 0
 }
 export function leastOf(isle: Isle, id: HeartId, sought: Sought, own = ownM(isle, sought)): LeastOf | null {
   const area = areaOf(isle, id), { part, ignore, act } = sought, rich: Isle = { ...isle, cashM: LENT_M }
