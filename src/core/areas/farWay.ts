@@ -29,7 +29,10 @@ function beyondOf(now: () => Isle, home: HeartId): Beyond {
     near: (from, at, own, already) => towerNear(now(), home, from, at, own, already),
     wayM: (p) => { const at = farPost(p, home), area = at && areaOf(now(), at.zone); return at && area ? doorPathM(parkOf(area), at.post) : 0 },
     reads(posts, ring, of) {
-      const isle = now(), act = farLay(home, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, ...(of?.home ? { home: of.home } : {}) }), out = layFar({ ...isle, cashM: 1e6 }, act)
+      const isle = now(), act = farLay(home, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, ...(of?.home ? { home: of.home } : {}) })
+      // A cable with one end is none: a station set and the pointer over the land next door had stopped the page for good (2026-12-30).
+      if (act.posts.length < 2) return null
+      const out = layFar({ ...isle, cashM: 1e6 }, act)
       // As it would stand; as it stands, where nothing is changed; and before it is whole, as far as it goes.
       const stands = !out.ok && out.refusal.code === 'same' ? farById(isle, act.id!) : undefined, { cabin, cabins } = of ?? asDrawn(isle.areas[0]!.site, posts, ring)
       const r = readFar(out.ok ? out.isle : isle, out.ok ? farById(out.isle, out.id)! : stands ?? { posts: act.posts, ring, cabin, cabins, ...(of?.fareM === undefined ? {} : { fareM: of.fareM }) })
