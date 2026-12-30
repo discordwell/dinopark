@@ -113,7 +113,7 @@ export type Step = 'the walk' | 'the staff ways' | 'the pens' | 'the houses' | '
 export type Differs = 'anew' | 'moved' | 'missing' | 'changed'
 /**
  * A way in which a kind still comes into the night otherwise than by this table: what of it (absent: the thing itself), how, and the step that ends it. `most`: no more of them in a zone, and where they are more than a few no
- * larger a share, than the worst of 477 zones had (absent: it may be all of them). More than that is a fault nobody has written down: a whole wood gone is no tree that gave way to a stair. Debts only ever grow smaller: the step
+ * larger a share, than the worst of those counted had (absent: it may be all of them). More than that is a fault nobody has written down: a whole wood gone is no tree that gave way to a stair. Debts only ever grow smaller: the step
  * that ends one takes its line out, and the numbers go down to what is measured after each (debts.test.ts).
  */
 export interface Owes { readonly part?: string; readonly how: Exclude<Differs, 'changed'>; readonly step: Step; readonly why: string; readonly most?: readonly [many: number, share: number] }

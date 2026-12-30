@@ -72,7 +72,7 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
         if (own.bents.length !== t.course.posts.length) say(t, 'anew', 'posts')
         break
       }
-      case 'trail': for (const p of t.course.slice(1, -1)) if (Math.min(off(p, (w) => w.id.startsWith('ride:')), planks(p, /^ride/)) > LAND.ride.half + 0.5) say(t, 'missing', 'a square'); break
+      case 'trail': for (const p of t.course.slice(1, -1)) if (off(p, (w) => w.id.startsWith('ride:')) > LAND.ride.half + 0.5 && planks(p, /^ride/) > LAND.bridgeStrays + SAME) say(t, 'missing', 'a square'); break
       case 'lamp': at(t, nearest(lamps, t.at, SAME)?.at); break
       case 'beside': {
         const is = t.is.asset === 'prop.flowerbed' ? nearest(beds, t.at, SAME) : nearest(land.things.filter((x) => x.asset === t.is.asset), t.at, SAME)
