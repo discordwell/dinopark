@@ -1,135 +1,13 @@
 import { Cut, arc, define, flat, instance, paper, random, tile, type V } from '../kit.ts'
 import { exhibition, type Resident } from '../exhibits.ts'
 import { PEN_LOOKS } from '../pen-look.ts'
+import { habitatPlan, landmarkAt, mirroredIn, type Point, type Pool } from '../../../../core/data/habitatPlan.ts'
 import { bone, carnivore, crag, feeder, habitats, rosette, snag, tree } from '../habitat.ts'
 
-// x, z, radii, bend and slope, in hundredths of the enclosure. Water stays
-// north of halfway. The three cuts change tributaries, islands and shorelines.
-type Pool = [number, number, number, number, number, number]
-type Point = [number, number]
-type Plan = { water: Pool[]; stands: Point[]; stone: Point; food: Point }
-// prettier-ignore
-function site(species: Resident, layout: number): Plan {
-  const a = layout === 0,
-    b = layout === 1
-  switch (species) {
-    case 'gallimimus':
-      return {
-        water: [],
-        stands: a
-          ? [[20, 23], [69, 16]]
-          : b
-            ? [[30, 24], [46, 17]]
-            : [[75, 29], [58, 21]],
-        stone: a ? [56, 36] : b ? [78, 23] : [26, 31],
-        food: a ? [82, 44] : b ? [18, 40] : [45, 38],
-      }
-    case 'stegosaurus':
-      return {
-        water: a
-          ? [[26, 27, 17, 16, -2, 4]]
-          : b
-            ? [[58, 30, 25, 13, 4, -3]]
-            : [[32, 28, 20, 10, -4, 4], [64, 36, 9, 6, 1, 0]],
-        stands: a
-          ? [[56, 19], [69, 25], [82, 20]]
-          : b
-            ? [[20, 22], [30, 32], [78, 15]]
-            : [[48, 16], [75, 24], [85, 31]],
-        stone: a ? [48, 41] : b ? [36, 15] : [19, 41],
-        food: a ? [77, 42] : b ? [18, 45] : [80, 44],
-      }
-    case 'triceratops':
-      return {
-        water: a ? [[74, 22, 13, 10, 0, -3]] : b ? [] : [[25, 21, 12, 9, 1, 2]],
-        stands: a
-          ? [[21, 22], [44, 18]]
-          : b
-            ? [[34, 33], [76, 23]]
-            : [[48, 20], [62, 16]],
-        stone: a ? [53, 36] : b ? [16, 20] : [79, 29],
-        food: a ? [17, 38] : b ? [64, 44] : [43, 42],
-      }
-    case 'diplodocus':
-      return {
-        water: a
-          ? [[44, 27, 35, 11, 8, 3], [81, 15, 10, 8, -1, 1]]
-          : b
-            ? [[52, 25, 40, 17, 3, -1]]
-            : [[27, 31, 18, 11, -5, 1], [69, 22, 24, 10, 2, 4]],
-        stands: a
-          ? [[22, 14], [54, 15], [79, 36]]
-          : b
-            ? [[14, 18], [39, 26], [76, 12]]
-            : [[25, 15], [59, 40], [84, 39]],
-        stone: a ? [64, 42] : b ? [46, 26] : [41, 20],
-        food: a ? [28, 43] : b ? [20, 43] : [78, 45],
-      }
-    case 'dilophosaurus':
-      return {
-        water: a
-          ? [[30, 20, 22, 11, 2, 3], [69, 33, 23, 11, -4, -1]]
-          : b
-            ? [[47, 25, 37, 10, 8, -3]]
-            : [[23, 27, 11, 15, 2, 1], [48, 22, 12, 8, 1, -3], [69, 35, 12, 8, -1, 2]],
-        stands: a
-          ? [[24, 39], [54, 16], [82, 18]]
-          : b
-            ? [[16, 17], [40, 39], [82, 28]]
-            : [[38, 36], [66, 15], [85, 21]],
-        stone: a ? [41, 34] : b ? [62, 17] : [14, 16],
-        food: a ? [70, 16] : b ? [20, 44] : [52, 43],
-      }
-    case 'velociraptor':
-      return {
-        water: a
-          ? [[73, 25, 18, 15, 4, -3]]
-          : b
-            ? []
-            : [[30, 24, 21, 7, 5, -2], [59, 35, 9, 6, 1, 0]],
-        stands: a
-          ? [[57, 17], [80, 39]]
-          : b
-            ? [[28, 23], [45, 31], [53, 17]]
-            : [[28, 33], [71, 16]],
-        stone: a ? [28, 26] : b ? [77, 24] : [51, 18],
-        food: a ? [48, 42] : b ? [22, 42] : [82, 36],
-      }
-    case 'tyrannosaurus':
-      return {
-        water: a ? [[26, 29, 15, 9, -2, 5]] : b ? [[48, 22, 34, 8, 4, 4]] : [[74, 32, 17, 12, -3, -1]],
-        stands: a
-          ? [[18, 16], [77, 24]]
-          : b
-            ? [[16, 31], [81, 16], [62, 40]]
-            : [[34, 14], [46, 32]],
-        stone: a ? [58, 27] : b ? [34, 34] : [20, 28],
-        food: a ? [28, 45] : b ? [76, 44] : [61, 42],
-      }
-    case 'compy':
-      return {
-        water: a
-          ? [[18, 36, 9, 6, 0, -1], [36, 25, 9, 8, 1, 0], [53, 17, 6, 6, 0, 0]]
-          : b
-            ? [[56, 28, 10, 11, 1, 0], [73, 19, 6, 5, 1, 0]]
-            : [[50, 29, 12, 9, 1, 0]],
-        stands: a
-          ? [[18, 17], [65, 26], [79, 32]]
-          : b
-            ? [[30, 19], [38, 34], [82, 36]]
-            : [[16, 30], [33, 16], [76, 22]],
-        stone: a ? [82, 16] : b ? [18, 29] : [67, 36],
-        food: a ? [54, 41] : b ? [66, 43] : [29, 41],
-      }
-  }
-}
-
-/** Which of its cuts a pen's habitat is, and whether it is laid the other way round (the seed's own rule below). */
-const mirrored = (id: number): -1 | 1 => (Math.floor(id / 3) % 2 === 0 ? -1 : 1)
 
 /** Where an animal finds what its pen has, as shares of the pen's side from its west and north fences: its pool's south bank (null: none), its rack, and the shade of its trees. */
 export function habitatPlaces(species: Resident, pen: number): { readonly water: { x: number; z: number } | null; readonly food: { x: number; z: number }; readonly shade: { x: number; z: number } } {
-  const id = Math.abs(pen) % 252, plan = site(species, id % 3), side = mirrored(id)
+  const id = Math.abs(pen) % 252, plan = habitatPlan(species, id % 3), side = mirroredIn(id)
   const at = (x: number, z: number) => ({ x: (side > 0 ? x : 100 - x) / 100, z: z / 100 })
   const pool = [...plan.water].sort((a, b) => b[1] + b[3] - a[1] - a[3])[0], tree = [...plan.stands].sort((a, b) => b[1] - a[1])[0]!
   return { water: pool ? at(pool[0], pool[1] + pool[3] * 1.1) : null, food: at(...plan.food), shade: at(...tree) }
@@ -139,7 +17,7 @@ export default define('ground.exhibit', (press, variant) => {
   const { species, side, layout, id, reserved, ground: soil, plants } = exhibition(variant)
   const m = new Cut(press),
     p = { ...habitats[species], ...PEN_LOOKS.ground[soil], ...PEN_LOOKS.plants[plants] },
-    plan = site(species, layout)
+    plan = habitatPlan(species, layout)
   const r = random(Math.imul((variant % 65536) + 37, 0x85ebca6b))
   const span = 24 * side,
     unit = span / 100,
@@ -151,7 +29,7 @@ export default define('ground.exhibit', (press, variant) => {
   const mesa = species === 'velociraptor' && layout === 1
   // Reverse the bank on alternate repeats. The north/south clearance is
   // unchanged. The complete seed, not just the layout, drives the details.
-  const mirror = mirrored(id)
+  const mirror = mirroredIn(id)
   const shadows: [V, number, number][] = [], parts: number[] = []
   const pos = (x: number, z: number, y = 0): V => [(x - 50) * unit, y, (z - 50) * unit]
   const blocked = (x: number, z: number) =>
@@ -610,7 +488,7 @@ export default define('ground.exhibit', (press, variant) => {
       }
     }
     // One close landmark in the gate light, even with the resident gone.
-    const east = Math.min(27, 19 / unit)
+    const [east] = landmarkAt(unit)
     const edge = mirror > 0 ? east : 100 - east
     if (hunter) {
       if (!wet(edge, 10, 2) && clear(edge, 10, 2 * size))

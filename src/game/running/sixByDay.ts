@@ -254,9 +254,9 @@ export function createSixByDay(): SixByDay {
     views(half, time) {
       const g = ground, size = sizeAt(half), out: EntityView[] = []
       if (!g) return out
-      const prop = (p: Prop, at: Place): void => {
+      const prop = (p: Prop, at: Place, carried = false): void => {
         const s = Math.sin(at.facing), c = Math.cos(at.facing), l = p.left * size, f = p.fore * size
-        out.push({ key: `six:${p.key}`, asset: p.asset, variant: p.variant, at: { x: at.x + c * l + s * f, y: 0.12 + (p.up ?? 0) * size, z: at.z - s * l + c * f }, facing: p.turn === undefined ? at.facing : TO_VIEW + p.turn, clip: p.asset === 'prop.still' ? 'on' : null, clipTime: time, scale: size * (p.large ?? 1), length: null, tint: 'none' })
+        out.push({ key: `six:${p.key}`, asset: p.asset, variant: p.variant, at: { x: at.x + c * l + s * f, y: 0.12 + (p.up ?? 0) * size, z: at.z - s * l + c * f }, facing: p.turn === undefined ? at.facing : TO_VIEW + p.turn, clip: p.asset === 'prop.still' ? 'on' : null, clipTime: time, scale: size * (p.large ?? 1), length: null, tint: 'none', ...(carried ? { carried } : {}) })
       }
       for (const [who, m] of men) {
         const scene = scenes.get(who), there = scene !== undefined && !m.moves && !m.lane && !m.halts
@@ -267,7 +267,7 @@ export function createSixByDay(): SixByDay {
           clip: there ? scene.pose : m.moves ? 'walk' : 'idle', clipTime: time + who * 1.3, scale: size, length: null, tint: 'none',
         })
         if (there) for (const p of scene.props) prop(p, at)
-        if (scene?.carries && !there) prop(scene.carries, at)
+        if (scene?.carries && !there) prop(scene.carries, at, true)
       }
       const l = men.get(LINDQVIST), a = men.get(ABARA), abara = ownPen(g, ABARA)
       // She stands before him with the bucket, and he has her by the hood.

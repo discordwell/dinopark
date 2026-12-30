@@ -34,6 +34,8 @@ export interface HudView {
   /** That window is open. */
   readonly threatOpen: boolean
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
+  /** The switch "Show tunnels", from the first tunnel on; null or absent: there is none yet. */
+  readonly tunnels?: { readonly on: boolean } | null
   readonly walk?: { readonly sign: string; readonly where: string | null; /** When he goes, to choose from while he looks. */ readonly hours?: readonly { readonly id: string; readonly name: string; readonly on: boolean }[] } | null
   /** Which month it is, from 1. */
   readonly day: number
@@ -73,6 +75,8 @@ export interface HudHandlers {
   /** The shield clicked: which animal it means. */
   threat(): void
   walk?(): void
+  /** "Show tunnels" on, or off again. */
+  tunnels?(): void
   /** One of `HudView.walk.hours`. */
   hours?(id: string): void
   /** The closing year's letter: what goes with him. */

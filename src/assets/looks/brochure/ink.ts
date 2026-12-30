@@ -111,17 +111,11 @@ export const tile = {
   lip: 87, // the wet painted stone along an open drop (LAND.brink): the low sky lies on it, and the rain runs over
   stone: 95, // a stone of a walk that wears its pen (corner/walk.ts): the paving's own, in its own ink
   mound: 96, // the lawn drawn over something raised: the grass of the place, bright to the sun and dark away from it (day only)
-  dimmed: 97, // the lawn in the shadow of that (day only)
-  pane: 98, // glass one sees through, its ink a tint over what is behind it (`Press.glass`, day only)
-  glint: 99, // and where the light lies on it
-  hoop: 100, // what holds the glass: its own ink by day, and of an evening dark against the light under it (day only)
   farland: 88, // the lie of the land past the fog, dark against the lit air (src/game/scene/land.ts)
   skyline: 86, // a house of a heart past the fog: its outline against the lit air (built.far)
 }
 /** Over a surface's own number: what holds up something seen past the fog (tile.wicket). Lit as its kind is near by; in the fog it goes to dark iron as what it holds does, and no tank hangs in the air over legs the fog took. */
 export const HOLDS = 0.12
-/** How much of a pane's own ink there is over what is seen through it. */
-export const THROUGH: Readonly<Record<number, number>> = { [tile.pane]: 0.3, [tile.glint]: 0.72 }
 
 export interface Press {
   night: boolean
@@ -129,8 +123,6 @@ export interface Press {
   /** The night's stock for what is mixed over what stands behind it (frontage.ts). */
   fades?: T.ShaderMaterial
   shadow?: T.ShaderMaterial
-  /** The day's stock for what one sees through: `tile.pane` and `tile.glint`. */
-  glass?: T.ShaderMaterial
   /** Whose body is being cut: what its genes show (bodies/). Absent for a kind as it is drawn everywhere, and for all else. */
   traits?: Traits
 }
