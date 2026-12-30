@@ -544,8 +544,12 @@ await driveBuild(6000, async (page, url) => {
           if (!at) continue
           await home(); await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: at.x - at.ux * 14, z: at.z - at.uz * 14, half: 150 }); await step(0.3)
           await tray(list)
+          const tile = await page.evaluate((v) => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="hold"]')].find((x) => x.dataset.v === v)?.innerText.replace(/\s+/g, ' ') ?? '', JSON.stringify(t))
           if (!(await hold(t))) { says(false, `${id}: ${what} at the line: no such tile in the tray of ${from}`); continue }
           await step(0.3)
+          // A zone that is full says so on the tile, and pressed it goes with him to one that has room (309, the safari of seed 5 after its third pen: 32 of 32 "wrong").
+          const { tray: went } = await page.evaluate(() => (window as Hooked).__areas!.zones())
+          if (went !== from && /No room here/.test(tile)) { console.log(`      ${from}: ${what} at the line: "${tile}", and it went to ${went}`); await drop(); continue }
           let wrong = 0, seen = 0, clicked = 0, last = ''
           for (let r = 0; r < 4; r++) {
             for (const m of [-60, -24, -7, -1, 1, 7, 24, 60]) {
@@ -555,7 +559,7 @@ await driveBuild(6000, async (page, url) => {
               // What it says costs is what the click takes: the first of its lines is the price.
               const says_ = /^\$([\d.]+)M/.exec(said), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
               seen++
-              if (!right) { wrong++; last = `${m} m: the hand is for ${on}, the click for ${does && 'area' in does ? does.area : 'nothing'}, drawn on ${drawn}, corner ${corner}, $${priceM}M, it says "${said}"` }
+              if (!right) { wrong++; last = `${m} m: the tray is of ${open_}, the hand is for ${on}, the click for ${does && 'area' in does ? does.area : 'nothing'}, drawn on ${drawn}, corner ${corner}, $${priceM}M, it says "${said}"` }
               if (Math.abs(m) !== 1 || priceM === null) continue
               const was = await isle(), many = (z: HeartId, of: Isle): number => { const a = of.areas.find((x) => x.id === z)!; return a.site.pens.length + a.site.buildings.length }
               await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
@@ -680,7 +684,8 @@ await driveBuild(6000, async (page, url) => {
         if (!from && only('a pteranodon')) {
           await drop()
           const { a } = await now()
-          await tray('net'); await press('.ar .tools [data-a="flyer"]'); await step(0.3); await press('.ar .tools [data-a="flyer"]'); await step(0.3)
+          // It asks first, and a second press within half a second is a double click to it, by the browser's clock (running/twice.ts).
+          await tray('net'); await press('.ar .tools [data-a="flyer"]'); await step(0.3); await page.waitForTimeout(700); await press('.ar .tools [data-a="flyer"]'); await step(0.3)
           await tells('a pteranodon', a, '', await words('.ar .tools [data-a="flyer"]'))
         }
       }
@@ -769,25 +774,29 @@ await driveBuild(6000, async (page, url) => {
       // A coaster: its station, some track with the pointer led round before it, and home by itself.
       if (only('a coaster')) {
         await drop()
-        const { a, cells } = await now()
+        const { i, a, cells } = await now()
         // Where a scripted builder would, a few times over, the station with the most open ground about it first: in the stables of seed 2 the first he thought of lay in a corner from which no track came home (far-faults 702).
+        // He knows a zoo's rules alone: where the island says no (a hotel stands there, or it is a resort of one plot), a player is told so as well.
         const room = (corner: number): number => cells.filter((c) => a.site.kind[c] === KIND.free && Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)) < 9).length
-        const places = [5, 6, 7, 8, 9, 10].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' ? [laid.station] : [] }).filter((s, i, all) => all.findIndex((o) => o.corner === s.corner) === i).sort((p, q) => room(q.corner) - room(p.corner))
-        if (!places.length) console.log(`      ${id}: a coaster: a scripted builder lays none here`)
+        const places = [5, 6, 7, 8, 9, 10].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' && tryAct(i, { do: 'site', area: id, action: laid }).ok ? [laid.station] : [] }).filter((s, i, all) => all.findIndex((o) => o.corner === s.corner) === i).sort((p, q) => room(q.corner) - room(p.corner))
+        if (!places.length) console.log(`      ${id}: a coaster: the rules know no place for one of a scripted builder's here`)
         let heard = ''
         for (const { corner, turn } of places) {
           await home(); await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="coaster:lay"]'); await step(0.3)
           if (from) await see(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
-          const refuses = async (): Promise<boolean> => { const said = await words('.run-hand'); return said === '' || /no room|not ours|no train|does not go|cannot/i.test(said) }
-          look: for (const [dx, dy] of [[0, 0], [1, 1], [1, 0], [0, 1], [2, 1], [-1, 0], [0, -1]] as const) for (let r = 0; r < 4; r++) {
+          const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|not your land|must be /i.test(said) }
+          // Up to three squares about it: the hand takes the nearest place for a station and its side by itself, and R turns only its train (310: in the resort of seed 2, with a pen, a yard and guards, eight places of a hundred squares).
+          const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
+          look: for (const [dx, dy] of about) for (let r = 0; r < 2; r++) {
             on = cellOf(xOf(corner) + dx, yOf(corner) + dy)
             if (r > 0) { await page.keyboard.press('KeyR'); await step(0.2) } else await over(id, on)
             if (!(await refuses())) break look
           }
+          const said = await hand()
           await click(id, on)
-          console.log(`      its station: ${await hand()}`)
+          console.log(`      its station, ${xOf(on) - xOf(corner)},${yOf(on) - yOf(corner)} from the builder's: "${said}", then "${await hand()}"`)
           if (from) { await isNext('a coaster'); await look(id, 230) }
           else if (/not paid yet/.test(await hand())) await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
@@ -815,6 +824,7 @@ await driveBuild(6000, async (page, url) => {
       for (const [piece, what] of [['trees', 'a tree'], ['bench', 'a bench'], ['fountain', 'a fountain'], ...(from ? [['statue', 'a statue'], ['hedge', 'a row of hedges']] as const : [])] as const) {
         if (!only(what)) continue
         await drop()
+        // Of a row only the first square is asked to be free: at the edge of a zone the rest of it lies outside, and what is inside has to stand (309: none of it did).
         const { a, cells } = await now(), bare = cells.filter((c) => a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open' && !a.ride?.includes(c)).slice(0, 3)
         await home(); await tray('garden')
         if (from && !(await page.$(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { console.log(`      ${from}: ${what}: not in its tray yet`); continue }
@@ -894,6 +904,9 @@ await driveBuild(6000, async (page, url) => {
         return at.says
       }
       const shows = (sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0), sel)
+      const CARD = '.ar .card, .run-animal, .run-ride, .run-piece'
+      /** What each click opened that did not open the card looked for. */
+      let opened: string[] = []
       /** Its card open, by a click on one of its cells. */
       const chosen = async (cells: readonly number[], sel: string): Promise<boolean> => {
         await drop()
@@ -901,11 +914,23 @@ await driveBuild(6000, async (page, url) => {
         await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('[data-action="x"][aria-label="Close"], .ar [aria-label="Close"]')) if (b.getBoundingClientRect().width > 0) b.click() })
         await step(0.3)
         // Over each anew: a click that went by it may have taken the view elsewhere.
-        for (const c of cells) { await pan(c); await click(id, c); await step(0.4); if (await shows(sel)) return true }
+        opened = []
+        for (const c of cells) {
+          await pan(c); await click(id, c); await step(0.4)
+          if (await shows(sel)) return true
+          opened.push(`${xOf(c)},${yOf(c)}: ${(await words(CARD)).slice(0, 60) || 'nothing'}`)
+        }
+        // A yard behind a hotel: its ground is hidden, and he clicks what he sees of it, which is higher (310, the resort of seed 2: the hotel's card came up three times).
+        for (const [dx, dy] of [[-24, -24], [-36, -14], [-12, -36], [0, -46], [24, -30]] as const) {
+          await pan(cells[0]!)
+          const p = await spot(id, cells[0]!)
+          await page.mouse.move(p.x + dx - 6, p.y + dy - 3); await page.mouse.move(p.x + dx, p.y + dy); await step(0.3)
+          await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.4)
+          if (await shows(sel)) return true
+        }
         return false
       }
       const under = (corner: number, side: number): readonly number[] => { const all = Array.from({ length: side * side }, (_, k) => cellOf(xOf(corner) + (k % side), yOf(corner) + Math.floor(k / side))), mid = cellOf(xOf(corner) + (side >> 1), yOf(corner) + (side >> 1)); return [mid, ...all.filter((c) => c !== mid)] }
-      const CARD = '.ar .card, .run-animal, .run-ride, .run-piece'
       /** A thing with a corner taken up by its card's button and set down elsewhere in the zone, up to four places. */
       const moves = async (what: string, find: (a: Area) => { readonly corner: number; readonly turn: Turn; readonly side: number } | undefined, sel: string, make: (corner: number, turn: Turn) => AreaAct): Promise<void> => {
         if (some !== '' && !some.split(',').some((w) => what.includes(w))) return
@@ -913,7 +938,7 @@ await driveBuild(6000, async (page, url) => {
         if (!was) return console.log(`      ${id}: ${what}: none stands here`)
         const far = (c: number): number => Math.max(Math.abs(xOf(c) - xOf(was.corner)), Math.abs(yOf(c) - yOf(was.corner))), at = cells.filter((c) => far(c) >= was.side && TURNS.some((turn) => tryAct(i, make(c, turn)).ok)).slice(0, 4)
         if (at.length === 0) return console.log(`      ${id}: ${what}: the rules know no other place for it here`)
-        if (!(await chosen(under(was.corner, was.side), sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with a button to move it; the page shows ${(await words(CARD)).slice(0, 160)}`) }
+        if (!(await chosen(under(was.corner, was.side), sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with a button to move it; clicked at ${opened.join('; ')}`) }
         const label = await button(sel)
         let heard = ''
         for (const c of at) for (let r = 0; r < 4; r++) {

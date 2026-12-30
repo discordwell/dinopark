@@ -287,28 +287,34 @@ export function waysToAny(park: FbPark, h: Half, ends: ReadonlyMap<number, reado
 const ANY = { most: 60, steps: 1500 }
 /** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything and can be built. */
 /** `round`: where the plainest is too short a ride, one that goes further out is looked for. */
-export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number, round = true): readonly TrackNode[] | null {
+export function wayHome(park: FbPark, h: Half, cruises?: readonly number[], most?: number, round?: boolean): readonly TrackNode[] | null {
+  for (const steps = seekHome(park, h, cruises, most, round); ; ) { const s = steps.next(); if (s.done) return s.value }
+}
+/** The same a search at a time, a few to some fifty milliseconds each: so the hand can ask it of the piece he points at while the page draws. */
+export function* seekHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number, round = true): Generator<void, readonly TrackNode[] | null> {
   const end = goalOf(h)
   let short = false
   for (const cruise of cruises) {
     const way = searched(park, h, { cell: end.cell, end }, cruise, end.up, most)
+    yield
     if (!way || !stands(park, h, way)) continue
     if (builds(park, h, way)) return way
     short ||= (runFor({ station: h.station, track: wholeOf(h, way)! })?.long ?? 0) < COASTER.least
   }
-  return short && round ? further(park, h, most ?? 2500) : null
+  return short && round ? yield* further(park, h, most ?? 2500) : null
 }
 /** The plainest way home makes too short a ride: out by a piece or two more, and home from there. */
-function further(park: FbPark, h: Half, most?: number, pieces = 2): readonly TrackNode[] | null {
+function* further(park: FbPark, h: Half, most?: number, pieces = 2): Generator<void, readonly TrackNode[] | null> {
   const from = headOf(h), on = nextPieces(park, h, Math.max(2, from.up)).filter((n) => !n.closes).sort((a, b) => longOf(from.way, b.shape) - longOf(from.way, a.shape)).slice(0, 5)
   for (const { to } of on) {
     const next = { ...h, before: [...h.before, to] }
     for (const cruise of [2, 5]) {
       const end = goalOf(h), way = searched(park, next, { cell: end.cell, end }, cruise, end.up, most)
+      yield
       if (way && stands(park, next, way) && builds(park, next, way)) return [to, ...way]
     }
   }
-  if (pieces > 1) for (const { to } of on.slice(0, 3)) { const way = further(park, { ...h, before: [...h.before, to] }, most, pieces - 1); if (way) return [to, ...way] }
+  if (pieces > 1) for (const { to } of on.slice(0, 3)) { const way = yield* further(park, { ...h, before: [...h.before, to] }, most, pieces - 1); if (way) return [to, ...way] }
   return null
 }
 const homes = new WeakMap<FbPark, Map<string, boolean>>()

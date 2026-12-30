@@ -17,6 +17,8 @@ import { TURNS, cellOf, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, 
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
+import { CANNOT_FINISH, NO_WHY } from '../../core/view/refusals.ts'
+import { createHomeSeek } from './homeSeek.ts'
 import { glassSays } from '../../core/view/lineView.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
 import { COASTER_BRAKE, COASTER_CARD, COASTER_HAND, COASTER_HEIGHT, COASTER_TILES } from '../../core/view/coasterWords.ts'
@@ -108,6 +110,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   /** What was half laid before a standing one was changed: there again after. */
   let aside: { hold: CoasterHold; whole: readonly TrackNode[] | null } | null = null
   let inHand = false, homing = false
+  const homeSeek = createHomeSeek()
   /** He has had one in hand since the zoo was opened. */
   let tried = false
   /** What he held before *Bring it home* gave pieces up for a way: there again if he thinks better of it. */
@@ -732,6 +735,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const held = laidOn(a), on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(held, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(held.before, a.add) : null
       const now = on && track ? read(on, track) : null, was = on && held.before.length ? read(on, held.before) : null
       const rows: HandRow[] = coasterSays(park, held, a, on, now, was, does(park, a, all), host.cashM())
+      // No way home from what lies: what undoes it is said as well. Else of the piece he points at, before it lies there.
+      if (on && hold.station && !homing && !hold.glass && !a.fault && !a.closes) {
+        const half = halfOf(held, on), comes = homeSeek.look(on.park, half, []), no = comes === false ? NO_WHY.finish : comes && homeSeek.look(on.park, half, a.add) === false ? CANNOT_FINISH : null
+        if (no) rows.splice(1, 0, { icon: null, text: no, bad: true })
+      }
       if (homing && asLaid && !a.fault) rows.splice(1, 0, { icon: null, text: COASTER_HAND.goes(asLaid.before.length + asLaid.after.length - hold.before.length - hold.after.length, glassy(asLaid) > glassy(hold)), bad: glassy(asLaid) > glassy(hold) })
       // Out of the way he is going: under the ring where the track runs across the window, beside it where it runs up or down.
       const run = now?.run, i = run ? run.pieces[held.before.length + a.add.length - 1]?.b : undefined, end = run && i !== undefined ? run.points[i]! : null
