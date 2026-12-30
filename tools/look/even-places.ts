@@ -4,7 +4,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import type { Page } from 'playwright'
 import type { FirstPersonInput } from '../../src/contract/breach.ts'
-import type { FarPost, Isle } from '../../src/core/areas/state.ts'
+import { areaAct } from '../../src/core/areas/acts.ts'
+import { ISLAND, postBy } from '../../src/core/areas/farGround.ts'
+import { farWays } from '../../src/core/areas/farPlayers.ts'
+import { areaUnder, type FarPost, type Isle } from '../../src/core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { postAt } from '../../src/core/frontback/line.ts'
 import { archWays } from '../../src/core/testing/archWays.ts'
@@ -18,8 +21,8 @@ export interface EvenPlace { readonly name: string; readonly says: string; reado
 const PARK = 'day=run&seed=5&played=careful&days=12&escape=none&coasters=good&lines=good'
 export const NIGHT = { file: process.env.EVEN_NIGHT ?? '.audit/night.json', at: 'even-night.json' } as const
 /** The islands of round 15's first measuring of a crossing: the fullest landing, and a ride of 374 m over land that is nobody's. */
-const FULL = { seed: 39, days: 34, posts: '[{"zone":"hatchery1@2,0","post":{"what":"station","corner":496,"turn":"north","door":467}},{"zone":"hatchery1@2,0","post":{"what":"mast","cell":499,"high":true}},{"zone":"resort4@4,1","post":{"what":"mast","cell":307,"high":true}},{"zone":"resort4@4,1","post":{"what":"station","corner":337,"turn":"west","door":366}}]' }
-const OVER = { seed: 21, days: 34, posts: '[{"zone":"hatchery1@1,6","post":{"what":"station","corner":150,"turn":"north","door":121}},{"zone":"resort4@-2,4","post":{"what":"mast","cell":596,"high":true}},{"zone":"resort4@-2,4","post":{"what":"station","corner":473,"turn":"north","door":443}}]' }
+const FULL = { seed: 39, days: 34 }
+const OVER = { seed: 21, days: 34 }
 
 const zoo = async (page: Page, evening: boolean): Promise<string> => {
   await page.waitForFunction(() => (window as unknown as Hooked).__run !== undefined)
@@ -46,12 +49,28 @@ const zoo = async (page: Page, evening: boolean): Promise<string> => {
   }, evening)
 }
 
-/** The island with a line laid on it, guests about, and every zone's hills worked out: beside the page, so on a busy machine it takes longer (EVEN_WAIT, ms). */
-const island = async (page: Page, posts: string, wait = Number(process.env.EVEN_WAIT ?? 22_000)): Promise<string> => {
+/** The line from zone to zone that goes the farthest over land that is nobody's, of those that are no longer than he sits through in a minute. */
+function overland(isle: Isle): readonly FarPost[] {
+  const rich = { ...isle, cashM: 1e5 }, ids = isle.areas.map((a) => a.id), at = (p: FarPost): { readonly x: number; readonly z: number } => { const q = postAt(postBy(isle, p.post, p.zone, ISLAND)); return { x: q.x * CELL, z: q.y * CELL } }
+  let best: { readonly posts: readonly FarPost[]; readonly off: number } | null = null
+  for (const from of ids) for (const to of ids) for (const posts of from === to ? [] : farWays(rich, from, to, 1, 1)) {
+    const spots = posts.map(at)
+    let long = 0, off = 0
+    for (let i = 1; i < spots.length; i++) { const [p, q] = [spots[i - 1]!, spots[i]!], d = Math.hypot(p.x - q.x, p.z - q.z), n = Math.ceil(d / 8); long += d; for (let k = 0; k < n; k++) if (!areaUnder(isle, { x: p.x + ((q.x - p.x) * k) / n, z: p.z + ((q.z - p.z) * k) / n })) off += d / n }
+    if (long < LONGEST && posts[0]!.post.what === 'station' && off > (best?.off ?? -1) && areaAct(rich, { do: 'far', what: 'lay', id: null, posts, ring: false, set: { open: true } }).ok) best = { posts, off }
+  }
+  if (!best) throw new Error('no line over that island')
+  return best.posts
+}
+/** Metres of a cell, and of the longest line. */
+const CELL = 24, LONGEST = 560
+
+/** The island with that line laid on it, guests about, and every zone's hills worked out: beside the page, so on a busy machine it takes longer (EVEN_WAIT, ms). */
+const island = async (page: Page, wait = Number(process.env.EVEN_WAIT ?? 22_000)): Promise<{ readonly says: string; readonly posts: readonly FarPost[] }> => {
   await page.waitForFunction(() => '__areas' in window)
-  const says = await page.evaluate((posts) => {
+  await page.evaluate(() => { const g = (window as unknown as Hooked).__areas; for (let k = 0; k < 7; k++) { g.skip(100); while (g.run().escape) { g.answer(); for (let i = 0; i < 60; i++) g.step(1 / 30) } } })
+  const posts = overland(await isleOf(page)), says = await page.evaluate((posts) => {
     const w = window as unknown as Hooked, g = w.__areas, r = g.run() as unknown as { isle: Isle }, calm = (): void => { while (g.run().escape) { g.answer(); for (let i = 0; i < 60; i++) g.step(1 / 30) } }
-    for (let k = 0; k < 7; k++) { g.skip(100); calm() }
     const cash = r.isle.cashM
     r.isle = { ...r.isle, cashM: 900 }
     g.act({ do: 'far', what: 'lay', id: null, posts, ring: false, set: { open: true } } as never)
@@ -61,9 +80,9 @@ const island = async (page: Page, posts: string, wait = Number(process.env.EVEN_
     w.__hand = () => {}
     const about = g.isle().areas.map((a) => g.parties(a.id).reduce((n, p) => n + p.size, 0))
     return `month ${g.isle().day}, ${about.length} zones, ${g.isle().guests.toFixed(0)} guests a month, ${about.reduce((n, a) => n + a, 0)} about now`
-  }, JSON.parse(posts) as FarPost[])
+  }, posts)
   await page.waitForTimeout(wait)
-  return says
+  return { says, posts }
 }
 const isleOf = async (page: Page): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify((window as unknown as Hooked).__areas.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_, v) => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells as number[]) : v)) as Isle
 
@@ -88,7 +107,7 @@ export const PLACES: readonly EvenPlace[] = [
   {
     name: 'zone', says: "an island's fullest zone from above", query: `areas=1&seed=${FULL.seed}&days=${FULL.days}&headless=1`,
     async stand(page) {
-      const says = await island(page, FULL.posts)
+      const { says } = await island(page)
       await page.evaluate(() => { const g = (window as unknown as Hooked).__areas; g.enter('landing'); for (let i = 0; i < 120; i++) g.step(1 / 60) })
       return says
     },
@@ -97,7 +116,7 @@ export const PLACES: readonly EvenPlace[] = [
     name: 'corner', says: "on foot in the landing's corner", query: `areas=1&seed=${FULL.seed}&days=${FULL.days}&headless=1`,
     async stand(page) {
       // The paving before that arch of the landing round which the other zones lie nearest: the rules grow another island from the same number now and then.
-      const says = await island(page, FULL.posts), isle = await isleOf(page), long = (way: readonly { readonly x: number; readonly z: number }[]): number => way.slice(1).reduce((n, q, i) => n + Math.hypot(q.x - way[i]!.x, q.z - way[i]!.z), 0)
+      const { says } = await island(page), isle = await isleOf(page), long = (way: readonly { readonly x: number; readonly z: number }[]): number => way.slice(1).reduce((n, q, i) => n + Math.hypot(q.x - way[i]!.x, q.z - way[i]!.z), 0)
       const ways = archWays(isle, 3).filter((w) => w.arch.a.id === 'landing' || w.arch.b.id === 'landing').map((w) => { const all = w.arch.a.id === 'landing' ? w.way : [...w.way].reverse(), way = all.slice(0, all.indexOf(w.arch.at)); return { at: w.arch.at, way, near: zonesRound(isle, w.arch.at).slice(0, 5).reduce((n, z) => n + z.metres, 0) } }).filter((w) => long(w.way) > 45)
       const { way, at } = ways.sort((p, q) => p.near - q.near)[0]!, { x, z } = areaSpec('landing')
       await page.evaluate(({ way, o }) => {
@@ -124,7 +143,7 @@ export const PLACES: readonly EvenPlace[] = [
   {
     name: 'ride', says: 'the ride over the island', query: `areas=1&seed=${OVER.seed}&days=${OVER.days}&headless=1`,
     async stand(page) {
-      const says = await island(page, OVER.posts), first = (JSON.parse(OVER.posts) as FarPost[])[0]!, s = areaSpec(first.zone as HeartId), q = postAt(first.post), t = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[(first.post as { turn: 'south' }).turn], by = (m: number): { x: number; z: number } => ({ x: q.x * 24 + Math.sin(t) * m, z: q.y * 24 + Math.cos(t) * m })
+      const { says, posts } = await island(page), first = posts[0]!, s = areaSpec(first.zone as HeartId), q = postAt(first.post), t = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[(first.post as { turn: 'south' }).turn], by = (m: number): { x: number; z: number } => ({ x: q.x * 24 + Math.sin(t) * m, z: q.y * 24 + Math.cos(t) * m })
       const got = await page.evaluate(({ at, s, yaw }) => {
         const w = window as unknown as Hooked, g = w.__areas, asks = (t: string): boolean => [...document.querySelectorAll<HTMLElement>('.seat-says b.on')].some((e) => (e.textContent ?? '').includes(t)), steps = (n: number): void => { for (let i = 0; i < n; i++) g.step(1 / 60) }
         g.look({ x: at.x + s.x, z: at.z + s.z, half: 70 }); steps(90)

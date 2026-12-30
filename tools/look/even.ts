@@ -382,7 +382,7 @@ try {
     // The same on several computers one after the other, in one page: --computers=PAGE.CARD,... , how many times slower each. Each begins when the machine is quiet (--quiet=12), or after ten minutes all the same.
     if (does === 'minutes') for (const c of flag('computers', '1.1,4.1,6.1,1.4,1.9,4.4').split(',')) {
       const [p, k] = c.split('.').map(Number) as [number, number]
-      for (let i = 0; i < 60 && loadavg()[0]! > Number(flag('quiet', '12')); i++) await page.waitForTimeout(10_000)
+      for (let i = 0; i < Number(flag('patience', '60')) && loadavg()[0]! > Number(flag('quiet', '12')); i++) await page.waitForTimeout(10_000)
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: p })
       await page.evaluate((k) => { const w = window as unknown as Watched; w.__three.dots = k; w.__three.again(); w.__evenly?.again() }, k)
       const from = load(), r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), slowly = (last?.is as { slow?: boolean } | undefined)?.slow === true, due = slowly ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length, first = r.levels.slice(1), rests = last?.at ?? 0
