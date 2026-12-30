@@ -585,11 +585,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    */
   /** What the best place for the animal in hand costs with the way to it. */
   const bestM = ({ park, held }: FbModel): string | null => { const spot = held?.kind === 'part' && held.part.type === 'pen' ? goodSpot(park, held.part.species) : null; return spot && money(spot.priceM) }
-  /** The star that stands over the place itself, and the pointer: on the star he means the place, not the ground some squares behind it that the star covers (player a of 2026-12-30: no pen was to be seen there). */
-  let star: { readonly x: number; readonly y: number; readonly cell: number } | null = null
+  /** The place the star is for, and where the star stands if that is over the place itself; at the window's edge it is a button (edgeMark.ts). On the star he means the place: at the edge no pen was to be seen while he pointed at it (player a of 2026-12-30). */
+  let star: { readonly cell: number; readonly over: { readonly x: number; readonly y: number } | null } | null = null
   const mouse = { x: -1, y: -1 }, onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onMouse, { capture: true })
-  const onStar = (): typeof star => (star && Math.hypot(mouse.x - star.x, mouse.y - star.y) < STAR_PX ? star : null)
+  const onStar = (): typeof star => (star && (star.over ? Math.hypot(mouse.x - star.over.x, mouse.y - star.over.y) < STAR_PX : towerEdge.pointed()) ? star : null)
   const drawEdge = (spots: readonly { corner: number; colour: string; icon: string; says?: string }[], side: number): void => {
     const margin = FB_VIEW.towerEdgePixels
     const middles = spots.map((t) => {
@@ -601,7 +601,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (far) edgeAt = squareCells(far.corner, side) ?? []
     // On the window and seen from afar it is a few pixels of gold among as many colours ("looking for the gold square took me 6 tries", day-6): its mark stands over it.
     const near = to ? undefined : byNearness[0], small = near && (side * M) / scene.metresPerPixel() < FB_VIEW.goldSmallPixels
-    star = near && small ? { x: near.at.x, y: near.at.y - FB_VIEW.goldMarkUp, cell: cellOf(xOf(near.corner) + (side >> 1), yOf(near.corner) + (side >> 1)) } : null
+    const marked = far || (small ? near : undefined)
+    star = marked ? { cell: cellOf(xOf(marked.corner) + (side >> 1), yOf(marked.corner) + (side >> 1)), over: far ? null : { x: marked.at.x, y: marked.at.y - FB_VIEW.goldMarkUp } } : null
     towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon, ...(far.says ? { says: far.says } : {}) } : near && small ? { at: { x: near.at.x, y: near.at.y - FB_VIEW.goldMarkUp }, colour: near.colour, icon: near.icon, over: 'through' } : null, margin, (p) => covered(p.x, p.y, margin / 2))
   }
   /** Pixels round the middle of a star that are the star's. */

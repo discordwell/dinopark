@@ -1760,7 +1760,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, shownPen.id), undefined, rowOf(run, shownPen.id)) : null, shownPen ? withWorks(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
-    const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
+    // A place that is off the window, pointed at by its star at the edge, has its words at the edge too.
+    const onWindow = (p: { x: number; y: number }): { x: number; y: number } => ({ x: Math.max(0, Math.min(innerWidth, p.x)), y: Math.max(0, Math.min(innerHeight, p.y)) })
+    const cornerAt = (i: number, j: number): { x: number; y: number } | null => { if (!inHand) return null; const x = (xOf(inHand.corner) + i * inHand.side) * M, z = (yOf(inHand.corner) + j * inHand.side) * M; return screen.screenOf(x, z) ?? onWindow(screen.pageOf(x, z)) }
     const foot = planting?.foot, line = free ? rides.hand() : null, named_ = free && !held && !towering && inspecting === null && pointer.plan ? wayNamed(park, hover ?? -1, tunnelView.on()) : null
     if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null, false, null, [], planting.works.flatMap((p) => screen.screenOf(p.x, p.z) ?? []).filter((p) => Math.hypot(p.x - pointer.x, p.y - pointer.y) < AT_HAND))
     else if (towering) { const [x, z] = up ? [(xOf(up.cell) + 1) * M, yOf(up.cell) * M] : [upAt?.x ?? 0, upAt?.z ?? 0]; over_.hand(upAt ? towerRows(park, up) : null, null, upAt ? screen.screenOf(x, z) : null, false) }
