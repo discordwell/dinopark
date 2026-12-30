@@ -29,7 +29,7 @@ import { drowned, hearsFar, inBrakeLight, roundSeconds, trainFronts } from './tr
 import { usableOf } from './usable.ts'
 import { sentTo } from './wayThrough.ts'
 
-const { seed: SEED, park: zoo, night } = coasterNight(176)
+const { seed: SEED, park: zoo, night } = coasterNight(244)
 const { level } = night, c = level.own!.coasters![0]!, s = c.station
 const on = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) })
 const you = (p: Played): PlayerState => p.act.breach.player
