@@ -1,5 +1,6 @@
 /** The post that waits (R308) and the garden that fills a month at a time (R309). */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { TUNNELS } from '../data/frontBack.ts'
 import { RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
 import { FOLK_THINGS } from '../data/folk.ts'
 import { GIVEN, SCENERY_KINDS, SHED } from '../data/scenery.ts'
@@ -76,14 +77,20 @@ it('the zoo’s last ask is followed by months with no letter, then by the Minis
   expect(news - sealed).toBe(months(RUN_LETTERS.lastWaits))
 }, 60_000)
 
+// Where tunnels are offered they hide the staff paths, and no roof comes (data/frontBack.ts TUNNELS).
+const offered = TUNNELS.offered
+afterEach(() => { TUNNELS.offered = offered })
+
 describe('the garden', () => {
-  it('gets one new kind a month, all of them in the end, and what has not come cannot be laid', () => {
+  it.each([false, true])('gets one new kind a month, all of them in the end, and what has not come cannot be laid; tunnels offered: %s', (tunnels) => {
+    TUNNELS.offered = tunnels
     const { run } = playRunning(2, 'follower', { leaves: true, lines: 'good', gardens: 'none' })
     const came = run.events.concat().filter((e) => e.kind === 'shed')
     expect(run.park.shed).toHaveLength(new Set(run.park.shed).size)
     // One a month; the roof alone comes the moment it is called for.
     const waits = came.filter((e) => e.piece !== 'roof')
-    expect(run.park.shed!.length).toBe(SHED.first.length + Math.min(SHED.then.length, run.park.day))
+    expect(run.park.shed!.length).toBe(SHED.first.length + Math.min(SHED.then.length - (tunnels ? 1 : 0), run.park.day))
+    expect(run.park.shed!.includes('roof')).toBe(!tunnels)
     expect(new Set(waits.map((e) => Math.floor(e.tick / DAY_TICKS))).size).toBe(waits.length)
 
     const early = playRunning(2, 'follower', { days: 1 }).run.park
@@ -108,6 +115,7 @@ describe('the garden', () => {
 
 // day-1, 2026-12-23: from day 4 he tried hedges and blossoms against a lane his riders looked down on; the roof that does it came on day 7.
 it('brings the roof as the first cabin looks down on a lane, and says of a hedge there that it hides nothing from above', () => {
+  TUNNELS.offered = false
   let opened = -1, came = -1
   const { run } = playRunning(2, 'optimiser', { lines: 'good', onTick(r) {
     if (opened < 0 && r.park.lines?.some((l) => l.open && readLines(r.park).get(l.id)!.marks.some((m) => m.mark === 'works'))) opened = r.tick

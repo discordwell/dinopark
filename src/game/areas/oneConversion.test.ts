@@ -15,7 +15,7 @@ import { areaEntities, areaPieces } from './areaEntities.ts'
 const WHOSE: readonly (readonly [RegExp, readonly Kind[] | null])[] = [
   [/^ground\d* |^person\.| (person|animal)\./, null],
   [/^terrain:.* ground\.water$/, ['river']], [/^terrain:.* ground\.ridge$/, ['ridge', 'crag', 'mast']], [/^terrain:/, ['tree', 'pen', 'emptyPen']], [/^growth:/, ['clump']],
-  [/^range:/, ['range']], [/ (fence\.(wire|electric|heavy)|gate\.(pen|keeper)|platform\.|prop\.sign\.gate|ground\.pen)/, ['pen', 'emptyPen']],
+  [/^range:/, ['range']], [/ (fence\.(wire|electric|heavy)|gate\.(pen|keeper)|platform\.|walk\.lookout|prop\.sign\.gate|ground\.pen)/, ['pen', 'emptyPen']],
   [/^walk:\d+:lamp/, ['lamp']], [/^walk:/, ['walk']], [/ (ground\.service-road|fence\.service)/, ['staff']], [/^yard:/, ['yard']], [/ station\.security$/, ['station']], [/ (building\.bunker|station\.checkpoint)$/, ['control']], [/ building\.strongpoint$/, ['shelter']], [/^arrivals /, ['visitorCenter']],
 ]
 /** And of the houses, by their names in the art. */

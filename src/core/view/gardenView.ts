@@ -11,6 +11,7 @@ import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { penById, penEnds, xOf, yOf, type FbPark, type FbPiece } from '../frontback/park.ts'
+import { TUNNELS } from '../data/frontBack.ts'
 import { cellOfSpot, cornerSpot, hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
@@ -158,7 +159,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   }
   // What a rail sees from the side a cabin sees from above.
   const over = kind === 'hedge' || kind === 'wall' || kind === 'trees' || kind === 'flowers' ? seenBelow(after, put) : null
-  if (over) said.push(line('eye', GARDEN_SAYS.notFromAbove(over, hasCome(park, 'roof')), true))
+  if (over) said.push(line('eye', GARDEN_SAYS.notFromAbove(over, !TUNNELS.offered && hasCome(park, 'roof')), true))
   const worth = (SCENERY_DOES.worth as readonly string[]).includes(kind) ? (kind as Worth) : null
   const carved = kind === 'statue' ? after.decor?.at(-1) : undefined
   if (carved?.of?.moment?.at !== undefined) said.push(onTheSpot(carved) ? line('flower', MASON.here) : line('walk', MASON.lit))

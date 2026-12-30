@@ -44,7 +44,7 @@ for (const look of ['builder', 'breach'] as const)
         expect(model.clipLength('unsupported')).toBe(0)
         model.root.traverse((node) => {
           // A building a far painting is mixed over has the one stock and that (frontage.ts).
-          if (node instanceof Mesh) for (const m of [node.material].flat()) expect([lookStock(look).stock, lookStock(look).fades]).toContain(m)
+          if (node instanceof Mesh) for (const m of [node.material].flat()) expect([lookStock(look).stock, lookStock(look).fades, lookStock(look).glass]).toContain(m)
         })
         for (const clip of model.clips) {
           const length = model.clipLength(clip)

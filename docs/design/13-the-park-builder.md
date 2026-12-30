@@ -66,6 +66,26 @@ Paths, rides, gardens and guard posts go into any of them.
 - **The first zoo** is four squares on the mainland, with two more to buy (his two plots). There the keepers' lanes are the puzzle, as now.
 - **On the island** a zone with animals has one keepers' house. It feeds, below ground, every pen inside its circle (330 m, eight at most), and he sees the circle and the lines when he points at it. No lanes there: the puzzle is which zones, beside which, joined how.
 
+## A pen from every side
+
+Home/all-round, 2026-12-30 (R460, R462):
+
+- Keepers reach a pen over a staff path at its back, $0.1M a square, or by a tunnel, $0.3M a square. A tunnel takes up no ground: anything may stand on it, and it goes under anything but water, rock and the cliffs' gorge.
+- **Guests who can walk all the way round a pen bring 30 % more.** A further side a walk merely passes brings 3 %. With a staff path behind it nobody gets round. One number for the zoo and the island: two would be a rule nobody can see or guess (the coordinating session).
+- In the hand there are two plates, with price and guests: all round, tunnel and walk at once, and at the back. The first is taken by itself where it has paid within 24 months. A pen that stands has one offer in its window.
+- **What it does to the first year, 2026-12-30.** 72 zoos and 32 islands of scripted players who take whatever pays, game by game against 306 (`tools/play/firstYear.ts`, `tools/play/allRound.ts`). Whoever changes the goals, the prices or the 30 % asks again.
+
+| | zoo | island |
+|---|---|---|
+| the walk all round has paid, middle pen | 13.7 months | 19.3 months |
+| paid within 24 months | 67 % | 62 % |
+| first year with tunnels | 22 % richer | 24 % richer |
+| first year without them | 4 % richer | the same |
+| 100, 440 and 1,040 guests in month | 2.0, 3.0, 5.4 (306: 2.0, 3.0, 6.1) | |
+| on the island before the year is out | 11 of 72 (306: 1) | |
+
+- Taken as it is, nothing is balanced out for it (the coordinating session, 2026-12-30): these players take every tunnel that pays, and a new player is far slower than they are.
+
 ## From zone to zone
 
 A fence runs round each zone by itself. Where his path crosses into the next one stands an arch with its name. Over land he has not bought goes a road with buses. He can lay a gondola over anything, and a railway on the ground (his: "transport between the park areas"). On foot and by bus 85 of 100 guests go on at each step, by gondola or train 95.

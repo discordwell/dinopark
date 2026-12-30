@@ -1,10 +1,10 @@
 /** What a park offers its guests (R246): each pen seen, with where it is looked at from, and the ways between by steps. */
-import { H, W, doorOf, isPath, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { H, W, cheb, doorOf, isPath, penEnds, sideSquares, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import { cellsTo } from '../frontback/scenery.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
-import { stepsSeen, type Lack } from '../frontback/rules.ts'
+import { besidePen, stepsSeen, type Lack } from '../frontback/rules.ts'
 import type { Run } from './state.ts'
 import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 import { LINE_CARRIES } from '../data/gondola.ts'
@@ -25,6 +25,8 @@ export interface Sight {
   /** Its platform's tower (R148), and the parties it holds. */
   readonly tower: 3 | 5 | null
   readonly room: number
+  /** Of a pen the walk goes round: the rails along its other sides, whoever comes for it standing at one of these or at its platform. */
+  readonly rails?: readonly Rail[]
   /** It is a ride, a gondola or a coaster, and not looked at: its id is the ride's, its front a station's door. */
   readonly line?: true
   /** A coaster: everybody has watched it being built, and comes sooner once it opens (RUN_DRAW.firstLoud). */
@@ -43,14 +45,37 @@ export interface Sight {
   readonly lit: boolean
 }
 
+/** A rail along a side of a pen that is not its front: the square of the walk in the middle of it, the way one looks over it, and the parties it holds. */
+export interface Rail { readonly cell: number; readonly look: readonly [number, number]; readonly room: number }
+const OVER: Readonly<Record<Turn, readonly [number, number]>> = { north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] }
+/** Those of a pen, by the steps of the walk from where its guests set out. */
+export function railsOf(pen: FbPen, walked: Int16Array): { readonly rails?: readonly Rail[] } {
+  const rails = besidePen(pen, walked).map(({ side, cells }): Rail => {
+    const all = sideSquares(pen, side), middle = all[all.length >> 1]!
+    return { cell: cells.reduce((a, b) => (cheb(b, middle) < cheb(a, middle) ? b : a)), look: OVER[side], room: Math.max(1, Math.round((RUN_GUESTS.room.plain * cells.length) / all.length)) }
+  })
+  return rails.length ? { rails } : {}
+}
+/** Where a party stands to look at what it came for: at the platform, or at one of the rails, each taking its part of them; the same one whenever it is asked. */
+export function spotOf(party: number, s: Sight): number {
+  if (!s.rails) return s.front
+  const all = s.rails.reduce((n, r) => n + r.room, s.room)
+  let at = (party * 7 + s.pen * 3) % all - s.room
+  if (at < 0) return s.front
+  for (const r of s.rails) if ((at -= r.room) < 0) return r.cell
+  return s.front
+}
+/** The parties there is room for at one of its places. */
+export const roomAt = (s: Sight, cell: number): number => (cell === s.front ? s.room : s.rails?.find((r) => r.cell === cell)?.room ?? 0)
+
 const kept = new WeakMap<FbPark, readonly Sight[]>()
 /** Every pen guests can see, in the order they were placed; remembered per park. */
 export function sightsOf(park: FbPark): readonly Sight[] {
   let out = kept.get(park)
   if (!out) {
     const r = reading(park)
-    const pens = r.pens.filter((p) => p.seen && p.stars > 0).map((p): Sight => ({
-      pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: p.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], rests: p.walk.rests, lit: p.walk.lit,
+    const walked = seenFrom(park), pens = r.pens.filter((p) => p.seen && p.stars > 0).map((p): Sight => ({
+      pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: p.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], rests: p.walk.rests, lit: p.walk.lit, ...railsOf(p.pen, walked),
     }))
     if (park.herd && r.herd && r.herd.seen) pens.push({ pen: park.herd.id, front: park.herd.front, stars: r.herd.stars, lack: r.herd.lack, guests: r.herd.guests, nth: 1, tower: null, room: RUN_GUESTS.room[5], rests: 0, lit: false })
     const rides = ridesOf(park)
@@ -69,6 +94,7 @@ export function sightsOf(park: FbPark): readonly Sight[] {
 /** What a run's guests come for: the park's pens, or what the island's area offers. */
 export const sightsIn = (run: Pick<Run, 'park' | 'offers'>): readonly Sight[] => run.offers?.sights ?? sightsOf(run.park)
 
+const seenFrom = (park: FbPark): Int16Array => stepsTo(park, gateOf(park), true)
 export const gateOf = (park: FbPark): number => doorOf(park.buildings.find((b) => b.kind === 'visitorCenter')!)
 
 const fields = new WeakMap<Uint8Array, Map<number, Int16Array>>()
@@ -151,6 +177,8 @@ export function wayTo(park: FbPark, pen: number): readonly number[] {
   const s = sightsOf(park).find((x) => x.pen === pen)
   return s ? cellsTo(stepsTo(park, gateOf(park), true), s.front) : []
 }
+/** With a smaller share than this the hint says so of a place, in the zoo and on the island, and the best place is another where there is one. */
+export const FAR_WALK = 0.9
 /** The share of those who would come for one pen that can walk to it. */
 export function walkTo(park: FbPark, pen: number): number {
   const s = sightsOf(park).find((x) => x.pen === pen)

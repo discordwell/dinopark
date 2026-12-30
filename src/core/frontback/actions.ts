@@ -4,15 +4,15 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, type AttentionAct, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, MOVE, NAME_MAX, TOWER,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, DIG, type AttentionAct, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, LAY, MOVE, NAME_MAX, TOWER,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import { isFolkThing } from '../data/folk.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { ROSTER } from '../data/risk.ts'
 import {
-  KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, openTo, penEnds, ringOf, sideOf, squareCells, xOf,
-  type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
+  KIND, TURNS, animalPriceM, cheb, doorOf, doorSquare, draftOf, endsOf, groundTakes, inParcel, isLane, isPath, isSolid, landNamed, maxXOf, openTo, penEnds, ringOf, sideOf, squareCells, xOf,
+  type StaffWay, type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
 } from './park.ts'
 import { lineById } from './line.ts'
 import { lineAct, lineCells, linesClear, sellLine, type LineAction } from './lineAct.ts'
@@ -22,8 +22,8 @@ import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { keepLookout, lookoutOf } from './inView.ts'
 import { laneOff, type Before, type Standing } from './laneOff.ts'
-import { brokenThing, hasKeepers, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
-import { fieldOf, layRoute, prune, routeTo, wayTo, type Field, type Mode } from './ways.ts'
+import { STAR_ROUND, brokenThing, hasKeepers, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
+import { BESIDE, fieldOf, isBelow, isDug, layRoute, ledBelow, mouthsOf, prune, roundWay, routeTo, takeOut, tunnelTo, wayTo, type Field, type Mode, type Way } from './ways.ts'
 import { GIVEN, PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
@@ -37,9 +37,15 @@ import { carried, castIs, castOf, costNothing, hasCome, isDear, isKept, refusedA
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
 export type Action =
-  | { readonly type: 'pen'; readonly species: SpeciesId; readonly corner: number; readonly turn: Turn; readonly fence: FenceKind; /** On the island: what it was born with (R290). */ readonly genes?: Genes }
-  | { readonly type: 'building'; readonly kind: PlaceableBuilding; readonly corner: number; readonly turn: Turn }
-  | { readonly type: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn }
+  | { readonly type: 'pen'; readonly species: SpeciesId; readonly corner: number; readonly turn: Turn; readonly fence: FenceKind; /** On the island: what it was born with (R290). */ readonly genes?: Genes } & Served
+  | { readonly type: 'building'; readonly kind: PlaceableBuilding; readonly corner: number; readonly turn: Turn } & Pick<Served, 'way'>
+  | { readonly type: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn } & Served
+  /** A standing pen's back area made a tunnel: its old squares are taken up, for a share of what they cost (DIG). */
+  | { readonly type: 'tunnel'; readonly id: number }
+  /** The walk laid all the way round a standing pen; where it has a staff path at its back that is made a tunnel first, for without that nobody gets round. */
+  | { readonly type: 'round'; readonly id: number }
+  /** Walk, or tunnel, laid square by square, each beside what is there or beside the one before it; and squares of it taken up again, for half. (The owner, 2026-12-30: "you should be able to build a path over a tunnel".) */
+  | { readonly type: 'walk' | 'dig'; readonly put: readonly number[]; readonly take: readonly number[] }
   /** `back`: by the player's own hand on its card, to be had back while the day lasts (sold.ts): not what an offer takes for more, nor what goes into a crate. */
   /** `to`: it goes for good, and to whom: one he made something of leaves its place as it was (left.ts, R391). An empty place that is sold is taken up. */
   | { readonly type: 'sell'; readonly id: number; readonly back?: true; readonly to?: GoneTo }
@@ -89,6 +95,14 @@ export type Action =
   | { readonly type: 'unsell' }
   /** The animal for sale bought straight into a crate: no ground is wanted for it here, and it goes along. */
   | { readonly type: 'ahead' }
+
+/**
+ * How keepers come to what is placed, and whether the walk goes all the way round it. The hand and the players say which way; with none said it is a back area, or for a move the way it had, so
+ * that whatever was done before there were tunnels is done again as it was.
+ */
+export interface Served { readonly way?: StaffWay; /** With a tunnel: the walk goes all the way round it. */ readonly round?: true }
+/** What one act says of it, for another that carries it out. */
+export const servedAs = ({ way, round }: Served): Served => ({ ...(way ? { way } : {}), ...(round ? { round } : {}) })
 
 /** One piece to lay. `of`: the pen whose animal a statue shows. */
 export interface Put {
@@ -185,6 +199,11 @@ export interface Laid {
   readonly lane: readonly number[]
   readonly pathM: number
   readonly laneM: number
+  /** What was dug, and the walk round the pen, where there was any. */
+  readonly tunnel?: readonly number[]
+  readonly tunnelM?: number
+  readonly round?: readonly number[]
+  readonly roundM?: number
 }
 
 const refuse = (refusal: Refusal): Outcome => ({ ok: false, refusal })
@@ -192,13 +211,14 @@ const NONE: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
 
 /** All of a park that decides what a click lays on it, what the ways cost and what scenery goes: not the purse, which is another with every ticket sold. */
 const GROUND = [
-  'kind', 'owner', 'pathParent', 'laneParent', 'terrain', 'mapSeed', 'pens', 'buildings', 'grounds', 'herd', 'plots', 'lines', 'coasters', 'decor', 'crated', 'about', 'sightlines', 'round', 'bought', 'bridged', 'late', 'day', 'nextId',
+  'kind', 'owner', 'pathParent', 'laneParent', 'below', 'walks', 'byHand', 'terrain', 'mapSeed', 'pens', 'buildings', 'grounds', 'herd', 'plots', 'lines', 'coasters', 'decor', 'crated', 'about', 'sightlines', 'round', 'bought', 'bridged', 'late', 'day', 'nextId',
 ] as const satisfies readonly (keyof FbPark)[]
 /** What was worked out of a park's ground, for whoever asks next (D217): parks are values, so none of it goes stale. */
 interface Worked {
   readonly of: FbPark
   path?: Field
   lane?: Field
+  tunnel?: Field
   /** For `leastField`. */
   leastPath?: Field
   leastLane?: Field
@@ -220,7 +240,7 @@ export const cachedField = (park: FbPark, mode: Mode): Field => (workedOf(park)[
 const viewsOf = (park: FbPark): Omit<Before, 'laid'> => (workedOf(park).views ??= { from: lookoutOf(park), leastM: leastField(park, 'lane').dist })
 /** The least a way costs to each square, his gardens gone through, which a way goes round at a price. */
 const leastField = (park: FbPark, mode: Mode): Field =>
-  (park.decor?.length ? (workedOf(park)[mode === 'path' ? 'leastPath' : 'leastLane'] ??= fieldOf({ ...park, decor: undefined }, mode)) : cachedField(park, mode))
+  (park.decor?.length && mode !== 'tunnel' ? (workedOf(park)[mode === 'path' ? 'leastPath' : 'leastLane'] ??= fieldOf({ ...park, decor: undefined }, mode)) : cachedField(park, mode))
 /** Whether every piece of his scenery has its ground, as it has in a park that an act has left. */
 const allFits = (park: FbPark): boolean => (workedOf(park).fits ??= settled(park).decor === park.decor)
 
@@ -239,8 +259,17 @@ export function beyondPurse(park: FbPark, action: Action): boolean {
   if (ownM > hasM) return true
   // With what is moved taken up.
   const from = action.type === 'move' ? lifted(park, action.id) : park, leastM = (mode: Mode, cell: number): number => (cell < 0 ? 0 : leastField(from, mode).dist[cell]!)
-  const { front, back } = endsOf(action.corner, pen ? sideOf(pen) : BUILDING_SIDE, action.turn)
-  return ownM + (pen ? leastM('path', front) + (hasKeepers(park) ? leastM('lane', back) : 0) : leastM('lane', front)) > hasM
+  const { front, back } = endsOf(action.corner, pen ? sideOf(pen) : BUILDING_SIDE, action.turn), dug = wayOf(action, park) === 'tunnel'
+  return ownM + (pen ? leastM('path', front) + (!hasKeepers(park) ? 0 : dug ? leastM('tunnel', doorSquare({ ...pen, corner: action.corner, turn: action.turn })) : leastM('lane', back)) : leastM(dug ? 'tunnel' : 'lane', front)) > hasM
+}
+
+/** The way keepers are to come to what an act places: what it says, else the one it had. */
+const wayOf = (a: Extract<Action, { readonly type: 'pen' | 'building' | 'move' }>, park: FbPark): StaffWay =>
+  a.way ?? (a.type === 'move' && (park.pens.find((p) => p.id === a.id) ?? park.buildings.find((b) => b.id === a.id))?.tunnel ? 'tunnel' : 'back')
+/** The same thing served that way. */
+function served<T extends { readonly tunnel?: true }>(thing: T, way: StaffWay): T {
+  const { tunnel: _, ...rest } = thing
+  return (way === 'tunnel' ? { ...rest, tunnel: true } : rest) as T
 }
 
 /** The cells a footprint covers, or the first reason it cannot stand there. */
@@ -271,8 +300,9 @@ function endFree(park: FbPark, c: number, own: readonly number[]): boolean {
  * new footprint; none (a move): the way is looked for on the draft as it is. A lane keeps out of the views of what is `standing`.
  */
 export function lay(draft: Draft, base: FbPark | null, mode: Mode, target: number, fresh: readonly number[], standing: Standing | null = null): { cells: number[]; priceM: number } | null {
-  let route = base && routeTo(draft, mode, cachedField(base, mode), target)
-  if (!base || !route || route.cells.some((c) => fresh.includes(c) || draft.kind[c] !== base.kind[c])) route = wayTo(draft, mode, target)
+  let route = base && routeTo(cachedField(base, mode), target)
+  // What was placed since is in nobody's way below.
+  if (mode === 'tunnel' && base ? !route : !base || !route || route.cells.some((c) => fresh.includes(c) || draft.kind[c] !== base.kind[c])) route = wayTo(draft, mode, target)
   if (!route) return null
   const way = mode === 'lane' && standing ? laneOff(draft, standing, target, route) : route
   layRoute(draft, mode, way)
@@ -307,17 +337,24 @@ function finish(draft: Draft, asksM: number, laid: Laid, ride: 'line' | 'coaster
 }
 
 /** The squares a pen or a house would stand on, or why it cannot: asked before anything is laid for it. */
-function penCells(base: FbPark, pen: Pick<FbPen, 'species' | 'genes' | 'corner' | 'turn'>): number[] | Refusal {
+function penCells(base: FbPark, pen: Pick<FbPen, 'species' | 'genes' | 'corner' | 'turn' | 'tunnel'>): number[] | Refusal {
   const side = sideOf(pen), cells = footprint(base, pen.corner, side, true)
   if (!Array.isArray(cells)) return cells
   const { front, back } = endsOf(pen.corner, side, pen.turn)
   if (!endFree(base, front, cells)) return { code: 'front-blocked', cell: front }
-  // The keeper gate stands from the first round, though lanes come with Series A (04 3.1).
-  return endFree(base, back, cells) ? cells : { code: 'back-blocked', cell: back }
+  // The keeper gate stands from the first round, though lanes come with Series A (04 3.1). A door inside the fence asks nothing of the ground behind it.
+  return pen.tunnel || endFree(base, back, cells) ? cells : { code: 'back-blocked', cell: back }
 }
 function houseCells(base: FbPark, b: Pick<FbBuilding, 'corner' | 'turn'>): number[] | Refusal {
   const cells = footprint(base, b.corner, BUILDING_SIDE, false), door = endsOf(b.corner, BUILDING_SIDE, b.turn).front
   return !Array.isArray(cells) || endFree(base, door, cells) ? cells : { code: 'door-blocked', cell: door }
+}
+
+/** Digs the tunnel to a pen's door, near enough to a yard to feed it where that can be. The last square is the pen's own, and its feed is carried as far as the fence. */
+function digTo(draft: Draft, pen: FbPen): Way | null {
+  const way = tunnelTo(draft, doorSquare(pen), FB_SPECIES[pen.species].reach + 1)
+  if (way) layRoute(draft, 'tunnel', way)
+  return way
 }
 
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. `steps`: filled with how far from food the lanes it chose between would have it (Tried). */
@@ -327,6 +364,11 @@ function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly
   occupy(draft, cells, KIND.pen, pen.id)
   const path = lay(draft, base, 'path', front, cells)
   if (!path) return { code: 'no-path', cell: front }
+  if (pen.tunnel) {
+    const dug = lanes ? digTo(draft, pen) : { cells: [], priceM: 0 }
+    if (!dug) return { code: 'no-lane', cell: doorSquare(pen) }
+    return { priceM: path.priceM + dug.priceM, laid: { path: path.cells, lane: [], pathM: path.priceM, laneM: 0, tunnel: dug.cells, tunnelM: dug.priceM } }
+  }
   let lane: { cells: number[]; priceM: number } | null = { cells: [], priceM: 0 }
   if (lanes) {
     lane = lay(draft, base, 'lane', back, cells, { pens: [...draft.pens, pen], buildings: draft.buildings, inHand: { pen, steps }, ...(base ? { was: { ...viewsOf(base), laid: [...cells, ...path.cells] } } : {}) })
@@ -335,6 +377,8 @@ function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly
   return { priceM: path.priceM + lane.priceM, laid: { path: path.cells, lane: lane.cells, pathM: path.priceM, laneM: lane.priceM } }
 }
 
+/** The ground alone of what has one. */
+const groundOf = ({ kind, owner, pathParent, laneParent, below, walks, byHand }: Ground): Ground => ({ kind, owner, pathParent, laneParent, ...(below ? { below } : {}), ...(walks ? { walks } : {}), ...(byHand ? { byHand } : {}) })
 /** A pen as it stood when it was tried: the ground with it, what was laid, and what scenery that left. */
 interface PenStood extends Ground, Tried { readonly priceM: number; readonly laid: Laid; readonly left: Settled }
 interface Refused extends Tried { readonly refusal: Refusal }
@@ -344,7 +388,7 @@ interface Tried { readonly reach: number; readonly steps: readonly number[] }
 function penStood(park: FbPark, pen: FbPen): PenStood | Refusal {
   const cells = penCells(park, pen)
   if (!Array.isArray(cells)) return cells
-  const { pens } = workedOf(park), key = (pen.corner * 4 + TURNS.indexOf(pen.turn)) * 8 + sideOf(pen), { reach } = FB_SPECIES[pen.species]
+  const { pens } = workedOf(park), key = ((pen.corner * 4 + TURNS.indexOf(pen.turn)) * 8 + sideOf(pen)) * 2 + (pen.tunnel ? 1 : 0), { reach } = FB_SPECIES[pen.species]
   let tried = pens.get(key)
   if (!tried) pens.set(key, (tried = []))
   let out = tried.find((t) => t.steps.every((n) => (n <= t.reach) === (n <= reach)))
@@ -354,7 +398,7 @@ function penStood(park: FbPark, pen: FbPen): PenStood | Refusal {
     if ('code' in stood) out = { reach, steps, refusal: stood }
     else {
       const left = leftOf(draft, park)
-      out = { reach, steps, ...stood, kind: draft.kind, owner: draft.owner, pathParent: draft.pathParent, laneParent: draft.laneParent, left }
+      out = { reach, steps, ...stood, ...groundOf(draft), left }
       if (park.sightlines) keepLookout({ ...draft, decor: left.decor }, viewsOf(park).from, [...cells, ...stood.laid.path, ...stood.laid.lane])
     }
     tried.push(out)
@@ -364,9 +408,78 @@ function penStood(park: FbPark, pen: FbPen): PenStood | Refusal {
 /** What scenery is left once something stands on a park: only what is near to it is looked at again, where all of it had its ground before. */
 const leftOf = (draft: Draft, was: FbPark): Settled => (draft.decor?.length && allFits(was) ? settledSince(draft, was) : settled(draft))
 
+/** What laying a walk on a square costs that is free. */
+const walkM = (park: Pick<FbPark, 'terrain'>, c: number): number => (park.terrain[c] === 'water' ? LAY.path.water : park.terrain[c] === 'forest' ? LAY.path.forest : LAY.path.open)
+/** Lays the walk all the way round a pen served from below, wherever guests can come along its fence (ways.ts roundWay); over a staff path at a bridge's price. */
+function layRound(draft: Draft, pen: FbPen): { readonly cells: readonly number[]; readonly priceM: number } {
+  const ring = roundWay(draft, pen), its = new Set(ring), cells: number[] = [], at = ring.filter((c) => isPath(draft.kind[c]!))
+  let priceM = 0
+  for (let i = 0; i < at.length; i++) for (let s = 4 * at[i]!, end = s + 4; s < end; s++) {
+    const n = BESIDE[s]!
+    if (!its.has(n) || isPath(draft.kind[n]!)) continue
+    priceM += isLane(draft.kind[n]!) ? LAY.underpass : walkM(draft, n)
+    draft.kind[n] = isLane(draft.kind[n]!) ? KIND.under : KIND.path
+    draft.pathParent[n] = at[i]!
+    cells.push(n)
+    at.push(n)
+  }
+  if (cells.length) draft.walks = [...(draft.walks ?? []), ...cells]
+  // As one goes round it, for whoever draws the line of it.
+  return { cells: cells.sort((a, b) => ring.indexOf(a) - ring.indexOf(b)), priceM }
+}
+/** The first square beside this one that is so. */
+const beside = (c: number, is: (n: number) => boolean): number | undefined => [0, 1, 2, 3].map((s) => BESIDE[4 * c + s]!).find((n) => n >= 0 && is(n))
+/** With a pen goes the walk that was laid round it, but for what goes round another. */
+function dropRound(draft: Draft, pen: FbPen): void {
+  if (!draft.walks?.length) return
+  const ring = new Set(ringOf(pen.corner, sideOf(pen)))
+  for (const p of draft.pens) if (p.id !== pen.id) for (const c of ringOf(p.corner, sideOf(p))) ring.delete(c)
+  draft.walks = draft.walks.filter((c) => !ring.has(c))
+}
+
+/** The square before the door of a house joined from below is its own bit of ground, shut to guests, and joined to no other. */
+function openDoor(draft: Draft, door: number): void {
+  if (isLane(draft.kind[door]!)) return
+  draft.kind[door] = draft.kind[door] === KIND.free ? KIND.lane : KIND.under
+  draft.laneParent[door] = -1
+}
+function closeDoor(draft: Draft, b: FbBuilding): void {
+  const door = doorOf(b)
+  // One of the lanes that came with the house of a zone stays.
+  if (!b.tunnel || draft.laneParent[door] !== -1 || [0, 1, 2, 3].some((s) => { const n = BESIDE[4 * door + s]!; return n >= 0 && draft.laneParent[n] === -1 })) return
+  draft.laneParent[door] = -2
+  draft.kind[door] = draft.kind[door] === KIND.under ? KIND.path : KIND.free
+}
+/** A yard that was moved leaves what hung on its door alone leading nowhere: it is joined to the others again. What that costs. */
+function rejoin(draft: Draft): number {
+  let priceM = 0
+  const again = (mode: 'lane' | 'tunnel', at: number): void => {
+    const way = wayTo(draft, mode, at)
+    if (!way?.cells.length) return
+    layRoute(draft, mode, way)
+    priceM += way.priceM
+  }
+  if (!draft.buildings.some((b) => b.tunnel) && !draft.below) return 0
+  for (const p of draft.pens) if (p.tunnel) again('tunnel', doorSquare(p)); else if (isLane(draft.kind[penEnds(p).back] ?? KIND.free)) again('lane', penEnds(p).back)
+  for (const b of draft.buildings) if (b.tunnel && b.kind !== 'lab') again('tunnel', doorOf(b))
+  return priceM
+}
+/** What of the back areas an act has taken up gives back. */
+const laneBackM = (was: FbPark, now: Draft): number => {
+  let m = 0
+  for (let c = 0; c < was.kind.length; c++) if (isLane(was.kind[c]!) && !isLane(now.kind[c]!)) { const t = was.terrain[c]; m += t === 'water' ? LAY.lane.water : t === 'forest' ? LAY.lane.forest : LAY.lane.open }
+  return m * DIG.backGives
+}
+
 function standBuilding(draft: Draft, base: FbPark | null, b: FbBuilding, cells: readonly number[]): { priceM: number; laid: Laid } | Refusal {
   const door = doorOf(b)
   occupy(draft, cells, KIND.building, b.id)
+  if (b.tunnel) {
+    const dug = lay(draft, base, 'tunnel', door, cells)
+    if (!dug) return { code: 'no-lane', cell: door }
+    openDoor(draft, door)
+    return { priceM: dug.priceM, laid: { ...NONE, tunnel: dug.cells, tunnelM: dug.priceM } }
+  }
   // Every works joins the lane, which is one tree from the lab's door; a yard feeds by lane steps from its door.
   const lane = lay(draft, base, 'lane', door, cells, { pens: draft.pens, buildings: [...draft.buildings, b], ...(base ? { was: { ...viewsOf(base), laid: cells } } : {}) })
   if (!lane) return { code: 'no-lane', cell: door }
@@ -394,8 +507,10 @@ export function lifted(park: FbPark, id: number): FbPark {
   if (!m) { m = new Map(); lifts.set(park, m) }
   let out = m.get(id)
   if (!out) {
-    const draft = draftOf(park)
+    const draft = draftOf(park), pen = park.pens.find((p) => p.id === id), house = park.buildings.find((b) => b.id === id)
     vacate(draft, id)
+    if (pen) dropRound(draft, pen)
+    if (house) closeDoor(draft, house)
     draft.pens = draft.pens.filter((p) => p.id !== id)
     draft.buildings = draft.buildings.filter((b) => b.id !== id)
     prune(draft)
@@ -433,10 +548,11 @@ function rule(park: FbPark, action: Action): Outcome {
     case 'pen': {
       const sp = FB_SPECIES[action.species]
       if (sp.round > openTo(park)) return refuse({ code: 'not-yet', round: sp.round })
-      const bare: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: '', stands: park.day, ...(action.genes ? { genes: action.genes } : {}) }
+      const bare: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: '', stands: park.day, ...(action.genes ? { genes: action.genes } : {}), ...(action.way === 'tunnel' ? { tunnel: true as const } : {}) }
       const stood = penStood(park, bare)
       if ('code' in stood) return refuse(stood)
-      const draft = draftOf(park, stood), pen: FbPen = { ...bare, name: defaultName(park) }
+      // The walk round it is laid on a ground of its own: the one it was tried on is kept for the next who asks.
+      const draft = action.round && bare.tunnel ? draftOf({ ...park, ...groundOf(stood) }) : draftOf(park, stood), pen: FbPen = { ...bare, name: defaultName(park) }
       // R148: the first pen placed, where towers are in force, whose platform shares sights with another's.
       if (park.nearSpot === null && openTo(park) >= TOWER.round) {
         const front = penEnds(pen).front
@@ -445,7 +561,8 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.pens.push(pen)
       draft.nextId++
       if (park.sale?.species === action.species) draft.sale = undefined
-      return finish(draft, animalPriceM(park, action.species) + FB_FENCE[action.fence].priceM + stood.priceM, stood.laid, null, stood.left)
+      const round = action.round && pen.tunnel ? layRound(draft, pen) : null
+      return finish(draft, animalPriceM(park, action.species) + FB_FENCE[action.fence].priceM + stood.priceM + (round?.priceM ?? 0), round ? { ...stood.laid, round: round.cells, roundM: round.priceM } : stood.laid, null, round?.cells.length ? leftOf(draft, park) : stood.left)
     }
     case 'building': {
       const spec = FB_BUILDING[action.kind]
@@ -453,7 +570,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const cells = houseCells(park, action)
       if (!Array.isArray(cells)) return refuse(cells)
       const draft = draftOf(park)
-      const b: FbBuilding = { id: park.nextId, kind: action.kind, corner: action.corner, turn: action.turn, armoury: false, weapons: 0 }
+      const b: FbBuilding = { id: park.nextId, kind: action.kind, corner: action.corner, turn: action.turn, armoury: false, weapons: 0, ...(action.way === 'tunnel' ? { tunnel: true as const } : {}) }
       const stood = standBuilding(draft, park, b, cells)
       if ('code' in stood) return refuse(stood)
       draft.buildings.push(b)
@@ -469,26 +586,28 @@ function rule(park: FbPark, action: Action): Outcome {
       if (b && (b.kind === 'visitorCenter' || b.kind === 'lab')) return refuse({ code: 'fixed' })
       // Take it up, drop what only it used, and stand it again: its ends lay afresh (04 3.9).
       const up = lifted(park, action.id)
-      const cells = pen ? penCells(up, { ...pen, corner: action.corner, turn: action.turn }) : houseCells(up, action)
+      const way = wayOf(action, park), cells = pen ? penCells(up, served({ ...pen, corner: action.corner, turn: action.turn }, way)) : houseCells(up, action)
       if (!Array.isArray(cells)) return refuse(cells)
       const draft = draftOf(up)
       if (pen) {
-        const moved: FbPen = { ...pen, corner: action.corner, turn: action.turn, stands: park.day }
+        const moved: FbPen = served({ ...pen, corner: action.corner, turn: action.turn, stands: park.day }, way)
         const stood = standPen(draft, null, moved, cells)
         if ('code' in stood) return refuse(stood)
         if (draft.decor) draft.decor = carried(draft.decor, pen, moved)
         draft.pens.push(moved)
         draft.pens.sort((p, q) => p.id - q.id)
-        return finish(draft, MOVE.priceM + stood.priceM, stood.laid, null, leftOf(draft, park))
+        const round = action.round && moved.tunnel ? layRound(draft, moved) : null
+        return finish(draft, MOVE.priceM + stood.priceM + (round?.priceM ?? 0), round ? { ...stood.laid, round: round.cells, roundM: round.priceM } : stood.laid, null, leftOf(draft, park))
       }
-      const moved: FbBuilding = { ...b!, corner: action.corner, turn: action.turn }
+      const moved: FbBuilding = served({ ...b!, corner: action.corner, turn: action.turn }, way)
       const stood = standBuilding(draft, null, moved, cells)
       if ('code' in stood) return refuse(stood)
       draft.buildings.push(moved)
       draft.buildings.sort((p, q) => p.id - q.id)
       const under = linesClear(draft, park)
       if (under) return refuse(under)
-      return finish(draft, MOVE.priceM + stood.priceM, stood.laid, null, leftOf(draft, park))
+      const againM = b!.kind === 'yard' ? rejoin(draft) : 0
+      return finish(draft, MOVE.priceM + stood.priceM + againM, stood.laid, null, leftOf(draft, park))
     }
     case 'sell': {
       const pen = park.pens.find((p) => p.id === action.id)
@@ -499,6 +618,7 @@ function rule(park: FbPark, action: Action): Outcome {
         // The guards sent home (R373): what a player who looks for money finds first.
         const draft = draftOf(park)
         vacate(draft, house.id)
+        closeDoor(draft, house)
         draft.buildings = draft.buildings.filter((b) => b.id !== house.id)
         prune(draft)
         return finish(draft, -FB_BUILDING.station.priceM * MOVE.sellShare, NONE)
@@ -507,6 +627,7 @@ function rule(park: FbPark, action: Action): Outcome {
         // An empty place is taken up: the ground is free again, and its walk and lane go as after a sale.
         const draft = draftOf(park)
         vacate(draft, action.id)
+        dropRound(draft, emptyOf(park, action.id)!.empty.pen)
         draft.grounds = draft.grounds.filter((g) => g.id !== action.id)
         prune(draft)
         return finish(draft, 0, NONE)
@@ -514,13 +635,109 @@ function rule(park: FbPark, action: Action): Outcome {
       if (!pen) return refuse(house ? { code: 'fixed' } : { code: 'unknown', id: action.id })
       const draft = draftOf(park)
       if (action.to && isDearToHim(park, pen)) draft.grounds = [...draft.grounds, emptied(pen, park.day, action.to)]
-      else vacate(draft, pen.id)
+      else { vacate(draft, pen.id); dropRound(draft, pen) }
       draft.pens = draft.pens.filter((p) => p.id !== pen.id)
       draft.broken = park.broken.filter((id) => id !== pen.id)
       // Its statues stay, as it was.
       Object.assign(draft, remembered(park, pen.id))
       prune(draft)
       return finish(draft, -FB_SPECIES[pen.species].priceM * MOVE.sellShare, NONE)
+    }
+    case 'tunnel': {
+      const pen = park.pens.find((p) => p.id === action.id), house = pen ? undefined : park.buildings.find((b) => b.id === action.id)
+      if (!pen && !house) return refuse({ code: 'unknown', id: action.id })
+      if (house && (house.kind === 'visitorCenter' || house.kind === 'lab')) return refuse({ code: 'fixed' })
+      // One whose way he took up has it dug again.
+      if ((pen ?? house!).tunnel && !(pen && hasKeepers(park) && ledBelow(park)[doorSquare(pen)] !== 1)) return refuse({ code: 'same' })
+      const draft = draftOf(park), to = pen ? doorSquare(pen) : doorOf(house!), lanes = hasKeepers(park)
+      // A yard is no way to itself.
+      if (house) draft.buildings = draft.buildings.filter((b) => b.id !== house.id)
+      const dug = pen ? (lanes ? digTo(draft, pen) : { cells: [], priceM: 0 }) : lay(draft, null, 'tunnel', to, [])
+      if (!dug) return refuse({ code: 'no-lane', cell: to })
+      if (pen) draft.pens = draft.pens.map((p) => (p.id === pen.id ? served(p, 'tunnel') : p))
+      else {
+        draft.buildings = park.buildings.map((b) => (b.id === house!.id ? served(b, 'tunnel') : b))
+        // The square before its door is cut off from the lane it was the end of.
+        if (draft.laneParent[to]! >= 0) draft.laneParent[to] = -1
+      }
+      prune(draft)
+      const againM = house?.kind === 'yard' ? rejoin(draft) : 0
+      return finish(draft, dug.priceM + againM - laneBackM(park, draft), { ...NONE, tunnel: dug.cells, tunnelM: dug.priceM })
+    }
+    case 'walk': {
+      if (!action.put.length && !action.take.length) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      let priceM = 0
+      for (const c of action.put) {
+        if (c < 0) return refuse({ code: 'off-site' })
+        if (!inParcel(park, c)) return refuse({ code: 'parcel-closed', cell: c })
+        if (park.terrain[c] === 'ridge') return refuse({ code: 'ground', cell: c })
+        if (draft.kind[c] !== KIND.free && draft.kind[c] !== KIND.lane) return refuse({ code: 'occupied', cell: c })
+        const from = beside(c, (n) => isPath(draft.kind[n]!))
+        if (from === undefined) return refuse({ code: 'no-path', cell: c })
+        // Over a staff path at a bridge's price.
+        priceM += draft.kind[c] === KIND.lane ? LAY.underpass : walkM(park, c)
+        layRoute(draft, 'path', { cells: [c], root: from })
+      }
+      if (action.put.length) draft.byHand = { walk: [...(draft.byHand?.walk ?? []), ...action.put], tunnel: draft.byHand?.tunnel ?? [] }
+      if (action.take.length) {
+        // Only what he laid himself: the walk to a pen, a house or a station goes with that.
+        const his = new Set(action.take.filter((c) => draft.byHand?.walk.includes(c) || draft.walks?.includes(c)))
+        if (!his.size) return refuse({ code: 'same' })
+        const gone = takeOut(draft.pathParent, his)
+        const lost = [...draft.pens.map((p) => penEnds(p).front), ...draft.grounds.map((g) => g.front), ...draft.buildings.filter((b) => b.kind === 'visitorCenter').map(doorOf), ...(draft.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [p.door] : []))), ...(draft.coasters ?? []).map((c) => c.station.door)].find((c) => c >= 0 && gone.includes(c))
+        // Somebody's only way lies over it.
+        if (lost !== undefined) return refuse({ code: 'no-path', cell: lost })
+        for (const c of gone) {
+          priceM -= (park.kind[c] === KIND.under ? LAY.underpass : walkM(park, c)) * DIG.backGives
+          draft.kind[c] = draft.kind[c] === KIND.under ? KIND.lane : KIND.free
+        }
+        const stays = (c: number): boolean => !gone.includes(c)
+        if (draft.walks) draft.walks = draft.walks.filter(stays)
+        if (draft.byHand) draft.byHand = { ...draft.byHand, walk: draft.byHand.walk.filter(stays) }
+      }
+      return finish(draft, priceM, { ...NONE, path: action.put, pathM: priceM }, null, leftOf(draft, park))
+    }
+    case 'dig': {
+      if (!action.put.length && !action.take.length) return refuse({ code: 'same' })
+      if (!hasKeepers(park)) return refuse({ code: 'not-yet', round: STAR_ROUND.kept })
+      const draft = draftOf(park), mouths = new Set(mouthsOf(park))
+      let priceM = 0
+      for (const c of action.put) {
+        if (c < 0) return refuse({ code: 'off-site' })
+        if (!inParcel(park, c)) return refuse({ code: 'parcel-closed', cell: c })
+        if (!isDug(park, c)) return refuse({ code: 'ground', cell: c })
+        if (isBelow(draft, c)) return refuse({ code: 'same' })
+        const from = beside(c, (n) => isBelow(draft, n) || mouths.has(n))
+        if (from === undefined) return refuse({ code: 'no-lane', cell: c })
+        priceM += DIG.squareM
+        layRoute(draft, 'tunnel', { cells: [c], root: from })
+      }
+      if (action.put.length) draft.byHand = { walk: draft.byHand?.walk ?? [], tunnel: [...(draft.byHand?.tunnel ?? []), ...action.put] }
+      if (action.take.length) {
+        const take = new Set(action.take.filter((c) => isBelow(draft, c) && !mouths.has(c)))
+        if (!take.size) return refuse({ code: 'same' })
+        const gone = takeOut(draft.below!, take)
+        priceM -= gone.length * DIG.squareM * DIG.backGives
+        if (draft.byHand) draft.byHand = { ...draft.byHand, tunnel: draft.byHand.tunnel.filter((c) => !gone.includes(c)) }
+        // A yard on which nothing hangs any more has no mouth.
+        prune(draft)
+      }
+      return finish(draft, priceM, { ...NONE, tunnel: action.put, tunnelM: priceM })
+    }
+    case 'round': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return refuse({ code: 'unknown', id: action.id })
+      if (!hasKeepers(park)) return refuse({ code: 'not-yet', round: STAR_ROUND.kept })
+      const draft = draftOf(park), its = pen.tunnel ? pen : served(pen, 'tunnel'), dug = pen.tunnel ? null : digTo(draft, its)
+      if (!pen.tunnel) {
+        if (!dug) return refuse({ code: 'no-lane', cell: doorSquare(pen) })
+        draft.pens = draft.pens.map((p) => (p.id === pen.id ? its : p))
+        prune(draft)
+      }
+      const backM = laneBackM(park, draft), round = layRound(draft, its)
+      if (!round.cells.length && !dug) return refuse({ code: 'same' })
+      return finish(draft, round.priceM + (dug?.priceM ?? 0) - backM, { ...NONE, round: round.cells, roundM: round.priceM, ...(dug ? { tunnel: dug.cells, tunnelM: dug.priceM } : {}) }, null, leftOf(draft, park))
     }
     case 'fence': {
       const pen = park.pens.find((p) => p.id === action.id)
@@ -742,6 +959,10 @@ export function withLanesToCome(park: FbPark): FbPark {
 export function layLanesForStandingPens(park: FbPark): FbPark {
   const draft = draftOf(park)
   for (const pen of park.pens) {
+    if (pen.tunnel) {
+      draft.cashM -= digTo(draft, pen)?.priceM ?? 0
+      continue
+    }
     const { back } = penEnds(pen)
     if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge') continue
     const k = draft.kind[back]!

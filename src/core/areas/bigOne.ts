@@ -10,7 +10,7 @@ import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import type { NightReport } from '../frontback/morning.ts'
-import { buildingsOf, penById, penEnds, type FbPen } from '../frontback/park.ts'
+import { buildingsOf, keepersAt, penById, penEnds, type FbPen } from '../frontback/park.ts'
 import { scatter } from '../running/guests.ts'
 import { createRng } from '../rng.ts'
 import { MONTH_TICKS, months } from '../running/clock.ts'
@@ -86,7 +86,7 @@ const SEEN_OUT = 6
 export function bigCase(isle: Isle): Case | null {
   const id = chairIn(isle), area = areaOf(isle, id)!, { site } = area, field = fieldOf(area)
   const wild = (p: FbPen): number => { const { nature } = WILD[p.species]; return nature === 'tyrant' ? 0 : nature === 'hunter' ? 1 : 2 }
-  const pens = site.pens.filter((p) => penEnds(p).back >= 0 && leadsOut(field, p.id)).sort((a, b) => wild(a) - wild(b) || a.id - b.id).slice(0, SEEN_OUT).map((p) => p.id)
+  const pens = site.pens.filter((p) => keepersAt(p) >= 0 && leadsOut(field, p.id)).sort((a, b) => wild(a) - wild(b) || a.id - b.id).slice(0, SEEN_OUT).map((p) => p.id)
   return pens.length ? { kind: 'two', pens, rain: false, seed: isle.seed, road: roadTo(isle, id) } : null
 }
 

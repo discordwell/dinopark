@@ -31,7 +31,8 @@ import { areaUnder, zonesOn, type Area, type FarLine, type FarPost, type Isle } 
 import { KINDS, NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { SCENERY, type SceneryKind } from '../../src/core/data/scenery.ts'
 import { USE, colOf, kindFor, rowOf, useOf } from '../../src/core/data/squares.ts'
-import { H, KIND, TURNS, W, cellOf, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
+import { H, KIND, TURNS, W, cellOf, keepersAt, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
+import { isBelow } from '../../src/core/frontback/ways.ts'
 import { SH, SW, middleOf, sxOf, syOf, type Placed } from '../../src/core/frontback/pieces.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { MONTH_TICKS } from '../../src/core/running/clock.ts'
@@ -479,7 +480,7 @@ await driveBuild(6000, async (page, url) => {
       const wasOver = async (what: string, back = true): Promise<void> => {
         const is = await isle(), mine = (i: Isle): string => JSON.stringify(holds(i.areas.find((x) => x.id === from)!)), here = (i: Isle): string => JSON.stringify(holds(i.areas.find((x) => x.id === id)!)), done = (await did()).slice(acts), out = done.length === 1 ? areaAct(stood, done[0]!) : null, tick = await page.evaluate(() => (window as Hooked).__areas!.run().tick)
         const owes = out?.ok ? wishesMet(parted(stood, out.isle), tick).isle.cashM : NaN, { tray: open_ } = await page.evaluate(() => (window as Hooked).__areas!.zones())
-        says(mine(is) === mine(stood) && Math.abs(is.cashM - owes) < 0.01 && open_ === from, `${id}: ${what} out of the tray of ${from}: ${done.length} act${done.length === 1 ? '' : 's'}, $${(stood.cashM - is.cashM).toFixed(2)}M paid where the rules have $${(stood.cashM - owes).toFixed(2)}M, ${mine(is) === mine(stood) ? 'nothing more there' : 'and something THERE'}, the tray is of ${open_}`)
+        says(mine(is) === mine(stood) && Math.abs(is.cashM - owes) < 0.01 && open_ === from, `${id}: ${what} out of the tray of ${from}: ${done.length} act${done.length === 1 ? '' : `s (${JSON.stringify(done).slice(0, 400)})`}, $${(stood.cashM - is.cashM).toFixed(2)}M paid where the rules have $${(stood.cashM - owes).toFixed(2)}M, ${mine(is) === mine(stood) ? 'nothing more there' : 'and something THERE'}, the tray is of ${open_}`)
         if (!back) return
         await drop(); await page.keyboard.press('KeyZ'); await step(0.4)
         const again = await isle(), gone = here(again) === here(stood) && Math.abs(again.cashM - stood.cashM) < 0.01
@@ -653,7 +654,7 @@ await driveBuild(6000, async (page, url) => {
           heard = await hand()
           if (c === at.at(-1)) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); console.log(`      in the hand: ${await page.evaluate(() => document.querySelector<HTMLElement>('.ar .tools .tile.on')?.innerText ?? 'nothing')}; the page says: ${await words('.b-news p')}`) }
         }
-        const after = await area(id), pen = after.site.pens.at(-1), reaches = pen && after.site.pens.length > a.site.pens.length ? `; a walk to it ${after.site.pathParent[penEnds(pen).front] === -2 ? 'NO' : 'yes'}, a lane ${after.site.laneParent[penEnds(pen).back] === -2 ? 'no' : 'yes'}` : ''
+        const after = await area(id), pen = after.site.pens.at(-1), reaches = pen && after.site.pens.length > a.site.pens.length ? `; a walk to it ${after.site.pathParent[penEnds(pen).front] === -2 ? 'NO' : 'yes'}, ${pen.tunnel ? `a tunnel ${isBelow(after.site, keepersAt(pen)) ? 'yes' : 'NO'}` : `a lane ${after.site.laneParent[penEnds(pen).back] === -2 ? 'no' : 'yes'}`}` : ''
         if (from) await shot(`over-${kind}-${what.replace(/\W+/g, '-')}`)
         if ((await tells(what, a, reaches, heard)) && from) await wasOver(what)
         // The whole zone again: what is drawn over it next would begin outside the window.
@@ -767,11 +768,14 @@ await driveBuild(6000, async (page, url) => {
       // A coaster: its station, some track with the pointer led round before it, and home by itself.
       if (only('a coaster')) {
         await drop()
-        const { a, cells } = await now(), laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(5), 90, 60)
-        if (laid?.type !== 'coaster' || laid.do !== 'lay') console.log(`      ${id}: a coaster: a scripted builder lays none here`)
-        else {
+        const { a, cells } = await now()
+        // Where a scripted builder would, a few times over, the station with the most open ground about it first: in the stables of seed 2 the first he thought of lay in a corner from which no track came home (far-faults 702).
+        const room = (corner: number): number => cells.filter((c) => a.site.kind[c] === KIND.free && Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)) < 9).length
+        const places = [5, 6, 7, 8, 9, 10].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' ? [laid.station] : [] }).filter((s, i, all) => all.findIndex((o) => o.corner === s.corner) === i).sort((p, q) => room(q.corner) - room(p.corner))
+        if (!places.length) console.log(`      ${id}: a coaster: a scripted builder lays none here`)
+        let heard = ''
+        for (const { corner, turn } of places) {
           await home(); await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="coaster:lay"]'); await step(0.3)
-          const { corner, turn } = laid.station
           if (from) await see(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
@@ -791,8 +795,13 @@ await driveBuild(6000, async (page, url) => {
           await press(homes); await step(0.6)
           // Boxed in, as in a small zone full of things: piece by piece back, as the hand says, till the track finds home (301, stables of seed 2).
           for (let back = 0; back < 12 && /cannot finish/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
-          const heard = await hand()
+          heard = await hand()
           await shot(`coaster-${kind}`)
+          if (!/cannot finish/i.test(heard)) break
+          console.log(`      from ${xOf(corner)},${yOf(corner)} it finds no way home: another place`)
+          await drop()
+        }
+        if (places.length) {
           await press('[data-action="co-yes"]'); await step(0.6)
           await tells('a coaster', a, '', heard)
           // The card of what he has built moves the map aside; shut again he has his own zone's trays, and not the next one's.

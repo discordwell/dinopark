@@ -14,6 +14,7 @@ import { nightOf } from '../../core/frontback/night.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { tickOf } from '../../core/ids.ts'
+import { TUNNELS } from '../../core/data/frontBack.ts'
 import { playRunning, type Builder } from '../../core/running/play.ts'
 import { FRESH_MIND, nextBreachStep } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
@@ -29,7 +30,7 @@ import { tunnelCoaster, tunnelLine } from '../../core/running/tunnelBuilders.ts'
 /** The zoo an address asks for, on the morning after its days. */
 export function ownZooOf(q: URLSearchParams): { readonly park: FbPark; readonly seed: number } {
   const seed = Number(q.get('seed') ?? 5), lines = q.get('lines'), coasters = q.get('coasters')
-  const { run } = playRunning(seed, (q.get('played') ?? 'careful') as Builder, { days: Number(q.get('days') ?? 9), leaves: true, ...(lines === 'good' || lines === 'careless' ? { lines } : {}), ...(coasters === 'good' || coasters === 'careless' ? { coasters } : {}), ...(q.get('gardens') === 'none' ? { gardens: 'none' as const } : {}) })
+  const { run } = playRunning(seed, (q.get('played') ?? 'careful') as Builder, { keepers: TUNNELS.offered ? 'tunnel' : 'back', days: Number(q.get('days') ?? 9), leaves: true, ...(lines === 'good' || lines === 'careless' ? { lines } : {}), ...(coasters === 'good' || coasters === 'careless' ? { coasters } : {}), ...(q.get('gardens') === 'none' ? { gardens: 'none' as const } : {}) })
   const full = q.get('gardens') === 'full' ? furnished(run.park) : run.park, own = headed(q.get('folk') === 'all' ? withFolkThings(full) : full)
   const told = q.get('moments') === 'all' ? toldOf(own) : own
   const dressed = q.get('walks') === 'all' ? cornered(told) : told

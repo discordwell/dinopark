@@ -9,7 +9,7 @@ import { createEveningCrowd } from './eveningCrowd.ts'
 import { EVENING } from './walkTime.ts'
 
 it('is there by the star’s fence once the light goes and till it is over, whichever animal has the night, and in no other month', () => {
-  const { run } = playRunning(106, 'careful', { days: 12, leaves: true, lines: 'good' })
+  const { run } = playRunning(107, 'careful', { days: 12, leaves: true, lines: 'good' })
   expect(run.stage).toBe('closing')
   const at = (tick: number) => { run.tick = run.park.day * MONTH_TICKS + tick; return createEveningCrowd().frame(run, 0.1, 0, false) }
   expect(at(EVENING.sets)).toHaveLength(0)

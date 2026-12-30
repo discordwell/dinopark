@@ -61,7 +61,7 @@ describe('in the zoo', () => {
   }, 60_000)
 
   it('closed for it, has nobody in it from a little before until it is over, no takings, and an escape that nobody can die of', () => {
-    const open = told(101), shut = openZoo(keepZoo({ run: open, fight: undefined, entries: null }))!.run, { on, pen } = shut.storms!.now!
+    const open = told(102), shut = openZoo(keepZoo({ run: open, fight: undefined, entries: null }))!.run, { on, pen } = shut.storms!.now!
     expect(enter(shut, { tick: shut.tick, kind: 'storm', shut: true })).toBe(true)
     expect(enter(shut, { tick: shut.tick, kind: 'storm', shut: true })).toBe(false)
     for (const run of [open, shut]) while (run.tick < on - Math.round(STORM.empties * MONTH_TICKS)) tickRun(run)

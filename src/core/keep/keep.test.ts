@@ -12,7 +12,7 @@ import { HEART, type HeartSpec } from '../data/areas.ts'
 import { ANIMAL_NAMES, FB_SPECIES } from '../data/frontBack.ts'
 import { squareAt } from '../data/squares.ts'
 import { act, defaultName, namedFrom } from '../frontback/actions.ts'
-import { KIND, TURNS, cellOf, penEnds, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
+import { KIND, N, TURNS, cellOf, penEnds, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { playRunning } from '../running/play.ts'
 import { cashOf, type Run } from '../running/state.ts'
@@ -166,6 +166,14 @@ describe('an island written down and read back', () => {
     on(r, 2 * DAY_TICKS)
     on(back.run, 2 * DAY_TICKS)
     expect(parts(encodeIsle(back, 0), encodeIsle({ run: r }, 0))).toBeNull()
+  })
+  // The square before its door is a root of its own, and every root had been taken for one of the house that came with the landing: whoever had such a yard had his landing stood again at each opening (2026-12-29).
+  it('with a yard joined from below is stood as it stands', () => {
+    const bare: Isle = { ...landIsle(5, landingZoo(5)), cashM: 200 }, site = (x: Isle) => x.areas[0]!.site
+    const stood = Array.from({ length: N }, (_, corner) => corner).reduce<Isle | null>((found, corner) => { if (found) return found; const out = areaAct(bare, { do: 'site', area: 'landing', action: { type: 'building', kind: 'yard', corner, turn: 'south', way: 'tunnel' } }); return out.ok ? out.isle : null }, null)!
+    expect(site(stood).buildings.at(-1)!.tunnel).toBe(true)
+    const r = startIsle(stood)
+    expect(parts(encodeIsle(openIsle(encodeIsle({ run: r }, 3))!, 0), encodeIsle({ run: r }, 0))).toBeNull()
   })
   it('in the middle of an escape has it still, and its end is the same', () => {
     const r = on(startIsle(isle), DAY_TICKS)

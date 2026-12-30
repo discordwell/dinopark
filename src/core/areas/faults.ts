@@ -4,6 +4,7 @@
  */
 import { RIDE, type HeartId } from '../data/areas.ts'
 import type { FbPark } from '../frontback/park.ts'
+import { FAR_WALK } from '../running/sights.ts'
 import type { Tried } from './acts.ts'
 import type { AreaReading, ResortReading } from './reading.ts'
 
@@ -23,9 +24,6 @@ export type Fault =
   | 'empty' | 'blind'
   /** It brings fewer guests, or costs more a month than it brings. */
   | 'guests' | 'costs'
-
-/** Of those who come for a pen, the share that walks to it: with less the hint says so. */
-export const FAR_WALK = 0.9
 
 const readOf = (t: Ok, when: 'before' | 'after', area: HeartId): AreaReading => t[when].areas.find((a) => a.area.id === area)!
 

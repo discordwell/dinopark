@@ -1,6 +1,6 @@
 /** Where a thing in hand could stand on an area's ground, before any way is laid to it: what the screen lights. */
 import { NET, NURSERY, RESORT } from '../data/areas.ts'
-import { BUILDING_SIDE } from '../data/frontBack.ts'
+import { BUILDING_SIDE, TUNNELS } from '../data/frontBack.ts'
 import type { Genes } from '../data/genes.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { H, KIND, N, W, cellOf, endsOf, groundTakes, isSolid, ringOf, sideOf, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
@@ -36,8 +36,9 @@ export function fitCorners(area: Area, part: Part, turn: Turn, ignore = -1): num
     if (!cells || !cells.every(free)) continue
     if (isPen && ringOf(corner, side).some((c) => site.kind[c] === KIND.pen && !(ignore >= 0 && site.owner[c] === ignore))) continue
     // A lookout looks where it faces, and its stairs are behind it.
-    const own = new Set(cells), ends = endsOf(corner, side, turn), front = 'lookout' in part ? ends.back : ends.front, back = ends.back
-    if (!end(front, own) || (isPen && !end(back, own))) continue
+    const own = new Set(cells), ends = endsOf(corner, side, turn), front = 'lookout' in part ? ends.back : ends.front
+    // A pen with its back shut in is served from below, by whoever can have tunnels.
+    if (!end(front, own) || (isPen && !TUNNELS.offered && !end(ends.back, own))) continue
     out.push(corner)
   }
   return out

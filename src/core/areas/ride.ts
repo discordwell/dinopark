@@ -6,8 +6,8 @@
 import { RIDE, heartOf, type Hearted } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { along, type Genes } from '../data/genes.ts'
-import { KIND, N, cellOf, cheb, isLane, isPath, isSolid, penEnds, sideOf, xOf, yOf } from '../frontback/park.ts'
-import { keeperSteps } from '../frontback/rules.ts'
+import { KIND, N, cellOf, cheb, isLane, isPath, isSolid, sideOf, xOf, yOf } from '../frontback/park.ts'
+import { fedFrom, stepsTo } from '../frontback/rules.ts'
 import { beside } from './range.ts'
 import type { Area } from './state.ts'
 
@@ -74,6 +74,23 @@ export function rideOn(area: Area, line: readonly number[], to: number): number[
   return out.reverse()
 }
 
+/** Whether a press on this square takes hold of the line's end, to pull it along: on it or right beside it, and before anything is drawn on the arch it begins at or the yard behind that. */
+export function holdsEnd(area: Area, line: readonly number[], at: number): boolean {
+  const end = line.at(-1)
+  return end !== undefined && at >= 0 && (cheb(at, end) <= 1 || (line.length <= 1 && rideAim(area, line, at) === end))
+}
+/**
+ * The line with its end pulled to a square: on to there by the way a click would lay, or, where it has been already, back to there. It stays as it is where no way leads, and at the arch home,
+ * from which it only goes back. A pull from the red arch had moved the map, as if nothing had been taken hold of (2026-12-29).
+ */
+export function ridePulled(area: Area, line: readonly number[], at: number): readonly number[] {
+  const been = line.indexOf(at)
+  if (been >= 0) return been === line.length - 1 ? line : line.slice(0, been + 1)
+  if (at < 0 || line.at(-1) === rideGates(area)?.home) return line
+  const aim = rideAim(area, line, at), on = aim === line.at(-1) ? null : rideOn(area, line, aim)
+  return on === null ? line : [...line, ...on]
+}
+
 /** A line is a loop: it begins at the gate out, ends at the gate home, runs from cell to cell and never over itself. */
 export function isLoop(area: Area, line: readonly number[]): boolean {
   const g = rideGates(area)
@@ -137,12 +154,12 @@ export const carriesOf = (g: Genes | undefined): number => (along(g, 'temper') =
 /** The animals the grooms reach along the lanes, and the riders they carry a day. */
 export function saddlesOf(area: Area): { readonly pens: readonly number[]; readonly riders: number } {
   if (!heartOf(area).ride) return { pens: [], riders: 0 }
-  const steps = keeperSteps(area.site)
+  const fed = fedFrom(area.site)
   let riders = 0
   const pens: number[] = []
   for (const p of area.site.pens) {
-    const carries = Math.round((RIDE.saddles[p.species] ?? 0) * carriesOf(p.genes)), back = penEnds(p).back
-    if (carries <= 0 || back < 0 || steps[back]! < 0 || steps[back]! > RIDE.reach) continue
+    const carries = Math.round((RIDE.saddles[p.species] ?? 0) * carriesOf(p.genes)), steps = stepsTo(fed, p)
+    if (carries <= 0 || steps < 0 || steps > RIDE.reach) continue
     pens.push(p.id)
     riders += carries
   }

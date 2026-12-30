@@ -26,8 +26,11 @@ import { sightsIn, stepsTo } from '../../core/running/sights.ts'
 import { createEveningCrowd } from './eveningCrowd.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import { strollAt } from '../../core/running/stroll.ts'
-import type { GuestView } from '../../contract/view.ts'
+import type { EntityView, GuestView } from '../../contract/view.ts'
+import { guestScale } from '../../assets/looks/brochure/guests.ts'
 import { cellCentre } from '../builder/fbScene.ts'
+import { gateCell } from '../builder/backGate.ts'
+import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
 import { childrenOf } from '../../core/running/playground.ts'
@@ -93,7 +96,7 @@ export interface People {
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
   /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). `half`: metres of half the view's height, by which people and what they sit on are drawn larger. */
   /** `his`: pieces at which one with something of his own to do is just now, and the places there that are his (folk.ts `has`). */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** And those on their way under the grass, with their carts. */ readonly below: readonly EntityView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
   /** He is among them on his feet (R444), and sees where theirs go. */
@@ -191,13 +194,15 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       return seat(p.ride.line, p.ride.cabin, others * 2 + k) ?? { ...cellCentre(p.at), y: 0, facing: null }
     }
     const s = p.ride ? undefined : sightsIn(run).find((x) => x.pen === p.pen)
-    const front = cellCentre(s ? s.front : p.at)
-    const to = s?.look ? { x: s.look[0], z: s.look[1] } : towards(park, p.pen, front)
+    // At the platform, or along one of the rails round a pen.
+    const rail = s?.rails?.find((r) => r.cell === p.at), look = rail?.look ?? s?.look
+    const front = cellCentre(s && !rail ? s.front : p.at)
+    const to = look ? { x: look[0], z: look[1] } : towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.
     const ax = -to.z, az = to.x
     if (p.doing === 'look') {
       const facing = Math.atan2(to.x, to.z)
-      if (s?.look) {
+      if (look) {
         const row = Math.floor(p.slot / 5), col = p.slot % 5
         const across = (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 4.4 + (k - 0.5) * 1.3, in_ = RAIL_ROWS[Math.min(row, 1)]! - (k === 2 ? 1.4 : 0)
         return { x: front.x + ax * across + to.x * in_, y: 0, z: front.z + az * across + to.z * in_, facing }
@@ -216,7 +221,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
     const deck = p.ride && stationDeck(park, p, k)
     if (deck) return deck
     // The line: back along the way they came, two by two.
-    let cell = s ? s.front : p.at
+    let cell = s && !rail ? s.front : p.at
     const home = stepsTo(park, p.home)
     let metres = 12 + Math.floor(p.slot / 2) * 3
     while (metres > M * 0.5) {
@@ -324,8 +329,14 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       // The six by name are one figure each, on the lane and off it (sixByDay.ts).
-      const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) }))
-      return { guests: people, keepers: [...keepers, ...crew(run)], play }
+      const keepers: GuestView[] = [], below: EntityView[] = []
+      for (const k of run.keepers) {
+        if (six && k.who !== undefined) continue
+        const at = laneKeeper(run, k, frac), variant = k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, stands = run.tick < k.feedUntil
+        if (seenThere(run.park, at.x, at.z)) keepers.push({ ...at, variant, ...(stands ? { clip: 'idle' as const } : {}) })
+        else below.push(...belowViews(run.park, `below:${k.id}`, at, { variant, clip: 'walk', clipTime: clock + k.id * 0.37 }, guestScale(half)))
+      }
+      return { guests: people, keepers: [...keepers, ...crew(run)], below, play }
     },
     at: () => places,
     beside(is) { beside = is },
@@ -341,6 +352,10 @@ export function laneKeeper(run: Run, k: Run['keepers'][number], frac: number): {
   const feeding = run.tick < k.feedUntil
   const pen = feeding ? penById(run.park, k.route[k.i]!.feeds) : undefined
   const to = pen ? towards(run.park, pen.id, a) : null
+  // Served from below he has come up at its door, inside its fence.
+  if (pen && fromBelow(pen)) return { ...doorstep(pen), facing: to ? Math.atan2(to.x, to.z) : 0 }
+  // He feeds it at its gate, wherever that is drawn.
+  if (pen) return { ...cellCentre(gateCell(run.park, pen)), facing: to ? Math.atan2(to.x, to.z) : 0 }
   return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z) }
 }
 

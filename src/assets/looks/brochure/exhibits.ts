@@ -41,7 +41,7 @@ function reservedCells(square: Square, structures: readonly EntityView[]) {
     if (Math.floor(mask / 2 ** bit) % 2 === 0) mask += 2 ** bit
   }
   for (const e of structures) {
-    if (e.asset === 'tunnel.glass' || e.asset === 'tunnel.keeper.hatch')
+    if (e.asset === 'tunnel.glass' || e.asset === 'tunnel.keeper.hatch' || e.asset === 'staff.door')
       reserve(Math.floor((e.at.x - x) / cell), Math.floor((e.at.z - z) / cell))
   }
   if (feeding) {

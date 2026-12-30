@@ -32,9 +32,14 @@ export type Kind = (typeof KIND)[keyof typeof KIND]
 /** A cell no way can cross and no end can stand on: a pen, a building or a staked plot. */
 export const isSolid = (k: number): boolean => k === KIND.pen || k === KIND.building || k === KIND.plot
 
+/** How keepers come to a thing: below the ground, or over a back area behind it, on the ground and closed to guests. */
+export type StaffWay = 'tunnel' | 'back'
+
 export interface FbPen {
   readonly id: number
   readonly species: SpeciesId
+  /** Its keepers come up from below, at a door inside the fence (staffWay.ts). Absent: over a back area, as in every game from before there were tunnels (2026-12-29). */
+  readonly tunnel?: true
   /** Top-left cell; the side comes from the species. */
   readonly corner: number
   readonly turn: Turn
@@ -161,6 +166,8 @@ export interface About {
   readonly kept: ReadonlySet<number>
   /** Cells no cable passes over: under the cliffs' net, the airstrip, and houses taller than a tower. */
   readonly tall: ReadonlySet<number>
+  /** Cells no tunnel goes through: the area's own water and rock, for a riding loop is lent as water and a gate as rock (site.ts `lent`), and the cliffs' gorge, which is deeper than any. */
+  readonly undug?: ReadonlySet<number>
   /** Metres to the top of what a heart has standing on a cell, where a cable or a track may pass over it (R405). */
   readonly high: ReadonlyMap<number, number>
   /** What lives on the ranges. */
@@ -211,6 +218,8 @@ export interface FbBuilding {
   readonly corner: number
   /** The side its door faces. */
   readonly turn: Turn
+  /** It is joined to the others below the ground: of its way only the square before its door is above. Absent: by a back area. */
+  readonly tunnel?: true
   /** s.11: a station certified as an armoury, and the heavy weapons it holds. */
   readonly armoury: boolean
   readonly weapons: number
@@ -461,7 +470,7 @@ export interface CoasterBack {
 }
 
 /** A square as it was before a sale: what stood on it, whose it was, and the squares its walk and its lane were laid from; and what the sale left there (`then`: a lane that went under a walk leaves the walk). */
-export interface SoldSquare { readonly cell: number; readonly kind: number; readonly owner: number; readonly path: number; readonly lane: number; readonly then: number }
+export interface SoldSquare { readonly cell: number; readonly kind: number; readonly owner: number; readonly path: number; readonly lane: number; readonly then: number; /** The tunnel that went with it, as `lane`; absent: none did. */ readonly below?: number }
 /** Something sold, as it was, to be taken back while the day lasts (sold.ts, D68). One of `pen`, `building`, `line` and `coaster`. */
 export interface Sold {
   readonly day: number
@@ -476,6 +485,8 @@ export interface Sold {
   readonly broken?: true
   /** The scenery that went with it, or was changed by it. */
   readonly decor?: readonly FbPiece[]
+  /** The squares of the walk round it. */
+  readonly walks?: readonly number[]
   readonly ground: readonly SoldSquare[]
 }
 
@@ -503,6 +514,18 @@ export interface FbPark {
    */
   readonly pathParent: Int16Array
   readonly laneParent: Int16Array
+  /**
+   * The keepers' tunnels, a layer of their own below the site: the square each was dug from, -1 at a mouth, -2 where there is none; absent in a park without any. `kind` knows nothing of
+   * them, so whatever may stand on a square may stand on one with a tunnel under it. (The owner, 2026-12-29: "you can build something on top of it! The point of having a tunnel is that you can do that!")
+   */
+  readonly below?: Int16Array
+  /** Squares of walk laid for themselves and not to come to something: those round a pen. */
+  readonly walks?: readonly number[]
+  /**
+   * Squares of walk and of tunnel he laid by hand (the owner, 2026-12-30). They stay though nothing hangs on them, also when a pen beside them goes, and what is set down later joins them where they
+   * are nearer.
+   */
+  readonly byHand?: { readonly walk: readonly number[]; readonly tunnel: readonly number[] }
   readonly cashM: number
   /** Days run so far. */
   readonly day: number
@@ -654,6 +677,14 @@ export function endsOf(corner: number, side: number, turn: Turn): { front: numbe
 }
 
 export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p), p.turn)
+/** The square of a pen just inside the middle of its back: where the door stands that a tunnel comes up at. */
+export function doorIn(corner: number, side: number, turn: Turn): number {
+  const m = side >> 1, x = xOf(corner), y = yOf(corner)
+  return turn === 'north' ? cellOf(x + m, y + side - 1) : turn === 'south' ? cellOf(x + m, y) : turn === 'east' ? cellOf(x, y + m) : cellOf(x + side - 1, y + m)
+}
+export const doorSquare = (p: Pick<FbPen, 'species' | 'genes' | 'corner' | 'turn'>): number => doorIn(p.corner, sideOf(p), p.turn)
+/** The square a pen's keepers come to it by: inside its fence from below, outside it over a back area (-1: off the site). */
+export const keepersAt = (p: FbPen): number => (p.tunnel ? doorSquare(p) : penEnds(p).back)
 export const doorOf = (b: Pick<FbBuilding, 'corner' | 'turn'>): number => endsOf(b.corner, BUILDING_SIDE, b.turn).front
 /** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
 export function doorSide(b: Pick<FbBuilding, 'corner' | 'turn'>): SiteCell {
@@ -673,6 +704,12 @@ export function ringOf(corner: number, side: number): number[] {
     }
   }
   return out
+}
+
+/** The squares along one side of a pen, outside its fence, corners left out. */
+export function sideSquares(p: Pick<FbPen, 'species' | 'genes' | 'corner'>, side: Turn): number[] {
+  const n = sideOf(p), x = xOf(p.corner), y = yOf(p.corner)
+  return Array.from({ length: n }, (_, i) => (side === 'north' ? cellOf(x + i, y - 1) : side === 'south' ? cellOf(x + i, y + n) : side === 'west' ? cellOf(x - 1, y + i) : cellOf(x + n, y + i)))
 }
 
 /** What the parcel's edge depends on: the round, the plots bought (R148), and a bridge or a day late; and on the island the squares of the zone. */
@@ -766,12 +803,15 @@ export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen
 export const animalPriceM = (park: Pick<FbPark, 'sale'>, species: SpeciesId): number => (park.sale?.species === species ? park.sale.priceM : FB_SPECIES[species].priceM)
 
 /** What stands on each square, and whose it is and where its ways come from. */
-export type Ground = Pick<FbPark, 'kind' | 'owner' | 'pathParent' | 'laneParent'>
+export type Ground = Pick<FbPark, 'kind' | 'owner' | 'pathParent' | 'laneParent' | 'below' | 'walks' | 'byHand'>
 /** `on`: a ground that is laid already, which the draft takes as it is and must not write to; else it has a copy of the park's own. */
 export function draftOf(park: FbPark, on?: Ground): Draft {
-  const { kind, owner, pathParent, laneParent } = on ?? { kind: park.kind.slice(), owner: park.owner.slice(), pathParent: park.pathParent.slice(), laneParent: park.laneParent.slice() }
+  const { kind, owner, pathParent, laneParent, below, walks, byHand } = on ?? { kind: park.kind.slice(), owner: park.owner.slice(), pathParent: park.pathParent.slice(), laneParent: park.laneParent.slice(), below: park.below?.slice(), walks: park.walks, byHand: park.byHand }
   return {
     ...park,
+    ...(below ? { below } : {}),
+    ...(walks ? { walks } : {}),
+    ...(byHand ? { byHand } : {}),
     pens: park.pens.slice(),
     buildings: park.buildings.slice(),
     record: park.record.slice(),

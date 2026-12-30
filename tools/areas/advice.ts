@@ -1,10 +1,11 @@
 // How often is the place the game itself marks as the best one of which its own hint says something in red, that another place would spare him? (jobs-3, H 1, 2026-12-29)
-//   node tools/areas/advice.ts isles 1-40 [--list]     every kind of building and animal in every zone of scripted islands, and a yard for each that is hungry
+//   node tools/areas/advice.ts isles 1-40 [--list] [--tunnels]     every kind of building and animal in every zone of scripted islands, and a yard for each that is hungry; --tunnels: of players who dig
+//                                                      them, each thing set down as the hand does it then: all round, or at the back
 //   node tools/areas/advice.ts zoos 1-24 [--list]      every animal for sale in the zoos of scripted builders, on some morning of theirs
 // "red": the hint names a fault there (core/areas/faults.ts); "spared": some other place in the zone does as much and has none; "worse": some other place has fewer.
 // "unfed": a yard for a hungry one that does not feed it, where another place would. A row of sums at the end, as JSON.
 import type { SpeciesId } from '../../src/contract/park.ts'
-import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
+import { FB_SPECIES, TUNNELS } from '../../src/core/data/frontBack.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { TURNS, cellOf, sideOf, type Turn } from '../../src/core/frontback/park.ts'
 import { preview } from '../../src/core/frontback/hand.ts'
@@ -12,6 +13,7 @@ import { tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
 import { ownedOf } from '../../src/core/areas/bred.ts'
 import { findOffer, newResort } from '../../src/core/areas/hostOffer.ts'
 import { takenUp } from '../../src/core/areas/newPairs.ts'
+import { servedOn } from '../../src/core/areas/servedOn.ts'
 import { takersOf } from '../../src/core/areas/takers.ts'
 import { viewHelps } from '../../src/core/areas/viewHelps.ts'
 import { faultsOf, type Fault } from '../../src/core/areas/faults.ts'
@@ -26,7 +28,10 @@ import { goodSpot } from '../../src/core/view/goodSpot.ts'
 import { handSays } from '../../src/core/view/runView.ts'
 import { richOf } from '../../src/core/view/bestTurn.ts'
 
-const args = process.argv.slice(2).filter((x) => !x.startsWith('--')), list = process.argv.includes('--list')
+const args = process.argv.slice(2).filter((x) => !x.startsWith('--')), list = process.argv.includes('--list'), tunnels = process.argv.includes('--tunnels')
+TUNNELS.offered = tunnels
+/** As it goes down from the hand. */
+const as = (isle: Isle, a: AreaAct): AreaAct => (tunnels ? servedOn(isle, a) : a)
 const [what = 'isles', seeds = '1-2'] = args, [a, b] = seeds.split('-').map(Number) as [number, number?]
 interface Sum { asked: number; marked: number; red: number; spared: number; worse: number; unfed: number; costs: number; faults: Record<string, number>; ms: number[] }
 const sums = new Map<string, Sum>()
@@ -51,7 +56,7 @@ function least(rich: Isle, id: HeartId, { hand }: Asked, own: number, does: (f: 
   const now = areaOf(rich, id)!.resorts.find((r) => r.id === hand.ignore)?.corner
   for (const turn of TURNS) for (const corner of fitCorners(areaOf(rich, id)!, hand.part, turn, hand.ignore)) {
     if (corner === now) continue
-    const t = tryAct(rich, hand.act(id, corner, turn))
+    const t = tryAct(rich, as(rich, hand.act(id, corner, turn)))
     if (!t.ok) continue
     const f = faultsOf(t, id, own, hand.whom)
     if (does(f)) few = Math.min(few, f.length)
@@ -61,7 +66,7 @@ function least(rich: Isle, id: HeartId, { hand }: Asked, own: number, does: (f: 
 }
 function isle(seed: number): void {
   const days = [6, 11, 16, 22][seed % 4]!, squares = seed % 2 === 1
-  const now = playIsle(seed, landingZoo(seed), squares ? 'squares' : 'sensible', days, { breeds: squares ? 'none' : 'goal' }).isle, rich: Isle = { ...now, cashM: 1e6 }
+  const now = playIsle(seed, landingZoo(seed), squares ? 'squares' : 'sensible', days, { breeds: squares ? 'none' : 'goal', keepers: tunnels ? 'tunnel' : 'back' }).isle, rich: Isle = { ...now, cashM: 1e6 }
   for (const area of now.areas) for (const q of asks(now, area.id)) {
     const s = sumOf(q.kind), from = performance.now(), steps = findPlace(now, area.id, q.hand)
     let found: Found
@@ -71,7 +76,7 @@ function isle(seed: number): void {
     const { best } = found, own = q.hand.ignore >= 0 ? q.hand.ignore : area.site.nextId, pen = 'pen' in q.hand.part
     if (!best || (pen && best.way.fed === 0)) continue
     s.marked++
-    const t = tryAct(rich, q.hand.act(area.id, best.corner, best.turn))
+    const t = tryAct(rich, as(rich, q.hand.act(area.id, best.corner, best.turn)))
     if (!t.ok) { console.log(`  ${seed} ${area.id} ${q.kind}: the best place is refused: ${t.refusal.code}`); continue }
     const faults = faultsOf(t, area.id, own, q.hand.whom)
     for (const f of faults) s.faults[f] = (s.faults[f] ?? 0) + 1
@@ -86,7 +91,7 @@ function isle(seed: number): void {
   }
   // One of his on its way to another zone, whichever that is; the hotel the manager speaks of; and what a hotel's card offers for a better view.
   const told = (kind: string, id: HeartId, act: AreaAct, own: number, few: () => number, ms: number): void => {
-    const s = sumOf(kind), t = tryAct(rich, act)
+    const s = sumOf(kind), t = tryAct(rich, as(rich, act))
     s.asked++
     s.marked++
     s.ms.push(ms)

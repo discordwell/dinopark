@@ -9,6 +9,7 @@ import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
 import { reliefCut, reliefMesh } from './dayRelief.ts'
 import { oldCable } from './oldCable.ts'
+import { underGlass } from '../../core/frontback/staffWay.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
 
@@ -63,8 +64,8 @@ export interface DayGrounds {
 }
 
 /** What of a park shapes its ground: where things stand, not the money or the day. */
-export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind' | 'decor'>): string =>
-  `${p.pens.map((x) => `${x.id}:${x.corner}:${x.species}:${x.turn}:${x.fence}`).join(',')}|${p.kind.join('')}|${(p.decor ?? []).map((d) => `${d.kind}${d.spot}${d.turn}`).join()}`
+export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind' | 'decor' | 'terrain' | 'below'>): string =>
+  `${p.pens.map((x) => `${x.id}:${x.corner}:${x.species}:${x.turn}:${x.fence}`).join(',')}|${p.kind.join('')}|${(p.decor ?? []).map((d) => `${d.kind}${d.spot}${d.turn}`).join()}${p.below ? `|${underGlass(p).join()}` : ''}`
 
 const newWorker = (): Worker => new Worker(new URL('./dayGround.worker.ts', import.meta.url), { type: 'module' })
 
