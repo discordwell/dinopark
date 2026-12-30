@@ -175,7 +175,8 @@ test('a large animal of a pen that answered comes to its fence for the train', (
   expect(nearest).toBeLessThan(8)
 }, 240_000)
 
-// R438 put the bell ten seconds before the train, and nobody in a pen heeded it: whoever's pen lies by the station was still on its way as the train had gone by (2026-12-29: 4 of 18 of them, on 40 zoos).
+// R438 put the bell ten seconds before the train, and nobody in a pen heeded it: on 40 zoos 4 of the 18 large ones were still on their way as the train went by, two of them with their pens by the station (2026-12-29). With the
+// bell it is 2: they lie 125 and 138 metres off.
 test('one whose pen lies by the station sets out at the bell, and is at its fence as the train goes by', () => {
   // Its stretch beside the first climb, whatever that was by day, and it as far off its place as it walks while the bell rings.
   const by = { ...large, does: 'peers' as const, from: 24, to: 39 }, its = { ...level, own: { ...level.own!, coasters: [{ ...c, of: { ...c.of, answers: c.of.answers.map((a) => (a === large ? by : a)) } }] } }
