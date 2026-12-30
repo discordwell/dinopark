@@ -70,7 +70,7 @@ function mostAt(park: Site, level: readonly number[]): (x: number, z: number) =>
     return near * EDGE.slope
   }
 }
-/** The ground as it was, with what stands there now on level ground: a riding trail he had just paid for lay under the old banks, out of sight, till the new ground had been worked out (three players of ten, 2026-12-30). */
+/** The ground as it was, with what stands there now on level ground: a riding trail he had just paid for lay under the old banks, out of sight, till the new ground had been worked out (a player in each of two tests, 2026-12-30). */
 export function levelled(r: Relief, park: Site, level: readonly number[] = []): Relief {
   const most = mostAt(park, level)
   return { ...r, height: r.height.map((h, k) => (h === 0 ? 0 : Math.min(h, most((k % r.cols) * r.step, Math.floor(k / r.cols) * r.step)))) }

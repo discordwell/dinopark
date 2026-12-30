@@ -29,7 +29,7 @@ it('a hill that has been worked out while he looks at the place waits till he do
   grounds.dispose()
 })
 
-// Three of ten players paid for a riding trail and saw none: it lay under the old hills till the new ground had been worked out (2026-12-30).
+// In each of two tests a player paid for a riding trail and saw none: it lay under the old hills till the new ground had been worked out (2026-12-30).
 it('gives way at once to what has just been laid, and an answer about the ground before it comes too late', () => {
   const asked: GroundAsk[] = [], workers: { onmessage: ((e: { data: GroundAnswer }) => void) | null }[] = []
   vi.stubGlobal('Worker', class { onmessage = null; constructor() { workers.push(this) } postMessage(a: GroundAsk) { asked.push(a) } terminate() {} })
