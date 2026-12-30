@@ -10,7 +10,7 @@ import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { boardsOnPage, type DrawnBoard } from './boards.ts'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { type Sees, arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, joinMovers, lookStock, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
+import { type Often, type Sees, arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, joinMovers, lookStock, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
@@ -21,6 +21,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { follow, viewOf, type Follow } from '../../gfx/rigs/follow.ts'
 import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { canvasBox } from '../../gfx/canvasBox.ts'
+import { evenly } from '../../gfx/even/evenly.ts'
 import { createSight, type Spot } from '../../gfx/sight.ts'
 import { StandingGroup } from '../../gfx/standing.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -371,12 +372,12 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
    */
   const grow = () => Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
-  const drawPeople = (guests: readonly Walker[], keepers: readonly GuestView[], arriving: readonly Walker[], entities: readonly EntityView[], sees?: Sees): boolean => {
+  const drawPeople = (guests: readonly Walker[], keepers: readonly GuestView[], arriving: readonly Walker[], entities: readonly EntityView[], sees?: Sees, often?: Often): boolean => {
     const k = grow()
     // The walk's guests grow on their own curve (art/crowd): life size close in, a bright hat that reads from afar.
     // Up to four of those stopped by a feeding deck stand on it at the rail (art/day-pens' deckPlace).
-    const a = guestCrowd.draw(onDecks(guests, entities, CELL_WORLD_METRES), time, guestScale(halfHeight(pointer.view().step)), sees)
-    const b = keeperCrowd.draw(keepers, time, k, sees)
+    const a = guestCrowd.draw(onDecks(guests, entities, CELL_WORLD_METRES), time, guestScale(halfHeight(pointer.view().step)), sees, often)
+    const b = keeperCrowd.draw(keepers, time, k, sees, often)
     const c = arrivalCrowd.draw(arriving, time, 1, sees)
     return a || b || c
   }
@@ -627,7 +628,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       looked = looks
       looks = []
       sight.look(camera, looked)
-      movers.sync(moving, 0, Infinity, sight.sees)
+      evenly.at('above')
+      const detail = evenly.detail(), often: Often | undefined = detail.poses === 1 || half < detail.far ? undefined : () => detail.poses
+      movers.sync(moving, 0, Infinity, sight.sees, often)
       ghostLayer.sync(ghost.flatMap((e) => heldFromAfar(e, half)))
       if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
       const planted = all.filter(isGarden)
@@ -635,7 +638,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const flagsChanged = flutter.draw(day.flags, time)
       const comes = arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : []
       everybody = () => { movers.sync(moving); drawPeople(guests, keepers, comes, entities); passes.moving?.update() }
-      const crowdChanged = drawPeople(guests, keepers, comes, entities, sight.sees) || flagsChanged
+      const crowdChanged = drawPeople(guests, keepers, comes, entities, sight.sees, often) || flagsChanged
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
       if (allStill !== passes.stillKey) {
         passes.stillKey = allStill
