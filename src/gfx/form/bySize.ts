@@ -31,6 +31,10 @@ const BENDS = 3
 const SIDES = 6
 /** So many answers are taken a picture, for the card is handed what is in them. */
 const TAKES = 8
+/** Pictures for which forms are kept that are not wanted any more: given back on trial, they may be wanted again at once, and to make them anew takes seconds. */
+const KEEPS = 1800
+/** The share of all corners that may still wait for their form while it is said that they are there. */
+const LACKS = 0.1
 /** So many corners are copied for the helper in one picture at the most, or one cut however large; and no more than so many cuts are with it at once: when he comes nearer, or a step is given up, everything asks,
  * and what is made should be what is wanted by the time it is made. */
 const ASKS = 60_000, UNDER_WAY = 16
@@ -54,15 +58,17 @@ export const byStretches = (mesh: Mesh, now: (seen: Frustum) => readonly Stretch
 
 interface Form { readonly geometry: BufferGeometry; readonly fields: readonly Field[] | null; readonly drawn: Mesh[]; /** Of a wide cut: the boxes of its fields, of every eight of them that follow one another, and of all, six numbers each. */ readonly boxes?: Float32Array; readonly eights?: Float32Array; readonly all?: Float32Array }
 /** The forms of a cut as seen from one side alone, or (`eye` null) from any: at 0 the whole one, at n that of STEPS[n - 1]. undefined: never asked for; null: asked for, or there is none worth having. */
-interface Side { readonly eye: Eye | null; readonly forms: (Form | null | undefined)[] }
+interface Side { readonly eye: Eye | null; readonly forms: (Form | null | undefined)[]; /** How many of them are being made. */ making: number }
 interface Known { readonly any: Side; readonly sides: Map<string, Side>; readonly plain: readonly number[]; /** How often its corners had been written when they were read. */ readonly version: number }
 export interface BySize {
   /** Every form is made in the picture that asks for it: a tool's pictures are the same however busy its machine is. */
   atOnce: boolean
   /** How many of the picture's dots count for one: 1, and more where fewer corners are wanted than can be left out unseen. */
   per: number
-  /** Checks only: everything as it was made, to compare. */
-  whole: boolean
+  /** Off, and so from the start, everything is drawn as it was made: nothing is chosen, made or kept. The governor puts it on where the card is late and that helps (even/evenly.ts). */
+  on: boolean
+  /** Whether nearly all that was drawn last in another form than as it was made is there, and not still being made. */
+  ready(): boolean
   /** Checks only: of what is called this alone, by its own name or that of whatever it hangs in; and what was drawn otherwise in the last picture, by name. */
   only: string | null
   names(): readonly string[]
@@ -102,11 +108,13 @@ export function drawsBySize(scene: Scene): BySize {
   stands.matrixWorldAutoUpdate = false
   /** Corners copied in this picture; and whether something would have been asked for and was not. */
   let copied = 0, later = false
+  /** Corners of all that may be drawn otherwise in this picture, and of those that have nothing yet but are to; and whether it has failed once. */
+  let asks = 0, lacks = 0, broken = false, off = 0
   let made = 0, ids = 0, cuts = 0, before = 0, after = 0, ms = 0, worker: Worker | null | undefined
   const names = new Set<string>(), making = { times: 0, ms: 0, by: new Map<string, number>() }
   /** For whom a form is asked for just now. */
   let whose: Mesh | null = null
-  const it: BySize = { atOnce: false, per: 1, whole: false, only: null, names: () => [...names], told: () => ({ waits: asked.size, cuts, before, after, ms }), makes: () => ({ times: making.times, ms: making.ms, by: Object.fromEntries(making.by) }) }
+  const it: BySize = { atOnce: false, per: 1, on: false, ready: () => broken || lacks <= asks * LACKS, only: null, names: () => [...names], told: () => ({ waits: asked.size, cuts, before, after, ms }), makes: () => ({ times: making.times, ms: making.ms, by: Object.fromEntries(making.by) }) }
 
   const drops = (g: BufferGeometry): void => {
     g.removeEventListener('dispose', forget)
@@ -115,6 +123,8 @@ export function drawsBySize(scene: Scene): BySize {
     if (k) for (const side of [k.any, ...k.sides.values()]) for (const f of side.forms) if (f) { for (const m of f.drawn) m.geometry.dispose(); if (f.geometry !== g) f.geometry.dispose() }
     known.delete(g)
   }
+  /** Nothing of it is wanted now: the card has its room back. What stands is asked anew when it is. */
+  function letsGo(): void { for (const g of [...known.keys()]) drops(g); cuts = before = after = asks = lacks = 0 }
   const forget = (e: { target: BufferGeometry }): void => drops(e.target)
   const knows = (g: BufferGeometry, k: Known): Known => { known.set(g, k); g.addEventListener('dispose', forget); return k }
   /** What is known of a cut; null for one that is written again and again. */
@@ -122,7 +132,7 @@ export function drawsBySize(scene: Scene): BySize {
     const k = known.get(g), version = versionOf(g)
     if (k?.version === version) return k
     if (k) { drops(g); if ((g.userData.written = ((g.userData.written as number | undefined) ?? 0) + 1) >= BENDS) g.userData.bends = true }
-    return g.userData.bends ? null : knows(g, { any: { eye: null, forms: [] }, sides: new Map(), plain: [...plain], version })
+    return g.userData.bends ? null : knows(g, { any: { eye: null, forms: [], making: 0 }, sides: new Map(), plain: [...plain], version })
   }
   /** The last form there is up to that step: of that side, or else the whole one of a wide cut. */
   function finest(k: Known, side: Side, at: number): Form | null {
@@ -130,8 +140,12 @@ export function drawsBySize(scene: Scene): BySize {
     return side === k.any ? null : k.any.forms[0] ?? null
   }
   const takes = ({ id, lists, fields }: FormAnswer): void => {
-    const { g, of: k, side, at } = asked.get(id)!
+    const for_ = asked.get(id)
+    // From a helper that has failed since.
+    if (!for_) return
+    const { g, of: k, side, at } = for_
     asked.delete(id)
+    side.making--
     // Done with, or written again meanwhile.
     if (known.get(g) !== k) return
     // Against what would be drawn without it.
@@ -154,8 +168,8 @@ export function drawsBySize(scene: Scene): BySize {
     try {
       const w = new Worker(new URL('./forms.worker.ts', import.meta.url), { type: 'module' })
       w.onmessage = ({ data }: MessageEvent<FormAnswer>) => { answers.push(data) }
-      // Without it everything is drawn as it was made.
-      w.onerror = () => { w.terminate(); worker = null }
+      // Without it everything is drawn as it was made; and nothing is being made any more, so that it can be told that this is no help.
+      w.onerror = () => { w.terminate(); worker = null; for (const { side } of asked.values()) side.making--; asked.clear() }
       return w
     } catch { return null }
   }
@@ -173,6 +187,7 @@ export function drawsBySize(scene: Scene): BySize {
     const to: FormAsk = { id, lists, square: by && !laid ? by.square : null, fields: laid?.fields ?? null, dot: at ? STEPS[at - 1]! : 0, eye: side.eye, plain: k.plain }
     if (it.atOnce) {
       asked.set(id, { g, of: k, side, at })
+      side.making++
       const from = performance.now(), name = whose ? nameOf(whose) : ''
       takes(make(to))
       making.times++; making.ms += performance.now() - from; making.by.set(name, (making.by.get(name) ?? 0) + 1)
@@ -181,6 +196,7 @@ export function drawsBySize(scene: Scene): BySize {
     worker = worker === undefined ? newWorker() : worker
     if (!worker) return
     asked.set(id, { g, of: k, side, at })
+    side.making++
     worker.postMessage(to, Object.values(lists).filter((l) => l.length).map((l) => l.buffer as ArrayBuffer))
   }
   /** The last form there is that is no coarser than that step, seen from there; and that one asked for, if it never was. */
@@ -199,7 +215,7 @@ export function drawsBySize(scene: Scene): BySize {
     way.applyMatrix4(turned.extractRotation(o.matrixWorld).invert()).normalize()
     const to: V = [way.x, way.y, way.z], key = many ? `any ${to[1].toFixed(2)}` : to.map((v) => v.toFixed(2)).join()
     let side = k.sides.get(key)
-    if (!side) { if (k.sides.size >= SIDES) return k.any; k.sides.set(key, (side = { eye: { to, turns: many !== null }, forms: [] })) }
+    if (!side) { if (k.sides.size >= SIDES) return k.any; k.sides.set(key, (side = { eye: { to, turns: many !== null }, forms: [], making: 0 })) }
     return side
   }
 
@@ -273,7 +289,7 @@ export function drawsBySize(scene: Scene): BySize {
   function drawFields(o: Mesh, t: Thing, by: ByFields, side: Side, camera: Camera, each: number, flat: boolean): void {
     const dotAt = SAID.get(t.material)?.sun ? each * OF_SHADE : each
     const k = t.known!, whole = formOf(t.g, k, side, 0, by)
-    if (!whole) return
+    if (!whole) { if (k.any.making || later) lacks += t.corners; return }
     // In its own metres: a wide cut stands somewhere and is as good as never turned.
     const m = o.matrixWorld.elements, tx = m[12]!, ty = m[13]!, tz = m[14]!, straight = m[0] === 1 && m[5] === 1 && m[10] === 1
     if (!straight) seen.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(o.matrixWorld))
@@ -334,24 +350,26 @@ export function drawsBySize(scene: Scene): BySize {
     whose = o
     if (it.only !== null && nameOf(o) !== it.only) return
     if (t.now) {
-      const k = known.get(g) ?? knows(g, { any: { eye: null, forms: [{ geometry: g, fields: null, drawn: [] }] }, sides: new Map(), plain: [], version: 0 })
+      const k = known.get(g) ?? knows(g, { any: { eye: null, forms: [{ geometry: g, fields: null, drawn: [] }], making: 0 }, sides: new Map(), plain: [], version: 0 })
       o.onBeforeRender(renderer_, scene, camera_, g, t.material, null as never)
       instead(o, t.corners)
       return drawn(o, k.any.forms[0]!, stretches(t.now(picture), MOST, ALONG))
     }
     if (!t.plain || t.own || t.corners < FEWEST * 3) return
     // What stands is as it was in the last picture, till he has gone some way or a form was made.
-    if (t.stood && t.from === goes && t.made === made && t.dot === dotAt && t.flat === flat && t.known!.version === versionOf(g)) { if (t.form) swaps(o, g, t, t.form); return }
+    if (t.stood && t.from === goes && t.made === made && t.dot === dotAt && t.flat === flat && t.known!.version === versionOf(g)) { const all = t.corners * (t.many?.count ?? 1); asks += all; if (t.form) swaps(o, g, t, t.form); else if (t.side!.making) lacks += all; return }
     const k = knownOf(g, t.plain), e = o.matrixWorld.elements
     if (!k) return
     if (t.known !== k || t.flat !== flat || t.turn0 !== e[0] || t.turn2 !== e[2] || t.turn5 !== e[5]) { t.known = k; t.flat = flat; t.turn0 = e[0]!; t.turn2 = e[2]!; t.turn5 = e[5]!; t.side = sideOf(o, k, stood, camera_, flat, t.many, t.by); t.scale = scaleOf(o, t.many) }
+    later = false
+    const all = t.corners * (t.many?.count ?? 1)
+    asks += all
     if (t.by) return drawFields(o, t, t.by, t.side!, camera_, dotAt, flat)
     const scale = stood || !t.many ? t.scale : scaleOf(o, t.many)
     if (!(scale > 0)) return
     const form = formOf(g, k, t.side!, t.exact ? 0 : atOf((flat ? dotAt : dotAt * Math.max(0, awayOf(o, g, scale, t.many) - (stood ? GOES : 0))) / scale), null)
     t.stood = stood; t.from = goes; t.form = form; t.dot = dotAt; t.made = later ? -1 : made
-    later = false
-    if (form) swaps(o, g, t, form)
+    if (form) swaps(o, g, t, form); else if (t.side!.making || later) lacks += all
   }
   /** Of what stands together, the cuts there is anything to choose for: kept till something in it is another, for most of a scene's nodes are among them and most of those are none of these. */
   const lists = new WeakMap<StandingGroup, { readonly times: number; readonly many: number; readonly cuts: readonly Mesh[] }>()
@@ -383,11 +401,11 @@ export function drawsBySize(scene: Scene): BySize {
   }
 
   scene.onBeforeRender = (renderer: WebGLRenderer, _scene: Scene, camera: Camera) => {
-    if (it.whole) return
+    if (!it.on || broken) { if (known.size && ++off > KEEPS) letsGo(); return }
+    off = 0
     const from = performance.now(), p = camera.projectionMatrix.elements, to = camera.matrixWorldInverse.elements
     for (const a of answers.splice(0, TAKES)) takes(a)
-    cuts = before = after = copied = 0
-    later = false
+    cuts = before = after = copied = asks = lacks = 0
     renderer_ = renderer
     camera_ = camera
     flat = p[15] === 1
@@ -400,7 +418,8 @@ export function drawsBySize(scene: Scene): BySize {
     try { look(scene, false) } catch (error) {
       // Whatever is wrong here, the picture goes on: all of it as it was made, from now on. A tool is to hear of it.
       gives()
-      it.whole = true
+      broken = true
+      letsGo()
       if (it.atOnce) throw error
       console.error('Drawn as it was made from now on:', error)
       return

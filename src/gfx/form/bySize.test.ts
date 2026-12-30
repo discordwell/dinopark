@@ -3,8 +3,9 @@ import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, M
 import { describe, expect, it, vi } from 'vitest'
 import { StandingGroup } from '../standing.ts'
 import { make, type FormAsk } from './make.ts'
-import { byFields, byStretches, drawnPlain, drawsBySize, keepsItsCorners } from './bySize.ts'
+import { byFields, byStretches, drawnPlain, drawsBySize, keepsItsCorners, type BySize } from './bySize.ts'
 
+const chooses = (scene: Scene): BySize => { const by = drawsBySize(scene); by.on = true; return by }
 const HIGH = 860, renderer = { getRenderTarget: () => null, domElement: { height: HIGH } } as unknown as WebGLRenderer
 const inked = (): MeshBasicMaterial => { const m = new MeshBasicMaterial(); drawnPlain(m, [0]); return m }
 /** Posts strewn over a square of ground so many metres wide, each eight-sided. */
@@ -53,7 +54,7 @@ describe('what a scene is drawn with', () => {
     zone.position.set(31, 0, -12)
     zone.add(wide)
     scene.add(zone)
-    const it_ = drawsBySize(scene)
+    const it_ = chooses(scene)
     it_.atOnce = true
     // Every form whole: what is asked here is only which fields.
     it_.per = 0
@@ -72,7 +73,7 @@ describe('what a scene is drawn with', () => {
     small.position.set(20, 0, 160)
     for (let i = 0; i < 30; i++) many.setMatrixAt(i, new Matrix4().makeTranslation(i * 9 - 100, 0, 170))
     scene.add(wide, small, many)
-    const by = drawsBySize(scene), hits = (): number => new Raycaster(new Vector3(-250, 1, 3), new Vector3(1, 0, 0)).intersectObject(scene, true).length
+    const by = chooses(scene), hits = (): number => new Raycaster(new Vector3(-250, 1, 3), new Vector3(1, 0, 0)).intersectObject(scene, true).length
     by.atOnce = true
     scene.updateMatrixWorld()
     const things = (): string => { const out: string[] = []; scene.traverse((o) => out.push(`${o.uuid} ${o.layers.mask} ${o.visible} ${o instanceof Mesh ? o.geometry.uuid : ''}`)); return out.join('\n') }, was = things(), hit = hits()
@@ -85,7 +86,7 @@ describe('what a scene is drawn with', () => {
   it('draws the same thing whole near by, and with fewer corners from ever farther off', () => {
     const scene = new Scene(), post = new Mesh(posts(6, 3), inked()), counts: number[] = []
     scene.add(post)
-    const by = drawsBySize(scene)
+    const by = chooses(scene)
     by.atOnce = true
     for (const away of [3, 30, 120, 300, 700]) { post.position.set(0, 0, away); const c = lens(0, 0, 0); before(scene, c); counts.push(drawn(scene, c).length); after(scene, c) }
     expect(counts[0]).toBe(6 * 24)
@@ -95,7 +96,7 @@ describe('what a scene is drawn with', () => {
   it('moves no corner of what is pressed flat to look deep', () => {
     const scene = new Scene(), post = keepsItsCorners(new Mesh(posts(6, 3), inked())), c = lens(0, 0, 0)
     scene.add(post)
-    const by = drawsBySize(scene)
+    const by = chooses(scene)
     by.atOnce = true
     post.position.set(0, 0, 700)
     scene.updateMatrixWorld()
@@ -110,7 +111,7 @@ describe('what a scene is drawn with', () => {
     joined.onBeforeRender = () => { placed++ }
     byStretches(joined, () => { expect(placed).toBeGreaterThan(0); return there.map((k) => ({ from: k * at, count: at })) })
     scene.add(joined)
-    drawsBySize(scene)
+    chooses(scene)
     const each = drawn(scene, camera).map(told)
     for (const who of [there, [], [0], [99], Array.from({ length: 100 }, (_, i) => i)]) {
       there = who
@@ -125,7 +126,7 @@ describe('what a scene is drawn with', () => {
     const scene = new Scene(), post = new Mesh(posts(6, 3), inked()), camera = lens(0, 0, 0), p = post.geometry.getAttribute('position') as BufferAttribute
     post.position.set(0, 0, 300)
     scene.add(post)
-    const by = drawsBySize(scene)
+    const by = chooses(scene)
     by.atOnce = true
     for (let k = 0; k < 8; k++) {
       before(scene, camera)
@@ -141,7 +142,7 @@ describe('what a scene is drawn with', () => {
     const scene = new Scene(), group = new StandingGroup(), camera = lens(0, 0, 0), at = (z: number): Mesh => { const m = new Mesh(posts(6, 3), inked()); m.position.set(0, 0, z); return m }, a = at(200), b = at(300), holds = new Group()
     scene.add(group)
     group.add(a)
-    const by = drawsBySize(scene), cuts = (): number => { before(scene, camera); const n = by.told().cuts; after(scene, camera); return n }
+    const by = chooses(scene), cuts = (): number => { before(scene, camera); const n = by.told().cuts; after(scene, camera); return n }
     by.atOnce = true
     expect(cuts()).toBe(1)
     holds.add(b)
@@ -164,7 +165,7 @@ describe('what a scene is drawn with', () => {
       const scene = new Scene(), camera = lens(0, 0, 0), group = new StandingGroup()
       for (let i = 0; i < 60; i++) { const m = new Mesh(posts(6, 3), inked()); m.position.set((i % 10) - 5, 0, 300 + i); group.add(m) }
       scene.add(group)
-      const by = drawsBySize(scene)
+      const by = chooses(scene)
       let pictures = 0, last = 0
       for (; pictures < 60; pictures++) {
         before(scene, camera)
@@ -172,6 +173,8 @@ describe('what a scene is drawn with', () => {
         expect(by.told().waits).toBeLessThanOrEqual(16)
         last = by.told().cuts
         after(scene, camera)
+        // It says that they are there when a tenth of them at the most is not.
+        expect(by.ready()).toBe(last >= 54)
         if (last === 60) break
         // It is done with four of them by the next picture.
         for (const a of asks.splice(0, 4)) one!.onmessage!({ data: make(a) })
@@ -180,11 +183,30 @@ describe('what a scene is drawn with', () => {
       expect(pictures).toBeGreaterThan(8)
     } finally { globalThis.Worker = real }
   })
+  it('waits for nothing any more once its helper has failed, and draws everything as it was made', () => {
+    const real = globalThis.Worker, asks: FormAsk[] = []
+    let one: { onmessage: ((e: { data: unknown }) => void) | null; onerror: (() => void) | null } | null = null
+    globalThis.Worker = class { onmessage = null; onerror = null; constructor() { one = this } postMessage(a: FormAsk): void { asks.push(structuredClone(a)) } terminate(): void {} } as unknown as typeof Worker
+    try {
+      const scene = new Scene(), camera = lens(0, 0, 0)
+      for (let i = 0; i < 20; i++) { const m = new Mesh(posts(6, 3), inked()); m.position.set(i - 10, 0, 300); scene.add(m) }
+      scene.updateMatrixWorld()
+      const by = chooses(scene), whole = drawn(scene, camera).length
+      before(scene, camera); after(scene, camera)
+      expect(by.ready()).toBe(false)
+      one!.onerror!()
+      // One that was under way all the same is not looked at.
+      one!.onmessage!({ data: make(asks[0]!) })
+      for (let i = 0; i < 4; i++) { before(scene, camera); expect(drawn(scene, camera).length).toBe(whole); after(scene, camera) }
+      expect(by.told().waits).toBe(0)
+      expect(by.ready()).toBe(true)
+    } finally { globalThis.Worker = real }
+  })
   it('draws by a layer of its own what is asked for by that, wide or not, and leaves it on the layers it was on', () => {
     const scene = new Scene(), wide = new Mesh(posts(1500, 500), inked()), other = new Mesh(posts(1500, 500), inked()), camera = eyes[8]![1], was = camera.layers.mask
     for (const m of [wide, other]) byFields(m, 40)
     scene.add(wide, other)
-    const by = drawsBySize(scene)
+    const by = chooses(scene)
     by.atOnce = true
     wide.layers.enable(29)
     before(scene, camera)
@@ -205,7 +227,7 @@ describe('what a scene is drawn with', () => {
     drawnPlain(shade, [0], () => [0.4, 1, 0.3])
     const thrown = new Mesh(posts(6, 3), shade.clone())
     for (const m of [post, held, thrown]) { m.position.set(0, 0, 400); scene.add(m) }
-    const by = drawsBySize(scene)
+    const by = chooses(scene)
     by.atOnce = true
     before(scene, c)
     expect(by.told().cuts).toBe(1)
@@ -218,22 +240,50 @@ describe('what a scene is drawn with', () => {
     byFields(wide, 40)
     byStretches(bad, () => { throw new Error('no such thing') })
     scene.add(wide, bad)
-    const by = drawsBySize(scene), all = (24 * 1506), was = [wide.layers.mask, bad.layers.mask]
+    const by = chooses(scene), all = (24 * 1506), was = [wide.layers.mask, bad.layers.mask]
     before(scene, camera)
     expect(drawn(scene, camera).length).toBe(all)
     after(scene, camera)
     expect([wide.layers.mask, bad.layers.mask]).toEqual(was)
-    expect(by.whole).toBe(true)
+    expect(by.told().cuts).toBe(0)
+    expect(by.ready()).toBe(true)
     expect(said).toHaveBeenCalledTimes(1)
     before(scene, camera); after(scene, camera)
     expect(said).toHaveBeenCalledTimes(1)
     said.mockRestore()
   })
+  it('does nothing at all while it is off, and keeps nothing', () => {
+    const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), post = new Mesh(posts(6, 3), inked()), camera = eyes[9]![1]
+    byFields(wide, 40)
+    post.position.set(0, 0, 40)
+    scene.add(wide, post)
+    const by = drawsBySize(scene), was = [wide.geometry, post.geometry], made = new Set<BufferGeometry>(), gone = new Set<BufferGeometry>()
+    by.atOnce = true
+    const as = (): string[] => { before(scene, camera); const d = drawn(scene, camera).map(told); scene.traverse((o) => { if (o instanceof Mesh && !was.includes(o.geometry as BufferGeometry)) { const g = o.geometry as BufferGeometry; if (!made.has(g)) { made.add(g); g.addEventListener('dispose', () => gone.add(g)) } } }); after(scene, camera); return d }
+    const whole = as()
+    expect(by.makes().times).toBe(0)
+    expect(whole.length).toBe(24 * 806)
+    by.on = true
+    expect(as().length).toBeLessThan(whole.length)
+    expect(made.size).toBeGreaterThan(0)
+    by.on = false
+    expect(as()).toEqual(whole)
+    // Wanted again soon after, they are there still; and half a minute later they are gone.
+    const { times } = by.makes()
+    by.on = true
+    as()
+    expect(by.makes().times).toBe(times)
+    by.on = false
+    for (let i = 0; i < 2000; i++) { before(scene, camera); after(scene, camera) }
+    expect(as()).toEqual(whole)
+    expect(gone).toEqual(made)
+    expect([wide.geometry, post.geometry]).toEqual(was)
+  })
   it('lets go of all it made when the thing is done with', () => {
     const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), camera = eyes[9]![1]
     byFields(wide, 40)
     scene.add(wide)
-    const by = drawsBySize(scene)
+    const by = chooses(scene)
     by.atOnce = true
     before(scene, camera)
     const made = new Set<BufferGeometry>(), gone = new Set<BufferGeometry>()

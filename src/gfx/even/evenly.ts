@@ -40,7 +40,11 @@ function kept(): Kept['rest'] {
   try { const k = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Kept | null; return k?.of === screenNow() && typeof k.rest === 'object' && k.rest ? k.rest : {} } catch { return {} }
 }
 
-let on = false, where: Where = 'above', held: { readonly page: number; readonly card: number } | null = null
+/** Steps to stand at; `form` left out: off. */
+interface Held { readonly page: number; readonly card: number; readonly form?: number }
+let on = false, where: Where = 'above', held: Held | null = null
+/** Whether all forms that are wanted are made (src/gfx/form/bySize.ts). */
+let made = (): boolean => true
 const all = new Map<Where, Even>(), hears = new Set<() => void>()
 /** Another number of dots is wanted from the next picture on: the browser clears the canvas for it, so it is asked for in the very task that draws again, or a black one is seen between. */
 let redotted = false
@@ -51,7 +55,7 @@ const now = (): Even => { let e = all.get(where); if (!e) all.set(where, (e = be
 function told(e: Even): void {
   const was = now()
   all.set(where, e)
-  if (was.page !== e.page || was.card !== e.card || was.pace !== e.pace) { changed = e.clock; redotted ||= was.card !== e.card }
+  if (was.page !== e.page || was.form !== e.form || was.card !== e.card || was.pace !== e.pace) { changed = e.clock; redotted ||= was.card !== e.card }
   if (e.clock - changed < RESTS) return
   const text = JSON.stringify({ of: screenNow(), rest: { ...rest, [where]: restOf(e) } } satisfies Kept)
   if (text === saved) return
@@ -68,7 +72,7 @@ export const evenly = {
     card = cardClock(gl)
     tasks = new MessageChannel()
     // A task of its own comes when the browser is done with the picture as well: the page's boxes laid out, and all of it handed on.
-    tasks.port1.onmessage = ({ data }: MessageEvent<number>) => { if (data === frame && gap > 0 && !document.hidden) told(next(now(), { gap, tick, page: performance.now() - began, card: card!.last() })) }
+    tasks.port1.onmessage = ({ data }: MessageEvent<number>) => { if (data === frame && gap > 0 && !document.hidden) told(next(now(), { gap, tick, page: performance.now() - began, card: card!.last(), makes: !made() })) }
     document.addEventListener('visibilitychange', evenly.interrupt)
     // Another window, or another screen: what it stands at stays, and how fast that is is found out anew.
     window.addEventListener('resize', () => all.set(where, begins(LEVERS[where], restOf(now()))))
@@ -114,11 +118,14 @@ export const evenly = {
   dots: (): number => (held ? DOTS[where][Math.min(held.card, DOTS[where].length - 1)]! : on ? DOTS[where][now().card] ?? 1 : 1),
   /** How many of them count for one where a thing's corners are chosen by its size. */
   per: (): number => PER[where][Math.min(held?.card ?? (on ? now().card : 0), PER[where].length - 1)]!,
+  /** Whether everything is drawn in the form its size on the screen asks for: not before the card is late, and only where that helps. */
+  form: (): boolean => (held ? (held.form ?? 0) > 0 : on && now().form > 0),
+  asksForms(fn: () => boolean): void { made = fn },
   onDots(fn: () => void): void { hears.add(fn) },
   /** Tools only: stands at these steps from now on, for a picture of them. */
-  hold(steps: { readonly page: number; readonly card: number } | null): void { held = steps; redot() },
+  hold(steps: Held | null): void { held = steps; redot() },
   /** Tools only: begins anew, as on a computer that has never had the game. */
   again(): void { all.clear(); rest = {}; last = soon = -1; changed = 0; saved = ''; redotted = true },
   /** Tools only: how it stands. */
-  told: (): { readonly where: Where; readonly page: number; readonly card: number; readonly every: number; readonly pace: number } => { const { page, card: c, every, pace } = now(); return { where, page, card: c, every, pace } },
+  told: (): { readonly where: Where; readonly page: number; readonly form: number; readonly card: number; readonly every: number; readonly pace: number } => { const { page, form, card: c, every, pace } = now(); return { where, page, form, card: c, every, pace } },
 }

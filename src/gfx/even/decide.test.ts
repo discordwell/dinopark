@@ -6,13 +6,16 @@
 import { describe, expect, it } from 'vitest'
 import { EVEN, begins, elsewhere, halts, interrupted, next, restOf, type Even, type Levers, type Rest, type Side, type Told } from './decide.ts'
 
-const LEVERS: Levers = { page: [1, 0.86, 0.74, 0.64, 0.55], card: [1, 0.8, 0.64, 0.5, 0.4] }
+const LEVERS: Levers = { page: [1, 0.86, 0.74, 0.64, 0.55], form: [1, 0.76], card: [1, 0.8, 0.64, 0.5, 0.4] }
 interface Computer {
   /** Pictures a second of its screen. */
   readonly hertz?: number
   /** Milliseconds a picture with everything drawn, at a second of the play. */
   readonly page: (s: number) => number
   readonly card: (s: number) => number
+  /** What the choosing of forms adds to the page, ms; and how many seconds they take to be made. */
+  readonly chooses?: number
+  readonly makes?: number
   /** What its steps really leave, where that is not what is guessed. */
   readonly leaves?: Partial<Record<Side, readonly number[]>>
   /** The browser tells the card's time. */
@@ -23,19 +26,24 @@ interface Computer {
 interface Second { readonly at: number; readonly even: Even; readonly shown: number; readonly late: number }
 
 /** So many seconds played on it: every change of what is given up, and each second's pictures and how many were late. */
-function played(c: Computer, seconds: number, rest: Rest | null = null): { readonly even: Even; readonly changes: readonly { readonly at: number; readonly page: number; readonly card: number; readonly every: number }[]; readonly each: readonly Second[] } {
-  const tick = 1000 / (c.hertz ?? 60), left = { page: c.leaves?.page ?? LEVERS.page, card: c.leaves?.card ?? LEVERS.card }, changes: { at: number; page: number; card: number; every: number }[] = [], each: Second[] = []
-  let even = begins(LEVERS, rest), at = 0, cardFree = 0, last = 0, second: { shown: number; late: number } = { shown: 0, late: 0 }, s = 0
+function played(c: Computer, seconds: number, rest: Rest | null = null): { readonly even: Even; readonly changes: readonly { readonly at: number; readonly page: number; readonly form: number; readonly card: number; readonly every: number }[]; readonly each: readonly Second[] } {
+  const tick = 1000 / (c.hertz ?? 60), left = { page: c.leaves?.page ?? LEVERS.page, form: c.leaves?.form ?? LEVERS.form, card: c.leaves?.card ?? LEVERS.card }, changes: { at: number; page: number; form: number; card: number; every: number }[] = [], each: Second[] = []
+  // Forms are there so many seconds after they are first wanted, and are let go of half a minute after they were wanted last.
+  let even = begins(LEVERS, rest), wanted = even.form ? 0 : Infinity, unwanted = Infinity, at = 0, cardFree = 0, last = 0, second: { shown: number; late: number } = { shown: 0, late: 0 }, s = 0
   while (at < seconds * 1000) {
-    const page = c.page(at / 1000) * left.page[even.page]!, card = c.card(at / 1000) * left.card[even.card]!, done = at + page
+    const makes = even.form > 0 && at / 1000 < wanted + (c.makes ?? 0), form = even.form > 0 && !makes
+    const page = c.page(at / 1000) * left.page[even.page]! + (even.form ? c.chooses ?? 1 : 0), card = c.card(at / 1000) * left.card[even.card]! * (form ? left.form[1]! : 1), done = at + page
     cardFree = Math.max(cardFree, done) + card
     // The next: when the page is free, the card no more than a picture behind, and ours is due.
     const free = Math.max(done, cardFree - tick, at + (c.capped ?? 0) - 1, at + (even.every - 0.5) * tick)
     at = Math.ceil(free / tick - 1e-6) * tick
-    const gap = at - last, told: Told = { gap, tick: even.every > 1 ? tick : gap, page, card: c.tells ? card : null }, was = even
+    const gap = at - last, told: Told = { gap, tick: even.every > 1 ? tick : gap, page, card: c.tells ? card : null, makes }, was = even
     last = at
     even = next(even, told)
-    if (was.page !== even.page || was.card !== even.card || was.every !== even.every) changes.push({ at: at / 1000, page: even.page, card: even.card, every: even.every })
+    if (even.form > was.form && at / 1000 > unwanted + 30) wanted = at / 1000
+    if (even.form > was.form) wanted = Math.min(wanted, at / 1000)
+    if (even.form < was.form) unwanted = at / 1000
+    if (was.page !== even.page || was.form !== even.form || was.card !== even.card || was.every !== even.every) changes.push({ at: at / 1000, page: even.page, form: even.form, card: even.card, every: even.every })
     second.shown++
     if (gap > Math.max(even.every * tick, 1000 / 60) * EVEN.late) second.late++
     if (at / 1000 >= s + 1) { each.push({ at: s++, even, ...second }); second = { shown: 0, late: 0 } }
@@ -78,6 +86,77 @@ describe('fourteen computers, five minutes each in one place', () => {
     expect(r.even.card, says).toBeGreaterThanOrEqual(card[0]); expect(r.even.card, says).toBeLessThanOrEqual(card[1])
     if (every !== undefined) expect(r.even.every, says).toBe(every)
     if (by !== undefined) expect(evenFrom(r, by), says).toBeGreaterThan(0.93)
+  })
+})
+
+describe('the form everything is drawn in, which nobody sees', () => {
+  const ons = (r: ReturnType<typeof played>): number => r.changes.filter((c, i) => c.form > (r.changes[i - 1]?.form ?? 0)).length
+  it.each([true, false])('is never chosen on a computer that has time for all of it (the card told of: %s)', (tells) => {
+    const r = played({ page: always(9), card: always(9), tells }, 300)
+    expect(r.changes).toEqual([])
+  })
+  it.each([true, false])('goes on first where the card is late, before a dot is given up, and stays (the card told of: %s)', (tells) => {
+    const r = played({ page: always(4), card: always(19), tells }, 300), says = JSON.stringify(r.changes)
+    expect(r.changes[0], says).toMatchObject({ form: 1, card: 0, page: 0 })
+    expect(r.even, says).toMatchObject({ form: 1, card: 0, page: 0, pace: 0 })
+    rests(r)
+  })
+  it.each([true, false])('leaves more of the dots to a card that is much too slow (the card told of: %s)', (tells) => {
+    const with_ = played({ page: always(4), card: always(26), tells }, 300), without = played({ page: always(4), card: always(26), tells, leaves: { form: [1, 1] } }, 300)
+    expect(with_.changes[0]).toMatchObject({ form: 1, card: 0 })
+    expect(with_.even.form).toBe(1)
+    expect(with_.even.card, `${JSON.stringify(with_.changes)} and ${JSON.stringify(without.changes)}`).toBeLessThan(without.even.card)
+    rests(with_); rests(without)
+  })
+  it.each([true, false])('goes off again where it is no help, as on a card that is late by its dots, and those are given up (the card told of: %s)', (tells) => {
+    const r = played({ page: always(4), card: always(24), tells, leaves: { form: [1, 1] } }, 300), says = JSON.stringify(r.changes)
+    expect(r.changes[0], says).toMatchObject({ form: 1, card: 0 })
+    expect(r.changes[1]!.at, says).toBeLessThan(8)
+    expect(r.even, says).toMatchObject({ form: 0, pace: 0 })
+    expect(r.even.card, says).toBeGreaterThan(0)
+    rests(r)
+  })
+  it.each([[21, true], [21, false], [32, true], [32, false], [60, true], [60, false]] as const)('is tried once at the most where the page is what is late, %i ms, and never stays (the card told of: %s)', (ms, tells) => {
+    const page = always(ms), r = played({ page, card: always(6), tells, chooses: 3.6 }, 300), without = played({ page, card: always(6), tells, chooses: 0, leaves: { form: [1, 1] } }, 300), says = JSON.stringify(r.changes)
+    expect(ons(r), says).toBeLessThanOrEqual(1)
+    expect(r.even.form, says).toBe(0)
+    expect(r.even.pace, says).toBeLessThanOrEqual(without.even.pace)
+    // As many pictures in the end as without there being such a thing.
+    const shown = (q: typeof r): number => q.each.filter((s) => s.at > 30).reduce((n, s) => n + s.shown, 0)
+    expect(shown(r), says).toBeGreaterThan(shown(without) * 0.98)
+  })
+  it('goes off where the page comes to be what is late, and is not put on again and again', () => {
+    // The card is late from the start; from a minute on something takes the page's time as well.
+    const r = played({ page: (s) => (s < 60 ? 6 : 13.5), card: (s) => (s < 60 ? 19 : 9), tells: true, chooses: 3 }, 300), says = JSON.stringify(r.changes)
+    expect(r.each.find((s) => s.at === 50)!.even.form, says).toBe(1)
+    expect(r.even.form, says).toBe(0)
+    expect(ons(r), says).toBeLessThanOrEqual(2)
+    expect(evenFrom(r, 75), says).toBeGreaterThan(0.93)
+  })
+  it.each([true, false])('gives dots back to a computer that came to rest without it, before there was such a thing (the card told of: %s)', (tells) => {
+    const r = played({ page: always(4), card: always(20), tells }, 300, { page: 0, form: 0, card: 2, pace: 0 }), says = JSON.stringify(r.changes)
+    expect(r.even.form, says).toBe(1)
+    expect(r.even.card, says).toBe(0)
+    rests(r)
+  })
+  it('is given back last of all, for the rest is seen, when the card has time again', () => {
+    const r = played({ page: always(4), card: (s) => (s < 30 ? 30 : 4), tells: true }, 300), says = JSON.stringify(r.changes)
+    expect(r.each.find((s) => s.at === 25)!.even, says).toMatchObject({ form: 1 })
+    expect(r.each.find((s) => s.at === 25)!.even.card, says).toBeGreaterThan(0)
+    const off = r.changes.findIndex((c, i) => i > 0 && c.form < r.changes[i - 1]!.form)
+    expect(r.changes[off], says).toMatchObject({ page: 0, card: 0 })
+    expect(r.even, says).toMatchObject({ page: 0, form: 0, card: 0 })
+  })
+  it('is not judged before the forms are there; and after some seconds the dots do not wait for them', () => {
+    const quick = played({ page: always(4), card: always(19), tells: true, makes: 2.5 }, 60), slow = played({ page: always(4), card: always(24), tells: true, makes: 20 }, 60)
+    expect(quick.even, JSON.stringify(quick.changes)).toMatchObject({ form: 1, card: 0 })
+    expect(slow.changes[0], JSON.stringify(slow.changes)).toMatchObject({ form: 1, card: 0 })
+    expect(slow.each.find((s) => s.at === 14)!.even.card, JSON.stringify(slow.changes)).toBeGreaterThan(0)
+    // There by then: they stay on. And if they turn out to be worth nothing, they go.
+    expect(slow.even.form, JSON.stringify(slow.changes)).toBe(1)
+    const vain = played({ page: always(4), card: always(24), tells: true, makes: 20, leaves: { form: [1, 1] } }, 60)
+    expect(vain.each.find((s) => s.at === 14)!.even.form, JSON.stringify(vain.changes)).toBe(1)
+    expect(vain.even.form, JSON.stringify(vain.changes)).toBe(0)
   })
 })
 
@@ -147,7 +226,9 @@ describe('as he plays', () => {
     let e = begins(LEVERS)
     for (let i = 0; i < 600; i++) { if (i % 150 === 149) e = interrupted(e); const gap = i % 45 === 20 ? 400 : 1000 / 60; e = next(e, { gap, tick: gap, page: 5, card: null }) }
     expect([e.page, e.card, e.every]).toEqual([0, 0, 1])
-    expect(begins(LEVERS, { page: 99, card: Number.NaN, pace: 7 })).toMatchObject({ page: 4, card: 0, pace: 2 })
+    expect(begins(LEVERS, { page: 99, form: 5, card: Number.NaN, pace: 7 })).toMatchObject({ page: 4, form: 1, card: 0, pace: 2 })
+    // Kept by the version before this one, which knew no forms.
+    expect(begins(LEVERS, { page: 1, card: 2, pace: 0 } as unknown as Rest)).toMatchObject({ page: 1, form: 0, card: 2, pace: 0 })
   })
   it('does not take a screen for a faster one because a busy browser asks twice at once', () => {
     let e = begins(LEVERS)
@@ -176,7 +257,7 @@ describe('as he plays', () => {
     expect(r.changes.find((c) => c.card === 4)!.at).toBeLessThan(15)
   })
   it('leaves a side with nothing to give up alone: the night has no steps for the card', () => {
-    const night: Levers = { page: LEVERS.page, card: [1] }
+    const night: Levers = { page: LEVERS.page, form: [1], card: [1] }
     let e = begins(night)
     for (let i = 0; i < 1200; i++) { const gap = i % 2 ? 1000 / 60 : 2000 / 60; e = next(e, { gap, tick: gap, page: 6, card: 24 }) }
     expect(e.card).toBe(0)

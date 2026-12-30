@@ -35,7 +35,7 @@ export interface Stage {
   render(): void
   /** Draws the ordinary picture alone, for what the page keeps of it, and then what is to be seen again. */
   plainly(take: () => void): void
-  /** What stands in the scene is drawn in the form its size on the screen asks for. */
+  /** What stands in the scene is drawn in the form its size on the screen asks for, where that is on (even/evenly.ts). */
   readonly forms: BySize
   /** What `render` would draw now is made ready on the card without the page waiting for it. */
   readied(): Promise<unknown>
@@ -54,6 +54,7 @@ export function createStage(): Stage {
   const scene = new Scene()
   scene.background = new Color(SKY)
   const forms = drawsBySize(scene)
+  evenly.asksForms(() => forms.ready())
   const sun = new DirectionalLight(0xfff2dd, 2.2)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
@@ -68,7 +69,6 @@ export function createStage(): Stage {
     if (print) return print.fit(window.innerWidth, window.innerHeight)
     // Read again on every resize, which browser zoom also fires; and when this computer turns out to have more or less to draw with.
     renderer.setPixelRatio(ratioOf(window.devicePixelRatio, evenly.dots()))
-    forms.per = evenly.per()
     renderer.setSize(window.innerWidth, window.innerHeight)
   }
   fit()
@@ -108,6 +108,8 @@ export function createStage(): Stage {
     // The breach's print draws through the walking camera; the builder's lens draws plainly.
     render() {
       if (print) return print.render(scene, camera)
+      forms.on = evenly.form()
+      forms.per = evenly.per()
       renderer.render(scene, view ?? camera)
       if (below && below.strength > 0) under.lay(below, scene, view ?? camera)
     },
