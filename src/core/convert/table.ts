@@ -5,7 +5,7 @@ import type { Conversion, ConvertedPark, Day, DayId, DayThing, NightForm, NightT
 import { thingsOf } from './day.ts'
 
 const owes = (step: Step, how: Owes['how'], why: string, part?: string): Owes => ({ step, how, why, ...(part === undefined ? {} : { part }) })
-/** The same of so many in a zone at the most, and of no larger a share of them: the worst of 471 zones (`node tools/areas/nightGround.ts --things`, islands 1 to 72 as the players of 306 build them, 2026-12-30); a share is asked where they are more than four. They go down and never up. */
+/** The same of so many in a zone at the most, and of no larger a share of them: the worst of 473 zones (`node tools/areas/nightGround.ts --things`, islands 1 to 72 as the players of 309 build them, 2026-12-30); a share is asked where they are more than four. They go down and never up. */
 const some = (most: readonly [number, number], step: Step, how: Owes['how'], why: string): Owes => ({ ...owes(step, how, why), most })
 const byDay = (...faults: readonly Owes[]) => (): NightForm => ({ stands: 'as by day', owes: faults })
 /** Laid yet by the old way (frontback/night.ts, breach/, land/place/), which reads the park itself. */
@@ -33,7 +33,7 @@ export const CONVERSION: Conversion = {
   walk: byDay(
     owes('the staff ways', 'anew', 'a footbridge over a trench or the river'), onTheGround, owes('the flowers', 'missing', 'nobody hands them over', 'flowers')),
   staff: theOldWay(owes('the staff ways', 'anew', 'an open trench')),
-  keepersDoor: theOldWay(some([4, 1], 'the staff ways', 'missing', 'the night gives this pen no way below'), some([5, 0.84], 'the staff ways', 'moved', 'something bars it there, and it is hung elsewhere along the fence')),
+  keepersDoor: theOldWay(some([4, 1], 'the staff ways', 'missing', 'the night gives this pen no way below'), some([2, 1], 'the staff ways', 'moved', 'something bars it there, and it is hung elsewhere along the fence')),
   pen: theOldWay(
     owes('the pens', 'anew', 'the look he gave its fence is lost', 'fence'), owes('the pens', 'anew', 'planted by the land, and not as by day', 'inside'), owes('the pens', 'missing', 'where the pen broke its gate is not drawn', 'gate'), owes('the pens', 'anew', 'its fence is drawn lying and stops him all the same', 'fence drawn down'),
     owes('the pens', 'anew', 'boards along the fence in place of the one over the gate', 'board'), owes('the pens', 'anew', 'a feeding deck in place of his platform or tower', 'platform'), owes('the pens', 'missing', 'a pen without guests has no platform', 'platform')),

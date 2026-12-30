@@ -23,7 +23,7 @@ const DEBTS: Readonly<Record<string, string>> = {
   'walk, its flowers: missing': 'the flowers',
   'staff: anew': 'the staff ways',
   'keepersDoor: missing': 'the staff ways, 4 and 1',
-  'keepersDoor: moved': 'the staff ways, 5 and 0.84',
+  'keepersDoor: moved': 'the staff ways, 2 and 1',
   'pen, its fence: anew': 'the pens',
   'pen, its inside: anew': 'the pens',
   'pen, its gate: missing': 'the pens',
