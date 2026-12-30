@@ -19,19 +19,22 @@ export interface Lists { readonly position: Float32Array; readonly normal: Float
  * and how thick a board is that is drawn without edges. */
 const FORM = { off: 0.3, leaf: 0.6, broad: 0.9, cell: 3, speck: 0.43, ends: 0.12, board: 0.25 } as const
 
-interface Body { readonly triangles: readonly number[]; readonly points: readonly V[]; readonly faces: readonly Face[]; readonly open: boolean }
+/** `solid`: 1 where it is closed all round and its faces go round the same way seen from without, -1 where they go round so seen from within (all of it is drawn from both sides, so nobody has ever seen
+ * which); 0 where neither can be said, and both sides of its faces may be seen. */
+interface Body { readonly triangles: readonly number[]; readonly points: readonly V[]; readonly faces: readonly Face[]; readonly open: boolean; readonly solid: -1 | 0 | 1 }
 /** Its bodies, each with its corners by number; open: with a border. */
 function bodiesOf(p: Float32Array): readonly Body[] {
   const same = weld(p), { of, count } = bodiesIn(same), all: number[][] = Array.from({ length: count }, () => [])
   of.forEach((b, t) => { if (b >= 0) all[b]!.push(t) })
   return all.map((triangles) => {
-    const number = new Map<number, number>(), points: V[] = [], edges = new Map<number, number>()
+    const number = new Map<number, number>(), points: V[] = [], edges = new Map<number, [times: number, way: number]>()
     const faces = triangles.map((t): Face => {
       const at = [0, 1, 2].map((k) => { const i = same[3 * t + k]!; let is = number.get(i); if (is === undefined) { number.set(i, (is = points.length)); points.push([p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!]) } return is }) as [number, number, number]
-      for (const [a, b] of [[at[0], at[1]], [at[1], at[2]], [at[2], at[0]]] as const) { const e = Math.min(a, b) * 1048576 + Math.max(a, b); edges.set(e, (edges.get(e) ?? 0) + 1) }
+      for (const [a, b] of [[at[0], at[1]], [at[1], at[2]], [at[2], at[0]]] as const) { const e = Math.min(a, b) * 1048576 + Math.max(a, b), had = edges.get(e), way = a < b ? 1 : -1; if (had) { had[0]++; had[1] += way } else edges.set(e, [1, way]) }
       return { at, was: t }
     })
-    return { triangles, points, faces, open: [...edges.values()].some((v) => v === 1) }
+    const all = [...edges.values()], mid = points[0]!, volume = faces.reduce((n, f) => { const [a, b, c] = f.at.map((i) => add(points[i]!, mid, -1)) as [V, V, V]; return n + dot3(a, cross(b, c)) }, 0)
+    return { triangles, points, faces, open: all.some(([times]) => times === 1), solid: all.some(([times, way]) => times < 2 || way !== 0) || Math.abs(volume) < 1e-9 ? 0 : volume > 0 ? 1 : -1 }
   })
 }
 
@@ -52,19 +55,23 @@ function axesOf(points: readonly V[], mid: V): readonly [V, V, V] {
 }
 
 export type Kind = 'left' | 'sticks' | 'specks' | 'boards' | 'leaves' | 'fewer'
-export interface Coarse extends Lists { readonly kinds: Readonly<Record<Kind, number>> }
+/** `solid`: of each triangle, as of its body. */
+export interface Coarse extends Lists { readonly solid: Int8Array; readonly kinds: Readonly<Record<Kind, number>> }
 
-/** `plain`: whether a surface may be made anew; what is printed on has its own places on the print and is left as it is. */
+/** `dot` 0: as it is, but for what has no surface. `plain`: whether a surface may be made anew; what is printed on has its own places on the print and is left as it is. */
 export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, plain: (surface: number) => boolean): Coarse {
-  const out = { position: [] as number[], normal: [] as number[], paint: [] as number[], uv: [] as number[] }, kinds: Record<Kind, number> = { left: 0, sticks: 0, specks: 0, boards: 0, leaves: 0, fewer: 0 }
+  const out = { position: [] as number[], normal: [] as number[], paint: [] as number[], uv: [] as number[], solid: [] as number[] }, kinds: Record<Kind, number> = { left: 0, sticks: 0, specks: 0, boards: 0, leaves: 0, fewer: 0 }
   const at = (i: number): V => [p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!], facing = (t: number): V => [normal[9 * t]!, normal[9 * t + 1]!, normal[9 * t + 2]!]
   const areaOf = (t: number): number => Math.hypot(...cross(add(at(3 * t + 1), at(3 * t), -1), add(at(3 * t + 2), at(3 * t), -1))) / 2, inkOf = (t: number): string => `${Math.round(paint[12 * t]! * 255)},${Math.round(paint[12 * t + 1]! * 255)},${Math.round(paint[12 * t + 2]! * 255)},${paint[12 * t + 3]}`
+  let solid: -1 | 0 | 1 = 0
   const keep = (t: number, kind: Kind): void => {
+    out.solid.push(solid)
     for (const [into, from, n] of [[out.position, p, 3], [out.normal, normal, 3], [out.paint, paint, 4], [out.uv, uv, 2]] as const) for (let k = 3 * t * n; k < 3 * (t + 1) * n; k++) into.push(from[k]!)
     kinds[kind]++
   }
   /** A new face, with the inks of an old one and by its light, or by its own. */
   const face = (corners: readonly [V, V, V], like: number, kind: Kind, own = false): void => {
+    out.solid.push(solid)
     const n = own ? unit(cross(add(corners[1], corners[0], -1), add(corners[2], corners[0], -1))) : facing(like)
     corners.forEach((q, k) => { out.position.push(...q); out.normal.push(...n); for (let j = 0; j < 4; j++) out.paint.push(paint[12 * like + 4 * k + j]!); out.uv.push(uv[6 * like + 2 * k]!, uv[6 * like + 2 * k + 1]!) })
     kinds[kind]++
@@ -98,8 +105,13 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
   }
   interface Speck { readonly mid: V; readonly area: number; readonly of: readonly number[] }
   const specks = new Map<string, Speck[]>()
-  for (const { triangles: body, points, faces, open } of bodiesOf(p)) {
+  /** A new face of a body that was closed, away from its middle on that side. */
+  const outer = (corners: readonly [V, V, V], way: V, like: number, kind: Kind): void => { solid = dot3(cross(add(corners[1], corners[0], -1), add(corners[2], corners[0], -1)), way) >= 0 ? 1 : -1; face(corners, like, kind) }
+  for (const { triangles: body, points, faces, open, solid: is } of bodiesOf(p)) {
+    solid = 0
     if (body.some((t) => !plain(paint[12 * t + 3]!) || uv[6 * t] !== uv[6 * t + 2] || uv[6 * t + 1] !== uv[6 * t + 3])) { for (const t of body) keep(t, 'left'); continue }
+    solid = is
+    if (dot <= 0) { for (const t of body) keep(t, 'left'); continue }
     const mid = points.reduce((m, q) => add(m, q, 1 / points.length), [0, 0, 0] as V), axes = axesOf(points, mid)
     const spans = axes.map((x) => { let lo = Infinity, hi = -Infinity; for (const q of points) { const k = dot3(add(q, mid, -1), x); lo = Math.min(lo, k); hi = Math.max(hi, k) } return [lo, hi] as const }), [long, broad, thick] = spans.map(([lo, hi]) => hi - lo) as [number, number, number], area = body.reduce((n, t) => n + areaOf(t), 0)
     if (long < dot) {
@@ -115,8 +127,8 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
       const side = area / (3 * long), wide = side / Math.sqrt(3), [x] = axes, up: V = Math.abs(x[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], y = unit(add(up, x, -dot3(up, x))), z = cross(x, y)
       const rim = [0, 1, 2].map((k): V => { const a = (k * 2 * Math.PI) / 3 + Math.PI; return add([y[0] * wide * Math.cos(a), y[1] * wide * Math.cos(a), y[2] * wide * Math.cos(a)], z, wide * Math.sin(a)) }), [low, high] = spans[0]!.map((k) => add(mid, x, k)) as [V, V]
       for (let k = 0; k < 3; k++) {
-        const a = rim[k]!, b = rim[(k + 1) % 3]!, like = seen(body, unit(add(a, b))), [q, r, s, t] = [add(low, a), add(low, b), add(high, b), add(high, a)] as const
-        face([q, r, s], like, 'sticks'); face([q, s, t], like, 'sticks')
+        const a = rim[k]!, b = rim[(k + 1) % 3]!, way = unit(add(a, b)), like = seen(body, way), [q, r, s, t] = [add(low, a), add(low, b), add(high, b), add(high, a)] as const
+        outer([q, r, s], way, like, 'sticks'); outer([q, s, t], way, like, 'sticks')
       }
       continue
     }
@@ -125,6 +137,7 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
   }
   // As much is to be seen of a small body, whichever way it is turned, as a quarter of its surface: a cap of three sides of that size each is seen as much.
   for (const near of specks.values()) {
+    solid = 0
     let from = 0, sum = 0
     near.forEach((s, i) => {
       sum += s.area / 4
@@ -134,11 +147,12 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
       else {
         const { mid, of } = all[all.length >> 1]!, edge = Math.sqrt((sum * 4) / Math.sqrt(3)), r = edge / Math.sqrt(3), high = edge * Math.sqrt(2 / 3), top: V = [mid[0], mid[1] + high * 0.6, mid[2]]
         const foot = [0, 1, 2].map((k): V => [mid[0] + r * Math.sin((k * 2 * Math.PI) / 3), mid[1] - high * 0.4, mid[2] + r * Math.cos((k * 2 * Math.PI) / 3)])
-        for (let k = 0; k < 3; k++) { const a = foot[k]!, b = foot[(k + 1) % 3]!; face([a, b, top], seen(of, unit([(a[0] + b[0]) / 2 - mid[0], high * 0.35, (a[2] + b[2]) / 2 - mid[2]])), 'specks') }
+        for (let k = 0; k < 3; k++) { const a = foot[k]!, b = foot[(k + 1) % 3]!, way = unit([(a[0] + b[0]) / 2 - mid[0], high * 0.35, (a[2] + b[2]) / 2 - mid[2]]); outer([a, b, top], way, seen(of, way), 'specks') }
       }
+      solid = 0
       from = i + 1
       sum = 0
     })
   }
-  return { position: new Float32Array(out.position), normal: new Float32Array(out.normal), paint: new Float32Array(out.paint), uv: new Float32Array(out.uv), kinds }
+  return { position: new Float32Array(out.position), normal: new Float32Array(out.normal), paint: new Float32Array(out.paint), uv: new Float32Array(out.uv), solid: Int8Array.from(out.solid), kinds }
 }

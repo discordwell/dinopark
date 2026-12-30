@@ -5,6 +5,7 @@
  */
 import { bodiesIn, weld } from './bodies.ts'
 import { coarser, type Lists } from './coarser.ts'
+import { facing, type Eye } from './facing.ts'
 
 /** So many corners from this one on; and the box they lie in, metres of the cut: low x, y, z, high x, y, z. */
 export interface Field { readonly from: number; readonly count: number; readonly box: readonly [number, number, number, number, number, number] }
@@ -53,9 +54,9 @@ export function laid(lists: Lists, square: number): Laid {
   return { lists: out, fields }
 }
 
-/** What is laid so, in a simpler form, field for field. */
-export function laidCoarser({ lists, fields }: Laid, dot: number, plain: (surface: number) => boolean): Laid {
-  const forms = fields.map(({ from, count }) => coarser(Object.fromEntries(NAMES.map((name) => [name, lists[name].subarray(from * WIDE[name], (from + count) * WIDE[name])])) as unknown as Lists, dot, plain))
+/** What is laid so, in a simpler form (`dot` 0: as it is), and only what can be seen from `eye`, field for field. */
+export function laidCoarser({ lists, fields }: Laid, dot: number, plain: (surface: number) => boolean, eye: Eye | null = null): Laid {
+  const forms = fields.map(({ from, count }) => coarser(Object.fromEntries(NAMES.map((name) => [name, lists[name].subarray(from * WIDE[name], (from + count) * WIDE[name])])) as unknown as Lists, dot, plain)).map((c) => (eye ? facing(c, eye) : c))
   const all = Object.fromEntries(NAMES.map((name) => { const list = new Float32Array(forms.reduce((n, f) => n + f[name].length, 0)); let at = 0; for (const f of forms) { list.set(f[name], at); at += f[name].length } return [name, list] })) as unknown as Lists
   let from = 0
   // Culled by where the whole one lies.

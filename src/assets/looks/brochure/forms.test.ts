@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { STEPS } from '../../../gfx/form/bySize.ts'
 import { coarser, type Lists } from '../../../gfx/form/coarser.ts'
+import { facing } from '../../../gfx/form/facing.ts'
+import type { V } from '../../../gfx/form/fewer.ts'
+import { PLAN_LOOK } from '../../../core/data/planLook.ts'
 import { getAsset } from '../../registry.ts'
-import { lookStock } from './index.ts'
+import { brochure, lookStock } from './index.ts'
 
 const MANY: readonly AssetName[] = ['fence.wire', 'fence.heavy', 'prop.lamp', 'prop.bench', 'prop.flowerbed', 'plant.rosette', 'plant.meadow', 'plant.areca', 'plant.sea-almond', 'platform.viewing', 'ground.exhibit', 'person.guest', 'building.yard', 'growth.clump']
 const plain = lookStock('builder').stock.userData.plain as ReadonlySet<number>
@@ -29,6 +32,57 @@ const inks = ({ position, paint }: Lists): ReadonlyMap<string, number> => {
   return by
 }
 const reach = (p: Float32Array): readonly number[] => [0, 1, 2].flatMap((c) => { let lo = Infinity, hi = -Infinity; for (let i = c; i < p.length; i += 3) { lo = Math.min(lo, p[i]!); hi = Math.max(hi, p[i]!) } return [lo, hi] })
+
+/** How far off, along the way to the eye, the first thing is that each of these lines of sight meets; -Infinity where it meets none. */
+function met(p: Float32Array, to: V, lines: number, box: readonly number[]): readonly number[] {
+  const flat = Math.hypot(to[0], to[2]) || 1, right: V = [to[2] / flat, 0, -to[0] / flat], up: V = [to[1] * right[2] - to[2] * right[1], to[2] * right[0] - to[0] * right[2], to[0] * right[1] - to[1] * right[0]], out: number[] = [], mid = [0, 1, 2].map((c) => (box[2 * c]! + box[2 * c + 1]!) / 2), reach = Math.hypot(...[0, 1, 2].map((c) => (box[2 * c + 1]! - box[2 * c]!) / 2))
+  const n = p.length / 9, q = new Float64Array(n * 9)
+  for (let i = 0; i < n * 3; i++) { const v = [0, 1, 2].map((c) => p[3 * i + c]! - mid[c]!) as [number, number, number]; [right, up, to].forEach((w, k) => { q[3 * i + k] = v[0] * w[0] + v[1] * w[1] + v[2] * w[2] }) }
+  let r = 5
+  const next = (): number => (r = (Math.imul(1664525, r) + 1013904223) >>> 0) / 4294967296
+  for (let k = 0; k < lines; k++) {
+    const x = (next() - 0.5) * 2 * reach, y = (next() - 0.5) * 2 * reach
+    let best = -Infinity
+    for (let t = 0; t < n; t++) {
+      const ax = q[9 * t]!, ay = q[9 * t + 1]!, bx = q[9 * t + 3]!, by = q[9 * t + 4]!, cx = q[9 * t + 6]!, cy = q[9 * t + 7]!, d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+      if (Math.abs(d) < 1e-9) continue
+      const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / d, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / d
+      if (u < 0 || v < 0 || u + v > 1) continue
+      best = Math.max(best, q[9 * t + 2]! + u * (q[9 * t + 5]! - q[9 * t + 2]!) + v * (q[9 * t + 8]! - q[9 * t + 2]!))
+    }
+    out.push(best)
+  }
+  return out
+}
+const YAW = (PLAN_LOOK.iso.yawDegrees * Math.PI) / 180, PITCH = (PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180
+
+describe('only what faces the builder', () => {
+  // What is held before one's own eyes is never seen from there.
+  const all = brochure.map((d) => d.name).filter((n) => !n.startsWith('fp.'))
+  it.each(all)('%s: every line of sight meets the same thing first, however it stands', (name) => {
+    const other: string[] = []
+    let hits = 0, cuts = 0
+    for (const cut of cutsOf(name)) {
+      const whole = coarser(cut, 0, (s) => plain.has(Math.round(s))), box = reach(cut.position)
+      if (whole.position.length < 9) continue
+      cuts++
+      for (const turn of [0, 1, 2, 3.4]) {
+        const a = YAW + (turn * Math.PI) / 2, to: V = [Math.sin(a) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(a) * Math.cos(PITCH)], lines = 60, first = met(cut.position, to, lines, box)
+        for (const eye of [{ to, turns: false }, { to, turns: true }]) {
+          const now = met(facing(whole, eye).position, to, lines, box)
+          first.forEach((v, i) => { if (v > -Infinity) hits++; if (v !== now[i] && !(Math.abs(v - now[i]!) < 0.02)) other.push(`turned ${turn}, line ${i}: ${v} and now ${now[i]}`) })
+        }
+      }
+    }
+    expect(other).toEqual([])
+    if (cuts) expect(hits).toBeGreaterThan(0)
+  })
+  it('leaves out some two fifths of what is closed', () => {
+    const c = coarser(cutsOf('building.yard')[0]!, 0, (s) => plain.has(Math.round(s))), to: V = [Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)]
+    expect(facing(c, { to, turns: false }).position.length / c.position.length).toBeLessThan(0.7)
+    expect(facing(c, { to, turns: true }).position.length / c.position.length).toBeLessThan(0.95)
+  })
+})
 
 describe.each(MANY)('%s from ever farther off', (name) => {
   const cuts = cutsOf(name), forms = STEPS.map((dot) => cuts.map((c) => coarser(c, dot, (s) => plain.has(Math.round(s)))))

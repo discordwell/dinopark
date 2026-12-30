@@ -9,6 +9,7 @@ import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS }
 import { FAR_FRONT as front, FAR_GROUND, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
+import { throwsFrom } from '../../../gfx/form/bySize.ts'
 import { HOLDS, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import { ROW } from './places.ts'
@@ -984,7 +985,11 @@ function printShop(night: boolean) {
           void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
       })
   const shadow = night ? undefined : cast()
-  if (shadow) shadow.userData.plain = new Set([0])
+  if (shadow) {
+    shadow.userData.plain = new Set([0])
+    // Its corners are laid on the ground by this very way (`fall` in the shader).
+    throwsFrom(shadow, () => { const k = 0.49 / Math.max(0.26, sun.y); return [sun.x * k, 1, sun.z * k] })
+  }
   const shadowAt = night ? undefined : (places: T.Texture) => cast(places)
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {

@@ -372,7 +372,7 @@ try {
     if (does === 'corners') {
       const rows = await corners(page), k = (n: number): string => (n / 1000).toFixed(1).padStart(7), sum = (of: (r: (typeof rows)[number]) => number): number => rows.reduce((n, r) => n + of(r), 0)
       say('     all, k  outside    <0.5      <1      <2      <8  | copies, dots high (10th to 90th), metres | what')
-      say(`${[sum((r) => r.triangles), sum((r) => r.out), ...[0, 1, 2, 3].map((i) => sum((r) => r.under[i]!))].map(k).join(' ')}  | all of it`)
+      say(`${[sum((r) => r.triangles), sum((r) => r.out), ...[0, 1, 2, 3].map((i) => sum((r) => r.under[i]!))].map(k).join(' ')}  | all of it, ${sum((r) => r.calls)} calls`)
       for (const r of rows.slice(0, top)) say(`${[r.triangles, r.out, ...r.under].map(k).join(' ')}  | ${r.copies}, ${f(r.high[0], 0)} (${f(r.high[1], 0)} to ${f(r.high[2], 0)}), ${f(r.away, 0)} m | ${r.name}: ${r.of.map(([what, n, small]) => `${what} ${f(n / 1000)} (${f(small / 1000)})`).join(', ')}`)
       Object.assign(kept, { rows })
     }
