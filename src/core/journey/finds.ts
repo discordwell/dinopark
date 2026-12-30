@@ -18,7 +18,7 @@ import type { Collider } from '../geom/shapes.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { dealt } from './dealt.ts'
 import { FIND_BODIES } from './findPlaces.ts'
-import { footingOf, onwardTo, openNear } from '../ground/ways.ts'
+import { BY_THE_WAYS, footingOf, onwardTo, openNear, type Gait } from '../ground/ways.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
@@ -47,7 +47,7 @@ function known(level: BreachLevel): (p: Vec2) => number {
 }
 
 /** They are set by the ways he goes on foot between the gate and every pen's door, and on the landing the airfield and the chair, where those are farthest from anything. */
-export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readonly Find[] {
+export function layFinds(level: BreachLevel, kinds: readonly FindKind[], by: Gait = BY_THE_WAYS): readonly Find[] {
   const { way } = level, pens = (level.rooms ?? []).flatMap((r) => r.pens.map((h) => h.gate.inside))
   if (kinds.length === 0 || way === undefined || level.land === undefined || pens.length === 0) return []
   const spot = (p: Vec2): { x: number; z: number; y: number } => ({ x: p.x, z: p.z, y: groundAt(level, p) })
@@ -58,7 +58,7 @@ export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readon
     if (distance(a, b) < FINDS.clear * 2) continue
     const goal = spot(b)
     for (let p = spot(a), k = 0; k < 120; k++) {
-      const on = onwardTo(level, p, goal, FINDS.every)
+      const on = onwardTo(level, p, goal, FINDS.every, by)
       if (on === null || on.metres < FINDS.every || distance(on.aim, p) < 0.5) break
       const at = { x: on.aim.x, z: on.aim.z }
       along.push({ at, on: scale(sub(at, p), 1 / distance(at, p)), gap: off(at) })
@@ -87,7 +87,7 @@ export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readon
 }
 
 /** The area with them set in it, what stands of them with its body. */
-export const withFinds = (level: BreachLevel, kinds: readonly FindKind[]): BreachLevel => setDown(level, layFinds(level, kinds))
+export const withFinds = (level: BreachLevel, kinds: readonly FindKind[], by?: Gait): BreachLevel => setDown(level, layFinds(level, kinds, by))
 /** Those finds on it, each with its body. */
 export function setDown(level: BreachLevel, finds: readonly Find[]): BreachLevel {
   if (finds.length === 0) return level

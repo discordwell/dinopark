@@ -1,7 +1,7 @@
 /**
  * The print of every zone's night whole, its park, its level and who is in it, to hold two versions against each other to the bit: run in a checkout of each, then --against.
  *   node tools/areas/sameNights.ts 1-12 [--furnished] > A        node tools/areas/sameNights.ts --against A B
- * `--as=4`, with `--roads`: each road as one begun under that writing of the night (contract/journey.ts `RoadSpec.laidBy`), to be held against the version of then; `--against A B --ground`: its park is another by what it says more, and is left out.
+ * `--as=5`: each zone as one that a night of that writing was left in; `--as=4`, with `--roads`: each road as one begun under that one (contract/journey.ts `Leg.laidBy`, `RoadSpec.laidBy`), to be held against the version of then; `--against A B --ground`: its park is another by what it says more, and is left out.
  * `--roads`: in place of the zones the road he takes out of each.
  * A line a zone: its name, the print of its park, of its level, and of the night begun on it. `--furnished`: by a player who builds everything (src/core/testing/furnishedIsle.ts).
  */
@@ -37,7 +37,7 @@ if (first === '--against') {
         continue
       }
       try {
-        const { park, level, breach } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } })
+        const { park, level, breach } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id, ...(as === undefined ? {} : { laidBy: Number(as) as 5 }) } })
         console.log(`${name} park=${printOf(park)} level=${printOf(level)} breach=${printOf(breach)}`)
       } catch (e) { console.log(`${name} park=ERR ${String(e).slice(0, 160)}`) }
     }

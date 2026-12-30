@@ -4,8 +4,9 @@
  *   node tools/play/radios.ts isles 1-50 [--prints]     the landings of islands 1 to 50, by four players and three purses, in month 18 to 24 and in month 6
  *   node tools/play/radios.ts zoos 1-40 [--prints]      the zoos by themselves (the test page's `day=run`), two players, plain and with lines, each furnished too
  *
- * A line for each night in which something is amiss: `SHUT` he comes nowhere from where he begins; `HELD` ground he gets on to and not off; `LOST` the radio is not come to; `MUTE` it is, and his hand does not press it.
- * `--prints`: in place of that every night's radio and ground, one line each, for two versions to be held against each other.
+ * A line for each night in which something is amiss: `SHUT` he comes nowhere from where he begins; `HELD` ground he gets on to and not off; `LOST` the radio is not come to; `MUTE` it is, and his hand does not press it; `HIDDEN` it is
+ * seen from fewer than four of sixteen places eight metres round it.
+ * `--prints`: in place of that every night's radio and ground, and the prints of what is laid along his ways, one line each, for two versions to be held against each other; `BARE`: the thicket gave way to it.
  */
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -20,6 +21,8 @@ import { usableOf } from '../../src/core/breach/usable.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
+import { openBetween } from '../../src/core/ground/sight.ts'
+import { printOf } from '../../src/core/save.ts'
 import { nodeCentre, netOf } from '../../src/core/ground/ways.ts'
 import { cutJourney, layingOf } from '../../src/core/journey/legs.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -29,7 +32,7 @@ import { stoodAt, turnTo } from './getsOff.ts'
 import { player } from './ways.ts'
 
 const [, , mode, range] = process.argv as string[], [from, to] = range!.split('-').map(Number) as [number, number]
-const sum = { nights: 0, shut: 0, held: 0, lost: 0, mute: 0 }, PRINTS = process.argv.includes('--prints')
+const sum = { nights: 0, shut: 0, held: 0, lost: 0, mute: 0, hidden: 0 }, PRINTS = process.argv.includes('--prints')
 /** The night as he has it once he is through his first scene: paper and pistol in his hands. */
 function armed(from: BreachAct): BreachAct {
   const plays = player('never')
@@ -39,12 +42,14 @@ function armed(from: BreachAct): BreachAct {
   return a
 }
 function ask(name: string, laid: BreachAct): void {
-  if (PRINTS) { const { x, z } = laid.level.way!.airfield.radio; console.log(`${name}: radio ${x.toFixed(2)},${z.toFixed(2)} ground ${laid.ground}`); return }
+  if (PRINTS) { const { x, z } = laid.level.way!.airfield.radio; const { finds, tide, passing, land } = laid.level, of = (thing: unknown): string => printOf(thing).slice(0, 8); console.log(`${name}: radio ${x.toFixed(2)},${z.toFixed(2)} ground ${laid.ground} finds ${of(finds)} tide ${of(tide)} passing ${of(passing)} lamps ${of(land?.lamps)}${laid.level.way!.airfield.bare === true ? ' BARE' : ''}`); return }
   // Shut in where he begins he gets through no first scene either.
   const { seen: from } = walksOf(laid.level), ground = from.reduce((n, x) => n + x, 0)
   if (ground < 2000) { sum.nights++; sum.shut++; console.log(`SHUT ${name}: he comes to ${(ground / 4).toFixed(0)} m2 from where he begins`); return }
   const act = armed(laid), { level } = act, radio = level.way!.airfield.radio, shut = shutOff(level), lost = shut.lost.some((g) => g.name === 'the radio')
   sum.nights++
+  const from8 = Array.from({ length: 16 }, (_, k) => ({ x: radio.x + 8 * Math.cos((k * Math.PI) / 8), z: radio.z + 8 * Math.sin((k * Math.PI) / 8) })).filter((p) => openBetween(level, p, radio, 1)).length
+  if (from8 < 4) { sum.hidden++; console.log(`HIDDEN ${name}: radio ${radio.x.toFixed(0)},${radio.z.toFixed(0)}, seen from ${from8} of 16`) }
   if (shut.held.length > 0) { sum.held++; console.log(`HELD ${name}: ${shut.held.map((h) => `${h.square.toFixed(1)} m2 at ${h.at.x.toFixed(0)},${h.at.z.toFixed(0)}: ${h.through()}`).join('; ')}`) }
   // His hand on it: from the nearest places he comes to, turned to it, E.
   const net = netOf(level), { seen } = walksOf(level), near: { d: number; at: Vec2 & { y: number } }[] = []

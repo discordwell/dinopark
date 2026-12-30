@@ -11,14 +11,17 @@ import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
+import { LOOKS } from '../data/growth.ts'
 import { partsOfGrowth } from '../frontback/growth.ts'
 import { nightOf } from '../frontback/night.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { openBetween } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { nodeCentre, netOf } from '../ground/ways.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { cutJourney, layingOf } from '../journey/legs.ts'
+import type { Laying } from '../../contract/journey.ts'
 import { playRunning } from '../running/play.ts'
 import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -83,5 +86,38 @@ it('the landing of an island where a rock or a trunk of his land lies where it s
   })
   // By the step still, and not on the other side of the field.
   expect(distance(act.level.way!.airfield.radio, blindly(act))).toBeLessThan(16)
+  expect(amiss(act)).toEqual([])
+}, 600_000)
+
+/** The landing of an island whose step lies in a thicket, and the radio with it: how it is laid, and as a night of writing 5 has it. */
+let inLeaves: { readonly cut: NonNullable<ReturnType<typeof cutJourney>>; readonly how: Laying } | undefined
+const thicket = (): NonNullable<typeof inLeaves> => (inLeaves ??= firstWith(28, (n) => {
+  const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 0.8 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
+  if (cut === null || !(cut.act.park.laid?.growth ?? []).flatMap(partsOfGrowth).some((p) => p.kind === 'thicket' && distance(p, blindly(cut.act)) < p.radius)) return null
+  return { cut, how: layingOf(isle, cut.act.journey!) }
+}))
+const landing = ({ cut, how }: NonNullable<typeof inLeaves>, more: Partial<Laying> = {}): BreachAct => ({ ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: { ...how, ...more } }), journey: cut.act.journey! })
+/** From how many of sixteen places eight metres round it he sees it, a metre over the ground. */
+const seenFrom = ({ level }: BreachAct): number => { const { radio } = level.way!.airfield; return Array.from({ length: 16 }, (_, k) => add(radio, { x: 8 * Math.cos((k * Math.PI) / 8), z: 8 * Math.sin((k * Math.PI) / 8) })).filter((p) => openBetween(level, p, radio, 1)).length }
+
+// Decided 2026-12-30: he must see it. On 11 landings of 400 it stood in leaves higher than a man.
+it('one where a thicket higher than a man stands on it: it stands beside the leaves, in sight; a night left there before has it where it was', () => {
+  const act = landing(thicket()), before = landing(thicket(), { laidBy: 5 })
+  expect(before.level.way!.airfield.radio).toEqual(blindly(before))
+  expect(seenFrom(before)).toBeLessThan(4)
+  expect(seenFrom(act)).toBeGreaterThan(5)
+  expect(distance(act.level.way!.airfield.radio, blindly(act))).toBeLessThan(12)
+  // The thicket stands as by day.
+  expect(act.level.land!.stands.filter((s) => s.kind === 'thicket').length).toBe(before.level.land!.stands.filter((s) => s.kind === 'thicket').length)
+  expect(amiss(act)).toEqual([])
+}, 600_000)
+
+it('one where leaves stand all round the step: they give way to it', () => {
+  const { cut, how } = thicket(), { park, level } = cut.act, step = cellCentreWorld(level.strongpointStep, level.cellWorldMetres), look = LOOKS.thicket[0]!
+  const more = Array.from({ length: 81 }, (_, k) => ({ cell: level.strongpointStep as number, at: add(step, { x: ((k % 9) - 4) * 8, z: (Math.floor(k / 9) - 4) * 8 }), yaw: 0, look }))
+  const act = landing({ cut: { ...cut, act: { ...cut.act, park: { ...park, laid: { ...park.laid!, growth: [...park.laid!.growth, ...more] } } } }, how }), { airfield: { radio, bare } } = act.level.way!
+  expect(bare).toBe(true)
+  expect(act.level.land!.stands.filter((s) => s.kind === 'thicket' && distance(s.at, radio) < s.radius + 1)).toEqual([])
+  expect(openBetween(act.level, step, radio, 1)).toBe(true)
   expect(amiss(act)).toEqual([])
 }, 600_000)

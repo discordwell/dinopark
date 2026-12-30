@@ -10,7 +10,7 @@ import { BIG_ONE_NIGHT as N } from '../../data/animals.ts'
 import { GATE_LEAVE } from '../../data/mapNight.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { wayDown } from '../../ground/ways.ts'
+import { BY_THE_WAYS, openNear, warmWay, wayDown } from '../../ground/ways.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { HEIGHTS } from '../../data/ground.ts'
@@ -184,14 +184,15 @@ it.each(REFERENCE_PARK_NAMES)('only about, it does not stand by him who comes up
 }, 120_000)
 
 // Island 108's last road, 2026-12-30: a step round a bridge's corner that goes one way only was counted in, its way broke off there, and it stood in the open for as long as he sat in his hut. On this road three places of 365 had such a way.
-it('has a way right to the gate from every place that is said to have one', () => {
+// His own broke off so from 155 places of 366, and with it all that is laid along it.
+it.each(['its', 'his'] as const)('has a way right to the gate from every place that is said to have one: %s', (whose) => {
   const isle = MANY_ISLES[0]!, zones = zonesOn(isle), from = zones.find((z) => z.id === 'woods2@3,6')!
   const { level } = roadNight({ seed: isle.seed * 16 + 3, zones, from: from.id, to: ['town'], late: 3, bad: [1], big: { species: 'tyrannosaurus' }, hunters: ['velociraptor'], wild: 'triceratops', strays: [] }, oneNight('compact'))
-  wayOutWhole(level)
-  const out = wayOut(level), gate = { x: out.x, z: out.z, y: groundAt(level, out) }, { min, max } = level.geometry.bounds, off: string[] = []
+  const out = wayOut(level), gate = { x: out.x, z: out.z, y: groundAt(level, out) }, { min, max } = level.geometry.bounds, off: string[] = [], by = whose === 'its' ? BIG_BODY : BY_THE_WAYS
+  warmWay(level, gate, Infinity, by)
   let asked = 0
   for (let x = min.x + 6; x < max.x; x += 12) for (let z = min.z + 6; z < max.z; z += 12) {
-    const at = bigComesTo(level, { x, z }), way = at === null ? null : wayDown(level, at, gate, 0, BIG_BODY)
+    const at = whose === 'its' ? bigComesTo(level, { x, z }) : openNear(level, 'person', { x, z, y: groundAt(level, { x, z }) }, 4), way = at === null ? null : wayDown(level, at, gate, 0, by)
     if (at === null || way === null) continue
     asked++
     if (distance(way.at(-1)!.at, gate) > 8) off.push(`${at.x},${at.z} breaks off at ${way.at(-1)!.at.x},${way.at(-1)!.at.z}`)
