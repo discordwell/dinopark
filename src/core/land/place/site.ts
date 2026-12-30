@@ -19,13 +19,14 @@ import { coasterPads, lowRails } from '../../breach/coasters.ts'
 import { tunnelPads } from '../../breach/tunnels.ts'
 import { gateFrame } from '../../breach/gateWay.ts'
 import { TOWN_GATE } from '../../data/mapNight.ts'
-import { SITE } from '../../data/scale.ts'
+import { CELL_WORLD_METRES, SITE } from '../../data/scale.ts'
 import { SQUARE_CELLS } from '../../data/squares.ts'
 import { atan2 } from '../../geom/exactMath.ts'
 import { penCells as cellsOfPen } from '../../park/footprint.ts'
-import { shapeBounds, type Collider } from '../../geom/shapes.ts'
+import { shapeBounds, signedDistance, type Collider } from '../../geom/shapes.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
+import { dayHouseBodies } from '../../breach/heights.ts'
 
 export type Use = 'pen' | 'water' | 'building' | 'walk' | 'lane' | 'square' | 'open' | 'forest' | 'kept'
 
@@ -73,6 +74,8 @@ export interface Site {
   readonly spots: readonly { readonly at: Vec2; readonly radius: number; readonly keep?: number }[]
   /** Level ground under a building. */
   readonly pads: readonly { readonly box: Bounds; readonly round: number }[]
+  /** Whether somebody on foot is stopped at a place by what he built by day (`shutBy`). */
+  readonly shut: (p: Vec2) => boolean
   /** Ground something else lays (`BreachLevel.houses`), and the openings in its wall. */
   readonly kept: readonly Bounds[]
   readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
@@ -125,6 +128,12 @@ export function decksOf(solids: readonly Collider[]): Bounds[] {
 export function outOf(box: Bounds, p: Vec2): Vec2 {
   const gap = (o: Vec2): number => (o.x !== 0 ? Math.abs(p.x - (o.x < 0 ? box.min.x : box.max.x)) : Math.abs(p.z - (o.z < 0 ? box.min.z : box.max.z)))
   return SIDES.reduce((a, b) => (gap(b.out) < gap(a.out) ? b : a)).out
+}
+
+/** Whether somebody on foot is stopped at a place by what the player built by day: a pen with its fence, the wall of a yard's house, of the halt or of an arch. */
+export function shutBy(park: Pick<ParkState, 'pens' | 'laid'>): (p: Vec2) => boolean {
+  const pens = new Set<number>(park.pens.flatMap((p) => cellsOfPen(p))), walls = dayHouseBodies(park)
+  return (p) => pens.has(cellAt(Math.floor(p.x / CELL_WORLD_METRES), Math.floor(p.z / CELL_WORLD_METRES)) ?? -1) || walls.some((c) => signedDistance(c.shape, p).distance < 0.6)
 }
 
 export function siteOf(level: BreachLevel, park: ParkState): Site {
@@ -247,7 +256,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const wet = overWater(use)
   for (const c of deckedOver(park, wet)) wet.delete(c)
   return {
-    m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
+    m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, shut: shutBy(park), kept, doors: level.houses?.doors ?? [],
     burn: new Set<number>(way?.lamps ?? []), wet, leaves: way && lastSteps(way.town.gate),
     // Nor does a kiosk of the day's walk stand in the middle of the way in from the gate to the road, which by day is an arch and no gate (672: island 47, 2026-12-28, one eight metres before it: he went by it at its side).
     day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)), beside: laid.beside.filter(({ at }) => way === undefined || !beforeGate(way, at)) } : { ...walksOf(use), lane: [...lane] as SiteCell[], doors: [], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },

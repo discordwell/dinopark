@@ -1,4 +1,4 @@
-/** What is drawn small in the look's own inks: the number of an animal among its kind, a hatch, and the kit's pictures standing, for the plates over the doors below (animal.ts) and the sheet. */
+/** What is drawn small in the look's own inks: the number of an animal among its kind, the paw of a keepers' door, and the kit's pictures standing, for the plates over the doors below (animal.ts) and the sheet. */
 import type { Box } from '../sheet.ts'
 import type { PictureOf, Pictures } from '../pictures.ts'
 import { INK, TYPE, type Ctx } from './ink.ts'
@@ -23,30 +23,23 @@ export function nthMark(ctx: Ctx, [x, y]: Point, nth: number, r = 6.8): Box {
   ctx.restore()
   return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
 }
-/** The keepers' hatch: a round steel lid with its hand wheel, five spokes and a hub (built/lantern.ts says why not three). */
-export function hatch(ctx: Ctx, [x, y]: Point, r = 6.4): Box {
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  ctx.fillStyle = INK.navy
-  ctx.fill()
-  ctx.beginPath()
-  ctx.arc(x, y, r * 0.78, 0, Math.PI * 2)
-  ctx.fillStyle = '#c9d6d8'
-  ctx.fill()
-  ctx.strokeStyle = INK.navy
-  ctx.lineWidth = r * 0.12
-  ctx.beginPath()
-  ctx.arc(x, y, r * 0.52, 0, Math.PI * 2)
-  for (let i = 0; i < 5; i++) {
-    const a = Math.PI / 2 + (i * Math.PI * 2) / 5
-    ctx.moveTo(x, y)
-    ctx.lineTo(x + Math.cos(a) * r * 0.52, y - Math.sin(a) * r * 0.52)
+/** A door of the keepers': the paw that is on every one of them, dark on a pale disc (gate.round, built/lantern.ts). */
+export function paw(ctx: Ctx, [x, y]: Point, r = 6.4): Box {
+  const print = (u: number, v: number, w: number, h: number, lean = 0): void => {
+    ctx.beginPath()
+    ctx.ellipse(x + u * r, y + v * r, w * r, h * r, lean, 0, Math.PI * 2)
+    ctx.fill()
   }
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.arc(x, y, r * 0.17, 0, Math.PI * 2)
   ctx.fillStyle = INK.navy
-  ctx.fill()
+  print(0, 0, 1, 1)
+  ctx.fillStyle = '#c9d6d8'
+  print(0, 0, 0.86, 0.86)
+  ctx.fillStyle = INK.navy
+  print(0, 0.24, 0.34, 0.27)
+  for (const s of [-1, 1]) {
+    print(s * 0.46, -0.1, 0.13, 0.19, s * 0.5)
+    print(s * 0.17, -0.38, 0.13, 0.2, s * 0.18)
+  }
   return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
 }
 

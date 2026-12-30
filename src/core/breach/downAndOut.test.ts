@@ -158,4 +158,18 @@ describe('where he has back areas alone', () => {
     expect(yards).toBeGreaterThan(1)
     expect(atHouses, 'in a yard’s own house wherever he has one').toBe(yards)
   }, 600_000)
+
+  // Under the cable of the high land the hall lies where it lies: its door stood over the middle of it, and he came down inside the shaft (island 1004, 2026-12-30).
+  it('no stair comes down inside a hall', () => {
+    const isle = playIsle(1004, landingZoo(1004), 'sensible', 18, { keepers: 'back' }).isle, j = startJourney(isle)
+    let halls = 0
+    j.areas.forEach((area, n) => {
+      const { level } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } })
+      for (const { room, ways } of level.rooms ?? []) for (const w of ways) {
+        halls++
+        expect(within(w.at, { min: sub(room.at, room.half), max: add(room.at, room.half) }), `${area}, way ${w.id}`).toBe(false)
+      }
+    })
+    expect(halls).toBeGreaterThan(3)
+  }, 600_000)
 })

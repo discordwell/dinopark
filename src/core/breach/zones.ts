@@ -43,6 +43,7 @@ import { townSide, townWall } from './townWall.ts'
 import { besideGlass, ringBeside } from './tunnels.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { GLASS_STANDS } from '../data/ownNight.ts'
+import { shutBy } from '../land/place/site.ts'
 
 const middleOf = (b: Bounds): Vec2 => ({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 })
 const clampTo = (p: Vec2, b: Bounds): Vec2 => ({ x: Math.min(b.max.x, Math.max(b.min.x, p.x)), z: Math.min(b.max.z, Math.max(b.min.z, p.z)) })
@@ -295,8 +296,8 @@ function mastAside(level: BreachLevel, nav: NavGrid, door: number, mast: { reado
 interface DoorPlace { readonly at: Vec2; readonly into: Vec2; readonly before: Vec2 }
 const TO = [{ x: 0, z: -1 }, { x: 1, z: 0 }, { x: 0, z: 1 }, { x: -1, z: 0 }] as const
 /** In the wall of a square of his tunnels: on a side it neither goes on by nor has its ramp on, toward `want` if it can; else in the wall of the way it goes on by. */
-function inTunnel(laid: LaidByDay, s: TunnelSquare, m: number, want: Vec2): DoorPlace {
-  const mid = cellCentreWorld(s.cell, m), ramp = s.mouth === true ? rampOf(laid, s) : null, half = LAND.tunnel.half, toward = (o: Vec2): number => (want.x - mid.x) * o.x + (want.z - mid.z) * o.z
+function inTunnel(laid: LaidByDay, s: TunnelSquare, m: number, want: Vec2, shut: (p: Vec2) => boolean): DoorPlace {
+  const mid = cellCentreWorld(s.cell, m), ramp = s.mouth === true ? rampOf(laid, s, shut) : null, half = LAND.tunnel.half, toward = (o: Vec2): number => (want.x - mid.x) * o.x + (want.z - mid.z) * o.z
   const free = TO.filter((o, i) => (s.joins & (1 << i)) === 0 && !(ramp !== null && ramp.x === o.x && ramp.z === o.z)).sort((a, b) => toward(b) - toward(a))[0]
   if (free !== undefined) return { at: add(mid, scale(free, half)), into: free, before: add(mid, scale(free, half - 1.1)) }
   const on = TO.find((_, i) => (s.joins & (1 << i)) !== 0)!, aside = [{ x: -on.z, z: on.x }, { x: on.z, z: -on.x }].sort((a, b) => toward(b) - toward(a))[0]!, by = add(mid, scale(on, m / 4))
@@ -663,7 +664,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     }
   }
 
-  const { laid } = park, tunnels = laid?.tunnels ?? [], nets = netsOf(tunnels), yards = (laid?.houses ?? []).filter((h) => h.what === 'yard')
+  const { laid } = park, shut = shutBy(park), tunnels = laid?.tunnels ?? [], nets = netsOf(tunnels), yards = (laid?.houses ?? []).filter((h) => h.what === 'yard')
   for (const group of zonesPens) {
     const z = rooms.length
     const heart = z === 0 && mastAt !== undefined
@@ -686,10 +687,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     // Clear of a hall that lies where it lies: its stair came up in the middle of the room (island 1004's high land with back areas alone, 2026-12-30).
     const wide = Math.max(...Object.values(halfFacing(plan, 0))), apart = STAIR + PASSAGE + wide, sidesOfIt = [away, scale(away, -1), { x: away.z, z: away.x }, { x: -away.z, z: -away.x }].map((into) => atMast(add(mast.at, scale(into, -apart)), into))
     const stoodAt = (d: DoorPlace): boolean => [d.at, d.before].every((p) => solid.geometry.colliders.every((c) => !c.blocksMove || signedDistance(c.shape, p).distance > 1)), beside = (): DoorPlace => near(houses.flatMap((h) => { const d = inYard(standing, laid!, h, m); return d === null || distance(foot(d), mast.at) < wide * Math.SQRT2 + PASSAGE / 2 || distance(d.at, mast.at) > YARD_NEAR ? [] : [d] }), (d) => d.at, mast.at) ?? sidesOfIt.find(stoodAt) ?? sidesOfIt[0]!
-    const by: DoorPlace | null = fixed ? (mouth !== undefined || tunnels.length > 0 ? null : beside()) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean) : houses.map((h) => inYard(standing, laid!, h, m)).find((d) => d !== null && doorsTaken.every((p) => distance(p, d.at) > DOORS_APART)) ?? atMast(mast.at, away)
+    const by: DoorPlace | null = fixed ? (mouth !== undefined || tunnels.length > 0 ? null : beside()) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean, shut) : houses.map((h) => inYard(standing, laid!, h, m)).find((d) => d !== null && doorsTaken.every((p) => distance(p, d.at) > DOORS_APART)) ?? atMast(mast.at, away)
     if (by !== null) doorsTaken.push(by.at)
     const heartDoor: DoorPlace | null = mouth === undefined ? null : ((s: HeartStall): DoorPlace => { const front = s.faces ?? scale(sub(s.gate, s.hatch), 1 / Math.max(1e-6, distance(s.gate, s.hatch))); return { at: s.hatch, into: scale(front, -1), before: add(s.hatch, scale(front, 1.3)) } })(stalls[0]!)
-    const others = (at: Vec2): readonly DoorPlace[] => nets.filter((net) => fixed || !net.some((s) => s === atYard)).flatMap((net) => { const s = near(net.filter((q) => !doorSquares.has(q.cell)), centreOf, at) ?? net[0]; return s === undefined ? [] : [inTunnel(laid!, s, m, at)] })
+    const others = (at: Vec2): readonly DoorPlace[] => nets.filter((net) => fixed || !net.some((s) => s === atYard)).flatMap((net) => { const s = near(net.filter((q) => !doorSquares.has(q.cell)), centreOf, at) ?? net[0]; return s === undefined ? [] : [inTunnel(laid!, s, m, at, shut)] })
     const faces = hall === undefined ? undefined : fixed ? hallFaces(plan, mast.at, () => [...(mouth === undefined ? [] : [mouth]), ...(by === null ? others(mast.at) : [by]).map(foot)], mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: 0 }) : yawTo(by!.before, by!.at)
     const half = halfFacing(plan, faces ?? 0), centre = fixed ? mast.at : behindDoor(by!, half), roomBox: Bounds = { min: sub(centre, half), max: add(centre, half) }
     // Its first is its own, by its house, or the one straight on from it: whatever the rest have to go round for that.

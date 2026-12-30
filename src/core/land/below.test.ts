@@ -126,6 +126,14 @@ describe('his tunnels by night', () => {
     }
     expect(arches).toBeGreaterThan(5)
   })
+  // The landing of island 1007 on its day 24: a pen's fence stood across the head of the ramp, and he was shut in between that and the arch (2026-12-30).
+  it('come up where he gets on from there', () => {
+    const isle = playIsle(1007, landingZoo(1007), 'sensible', 24, { desk: 'good', keepers: 'tunnel' }).isle, all = [...zones.map(({ id, level }) => ({ id, level })), { id: '1007 landing', level: layLeg(isle, startJourney(isle)).level }]
+    for (const { id, level } of all) for (const m of level.land!.below!.mouths) for (const u of [0, 0.5, 1]) {
+      const p = add(m.at, scale(m.out, m.long + u))
+      expect(fitsAt(worldOf(level), p, groundAt(level, p), 0.35, 1.7), `${id}, ${u} m past the head of the ramp of ${m.cell}`).toBe(true)
+    }
+  })
 
   // Till 2026-12-30 whoever came off a bank on to the turf over a stair fell through it, and stood walled in on the pen's ground beneath.
   it('have a hump over the stair at a round door that is stood on, and no place under its turf', () => {
