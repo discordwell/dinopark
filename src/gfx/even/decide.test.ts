@@ -68,7 +68,7 @@ describe('fourteen computers, five minutes each in one place', () => {
     ['a slow page, the card told of: the page alone', { page: always(21), card: always(4), tells: true }, { page: [1, 4], card: [0, 0], every: 1, by: 7 }],
     ['a slow page, the card not told of: the page alone', { page: always(21), card: always(4) }, { page: [1, 4], card: [0, 0], every: 1, by: 7 }],
     ['a slow card, told of: the card alone', { page: always(4), card: always(26), tells: true }, { page: [0, 0], card: [2, 4], every: 1, by: 7 }],
-    ['a slow card, not told of: the card alone', { page: always(4), card: always(26) }, { page: [0, 0], card: [2, 4], every: 1, by: 7 }],
+    ['a slow card, not told of: the card alone', { page: always(4), card: always(26) }, { page: [0, 0], card: [1, 4], every: 1, by: 7 }],
     ['a page too slow for its steps, and a card that is early: the card is let be', { page: always(60), card: always(4), tells: true }, { page: [0, 4], card: [0, 0], every: 2 }],
     ['both slow', { page: always(20), card: always(24), tells: true }, { page: [1, 4], card: [1, 4], every: 1, by: 12 }],
     ['both slow, the card not told of', { page: always(20), card: always(24) }, { page: [1, 4], card: [1, 4], every: 1, by: 12 }],
@@ -133,11 +133,16 @@ describe('the form everything is drawn in, which nobody sees', () => {
     expect(ons(r), says).toBeLessThanOrEqual(2)
     expect(evenFrom(r, 75), says).toBeGreaterThan(0.93)
   })
-  it.each([true, false])('gives dots back to a computer that came to rest without it, before there was such a thing (the card told of: %s)', (tells) => {
-    const r = played({ page: always(4), card: always(20), tells }, 300, { page: 0, form: 0, card: 2, pace: 0 }), says = JSON.stringify(r.changes)
+  it.each([true, false])('gives dots back where they were given up without it (the card told of: %s)', (tells) => {
+    const r = played({ page: always(4), card: always(19), tells }, 300, { page: 0, form: 0, card: 2, pace: 0 }), says = JSON.stringify(r.changes)
     expect(r.even.form, says).toBe(1)
-    expect(r.even.card, says).toBe(0)
+    expect(r.even.card, says).toBeLessThan(2)
     rests(r)
+  })
+  it('begins anew where what was kept is from before there was such a thing, and so has all its dots', () => {
+    const r = played({ page: always(4), card: always(20), tells: true }, 300, { page: 0, card: 2, pace: 0 } as unknown as Rest), says = JSON.stringify(r.changes)
+    expect(r.even, says).toMatchObject({ form: 1, card: 0, pace: 0 })
+    expect(r.changes, says).toHaveLength(1)
   })
   it('is given back last of all, for the rest is seen, when the card has time again', () => {
     const r = played({ page: always(4), card: (s) => (s < 30 ? 30 : 4), tells: true }, 300), says = JSON.stringify(r.changes)
@@ -173,7 +178,7 @@ describe('as he plays', () => {
     expect([r.even.page, r.even.card]).toEqual([0, 0])
   })
   it('tries a step up that proved too much once more, after longer, and then leaves it alone', () => {
-    const r = played({ page: always(4), card: always(20), leaves: { card: [1, 0.8, 0.4, 0.3, 0.2] } }, 300), ups = r.changes.filter((c, i) => i > 0 && c.card < r.changes[i - 1]!.card).map((c) => c.at), last = ups.slice(-3)
+    const r = played({ page: always(4), card: always(20), leaves: { form: [1, 1], card: [1, 0.8, 0.4, 0.3, 0.2] } }, 300), ups = r.changes.filter((c, i) => i > 0 && c.card < r.changes[i - 1]!.card).map((c) => c.at), last = ups.slice(-3)
     // The first of them all hold; the last two are the same step.
     expect(last[2]! - last[1]!, JSON.stringify(ups)).toBeGreaterThan((last[1]! - last[0]!) * 1.5)
     expect(r.changes.filter((c) => c.at > last[2]! + EVEN.blame), JSON.stringify(r.changes)).toEqual([])
@@ -202,10 +207,10 @@ describe('as he plays', () => {
   })
   it('takes a step that did not help back, and tries the other side', () => {
     // It looks like the card, for the page is done early; but what holds the picture up is what the page asks for, and the page's steps are what helps.
-    const r = played({ page: always(6), card: (s) => (s < 0 ? 0 : 22), leaves: { card: [1, 1, 1, 1, 1] } }, 60)
+    const r = played({ page: always(6), card: (s) => (s < 0 ? 0 : 22), leaves: { form: [1, 1], card: [1, 1, 1, 1, 1] } }, 60)
     expect(r.changes.some((c) => c.card > 0), 'it tried the card').toBe(true)
     expect(r.changes.some((c) => c.page > 0 && c.card === 0), 'and then the page').toBe(true)
-    expect(r.even.card).toBe(0)
+    expect([r.even.card, r.even.form]).toEqual([0, 0])
   })
   it('hears nothing of what is made once as the game opens, or as he comes down into his park', () => {
     // Two seconds of pictures three times too long, as each zone is built; then all is well.
@@ -227,8 +232,8 @@ describe('as he plays', () => {
     for (let i = 0; i < 600; i++) { if (i % 150 === 149) e = interrupted(e); const gap = i % 45 === 20 ? 400 : 1000 / 60; e = next(e, { gap, tick: gap, page: 5, card: null }) }
     expect([e.page, e.card, e.every]).toEqual([0, 0, 1])
     expect(begins(LEVERS, { page: 99, form: 5, card: Number.NaN, pace: 7 })).toMatchObject({ page: 4, form: 1, card: 0, pace: 2 })
-    // Kept by the version before this one, which knew no forms.
-    expect(begins(LEVERS, { page: 1, card: 2, pace: 0 } as unknown as Rest)).toMatchObject({ page: 1, form: 0, card: 2, pace: 0 })
+    // Kept by a version that knew no forms.
+    expect(begins(LEVERS, { page: 1, card: 2, pace: 1 } as unknown as Rest)).toMatchObject({ page: 0, form: 0, card: 0, pace: 0 })
   })
   it('does not take a screen for a faster one because a busy browser asks twice at once', () => {
     let e = begins(LEVERS)

@@ -36,7 +36,7 @@ type Watched = Hooked & {
   __timed: { begin(): void; end(): void; all(): Promise<number[]> }
   __evenly?: { told(): unknown; again(): void; hold(steps: { readonly page: number; readonly card: number; readonly form?: number } | null): void }
   __loop: { from: number; to: number; at: number }
-  __forms?: { makes(): { readonly times: number; readonly ms: number; readonly by: Readonly<Record<string, number>> }; on: boolean; ready(): boolean; atOnce: boolean; only: string | null; names(): readonly string[]; told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number; readonly ms: number } }
+  __forms?: { makes(): { readonly times: number; readonly ms: number; readonly by: Readonly<Record<string, number>> }; on: boolean; ready(): boolean; atOnce: boolean; only: string | null; names(): readonly string[]; told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number; readonly ms: number; readonly made?: number } }
 }
 interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
 interface Renderer { isWebGLRenderer?: true; render(scene: Thing, camera: unknown): void; setPixelRatio(r: number): void; getPixelRatio(): number; readonly info: { render: { calls: number; triangles: number } }; getContext(): WebGL2RenderingContext }
@@ -273,6 +273,16 @@ const lateOf = ({ gaps, levels }: { readonly gaps: readonly number[]; readonly l
   return late
 }
 
+/** What the governor did, step by step: when, the page's step, the forms, the card's step, and every how manieth picture is drawn. */
+const did = (levels: readonly { readonly at: number; readonly is: unknown }[]): string => levels.map(({ at, is }) => { const s = is as { page: number; form?: number; card: number; every: number } | undefined; return s ? `${f(at, 0)}s page${s.page} form${s.form ?? '-'} card${s.card} /${s.every}` : 'no governor' }).join(', ')
+/** What a picture draws now, and whether forms were ever made for it. */
+const draws = (page: Page): Promise<string> => page.evaluate(() => new Promise<string>((done) => {
+  const w = window as unknown as Watched, it = w.__three, from = it.times, end = performance.now() + 5000
+  it.drawn = { calls: 0, triangles: 0 }
+  const look = (): void => { if (it.times === from && performance.now() < end) { requestAnimationFrame(look); return } const m = w.__forms?.makes(); done(`${Math.round(it.drawn.triangles / 1000)}k triangles, ${it.drawn.calls} calls${m ? `, forms ${w.__forms!.on ? 'on' : 'off'}, ${w.__forms!.told().made ?? 0} made` : ''}`) }
+  look()
+}))
+
 try {
   if (does === 'rules') for (const place of PLACES.filter((p) => at.includes(p.name))) {
     const told: Map<number, string>[] = []
@@ -315,15 +325,19 @@ try {
       const rows: { cpu: number[]; ms: number[] }[] = [{ cpu: [], ms: [] }, { cpu: [], ms: [] }]
       // --one=1: without the forms alone, as a page that has none knows it too: to set two builds against one another.
       const alone = flag('one', '0') === '1'
+      const acts: string[] = []
       for (let i = 0; i < 2 * Number(flag('turns', '6')); i += alone ? 2 : 1) {
-        await page.evaluate((form) => { (window as unknown as Watched).__evenly!.hold({ page: 0, card: 0, form }) }, i % 2)
+        // Alone the governor is free, as in play.
+        if (!alone) await page.evaluate((form) => { (window as unknown as Watched).__evenly!.hold({ page: 0, card: 0, form }) }, i % 2)
         await page.waitForFunction(() => { const w = window as unknown as Watched; return !w.__forms?.on || w.__forms.ready() })
         await page.waitForTimeout(1500)
         const from = await worked(cdp), r = await minute(page), cpu = (await worked(cdp)) - from
         rows[i % 2]!.cpu.push(cpu / Math.max(1, r.gaps.length)); rows[i % 2]!.ms.push(mid(r.busy))
+        acts.push(did(r.levels))
       }
       const [w, s] = rows as [typeof rows[0], typeof rows[0]]
       say(`  the page a picture, as in play: whole ${f(mid(w.cpu), 2)} ms of its thread (${w.cpu.map((v) => f(v, 1)).join(' ')}), ${f(mid(w.ms), 2)} by the clock${alone ? '' : `; by size ${f(mid(s.cpu), 2)} (${s.cpu.map((v) => f(v, 1)).join(' ')}), ${f(mid(s.ms), 2)}`}`)
+      if (alone) say(`  the governor: ${[...new Set(acts)].join(' | ')}; ${await draws(page)}`)
     }
     const kept: Record<string, unknown> = { place: place.name, says, width, height, dots, slow, ask, load: loadavg()[0] }
     if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow })
@@ -513,11 +527,11 @@ try {
       for (let i = 0; i < Number(flag('patience', '60')) && loadavg()[0]! > Number(flag('quiet', '12')); i++) await page.waitForTimeout(10_000)
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: p })
       await page.evaluate(({ k, corners }) => { const w = window as unknown as Watched; w.__corners = corners; w.__three.dots = k; w.__three.again(); w.__evenly?.again() }, { k, corners })
-      const from = load(), r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), late = lateOf(r), due = 16.7 * (((last?.is as { pace?: number } | undefined)?.pace ?? 0) + 1), first = r.levels.slice(1), rests = last?.at ?? 0
+      const from = load(), cpu = await worked(cdp), r = await minute(page), thread = ((await worked(cdp)) - cpu) / Math.max(1, r.gaps.length), gaps = r.gaps.slice(2), last = r.levels.at(-1), late = lateOf(r), due = 16.7 * (((last?.is as { pace?: number } | undefined)?.pace ?? 0) + 1), first = r.levels.slice(1), rests = last?.at ?? 0
       // Pictures of the last twenty seconds, when it has come to rest: how many came when they were due.
       let t = 0
       const end = gaps.filter((g) => { t += g; return t > (seconds - 20) * 1000 }), even = end.filter((g) => g <= due * 1.4).length / Math.max(1, end.length)
-      say(`${place.name}, page ${p}x card ${k}x${corners ? `, ${corners} steps a corner` : ''}: ${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second, late ${late} of ${gaps.length}, 99th ${f(mid(gaps, 0.99))}; the last 20 s ${f(even * 100, 0)} % in time; the page ${f(mid(r.busy))}${last ? `; at rest after ${f(rests)} s, ${first.length} changes, ${first.filter((l) => l.at > 30).length} of them after 30 s: ${JSON.stringify(last.is)}` : ''}; load ${from} to ${load()}`)
+      say(`${place.name}, page ${p}x card ${k}x${corners ? `, ${corners} steps a corner` : ''}: ${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second, late ${late} of ${gaps.length}, 99th ${f(mid(gaps, 0.99))}; the last 20 s ${f(even * 100, 0)} % in time; the page ${f(mid(r.busy))}${last ? `; at rest after ${f(rests)} s, ${first.length} changes, ${first.filter((l) => l.at > 30).length} of them after 30 s` : ''}: ${did(r.levels)}; ${await draws(page)}; ${f(thread, 1)} ms of the page's thread a picture; load ${from} to ${load()}`)
       if (out) appendFileSync(out, `${JSON.stringify({ place: place.name, page: p, card: k, corners, dist, load: from, gaps: gaps.length, late, even, levels: r.levels })}\n`)
     }
     if (does === 'minute') {

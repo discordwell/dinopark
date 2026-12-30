@@ -72,9 +72,9 @@ export interface BySize {
   /** Checks only: of what is called this alone, by its own name or that of whatever it hangs in; and what was drawn otherwise in the last picture, by name. */
   only: string | null
   names(): readonly string[]
-  /** Checks only: how many forms are being made; what was drawn otherwise in the last picture: cuts, and triangles before and after; and the page's milliseconds for it. */
-  told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number; readonly ms: number }
-  /** Checks only: how many forms were made in all, how long that took, ms, and for whom how often. */
+  /** Checks only: how many forms are being made, and how many have been in all; what was drawn otherwise in the last picture: cuts, and triangles before and after; and the page's milliseconds for it. */
+  told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number; readonly ms: number; readonly made: number }
+  /** Checks only: how many forms were made on the spot, how long that took, ms, and for whom how often. */
   makes(): { readonly times: number; readonly ms: number; readonly by: Readonly<Record<string, number>> }
 }
 
@@ -110,11 +110,11 @@ export function drawsBySize(scene: Scene): BySize {
   let copied = 0, later = false
   /** Corners of all that may be drawn otherwise in this picture, and of those that have nothing yet but are to; and whether it has failed once. */
   let asks = 0, lacks = 0, broken = false, off = 0
-  let made = 0, ids = 0, cuts = 0, before = 0, after = 0, ms = 0, worker: Worker | null | undefined
+  let made = 0, got = 0, ids = 0, cuts = 0, before = 0, after = 0, ms = 0, worker: Worker | null | undefined
   const names = new Set<string>(), making = { times: 0, ms: 0, by: new Map<string, number>() }
   /** For whom a form is asked for just now. */
   let whose: Mesh | null = null
-  const it: BySize = { atOnce: false, per: 1, on: false, ready: () => broken || lacks <= asks * LACKS, only: null, names: () => [...names], told: () => ({ waits: asked.size, cuts, before, after, ms }), makes: () => ({ times: making.times, ms: making.ms, by: Object.fromEntries(making.by) }) }
+  const it: BySize = { atOnce: false, per: 1, on: false, ready: () => broken || lacks <= asks * LACKS, only: null, names: () => [...names], told: () => ({ waits: asked.size, cuts, before, after, ms, made: got }), makes: () => ({ times: making.times, ms: making.ms, by: Object.fromEntries(making.by) }) }
 
   const drops = (g: BufferGeometry): void => {
     g.removeEventListener('dispose', forget)
@@ -163,6 +163,7 @@ export function drawsBySize(scene: Scene): BySize {
     }
     side.forms[at] = { geometry: out, fields, drawn: [], ...(fields ? { boxes, eights, all } : {}) }
     made++
+    got++
   }
   const newWorker = (): Worker | null => {
     try {

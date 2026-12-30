@@ -102,9 +102,9 @@ export const EVEN = {
 
 const NEVER: Given = { at: null, taken: [], left: null, less: 0 }, NONE = { page: NEVER, form: NEVER, card: NEVER, pace: NEVER } as const, WAITS = { page: EVEN.ease, form: EVEN.ease, card: EVEN.ease, pace: EVEN.ease } as const
 
-/** As it begins: at what this browser came to rest at last time, or with everything. */
-export const begins = (levers: Levers, rest: Rest | null = null): Even => {
-  const step = (side: Side): number => Math.max(0, Math.min(levers[side].length - 1, Math.round(rest?.[side] ?? 0) || 0)), pace = Math.max(0, Math.min(EVEN.slowest, Math.round(rest?.pace ?? 0) || 0))
+/** As it begins: at what this browser came to rest at last time, or with everything. What was kept before there were forms does not count: it has fewer dots than are needed now. */
+export const begins = (levers: Levers, kept: Rest | null = null): Even => {
+  const rest = kept?.form === undefined ? null : kept, step = (side: Side): number => Math.max(0, Math.min(levers[side].length - 1, Math.round(rest?.[side] ?? 0) || 0)), pace = Math.max(0, Math.min(EVEN.slowest, Math.round(rest?.pace ?? 0) || 0))
   return { page: step('page'), form: step('form'), card: step('card'), waits: EVEN.opens + EVEN.makes, unsure: null, every: pace + 1, pace, bad: 0, screen: EVEN.aim, clock: 0, skip: EVEN.settle, skips: EVEN.settles, deaf: EVEN.opens, seen: [], ease: 0, wait: WAITS, given: NONE, look: null, up: null, idle: { page: 0, form: 0, card: 0 }, rest: EVEN.idle, levers }
 }
 export const restOf = ({ page, form, card, pace }: Even): Rest => ({ page, form, card, pace })
@@ -150,7 +150,7 @@ function sideOf(w: Window): Side {
 /** What is tried, in turn, by what holds the picture up: of a late card first what nobody sees. */
 const orderOf = (w: Window): readonly Side[] => (sideOf(w) === 'card' ? ['form', 'card', 'page'] : ['page', 'card'])
 /** And when one of them was no help, the others. */
-const OTHERS: Readonly<Record<Side, readonly Side[]>> = { page: ['form', 'card'], form: ['card', 'page'], card: ['page'] }
+const OTHERS: Readonly<Record<Exclude<Side, 'form'>, readonly Side[]>> = { page: ['form', 'card'], card: ['page'] }
 /** The time that side takes, as far as it can be known. */
 const costOf = (w: Window, s: Side): number => (s === 'page' ? w.page : w.card ?? w.gap)
 /** The step at which it would take as long as it should: the next one, or in its first seconds, or where far too much is to be done, all of them at once. */
@@ -245,7 +245,10 @@ function decided(was: Even, w: Window, long: number): Even {
     }
     if (misses + 1 < EVEN.misses && !lowest(e, side)) return gives(e, w, side, misses + 1)
     // It did not: back with it, and the others.
-    const back: Even = { ...e, [side]: from, idle: { ...e.idle, [side]: e.clock + e.rest } }, then = (off ? orderOf(w) : OTHERS[side]).find((s) => may(back, w, s))
+    const back: Even = { ...e, [side]: from, idle: { ...e.idle, [side]: e.clock + e.rest } }
+    // Forms are work for the page as well: whatever is next is measured against pictures without them, or it would seem to have helped by their going.
+    if (side === 'form') return settled(back, { look: null, up: null })
+    const then = OTHERS[side].find((s) => may(back, w, s))
     return then ? gives(back, w, then) : atRest(back, w, long, back)
   }
   const lighter = unforms(e, w)
