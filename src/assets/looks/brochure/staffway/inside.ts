@@ -105,7 +105,9 @@ function flowers(m: Cut, x: number, y: number, z: number, size: number) {
 }
 
 // A barrow of fresh browse. The handle is behind it, towards the keeper.
-function cart(m: Cut) {
+// Under the glass a third of every ink is the pane's own, and an orange that lies in the shade besides is brown. So there what he carries keeps its own ink on every side.
+function cart(m: Cut, under = false) {
+  const body = under ? '#ff8000' : orange, ends = under ? '#f06400' : ochre, load = under ? '#ffe2b0' : '#e49345', before = m.surface
   m.disc('#193448', 0, 0.01, 0, 1.03, 1.39, 10)
   m.box(steel, 0, 0.48, 0, 1.61, 0.26, 2.41)
   for (const s of [-1, 1]) {
@@ -116,13 +118,15 @@ function cart(m: Cut) {
     }, 1, -s * PI / 2)
     m.beam(ink, [s * 0.68, 0.61, -1], [s * 0.68, 1.35, -1.87], 0.12)
   }
+  if (under) m.surface = tile.lit
   m.box(gold, 0, 1.35, -1.87, 1.55, 0.14, 0.15)
-  m.box(orange, 0, 0.99, 0, 1.85, 0.78, 2.48)
-  for (const s of [-1, 1]) m.box(ochre, 0, 0.93, 0.86 * s, 1.91, 0.73, 0.17)
+  m.box(body, 0, 0.99, 0, 1.85, 0.78, 2.48)
+  for (const s of [-1, 1]) m.box(ends, 0, 0.93, 0.86 * s, 1.91, 0.73, 0.17)
   m.box(gold, 0, 1.38, 0, 2, 0.19, 2.59)
   m.box('#98442b', 0, 1.48, 0, 1.67, 0.06, 2.27)
-  m.box('#e49345', 0.05, 1.81, 0.45, 1.48, 0.81, 1.12)
+  m.box(load, 0.05, 1.81, 0.45, 1.48, 0.81, 1.12)
   for (const s of [-1, 1]) m.box(cream, 0.05 + s * 0.49, 1.83, 0.45, 0.15, 0.84, 1.18)
+  m.surface = before
   leaves(m, -0.27, 1.42, -0.53, 0.86)
   leaves(m, 0.37, 1.39, -0.69, 0.59)
 }
@@ -387,7 +391,7 @@ function passage(m: Cut, r: Run, layer: Layer) {
   else if (layer === 'room') {
     // A single cap where the ridge bars meet at the crown of the vault.
     m.disc(edge, 0, 1.78, 0, 0.92, 0.92, 8)
-    m.disc(white, 0, 1.79, 0, 0.72, 0.72, 8)
+    hoops(m, () => m.disc(white, 0, 1.79, 0, 0.72, 0.72, 8))
   }
   for (let i = 0; i < 4; i++) {
     const sign = [-z, x, z, -x][i]!, across = i % 2 === 1
@@ -580,17 +584,29 @@ function flash(m: Cut, t: number, s: number) {
   m.surface = tile.enamel
 }
 
+/** What holds the glass. */
+function hoops(m: Cut, draw: () => void) {
+  const before = m.surface
+  m.surface = tile.hoop
+  draw()
+  m.surface = before
+}
+
 function ridge(m: Cut, a: Section, b: Section) {
   const band = (col: string, u: number, h: number, v: number, k: number) =>
     m.quad(col, a(u, h), b(u, h), b(v, k), a(v, k))
-  band(white, -0.22, 1.77, 0.22, 1.77)
-  band(edge, 0.22, 1.77, 0.34, 1.65)
+  hoops(m, () => {
+    band(white, -0.22, 1.77, 0.22, 1.77)
+    band(edge, 0.22, 1.77, 0.34, 1.65)
+  })
 }
 
 function rib(m: Cut, t: number) {
   const row = (d: number, y: number): V[] => profile.map((u) => [u, height(u) + y, t + d - 1.04 * (height(u) - spring)])
-  join(m, white, row(-0.36, 0.1), row(0.36, 0.1))
-  join(m, edge, row(0.36, 0.1), row(0.36, -0.29))
+  hoops(m, () => {
+    join(m, white, row(-0.36, 0.1), row(0.36, 0.1))
+    join(m, edge, row(0.36, 0.1), row(0.36, -0.29))
+  })
 }
 
 function gutter(m: Cut, s: number, a: number, b: number, shade: boolean) {
@@ -604,8 +620,10 @@ function gutter(m: Cut, s: number, a: number, b: number, shade: boolean) {
     strip(turf, 7.12, 0.24, 8.37, 0.01)
     m.surface = tile.enamel
   }
-  strip(edge, 6.28, 0.03, 6.28, spring + 0.06)
-  strip(white, 6.28, spring + 0.06, 5.87, spring + 0.06)
+  hoops(m, () => {
+    strip(edge, 6.28, 0.03, 6.28, spring + 0.06)
+    strip(white, 6.28, spring + 0.06, 5.87, spring + 0.06)
+  })
 }
 
 function barrel(m: Cut, layer: Layer, bay: Bay, sunny: boolean, pick: Quarter, wedge = 0) {
@@ -631,7 +649,7 @@ function barrel(m: Cut, layer: Layer, bay: Bay, sunny: boolean, pick: Quarter, w
   ridge(m, first, last)
   if (wedge) {
     const row = (d: number): V[] => bow.map((u) => [u, height(u) + 0.07, wedge * Math.min(Math.max(-a, b), Math.abs(u) + d)])
-    join(m, '#d0f5e9', row(0), row(0.34))
+    hoops(m, () => join(m, '#d0f5e9', row(0), row(0.34)))
   } else if (b - a >= 12) {
     const ribs = [[-6.77, 11.27], [-1.52], [-7.72, 5.5], [2.59]][pick]!
     for (const t of ribs) if (t > start + 1.75 && t < stop - 0.6) rib(m, t)
@@ -690,9 +708,11 @@ function elbow(m: Cut, layer: Layer, sx: number, sz: number, sunny: boolean) {
       const h = height(u) + rise, a = before(u, h), b = after(u, h)
       return [a[0] + (b[0] - a[0]) * t, h, a[2] + (b[2] - a[2]) * t]
     })
-    join(m, white, hoop(0.18, 0.1), hoop(0.43, 0.1))
     const face = sz > 0 ? 0.18 : 0.43
-    join(m, edge, hoop(face, 0.1), hoop(face, -0.23))
+    hoops(m, () => {
+      join(m, white, hoop(0.18, 0.1), hoop(0.43, 0.1))
+      join(m, edge, hoop(face, 0.1), hoop(face, -0.23))
+    })
     leaves(m, -sx * 5.25, 0.18, -sz * 5.25, 1.16)
     leaves(m, sx * 6.62, 0.04, sz * 6.62, 1.23)
   }
@@ -701,7 +721,7 @@ function elbow(m: Cut, layer: Layer, sx: number, sz: number, sunny: boolean) {
 export const inside: Staffway = {
   bare: half,
   floor: { deep, aside: 2.4 },
-  cart,
+  cart: (m) => cart(m, true),
   glass(m, r) {
     if (r.lit === 'still' && r.over === 'grass' && !r.far) passage(m, r, 'glass')
   },

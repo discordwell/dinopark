@@ -12,6 +12,7 @@ import { tickRun } from '../../core/running/step.ts'
 import { laneKeeper } from '../running/people.ts'
 import { fbEntities, penEntities } from './fbScene.ts'
 import { isBelow } from '../../core/frontback/ways.ts'
+import { growthOf } from '../../core/frontback/growth.ts'
 import { splitStill } from './still.ts'
 import { belowAt, belowViews, doorstep, fromAfar, litWays, seenThere, staffwayOf } from './staffway.ts'
 
@@ -120,6 +121,19 @@ describe('the keepers’ tunnels', () => {
     // And it is gone before he is, where the ground closes: never over the walk.
     expect(belowViews(p, 'k', { x: 5.2 * 24, z, facing: Math.PI / 2 }, { variant: 0, clip: 'walk', clipTime: 0 }, 1).map((e) => e.asset)).toEqual(['person.keeper'])
     expect(belowAt(park, 4.5 * 24, z)).toBeNull()
+  })
+
+  it('lie closed under a wood, and nothing grows or stands in their roof', () => {
+    const { park: p, at } = testPlace(), open = p.kind.findIndex((k, c) => k === KIND.free && isBelow(p, c) && staffwayOf(p)!.pieces.some((e) => e.asset === 'staff.tunnel' && Math.floor(e.at.x / 24) === xOf(c) && Math.floor(e.at.z / 24) === yOf(c) && runOf(e.variant!).sky.every((o) => o !== null)))
+    const wood = { ...p, terrain: p.terrain.map((t, c) => (c === open ? ('forest' as const) : t)) }, there = staffwayOf(wood)!.pieces.find((e) => e.asset === 'staff.tunnel' && Math.floor(e.at.x / 24) === xOf(open) && Math.floor(e.at.z / 24) === yOf(open))!, { joins, sky } = runOf(there.variant!)
+    expect(sky.filter((o, i) => joins & (1 << i) && o !== null)).toEqual([])
+    const free = { ...p, below: undefined } as unknown as FbPark, dug = (c: number) => isBelow(p, c)
+    expect(growthOf(free).filter((g) => dug(g.cell)).length).toBeGreaterThan(0)
+    expect(growthOf(p).filter((g) => dug(g.cell))).toEqual([])
+    const walk = at.y * W + 5, by = (key: RegExp) => fbEntities(p).filter((e) => key.test(e.key) && e.key.startsWith(`walk:${walk}:`))
+    expect(isBelow(p, walk)).toBe(true)
+    expect(by(/lamp|flower/)).toEqual([])
+    expect(fbEntities(free).some((e) => e.key.startsWith(`walk:${walk}:lamp`))).toBe(true)
   })
 
   it('are the same pieces seen from afar, only quieter', () => {

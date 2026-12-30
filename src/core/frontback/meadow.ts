@@ -47,11 +47,13 @@ export function pathMasks(park: FbPark): Map<number, number> {
 export const straight = (mask: number): 'x' | 'z' | null => (mask === (JOIN.east | JOIN.west) ? 'x' : mask === (JOIN.north | JOIN.south) ? 'z' : null)
 
 /** The lamp beside every straight square of the guests' walk, on one hand and then the other. */
-export function walkLampsOf(masks: ReadonlyMap<number, number>, park: Pick<FbPark, 'kind'>): readonly { readonly cell: number; readonly at: Vec2; readonly facing: number }[] {
-  const by = PLAN_LOOK.walkDressing.lampOffset
+export function walkLampsOf(masks: ReadonlyMap<number, number>, park: Pick<FbPark, 'kind' | 'below'>): readonly { readonly cell: number; readonly at: Vec2; readonly facing: number }[] {
+  const by = PLAN_LOOK.walkDressing.lampOffset, below = (c: number): boolean => (park.below?.[c] ?? -2) !== -2
   return [...masks].flatMap(([cell, mask]) => {
     const runs = straight(mask)
     if (runs === null || isLane(park.kind[cell]!)) return []
+    // Nor where a tunnel comes out from under it to either side: they stood in its glass roof.
+    if (below(cell) && (runs === 'x' ? below(cell - W) || below(cell + W) : below(cell - 1) || below(cell + 1))) return []
     const side = (xOf(cell) + yOf(cell)) % 2 === 0 ? 1 : -1, x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M
     return [runs === 'x' ? { cell, at: { x, z: z + side * by }, facing: side > 0 ? Math.PI : 0 } : { cell, at: { x: x + side * by, z }, facing: side > 0 ? -Math.PI / 2 : Math.PI / 2 }]
   })

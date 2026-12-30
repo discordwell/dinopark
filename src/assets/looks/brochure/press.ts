@@ -446,6 +446,7 @@ function printShop(night: boolean) {
             float s=dot(n,sun)-.538;
             base=ground(world.xz)*(s>0. ? mix(vec3(1.),vec3(1.21,1.16,1.03),min(1.,s/.4)) : mix(vec3(1.),vec3(.5,.62,.68),min(1.,-s/.84)));
           }
+          if(kind==${tile.hoop}) base*=mix(.42,1.,smoothstep(.62,.97,wash.b));
           if(kind==${tile.dimmed}) base=ground(world.xz)*vec3(.64,.74,.78);
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
@@ -929,7 +930,12 @@ function printShop(night: boolean) {
     glass.defaultAttributeValues = stock.defaultAttributeValues
     glass.transparent = true
     glass.depthWrite = false
-    glass.fragmentShader = stock.fragmentShader.replace(/\}\s*$/, `  gl_FragColor.a=${Object.entries(THROUGH).map(([kind, much]) => `kind==${kind} ? ${much} : `).join('')}1.;\n}`)
+    glass.fragmentShader = stock.fragmentShader.replace(/\}\s*$/, `  gl_FragColor.a=${Object.entries(THROUGH).map(([kind, much]) => `kind==${kind} ? ${much} : `).join('')}1.;
+  // Of an evening the sky is off the glass, and what one sees through it is the lamplight below.
+  float day=smoothstep(.62,.97,wash.b);
+  gl_FragColor.rgb=mix(vec3(1.,.74,.36),gl_FragColor.rgb,max(day,kind==${tile.glint} ? .25 : 0.));
+  gl_FragColor.a*=mix(.3,1.,day);
+}`)
   }
   // A single impression per pixel, even under overlapping canopies.
   const shadow = night

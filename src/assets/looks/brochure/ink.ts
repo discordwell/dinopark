@@ -114,13 +114,14 @@ export const tile = {
   dimmed: 97, // the lawn in the shadow of that (day only)
   pane: 98, // glass one sees through, its ink a tint over what is behind it (`Press.glass`, day only)
   glint: 99, // and where the light lies on it
+  hoop: 100, // what holds the glass: its own ink by day, and of an evening dark against the light under it (day only)
   farland: 88, // the lie of the land past the fog, dark against the lit air (src/game/scene/land.ts)
   skyline: 86, // a house of a heart past the fog: its outline against the lit air (built.far)
 }
 /** Over a surface's own number: what holds up something seen past the fog (tile.wicket). Lit as its kind is near by; in the fog it goes to dark iron as what it holds does, and no tank hangs in the air over legs the fog took. */
 export const HOLDS = 0.12
 /** How much of a pane's own ink there is over what is seen through it. */
-export const THROUGH: Readonly<Record<number, number>> = { [tile.pane]: 0.14, [tile.glint]: 0.72 }
+export const THROUGH: Readonly<Record<number, number>> = { [tile.pane]: 0.3, [tile.glint]: 0.72 }
 
 export interface Press {
   night: boolean

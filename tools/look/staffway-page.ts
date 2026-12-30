@@ -1,5 +1,5 @@
 // The keepers' tunnels on the built page (src/game/builder/staffway.ts), the same views in each look: node tools/look/staffway-page.ts OUT LOOKS [names, by commas] [--zoo='seed=3&played=careful&days=14'] [--isle='seed=1&days=16'] [--cost] [--card]
-//   LOOKS, by commas: road (as the page is without the word), inside. DIST=folder: a built page; without it dist/.
+//   LOOKS, by commas: road (a zoo whose builder lays staff roads alone), inside (one who digs tunnels where that is the usual choice). DIST=folder: a built page; without it dist/.
 //   zoo, zone, back (behind the pen farthest from its yard), door, mouth, hand (a pen in the hand), window (a pen's window open), evening, two (three pens in a row, a walk all the way round two: staffway-park.ts), isle (a zone of the island)
 //   --cost   what a frame of each view costs: calls, triangles, and milliseconds until the graphics card has done with it, the least and the median of 60. --card: on this machine's own card, else in software
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
@@ -79,7 +79,7 @@ const costOf = (page: Page, isleToo: boolean): Promise<string> => page.evaluate(
 }, isleToo)
 
 for (const look of looks.split(',')) {
-  const word = look === 'road' ? '' : `&tunnel=${look}`
+  const word = look === 'road' ? '' : '&keepers=tunnel'
   const shot = async (page: Page, name: string, onIsle = false): Promise<void> => {
     await page.screenshot({ path: join(out, `${name}-${look}.png`), timeout: 600_000 })
     console.log(`${name} ${look}${cost ? `: ${await costOf(page, onIsle)}` : ''}`)
@@ -102,7 +102,7 @@ for (const look of looks.split(',')) {
     const bare = await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
     let park = await parkNow()
     measured(park)
-    const steps = keeperSteps(park), fed = park.pens.filter((p) => penEnds(p).back >= 0 && isLane(park.kind[penEnds(p).back]!) && steps[penEnds(p).back]! >= 0), far = (of: readonly FbPen[]): FbPen => of.reduce((a, b) => (steps[penEnds(b).back]! > steps[penEnds(a).back]! ? b : a))
+    const steps = keeperSteps(park), fed = park.pens.filter((p) => penEnds(p).back >= 0 && (look === 'road' ? isLane(park.kind[penEnds(p).back]!) && steps[penEnds(p).back]! >= 0 : p.tunnel === true)), far = (of: readonly FbPen[]): FbPen => of.reduce((a, b) => (steps[penEnds(b).back]! > steps[penEnds(a).back]! ? b : a))
     // One whose back the day sees best, if there is one: to the south or the east.
     const seen = fed.filter((p) => p.turn === 'north' || p.turn === 'west'), pen = far(seen.length ? seen : fed), back = mid(penEnds(pen).back), yard = park.buildings.find((b) => b.kind === 'yard') ?? park.buildings.find((b) => b.kind === 'lab')!
     if (wants('zoo')) { await view({ x: middle.x, z: middle.z }, 7); await shot(page, 'zoo') }
@@ -146,7 +146,7 @@ for (const look of looks.split(',')) {
       await shot(page, 'evening')
     }
     if (wants('two')) {
-      const two = rowOfPens(), its = await opened(`day=run&headless=1&escape=none&seed=7&played=careful&days=4${look === 'road' ? '' : `${word}.${two.plain}`}`)
+      const two = rowOfPens(), its = await opened(`day=run&headless=1&escape=none&seed=7&played=careful&days=4${word}`)
       await its.waitForFunction(() => (window as Win).__run !== undefined)
       await its.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
       await its.evaluate(({ text, f }) => {

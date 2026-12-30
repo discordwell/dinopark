@@ -21,6 +21,7 @@ import { yardOf } from '../../core/running/carers.ts'
 import type { Run } from '../../core/running/state.ts'
 import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
+import { gateCell } from '../builder/backGate.ts'
 import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const
@@ -91,7 +92,7 @@ export function placeBy(site: FbPark, pen: FbPen): Place {
   if (had) return had
   // Served from below, it is before the door inside the fence.
   if (fromBelow(pen)) { const at: Place = { ...doorstep(pen), facing: TO_VIEW }; kept.set(pen.id, at); return at }
-  const ends = penEnds(pen), c = cellMid(ends.back >= 0 ? ends.back : ends.front), half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
+  const ends = penEnds(pen), c = cellMid(ends.back >= 0 ? gateCell(site, pen) : ends.front), half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
   // The pen's edge is straight ahead: north, east, south or west.
   const dx = mid.x - c.x, dz = mid.z - c.z, to = Math.abs(dx) - half > Math.abs(dz) - half ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) }
   const at = (p: (typeof TRIED)[number]): At => ({ x: c.x + to.x * p.toward + to.z * p.along, z: c.z + to.z * p.toward + to.x * p.along })
