@@ -31,7 +31,7 @@ import { DIG, LAY, TUNNELS } from '../../core/data/frontBack.ts'
 import { createGoldRows, fillsGold, type GoldRow, type GoldRows } from '../../core/view/goldRows.ts'
 import { darkWalk, gardenList, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
-import { isLays, layPlan, liftPlan, type LayPlan, type Lays } from '../../core/view/layWay.ts'
+import { isLays, layPlan, liftPlan, tunnelFor, type LayPlan, type Lays } from '../../core/view/layWay.ts'
 import { hasKeepers } from '../../core/frontback/rules.ts'
 import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, FEEDER_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, STATUE_STANDS, TAKE_UP, TILE_NAME, LAYS_NAME, TUNNEL_HINT } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
@@ -114,6 +114,8 @@ export interface GardenHand {
   hold(kind: Held | null, once?: boolean): void
   /** What hides the works from this pen's guests, into the hand, its squares in gold till they are filled; where they are, none where nothing would. */
   hides(kind: SceneryKind, pen: number): readonly Point[]
+  /** A tunnel to this pen of this ground, into the hand: wherever he points a click lays that one, and the hand is empty then; the places it goes by. */
+  digsTo(pen: number): readonly Point[]
   /** Such a thing is in hand. */
   forOne(): boolean
   /** What is in hand belongs to this ground and does not go over into the next zone: out of a crate of its own (but for `free`, the box that is the whole island's), or come with its animal. */
@@ -169,6 +171,8 @@ const POINTED = 70
 const LEAST_M = 0.0005
 /** Half the metres the view is high, at the most, where he is led to the gold: a spot is some 34 pixels then. */
 export const HEDGE_VIEW = 70
+/** The same where he is led to what would feed an animal: the longest way there is seen whole. */
+export const WAY_VIEW = 260
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -490,13 +494,15 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const INK = { path: '#f7dfac', tunnel: '#19d3f5' } as const
   const squareAt = (p: Point): { i: number; j: number } => ({ i: Math.floor(p.x / (SPOT.metres * SPOT.aCell)), j: Math.floor(p.z / (SPOT.metres * SPOT.aCell)) })
   let laid: { key: string; of: FbPark; plan: LayPlan | null } | null = null
+  /** The hungry one the tunnel in the hand is for. */
+  let dugFor: { readonly on: string; readonly pen: number } | null = null
   /** What the pull so far would lay, or a click where he points; worked out again only as the ground or the squares change. */
   const laying = (what: Lays, point: Point): LayPlan | null => {
-    const park = host.park(), cells = (run ?? [squareAt(point)]).map((c) => cellOf(c.i, c.j)), key = `${what}:${cells.join()}`
-    if (laid?.of !== park || laid.key !== key) laid = { key, of: park, plan: layPlan(park, what, cells) }
+    const park = host.park(), cells = dugFor ? [] : (run ?? [squareAt(point)]).map((c) => cellOf(c.i, c.j)), key = `${what}:${dugFor ? `${host.ground()}/${dugFor.pen}` : cells.join()}`
+    if (laid?.of !== park || laid.key !== key) laid = { key, of: park, plan: !dugFor ? layPlan(park, what, cells) : dugFor.on === host.ground() ? tunnelFor(park, dugFor.pen) : null }
     return laid.plan
   }
-  const layNow = (p: LayPlan | null): void => { if (p?.out.ok && host.act(p.action)) host.play('ui.place'); else host.play('ui.refuse') }
+  const layNow = (p: LayPlan | null): boolean => { const done = p?.out.ok === true && host.act(p.action); host.play(done ? 'ui.place' : 'ui.refuse'); return done }
 
   /** The pieces a taking-up hand would lift: the one under the pointer, and all a drag has crossed. */
   let lifting = new Set<number>()
@@ -652,12 +658,13 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         const every = out ? undefined : EVERY[held]
         under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span>${host.far ? `<span class="${host.far() ? '' : 'no'}"><kbd>${esc(PIECE_BUTTON.wheel)}</kbd> ${esc(PIECE_BUTTON.nearer)}</span>` : ''}</div>`
       }
-      if (isLays(held)) under = `<div class="gd-hint"><span>${esc(held === 'tunnel' ? TUNNEL_HINT : DRAW_HINT)}</span></div>`
+      if (isLays(held) && !dugFor) under = `<div class="gd-hint"><span>${esc(held === 'tunnel' ? TUNNEL_HINT : DRAW_HINT)}</span></div>`
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
     forOne: () => forOne && held !== null,
     bound(free) {
+      if (dugFor) return true
       if (moving) return isBound(moving)
       const park = host.park(), out = held === null ? undefined : boxed(park)
       return out !== undefined ? out.id !== free : held === 'statue' && came(park) !== undefined
@@ -665,7 +672,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     keeps() { if (held === 'statue' && !moving && whose === null && kept === null) { const pen = shown(host.park()); kept = pen === null ? null : { on: host.ground(), pen } } },
     piece: () => (isLays(held) ? null : held),
     ink: () => (held && held !== 'take' && !isLays(held) ? inkOf(held) : 0),
-    draws: () => held === 'take' || isLays(held) || (held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
+    draws: () => held === 'take' || (isLays(held) ? dugFor === null : held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
     pressed(action, data) {
       if (action === 'shelf') this.hold(held === data.id ? null : (data.id as Held))
       else if (held && held !== 'take' && !isLays(held)) {
@@ -689,7 +696,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       forOne = once
       gives = kind !== null && kind !== held
       stands = false
-      askedFor = null
+      askedFor = dugFor = null
       held = kind
       kept = null
       moving = null
@@ -708,6 +715,11 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       askedFor = { on: host.ground(), pen }
       return goldNow(host.park(), pointed)?.put.map((p) => middleOfSpot(p.spot)) ?? []
     },
+    digsTo(pen) {
+      this.hold('tunnel')
+      dugFor = { on: host.ground(), pen }
+      return (tunnelFor(host.park(), pen)?.cells ?? []).map(middleOfCell)
+    },
     unbox(id) { const p = host.park().crated?.find((q) => q.id === id); if (p) { this.hold(p.kind); box = id; sort = null } },
     left() { for (const k of ready(host.park())) known?.add(k) },
     turn() {
@@ -722,7 +734,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const had = held !== null || looked !== null
       pulled = null
       stands = false
-      held = null
+      held = dugFor = null
       moving = null
       line = null
       looked = null
@@ -735,7 +747,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       ring.frame()
       if (held === null) return null
       if (held === 'take') return point ? takes(point) : null
-      if (isLays(held)) return point ? laysNow(laying(held, point), INK[held]) : null
+      if (isLays(held)) return point || dugFor ? laysNow(laying(held, point ?? pointed), INK[held]) : null
       if (stands) return point ? { ghost: [], marks: [], after: host.park(), crossed: [], lines: [{ icon: null, text: STATUE_STANDS, bad: false }], foot: null, works: [] } : null
       const now = point ? planned(point)?.now : undefined
       if (now) return now
@@ -751,7 +763,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         else { const c = squareAt(point); layNow(liftPlan(host.park(), [cellOf(c.i, c.j)])) }
         return true
       }
-      if (isLays(held)) { layNow(laying(held, point)); return true }
+      if (isLays(held)) { if (layNow(laying(held, point)) && dugFor) held = dugFor = null; return true }
       if (held) { place(point); return true }
       const p = pieceUnder(host.park(), point.x, point.z)
       looked = p && looked !== p.id ? p.id : null
@@ -794,7 +806,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       for (const at of [line ? null : pressed, point]) { const s = at ? spotUnder(at.x, at.z) : -1; if (s >= 0) line = drawTo(line ?? [], { i: sxOf(s), j: syOf(s) }) }
       if (done) { place(point); line = null }
     },
-    open(id) { held = moving = null; looked = id; if (id === invited) invited = null },
+    open(id) { held = moving = dugFor = null; looked = id; if (id === invited) invited = null },
     invite(id) { invited = id },
     card() {
       drawPlates()

@@ -1,8 +1,10 @@
 /** day-7, 2026-12-27 (D361): "A click for the golden statue seemed to do nothing, and a second one bought another." From high up a statue is a few pixels, and the hand went on holding it. */
 import { afterEach, expect, it, vi } from 'vitest'
 import { act } from '../../core/frontback/actions.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { reading } from '../../core/frontback/hand.ts'
+import { TURNS, type FbPark } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
+import { tunnelFeeds } from '../../core/frontback/serves.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { NOT_HERE, STATUE_STANDS } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
@@ -171,7 +173,7 @@ it('one press sets one statue: the hand waits to hear whose the next is, and hol
   expect(hand.forOne()).toBe(true)
   const at = free()
   // It comes with its front to the player, and nothing is said but what it costs, and what of the walk's own goes for it.
-  expect(hand.frame(at)!.lines.filter((l) => !/way for it/.test(l.text)).map((l) => l.text)).toEqual(['$300K'])
+  expect(hand.frame(at)!.lines.filter((l) => !/way for it/.test(l.text)).map((l) => l.text)).toEqual(['Telescope $300K'])
   hand.click(at)
   expect(['south', 'east']).toContain(park.decor!.at(-1)!.turn)
   expect([of('telescope'), hand.holding(), hand.forOne()]).toEqual([1, 'telescope', false])
@@ -214,10 +216,36 @@ it('over the ground next door it holds what it held: the same animal’s statue,
   expect(hand.bound(0)).toBe(false)
   goes('there')
   const at = free()
-  expect(hand.frame(at)!.lines[0]!.text).toMatch(/^\$50K/)
+  expect(hand.frame(at)!.lines[0]!.text).toMatch(/^Lamp \$50K/)
   hand.click(at)
   // One click for the page to do in both zones, and not one act here with a number of over there.
   expect(went).toEqual([['here', lamp.id, expect.objectContaining({ kind: 'lamp' })]])
   expect((parks.there!.decor ?? []).length).toBe(many)
   expect(hand.holding()).toBe(null)
+}, 60_000)
+
+// jobs-4, 2026-12-30 (a 24 to 31): the press on a hungry animal's line gave the plain tile, and $3.3M went into a tunnel that touched no pen.
+it('a tunnel taken into the hand for one animal is that one’s wherever he clicks, says what it is, and leaves the hand as it lies', () => {
+  const { run } = playRunning(2, 'careful', { days: 7 }), rich: FbPark = { ...run.park, cashM: 90 }, id = rich.nextId, isFed = (p: FbPark): boolean => reading(p).pens.find((x) => x.pen.id === id)!.kept
+  let park: FbPark | undefined
+  for (let i = 0; i < 2400 && !park; i++) { const t = act(rich, { type: 'pen', species: 'stegosaurus', corner: i >> 2, turn: TURNS[i % 4]!, fence: 'wire', way: 'back' }); if (t.ok && !isFed(t.park) && tunnelFeeds(t.park, id)) ({ park } = t) }
+  let on = 'here', now = park!
+  const hand = createGardenHand(fakePage(), {
+    park: () => now, run: () => run, act(a) { const out = act(now, a); if (out.ok) now = out.park; return out.ok }, play() {}, screenOf: (x, z) => ({ x, y: z }), pageOf: (x, z) => ({ x, y: z }),
+    moments: () => [], ground: () => on, look() {}, aside() {}, covered: () => false,
+  })
+  expect(hand.digsTo(id).length).toBeGreaterThan(0)
+  // Before the mouse is over the ground, and wherever it is then; a pull moves the view.
+  for (const at of [null, { x: 5, z: 5 }, { x: 600, z: 400 }]) expect(hand.frame(at)!.lines.map((l) => l.text)).toEqual([expect.stringMatching(/^Tunnel \$\d/), expect.stringMatching(/^Feeds /)])
+  expect([hand.draws(), hand.bound(0), hand.holding()]).toEqual([false, true, 'tunnel'])
+  // Over another zone's ground nothing is laid.
+  on = 'there'
+  hand.click({ x: 5, z: 5 })
+  expect(now).toBe(park)
+  on = 'here'
+  hand.click({ x: 5, z: 5 })
+  expect([isFed(now), hand.holding()]).toEqual([true, null])
+  // The tile itself is as it was.
+  hand.hold('tunnel')
+  expect([hand.draws(), hand.bound(0)]).toEqual([true, false])
 }, 60_000)

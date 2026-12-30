@@ -65,6 +65,7 @@ import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays, wellSays } from './carerWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
+import { yardToFeed } from './yardSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
@@ -73,7 +74,7 @@ import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { fenceLater, isAbout, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
-import { FITS_TURNED, animalName } from './fbWords.ts'
+import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
 import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
@@ -373,7 +374,9 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
-export interface Fed { readonly is: boolean; readonly text: string; /** Another keeper yard is what would feed it, or a tunnel to it. */ readonly yard?: true; readonly tunnel?: true }
+export interface Fed { readonly is: boolean; readonly text: string; readonly cure?: Cure }
+/** What its line says would feed it, which is what a press on the line puts in the hand (jobs-4, 2026-12-30: "build a keeper yard" had put a tunnel there). */
+export type Cure = 'tunnel' | 'yard'
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
 export type HeldBack = Says & { readonly hides?: Screen; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
 export interface PenSaysView {
@@ -392,9 +395,13 @@ export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReadin
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
   if (!hasKeepers(park)) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests, came) }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
-  const dug = r.seen && tunnelFeeds(park, r.pen.id) ? { tunnel: true as const } : {}
-  if (!r.seen || r.keeperSteps < 0) return { is: false, text: r.seen ? PEN_SAYS.noLane : PEN_SAYS.noPath, ...dug }
-  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), yard: true, ...dug }
+  if (!r.seen) return { is: false, text: PEN_SAYS.noPath }
+  // Before a yard: where one feeds it, it is always the cheaper.
+  if (tunnelFeeds(park, r.pen.id)) return { is: false, text: PEN_SAYS.dig, cure: 'tunnel' }
+  if (r.keeperSteps < 0) return { is: false, text: PEN_SAYS.noLane }
+  // Shut in by other pens it may have no ground near it for a yard. On the island the hand says that, and what would make room.
+  if (!house && !yardToFeed(park, r.pen.id)) return { is: false, text: PEN_SAYS.shutIn }
+  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), cure: 'yard' }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
@@ -730,6 +737,12 @@ export interface HandLine {
   readonly own?: true
 }
 
+/** What is in the hand, by the name on its tile; one of his that is moved by its own. */
+const heldName = (park: FbPark, held: Exclude<Held, { readonly kind: 'stake' }>): string => {
+  if (held.kind === 'part') return held.part.type === 'pen' ? animalName(held.part.species) : PART_NAME[held.part.kind as keyof typeof PART_NAME]
+  return penById(park, held.id)?.name ?? PART_NAME[park.buildings.find((b) => b.id === held.id)?.kind as keyof typeof PART_NAME]
+}
+
 let lastCould: { readonly of: FbPark; readonly key: string; readonly pr: Preview } | null = null
 /** What a click would do with money for it, worked out again only when the hand has gone elsewhere. */
 function couldBe(rich: FbPark, held: Held, corner: number, turn: Turn): Preview {
@@ -765,8 +778,8 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
 )]
   }
   if (held.kind === 'stake') return []
-  const gain = Math.round(drawsOf(pr.after) - drawsOf(park))
-  const out: HandLine[] = [line('money', gain ? `${HAND_SAYS.costs(pr.priceM)}, ${HAND_SAYS.brings(gain * A_GUEST_M)}` : HAND_SAYS.costs(pr.priceM), gain < 0)]
+  const gain = Math.round(drawsOf(pr.after) - drawsOf(park)), costs = HAND_SAYS.costs(heldName(park, held), pr.priceM)
+  const out: HandLine[] = [line('money', gain ? `${costs}, ${HAND_SAYS.brings(gain * A_GUEST_M)}` : costs, gain < 0)]
   const id = held.kind === 'moving' ? held.id : park.nextId
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const each = (ids: readonly number[]): string[] => ids.map((x) => nameOf(pr.after, x)), names = (ids: readonly number[]): string => namesOf(each(ids))

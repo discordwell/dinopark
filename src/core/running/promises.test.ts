@@ -2,6 +2,7 @@
  * What the running zoo promises, prices and names is so (R259, R283, R284). Each of these was told falsely to two fresh players on
  * 2026-12-22 (play-run-2, play-run-3), or, in the last, never came.
  */
+import { animalName } from '../view/fbWords.ts'
 import { describe, expect, it } from 'vitest'
 import { UNREST } from '../data/breaks.ts'
 import { RUN_CLOCK } from '../data/running.ts'
@@ -72,7 +73,7 @@ describe('an animal at half its price', () => {
   // play-run-2, step 451: "The card on the ground said $18.6M in all, I had $15.2M, yet the ground was lit. I clicked and paid $10.6M."
   it('says in the hand what the click then takes', () => {
     const { run, place, billM } = onSale(1)
-    expect(inHand(run, place)[0]).toContain(`Costs $${billM.toFixed(1)}M`)
+    expect(inHand(run, place)[0]).toContain(`${animalName(place.species)} $${billM.toFixed(1)}M`)
     const had = cashOf(run)
     expect(enter(run, { tick: run.tick, kind: 'act', action: place })).toBe(true)
     expect(had - cashOf(run)).toBeCloseTo(billM, 6)
