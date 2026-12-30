@@ -1776,7 +1776,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const goldOn = golden && gold?.fed ? gold.corner : fedFrom?.corner, goldAt = inHand && goldOn !== undefined && goldOn !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(goldOn) + i! * inHand.side) * M, (yOf(goldOn) + j! * inHand.side) * M)) : []
       const seen = goldAt.flatMap((p) => p ?? [])
       const goldBox = seen.length === 4 ? { x0: Math.min(...seen.map((p) => p.x)), y0: Math.min(...seen.map((p) => p.y)), x1: Math.max(...seen.map((p) => p.x)), y1: Math.max(...seen.map((p) => p.y)) } : null
-      over_.hand(inHand ? handSays(run, park, inHand, turnsItself(), golden, yardNow(park, inHand)) : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)
+      over_.hand(inHand ? handSays(run, park, inHand, turnsItself(), yardNow(park, inHand)) : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)
     }
     rides.card(free, seconds)
     // One card at a time.

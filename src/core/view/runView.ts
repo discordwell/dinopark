@@ -760,10 +760,9 @@ function couldBe(rich: FbPark, held: Held, corner: number, turn: Turn): Preview 
 
 /**
  * The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the
- * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it. `golden`: the gold square is
- * on the plan, and can be spoken of (R407). `yard`: where another keepers' yard would feed it just here (yardSpot.ts), marked in blue.
+ * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it. `yard`: where another keepers' yard would feed it just here (yardSpot.ts), marked in blue.
  */
-export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false, golden = true, yard: { readonly priceM: number } | null = null): HandLine[] {
+export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false, yard: { readonly priceM: number } | null = null): HandLine[] {
   const { preview: pr, held } = hand
   const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
   if (!pr.ok) {
@@ -773,7 +772,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, r.cashM), true)
       if (!could.ok || held.kind === 'stake') return [dear]
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
-      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, golden, yard).slice(1)]
+      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, yard).slice(1)]
     }
     const why = handNo(r.code, anyWay)
     if (!why) return [line(null, noSays(park, heldAction(held, hand.corner, hand.turn), r, purseOf(run)), true)]
@@ -781,7 +780,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
     const kin = held.kind === 'part' && held.part.type === 'pen' ? penById(park, park.owner[middleCell(hand)] ?? -1) : undefined, own = kin && held.kind === 'part' && held.part.type === 'pen' && kin.species === held.part.species ? ONE_A_PEN : null
     // On land that is for sale what it would lack there is said before the land is paid for (day-7, D314).
-    return [line(null, own ?? why, true), ...(yard && r.code === 'parcel-closed' ? [line('bowl', HAND_SAYS.yardThere(yard.priceM), true)] : []), ...(off || held.kind === 'stake' ? [] : [line(null, !near && !anyWay && nearFit(park, held, middleCell(hand), TURNS) ? FITS_TURNED() : nearSays(park, held, near, golden))]
+    return [line(null, own ?? why, true), ...(yard && r.code === 'parcel-closed' ? [line('bowl', HAND_SAYS.yardThere(yard.priceM), true)] : []), ...(off || held.kind === 'stake' ? [] : [line(null, !near && !anyWay && nearFit(park, held, middleCell(hand), TURNS) ? FITS_TURNED() : nearSays(near))]
 )]
   }
   if (held.kind === 'stake') return []

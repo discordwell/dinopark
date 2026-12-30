@@ -251,7 +251,8 @@ export const OWN_WAY = {
 } as const
 /** The nearest ground that takes what is in hand (view/nearFit.ts). */
 export const NEAR_FIT = {
-  at: (off: number, ink: 'white' | 'gold'): string => `Fits on the ${ink} squares, ${count(off, 'square')} away.`,
+  /** No colour in it: "on the gold squares", and those under the pen were white (player a of 2026-12-30). */
+  at: (off: number): string => `Fits ${count(off, 'square')} away.`,
   none: NO_WHY.nowhere,
 } as const
 export const TOO_DEAR = (needM: number, haveM: number): string => {
