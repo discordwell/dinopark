@@ -40,7 +40,6 @@ await driveBuild(3000, async (page, url) => {
   // --large: the largest words in a small window.
   const large = args.includes('--large')
   await page.setViewportSize(large ? { width: 1100, height: 700 } : { width: 1280, height: 800 })
-  if (large) await page.addInitScript((words) => { localStorage.setItem('dinopark.settings', JSON.stringify({ words })) }, WORD_SIZES.at(-1)!)
   page.on('pageerror', (e) => says(false, `the page threw: ${e.message}`))
   const step = (s: number): Promise<void> => page.evaluate((n) => { const g = (window as Hooked).__areas!; for (let left = n; left > 0.001;) { const d = Math.min(left, left > 0.4 ? 0.2 : 0.1); g.step(d); left -= d } }, s)
   const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim().replace(/\s*\n\s*/g, ' / ')).join(' || ').slice(0, 400), q)
@@ -61,7 +60,16 @@ await driveBuild(3000, async (page, url) => {
     await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}' })
     await step(3)
     await page.keyboard.press('Space')
-    await page.evaluate(() => { (window as Hooked).__areas!.isle() })
+    // By the page of the settings, as a player does it: a headless page reads none that are kept.
+    if (large) {
+      await press('.b-bar [data-b="book:menu"]')
+      await press('.b-win [data-b="set:settings"]')
+      await page.waitForSelector('.set', { timeout: 20_000 })
+      await page.evaluate((v) => document.querySelector<HTMLElement>(`.set [data-p="words"][data-v="${v}"]`)!.click(), WORD_SIZES.at(-1)!)
+      for (let n = 0; n < 3; n++) { await page.keyboard.press('Escape'); await step(0.1) }
+      const is = await page.evaluate(() => getComputedStyle(document.querySelector('.overlay')!).getPropertyValue('--words').trim())
+      if (is !== String(WORD_SIZES.at(-1))) says(false, `the words are ${is || 'as ever'}, not ${WORD_SIZES.at(-1)} times as large`)
+    }
   }
 
   const shown = (sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden'), sel)
