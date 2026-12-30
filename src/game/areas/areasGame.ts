@@ -66,8 +66,9 @@ import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
 import { gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, HAND_SAYS, IS_OUT, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
-import { HEDGE_FIRST, HEDGE_NEED } from '../../core/view/gardenWords.ts'
+import { BACK_HOME, HAND_SAYS, IS_OUT, RUN_FIRST, SOLD, TOWER_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
+import { ticketAt, type Ticket } from '../builder/ticketAt.ts'
+import { HEDGE_FIRST, HEDGE_NEED, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { cellOfSpot, middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { squareOf } from '../../core/frontback/since.ts'
@@ -187,7 +188,7 @@ import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
 import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PRINT_SAYS, givesOf } from '../../core/view/partyWords.ts'
 import { ASHORE, atTheRail, partyLacks, partyNames, partyOffer, printOf, partyRow, shipGone, stoneOffer, tailOf, viewingSides } from './partyView.ts'
-import { faceOf, footOf, footSmall, hasHouseFor, mountAreasUi, ridersOf, sameTool, tabOfShelf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
+import { faceOf, footOf, footSmall, hasHouseFor, mountAreasUi, nameOfHeld, ridersOf, sameTool, tabOfShelf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
 import { ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS } from './areasWords.ts'
 import { LOST_SAYS, spotAt } from './lostUi.ts'
@@ -2310,7 +2311,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null, ground: null }
 
-  const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
+  const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${esc(tool ? nameOfHeld(tool, r.isle) : '')} ${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
   const worth = (t: Extract<Tried, { ok: true }>): string[] => {
     const out: string[] = []
     const w = Math.round(t.wanted)
@@ -2343,10 +2344,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const order = [...cells].reverse(), join = parent[order[0]!]!
     return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...mid(c), y }))
   }
-  /** What a click lays, for the lines over the ground: the walk, with that round the pen, and the lane or the tunnel. */
-  const laidRoutes = (laid: Laid, site: Area['site']): Parameters<typeof waysPreview>[0] => {
+  /** What a click lays, for the lines over the ground: the walk, with that round the pen, and the lane or the tunnel, each with its price, clear of the tickets that are there. */
+  const laidRoutes = (laid: Laid, site: Area['site'], there: readonly Ticket[] = []): Parameters<typeof waysPreview>[0] => {
+    const on = [...there]
+    const priced = (cells: { x: number; y: number; z: number }[], text: string): { cells: typeof cells; price: string; ticket: (typeof cells)[number] } => { const ticket = ticketAt(cells, text, on, (p) => toPage(p.x, p.z, p.y, handOn)); on.push({ at: ticket, text }); return { cells, price: text, ticket } }
     const to = routeOf(laid.path, site.pathParent, 0.2), ring = (laid.round ?? []).map((c) => ({ ...mid(c), y: 0.2 })), path = to || ring.length ? [...(to ?? []), ...ring] : null, lane = routeOf(laid.lane, site.laneParent, 0.2), dug = laid.tunnel?.length ? routeOf(laid.tunnel, site.below!, 0.2) : null
-    return { ...(path ? { path: { cells: path, price: money(laid.pathM + (laid.roundM ?? 0)) } } : {}), ...(lane ? { lane: { cells: lane, price: money(laid.laneM) } } : dug ? { lane: { cells: dug, price: money(laid.tunnelM!), below: true } } : {}) }
+    return { ...(path ? { path: priced(path, `${LAYS_NAME.path} ${money(laid.pathM + (laid.roundM ?? 0))}`) } : {}), ...(lane ? { lane: priced(lane, `${WAY_NAMES.back} ${money(laid.laneM)}`) } : dug ? { lane: { ...priced(dug, `${WAY_NAMES.tunnel} ${money(laid.tunnelM!)}`), below: true } } : {}) }
   }
 
   /** Round the pointer, for a piece small beside its words. */
@@ -2531,7 +2534,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if ('pen' in p.part && fresh) {
         const row = read.pens.find((q) => q.pen === fresh.pen.id)!
         const spot = mid(penEnds(fresh.pen).front)
-        const routes = laidRoutes(t.laid, after!.site)
+        const routes = laidRoutes(t.laid, after!.site, [{ at: { ...spot, y: 2.8 }, text: `+${Math.round(t.wanted)}`, stars: true }])
         // A gold line to its mate, a red one to the hunter that sees it.
         const parent = read.brood?.parents.find((q) => q.pen === fresh.pen.id)
         const to = (id: number | null | undefined): { x: number; y: number; z: number }[] => { const o = after!.site.pens.find((q) => q.id === id), c = o ? cellOf(xOf(o.corner) + (sideOf(o) >> 1), yOf(o.corner) + (sideOf(o) >> 1)) : -1; return c < 0 ? [] : [{ ...mid(c), y: 4 }] }

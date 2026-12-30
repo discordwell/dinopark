@@ -353,6 +353,9 @@ export function faceOf(t: Tool, isle: Isle): Face | null {
   const house = areaOf(isle, t.from)?.site.buildings.find((b) => b.id === t.id)
   return house ? FACE[house.kind === 'station' ? 'station' : 'yard'] : null
 }
+/** Before its price in the hand: one of his own by its name, everything else by its tile's. */
+export const nameOfHeld = (t: Tool, isle: Isle): string =>
+  t.kind === 'pen' ? names(t.species) : t.kind === 'crate' ? isle.crates.find((c) => c.key === t.key)?.name ?? '' : t.kind === 'range' ? 'Field' : (t.kind === 'move' && areaOf(isle, t.from)?.site.pens.find((p) => p.id === t.id)?.name) || (faceOf(t, isle)?.[1] ?? '')
 /** So many zones have their names on them from far; of more, only the one under the pointer. */
 const NAMED_FROM_FAR = 7
 /** Pixels from the window's top that a sign of two lines needs over its foot. */

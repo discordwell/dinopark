@@ -82,7 +82,7 @@ describe('Tunnel in the hand', () => {
   it('a click on a pen that has a staff path lays one to it, with its price before', () => {
     const h = handOn(pen(meadow(), 8, 10, 'back')), p = h.park().pens.at(-1)!, on = p.corner + W + 1
     h.hand.hold('tunnel')
-    expect(h.says(on)).toMatch(/^\$/)
+    expect(h.says(on)).toMatch(/^Tunnel \$/)
     h.hand.click(h.at(on))
     expect(h.park().pens.at(-1)!.tunnel).toBe(true)
     // It has one now: there is nothing more to lay.

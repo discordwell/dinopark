@@ -109,6 +109,8 @@ function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
   )
 }
 
+/** Pixels a ticket is wide. */
+export const ticketWide = (copy: string, stars = false): number => 11 * copy.length + (stars ? 74 : 0) + 16
 function ticket(m: Cut, copy: string, trim: string, stars?: Stars, side = 0) {
   const text = copy.toUpperCase().replace(/[^ A-Z0-9'$.+?/-]/gu, '?')
   const w = 11 * text.length,

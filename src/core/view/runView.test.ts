@@ -40,7 +40,7 @@ describe('what is in hand', () => {
       const priceM = out.ok ? out.priceM : NaN
       looked++
       expect(MOVE.priceM + hand.preview.laid.pathM + hand.preview.laid.laneM).toBeCloseTo(priceM, 6)
-      expect(handSays(run, run.park, hand)[0]!.text).toContain('Costs $' + priceM.toFixed(1) + 'M')
+      expect(handSays(run, run.park, hand)[0]!.text).toContain(`${pen.name} $${priceM.toFixed(1)}M`)
     }
     expect(looked).toBeGreaterThan(20)
   })

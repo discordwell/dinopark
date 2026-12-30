@@ -173,7 +173,7 @@ it('one press sets one statue: the hand waits to hear whose the next is, and hol
   expect(hand.forOne()).toBe(true)
   const at = free()
   // It comes with its front to the player, and nothing is said but what it costs, and what of the walk's own goes for it.
-  expect(hand.frame(at)!.lines.filter((l) => !/way for it/.test(l.text)).map((l) => l.text)).toEqual(['$300K'])
+  expect(hand.frame(at)!.lines.filter((l) => !/way for it/.test(l.text)).map((l) => l.text)).toEqual(['Telescope $300K'])
   hand.click(at)
   expect(['south', 'east']).toContain(park.decor!.at(-1)!.turn)
   expect([of('telescope'), hand.holding(), hand.forOne()]).toEqual([1, 'telescope', false])
@@ -216,7 +216,7 @@ it('over the ground next door it holds what it held: the same animal’s statue,
   expect(hand.bound(0)).toBe(false)
   goes('there')
   const at = free()
-  expect(hand.frame(at)!.lines[0]!.text).toMatch(/^\$50K/)
+  expect(hand.frame(at)!.lines[0]!.text).toMatch(/^Lamp \$50K/)
   hand.click(at)
   // One click for the page to do in both zones, and not one act here with a number of over there.
   expect(went).toEqual([['here', lamp.id, expect.objectContaining({ kind: 'lamp' })]])

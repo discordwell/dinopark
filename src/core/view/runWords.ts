@@ -197,7 +197,8 @@ export const LAY_SAYS = {
   unfed: (names: string): string => `Leaves ${names} unfed.`,
 } as const
 export const HAND_SAYS = {
-  costs: (m: number): string => `Costs $${m.toFixed(1)}M`,
+  /** What it is stands before its price, whatever is in the hand (jobs-4, 2026-12-30: "$300K" alone was taken for the way to a yard). */
+  costs: (name: string, m: number): string => `${name} $${m.toFixed(1)}M`,
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2). In words: of "$200K, +$90K a day" nobody could say whether it cost or brought (day-5, D179).
   brings: (m: number): string => (m < 0 ? `you earn ${sum(-m)} less a month` : `earns ${sum(m)} a month`),
   /** The same while the purse is short of it. */
