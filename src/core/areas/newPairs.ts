@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { stepsWithFood } from '../frontback/facing.ts'
+import { foodSteps } from '../frontback/facing.ts'
 import { TURNS, endsOf, penById, sideOf, squareCells, type FbPen, type Turn } from '../frontback/park.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { forSale, isFamily, ownedOf, type Owned } from './bred.ts'
@@ -49,15 +49,15 @@ export function takenUp(isle: Isle, who: Goes, into: HeartId): { readonly isle: 
 
 type Spot = { readonly corner: number; readonly turn: Turn }
 /** Every place in a zone where one in the hand would breed with this one as it stands: they see each other, no hunter of another kind sees it there, and keepers bring its food. */
-export function groundBy(area: Area, day: number, mate: FbPen, hand: Pick<InHand, 'part' | 'ignore'>): readonly Spot[] {
-  const shut = screens(area), to = squareCells(mate.corner, sideOf(mate)) ?? [], side = partSide(hand.part), walk = stepsWithFood(lent(area, day)), { reach } = FB_SPECIES[mate.species], hunters = huntersOf(area).filter((h) => h.species !== mate.species)
+export function groundBy(area: Area, day: number, mate: FbPen, hand: Pick<InHand, 'part' | 'ignore' | 'way'>): readonly Spot[] {
+  const shut = screens(area), to = squareCells(mate.corner, sideOf(mate)) ?? [], side = partSide(hand.part), park = lent(area, day), { reach } = FB_SPECIES[mate.species], hunters = huntersOf(area).filter((h) => h.species !== mate.species)
   const known = new Map<number, boolean>()
   const suits = (corner: number): boolean => {
     let ok = known.get(corner)
     if (ok === undefined) { const cells = squareCells(corner, side)!; known.set(corner, (ok = sees(shut, to, cells) && !hunters.some((h) => sees(shut, h.cells, cells)))) }
     return ok
   }
-  return TURNS.flatMap((turn) => fitCorners(area, hand.part, turn, hand.ignore).filter((corner) => { const n = walk[endsOf(corner, side, turn).back] ?? -1; return n >= 0 && n <= reach && suits(corner) }).map((corner) => ({ corner, turn })))
+  return TURNS.flatMap((turn) => fitCorners(area, hand.part, turn, hand.ignore).filter((corner) => { const n = foodSteps(park, corner, side, turn, hand.way ?? 'back'); return n >= 0 && n <= reach && suits(corner) }).map((corner) => ({ corner, turn })))
 }
 /** What is in the hand, to be set down only where it breeds with this one, by his number among the kin, wherever that one stands by then. */
 export const byMate = (hand: InHand, mate: number): InHand => ({

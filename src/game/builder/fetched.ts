@@ -11,6 +11,7 @@ import { drawnScale, lookOf } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { penEnds, sideOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { cellCentre } from './fbScene.ts'
+import { fromBelow } from './staffway.ts'
 
 interface At { readonly x: number; readonly z: number }
 /** How large the van is drawn, times life size: as the animals are beside it. */
@@ -38,6 +39,8 @@ export interface Fetch {
 
 /** What it takes to fetch one from where it stands; null where no lane leads to its pen, and it is only gone. */
 export function fetchOf(park: Pick<FbPark, 'laneParent'>, pen: FbPen, from: Fetch['from']): Fetch | null {
+  // No van drives over the grass that lies on a tunnel.
+  if (fromBelow(pen)) return null
   const { back } = penEnds(pen), cells: number[] = []
   for (let c = back; c >= 0 && cells.length < 80 && park.laneParent[c] !== -2; c = park.laneParent[c]!) cells.push(c)
   if (cells.length < 2) return null

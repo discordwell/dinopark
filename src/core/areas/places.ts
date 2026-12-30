@@ -10,10 +10,10 @@ import { HATCHERY, MOVE_IN, type HeartId } from '../data/areas.ts'
 import { BUILDING_SIDE, FB_SPECIES, MOVE, STARS } from '../data/frontBack.ts'
 import { WILD } from '../data/control.ts'
 import { cachedField, lifted } from '../frontback/actions.ts'
-import { better, stepsWithFood } from '../frontback/facing.ts'
-import { TURNS, cheb, doorOf, endsOf, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { better, foodSteps } from '../frontback/facing.ts'
+import { TURNS, cheb, doorIn, doorOf, endsOf, keepersAt, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { worksMask } from '../frontback/rules.ts'
+import { keeperSteps, worksMask } from '../frontback/rules.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { keepsPlace } from './dear.ts'
 import { waysAt, type IsleWay } from './facing.ts'
@@ -33,6 +33,8 @@ export interface InHand {
   /** Which animal it is, by its number among the kin: neither of its parents is asked to make way for it (R397). */
   readonly who?: number | undefined
   readonly act: (area: HeartId, corner: number, turn: Turn) => AreaAct
+  /** How its keepers come to it by that act; absent: over a back area. */
+  readonly way?: StaffWay
   /** Ground he has drawn a ride on: it is his to give up, and no place is proposed there (R360). */
   readonly drawn?: ReadonlySet<number> | undefined
   /** Only there would it be as somebody wants it who has written about it (partyAsks.ts), in an area as that then is; and whether, with it standing there, the other animal the letter names has a place beside it. */
@@ -64,35 +66,40 @@ export interface Found {
   readonly idle?: true
 }
 
+/** The squares food would be carried to a pen as it stands and is served. */
+const carriedTo = (site: FbPark, p: FbPen): number => foodSteps(site, p.corner, sideOf(p), p.turn, p.tunnel ? 'tunnel' : 'back')
+const within = (n: number, species: SpeciesId): boolean => n >= 0 && n <= FB_SPECIES[species].reach
 /** Whether an animal of this kind would be fed in a pen that stands: how far its food is carried is its kind's own. */
-export const fedIn = (area: Area, pen: FbPen, species: SpeciesId): boolean => { const n = stepsWithFood(lent(area))[penEnds(pen).back] ?? -1; return n >= 0 && n <= FB_SPECIES[species].reach }
+export const fedIn = (area: Area, pen: FbPen, species: SpeciesId): boolean => within(carriedTo(lent(area), pen), species)
 
 /** Places looked at whole in an area as it stands, and in one with a thing moved; and places tried for the thing that moves. */
 const LOOKS = { best: 60, then: 6, moves: 14 } as const
 
-interface Spot { readonly corner: number; readonly turn: Turn; readonly guess: number; /** Keepers would bring its food there, as far as their steps go. */ readonly near: boolean }
+interface Spot { readonly corner: number; readonly turn: Turn; readonly guess: number; /** Keepers would bring its food there, as far as their steps go. */ readonly near: boolean; /** They might: a door of theirs is near enough. */ readonly could: boolean }
 /** Every place it fits at, the likeliest to be good first: by the ways it needs, the works before it, and how far its food is carried. Nothing is laid for it. */
 function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
   const park = lent(area, isle.day), side = partSide(hand.part), pen = 'pen' in hand.part ? hand.part.pen : null
-  const walk = pen || hand.kind === 'yard' ? stepsWithFood(park) : null, path = cachedField(park, 'path').dist, lane = cachedField(park, 'lane').dist
+  const by = hand.way ?? 'back', path = cachedField(park, 'path').dist, lane = cachedField(park, by === 'tunnel' ? 'tunnel' : 'lane').dist
+  // The cheapest staff path to a spot as it lies may run over the squares the pen itself will cover; the one that is laid then comes another way, and can be a third as long (2026-12-29).
+  const steps = pen && by === 'back' ? keeperSteps(park) : null, doors = steps ? [...steps.keys()].filter((c) => steps[c] === 0) : []
   const works = pen ? worksMask(park) : null, loud = pen || 'resort' in hand.part ? loudCells(area) : null
   const hears = (c: number): boolean => c >= 0 && !!(loud?.strip?.[c] || loud?.guns?.[c])
-  const reach = pen ? FB_SPECIES[pen].reach : 0
   // Where a station's men would have to go: the way in, and the pens of what hunts.
   const calls = hand.kind === 'station' ? [doorOf(area.site.buildings[0]!), ...area.site.pens.filter((p) => WILD[p.species].nature !== 'grazer').map((p) => penEnds(p).front)].filter((c) => c >= 0) : []
   const asked = hand.asks && new Set(hand.asks(isle, area).map((s) => `${s.corner}:${s.turn}`))
-  const hungry = hand.kind === 'yard' ? area.site.pens.filter((p) => { const n = walk![penEnds(p).back] ?? -1; return n < 0 || n > FB_SPECIES[p.species].reach }) : []
+  const hungry = hand.kind === 'yard' ? area.site.pens.filter((p) => !within(carriedTo(park, p), p.species)) : []
   return TURNS.flatMap((turn) => fitCorners(area, hand.part, turn, hand.ignore).filter((corner) => !asked || asked.has(`${corner}:${turn}`)).filter((corner) => !hand.drawn?.size || !squareCells(corner, side)!.some((c) => hand.drawn!.has(c))).map((corner): Spot => {
     const { front, back } = endsOf(corner, side, turn)
-    const steps = back >= 0 && walk ? walk[back]! : -1, near = pen !== null && steps >= 0 && steps <= reach
-    const ways = pen ? (path[front] ?? Infinity) + (lane[back] ?? Infinity) : hand.part && 'building' in hand.part ? lane[front] ?? Infinity : path[front] ?? Infinity
-    let guess = (near ? 100 : 0) - Math.min(60, ways * 4)
+    const near = pen !== null && within(foodSteps(park, corner, side, turn, by), pen)
+    const ways = pen ? (path[front] ?? Infinity) + (lane[by === 'tunnel' ? doorIn(corner, side, turn) : back] ?? Infinity) : hand.part && 'building' in hand.part ? lane[front] ?? Infinity : path[front] ?? Infinity
+    const could = near || (pen !== null && back >= 0 && doors.some((c) => Math.abs(xOf(c) - xOf(back)) + Math.abs(yOf(c) - yOf(back)) <= FB_SPECIES[pen].reach))
+    let guess = (near ? 100 : could ? 50 : 0) - Math.min(60, ways * 4)
     if (works) for (let y = -STARS.unspoiltCells; y <= STARS.unspoiltCells; y++) for (let x = -STARS.unspoiltCells; x <= STARS.unspoiltCells; x++) if (works[front + y * 30 + x]) guess -= 3
     if ('resort' in hand.part) guess += 9 * new Set(viewCells({ corner, side, turn }).map((c) => (area.site.terrain[c] === 'water' ? 'water' : area.site.pens.find((p) => p.id === area.site.owner[c])?.species)).filter((v) => v)).size
     if (loud && (pen ? hears(front) : squareCells(corner, side)!.some(hears))) guess -= 25
     if (calls.length) guess -= 2 * callsOf(calls, corner)
-    if (hungry.length) guess -= 3 * Math.min(...hungry.map((p) => Math.max(0, cheb(penEnds(p).back, front) - FB_SPECIES[p.species].reach / 2)))
-    return { corner, turn, guess, near }
+    if (hungry.length) guess -= 3 * Math.min(...hungry.map((p) => Math.max(0, cheb(keepersAt(p), front) - FB_SPECIES[p.species].reach / 2)))
+    return { corner, turn, guess, near, could }
   })).filter((s) => s.guess > -Infinity).sort((a, b) => b.guess - a.guess || a.corner - b.corner)
 }
 /** Whether there is ground for an animal in a zone where keepers would bring its food, whatever a way there costs. */
@@ -126,11 +133,10 @@ function wayAt(isle: Isle, id: HeartId, hand: InHand, s: Pick<Spot, 'corner' | '
 function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): number {
   const after = way.tried.after.areas.find((a) => a.area.id === id)!, me = after.brood?.parents.find((p) => p.pen === own), pen = after.area.site.pens.find((p) => p.id === own)
   if (!me || !pen || me.mate !== null || !('pen' in hand.part)) return 2
-  const side = partSide(hand.part), walk = stepsWithFood(lent(after.area)), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], reach = FB_SPECIES[hand.part.pen].reach
+  const side = partSide(hand.part), site = lent(after.area), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], { pen: species } = hand.part
   return Number(TURNS.some((turn) => fitCorners(after.area, hand.part, turn).some((corner) => {
     if (cheb(corner, pen.corner) > HATCHERY.sight + side) return false
-    const n = walk[endsOf(corner, side, turn).back] ?? -1
-    return n >= 0 && n <= reach && sees(shut, cells, squareCells(corner, side)!)
+    return within(foodSteps(site, corner, side, turn, hand.way ?? 'back'), species) && sees(shut, cells, squareCells(corner, side)!)
   })))
 }
 /** Whether a place will do: for an animal, that it is fed there; for a yard he builds for somebody, that this one is. */
@@ -174,16 +180,16 @@ function without(isle: Isle, area: Area, id: number): Area {
 function movables(isle: Isle, area: Area, hand: InHand): (InHand & { readonly side: number; readonly corner: number })[] {
   const site = (id: number) => (at: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'site', area: at, action: { type: 'move', id, corner, turn } })
   return [
-    ...area.site.buildings.filter((b) => b.kind === 'station' && b.id !== hand.ignore).map((b) => ({ part: { building: true as const }, ignore: b.id, kind: 'station' as const, act: site(b.id), side: BUILDING_SIDE, corner: b.corner })),
+    ...area.site.buildings.filter((b) => b.kind === 'station' && b.id !== hand.ignore).map((b) => ({ part: { building: true as const }, ignore: b.id, kind: 'station' as const, ...(b.tunnel ? { way: 'tunnel' as const } : {}), act: site(b.id), side: BUILDING_SIDE, corner: b.corner })),
     ...area.resorts.filter((r) => !r.given && r.id !== hand.ignore).map((r) => ({ part: { resort: true as const }, ignore: r.id, act: (at: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'resort', area: at, corner, turn, moving: r.id }), side: r.side, corner: r.corner })),
-    ...area.site.pens.filter((p) => p.id !== hand.ignore && !keepsPlace(isle, area, p, hand.who)).map((p) => ({ part: { pen: p.species, genes: p.genes }, ignore: p.id, act: site(p.id), side: sideOf(p), corner: p.corner })),
+    ...area.site.pens.filter((p) => p.id !== hand.ignore && !keepsPlace(isle, area, p, hand.who)).map((p) => ({ part: { pen: p.species, genes: p.genes }, ignore: p.id, ...(p.tunnel ? { way: 'tunnel' as const } : {}), act: site(p.id), side: sideOf(p), corner: p.corner })),
   ]
 }
 
 /** The one click that would make room, the cheapest that does; null where none of them would. `leaves`: somebody would go into a crate for it, and nothing else is tried. */
 function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Generator<void, Makes | null> {
   const area = areaOf(isle, id)!, side = partSide(hand.part), isPen = 'pen' in hand.part
-  const fed = (i: Isle): Set<number> => { const walk = stepsWithFood(lent(areaOf(i, id)!, i.day)); return new Set(areaOf(i, id)!.site.pens.filter((p) => { const n = walk[penEnds(p).back] ?? -1; return n >= 0 && n <= FB_SPECIES[p.species].reach }).map((p) => p.id)) }
+  const fed = (i: Isle): Set<number> => { const site = lent(areaOf(i, id)!, i.day); return new Set(site.pens.filter((p) => within(carriedTo(site, p), p.species)).map((p) => p.id)) }
   const was = fed(isle)
   let top: Makes | null = null
   /** A first click done, and what is in hand stood after it: nobody who was fed goes hungry for it. */
@@ -216,7 +222,7 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
     return spread(all.map((s) => ({ ...s, guess: s.guess - 5 * Math.min(...open.map((c) => cheb(c, s.corner))) })).sort((a, b) => b.guess - a.guess), LOOKS.moves)
   }
   if (open.length) for (const y of area.site.buildings.filter((b) => b.kind === 'yard')) {
-    const yard: InHand = { drawn: hand.drawn, part: { building: true }, ignore: y.id, kind: 'yard', act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'move', id: y.id, corner, turn } }) }
+    const yard: InHand = { drawn: hand.drawn, part: { building: true }, ignore: y.id, kind: 'yard', ...(y.tunnel ? { way: 'tunnel' } : {}), act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'move', id: y.id, corner, turn } }) }
     for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(id, s.corner, s.turn), 'move', y.id, { corner: s.corner, side: BUILDING_SIDE })
   }
   if (!top || cheap(top) > 2) for (const m of movables(isle, area, hand)) {
@@ -230,7 +236,7 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
     if (top && cheap(top) <= 2) break
   }
   if (open.length && !top) {
-    const yard: InHand = { drawn: hand.drawn, part: { building: true }, ignore: -1, kind: 'yard', act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'building', kind: 'yard', corner, turn } }) }
+    const yard: InHand = { drawn: hand.drawn, part: { building: true }, ignore: -1, kind: 'yard', ...(hand.way ? { way: hand.way } : {}), act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'building', kind: 'yard', corner, turn, ...(hand.way ? { way: hand.way } : {}) } }) }
     for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(id, s.corner, s.turn), 'yard', -1, { corner: s.corner, side: BUILDING_SIDE })
   }
   return top
@@ -285,8 +291,10 @@ export function* nearestPlace(poor: Isle, id: HeartId, hand: InHand, cell: numbe
   if (!area) return null
   const off = (c: number): number => { const x = xOf(c) + half - xOf(cell), y = yOf(c) + half - yOf(cell); return x * x + y * y }, all = spots(isle, area, hand)
   yield
-  // Where no lane that feeds it would come it need not be stood: the way of the first that does is looked at whole.
-  for (const s of (('pen' in hand.part) ? all.filter((x) => x.near) : all).sort((a, b) => off(a.corner) - off(b.corner) || b.guess - a.guess)) {
+  // Where no lane that feeds it would come it need not be stood: the way of the first that does is looked at whole. Of those where one only might, so many and no more.
+  let might = 0
+  for (const s of (('pen' in hand.part) ? all.filter((x) => x.could) : all).sort((a, b) => off(a.corner) - off(b.corner) || b.guess - a.guess)) {
+    if ('pen' in hand.part && !s.near && ++might > LOOKS.best) continue
     const p = wayAt(isle, id, hand, s)
     if (does(hand, p)) return p
     yield

@@ -78,6 +78,8 @@ const OF_SITE: Sources<FbPark> = {
   nextId: 'no thing', record: 'no thing', breakouts: 'no thing', over: 'no thing', project: 'no thing', letter: 'no thing', nearSpot: 'no thing', bought: 'no thing', landOn: 'no thing', landNamed: 'no thing', attention: 'no thing', best: 'no thing',
   attack: 'no thing', broken: 'no thing', fallen: 'no thing', sale: 'no thing', ahead: 'no thing', gone: 'no thing', lineBack: 'no thing', coasterBack: 'no thing', chalk: 'no thing', sold: 'no thing', drawings: 'no thing', about: 'no thing',
   sightlines: 'no thing', squares: 'no thing', crated: 'no thing', brought: 'no thing', shed: 'no thing', asked: 'no thing', nextPiece: 'no thing', keepersM: 'no thing', opened: 'no thing',
+  // His tunnels lie among the staff paths of `kind` till the horror level has them (frontback/night.ts onGround).
+  below: 'no thing', walks: 'no thing', byHand: 'no thing',
   // The zoo's alone, and never on the island.
   herd: 'no thing', plots: 'no thing',
 }

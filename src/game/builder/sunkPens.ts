@@ -9,10 +9,14 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { TURNS, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { tunnelsOf } from '../../core/frontback/tunnel.ts'
 import type { Relief } from '../../core/view/dayRelief.ts'
+import { backGate } from './backGate.ts'
 import { fbPenEnds } from './fbScene.ts'
+import { fromBelow } from './staffway.ts'
 
 export interface SunkPen {
   readonly pen: number
+  /** Its keepers come up from below, at a door on its own floor. */
+  readonly below?: true
   readonly x0: number
   readonly z0: number
   readonly x1: number
@@ -21,8 +25,8 @@ export interface SunkPen {
   readonly deep: number
   /** Where guests look in, with no fence between. */
   readonly looks: readonly LandSide[]
-  /** The keepers' gate, and the way in from it. */
-  readonly back: { readonly x: number; readonly z: number; readonly in: readonly [number, number] }
+  /** The keepers' gate, and the way in from it; null where none stands (backGate.ts). */
+  readonly back: { readonly x: number; readonly z: number; readonly in: readonly [number, number] } | null
 }
 /** Metres of lawn left inside its fence, to its wall's edge. */
 export const LIP = 0.3
@@ -38,9 +42,9 @@ export function sunkPens(r: Relief, site: FbPark): readonly SunkPen[] {
   return site.pens.flatMap((p): SunkPen[] => {
     const drops = r.drops.filter((d) => d.pen === p.id), side = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
     if (!drops.length || glass.some((t) => t.place.cells.has(p.corner))) return []
-    const { gate } = fbPenEnds(p).back, inward = { north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] } as const
+    const { gate } = fbPenEnds(p).back, moved = backGate(site, p), by = (moved?.by ?? 0) * M, inward = { north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] } as const
     // Its back faces the other way from its front.
-    return [{ pen: p.id, x0, z0, x1: x0 + side, z1: z0 + side, deep: drops[0]!.deep, looks: drops.map((d) => d.side), back: { x: gate.x, z: gate.z, in: inward[TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!] } }]
+    return [{ pen: p.id, ...(fromBelow(p) ? { below: true as const } : {}), x0, z0, x1: x0 + side, z1: z0 + side, deep: drops[0]!.deep, looks: drops.map((d) => d.side), back: moved && { x: gate.x + (p.turn === 'north' || p.turn === 'south' ? by : 0), z: gate.z + (p.turn === 'north' || p.turn === 'south' ? 0 : by), in: inward[TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!] } }]
   })
 }
 /** Metres the ground of a sunk pen lies under the lawn at a place; nothing elsewhere. */
@@ -65,6 +69,8 @@ export function sunkMesh(pens: readonly SunkPen[]): Mesh {
         m.box(STONE.coping, px, LOW.high - 0.05, pz, w + 0.14, 0.1, d + 0.14)
       }
     }
+    // From below its keepers come out on its own floor.
+    if (p.below || !p.back) continue
     // Down to it from the keepers' gate.
     const { x, z, in: [ix, iz] } = p.back, h = RAMP.wide / 2, bx = x + ix * LIP, bz = z + iz * LIP, ex = bx + ix * RAMP.long, ez = bz + iz * RAMP.long, sx = -iz * h, sz = ix * h
     m.quad(STONE.earth, [bx + sx, 0, bz + sz], [bx - sx, 0, bz - sz], [ex - sx, y, ez - sz], [ex + sx, y, ez + sz])

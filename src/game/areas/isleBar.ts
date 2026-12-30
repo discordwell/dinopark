@@ -27,7 +27,7 @@ import { GUESTS_AT_ONCE, HEAD, LETTER_FROM, SHELF_NAME, WISH_HAS, WISH_SHORT_NOW
 import { HERO, tabsOf, type Ask, type Tab } from './areasUi.ts'
 import { eggLetters } from './eggsWait.ts'
 import { SAY_HOST } from './hostUi.ts'
-import { LAND } from './landWords.ts'
+import { LAND, landM } from './landWords.ts'
 import { LOST_SAYS } from './lostUi.ts'
 import { partyPicture } from './partyPictures.ts'
 import type { PartyRow } from './partyView.ts'
@@ -73,11 +73,12 @@ export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined,
   if (sign === 'land') {
     const from = leastLandM(isle), dear = from !== null && from > isle.cashM, tiles = [
       // The grid over the island is where land is seen, priced and bought (landTool.ts): never refused, for looking costs nothing.
-      ...(from === null ? [] : [{ id: 'squares', name: LAND.squaresTile, price: dear ? `${money(from)}, ${LAND.has(money(isle.cashM))}` : LAND.from(money(from)), icon: look().signs.land, ...(dear ? { low: true as const } : {}) }]),
+      ...(from === null ? [] : [{ id: 'squares', name: LAND.squaresTile, price: dear ? `${landM(from)}, ${LAND.has(landM(isle.cashM))}` : LAND.from(landM(from)), icon: look().signs.land, ...(dear ? { low: true as const } : {}) }]),
       ...(isle.town ? [] : [{ id: 'town', name: 'The town', price: money(TOWN.priceM), icon: look().signs.land, sure: SURE(money(TOWN.priceM)), ...(TOWN.priceM > isle.cashM ? { no: unpaid(TOWN.priceM) } : {}) }]),
     ]
     return tiles.length ? [{ id: 'land', name: 'Land', tiles }] : []
   }
-  const has = area ? tabsOf(isle) : []
-  return UNDER[sign].filter((t) => has.includes(t)).map((t) => ({ id: t, name: SHELF_NAME[t], ...(t === 'garden' ? { article: 'garden' } as const : {}) }))
+  const has = area ? tabsOf(isle) : [], lists = UNDER[sign].filter((t) => has.includes(t)).map((t): TrayPage => ({ id: t, name: SHELF_NAME[t], ...(t === 'garden' ? { article: 'garden' } as const : {}) }))
+  // Where two looked first for who buys an animal (2026-12-29); the inbox leads there as well.
+  return sign === 'animals' && lists.length > 0 && isle.bred.lastOrder > 0 ? [...lists, { id: 'orders', name: 'Buyers', book: 'orders' }] : lists
 }

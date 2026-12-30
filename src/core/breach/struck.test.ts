@@ -23,7 +23,7 @@ const onWays = (harm: readonly LandHarm[]): LandHarm[] => harm.filter((h) => h.w
 const mid = (h: LandHarm): Vec2 => scale(add(h.a, h.b), 0.5)
 
 /** The first island whose first area has a bridge down, something lying over a walk, and a pen broken. */
-const isle = isleWith((i) => { const j = startJourney(i), harm = layLeg(i, j).level.land?.harm ?? []; return harm.some((h) => h.what === 'bridge') && harm.some((h) => h.what === 'tree' || h.what === 'wire') && harm.some((h) => h.what === 'pen') })
+const isle = isleWith((i) => { const j = startJourney(i), harm = layLeg(i, j).level.land?.harm ?? []; return harm.some((h) => h.what === 'bridge') && harm.some((h) => h.what === 'tree' || h.what === 'wire') && harm.some((h) => h.what === 'pen') }, 14, 6)
 const journey = startJourney(isle), first = layLeg(isle, journey), harm = first.level.land!.harm!
 
 /** Each area of the night as he comes to it, laid once. */

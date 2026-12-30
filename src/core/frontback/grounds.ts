@@ -63,7 +63,7 @@ export function layGates(draft: Draft, cells: readonly number[], lane = true): {
       if (top < 0 || (far(c) && !far(top)) || (far(c) === far(top) && field.dist[c]! < field.dist[top]! - 1e-9)) top = c
     }
     if (top < 0) return -1
-    const route = routeTo(draft, mode, field, top)!
+    const route = routeTo(field, top)!
     layRoute(draft, mode, route)
     draft.cashM -= route.priceM
     return top

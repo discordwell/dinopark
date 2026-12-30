@@ -53,7 +53,7 @@ const OWN: { readonly [C in Own]: By<C> } = {
   net: () => 'Not under the net.',
   rock: () => 'A mast needs rock.',
   rope: (r) => (r.squares > NET.reach ? `Too far from the other masts: ${r.squares} squares, limit ${NET.reach}.` : 'Remove the mast farther out first.'),
-  covers: (r) => `The net would cover the ${r.what === 'resort' ? 'resort' : 'field'}.`,
+  covers: (r) => `The net would cover the ${r.what === 'resort' ? 'hotel' : 'field'}.`,
   // With as many as a zone may have no mast makes room for one more, and two players would have bought one for $2M (SUMMARY.md, 6).
   room: (r, { a }) => (a.do === 'mast' ? `The net would hold only ${r.room} of ${r.have} pteranodons.` : r.room >= NET.flyersMost ? `Only ${NET.flyersMost} pteranodons per zone.` : 'The net is full: add a mast.'),
 }

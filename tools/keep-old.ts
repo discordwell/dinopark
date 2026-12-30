@@ -28,7 +28,7 @@ import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { encodeGame } from '../src/game/app/gameSave.ts'
 
 const SEED = 5
-const zoo = playRunning(SEED, 'careful', { leaves: true, lines: 'good', coasters: 'good' })
+const zoo = playRunning(SEED, 'careful', { keepers: 'tunnel', leaves: true, lines: 'good', coasters: 'good' })
 const zooAt = (n: number, fight?: Parameters<typeof keepZoo>[0]['fight']): Kept => {
   const entries = zoo.entries.slice(0, n), z = { ...zooOf({ seed: SEED, endsAt: 3, entries, tick: entries.at(-1)!.tick + 200 }), fight }
   return { save: encodeGame({ at: 'zoo', zoo: keepZoo(z) }, 0), facts: factsOfZoo(z.run) }
@@ -36,7 +36,7 @@ const zooAt = (n: number, fight?: Parameters<typeof keepZoo>[0]['fight']): Kept 
 const FIGHT = { orders: [{ tick: 20, order: { kind: 'send', unit: 0, aim: { beast: 0 } } }], tick: 50 } as const
 const isleAt = (run: IsleRun, fight?: typeof FIGHT): Kept => ({ save: encodeGame({ at: 'island', isle: encodeIsle({ run, fight }, 0) }, 0), facts: factsOfIsle(run) })
 /** `far`: with a gondola from zone to zone. */
-const islandOn = (days: number, far = false): IsleRun => { const { isle } = playIsle(SEED, landingZoo(SEED), 'squares', days, { breeds: 'goal', host: true }), has = far ? withFar(isle).isle : isle; if (far && !has.far?.length) throw new Error('no gondola from zone to zone'); return startIsle(has) }
+const islandOn = (days: number, far = false): IsleRun => { const { isle } = playIsle(SEED, landingZoo(SEED), 'squares', days, { keepers: 'tunnel', breeds: 'goal', host: true }), has = far ? withFar(isle).isle : isle; if (far && !has.far?.length) throw new Error('no gondola from zone to zone'); return startIsle(has) }
 
 const noon = islandOn(12, true)
 actOn(noon, { do: 'spotters', area: 'landing', resort: noon.isle.areas[0]!.resorts.find((r) => r.given)!.id, on: true })

@@ -155,6 +155,8 @@ export const RAIL_SAYS: Readonly<Partial<Record<Doing, string>>> = {
 export const FIRST_STAR_IS = (pen: string): string => `${pen}’s first star. More stars bring more guests.`
 
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
+/** How keepers come to a pen, and the walk round it: on the plates by the hand (their pictures say it, this is for who rests on one) and on the button of a pen that stands. */
+export const WAY_NAMES = { tunnel: 'Tunnel', back: 'Staff path', round: 'Walk all round' } as const
 export const CARD_WORDS = {
   closer: 'Closer',
   unpaint: 'Original color',
@@ -167,6 +169,8 @@ export const CARD_WORDS = {
   /** Beside its price where it would do no more than the wire does. */
   wireDoes: (kind: string): string => `Wire holds a fed ${kind}`,
   crate: 'Move to another zone', here: 'Move within this zone',
+  /** Of its price: the ways to its new pen come to it. "$1.0M" stood here and "$1.2M" on the next button (2026-12-29). */
+  from: (m: string): string => `from ${m}`,
   /** It is in the hand at the press, and no more in a crate at once (2026-12-29). */
   crateDoes: 'Put away, it waits in a crate.',
   /** R425: one that runs on a range, off it and into the hand. */
@@ -185,6 +189,11 @@ export const CARD_WORDS = {
  * Beside what is in hand, before the click (R259): what the click costs in all, what it brings a day, whether a keeper gets
  * there and what guests would see.
  */
+/** Under a walk or a tunnel he lays or takes up himself. */
+export const LAY_SAYS = {
+  round: (names: string, guests: number): string => `${WAY_NAMES.round}: ${names}, +${guests} guests`,
+  unfed: (names: string): string => `Leaves ${names} unfed.`,
+} as const
 export const HAND_SAYS = {
   costs: (m: number): string => `Costs $${m.toFixed(1)}M`,
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2). In words: of "$200K, +$90K a day" nobody could say whether it cost or brought (day-5, D179).

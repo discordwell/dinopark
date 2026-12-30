@@ -16,7 +16,7 @@ import { FOLK_USED } from '../data/folk.ts'
 import { stopsFor } from '../frontback/moments.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
-import { gateOf, sightsIn, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
+import { gateOf, roomAt, sightsIn, sightsOf, spotOf, stepsTo, wordShare, type Sight } from './sights.ts'
 import { rideById } from '../frontback/rides.ts'
 import { joinHop, joinTour, putOff, rideRead } from './ride.ts'
 import { eveningFame, eveningLit, eveningNow, eveningPull } from './evening.ts'
@@ -136,8 +136,8 @@ function comeIn(run: Run, size: number, eater?: number): void {
   pay(run, size * RUN_MONEY.gateM * pays(p), gate, 'gate')
 }
 
-/** Parties standing at a pen's platform, or waiting for it. */
-const standing = (run: Run, pen: number, doing: 'look' | 'wait'): Party[] => run.parties.filter((p) => p.doing === doing && p.pen === pen)
+/** Parties standing at a pen's platform or at one of its rails, or waiting for it. */
+const standing = (run: Run, pen: number, at: number, doing: 'look' | 'wait'): Party[] => run.parties.filter((p) => p.doing === doing && p.pen === pen && p.at === at)
 const freeSlot = (taken: readonly Party[]): number => {
   for (let k = 0; ; k++) if (!taken.some((p) => p.slot === k)) return k
 }
@@ -204,8 +204,8 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
   for (const s of sightsIn(run)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen) || tooDark(run, s)) continue
     if (s.line && (s.pen === p.missed || offRide(run, p, s.pen))) continue
-    const d = stepsTo(run.park, s.front)[p.at]!
-    if (d < 0 || p.legs < d + gate[s.front]!) continue
+    const to = spotOf(p.id, s), d = stepsTo(run.park, to)[p.at]!
+    if (d < 0 || p.legs < d + gate[to]!) continue
     const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
     if (w > bestW) { bestW = w; best = s }
   }
@@ -221,13 +221,13 @@ function reach(run: Run, p: Party, s: Sight): void {
     if (got !== 'waits') giveUp(run, p, got)
     return
   }
-  const looking = standing(run, s.pen, 'look')
-  if (looking.length < s.room) {
+  const looking = standing(run, s.pen, p.at, 'look')
+  if (looking.length < roomAt(s, p.at)) {
     p.slot = freeSlot(looking)
     p.doing = 'look'
     p.until = run.tick + RUN_GUESTS.lookTicks[s.stars]!
   } else {
-    p.slot = freeSlot(standing(run, s.pen, 'wait'))
+    p.slot = freeSlot(standing(run, s.pen, p.at, 'wait'))
     p.doing = 'wait'
     p.until = run.tick + RUN_GUESTS.patience
   }
@@ -245,7 +245,7 @@ function looked(run: Run, p: Party, s: Sight): void {
   const m = pays(p) * p.size * (s.feeM === undefined ? RUN_MONEY.treatM[s.stars]! : theirs ? s.feeM : 0)
   day.earnedM += m
   p.spentM += m
-  if (m > 0) pay(run, m, s.front, 'visits')
+  if (m > 0) pay(run, m, p.at, 'visits')
   think(run, p, s.lack === 'bowl' ? 'hungry' : s.lack === 'eye' ? 'works' : s.nth > 1 ? 'same' : 'lovely')
   const next = nextSight(run, p)
   p.doing = 'walk'
@@ -298,9 +298,9 @@ function setOut(run: Run, p: Party): boolean {
   const home = stepsTo(park, gate, onFoot(run, p))
   let sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
   if (p.pen >= 0 && !sight) giveUp(run, p, 'shut')
-  else if (sight && p.at !== sight.front && p.legs <= home[p.at]!) giveUp(run, p, 'far')
+  else if (sight && p.at !== spotOf(p.id, sight) && p.legs <= home[p.at]!) giveUp(run, p, 'far')
   sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
-  if (sight && p.at === sight.front) { reach(run, p, sight); return true }
+  if (sight && p.at === spotOf(p.id, sight)) { reach(run, p, sight); return true }
   if (sight) {
     // A platform on the way, not seen yet: half of them stop.
     const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && s.pen !== p.missed && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
@@ -315,7 +315,7 @@ function setOut(run: Run, p: Party): boolean {
         p.theirs = theirs
         return true
       }
-    } else if (by && standing(run, by.pen, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
+    } else if (by && standing(run, by.pen, p.at, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
       // They came for another: the one here is looked at in passing, and theirs next.
       const theirs = p.pen
       p.pen = by.pen
@@ -325,7 +325,7 @@ function setOut(run: Run, p: Party): boolean {
       return true
     }
   }
-  const field = sight ? stepsTo(park, sight.front, onFoot(run, p)) : home
+  const field = sight ? stepsTo(park, spotOf(p.id, sight), onFoot(run, p)) : home
   if (!sight && p.at === gate) return false
   const to = nextCell(field, p.at, p.id)
   if (to < 0) {
@@ -451,7 +451,7 @@ export function walkTick(run: Run): void {
     } else if (p.doing === 'wait') {
       const s = sightsIn(run).find((x) => x.pen === p.pen)
       if (!s) giveUp(run, p, 'shut')
-      else if (standing(run, p.pen, 'look').length < s.room && !standing(run, p.pen, 'wait').some((q) => q.slot < p.slot)) reach(run, p, s)
+      else if (standing(run, p.pen, p.at, 'look').length < roomAt(s, p.at) && !standing(run, p.pen, p.at, 'wait').some((q) => q.slot < p.slot)) reach(run, p, s)
       else if (run.tick >= p.until) giveUp(run, p, 'full')
       if ((p.doing as Party['doing']) !== 'walk') continue
     } else if (p.at !== p.to) {

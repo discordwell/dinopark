@@ -44,5 +44,5 @@ export const onZones = (ways: Pick<IsleWays, 'zones'>, p: Vec2, by = 0): boolean
 /** Those whose road comes over land that is nobody's: the halt of one shut in by its neighbours has none to stand anything by. */
 export const byOpenRoad = (ways: IsleWays): readonly HeartId[] => ways.zones.map((z) => z.id).filter((id) => ways.roads.some((r) => !r.hidden && offLine(r.line, ways.halt(id)).d < 1))
 /** The first five of its zones after the landing are those, in this order. */
-export const manyOfAKind = (seed: number, days: number): Isle => playOn(startIsle(manyBought(landIsle(seed, landingZoo(seed)))), 'squares', days, { desk: 'good' }).isle
+export const manyOfAKind = (seed: number, days: number, keepers: 'tunnel' | 'back' = 'back'): Isle => playOn(startIsle(manyBought(landIsle(seed, landingZoo(seed)))), 'squares', days, { desk: 'good', keepers }).isle
 export const manyIds = (isle: Isle): readonly HeartId[] => isle.areas.slice(1, 1 + FIRST.length).map((a) => a.id)

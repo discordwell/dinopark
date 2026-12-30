@@ -158,6 +158,26 @@ export const LAY = {
   underpass: 1,
 } as const
 
+/**
+ * The keepers' tunnels (the owner, 2026-12-29: "Ultimately there has to be a reason for the tunnels, because tunnels are expensive to build! ... letting people walk all the way
+ * round is (usually) worth the cost!"; "you can build something on top of it! The point of having a tunnel is that you can do that!"). A square of one costs the same under whatever
+ * stands on it, and none goes through water or rock. A back area that is made a tunnel gives back this share of what its own squares cost.
+ */
+export const DIG = { squareM: 0.3, backGives: 0.5 } as const
+/**
+ * Whether a player is offered tunnels: in the hand, in a pen's window, in the handbook. Not until they have the look the owner asked for on 2026-12-30: the ground
+ * over them ordinary ground, and a switch that shows them below it. True is all it takes then; `?tunnels=1` in the address offers them before that, to be tried. False takes them off everywhere, and what
+ * stands stays. The rules have them either way, and a scripted player lays them where he is told to (`keepers: 'tunnel'`). With them the piece that hides staff paths goes off the garden's tray.
+ */
+export const TUNNELS: { offered: boolean } = { offered: false }
+
+/**
+ * Guests who look in from more than the front. `side`: what each further side brings that a walk merely passes, the whole length of it. `whole`: what it brings in place of that when they can walk
+ * all the way round, which the keepers' tunnel makes possible: it is the closed walk that is worth the money, for a fifth of the other sides is walked past anyway [measured: tools/play/allRound.ts].
+ * A side seen whole has room at its rail for as many parties as a plain platform.
+ */
+export const ALL_ROUND = { side: 0.03, whole: 0.3 } as const
+
 export type BuildingKind = 'visitorCenter' | 'lab' | 'yard' | 'station' | 'control' | 'shelter'
 export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeepM: number; works: boolean; round: number }>> = {
   visitorCenter: { priceM: 0, upkeepM: 0, works: false, round: 0 },

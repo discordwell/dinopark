@@ -40,6 +40,7 @@ import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
 import { createAround } from './around.ts'
 import type { Beside } from './beside.ts'
+import { groundSeen } from './newLand.ts'
 import type { Light as Light_ } from '../running/dusk.ts'
 import { cratesAt } from '../../core/areas/night.ts'
 import { createAreaStage, type About, type Also, type AreaStage, type Held, type Place, type Thin } from './areaStage.ts'
@@ -114,6 +115,8 @@ export interface AreasScene {
     readonly dark?: number
     /** Boards of the area in view that are not drawn now (bar/boards.ts), in its own metres. */
     readonly quiet?: readonly Hangs[]
+    /** Laid over the zone in view (areaStage.ts). */
+    readonly lit?: readonly EntityView[]
     readonly lamps?: readonly Light_[]
   }): void
   /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page; or a point of its air, a gondola's cabin. */
@@ -129,7 +132,8 @@ export interface AreasScene {
   whole(aspect: number, near: number): IslandView
   /** The point itself, or the nearest toward the island's middle that is land: the view is never dragged out to sea. */
   ashore(x: number, z: number): { readonly x: number; readonly z: number }
-  over(id: AreaId, aspect: number, left?: number): IslandView
+  /** `squares`: those of its block that are its own, for what is in the middle. */
+  over(id: AreaId, aspect: number, left?: number, squares?: readonly number[]): IslandView
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
   groundAt(px: number, py: number): { x: number; z: number } | null
@@ -143,8 +147,6 @@ export interface AreasScene {
   boards(id: HeartId): readonly DrawnBoard[]
   /** An object drawn in the active area's own metres (the hand's lines and tickets, washes on the ground). */
   readonly over3d: Group
-  /** An animal goes by road from one area to another, in a crate with its name on it. */
-  send(from: HeartId, to: HeartId, name: string): void
   /** Checks only: what each part of the frame is, by drawing it once more without it. */
   parts(): readonly { readonly part: string; readonly calls: number; readonly triangles: number; /** What it is made of, by name, the most triangles first. */ readonly of: readonly (readonly [string, number])[] }[]
   /** Draw calls and triangles of the last frame, and what the pictures hold, for the account. */
@@ -339,27 +341,6 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     }
     return t
   }
-  // An animal on its way from one area to another in its crate, behind a jeep.
-  const vans: { readonly asset: Group; readonly dispose: () => void; readonly line: Line; readonly length: number; gone: number }[] = []
-  const send = (from: HeartId, to: HeartId, name: string): void => {
-    const line = drawnRoad(waysOn(his).between(from, to)), van = new Group()
-    const car = areaPiece('jeep'), box = areaPiece('crate', { name })
-    box.root.position.set(0, 0.6, -17)
-    box.root.rotation.y = Math.PI / 2
-    van.add(car.root, box.root)
-    island.add(van)
-    vans.push({ asset: van, dispose: () => { car.dispose(); box.dispose() }, line, length: lengthOf(line), gone: 0 })
-  }
-  const haul = (seconds: number): void => {
-    for (const v of [...vans]) {
-      v.gone += seconds * 58
-      if (v.gone > v.length) { v.asset.removeFromParent(); v.dispose(); vans.splice(vans.indexOf(v), 1); continue }
-      const p = along(v.line, v.gone)
-      v.asset.position.set(p.x - Math.cos(p.turn) * 3.6, 0.1, p.z + Math.sin(p.turn) * 3.6)
-      v.asset.rotation.y = p.turn
-      v.asset.scale.setScalar(Math.max(0.6, Math.min(2.4, view.half / 280)))
-    }
-  }
   /** A plane's call: in over the sea, down the strip, a wait, and off again; `t` seconds from its wheels touching. */
   const fly = (t: number | null): void => {
     plane.root.visible = t !== null
@@ -418,7 +399,6 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   }
   return {
     look(v) { view = v; place() },
-    send,
     over3d,
     origin: () => base,
     from,
@@ -436,7 +416,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, looksAt = () => false, level, lens = null, dark = 0, lamps = [], quiet = [], lit = [] }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -492,8 +472,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       }
       fly(flight)
       drive(areas)
-      haul(life)
-      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: seesIn(active), often: oftenIn(active), thin: thinIn(active) })
+      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, lit, arches: arches?.(active) ?? [], sees: seesIn(active), often: oftenIn(active), thin: thinIn(active) })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -538,12 +517,12 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const k = Math.min(1, r[Math.round((t < 0 ? t + 1 : t) * r.length) % r.length]! / Math.max(1, Math.hypot(dx, dz)))
       return { x: shore.x + dx * k, z: shore.z + dz * k }
     },
-    over(id, aspect, left = 0) {
-      const a = areaSpec(id)
-      const half = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: SITE_M.w, z: SITE_M.d } }, aspect * (1 - left), 0.1).top
+    over(id, aspect, left = 0, squares) {
+      const a = areaSpec(id), on = groundSeen(squares)
+      const half = isoPictureCamera({ min: { x: on.x0, z: on.z0 }, max: { x: on.x1, z: on.z1 } }, aspect * (1 - left), 0.1).top
       // The palette's room at the window's left: the area stands in the middle of what is left.
       const shift = left * half * aspect
-      return { x: a.x + SITE_M.w / 2 - shift * Math.SQRT1_2, z: a.z + SITE_M.d / 2 + shift * Math.SQRT1_2, half }
+      return { x: a.x + (on.x0 + on.x1) / 2 - shift * Math.SQRT1_2, z: a.z + (on.z0 + on.z1) / 2 + shift * Math.SQRT1_2, half }
     },
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
@@ -559,8 +538,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const drawn = (): { calls: number; triangles: number } => { stage.render(); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }
       const st = stages.get(shownNow ?? 'landing')!, of = new Map<string, Object3D[]>()
       const take = (name: string, o: Object3D): void => void of.set(name, [...(of.get(name) ?? []), o])
-      for (const o of st.root.children) take(o.name || 'the rest of the area', o)
-      for (const o of island.children) take(o.name || (o === plane.root || jeeps.some((j) => j.root === o) || vans.some((v) => v.asset === o) ? 'plane, jeeps, crates' : [...pictures.values()].some((p) => p.mesh === o) ? 'the other areas, as pictures' : 'the island: its ground, woods and shore'), o)
+      for (const o of st.root.children) take(o.name || 'zone', o)
+      for (const o of island.children) take(o.name || (o === plane.root || jeeps.some((j) => j.root === o) ? 'traffic' : [...pictures.values()].some((p) => p.mesh === o) ? 'pictures' : 'island'), o)
       const all = drawn()
       const rows = [...of].map(([part, objects]) => {
         const seen = objects.filter((o) => o.visible)
@@ -591,7 +570,6 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       camping.dispose()
       theTown.dispose()
       for (const j of jeeps) j.dispose()
-      for (const v of vans) v.dispose()
       for (const l of lights) l.visible = true
       scene.fog = fog
       scene.background = background

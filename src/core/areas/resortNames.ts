@@ -20,8 +20,8 @@ export function freeResortName(isle: Pick<Isle, 'areas' | 'seed'>): string {
   }
 }
 
-/** What a house is called within a sentence. */
-export const houseName = (r: Pick<Resort, 'name' | 'given'>): string => r.name ?? (r.given ? 'the hotel' : 'the resort')
+/** What a house is called within a sentence. The building is a hotel wherever it is spoken of, and a resort is the zone (2026-12-29: "Resort $25M" was land, and "Resort $27M" beside it a house whose card said "Hotel"). */
+export const houseName = (r: Pick<Resort, 'name'>): string => r.name ?? 'the hotel'
 
 /** He gives a house another name; no words on the hotel's sign make it the hotel again. Null where that is no name, or the one it has. */
 export function houseNamed(area: Area, id: number, name: string): Area | null {
