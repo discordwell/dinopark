@@ -183,15 +183,15 @@ describe('where he has back areas alone', () => {
 
   // Under the cable of the high land the hall lies where it lies: its door stood over the middle of it, and he came down inside the shaft (island 1004, 2026-12-30).
   it('no stair comes down inside a hall', () => {
-    const isle = playIsle(1004, landingZoo(1004), 'sensible', 18, { keepers: 'back' }).isle, j = startJourney(isle)
+    // And beside his tunnel, by its own house, the second door's stair did (island 5's hatchery on its day 20).
     let halls = 0
-    j.areas.forEach((area, n) => {
+    for (const isle of [playIsle(1004, landingZoo(1004), 'sensible', 18, { keepers: 'back' }).isle, playIsle(5, landingZoo(5), 'sensible', 20, { desk: 'good', keepers: 'tunnel' }).isle]) { const j = startJourney(isle); j.areas.forEach((area, n) => {
       const { level } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } })
       for (const { room, ways } of level.rooms ?? []) for (const w of ways) {
         halls++
         expect(within(w.at, { min: sub(room.at, room.half), max: add(room.at, room.half) }), `${area}, way ${w.id}`).toBe(false)
       }
-    })
+    }) }
     expect(halls).toBeGreaterThan(3)
   }, 600_000)
 })

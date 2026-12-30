@@ -40,7 +40,7 @@ export interface SitePen {
   readonly whole: boolean
   /** Its big gate, on the fence's line, and the way out through it. */
   readonly gate: { readonly at: Vec2; readonly out: Vec2 }
-  /** Its keepers' gate on the ground, in the fence toward his back area, and the way out through it; null: they come up inside it, or none stands. */
+  /** Its keepers' gate on the ground, in the fence toward his back area, or the small door where that hangs in the fence and not in the big gate, and the way out through it; null: none does. */
   readonly gateBack: { readonly at: Vec2; readonly out: Vec2 } | null
   /** The sides guests look in from, the viewing deck's first. */
   readonly looks: readonly LandSide[]
@@ -177,7 +177,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     const [i, o] = [centre(door.inside), centre(door.outside)]
     const at = { x: (i.x + o.x) / 2, z: (i.z + o.z) / 2 }
     const own = rooms.flatMap((r) => r.pens).find((h) => h.pen === a.pen && h.stall === undefined)
-    const comesUp = laid?.penDoors?.find((d) => d.pen === a.pen && d.lies === 'in the pen'), gateBack = own === undefined || own.fence === 'broken' || comesUp !== undefined ? null : { at: own.gate.at, out: outOf(box, own.gate.at) }
+    const comesUp = laid?.penDoors?.find((d) => d.pen === a.pen && d.lies === 'in the pen'), back = own === undefined || own.fence === 'broken' ? undefined : comesUp === undefined ? own.gate.at : own.front !== undefined && distance(own.front.at, at) > 2 ? own.front.at : undefined, gateBack = back === undefined ? null : { at: back, out: outOf(box, back) }
     // The deck's side first, then every side a guests' walk runs along.
     const deck = park.views.find((v) => v.pen === a.pen)?.cells[0]
     const runs = SIDES.map(({ side, out }) => {
