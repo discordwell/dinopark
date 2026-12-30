@@ -36,10 +36,10 @@ function move(park: FbPark): ReadonlyMap<number, BackGate | null> {
   const out = new Map<number, BackGate | null>(), laid = staffwayOf(park)
   if (!laid) return out
   const cellAt = (at: { readonly x: number; readonly z: number }): number => Math.floor(at.z / M) * W + Math.floor(at.x / M), of = (asset: string): Set<number> => new Set(laid.pieces.filter((e) => e.asset === asset).map((e) => cellAt(e.at)))
-  const arches = of('staff.mouth'), below = of('staff.tunnel'), taken = new Set<number>()
+  const arches = of('staff.mouth'), taken = new Set<number>()
   if (!arches.size) return out
   const garden = laidOn(park.decor), clumps = new Set(growthOf(park).map((g) => g.cell))
-  const bare = (c: number): boolean => park.kind[c] === KIND.free && park.terrain[c] === 'open' && !below.has(c) && !clumps.has(c) && !Array.from({ length: 16 }, (_, i) => spotAt(xOf(c) * 4 + (i % 4), yOf(c) * 4 + (i >> 2))).some((s) => garden.has(s))
+  const bare = (c: number): boolean => park.kind[c] === KIND.free && park.terrain[c] === 'open' && !clumps.has(c) && !Array.from({ length: 16 }, (_, i) => spotAt(xOf(c) * 4 + (i % 4), yOf(c) * 4 + (i >> 2))).some((s) => garden.has(s))
   for (const pen of park.pens) {
     const { back } = penEnds(pen)
     if (fromBelow(pen) || back < 0 || !arches.has(back)) continue

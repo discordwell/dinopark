@@ -13,7 +13,7 @@ import { H, KIND, N, W, onSquares, xOf, yOf, type FbPark } from './park.ts'
 import { spotsOf, sxOf, syOf } from './pieces.ts'
 import { SCENERY, SPOT } from '../data/scenery.ts'
 
-type Ground = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'decor' | 'coasters' | 'owner' | 'squares' | 'below'>
+type Ground = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'decor' | 'coasters' | 'owner' | 'squares'>
 
 /** What grows on the bare land, before anything is built. */
 const wild = new WeakMap<FbPark['terrain'], { readonly seed: number; readonly all: readonly Growth[] }>()
@@ -73,8 +73,7 @@ export function growthOf(park: Ground, also: readonly number[] = []): readonly G
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (laid.has(z * 4096 + x)) return false
     return true
   }
-  // Whoever digs a tunnel there takes it away, as he does for a road: it lies open to the sky, under glass.
-  return all.filter((g) => kind[g.cell] === KIND.free && (park.below?.[g.cell] ?? -2) === -2 && onSquares(park, g.cell) && !taken.has(g.cell) && !railed(g.cell) && (laid.size === 0 || clear(g)))
+  return all.filter((g) => kind[g.cell] === KIND.free && onSquares(park, g.cell) && !taken.has(g.cell) && !railed(g.cell) && (laid.size === 0 || clear(g)))
 }
 
 /** The parts of one, where they stand on the ground. */

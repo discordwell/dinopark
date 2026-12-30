@@ -2,7 +2,7 @@
  * The glass tunnels on the plan (R351), whichever ride they are of: from the ride's middle line through somebody's home to the ribs, the
  * panes and the two gateways of the art. The frame goes into the ride's own mesh; the panes are one see-through mesh a ride.
  */
-import { DoubleSide, Mesh, MeshBasicMaterial, type BufferGeometry } from 'three'
+import { DoubleSide, Mesh, MeshBasicMaterial, type BufferGeometry, type Object3D } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TUNNEL_ART, tunnel, type TunnelInks, type TunnelSpot } from '../../assets/looks/brochure/tunnel/index.ts'
 import type { Cut, V } from '../../assets/looks/brochure/ink.ts'
@@ -71,6 +71,10 @@ export function panesOf(park: FbPark, ways: readonly GlassWay[]): Mesh | null {
   if (all.length > 1) for (const g of all) g.dispose()
   const mesh = new Mesh(one, glassStock())
   mesh.renderOrder = 3
+  mesh.name = PANES
   return mesh
 }
+const PANES = 'the glass of a ride'
+/** The glass tunnels of the rides in what is drawn of them: "Show tunnels" leaves them their full strength, for they are tunnels too and stand above the ground. */
+export const glassOf = (rides: Object3D | undefined): readonly Object3D[] => rides?.getObjectsByProperty('name', PANES) ?? []
 export const GLASS_HIGH = TUNNEL_ART.topM

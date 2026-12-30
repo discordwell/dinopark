@@ -9,7 +9,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { TUNNELS } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { KIND, N, TURNS, cellOf, isLane, isPath, keepersAt, penEnds, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
+import { KIND, N, TURNS, cellOf, isLane, keepersAt, penEnds, xOf, yOf, type FbPark, type FbPen, type StaffWay, type Turn } from './park.ts'
 import { across, laidOn, spotAt } from './pieces.ts'
 import { isBelow, mouthsOf } from './ways.ts'
 
@@ -63,15 +63,8 @@ export function openToSky(park: Pick<FbPark, 'below' | 'kind' | 'decor'>, cell: 
   return !middleSpots(cell).some((s) => laid.has(s))
 }
 
-/**
- * The squares on which the keepers' tunnels show themselves: a yard's arch, the glass roofs, and a walk's own square where a roof begins beside its paving. They lie level: each piece was lifted to the
- * bank it stood on by itself, and the banks went through the roofs (2026-12-29). In a wood nothing of them is seen.
- */
-export function underGlass(site: Pick<FbPark, 'kind' | 'terrain' | 'below'>): readonly number[] {
-  if (!site.below) return []
-  const shows = (c: number): boolean => c >= 0 && isBelow(site, c) && ((site.kind[c] === KIND.free && site.terrain[c] !== 'forest') || site.kind[c] === KIND.lane)
-  return Array.from(site.kind, (k, c) => (shows(c) || (isPath(k) && isBelow(site, c) && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) => shows(cellOf(xOf(c) + dx, yOf(c) + dy)))) ? c : -1)).filter((c) => c >= 0)
-}
+/** The squares a yard's arch stands on: they lie level by day, for a bank of the land went through it (2026-12-29). Over the rest of a tunnel the land is what it is. */
+export const underArches = (site: Pick<FbPark, 'buildings' | 'below'>): readonly number[] => mouthsOf(site).filter((c) => isBelow(site, c))
 
 const kept = new WeakMap<FbPark, readonly StaffSquare[]>()
 /** Every square of the staff ways, the tunnels first, each kind in the order of the squares. */

@@ -36,8 +36,8 @@ import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { clearInside, roundLid } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
-import { apart, createBelow } from '../builder/belowGround.ts'
-import { fromAfar } from '../builder/staffway.ts'
+import { apart } from '../builder/underground.ts'
+import { glassOf } from '../builder/tunnelScene.ts'
 import { siteRope } from '../builder/siteRope.ts'
 import { LIP, sunkAt, sunkMesh, sunkPens, type SunkPen } from '../builder/sunkPens.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -116,7 +116,7 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; /** Laid over all of it: the tunnel of what is in a window (builder/staffway.ts). */ readonly lit?: readonly EntityView[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number }; /** The arches he can go through on his feet, in the site's metres: the rope at its edge is open there. */ readonly arches?: readonly Place[]; /** What can be seen of the site in this picture, by its own metres: who is out of sight is neither posed nor laid a shadow for. Left out, all of it is drawn. */ readonly sees?: Sees | undefined; /** Every how manieth picture who is at a place is posed in, and what of a slow computer's small things there is drawn (`thin`). */ readonly often?: Often | undefined; readonly thin?: Thin | undefined }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number }; /** The arches he can go through on his feet, in the site's metres: the rope at its edge is open there. */ readonly arches?: readonly Place[]; /** What can be seen of the site in this picture, by its own metres: who is out of sight is neither posed nor laid a shadow for. Left out, all of it is drawn. */ readonly sees?: Sees | undefined; /** Every how manieth picture who is at a place is posed in, and what of a slow computer's small things there is drawn (`thin`). */ readonly often?: Often | undefined; readonly thin?: Thin | undefined }): void
   /** All who were left out of the last frame as out of sight, drawn after all: somebody looks at a place through another lens. */
   whole(): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
@@ -159,6 +159,10 @@ export interface AreaStage {
   laid(): string
   /** The gate boards as the last frame seated them. */
   boards(): readonly Object3D[]
+  /** Who was below the ground in the last frame: keepers in the tunnels, and their carts. */
+  goBelow(): readonly EntityView[]
+  /** What keeps its full strength while the tunnels are shown: the boards, what is held over the ground, the glass of the rides. */
+  strong(): readonly Object3D[]
   dispose(): void
 }
 
@@ -194,10 +198,11 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? visitors.get(animalKey(e.key)) ?? null) })
   let heldCoat: string | null = null
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
-  const litLayer = createEntityLayer(root, { shareStill: true, instanced: new Set() })
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
-  const below = createBelow(root)
+  /** Who was below the ground in the last frame (builder/underground.ts). */
+  let below: readonly EntityView[] = []
+  let ridesDrawn: Object3D | undefined
   const flutter = createFlutter(movingRoot)
   const garden = createGardenLayer(root)
   const herds = createHerds(movingRoot), jeeps = createJeepTour(movingRoot)
@@ -334,7 +339,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   return {
     root,
     ground: groundOf,
-    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], lit = [], arches = NO_ARCHES, sees, often, thin }) {
+    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], arches = NO_ARCHES, sees, often, thin }) {
       time += seconds
       // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
       root.position.set(0, 0, 0)
@@ -370,7 +375,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
           const home = byKey.get(animalKey(e.key))
           // Out of its pen it is as large as the plan draws it in it (builder/loose.ts).
           if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true, e.scale); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
-          return far && e.asset === 'fence.wire' ? farWire(e) : far ? fromAfar(e) : e
+          return far && e.asset === 'fence.wire' ? farWire(e) : e
         }
         const lived = about?.poses.get(e.key)
         if (lived) {
@@ -387,9 +392,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
       const { still: all, moving: loose } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
-      // From high up nobody is seen below, and on his feet he sees no roof but a picture of it.
       const { above: moving, below: under } = apart(loose)
-      below.draw(far || about?.afoot ? [] : under)
+      below = under
       const still = all.filter((e) => !isGarden(e))
       const day = dayOf(still, exhibits, fbMeadow(stands), posed)
       const foot = Boolean(about?.afoot)
@@ -417,7 +421,6 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       heldCoat = held?.coat ?? null
       if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
-      litLayer.sync(lit)
       heldPieces(held?.pieces ?? [])
       heldRoot.position.set(heldOff?.x ?? 0, 0, heldOff?.z ?? 0)
       if (looked.of !== held) looked = { of: held, back: held?.look ? amongWashes(heldRoot, held.look === 'glass') : null }
@@ -434,6 +437,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const { lines } = site
       if (also || !lines?.length) { ownLines?.dispose(); ownLines = null } else ownLines ??= createGondolaScene()
       const rides: Also | null = also ?? (ownLines ? { still: ownLines.still, moving: ownLines.moving, keys: ownLines.frame({ park: site, lines: lines!, drawn: null, resting: new Set(lines!.map((l) => l.id)), clock: 0, test: null, half, mpp: (2 * half) / high }, 0) } : null)
+      ridesDrawn = rides?.still
       if (laid && laid.still !== rides?.still) { laid.still.removeFromParent(); laid.moving.removeFromParent() }
       if (rides && rides.still.parent !== stillRoot) { stillRoot.add(rides.still); movingRoot.add(rides.moving) }
       laid = rides
@@ -524,6 +528,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     },
     holes: () => drops?.pens.map((p) => ({ x0: p.x0 + LIP, z0: p.z0 + LIP, x1: p.x1 - LIP, z1: p.z1 - LIP, deep: p.deep })) ?? [],
     boards: () => seated,
+    goBelow: () => below,
+    strong: () => [...seated, heldRoot, ...glassOf(ridesDrawn)],
     dispose() {
       looked.back?.()
       joined?.dispose()
@@ -531,8 +537,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       ways?.batch.dispose()
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
-      layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose(); litLayer.dispose()
-      guests.dispose(); keepers.dispose(); below.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); jeeps.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
+      layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose();
+      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); jeeps.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

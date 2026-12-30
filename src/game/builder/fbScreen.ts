@@ -59,7 +59,7 @@ import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
-import { litWays } from './staffway.ts'
+import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
@@ -111,6 +111,8 @@ export interface RunningPart {
   readonly rings?: Object3D | null
   /** The piece of the garden he points at with nothing in hand, and whose sign hangs before it (bar/boards.ts). */
   readonly piece?: { readonly id: number; readonly sign: number | null } | null
+  /** "Show tunnels" is on. */
+  readonly tunnels?: boolean
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** What the children of the garden have set going (R439). */
@@ -415,6 +417,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   /** Those of the last place it was held over, while the pointer is on them. */
   let plates: readonly WayPlate[] = []
+  /** What is in the hand would bring a tunnel. */
+  let digs = false
   const waysAt = createPanel(overlay, 'ways-at', (action, data) => { if (action === 'way') on.way?.(data.v === 'back' ? 'back' : 'first') })
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
@@ -1315,10 +1319,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (shutKey !== null) shutShown = shutKey
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
+      // What brings a tunnel shows it, from when it is first held over ground that takes it till the hand is empty or he chooses the other way.
+      if (!m.held) digs = false
+      else if (plates.length) digs = plates.some((p) => p.on && p.is !== 'back')
       const own = outPens.reduce((all, pen) => withLoose(all, m.park, pen), entitiesOf(m.park, skip, lanes)), goes = m.running.walking
       const base = goes ? [...own.flatMap((e) => { const as = goes.moved.get(e.key); return as === undefined ? (goes.aside(e) ? [] : [e]) : as === null ? [] : [{ ...e, ...as }] }), ...goes.more] : own
       const inHand = hand ? hand.held.kind === 'moving' ? hand.held.id : m.park.nextId : -1
-      const ghost = [...(hand ? ghostOf(m.park, hand) : []), ...(hand?.preview.ok ? litWays(hand.preview.after, inHand) : !hand && m.inspecting !== null ? litWays(m.park, m.inspecting) : [])]
+      const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
       const onSale = saleSign(m.park)
@@ -1434,6 +1441,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also, play: m.running.play,
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
         coverage,
+        tunnels: { on: m.running.tunnels === true || digs, all: () => (digs && hand?.preview.ok ? tunnelsWith(m.park, hand.preview.after, inHand) : tunnelsOf(m.park)) },
         extra: m.running.rings ? m.running.rings : m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
     },

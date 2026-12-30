@@ -1,6 +1,5 @@
 /** A yard's stone arch and a pen's striped back gate never stand on one square (found 2026-12-29, as the arch grew twice as large): the gate goes aside with its road, or is not there. */
 import { describe, expect, it } from 'vitest'
-import { runOf } from '../../assets/looks/brochure/staffway/index.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { KIND, cellOf, doorOf, newFbPark, penEnds, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { isBelow } from '../../core/frontback/ways.ts'
@@ -73,10 +72,4 @@ describe('a pen’s back gate where a yard’s arch has its square', () => {
     expect(only(tight, 'fence.wire', `pen:${pen.id}:fence:south`)).toHaveLength(1)
     expect(gateCell(tight, pen)).toBe(door)
   })
-})
-
-it('no glass roof comes up through a staff road that lies over a tunnel', () => {
-  const { park } = meets('north'), run = staffwayOf(park)!.pieces.find((e) => e.asset === 'staff.tunnel' && runOf(e.variant!).over === 'grass' && runOf(e.variant!).sky.some((o) => o !== null) && park.kind[cellOf(Math.floor(e.at.x / M), Math.floor(e.at.z / M))] === KIND.free)!
-  const c = cellOf(Math.floor(run.at.x / M), Math.floor(run.at.z / M)), over = staffwayOf(set(park, [c], KIND.lane))!.pieces.find((e) => e.asset === 'staff.tunnel' && e.at.x === run.at.x && e.at.z === run.at.z)!, { joins, sky } = runOf(over.variant!)
-  expect(sky.filter((o, i) => joins & (1 << i) && o !== null)).toEqual([])
 })
