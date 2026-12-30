@@ -42,6 +42,8 @@ export interface Rumble {
   readonly speed: number
   readonly m: number
   readonly moves: boolean
+  /** R438: its bell rings, and it goes in so many seconds; 0: as soon as he sits. Who is kept in a pen that answered it by day sets out at that; the free pairs hear the train itself. */
+  readonly bell?: number
   readonly since: Tick
   /** Times it was let off tonight. */
   readonly runs: number
@@ -259,15 +261,20 @@ const PACKS_SPRING = { velociraptor: 1, dilophosaurus: 1 } as const
 
 // ---------------------------------------------------------------- the pens' own
 
+/**
+ * Out, or about to be. Asked only once it moved, a diplodocus whose pen lies by the station was seventy metres from its fence as the bell rang, and turned round half way there as the train had gone by; it is the one he has before him at
+ * the brake (zoo 30 of the coaster's tests, 2026-12-29; the bell rang as the train left until R438 put it ten seconds before).
+ */
+const calls = (t: Rumble): boolean => t.moves || t.bell !== undefined
 /** Whether an animal kept in a pen is to go to its fence for this train now: it knows the bell, and is there as the train comes, and until that is gone by. */
 const penHears = (level: BreachLevel, t: Rumble, answer: Answer, a: Actor): boolean => {
   const c = coasterOf(level, t), start = onRails(c, answer.from)
-  return t.m < answer.to + F.penMetres && secondsTo(c, t, answer.from) <= (distance(a.at, start) * F.detour) / speedOf(a.kind) + 5
+  return t.m < answer.to + F.penMetres && (t.bell ?? 0) + secondsTo(c, t, answer.from) <=(distance(a.at, start) * F.detour) / speedOf(a.kind) + 5
 }
 /** The train a pen's animal has to do with now. */
 function trainAt(level: BreachLevel, trains: readonly Rumble[] | undefined, pen: PenId, a: Actor): { readonly t: Rumble; readonly answer: Answer } | null {
   for (const t of trains ?? []) {
-    const answer = t.moves ? answerOf(level, t, pen) : null
+    const answer = calls(t) ? answerOf(level, t, pen) : null
     if (answer !== null && penHears(level, t, answer, a)) return { t, answer }
   }
   return null
@@ -275,7 +282,7 @@ function trainAt(level: BreachLevel, trains: readonly Rumble[] | undefined, pen:
 
 /** Whoever slept or ate in a pen that answered the train is up as it comes by. */
 export function trainWakes(level: BreachLevel, b: BreachState, trains: readonly Rumble[] | undefined, events: GameEvent[]): BreachState {
-  if (b.rooms === undefined || level.rooms === undefined || !trains?.some((t) => t.moves)) return b
+  if (b.rooms === undefined || level.rooms === undefined || !trains?.some(calls)) return b
   const zones = b.rooms.zones.map((zone, z) => {
     let woke = false
     const risen = zone.risen.map((r, i) => {
@@ -294,7 +301,7 @@ export function trainWakes(level: BreachLevel, b: BreachState, trains: readonly 
 
 /** Where a pen's one large animal goes for a train that it answered by day: along its fence with it, or to where it stood and looked; null when there is none. */
 export function trainPlace(level: BreachLevel, trains: readonly Rumble[] | undefined, a: Actor): KeptPlace | null {
-  if (a.pen === null || !trains?.some((t) => t.moves)) return null
+  if (a.pen === null || !trains?.some(calls)) return null
   const h = hatchOfPen(level, a.pen)?.at, found = h === undefined || h.stall !== undefined || h.hold === 'out' ? null : trainAt(level, trains, a.pen, a)
   if (found === null) return null
   const box = penGround(level, h!)

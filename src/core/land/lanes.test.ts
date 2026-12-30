@@ -99,17 +99,19 @@ function bareGround(): { readonly level: BreachAct['level']; readonly park: Brea
 const middleOf = (c: number): { readonly x: number; readonly z: number } => ({ x: ((c % SITE.width) + 0.5) * M, z: (Math.floor(c / SITE.width) + 0.5) * M })
 
 // 2026-12-29: of 1332 zones 72 lacked a square of his lanes by night and 28 squares of his guests' walk. "Your players are correct; the map *must* match the park" (the owner, 2026-12-27).
-it('and his walks lie on every square he laid: a yard’s doorstep by itself, one the night’s own walk does not come to, a ring of walk; on the level, and no more of the land is another for it', () => {
+it('and his ways lie on every square he laid: a yard’s doorstep by itself, one the night’s own walk does not come to, a ring of walk; on the level, and for a leg of the writing before this no more of the land is another for it', () => {
   const { level, park, open } = bareGround(), [step, apart, middle] = open as [number, number, number]
   expect(open.length).toBeGreaterThan(2)
   const ring = [-SITE.width - 1, -SITE.width, -SITE.width + 1, 1, SITE.width + 1, SITE.width, SITE.width - 1, -1].map((d) => middle + d), grid = level.grid.map((k, c) => (c === step || ring.includes(c) ? ('path' as const) : k))
-  const laid = { ...park.laid!, lane: [...park.laid!.lane, step, apart] as SiteCell[], doors: [step, apart] as SiteCell[], walk: [...park.laid!.walk, ...ring] as SiteCell[] }
-  const land = (laidBy?: 2) => landOf({ ...level, grid }, { ...park, laid }, [], true, new Set(), laidBy)!, now = land(), was = land(2)
+  const walk = [...park.laid!.walk, ...ring] as SiteCell[], joins = walk.map((c) => ([[-SITE.width, 1], [1, 2], [SITE.width, 4], [-1, 8]] as const).reduce((m, [d, bit]) => (walk.includes((c + d) as SiteCell) ? m | bit : m), 0))
+  const laid = { ...park.laid!, lane: [...park.laid!.lane, step, apart] as SiteCell[], doors: [step, apart] as SiteCell[], walk, joins }
+  const land = (laidBy?: 2 | 3) => landOf({ ...level, grid }, { ...park, laid }, [], true, new Set(), laidBy)!, now = land(), third = land(3), was = land(2)
   for (const c of [step, apart]) { expect(liesBy(now, 'drive', middleOf(c)), `lane ${c}`).toBe(true); expect(surfaceAt(groundOf(now), middleOf(c).x, middleOf(c).z), 'not sunk').toBeGreaterThan(-0.3) }
-  for (const c of ring) expect(liesBy(now, 'walk', middleOf(c)), `walk ${c}`).toBe(true)
+  // The walk goes straight through the middle of each of its squares, and nothing of it was left for the end.
+  for (const c of ring) expect(now.ways.some((w) => w.kind === 'walk' && w.rest !== true && alongWay(w, middleOf(c).x, middleOf(c).z).d < 1e-6), `walk ${c}`).toBe(true)
   // A leg begun before is laid as it was, and all the rest has its place as there.
   expect([step, apart].some((c) => liesBy(was, 'drive', middleOf(c)) || liesBy(was, 'road', middleOf(c)))).toBe(false)
-  const { ways, crossings, ...rest } = now, { ways: before, crossings: bridges, ...others } = was
+  const { ways, crossings, ...rest } = third, { ways: before, crossings: bridges, ...others } = was
   expect(rest).toEqual(others)
   expect([ways.slice(0, before.length), crossings.slice(0, bridges.length)]).toEqual([before, bridges])
   expect(ways.slice(before.length).every((w) => w.rest === true)).toBe(true)

@@ -4,6 +4,7 @@ import { IDLE_INPUT, type Actor, type BreachState, type PlayerState } from '../.
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, Seed } from '../../contract/ids.ts'
 import { COASTER_RUNS, COASTER_STANDS, ON_HIGH } from '../data/ownNight.ts'
+import { SEAT_NIGHT } from '../data/seat.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { withoutRides } from '../frontback/rides.ts'
@@ -18,6 +19,7 @@ import { besideIt, bigBeside, coasterNight } from '../testing/coasterNight.ts'
 import { seesOver } from '../view/trainView.ts'
 import { eyesOn, reachOf } from './animals/prowl.ts'
 import { roundOf } from './animals/prowlRounds.ts'
+import { speedOf } from './animals/spawn.ts'
 import { onRails } from './coasters.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { withOneNight } from './oneNight.ts'
@@ -147,12 +149,17 @@ test('another pair that hears it looks up, and comes to where it last heard it',
   const by = onRails(c, c.long * 0.3), beside = openNear(level, 'small', on(add(by, { x: -by.way.z * 24, z: by.way.x * 24 })), 12)!
   const there = only(new Map([[other, beside]]))
   // Stood there as the train goes: while its bell rang they had walked on.
-  let p = letOff(atBrake(there)), looked = false, last: Vec2 | null = null
+  let p = letOff(atBrake(there)), last: Vec2 | null = null, near = Infinity
   p = { ...p, act: { ...p.act, breach: there(p.act.breach) } }
-  while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); const r = mind(p, other).runs; if (r !== undefined) { expect(r.ran).toBeUndefined(); looked = true; last = r.train } }
-  expect(looked).toBe(true)
-  const { visits } = mind(p, other)
-  expect(visits === undefined ? null : distance(visits.at, last!)).toBeLessThan(12)
+  // It may have been there and gone home again before the train is (a round of 74 s, 2026-12-29), or be on its way yet: where it goes is looked at as it goes, and it has a minute more to be there.
+  for (let after = 0; after < 60 * TICK_HZ && near > 12; train(p).phase === 'runs' ? 0 : after++) {
+    p = tick(p, IDLE_INPUT)
+    const { runs, visits } = mind(p, other)
+    if (runs !== undefined) { expect(runs.ran).toBeUndefined(); last = runs.train }
+    else if (last !== null) { if (visits !== undefined) expect(distance(visits.at, last)).toBeLessThan(12); near = Math.min(near, ...p.act.breach.actors.filter((a) => a.pack === other).map((a) => distance(a.at, last!))) }
+  }
+  expect(last, 'it looked up').not.toBeNull()
+  expect(near).toBeLessThan(12)
 }, 240_000)
 
 test('a pair that is sure of him is not drawn off by it', () => {
@@ -166,6 +173,22 @@ test('a large animal of a pen that answered comes to its fence for the train', (
   const mid = onRails(c, (large.from + large.to) / 2), box = penGround(level, h), off = (at: Vec2): number => distance(at, { x: Math.max(box.min.x, Math.min(box.max.x, mid.x)), z: Math.max(box.min.z, Math.min(box.max.z, mid.z)) })
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); nearest = Math.min(nearest, off(p.act.breach.actors.find((a) => a.pen === large.pen)!.at)) }
   expect(nearest).toBeLessThan(8)
+}, 240_000)
+
+// R438 put the bell ten seconds before the train, and nobody in a pen heeded it: on 40 zoos 4 of the 18 large ones were still on their way as the train went by, two of them with their pens by the station (2026-12-29). With the
+// bell it is 2: they lie 125 and 138 metres off.
+test('one whose pen lies by the station sets out at the bell, and is at its fence as the train goes by', () => {
+  // Its stretch beside the first climb, whatever that was by day, and it as far off its place as it walks while the bell rings.
+  const by = { ...large, does: 'peers' as const, from: 24, to: 39 }, its = { ...level, own: { ...level.own!, coasters: [{ ...c, of: { ...c.of, answers: c.of.answers.map((a) => (a === large ? by : a)) } }] } }
+  const h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.pen === large.pen)!, box = penGround(level, h), mid = onRails(c, (by.from + by.to) / 2), inside = (at: Vec2, off: number): Vec2 => ({ x: Math.max(box.min.x + off, Math.min(box.max.x - off, at.x)), z: Math.max(box.min.z + off, Math.min(box.max.z - off, at.z)) })
+  const it_ = night.breach.actors.find((a) => a.pen === large.pen)!, fence = inside(mid, 4), middle = { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }, long = distance(fence, middle), far = Math.min(long, speedOf(it_.kind) * SEAT_NIGHT.rings * 0.9)
+  const from = openNear(level, 'big', on(add(fence, scale({ x: middle.x - fence.x, z: middle.z - fence.z }, far / long))), 8)!
+  const stands = (b: BreachState): BreachState => ({ ...alone(b), actors: alone(b).actors.map((a) => { if (a.id !== it_.id) return a; const { prowl: _p, ...rest } = a; return { ...rest, at: { x: from.x, z: from.z }, feet: from.y } }) })
+  const start = atBrake(stands)
+  let p: Played = letOff({ ...start, act: { ...start.act, level: its } })
+  while (front(p) < by.from) p = tick(p, IDLE_INPUT)
+  expect(distance(from, fence), 'it had a way to go').toBeGreaterThan(18)
+  expect(distance(p.act.breach.actors[it_.id]!.at, fence), 'metres from its place').toBeLessThan(6)
 }, 240_000)
 
 test('the night\'s big one, if its pen answered, goes to where it stood by day and roars at the train', () => {

@@ -123,7 +123,7 @@ export const PEN_SAYS = {
   fed: 'Fed',
   /** `now`: guests in the last month. */
   notYet: (guests: number, now: number): string => `Not fed: keepers come after ${guests} guests (${now} now).`,
-  tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: too far from the lab. Build a keeper yard.'),
+  tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
   noLane: 'Not fed: no staff path reaches it.',
   noPath: 'Not fed: no path to its front.',
   shut: 'Closed briefly after the escape.',
@@ -167,6 +167,8 @@ export const CARD_WORDS = {
   /** Beside its price where it would do no more than the wire does. */
   wireDoes: (kind: string): string => `Wire holds a fed ${kind}`,
   crate: 'Move to another zone', here: 'Move within this zone',
+  /** Of its price: the ways to its new pen come to it. "$1.0M" stood here and "$1.2M" on the next button (2026-12-29). */
+  from: (m: string): string => `from ${m}`,
   /** It is in the hand at the press, and no more in a crate at once (2026-12-29). */
   crateDoes: 'Put away, it waits in a crate.',
   /** R425: one that runs on a range, off it and into the hand. */

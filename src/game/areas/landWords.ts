@@ -17,17 +17,21 @@ export const LAND_NO = (why: LandNo, least = 0): string => ({
 
 /** A square's ground, on the pointer. */
 export const GROUND: Readonly<Record<SquareLand, string>> = { shore: 'Shore', meadow: 'Meadow', plain: 'Plain', high: 'Rock', forest: 'Forest' }
-/** What each kind is for. */
-export const USE_SAYS: Readonly<Record<Use, string>> = {
-  zoo: 'Animals in pens.', stables: 'Guests ride dinosaurs.', safari: 'Herds, seen from jeeps.', aviary: 'Pteranodons under a net.', hatchery: 'Breed animals.', resort: 'Hotels.',
+/** What each kind is for; one for hotels says what stands on it. */
+export const USE_SAYS: Readonly<Record<Exclude<Use, 'resort'>, string>> = {
+  zoo: 'Animals in pens.', stables: 'Guests ride dinosaurs.', safari: 'Herds, seen from jeeps.', aviary: 'Pteranodons under a net.', hatchery: 'Breed animals.',
 }
+/** What stands on it as he buys it (data/heartPlans.ts), besides the keepers' yard that every kind has. */
+const HOUSE: Readonly<Record<Use, string | null>> = { zoo: null, stables: 'a stable', safari: 'jeeps', aviary: 'pteranodons', hatchery: 'an egg hall', resort: 'a hotel' }
+/** The same before he buys, on the row he has picked, and after, over its ground: a player had bought a hotel with his land, was not told, and looked for the money to buy another (2026-12-29). */
+export const COMES_WITH = (use: Use): string => `With ${HOUSE[use] === null ? '' : `${HOUSE[use]} and `}a keeper yard`
+/** A price on the page of the land. */
+export const landM = (m: number): string => `$${Number(m.toFixed(1))}M`
 export const LAND = {
-  title: 'Land', squaresTile: 'Plots', from: (m: string): string => `from ${m}`, /** Beside a price that is more than he has. */ has: (m: string): string => `you have ${m}`, drag: 'Drag over plots.', name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
+  title: 'Land', squaresTile: 'Plots', from: (m: string): string => `from ${m}`, /** Beside a price that is more than he has. */ has: (m: string): string => `you have ${m}`, drag: 'Drag over plots.', /** Of the plot he points at: what he can have on it alone, and for what. */ alone: (ground: string, m: string): string => `${ground}, ${m} with a hotel`, name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
   needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} plots, one with rock` : `${USE[use].least} plots`),
   squares: (n: number): string => (n === 1 ? '1 plot' : `${n} plots`),
   back: (m: string): string => `Sell +${m}`,
-  /** On a zone he has pressed: the squares it can take are lit. */
-  grows: 'Drag over marked plots.',
   /** In a breeding zone, on the row of a kind that lays only in a larger one. */
   breeds: (n: number): string => `Breeds in zones of ${n}+ plots`,
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */

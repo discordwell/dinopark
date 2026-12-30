@@ -36,6 +36,8 @@ export interface TrayPage {
   readonly list?: string
   /** What the "?" on its edge opens of the handbook. */
   readonly article?: ArticleId
+  /** It is no list: a press opens this page of the game's own (`BarHandlers.book`). */
+  readonly book?: string
 }
 /** The page of the sign Evenings: the one way to call one, and beside it, to be read without a pointer, what is said of one that is called: nothing else tells him of it till the light goes. */
 export const eveningPage = (id: string, name: string, icon: string, e: { readonly can: boolean; readonly says: string | null } | null): readonly TrayPage[] =>

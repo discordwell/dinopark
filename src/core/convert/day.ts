@@ -4,7 +4,7 @@ import { NOT_HIS } from '../areas/site.ts'
 import type { Area } from '../areas/state.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { treesStanding } from '../frontback/hides.ts'
-import { YAW } from '../frontback/meadow.ts'
+import { YAW, onPaving } from '../frontback/meadow.ts'
 import { KIND, W, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { atan2 } from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -48,7 +48,7 @@ const OF_SITE: Sources<FbPark> = {
   kind: ({ laid, corners }) => {
     const wears = new Map(corners?.walk.map(({ cell, ...of }) => [cell as number, of])), doors = new Set<number>(laid.doors)
     return [
-      ...laid.walk.map((c) => thing('walk', c, centre(c), wearsOf(wears.get(c)), { covers: CELL })),
+      ...laid.walk.map((c, i) => thing('walk', c, centre(c), { joins: laid.joins[i]!, ...wearsOf(wears.get(c)) }, { covers: CELL })),
       // Today's builder knows a back area alone; what it is by night is the staff ways' step.
       ...laid.lane.map((c) => thing('staff', c, centre(c), { way: 'back', ...(doors.has(c) ? { door: true as const } : {}) }, { covers: CELL })),
       ...laid.lamps.map((l) => thing('lamp', l.cell, l.at, {}, { facing: l.facing })),
@@ -56,12 +56,16 @@ const OF_SITE: Sources<FbPark> = {
     ]
   },
   terrain: ({ area, laid }) => {
-    const trees = new Map<number, number>(), { site } = area
+    const trees = new Map<number, number>(), { site } = area, joined = new Map<number, number>(laid.walk.map((c, i) => [c, laid.joins[i]!]))
     return [
       ...laid.growth.map(({ cell, at, yaw, ...is }) => thing('clump', cell, at, is, { facing: yaw })),
-      ...laid.trees.map((at) => { const c = Math.floor(at.z / M) * W + Math.floor(at.x / M), n = trees.get(c) ?? 0; trees.set(c, n + 1); return thing('tree', `${c}.${n}`, at, {}) }),
+      ...laid.trees.map(({ byWalk, ...at }) => { const c = Math.floor(at.z / M) * W + Math.floor(at.x / M), n = trees.get(c) ?? 0; trees.set(c, n + 1); return thing('tree', `${c}.${n}`, at, byWalk === true ? { built: 'beside a walk' } : {}) }),
       // The day draws a wood's trees wherever it has not laid a pen over them (game/builder/fbScene.ts).
-      ...site.terrain.flatMap((t, c) => (t !== 'forest' || site.kind[c] === KIND.free || site.kind[c] === KIND.pen && !area.ranges.some((r) => r.id === site.owner[c]) || site.owner[c] === NOT_HIS ? [] : treesStanding(site, c).map(({ x, z }, n) => thing('tree', `${c}.${n}`, { x, z }, { built: true })))),
+      ...site.terrain.flatMap((t, c) => (t !== 'forest' || site.kind[c] === KIND.free || site.kind[c] === KIND.pen && !area.ranges.some((r) => r.id === site.owner[c]) || site.owner[c] === NOT_HIS ? [] : treesStanding(site, c).flatMap(({ x, z }, n) => {
+        const joins = joined.get(c)
+        if (joins !== undefined && !onPaving(c, joins, x, z)) return []
+        return [thing('tree', `${c}:${n}`, { x, z }, { built: joins !== undefined ? 'on a walk' : isLane(site.kind[c]!) ? 'by a staff way' : 'on a range or under a ride' })]
+      }))),
       ...site.terrain.flatMap((t, c) => (site.owner[c] === NOT_HIS ? [] : t === 'water' ? [thing('river', c, centre(c), {}, { covers: CELL })] : t === 'ridge' && site.kind[c] === KIND.free && area.sky === null ? [thing('ridge', c, centre(c), {}, { covers: CELL })] : [])),
     ]
   },
@@ -73,7 +77,7 @@ const OF_SITE: Sources<FbPark> = {
   stands: 'no thing', mapSeed: 'no thing', owner: 'no thing', pathParent: 'no thing', laneParent: 'no thing', cashM: 'no thing', day: 'no thing', round: 'no thing', deadline: 'no thing', bridged: 'no thing', late: 'no thing', grantShare: 'no thing',
   nextId: 'no thing', record: 'no thing', breakouts: 'no thing', over: 'no thing', project: 'no thing', letter: 'no thing', nearSpot: 'no thing', bought: 'no thing', landOn: 'no thing', landNamed: 'no thing', attention: 'no thing', best: 'no thing',
   attack: 'no thing', broken: 'no thing', fallen: 'no thing', sale: 'no thing', ahead: 'no thing', gone: 'no thing', lineBack: 'no thing', coasterBack: 'no thing', chalk: 'no thing', sold: 'no thing', drawings: 'no thing', about: 'no thing',
-  sightlines: 'no thing', squares: 'no thing', crated: 'no thing', brought: 'no thing', shed: 'no thing', asked: 'no thing', nextPiece: 'no thing', keepersM: 'no thing',
+  sightlines: 'no thing', squares: 'no thing', crated: 'no thing', brought: 'no thing', shed: 'no thing', asked: 'no thing', nextPiece: 'no thing', keepersM: 'no thing', opened: 'no thing',
   // The zoo's alone, and never on the island.
   herd: 'no thing', plots: 'no thing',
 }

@@ -7,6 +7,7 @@ import { advanceBreach } from '../../acts/breach.ts'
 import { playIsle } from '../../areas/play.ts'
 import { withArea, type Area, type Isle } from '../../areas/state.ts'
 import { landingZoo } from '../../areas/zoo.ts'
+import { kindOf } from '../../data/areas.ts'
 import { FELT } from '../../data/felt.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance } from '../../geom/vec2.ts'
@@ -15,10 +16,11 @@ import { onwardTo } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { startJourney } from '../../journey/areas.ts'
 import { layLeg, stepInto } from '../../journey/legs.ts'
-import { withKind, withPen, type ZoneThere } from '../../testing/isleWith.ts'
+import { firstWith, withKind, withPen, type ZoneThere } from '../../testing/isleWith.ts'
 import { feltWayOf, hasGoneBy } from '../felt.ts'
 import { wrapAngle } from '../player.ts'
 import { bigOneStirs } from './bigOneNight.ts'
+import { heGoesTo, setsOutBefore } from './bigShown.ts'
 import { yawOf } from './prowlRounds.ts'
 
 /** The pen of the plain a tyrannosaurus has, or could: a diplodocus' is as wide. */
@@ -29,9 +31,9 @@ const widePen = (a: Area): number => { const { pens } = a.site, own = pens.findI
  */
 function crossesOn(from: number): { readonly seed: number; readonly act: BreachAct } {
   for (let seed = from; seed < from + 24; seed++) {
-    const there = withKind(playIsle(seed, landingZoo(seed), 'sensible', 14).isle, 'safari', 0), isle = hers(there)
-    if (isle === null) continue
-    const { id } = there, start = layLeg(isle, startJourney(isle)), j = startJourney(isle), [one, two] = j.areas.filter((a) => a !== 'landing' && a !== id)
+    const got = hers(playIsle(seed, landingZoo(seed), 'sensible', 14).isle)
+    if (got === null) continue
+    const { isle, id } = got, start = layLeg(isle, startJourney(isle)), j = startJourney(isle), [one, two] = j.areas.filter((a) => a !== 'landing' && a !== id)
     // As the first area by road or as the second: where another area has a tyrannosaur too it is not in the first.
     const act = ([['landing', id, one, two], ['landing', one, id, two]] as const).map((all) => {
       const areas = all.filter((a) => a !== undefined), seen = areas.slice(0, areas.indexOf(id) + 1), done = seen.slice(0, -1), x = { ...j, areas, done }
@@ -42,11 +44,15 @@ function crossesOn(from: number): { readonly seed: number; readonly act: BreachA
   }
   throw new Error(`on no island from ${from} on does she cross his way`)
 }
-/** The island with a tyrannosaurus in that safari: in the pen it has, in that of one as wide, or in one built for her; null: there is no room. */
-function hers({ isle, id, area }: ZoneThere): Isle | null {
-  const wide = widePen(area)
-  if (wide >= 0) return withArea(isle, { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => (i === wide ? { ...p, species: 'tyrannosaurus' as const, fence: 'wire' as const } : p)) } })
-  try { return withPen(isle, id, 'tyrannosaurus') } catch { return null }
+/**
+ * The island with a tyrannosaurus in a safari of his: in the pen it has, in that of one as wide, or in one built for her; where his is built so full that she has no room (on 34 islands of 36, 2026-12-29) in one bought for her instead of it, a smaller
+ * pen beside hers. Null: there is no ground for that either.
+ */
+function hers(his: Isle): Pick<ZoneThere, 'isle' | 'id'> | null {
+  const { isle, id, area } = withKind(his, 'safari', 0), wide = widePen(area)
+  if (wide >= 0) return { id, isle: withArea(isle, { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => (i === wide ? { ...p, species: 'tyrannosaurus' as const, fence: 'wire' as const } : p)) } }) }
+  try { return { id, isle: withPen(isle, id, 'tyrannosaurus') } } catch { /* no room */ }
+  try { const more = withKind({ ...his, areas: his.areas.filter((a) => kindOf(a.id) !== 'safari') }, 'safari', 0); return { id: more.id, isle: withPen(withPen(more.isle, more.id, 'tyrannosaurus'), more.id, 'gallimimus') } } catch { return null }
 }
 
 /** Nothing else about. */
@@ -88,19 +94,41 @@ test('one who walks from an area\'s gate to its nearest hatch has the tyrannosau
   // Most of it is playing islands till one has such a pen; with the gates where the day has them it takes the third. On whole nights he has it before him as often as before: 21 of 24, with and without (tools/play/goesBy.ts --looks, 2026-12-28).
 }, 600_000)
 
+const sets = (a: BreachAct): boolean => a.breach.headline.hunt?.leg === 'crosses' && a.breach.tick >= (a.breach.headline.hunt.sets as number)
+/** He turns away as it sets out, until it is held back; null: on that ground it never set out. */
+function turnsAway(act: BreachAct): BreachAct | null {
+  let away = walks(act, sets).act
+  if (!sets(away)) return null
+  const yaw = yawOf(away.breach.headline.at, away.breach.player.at)
+  for (let t = 0; t < 40 * TICK_HZ && away.breach.headline.hunt?.shows !== true; t++) away = next(away, { yawDelta: wrapAngle(yaw - away.breach.player.yaw) })
+  return away
+}
+/** Whether it could go by before one who stands as he does and looks that way, or down his way from there (`then`). */
+const canShow = ({ level, breach: b }: BreachAct, yaw: number, then = 0): boolean => { const he = { ...b.player, yaw }, looks = then === 0 ? he : { ...he, yaw: heGoesTo(level, { ...b, player: he }, then).yaw }; return Array.from({ length: 16 }, (_, k) => k).some((k) => setsOutBefore(level, looks, { x: 1e4, z: 1e4 }, k) !== null) }
+const ROUND = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12)
+const looksThere = (a: BreachAct, yaw: number): BreachAct => next(a, { yawDelta: Math.max(-0.12, Math.min(0.12, wrapAngle(yaw - a.breach.player.yaw))) })
+
 // Counted over whole scripted nights, 2026-12-28 (tools/play/goesBy.ts): it went by behind him, or was forgotten at the siren, and never came again.
 test('one who has turned away as it goes by is to have it another time, after the siren too; one who has seen it is not', () => {
-  const { act } = crossesOn(5), sets = (a: BreachAct): boolean => a.breach.headline.hunt?.leg === 'crosses' && a.breach.tick >= (a.breach.headline.hunt.sets as number)
-  let away = walks(act, sets).act
-  expect(sets(away)).toBe(true)
-  const yaw = yawOf(away.breach.headline.at, away.breach.player.at), looked = away.breach.player.yaw
-  for (let t = 0; t < 40 * TICK_HZ && away.breach.headline.hunt?.shows !== true; t++) away = next(away, { yawDelta: wrapAngle(yaw - away.breach.player.yaw) })
+  const away = turnsAway(crossesOn(5).act)!
   expect(away.breach.headline.hunt?.shows).toBe(true)
   expect(hasGoneBy(away.breach)).toBe(false)
   expect(bigOneStirs(away.level, away.breach, 1).headline.hunt?.shows).toBe(true)
-  // He stands and looks as he did, and it goes by.
+  // He stands and looks a way where there is ground for it, and it goes by: from where he stood on island 19 there was none the way he had looked before (2026-12-29).
+  const way = ROUND.map((a) => a + away.breach.player.yaw).find((yaw) => canShow(away, yaw))!
   let saw = away
-  for (let t = 0; t < 90 * TICK_HZ && !hasGoneBy(saw.breach); t++) saw = next(saw, { yawDelta: Math.max(-0.12, Math.min(0.12, wrapAngle(looked - saw.breach.player.yaw))) })
+  for (let t = 0; t < 90 * TICK_HZ && !hasGoneBy(saw.breach); t++) saw = looksThere(saw, way)
   expect(hasGoneBy(saw.breach)).toBe(true)
   expect(saw.breach.headline.hunt?.shows).toBeUndefined()
 }, 300_000)
+
+// Island 19, 2026-12-29: it was laid out by turns for how he looks and for how he would if he walked on; he stood, and every sixteen seconds he heard it set out where he did not look, eleven times in three minutes.
+test('for one who stands and looks where there is no ground for it, it does not set out again and again', () => {
+  const { away, way } = firstWith(19, (from) => {
+    const a = turnsAway(crossesOn(from).act), blind = a === null ? undefined : ROUND.map((r) => r + a.breach.player.yaw).find((yaw) => !canShow(a, yaw) && canShow(a, yaw, FELT.shown.then))
+    return blind === undefined ? null : { away: a!, way: blind }
+  })
+  let now = away, times = 0
+  for (let t = 0; t < 90 * TICK_HZ && !hasGoneBy(now.breach); t++) { const was = now; now = looksThere(now, way); if (now.breach.headline.hunt?.leg === 'crosses' && was.breach.headline.hunt?.leg !== 'crosses') times++ }
+  expect(times, 'times it set out').toBeLessThan(2)
+}, 600_000)

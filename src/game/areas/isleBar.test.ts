@@ -9,8 +9,7 @@ import { LETTER_FROM } from './areasWords.ts'
 import { tabsOf } from './areasUi.ts'
 import { isleLetters, islePages } from './isleBar.ts'
 import { forSaleNow, landSays, leastLandM } from '../../core/areas/landActs.ts'
-import { money } from '../builder/panels.ts'
-import { LAND } from './landWords.ts'
+import { LAND, landM } from './landWords.ts'
 
 const { isle } = playIsle(1, landingZoo(1), 'sensible', 9)
 
@@ -18,9 +17,17 @@ describe('what lies under a sign on the island', () => {
   // 2026-12-29: whoever looked for the riding trail in a zone without stables found another tray than whoever stood in them.
   it('has every tab of the island’s list under one sign, each only once, and the same in every zone', () => {
     for (const area of readIsle(isle).areas) {
-      const under = SIGNS.flatMap((s) => islePages(s, isle, area, null).filter((p) => !p.tiles).map((p) => p.id))
+      const under = SIGNS.flatMap((s) => islePages(s, isle, area, null).filter((p) => !p.tiles && !p.book).map((p) => p.id))
       expect([...under].sort()).toEqual([...tabsOf(isle)].sort())
     }
+  })
+
+  // 2026-12-29: two who wanted to sell an animal looked under the dinosaur first, and the buyers lay behind the inbox alone.
+  it('has the buyers beside his babies once somebody has written for an animal, and before that not', () => {
+    const [area] = readIsle(isle).areas, pages = (lastOrder: number) => islePages('animals', { ...isle, bred: { ...isle.bred, lastOrder } }, area, null).map((p) => p.book ?? p.id)
+    expect(pages(0)).not.toContain('orders')
+    expect(pages(2).at(-1)).toBe('orders')
+    expect(pages(2).slice(0, -1)).toEqual(pages(0))
   })
 
   // 2026-12-29: "Plots from $47.1M" stood over a hotel for $36.8M.
@@ -30,9 +37,9 @@ describe('what lies under a sign on the island', () => {
     const least = Math.min(...all)
     expect(all.length).toBeGreaterThan(0)
     expect(leastLandM(isle)).toBeLessThanOrEqual(least + 0.05)
-    expect(tile(9999)).toMatchObject({ price: LAND.from(money(leastLandM(isle)!)) })
+    expect(tile(9999)).toMatchObject({ price: LAND.from(landM(leastLandM(isle)!)) })
     expect(tile(9999).low).toBeUndefined()
-    expect(tile(1)).toMatchObject({ price: `${money(leastLandM(isle)!)}, you have $1.0M`, low: true })
+    expect(tile(1)).toMatchObject({ price: `${landM(leastLandM(isle)!)}, you have $1M`, low: true })
   })
 
   it('has the squares with what the cheapest cost, to be looked at whatever is in the purse, and the town, grey while it is too dear', () => {

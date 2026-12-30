@@ -155,7 +155,7 @@ export function rumblesOf(level: BreachLevel, b: Pick<BreachState, 'coasters' | 
   const once = (b.coasters ?? []).reduce((k, n) => k + (n.rode ?? 0), 0) === 1
   return b.coasters?.map((n, coaster): Rumble => {
     const c = coastersOf(level)[coaster]!, m = trainFronts(c, n, b.tick)[outOf(c, n)]!, p = onRails(c, m)
-    return { coaster, at: { x: p.x, z: p.z, y: p.y }, way: p.way, speed: n.phase === 'runs' ? p.v : 0, m, moves: n.phase === 'runs', since: n.since, runs: n.runs, stair: c.station.stair.foot, ...(n.his === true ? { his: true, ...(once ? { once: true } : {}) } : {}) }
+    return { coaster, at: { x: p.x, z: p.z, y: p.y }, way: p.way, speed: n.phase === 'runs' ? p.v : 0, m, moves: n.phase === 'runs', ...(n.phase === 'rings' ? { bell: Math.max(0, S.rings - secondsIn(n, b.tick)) } : {}), since: n.since, runs: n.runs, stair: c.station.stair.foot, ...(n.his === true ? { his: true, ...(once ? { once: true } : {}) } : {}) }
   })
 }
 

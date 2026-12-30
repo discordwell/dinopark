@@ -11,7 +11,7 @@ import {
 } from '../data/frontBack.ts'
 import { REFUSAL_CODES, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
 import { reading, preview, type Preview } from './hand.ts'
-import { animalPriceM, type Attack, type FbPark, type Turn } from './park.ts'
+import { animalPriceM, openTo, type Attack, type FbPark, type Turn } from './park.ts'
 import { landsOn, nextPart, nightAhead, projectClosed, stakeCorners } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
 import { brokenThing, hasKeepers, mendPriceM, mendTurns, type Lack } from './rules.ts'
@@ -99,13 +99,13 @@ export function palette(park: FbPark): PaletteEntry[] {
     for (const fence of Object.keys(FB_FENCE) as FenceKind[]) {
       const part: Part = { type: 'pen', species: s, fence }
       const round = FB_SPECIES[s].round
-      out.push({ id: partId(part), part, round, ready: park.round >= round, priceM: animalPriceM(park, s) + FB_FENCE[fence].priceM })
+      out.push({ id: partId(part), part, round, ready: openTo(park) >= round, priceM: animalPriceM(park, s) + FB_FENCE[fence].priceM })
     }
   }
   for (const kind of BUILDINGS) {
     const part: Part = { type: 'building', kind }
     const round = FB_BUILDING[kind].round
-    out.push({ id: partId(part), part, round, ready: park.round >= round || (kind === 'yard' && hasKeepers(park)), priceM: FB_BUILDING[kind].priceM })
+    out.push({ id: partId(part), part, round, ready: openTo(park) >= round || (kind === 'yard' && hasKeepers(park)), priceM: FB_BUILDING[kind].priceM })
   }
   return out
 }
