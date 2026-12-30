@@ -53,6 +53,29 @@ it('after a piece is taken away the hand says nothing till the pointer has gone 
   expect(says(lamp)).toEqual([NOT_HERE.taken])
 }, 60_000)
 
+/** 2026-12-29, found by hand (tools/areas/hands.ts): a row began at the first place the mouse told of after the press. A quick pull lost its first hedges, and one that left the zone all of them, without a word. */
+it('a row begins where he pressed, however far the mouse is when it first tells of the pull; and one that leaves his ground lies as far as that goes', () => {
+  const { run } = playRunning(5, 'careful', { days: 8, gardens: 'none' })
+  let park: FbPark = { ...run.park, cashM: 90 }
+  const hand = createGardenHand(fakePage(), {
+    park: () => park, run: () => run, act(a) { const out = act(park, a); if (out.ok) park = out.park; return out.ok }, play() {}, screenOf: (x, z) => ({ x, y: z }), pageOf: (x, z) => ({ x, y: z }),
+    moments: () => [], ground: () => 'zoo', look() {}, aside() {}, covered: () => false,
+  })
+  hand.hold('hedge')
+  const good = (p: { x: number; z: number }): boolean => { const now = hand.frame(p); return now !== null && now.ghost.length > 0 && !now.lines.some((l) => l.bad) }
+  const rows: { x: number; z: number }[] = []
+  for (let n = 0; n < 6000 && rows.length < 2; n++) { const p = { x: (n % 100) * 6 + 33, z: Math.floor(n / 100) * 6 + 33 }; if ([0, 6, 12, 18, 24].every((dx) => good({ x: p.x + dx, z: p.z })) && rows.every((r) => Math.abs(r.z - p.z) > 40)) rows.push(p) }
+  const [a, b] = rows as [{ x: number; z: number }, { x: number; z: number }], near = (p: { x: number; z: number }): number => park.decor?.filter((d) => d.kind === 'hedge' && Math.hypot(middleOf(d).x - p.x, middleOf(d).z - p.z) < 5).length ?? 0
+  hand.drawn({ x: a.x + 24, z: a.z }, true, a)
+  expect([0, 6, 12, 18, 24].map((dx) => near({ x: a.x + dx, z: a.z }))).toEqual([1, 1, 1, 1, 1])
+  // Out over the fence at the zoo's north end: what lies before it stands, and the first of it is where he pressed.
+  const had = park.decor!.length
+  hand.drawn({ x: b.x, z: 1 }, false, b)
+  hand.drawn({ x: b.x, z: 1 }, true, b)
+  expect(near(b)).toBe(1)
+  expect(park.decor!.length).toBeGreaterThan(had)
+}, 60_000)
+
 /** 2026-12-28, found by hand (tools/areas/hands.ts): the hand still waited to hear whose the next statue is, so whatever he then took up by its card to move could be set down nowhere. */
 it('a statue set down, and Escape: it is moved by its card, and so is a lamp', () => {
   const { run } = playRunning(5, 'careful', { days: 8, gardens: 'none' })

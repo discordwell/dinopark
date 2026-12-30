@@ -2930,7 +2930,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (trails && press.moved) pullTrail()
     if (pulls && press.moved) { inspect = asked = null; garden.hand.drawn(pointOf(pointer, handOn), false) }
     if (drags && press.moved) lines.hand().drawn(false)
-    if (plants && press.moved && !handOut) garden.hand.drawn(pointOf(pointer, handOn), false)
+    if (plants && press.moved && !handOut) garden.hand.drawn(pointOf(pointer, handOn), false, pointOf(press, handOn))
     if (press.moved && press.grab && !draws) {
       const g = scene.groundAt(e.clientX, e.clientY)
       if (g) { slid++; glide = null; staying = beside = null; ownDay.letGo(); view = clampView({ ...view, x: view.x + press.grab.x - g.x, z: view.z + press.grab.z - g.z }); scene.look(view) }
@@ -2956,7 +2956,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         return
       }
     }
-    if (garden.hand.draws() && p.button === 0 && p.moved && !isWhole()) return handOut ? sound('ui.refuse') : garden.hand.drawn(pointOf(pointer, handOn), true)
+    if (garden.hand.draws() && p.button === 0 && p.moved && !isWhole()) return handOut ? sound('ui.refuse') : garden.hand.drawn(pointOf(pointer, handOn), true, pointOf(p, handOn))
     if (drags) { drags = false; if (p.moved) return lines.hand().drawn(true) }
     if (tool?.kind === 'range' && p.button === 0 && (from !== null || !isWhole())) {
       // A drag fences from where it began to where it is let go; a click sets the first corner and the next click the other.

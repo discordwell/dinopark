@@ -22,6 +22,8 @@ import { beatsOf, countOf, phraseOf, LAST_CHORD, PHRASES, type Phrase } from '..
 import { musicOf } from './eveningMusic.ts'
 import { EVENING, LAST_TRAIN, LOOKS_TO, MOUTH, eveningPace, finaleAt, isSeen, layOf, lightHour, lineFocus, lineUp, noseAt, pictureAt, ridesTick, whereNow } from './walkTime.ts'
 
+/** A scripted zoo of a year is 20 to 50 seconds of processor, as it was in 297; on a machine with many jobs that is ten minutes by the clock (2026-12-29: red three times for nothing else). */
+const PATIENCE = 900_000
 let run: Run
 beforeAll(() => {
   run = playRunning(6, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good', answers: 'closed' }).run
@@ -29,7 +31,7 @@ beforeAll(() => {
   run.park = { ...run.park, cashM: 200 }
   const { pens } = run.park
   if (!enter(run, { tick: run.tick, kind: 'lastDay', walk: pens.slice(0, 5).map((p, i) => ({ pen: p.id, float: i % 2 === 0 })), sky: [pens[0]!.id], ride: ridesOpen(run.park)[0]!.id, face: pens[1]!.id, ahead: 0 })) throw new Error('no last day')
-}, 120_000)
+}, PATIENCE)
 const at = (t: number): Run => ({ ...run, tick: Math.floor(run.tick / DAY_TICKS) * DAY_TICKS + t })
 
 describe('its way', () => {
@@ -53,7 +55,7 @@ describe('its way', () => {
       const could = lay.line.dots.some((d, i) => i * 1.5 > lay.line.long * 0.35 && i * 1.5 < lay.line.long - 40 && isSeen(park, lay.line, d))
       expect([seed, isSeen(park, lay.line, lay.line.at(lay.stand))]).toEqual([seed, could])
     }
-  }, 120_000)
+  }, PATIENCE)
   it('has them one behind the other with room between, and the last of them alone', () => {
     const line = lineUp(run.park, run.lastDay!)
     line.slice(1).forEach((w, i) => { const before = line[i]!; expect(w.behind - w.fore - (before.behind + before.aft)).toBeGreaterThanOrEqual(i === line.length - 2 ? 30 : 12) })
