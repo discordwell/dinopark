@@ -1019,8 +1019,8 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
 
-/** The animals of the frame as what they cover of the ground: a box's breadth and length are the widest of them, and their middle is rounder. */
-const bodiesOf = (entities: readonly EntityView[]): Lies[] => entities.flatMap((e) => { if (!e.asset.startsWith('animal.')) return []; const [wide, , long] = assetSpec(e.asset).size; return [{ at: e.at, facing: e.facing, half: [wide * e.scale * 0.5, long * e.scale * 0.42] }] })
+/** Whoever is in the frame as what he covers of the ground: a box's breadth and length are the widest of him, and his middle is rounder. */
+const bodiesOf = (entities: readonly EntityView[]): Lies[] => entities.flatMap((e) => { if (!/^(animal|person)\./.test(e.asset)) return []; const [wide, , long] = assetSpec(e.asset).size; return [{ at: e.at, facing: e.facing, half: [wide * e.scale * 0.5, long * e.scale * 0.42] }] })
 
 /** R50: an animal of a gentle species (the diplodocus). */
 const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
