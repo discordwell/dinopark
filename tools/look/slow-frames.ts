@@ -14,7 +14,7 @@ if (address === undefined) throw new Error('which page?')
 type Call = readonly [at: number, name: string, ms: number]
 interface Told { readonly frames: readonly (readonly [at: number, ms: number])[]; readonly calls: readonly Call[]; readonly zero: number }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const page = await (await browser.newContext({ viewport: { width: 1512, height: 860 }, deviceScaleFactor: 2 })).newPage()
 await page.addInitScript(keepPointerInPage)
 await page.addInitScript((cold: boolean) => {

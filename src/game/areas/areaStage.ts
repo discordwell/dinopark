@@ -4,12 +4,13 @@
  * (builder/topDownScene.ts): the still scenery with one projected shadow, what moves with another, the part in hand on
  * a layer of its own. Kept while the island's screen is open, hidden when another area is in view.
  */
-import { Group, type Mesh, type Object3D, type Raycaster } from 'three'
+import { Group, type InstancedMesh, type Mesh, type Object3D, type Raycaster } from 'three'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { batchWays, commandGlow, guestOutfits, guestScale, joinMovers, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, type Sees } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, joinMovers, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, type Often, type Sees } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { kindOf } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -113,7 +114,7 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number }; /** The arches he can go through on his feet, in the site's metres: the rope at its edge is open there. */ readonly arches?: readonly Place[]; /** What can be seen of the site in this picture, by its own metres: who is out of sight is neither posed nor laid a shadow for. Left out, all of it is drawn. */ readonly sees?: Sees | undefined }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number }; /** The arches he can go through on his feet, in the site's metres: the rope at its edge is open there. */ readonly arches?: readonly Place[]; /** What can be seen of the site in this picture, by its own metres: who is out of sight is neither posed nor laid a shadow for. Left out, all of it is drawn. */ readonly sees?: Sees | undefined; /** Every how manieth picture who is at a place is posed in, and what of a slow computer's small things there is drawn (`thin`). */ readonly often?: Often | undefined; readonly thin?: Thin | undefined }): void
   /** All who were left out of the last frame as out of sight, drawn after all: somebody looks at a place through another lens. */
   whole(): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
@@ -160,6 +161,18 @@ export interface AreaStage {
 }
 
 /** `groundOf`: the ground with height the area's night would have, as last laid (builder/dayGround.ts); `beyond`: what lies round it that is his (core/areas/crossings.ts `beyondOf`). */
+/** Of what stands many times over in a patch, what is too small to be drawn on a slow computer: how many of the page's dots a metre has at a place, and fewer than how many is too small. */
+export interface Thin { dots(x: number, z: number, r: number): number; readonly least: number }
+/** What is left out so: it is not hidden, for whoever reads the ground he walks on reads what is not hidden. True while anything is. */
+function thinOut(roots: readonly Object3D[], thin: Thin | undefined, was: boolean): boolean {
+  if (!thin && !was) return false
+  for (const root of roots) for (const patch of root.children) if (patch.name.startsWith('patch:')) for (const m of patch.children) {
+    const { boundingSphere: s } = m as InstancedMesh, asset = m.name.slice(0, m.name.indexOf('@')) as AssetName
+    m.layers.mask = thin && s && assetSpec(asset).size[1] * thin.dots(s.center.x, s.center.z, s.radius) < thin.least ? 0 : 1
+  }
+  return thin !== undefined
+}
+
 export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: AreaReading) => DayGround | null, beyond: () => Beyond = () => NOTHING_BEYOND): AreaStage {
   const root = new Group()
   const stillRoot = new Group(), flowerRoot = new Group(), movingRoot = new Group(), heldRoot = new Group(), pieceRoot = new Group()
@@ -250,7 +263,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let everybody: (() => void) | null = null
   let seated: readonly Object3D[] = []
   let bodies = new Map<string, Body>()
-  let watched: string | null = null, joined: ReturnType<typeof joinMovers> = null
+  let watched: string | null = null, thinned = false, joined: ReturnType<typeof joinMovers> = null
   /** The metres each has gone while it is drawn as large as life. */
   const went = new Map<string, { x: number; z: number; metres: number }>()
   const gone = (key: string, at: AnimalPose): number => {
@@ -317,7 +330,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   return {
     root,
     ground: groundOf,
-    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], arches = NO_ARCHES, sees }) {
+    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], arches = NO_ARCHES, sees, often, thin }) {
       time += seconds
       // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
       root.position.set(0, 0, 0)
@@ -393,7 +406,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half, about?.play && { ...about.play, coats: on(about.play.coats) })
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
       // And those of a zone that comes to live round him, or that he comes down to: they are cut finer for him than for one above.
-      const goes = banks ? moving.map((e) => sinks(onGround(e))) : moving, wait = movers.sync(goes, 0, about?.out.length || foot ? 2 : Infinity, sees)
+      const goes = banks ? moving.map((e) => sinks(onGround(e))) : moving, wait = movers.sync(goes, 0, about?.out.length || foot ? 2 : Infinity, sees, often)
       heldCoat = held?.coat ?? null
       if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
@@ -425,8 +438,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const feet = (all: readonly Walker[] | undefined): readonly Walker[] => (!near || !all ? [] : banks ? all.map(onFeet) : all)
       // Round him on his feet each stands where he has walked to (running/beside.ts).
       const people = foot ? about!.guests : feet(about?.guests), crew = feet(about?.keepers), size = guestScale(half), clock = time
-      const crowdChanged = guests.draw(people, clock, size, sees)
-      const keepersChanged = keepers.draw(crew, clock, size, sees)
+      const crowdChanged = guests.draw(people, clock, size, sees, often)
+      const keepersChanged = keepers.draw(crew, clock, size, sees, often)
       everybody = sees ? () => { movers.sync(goes); guests.draw(people, clock, size); keepers.draw(crew, clock, size); pass.moving?.update() } : null
       if (standing !== pass.stillKey) {
         pass.stillKey = standing
@@ -450,6 +463,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const boards = laidRoot.children.filter((o) => SEATED.has(o.name))
       laidRoot.loose(boards)
       seated = [...boards, ...movingRoot.children.filter((o) => SEATED.has(o.name))]
+      thinned = thinOut([laidRoot, flowersLaid], thin, thinned)
       const hides = seated.filter((o) => o.name === 'prop.sign.gate' && isQuiet(quiet, o.position))
       for (const o of seated) o.visible = !hides.includes(o)
       seated = seated.filter((o) => o.visible)

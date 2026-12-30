@@ -12,6 +12,7 @@
 import { seedOf } from '../core/ids.ts'
 import { isNotImplemented } from '../core/todo.ts'
 import { COMFORT } from '../core/view/comfort.ts'
+import { evenly } from '../gfx/even/evenly.ts'
 import { createStage, type Stage } from '../gfx/stage.ts'
 import { mindKeys } from './front/keys.ts'
 import { onSettings, readSettings } from './front/settings.ts'
@@ -61,7 +62,10 @@ window.addEventListener('error', (e) => {
   say(`Error (${what}). Reload the page if the game stopped.`)
 })
 const canvas = stage.renderer.domElement
-onSettings((s) => stage.setLean(s.lean))
+// How much of the picture this computer can have it finds out by itself (R464). The tools have everything, always the same, unless they ask for it: a page nobody but a script moves, or a browser that says a script does.
+if (params.get('even') === '1' || (!headless && !navigator.webdriver)) evenly.start(stage.renderer.getContext() as WebGL2RenderingContext)
+// For whoever measures it or photographs its steps (tools/look/even.ts); play never reads it.
+;(window as unknown as { __evenly?: typeof evenly }).__evenly = evenly
 canvas.addEventListener('webglcontextlost', () => say('The graphics stopped. Reload the page.'))
 canvas.addEventListener('webglcontextrestored', () => say(null))
 // Every button the game makes, on every screen: one clicked with the mouse or a finger gives its
