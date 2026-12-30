@@ -409,6 +409,11 @@ await driveBuild(3000, async (page, url) => {
     await shot('sell-1-card')
     await press('.run-animal [data-b="send"]')
     const asks = await words('.run-animal [data-b="send"]')
+    if (!asks.includes('?')) {
+      const at = await find('.run-animal [data-b="send"]')
+      console.log(`      the first press asked nothing; the button at ${JSON.stringify(at)}, there lies ${await page.evaluate((p) => { const e = p && document.elementFromPoint(p.x, p.y); return e ? `${e.tagName}.${e.className}` : 'nothing' }, at)}`)
+      await shot('sell-1-asks')
+    }
     await press('.run-animal [data-b="send"]')
     await step(0.3)
     const gone = await isle()
