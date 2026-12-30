@@ -4,8 +4,9 @@
  */
 import { act, cachedField, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
-import { isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
-import { isBelow, mouthsOf, routeTo } from '../frontback/ways.ts'
+import { LAY } from '../data/frontBack.ts'
+import { KIND, doorSquare, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
+import { BESIDE, isBelow, mouthsOf, routeTo } from '../frontback/ways.ts'
 import { small } from './gardenView.ts'
 import { LAYS_NAME, TAKE_UP } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
@@ -37,7 +38,8 @@ function doesTo(park: FbPark, after: FbPark): HandLine[] {
   ]
 }
 
-const planned = (park: FbPark, what: Lays, action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', `${LAYS_NAME[what]} ${small(out.priceM)}`), ...doesTo(park, out.park)] : [no(park, action, out)] })
+const planned = (park: FbPark, what: Lays, action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', `${LAYS_NAME[what]} ${small(out.priceM)}`), ...bridges(park, what, cells), ...doesTo(park, out.park)] : [no(park, action, out)] })
+const bridges = (park: FbPark, what: Lays, cells: readonly number[]): HandLine[] => { const n = what === 'path' ? cells.filter((c) => park.kind[c] === KIND.lane).length : 0; return n ? [line(null, LAY_SAYS.bridge(small(n * LAY.underpass)))] : [] }
 /** The tunnel to a pen that stands; null where it has one already. */
 export function tunnelFor(park: FbPark, pen: number): LayPlan | null {
   const action: Action = { type: 'tunnel', id: pen }, out = act(park, action)
@@ -64,6 +66,14 @@ export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): La
     if (at <= 0) return plan(action, out, put)
     put = put.slice(0, at)
   }
+}
+
+/** What a square of the keepers' own is called, for whoever points at it with nothing in his hand: a mouth of the tunnels or the door one comes up at, or a staff path; null for any other. (jobs-4, 2026-12-30: a click on either, and no word.) */
+export function wayNamed(park: FbPark, c: number): string | null {
+  if (c < 0) return null
+  const pen = park.pens.find((p) => p.tunnel && doorSquare(p) === c)
+  if ((pen && isBelow(park, c)) || (mouthsOf(park).includes(c) && [0, 1, 2, 3].some((s) => isBelow(park, BESIDE[4 * c + s]!)))) return WAY_NAMES.tunnel
+  return isLane(park.kind[c]!) && !isPath(park.kind[c]!) ? WAY_NAMES.back : null
 }
 
 /** Whether something of what he can take up lies on a square: a walk he laid, or a tunnel under it. */

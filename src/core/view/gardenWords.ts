@@ -106,7 +106,7 @@ export const SCREENS: Readonly<Record<Screen, string>> = { hedge: 'a hedge', wal
 /** The assistant, once: the first time guests see the works, with what would hide them ringed on the palette: he said a hedge, and with one in hand it was too low and the gold wanted trees. */
 export const HEDGE_FIRST = (pen: string, by: Screen): string => `${pen}’s guests see staff areas: put ${SCREENS[by]} between.`
 /** His need while a view is spoilt, after that. */
-export const HEDGE_NEED = (pen: string, by: Screen): string => `${pen}’s guests see staff areas: put ${SCREENS[by]} between.`
+export const HEDGE_NEED = HEDGE_FIRST
 
 /** The pen's own look, on its animal's card (R301). */
 export const PEN_WORDS = {

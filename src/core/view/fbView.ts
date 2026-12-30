@@ -135,7 +135,7 @@ export function penClickedThrough(park: FbPark, held: Held, action: Action | nul
 /** The click a held thing makes at `corner`. */
 export function heldAction(held: Held, corner: number, turn: Turn): Action {
   if (held.kind === 'stake') return { type: 'stake', corner }
-  const way = held.way ? { way: held.way } : {}, round = held.round ? { round: true as const } : {}
+  const way = held.way ? { way: held.way } : {}, round = { ...(held.round ? { round: true as const } : {}), ...(held.unled ? { unled: true as const } : {}) }
   if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn, ...way, ...round }
   const act = placing(held.part, corner, turn)
   return act.type === 'pen' ? { ...act, ...way, ...round } : act.type === 'building' ? { ...act, ...way } : act
@@ -249,6 +249,12 @@ export function ownerMoment(park: FbPark, before: FbPark | null): OwnerMoment | 
   if (park.round === 0 && park.pens.length === 0) return 'clone'
   return null
 }
+
+/**
+ * Whether the time for one of them is past, read or not: the first is of the moment before there is an animal. It had stood there from the first picture, he took an animal in hand, and with that set down
+ * the same line came back word for word (a 11 of the fourth jobs, 2026-12-30).
+ */
+export const momentPast = (moment: OwnerMoment, park: Pick<FbPark, 'pens'>): boolean => moment === 'clone' && park.pens.length > 0
 
 /** The square a held part covers, centred on the pointer's cell. */
 export function sideOfHeld(park: FbPark, held: Held): number {

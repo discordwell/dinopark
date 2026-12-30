@@ -10,7 +10,7 @@ import { BOWL_MOVE, BUTTON, LETTER, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, THEMES, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
+import { FB_IDLE, THEMES, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, momentPast, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -23,7 +23,13 @@ import { preview, reading } from '../frontback/hand.ts'
 
 describe("the owner's three lines (R118 (5))", () => {
   it('the cloning line belongs to the first look at the animals, before the first pen', () => {
-    expect(ownerMoment(newFbPark(4), null)).toBe('clone')
+    const park = newFbPark(4)
+    expect(ownerMoment(park, null)).toBe('clone')
+    // Its time is past with the first animal: it came back word for word (a 11 of the fourth jobs, 2026-12-30).
+    expect(momentPast('clone', park)).toBe(false)
+    const stands = { ...park, pens: referencePark('compact').park.pens.slice(0, 1) }
+    expect(momentPast('clone', stands)).toBe(true)
+    expect(momentPast('underwhelmed', stands)).toBe(false)
   })
 
   it('"Personally I recommend..." comes with the first hunters on sale, and not before', () => {

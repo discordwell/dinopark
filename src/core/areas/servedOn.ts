@@ -12,8 +12,8 @@ import type { InHand } from './places.ts'
 export type IsleCosts = Costs & { readonly tried: Extract<Tried, { readonly ok: true }> }
 /** What an act does to the island, whatever its purse holds; `pen`: the one in that zone it is about. */
 export function costsOn(isle: Isle, area: HeartId, a: AreaAct, pen: number): IsleCosts | null {
-  const t = tryAct({ ...isle, cashM: LENT_M }, a), site = t.ok ? areaOf(t.isle, area)?.site : undefined
-  return t.ok && site ? { priceM: t.priceM, guests: t.wanted, netM: t.netM, allRound: reading(site).pens.find((p) => p.pen.id === pen)?.allRound === true, tried: t } : null
+  const t = tryAct({ ...isle, cashM: LENT_M }, a), site = t.ok ? areaOf(t.isle, area)?.site : undefined, its = site && reading(site).pens.find((p) => p.pen.id === pen)
+  return t.ok && site ? { priceM: t.priceM, guests: t.wanted, netM: t.netM, allRound: its?.allRound === true, fed: its?.kept === true, tried: t } : null
 }
 /** An act that stands something, served so; null for one that stands nothing keepers go to. */
 export function servedSo(a: AreaAct, s: Served): AreaAct | null {
@@ -36,11 +36,10 @@ export function servedOn(isle: Isle, a: AreaAct): AreaAct {
   const way = c && taken(c, undefined, isle.cashM)
   return way ? servedSo(a, servedBy(way))! : a
 }
-/** What is in the hand while tunnels are offered, looked for a place as it goes down there: all round, from below, or over a staff path. */
+/** What is in the hand while tunnels are offered, looked for a place as it goes down there from this purse: all round, from below, or over a staff path. So its price is that of the click. */
 export const handServed = (isle: Isle, hand: InHand): InHand => {
   if (!TUNNELS.offered || !('pen' in hand.part || hand.kind)) return hand
-  const rich: Isle = { ...isle, cashM: LENT_M }
-  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(rich, hand.act(area, corner, turn)) }
+  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(isle, hand.act(area, corner, turn)) }
 }
 /** What he does for a pen that stands, over all his zones: he spends no more on it at once than a third of what he has. */
 export function betterIsle(isle: Isle): AreaAct | null {

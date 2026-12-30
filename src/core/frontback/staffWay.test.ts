@@ -5,7 +5,7 @@ import { ALL_ROUND, DIG, LAY } from '../data/frontBack.ts'
 import { act, type Action } from './actions.ts'
 import { reading } from './hand.ts'
 import { KIND, N, W, cellOf, doorOf, doorSquare, isLane, isPath, newFbPark, penById, penEnds, ringOf, sideOf, sideSquares, squareCells, type FbPark, type FbPen } from './park.ts'
-import { PAYS_IN, choiceOf, costsIn, taken } from './serves.ts'
+import { PAYS_IN, choiceOf, costsIn, servedBest, taken } from './serves.ts'
 import { keepersDoor, openToSky, staffSquares } from './staffWay.ts'
 import { tunnelTo } from './ways.ts'
 import { feeds } from '../running/keepers.ts'
@@ -184,6 +184,40 @@ describe('the choice', () => {
     const wet = GRASS.map((t, c) => (c % W === 12 || (c % W === 7 && Math.floor(c / W) < 14) ? 'water' : t)), { first } = at(8, 10, meadow(wet))
     expect([first?.way, first?.round]).toEqual(['tunnel', undefined])
     expect(choiceOf(false, (s) => costsIn(bare, { type: 'building', kind: 'yard', corner: cellOf(4, 6), turn: 'south', ...s }, -1)).first).toBeNull()
+  })
+})
+
+// jobs-4, 2026-12-30 (e 104): a pen set out of reach got a staff path from the old yard for $1M to $3M, and stayed hungry.
+describe('a pen that no way would feed', () => {
+  const bare = meadow(), a = (corner: number): Action => { const { way: _, ...said } = pen(0, 0) as Extract<Action, { type: 'pen' }>; return { ...said, corner } }
+  const far = [...bare.kind.keys()].find((c) => (['back', 'tunnel'] as const).every((way) => { const out = act(bare, { ...a(c), way } as Action); return out.ok && !read(out.park).kept }))!
+  const best = servedBest(bare, a(far)), stands = does(bare, best)
+
+  it('is set down with nothing laid for its keepers, and there is nothing to choose', () => {
+    const out = act(bare, best), dear = act(bare, { ...a(far), way: 'back' } as Action)
+    if (!out.ok || !dear.ok) throw new Error('refused')
+    expect([out.laid.laneM, out.laid.tunnelM ?? 0, dug(stands), read(stands).kept]).toEqual([0, 0, 0, false])
+    expect([...stands.kind].filter(isLane).length).toBe([...bare.kind].filter(isLane).length)
+    expect(dear.priceM - out.priceM).toBeCloseTo(dear.laid.laneM, 9)
+    expect(dear.laid.laneM).toBeGreaterThan(1)
+    const { first, back } = choiceOf(true, (s) => costsIn(bare, { ...a(far), ...s } as Action, bare.nextId))
+    expect([first, back?.way, back?.unled]).toEqual([null, 'tunnel', true])
+  })
+  it('and so it is moved there', () => {
+    const near = does(bare, pen(8, 10)), { corner, turn } = last(stands), moved = does(near, servedBest(near, { type: 'move', id: last(near).id, corner, turn }))
+    expect([read(moved).kept, dug(moved)]).toEqual([false, 0])
+  })
+  it('is fed by the first yard near enough, which digs to it in its price', () => {
+    const at = [...stands.kind.keys()].flatMap((corner) => { const out = act(stands, { type: 'building', kind: 'yard', corner, turn: 'south' }); return out.ok && read(out.park, last(stands).id).kept ? [out] : [] })
+    expect(at.length).toBeGreaterThan(0)
+    expect(at[0]!.laid.tunnelM).toBeGreaterThan(0)
+  })
+  it('is offered no way that does not feed it where another does', () => {
+    for (let corner = 0; corner < N; corner += 3) {
+      const { first, back } = choiceOf(true, (s) => costsIn(bare, { ...a(corner), ...s } as Action, bare.nextId)), ways = [first, back].filter((w) => w !== null)
+      if (ways.length > 1) expect(ways.map((w) => w.costs.fed), `${corner}`).toEqual([true, true])
+      for (const w of ways) if (!w.costs.fed) expect(w.unled, `${corner}`).toBe(true)
+    }
   })
 })
 

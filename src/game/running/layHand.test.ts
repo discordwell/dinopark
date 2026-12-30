@@ -3,8 +3,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { TUNNELS } from '../../core/data/frontBack.ts'
 import { act } from '../../core/frontback/actions.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { W, cellOf, isPath, newFbPark, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { isBelow, roundWay } from '../../core/frontback/ways.ts'
+import { KIND, W, cellOf, doorSquare, isPath, newFbPark, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { isBelow, mouthsOf, roundWay } from '../../core/frontback/ways.ts'
+import { wayNamed } from '../../core/view/layWay.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createGardenHand, type GardenHand } from './gardenHand.ts'
 
@@ -76,6 +77,25 @@ describe('Path in the hand', () => {
     h.hand.drawn(h.at(laid[0]!), true)
     expect(h.park().kind).toEqual(was.kind)
   })
+})
+
+// jobs-4, 2026-12-30 (c 71, c 74): "$2.0M" beside the yard, "$1.2M" on its staff path and $200K elsewhere, without a word why.
+it('a path that goes over a staff path says what that costs, and one that does not says nothing of it', () => {
+  const park = pen(meadow(), 8, 10, 'back'), h = handOn(park), lanes = [...park.kind.keys()].filter((c) => park.kind[c] === KIND.lane)
+  h.hand.hold('path')
+  const said = lanes.map((c) => h.says(c)).filter((s) => s.startsWith('Path $'))
+  expect(said.length).toBeGreaterThan(0)
+  for (const s of said) expect(s).toMatch(/^Path \$[\d.]+M \| Bridge over a staff path: \$\d\.0M/)
+  expect([...park.kind.keys()].filter((c) => park.kind[c] === KIND.free).map((c) => h.says(c)).some((s) => /^Path \$\d+K$/.test(s))).toBe(true)
+})
+
+// The same day (c 22, c 29): "brown paths" on the yard's card, and no word on a tunnel's mouth or a staff path.
+it('a staff path, a mouth and the door in a pen have their names', () => {
+  const park = pen(pen(meadow(), 8, 10, 'back'), 14, 10, 'tunnel'), door = doorSquare(park.pens.at(-1)!), mouth = mouthsOf(park)[0]!
+  expect([door, mouth].map((c) => wayNamed(park, c))).toEqual(['Tunnel', 'Tunnel'])
+  expect(wayNamed(park, [...park.kind.keys()].find((c) => park.kind[c] === KIND.lane && c !== mouth)!)).toBe('Staff path')
+  expect([...park.kind.keys()].filter((c) => park.kind[c] === KIND.free || park.kind[c] === KIND.path).map((c) => wayNamed(park, c)).filter((n) => n !== null)).toEqual([])
+  expect(wayNamed(pen(meadow(), 8, 10, 'back'), mouth)).toBe('Staff path')
 })
 
 describe('Tunnel in the hand', () => {

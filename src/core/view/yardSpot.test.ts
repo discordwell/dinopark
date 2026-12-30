@@ -7,7 +7,7 @@ import { reading } from '../frontback/hand.ts'
 import { H, TURNS, W, cellOf, endsOf, plotOnOffer, type FbPark, type Turn } from '../frontback/park.ts'
 import { playRunning } from '../running/play.ts'
 import type { Run } from '../running/state.ts'
-import { heldAction, type HandFrame, type Held } from './fbView.ts'
+import { heldAction, heldThere, type HandFrame, type Held } from './fbView.ts'
 import { LAND_HUNGRY } from './fbWords.ts'
 import { richOf } from './bestTurn.ts'
 import { handSays } from './runView.ts'
@@ -44,11 +44,11 @@ describe('an animal held where nobody feeds it', () => {
       const spot = yardFor(run.park, RAPTOR, at.corner, at.turn)
       if (!spot) continue
       found++
-      const pen = act(rich, heldAction(RAPTOR, at.corner, at.turn))
+      const { preview: pen } = heldThere(rich, RAPTOR, at.corner, at.turn)
       if (!pen.ok) throw new Error('it did stand there')
-      const yard = act(pen.park, { type: 'building', kind: 'yard', corner: spot.corner, turn: spot.turn })
+      const { preview: yard } = heldThere(pen.after, { kind: 'part', part: { type: 'building', kind: 'yard' } }, spot.corner, spot.turn)
       expect(yard.ok && yard.priceM).toBeCloseTo(spot.priceM, 6)
-      expect(yard.ok && reading(yard.park).pens.find((p) => p.pen.id === rich.nextId)?.kept).toBe(true)
+      expect(yard.ok && reading(yard.after).pens.find((p) => p.pen.id === rich.nextId)?.kept).toBe(true)
       expect(handSays(run, rich, handAt(rich, at), true, false, spot).map((l) => l.text).join(' ')).toMatch(/A keeper yard on the blue squares feeds it here: \$\d/)
     }
     expect(found).toBeGreaterThan(0)

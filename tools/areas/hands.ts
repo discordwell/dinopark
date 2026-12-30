@@ -10,6 +10,8 @@
  *   over   every tool that two of his zones beside one another both have, out of the tray of the one and set down in the other, with the map as it lies: that it stands there and not here, was paid once, and goes back whole with Z; a pen and a bench moved over; and what does not go over says why. A run of its own as well (over --fresh --days=0 --seed=2), a zone of each kind that has another beside it, or --kinds
  *   answers every house and every pen clicked, with the view on its own zone and on the one beside it: each opens a window. Two minutes
  *   --fresh is a new island with one zone of each use bought; without it the scripted player's as it stands after --days months, where much is full
+ *   signs  each sign of the bar pressed from over the whole island: its tray is there at once, and stays as he goes out again; and an animal taken up from its card: Escape leads back to the card and the view, and
+ *          "Move to another zone" goes out till the zones are lit and named, where a press on a name goes there with it in the hand (jobs-4, 2026-12-30). Three minutes
  *   loop   his stables, the loop taken from its tray and drawn from his gate and home, and riders on it
  *   jeep   a safari's range fenced over the jeeps' gate, and a jeep of the yard that takes him round and home
  *   far    a gondola drawn with the mouse from one zone over land that is not his into another, two zoos bought for it (--at=3.2,4.2/7.2,8.2: their squares by column and row): moved, undone, opened from its other end, taken down
@@ -280,6 +282,58 @@ await driveBuild(6000, async (page, url) => {
         }
       }
     }
+  }
+
+  if (wants('signs')) {
+    const view = (): Promise<{ x: number; z: number; half: number }> => page.evaluate(() => ({ ...(window as Hooked).__areas!.view() })), TOOLS = '.ar .tools', FAR = 760
+    const out_ = async (): Promise<void> => { const v = await view(); await page.evaluate((x) => (window as Hooked).__areas!.look(x as never), { ...v, half: FAR }); await step(0.2) }
+    for (const list of ['animals', 'build', 'rides', 'garden'] as const) {
+      await page.keyboard.press('Escape')
+      await out_()
+      // One picture after the press, the view still far out; and again when he has gone out with the wheel.
+      await openList(page, list, () => step(0.05))
+      const first_ = (await words(TOOLS)).length, high = (await view()).half
+      await step(1.5)
+      await out_()
+      says(first_ > 0 && high > 470 && (await words(TOOLS)).length > 0, `the tray of "${list}" from ${Math.round(high)} m: there at once, and there still when he goes out again`)
+      await page.evaluate(() => document.querySelector<HTMLElement>('.b-sign.on')?.click())
+      await step(0.1)
+    }
+    const CARD = '.run-animal', takes = async (what: string): Promise<boolean> => { const there = await page.evaluate((w) => { const b = document.querySelector<HTMLElement>(`.run-animal [data-action="${w}"]`); b?.scrollIntoView({ block: 'nearest' }); return b !== null }, what); await step(0.1); const b = there ? await page.locator(`${CARD} [data-action="${what}"]`).boundingBox() : null; if (b) { await page.mouse.move(b.x + b.width / 2 - 5, b.y + b.height / 2); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) } await step(0.4); return b !== null }
+    let back = 0, away = 0
+    for (const a of first.areas) for (const p of a.site.pens.slice(0, 2)) {
+      if (back >= 2 && away >= 1) break
+      const middle = p.corner + (sideOf(p) >> 1) * (W + 1)
+      const opens = async (): Promise<boolean> => { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await look(a.id, 170, [xOf(middle), yOf(middle)]); await click(a.id, middle); await step(1); return (await words(CARD)).includes(p.name) }
+      if (back < 2 && (await opens())) {
+        const was = await view()
+        if (await takes('move')) {
+          await step(2)
+          await page.evaluate(() => document.querySelector<HTMLElement>('.ar .room button')?.click())
+          await step(2)
+          const there = await view()
+          await page.keyboard.press('Escape')
+          await step(2)
+          const now = await view()
+          back++
+          says((await words(CARD)).includes(p.name) && Math.hypot(now.x - was.x, now.z - was.z) < 3, `${p.name} taken up from its card, looked at ${Math.round(Math.hypot(there.x - was.x, there.z - was.z))} m from there, and Escape: its card and the view he had`)
+        }
+      }
+      if (away < 1 && (await opens()) && (await takes('crate'))) {
+        await step(3)
+        const names = await words('.chip.here.far'), zones = (await view()).half > 470
+        if (!names) continue
+        away++
+        const chip = await page.locator('.chip.here.far.does').first().boundingBox()
+        if (chip) await page.mouse.click(chip.x + chip.width / 2, chip.y + chip.height / 2)
+        await step(2)
+        const on = await page.evaluate(() => (window as Hooked).__areas!.zones().tray)
+        says(zones && on !== a.id && (await view()).half < 470, `${p.name} to another zone: ${names} are lit; the first name pressed leads to ${on}`)
+      }
+    }
+    if (!back) says(false, 'no animal could be taken up from its card')
+    await shot('signs')
+    first = await open()
   }
 
   if (wants('answers')) {
@@ -786,7 +840,7 @@ await driveBuild(6000, async (page, url) => {
           if (from) await see(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
-          const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|not your land|must be /i.test(said) }
+          const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|needs flat|not your land|must be /i.test(said) }
           // Up to three squares about it: the hand takes the nearest place for a station and its side by itself, and R turns only its train (310: in the resort of seed 2, with a pen, a yard and guards, eight places of a hundred squares).
           const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
           look: for (const [dx, dy] of about) for (let r = 0; r < 2; r++) {
@@ -797,6 +851,7 @@ await driveBuild(6000, async (page, url) => {
           const said = await hand()
           await click(id, on)
           console.log(`      its station, ${xOf(on) - xOf(corner)},${yOf(on) - yOf(corner)} from the builder's: "${said}", then "${await hand()}"`)
+          if (!(await page.$('.ar .tools [data-action="co-up"]'))) { console.log('      no station was set there: another place'); await drop(); continue }
           if (from) { await isNext('a coaster'); await look(id, 230) }
           else if (/not paid yet/.test(await hand())) await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
@@ -804,10 +859,10 @@ await driveBuild(6000, async (page, url) => {
           for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/not paid yet/.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
           await press(homes); await step(0.6)
           // Boxed in, as in a small zone full of things: piece by piece back, as the hand says, till the track finds home (301, stables of seed 2).
-          for (let back = 0; back < 12 && /cannot finish/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
+          for (let back = 0; back < 12 && /cannot finish|dead end/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
           heard = await hand()
           await shot(`coaster-${kind}`)
-          if (!/cannot finish/i.test(heard)) break
+          if (!/cannot finish|dead end/i.test(heard)) break
           console.log(`      from ${xOf(corner)},${yOf(corner)} it finds no way home: another place`)
           await drop()
         }
@@ -863,6 +918,8 @@ await driveBuild(6000, async (page, url) => {
         if (plain && await page.$('.ar .tools [data-action="shelf"][data-id="tunnel"]')) {
           await press('.ar .tools [data-action="shelf"][data-id="tunnel"]'); await step(0.3)
           const on = plain.corner + W + 1
+          // The view lies on the path he laid before, wherever the pen is.
+          if (!from) await pan(on)
           await over(id, on); const heard = await hand(); await click(id, on)
           await tells('a tunnel to a pen', b, '', heard)
         }

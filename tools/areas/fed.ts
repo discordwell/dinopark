@@ -2,7 +2,7 @@
 // keeper yard." sold a tunnel of $3.3M to the square behind the pen).
 //   node tools/areas/fed.ts zoos 1-24 [--list]      the hungry ones of scripted zoos, and one of every kind set down in places where it goes hungry
 //   node tools/areas/fed.ts isles 1-40 [--list]     the same in every zone of scripted islands
-// A tunnel offers one way, and a yard its gold place, or the best place there is on the island. One row of sums.
+// A tunnel offers one way, and a yard its gold place, or the best place there is on the island. `wayToHungryM`: what the ways cost that the hand laid to those it set down hungry. One row of sums.
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
@@ -22,6 +22,7 @@ import { handServed } from '../../src/core/areas/servedOn.ts'
 import { LENT_M, lent } from '../../src/core/areas/site.ts'
 import { areaOf, withArea, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { servedBest } from '../../src/core/frontback/serves.ts'
 import { playRunning, type Builder } from '../../src/core/running/play.ts'
 import type { Run } from '../../src/core/running/state.ts'
 
@@ -29,7 +30,7 @@ const list = process.argv.includes('--list'), [what = 'zoos', seeds = '1-2'] = p
 const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 /** Places a kind is set down in at most, in one park. */
 const EACH = 3
-const sum = { hungry: 0, says: {} as Record<string, number>, tunnel: 0, yard: 0, animalMoves: 0, nothingInHand: 0, wordsNotHand: 0, fed: 0, unfed: 0, nowhere: 0, paidForNothingM: 0 }
+const sum = { hungry: 0, says: {} as Record<string, number>, tunnel: 0, yard: 0, animalMoves: 0, nothingInHand: 0, wordsNotHand: 0, fed: 0, unfed: 0, nowhere: 0, paidForNothingM: 0, waysToHungry: 0, wayToHungryM: 0 }
 
 const isFed = (park: FbPark, pen: number): boolean => reading(park).pens.find((p) => p.pen.id === pen)?.kept === true
 /** `yard`: what the gold place for one that feeds this pen comes to; null where there is none. */
@@ -54,9 +55,10 @@ function* hungryPlaces(rich: FbPark): Generator<{ readonly species: SpeciesId; r
   for (const [k, species] of KINDS.entries()) {
     let n = 0
     for (let i = k; i < 600 && n < EACH; i += 7) {
-      const at = (i * 211) % 600, corner = cellOf(at % 30, Math.floor(at / 30)), action: Action = { type: 'pen', species, corner, turn: TURNS[i % 4]!, fence: 'wire', ...(i % 2 ? { way: 'tunnel' as const } : {}) }, out = act(rich, action)
+      const at = (i * 211) % 600, corner = cellOf(at % 30, Math.floor(at / 30)), plain: Action = { type: 'pen', species, corner, turn: TURNS[i % 4]!, fence: 'wire' }, action: Action = [plain, { ...plain, way: 'tunnel' as const }, servedBest(rich, plain)][i % 3]!, out = act(rich, action)
       if (!out.ok || isFed(out.park, rich.nextId)) continue
       n++
+      if (i % 3 === 2) { sum.waysToHungry++; sum.wayToHungryM += out.laid.laneM + (out.laid.tunnelM ?? 0) }
       yield { species, action, park: out.park }
     }
   }
@@ -101,4 +103,4 @@ function isle(seed: number): void {
   }
 }
 for (let seed = a; seed <= (b ?? a); seed++) (what === 'isles' ? isle : zoo)(seed)
-console.log(JSON.stringify({ what, seeds, ...sum, paidForNothingM: Math.round(sum.paidForNothingM) }))
+console.log(JSON.stringify({ what, seeds, ...sum, paidForNothingM: Math.round(sum.paidForNothingM), wayToHungryM: Math.round(sum.wayToHungryM) }))

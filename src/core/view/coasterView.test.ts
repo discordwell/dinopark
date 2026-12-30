@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { playIsle } from '../areas/play.ts'
+import { lent } from '../areas/site.ts'
+import { landingZoo } from '../areas/zoo.ts'
 import { act } from '../frontback/actions.ts'
 import { drawingsLeft, setDown, stationCells, stood } from '../frontback/coasterAct.ts'
 import { readCoasters } from '../frontback/coasterRead.ts'
@@ -37,6 +40,19 @@ describe('laying a coaster never ends in a silence', () => {
     expect(ends).toBeLessThan(5)
   }, 60_000)
 })
+
+// "Dead end: something is in the way." was said right after the click that had set the station (tools/areas/hands.ts in the stables, 2026-12-30).
+it('offers no station from which no track goes on', () => {
+  const isle = playIsle(6, landingZoo(6), 'sensible', 6, { keepers: 'tunnel' }).isle, park = lent(isle.areas.find((a) => a.id.startsWith('stables'))!)
+  let offered = 0
+  for (const { post } of stationSpots(park)) for (const flip of [false, true]) {
+    const at = post.what === 'station' ? aimCoaster(park, { ...NO_COASTER, flip }, { x: xOf(post.corner) + 1, y: yOf(post.corner) + 1 }) : null
+    if (!at?.station || at.fault) continue
+    offered++
+    expect(litForCoaster(park, { ...NO_COASTER, station: at.station, before: [] }).length, JSON.stringify(at.station)).toBeGreaterThan(0)
+  }
+  expect(offered).toBeGreaterThan(50)
+}, 120_000)
 
 /** day-1, step 719: "Nothing spoils it" stood under a strip with the keepers' lane crossed out on it, for a dull stretch was worse. */
 // day-7, 2026-12-27 (D333): it wanted its track home through the strip beside its own, which was for sale: no ring there and no word why.

@@ -6,8 +6,10 @@
 import { SQUARE_CELLS } from '../data/squares.ts'
 import { KIND, N, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { cellOfSpot, laidOn } from '../frontback/pieces.ts'
+import { looseWalk } from '../frontback/ways.ts'
 import { blockOf, touch } from '../squares/zones.ts'
 import { crossingsOn } from './crossings.ts'
+import { siteDraft } from './site.ts'
 import { zonesOn, type Area, type Isle } from './state.ts'
 
 /** What a square of walk costs by what lies there; what is a walk already, nothing to speak of. */
@@ -34,11 +36,12 @@ function reach(area: Area): { readonly cost: Float64Array; readonly back: Int32A
   return { cost, back }
 }
 
-/** The area with a walk to that cell. */
+/** The area with a walk to that cell. Where it takes over a walk of his, the way that one came by before lies there still, for whoever goes by it: it is a walk like one he laid. */
 function walkTo(area: Area, to: number, back: Int32Array): Area {
   const kind = area.site.kind.slice(), pathParent = area.site.pathParent.slice()
   for (let c = to; c >= 0; c = back[c]!) { kind[c] = KIND.path; pathParent[c] = -1 }
-  return { ...area, site: { ...area.site, kind, pathParent } }
+  const out: Area = { ...area, site: { ...area.site, kind, pathParent } }, left = looseWalk(siteDraft(out))
+  return left.length ? { ...out, site: { ...out.site, walks: [...(out.site.walks ?? []), ...left] } } : out
 }
 
 /** The island with the zone joined to every one that touches it and has no arch with it yet. */

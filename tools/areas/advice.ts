@@ -107,7 +107,7 @@ function isle(seed: number): void {
     else if (n < faults.length) s.worse++
     if (list) console.log(`  ${seed} ${id} ${kind}: ${faults.join(', ')}; elsewhere ${n}`)
   }
-  const all = <T>(steps: Generator<void, T>): T => { for (;;) { const s = steps.next(); if (s.done) return s.value } }
+  const all = <T>(steps: Generator<unknown, T>): T => { for (;;) { const s = steps.next(); if (s.done) return s.value } }
   for (const who of ownedOf(now, 1).filter((o) => o.at.kind === 'pen').filter((_, i) => i % 4 === 0)) {
     const at = who.at as { readonly area: HeartId; readonly pen: number }, from = performance.now()
     const over = (id: HeartId): InHand => handServed(now, { ...takenUp(now, who, id)!.hand }), { best } = all(takersOf(now, at.area, { over, field: () => null, empty: () => null }))

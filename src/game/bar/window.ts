@@ -26,8 +26,10 @@ export function besideIt(w: number, h: number, of: Rect, page: Rect): { readonly
   return { x: Math.max(page.left, Math.min(page.right - w, x)), y: Math.max(page.top, Math.min(page.bottom - h, of.top)) }
 }
 
+/** Pixels a box has over what stands on the ground there, however near the view is. */
+export const HEADROOM = 40
 /** The box round points of the page, with room over it for what stands there: a sign, an animal, a roof. */
-export function boxOf(points: readonly { readonly x: number; readonly y: number }[], over = 40): Rect | null {
+export function boxOf(points: readonly { readonly x: number; readonly y: number }[], over = HEADROOM): Rect | null {
   if (!points.length) return null
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y)
   return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys) - over, bottom: Math.max(...ys) }

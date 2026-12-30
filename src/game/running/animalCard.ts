@@ -16,7 +16,9 @@ import { coatParts } from '../../core/data/coatMix.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import { BUTTON, MENDS_IN, MEND_NOW, animalName } from '../../core/view/fbWords.ts'
 import type { AnimalView, Cure } from '../../core/view/runView.ts'
-import type { PenLook, WalkLook } from '../../core/frontback/park.ts'
+import type { Action } from '../../core/frontback/actions.ts'
+import { atItsRail } from '../../core/frontback/furnish.ts'
+import type { FbPark, PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
 import type { Screen } from '../../core/frontback/screen.ts'
@@ -125,14 +127,19 @@ export interface AnimalCardHandlers {
   close(): void
 }
 
+/** The look to draw a pen in (R350), its rail furnished (R376), or the walk all round it with the tunnel that needs. */
+export type Tries = { readonly pen: number } & ({ readonly does: 'dress'; readonly look: PenLook } | { readonly does: 'furnish' | 'round' })
+/** The squares of walk that would lie round it are lit as well: among the walks that are there they were not seen to come. */
+export const LAID = { colour: '#fff3a8', opacity: 0.8 } as const
+export const triedAct = (park: FbPark, t: Tries): Action | null => (t.does === 'dress' ? { type: 'dress', id: t.pen, look: t.look } : t.does === 'round' ? { type: 'round', id: t.pen } : atItsRail(park, t.pen))
 export interface AnimalCard {
   readonly el: HTMLElement
   /** The pen's own look laid open as the next card comes. */
   dressing(): void
   /** Its pen's look lies open. */
   isDressing(): boolean
-  /** What a button that is pointed at would do, seen before the click: the look to draw a pen in (R350), or with none its rail furnished (R376); null: as it is. */
-  tries(): { readonly pen: number; readonly look?: PenLook } | null
+  /** What a button that is pointed at would do, seen before the click; null: as it is. */
+  tries(): Tries | null
   /** `of`: its pen's box on the page; `near`: the view itself is close to the animal; `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts). */
   frame(view: AnimalView | null, of: Rect | null, near: boolean, naming: boolean, seconds: number, born?: { readonly shows: string; readonly mates: string; /** Its mate, as a button that leads there: near the top, where a heart is looked for (2026-12-29). */ readonly mate: string; /** Whoever pays more for it than its sale here, as a button that sells it to him: over "Sell", where one looked who sells. */ readonly buyer: string }): void
   /** The window's place on the page while it shows, or null. */
@@ -185,8 +192,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let named = false
   /** The pen's own look is laid open on the card, and what it wears. */
   let opened = false
-  /** The next card opens at its pen's look. */
-  let dresses = false
+  /** The next card opens at its pen's look; and this one is another's than the last. */
+  let dresses = false, tops = false
   let look: PenLook = PLAIN
   /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
   let piece: WalkPiece = 'roof', walks = false
@@ -274,7 +281,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     el,
     dressing() { dresses = true },
     isDressing: () => pen !== null && opened && !el.hidden,
-    tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, look: { ...look, walk: { day: 0 } } } : paper.querySelector('[data-action="furnish"]:not([data-needs]):hover') ? { pen } : null),
+    tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, does: 'dress', look: { ...look, walk: { day: 0 } } } : (['furnish', 'round'] as const).flatMap((does) => (paper.querySelector(`[data-action="${does}"]:not([data-needs]):hover`) ? [{ pen: pen!, does }] : []))[0] ?? null),
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, of, near, naming, seconds, born) {
       el.hidden = v === null
@@ -294,6 +301,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         offered.clear()
         pressed.clear()
         top.dataset.html = ''
+        // At its top: it stood where the last one's had been scrolled to, and what was wrong lay above (e 59 of the fourth jobs, 2026-12-30).
+        tops = true
       }
       if (dresses) { opened = true; dresses = false }
       if (!input || document.activeElement !== input) set(top, `${glyph({ tool: 'pen', species: v.species }) ?? ''}<input maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false"><button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
@@ -336,9 +345,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
             : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : '',
-        v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${bringsHtml(v.round.guests)}</span>${price(money(v.round.priceM))}</button>`
-          // Bought, it keeps its place, as the fence does.
-          : pressed.has('round') ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : '',
+        v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
+          : v.allRound ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : '',
         v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${tip(`${v.unfenceM ? `${CARD_WORDS.withFence}. ` : ''}${CARD_WORDS.crateDoes}`)}>${esc(CARD_WORDS.crate)}${price(CARD_WORDS.from(money(v.crateM)))}</button>`,
         v.justSet ? '' : born?.buyer ?? '',
@@ -353,6 +361,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
       else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      if (tops) { paper.scrollTop = 0; tops = false }
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false

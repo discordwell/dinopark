@@ -58,6 +58,8 @@ export interface BarHandlers {
   /** An answer to a letter, and a press on one that leads somewhere. */
   answers(letter: string, what: string): void
   leads(letter: string): void
+  /** Where something that was said by the way leads: to the animal it names; null for what names nobody. */
+  names?(text: string): (() => void) | null
   /** Something is in his hand, or a card of the game's is open: Escape and a press on the ground are theirs. */
   busy(): boolean
   /** A window of the bar's opens: whatever card of the game's is open goes. */
