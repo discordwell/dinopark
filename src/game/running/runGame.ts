@@ -70,7 +70,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { Group, type Object3D } from 'three'
 import type { Stage } from '../../gfx/stage.ts'
-import { evenly } from '../../gfx/even/evenly.ts'
+import { eachFrame } from '../tech/frames.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
@@ -1996,20 +1996,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (over) return
     if (run.cut) { over = true; options.onCut?.(run) }
   }
-  let raf = 0
   let last = performance.now()
-  const loop = (now: number): void => {
-    if (!over && evenly.due(now)) {
-      // Never back: the first frame bears the time from before the game was opened, and after a long opening the clock stood for as long as that had taken (2026-12-26).
-      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
-      last = now
-      advance(dt)
-      evenly.done()
-    }
-    if (!over) raf = requestAnimationFrame(loop)
-  }
-  if (!options.headless) raf = requestAnimationFrame(loop)
-  else draw(0, 0, [])
+  const stop = options.headless ? null : eachFrame((now) => {
+    // Never back: the first frame bears the time from before the game was opened, and after a long opening the clock stood for as long as that had taken (2026-12-26).
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
+    last = now
+    advance(dt)
+  }, () => over)
+  if (options.headless) draw(0, 0, [])
   const onHide = (): void => keep()
   window.addEventListener('pagehide', onHide)
 
@@ -2057,7 +2051,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   return {
     hooks,
     dispose() {
-      cancelAnimationFrame(raf)
+      stop?.()
       control?.dispose()
       if (drawing && gl instanceof WebGL2RenderingContext) gl.deleteSync(drawing)
       window.removeEventListener('pointermove', onPointer, { capture: true })

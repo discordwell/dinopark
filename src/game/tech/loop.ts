@@ -1,5 +1,5 @@
 import { TICK_SECONDS } from '../../core/data/scale.ts'
-import { evenly } from '../../gfx/even/evenly.ts'
+import { eachFrame } from './frames.ts'
 
 /** The simulation steps at TICK_HZ. */
 export const STEP_SECONDS = TICK_SECONDS
@@ -41,16 +41,11 @@ export function createLoop(handlers: LoopHandlers, { headless, over = () => fals
   }
   if (!headless) {
     let last: number | undefined
-    const frame = (now: number): void => {
-      if (over()) return
-      if (evenly.due(now)) {
-        advance(last === undefined ? 0 : Math.min((now - last) / 1000, MAX_FRAME_SECONDS))
-        last = now
-        evenly.done()
-      }
-      requestAnimationFrame(frame)
-    }
-    requestAnimationFrame(frame)
+    eachFrame((now) => {
+      const seconds = last === undefined ? 0 : Math.min((now - last) / 1000, MAX_FRAME_SECONDS)
+      last = now
+      advance(seconds)
+    }, over)
   }
   return { advance }
 }
