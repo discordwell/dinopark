@@ -65,6 +65,7 @@ import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays, wellSays } from './carerWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
+import { yardToFeed } from './yardSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
@@ -373,7 +374,9 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
-export interface Fed { readonly is: boolean; readonly text: string; /** Another keeper yard is what would feed it, or a tunnel to it. */ readonly yard?: true; readonly tunnel?: true }
+export interface Fed { readonly is: boolean; readonly text: string; readonly cure?: Cure }
+/** What its line says would feed it, which is what a press on the line puts in the hand (jobs-4, 2026-12-30: "build a keeper yard" had put a tunnel there). */
+export type Cure = 'tunnel' | 'yard'
 /** `hides`: what would hide the works from its guests. */
 export type HeldBack = Says & { readonly hides?: Screen }
 export interface PenSaysView {
@@ -392,9 +395,13 @@ function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, hous
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
   if (!hasKeepers(park)) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests, came) }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
-  const dug = r.seen && tunnelFeeds(park, r.pen.id) ? { tunnel: true as const } : {}
-  if (!r.seen || r.keeperSteps < 0) return { is: false, text: r.seen ? PEN_SAYS.noLane : PEN_SAYS.noPath, ...dug }
-  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), yard: true, ...dug }
+  if (!r.seen) return { is: false, text: PEN_SAYS.noPath }
+  // Before a yard: where one feeds it, it is always the cheaper.
+  if (tunnelFeeds(park, r.pen.id)) return { is: false, text: PEN_SAYS.dig, cure: 'tunnel' }
+  if (r.keeperSteps < 0) return { is: false, text: PEN_SAYS.noLane }
+  // Shut in by other pens it may have no ground near it for a yard. On the island the hand says that, and what would make room.
+  if (!house && !yardToFeed(park, r.pen.id)) return { is: false, text: PEN_SAYS.shutIn }
+  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), cure: 'yard' }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */

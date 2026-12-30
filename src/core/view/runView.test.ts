@@ -133,8 +133,8 @@ it('says first of every animal whether it is fed, and of one that is not what wo
       expect(fed.is, p.pen.name).toBe(p.kept)
       expect(fed.text).toMatch(p.kept ? /^Fed$/ : hasKeepers(run.park) ? /^Not fed: / : /^Not fed: keepers come after 100 guests \(\d+ now\)\.$/)
       said.add(fed.text)
-      // The sentence that tells him to build a yard is a button that takes one into the hand, and no other is (three of five pressed it in vain, 2026-12-29).
-      expect(fed.yard === true, fed.text).toBe(/build /i.test(fed.text))
+      // The sentence that tells him what to build is a button that takes just that into the hand, and no other is (three of five pressed it in vain, 2026-12-29; "build a keeper yard" laid a tunnel, 2026-12-30).
+      expect(fed.cure, fed.text).toBe(/build /i.test(fed.text) ? 'yard' : /tunnel/.test(fed.text) ? 'tunnel' : undefined)
     }
   } })
   expect(said.size).toBeGreaterThan(1)

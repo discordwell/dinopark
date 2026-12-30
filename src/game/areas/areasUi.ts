@@ -569,7 +569,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
   const drawTools = (m: UiModel): void => {
     if (!m.isle.crates.length) slots = []
-    const shut = (m.whole && !m.opens) || m.looking !== null
+    // At every height: from far out the sign on the bar was lit, and nothing came till one was near (jobs-4, 2026-12-30). Whether a sign is open is the bar's to say (bar/style.ts).
+    const shut = m.looking !== null
     hidden(tools, shut)
     if (shut) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
@@ -673,7 +674,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawJust = (m: UiModel): void => {
     // With something in the hand its place here, and the way it is turned: beside the list and not in it, where they stood past its end and nobody saw them (2026-12-28).
     // From over the whole island there is only the way to another zone.
-    if (m.tool && (TURNED.has(m.tool.kind) || m.tool.kind === 'tower') && (!tools.hidden || (m.whole && m.room))) {
+    if (m.tool && (TURNED.has(m.tool.kind) || m.tool.kind === 'tower') && (m.whole ? m.room : !tools.hidden)) {
       setNow = m.justSet?.key ?? null
       hidden(just, false)
       just.classList.add('held')

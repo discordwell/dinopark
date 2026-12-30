@@ -124,6 +124,8 @@ export const PEN_SAYS = {
   /** `now`: guests in the last month. */
   notYet: (guests: number, now: number): string => `Not fed: keepers come after ${guests} guests (${now} now).`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
+  dig: 'Not fed: lay a tunnel.',
+  shutIn: 'Not fed: no room near it for a keeper yard.',
   noLane: 'Not fed: no staff path reaches it.',
   noPath: 'Not fed: no path to its front.',
   shut: 'Closed briefly after the escape.',
