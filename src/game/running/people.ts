@@ -29,6 +29,7 @@ import { strollAt } from '../../core/running/stroll.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import { guestScale } from '../../assets/looks/brochure/guests.ts'
 import { cellCentre } from '../builder/fbScene.ts'
+import { gateCell } from '../builder/backGate.ts'
 import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
@@ -353,6 +354,8 @@ export function laneKeeper(run: Run, k: Run['keepers'][number], frac: number): {
   const to = pen ? towards(run.park, pen.id, a) : null
   // Served from below he has come up at its door, inside its fence.
   if (pen && fromBelow(pen)) return { ...doorstep(pen), facing: to ? Math.atan2(to.x, to.z) : 0 }
+  // He feeds it at its gate, wherever that is drawn.
+  if (pen) return { ...cellCentre(gateCell(run.park, pen)), facing: to ? Math.atan2(to.x, to.z) : 0 }
   return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z) }
 }
 

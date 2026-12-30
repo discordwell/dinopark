@@ -59,14 +59,16 @@ function mouthEntity(b: FbBuilding, cell: number, lit: Lit = 'still'): EntityVie
 
 /** Metres from a square's middle to where a walk's paving ends. */
 const PAVED = 4
-/** What of a tunnel's arms lies open to the sky on a square: nothing under a house or a pen; to the edge of a walk's paving where that goes across; and of the garden, spot by spot, what no piece of his stands on. */
+/** What of a tunnel's arms lies open to the sky on a square: nothing under a house, a pen, a staff road or a wood; to the edge of a walk's paving where that goes across; and of the garden, spot by spot, what no piece of his stands on. */
 function skyOver(park: FbPark, c: number, mask: number, rails: ReadonlySet<string>): Run['sky'] {
   const k = park.kind[c]!, walk = isPath(k) ? pathMasks(park).get(c) ?? 0 : null, laid = laidOn(park.decor), x = xOf(c) * 4, y = yOf(c) * 4
+  // Over a back area lies its road, but for the bit before a door from below.
+  const road = isLane(k) && !mouthsAlone(park).has(c), wood = k === KIND.free && park.terrain[c] === 'forest'
   // The two spots on either side of an arm's middle line, in its inner half and in its outer.
   const bed = ([dx, dy]: readonly [number, number], out: 0 | 1): boolean => [1, 2].some((side) => laid.has(spotAt(x + (dx ? (dx > 0 ? 2 + out : 1 - out) : side), y + (dy ? (dy > 0 ? 2 + out : 1 - out) : side))))
   const sky = TURNS.map((t, i): Open => {
     if (!(mask & (1 << i))) return WHOLE
-    if (isSolid(k) || (walk !== null && walk & (1 << i)) || rails.has(`${c}:${t}`)) return null
+    if (isSolid(k) || road || wood || (walk !== null && walk & (1 << i)) || rails.has(`${c}:${t}`)) return null
     const [near, far] = [bed(TO[t], 0), bed(TO[t], 1)]
     return near ? (far ? null : [6, 12]) : far ? (walk === null ? [0, 6] : null) : walk === null ? WHOLE : [PAVED, 12]
   })
@@ -216,7 +218,7 @@ export const lookouts = (park: FbPark): EntityView[] => roundPens(park).map(({ c
 
 const shines = new Map<string, readonly Shine[]>(), litKept = new WeakMap<FbPark, readonly { readonly x: number; readonly z: number; readonly r: number }[]>()
 /** Metres on the ground, away from the eye, that a metre of height covers in the day's view: a light up on a wall is laid on the ground behind it, where it is seen. */
-const BEHIND = Math.SQRT1_2 * Math.sqrt(3), /** Metres of light round what shines. */ ROUND = 2
+const BEHIND = Math.SQRT1_2 * Math.sqrt(3), /** Metres of light round what shines, and round a lamp under the glass, which lights the walls and the panes about it. */ ROUND = { up: 2, below: 4.5 } as const
 /** What of the tunnels gives light of an evening, as the dusk lays it (running/dusk.ts): each grating, and the lamps of doors and mouths. */
 export function waysLit(park: FbPark): readonly { readonly x: number; readonly z: number; readonly r: number }[] {
   if (!park.below) return []
@@ -228,7 +230,7 @@ export function waysLit(park: FbPark): readonly { readonly x: number; readonly z
     let of = shines.get(key)
     if (!of) shines.set(key, (of = shinesOf((m) => { if (e.asset === 'staff.tunnel') staffway.run(m, runOf(v)); else if (e.asset === 'staff.door') staffway.door(m, doorPiece(v)); else staffway.mouth(m, mouthOf(v)) })))
     const s = Math.sin(e.facing), c = Math.cos(e.facing)
-    return of.map(([x, y, z, r]) => ({ x: e.at.x + x * c + z * s - (y > 1 ? y * BEHIND : 0), z: e.at.z - x * s + z * c - (y > 1 ? y * BEHIND : 0), r: r + ROUND + (y > 1 ? 1.5 : 0) }))
+    return of.map(([x, y, z, r]) => ({ x: e.at.x + x * c + z * s - (y > 1 ? y * BEHIND : 0), z: e.at.z - x * s + z * c - (y > 1 ? y * BEHIND : 0), r: r + (y > 1 ? ROUND.up + 1.5 : e.asset === 'staff.tunnel' ? ROUND.below : ROUND.up) }))
   })
   litKept.set(park, out)
   return out
@@ -241,6 +243,11 @@ export function bareOver(park: FbPark): { readonly grown: readonly number[]; rea
   if (!laid) return { grown: [], bare: [] }
   const grown: number[] = [], bare: Disc[] = [], r = staffway.bare
   const below = (c: number): boolean => isBelow(park, c), alone = mouthsAlone(park)
+  // Where it comes out from under a walk its roof begins on the walk's own square.
+  for (const e of laid.pieces) if (e.asset === 'staff.tunnel') {
+    const c = Math.floor(e.at.z / M) * W + Math.floor(e.at.x / M), { x, z } = middle(c)
+    if (isPath(park.kind[c]!)) TURNS.forEach((t) => { if (below(c + TO[t][0] + TO[t][1] * W)) for (let d = 2 * BARE.every; d <= M / 2; d += BARE.every) bare.push({ x: x + TO[t][0] * d, z: z + TO[t][1] * d, r }) })
+  }
   for (let c = 0; c < park.kind.length; c++) {
     if (!below(c) || (park.kind[c] !== KIND.free && !alone.has(c))) continue
     if (alone.has(c) && park.terrain[c] === 'open') grown.push(c)
