@@ -115,15 +115,6 @@ function made(park: FbPark): RideRoom {
   }
 }
 
-/** Metres round a hatch that nothing of the day's grows in while he looks out of it (R429): from above nobody saw it, and one leaf there was half of all he saw. */
-const ROUND_LID = 4.5
-/** A ride's room, or none, and that round his hatch. What lies flat before him is let be: clearInside asks of it from 0.8 m up. */
-export const roundLid = (room: RideRoom | null, at: { readonly x: number; readonly z: number }): RideRoom => ({
-  key: `${room?.key ?? ''}@${at.x},${at.z}`,
-  strikes: (x, z, r, low, top) => (low < 0.8 && Math.hypot(x - at.x, z - at.z) < ROUND_LID + r) || room?.strikes(x, z, r, low, top) === true,
-  clears: (all) => room?.clears(all) ?? all,
-})
-
 /** Metres across a flat thing in a pen may be and still be a flower, and not its ground. */
 const FLOWER = 6
 /** Metres about the middle of a grate that stay clear of what grows. */

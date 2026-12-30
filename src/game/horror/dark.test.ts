@@ -1,4 +1,4 @@
-/** R416: what the dark between the lamps goes by: where something burns, whether he is down in a lane, what lies near a way or water. */
+/** R416: what the dark between the lamps goes by: where something burns, what lies near a way or water. */
 import { describe, expect, it } from 'vitest'
 import type { LandLevel } from '../../contract/land.ts'
 import { oneNight } from '../../core/testing/oneNight.ts'

@@ -247,8 +247,6 @@ export type SoundName =
   | 'behind.tooth' | 'behind.bears' | 'behind.off' | 'behind.rain' | 'behind.drop' | 'behind.leans' | 'behind.stamps'
   // R433: a feeding bottle off its shelf among others, and put down on stone; one that sucks at it, and pushes against the hand that holds it; and nothing left in it.
   | 'bottle.taken' | 'bottle.down' | 'bottle.sucks' | 'bottle.butts' | 'bottle.empty'
-  // R418: from under a lid: a small one's feet in the wet grass, its nose at the gap, its sneeze; a ball that rolls through grass, and touches steel.
-  | 'lid.trot' | 'lid.sniffs' | 'lid.sneezes' | 'lid.rolls' | 'lid.touches'
   // R377: after the last sensor, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
   | 'far.call'
   // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
@@ -272,15 +270,15 @@ export type SoundName =
   // and an animal awake to you prowling near, heard where it is.
   | 'animal.growl' | 'animal.prowl'
   // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events) and prototype 2's second screen.
-  // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
-  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum'
-  | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
+  // From below, an animal's feet overhead are the engine's own (scene `below`).
+  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.open' | 'ladder.climb' | 'room.hum'
+  | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead'
   // home/rooms, 2026-12-22 (R235, R236): a pen's sleeper: its breath, and its sigh as it stirs.
   | 'animal.sleep' | 'animal.sigh'
   // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
   | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
-  // 2026-12-23: rain on a hatch's steel lid; stones your boots send over an edge.
-  | 'hatch.rain' | 'edge.stones'
+  // 2026-12-23: stones your boots send over an edge.
+  | 'edge.stones'
   // 2026-12-24: a round going in where it ends (RoundEnds, breach.ts): earth, water, stone, wood, tin, and the leaves it goes through.
   | 'round.earth' | 'round.water' | 'round.stone' | 'round.wood' | 'round.metal' | 'round.leaves'
   // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.

@@ -222,7 +222,6 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Zone control. Keep the feed gate and the old tunnel cage separate.
-  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping hatch, a handle sunk in its lid (R447): turn 0 to 1 it comes up and goes a quarter round. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex, 5 outside with its well open.' },
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'gate.round', size: [2.3, 2.3, .33], pivot: 'base', clips: ['closed', 'open', 'bent'], what: "The leaf of a round door in a pen (R465), the keepers' paw on it; bent, it stands wide." },
   { name: 'gate.bars', size: [3, 2.2, .3], pivot: 'base', clips: ['open'], what: "The bars in a yard's arch (R465), let down by the alarm; its time is how far up they are wound." },
