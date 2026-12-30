@@ -32,7 +32,7 @@ type Watched = Hooked & {
   __timed: { begin(): void; end(): void; all(): Promise<number[]> }
   __evenly?: { told(): unknown; again(): void; hold(steps: { readonly page: number; readonly card: number } | null): void }
   __loop: { from: number; to: number; at: number }
-  __forms?: { per: number; whole: boolean; atOnce: boolean; only: string | null; names(): readonly string[]; told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number } }
+  __forms?: { per: number; whole: boolean; atOnce: boolean; only: string | null; names(): readonly string[]; told(): { readonly waits: number; readonly cuts: number; readonly before: number; readonly after: number; readonly ms: number } }
 }
 interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
 interface Renderer { isWebGLRenderer?: true; render(scene: Thing, camera: unknown): void; setPixelRatio(r: number): void; getPixelRatio(): number; readonly info: { render: { calls: number; triangles: number } }; getContext(): WebGL2RenderingContext }
@@ -403,7 +403,9 @@ try {
         // How long the same picture takes both ways, waited for, turn about.
         const gl = r.getContext(), px = new Uint8Array(4), ms: number[][] = [[], []]
         for (let i = 0; i < 14; i++) { w.__forms!.whole = i % 2 === 0; const t = performance.now(); w.__step(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 3) ms[i % 2]!.push(performance.now() - t) }
-        const [slow, quick] = ms.map((all) => all.sort((p, q) => p - q)[all.length >> 1]!) as [number, number]
+        const hook: number[] = []
+        for (let i = 0; i < 60; i++) { w.__step(0); hook.push(w.__forms!.told().ms) }
+        const chosen = hook.sort((p, q) => p - q)[30]!, [slow, quick] = ms.map((all) => all.sort((p, q) => p - q)[all.length >> 1]!) as [number, number]
         // Whose other form it is that shows, kind by kind: how much of what differs in patches is each one's alone.
         const whose = (kinds ? w.__forms!.names() : []).map((name) => {
           w.__forms!.only = name
@@ -413,11 +415,11 @@ try {
           return { name, cuts: cut.cuts, before: cut.before, after: cut.after, over: by.filter((v) => v > 6).length / by.length, worst: by[worst]!, x: (worst % Math.ceil(W / C)) * C, y: Math.floor(worst / Math.ceil(W / C)) * C }
         }).sort((p, q) => q.over - p.over)
         w.__forms!.only = null
-        return { slow, quick, whose, a: a.url, b: b.url, from: a.triangles, to: b.triangles, calls: [a.calls, b.calls], told, mean: sum / (a.dots.length / 4) / 3, other: other / (a.dots.length / 4), worst: order.slice(0, 5).map(([v, i]) => ({ v, x: (i % Math.ceil(W / C)) * C, y: Math.floor(i / Math.ceil(W / C)) * C })), over: [6, 12, 24].map((t) => by.filter((v) => v > t).length / by.length) }
+        return { slow, quick, chosen, whose, a: a.url, b: b.url, from: a.triangles, to: b.triangles, calls: [a.calls, b.calls], told, mean: sum / (a.dots.length / 4) / 3, other: other / (a.dots.length / 4), worst: order.slice(0, 5).map(([v, i]) => ({ v, x: (i % Math.ceil(W / C)) * C, y: Math.floor(i / Math.ceil(W / C)) * C })), over: [6, 12, 24].map((t) => by.filter((v) => v > t).length / by.length) }
       }, { n: k ? Number(flag('apart', '3')) * 60 : 30, kinds: top > 0 })
       mkdirSync(flag('to', '.audit/forms'), { recursive: true })
       for (const [name, url] of [['whole', r.a], ['by-size', r.b]] as const) writeFileSync(`${flag('to', '.audit/forms')}/${place.name}-${k}-${name}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
-      say(`  one picture, waited for: ${f(r.slow, 1)} ms whole, ${f(r.quick, 1)} by size (${f(r.quick / r.slow, 2)})`)
+      say(`  one picture, waited for: ${f(r.slow, 1)} ms whole, ${f(r.quick, 1)} by size (${f(r.quick / r.slow, 2)}); the page's own part in it, to choose: ${f(r.chosen, 2)} ms`)
       say(`  ${(r.from / 1000).toFixed(0)}k to ${(r.to / 1000).toFixed(0)}k triangles, ${r.calls.join(' to ')} calls; ${r.told.cuts} cuts in another form, ${(r.told.before / 1000).toFixed(0)}k to ${(r.told.after / 1000).toFixed(0)}k; the pictures differ by ${f(r.mean, 2)} of 255 at the mean, ${f(r.other * 100, 2)} % of the dots by more than 24; patches of 8 dots that differ as a whole by more than 6: ${f(r.over[0]! * 100, 2)} %, 12: ${f(r.over[1]! * 100, 2)} %, 24: ${f(r.over[2]! * 100, 2)} %; the worst ${r.worst.map((q) => `${f(q.v, 0)} at ${q.x},${q.y}`).join(', ')}`)
       for (const o of r.whose.slice(0, top)) say(`    ${o.name.padEnd(24)} ${String(o.cuts).padStart(4)} cuts, ${(o.before / 1000).toFixed(1).padStart(6)}k to ${(o.after / 1000).toFixed(1).padStart(6)}k; patches over 6: ${f(o.over * 100, 3)} %, the worst ${f(o.worst, 0)} at ${o.x},${o.y}`)
     }
