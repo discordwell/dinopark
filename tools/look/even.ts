@@ -309,6 +309,14 @@ try {
       mkdirSync(flag('to', '.audit/stills'), { recursive: true })
       writeFileSync(`${flag('to', '.audit/stills')}/${place.name}-${k}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
     }
+    // The same picture at fewer dots, each waited for: what they save where the card's own clock is not to be had, as where the processor draws.
+    if (does === 'dots') {
+      const shares = [1, 0.86, 0.74, 0.62, 0.5], ms = await page.evaluate(({ shares, own }) => {
+        const w = window as unknown as Watched, r = w.__three.renderer!, gl = r.getContext(), px = new Uint8Array(4)
+        return shares.map((k) => { r.setPixelRatio(own * k); const all: number[] = []; for (let i = 0; i < 7; i++) { const t = performance.now(); w.__step(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 1) all.push(performance.now() - t) } return all.sort((a, b) => a - b)[2]! })
+      }, { shares, own: Number(flag('dots', '2')) })
+      say(`  ${flag('edges', '1') === '1' ? 'edges smoothed' : 'edges not smoothed'}: ${shares.map((k, i) => `${k}: ${f(ms[i]!, 0)} ms (${f(ms[i]! / ms[0]!, 2)})`).join(', ')}`)
+    }
     // What writing into the card's memory costs beyond the page: pictures waited for, turn about, as they are, with no corner written, and with no picture written.
     if (does === 'writes') {
       const r = await page.evaluate(() => {
