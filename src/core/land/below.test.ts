@@ -109,7 +109,7 @@ describe('his tunnels by night', () => {
       grates++
       expect(floorBelow(dug, g.at.x, g.at.z), id).toBeCloseTo(g.floor, 6)
       expect(g.top - g.floor, id).toBeGreaterThan(LAND.tunnel.high)
-      expect(Math.abs(groundAt(level, g.at) - g.top), `${id} the ground round the grate of ${g.cell}`).toBeLessThan(2)
+      expect(Math.abs(groundAt(level, g.at) - g.top), `${id} the ground round the grate of ${g.cell}`).toBeLessThan(0.15)
     }
     expect(grates).toBeGreaterThan(8)
   })

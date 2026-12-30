@@ -137,6 +137,9 @@ function wallsOf(pieces: readonly LandTunnel[], open: readonly Vec2[]): LandTunn
   return out
 }
 
+/** Half an iron grate's size, x and z: its long side along the tunnel. */
+export const halfOfGrate = (g: Pick<LandGrate, 'northSouth'>): Vec2 => (g.northSouth ? { x: LAND.tunnel.grate.across, z: LAND.tunnel.grate.along } : { x: LAND.tunnel.grate.along, z: LAND.tunnel.grate.across })
+
 /** The floor of the tunnel under a place, however high whoever asks for it stands; undefined: there is none. */
 export function floorBelow(below: LandBelow | undefined, x: number, z: number): number | undefined {
   const c = below === undefined ? null : cellAt(Math.floor(x / M), Math.floor(z / M)), its = c === null ? undefined : piecesIn(below!, c).find(({ min: lo, max: hi }) => x >= lo.x && x <= hi.x && z >= lo.z && z <= hi.z)

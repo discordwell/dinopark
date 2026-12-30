@@ -6,7 +6,7 @@ import type { Cut, V } from '../../assets/looks/brochure/index.ts'
 import { tile } from '../../assets/looks/brochure/index.ts'
 import type { LandBelow, LandGrate, LandTunnel, LandTunnelDoor, LandTunnelMouth, LandTunnelWall } from '../../contract/land.ts'
 import { LAND } from '../../core/data/land.ts'
-import { boxOfPiece, floorOfPiece } from '../../core/land/place/below.ts'
+import { boxOfPiece, floorOfPiece, halfOfGrate } from '../../core/land/place/below.ts'
 
 const T = LAND.tunnel
 const INK = { wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458', paw: '#f3e8c6', iron: '#3f474a' } as const
@@ -26,13 +26,14 @@ export function drawBelow(below: LandBelow, put: Put): void {
 
 /** Floor and ceiling of a piece, its stair where it is one, and the lamp in the middle of a square. */
 function piece(m: Cut, t: LandTunnel, grates: readonly LandGrate[]): void {
-  const { min, max } = boxOfPiece(t), high = (x: number, z: number, up = 0): V => [x, floorOfPiece(t, x, z) + up, z], G = WELL
+  const { min, max } = boxOfPiece(t), high = (x: number, z: number, up = 0): V => [x, floorOfPiece(t, x, z) + up, z]
   m.surface = tile.outcrop
   // The ceiling is open where a grate lies: in strips about it.
-  const holes = grates.filter((g) => g.at.x + G > min.x && g.at.x - G < max.x && g.at.z + G > min.z && g.at.z - G < max.z), xs = [...new Set([min.x, max.x, ...holes.flatMap((g) => [g.at.x - G, g.at.x + G])])].filter((x) => x >= min.x && x <= max.x).sort((a, b) => a - b), zs = [...new Set([min.z, max.z, ...holes.flatMap((g) => [g.at.z - G, g.at.z + G])])].filter((z) => z >= min.z && z <= max.z).sort((a, b) => a - b)
+  const holes = grates.map(({ at, ...g }) => ({ at, half: halfOfGrate(g) })).filter(({ at, half }) => at.x + half.x > min.x && at.x - half.x < max.x && at.z + half.z > min.z && at.z - half.z < max.z)
+  const xs = [...new Set([min.x, max.x, ...holes.flatMap(({ at, half }) => [at.x - half.x, at.x + half.x])])].filter((x) => x >= min.x && x <= max.x).sort((a, b) => a - b), zs = [...new Set([min.z, max.z, ...holes.flatMap(({ at, half }) => [at.z - half.z, at.z + half.z])])].filter((z) => z >= min.z && z <= max.z).sort((a, b) => a - b)
   for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
     const [x0, x1, z0, z1] = [xs[i]!, xs[i + 1]!, zs[j]!, zs[j + 1]!], x = (x0 + x1) / 2, z = (z0 + z1) / 2
-    if (holes.some((g) => Math.abs(x - g.at.x) < G && Math.abs(z - g.at.z) < G)) continue
+    if (holes.some(({ at, half }) => Math.abs(x - at.x) < half.x && Math.abs(z - at.z) < half.z)) continue
     sheet(m, INK.ceiling, high(x0, z0, T.high), high(x1, z0, T.high), high(x1, z1, T.high), high(x0, z1, T.high))
   }
   const [dx, dz] = [t.b[0] - t.a[0], t.b[1] - t.a[1]], long = Math.hypot(dx, dz), rise = t.b[2] - t.a[2], yaw = Math.atan2(dx, dz)
@@ -53,9 +54,6 @@ function piece(m: Cut, t: LandTunnel, grates: readonly LandGrate[]): void {
   m.box(INK.lamp, x, y - 0.15, z, 0.18, 0.14, 0.18)
   m.surface = was
 }
-
-/** Half the side of the hole a grate lies in, metres. */
-const WELL = 0.9
 
 /** One side of it, in bays with a rib between, its foot painted. */
 function side(m: Cut, w: LandTunnelWall, below: LandBelow): void {
@@ -128,11 +126,13 @@ function arch(m: Cut, q: LandTunnelMouth): void {
 
 /** An iron grate in the ground, and its shaft down to the tunnel's ceiling. */
 function grate(m: Cut, g: LandGrate): void {
-  const { x, z } = g.at, G = WELL, roof = g.floor + T.high
+  const { x, z } = g.at, { x: X, z: Z } = halfOfGrate(g), roof = g.floor + T.high, top = g.top + 0.03
   m.surface = tile.outcrop
-  for (const [a, b] of [[[-G, -G], [G, -G]], [[G, -G], [G, G]], [[G, G], [-G, G]], [[-G, G], [-G, -G]]] as const) sheet(m, INK.wall[0], [x + a[0], roof, z + a[1]], [x + b[0], roof, z + b[1]], [x + b[0], g.top + 0.05, z + b[1]], [x + a[0], g.top + 0.05, z + a[1]])
-  for (const s of [-1, 1]) { m.box(INK.stone, x + s * (G + 0.1), g.top + 0.02, z, 0.26, 0.14, 2 * G + 0.46); m.box(INK.stone, x, g.top + 0.02, z + s * (G + 0.1), 2 * G + 0.46, 0.14, 0.26) }
+  for (const [a, b] of [[[-X, -Z], [X, -Z]], [[X, -Z], [X, Z]], [[X, Z], [-X, Z]], [[-X, Z], [-X, -Z]]] as const) sheet(m, INK.wall[0], [x + a[0], roof, z + a[1]], [x + b[0], roof, z + b[1]], [x + b[0], g.top + 0.05, z + b[1]], [x + a[0], g.top + 0.05, z + a[1]])
+  for (const s of [-1, 1]) { m.box(INK.stone, x + s * (X + 0.1), g.top + 0.02, z, 0.26, 0.14, 2 * Z + 0.46); m.box(INK.stone, x, g.top + 0.02, z + s * (Z + 0.1), 2 * X + 0.46, 0.14, 0.26) }
+  // Its bars go across the tunnel, on two beams along it.
+  const [across, along] = [T.grate.across, T.grate.along], at = (u: number, v: number, y: number): V => (g.northSouth ? [x + u, y, z + v] : [x + v, y, z + u])
   m.surface = tile.enamel
-  for (let u = -G + 0.12; u < G; u += 0.2) if (g.northSouth) m.beam(INK.iron, [x + u, g.top + 0.03, z - G], [x + u, g.top + 0.03, z + G], 0.05); else m.beam(INK.iron, [x - G, g.top + 0.03, z + u], [x + G, g.top + 0.03, z + u], 0.05)
-  for (const u of [-0.45, 0.45]) if (g.northSouth) m.beam(INK.iron, [x - G, g.top, z + u], [x + G, g.top, z + u], 0.045); else m.beam(INK.iron, [x + u, g.top, z - G], [x + u, g.top, z + G], 0.045)
+  for (let v = -along + 0.12; v < along; v += 0.22) m.beam(INK.iron, at(-across, v, top), at(across, v, top), 0.05)
+  for (const u of [-across / 2, across / 2]) m.beam(INK.iron, at(u, -along, top - 0.05), at(u, along, top - 0.05), 0.06)
 }

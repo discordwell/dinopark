@@ -926,8 +926,8 @@ export interface SceneryView {
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
   /** The land world (src/contract/land.ts): the ground itself, drawn by src/game/scene/land.ts in place of the lawn. Absent: the flat night. */
   readonly land?: LandLevel
-  /** Where a shaft goes down through the ground (a keepers' hatch): the land leaves it open, as wide as its rim. Absent: nowhere. */
-  readonly wells?: readonly Vec2[]
+  /** Where the ground is open: the iron grates over the keepers' tunnels, each its middle and half its size (world x, z). Absent: nowhere. */
+  readonly wells?: readonly { readonly at: Vec2; readonly half: Vec2 }[]
   /** What the player built for pleasure (R287), drawn by src/game/scene/ownGarden.ts where it stands. Absent: none. */
   readonly own?: OwnLevel
   /** R350: the walks that wear their pens' looks, by the square. Absent: none does. */

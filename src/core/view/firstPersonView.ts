@@ -5,6 +5,7 @@
  * Every rule number comes from the data tables. The numbers in `LOOK` are presentation only (how
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
  */
+import { halfOfGrate } from '../land/place/below.ts'
 import { inTunnel, tunnelLamps } from './staffTunnelView.ts'
 import { HEART_PIECES } from '../data/heartPieces.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -705,7 +706,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => inArea(level, p) || (way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p))))
-  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens: withLooks(pens, park.corners), animals: level.animals, life, ...(park.corners === undefined ? {} : { corners: park.corners }), ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: (level.land?.below?.grates ?? []).map((g) => g.at) }) })
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens: withLooks(pens, park.corners), animals: level.animals, life, ...(park.corners === undefined ? {} : { corners: park.corners }), ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: (level.land?.below?.grates ?? []).map((g) => ({ at: g.at, half: halfOfGrate(g) })) }) })
 }
 
 /**

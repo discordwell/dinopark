@@ -96,6 +96,8 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
     const dug = tunnelsBelow(site, (p) => (p.sunk ? penY(p) : 0)), cuts = dig(site, digging, { pits: [...(dug?.pits ?? [])], ramps: [...(dug?.ramps ?? [])] })
     // No hill of a pen's own before its round door: he steps out on its sill's level.
     for (const { at, out, y } of dug?.below.doors ?? []) cuts.level.push({ ...add(at, scale(out, 1.4)), y })
+    // Nor under an iron grate: it lies flat, in level ground.
+    for (const { at, top } of dug?.below.grates ?? []) cuts.level.push({ ...at, y: top })
     const walks = layWalks(site, over, cuts, streams)
     layDoors(site, over, cuts, streams, walks)
     const ride = layRide(site, cuts, streams), flat = layBackAreas(site, cuts, streams)

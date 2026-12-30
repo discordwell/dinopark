@@ -81,17 +81,15 @@ function split(piece: readonly Corner[], field: number | ((c: Corner) => number)
   return [under.length > 2 ? under : [], over.length > 2 ? over : []]
 }
 
-/** The half width of a shaft's hole in the ground: between its well and the foot of its hatch's rim (keeper.shaft 1.02, zone.hatch 1.08). */
-const WELL = { radius: 1.04, sides: 12 } as const
+type Well = NonNullable<SceneryView['wells']>[number]
 
-/** What of a piece of ground lies outside a shaft's mouth. */
-function roundWell(piece: readonly Corner[], w: { readonly x: number; readonly z: number }): readonly (readonly Corner[])[] {
+/** What of a piece of ground lies outside a grate. */
+function roundWell(piece: readonly Corner[], { at, half }: Well): readonly (readonly Corner[])[] {
   const out: (readonly Corner[])[] = []
   let inside = piece
-  for (let k = 0; k < WELL.sides && inside.length > 0; k++) {
-    const a = (k / WELL.sides) * 2 * Math.PI
-    const [nx, nz] = [Math.sin(a), Math.cos(a)]
-    const [under, over] = split(inside, (c) => (c[0] - w.x) * nx + (c[1] - w.z) * nz - WELL.radius)
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    if (inside.length === 0) break
+    const [under, over] = split(inside, (c) => (c[0] - at.x) * nx + (c[1] - at.z) * nz - (nx === 0 ? half.z : half.x))
     if (over.length > 0) out.push(over)
     inside = under
   }
@@ -188,7 +186,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
     const [from, to] = [pj * n, Math.min(g.rows - 1, (pj + 1) * n)]
     for (let j = from + 2 * cutting.strips; j < to; j += 2) {
       for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
-        const well = wells.find((w) => Math.abs(w.x - min.x - i - 1) < 1 + WELL.radius && Math.abs(w.z - min.z - j - 1) < 1 + WELL.radius)
+        const well = wells.find((w) => Math.abs(w.at.x - min.x - i - 1) < 1 + w.half.x && Math.abs(w.at.z - min.z - j - 1) < 1 + w.half.z)
         // A corner's stones are a metre each, whatever the ground does.
         const own = corners?.at(min.x + i + 1, min.z + j + 1) === true ? corners : null
         if (own === null && whole2(i, j)) square(m, g, fields, i, j, 2, well)
@@ -353,7 +351,7 @@ function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth
 }
 
 /** One square of ground, `wide` metres of it, cut along the edge and along each surface's own line. */
-function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, well?: { readonly x: number; readonly z: number }, own: CornerGround | null = null): void {
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, well?: Well, own: CornerGround | null = null): void {
   const { min } = g.land.bounds
   const corner = (di: number, dj: number): Corner => {
     const k = (j + dj) * g.cols + i + di
