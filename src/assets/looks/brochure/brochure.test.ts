@@ -1,3 +1,4 @@
+import { DEEP } from './staffway/index.ts'
 import { describe, expect, it } from 'vitest'
 import { GROUND_TILES } from './assets/ground.park.ts'
 import { Box3, InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
@@ -44,7 +45,7 @@ for (const look of ['builder', 'breach'] as const)
         expect(model.clipLength('unsupported')).toBe(0)
         model.root.traverse((node) => {
           // A building a far painting is mixed over has the one stock and that (frontage.ts).
-          if (node instanceof Mesh) for (const m of [node.material].flat()) expect([lookStock(look).stock, lookStock(look).fades, lookStock(look).glass]).toContain(m)
+          if (node instanceof Mesh) for (const m of [node.material].flat()) expect([lookStock(look).stock, lookStock(look).fades]).toContain(m)
         })
         for (const clip of model.clips) {
           const length = model.clipLength(clip)
@@ -60,8 +61,8 @@ for (const look of ['builder', 'breach'] as const)
           0,
         )
         const box = new Box3().setFromObject(model.root, true)
-        // By night a planter's walls go on into the bank it stands level on (R374); the hoist hangs from its ridge, its lowest point over the floor it is placed on (647), and the shutters in their window, over the floor of the dome (R446).
-        const sunk = look === 'breach' && def.name === 'prop.flowerbed' ? 0.6 : def.name === 'barn.hoist' ? -2.35 : look === 'breach' && def.name === 'opening.shutters' ? -1.41 : 0
+        // By night a planter's walls go on into the bank it stands level on (R374); the hoist hangs from its ridge, its lowest point over the floor it is placed on (647), and the shutters in their window, over the floor of the dome (R446). A tunnel lies as deep as it is under its square, and its ways up go down to there (R465).
+        const sunk = def.name === 'staff.bore' || def.name === 'staff.stairs' ? DEEP : look === 'breach' && def.name === 'prop.flowerbed' ? 0.6 : def.name === 'barn.hoist' ? -2.35 : look === 'breach' && def.name === 'opening.shutters' ? -1.41 : 0
         box.min.y += sunk
         const size = box.getSize(new Vector3())
         size

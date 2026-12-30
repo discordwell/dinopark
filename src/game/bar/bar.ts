@@ -3,6 +3,8 @@
  * a tray over the sign that was pressed; one window at a time over the reading it is of. Nothing opens by itself. It takes the hud's place (running/hud.ts) and the
  * assistant's (builder/advisor.ts) for the zoo and the island alike, and is given the same as they are. Where things are is style.ts's, how they look look.ts's.
  */
+import { SHOW_TUNNELS } from '../../core/view/showTunnelsWords.ts'
+import { KEY } from '../../core/view/keyNames.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import type { AdvisorLine } from '../../contract/view.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
@@ -103,6 +105,8 @@ function createPage(overlay: HTMLElement): BarPage {
   const signs = new Map(SIGNS.map((s) => { const b = key('b-sign', `sign:${s}`, SIGN_NAME[s]); b.dataset.sign = s; b.innerHTML = `<i>${signArt[s]}</i>`; return [s, b] }))
   /** The sign to walk: made with the first day on which he may, and never spoken of before (R444). */
   let walks: HTMLButtonElement | null = null
+  /** "Show tunnels": there with the first tunnel, beside what else changes the view. */
+  let tunnels: HTMLButtonElement | null = null
   const hours = el('b-pages b-hours')
   hours.hidden = true
   root.append(hours)
@@ -342,6 +346,7 @@ function createPage(overlay: HTMLElement): BarPage {
     switch (kind) {
       case 'sign': { const s = of as Sign, shut = sign === s; openBook(null); if (!shut) host.clears(); openSign(shut ? null : s); play(shut ? 'shuts' : 'opens'); break }
       case 'walk': openBook(null); openSign(null); on.walk?.(); break
+      case 'tunnels': on.tunnels?.(); break
       case 'hours': on.hours?.(of); play('press'); break
       case 'page': { const { book: opens } = host.pages(sign!).find((p) => p.id === of) ?? {}; if (opens) host.book?.(opens); else openSign(sign, of); play('press'); break }
       case 'more': { const list = listNow(); list?.scrollBy({ left: Number(of) * Math.max(120, list.clientWidth - 140), behavior: 'smooth' }); play('press'); break }
@@ -454,6 +459,8 @@ function createPage(overlay: HTMLElement): BarPage {
   const drawBar = (r: Reads, v: HudView): void => {
     if (v.walk && !walks) { walks = key('b-sign', 'walk', v.walk.sign); walks.dataset.sign = 'walk'; walks.innerHTML = `<i>${art.walk}</i>`; bar.insertBefore(walks, news) }
     if (walks) { walks.hidden = !v.walk; walks.classList.toggle('on', !!v.walk?.where); walks.setAttribute('aria-pressed', String(!!v.walk?.where)) }
+    if (v.tunnels && !tunnels) { tunnels = key('b-sign', 'tunnels', SHOW_TUNNELS.name); tunnels.dataset.sign = 'tunnels'; tunnels.innerHTML = `<i>${art.tunnels}</i>`; bar.insertBefore(tunnels, news) }
+    if (tunnels) { tunnels.hidden = !v.tunnels; tunnels.classList.toggle('on', !!v.tunnels?.on); tunnels.setAttribute('aria-pressed', String(!!v.tunnels?.on)); tunnels.dataset.tip = `${SHOW_TUNNELS.name} (${KEY.tunnels})` }
     // Over its sign, while he looks for the place: when he goes.
     const when = v.walk?.where ? v.walk.hours ?? [] : []
     hours.hidden = when.length === 0

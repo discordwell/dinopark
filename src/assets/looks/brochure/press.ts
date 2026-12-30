@@ -9,7 +9,7 @@ import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS }
 import { FAR_FRONT as front, FAR_GROUND, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
-import { HOLDS, THROUGH, tile, type V } from './ink.ts'
+import { HOLDS, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import { ROW } from './places.ts'
 import type { Signal } from './signals.ts'
@@ -462,8 +462,6 @@ function printShop(night: boolean) {
             float s=dot(n,sun)-.538;
             base=ground(world.xz)*(s>0. ? mix(vec3(1.),vec3(1.21,1.16,1.03),min(1.,s/.4)) : mix(vec3(1.),vec3(.5,.62,.68),min(1.,-s/.84)));
           }
-          if(kind==${tile.hoop}) base*=mix(.42,1.,smoothstep(.62,.97,wash.b));
-          if(kind==${tile.dimmed}) base=ground(world.xz)*vec3(.64,.74,.78);
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
@@ -948,19 +946,6 @@ function printShop(night: boolean) {
     fades.defaultAttributeValues = stock.defaultAttributeValues
     fades.transparent = true
   }
-  const glass = night ? undefined : stock.clone()
-  if (glass) {
-    glass.uniforms = stock.uniforms
-    glass.defaultAttributeValues = stock.defaultAttributeValues
-    glass.transparent = true
-    glass.depthWrite = false
-    glass.fragmentShader = stock.fragmentShader.replace(/\}\s*$/, `  gl_FragColor.a=${Object.entries(THROUGH).map(([kind, much]) => `kind==${kind} ? ${much} : `).join('')}1.;
-  // Of an evening the sky is off the glass, and what one sees through it is the lamplight below.
-  float day=smoothstep(.62,.97,wash.b);
-  gl_FragColor.rgb=mix(vec3(1.,.74,.36),gl_FragColor.rgb,max(day,kind==${tile.glint} ? .25 : 0.));
-  gl_FragColor.a*=mix(.3,1.,day);
-}`)
-  }
   // A single impression per pixel, even under overlapping canopies. With `places`, a picture of where each thing is, a corner is told by its thing's own metres (moving-shadows.ts).
   const cast = (places?: T.Texture) => new T.ShaderMaterial({
         ...(places ? { defines: { MOVES: 1 } } : {}),
@@ -1083,5 +1068,5 @@ function printShop(night: boolean) {
     const n = (holes.holeCount.value = Math.min(HOLES, of.length))
     for (let i = 0; i < n; i++) { const h = of[i]!; holes.holes.value[i]!.set(h.x0, h.z0, h.x1, h.z1); holes.holeDeep.value[i] = h.deep }
   }
-  return { night, stock, stockAt, fades, glass, shadow, shadowAt, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
+  return { night, stock, stockAt, fades, shadow, shadowAt, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
 }

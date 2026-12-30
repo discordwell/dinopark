@@ -1,32 +1,37 @@
 /** The keepers' tunnels as the day lays them, by what the rules say runs below. */
 import { describe, expect, it } from 'vitest'
-import { FAR, runOf } from '../../assets/looks/brochure/staffway/index.ts'
+import { DEEP, boreOf } from '../../assets/looks/brochure/staffway/index.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { act } from '../../core/frontback/actions.ts'
-import { KIND, W, isLane, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { KIND, W, isLane, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { fedFrom, stepsTo } from '../../core/frontback/rules.ts'
 import { testPlace } from '../../../tools/look/staffway-park.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { tickRun } from '../../core/running/step.ts'
 import { laneKeeper } from '../running/people.ts'
-import { fbEntities, fbMeadow, penEntities } from './fbScene.ts'
+import { fbEntities, penEntities } from './fbScene.ts'
+import { spotAt } from '../../core/frontback/pieces.ts'
 import { isBelow } from '../../core/frontback/ways.ts'
+import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
 import { growthOf } from '../../core/frontback/growth.ts'
 import { splitStill } from './still.ts'
-import { belowAt, belowViews, doorstep, fromAfar, litWays, seenThere, staffwayOf } from './staffway.ts'
+import { grates, keepersDoor } from '../../core/frontback/staffWay.ts'
+import { belowAt, belowViews, doorstep, seenThere, staffwayOf } from './staffway.ts'
+import { hasTunnels, tunnelsOf, tunnelsWith } from './underground.ts'
 
 /** A zoo from before there were tunnels, and the same with every back area in it made one where a tunnel can go: some of it lies across a river. */
 const park = parkAtRound(3, 'careful', 5)
 const dugFor = (from: FbPark, not = -1): FbPark => [...from.buildings, ...from.pens].filter((x) => x.id !== not).reduce<FbPark>((p, { id }) => { const out = act({ ...p, cashM: 1e6 }, { type: 'tunnel', id }); return out.ok ? out.park : p }, { ...from, over: false, attack: null })
-const all = dugFor(park), below = [...all.below!].filter((p, c) => p !== -2 && all.kind[c] !== KIND.pen).length
+const all = dugFor(park)
 const ROAD = /^(ground\.service-road|fence\.service|gate\.keeper)$/, BELOW = /^staff\./
 const assets = (p: FbPark, is: RegExp): number => fbEntities(p).filter((e) => is.test(e.asset)).length
 
 describe('the keepers’ tunnels', () => {
   it('are not there in a zoo that has none', () => {
     expect(fbEntities(park).some((e) => BELOW.test(e.asset))).toBe(false)
-    expect(litWays(park, park.pens[0]!.id)).toEqual([])
+    expect(tunnelsOf(park)).toEqual([])
+    expect([hasTunnels(park), hasTunnels(all)]).toEqual([false, true])
   })
 
   it('take the place of every road, kerb and back gate', () => {
@@ -34,7 +39,6 @@ describe('the keepers’ tunnels', () => {
     expect(served.length).toBeGreaterThan(5)
     expect(assets(all, /^ground\.service-road$/)).toBe(staffwayOf(all)!.road.size)
     expect(assets(all, /^gate\.keeper$/)).toBe(all.pens.length - served.length)
-    expect(assets(all, /^staff\.tunnel$/)).toBe(below)
     for (const p of served) {
       const own = fbEntities(all).filter((e) => e.key.startsWith(`pen:${p.id}:`))
       expect(own.filter((e) => e.asset === 'staff.door'), p.name).toHaveLength(1)
@@ -52,32 +56,77 @@ describe('the keepers’ tunnels', () => {
     expect(penEntities(pen).some((e) => e.asset === 'gate.keeper')).toBe(true)
   })
 
-  it('show the way that serves a pen, and break it where its keepers do not go', () => {
-    const fed = fedFrom(all)
-    for (const p of all.pens.filter((q) => q.tunnel)) {
-      // Its last square is in the pen.
-      const lit = litWays(all, p.id), n = stepsTo(fed, p), reach = FB_SPECIES[p.species].reach, runs = lit.filter((e) => e.asset === 'staff.tunnel')
-      expect(runs, p.name).toHaveLength(n < 0 ? 0 : n + 2)
-      expect(runs.filter((e) => e.key.endsWith(':tooFar')), p.name).toHaveLength(n < 0 ? 0 : Math.max(0, n - reach))
-      expect(lit.some((e) => e.key === `lit:${p.id}:${n >= 0 && n <= reach ? 'serves' : 'tooFar'}`), p.name).toBe(true)
-    }
+  it('are any ground to whoever builds or looks: what stands and grows over them is what would without them', () => {
+    const { park: p } = testPlace(), free = { ...p, below: undefined } as unknown as FbPark, over = (q: FbPark) => fbEntities(q).filter((e) => !BELOW.test(e.asset) && !/^(ground\.service-road|fence\.|gate\.|prop\.sign)/.test(e.asset)).map((e) => `${e.key} ${e.asset} ${e.variant}`).sort()
+    expect(growthOf(p)).toEqual(growthOf(free))
+    expect(over(p)).toEqual(over(free))
   })
 
-  it('go on under whatever stands on them, and show nothing of themselves there', () => {
-    const t = testPlace(), runs = staffwayOf(t.park)!.pieces.filter((e) => e.asset === 'staff.tunnel'), at = (x: number) => runs.find((e) => Math.floor(e.at.x / 24) === x && Math.floor(e.at.z / 24) === t.at.y)!
-    const open = (x: number) => runOf(at(x).variant!).sky.map((o) => o?.join('-') ?? 'no').sort().join(' ')
-    // From the mouth to the pen without a square left out, the hotel's three among them.
-    expect(runs.map((e) => Math.floor(e.at.x / 24)).sort((a, b) => a - b)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
-    expect([4, 6, 11].map(open)).toEqual(Array(3).fill('0-12 0-12 0-12 0-12'))
-    // To the paving on either side of a walk; nothing under the hotel; from the bed's edges on; and to the walk round the pen, whose rail runs on over it.
-    expect(open(5)).toBe('0-12 0-12 4-12 4-12')
-    expect([7, 8, 9].map(open)).toEqual(Array(3).fill('0-12 0-12 no no'))
-    expect(open(10)).toBe('0-12 0-12 6-12 6-12')
-    expect(open(12)).toBe('0-12 0-12 4-12 no')
-    expect(litWays(t.park, t.pen).filter((e) => e.asset === 'staff.tunnel' && e.key.endsWith(':serves'))).toHaveLength(11)
-    // Its roof is closed by an arch before the mouth's paving and on either side of the hotel, between which and the bed six metres lie open; at a walk and at the bed `sky` says it.
-    const shut = (x: number) => { const { ends, turn } = runOf(at(x).variant!); return [0, 1, 2, 3].filter((i) => ends & (1 << i)).map((i) => 'nesw'[(i + turn) % 4]).join('') }
-    expect([4, 5, 6, 10, 11, 12].map(shut)).toEqual(['w', '', 'e', 'w', '', ''])
+  it('have an iron grate here and there in open grass, one in five or so, and none where something stands', () => {
+    // The test place with nothing on its tunnel: nine squares in the open, from the arch to the pen.
+    const { park: p, at } = testPlace(), open = Uint8Array.from(p.kind)
+    for (let x = 4; x < 13; x++) open[at.y * W + x] = KIND.free
+    let most = 0
+    const cells = (kind: Uint8Array, seed: number): number[] => grates({ ...p, decor: [], kind, mapSeed: seed }).map((g) => g.cell as number).filter((c) => kind[c] !== KIND.pen)
+    const places = new Set<number>()
+    for (let seed = 1; seed <= 30; seed++) {
+      const lie = cells(open, seed)
+      most = Math.max(most, lie.length)
+      expect(lie.length).toBeGreaterThan(0)
+      expect(cells(open, seed)).toEqual(lie)
+      for (const c of lie) { places.add(c); expect(isBelow(p, c) && open[c] === KIND.free).toBe(true) }
+      // A walk laid over one: it is gone, and what lies then lies in the open.
+      const walked = Uint8Array.from(open)
+      walked[lie[0]!] = KIND.path
+      expect(cells(walked, seed)).not.toContain(lie[0])
+    }
+    expect(most).toBe(2)
+    expect(places.size).toBeGreaterThan(5)
+    // On a stretch of two squares there is none.
+    const short = Uint8Array.from(open).map((k, c) => (Math.floor(c / W) === at.y && c % W > 5 && c % W < 13 ? KIND.path : k))
+    expect(cells(short, 1)).toEqual([])
+  })
+
+  it('have one in a pen they go under as well, clear of its door and of what stands in it', () => {
+    let pens = 0
+    const over = grates(all)
+    for (const p of all.pens) {
+      const side = sideOf(p), own = over.filter((g) => all.owner[g.cell] === p.id && all.kind[g.cell] === KIND.pen), door = p.tunnel ? keepersDoor(all, p).at : null
+      expect(own.length, p.name).toBeLessThanOrEqual(side >= 5 ? 2 : 1)
+      if (own.length) pens++
+      for (const g of own) {
+        expect(isBelow(all, g.cell)).toBe(true)
+        if (door) expect(Math.hypot(g.x - door.x, g.z - door.z), p.name).toBeGreaterThanOrEqual(14)
+        // As the day draws that pen (looks/brochure/assets/ground.exhibit.ts): its pool, its rack and the shade of its trees.
+        const { food, shade } = habitatPlaces(p.species, p.id), x0 = xOf(p.corner) * 24, z0 = yOf(p.corner) * 24
+        for (const at of [food, shade]) expect(Math.hypot(x0 + at.x * side * 24 - g.x, z0 + at.z * side * 24 - g.z), p.name).toBeGreaterThan(5)
+      }
+    }
+    expect(pens).toBeGreaterThan(0)
+    // His own feeder set on it: it lies elsewhere, or is gone.
+    const one = over.find((g) => all.kind[g.cell] === KIND.pen)!, sx = Math.floor(one.x / 6), sy = Math.floor(one.z / 6)
+    const spots = [[sx - 1, sy - 1], [sx, sy - 1], [sx - 1, sy], [sx, sy], [sx + 1, sy], [sx, sy + 1]] as const, set = { ...all, decor: [...(all.decor ?? []), ...spots.map(([x, y], i) => ({ id: 9000 + i, kind: 'flowers' as const, spot: spotAt(x, y), turn: 'south' as const, look: 0, ink: 0, day: 0 }))] }
+    expect(grates(set).some((g) => g.x === one.x && g.z === one.z)).toBe(false)
+  })
+
+  it('are all there below, with a way up at every door and arch', () => {
+    const bores = tunnelsOf(all).filter((e) => e.asset === 'staff.bore'), ups = tunnelsOf(all).filter((e) => e.asset === 'staff.stairs'), at = (c: number): string => `${(xOf(c) + 0.5) * 24},${(yOf(c) + 0.5) * 24}`
+    expect(bores.map((e) => `${e.at.x},${e.at.z}`).sort()).toEqual([...all.below!].flatMap((from, c) => (from === -2 ? [] : [at(c)])).sort())
+    expect(bores.every((e) => boreOf(e.variant!).dug === 'there')).toBe(true)
+    expect(ups).toHaveLength(all.pens.filter((p) => p.tunnel).length + staffwayOf(all)!.pieces.filter((e) => e.asset === 'staff.mouth' || e.asset === 'staff.door').length)
+    expect(new Set(tunnelsOf(all).map((e) => e.key)).size).toBe(tunnelsOf(all).length)
+  })
+
+  it('show what would be dug in the hand’s colour, and in another where its keepers would not go', () => {
+    for (const { id, species, name } of all.pens.filter((q) => q.tunnel)) {
+      const before = dugFor(park, id), after = act({ ...before, cashM: 1e6 }, { type: 'tunnel', id })
+      if (!after.ok) throw new Error(name)
+      const pen = after.park.pens.find((p) => p.id === id)!, n = stepsTo(fedFrom(after.park), pen), fresh = [...after.park.below!].filter((from, c) => from !== -2 && before.below![c] === -2).length
+      const dug = tunnelsWith({ from: before, after: after.park, of: id }).filter((e) => e.asset === 'staff.bore').map((e) => boreOf(e.variant!).dug)
+      expect(dug.filter((d) => d !== 'there'), name).toHaveLength(fresh)
+      if (n >= 0 && n <= FB_SPECIES[species].reach) expect(dug, name).not.toContain('tooFar')
+      else if (fresh) expect(dug, name).toContain('tooFar')
+    }
   })
 
   it('have their keepers above the ground at a mouth and at a door alone', () => {
@@ -98,61 +147,20 @@ describe('the keepers’ tunnels', () => {
     for (const p of run.park.pens) { const d = doorstep(p); expect(seenThere(run.park, d.x, d.z)).toBe(true) }
   })
 
-  it('show a keeper on his way where the sky is over it, and nowhere else', () => {
-    const { park: p, at } = testPlace(), z = (at.y + 0.5) * 24, seen = (x: number) => belowAt(p, x * 24, z) !== null
-    // Between the mouth and the walk, the walk and the hotel, the bed and the walk round the pen.
-    expect([4.5, 5.2, 6.5, 11.5, 12.2].map(seen)).toEqual([true, true, true, true, true])
-    // Under the walk, the hotel, the bed.
-    expect([5.5, 7.3, 8.5, 9.9, 10.5, 12.5].map(seen)).toEqual([false, false, false, false, false, false])
-    // He goes on without a jump, round a bend too: in a quarter of a metre's way hardly farther than that.
-    const at_ = (c: number) => ({ x: (xOf(c) + 0.5) * 24, z: (yOf(c) + 0.5) * 24 }), lane = (c: number) => isBelow(all, c) && all.kind[c] !== KIND.pen
-    let bends = 0
-    for (const [c] of [...all.kind].entries()) for (const [a, b] of [[c - 1, c + W], [c - 1, c - W], [c + 1, c + W], [c + 1, c - W], [c - 1, c + 1], [c - W, c + W]] as const) {
-      if (![a, b, c].every(lane)) continue
-      const way = [a, c, b].map(at_), steps = [0, 1].flatMap((leg) => Array.from({ length: 48 }, (_, i) => { const [f, t] = [way[leg]!, way[leg + 1]!]; return belowAt(all, f.x + ((t.x - f.x) * (i + 48 * (1 - leg))) / 96, f.z + ((t.z - f.z) * (i + 48 * (1 - leg))) / 96) }))
-      steps.forEach((s, i) => { const n = steps[i + 1]; if (s && n) expect(Math.hypot(s.x - n.x, s.z - n.z), `${a} ${c} ${b} at ${i}`).toBeLessThan(0.6) })
-      if (Math.abs(a - b) !== 2 && Math.abs(a - b) !== 2 * W && steps.every(Boolean)) bends++
-    }
-    expect(bends).toBeGreaterThan(0)
+  it('have whoever goes there at his true depth, from the arch to the door', () => {
+    const { park: p, at } = testPlace(), z = (at.y + 0.5) * 24
+    // Under the open grass, the walk, the hotel and the bed alike.
+    for (let x = 3.1; x < 13; x += 0.1) expect(belowAt(p, x * 24, z)).toEqual({ x: x * 24, y: -DEEP, z })
+    expect(belowAt(p, 2.5 * 24, z)).toBeNull()
+    expect(belowAt(park, 4.5 * 24, z)).toBeNull()
     // His cart moves: among what stands still it had the whole park laid anew in every frame (2026-12-29: 37 ms in place of 17).
     const both = belowViews(p, 'k', { x: 11.3 * 24, z, facing: Math.PI / 2 }, { variant: 0, clip: 'walk', clipTime: 0 }, 1)
     expect(both.map((e) => e.asset)).toEqual(['person.keeper', 'staff.cart'])
     expect(splitStill(both).still).toEqual([])
-    // And it is gone before he is, where the ground closes: never over the walk.
-    expect(belowViews(p, 'k', { x: 5.2 * 24, z, facing: Math.PI / 2 }, { variant: 0, clip: 'walk', clipTime: 0 }, 1).map((e) => e.asset)).toEqual(['person.keeper'])
-    expect(belowAt(park, 4.5 * 24, z)).toBeNull()
-  })
-
-  it('lie closed under a wood, and nothing grows or stands in their roof', () => {
-    const { park: p, at } = testPlace(), open = p.kind.findIndex((k, c) => k === KIND.free && isBelow(p, c) && staffwayOf(p)!.pieces.some((e) => e.asset === 'staff.tunnel' && Math.floor(e.at.x / 24) === xOf(c) && Math.floor(e.at.z / 24) === yOf(c) && runOf(e.variant!).sky.every((o) => o !== null)))
-    const wood = { ...p, terrain: p.terrain.map((t, c) => (c === open ? ('forest' as const) : t)) }, there = staffwayOf(wood)!.pieces.find((e) => e.asset === 'staff.tunnel' && Math.floor(e.at.x / 24) === xOf(open) && Math.floor(e.at.z / 24) === yOf(open))!, { joins, sky } = runOf(there.variant!)
-    expect(sky.filter((o, i) => joins & (1 << i) && o !== null)).toEqual([])
-    // A clump goes where a tunnel is dug, and no other does.
-    const free = { ...p, below: undefined } as unknown as FbPark, [clump, ...others] = growthOf(free), below = Int16Array.from(p.below!)
-    below[clump!.cell] = -1
-    expect(growthOf({ ...p, below }).map((g) => g.cell)).toEqual(others.map((g) => g.cell).filter((c) => p.below![c] === -2))
-    // Nor does the day set a planter or a flower into it, up to the walk's paving.
-    const z = (at.y + 0.5) * 24, bare = fbMeadow(p).over ?? []
-    for (let x = 6.05; x < 7; x += 0.1) expect(bare.some((d) => Math.hypot(d.x - x * 24, d.z - z) < d.r), `${x}`).toBe(true)
-    expect(bare.some((d) => Math.hypot(d.x - 5.9 * 24, d.z - z) < d.r)).toBe(true)
-    const walk = at.y * W + 5, by = (key: RegExp) => fbEntities(p).filter((e) => key.test(e.key) && e.key.startsWith(`walk:${walk}:`))
-    expect(isBelow(p, walk)).toBe(true)
-    expect(by(/lamp|flower/)).toEqual([])
-    expect(fbEntities(free).some((e) => e.key.startsWith(`walk:${walk}:lamp`))).toBe(true)
-  })
-
-  it('are the same pieces seen from afar, only quieter', () => {
-    const near = staffwayOf(all)!.pieces, far = near.map(fromAfar)
-    near.forEach((e, i) => {
-      if (e.asset !== 'staff.tunnel') return expect(far[i]).toBe(e)
-      expect(far[i]!.variant).toBe(e.variant! + FAR)
-      expect(runOf(far[i]!.variant!)).toEqual({ ...runOf(e.variant!), far: true })
-    })
-    expect(new Set(far.map((e) => e.key)).size).toBe(far.length)
   })
 
   it('are fewer things to draw than the road was', () => {
-    // What a frame costs is measured on the page: tools/look/staffway-page.ts --cost.
+    // What a frame costs is measured on the page: tools/look/tunnels-page.ts --cost.
     const road = assets(park, ROAD)
     expect(assets(all, BELOW)).toBeLessThan(road)
   })

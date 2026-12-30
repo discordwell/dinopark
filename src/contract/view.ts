@@ -60,6 +60,8 @@ export interface EntityView {
   /** For `span` assets: metres along x to cover by repeating bays. */
   readonly length: number | null
   readonly tint: 'none' | 'ghostOk' | 'ghostBad' | 'highlight' | 'stunned' | 'dim'
+  /** Somebody is taking it along: it has no movement of its own (`clip` null), and is somewhere else in every picture. Absent: a thing without a clip stands. */
+  readonly carried?: true
   /** Which of the asset's looks to draw (AssetDef.make's `variant`): a member's MemberId, a guest's outfit. Absent means 0. */
   readonly variant?: number
   /** What an animal's genes show of it (genes.ts `lookOf`): how its body is cut. Absent: its kind's own. */
@@ -1245,6 +1247,8 @@ export interface RideRoom {
 
 /** The open meadow the island's flowers grow on (art/land's `meadowPieces`): the map's seed, and the open cells nothing is built on. */
 export interface MeadowView {
+  /** What the inside of a pen leaves room for: the rides, and the grates over the tunnels below it (builder/rideRoom.ts). */
+  readonly inside?: RideRoom
   /** What the player laid himself (R299): the day's own flowers, benches and flags step aside for it, and nothing else moves. */
   readonly over?: readonly Disc[]
   /** R350: what the day's stands, parasols and flags wear where they stand on a square of somebody's corner (core/data/corners.ts wearCode). */
