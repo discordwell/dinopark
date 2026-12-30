@@ -26,7 +26,7 @@ const GREY = '[data-no],[data-needs]'
 const CSS = `
 .overlay [data-no],.overlay [data-needs]{opacity:.45;cursor:default}
 .overlay button[data-no],.overlay button[data-needs]{background:none}
-.overlay [data-needs]:not([data-small]){opacity:1;color:#12384973}.overlay button[data-needs]:not([data-small],.tile,.dp-tile,.b-tile){flex-wrap:wrap}.overlay [data-needs]:not([data-small])>*{opacity:.5}
+.overlay [data-needs]:not([data-small]){opacity:1;color:#1238498c}.overlay button[data-needs]:not([data-small],.tile,.dp-tile,.b-tile){flex-wrap:wrap}.overlay [data-needs]:not([data-small]) :is(svg,.ic){opacity:.45}
 .overlay [data-needs]:not([data-small])::after,.overlay [data-dear]::after{content:var(--purse);display:block;flex:0 0 100%;font:600 12px/1.2 var(--b-type,system-ui);color:var(--b-low,#b3261e);text-align:inherit;white-space:nowrap}
 .overlay :is(.tile,.dp-tile,.b-tile)::after{flex:none!important}
 .dp-no{position:absolute;left:0;top:0;z-index:60;max-width:250px;box-sizing:border-box;background:#fff5d5;color:#123849;border:2px solid #c0341f;border-radius:10px;padding:7px 11px;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
