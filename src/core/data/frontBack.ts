@@ -165,11 +165,11 @@ export const LAY = {
  */
 export const DIG = { squareM: 0.3, backGives: 0.5 } as const
 /**
- * Whether a player is offered tunnels: in the hand, in a pen's window, in the handbook. Not until they have the look the owner asked for on 2026-12-30: the ground
- * over them ordinary ground, and a switch that shows them below it. True is all it takes then; `?tunnels=1` in the address offers them before that, to be tried. False takes them off everywhere, and what
+ * Whether a player is offered tunnels: in the hand, in a pen's window, in the handbook. They are since they have the look the owner asked for on 2026-12-30: the ground
+ * over them ordinary ground, and a switch that shows them below it (R465). False takes them off everywhere, but for `?tunnels=1` in the address, to be tried; and what
  * stands stays. The rules have them either way, and a scripted player lays them where he is told to (`keepers: 'tunnel'`). With them the piece that hides staff paths goes off the garden's tray.
  */
-export const TUNNELS: { offered: boolean } = { offered: false }
+export const TUNNELS: { offered: boolean } = { offered: true }
 
 /**
  * Guests who look in from more than the front. `side`: what each further side brings that a walk merely passes, the whole length of it. `whole`: what it brings in place of that when they can walk

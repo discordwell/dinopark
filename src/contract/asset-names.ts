@@ -120,10 +120,12 @@ export const ASSETS = [
   // 0–16 legacy paving and court. Keeper lane masks use 32 + canonical NESW and 53 at the walk.
   { name: 'ground.service-road', size: [CELL, 0.02, CELL], pivot: 'tile', clips: [], what: "A building's free service road cell." },
   // The keepers' way under the ground (looks/brochure/staffway): its variants name a look, a state and a piece.
-  { name: 'staff.tunnel', size: [CELL, 4, CELL], pivot: 'tile', clips: [], what: 'A square of the keepers’ tunnel, just under the grass, by the sides it goes on to.' },
   { name: 'staff.door', size: [16.5, 11, 16.5], pivot: 'base', clips: [], what: 'The keepers’ door inside a pen, that the tunnel comes up at.' },
   { name: 'staff.mouth', size: [CELL, 16, CELL], pivot: 'base', clips: [], what: 'Where keepers and their cart go down before a yard.' },
-  { name: 'staff.cart', size: [3, 3, 6], pivot: 'base', clips: ['idle'], what: 'What a keeper goes with below, where a look of the tunnels lets one see in.' },
+  { name: 'staff.grate', size: [4.5, 0.35, 5.3], pivot: 'base', clips: [], what: 'An iron grate level with the turf over a keepers’ tunnel, here and there (R465).' },
+  { name: 'staff.bore', size: [CELL + 1, 4.2, CELL + 1], pivot: 'centre', clips: [], what: 'A square of a keepers’ tunnel as it lies below, by the sides it goes on to: seen with “Show tunnels” alone.' },
+  { name: 'staff.stairs', size: [CELL, 4.6, CELL], pivot: 'centre', clips: [], what: 'The way up from below to a pen’s door, and the ramp up to a yard’s arch: seen with “Show tunnels” alone.' },
+  { name: 'staff.cart', size: [3, 3, 6], pivot: 'base', clips: ['idle'], what: 'What a keeper goes with below: seen with “Show tunnels” alone.' },
   { name: 'walk.lookout', size: [CELL, 2.5, CELL], pivot: 'tile', clips: [], what: 'Paving and a rail between a walk and the side of a pen it runs along, a flower bed at either end.' },
   { name: 'ground.moat', size: [8, 2.5, 3], pivot: 'span', clips: [], what: 'The moat ditch inside a tier-3 wall bay.' },
   { name: 'plant.sea-almond', size: [8.5, 7.5, 8.5], pivot: 'base', clips: [], what: 'Sea almond tree in forest cells and habitat pens.' },

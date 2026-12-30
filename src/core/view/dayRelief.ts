@@ -11,6 +11,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { H, KIND, W, type FbPark } from '../frontback/park.ts'
 import { SPOT } from '../data/scenery.ts'
 import { cellOfSpot, spotsOf, sxOf, syOf } from '../frontback/pieces.ts'
+import { atan, cos, sin } from '../geom/exactMath.ts'
 import { groundOf } from '../land/ground.ts'
 
 /** Metres between two heights: the ground's own grid is of one metre, and from as high as the day looks four are as good. */
@@ -101,6 +102,12 @@ export function reliefAt(r: Relief, x: number, z: number): number {
   return s + t <= 1 ? a + (d - a) * s + (b - a) * t : c + (b - c) * (1 - s) + (d - c) * (1 - t)
 }
 
+/** What lies flat in the turf lies as the bank does under it. */
+function leaning(r: Relief, { at: { x, z }, facing }: EntityView): Pick<EntityView, 'tilt' | 'roll'> {
+  const by = 1.5, dx = (reliefAt(r, x + by, z) - reliefAt(r, x - by, z)) / (2 * by), dz = (reliefAt(r, x, z + by) - reliefAt(r, x, z - by)) / (2 * by), [s, c] = [sin(facing), cos(facing)]
+  return { tilt: atan(dx * s + dz * c), roll: atan(dx * c - dz * s) }
+}
+
 /** The day's scenery on it: what grows or stands on a bank at its height, and no fence where guests look in over a drop, but round the pens of `fenced`. */
 export function onRelief(r: Relief, views: readonly EntityView[], fenced?: ReadonlySet<number>): readonly EntityView[] {
   const open = new Set(r.drops.flatMap((d) => (fenced?.has(d.pen) ? [] : [`pen:${d.pen}:fence:${d.side}`])))
@@ -109,6 +116,6 @@ export function onRelief(r: Relief, views: readonly EntityView[], fenced?: Reado
     // A wood's floor is a square of its own, 24 m across and flat: the bank goes over it. Lifted to the height of its middle it hung in the air (seen at eye height, 2026-12-27).
     if (e.asset === 'ground.forest') return [e]
     const up = e.length === null ? reliefAt(r, e.at.x, e.at.z) : 0
-    return up < 0.05 ? [e] : [{ ...e, key: `${e.key}^${up.toFixed(1)}`, at: { ...e.at, y: e.at.y + up } }]
+    return up < 0.05 ? [e] : [{ ...e, key: `${e.key}^${up.toFixed(1)}`, at: { ...e.at, y: e.at.y + up }, ...(e.asset === 'staff.grate' ? leaning(r, e) : {}) }]
   })
 }

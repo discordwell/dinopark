@@ -75,8 +75,8 @@ function onHisSquares(id: HeartId, squares: readonly number[], all: readonly Ent
 
 /** The site's entities: the zoo's own drawing, the keepers' yard as a yard, and each range's fence. */
 export function areaEntities(area: Area, skip = -1): EntityView[] {
-  // The riders' way is the area's, and not the site's: nothing grows on it.
-  const ridden = new Set(area.ride?.map(growthKey))
+  // The riders' way is the area's, and not the site's: nothing grows on it, and no grate lies in it.
+  const ridden = new Set(area.ride?.flatMap((c) => [growthKey(c), `grate:${c}`]))
   const all = fbEntities(area.site, skip).filter((e) => !LEFT_OUT(e.key) && !ridden.has(e.key)), out = area.squares === undefined ? all : onHisSquares(area.id, area.squares, all)
   for (const b of area.site.buildings) {
     if (b.kind === 'lab') out.push(...buildingEntities({ ...b, kind: 'yard' }))
