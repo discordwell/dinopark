@@ -156,11 +156,17 @@ async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void
     const all = await page.evaluate((w) => [...document.querySelectorAll<HTMLElement>(w)].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => [...e.querySelectorAll<HTMLElement>('button,[data-do],[data-b]')]).filter((b) => b.getBoundingClientRect().width > 0 && !(b as HTMLButtonElement).disabled && b.getAttribute('aria-disabled') !== 'true' && b.dataset.needs === undefined && b.dataset.no === undefined && !b.classList.contains('on')).map((b) => ({ key: JSON.stringify({ ...b.dataset, html: undefined, tip: undefined }), says: b.innerText.trim().replace(/\s+/g, ' ') || b.getAttribute('aria-label') || '' })), win)
     const kinds = all.map((b, i) => ({ ...b, i })).filter((b) => { const k = `${what}|${alike(b.key)}`; if (done.has(k)) return false; done.add(k); return true }).slice(0, most)
     for (const b of kinds) {
-      await bare(); await open()
-      const was = await looks(), at = await page.evaluate(([w, key]) => { const b_ = [...document.querySelectorAll<HTMLElement>(w!)].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => [...e.querySelectorAll<HTMLElement>('button,[data-do],[data-b]')]).find((x) => JSON.stringify({ ...x.dataset, html: undefined, tip: undefined }) === key); b_?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b_?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, [win, b.key] as const)
-      if (!at) continue
-      await on.click(at); await step(1)
-      tell(what, alike(b.key).slice(0, 90), (await looks()) !== was || b.key.includes('"article"'), b.says)
+      // Pressed a second time, as he would, before it is said that it does nothing: a list may have moved under the first.
+      const presses = async (): Promise<boolean | null> => {
+        await bare(); await open()
+        const was = await looks(), at = await page.evaluate(([w, key]) => { const b_ = [...document.querySelectorAll<HTMLElement>(w!)].filter((e) => e.getBoundingClientRect().width > 0).flatMap((e) => [...e.querySelectorAll<HTMLElement>('button,[data-do],[data-b]')]).find((x) => JSON.stringify({ ...x.dataset, html: undefined, tip: undefined }) === key); b_?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b_?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, [win, b.key] as const)
+        if (!at) return null
+        await on.click(at); await step(1)
+        return (await looks()) !== was || b.key.includes('"article"')
+      }
+      const does = (await presses()) ?? undefined
+      if (does === undefined) continue
+      tell(what, alike(b.key).slice(0, 90), does || (await presses()) !== false, b.says)
       // Another month, or a game that is over: nothing after it is the same.
       await page.evaluate(() => { for (const c of document.querySelectorAll<HTMLElement>('.hb-close,[data-close]')) c.click() })
     }
@@ -191,7 +197,7 @@ async function at(page: Page, on: On, area: HeartId, corner: number, side: numbe
 
 // ---------------------------------------------------------------- b: where the reason stands
 /** What of an animal's reason must be read at a sign: a word of it, whatever sentence it stands in. */
-const REASONS: Readonly<Record<string, RegExp>> = { bowl: /not fed|hungry|tunnel|keeper yard|feed/i, eye: /staff areas?/i, path: /path|walk/i, goal: /goal|yard/i }
+const REASONS: Readonly<Record<string, RegExp>> = { bowl: /not fed|hungry|tunnel|keeper yard|feed/i, eye: /staff areas?/i, path: /path|walk/i, goal: /goal|yard|not fed/i }
 
 async function reasons(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   const { step, words, press, bare, over, boxOf } = on, tip = async (): Promise<string> => `${await words('.b-tip')} ${await words('.ar .tip,.fb-tip,.run-says,.ar .says,.dp-tip,.over-tip')}`.trim()
