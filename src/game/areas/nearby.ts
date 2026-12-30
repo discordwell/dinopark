@@ -1,7 +1,7 @@
 /**
  * The zones round him who walks in his park, or rides over it in a cabin (R444, docs/design/13 "From zone to zone"): those near enough stand there themselves, with everybody in them, and the others are
- * the still ones of around.ts. One comes to stand there far off, or while he looks another way, and only once what he would see of it is made; so nothing springs up before him. Near him each is drawn
- * in every picture, farther off they take turns. Which zone he is in makes no difference to any of them: at the line nothing begins and nothing ends.
+ * the still ones of around.ts. One comes to stand there far off, or while he looks another way, and only once what he would see of it is made; so nothing springs up before him. Near him each he sees is drawn
+ * in every picture; farther off, and behind him, they take turns, and one he turns round to is drawn in the picture he first sees it in. Which zone he is in makes no difference to any of them: at the line nothing begins and nothing ends.
  */
 import { areaUnder, zonesOn, type Isle } from '../../core/areas/state.ts'
 import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
@@ -12,8 +12,10 @@ export const ROUND = {
   comes: 330, surely: 270,
   /** And at which it is a still one again, unseen, and all the same. */
   goes: 400, gone: 480,
-  /** Nearer than this it is drawn in every picture, and he may go on into it: its ground is read. */
+  /** Nearer than this it is drawn in every picture he sees any of it in, and he may go on into it: its ground is read. */
   near: 110,
+  /** And nearer than this in any: whoever is about there may stand in his way. */
+  touch: 8,
 } as const
 
 export interface Round { readonly id: HeartId; /** From him to its nearest ground, metres; 0 where he is in it. */ readonly metres: number }
@@ -59,10 +61,11 @@ export function createNearby(): Nearby {
       }
       const others = all.filter((z) => z.id !== active && next.has(z.id))
       // One that has just come is drawn at once, and one a picture; of the rest far off the one that has waited longest.
-      const comes = others.find((z) => !up.has(z.id)), far = others.filter((z) => z.metres >= ROUND.near), waits = comes ?? far.reduce<Round | undefined>((a, z) => (a && next.get(a.id)!.seconds >= next.get(z.id)!.seconds ? a : z), undefined)
+      const each = (z: Round): boolean => z.metres < ROUND.touch || (z.metres < ROUND.near && sees(z.id))
+      const comes = others.find((z) => !up.has(z.id)), far = others.filter((z) => !each(z)), waits = comes ?? far.reduce<Round | undefined>((a, z) => (a && next.get(a.id)!.seconds >= next.get(z.id)!.seconds ? a : z), undefined)
       const out = others.flatMap((z): Living[] => {
         if (!up.has(z.id) && z !== comes && !first) { next.delete(z.id); return [] }
-        const due = first || z === waits || (z.metres < ROUND.near && up.has(z.id)), t = next.get(z.id)!
+        const due = first || z === waits || (each(z) && up.has(z.id)), t = next.get(z.id)!
         if (due) next.set(z.id, NONE)
         return [{ ...z, at: due ? t : null }]
       })

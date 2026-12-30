@@ -1,0 +1,104 @@
+import * as T from 'three'
+import { createPlaces } from './places.ts'
+import { lookStock } from './press.ts'
+
+/** What a corner of the look's stock is told by, and how many numbers each takes; a cut that lacks one has nothing there. */
+const TOLD = { position: 3, normal: 3, uv: 2, paint: 4, pelt: 4 } as const
+type Name = keyof typeof TOLD
+const NAMES = Object.keys(TOLD) as Name[]
+/** What that one mesh is called, for whoever reads what stands there and not what is drawn. */
+export const MOVES_JOINED = 'what moves, joined'
+/** The corners of a cut that are bent in every picture are not worth taking over in each: such a one is drawn by itself. */
+const BENDS = 3
+/** Of a cut that is there more often than this at once there is a crowd, which is one call already. */
+const CROWD = 8
+
+interface Joined {
+  readonly source: T.Mesh
+  readonly geometry: T.BufferGeometry
+  readonly at: number
+  readonly corners: number
+  /** Its first place, and how many times it is there: a pair of legs is one cut twice. */
+  readonly first: number
+  readonly copies: number
+  /** How often each of its lists had been changed when it was last taken over. */
+  readonly versions: number[]
+  bent: number
+}
+const listOf = (g: T.BufferGeometry, name: Name): T.BufferAttribute | undefined => g.getAttribute(name) as T.BufferAttribute | undefined
+
+/**
+ * All that moves under `root` part by part (animals, keepers, gates), drawn in one submission: a keeper is seven parts and an animal twenty, and each was a call of its own. Their corners lie on the card in
+ * one list, and in a picture the page says only where each part is (places.ts). The parts stay where they hang, posed and asked as ever, only they are not drawn themselves. To be made again when who is
+ * under the root changes; `update` after they were posed, which says whether it still fits.
+ */
+export function joinMovers(root: T.Object3D) {
+  const { stock, stockAt } = lookStock('builder'), parts: Joined[] = []
+  let corners = 0, count = 0
+  root.traverseVisible((o) => {
+    // Neither a crowd, nor a board that turns to whoever looks, nor what is laid over a picture.
+    if (!(o instanceof T.Mesh) || (o instanceof T.InstancedMesh && (o.count > CROWD || o.instanceColor)) || o.material !== stock || o.renderOrder !== 0 || Object.hasOwn(o, 'onBeforeRender') || o.layers.mask !== 1 || o.geometry.userData.bends) return
+    const g = o.geometry as T.BufferGeometry, n = g.index ? 0 : listOf(g, 'position')?.count ?? 0
+    if (!n || g.drawRange.start !== 0 || g.drawRange.count < n) return
+    const copies = o instanceof T.InstancedMesh ? o.count : 1
+    parts.push({ source: o, geometry: g, at: corners, corners: n, first: count, copies, versions: NAMES.map((name) => listOf(g, name)?.version ?? 0), bent: 0 })
+    corners += n * copies
+    count += copies
+  })
+  if (parts.length < 2) return null
+  const geometry = new T.BufferGeometry(), lists = NAMES.map((name) => new T.BufferAttribute(new Float32Array(corners * TOLD[name]), TOLD[name])), of = new T.BufferAttribute(new Float32Array(corners), 1)
+  NAMES.forEach((name, i) => geometry.setAttribute(name, lists[i]!))
+  geometry.setAttribute('of', of)
+  const take = (p: Joined, i: number): void => {
+    const name = NAMES[i]!, from = listOf(p.geometry, name), size = TOLD[name], into = lists[i]!.array as Float32Array
+    if (!from) return
+    if (from.array instanceof Float32Array && from.itemSize === size) into.set(from.array.subarray(0, p.corners * size), p.at * size)
+    else for (let k = 0; k < p.corners; k++) for (let c = 0; c < size; c++) into[(p.at + k) * size + c] = c < from.itemSize ? from.getComponent(k, c) : 0
+    for (let j = 1; j < p.copies; j++) into.copyWithin((p.at + j * p.corners) * size, p.at * size, (p.at + p.corners) * size)
+  }
+  for (const p of parts) { NAMES.forEach((_, i) => take(p, i)); for (let j = 0; j < p.copies; j++) (of.array as Float32Array).fill(p.first + j, p.at + j * p.corners, p.at + (j + 1) * p.corners) }
+  const places = createPlaces(count), material = stockAt!(places.picture), mesh = new T.Mesh(geometry, material)
+  mesh.name = MOVES_JOINED
+  mesh.frustumCulled = false
+  for (const { source } of parts) source.layers.mask = 0
+  /** It hangs under the root yet and nothing over it is hidden. */
+  const there = (o: T.Object3D): boolean => { for (let p: T.Object3D | null = o; p; p = p.parent) { if (p === root) return true; if (!p.visible) return false } return false }
+  const at = new T.Matrix4(), one = new T.Matrix4()
+  mesh.onBeforeRender = () => {
+    const from = places.from(mesh)
+    for (const { source, first, copies } of parts) {
+      const is = there(source)
+      if (is) from(at, source.matrixWorld)
+      for (let j = 0; j < copies; j++) {
+        if (!is) places.none(first + j)
+        else if (source instanceof T.InstancedMesh) { source.getMatrixAt(j, one); places.set(first + j, one.premultiply(at)) }
+        else places.set(first, at)
+      }
+    }
+    places.told()
+  }
+  const back = ({ source }: Joined): void => { source.layers.mask = 1 }
+  return {
+    mesh,
+    /** False when something of it is another cut now, or is bent again and again: it has to be made again, without what bends. */
+    update(): boolean {
+      for (const p of parts) {
+        if (p.source.geometry !== p.geometry) return false
+        let bends = false
+        NAMES.forEach((name, i) => {
+          const version = listOf(p.geometry, name)?.version ?? 0
+          if (version === p.versions[i]) return
+          p.versions[i] = version
+          take(p, i)
+          lists[i]!.addUpdateRange(p.at * TOLD[name], p.corners * p.copies * TOLD[name])
+          lists[i]!.needsUpdate = true
+          if (name === 'position') bends = true
+        })
+        p.bent = bends ? p.bent + 1 : 0
+        if (p.bent >= BENDS) { p.geometry.userData.bends = true; return false }
+      }
+      return true
+    },
+    dispose(): void { parts.forEach(back); mesh.removeFromParent(); geometry.dispose(); material.dispose(); places.dispose() },
+  }
+}
