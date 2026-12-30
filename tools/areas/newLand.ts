@@ -52,7 +52,26 @@ await driveBuild(3000, async (page, url) => {
   const pageOf = (x: number, z: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => (window as Hooked).__areas!.pageOf(a!, b!), [x, z])
   const over = async (p: { x: number; y: number }): Promise<void> => { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3) }
   const click = async (p: { x: number; y: number }): Promise<void> => { await over(p); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.2) }
-  const press = async (sel: string): Promise<boolean> => { const at = await page.evaluate((s) => { const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)?.getBoundingClientRect(); return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null }, sel); if (at) await click(at); return at !== null }
+  /** Where a button is, and what scrolls it, if it lies beyond that one's edge. */
+  const find = (sel: string): Promise<{ x: number; y: number; by: { x: number; y: number; down: number } | null } | null> => page.evaluate((s) => {
+    const e = [...document.querySelectorAll<HTMLElement>(s)].find((o) => o.getBoundingClientRect().width > 0), b = e?.getBoundingClientRect()
+    if (!e || !b) return null
+    const x = b.left + b.width / 2, y = b.top + b.height / 2
+    for (let o = e.parentElement; o; o = o.parentElement) { const r = o.getBoundingClientRect(); if (/auto|scroll/.test(getComputedStyle(o).overflowY) && o.scrollHeight > o.clientHeight + 1 && (y > r.bottom - 4 || y < r.top + 4)) return { x, y, by: { x: r.left + r.width / 2, y: r.top + r.height / 2, down: y > r.bottom - 4 ? 60 : -60 } } }
+    return { x, y, by: null }
+  }, sel)
+  /** Pressed where it is; one further down a card after the wheel over that card, as a player comes to it. */
+  const press = async (sel: string): Promise<boolean> => {
+    let at = await find(sel)
+    for (let n = 0; n < 30 && at?.by; n++) {
+      await page.mouse.move(at.by.x, at.by.y)
+      await page.mouse.wheel(0, at.by.down)
+      // Till it stands: a slow machine draws the card some pictures later.
+      for (let was = NaN, k = 0; k < 20 && at && at.y !== was; k++) { was = at.y; await page.waitForTimeout(250); at = await find(sel) }
+    }
+    if (at) await click(at)
+    return at !== null
+  }
   const plot = (q: number): Promise<{ x: number; y: number }> => pageOf((colOf(q) + 0.5) * SQUARE_M, (rowOf(q) + 0.5) * SQUARE_M)
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => pageOf(areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M)
   const inHand = (): Promise<string> => words('.ar .tip')
@@ -287,6 +306,8 @@ await driveBuild(3000, async (page, url) => {
       await step(0.2)
       if (!(await shown(sel))) { says(false, `${name} did not open`); await shot(`keys-${name.replaceAll(' ', '-')}`); break }
       if (large && key === KEYS[0]![0]) await shot(`large-${name.replaceAll(' ', '-')}`)
+      // In the largest words a window may lie over the bar as well: then there is no key to press.
+      if (await page.evaluate(([s, w]) => { const b = document.querySelector<HTMLElement>(s!)!.getBoundingClientRect(), on = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !on?.closest('.b-bar') && !!on?.closest(w!) }, [at, sel])) { says(large, `${name} lies over ${key}`); continue }
       await press(at)
       await step(0.2)
       const done = await does(), stays = (sel === '.b-win' ? false : sel === '.ar .tools' ? key !== 'Buildings' && (await shown(sel)) : await shown(sel))
