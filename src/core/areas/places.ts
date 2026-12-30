@@ -279,9 +279,10 @@ export function* nearestPlace(poor: Isle, id: HeartId, hand: InHand, cell: numbe
   if (!area) return null
   const off = (c: number): number => { const x = xOf(c) + half - xOf(cell), y = yOf(c) + half - yOf(cell); return x * x + y * y }, all = spots(isle, area, hand)
   yield
-  // Where no lane that feeds it would come it need not be stood: the way of the first that does is looked at whole. After those where one is sure to come, some where one might.
-  const isPen = 'pen' in hand.part, nearest = (of: Spot[]): Spot[] => of.sort((a, b) => off(a.corner) - off(b.corner) || b.guess - a.guess)
-  for (const s of isPen ? [...nearest(all.filter((x) => x.near)), ...nearest(all.filter((x) => x.could && !x.near)).slice(0, LOOKS.best)] : nearest(all)) {
+  // Where no lane that feeds it would come it need not be stood: the way of the first that does is looked at whole. Of those where one only might, so many and no more.
+  let might = 0
+  for (const s of (('pen' in hand.part) ? all.filter((x) => x.could) : all).sort((a, b) => off(a.corner) - off(b.corner) || b.guess - a.guess)) {
+    if ('pen' in hand.part && !s.near && ++might > LOOKS.best) continue
     const p = wayAt(isle, id, hand, s)
     if (does(hand, p)) return p
     yield
