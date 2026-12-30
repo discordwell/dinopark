@@ -281,14 +281,14 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   }
   /** Places of the window clear of the bar and the trays, from its middle outward. */
   const spots = Array.from({ length: 77 }, (_, i) => ({ x: 200 + (i % 11) * 88, y: 110 + Math.floor(i / 11) * 78 })).sort((p, q) => Math.hypot(p.x - 640, p.y - 340) - Math.hypot(q.x - 640, q.y - 340))
-  const shot = async (p: { x: number; y: number }): Promise<string> => (await page.screenshot({ type: 'png', clip: { x: Math.max(0, p.x - 110), y: Math.max(0, p.y - 90), width: 220, height: 180 } })).toString('base64')
+  const shot = async (p: { x: number; y: number }, wide = 220): Promise<string> => { const high = wide * 0.8, x = Math.max(0, Math.min(1280 - wide, p.x - wide / 2)), y = Math.max(0, Math.min(740 - high, p.y - high / 2)); return (await page.screenshot({ type: 'png', clip: { x, y, width: wide, height: high } })).toString('base64') }
   /** What stands under `p` from the press that sets it down on; false: nothing was set down. `press_`: that press. */
-  const watched = async (name: string, says: string, p: { x: number; y: number }, press_: () => Promise<void>): Promise<boolean> => {
+  const watched = async (name: string, says: string, p: { x: number; y: number }, press_: () => Promise<void>, wide = 220): Promise<boolean> => {
     // The bare ground: with the pointer off it a moment, at the same place.
     const was = await count()
     await draws(true)
     await page.mouse.move(p.x, 3); await step(0.1)
-    const ground = await shot(p)
+    const ground = await shot(p, wide)
     await press_()
     const t0 = clock(), after: string[] = [], ms: number[] = [], laid_ = (await count()) !== was
     // What stays in the hand for the next one washes the ground it was laid on: put down, so that what is seen is the thing.
@@ -296,14 +296,14 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     for (const [i, n] of LOOKED.entries()) {
       if (!laid_) break
       await page.evaluate((k) => { const w = window as Hooked; (w.__areas ?? w.__run)!.step(k / 30) }, n - (LOOKED[i - 1] ?? 0))
-      after.push(await shot(p)); ms.push(clock() - t0)
+      after.push(await shot(p, wide)); ms.push(clock() - t0)
     }
     await draws(false)
     if (!after.length) return false
     await page.mouse.move(p.x, 3); await bare(); await page.waitForTimeout(400); await step(1.5); await draws(true); await step(0.1)
-    const stood = await shot(p); await step(0.1)
+    const stood = await shot(p, wide); await step(0.1)
     if (flag('keep', '')) { mkdirSync(flag('keep', ''), { recursive: true }); for (const [i, s] of [ground, ...after, stood].entries()) writeFileSync(join(flag('keep', ''), `${name.replace(/\W+/g, '-')}-${i === 0 ? 'bare' : i > after.length ? 'stood' : `at-${String(LOOKED[i - 1]).padStart(2, '0')}`}.png`), Buffer.from(s, 'base64')) }
-    const [n, ...share] = await shares(ground, stood, await shot(p), after), gone = share.slice(0, after.length), is = share.slice(after.length)
+    const [n, ...share] = await shares(ground, stood, await shot(p, wide), after), gone = share.slice(0, after.length), is = share.slice(after.length)
     await draws(false)
     if (n! < 60) { tell(name, 'too small to be asked', true, `${n} pixels`); return true }
     const blank = LOOKED.slice(0, after.length).filter((_, i) => gone[i]! > 0.5), stands = is.findIndex((s) => s > 0.6), last = blank.length ? LOOKED.indexOf(blank.at(-1)!) : -1
@@ -329,7 +329,7 @@ async function laid(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
     await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="hold"]')].find((b) => b.dataset.v?.includes('loop'))?.click()); await step(0.3)
     await on.click(await at_(way.c)); await step(0.2)
     const home = await at_(g.home)
-    if (!(await watched('Riding trail', `${way.all.length} squares`, await at_(way.all[Math.floor(way.all.length / 2)]!), async () => { await page.mouse.move(home.x - 3, home.y - 2); await page.mouse.move(home.x, home.y); await step(0.2); await page.mouse.down(); await page.evaluate(() => (window as Hooked).__areas!.step(1 / 30)); await page.mouse.up() }))) tell('Riding trail', 'not laid', true, 'not laid')
+    if (!(await watched('Riding trail', `${way.all.length} squares`, await at_(way.all[Math.floor(way.all.length / 2)]!), async () => { await page.mouse.move(home.x - 3, home.y - 2); await page.mouse.move(home.x, home.y); await step(0.2); await page.mouse.down(); await page.evaluate(() => (window as Hooked).__areas!.step(1 / 30)); await page.mouse.up() }, 640))) tell('Riding trail', 'not laid', true, 'not laid')
   }
   // Of the animals two are enough, and what is laid in several presses is asked for by hand (tools/areas/hands.ts far, loop).
   let animals = 0
