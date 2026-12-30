@@ -9,10 +9,10 @@ const between = (a: View, b: View, t: number): View => ({ x: a.x + (b.x - a.x) *
 
 it('has the same place for the card of a pen all through the glide, and that is where the pen comes to rest', () => {
   const from: View = { x: 900, z: 300, half: 700 }, to: View = { x: 410, z: 520, half: 180 }, pen = [[400, 500], [496, 596]] as const
-  const box = (v: View) => { const [a, b] = pen.map(([x, z]) => seenBy(v)(x, z)); return { left: Math.min(a!.x, b!.x), right: Math.max(a!.x, b!.x), top: a!.y, bottom: b!.y } }
+  const box = (v: View) => { const [a, b] = pen.map(([x, z]) => seenBy(v)(x, z)); return { left: Math.min(a!.x, b!.x), right: Math.max(a!.x, b!.x), top: a!.y - 40, bottom: b!.y } }
   const rests = box(to)
   for (const t of [0, 0.2, 0.55, 0.9, 1]) {
-    const v = between(from, to, t), at = atRest(box(v), v, to, seenBy(v))
+    const v = between(from, to, t), at = atRest(box(v), v, to, seenBy(v), 40)
     for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(at[side], `${side} at ${t}`).toBeCloseTo(rests[side], 6)
   }
   expect(box(from).top).not.toBeCloseTo(rests.top, 0)

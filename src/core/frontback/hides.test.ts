@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { eyesAt, hides, treesOf, worksSeen, type Point3 } from './hides.ts'
-import { KIND, N, cellOf, newFbPark, squareCells, type FbPark } from './park.ts'
+import { eyesAt, hides, lookedAt, treesOf, worksSeen, type Point3 } from './hides.ts'
+import { lookoutOf, worksInView } from './inView.ts'
+import { KIND, N, cellOf, newFbPark, squareCells, yOf, type FbPark } from './park.ts'
 
 const meadow = (put: Readonly<Record<number, Terrain>> = {}): FbPark => newFbPark(1, Array.from({ length: N }, (_, c): Terrain => put[c] ?? 'open'))
 /** A keepers' yard standing at (x, y), and a lane along the row under it. */
@@ -46,4 +47,18 @@ test('the works two cells off are seen from a platform over open ground, and not
   const eyes = eyesAt(cellOf(5, 6), 'south')
   expect(worksSeen(laid(meadow()), eyes, lane)).toBe(1)
   expect(worksSeen(laid(meadow({ [cellOf(6, 6)]: 'ridge', [cellOf(7, 6)]: 'ridge' })), eyes, lane)).toBe(0)
+})
+
+// jobs-4, 2026-12-30: "Walk all round" took a pen its third star, for the walk went along a staff path and each bridge was seen "coming out" under the next one.
+test('a staff path is seen where it comes out from under a walk, and not under a walk that goes along it', () => {
+  const eyes = eyesAt(cellOf(5, 6), 'south'), row = [4, 5, 6, 7, 8].map((y) => cellOf(7, y))
+  const laid = (bridges: readonly number[]): FbPark => { const park = meadow(), kind = park.kind.slice(); for (const c of row) kind[c] = bridges.includes(c) ? KIND.under : KIND.lane; return { ...park, kind } }
+  const middle = row[2]!
+  expect(worksSeen(laid([middle]), eyes, middle)).toBe(1)
+  expect(worksSeen(laid(row), eyes, middle)).toBe(0)
+  // At the end of the bridges it comes out on one side.
+  expect(worksSeen(laid(row.slice(0, 3)), eyes, middle)).toBe(1)
+  expect(lookedAt(laid(row.slice(0, 3)), middle).every((p) => p.z > (yOf(middle) + 0.5) * M)).toBe(true)
+  // And what is remembered of the one is not taken for the other.
+  for (const bridges of [[middle], row, row.slice(0, 3)]) expect(worksInView(lookoutOf({ ...laid(bridges), sightlines: true }), cellOf(5, 6), 'south').includes(middle), `${bridges.length}`).toBe(bridges !== row)
 })

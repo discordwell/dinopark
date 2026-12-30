@@ -24,8 +24,11 @@ export const platesOf = ({ first, back }: Choice, now: StaffWay): readonly WayPl
 
 /** The walk all the way round a standing pen, with the tunnel where it needs one. */
 export interface RoundOffer { readonly priceM: number; readonly guests: number; readonly affordable: boolean }
-/** `costs`: of the act 'round' for it; null where it has that already or nobody can get round. */
-export const roundOffer = (costs: Costs | null, cashM: number): RoundOffer | null => (TUNNELS.offered && costs?.allRound ? { priceM: costs.priceM, guests: Math.round(costs.guests), affordable: costs.priceM <= cashM + 1e-9 } : null)
+/**
+ * `costs`: of the act 'round' for it; null where it has that already or nobody can get round. Nor is it offered where the tunnel it needs would leave the animal hungry, or fewer would come than before, for
+ * the walk goes over the hedge that hides a yard, a bench, a wood, the riding trail (jobs-4, 2026-12-30: "Walk all round -1 $7.3M").
+ */
+export const roundOffer = (costs: Costs | null, cashM: number): RoundOffer | null => (TUNNELS.offered && costs?.allRound && costs.fed && Math.round(costs.guests) >= 0 ? { priceM: costs.priceM, guests: Math.round(costs.guests), affordable: costs.priceM <= cashM + 1e-9 } : null)
 const offers = new WeakMap<FbPark, Map<number, Costs | null>>()
 /** The same of a pen of the zoo. */
 export function zooRound(park: FbPark, pen: number, cashM: number): RoundOffer | null {

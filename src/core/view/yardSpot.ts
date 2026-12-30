@@ -7,16 +7,18 @@ import { BUILDING_SIDE, FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { foodSteps } from '../frontback/facing.ts'
 import { H, N, TURNS, W, cellOf, cheb, endsOf, keepersAt, penById, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { fedFrom, hasKeepers, stepsTo } from '../frontback/rules.ts'
+import { hasKeepers } from '../frontback/rules.ts'
 import { GUEST_M, PAYS_IN } from '../frontback/serves.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
 import { drawsOf } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
-import { heldAction, heldThere, type HandFrame, type Held } from './fbView.ts'
+import { heldThere, type HandFrame, type Held } from './fbView.ts'
 
 export interface YardSpot { readonly corner: number; readonly turn: Turn; /** With its lane, $M. */ readonly priceM: number }
 /** Squares off the pen's back it is looked for in, and how many places that take a yard are tried. */
 const NEAR = 8, TRIED = 16
+
+const YARD: Held = { kind: 'part', part: { type: 'building', kind: 'yard' } }
 
 const kept = new WeakMap<FbPark['kind'], Map<string, YardSpot | null>>()
 /** The nearest place that would do it; null where it is fed already, cannot stand there, or no yard near it would feed it. The purse is not asked. */
@@ -30,17 +32,18 @@ export function yardFor(park: FbPark, held: Held, corner: number, turn: Turn): Y
   return out
 }
 function findYard(rich: FbPark, held: Exclude<Held, { kind: 'stake' }>, corner: number, turn: Turn): YardSpot | null {
-  const stood = act(rich, heldAction(held, corner, turn)), pen = stood.ok ? penById(stood.park, held.kind === 'moving' ? held.id : rich.nextId) : undefined
+  // It and the yard as they go down from the hand.
+  const { preview: stood } = heldThere(rich, held, corner, turn), id = held.kind === 'moving' ? held.id : rich.nextId, pen = stood.ok ? penById(stood.after, id) : undefined
   if (!stood.ok || !pen) return null
-  const back = keepersAt(pen), { reach } = FB_SPECIES[pen.species], fed = (p: FbPark): boolean => { const n = stepsTo(fedFrom(p), pen); return n >= 0 && n <= reach }, by = pen.tunnel ? 'tunnel' : 'back'
-  if (back < 0 || fed(stood.park)) return null
+  const back = keepersAt(pen)
+  if (back < 0 || stood.reading.pens.find((p) => p.pen.id === id)!.kept) return null
   const near: number[] = []
   for (let y = Math.max(0, yOf(back) - NEAR); y <= Math.min(H - 1, yOf(back) + NEAR); y++) for (let x = Math.max(0, xOf(back) - NEAR); x <= Math.min(W - 1, xOf(back) + NEAR); x++) near.push(cellOf(x, y))
   let tried = 0
   for (const at of near.sort((a, b) => cheb(a, back) - cheb(b, back) || a - b)) for (const way of TURNS) {
-    const yard = act(stood.park, { type: 'building', kind: 'yard', corner: at, turn: way, way: by })
+    const { preview: yard } = heldThere(stood.after, YARD, at, way)
     if (!yard.ok) continue
-    if (fed(yard.park)) return { corner: at, turn: way, priceM: yard.priceM }
+    if (yard.feeds.includes(id)) return { corner: at, turn: way, priceM: yard.priceM }
     if (++tried >= TRIED) return null
   }
   return null
@@ -48,7 +51,6 @@ function findYard(rich: FbPark, held: Exclude<Held, { kind: 'stake' }>, corner: 
 
 /** How many places that feed a hungry animal are weighed against each other, and how many that take a yard are tried for it. */
 const WEIGHED = 12, STOOD = 90
-const YARD: Held = { kind: 'part', part: { type: 'building', kind: 'yard' } }
 const fedBy = new WeakMap<FbPark['kind'], Map<string, YardSpot | null>>()
 /**
  * Where a yard has to stand for one that goes hungry in the zoo, as it goes down from the hand: of the nearest places that feed it the one that costs least for what it brings, so that none spoils a

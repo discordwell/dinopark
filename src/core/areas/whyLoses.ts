@@ -89,7 +89,7 @@ const sale = ({ area, kind, id }: Holding): AreaAct | null =>
  * steps, for a screen that draws meanwhile; the ground is looked over as the hand looks it over. Of one that goes hungry, or whose guests see staff areas, nothing is
  * looked for where its card says what feeds it or hides them.
  */
-export function* helpsWith(poor: Isle, thing: Holding): Generator<void, Helps | null> {
+export function* helpsWith(poor: Isle, thing: Holding): Generator<unknown, Helps | null> {
   const why = lostBy(poor, thing)[0]?.why, ground = areaOf(poor, thing.area)?.site
   if (why === 'hungry' || (why === 'works' && ground && (screenKind(ground, thing.id) || tunnelsHide(ground, thing.id)))) return null
   const isle: Isle = { ...poor, cashM: LENT_M }, { area, kind, id } = thing

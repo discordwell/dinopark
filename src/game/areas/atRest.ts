@@ -6,9 +6,9 @@ import type { Rect } from '../builder/boxPlace.ts'
 
 /** Of the view: its middle on the ground, metres, and half its height. */
 interface View { readonly x: number; readonly z: number; readonly half: number }
-/** `page`: where a place of the ground is on the page now. */
-export function atRest(b: Rect, view: View, to: View, page: (x: number, z: number) => { readonly x: number; readonly y: number }): Rect {
+/** `page`: where a place of the ground is on the page now; `over`: pixels of the box's top that are no ground, and as many at any height. */
+export function atRest(b: Rect, view: View, to: View, page: (x: number, z: number) => { readonly x: number; readonly y: number }, over = 0): Rect {
   const middle = page(view.x, view.z), then = page(to.x, to.z), k = view.half / to.half
   const x = (v: number): number => middle.x + (v - then.x) * k, y = (v: number): number => middle.y + (v - then.y) * k
-  return { left: x(b.left), right: x(b.right), top: y(b.top), bottom: y(b.bottom) }
+  return { left: x(b.left), right: x(b.right), top: y(b.top + over) - over, bottom: y(b.bottom) }
 }

@@ -8,6 +8,7 @@ import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { AreaAct } from '../../core/areas/acts.ts'
 import { ownedOf, type Owned } from '../../core/areas/bred.ts'
 import { takenUp, type Goes } from '../../core/areas/newPairs.ts'
+import { handServed } from '../../core/areas/servedOn.ts'
 import { takersOf, type Takers } from '../../core/areas/takers.ts'
 import { areaName, areaOf, inWords, waysOn, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
@@ -51,7 +52,7 @@ export const intoEmpty = (t: Tool, area: HeartId, pen: number): AreaAct | null =
 
 /** Milliseconds of a frame it may take. */
 const MS = 7
-export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with nothing there that stands on ground of its own. `house`: a house that has one best place, over a zone; null over one it is not for. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand | null) | null): Takers | null }
+export interface TakerSeek { /** The zones that take what is in the hand, and the best place as soon as it is found; null while the zones are looked for, or with nothing there that stands on ground of its own. `house`: a house that has one best place, over a zone; null over one it is not for. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand | null) | null): Takers | null }
 export function createTakerSeek(now: () => number = () => performance.now()): TakerSeek {
   let of: { readonly areas: Isle['areas']; readonly key: string } | null = null, steps: ReturnType<typeof takersOf> | null = null, found: Takers | null = null
   return {
@@ -61,11 +62,13 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
       if (of?.areas !== isle.areas || of.key !== key) {
         of = { areas: isle.areas, key }
         found = null
-        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => takenUp(isle, goes, area)!.hand, field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
+        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => handServed(isle, takenUp(isle, goes, area)!.hand), field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
       }
       for (const end = now() + MS; steps; ) {
         const s = steps.next()
-        if (s.done) { steps = null; found = s.value } else if (now() >= end) break
+        if (s.value) found = s.value
+        if (s.done) steps = null
+        else if (now() >= end) break
       }
       return found
     },
@@ -75,17 +78,17 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
 const zoneIn = (isle: Isle, id: HeartId): string => inWords(areaName(isle, id))
 /** Under what is in the hand while the place for it is in another zone than the one it is over: a press goes there with it. */
 export function awayRoom(isle: Isle, takers: Takers | null): RoomSays | null {
-  if (!takers) return null
+  if (!takers || takers.seeks) return null
   const { best, zones } = takers, netM = best?.place.way.tried.netM ?? 0, poor = netM <= -COSTS_M
   return best ? { text: '', button: `${CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM))}${poor ? LOSES(netM) : ''}`, good: true, ...(poor ? { poor } : {}) }
     : zones[0] ? { text: '', button: SAY.goTo(areaName(isle, zones[0])), good: true } : { text: `${CARRY_SAYS.none(CARRY_SAYS.another)}.`, button: null, good: false }
 }
 /** Of a place of the island that is in no zone of his, in its metres: land that is for sale is not his yet, and the sea, the lake and the town are not his. */
 export const notHis = (at: { readonly x: number; readonly z: number }): string => (squareIs(squareAt(Math.floor(at.x / SQUARE_M), Math.floor(at.z / SQUARE_M))) === 'land' ? NO_WHY.landYet : NO_WHY.land)
-/** Each zone that takes it by its name, at its arch, in the island's metres. */
+/** Each zone that takes it by its name, at its arch, in the island's metres; a press on the name is one on the zone: at its arch he pressed land that was not his (jobs-4, 2026-12-30). */
 export const farSigns = (isle: Isle, takers: Takers | null): UiModel['signs'] => {
   const ways = waysOn(isle)
-  return (takers?.zones ?? []).map((id) => ({ key: `to:${id}`, gold: true, text: areaName(isle, id), ...ways.halt(id) }))
+  return (takers?.zones ?? []).map((id) => ({ key: `to:${id}`, gold: true, text: areaName(isle, id), act: 'enter', v: id, ...ways.halt(id) }))
 }
 /**
  * Beside the pointer from over the whole island: what is in the hand, by its head or, of anything else, by its picture and its name on its shelf (`face`); and why it does not go where he points (`over`): a zone
