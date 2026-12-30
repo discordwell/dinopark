@@ -167,6 +167,8 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile:hover,.with-bar .ar .tools .dp-tile:hover,.with-bar .ar .tools .tile:hover{background:var(--b-sunk)}
 .with-bar .fb-pal .dp-tile.on,.with-bar .ar .tools .dp-tile.on,.with-bar .ar .tools .tile.on{background:var(--hue);color:var(--b-on-ink)}
 .with-bar .fb-pal .dp-tile.wanted,.with-bar .ar .tools .wanted{box-shadow:inset 0 0 0 2px var(--hue)}
+/* Path and tunnel among the houses: of the size of those beside them. */
+.with-bar .ar .tools .gd:has(+.tile) :is(.nm,.nm b,.sub,.pr){flex:none;display:block;font-size:13px;font-weight:500;letter-spacing:0;line-height:1.15}
 .with-bar .fb-pal .dp-tile .nm,.with-bar .ar .tools .tile span{flex:none;display:block;font-size:13px}.with-bar .fb-pal .dp-tile .sub{display:block}
 .with-bar .fb-pal .dp-tile .pr,.with-bar .ar .tools .pr{color:var(--b-dim);font-size:13px;font-weight:500}.with-bar .fb-pal .dp-tile.on :is(.pr,.sub),.with-bar .ar .tools .on :is(.pr,.sub){color:inherit}
 .with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
