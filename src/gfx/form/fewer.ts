@@ -20,8 +20,9 @@ const plane = (into: Planes, n: V, on: V): void => {
 }
 const offOf = (planes: Planes, q: V): number => planes.reduce((most, p) => Math.max(most, Math.abs(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3])), 0)
 
-/** How far a face may turn from how it lay at first, as the cosine: its light goes by that; and the share of the surface round an edge that may be lost with it: a leaf's tip drawn to its foot lies in the leaf's own plane, and the leaf is gone. */
-const TURNS = 0.9, LOST = 0.15
+/** How far a face may turn from how it lay at first, as the cosine: its light goes by that; and the share of the surface round an edge that may be lost with it: a leaf's tip drawn to its foot lies in the leaf's own plane, and the leaf is gone. So for each ink there, and for
+ * the body as a whole: a slat pressed flat is nothing any more from its side. */
+const TURNS = 0.9, LOST = 0.15, LOST_IN_ALL = 0.12
 
 export function fewer(points: readonly V[], faces: readonly Face[], inkOf: (was: number) => string, off: number): { readonly points: readonly V[]; readonly faces: readonly Face[] } {
   const at = [...points], q: Planes[] = at.map(() => []), live = faces.map((f) => ({ at: [...f.at] as [number, number, number], was: f.was, on: true }))
@@ -47,16 +48,22 @@ export function fewer(points: readonly V[], faces: readonly Face[], inkOf: (was:
   /** Of two that move it as little, the shorter edge first. */
   /** The surface round an edge, with both its ends where they are or at `to`. */
   const surface = (these: readonly number[], u: number, v: number, to: V | null): number => these.reduce((n, i) => { const [a, b, c] = live[i]!.at.map((p) => (to && (p === u || p === v) ? to : at[p]!)) as [V, V, V]; return n + Math.hypot(...normal(a, b, c)) }, 0)
-  const costs = new Map<string, { readonly off: number; readonly to: V }>()
+  const total = surface(live.map((_, i) => i), -1, -1, null), inks = new Map<number, string>(live.map((f, i) => [i, inkOf(f.was)])), several = new Set(inks.values()).size > 1
+  let gone = 0
+  const lost = (beside: readonly number[], u: number, v: number, to: V): number => surface(beside, u, v, null) - surface(beside, u, v, to)
+  const costs = new Map<string, { readonly off: number; readonly to: V; readonly lost: number }>()
   const cost = (u: number, v: number): void => {
-    let best: { off: number; to: V } | null = null
+    let best: { off: number; to: V; lost: number } | null = null
     const long = Math.hypot(...add(at[u]!, at[v]!, -1)) * 1e-3
     // Against the faces that change by it: where one end stays, those of the other.
     for (const [to, moves] of [[at[u]!, [v]], [at[v]!, [u]], [add(at[u]!, add(at[v]!, at[u]!, -1), 0.5), [u, v]]] as const) {
       const far = Math.max(offOf(q[u]!, to), offOf(q[v]!, to)), o = far + long
       if (far >= off || (best && o >= best.off)) continue
       const beside = [...new Set(moves.flatMap((p) => [...around[p]!]))]
-      if (surface(beside, u, v, to) >= surface(beside, u, v, null) * (1 - LOST) && !beside.some((i) => turned(i, u, v, to))) best = { off: o, to }
+      const less = lost(beside, u, v, to)
+      if (less > surface(beside, u, v, null) * LOST || beside.some((i) => turned(i, u, v, to))) continue
+      if (several && [...new Set(beside.map((i) => inks.get(i)!))].some((ink) => { const own = beside.filter((i) => inks.get(i) === ink); return lost(own, u, v, to) > surface(own, u, v, null) * LOST })) continue
+      best = { off: o, to, lost: less }
     }
     if (best) costs.set(key(u, v), best); else costs.delete(key(u, v))
   }
@@ -64,7 +71,9 @@ export function fewer(points: readonly V[], faces: readonly Face[], inkOf: (was:
   while (costs.size) {
     let least: string | null = null, low = Infinity
     for (const [k, c] of costs) if (c.off < low) { low = c.off; least = k }
-    const [u, v] = least!.split(',').map(Number) as [number, number], { to } = costs.get(least!)!
+    const [u, v] = least!.split(',').map(Number) as [number, number], { to, lost: less } = costs.get(least!)!
+    if (gone + less > total * LOST_IN_ALL) { costs.delete(least!); continue }
+    gone += less
     // Four faces make a body; a sheet is two.
     const both = [...around[u]!].filter((i) => around[v]!.has(i)), left = live.reduce((n, f) => n + Number(f.on), 0)
     if (left - both.length < 2) break

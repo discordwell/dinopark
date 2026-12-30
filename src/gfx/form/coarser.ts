@@ -71,9 +71,10 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
   }
   /** Of a body's triangles the one that is most to be seen from that way. */
   const seen = (all: readonly number[], way: V): number => { let best = all[0]!, most = -1; for (const t of all) { const v = areaOf(t) * Math.max(0.001, dot3(facing(t), way)) ** 3; if (v > most) { most = v; best = t } } return best }
-  /** Some of these leaves for all of them: one for each so much of their surface, the way they lie. */
-  const leaves = (all: readonly number[]): void => {
-    const areas = all.map(areaOf), sum = areas.reduce((n, v) => n + v, 0), each = sum / Math.max(1, Math.round(sum / (FORM.leaf * dot * dot)))
+  const byInk = (body: readonly number[]): ReadonlyMap<string, readonly number[]> => { const by = new Map<string, number[]>(); for (const t of body) { const k = inkOf(t), had = by.get(k); if (had) had.push(t); else by.set(k, [t]) } return by }
+  /** Some of these leaves for all of them: one for each so much of their surface, the way they lie, ink after ink. */
+  const leaves = (body: readonly number[]): void => {
+    const all = [...byInk(body).values()].flat(), areas = all.map(areaOf), sum = areas.reduce((n, v) => n + v, 0), each = sum / Math.max(1, Math.round(sum / (FORM.leaf * dot * dot)))
     let past = 0, next = each / 2
     all.forEach((t, i) => {
       const area = areas[i]!, from = past
@@ -103,12 +104,14 @@ export function coarser({ position: p, normal, paint, uv }: Lists, dot: number, 
     const spans = axes.map((x) => { let lo = Infinity, hi = -Infinity; for (const q of points) { const k = dot3(add(q, mid, -1), x); lo = Math.min(lo, k); hi = Math.max(hi, k) } return [lo, hi] as const }), [long, broad, thick] = spans.map(([lo, hi]) => hi - lo) as [number, number, number], area = body.reduce((n, t) => n + areaOf(t), 0)
     if (long < dot) {
       // By where it lies, in cells of some dots, and by its ink.
-      const ink = [0, 1, 2].map((k) => Math.round(paint[12 * body[0]! + k]! * 12)).join(), key = `${mid.map((v) => Math.floor(v / (FORM.cell * dot))).join()}|${ink}|${paint[12 * body[0]! + 3]}`, had = specks.get(key), speck = { mid, area: open ? area * 2 : area, of: body }
-      if (had) had.push(speck); else specks.set(key, [speck])
+      for (const of of byInk(body).values()) {
+        const ink = [0, 1, 2].map((k) => Math.round(paint[12 * of[0]! + k]! * 12)).join(), key = `${mid.map((v) => Math.floor(v / (FORM.cell * dot))).join()}|${ink}|${paint[12 * of[0]! + 3]}`, had = specks.get(key), speck = { mid, area: of.reduce((n, t) => n + areaOf(t), 0) * (open ? 2 : 1), of }
+        if (had) had.push(speck); else specks.set(key, [speck])
+      }
       continue
     }
     if (open && area / body.length < FORM.leaf * dot * dot * 0.7 && body.length > 1) { leaves(body); continue }
-    if (broad < dot && body.length > 6 && !open && body.reduce((n, t) => n + (Math.abs(dot3(facing(t), axes[0])) > 0.7 ? areaOf(t) : 0), 0) < area * FORM.ends) {
+    if (broad < dot && body.length > 6 && !open && byInk(body).size === 1 && body.reduce((n, t) => n + (Math.abs(dot3(facing(t), axes[0])) > 0.7 ? areaOf(t) : 0), 0) < area * FORM.ends) {
       const side = area / (3 * long), wide = side / Math.sqrt(3), [x] = axes, up: V = Math.abs(x[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], y = unit(add(up, x, -dot3(up, x))), z = cross(x, y)
       const rim = [0, 1, 2].map((k): V => { const a = (k * 2 * Math.PI) / 3 + Math.PI; return add([y[0] * wide * Math.cos(a), y[1] * wide * Math.cos(a), y[2] * wide * Math.cos(a)], z, wide * Math.sin(a)) }), [low, high] = spans[0]!.map((k) => add(mid, x, k)) as [V, V]
       for (let k = 0; k < 3; k++) {
