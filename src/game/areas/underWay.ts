@@ -16,6 +16,6 @@ export function asksHim(isle: Isle, h: Happened): boolean {
 
 /** Metres of ground that may still go by under the pointer when he presses: less than half a square, for the last of a glide is slow, and he sees where it ends. */
 const NEARLY = M * 0.4
-/** Whether the map is so far from where it glides to that what he pressed on is not where it will be. */
-export const onItsWay = (view: IslandView, to: IslandView | null): boolean => to !== null && Math.hypot(to.x - view.x, to.z - view.z) + Math.abs(to.half - view.half) > NEARLY
+/** Whether the map, on its way to another land, is so far from there that what he pressed on is not where it will be. Not where the game moves it about the ground he builds on: a click on the "Best place" it was sliding to was refused (2026-12-29). */
+export const onItsWay = (view: IslandView, to: IslandView | null, between = true): boolean => to !== null && between && Math.hypot(to.x - view.x, to.z - view.z) + Math.abs(to.half - view.half) > NEARLY
 export const ON_ITS_WAY = 'The map was moving. Click again.'

@@ -13,7 +13,7 @@ import { inBlock, squareOfCell } from '../../core/squares/zones.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { beside } from '../../core/areas/range.ts'
-import { dayHouses } from '../../core/areas/night.ts'
+import { crateStands, dayHouses } from '../../core/areas/night.ts'
 import { YAW } from '../../core/frontback/meadow.ts'
 import { groundOf } from '../../core/areas/site.ts'
 import type { Area, Crate, Nursery } from '../../core/areas/state.ts'
@@ -38,14 +38,6 @@ export const mid = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5)
 const entity = (key: string, asset: EntityView['asset'], x: number, z: number, extra: Partial<EntityView> = {}): EntityView => ({
   key, asset, at: { x, y: 0, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...extra,
 })
-
-export const cratesAt = (id: HeartId, crates: readonly Crate[]): Crate[] => crates.filter((c) => (c.at ?? 'landing') === id)
-
-/** Where each stands: the zoo's animals wait by the plane, and one crated up in another area beside its road until it is sent for. */
-export const crateStands = (area: Hearted, crates: readonly Crate[]): readonly { readonly crate: Crate; readonly x: number; readonly z: number }[] => {
-  const { id } = area, { halt } = heartOf(area), east = halt.turn === 'east' || halt.turn === 'west'
-  return cratesAt(id, crates).slice(0, 11).map((crate, i) => ({ crate, ...(id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (halt.x + (halt.turn === 'west' ? 1.4 - i * 1.1 : (east ? 0.6 : 3) + i * 1.1)) * M, z: (halt.y + (east ? 2.7 : 0.6)) * M }) }))
-}
 
 /** The heart's pieces, the resorts and the gates. `full`: the beds are taken (the resorts' lights and parasols); `board`: what is painted over the nursery's door (breedBoard.ts). */
 export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] = [], board: NameBoard | null = null): PlacedPiece[] {

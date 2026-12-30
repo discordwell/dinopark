@@ -28,6 +28,7 @@ import { RULES_VERSION } from '../data/rules.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
 import type { Collider } from '../geom/shapes.ts'
+import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { NO_PEN, cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { landColliders } from '../land/lay.ts'
@@ -42,6 +43,7 @@ import { withAid } from '../breach/aid.ts'
 import { NOWHERE } from './byRoad.ts'
 import { ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
+import { landBefore } from './landEnds.ts'
 import { countryOf, endsOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
 import { roadside } from './roadside.ts'
@@ -70,12 +72,17 @@ function wild(park: PublicPark, huts: readonly SiteCell[], spec: RoadSpec): Publ
   }
 }
 
+/** A hut's middle and eight places round it, as far off as nothing else is laid (`kept`). */
+const HUT_ROUND: readonly Vec2[] = [{ x: 0, z: 0 }, ...Array.from({ length: 8 }, (_, i): Vec2 => ({ x: exact.cos((i * Math.PI) / 4) * ROAD_LIFE.hut.round, z: exact.sin((i * Math.PI) / 4) * ROAD_LIFE.hut.round }))]
+
 /**
  * The road's huts: one an arm, in the cell beside it whose middle stands nearest the verge. R375: where that is too near another arm's hut the arm has its own farther along (the third arm of a first
- * road had none in 13 of 24, and the voice sends whoever is hurt to look for a station).
+ * road had none in 13 of 24, and the voice sends whoever is hurt to look for a station). It stands only where the land goes on all round it without it: between two arms that the paper prints as one there is a wall of rock, and one stood in that
+ * with its door shut in (island 861, 2026-12-29).
  */
-function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
-  const out: SiteCell[] = []
+export function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
+  const out: SiteCell[] = [], land = spec.laidBy === undefined && spec.byChance !== true ? landBefore(spec, lies) : undefined
+  const open = (at: Vec2): boolean => land === undefined || HUT_ROUND.every((o) => land(add(at, o)) > 0)
   lies.lines.forEach((line, arm) => {
     const share = ROAD_LIFE.hut.at[arm % ROAD_LIFE.hut.at.length]!
     const s = metresOf(line) * share
@@ -85,7 +92,7 @@ function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
       const off = offLine(line, at)
       const near = Math.min(...lies.lines.map((l) => offLine(l, at).d))
       if (near < 11 || off.d > 24 || Math.abs(off.along - s) > 130 || offLine(lies.river, at).d < 17) continue
-      if (lies.ends.some((e) => distance(e.at, at) < 60) || (lies.fork !== null && distance(lies.fork, at) < 34) || offStubs(lies.stubs, at) < 15) continue
+      if (lies.ends.some((e) => distance(e.at, at) < 60) || (lies.fork !== null && distance(lies.fork, at) < 34) || offStubs(lies.stubs, at) < 15 || !open(at)) continue
       const cost = Math.abs(off.along - s) * 0.2 + off.d
       all.push({ c: i as SiteCell, cost, far: Math.abs(off.along - s) > 60 })
     }
@@ -172,7 +179,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     ...lies.ends.flatMap((e) => wallAcross(e, ROAD_GROUND, ROAD_WINGS)).map(([a, b]) => ({ at: scale(add(a, b), 0.5), radius: 2.5 })),
     // R396: the ground where the road parts is open, for a jeep that goes over it to an arm it all but went by.
     ...(lies.fork === null ? [] : [{ at: lies.fork, radius: JEEP.turns.late }]),
-    ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
+    ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: ROAD_LIFE.hut.round })),
     ...lies.bridges.flatMap((b) => [-1, 1].map((s) => ({ at: add(b.at, scale(b.along, s * 11)), radius: 2.5 }))),
     // R437: the roads that leave it and are shut tonight.
     ...keptByStubs(lies.stubs),
@@ -220,8 +227,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut, (p) => ends.inside(p) > 6 && (open?.field.his ?? []).every((h) => distance(h.at, p) > FIELD.his.shuns))
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  // One begun before R437 is the ground it was to the last bit (nightKeep.ts goes on on it then), so its mark is no part of it.
-  const { byChance: _, ...own } = spec
+  // One begun before R437 is the ground it was to the last bit (nightKeep.ts goes on on it then), so its mark is no part of it; nor is that of one laid by the rules of an older version.
+  const { byChance: _, laidBy: _by, ...own } = spec
   const road: RoadLevel = { spec: own, ends: lies.ends, fork: lies.fork, lines: lies.lines, ...(lies.prints === undefined ? {} : { prints: lies.prints }), ...(lies.stubs.length === 0 ? {} : { stubs: lies.stubs.map(({ arm: _a, along: _l, ...s }) => s) }), country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }), ...(open === null ? {} : { field: open.field }) }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {

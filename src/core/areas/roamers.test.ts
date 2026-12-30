@@ -38,8 +38,10 @@ describe('one let loose on a range', () => {
 
   it('is there as itself, one head of the herd that takes after it', () => {
     expect(range(free).prey).toEqual({ kind: 'gallimimus', n: 2 })
-    const { key: _key, ...was } = crateOf(isle, 'Basil')
-    expect(basil).toEqual({ ...was, id: basil.id })
+    // A field has its own fence: what was paid for round its pen comes back, and nobody knew what had become of it (2026-12-29).
+    const { key, fence: _fence, ...was } = crateOf(isle, 'Basil')
+    expect(basil).toEqual({ ...was, strong: true, id: basil.id })
+    expect(act(isle, { do: 'found', area: 'landing', range: range(isle).id, crate: key }).priceM).toBe(-1)
     expect(range(free).founders).toEqual([crateOf(isle, 'Robin').genes, crateOf(isle, 'Basil').genes])
     expect(ownedOf(free, 3).find((o) => o.name === 'Robin')).toMatchObject({ who: 1, at: { kind: 'range', area: 'landing', pen: loose(free, 'Robin').id } })
     // Robin's statue came in its crate, and waits in the Garden here.
@@ -65,12 +67,12 @@ describe('one let loose on a range', () => {
   })
 
   it('is fetched home as it went, for nothing, and goes into a pen from there', () => {
-    const home = act(free, { do: 'fetchHome', area: 'landing', id: basil.id }), { key: _a, ...back } = crateOf(home.isle, 'Basil'), { key: _b, ...was } = crateOf(isle, 'Basil')
+    const home = act(free, { do: 'fetchHome', area: 'landing', id: basil.id }), { key: _a, ...back } = crateOf(home.isle, 'Basil'), { id: _b, ...was } = basil
     expect(home.priceM).toBe(0)
     expect(back).toEqual(was)
     expect(range(home.isle).prey!.n).toBe(1)
     const penned = done(home.isle, { do: 'uncrate', area: 'landing', crate: crateOf(home.isle, 'Basil').key, corner: cellOf(20, 8), turn: 'south' })
-    expect(areaOf(penned, 'landing')!.site.pens[0]).toMatchObject({ name: 'Basil', coat: 'ash', fence: 'electric', carer: 3 })
+    expect(areaOf(penned, 'landing')!.site.pens[0]).toMatchObject({ name: 'Basil', coat: 'ash', fence: 'wire', carer: 3 })
     // The last of them gone, there is no herd to take after anybody.
     const none = act(home.isle, { do: 'fetchHome', area: 'landing', id: loose(home.isle, 'Robin').id }).isle
     expect(range(none).prey).toBeNull()

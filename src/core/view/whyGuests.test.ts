@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { FB_SPECIES, STAR_SHARE } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { preview, reading } from '../frontback/hand.ts'
-import { TURNS, type FbPark } from '../frontback/park.ts'
+import { TURNS, animalPriceM, type FbPark } from '../frontback/park.ts'
 import { penOptions, unlockedSpecies } from '../frontback/players.ts'
 import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
+import type { Run } from '../running/state.ts'
+import { animalName } from './fbWords.ts'
+import { goodSpot } from './goodSpot.ts'
 import { guestsOf, pensZoo, shortZoo } from './whyGuests.ts'
 
 const early = playRunning(5, 'follower', { days: 3 }).run
@@ -15,10 +18,26 @@ const rich = (park: FbPark): FbPark => ({ ...park, cashM: 1e6 })
 describe('why not more guests come to the zoo', () => {
   it('counts for one animal more what the hand promises for it where it would stand, and not what its kind could draw anywhere', () => {
     const { park } = early, row = shortZoo(early).find((s) => s.tray === 'animals')!
-    const gains = penOptions(rich(park), unlockedSpecies(park), () => 'wire', 400).map((a) => { const pr = preview(rich(park), a as Action); return pr.ok ? drawsOf(pr.after) - drawsOf(park) : 0 })
+    // It names the animal, and the number is that animal's (a41 of the fifteen jobs, 2026-12-29).
+    expect(row.says).toContain(animalName(row.species!).toLowerCase())
+    const gains = penOptions(rich(park), [row.species!], () => 'wire', 400).map((a) => { const pr = preview(rich(park), a as Action); return pr.ok ? drawsOf(pr.after) - drawsOf(park) : 0 })
     expect(row.guests).toBeGreaterThan(0)
     expect(Math.min(...gains.map((g) => Math.abs(g - row.guests)))).toBeLessThan(1)
     expect(row.guests).toBeGreaterThan(Math.max(...gains) * 0.7)
+    // On the gold the hand shows for it, its sign says the same.
+    const gold = goodSpot(park, row.species!)!, stood = act(rich(park), { type: 'pen', species: row.species!, corner: gold.corner, turn: gold.turn, fence: 'wire' })
+    expect(stood.ok && Math.round(drawsOf(stood.park) - drawsOf(park))).toBe(row.guests)
+  })
+
+  it('names one he has the money for, while there is any', () => {
+    let paid = 0
+    for (const cashM of [7, 9, 12, 40]) {
+      const run: Run = { ...early, park: { ...early.park, cashM }, flowM: 0 }, row = shortZoo(run).find((s) => s.species)
+      const can = unlockedSpecies(run.park).filter((s) => animalPriceM(run.park, s) <= cashM)
+      if (!row || !can.length) continue
+      if (can.includes(row.species!)) paid++
+    }
+    expect(paid).toBeGreaterThan(2)
   })
 
   it('counts for a hungry animal what a keeper yard that feeds it brings', () => {

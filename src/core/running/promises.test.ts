@@ -262,7 +262,7 @@ const GROUND = 20
 // co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
 it('names the rides in the bill they are in, and says what one costs by the month before it is paid for', () => {
   let billed = 0
-  for (const seed of [1, 4, 6]) {
+  for (const seed of [4, 5, 8]) {
     const { run } = playRunning(seed, 'optimiser', { days: 6, answers: 'closed' }), park = { ...run.park, cashM: 60 }
     const a = LINE_BUILDER.good(park, createRng(seed).fork('x'), 30)
     if (a?.type !== 'line' || a.do !== 'lay') continue

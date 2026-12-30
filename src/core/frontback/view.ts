@@ -14,7 +14,7 @@ import { reading, preview, type Preview } from './hand.ts'
 import { animalPriceM, type Attack, type FbPark, type Turn } from './park.ts'
 import { landsOn, nextPart, nightAhead, projectClosed, stakeCorners } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
-import { brokenThing, mendPriceM, mendTurns, type Lack } from './rules.ts'
+import { brokenThing, hasKeepers, mendPriceM, mendTurns, type Lack } from './rules.ts'
 
 // ------------------------------------------------------------------ the gate sign
 
@@ -105,7 +105,7 @@ export function palette(park: FbPark): PaletteEntry[] {
   for (const kind of BUILDINGS) {
     const part: Part = { type: 'building', kind }
     const round = FB_BUILDING[kind].round
-    out.push({ id: partId(part), part, round, ready: park.round >= round, priceM: FB_BUILDING[kind].priceM })
+    out.push({ id: partId(part), part, round, ready: park.round >= round || (kind === 'yard' && hasKeepers(park)), priceM: FB_BUILDING[kind].priceM })
   }
   return out
 }

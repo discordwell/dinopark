@@ -91,8 +91,10 @@ export interface PlanFrame {
   readonly reach?: SeatReach | null
   /** The regulation's coverage, shown only while a station is in hand (or R is held). */
   readonly coverage?: readonly { readonly cell: SiteCell; readonly covered: boolean }[] | null
-  /** The ground to frame: the view opens on it, and glides to it as it grows while the player has not moved the view. */
+  /** The ground to frame: the view opens on it, and glides to it when there is more `land` of his, while the player has not moved the view. */
   readonly opening?: GroundBox | GroundOutline
+  /** How far his land goes. With every pen he built the map had moved under his next click (day-6, D249; again 2026-12-29). */
+  readonly land?: number
   /** Where the island's meadow flowers grow (art/land). */
   readonly meadow?: MeadowView
   /** When this changes (a new day), the view glides to frame `opening` again even if the player moved it. */
@@ -509,7 +511,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   /** Where the view was before the last glide, to go back to. */
   let before: IsoView | null = null
 
-  // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
+  // The view frames his land; while the player leaves the view as it was framed, it follows that as it grows.
   let framed: Framed | null = null
   /** The view as the scene itself last placed it (a framing or a glide); the player has moved it when it differs. */
   let placed: IsoView | null = null
@@ -525,10 +527,10 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   let framedBefore: Framed | null = null
   /** A view was asked for, and nothing has been framed since: what waited to be framed is let go. */
   let askedView = false
-  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, top: number, still: boolean) => {
+  const frameOn = (ground: GroundBox | GroundOutline, land: number, hall: EntityView | null, again: string, room: number, top: number, still: boolean) => {
     if (!gliding) framedBefore = null
     if (still && framedBefore) { framed = framedBefore; framedBefore = gliding = null }
-    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved(), still, askedView), first = framed === null, was = framed
+    const next = framing(framed, { hall: hall?.at.x ?? null, ground: land, again, room, top }, moved(), still, askedView), first = framed === null, was = framed
     framed = next.framed
     if (!still) askedView = false
     if (!next.go) return
@@ -550,7 +552,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, quiet = [], roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, play }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, land = 0, meadow, reframe = '', paletteRight = 0, quiet = [], roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, play }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -566,7 +568,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // The palette's room, kept once it has shown: a day or a letter that hides it does not move the view.
       room = Math.max(room, paletteRight)
       roomTop = Math.max(roomTop, top)
-      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, roomTop, handStill)
+      if (opening) frameOn(opening, land, firstFrame ? hall : null, reframe, room, roomTop, handStill)
       // The player's own pan or zoom takes the view back from a glide.
       const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
       gliding = on?.glide ?? null

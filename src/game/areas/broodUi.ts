@@ -11,8 +11,9 @@ import { animalName } from '../../core/view/fbWords.ts'
 
 import { SAY_NURSE } from './nurseUi.ts'
 import { esc, money } from '../builder/panels.ts'
-import { noRoom, type PairReading } from '../../core/areas/hatchery.ts'
-import { EGGS_WAIT, HATCHES, SAY_BROOD, SAY_REST, YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
+import { noRoom, type BroodReading, type PairReading } from '../../core/areas/hatchery.ts'
+import { PAIR_SAYS } from './pairsUi.ts'
+import { EGGS_WAIT, HATCHES, SAY_BROOD, SAY_REST, YARD_SAYS, cap, nestsFull, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
 
 export const EGG = `<svg viewBox="0 0 32 32"><path d="M3 24Q7 18 16 18t13 6q-3 6-13 6T3 24Z" fill="#edb635" stroke="#123849" stroke-width="2"/><path d="M16 3q8 7 8 14t-8 8-8-8 8-14Z" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="13" cy="13" r="2" fill="#ac44b7"/><circle cx="19" cy="17" r="2.4" fill="#ac44b7"/><circle cx="14" cy="20" r="1.5" fill="#ac44b7"/><path d="M4 25q12-4 24 0" fill="none" stroke="#123849" stroke-width="1.6"/></svg>`
 const tone = (l: Line): string => (l.good === null ? 'dim' : l.good ? 'good' : 'bad')
@@ -72,6 +73,9 @@ function broodRows(a: AreaReading, use: YoungUse): { readonly pairs: readonly st
   return { pairs, eggs }
 }
 
+/** The place that is free for a pair is a button, with who could have it (pairsUi.ts): "Breeding pairs: 1 of 2" stood there, and nothing for the second (2026-12-29). */
+const freeNest = (b: BroodReading): string => (nestsFull(b) ? '' : `<button class="brood free" data-b="pairs"><div class="ic">${EGG}</div><span>${PAIR_SAYS.free}</span></button>`)
+
 /** `places`: the young by their keys as they lie in the list, null where one has just left. */
 export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number | null)[], goal = ''): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p])), { pairs, eggs } = broodRows(a, use)
@@ -89,7 +93,7 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   const laying = b.pairs.filter((p) => p.lays && use.rests(a, p)?.now !== 'full').length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
   const seer = b.young.find((y) => y.hides !== null)?.hides ?? b.pairs.filter((p) => p.why === 'hunter').flatMap((p) => p.pens.flatMap((id) => b.parents.find((q) => q.pen === id)?.hunter ?? []))[0]
-  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seer === undefined ? '' : `<button class="tile do" data-a="hide"><span>${esc(SAY_BROOD.block(pens.get(seer)?.name))}</span></button>`}` +
+  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart, freeNest(b)].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seer === undefined ? '' : `<button class="tile do" data-a="hide"><span>${esc(SAY_BROOD.block(pens.get(seer)?.name))}</span></button>`}` +
     // Only with something under it: in the tray a heading with nothing after it lies under the next.
     (eggs.length || looks !== null ? `<div class="sub">Incubators: ${b.clutches.length} of ${b.holds.lamps}</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile do" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
     `<div class="sub">Babies: ${b.young.length} of ${b.holds.room}</div>${young.join('')}${sell}`
@@ -100,7 +104,7 @@ export function hallCard(a: AreaReading, use: YoungUse, close: string, goal: str
   const b = a.brood!, { pairs, eggs } = broodRows(a, use)
   const young = b.young.map(({ young: y }) => `<button class="baby" data-a="inspect" data-kind="young" data-id="${y.key}" data-tip="${esc(y.name)}" aria-label="${esc(y.name)}">${animalHead(y.species, y.coat, y.genes)}</button>`)
   return `<div class="h"><div class="ic">${EGG}</div><b>Nursery</b>${close}</div>${eggs.join('')}${young.length ? `<div class="sub">Babies</div><div class="r babies">${young.join('')}</div>` : ''}` +
-    `${pairs.length ? `<div class="sub">Breeding pairs</div>${pairs.join('')}` : eggs.length || young.length ? '' : `<div>${esc(SAY_BROOD.about)}</div>`}${goal}${foot}`
+    `${pairs.length ? `<div class="sub">Breeding pairs</div>${pairs.join('')}` : ''}${freeNest(b)}${goal}${foot}`
 }
 
 /** `picture`: it as it stands in the yard; `born`: its traits and figures (breedUi.ts bornHtml); `places`: whose pens it may take over; `his`: he drew it himself. */

@@ -2,11 +2,12 @@
 // Any place of any leg of the night across the island on the built page, he standing there; each picture with its draw calls and triangles.
 //   --leg   legs begun: 0 the landing, 1 the road out of it, 2 the next area, and so on
 //   --eyes  `ARM/S[,SIDE][,TURN]` on a road, S metres along an arm, SIDE to the right of its middle, turned TURN degrees to the right of the way it goes;
-//           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
+//           `x,z[,h]>x,z[,y]` from a place, his eye or h metres over its ground, to a place y metres over its; `gate:N:FAR` the gate at the end of a road's Nth arm; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
 //           `jeep` by the door of the road's jeep, `wreck:N:FAR` a wreck; `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
 //           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves, or, less than nothing, so far up it; any of them with `+map` after it: the paper held up before him there
-//   --road=hatchery>stables,high   in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
+//   --purse=0.8  he began with so many times the money; --zone=ID  in place of a leg, one of his zones as the night comes to it; --before  a zone or road laid as one begun before 2026-12-29 is (Leg.laidBy)
+//   --road=hatchery>stables,high   (or ids: hatchery1@2,2>safari1@0,5,stables1@1,1) in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
 //   --far=2  with so many gondolas from zone to zone (tools/areas/farOn.ts); `post:N:FAR` one of their stations and towers here from FAR metres off, along the walk; `post:N:FAR,on` back along the cable from there, to where it leaves the zone
 //   --lit   in a light that is not the night's, to see what stands there
 //   --map   with the paper held up before him: on a road the island's sheet; `--map=15,10` at his face, over that cell of 30 by 20
@@ -38,11 +39,14 @@ import { driveBuild, root } from '../drive.ts'
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'leg-frames')
 const seed = Number(flags.get('seed') ?? 7), days = Number(flags.get('days') ?? 22), leg = Number(flags.get('leg') ?? 1), eyes = (flags.get('eyes') ?? '0/40').split(';')
-const played = playIsle(seed, landingZoo(seed), (flags.get('player') ?? 'sensible') as IslePlayer, days, { desk: 'good' }).isle, isle = flags.has('far') ? withFar(played, Number(flags.get('far') || 1)).isle : played
-const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => hisZone(isle, kindOf(word as HeartId)).id, from = asked && named(asked[0]!), to = (asked?.[1]?.split(',') ?? []).map((w): Goal => (w === 'town' ? w : named(w)))
+const zoo = landingZoo(seed), played = playIsle(seed, { ...zoo, cashM: zoo.cashM * Number(flags.get('purse') ?? 1) }, (flags.get('player') ?? 'sensible') as IslePlayer, days, { desk: 'good' }).isle, isle = flags.has('far') ? withFar(played, Number(flags.get('far') || 1)).isle : played
+const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => isle.areas.find((a) => a.id === word)?.id ?? hisZone(isle, kindOf(word as HeartId)).id, from = asked && named(asked[0]!), to = (asked?.[1]?.split(/,(?=[a-z])/) ?? []).map((w): Goal => (w === 'town' ? w : named(w)))
 /** The night as he comes out on the road from the one area to the others. */
-const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}) } } } }
-const first = asked === undefined ? layLeg(isle, startJourney(isle)) : layLeg(isle, onRoad()), act = leg === 0 || asked !== undefined ? first : onToLeg(isle, first, leg)
+const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}), ...BEFORE } } } }
+const BEFORE: { readonly laidBy?: 2 } = flags.has('before') ? { laidBy: 2 } : {}
+/** The night in one zone of his, as tools/areas/nightGround.ts lays it: come to after those the night has before it. */
+const inZone = (id: HeartId): Journey => { const j = startJourney(isle), n = j.areas.indexOf(id); return { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id, ...BEFORE } } }
+const zone = flags.get('zone'), first = layLeg(isle, zone !== undefined ? inZone(named(zone)) : asked === undefined ? startJourney(isle) : onRoad()), act = leg === 0 || asked !== undefined || zone !== undefined ? first : onToLeg(isle, first, leg)
 const { level } = act, land = level.land!, g = groundOf(land), road = level.road
 console.log(`seed ${seed}, leg ${leg}: ${road === undefined ? act.journey?.seen.at(-1) : `road from ${road.spec.from} to ${road.spec.to.join(', ')}; country ${road.country.join(', ')}; arms ${road.lines.map((l) => Math.round(l.length * 4)).join(', ')} m`}`)
 
@@ -50,8 +54,8 @@ if (flags.has('far')) console.log(`here of gondolas from zone to zone: ${(level.
 
 interface P { readonly x: number; readonly z: number }
 interface Eye extends P { readonly y: number; readonly yaw: number; readonly pitch: number }
-function toward(from: P, to: P, high: number): Eye {
-  const y = groundAt(level, from) + 1.62, l = Math.hypot(to.x - from.x, to.z - from.z)
+function toward(from: P, to: P, high: number, eye = 1.62): Eye {
+  const y = groundAt(level, from) + eye, l = Math.hypot(to.x - from.x, to.z - from.z)
   return { ...from, y, yaw: Math.atan2(-(to.x - from.x), -(to.z - from.z)), pitch: Math.atan2(surfaceAt(g, to.x, to.z) + high - y, l) }
 }
 /** From so far off along whatever is walked on nearest it. */
@@ -69,9 +73,10 @@ function eyeOf(name: string): Eye {
   }
   if (name.includes('>')) {
     const [a, b] = name.split('>').map((t) => t.split(',').map(Number)) as [number[], number[]]
-    return toward({ x: a[0]!, z: a[1]! }, { x: b[0]!, z: b[1]! }, b[2] ?? 1)
+    return toward({ x: a[0]!, z: a[1]! }, { x: b[0]!, z: b[1]! }, b[2] ?? 1, a[2])
   }
   const [kind, nth = '0', off] = name.split(':') as [string, string?, string?], n = Number(nth)
+  if (kind === 'gate') return fromAfar(road!.ends[n + 1]!.at, Number(off ?? 30), 3)
   if (kind === 'hut') return fromAfar(cellCentreWorld(level.stations[n % level.stations.length]!.cell, level.cellWorldMetres), Number(off ?? 40), 1.6)
   if (kind === 'look') {
     // `look:AREA:PIECE:FAR`: one of an area's own things by the road.

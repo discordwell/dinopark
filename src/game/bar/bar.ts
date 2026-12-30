@@ -30,7 +30,7 @@ import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { createOwnLine } from './ownLine.ts'
-import { ASIDE, BAR_CSS, NARROW, NEWS_ACT, NEWS_WIDE, newsText } from './style.ts'
+import { ASIDE, BAR_CSS, BAR_HIGH, NARROW, NEWS_ACT, NEWS_WIDE, TRAY_HIGH, newsText } from './style.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | BookPage | 'menu'
@@ -160,11 +160,13 @@ function createPage(overlay: HTMLElement): BarPage {
     if (cut.by !== by) { if (pen) pen.font = font; cut = { by, parts: says === '' ? [] : newsPages(says, room, (t) => pen?.measureText(t).width ?? t.length * 7.4) } }
     return cut.parts
   }
+  /** Pixels from the foot at which he speaks: over the bar, and over a tray that is open: his words lay on the animals he was choosing from (2026-12-29). */
+  const overTray = (): number => BAR_HIGH + 10 + ([...overlay.querySelectorAll<HTMLElement>('.b-tray,.fb-pal,.ar .tools')].some((e) => !e.hidden && e.offsetWidth > told.offsetLeft) ? TRAY_HIGH : 0)
   const drawNews = (): void => {
     // While there is one of the owner's to come nobody else speaks, though the game's name lies over it yet.
     const his = own.text(), n = his === null ? newsNow() : null, says = alarmed ?? n?.text ?? ''
     told.hidden = his === null || !ownSeen()
-    if (!told.hidden) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(his!)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px` }
+    if (!told.hidden) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(his!)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px`; told.style.bottom = `${overTray()}px` }
     news.classList.toggle('alarm', alarmed !== null)
     // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own.
     // With a button beside it whose words they are is left to the pointer: both did not find room.
@@ -363,7 +365,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
-      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to)); if (s?.tray) openSign(s.tray); play('opens'); break }
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to)); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }

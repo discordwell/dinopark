@@ -128,7 +128,7 @@ const BEASTS = [
     points(
       `A hungry animal brings fewer guests, [escapes sooner](#when-animals-escape) and costs ${millions(RUN_KEEPERS.vetM)} a month for the vet.`,
       `Staff paths, keeper yards and the lab are staff areas. Within ${STARS.unspoiltCells} squares of a pen's front they spoil the view.`,
-      "The first staff paths come with the keepers. Their price is already off that goal's pay.",
+      `Keepers come at ${ROUNDS[STAR_ROUND.kept - 1]!.guests} guests a month, and the first staff paths with them. Their price comes off the second goal's pay.`,
       `Each yard repairs one fence at a time, in ${share(RUN_MENDS.months)} a month, if the pen has a path and is in reach.`,
       'It does not matter which keeper looks after an animal.')),
 

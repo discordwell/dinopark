@@ -53,7 +53,7 @@ export const CSS = `
 .ctl-key{position:relative;display:flex}
 .ctl-key>kbd{position:absolute;left:50%;top:calc(-19px*var(--u));transform:translateX(-50%);padding:calc(3px*var(--u)) calc(8px*var(--u));border:1px solid ${LOOK.panelLine};background:${LOOK.panel};color:${LOOK.line};font:700 calc(11.5px*var(--u))/1 ${LOOK.font};letter-spacing:.04em;text-transform:none;pointer-events:none}
 .ctl-card>kbd{position:absolute;left:calc(5px*var(--u));top:calc(5px*var(--u));color:inherit;opacity:.75;font:700 calc(11.5px*var(--u))/1 ${LOOK.font}}
-.ctl-clear{position:relative;display:flex;align-items:center;gap:calc(12px*var(--u));padding:0 calc(18px*var(--u));border:1px solid ${LOOK.gate};background:#0f1618;color:${LOOK.gate};font:700 calc(15px*var(--u))/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer;overflow:hidden;min-width:calc(208px*var(--u))}
+.ctl-clear{position:relative;display:flex;align-items:center;gap:calc(12px*var(--u));padding:0 calc(18px*var(--u));border:1px solid ${LOOK.gate};background:#0f1618;color:${LOOK.gate};font:700 calc(15px*var(--u))/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer;overflow:hidden;min-width:calc(232px*var(--u))}
 .ctl-clear svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-clear b{display:block;margin-top:calc(6px*var(--u));font:600 calc(12px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
 .ctl-clear:hover{background:#12241b}
@@ -132,11 +132,14 @@ export interface Bar {
   /** There while nothing is loose. */
   readonly leave: HTMLElement
   /** `arms`: which of the two is lit. */
-  sync(e: Escape, chosen: number | null, arms: Arms): void
+  /** `near`: by whom those stand whom CLEAR would send away next. */
+  sync(e: Escape, chosen: number | null, arms: Arms, near: string | null): void
   /** What is called over a team's card, by its number, or over the button that clears; null: nobody calls. */
   calls(says: { readonly over: number | 'clear'; readonly text: string } | null): void
   /** The whole of it in pictures, once it is over. */
   bill(r: EscapeResult): void
+  /** The bill put away: the player has read it. */
+  billRead(): void
 }
 
 /** `numbers`: a numeral for a team that has one like it, the same on its card and beside it on the map. `big`: it is the great one. */
@@ -155,7 +158,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   const keyed = (el: HTMLElement, key: string): HTMLElement => { const at = make('ctl-key'); at.append(el, make('', key, 'kbd')); return at }
   const arms = { stun: make('stun', '', 'button'), lethal: make('lethal', '', 'button') }, two = make('ctl-arms')
   for (const a of ['stun', 'lethal'] as const) { arms[a].innerHTML = `${ICON[a]}${ARMS_WORD[a]}<b>${ARMS_SMALL[a]}</b>`; two.append(keyed(arms[a], ARMS_KEY[a])) }
-  const clear = make('ctl-clear', `${ICON.clear}<span>${CLEAR.says}<b>${CLEAR.small}</b></span><u></u>`, 'button'), clears = keyed(clear, CLEAR.key), waits = clear.querySelector('u')!
+  const clear = make('ctl-clear', `${ICON.clear}<span>${CLEAR.says}<b>${CLEAR.small}</b></span><u></u>`, 'button'), clears = keyed(clear, CLEAR.key), waits = clear.querySelector('u')!, whom = clear.querySelector('b')!
   const leave = make('ctl-leave', LEAVE_REST, 'button')
   leave.hidden = true
   bar.append(make('ctl-room'), two, clears, leave)
@@ -186,7 +189,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       call.textContent = says.text
       ;(says.over === 'clear' ? clears : cards.get(says.over))?.append(call)
     },
-    sync(s, chosen, fires) {
+    sync(s, chosen, fires, near) {
       let anew = false
       for (const u of teams) {
         const card = cards.get(u.id)!, off = !armed(u), aimed = u.aim && 'beast' in u.aim ? s.beasts[u.aim.beast]! : null
@@ -205,11 +208,14 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       two.classList.toggle('off', nobodyLeft(s))
       const wait = Math.max(0, s.callsAt - s.tick) / ticks(CLEARS.every)
       clear.classList.toggle('waits', wait > 0)
+      const under = wait > 0 ? CLEAR.ready(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near) : CLEAR.small
+      if (whom.textContent !== under) whom.textContent = under
       if (anew || Number(bar.closest<HTMLElement>('.ctl')?.style.getPropertyValue('--u')) !== of) fits()
       waits.style.width = `${Math.round((wait ? 1 - wait : 0) * 100)}%`
       const text = `${s.killed ? `<span class="dead">${ICON.dead}${s.killed} ${COUNT_WORD.dead}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt} ${COUNT_WORD.men(s.menHurt)}</span>` : ''}`
       if (text !== sumWas) { sum.innerHTML = sumWas = text; sum.style.visibility = text ? '' : 'hidden' }
     },
+    billRead() { bill.remove() },
     bill(r) {
       if (bill.style.display !== 'none') return
       bill.style.display = ''
