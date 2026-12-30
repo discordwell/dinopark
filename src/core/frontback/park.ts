@@ -194,8 +194,8 @@ export interface Beyond {
   near(from: LinePost, at: { readonly x: number; readonly y: number }, own: number, already: readonly LinePost[]): LinePost | null
   /** $M of path to the door of a station there. */
   wayM(p: LinePost): number
-  /** What a line that is drawn so shows and brings; `of`: the standing one it was. */
-  reads(posts: readonly LinePost[], ring: boolean, of?: GoneOn): LineReading
+  /** What a line that is drawn so shows and brings; `of`: the standing one it was. Null until two of its posts stand on his land: one held over nobody's stands nowhere yet. */
+  reads(posts: readonly LinePost[], ring: boolean, of?: GoneOn): LineReading | null
 }
 /** A standing line that is gone on with; `home`: it is one zone's own, and he has gone out of that with it: whose, and its number there (its own is -1 meanwhile, for here that may be another thing's). */
 export interface GoneOn extends FbLine { readonly home?: { readonly zone: string; readonly line: number } }

@@ -5,6 +5,7 @@ import { squareAt } from '../data/squares.ts'
 import { startCables } from '../breach/ride.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { elsewhere, postAt } from '../frontback/line.ts'
+import { stationSpots } from '../frontback/lineAct.ts'
 import { N, TURNS, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { aimAt, drawnPriceM, lineSays, readDrawn, withAim, type Aim, type Hold } from '../view/lineView.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
@@ -56,6 +57,24 @@ describe('a gondola in the hand', () => {
     expect(stands.thrill).toBeCloseTo(said.thrill, 9)
     // Where the hand of that zone looks for a thing it sees, there it is.
     for (const m of said.marks) if (m.mark === 'sight' && m.thing.key.startsWith(`${east}/pen:`)) { const p = areaOf(land, east)!.site.pens.find((q) => m.thing.key === `${east}/pen:${q.id}`)!; expect(m.thing.boxes[0]![0]).toBe(p.corner % 30); expect(m.thing.name).toBe(p.name) }
+  })
+
+  // The page stood still, for good: one station set and the hand over the land next door, and the rides' tray asked what so much of a line shows (seen by tools/areas/hands.ts in the woods, 2026-12-30).
+  it('shows nothing yet, and stops nothing, while all that stands of it is one post and its end is held over land that is not his', () => {
+    let held = 0
+    for (const { id } of land.areas) {
+      const park = ground(land, id)
+      for (const { post } of stationSpots(park).slice(0, 40)) for (const [x, y] of [[-6, 10], [36, 10], [15, -6], [15, 26]] as const) {
+        const hold: Hold = { posts: [post], next: 'low' }, aim = aimAt(park, hold, { x, y })
+        if (!aim?.off || aim.fault || aim.add.length !== 1) continue
+        held++
+        expect(readDrawn(park, withAim(hold.posts, aim), false)).toBeNull()
+        // The same with one end of a line that stands taken up and held out there.
+        expect(readDrawn(park, [...aim.add, post], false)).toBeNull()
+        expect(() => drawnPriceM(park, withAim(hold.posts, aim), false)).not.toThrow()
+      }
+    }
+    expect(held).toBeGreaterThan(0)
   })
 
   // Red and "Not your land yet." had read as a refusal to one on his way to his next zone (the coordinator, 2026-12-29).
