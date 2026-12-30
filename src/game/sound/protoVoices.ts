@@ -101,17 +101,6 @@ const doorPlate = (s: Strike): void => {
   n.connect(f).connect(e).connect(s.out)
 }
 
-/** The seal giving and the lid on its stay, a hand's width open. */
-const ajar = (s: Strike): void => {
-  const v = R.ajar
-  const n = noise(s, s.t, v.suckSeconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, v.suck, 0.02, v.suckSeconds, 0.08)
-  n.connect(filter(s.ctx, 'highpass', v.suckHz)).connect(e).connect(s.out)
-  groan(later(s, 0.05), v.groanHz, v.groanHz * 1.1, v.groanBandHz, v.groanSeconds, v.groan)
-  burst(later(s, v.stayAt), v.stayHz, 5, v.staySeconds, v.stay, 0.002)
-}
-
 /** The lid swung right back and laid on its stop. */
 const open = (s: Strike): void => {
   const v = R.open
@@ -470,7 +459,7 @@ function underLintel(s: Strike): void {
   noise(s, s.t, v.rain.seconds + 0.3).connect(filter(s.ctx, 'bandpass', v.rain.hz, 0.6)).connect(r).connect(s.out)
 }
 
-export type ProtoCue = Extract<SoundName, 'hatch.handle' | 'door.plate' | 'gate.bell' | 'desk.tone' | 'desk.tick' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'edge.stones'>
+export type ProtoCue = Extract<SoundName, 'hatch.handle' | 'door.plate' | 'gate.bell' | 'desk.tone' | 'desk.tick' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -479,7 +468,6 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'hatch.ratchet': (s) => ratchet(into(s, R.ratchet.level)),
   'hatch.handle': (s) => handle(into(s, R.handle.level)),
   'door.plate': (s) => doorPlate(into(s, R.plate.level)),
-  'hatch.ajar': (s) => ajar(into(s, R.ajar.level)),
   'hatch.open': (s) => open(into(s, R.open.level)),
   'ladder.climb': (s) => ladder(into(s, R.ladder.level)),
   'room.hum': (s) => void roomHumOf(into(s, R.hum.level), R.hum.rowSeconds),

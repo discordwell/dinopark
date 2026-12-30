@@ -183,7 +183,6 @@ const cueRows: readonly Row[] = [
   { id: 'hatch.handle:1', sound: 'hatch.handle', cue: { ...ahead('hatch.handle', 1, 1), share: 1 }, tells: 'It is nearly round', event: 'wheel, share 1', reach: 'at your hand', deserves: 4 },
   { id: 'door.plate', sound: 'door.plate', cue: ahead('door.plate', 1, 1), tells: 'The door takes your hand', event: 'doorPlate', reach: 'at your hand', deserves: 4 },
   { id: 'hatch.ratchet', sound: 'hatch.ratchet', cue: { ...ahead('hatch.ratchet', 1, 1), share: 0 }, tells: 'The staff door is dogged home', event: 'opening (its wheel), a sling wound down (unaskedView.ts)', reach: 'at your hand', deserves: 4 },
-  { id: 'hatch.ajar', sound: 'hatch.ajar', cue: ahead('hatch.ajar', 1, 1), tells: 'It is open a crack', event: 'hatchAjar', reach: 'at your hand', deserves: 3 },
   { id: 'hatch.open', sound: 'hatch.open', cue: ahead('hatch.open', 1, 1), seconds: 3, tells: 'It is open: a way down', event: 'hatchDown, hatchUp (before the ladder)', reach: 'at your hand', deserves: 3 },
   { id: 'ladder.climb', sound: 'ladder.climb', cue: mine('ladder.climb'), seconds: 4, tells: 'Climbing', event: 'hatchDown, hatchUp (after the lid, ROOM_SOUND.open.clangAt)', reach: 'you', deserves: 5 },
   { id: 'room.hum', sound: 'room.hum', cue: mine('room.hum'), seconds: 7, tells: 'Inside, with power', event: "the scene: below.inRoom (held; this row is six seconds of it)", reach: 'the room', deserves: 5 },

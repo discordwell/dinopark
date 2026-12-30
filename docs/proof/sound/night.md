@@ -100,7 +100,6 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `hatch.handle:1` | It is nearly round | wheel, share 1 | at your hand | 4 | 1.04 | -12.3 | -32.2 | -28.8 | -25.4 | -25.5 | 500 | 654 | 20 | `still.stops` 2.4 + 2.9 | [png](night/hatch.handle_1.png) |
 | `door.plate` | The door takes your hand | doorPlate | at your hand | 4 | 1.22 | -11.0 | -27.2 | -24.6 | -20.8 | -26.5 | 125 | 191 | 5 | `animal.shoulders` 3.1 + 2.7 | [png](night/door.plate.png) |
 | `hatch.ratchet` | The staff door is dogged home | opening (its wheel), a sling wound down (unaskedView.ts) | at your hand | 4 | 0.91 | -14.7 | -35.1 | -28.8 | -25.9 | -26.1 | 2000 | 1799 | 0 | `animal.step:scatter` 6.2 + 3.8 | [png](night/hatch.ratchet.png) |
-| `hatch.ajar` | It is open a crack | hatchAjar | at your hand | 3 | 1.35 | -14.2 | -34.7 | -29.0 | -23.8 | -25.9 | 16000 | 3006 | 15 | `member.rifle` 7.6 + 4.0 | [png](night/hatch.ajar.png) |
 | `hatch.open` | It is open: a way down | hatchDown, hatchUp (before the ladder) | at your hand | 3 | 2.36 | -7.8 | -23.9 | -19.7 | -15.1 | -27.2 | 125 | 133 | 987 | `town.door` 4.0 + 6.4 | [png](night/hatch.open.png) |
 | `ladder.climb` | Climbing | hatchDown, hatchUp (after the lid, ROOM_SOUND.open.clangAt) | you | 5 | 2.60 | -12.8 | -34.2 | -30.9 | -28.1 | -28.2 | 500 | 700 | 431 | `member.die` 3.4 + 11.6 | [png](night/ladder.climb.png) |
 | `room.hum` | Inside, with power | the scene: below.inRoom (held; this row is six seconds of it) | the room | 5 | 6.55 | -16.9 | -23.5 | -23.0 | -22.4 | -33.2 | 63 | 80 | 621 | `hall.warm` 2.8 + 0.5 | [png](night/room.hum.png) |
@@ -676,7 +675,6 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `hatch.handle:1` is 21.1 LU over `field.balloon` (and 26 more)
 - `door.plate` is 25.7 LU over `field.balloon` (and 69 more)
 - `hatch.ratchet` is 20.6 LU over `field.balloon` (and 24 more)
-- `hatch.ajar` is 20.0 LU over `field.skiff` (and 9 more)
 - `hatch.open` is 28.7 LU over `field.skiff` (and 54 more)
 - `ladder.climb` is 18.4 LU over `field.balloon` (and 21 more)
 - `room.hum` is 24.1 LU over `field.balloon` (and 77 more)

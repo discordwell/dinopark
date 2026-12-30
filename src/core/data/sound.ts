@@ -1763,8 +1763,7 @@ export const BEHIND = {
  * - `gate`: the keeper's gate swung (keeperGate): a short hinge squeal, the latch's clack, the mesh's rattle, the post's knock.
  * - `ratchet`: the hatch's wheel, one pawl a click every `everySeconds` while the wheel turns (one `wheel` event a tick; the
  *   engine lets one in each), none once let go: the click's pitch, its body and the seal's groan rise with the share turned.
- * - `ajar`: the seal giving and the lid lifted a hand's width onto its stay (hatchAjar); `open`: the lid swung right back
- *   and laid down on its stop (the whole of it, as you go through: hatchDown, hatchUp).
+ * - `open`: a lid swung right back and laid down on its stop: an arch's bars all the way up.
  * - `ladder`: a boot on each steel rung and a hand on the rail, `rungs` of them `everySeconds` apart (after `open`).
  * - `hum`: the room's lights and air, held while you are in it (scene `below.inRoom`).
  * - `dart`: the dart gun's pop (pneumatic: no low report, as a pistol has) and its slow reload, `reloadSeconds` long.
@@ -1779,7 +1778,6 @@ export const ROOM_SOUND = {
   /** R447: a hatch's handle: out of its bed, then grinding round, a dog out of its seat at each of `dogs` of the way; one grain every `everySeconds`. And a door's push plate: its click, and air into the cylinder. */
   handle: { level: 1.1, everySeconds: 0.14, groanHz: [92, 138], groanBandHz: 520, groanSeconds: 0.2, groan: 0.9, gritHz: 1500, grit: 0.35, dogs: [0.2, 0.46, 0.72, 0.97], dogHz: 760, dogSeconds: 0.09, dog: 1.6, thudHz: 120, thud: 0.3 },
   plate: { level: 0.6, clickHz: 1500, click: 1.1, thudHz: 150, thud: 0.6, airHz: [900, 2600], air: 0.5, seconds: 0.5 },
-  ajar: { level: 0.55, suckHz: 3000, suckSeconds: 0.16, suck: 0.35, groanHz: 70, groanBandHz: 420, groanSeconds: 0.55, groan: 0.7, stayAt: 0.6, stayHz: 320, staySeconds: 0.2, stay: 0.8 },
   open: { level: 0.6, groanHz: [90, 62], groanBandHz: 380, groanSeconds: 0.95, groan: 0.75, clangAt: 1.0, clangHz: 880, clangSeconds: 0.8, clang: 0.7, thudHz: 170, thudSeconds: 0.18, thud: 0.9 },
   ladder: { level: 1, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },
   hum: { level: 0.12, hz: 60, harmonics: [1, 2, 3, 5], airHz: 500, air: 0.5, inSeconds: 0.8, outSeconds: 0.5, rowSeconds: 6, heldSeconds: 600 },

@@ -271,7 +271,7 @@ export type SoundName =
   | 'animal.growl' | 'animal.prowl'
   // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events) and prototype 2's second screen.
   // From below, an animal's feet overhead are the engine's own (scene `below`).
-  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum'
+  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.open' | 'ladder.climb' | 'room.hum'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead'
   // home/rooms, 2026-12-22 (R235, R236): a pen's sleeper: its breath, and its sigh as it stirs.
   | 'animal.sleep' | 'animal.sigh'
