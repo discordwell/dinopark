@@ -62,6 +62,7 @@ export function createStage(): Stage {
     if (print) return print.fit(window.innerWidth, window.innerHeight)
     // Read again on every resize, which browser zoom also fires; and when this computer turns out to have more or less to draw with.
     renderer.setPixelRatio(ratioOf(window.devicePixelRatio, evenly.dots()))
+    forms.per = evenly.per()
     renderer.setSize(window.innerWidth, window.innerHeight)
   }
   fit()

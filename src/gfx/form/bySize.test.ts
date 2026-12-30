@@ -1,0 +1,124 @@
+/** What a scene is drawn with (R464): nothing that can be seen is left out, and once the picture is made everything stands there as it did, for whoever reads it. */
+import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector3, type Camera, type WebGLRenderer } from 'three'
+import { describe, expect, it } from 'vitest'
+import { byFields, byStretches, drawsBySize } from './bySize.ts'
+
+const HIGH = 860, renderer = { getRenderTarget: () => null, domElement: { height: HIGH } } as unknown as WebGLRenderer
+const inked = (): MeshBasicMaterial => { const m = new MeshBasicMaterial(); m.userData.plain = new Set([0]); return m }
+/** Posts strewn over a square of ground so many metres wide, each eight-sided. */
+function posts(n: number, wide: number): BufferGeometry {
+  const p: number[] = []
+  let r = 11
+  const next = (): number => (r = (Math.imul(1664525, r) + 1013904223) >>> 0) / 4294967296
+  for (let k = 0; k < n; k++) {
+    const x = (next() - 0.5) * wide, z = (next() - 0.5) * wide, at = (i: number, y: number): [number, number, number] => [x + 0.2 * Math.sin((i * Math.PI) / 4), y, z + 0.2 * Math.cos((i * Math.PI) / 4)]
+    for (let i = 0; i < 8; i++) for (const q of [at(i, 0), at(i + 1, 0), at(i + 1, 3), at(i, 0), at(i + 1, 3), at(i, 3), at(i, 3), at(i + 1, 3), [x, 3, z] as [number, number, number]]) p.push(...q)
+  }
+  const g = new BufferGeometry(), c = p.length / 3
+  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3))
+  g.computeVertexNormals()
+  g.setAttribute('paint', new BufferAttribute(new Float32Array(c * 4), 4))
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(c * 2), 2))
+  return g
+}
+/** What three would draw now: every triangle, in the scene's metres, by where its three corners are. */
+function drawn(scene: Scene, camera: Camera): Vector3[][] {
+  const out: Vector3[][] = []
+  scene.traverseVisible((o) => {
+    if (!(o instanceof Mesh) || !o.layers.test(camera.layers)) return
+    const g = o.geometry as BufferGeometry, p = g.getAttribute('position'), to = Math.min(p.count, g.drawRange.start + g.drawRange.count), one = new Matrix4()
+    for (let j = 0; j < (o instanceof InstancedMesh ? o.count : 1); j++) {
+      if (o instanceof InstancedMesh) { o.getMatrixAt(j, one); one.premultiply(o.matrixWorld) } else one.copy(o.matrixWorld)
+      for (let i = g.drawRange.start; i + 2 < to; i += 3) out.push([0, 1, 2].map((k) => new Vector3().fromBufferAttribute(p, i + k).applyMatrix4(one)))
+    }
+  })
+  return out
+}
+const told = (t: readonly Vector3[]): string => t.map((v) => `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`).join(' ')
+/** Of these, those with a corner in the picture. */
+const seen = (all: readonly Vector3[][], camera: Camera): Vector3[][] => all.filter((t) => t.some((v) => { const q = v.clone().project(camera); return Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && Math.abs(q.z) < 1 }))
+const lens = (x: number, z: number, turn: number): PerspectiveCamera => { const c = new PerspectiveCamera(60, 1.7, 0.1, 2000); c.position.set(x, 1.7, z); c.lookAt(x + Math.sin(turn), 1.5, z + Math.cos(turn)); c.updateMatrixWorld(true); c.updateProjectionMatrix(); return c }
+const above = (x: number, z: number, half: number): OrthographicCamera => { const c = new OrthographicCamera(-half * 1.7, half * 1.7, half, -half, 0.1, 2000); c.position.set(x + 300, 300, z + 300); c.lookAt(x, 0, z); c.updateMatrixWorld(true); c.updateProjectionMatrix(); return c }
+const before = (scene: Scene, camera: Camera): void => { scene.updateMatrixWorld(); scene.onBeforeRender(renderer, scene, camera, null as never, null as never, null as never) }
+const after = (scene: Scene, camera: Camera): void => { scene.onAfterRender(renderer, scene, camera, null as never, null as never, null as never) }
+
+const eyes: readonly (readonly [string, Camera])[] = [...Array.from({ length: 8 }, (_, i) => [`on foot, ${i}`, lens(i * 23 - 80, 60 - i * 17, i * 0.8)] as const), ...Array.from({ length: 4 }, (_, i) => [`from above, ${i}`, above(i * 60 - 90, 40 - i * 30, 20 + i * 25)] as const)]
+
+describe('what a scene is drawn with', () => {
+  it.each(eyes)('leaves out nothing of a wide cut that can be seen, and most of what cannot: %s', (_, camera) => {
+    const scene = new Scene(), wide = new Mesh(posts(1500, 500), inked()), zone = new Group()
+    byFields(wide, 40)
+    zone.position.set(31, 0, -12)
+    zone.add(wide)
+    scene.add(zone)
+    const it_ = drawsBySize(scene)
+    it_.atOnce = true
+    // Every form whole: what is asked here is only which fields.
+    it_.per = 0
+    scene.updateMatrixWorld()
+    const whole = drawn(scene, camera), can = seen(whole, camera)
+    before(scene, camera)
+    const now = drawn(scene, camera), is = new Set(now.map(told))
+    after(scene, camera)
+    expect(can.filter((t) => !is.has(told(t))).length).toBe(0)
+    expect(now.length).toBeLessThan(whole.length * 0.75)
+    expect(is.size, 'none twice').toBe(now.length)
+  })
+  it('leaves everything as it was, and nobody else ever meets what it was drawn with', () => {
+    const scene = new Scene(), wide = new Mesh(posts(1500, 500), inked()), small = new Mesh(posts(3, 4), inked()), many = new InstancedMesh(posts(4, 3), inked(), 30), camera = eyes[2]![1]
+    byFields(wide, 40)
+    small.position.set(20, 0, 160)
+    for (let i = 0; i < 30; i++) many.setMatrixAt(i, new Matrix4().makeTranslation(i * 9 - 100, 0, 170))
+    scene.add(wide, small, many)
+    const by = drawsBySize(scene), hits = (): number => new Raycaster(new Vector3(-250, 1, 3), new Vector3(1, 0, 0)).intersectObject(scene, true).length
+    by.atOnce = true
+    scene.updateMatrixWorld()
+    const things = (): string => { const out: string[] = []; scene.traverse((o) => out.push(`${o.uuid} ${o.layers.mask} ${o.visible} ${o instanceof Mesh ? o.geometry.uuid : ''}`)); return out.join('\n') }, was = things(), hit = hits()
+    for (const [, c] of eyes) { before(scene, c); expect(by.told().cuts).toBeGreaterThan(0); after(scene, c); expect(things()).toBe(was) }
+    expect(hits()).toBe(hit)
+    before(scene, camera)
+    expect(things()).not.toBe(was)
+    after(scene, camera)
+  })
+  it('draws the same thing whole near by, and with fewer corners from ever farther off', () => {
+    const scene = new Scene(), post = new Mesh(posts(6, 3), inked()), counts: number[] = []
+    scene.add(post)
+    const by = drawsBySize(scene)
+    by.atOnce = true
+    for (const away of [3, 30, 120, 300, 700]) { post.position.set(0, 0, away); const c = lens(0, 0, 0); before(scene, c); counts.push(drawn(scene, c).length); after(scene, c) }
+    expect(counts[0]).toBe(6 * 24)
+    counts.slice(1).forEach((n, i) => expect(n, counts.join()).toBeLessThanOrEqual(counts[i]!))
+    expect(counts.at(-1)!, counts.join()).toBeLessThan(counts[0]! / 2)
+  })
+  it('draws of what is joined only what is there now, and asks for that after it was placed', () => {
+    const scene = new Scene(), joined = new Mesh(posts(100, 50), new MeshBasicMaterial()), camera = eyes[8]![1], at = 24 * 3
+    let placed = 0, there = [2, 3, 4, 40, 41, 90]
+    joined.onBeforeRender = () => { placed++ }
+    byStretches(joined, () => { expect(placed).toBeGreaterThan(0); return there.map((k) => ({ from: k * at, count: at })) })
+    scene.add(joined)
+    drawsBySize(scene)
+    const each = drawn(scene, camera).map(told)
+    for (const who of [there, [], [0], [99], Array.from({ length: 100 }, (_, i) => i)]) {
+      there = who
+      before(scene, camera)
+      const now = new Set(drawn(scene, camera).map(told))
+      after(scene, camera)
+      for (const k of who) for (let t = k * 24; t < (k + 1) * 24; t++) expect(now.has(each[t]!)).toBe(true)
+      if (!who.length) expect(now.size).toBe(0)
+    }
+  })
+  it('lets go of all it made when the thing is done with', () => {
+    const scene = new Scene(), wide = new Mesh(posts(800, 400), inked()), camera = eyes[9]![1]
+    byFields(wide, 40)
+    scene.add(wide)
+    const by = drawsBySize(scene)
+    by.atOnce = true
+    before(scene, camera)
+    const made = new Set<BufferGeometry>(), gone = new Set<BufferGeometry>()
+    scene.traverse((o) => { if (o instanceof Mesh && o !== wide) { const g = o.geometry as BufferGeometry; made.add(g); g.addEventListener('dispose', () => gone.add(g)) } })
+    after(scene, camera)
+    wide.geometry.dispose()
+    expect(made.size).toBeGreaterThan(0)
+    expect(gone).toEqual(made)
+  })
+})

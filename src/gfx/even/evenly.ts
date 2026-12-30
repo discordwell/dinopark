@@ -4,7 +4,7 @@
  * when they are asked to (`&even=1`).
  */
 import { EVEN, begins, elsewhere, halts, interrupted, next, restOf, type Even, type Rest } from './decide.ts'
-import { DETAIL, DOTS, LEVERS, type Detail, type Where } from './levers.ts'
+import { DETAIL, DOTS, LEVERS, PER, type Detail, type Where } from './levers.ts'
 
 const KEY = 'dinopark.even'
 /** Seconds without a change after which where it stands is kept for the next time. */
@@ -112,6 +112,8 @@ export const evenly = {
   detail: (): Detail => (held ? DETAIL[where][Math.min(held.page, DETAIL[where].length - 1)]! : on ? DETAIL[where][now().page] ?? DETAIL[where][0]! : DETAIL.above[0]!),
   /** The share of the screen's own dots that is drawn, and whoever has to know when it is another. */
   dots: (): number => (held ? DOTS[where][Math.min(held.card, DOTS[where].length - 1)]! : on ? DOTS[where][now().card] ?? 1 : 1),
+  /** How many of them count for one where a thing's corners are chosen by its size. */
+  per: (): number => PER[where][Math.min(held?.card ?? (on ? now().card : 0), PER[where].length - 1)]!,
   onDots(fn: () => void): void { hears.add(fn) },
   /** Tools only: stands at these steps from now on, for a picture of them. */
   hold(steps: { readonly page: number; readonly card: number } | null): void { held = steps; redot() },

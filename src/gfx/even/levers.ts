@@ -35,6 +35,8 @@ export const DETAIL: Readonly<Record<Where, readonly Detail[]>> = {
 }
 /** The card's: the share of the screen's own dots drawn each way. The page's words are not among them, they are the browser's. */
 export const DOTS: Readonly<Record<Where, readonly number[]>> = { above: [1, 0.86, 0.74, 0.62, 0.5], foot: [1, 0.86, 0.74, 0.62, 0.5], night: [1] }
+/** And how many of those dots count for one at each step, when it is asked how many corners of a thing are to be seen (src/gfx/form): 1 is what nobody can tell from the whole. What is printed or shines keeps all of its own. */
+export const PER: Readonly<Record<Where, readonly number[]>> = { above: [1, 1.25, 1.5, 1.9, 2.4], foot: [1, 1.25, 1.5, 1.9, 2.4], night: [1] }
 /** On a screen of plain dots no fewer than this of them, or a board's letters are lost; on a fine one, half. */
 const FEWEST = 0.7
 /** Dots a page's dot for a screen that has `own`: at most two, or a fine screen is given four times the work. */
