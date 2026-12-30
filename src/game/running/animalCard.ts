@@ -192,8 +192,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let named = false
   /** The pen's own look is laid open on the card, and what it wears. */
   let opened = false
-  /** The next card opens at its pen's look. */
-  let dresses = false
+  /** The next card opens at its pen's look; and this one is another's than the last. */
+  let dresses = false, tops = false
   let look: PenLook = PLAIN
   /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
   let piece: WalkPiece = 'roof', walks = false
@@ -301,6 +301,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         offered.clear()
         pressed.clear()
         top.dataset.html = ''
+        // At its top: it stood where the last one's had been scrolled to, and what was wrong lay above (e 59 of the fourth jobs, 2026-12-30).
+        tops = true
       }
       if (dresses) { opened = true; dresses = false }
       if (!input || document.activeElement !== input) set(top, `${glyph({ tool: 'pen', species: v.species }) ?? ''}<input maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false"><button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
@@ -359,6 +361,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
       else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      if (tops) { paper.scrollTop = 0; tops = false }
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false

@@ -76,6 +76,7 @@ import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { evenly } from '../../gfx/even/evenly.ts'
+import { eachFrame } from '../tech/frames.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { waysLit } from '../builder/staffway.ts'
 import { hasTunnels, tunnelsWith, type Digs } from '../builder/underground.ts'
@@ -115,7 +116,7 @@ import { createQuiet, furnishes, quietPens } from '../bar/boards.ts'
 import { ASIDE, TOP, WINDOW, roomOver } from '../bar/style.ts'
 import { viewBeside } from './besideTable.ts'
 import { boardHangs } from '../builder/fbScene.ts'
-import { boxOf } from '../bar/window.ts'
+import { HEADROOM, boxOf } from '../bar/window.ts'
 import { barPage } from '../bar/bar.ts'
 import { BACK } from '../bar/books.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
@@ -251,6 +252,7 @@ import { bestTower, createTowerSeek, together, towerInHand, towerRoom, towerSign
 import type { TowerBy } from '../../core/areas/towerBy.ts'
 import { createLosesSeek, withLoses } from './losesSays.ts'
 import { lineGoes, type LineGoes } from './lineGoes.ts'
+import { atRest } from './atRest.ts'
 import { CARRY_SAYS, awayRoom, createTakerSeek, createZonesLit, farLines, farSigns, goesOf, intoEmpty, intoField, mateOf, notHis, ownedBy, whoIn } from './carry.ts'
 import { byMate, type Goes, type NewPair } from '../../core/areas/newPairs.ts'
 import type { Takers } from '../../core/areas/takers.ts'
@@ -1782,6 +1784,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
   /** The box on the page of a square of the area in view, `x` and `y` its corner and `side` its width in squares of the ground. */
   const squareBox = (x: number, y: number, side: number): Rect | null => { const s = areaSpec(active); return boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => scene.toScreen(s.x + (x + i! * side) * M, s.z + (y + j! * side) * M))) }
+  const settled = (b: Rect): Rect => (glide ? atRest(b, view, glide.to, (x, z) => scene.toScreen(x, z), HEADROOM) : b)
   const toPage = (x: number, z: number, y = 0, on: HeartId = active): { x: number; y: number } | null => {
     const s = areaSpec(on), p = scene.toScreen(s.x + x, s.z + z, y + (on === active ? scene.up(x, z) : scene.stageOf(on)?.up(x, z) ?? 0))
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
@@ -3053,6 +3056,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const onKey = (e: KeyboardEvent): void => {
     if (film.on()) return film.end()
+    // With the window it belongs to, or the card he went to from it: it stayed over the sign he pressed next (e 52 of the fourth jobs, 2026-12-30).
+    if (e.code === 'Escape') ui.account(false)
     if (camera.on() && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); if (e.code === 'Escape') camera.shut(); else camera.press(); return }
     // On the control screen the numbers are its cards' (control/controlScreen.ts).
     if (e.target instanceof HTMLInputElement || control || r.escape) return
@@ -3482,7 +3487,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     const opens = clicked && shownPen && r.escape === null && !ownDay.shows() && hatchOf(shownPen.id) ? { ...clicked, hatch: SEAT_WORDS.lid } : clicked
-    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox, staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '', buyer: opens ? breed.buyer(active, shownWho.id, opens.sellM) : '' } : undefined)
+    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox && settled(itsBox), staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', mate: shownPen ? breed.mate(active, shownPen.id) : '', buyer: opens ? breed.buyer(active, shownWho.id, opens.sellM) : '' } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.
     if (shownWho?.id !== heardOn) {
       heardOn = shownWho?.id
@@ -3628,7 +3633,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, back: f.back, age: f.age } }),
       alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, land: land.on(), ways, busy: planting !== null || ropes?.holding() === true || toWalk || land.on(), road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: looking ? [] : ownDay.isOpen() && !whole ? ownDay.signs() : signsNow(),
-      toScreen: scene.toScreen, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
+      toScreen: scene.toScreen, settled, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     wantsNow = model.wanted
     ui.draw(model)
@@ -3752,17 +3757,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (mayBring(brought, r.tick)) for (const thing of thingsReady(isle, looking ? null : h)) if (brings(thing)) { brought = { thing, at: r.tick, looked: false }; return }
   }
 
-  let last = performance.now(), raf = 0
-  const loop = (t: number): void => {
-    if (!over && evenly.due(t)) {
-      const s = Math.min(0.1, Math.max(0, (t - last) / 1000))
-      last = t
-      step(s)
-      evenly.done()
-    }
-    if (!over) raf = requestAnimationFrame(loop)
-  }
-  if (!start.headless) raf = requestAnimationFrame(loop)
+  let last = performance.now()
+  const stop = start.headless ? null : eachFrame((t) => {
+    const s = Math.min(0.1, Math.max(0, (t - last) / 1000))
+    last = t
+    step(s)
+  }, () => over)
   const onHide = (): void => keep()
   window.addEventListener('pagehide', onHide)
 
@@ -3793,7 +3793,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     parts: () => scene.parts(),
     seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), stand: (x, z, yaw, hours = 'park') => { if (hasSeat(r)) { nights.choose(hours); nights.goes(active); seat.stand(x, z, yaw) } }, night: () => nights.at(), where: () => seat.where(), round: () => livingNow.map(({ id, metres, at }) => ({ id, metres, drawn: at !== null })), press: (code, down) => { const e = { code, repeat: false, preventDefault() {} } as unknown as KeyboardEvent; if (down) seat.key(e); else seat.released(e) }, up: (x, z) => scene.up(x, z), guests: () => guestsAt.filter((g) => !g.hidden), riders: () => [...(scene.stageOf(active)?.riding().values() ?? [])], herds: () => scene.stageOf(active)?.herds().map(({ x, z, kind }) => ({ x, z, kind })) ?? [], hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
     dispose() {
-      cancelAnimationFrame(raf)
+      stop?.()
       over = true
       control?.dispose()
       window.removeEventListener('pagehide', onHide)

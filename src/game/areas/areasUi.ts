@@ -194,6 +194,8 @@ export interface UiModel {
   readonly young: YoungUse
   /** What would give the hotel whose card is open more to look out on. */
   readonly views: readonly ViewHelp[]
+  /** Where a box of the page lies once the view has come to rest. */
+  readonly settled: (b: Rect) => Rect
   /** Why a thing loses money, and what helps (losesSays.ts); null for one that does not. */
   readonly loses: (t: Holding) => LosesNow | null
   /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
@@ -279,6 +281,7 @@ const CSS = `
 .ar .crates .tile .ic{width:26px;height:26px}
 .ar .crates .tile span{overflow:hidden;text-overflow:ellipsis}
 .ar .sub{font-size:12px;font-weight:800;color:#136372;margin:3px 2px 0}.ar .sub small{font-weight:600;color:#123849a0;margin-left:4px}.ar .tile small.step{display:inline-block;font-weight:700;color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin-top:1px}
+.ar .tools .tile small .leads{display:block;width:max-content;max-width:100%;box-sizing:border-box;margin:3px auto 0;padding:1px 7px 2px;border-radius:var(--b-round-key,5px);background:var(--b-act,#fffaea);color:var(--b-act-ink,inherit);box-shadow:var(--b-act-edge,0 0 0 1.5px #12384933);font-weight:700}
 .ar kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
 /* What is missing has the whole width of the row under it: beside the sum it had been ten lines of a word each (looked at, 2026-12-27). */
 .ar .ours{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:232px;pointer-events:auto}
@@ -416,7 +419,7 @@ const netLacks = (s: SkyReading, flyers: number): string | null => (s.wanted > 0
 export const footOf = (isle: Isle, r: IsleReading): string => {
   // What went out by its lines stands over it (bar/books.ts); here what is still to come, and the bank.
   const net = r.takesM - r.costsM, larger = hostBill(isle)
-  return `<div class="isle-foot">${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each zone brings and costs">If nothing changes: ${moneyDelta(net)} a month &#9656;</button>` +
+  return `<div class="isle-foot">${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct">If nothing changes: ${moneyDelta(net)} a month &#9656;</button>` +
     `<div class="loan"><span title="${`Interest: ${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a month per $${LOAN.stepM}M`}">Loan <b>$${isle.loanM}M</b>${isle.loanM >= loanMostM(isle) ? ' (limit)' : ''}</span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 
@@ -521,11 +524,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   interface Roomless { readonly html: string; /** Where there is room: a press goes there, and has it in the hand. */ readonly in?: HeartId; /** He has no such zone: a press opens the land, with that kind picked. */ readonly land?: Use; /** It cannot be had here at all. */ readonly no?: string }
   const ROOM: Roomless = { html: '' }, roomless = new Map<string, Roomless>()
   const small = (cls: string, text: string): string => `<small class="${cls}" style="display:block;line-height:1.2">${esc(text)}</small>`
+  /** "No room here." and "Go to Stables" are two things: the second is what a press does, and looks like it (d 16 of the fourth jobs, 2026-12-30). */
+  const roomless_ = (cls: string, text: string): string => { const [no, go] = text.split('\n'); return `<small class="${cls}" style="display:block;line-height:1.2">${esc(no!)}${go ? `<b class="leads">${esc(go)}</b>` : ''}</small>` }
   const noRoomOn = (t: Tool | { readonly kind: 'flyer' }, m: UiModel): Roomless => {
     const here = areaOf(m.isle, m.active), house = HOUSE_FOR[t.kind]
     if (house && here && !house.has(here)) {
       const there = m.isle.areas.find((a) => house.has(a))?.id
-      return there ? { html: small('says', NO_ROOM_HERE({ in: there }, (id) => areaName(m.isle, id))), in: there } : { html: small('says', SAY.needsZone(USE[house.use].name)), land: house.use }
+      return there ? { html: roomless_('says', NO_ROOM_HERE({ in: there }, (id) => areaName(m.isle, id))), in: there } : { html: small('says', SAY.needsZone(USE[house.use].name)), land: house.use }
     }
     if (t.kind === 'flyer') return ROOM
     if (t.kind === 'nursery' && t.moving === undefined && here?.brood) { const no = isleNo(m.isle, { do: 'nursery', area: here.id, corner: 0, turn: 'south' }, { code: 'has-nursery' }); return { html: small('says', no), no } }
@@ -534,7 +539,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!part || !area) return ROOM
     if (!roomless.has(key) || !over(tools)) {
       const no = roomHere(m.isle, area, part), there = no && 'in' in no ? no.in : null
-      roomless.set(key, no ? { html: `<small class="${there ? 'says' : 'bad'}" style="display:block;line-height:1.2">${esc(NO_ROOM_HERE(no, (id) => areaName(m.isle, id)))}</small>`, ...(there ? { in: there } : {}) } : ROOM)
+      roomless.set(key, no ? { html: roomless_(there ? 'says' : 'bad', NO_ROOM_HERE(no, (id) => areaName(m.isle, id))), ...(there ? { in: there } : {}) } : ROOM)
     }
     return roomless.get(key)!
   }
@@ -837,6 +842,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   /** What the "?" of the card opens. */
   let asked: ReturnType<typeof cardArticle> = null
+  /** Whose card it is: another's opens at its top. */
+  let cardOf = ''
   const drawCard = (m: UiModel): void => {
     const a = m.reading.areas.find((x) => x.area.id === m.active), i = m.inspect
     const s = areaSpec(m.active)
@@ -929,7 +936,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!(card.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement)) set(card, html)
     asked = i ? cardArticle(i.kind, i.kind === 'building' ? a?.area.site.buildings.find((q) => q.id === i.id)?.kind : undefined) : null
     // Drawn once a frame.
-    stands.at(`${m.active}:${JSON.stringify(i)}`, at, 1 / 60)
+    const key = `${m.active}:${JSON.stringify(i)}`
+    if (key !== cardOf) { cardOf = key; card.scrollTop = 0 }
+    stands.at(key, at && m.settled(at), 1 / 60)
   }
 
   return {

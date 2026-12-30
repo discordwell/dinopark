@@ -6,6 +6,7 @@ import { livingIn } from '../../core/areas/roamers.ts'
 import { inWords, nameOf, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { emptyPens } from '../../core/frontback/left.ts'
+import { firstNamed, nameAt } from '../../core/view/nameAt.ts'
 
 export type LineGoes =
   | { readonly to: 'pen' | 'flyer' | 'empty'; readonly area: HeartId; readonly id: number }
@@ -21,9 +22,6 @@ const PLACES: readonly (readonly [RegExp, LineGoes])[] = [
   [/^Build an? /, { to: 'tab', tab: 'build' }],
 ]
 const BUILDS = /\bbuild (a|another) (hotel|keeper yard|security station|nursery)\b/i
-const escaped = (name: string): string => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-/** Where a name first stands in a text as a word of its own; -1 where it does not. */
-const at = (text: string, name: string): number => (name === '' ? -1 : text.search(new RegExp(`(?<![\\p{L}\\d])${escaped(name)}(?![\\p{L}\\d])`, 'u')))
 
 /** Null for a line that names nothing of his. */
 export function lineGoes(isle: Isle, text: string): LineGoes | null {
@@ -36,10 +34,10 @@ export function lineGoes(isle: Isle, text: string): LineGoes | null {
     ]),
     ...isle.crates.map((c) => [c.name, { to: 'crate', id: c.key }] as const),
   ]
-  const first = named.map(([name, goes]) => ({ goes, on: at(text, name) })).filter((x) => x.on >= 0).sort((p, q) => p.on - q.on)[0]
-  if (first) return first.goes
+  const first = firstNamed(text, named, ([name]) => name)
+  if (first) return first[1]
   if (BUILDS.test(text)) return { to: 'tab', tab: 'build' }
   // The longest name first: "Resort 2" is not "Resort".
-  const zone = [...isle.areas].sort((p, q) => nameOf(q).length - nameOf(p).length).find((a) => at(text, nameOf(a)) >= 0 || at(text, inWords(nameOf(a))) >= 0)
+  const zone = [...isle.areas].sort((p, q) => nameOf(q).length - nameOf(p).length).find((a) => nameAt(text, nameOf(a)) >= 0 || nameAt(text, inWords(nameOf(a))) >= 0)
   return zone ? { to: 'zone', area: zone.id } : null
 }

@@ -840,7 +840,7 @@ await driveBuild(6000, async (page, url) => {
           if (from) await see(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
-          const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|not your land|must be /i.test(said) }
+          const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|needs flat|not your land|must be /i.test(said) }
           // Up to three squares about it: the hand takes the nearest place for a station and its side by itself, and R turns only its train (310: in the resort of seed 2, with a pen, a yard and guards, eight places of a hundred squares).
           const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
           look: for (const [dx, dy] of about) for (let r = 0; r < 2; r++) {
@@ -851,6 +851,7 @@ await driveBuild(6000, async (page, url) => {
           const said = await hand()
           await click(id, on)
           console.log(`      its station, ${xOf(on) - xOf(corner)},${yOf(on) - yOf(corner)} from the builder's: "${said}", then "${await hand()}"`)
+          if (!(await page.$('.ar .tools [data-action="co-up"]'))) { console.log('      no station was set there: another place'); await drop(); continue }
           if (from) { await isNext('a coaster'); await look(id, 230) }
           else if (/not paid yet/.test(await hand())) await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
@@ -858,10 +859,10 @@ await driveBuild(6000, async (page, url) => {
           for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/not paid yet/.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
           await press(homes); await step(0.6)
           // Boxed in, as in a small zone full of things: piece by piece back, as the hand says, till the track finds home (301, stables of seed 2).
-          for (let back = 0; back < 12 && /cannot finish/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
+          for (let back = 0; back < 12 && /cannot finish|dead end/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }
           heard = await hand()
           await shot(`coaster-${kind}`)
-          if (!/cannot finish/i.test(heard)) break
+          if (!/cannot finish|dead end/i.test(heard)) break
           console.log(`      from ${xOf(corner)},${yOf(corner)} it finds no way home: another place`)
           await drop()
         }
@@ -917,6 +918,8 @@ await driveBuild(6000, async (page, url) => {
         if (plain && await page.$('.ar .tools [data-action="shelf"][data-id="tunnel"]')) {
           await press('.ar .tools [data-action="shelf"][data-id="tunnel"]'); await step(0.3)
           const on = plain.corner + W + 1
+          // The view lies on the path he laid before, wherever the pen is.
+          if (!from) await pan(on)
           await over(id, on); const heard = await hand(); await click(id, on)
           await tells('a tunnel to a pen', b, '', heard)
         }
