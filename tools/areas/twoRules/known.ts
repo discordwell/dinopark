@@ -106,7 +106,8 @@ export async function isleKnown(asked: Asked): Promise<void> {
   if (!part || part === 'card') for (const a of zones) for (const p of a.site.pens.slice(0, 2)) {
     // Every button with a price on an animal's card.
     const c = mid(p.corner, sideOf(p)), card = async (): Promise<void> => { await over(asked, a.id, c, 130); await CLICK(asked, await spot(asked, a.id, c)); await DOWN(asked); await step(0.4) }
-    if (all.length > 14) break
+    // Of one island some twenty of them.
+    if (all.filter((x) => x.kind === 'card of an animal').length > 20) break
     await purse(asked, 900); await clear(asked); await card()
     const keys = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-animal button')].filter((b) => b.getBoundingClientRect().width > 0 && b.getAttribute('aria-disabled') !== 'true' && !(b as HTMLButtonElement).disabled && /\$[\d.]+[MK]/.test(b.innerText) && !/sell|crate|from/i.test(`${b.dataset.action} ${b.innerText}`)).map((b) => ({ key: JSON.stringify({ ...b.dataset }), says: `${b.innerText.replace(/\s+/g, ' ').trim()} ${b.dataset.tip ?? ''}` })))
     for (const { key, says } of keys) all.push({ kind: 'card of an animal', what: `${p.name}: ${says}`, async ready() { await card(); const lit = await page.evaluate((k) => { const b = [...document.querySelectorAll<HTMLElement>('.run-animal button')].find((e) => JSON.stringify({ ...e.dataset }) === k), r = b?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, key); if (!lit) return null; await page.mouse.move(lit.x, lit.y); await step(0.4); return `${await saidOf(asked, says)} | ${await text(page, '.b-tip, .run-animal')}` }, press: () => press(asked, '.run-animal button', key) })
