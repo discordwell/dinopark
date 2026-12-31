@@ -11,7 +11,7 @@ import { SCENERY } from '../data/scenery.ts'
 import { SH, SW } from '../frontback/pieces.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { actOn, restood, startIsle, tickIsle } from './run.ts'
-import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood } from './undo.ts'
+import { clickOf, costOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood } from './undo.ts'
 import { landingZoo } from './zoo.ts'
 
 const start: Isle = { ...playIsle(3, landingZoo(3), 'sensible', 0.5).isle, cashM: 200 }
@@ -124,4 +124,18 @@ it('Z goes back over the whole month, past the letters, the planes and the young
   for (let n = 4; n >= 0; n--) { hours(); expect(back().act.do).toBe('site'); expect(decor()).toBe(had + n) }
   expect(goneOn(done!, r.isle, r.tick) === null || lastStep(done!.clicks) === -1).toBe(true)
   expect(spent()).toBeGreaterThan(all + 5 * SCENERY.fountain.priceM)
+})
+
+// The fifth jobs, 2026-12-30 (c 66): a path pulled far took $6.4M, and Z took back whatever had been done before it.
+it('a path he pulled is a step like any other, and goes back for its price', () => {
+  const free = (c: number): boolean => areaAct(start, { do: 'site', area: 'landing', action: { type: 'walk', put: [c], take: [] } }).ok, cell = Array.from({ length: 540 }, (_, c) => c).find(free)!
+  const act: AreaAct = { do: 'site', area: 'landing', action: { type: 'walk', put: [cell], take: [] } }, out = areaAct(start, act)
+  if (!out.ok) throw new Error('no path')
+  const done: Done[] = [{ act, before: start }]
+  expect(lastStep(done)).toBe(0)
+  const stood: Stood = { tick: 0, clicks: done, isle: out.isle }
+  expect(costOf(stood, 0)).toBeCloseTo(out.priceM, 6)
+  // A goal that it meets pays at the same press: it has cost what it cost.
+  expect(costOf({ ...stood, isle: { ...out.isle, cashM: out.isle.cashM + 6 } }, 0)).toBeCloseTo(out.priceM, 6)
+  expect(takenBack(done, 0, 0)!.isle.cashM).toBeCloseTo(start.cashM, 6)
 })

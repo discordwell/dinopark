@@ -108,6 +108,8 @@ function goers(h: Herd): readonly Goer[] {
 /** Whom the Threat window names: everybody that may go within `UNREST.tells` months, as they are kept now, the soonest first. Each as if it were alone; after a break the others wait. */
 export const comingOf = (h: Herd): readonly Goes[] => goers(h).filter((g) => g.months <= UNREST.tells).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
 /** A ground's pens by their fences, the weakest first: how many months each holds as they are kept now, those that hold for good after them, and wire before what is stronger. */
+/** Whether wire holds one that is as it is now: fed, and nothing stirring it. */
+export const wireDoes = (park: Parameters<typeof stirsOf>[0], pen: number): boolean => stirsOf(park).find((s) => s.pen === pen)?.wireDoes === true
 export interface Holds { readonly pen: number; readonly months: number; readonly strong: boolean; readonly wireDoes: boolean }
 export const holdsOf = ({ park, unrest }: Pick<Herd, 'park' | 'unrest'>): readonly Holds[] => stirsOf(park).map((s) => ({ pen: s.pen, months: s.rise > 0 ? Math.max(0, s.top - (unrest.get(s.pen) ?? 0)) / s.rise : Infinity, strong: penById(park, s.pen)!.fence !== 'wire', wireDoes: s.wireDoes }))
 export const weaker = (a: Holds, b: Holds): number => (a.months === b.months ? 0 : a.months - b.months) || Number(a.strong) - Number(b.strong) || Number(a.wireDoes) - Number(b.wireDoes)

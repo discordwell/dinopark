@@ -39,3 +39,12 @@ it('of one animal is answered by the second click however soon it comes, unless 
   now += 60
   expect(t.pressed('3:Archie', true, { ...row, top: 236 })).toBe(false)
 })
+
+// The fifth jobs, 2026-12-30 (e 31): "Sell North Shore for $6.0M? Click again." and a second click half a second later did nothing.
+it('hears the second click of somebody who answers at once', () => {
+  let t = 0
+  const twice = createTwice(() => t)
+  expect(twice.pressed('sell', true)).toBe(false)
+  t += 400
+  expect(twice.pressed('sell', true)).toBe(true)
+})

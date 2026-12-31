@@ -642,10 +642,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const seen = (known ??= new Set([...(park.shed ?? SCENERY_KINDS), ...SHED.first]))
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(id === 'rack' ? { tip: FEEDER_HINT } : {}), ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !isLays(id) && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
       const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, TILE_NAME(k), CRATED.tile(boxes(park, k).length)), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, TILE_NAME(k), CAME_ALONG), wanted: held !== k } : cameAlong(park, k) > 0 ? tile(k, TILE_NAME(k), CRATED.tile(cameAlong(park, k))) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
+      // With less than one square costs it can be taken in hand all the same, and what he has stands under its price, as on every tile.
+      const laid = (id: Lays, squareM: number): Shelf['tiles'][number] => ({ ...tile(id, LAYS_NAME[id], small(squareM)), ...(squareM > park.cashM + 1e-9 ? { dear: true } : {}) })
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
       const lays: Lays[] = [...(kinds.length ? ['path' as const] : []), ...(TUNNELS.offered && hasKeepers(park) && kinds.length ? ['tunnel' as const] : [])]
       // First on the tray: behind its arrow nobody had found them.
-      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? tile(id, LAYS_NAME[id], small(id === 'path' ? LAY.path.open : DIG.squareM)) : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
+      const tiles = [...lays, ...gardenList(kinds)].map((id) => (isLays(id) ? laid(id, id === 'path' ? LAY.path.open : DIG.squareM) : id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
       let under = ''
       if (held && held !== 'take' && !isLays(held)) {
         const wait = moving ? [] : boxes(park, held), out = boxed(park), came_ = moving ? [] : sorts(park, held), ours = out ? undefined : sortNow(park)

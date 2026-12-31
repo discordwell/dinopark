@@ -402,9 +402,9 @@ export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReadin
 }
 
 /** Of a pen whose guests see staff areas: that, and what helps: a row of hedge, else tunnels and their price; other ground for it only where neither can be. */
-export function worksSays(park: FbPark, pen: number, cashM: number): HeldBack {
+export function worksSays(park: FbPark, pen: number, cashM: number, moves = true): HeldBack {
   const by = screenKind(park, pen), digs = by ? null : tunnelsHide(park, pen)
-  return { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null, digs), ...(by ? { hides: by } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
+  return { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null, digs, moves), ...(by ? { hides: by } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
