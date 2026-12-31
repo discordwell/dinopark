@@ -38,8 +38,10 @@ function isleOf(seed: number): Isle {
   return isle
 }
 
+/** What the night was laid without, for it could not be read (core/convert), counts as not laid. */
+const whole = (act: BreachAct): void => { if (act.park.unsaid !== undefined) throw new Error(`laid without ${act.park.unsaid.join('; ')}`) }
 /** What the page's worker makes of a night before it hands it over. */
-const handedOver = (act: BreachAct): void => { warmAllLeads(act.level); nightMade(act.level); postsOf(act); breachScenery(act.level, act.park, act.risk) }
+const handedOver = (act: BreachAct): void => { whole(act); warmAllLeads(act.level); nightMade(act.level); postsOf(act); breachScenery(act.level, act.park, act.risk) }
 
 /** Every leg of the island's night by its name, and how it is laid. */
 function* legsOf(isle: Isle, seed: number): Generator<readonly [string, () => void]> {
@@ -54,9 +56,9 @@ function* legsOf(isle: Isle, seed: number): Generator<readonly [string, () => vo
   }
 }
 function* asked(isle: Isle, seed: number): Generator<readonly [string, () => void]> {
-  if (CUT) for (const { id } of isle.areas) yield [id, () => { cutArea(isle, id) }]
+  if (CUT) for (const { id } of isle.areas) yield [id, () => whole(cutArea(isle, id)!.act)]
   else yield* legsOf(isle, seed)
-  if (VISITS) for (const { id } of isle.areas) for (const kind of ['calm', 'hunted'] as const) yield [`${id}, visited, ${kind}`, () => { if (CUT) cutArea(isle, id, kind === 'calm'); else handedOver(layVisit(isle, id as HeartId, kind)) }]
+  if (VISITS) for (const { id } of isle.areas) for (const kind of ['calm', 'hunted'] as const) yield [`${id}, visited, ${kind}`, () => { if (CUT) whole(cutArea(isle, id, kind === 'calm')!.act); else handedOver(layVisit(isle, id as HeartId, kind)) }]
 }
 
 /** The place in the code an error came from, and what it says. */

@@ -6,6 +6,7 @@ import { whileItIsLaid } from './cutNight.ts'
 import { legsOf } from './journeyLegs.ts'
 
 vi.mock('../../core/journey/legs.ts', () => ({ headedFor: () => 'road', journeyToward: () => ({}), stepInto: (_: unknown, laid: unknown) => laid }))
+vi.mock('../../core/journey/layAnyway.ts', () => ({ layAnyway: () => { throw new Error('no') } }))
 /** A worker that cannot lay it, and the page cannot either: its own way to try is that same stand-in, which has none. */
 class Fails { onerror: (() => void) | null = null; postMessage(): void { queueMicrotask(() => this.onerror?.()) } terminate(): void {} }
 
