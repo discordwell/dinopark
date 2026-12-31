@@ -2,13 +2,13 @@
  * The control screen's own furniture: along the bottom a card for each team, the switch between darts and live rounds, the button that
  * clears a part of the park; at the top who has died and what it has cost. All of it answers on the press, and has a key.
  */
-import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, LEAVE_REST, REACH_IN, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
+import { cardLine, type Waits } from '../../core/view/controlCard.ts'
+import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
 import { COUNT_WORD } from '../../core/view/outWords.ts'
-import { CLEAR as CLEARS, CONTROL_TICKS, ticks } from '../../core/data/control.ts'
-import { arrives } from '../../core/control/forecast.ts'
+import { CLEAR as CLEARS, ticks } from '../../core/data/control.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Told } from '../../core/running/weight.ts'
-import { about, armed, loose, nobodyLeft, type Arms, type Escape, type Unit } from '../../core/control/state.ts'
+import { armed, nobodyLeft, type Arms, type Escape, type Unit } from '../../core/control/state.ts'
 import { esc } from '../builder/panels.ts'
 import type { FigureName, Figures } from './figures.ts'
 import { DEAD, ENDING_CSS, GUARD, fillEnding, svg } from './ending.ts'
@@ -58,13 +58,12 @@ export const CSS = `${ENDING_CSS}
 .ctl-clear b{display:block;margin-top:calc(6px*var(--u));font:600 calc(12px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
 .ctl-clear:hover{background:#12241b}
 .ctl-clear.waits{color:${LOOK.dim};border-color:${LOOK.panelLine}}
+.ctl-clear.queued{color:${LOOK.gate};border-color:${LOOK.gate}}
 .ctl-clear.no{animation:ctl-no .32s}@keyframes ctl-no{25%{translate:-5px}50%{translate:5px}75%{translate:-3px}}
 .ctl-clear u{position:absolute;left:0;bottom:0;height:calc(4px*var(--u));background:${LOOK.gate}}
 .ctl-room{flex:1 1 0;min-width:0;pointer-events:none}
 .ctl-call{position:absolute;left:0;bottom:calc(100% + 12px*var(--u));width:max(100%,calc(210px*var(--u)));box-sizing:border-box;padding:calc(8px*var(--u)) calc(11px*var(--u));background:#0f1618;border:1px solid ${LOOK.crew};color:${LOOK.crew};font:600 calc(15px*var(--u))/1.32 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;white-space:normal;pointer-events:none;z-index:3}
 .ctl-key>.ctl-call{left:auto;right:0;bottom:calc(100% + 26px*var(--u));width:calc(300px*var(--u));border-color:${LOOK.gate};color:${LOOK.gate}}
-.ctl-leave{position:absolute;right:calc(14px*var(--u));bottom:calc(100% + 26px*var(--u));padding:calc(11px*var(--u)) calc(18px*var(--u));border:0;background:${LOOK.asleep};color:#0b1012;font:700 calc(16px*var(--u))/1.1 ${LOOK.font};cursor:pointer}
-.ctl-leave[hidden]{display:none}
 .ctl-sum{position:absolute;right:calc(22px*var(--u));top:calc(18px*var(--u));display:flex;align-items:center;gap:calc(18px*var(--u));height:calc(44px*var(--u));padding:0 calc(14px*var(--u));background:rgba(9,13,14,.82);font-size:calc(18px*var(--u));font-variant-numeric:tabular-nums;pointer-events:none}
 .ctl-sum span{display:flex;align-items:center;gap:calc(7px*var(--u))}
 .ctl-sum svg{height:calc(24px*var(--u));width:calc(24px*var(--u))}
@@ -107,11 +106,9 @@ export interface Bar {
   readonly cards: ReadonlyMap<number, HTMLElement>
   readonly arms: Readonly<Record<Arms, HTMLElement>>
   readonly clear: HTMLElement
-  /** There while nothing is loose. */
-  readonly leave: HTMLElement
   /** `arms`: which of the two is lit. */
-  /** `near`: by whom those stand whom CLEAR would send away next; null: by none of them; 'nobody': there is no guest left to be sent. */
-  sync(e: Escape, chosen: number | null, arms: Arms, near: { readonly by: string } | 'nobody' | null): void
+  /** `near`: by whom those stand whom CLEAR would send away next; null: by none of them; 'nobody': there is no guest left to be sent; 'leaving': all in danger are on their way. `harmless`: what is out hurts nobody. `queued`: he has pressed it, and it goes as soon as it can. `unsent`: what it is worth to send each team that waits. */
+  sync(e: Escape, chosen: number | null, arms: Arms, near: { readonly by: string; readonly harmless?: true } | 'nobody' | 'leaving' | null, queued: boolean, unsent: ReadonlyMap<number, Waits>): void
   /** CLEAR was pressed and can do nothing now: why stands on it, and it shakes. */
   refused(): void
   /** What is called over a team's card, by its number, or over the button that clears; null: nobody calls. */
@@ -139,9 +136,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   const arms = { stun: make('stun', '', 'button'), lethal: make('lethal', '', 'button') }, two = make('ctl-arms')
   for (const a of ['stun', 'lethal'] as const) { arms[a].innerHTML = `${ICON[a]}${ARMS_WORD[a]}<b>${ARMS_SMALL[a]}</b>`; two.append(keyed(arms[a], ARMS_KEY[a])) }
   const clear = make('ctl-clear', `${ICON.clear}<span>${CLEAR.says}<b>${CLEAR.small}</b></span><u></u>`, 'button'), clears = keyed(clear, CLEAR.key), waits = clear.querySelector('u')!, whom = clear.querySelector('b')!
-  const leave = make('ctl-leave', LEAVE_REST, 'button')
-  leave.hidden = true
-  bar.append(make('ctl-room'), two, clears, leave)
+  bar.append(make('ctl-room'), two, clears)
   const sum = make('ctl-sum'), bill = make('ctl-bill')
   bill.style.display = 'none'
   root.append(sum, bar, bill)
@@ -158,7 +153,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     bar.style.setProperty('--u', String(u * share))
   }
   return {
-    root, cards, arms, clear, leave,
+    root, cards, arms, clear,
     calls(says) {
       const key = says ? `${says.over}|${says.text}` : ''
       if (key === calledWas) return
@@ -169,13 +164,13 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       call.textContent = says.text
       ;(says.over === 'clear' ? clears : cards.get(says.over))?.append(call)
     },
-    sync(s, chosen, fires, near) {
+    sync(s, chosen, fires, near, queued, unsent) {
       let anew = false
       for (const u of teams) {
-        const card = cards.get(u.id)!, off = !armed(u), aimed = u.aim && 'beast' in u.aim ? s.beasts[u.aim.beast]! : null
-        // On its way: when it can fire, the same number as over its truck; with nobody to go to, when it is here. The men who are hurt are empty.
-        const goes = aimed && loose(aimed) && u.mode !== 'stand' ? aimed : null, left = off ? null : goes ? arrives(s, u, goes) : u.comesAt > s.tick ? (u.comesAt - s.tick) / CONTROL_TICKS : null
-        const seconds = off ? (big ? TEAM_IS.gone : `${TEAM_IS.nobody} <small>${TEAM_IS.till}</small>`) : left === null ? '' : Number.isFinite(left) ? `<small>${esc(REACH_IN(goes?.name))}</small> ${clock(left)}${saidIn(left)}` : TEAM_IS.noWay
+        const card = cards.get(u.id)!, off = !armed(u), line = off ? null : cardLine(s, u, unsent.get(u.id) ?? null)
+        // The men who are hurt are empty.
+        const says = line && `<small>${esc(line.says)}</small>`, number = line?.seconds == null ? '' : `${clock(line.seconds)}${saidIn(line.seconds)}`
+        const seconds = off ? (big ? TEAM_IS.gone : `${TEAM_IS.nobody} <small>${TEAM_IS.till}</small>`) : line === null ? '' : line.waits ? `${number} ${says}` : `${says} ${number}`
         const under = `${Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}>${MAN}</s>`).join('')}${seconds ? `<em>${seconds}</em>` : ''}`, key = `${off}|${chosen === u.id}|${u.arms}|${under}`
         if (was.get(u.id) === key) continue
         was.set(u.id, key)
@@ -187,8 +182,10 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       for (const a of ['stun', 'lethal'] as const) { arms[a].classList.toggle('on', fires === a); arms[a].setAttribute('aria-pressed', String(fires === a)) }
       two.classList.toggle('off', nobodyLeft(s))
       const wait = Math.max(0, s.callsAt - s.tick) / ticks(CLEARS.every)
-      clear.classList.toggle('waits', wait > 0 || near === 'nobody')
-      const under = near === 'nobody' ? (s.guests.some(about) ? CLEAR.leaving : CLEAR.nobody) : wait > 0 ? CLEAR.ready(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near.by) : CLEAR.small
+      const idle = typeof near === 'string' || (near !== null && near.harmless === true)
+      clear.classList.toggle('waits', (wait > 0 && !queued) || idle)
+      clear.classList.toggle('queued', queued)
+      const under = near === 'leaving' ? CLEAR.leaving : near === 'nobody' ? CLEAR.nobody : near?.harmless ? CLEAR.harmless(near.by) : wait > 0 ? (queued ? CLEAR.queued : CLEAR.ready)(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near.by) : CLEAR.small
       if (whom.textContent !== under) whom.textContent = under
       if (anew || Number(bar.closest<HTMLElement>('.ctl')?.style.getPropertyValue('--u')) !== of) fits()
       waits.style.width = `${Math.round((wait ? 1 - wait : 0) * 100)}%`

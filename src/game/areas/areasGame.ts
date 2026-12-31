@@ -1963,8 +1963,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The great one begins as any other does, with the same line: that it is another nobody is to notice.
     const out = r.escape, who = out ? { area: out.area, pens: out.case.pens } : goesAt.who
     if (!who) return null
-    const next = out ? null : nextOn(r.isle, r.tick), rain = out ? out.case.rain : next?.storm === true, names = who.pens.map((pen) => nameOf(who.area, pen)), soon = soonIn(r.isle, areaOf(r.isle, who.area)!, who.pens[0]!, rain)
-    if (!soon) worksOut(r.isle, who.area, who.pens.slice(0, 1), rain)
+    const next = out ? null : nextOn(r.isle, r.tick), rain = out ? out.case.rain : next?.storm === true, names = who.pens.map((pen) => nameOf(who.area, pen)), soon = soonIn(r.isle, areaOf(r.isle, who.area)!, who.pens[0]!, rain, out?.case)
+    if (!soon) worksOut(r.isle, who.area, who.pens.slice(0, 1), rain, out?.case)
     if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys), soon?.seconds ?? null), out: true, at: outAt()[0] ?? null }
     const middle = middleOf(who.area, who.pens[0]!)
     return { names, says: BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next))), at: middle && scene.toScreen(middle.x, middle.z, 14) }

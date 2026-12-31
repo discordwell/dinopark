@@ -6,6 +6,7 @@
  *   node tools/areas/alarm.ts all CACHE OUT [--isles=1-24] [--zoos=1-12] [--at=6]     plays an escape on each, on the dist/ that is built, and writes OUT/<game>-<seed>.json; every game a process, `at` at once
  *   node tools/areas/alarm.ts table OUT                                  the table, in Markdown; `table OUT texts` what was read, `table OUT seconds` the seconds promised against the seconds it took
  *   node tools/areas/alarm.ts one CACHE isle|zoo SEED [OUT]              one game
+ *   ... --alone                                                        only the guards are sent, nobody is cleared: for `table OUT seconds`
  *   ... --shots=DIR                                                      `one` with pictures of each moment, drawn as a player has them (a minute more)
  * An escape of each cause by turns: a storm, wire that gives way, hunger, the first one, a ride too near; where a park has no animal for the cause of its turn, the next cause it has one for.
  * Nothing is drawn (`noCard`): the words of the control screen are read as they are written on its canvas.
@@ -160,7 +161,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
   }
   let played: Played | null = null, pictures = 0
   const t0 = Date.now(), lap = (what: string): void => { if (process.env.LAPS) console.log(`${game} ${seed} ${what} ${((Date.now() - t0) / 1000).toFixed(1)} s`) }
-  await driveBuild(shots ? 600 : 150, async (from, url) => {
+  await driveBuild(shots ? 600 : 400, async (from, url) => {
     const page = await from.context().browser()!.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: shots ? 1 : 0.2 })
     page.setDefaultTimeout(60_000)
     await page.addInitScript(installStepClock, FRAME)
@@ -276,8 +277,9 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     const seconds = await page.evaluate(() => { const e = (window as Hooked).__control!.escape() as Escape; return { tick: e.tick, trucks: e.units.filter((u) => u.kind === 'team').length } })
     const card = await words('.ctl-card'), drawn = await inked(), saidIn = /reach \S+ in (\d+(?:\.\d+)?) s/.exec(card) ?? /Guards in (\d+(?:\.\d+)?)/.exec(drawn), screenSaid = saidIn ? Number(saidIn[1]) : Infinity
     screen += ` || ${card} || ${drawn}`
-    // Cleared once: what it says of it.
-    await click('.ctl-clear'); await frames(8)
+    // Cleared once: what it says of it. With --alone not at all: an order more makes another escape of it than the one the seconds were promised for.
+    if (!process.argv.includes('--alone')) await click('.ctl-clear')
+    await frames(8)
     screen += ` || cleared: ${await inked()} ${await words('.ctl-clear')}`
     await shot('cleared')
     if (shots) { await frames(35); await shot('won') }
@@ -290,7 +292,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
         const c = (window as Hooked).__control
         if (!c || c.beat() === 'bill') break
         const e = c.escape(), leave = document.querySelector<HTMLElement>('.ctl-leave')
-        if (at < 0 && e.units.some((u) => u.kind === 'team' && (u.fired > 0 || (u.mode === 'stand' && u.used)))) at = (e.tick - from) / 10
+        if (at < 0 && e.units.some((u) => u.kind === 'team' && u.fired > 0)) at = (e.tick - from) / 10
         if (leave && !leave.hidden) leave.click()
       }
       return at
@@ -380,7 +382,7 @@ async function each(jobs: readonly (readonly string[])[]): Promise<void> {
   const left = [...jobs]
   await Promise.all(Array.from({ length: Math.min(at, left.length) }, async () => {
     for (let j = left.shift(); j; j = left.shift()) await new Promise<void>((done) => {
-      const p = spawn(process.execPath, [import.meta.filename, ...j!], { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, DRIVE_NO_BUILD: '1' } })
+      const p = spawn(process.execPath, [import.meta.filename, ...j!, ...args.filter((x) => x === '--alone')], { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, DRIVE_NO_BUILD: '1' } })
       p.on('close', (code) => { if (code) console.log(`${j!.join(' ')}: exit ${code}`); done() })
     })
   }))

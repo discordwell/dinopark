@@ -7,12 +7,18 @@ import { BILL, CONTROL_TICKS, GUNS, KEEPERS, QUIET, TEAM, ticks } from '../data/
 import { scare } from './crowd.ts'
 import { along, clear, far, footing, goes, paceOn, squareAt, toward, wayTo, type Spot } from './ground.ts'
 import { frightened, pressing, struck } from './minds.ts'
-import { armed, drugged, loose, onFoot, reachOf, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
+import { armed, drugged, hunts, loose, onFoot, reachOf, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
 
 export const aimAt = (e: Escape, aim: Aim): Spot => ('spot' in aim ? aim.spot : e.beasts[aim.beast]!.at)
 /** A plant-eater nobody has frightened: a truck stops short of it, and the men walk. */
 const isQuiet = (b: Beast): boolean => b.wild.nature === 'grazer' && b.mood === 'quiet'
 
+/** Where a truck makes for: the animal, or, of one that hunts and is on its way, the place on that way where they will be at once. */
+function meets(e: Escape, u: Unit, b: Beast): Spot {
+  if (!hunts(b) || b.mood !== 'hunt' || !b.way.length) return b.at
+  const seconds = far(u.at, b.at) / TEAM.truck
+  return along(b.at, [...b.way], Math.min(TEAM.leadsM, seconds * b.wild.walk * TEAM.leads))
+}
 const go = (u: Unit, mode: Unit['mode'], until = 0): void => {
   u.mode = mode
   u.until = until
@@ -22,6 +28,7 @@ const go = (u: Unit, mode: Unit['mode'], until = 0): void => {
 
 /** The order as the team takes it: it moves off on this tick. */
 export function send(e: Escape, u: Unit, aim: Aim): void {
+  if (!(u.aim && 'beast' in u.aim && 'beast' in aim && u.aim.beast === aim.beast)) u.had = -1
   u.aim = aim
   if (!u.used) { u.used = true; e.billM += BILL[u.kind] }
   if (u.mode === 'post' || u.mode === 'ride' || u.mode === 'down') return go(u, 'ride')
@@ -69,7 +76,7 @@ export function crew(e: Escape, u: Unit): void {
     case 'ride': {
       if (!aim) return go(u, 'stand')
       const stops = b && (isQuiet(b) ? far(u.at, b.at) <= TEAM.shortM && clear(e.ground, u.at, b.at) : hasIt(e, u, b, u.arms, TEAM.stops))
-      if (stops || moveOn(e, u, footing(e.ground, 'truck', aimAt(e, aim)), 'truck', TEAM.truck, b ? 4 : 2)) {
+      if (stops || moveOn(e, u, footing(e.ground, 'truck', b ? meets(e, u, b) : aimAt(e, aim)), 'truck', TEAM.truck, b ? 4 : 2)) {
         go(u, 'down', e.tick + ticks(TEAM.down))
         e.events.push({ kind: 'arrive', unit: u.id, at: u.at })
       }
@@ -95,6 +102,8 @@ export function crew(e: Escape, u: Unit): void {
 function soonerAboard(e: Escape, u: Unit, b: Beast): boolean {
   if (isQuiet(b) && far(u.at, b.at) < TEAM.shortM + 10) return false
   const beyond = Math.max(0, far(u.at, b.at) - reachOf(e, u.arms) * TEAM.stops), back = far(u.at, u.truck) / (TEAM.foot * 2) + TEAM.aboard + TEAM.down
+  // One that walks away from them they never have on foot: it is the faster. They had walked after it for a minute (a player of 2026-12-31: "reach Otto in 186 s", the truck beside him).
+  if (hunts(b) && beyond > 0 && b.pace > TEAM.foot && (b.at.x - u.at.x) * b.face.x + (b.at.y - u.at.y) * b.face.y > 0) return true
   return beyond / TEAM.foot > back + beyond / (TEAM.truck * 0.7) + 1
 }
 
@@ -160,7 +169,13 @@ export function firesAt(e: Escape, u: Unit): Beast | null {
   return e.beasts.filter(can).sort((p, q) => far(p.at, u.at) - far(q.at, u.at) || p.id - q.id)[0] ?? null
 }
 
+/** From when it can: his animal in reach and in line, their guns ready; or they are at the place he showed them. */
+export function has(e: Escape, u: Unit): void {
+  if (u.had >= 0 || !u.aim || !armed(u)) return
+  if ('spot' in u.aim ? u.mode === 'stand' : e.tick >= u.readyAt && (u.mode === 'stand' || u.mode === 'walk') && e.beasts[u.aim.beast]!.mood !== 'wake' && loose(e.beasts[u.aim.beast]!) && hasIt(e, u, e.beasts[u.aim.beast]!, u.arms)) u.had = e.tick
+}
 export function shoot(e: Escape, u: Unit): void {
+  has(e, u)
   if (e.tick < u.readyAt) return
   const b = firesAt(e, u)
   if (!b) return

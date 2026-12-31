@@ -12,8 +12,9 @@ export const TEAM_WORD = 'Guards'
 export const KEEPERS_GO = (to: string): string => `Keepers go to ${to}`
 /** Over a number of seconds, with a clock beside it: what happens when they are over. The first four by what an animal is about to do (core/control/forecast.ts), then how it is stopped, and when those he would send could fire. */
 export const WILL = { has: 'Attacks in', bolts: 'Charges in', men: 'Attacks guards in', out: 'Gone in', stun: 'Asleep in', lethal: 'Dead in', guards: 'Guards in' } as const
-/** Under a ring he clears: who is still in it. */
-export const STILL_IN = (guests: number): string => (guests === 1 ? '1 guest' : `${guests} guests`)
+/** Under the one ring there is: how many stand too near the animal. "8 guests" and two rings of "13 guests": sent away, in danger, or something to click? (two players, 2026-12-31). */
+/** `told`: they are on their way, and he can do no more for them. "13 in danger" beside a button that said "already leaving" was the worst moment of two games. */
+export const STILL_IN = (guests: number, told = false): string => `${guests} ${told ? 'leaving' : 'in danger'}`
 /** The owner's, 2026-12-17: "you can pick between stun gun vs lethals". The day's own two words for them. */
 export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 /** Under each of the two: what becomes of the animal. */
@@ -21,7 +22,7 @@ export const ARMS_SMALL = { stun: 'it sleeps', lethal: 'it dies' } as const
 /** The key of each, over its own button (the owner's, 2026-12-27, of darts and live rounds: "you'd better switch to lethal fast"). One key stood over both and changed between them: pressed to confirm Stun, it sent the guards to kill (2026-12-29). */
 export const ARMS_KEY = { stun: 'S', lethal: 'L' } as const
 /** Under it whom it sends away now, by the animal they stand near; while it fills, when it can be pressed again; and what it is for where nobody is left. */
-export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away', near: (it: string): string => `guests near ${it}`, ready: (seconds: number): string => `ready in ${seconds} s`, nobody: 'no guests here', leaving: 'already leaving' } as const
+export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away', near: (it: string): string => `guests near ${it}`, ready: (seconds: number): string => `ready in ${seconds} s`, /** Pressed a moment early: it counts as soon as it can. */ queued: (seconds: number): string => `clears in ${seconds} s`, nobody: 'nobody is near', harmless: (it: string): string => `${it} hurts nobody`, leaving: 'already leaving' } as const
 /** `it`: what is out. */
 export const CALLS = {
   /** The first time anybody sits here, over a team's card until one has been sent. */
@@ -31,8 +32,14 @@ export const CALLS = {
 } as const
 /** On a team's card, before the seconds till it has whom it was sent to; without a name it was sent to a place. "There in 34 s" stood beside two other countdowns (26 of the strangers' pictures, 2026-12-29). */
 export const REACH_IN = (name?: string): string => (name ? `reach ${name} in` : 'arrive in')
-/** On a team's card while it is on the road, or at it. Whoever is hurt is there again at the next alarm (core/control/escape.ts); `gone`: in the great one, where they fall one after another. */
-export const TEAM_IS = { nobody: 'all hurt', till: 'back next alarm', gone: 'no answer', noWay: 'no route' } as const
+/** The same of a team that is not sent yet, after the same number: as "reach in", and as "61 s to Millie", it was read as if they drove already (three players, 2026-12-31). */
+export const FAR_TO = (name: string): string => `if sent to ${name}`
+/** In place of it, for some seconds after the number has grown: why. It grows for nothing else. */
+export const LATER = { turned: (name: string, seconds: number): string => `${name} moves away: +${seconds} s`, guns: 'changing guns', runsOn: (name: string): string => `${name} moves away` } as const
+/** Once they have had it in reach there is no number any more, but what they are doing. */
+export const DOES = { fires: (name: string): string => `firing at ${name}`, waits: (name: string): string => `${name} is falling asleep`, follows: (name: string): string => `following ${name}` } as const
+/** On a team's card while it is on the road, or at it; `late`: what they would go for is out of the park before that. Whoever is hurt is there again at the next alarm (core/control/escape.ts); `gone`: in the great one, where they fall one after another. */
+export const TEAM_IS = { nobody: 'all hurt', till: 'back next alarm', gone: 'no answer', noWay: 'no route', late: 'too late' } as const
 /** Under an animal, by what it is about: behind the keepers, asleep, or walking home by itself. */
 export const BEAST_IS = { follow: 'Following the keepers', asleep: 'Asleep', in: 'Returning to its pen' } as const
 /** Under one that is shot at with darts, while those that are in are too few (jobs-3, 2026-12-29: two dots beside the seconds said it, and he sent the guards on after one). */
@@ -48,5 +55,5 @@ const squares = (metres: number): string => { const n = Math.max(1, Math.round(m
 /** On the bill, under the money, where somebody died: what that costs besides (running/weight.ts). "4 dead, $0" read as cheap (2026-12-28). */
 /** `share`: less than nothing where a good end brings more. */
 export const GUESTS_AWAY = (share: number, months: number): string => `${share < 0 ? '+' : '−'}${Math.round(Math.abs(share) * 100)}% guests for ${months === 1 ? '1 month' : `${months} months`}`
-/** Once nothing is loose any more (day-3, D96: "25 seconds of only looking at people walking"). */
+/** On the closing card. It had stood on the screen itself as well while an animal still walked home, and nobody could say what it would do (a player of 2026-12-31). */
 export const LEAVE_REST = 'Go back'
