@@ -2,6 +2,7 @@
 // there: woods, pools, streams, rocks, the lake. So he sees what a square has before he buys it. And what a zone is known by from above: its fence, and an arch where a path of his crosses into
 // the next. Everything in island metres. The town's houses are game/areas/ourTown.ts.
 import type { AssetInstance } from '../../../../contract/assets.ts'
+import { Group } from 'three'
 import { NO_TREE } from '../../../../core/data/landmarks.ts'
 import { GRID, SQUARES, SQUARE_CELLS, colOf, rowOf, squareAt, squareIs } from '../../../../core/data/squares.ts'
 import type { IsleGround } from '../../../../core/squares/ground.ts'
@@ -146,14 +147,19 @@ function plants(m: Cut, wood: boolean, kind: number, size: number, cast: (x: num
   for (const [i, [x, z]] of (wood ? WOOD : [[0, 0] as const]).entries()) {
     const k = TREE.high * size * (0.78 + 0.5 * own(i)), at = [x + 2.6 * (own(i + 9) - 0.5), z + 2.6 * (own(i + 19) - 0.5)] as const
     m.at([at[0], 0, at[1]], own(i + 29) * tau, () => broadleaf(m, own(i + 39) < 0.58 ? 0 : own(i + 49) < 0.93 ? 1 : 2, true), k)
-    cast(at[0], at[1], k)
+    // Under a wood every other crown's shadow, larger, is the same shade.
+    if (!wood || i % 2 === 0) cast(at[0], at[1], wood ? k * 1.35 : k)
   }
 }
 
+/** Squares on a side of a piece of the wild land that is drawn or left out as one. */
+const PIECE = 16
 /** What stands and lies on the land nobody owns, cell by cell as a zone would have it (core/squares/ground.ts). It casts the day's shadows. */
 export function islandGrowth(plan: IslandPlan): AssetInstance {
-  const m = new Cut(lookStock('builder')), { cells, squares } = plan.ground
-  const r = random(4177), casts: [number, number, number][] = []
+  const { cells, squares } = plan.ground, r = random(4177)
+  // In pieces of so many squares of 24 m on a side: of a whole island's woods only what is in the window goes to the card.
+  interface Piece { readonly m: Cut; readonly casts: [number, number, number][] }
+  const pieces = new Map<number, Piece>(), pieceAt = (x: number, z: number): Piece => { const k = Math.floor(z / CELL / PIECE) * 100 + Math.floor(x / CELL / PIECE); let p = pieces.get(k); if (!p) pieces.set(k, (p = { m: new Cut(lookStock('builder')), casts: [] })); return p }
   // Water is drawn square by square as a zone draws its own (water.ts): one smooth reach with one bank round it, on over the edge of a zone that has it too.
   const wetAt = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < WIDE && y < DEEP && cells[y * WIDE + x] === 'water' && squareIs(squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS))) !== 'sea'
   const clear = (x: number, z: number, by: number): boolean => toRoad(x, z, plan.roads) > 20 + by && !plan.sits.some((s) => Math.hypot(x - s.x, z - s.z) < NO_TREE + by)
@@ -161,7 +167,7 @@ export function islandGrowth(plan: IslandPlan): AssetInstance {
   for (let y = 0; y < DEEP; y++) for (let x = 0; x < WIDE; x++) {
     const q = squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS)), is = squareIs(q), luck = r(), turn = r() * tau, kind = r(), dx = r() - 0.5, dz = r() - 0.5
     if (is === 'sea' || plan.his.has(q)) continue
-    const lies = cells[y * WIDE + x]!, u = (x + 0.5) * CELL, v = (y + 0.5) * CELL
+    const lies = cells[y * WIDE + x]!, u = (x + 0.5) * CELL, v = (y + 0.5) * CELL, { m, casts } = pieceAt(u, v)
     if (lies === 'water') {
       const wet = (east: number, south: number): boolean => wetAt(x + east, y + south), was = m.surface
       m.at([u, LOW + 0.5, v], 0, () => waterSquare(m, joins(wet) + 16 * ((x * 3 + y) & 7) + 128 * fullQuadrants(wet)))
@@ -199,14 +205,17 @@ export function islandGrowth(plan: IslandPlan): AssetInstance {
   for (let i = 0; i < 260; i++) {
     const a = r() * tau, s = shoreOf(), d = s.reach[Math.floor((a / tau) * RAYS) % RAYS]! - 40 - r() * 46, x = s.x + d * Math.sin(a), z = s.z + d * Math.cos(a), turn = r() * tau, k = r(), q = squareAt(Math.floor(x / SQ), Math.floor(z / SQ))
     if (squareIs(q) !== 'sea' || !clear(x, z, 0) || inland(x, z) < 30) continue
+    const { m, casts } = pieceAt(x, z)
     m.at([x, 0, z], turn, () => palm(m, true), PALM * (0.7 + k * 0.6))
     casts.push([x, z, 12 * PALM])
   }
-  m.shadowShape((p) => {
-    for (const [x, z, w] of casts) p.disc(ink, x, w * 0.8, z, w, w * 0.84, 6)
-    for (let j = 0; j < 4; j++) p.box(ink, plan.town.x + 16, 7, plan.town.z + j * 51 - 77, 292, 14, 26)
-  })
-  return instance(m.finish())
+  pieceAt(plan.town.x, plan.town.z).m.shadowShape((p) => { for (let j = 0; j < 4; j++) p.box(ink, plan.town.x + 16, 7, plan.town.z + j * 51 - 77, 292, 14, 26) })
+  const root = new Group()
+  for (const { m, casts } of pieces.values()) {
+    m.shadowShape((p) => { for (const [x, z, w] of casts) p.disc(ink, x, w * 0.8, z, w, w * 0.84, 6) })
+    root.add(m.finish())
+  }
+  return instance(root)
 }
 
 /** One straight side of a zone, metres of the island. */

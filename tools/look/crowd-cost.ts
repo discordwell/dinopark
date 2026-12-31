@@ -1,6 +1,6 @@
 // What a frame of an island takes, in two builds or more, turn about: the page's own milliseconds with nothing drawn, and what the card is handed.
-//   node tools/look/crowd-cost.ts ISLAND.txt DIST [DIST...] [--rounds=3] [--frames=240]     (ISLAND: kept by tools/look/crowd-count.ts --kept)
-// Views: the first zone whole, and from sixty and thirty metres of half height over its middle. The middle frame of each round, and the least of the rounds: other work on the machine only ever adds.
+//   node tools/look/crowd-cost.ts ISLAND.txt DIST [DIST...] [--rounds=24] [--frames=30]     (ISLAND: kept by tools/look/crowd-count.ts --kept)
+// Views: the first zone whole, and from sixty and thirty metres of half height over its middle. The middle frame of each short round, and the least of the rounds: other work on the machine only ever adds.
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
@@ -10,7 +10,7 @@ import { chromium } from 'playwright'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 
 const args = process.argv.slice(2), plain = args.filter((a) => !a.startsWith('--')), n = (name: string, or: number): number => Number(args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? or)
-const [isle, ...dists] = plain as [string, ...string[]], text = readFileSync(isle, 'utf8'), rounds = n('rounds', 3), frames = n('frames', 240)
+const [isle, ...dists] = plain as [string, ...string[]], text = readFileSync(isle, 'utf8'), rounds = n('rounds', 24), frames = n('frames', 30)
 type Hooked = Window & { __areas: AreasHooks; __blind: boolean }
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
 const VIEWS = { 'the zone whole': 186, 'sixty metres': 60, 'thirty metres': 30 } as const
@@ -38,7 +38,7 @@ for (let k = 0; k < rounds; k++) for (const [says, half] of Object.entries(VIEWS
   const got = await page.evaluate(({ half, frames }) => {
     const g = (window as unknown as Hooked).__areas, all: number[] = []
     g.look({ x: 330, z: 977, half })
-    for (let i = 0; i < 40; i++) g.step(1 / 60)
+    for (let i = 0; i < 12; i++) g.step(1 / 60)
     for (let i = 0; i < frames; i++) { const t = performance.now(); g.step(1 / 60); all.push(performance.now() - t) }
     return { ms: all.sort((a, b) => a - b)[frames >> 1]!, ...g.cost(), out: g.run().escape !== null }
   }, { half, frames })
