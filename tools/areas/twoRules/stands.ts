@@ -87,9 +87,10 @@ async function lists(asked: Asked, zone: string, points: Parameters<typeof tries
   }
   await clear(asked)
 }
-const some = (seed: number, cells: readonly number[], at: { readonly x: number; readonly z: number }): Parameters<typeof tries>[1] => {
+/** `middle`: the zoo's page knows where a square's middle is, and nothing finer. */
+const some = (seed: number, cells: readonly number[], at: { readonly x: number; readonly z: number }, middle = false): Parameters<typeof tries>[1] => {
   const rng = createRng(seed).fork('stands')
-  return Array.from({ length: PLACES }, () => { const c = cells[rng.int(cells.length)]!, i = rng.int(4), j = rng.int(4); return { cell: c, spot: (yOf(c) * 4 + j) * W * 4 + xOf(c) * 4 + i, x: at.x + xOf(c) * M + (i + 0.5) * 6, z: at.z + yOf(c) * M + (j + 0.5) * 6 } })
+  return Array.from({ length: PLACES }, () => { const c = cells[rng.int(cells.length)]!, i = middle ? 2 : rng.int(4), j = middle ? 2 : rng.int(4); return { cell: c, spot: (yOf(c) * 4 + j) * W * 4 + xOf(c) * 4 + i, x: at.x + xOf(c) * M + (i + 0.5) * 6, z: at.z + yOf(c) * M + (j + 0.5) * 6 } })
 }
 export async function isleStands(asked: Asked): Promise<void> {
   const { page, seed } = asked, isle: Isle = await isleOf(page), zones = isle.areas.filter((a) => a.site.pens.length), home = zones[seed % zones.length]!, id: HeartId = home.id
@@ -99,5 +100,5 @@ export async function isleStands(asked: Asked): Promise<void> {
 export async function zooStands(asked: Asked): Promise<void> {
   const { page, seed } = asked, park = await parkOf(page)
   await purse(asked, 900); await keep(page)
-  await lists(asked, '', some(seed, Array.from({ length: N }, (_, c) => c).filter((c) => inParcel(park, c)), { x: 0, z: 0 }), async () => {})
+  await lists(asked, '', some(seed, Array.from({ length: N }, (_, c) => c).filter((c) => inParcel(park, c)), { x: 0, z: 0 }, true), async () => {})
 }
