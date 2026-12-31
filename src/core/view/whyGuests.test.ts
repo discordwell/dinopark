@@ -4,7 +4,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES, STAR_SHARE } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { preview, reading } from '../frontback/hand.ts'
-import { TURNS, type FbPark } from '../frontback/park.ts'
+import { TURNS, W, sideOf, type FbPark } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
 import { playRunning } from '../running/play.ts'
 import { ofMonth } from '../running/clock.ts'
@@ -12,7 +12,8 @@ import { dueM, settled } from '../running/rounds.ts'
 import { drawsOf } from '../running/sights.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { firstWith } from '../testing/isleWith.ts'
-import { FB_IDLE, fbFrame, heldThere, screenAdvice } from './fbView.ts'
+import { bestTurn } from './bestTurn.ts'
+import { FB_IDLE, fbFrame, heldCorner, heldThere, screenAdvice } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import type { Prefers } from '../frontback/serves.ts'
 import { goodSpot } from './goodSpot.ts'
@@ -23,8 +24,11 @@ const early = playRunning(5, 'follower', { days: 3 }).run
 const rich = (park: FbPark): FbPark => ({ ...park, cashM: 1e6 })
 /** What the hand's sign says of an animal on its best place, with the ways it lays there; 0 where he cannot pay for it. */
 function inHand(park: FbPark, species: SpeciesId, prefers: Prefers): number {
-  const at = goodSpot(park, species), there = at && heldThere(park, { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers }, at.corner, at.turn).preview, pr = there && !there.ok && there.refusal.code === 'cash' && park.cashM < 20 ? heldThere(rich(park), { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers }, at.corner, at.turn).preview : there
-  return pr?.ok ? Math.round(drawsOf(pr.after) - drawsOf(park)) : 0
+  const at = goodSpot(park, species), held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers } as const
+  if (!at) return 0
+  // The pointer on the middle of it, and the hand turns it by itself.
+  const cell = at.corner + (sideOf(species) >> 1) * (W + 1), turn = bestTurn(park, held, cell, at.turn, (was, is) => drawsOf(is) - drawsOf(was)), corner = heldCorner(rich(park), held, cell, turn), there = heldThere(park, held, corner, turn).preview, pr = !there.ok && there.refusal.code === 'cash' && park.cashM < 20 ? heldThere(rich(park), held, corner, turn).preview : there
+  return pr.ok ? Math.round(drawsOf(pr.after) - drawsOf(park)) : 0
 }
 
 describe('why not more guests come to the zoo', () => {
@@ -37,7 +41,7 @@ describe('why not more guests come to the zoo', () => {
     expect(Math.min(...gains.map((g) => Math.abs(g - row.guests)))).toBeLessThan(1)
     expect(row.guests).toBeGreaterThan(Math.max(...gains) * 0.7)
     // On its best place the hand's sign says the same, and as many come of the click, whichever way he had last: "No diplodocus yet +113" was the bare pen's, and in the hand it said +196 (player a, 2026-12-30).
-    for (const prefers of ['plain', 'first', 'back'] as const) expect(shortZoo(early, prefers).find((s) => s.species)!.guests).toBe(inHand(park, shortZoo(early, prefers).find((s) => s.species)!.species!, prefers))
+    for (const run of [early, playRunning(2, 'careful', { days: 6 }).run]) for (const prefers of ['plain', 'first', 'back'] as const) { const row = shortZoo(run, prefers).find((s) => s.species); if (row) expect(row.guests, `${row.species}, ${prefers}`).toBe(inHand({ ...run.park, cashM: cashOf(run) }, row.species!, prefers)) }
   })
 
   it('names one he can pay for within a month, while there is any', () => {

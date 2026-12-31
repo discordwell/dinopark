@@ -147,7 +147,7 @@ await driveBuild(3000, async (page, url) => {
     await page.goto(url('index.html'))
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     const line = await page.locator('#status').innerText()
-    check(/older Dinopark/.test(line) && !line.includes('\n'), `one line: ${line}`)
+    check(/old save/i.test(line) && !line.includes('\n'), `one line: ${line}`)
     check((await page.locator('.plate, .card.first').count()) === 0, 'and no question')
     same(await page.evaluate(() => [localStorage.getItem('dinopark.builder'), localStorage.getItem('dinopark.run')]), ['{"format":2}', '{"format":5}'], 'the older save is as it was')
   }

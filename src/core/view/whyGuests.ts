@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { ALL_ROUND, FB_FENCE, FB_SPECIES, NOVELTY, STAR_SHARE } from '../data/frontBack.ts'
 import { reading } from '../frontback/hand.ts'
-import { animalPriceM, openTo, type FbPark } from '../frontback/park.ts'
+import { W, animalPriceM, openTo, sideOf, type FbPark } from '../frontback/park.ts'
 import type { Prefers } from '../frontback/serves.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type Lack, type ParkReading } from '../frontback/rules.ts'
@@ -16,7 +16,7 @@ import { fameOf, pull, staysOn } from '../running/guests.ts'
 import { askOf, dueM } from '../running/rounds.ts'
 import { drawsOf, sightsOf, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type Run } from '../running/state.ts'
-import { richOf } from './bestTurn.ts'
+import { bestTurn, richOf } from './bestTurn.ts'
 import { heldThere, saleSign } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { goodSpot } from './goodSpot.ts'
@@ -70,7 +70,9 @@ function moreOf(park: FbPark, species: SpeciesId, prefers: Prefers): More | null
   const key = `${species}:${prefers}` as const
   let out = of.get(key)
   if (out === undefined) {
-    const at = goodSpot(park, species), held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers } as const, now = at && heldThere(park, held, at.corner, at.turn).preview, stood = at && (now!.ok ? now! : heldThere(richOf(park), held, at.corner, at.turn).preview)
+    const at = goodSpot(park, species), held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers } as const
+    // Turned as the hand turns it by itself with the pointer there, and not as it was looked for.
+    const turn = at && bestTurn(park, held, at.corner + (sideOf(species) >> 1) * (W + 1), at.turn, (was, is) => drawsOf(is) - drawsOf(was)), now = at && heldThere(park, held, at.corner, turn!).preview, stood = at && (now!.ok ? now! : heldThere(richOf(park), held, at.corner, turn!).preview)
     of.set(key, (out = stood?.ok ? { guests: drawsOf(stood.after) - drawsOf(park), priceM: stood.priceM } : null))
   }
   return out
