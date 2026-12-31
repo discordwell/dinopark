@@ -48,6 +48,8 @@ export interface Net {
   readonly pen: Uint16Array
   /** Which of those pens (by the same number) are shut for the night, 1 each: no hunter goes in or out of one, by a gate, a ramp or over its wall. */
   readonly shut: Uint8Array
+  /** Per cell: 1 in the ramp of an arch of his tunnels. It has a wall down each side and over its arch: one comes in and out of it by its head, and no hunter in a bound over those (2026-12-31: one that had given him up in there was led up through the side of it, or went round and round at its foot). */
+  readonly ramp: Uint8Array
   /** The nodes of a walk that runs askew high over the ground: over a pen's wall, not in at it. */
   readonly aloft: ReadonlySet<number>
   /** The nodes over a cell's own ground there are, 0 where a cell has none, so most cells are asked once. */
@@ -218,8 +220,9 @@ function overLand(land: Ground, from: Vec2, cols: number, rows: number): ReturnT
 }
 
 /** What each cell's ground is, and which sunk pen it lies in. `cut`: 1 where its middle is in a cut. */
-function footings(level: BreachLevel, w: World, cols: number, rows: number, cut: Uint8Array, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen' | 'shut'> {
+function footings(level: BreachLevel, w: World, cols: number, rows: number, cut: Uint8Array, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen' | 'shut' | 'ramp'> {
   const footing = new Uint8Array(cols * rows)
+  const ramp = new Uint8Array(cols * rows)
   const pen = new Uint16Array(cols * rows)
   const shut = new Uint8Array(1 + Math.max(0, ...level.animals.map((a) => (a.pen as number) + 1)))
   for (const r of level.rooms ?? []) for (const h of r.pens) if (h.stall === undefined && h.fence === 'whole' && h.hold !== 'out') shut[(h.pen as number) + 1] = 1
@@ -233,13 +236,14 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, cut:
     const row = Math.floor((z0 + (j + 0.5) * S) / m) * SITE.width
     for (let i = 0; i < cols; i++, k++) footing[k] = floors[row + Math.floor((x0 + (i + 0.5) * S) / m)] ?? grass
   }
-  if (land === undefined || w.land === null) return { footing, pen, shut }
+  if (land === undefined || w.land === null) return { footing, pen, shut, ramp }
   const g = w.land
   const homes = level.houses?.area ?? []
   const inHomes = (p: Vec2): boolean => homes.some((b) => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z)
   each(land.bounds, 0, (k) => {
     if (homes.length === 0 || !inHomes(at(k))) footing[k] = cut[k] === 1 ? gravel : grass
   })
+  for (const pit of land.pits) if (pit.arch === true) each(pit.box, 0, (k) => { if (cut[k] !== 0) ramp[k] = 1 })
   for (const pit of land.pits) if (pit.pen !== undefined) each(pit.box, 0, (k) => {
     if (cut[k] === 0) return
     footing[k] = mud
@@ -269,7 +273,7 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, cut:
   for (const s of land.stands) if (isThick(s)) each({ min: { x: s.at.x - s.radius, z: s.at.z - s.radius }, max: { x: s.at.x + s.radius, z: s.at.z + s.radius } }, 0, (k) => {
     if (distance(at(k), s.at) < s.radius) footing[k] = thicket
   })
-  return { footing, pen, shut }
+  return { footing, pen, shut, ramp }
 }
 
 // ---------------------------------------------------------------- reading it
@@ -421,6 +425,7 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   if (n >= cells || Math.abs(rise) > HEIGHTS.bound.most) return -1
   // Up out of a pen, or into it from the wall's foot outside: its wall holds.
   if (rise > 0 && a !== 0 && b !== a) return -1
+  if (net.ramp[n] !== net.ramp[m]) return -1
   return leapClear(net, g, n, m) ? m : -1
 }
 

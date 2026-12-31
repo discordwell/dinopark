@@ -173,10 +173,9 @@ export function moveBody(w: World, at: Vec2, feet: number, delta: Vec2, radius: 
   return { at: position, feet: landed(w, position, feet, dt), touched }
 }
 
-/** An animal's feet a tick later: a slope is walked, an edge taken at the bound's pace. */
+/** An animal's feet a tick later: a slope is walked, an edge taken at the bound's pace, and never quicker than that, to its last hand's breadth. */
 export function landed(w: World, at: Vec2, feet: number, dt: number): number {
-  const floor = floorAt(w, at, feet)
-  if (Math.abs(floor - feet) <= 0.6) return floor
-  const by = HEIGHTS.bound.speed * dt
+  const floor = floorAt(w, at, feet), by = HEIGHTS.bound.speed * dt
+  if (Math.abs(floor - feet) <= by) return floor
   return feet + Math.max(-by, Math.min(by, floor - feet))
 }

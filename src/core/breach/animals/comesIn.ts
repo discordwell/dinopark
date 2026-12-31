@@ -182,6 +182,9 @@ export function insideOn(level: BreachLevel, input: Input, a: Actor, m: PairMind
 
 /** One that is down there with nothing to hunt: out by the open way that is nearest, and up. Null: it is not down there. */
 export function goesOut(level: BreachLevel, input: Input, a: Actor): Actor | null {
+  // Up through a hole: it lands on the edge of it, wherever in its leap it is.
+  const up = inATunnel(level, a) ? undefined : openWays(level, input.rooms).find((w) => w.drop === true && inTheAir(a, w) && feetOf(level, a) < w.outside.y - 0.05)
+  if (up !== undefined) return leaps(does(a, 'runs', input.tick), up.inside, up.outside)
   if (!inATunnel(level, a)) return null
   const by = openWays(level, input.rooms).map((w) => ({ w, off: tunnelMetres(level, a.at, w.inside) })).sort((x, y) => x.off - y.off)[0]
   if (by === undefined || by.off === Infinity) return does(a, 'listens', input.tick)
