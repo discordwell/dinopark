@@ -91,10 +91,10 @@ export function lossesOn(isle: Isle, hurt = false, prefers: Prefers = 'plain'): 
   const r = readIsle(isle), out: Loss<IsleWhy>[] = []
   if (r.heldBy !== 'wanted') {
     const roomy = Math.min(r.wanted, r.seats) - r.rooms, seated = Math.min(r.wanted, r.rooms) - r.seats
-    // Rooms nobody takes come before new ones: which house, and what it is, is on its card.
-    const empty = r.areas.flatMap((a) => a.resorts.map((h) => ({ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }))).sort((p, q) => q.n - p.n)[0]
-    if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, r.beds - r.rooms), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
-    out.push({ why: 'beds', guests: roomy - (r.beds - r.rooms), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, tray: 'houses' })
+    // Rooms nobody takes come before new ones: which house, and what it is, is on its card. Not of the one that came with the land, which can stand nowhere else.
+    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => (h.resort.given ? [] : [{ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }]))).sort((p, q) => q.n - p.n)[0]
+    if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, empty.n), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
+    out.push({ why: 'beds', guests: roomy - (empty ? Math.max(0, empty.n) : 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, tray: 'houses' })
     return out
   }
   r.areas.forEach((a) => {

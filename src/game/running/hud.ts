@@ -113,5 +113,7 @@ export interface Hud {
   reads(): string
   /** The money's window: a line that names it leads there. */
   toMoney(): void
+  /** The guests' window, where the reasons stand why not more of them come. */
+  toBook(page: 'guests'): void
   dispose(): void
 }

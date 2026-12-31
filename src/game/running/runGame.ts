@@ -35,7 +35,7 @@ import { NO_ROOM, TOLD_OF, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, LA
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
-import { bringsMore, goodSpot, judged } from '../../core/view/goodSpot.ts'
+import { bringsMore, goodSpot, judged, moveSpot } from '../../core/view/goodSpot.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from '../builder/leastKept.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
@@ -330,12 +330,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (!handFull() || (full && held === had.held && piece === had.piece)) return
     cameFrom = { ...(full && cameFrom && cameFrom.held === had.held && cameFrom.piece === had.piece ? cameFrom : was), held, piece }
   }
-  /** The one the house in his hand is for: a yard for a hungry one, a station for one that guards are late at. */
-  let houseFor: { readonly held: Held; readonly pen: number } | null = null
-  /** Where that house does it. */
-  const housePlace = (park: FbPark): YardSpot | null => (held === null || houseFor?.held !== held || held.kind !== 'part' || held.part.type !== 'building' ? null : held.part.kind === 'station' ? guardSpots?.guardSpot(park, houseFor.pen) ?? null : yardToFeed(park, houseFor.pen))
+  /** The one that what is in his hand is for: a yard for a hungry one, a station for one that guards are late at, or itself, that was told to move. */
+  let heldFor: { readonly held: Held; readonly pen: number } | null = null
+  /** Where that does it. */
+  const placeFor = (park: FbPark): (YardSpot & { readonly side: number }) | null => {
+    if (held === null || heldFor?.held !== held || held.kind === 'stake') return null
+    const { pen } = heldFor
+    if (held.kind === 'moving') { const p = penById(park, pen), spot = p && moveSpot(park, pen); return p && spot ? { ...spot, side: sideOf(p) } : null }
+    const at = held.part.type !== 'building' ? null : held.part.kind === 'station' ? guardSpots?.guardSpot(park, pen) : yardToFeed(park, pen)
+    return at ? { ...at, side: BUILDING_SIDE } : null
+  }
   /** The way round it takes by itself on a square: on that place the one that feeds it. */
-  const itsTurn = (park: FbPark, of: Held, cell: number): Turn => { const y = housePlace(park); return y && heldCorner(park, of, cell, y.turn) === y.corner ? y.turn : bestTurn(park, of, cell, turn, gain) }
+  const itsTurn = (park: FbPark, of: Held, cell: number): Turn => { const y = placeFor(park); return y && heldCorner(park, of, cell, y.turn) === y.corner ? y.turn : bestTurn(park, of, cell, turn, gain) }
   let inspecting: number | null = null
   /** Where the button went down last, on the plan. */
   let pressedAt: { readonly x: number; readonly z: number } | null = null
@@ -486,6 +492,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const named = building() ? screenAdvice(parkNow()).click : null
     // The way round he means it stays, or the hand would turn it to its own best way and the tower it was lifted for would not be had (zoo-1, $1.5M).
     if (named?.type === 'move' && named.id === id) { turn = named.turn; turned = held }
+    // Told to move for what it lacks where it stands: the gold is where it lacks that no more.
+    if (whyLess(id)?.press?.action === 'move') { heldFor = { held, pen: id }; const at = placeFor(run.park); if (at) leadsTo((squareCells(at.corner, at.side) ?? []).map(cellCentre), WAY_VIEW) }
   }
 
   // ---------------------------------------------------------------- the park as the screen reads it
@@ -1046,7 +1054,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const soonerSays = (park: FbPark, { held: of, preview: pr }: HandFrame): HandLine[] => {
     if (!guardSpots || of.kind === 'stake' || !pr.ok || (of.kind === 'part' ? of.part.type !== 'building' || of.part.kind !== 'station' : park.buildings.find((b) => b.id === of.id)?.kind !== 'station')) return []
     if (soonerOf?.pr !== pr) soonerOf = { pr, all: guardSpots.soonerWith(park, pr.after).filter((c) => c.then < c.now) }
-    const best = soonerOf.all.find((c) => houseFor?.held === held && c.pen === houseFor?.pen) ?? soonerOf.all[0]
+    const best = soonerOf.all.find((c) => heldFor?.held === held && c.pen === heldFor?.pen) ?? soonerOf.all[0]
     return [{ icon: null, text: best ? SOONER_SAYS.at(penById(park, best.pen)?.name ?? '', best.now, best.then) : SOONER_SAYS.none, bad: !best }]
   }
   let soonerOf: { readonly pr: HandFrame['preview']; readonly all: ReturnType<typeof import('../../core/view/guardSpot.ts').soonerWith> } | null = null
@@ -1064,8 +1072,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const takesHouse = (kind: 'yard' | 'station', pen: number): void => {
     page.turns('houses')
     takes({ type: 'building', kind })
-    houseFor = { held: held!, pen }
-    const at = housePlace(run.park)
+    heldFor = { held: held!, pen }
+    const at = placeFor(run.park)
     if (at) leadsTo((squareCells(at.corner, BUILDING_SIDE) ?? []).map(cellCentre), WAY_VIEW)
   }
   /** What wants to be seen and has not taken the view with it: whoever is out, or is named by THREAT while its card is open. An eye at the window's edge points there, and a click on it goes there. */
@@ -1245,7 +1253,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const says = toBuild(text), asks = says === 'yard' && !barDoes.pages('houses').length ? null : says
       // Its ground is gold while that is said.
       if (asks === 'station') return () => { const gold = farStation(); barDoes.clears(); page.turns('rides'); if (gold.length) leadsTo(gold.map(cellCentre), WAY_VIEW) }
-      return asks === 'yard' ? () => cardDoes.feeds(p.id, 'yard') : asks ? () => takesUp(() => { inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.hides(asks, p.id)) }) : () => hudDoes.why(String(p.id))
+      // What goes between is laid whole by the line of its card, with its price there.
+      return asks === 'yard' ? () => cardDoes.feeds(p.id, 'yard') : () => hudDoes.why(String(p.id))
     },
     inbox: { kept: options.inbox ?? null, keep: (text) => options.onInbox?.(text) },
   }
@@ -1701,7 +1710,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const kind = held?.kind === 'part' && held.part.type === 'pen' ? held.part.species : null
     // For whoever does as well without it the gold is there when he asks (R407).
     own.hand(free && held ? JSON.stringify(held) : null, asks)
-    const golden = own.shows(), gold = kind ? goodSpot(park, kind) : null, houseAt = housePlace(park)
+    const golden = own.shows(), gold = kind ? goodSpot(park, kind) : null, meantAt = placeFor(park)
     const unfed = kind !== null && held !== null && hasKeepers(park) && gold?.fed === false && litFor(park, held, TURNS).near.length === 0
     const tower = held || spoken.quiet ? null : towerNeed(park, need, screenAdvice(park).click)
     /** His one need in words (R328): what the purse alone brings is not said again for some days, and then the day's own count stands there. */
@@ -1734,7 +1743,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         const hinted = p.part.type === 'pen' ? names(animalName(p.part.species)) && ((golden && (p.hinted || more?.species === p.part.species)) || p.fullM !== null || meant?.species === p.part.species) : (p.hinted && names(PART_NAME[p.part.kind])) || (unfed && p.part.kind === 'yard')
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
-      ...(kind ? { suggested: golden && gold?.fed && bringsMore(park, kind, gold) ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : houseAt ? { suggested: squareCells(houseAt.corner, BUILDING_SIDE) ?? [] } : {}),
+      ...(kind ? { suggested: golden && gold?.fed && bringsMore(park, kind, gold) ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : meantAt ? { suggested: squareCells(meantAt.corner, meantAt.side) ?? [] } : {}),
       line: words,
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
@@ -1846,7 +1855,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     else if (!inHand && named_) over_.hand(named_.map((text) => ({ icon: null, text, bad: false })), null, upAt ? screen.screenOf(upAt.x, upAt.z) : null, false)
     else {
       // The gold square stays in sight while its lines speak of it (the whole zoo by hand: they lay over it).
-      const goldOn = golden && gold?.fed ? gold.corner : houseAt?.corner, goldAt = inHand && goldOn !== undefined && goldOn !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(goldOn) + i! * inHand.side) * M, (yOf(goldOn) + j! * inHand.side) * M)) : []
+      const goldOn = golden && gold?.fed ? gold.corner : meantAt?.corner, goldAt = inHand && goldOn !== undefined && goldOn !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(goldOn) + i! * inHand.side) * M, (yOf(goldOn) + j! * inHand.side) * M)) : []
       const seen = goldAt.flatMap((p) => p ?? [])
       const goldBox = seen.length === 4 ? { x0: Math.min(...seen.map((p) => p.x)), y0: Math.min(...seen.map((p) => p.y)), x1: Math.max(...seen.map((p) => p.x)), y1: Math.max(...seen.map((p) => p.y)) } : null
       over_.hand(inHand ? [...soonerSays(park, inHand), ...handSays(run, park, inHand, turnsItself(), yardNow(park, inHand))] : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)

@@ -393,10 +393,11 @@ export function worksSays(park: FbPark, pen: number, cashM: number, moves = true
   const by = betweenFor(park, pen), digs = by ? null : tunnelsHide(park, pen)
   return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}), ...(!by && !digs && moves ? { does: 'move' as const, moves: { spares: 'works' as const, plain: PEN_SAYS.eye(null, null, false) } } : {}) }
 }
-/** The same, told to move only where that helps. */
-export const movedIf = (held: HeldBack, helps: (spares: NonNullable<HeldBack['moves']>['spares']) => boolean): HeldBack => {
-  const { moves, does: _does, ...plain } = held
-  return !moves || helps(moves.spares) ? held : { ...plain, text: moves.plain }
+/** An animal's card, told to move only where that helps. Where it does not, few that come for the place it stands at are a note on it, and no trouble: nothing is to be done about them there. Staff areas in view stay, for they are why a star is missing. */
+export function movedIf(v: AnimalView, helps: (spares: NonNullable<HeldBack['moves']>['spares']) => boolean): AnimalView {
+  const { held, lacks } = v, stays = (h: HeldBack): boolean => !h.moves || helps(h.moves.spares), plain = ({ moves, does: _does, ...h }: HeldBack): HeldBack => (moves!.spares === 'works' ? { ...h, text: moves!.plain } : FINE)
+  const note = !stays(held) && held.moves!.spares !== 'works' ? [{ text: `${held.moves!.plain}.`, good: null }] : []
+  return { ...v, held: stays(held) ? held : plain(held), ...(lacks ? { lacks: stays(lacks) ? lacks : plain(lacks) } : {}), ...(note.length ? { notes: [...note, ...(v.notes ?? [])] } : {}) }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */

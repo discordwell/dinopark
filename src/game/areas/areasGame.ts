@@ -65,7 +65,7 @@ import { isRide } from '../../core/frontback/rides.ts'
 import { KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, isSolid, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
-import { gateSays, guestSays, movedIf, pathSays, thoughtSays, type AnimalView, type HeldBack, type Says } from '../../core/view/runView.ts'
+import { gateSays, guestSays, movedIf, pathSays, thoughtSays, type AnimalView, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, HAND_SAYS, PEN_SAYS, RUN_FIRST, SOLD, TOLD_OF, TOWER_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Ticket } from '../builder/ticketAt.ts'
 import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
@@ -638,10 +638,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     switch (to.to) {
       case 'pen': {
         const { asks } = to
-        if (!asks) return find(to.area, to.id)
+        // What goes between is laid whole by the line of its card, with its price there.
+        if (asks !== 'station' && asks !== 'yard') return find(to.area, to.id)
         // From over the whole island down to that one's zone: the yard was in his hand there, and nothing on the page had changed (2026-12-31).
         if (to.area !== active || looking || view.half > WHOLE_FROM) enter(to.area)
-        return asks === 'station' ? opensTray('rides') : asks === 'yard' ? cardDoes.feeds(to.id, 'yard') : takesUp(() => { putDown(); inspect = asked = staying = null; tab = 'garden'; opensNear(tab); leadsTo(active, garden.hand.hides(asks, to.id), HEDGE_VIEW) })
+        return asks === 'station' ? opensTray('rides') : cardDoes.feeds(to.id, 'yard')
       }
       case 'young': return findYoung(to.area, to.id)
       case 'crate': tab = 'animals'; opensNear(tab); return hold({ kind: 'crate', key: to.id })
@@ -1440,6 +1441,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'guardsGo': if (doAct({ do: 'site', area, action: { type: 'sell', id, back: true } })) { inspect = null; sound('ui.place') } break
         case 'placeSign': if (site$({ type: 'placeSign', id, up: d.up === '1' })) sound('ui.click'); break
         case 'noTrail': if (doAct({ do: 'ride', area, line: null })) { inspect = null; sound('ui.place') } break
+        case 'guests': inspect = null; hud.toBook('guests'); break
+        case 'planes': cardDoes.planes?.(); break
+        case 'herd': opensTray('range'); break
         case 'pullDown': if (doAct({ do: 'pullDown', area, resort: id })) { inspect = null; sound('ui.place') } break
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
@@ -3273,7 +3277,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return pen ? { pen, tower: board.asset === 'platform.tower', badge: p.x > board.left + board.width - BADGE * board.height, on: id } : null
   }
   /** Told to move only where a move helps (tools/areas/views.ts): on its card and at every other sign of it. */
-  const ifItHelps = (v: AnimalView, area: HeartId): AnimalView => { const it = (h: HeldBack): HeldBack => movedIf(h, (spares) => movesClear(r.isle, area, v.pen, spares)); return { ...v, held: it(v.held), ...(v.lacks ? { lacks: it(v.lacks) } : {}) } }
+  const ifItHelps = (v: AnimalView, area: HeartId): AnimalView => movedIf(v, (spares) => movesClear(r.isle, area, v.pen, spares))
   /** Why a pen has not three stars, in the words of its card. */
   let lessOf: { readonly areas: Isle['areas']; readonly by: Map<string, AnimalView | null> } | null = null
   const whyLess = (area: HeartId, pen: number): Reason | null => {

@@ -3,11 +3,11 @@
  * gold, and what it costs is said, so that nobody hunts for it (zoo-1: "about twenty places" for a dilophosaurus, days 5 to 7).
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { withLanesToCome, type Action } from '../frontback/actions.ts'
+import { lifted, withLanesToCome, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { chalkGround } from '../frontback/coasterWay.ts'
-import { TURNS, cellOf, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { TURNS, cellOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
 import { FAR_WALK, drawsOf, walkTo } from '../running/sights.ts'
@@ -68,6 +68,12 @@ export function goodSpot(park: FbPark, species: SpeciesId): GoodSpot | null {
   }
   of.set(species, top)
   return top
+}
+
+/** Where a standing pen that is taken up would do best: fed, and with no staff areas before its guests, as it was told to move for (2026-12-31: it hung in the hand, and nothing said where to). Null where no other ground gives it both. */
+export function moveSpot(park: FbPark, id: number): GoodSpot | null {
+  const pen = penById(park, id), spot = pen ? goodSpot(lifted(park, id), pen.species) : null
+  return spot?.fed && spot.clear && spot.corner !== pen!.corner ? spot : null
 }
 
 const more = new WeakMap<GoodSpot, boolean>()

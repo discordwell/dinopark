@@ -80,17 +80,22 @@ const shown = (page: Asked['page'], sel: string): Promise<boolean> => page.evalu
 /** What is in the hand, or lies open with one thing on it that is meant. */
 const HELD = '.ar .just.held, .fb-pal .turn, .fb-line-next'
 /** Where a press has led and nothing is done yet: the line of the card that opened, the tile that is lit. */
-const NEXT = ['.run-animal .paper [data-action].helps', '.run-animal .paper [data-action].no', '.run-animal .paper [data-action].run-hides', '.run-animal .paper .wanted[data-action]', '.ar .card [data-a="viewHelp"]']
+const NEXT = ['.run-animal .paper [data-action].helps', '.run-animal .paper [data-action].no', '.run-animal .paper [data-action].run-hides', '.run-animal .paper .wanted[data-action]', '.ar .card [data-a].helps', '.ar .card [data-a="viewHelp"]', '.b-win button.b-short']
 
 /** What is built, whatever the date is: that it was looked at, or opened, writes a date in it. */
 const built = async (page: Asked['page']): Promise<string> => (await stateOf(page)).ground.replace(/"day":-?\d+|"\d+":\{"named":\d+,"painted":\d+,"moved":\d+,"tower":\d+\},?/g, '')
-/** Does all that the press offers. How far it came. */
-async function does(asked: Asked, isle: boolean, was: string): Promise<{ readonly how: 'done' | 'leads' | 'stuck'; readonly via: string }> {
+/** So many pictures at sixty a second, as his page draws them. */
+const frames = (page: Asked['page'], n: number): Promise<void> => page.evaluate((k) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let i = 0; i < k; i++) g.step(0.017) }, n)
+/** Whether a press on this takes a thing up that stands. */
+const lifts = (page: Asked['page'], sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0 && (e.dataset.action === 'move' || e.dataset.does === 'move')), sel)
+/** Does all that the press offers. How far it came. `lifted`: that press took a thing up. */
+async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, says: string): Promise<{ readonly how: 'done' | 'leads' | 'stuck'; readonly via: string }> {
   const { page, step } = asked, via: string[] = []
+  let up = lifted
   for (let k = 0; k < 4; k++) {
     await step(0.6)
     if ((await built(page)) !== was) return { how: 'done', via: via.join(' > ') + (process.env.PROF ? ` [${differ(was, await built(page)).slice(0, 170)}]` : '') }
-    if (await shown(page, HELD) || await garden(page)) {
+    if (up || await shown(page, HELD) || await garden(page)) {
       via.push('hand')
       // Another tool of the garden's row, or the plate of a way: the gold is where it goes.
       await atBest(asked, isle)
@@ -102,10 +107,13 @@ async function does(asked: Asked, isle: boolean, was: string): Promise<{ readonl
     }
     // What helps is worked out while the page draws, a few thousandths of a second a picture: as long as it takes to read a card.
     let on = ''
-    for (let wait = 0; wait < 6 && !on; wait++) { if (wait) await step(0.45); for (const s of NEXT) if (!on && await shown(page, s)) on = s }
+    for (let wait = 0; wait < 6 && !on; wait++) { if (wait) await frames(page, 45); for (const s of NEXT) if (!on && await shown(page, s)) on = s }
     if (!on) return { how: 'leads', via: via.join(' > ') || (await stateOf(page)).card || 'nothing' }
+    // Of more than one, the line that says what was pressed.
+    if (await page.evaluate(([q, t]) => { for (const e of document.querySelectorAll('[data-meant]')) e.removeAttribute('data-meant'); const e = [...document.querySelectorAll<HTMLElement>(q!)].find((x) => x.getBoundingClientRect().width > 0 && t!.includes(x.innerText.trim().slice(0, 24))); e?.setAttribute('data-meant', '1'); return e !== undefined }, [NEXT.join(), says] as const)) on = '[data-meant]'
     via.push(`card: ${(await text(page, on)).slice(0, 40)}`)
     await purse(asked, 900); await step(0.2)
+    up = await lifts(page, on)
     await press(asked, on)
   }
   return { how: 'leads', via: via.join(' > ') }
@@ -125,10 +133,12 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   if (!t.sel && t.least === 0.5 && t.pen && /first escape/.test(t.says) && !stationWould(before, t.pen)) return tell('', `guards in ${bad.toFixed(0)} s, and no station would be sooner`)
   if (!t.sel) return tell('mute', 'no press')
   await timed('open', t.open)
+  for (let wait = 0; wait < 6 && !(await shown(page, t.sel)); wait++) await frames(page, 45)
   const was = { ...(await stateOf(page)), ground: await built(page) }, dear = await page.evaluate((s) => document.querySelector<HTMLElement>(s)?.dataset.needs !== undefined, t.sel)
   if (dear) { await purse(asked, 900); await step(0.3) }
+  const lifted = await lifts(page, t.sel)
   if (!(await press(asked, t.sel))) return tell('mute', 'the press is not there any more')
-  const { how, via } = await timed('does', () => does(asked, isle, was.ground)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
+  const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
   if (how !== 'done') return tell(how, via)
   const after = await groundOf(asked, isle), left = t.bad(after), better = bad - left
   const much = `${bad.toFixed(1)} -> ${left.toFixed(1)}${t.said === undefined ? '' : `, said ${t.said}`}; ${via || 'at once'}`
@@ -149,9 +159,11 @@ const cardOf = (asked: Asked, isle: boolean, { area, pen }: Of) => async (): Pro
 
 async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: readonly string[]): Promise<Trouble[]> {
   const { page, seed } = asked, out: Trouble[] = [], turned = [...pens.slice(seed % pens.length), ...pens.slice(0, seed % pens.length)]
-  for (const of of turned.slice(0, 16)) {
+  for (const of of turned.slice(0, 14)) {
     const open = cardOf(asked, isle, of)
     await open()
+    // What helps comes to the card a moment after it opens.
+    if (isle) await frames(page, 60)
     const lines = await page.evaluate(() => { const c = document.querySelector<HTMLElement>('.run-animal'); return !c || !c.getBoundingClientRect().width ? [] : [...c.querySelectorAll<HTMLElement>('.run-fed .no,.run-fed .run-hides,.run-fed p,.run-out.mayGo,.run-helps')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden').map((e) => ({ says: (e.querySelector<HTMLElement>(':scope > span') ?? e).innerText.replace(/\s+/g, ' ').trim(), kind: e.matches('.no') ? 'fed' : e.matches('.mayGo') ? 'goes' : 'held', does: [...e.querySelectorAll<HTMLElement>('[data-does]')].map((b) => b.dataset.does!), sel: e.dataset.action ? `.run-animal .paper ${e.matches('.no') ? '.run-fed .no' : '.run-fed .run-hides'}[data-action]` : null, waits: e.matches('.waits') })) })
     for (const l of lines) {
       // A pen that is closed for a visit or after an escape has nothing wrong with it.

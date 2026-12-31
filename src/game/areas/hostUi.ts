@@ -82,7 +82,7 @@ export const SAY_ROOMS = {
   strip: (n: number): string => `${rooms(n)} empty: too close to the airstrip`,
   guns: (n: number): string => `${rooms(n)} empty: too close to hunting`,
   voice: (name: string, n: number): string => `${rooms(n)} empty: too close to ${name}’s deep voice, keep ${OUT_OF_HEARING} squares away`,
-  path: 'No path',
+  path: 'No path', move: 'Move the hotel',
   goTo: (name: string): string => `Show ${name}`,
   spotters: 'Plane spotters pay half price.',
   let: 'Rent to plane spotters', back: 'Full price again',
@@ -101,14 +101,16 @@ function worthOf(isle: Isle, area: HeartId, r: ResortReading): { readonly rooms:
 export function roomsHtml(isle: Isle, a: AreaReading, r: ResortReading): string {
   const out: string[] = [], name = a.area.site.pens.find((p) => p.id === r.bellows)?.name
   if (!r.joined) out.push(`<div class="bad">${SAY_ROOMS.path}</div>`)
-  if (r.loud) out.push(`<div class="bad">${esc(r.loud === 'strip' ? SAY_ROOMS.strip(r.emptied.noise) : SAY_ROOMS.guns(r.emptied.noise))}</div>`)
+  // What empties rooms for its place is ended by another: the line takes the house up, where it can be.
+  const placed = (says: string): string => (r.resort.given ? `<div class="bad">${esc(says)}</div>` : `<div class="r"><button class="bad helps" data-a="moveResort" data-id="${r.resort.id}">${esc(`${says}. ${SAY_ROOMS.move}`)}</button></div>`)
+  if (r.loud) out.push(placed(r.loud === 'strip' ? SAY_ROOMS.strip(r.emptied.noise) : SAY_ROOMS.guns(r.emptied.noise)))
   if (r.spotters) out.push(`<div class="good">${esc(SAY_ROOMS.spotters)}</div>`)
   if (r.loud === 'strip' || r.spotters) {
     const w = worthOf(isle, a.area.id, r)
     // Offered where it brings more than it costs; whoever has let them so can always take it back.
     if (w && (r.spotters || w.m >= 0.05)) out.push(`<div class="r"><button data-a="spotters" data-id="${r.resort.id}" data-v="${r.spotters ? '' : '1'}">${esc(r.spotters ? SAY_ROOMS.back : SAY_ROOMS.let)}<small class="dim n" style="display:block;font-weight:600">${esc(SAY_ROOMS.would(w.rooms, w.m))}</small></button></div>`)
   }
-  if (name && r.emptied.voice > 0) out.push(`<div class="bad">${esc(SAY_ROOMS.voice(name, r.emptied.voice))}</div><div class="r"><button data-a="find" data-area="${a.area.id}" data-id="${r.bellows}">${esc(SAY_ROOMS.goTo(name))}</button></div>`)
+  if (name && r.emptied.voice > 0) out.push(`${placed(SAY_ROOMS.voice(name, r.emptied.voice))}<div class="r"><button data-a="find" data-area="${a.area.id}" data-id="${r.bellows}">${esc(SAY_ROOMS.goTo(name))}</button></div>`)
   return out.join('')
 }
 
