@@ -101,17 +101,19 @@ export function holderHome(level: Pick<BreachLevel, 'rooms'>, pack: PackId, play
 /** home/rooms: where the i-th of a pen's animals is on its round at `tick`: along its ring at its pace, stopping at each corner to listen. The second of a pair is HOLDER.gapMetres behind. */
 export function onRound(h: PenNight, i: number, tick: number): { readonly at: Vec2; readonly listens: boolean } {
   const keeps = h.keeps!
-  const W = keeps.pack === null ? PEN_WAYS.large : PEN_WAYS.pair
+  const W = keeps.pack === null ? PEN_WAYS.large : PEN_WAYS.pair, pace = keeps.pace ?? W.pace
   const n = keeps.ring.length
   let t = (tick * TICK_SECONDS) % keeps.roundSeconds
   let along = 0
   for (let k = 0; k < n; k++) {
     const side = distance(keeps.ring[k]!, keeps.ring[(k + 1) % n]!)
-    if (t < side / W.pace) return { at: alongRing(keeps.ring, along + t * W.pace - i * HOLDER.gapMetres), listens: false }
-    t -= side / W.pace
+    if (t < side / pace) return { at: alongRing(keeps.ring, along + t * pace - i * HOLDER.gapMetres), listens: false }
+    t -= side / pace
     along += side
-    if (t < W.stopSeconds) return { at: alongRing(keeps.ring, along - i * HOLDER.gapMetres), listens: true }
-    t -= W.stopSeconds
+    // Over a grate a pair goes on, and a large one halts for a moment.
+    const stops = keeps.over?.includes((k + 1) % n) !== true ? W.stopSeconds : keeps.pack === null ? PEN_WAYS.large.gratesSeconds : 0
+    if (t < stops) return { at: alongRing(keeps.ring, along - i * HOLDER.gapMetres), listens: true }
+    t -= stops
   }
   return { at: alongRing(keeps.ring, along - i * HOLDER.gapMetres), listens: true }
 }

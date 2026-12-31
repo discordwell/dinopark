@@ -123,13 +123,14 @@ export function facesYou(e: Pick<EntityView, 'at' | 'facing'>, you: { readonly x
   return gap < 1e-6 || (exact.sin(e.facing) * to.x + exact.cos(e.facing) * to.z) / gap >= exact.cos((EYES.facingDegrees * Math.PI) / 180)
 }
 
-/** Where an animal whose box the eye stands in is drawn: moved straight away from the eye until that is outside it (BODY_ROOM). `at` where the eye is outside already. */
+/** Where an animal whose box the eye stands in is drawn: moved straight away from the eye until that is outside it (BODY_ROOM). `at` where the eye is outside already, or over it or under it. */
 export function gaveGround(e: Pick<EntityView, 'asset' | 'at' | 'scale'>, at: { readonly x: number; readonly z: number }, yaw: number, eye: Spot): { readonly x: number; readonly z: number } {
   const [w, h, l] = assetSpec(e.asset).size
   const m = BODY_ROOM.marginMetres
   const hx = (w * e.scale) / 2 + m
   const hz = (l * e.scale) / 2 + m
-  if (eye.y - e.at.y > h * e.scale + m) return at
+  // Over its back, or under its feet: in a tunnel it stands over his head, and was drawn away from him, off the grate it darkens (2026-12-31).
+  if (eye.y - e.at.y > h * e.scale + m || eye.y < e.at.y) return at
   const [dx, dz, sin, cos] = [eye.x - at.x, eye.z - at.z, exact.sin(yaw), exact.cos(yaw)]
   // The eye in the animal's own frame (its front is +Z turned by its yaw).
   const px = dx * cos - dz * sin

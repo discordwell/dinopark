@@ -177,7 +177,8 @@ export const PEN_WAYS = {
   /** `leastRoundMetres`: a pair that slept or ate and has less of a round than this lies down again once it is let be (far-3, 2026-12-24). Undo: 0. */
   pair: { pace: 3.2, insetMetres: 10, stopSeconds: 4, leastRoundMetres: 40 },
   /** A large animal on its round, well inside its fence. */
-  large: { pace: 3, insetMetres: 22, stopSeconds: 4 },
+  /** `gratesSeconds`: it halts so long on an iron grate its round goes over, and one that something held up on its way there comes up with its round and is on it too. */
+  large: { pace: 3, insetMetres: 22, stopSeconds: 4, gratesSeconds: 2 },
   /** A sleeper lies this far from the hatch, a feeder's kill this far, beside it along the fence: under its heat lamp it is seen from outside. */
   liesMetres: 7,
   feedsMetres: 10,

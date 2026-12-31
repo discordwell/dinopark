@@ -10,7 +10,10 @@ import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt,
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
-import { jawsReach, underGround, offTheGround } from '../aloft.ts'
+import { inATunnel, jawsReach, underGround, offTheGround } from '../aloft.ts'
+import { atGrate, gratesIn, overHim, type AtGrate } from './atGrates.ts'
+import { AT_GRATE } from '../../data/atGrates.ts'
+import { goesOut, insideOn, inThereWithHim, openedBelow } from './comesIn.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, MEANS_IT, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -48,7 +51,7 @@ import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment, onFoot, within } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen, isUp, keptPenOf, nearestOnSegment, onFoot, within } from '../roomPlace.ts'
 import { trainPlace } from './alongside.ts'
 import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
@@ -107,6 +110,8 @@ interface Tick {
   /** R351: which of his tunnels' glass you are in; and the blows on it this tick. */
   readonly glass: number | null
   readonly blows: GlassBlow[]
+  /** By which iron grate he is known of from over a tunnel, if by any (atGrates.ts). */
+  readonly under: AtGrate | null
 }
 
 /** R43: the truce's resting state. */
@@ -140,6 +145,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     prowl,
     glass: inWhichGlass(level, input),
     blows: [],
+    under: atGrate(level, player, input.sounds),
     attention,
     heard,
     scatter,
@@ -166,7 +172,9 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
       t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
     }
   }
-  const went = input.actors.map((a) => input.out?.has(a.id) === true ? a : wild(t, a, unframed(t, stepActor(t, framing(t, held(t, a)), alerted))))
+  // From one that is down in a tunnel with him he is not safe, though from all others.
+  const beside = level.land?.below === undefined || prowl === null ? undefined : inThereWithHim(level, player, prowl.minds), with_: Tick = beside === undefined || beside.size === 0 ? t : { ...t, safe: false, packSafe: false }
+  const went = input.actors.map((a) => { const u = beside?.has(a.id) === true ? with_ : t; return input.out?.has(a.id) === true ? a : wild(u, a, unframed(u, stepActor(u, framing(u, held(u, a)), alerted))) })
   const fell = prowl === undefined || prowl === null ? undefined : went.find((a, k) => a.mode === 'dead' && input.actors[k]!.mode !== 'dead' && a.pack !== null)?.pack
     // R423: it hears that one scream as it would hear it fall.
     ?? went.find((a, k) => a.grazed?.away !== undefined && input.actors[k]!.grazed?.away === undefined)?.grazed!.away!.pack
@@ -619,6 +627,12 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   if (given.busy !== undefined) return busyWith(t, given, given.busy)
   // R231, R232: one of a prowling pair, until its pair is sure of you; then it turns on you, barking, and hunts as below.
   const mind = given.pack === null ? undefined : t.prowl?.byPack.get(given.pack)
+  if (mind?.inside !== undefined && given.mode !== 'leap') return insideOn(t.level, t.input, given, mind, {
+    down: (x, way, pace) => down(t.level, x, way, pace, PROWLERS.turn.quick, t.input.tick), growls: (x) => told(t, x.id, x), growling: (x) => fresh(t, x), waits: t.resting || committedElse(t, given.id), ready: (x) => warned(t, x),
+  }, t.events)
+  // Of a hunter alone: a compy that has got down there goes about it as it does anywhere.
+  const out = given.mode === 'leap' || mind === undefined || t.level.land?.below === undefined ? null : goesOut(t.level, t.input, given)
+  if (out !== null) return out
   if (mind !== undefined && given.mode !== 'leap') {
     if (mind.knows !== 'coming') return prowlOn(t.level, given, mind, t.input.actors.filter((x) => x.pack === given.pack && x.mode !== 'dead' && x.id < given.id).length, t.input.tick, t.events)
     if (given.mode === 'prowl' || given.mode === 'feeding') {
@@ -1150,6 +1164,9 @@ function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (cells.length === 0) return walkTo(t, a, home, LARGE.wanderSpeed)
   const leg = Math.floor(t.input.tick / (LARGE.wanderLegSeconds * TICK_HZ))
+  // Now and then to an iron grate in its pen: who is under that sees and hears something go over it.
+  const iron = a.pen === null ? [] : gratesIn(t.level, a.pen), W = AT_GRATE.wanders, rolls = iron.length === 0 ? null : createRng(t.level.seed).fork(`grate:${a.id}:${Math.floor(t.input.tick / (W.seconds * TICK_HZ))}`)
+  if (rolls !== null && rolls.next() < W.share) { const { at } = iron[rolls.int(iron.length)]!; return distance(a.at, at) <= ARRIVED ? a : walkTo(t, a, at, LARGE.wanderSpeed) }
   const pick = cells[createRng(t.level.seed).fork(`wander:${a.id}:${leg}`).int(cells.length)] as SiteCell
   return walkTo(t, a, a.pen === null ? cellCentreWorld(pick, t.level.cellWorldMetres) : onOwnSide(t.level, a.pen, cellCentreWorld(pick, t.level.cellWorldMetres)), LARGE.wanderSpeed)
 }
@@ -1295,6 +1312,8 @@ function stepKept(t: Tick, a: Actor): Actor {
     return hit.held ?? { ...moved, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds }
   }
   if (att.state === 'warning' && minds) return { ...bare, mode: 'home', facing: yawTo(a.at, t.player.at) }
+  const over = isUp(t.input.rooms, keptPenOf(t.level, a)!) ? overHim(t.level, t.input, t.under, bare, pen, { walk: (x, to, speed) => walkTo(t, x, to, speed), pace: speedOf(a.kind), faces: (x, to) => yawTo(x.at, to) }, t.events) : null
+  if (over !== null) return over
   if (a.searchAt !== undefined) {
     const { searchAt: to, ...rest } = bare
     const searchAt = to ?? a.searchAt
@@ -1365,6 +1384,9 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     if (a.mode === 'crouch') return { ...shot, mode: 'stalk', timer: 0 }
     return a.pack === null ? shot : stepFodder(t, shot, alerted)
   }
+  // Hurt down in a tunnel it has screamed at him and goes out by the way it came: the ways over the ground (`awayOn`) begin at no place in there.
+  const crawls = a.grazed?.away === undefined || a.grazed.away.does === 'turns' ? null : goesOut(t.level, t.input, a)
+  if (crawls !== null) return crawls
   if (a.grazed?.away !== undefined) return awayOn(t.level, a, { tick: t.input.tick, player: t.player, shotFrom: t.input.shotFrom, down, turned })
   // R351: he is in the glass that goes through its pen, or it is in there itself.
   const mind = a.pack === null ? undefined : t.prowl?.byPack.get(a.pack)
@@ -1927,8 +1949,8 @@ function walledOff(t: Tick, a: Actor, from: Vec2): boolean {
   if (t.level.heights === undefined) return false
   const you = t.player.at, gap = distance(from, you), jaws = Math.max(feetOf(t.level, a), feetOf(t.level, t.player)) + JAWS
   if (gap < 0.5) return false
-  const gone = goneOf(t.input.glass)
-  const near = collidersIn(worldOf(t.level).set, { min: { x: Math.min(from.x, you.x), z: Math.min(from.z, you.z) }, max: { x: Math.max(from.x, you.x), z: Math.max(from.z, you.z) } }, (c) => c.blocksMove && !gone.has(c.id) && (c.band === undefined || (c.band.to > jaws && c.band.from < jaws)))
+  const under = inATunnel(t.level, t.player), gone = under ? openedBelow(t.level, t.input.rooms) : goneOf(t.input.glass)
+  const near = collidersIn(worldOf(t.level).set, { min: { x: Math.min(from.x, you.x), z: Math.min(from.z, you.z) }, max: { x: Math.max(from.x, you.x), z: Math.max(from.z, you.z) } }, (c) => c.blocksMove && !gone.has(c.id) && (!under || c.id.startsWith('below:')) && (c.band === undefined || (c.band.to > jaws && c.band.from < jaws)))
   return near.some((c) => {
     for (let m = 0.1; m < gap - 0.1; m += 0.1) if (signedDistance(c.shape, { x: from.x + ((you.x - from.x) * m) / gap, z: from.z + ((you.z - from.z) * m) / gap }).distance < 0.06) return true
     return false
@@ -1964,7 +1986,7 @@ function clearOf(t: Tick, spot: Vec2): Vec2 {
 /** Where a leap's tick through the air takes it: over the ground as ever; on a night with heights along what it leapt from, and up or down an edge. */
 function leapt(t: Tick, a: Actor, delta: Vec2): Vec2 {
   if (t.level.heights === undefined) return moveCircle(levelColliders(t.level), a.at, delta, t.level.geometry.agentRadius).position
-  return moveBody(worldOf(t.level), a.at, feetOf(t.level, a), delta, HEIGHTS.fits.small.radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true).at
+  return moveBody(worldOf(t.level), a.at, feetOf(t.level, a), delta, HEIGHTS.fits.small.radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true, inATunnel(t.level, t.player) ? openedBelow(t.level, t.input.rooms) : undefined).at
 }
 
 /** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */

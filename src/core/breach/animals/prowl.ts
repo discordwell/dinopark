@@ -31,6 +31,9 @@ import { inArea } from '../../../level/built.ts'
 import { isUp, layAt, penGround, within } from '../roomPlace.ts'
 import { coveredByWater } from '../ownScenery.ts'
 import { underGround, offTheGround, inATunnel } from '../aloft.ts'
+import { atGrate, hadEnough, looksDown, placeAbove, staysAbove, type AtGrate } from './atGrates.ts'
+import { AT_GRATE } from '../../data/atGrates.ts'
+import { followsIn, openWays, staysInside } from './comesIn.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
@@ -87,7 +90,7 @@ export const prowls = (b: Pick<BreachState, 'prowl'>, pack: PackId | null): bool
 const onHard = (level: BreachLevel, player: PlayerState): boolean => rings(footingOf(level, player.at, feetOf(level, player)))
 
 /** R232: what you did this tick that can be heard, and how far off: your feet (none crouched), a landing, what you walked into or got up on, a gate, a hatch's wheel and lid, a shot, a lever's horn. */
-export function soundsOf(level: BreachLevel, before: PlayerState, player: PlayerState, acts: NonNullable<RoomsNight['acts']>, events: readonly GameEvent[], shotFrom: Vec2 | null, horn: { readonly at: Vec2; readonly metres: number } | null): readonly MadeSound[] {
+export function soundsOf(level: BreachLevel, before: PlayerState, player: PlayerState, acts: NonNullable<RoomsNight['acts']>, events: readonly GameEvent[], shotFrom: Vec2 | null, horn: { readonly at: Vec2; readonly metres: number } | null, rooms?: Pick<RoomsNight, 'arches'>): readonly MadeSound[] {
   const out: MadeSound[] = []
   const E = P.ears
   if (player.underground === null) {
@@ -100,7 +103,7 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
     }
     if (droppedMetres(before, player) >= HEIGHTS.fall.loud) out.push({ kind: 'fall', at: player.at, metres: E.fall })
     if (shotFrom !== null) out.push({ kind: 'shot', at: shotFrom, metres: E.shot })
-    const left = inATunnel(level, player) ? throughTheGround(level, player.at) : 1
+    const left = inATunnel(level, player) ? throughTheGround(level, player.at, rooms) : 1
     if (left < 1) out.forEach((s, i) => { out[i] = { ...s, metres: s.metres * left } })
   }
   for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: 'arch', at: a.at, metres: KEEPER_EARS.arch.metres })
@@ -109,8 +112,8 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
   // Beside his fountain, still running, the water covers it.
   return hushed(out, level.own === undefined || out.length === 0 ? 1 : coveredByWater(level, player.at))
 }
-/** The share of it that comes up out of a tunnel: all by an iron grate, through the ground little (LAND.tunnel.heard). */
-const throughTheGround = (level: BreachLevel, at: Vec2): number => (level.land!.below!.grates.some((g) => distance(g.at, at) <= LAND.tunnel.heard.grate) ? 1 : LAND.tunnel.heard.share)
+/** The share of it that comes up out of a tunnel: all by an iron grate, and by a way in that stands open; through the ground little (LAND.tunnel.heard). */
+const throughTheGround = (level: BreachLevel, at: Vec2, rooms: Pick<RoomsNight, 'arches'> | undefined): number => ([...level.land!.below!.grates, ...openWays(level, rooms)].some((g) => distance(g.at, at) <= LAND.tunnel.heard.grate) ? 1 : LAND.tunnel.heard.share)
 /** The same with something louder beside him: each reaches but a share as far. A shot is a shot. */
 export const hushed = (sounds: readonly MadeSound[], left: number): readonly MadeSound[] => (left === 1 ? sounds : sounds.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * left })))
 
@@ -181,10 +184,12 @@ export interface Thought {
 export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: readonly PairMind[]): Thought {
   const player = input.player
   const speed = input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS
-  const hidden = player.inside !== null || underGround(level, player) || input.doorGrace || input.shutIn === true
+  // In a tunnel only the light under an iron grate shows him.
+  const known = atGrate(level, player, input.sounds), under = known?.lit === true ? known : null
+  const hidden = player.inside !== null || (under === null && underGround(level, player)) || input.doorGrace || input.shutIn === true
   // The light you stand in is asked for once something is near enough for it to matter.
   const farthest = Math.max(P.eyes.runMetres, P.eyes.standMetres * P.eyes.lit, P.hunt.standMetres * P.hunt.lit)
-  const inLight = !hidden && input.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) <= farthest) && (input.inLight?.() ?? input.lit)
+  const inLight = under !== null || !hidden && input.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) <= farthest) && (input.inLight?.() ?? input.lit)
   const eyes = new Set<ActorId>()
   const events: BreachEvent[] = []
   const members = new Map<PackId, Actor[]>()
@@ -227,7 +232,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const other = pair.length === 1 && !isLone(level, m.pack) && minds.some((x) => overTo(level, input, x, members.get(x.pack), pair[0]!))
     // R381: to those his lamp shines on he stands in light, and to the others in the dark he is in.
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
-    const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })
+    const now = stepMind(level, input, m, pair, { player, speed, hidden, under, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, hits, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
     const known = kept(level, m, now, pair, player, loud, input.tick, hits, input.same !== undefined), mind_ = input.same === undefined ? known : slipsOff(level, input, m, learnt(m, known), pair, events)
     return isLone(level, m.pack) ? lonely(level, input.tick, m, mind_, pair[0]!, { at: player.at, out: !underGround(level, player) && player.inside === null }, events) : mind_
@@ -273,6 +278,8 @@ interface Now {
   readonly player: PlayerState
   readonly speed: number
   readonly hidden: boolean
+  /** He stands in a tunnel, in the light under this grate. */
+  readonly under: AtGrate | null
   readonly inLight: boolean
   readonly eyes: Set<ActorId>
   readonly events: BreachEvent[]
@@ -355,6 +362,15 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
   if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick, sensed: here }
 
+  // Down in his tunnel after him; he up again by a way it can come out at, it looks for him there.
+  if (m.inside !== undefined) {
+    const on = staysInside(level, input, m, pair, (a, what) => say(events, m, a, what))
+    if (on !== 'gone') return on
+    const { inside: _i, ...out } = m
+    return !underGround(level, player) && player.inside === null ? searching(tick, out, here, pair, events) : { ...calmed(m), knows: 'givingUp', since: tick }
+  }
+  if ((m.knows === 'coming' || m.knows === 'searching') && pen === null) { const after_ = followsIn(level, input, m, pair); if (after_ !== null) return after_ }
+
   // R423: alone, and a round of his in it once.
   const careful = pair.every((a) => a.grazed !== undefined)
   // ---- its eyes
@@ -364,7 +380,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   let best: { readonly a: Actor; readonly rate: number } | null = null
   // 266: it has stood before him and knows him: it goes about its night with him in it, but where he runs.
   const known = m.his?.met !== undefined && knowsHim(m) && player.stance !== 'sprint' && !coming
-  if (!hidden && !known) {
+  // At the bars lately, it lets him be who stands under them.
+  if (!hidden && !known && !(now.under !== null && hadEnough(m.above, tick, AT_GRATE.pair.again))) {
     for (const a of pair) {
       const seen = eyesOn(level, a, player, reach)
       if (seen === null) continue
@@ -373,6 +390,9 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       if (best === null || rate > best.rate) best = { a, rate }
     }
   }
+  // It has him in its eyes in the tunnel under it: on to the bars, and no farther.
+  if (m.knows === 'above') return staysAbove(level, m, pair, best !== null, input, here, events) ?? { ...calmed(m), knows: 'givingUp', since: tick, above: { ...m.above!, left: tick }, wary: after(tick, P.curious.warySeconds) }
+  if (best !== null && now.under !== null) { const sure = Math.min(1, m.sure + best.rate * TICK_SECONDS); return sure >= P.sure.curious ? looksDown({ ...m, sure }, best.a.id, now.under.grate, tick, here) : { ...m, sure } }
   const from = input.from ?? player.at
   const gone = distance(from, player.at)
   const heading = gone > 1e-3 ? scale(sub(player.at, from), 1 / gone) : m.heading
@@ -601,7 +621,7 @@ function upNow(m: PairMind): PairMind {
 
 /** A mind with what it was after gone. */
 export function calmed(m: PairMind): PairMind {
-  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, leads: _k, glass: _l, ...rest } = m
+  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, leads: _k, glass: _l, inside: _m, ...rest } = m
   return { ...rest, sure: 0 }
 }
 
@@ -962,6 +982,8 @@ export function prowlOn(level: BreachLevel, given: Actor, mind: PairMind, i: num
       return guardOn(level, a, mind, i, tick)
     case 'atGlass':
       return toTheGlass(level, a, mind, i, tick)
+    case 'above':
+      return aboveOn(level, a, mind, tick)
     case 'ending':
       return endOn(level, a, mind, tick, paceOf(round), (x, way, pace) => down(level, x, way, pace, P.turn.quick, tick), (from, to) => turned(from, to, P.turn.easy), inMode)
     case 'shy':
@@ -1239,6 +1261,16 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.
   return on.way.length === 0 ? inMode(on.a, doing(a, g.eats === true ? 'eats' : 'guards', tick)) : inMode(on.a, doing(a, 'goes', tick, { way: on.way }))
+}
+
+/** Over him at an iron grate: the one that saw him goes on to the bars and stands there with its head down, the other stands beside them. */
+function aboveOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick): Actor {
+  const to = placeAbove(level, a, mind), you = mind.sensed ?? spotOf(level, a), faces = distance(a.at, you) < 0.3 ? a.facing : turned(a.facing, yawOf(a.at, you), P.turn.quick)
+  // As near as it gets it stands there, for good.
+  const there = a.prowl?.stage === 0 || to === null || distance(a.at, to) <= 0.45 || (a.prowl?.does === 'goes' && (a.prowl.way?.length ?? 0) === 0)
+  if (there) return inMode({ ...a, facing: faces }, doing(a, a.id === mind.senser ? 'sniffs' : 'looks', tick, { stage: 0 }))
+  const kept = a.prowl?.does === 'goes' && a.prowl.stage === 1 && a.prowl.way !== undefined ? a.prowl.way : distance(a.at, to) < 4 ? [to] : [...wayTo(level, a, to, false), to], on = down(level, a, kept, AT_GRATE.pair.pace, P.turn.quick, tick)
+  return inMode(on.a, doing(a, 'goes', tick, { way: on.way, stage: 1 }))
 }
 
 /** R430: one of a pair on its way to a car he sits in, or off again from it; at the car journey/atTheGlass.ts moves it. */

@@ -19,7 +19,7 @@ import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomsEvent, RoomsNight } from './room.ts'
-import type { MadeSound, PairMind, ProwlEvent, Prowling } from './prowl.ts'
+import type { Above, MadeSound, PairMind, ProwlEvent, Prowling } from './prowl.ts'
 import type { StirEvent, StirsState } from './stirs.ts'
 import type { HandsState, LockedThing, LooseRounds } from './ownHands.ts'
 
@@ -235,6 +235,8 @@ export interface Actor {
    */
   readonly atPane?: { readonly glass: number; readonly pane: number; readonly next: Tick }
   readonly through?: { readonly glass: number; readonly pane: number; readonly to: 'in' | 'out' }
+  /** A pen's large one that has you by the iron grate of a tunnel under its ground, or had (animals/atGrates.ts). Absent: never. */
+  readonly above?: Above
   /**
    * R139: the tick it gave its tell (`tell`) in this attack. R190 (1): under the growl's rule, the tick its growl's clock
    * counts from: each tick you spend in a refuge moves it on one, so the clock stands still there. Absent: it has not.
@@ -400,7 +402,7 @@ export interface HeadlineState {
  * - 'home': he waits at its own pen (R389): going to stand across its ground from him, or standing there and looking at him.
  * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
  */
-export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'home' | /** R435: to her dinner, which has come up in her pen; `until`: she is at it till then. */ 'dines' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'home' | /** R435: to her dinner, which has come up in her pen; `until`: she is at it till then. */ 'dines' | /** It heard you by an iron grate: it goes there, and `until` that it stands over you. */ 'grate' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
 
 export interface BigHunt {
   readonly leg: HuntLeg
@@ -427,6 +429,8 @@ export interface BigHunt {
   readonly up?: Tick
   /** R371: in an area he comes to by road it crosses his way once, to be seen (breach/felt.ts); gone once it sets out over it. */
   readonly shows?: true
+  /** 'grate': the iron grate it heard you under and stands over; kept a while after (animals/atGrates.ts). */
+  readonly above?: Above
 }
 
 /**
@@ -971,6 +975,8 @@ export type BreachEvent =
   /** `part` (R423): what of `hit` it met, where that is not its trunk. */
   | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly part?: Grazed['where']; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number; readonly heavy?: true; readonly ends?: RoundEnds }
   | { readonly kind: 'dryFire'; readonly heavy?: true }
+  /** One that stands on an iron grate has you before its eyes in the tunnel under it, and growls down at you. */
+  | { readonly kind: 'growlsDown'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
   /**
    * lane/no-screen (R238): what your hands did this tick, for the ear: the hammer drawn back; the cylinder (or the rifle's
    * magazine, `gun`) out and shut; the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.

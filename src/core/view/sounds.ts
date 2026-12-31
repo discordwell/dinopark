@@ -34,6 +34,9 @@ import { TAKEN, TAKEN_HEARD } from '../data/taken.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 
+/** One over him at an iron grate growls down at him, and comes to nothing: so many seconds of it. */
+const GROWLS_DOWN = 1.6
+
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
 /** A round going in where it ends, and through leaves on its way, behind the bang and later the farther off (ROUND_SOUND). */
 const goesIn = (ends: RoundEnds | undefined): SoundCue[] => {
@@ -550,6 +553,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R139 (sound seven): a striker you have not had in your frame tells you it is close, from where it is: a snort,
     // a foot scraped, the first of a growl (VOICES.near). Sound fifteen (R177 (1), R182 (1)): the growl every bite comes
     // after, from where it stands, rising over its seconds to the bite (`lead`) until the bite (engine.ts, GROWL).
+    case 'growlsDown':
+      return [{ ...cue('animal.growl', ground(event.at)), lead: GROWLS_DOWN }]
     case 'tell':
       return [{ ...cue('animal.growl', ground(event.at)), lead: event.inSeconds }]
     // Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): the blow at you, and the

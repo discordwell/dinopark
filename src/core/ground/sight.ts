@@ -19,6 +19,7 @@ import * as exact from '../geom/exactMath.ts'
 import { onCrossing, sampleAt, surfaceKind, type Ground } from '../land/ground.ts'
 import { tunnelAt } from '../land/place/below.ts'
 import { levelColliders } from '../../level/geometry.ts'
+import { throughOpening } from './throughGrate.ts'
 import { feetOf, groundAt, worldOf, type World } from './world.ts'
 import { overTheSide } from '../breach/cabin.ts'
 
@@ -60,15 +61,17 @@ function overGround(land: Ground | null, a: Spot, b: Spot, flat: number): number
     return !(Math.max(a.x, b.x) < box.min.x - by || Math.min(a.x, b.x) > box.max.x + by || Math.max(a.z, b.z) < box.min.z - by || Math.min(a.z, b.z) > box.max.z + by)
   })
   let was = a.y, within = tunnelAt(land.land.below, a.x, a.z, a.y) !== null
+  const hole = land.land.below === undefined ? null : throughOpening(land.land.below, a, b)
   for (let k = 1; k <= n; k++) {
     const t = k / n
     const [x, z, y] = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, a.y + (b.y - a.y) * t]
-    // In a tunnel nothing of the ground is in the way; into one and out of it a look goes by its ends, and not through its ceiling.
+    // In a tunnel nothing of the ground is in the way; into one and out of it a look goes by its ends and by an iron grate, and not through its ceiling.
     if (land.land.below !== undefined) {
       const here = tunnelAt(land.land.below, x, z, y), left = here === null && within ? tunnelAt(land.land.below, x, z, was) : null
-      if ((here !== null && !within && was >= here.roof) || (left !== null && y >= left.roof)) return (k - 0.5) / n
+      const open = hole !== null && t >= hole[0] - 1 / n && t <= hole[1] + 1 / n
+      if (!open && ((here !== null && !within && was >= here.roof) || (left !== null && y >= left.roof))) return (k - 0.5) / n
       within = here !== null
-      if (within) { was = y; continue }
+      if (within || open) { was = y; continue }
     }
     if (k === n) break
     const s = sampleAt(land, x, z)
@@ -92,11 +95,14 @@ function across(c: Collider, a: Spot, d: Vec2, rise: number): boolean {
   return !(Math.max(y0, y1) <= c.band.from || Math.min(y0, y1) >= c.band.to)
 }
 
+/** Whether both ends lie in his tunnels: what stands on the ground over those is in no such line's way. */
+const wholeUnder = (land: Ground | null, a: Spot, b: Spot): boolean => land?.land.below !== undefined && tunnelAt(land.land.below, a.x, a.z, a.y) !== null && tunnelAt(land.land.below, b.x, b.z, b.y) !== null
+
 /** Whether nothing breaks the line between two points of a world. `own`: what is looked at, by the start of its colliders' ids, which hides nothing of itself. */
 export function clearIn(w: World, a: Spot, b: Spot, own?: string): boolean {
   const d = { x: b.x - a.x, z: b.z - a.z }
-  const flat = exact.hypot2(d.x, d.z)
-  if (collidersIn(w.set, areaOf(a, b), (c) => c.blocksSight && (c.soft === undefined || flat > c.soft) && (own === undefined || !c.id.startsWith(own))).some((c) => across(c, a, d, b.y - a.y))) return false
+  const flat = exact.hypot2(d.x, d.z), under = wholeUnder(w.land, a, b)
+  if (collidersIn(w.set, areaOf(a, b), (c) => c.blocksSight && (!under || c.id.startsWith('below:')) && (c.soft === undefined || flat > c.soft) && (own === undefined || !c.id.startsWith(own))).some((c) => across(c, a, d, b.y - a.y))) return false
   return overGround(w.land, a, b, flat) === 1
 }
 
@@ -143,9 +149,11 @@ export function lineStop(level: BreachLevel, eye: Spot, dir: Vec2, slope: number
   const end: Spot = { x: eye.x + d.x, z: eye.z + d.z, y: eye.y + slope * range }
   const down = ground ? overGround(w.land, eye, end, range) : 1
   let best: Stopped = { metres: ground ? range * down : range, by: down < 1 ? 'ground' : null }
+  // From in a tunnel what stands on the ground over it is in the way only once the line is out by a grate.
+  const dug = w.land?.land.below, up = dug === undefined || tunnelAt(dug, eye.x, eye.z, eye.y) === null ? 0 : (throughOpening(dug, eye, end)?.[1] ?? Infinity)
   for (const c of collidersIn(w.set, areaOf(eye, end), stops)) {
     const span = raySpan(c.shape, eye, d)
-    if (span === null) continue
+    if (span === null || (span[0] < up && !c.id.startsWith('below:'))) continue
     let [t0, t1] = [span[0] * range, span[1] * range]
     if (c.band !== undefined) {
       const { from, to } = c.band

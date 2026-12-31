@@ -208,6 +208,10 @@ export interface PenKept {
   readonly pack: PackId | null
   /** The round it walks inside its fence once awake (world points, in order), the seconds of one, its stops at the corners among them. */
   readonly ring: readonly Vec2[]
+  /** Which of those are the middle of an iron grate of a tunnel under it: a pair goes on over them, a large one halts there for a moment, and at the others they stop (breach/overGrates.ts). Absent: none, or a night from before 2026-12-31. */
+  readonly over?: readonly number[]
+  /** Metres a second of it, where its animal is too slow for the pace of every other (PEN_WAYS): behind a round it cannot keep up with it cut across, and came by no grate. Absent: that pace. */
+  readonly pace?: number
   readonly roundSeconds: number
   /** Where it lies, or eats. */
   readonly at: Vec2

@@ -51,9 +51,12 @@ function fieldTo(net: TunnelNet, goal: number): Float32Array {
   f[goal] = 0
   const left = [goal]
   for (let k = 0; k < left.length; k++) for (const n of net.next[left[k]!]!) if (f[n] === Infinity) { f[n] = f[left[k]!]! + 1; left.push(n) }
+  // Whoever is followed is somewhere else every half metre: the oldest go.
+  if (net.fields.size >= KEEPS) net.fields.delete(net.fields.keys().next().value!)
   net.fields.set(goal, f)
   return f
 }
+const KEEPS = 48
 
 /** How far it is from one place in a tunnel to another by them, metres; Infinity: one does not come there. */
 export function tunnelMetres(level: BreachLevel, from: Vec2, to: Vec2): number {
