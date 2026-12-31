@@ -567,7 +567,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // Pressed before one got out, and let go after: it is still set down.
       if (!building() && !(couldBuild && run.escape && !control)) return
       if (behind()) return
-      if (pullWaits) { pullWaits = false; return garden.drawn(screen.pointer(), true, pressedAt) }
+      if (pullWaits) { pullWaits = false; if (garden.holding() !== null) return garden.drawn(screen.pointer(), true, pressedAt) }
       if (garden.holding()) return void garden.click(screen.pointer())
       if (towering) {
         const at = towerAt(run.park, cell)
