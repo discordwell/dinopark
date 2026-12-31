@@ -151,19 +151,20 @@ const upright = (m: Cut) => (p: Point, draw: () => void, scale = 1): void => {
   m.at(centre, PI / 4, draw, [scale, scale, 1], 0, -PI / 6)
 }
 /** The walk and the keepers' lane a click would lay, each with its price. */
-function ways(m: Cut, { lane, path }: Ways, unit: number): void {
+function ways(m: Cut, { lane, path }: Ways, unit: number, written: boolean): void {
   for (const r of [lane, path]) {
     if (!r?.cells.length) continue
     const back = r === lane
     if (!r.below) route(m, r.cells, back)
-    upright(m)(priceAt(r), () => ticket(m, r.price, back ? clay : paving), unit)
+    if (written) upright(m)(priceAt(r), () => ticket(m, r.price, back ? clay : paving), unit)
   }
 }
 /** Those alone, for a house in the hand (D294: a yard's lane took the ground a pen was to have, and nothing had shown it). */
-export function waysPreview(hand: Ways, metresPerPixel: number) {
+/** `written`: with what each costs and brings on it; the game writes that over the picture (game/builder/tickets.ts). */
+export function waysPreview(hand: Ways, metresPerPixel: number, written = true) {
   const m = new Cut(lookStock('builder'))
   m.surface = tile.lit
-  ways(m, hand, gauge(metresPerPixel))
+  ways(m, hand, gauge(metresPerPixel), written)
   return instance(m.finish(false))
 }
 /** The road a truck of guards would take, on top of whatever lies there: amber dashes, with an edge, that keep their width on the page. */
@@ -187,19 +188,19 @@ export function truckRoad(way: readonly Point[], metresPerPixel: number) {
   }
   return instance(m.finish(false))
 }
-export function handPreview(hand: Placement, metresPerPixel: number) {
+export function handPreview(hand: Placement, metresPerPixel: number, written = true) {
   const m = new Cut(lookStock('builder'))
   m.surface = tile.lit
   const unit = gauge(metresPerPixel), at = upright(m)
-  if ('reason' in hand) at(hand.spot, () => ticket(m, hand.reason, red, undefined, hand.quoteSide), unit)
+  if ('reason' in hand) { if (written) at(hand.spot, () => ticket(m, hand.reason, red, undefined, hand.quoteSide), unit) }
   else {
     const { spot, seen, spoils, guests, stars } = hand
-    ways(m, hand, unit)
+    ways(m, hand, unit, written)
     at(spot, () => {
       for (const b of seen) ribbon(m, spot, b, false, unit)
       for (const b of spoils) ribbon(m, spot, b, true, unit)
     })
-    at(spot, () => ticket(m, guests >= 0 ? '+' + guests : String(guests), gold, stars, hand.quoteSide), unit)
+    if (written) at(spot, () => ticket(m, guests >= 0 ? '+' + guests : String(guests), gold, stars, hand.quoteSide), unit)
   }
   return instance(m.finish(false))
 }

@@ -24,12 +24,12 @@ export const BROOD_CSS = `
 .ar .brood{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:36px}
 .ar .couple{display:flex;gap:4px}.ar .couple .brood{flex:1;min-width:0}.ar .couple .lets{flex:none;width:42px;padding:0;font-size:12px}
 .ar .brood .ic{width:28px;height:28px;flex:none}.ar .brood .ic img{display:block;width:100%;height:100%;object-fit:cover}.ar .brood .two{display:flex;flex:none}.ar .brood .two .ic:last-child{margin-left:-11px}
-.ar .brood.gone{border:1.5px dashed #12384926;border-radius:7px;box-sizing:border-box;min-height:44px}
+.ar .brood.gone{border:1.5px dashed #12384926;border-radius:var(--b-round-key);box-sizing:border-box;min-height:44px}
 .ar .brood.todo{border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .ar .babies{flex-wrap:wrap;gap:4px}.ar .baby{width:40px;height:36px;padding:2px!important}.ar .baby svg{width:32px;height:30px;display:block;margin:auto}
 .ar .brood span{flex:1;min-width:0;line-height:1.2}.ar .brood small{display:block;font-weight:600;font-size:12px}
 .ar .small{height:112px;margin:0 -10px;overflow:hidden;border:solid var(--ink);border-width:2px 0;background:radial-gradient(circle at 50% 74%,#fff8d8 0,#d6edb0 58%,#b7dd92);display:flex;align-items:center;justify-content:center}.ar .small img{height:122px}
-.ar .grow{height:5px;border-radius:3px;background:#12384926;overflow:hidden;margin-top:2px}.ar .grow i{display:block;height:100%;background:var(--gold)}
+.ar .grow{height:5px;border-radius:var(--b-round-key);background:#12384926;overflow:hidden;margin-top:2px}.ar .grow i{display:block;height:100%;background:var(--gold)}
 `
 const bar = (share: number): string => `<div class="grow"><i style="width:${Math.round(share * 25) * 4}%"></i></div>`
 

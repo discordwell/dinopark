@@ -23,18 +23,18 @@ const CSS = `
 .run-eve .head{display:flex;align-items:center;gap:8px;font:700 17px var(--b-type);margin-bottom:8px}
 .run-eve .head span{flex:1;display:flex;flex-wrap:wrap;gap:5px}
 .run-eve .head button{padding:0 8px;height:26px}
-.run-eve .head .kind,.run-last .head .kind{font:700 14px Georgia,serif;height:28px}.run-eve .head .kind.on,.run-last .head .kind.on{background:var(--gold);border-color:var(--ink);color:var(--b-act-on-ink);cursor:default}
+.run-eve .head .kind,.run-last .head .kind{font:700 14px var(--b-type);height:28px}.run-eve .head .kind.on,.run-last .head .kind.on{background:var(--gold);border-color:var(--ink);color:var(--b-act-on-ink);cursor:default}
 /* Two names in the head's place for one: the second was cut to "Fare". */
 .run-eve .head .both,.run-last .head .both{max-width:none!important;overflow:visible!important;flex-wrap:nowrap}
 .run-eve .two{display:grid;grid-template-columns:190px 1fr;gap:14px}
 .run-eve .poster{align-self:start;position:relative;box-sizing:border-box;height:268px;padding:14px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff3d0;background:radial-gradient(circle at 50% 44%,#2c5f86 0,#143a5c 52%,#0b2338 100%);border:3px solid #fff5d5;outline:2px solid #123849;box-shadow:2px 4px 0 #03263355;transform:rotate(-1.4deg)}
 .run-eve .poster .lamps{position:absolute;left:0;top:0;width:100%;height:30px}
-.run-eve .poster small{font:700 11px system-ui,sans-serif;letter-spacing:.09em;margin-top:20px;color:#ffcf5a}
+.run-eve .poster small{font:700 11px var(--b-type);letter-spacing:.09em;margin-top:20px;color:#ffcf5a}
 .run-eve .poster .beast{width:112px;height:92px;display:grid;place-items:center;filter:drop-shadow(0 0 14px #ffcf5a88)}
 .run-eve .poster .beast svg{width:112px;height:92px}
-.run-eve .poster b{font:800 26px/1 Georgia,serif;text-transform:uppercase;overflow-wrap:anywhere}
-.run-eve .poster i{font:italic 600 14px/1.2 Georgia,serif}
-.run-eve .poster em{margin-top:auto;font:600 12px system-ui,sans-serif;color:#cfe3ee}
+.run-eve .poster b{font:700 26px/1 var(--b-type);text-transform:uppercase;overflow-wrap:anywhere}
+.run-eve .poster i{font:600 14px/1.2 var(--b-type)}
+.run-eve .poster em{margin-top:auto;font:600 12px var(--b-type);color:#cfe3ee}
 .run-eve h4{margin:0 0 4px;font:700 13px var(--b-type)}
 .run-eve .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:128px;overflow:auto}
 .run-eve .pick button{padding:3px 8px;min-height:27px;font-size:13px}
@@ -42,7 +42,7 @@ const CSS = `
 .run-eve .pick button small{display:block;font-size:11px;font-weight:600}
 .run-eve .go{width:100%;min-height:36px;font-size:15px;background:var(--gold);border-color:var(--ink)}
 .run-eve .go:disabled{background:none}
-.run-eve .unhung{margin:14px 0 0;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 var(--b-type)}
+.run-eve .unhung{margin:14px 0 0;padding:6px 9px;border:2px solid #c0341f;border-radius:var(--b-round-key);background:#ffe9df;color:#8d1f10;font:700 13px/1.3 var(--b-type)}
 .run-eve .go.calls{box-shadow:0 0 0 3px #c0341f}
 `
 

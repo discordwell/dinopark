@@ -5,6 +5,10 @@ import { words } from '../front/words.ts'
 
 /** CSS pixels of the bar, of a tray, and of a window at the most. */
 export const BAR_HIGH = 44, TRAY_HIGH = 112
+/** And how wide a tile in one is, the longest name with it: "Security station", "Scratching post". */
+const TILE_WIDE = 106
+/** How wide the arrow at a tray's end is, over whose tiles nothing is read. */
+export const MORE_WIDE = 30
 /** A tray goes along under the pointer's wheel past this width: with its pages on it, it covers 12 of a hundred at 1280 by 800, and no more. */
 const TRAY_WIDE = 1040
 export const WINDOW = { wide: 320, high: 420 } as const
@@ -68,6 +72,7 @@ export const BAR_CSS = `
 @keyframes b-says{from{transform:translateY(60%);opacity:0}}
 .b-goal{display:grid;gap:2px}.b-goal b{font-weight:600;line-height:17px}.b-goal small{font-size:var(--b-small);font-weight:500;color:var(--b-bar-dim);margin-left:4px}.b-bar .on small{color:inherit}
 .b-goal .run,.b-win .run{display:block;height:6px;background:var(--b-rule)}.b-goal .run i,.b-win .run i{display:block;height:100%;background:var(--b-goal)}
+.b-purse-is{display:grid;justify-items:center;line-height:17px}.b-purse-is b{font-weight:600}.b-purse-is small{font-size:var(--b-small);font-weight:600;line-height:14px}.b-purse-is .up{color:var(--b-up)}.b-purse-is .down{color:var(--b-down)}.b-bar .on .b-purse-is :is(small,b){color:inherit}
 .b-bar .b-guests{position:relative}.b-weight{display:block;height:4px;background:var(--b-alarm)}.b-bar .b-weight{position:absolute;left:0;bottom:0}.b-win .run.weight{height:6px}.b-win .run.weight .b-weight{height:100%;background:var(--b-alarm)}
 .b-bar .post{position:relative;padding:0 14px 0 9px}
 .b-bar .post em{position:absolute;left:21px;top:5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--b-unread);color:var(--b-unread-ink);font:700 12px/17px var(--b-type);text-align:center}
@@ -85,9 +90,9 @@ export const BAR_CSS = `
 /* The tray: over the bar at the left, from the sign that was pressed. Its pages, where it has more than one, stand on its edge. */
 .b-tray{position:absolute;left:0;bottom:${BAR_HIGH}px;height:${TRAY_HIGH}px;max-width:min(100%,${TRAY_WIDE}px);box-sizing:border-box;display:flex;background:var(--b-tray);border-top:var(--b-tray-edge) solid var(--hue);box-shadow:var(--b-shade);z-index:2;animation:b-rise var(--b-comes);overflow:auto hidden;scrollbar-width:thin}
 @keyframes b-rise{from{transform:translateY(100%)}}
-.b .b-tile{flex:none;width:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;border-radius:var(--b-round-tile)!important}
+.b .b-tile{flex:none;width:${TILE_WIDE}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;border-radius:var(--b-round-tile)!important}
 .b-tile i{width:52px;height:50px;display:block}
-.b-tile b{font-weight:600;line-height:16px;max-width:90px}.b-tile span{color:var(--b-dim)}.b-tile.on span{color:inherit}
+.b-tile b{font-weight:600;line-height:16px;max-width:${TILE_WIDE - 6}px}.b-tile span{color:var(--b-dim)}.b-tile.on span{color:inherit}
 .b-tile[aria-disabled=true]{cursor:default;color:var(--b-dim)}.b-tile[aria-disabled=true] i{filter:grayscale(1);opacity:.4}
 .b-beside{align-self:center;max-width:300px;margin:0;padding:0 16px 0 12px;color:var(--b-tray-ink)}
 .b-win p.up{color:var(--b-good)}.b-win p .way{display:inline-block}
@@ -97,7 +102,7 @@ export const BAR_CSS = `
 /* When he goes to walk (R444), over its sign: no tray lies under them. */
 .b-hours{--hue:var(--b-ink);bottom:${BAR_HIGH}px}.b-hours button{height:34px;padding:0 14px}
 
-.b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
+.b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:${MORE_WIDE}px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
 
 /* One window at a time, over the reading it is of. */
 .b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high + 50}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
@@ -109,8 +114,8 @@ export const BAR_CSS = `
 .b-win .nib::before{content:"";position:absolute;left:3px;top:-7px;width:12px;height:12px;background:var(--b-paper);transform:rotate(45deg);box-shadow:0 0 0 1px var(--b-edge)}
 .b-win h2{margin:0;font:700 var(--b-title)/1.2 var(--b-type)}
 .b-win header button{width:36px;height:36px;display:grid;place-items:center}.b-win header .ic{width:13px;height:13px}
-/* Where there is more than it shows, a shade lies over that end: it lies still, and paper that goes with the words covers it at their own ends. */
-.b-win .in{overflow:auto;scrollbar-width:thin;padding:4px 0 8px;border-radius:inherit;background:linear-gradient(var(--b-paper) 40%,transparent) top/100% 34px no-repeat local,linear-gradient(transparent,var(--b-paper) 60%) bottom/100% 34px no-repeat local,linear-gradient(var(--b-rule),transparent) top/100% 11px no-repeat scroll,linear-gradient(transparent,var(--b-rule)) bottom/100% 11px no-repeat scroll,var(--b-paper)}
+/* Where there is more than it shows it ends between two lines, with an arrow (wholeLines.ts). */
+.b-win .in{overflow:auto;scrollbar-width:thin;padding:4px 0 8px;border-radius:inherit;background:var(--b-paper)}
 .b-win .figure{padding:6px 12px 2px;font-size:var(--b-figure);font-weight:700;line-height:1.15}
 .b-win .row{display:flex;align-items:center;gap:8px;min-height:25px;padding:0 12px}.b-win .row>span:first-child{flex:1;color:var(--b-dim)}.b-win .row b{font-weight:600}
 .b-win .run{margin:4px 12px 6px;height:9px}
@@ -154,8 +159,8 @@ export const BAR_CSS = `
 
 .b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}
 /* The one that goes for its fence: its own sign over its pen, red and shaking. The only thing that comes over the park by itself. */
-.b-alarm{position:absolute;translate:-50% -100%;z-index:1;pointer-events:none!important;padding:5px 12px;background:var(--b-alarm);color:var(--b-alarm-ink);font:800 19px/1.2 var(--b-type);text-transform:uppercase;border:2.5px solid var(--b-alarm-ink);animation:b-shake .42s linear infinite}
-@keyframes b-shake{0%,100%{transform:rotate(-3deg) translateX(-2px)}50%{transform:rotate(3deg) translateX(2px)}}
+.b-alarm{position:absolute;transform:translate(-50%,-100%);z-index:1;pointer-events:none!important;padding:5px 12px;background:var(--b-alarm);color:var(--b-alarm-ink);font:var(--b-sign-type);font-size:20px;line-height:24px;letter-spacing:.03em;text-transform:uppercase;border:2px solid var(--b-alarm-ink);animation:b-shake .42s linear infinite}
+@keyframes b-shake{0%,100%{transform:translate(-50%,-100%) rotate(-3deg) translateX(-2px)}50%{transform:translate(-50%,-100%) rotate(3deg) translateX(2px)}}
 
 /* The game's own list as a tray, till one is drawn for both halves; and what the bar has taken the place of. */
 .with-bar .fb-pal,.with-bar .ar .tools{top:auto!important;left:0;bottom:${BAR_HIGH}px;width:auto;max-width:min(100%,${TRAY_WIDE}px);height:${TRAY_HIGH}px;max-height:none!important;box-sizing:border-box;padding:0 6px;flex-direction:row;align-items:stretch;gap:0;overflow:auto hidden;scrollbar-width:thin;background:var(--b-tray);color:var(--b-tray-ink);font-family:var(--b-type);border:0;border-top:var(--b-tray-edge) solid var(--hue);border-radius:0;box-shadow:var(--b-shade);z-index:6}
@@ -163,34 +168,43 @@ export const BAR_CSS = `
 .with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .run-float,.with-bar .ar .float:not(.back){display:none!important}
 .with-bar[data-page=animals] .fb-pal [data-sort=house],.with-bar[data-page=houses] .fb-pal [data-sort=pen]{display:none}
 .with-bar .fb-pal .dp-tiles,.with-bar .fb-pal .dp-tiles.small,.with-bar .ar .tools .gd,.with-bar .ar .tools .rd,.with-bar .ar .tools .crates{display:flex;flex-direction:row;flex-wrap:nowrap;gap:0}
-.with-bar .fb-pal .dp-tile,.with-bar .ar .tools .dp-tile,.with-bar .ar .tools .tile{flex:none;width:auto;min-width:88px;max-width:132px;min-height:0;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 5px;text-align:center;font:500 var(--b-size)/1.15 var(--b-type);color:inherit;background:none;border:0;border-radius:0;box-shadow:none;animation:none}
-.with-bar .fb-pal .dp-tile:hover,.with-bar .ar .tools .dp-tile:hover,.with-bar .ar .tools .tile:hover{background:var(--b-sunk)}
-.with-bar .fb-pal .dp-tile.on,.with-bar .ar .tools .dp-tile.on,.with-bar .ar .tools .tile.on{background:var(--hue);color:var(--b-on-ink)}
-.with-bar .fb-pal .dp-tile.wanted,.with-bar .ar .tools .wanted{box-shadow:inset 0 0 0 2px var(--hue)}
-/* Path and tunnel among the houses: of the size of those beside them. */
-.with-bar .ar .tools .gd:has(+.tile) :is(.nm,.nm b,.sub,.pr){flex:none;display:block;font-size:13px;font-weight:500;letter-spacing:0;line-height:1.15}
-.with-bar .fb-pal .dp-tile .nm,.with-bar .ar .tools .tile span{flex:none;display:block;font-size:13px}.with-bar .fb-pal .dp-tile .sub{display:block}
-.with-bar .fb-pal .dp-tile .pr,.with-bar .ar .tools .pr{color:var(--b-dim);font-size:13px;font-weight:500}.with-bar .fb-pal .dp-tile.on :is(.pr,.sub),.with-bar .ar .tools .on :is(.pr,.sub){color:inherit}
-.with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
-.with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
+/* Every tile has one size and the same rows, whatever stands on it: its picture, its name, its price, and two lines for what it cannot do now, which are there when they are empty (the look from outside, 2026-12-31: the picture shrank from 42 pixels to 22 as soon as one said "No room here."). */
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)){position:relative;flex:none;width:${TILE_WIDE}px;min-width:0;max-width:none;min-height:0;height:100%;box-sizing:border-box;display:grid;grid-template:31px 17px 14px 13px 14px/100%;align-content:start;align-items:center;justify-items:center;gap:0;padding:15px 3px 0!important;text-align:center;font:500 var(--b-small)/14px var(--b-type);color:inherit;background:none;border:0;border-radius:0;box-shadow:none;animation:none}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))>:is(svg,.ic){grid-row:1;width:42px;height:31px;flex:none}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))>span:not(.pr),.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) :is(.nm,.sub,small.says){display:contents!important}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))>span:not(.pr){font:600 14px/17px var(--b-type)}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) .nm>b,.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))>b{grid-row:2;font-weight:600;font-size:14px;line-height:17px;white-space:nowrap}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) .pr{grid-row:3;display:block;margin:0;color:var(--b-dim);font:500 var(--b-small)/14px var(--b-type);letter-spacing:0;white-space:nowrap}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) small.says{font:500 12px/13px var(--b-type)}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) small.says:not(:has(i,.leads)){display:block!important;grid-row:4;white-space:nowrap}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) small.says>i{grid-row:4;font-style:normal}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) small.says .leads{grid-row:5;margin:0!important}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))::after{grid-row:4}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))[data-in]::after{grid-row:5}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))[data-in]:is([data-dear],[data-needs]) small.says>i{display:none}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))[data-in]:is([data-dear],[data-needs]) small.says .leads{grid-row:4}
+/* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"); and two prices with their month there too. */
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)) :is(.no-room,small.bad,.pr.half){grid-row:3/6;align-self:start;display:block!important;font:500 12px/13px var(--b-type)!important;color:inherit;opacity:1;white-space:normal}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):has(.no-room) .sub,.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):has(small.bad) .pr{display:none!important}
+/* What is new, at the tile's upper corner and within it: over its edge the tray had cut it to a sliver. */
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))>em{position:absolute;right:4px;top:3px;padding:1px 5px 0;background:var(--b-sign-gold);color:var(--b-ink);font:var(--b-sign-type);font-size:11px;line-height:13px;letter-spacing:.04em;text-transform:uppercase}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):hover{background:var(--b-sunk)}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on{background:var(--hue);color:var(--b-on-ink)}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on .pr{color:inherit}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on::after{color:inherit}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).wanted{box-shadow:inset 0 0 0 2px var(--hue)}
+.with-bar .fb-pal .turn{position:static;flex:none;margin:0;height:100%;box-sizing:border-box;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
+/* What stands beside the tiles goes on in columns, from the top down and then to the right: in a tray nothing is longer than the tray is high (the coaster's was cut at its top and at its foot, 2026-12-31). */
+.with-bar .fb-pal .under,.with-bar .ar .tools :is(.foot,.beneath,.crated){position:static;flex:none;margin:0;height:100%;box-sizing:border-box;padding:5px 12px;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;display:inline-flex;writing-mode:vertical-lr;flex-flow:row wrap;align-content:flex-start;align-items:stretch;justify-content:center;gap:4px 14px;font:500 var(--b-small)/1.25 var(--b-type)}
+.with-bar :is(.fb-pal .under,.ar .tools :is(.foot,.beneath,.crated))>*{writing-mode:horizontal-tb;flex:none;box-sizing:border-box;max-width:236px;width:auto;margin:0;align-self:auto}
+.with-bar :is(.fb-pal .under,.ar .tools :is(.foot,.beneath)) button:not(.ink,.tin){min-height:28px;padding:3px 10px;border:0;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font:600 var(--b-small)/1.2 var(--b-type)}
+.with-bar :is(.fb-pal .under,.ar .tools :is(.foot,.beneath)) button:not(.ink,.tin,:disabled):hover{background:var(--b-act-over)}
+.with-bar :is(.fb-pal .under,.ar .tools :is(.foot,.beneath)) button.on:not(.ink,.tin){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge)}
+.with-bar :is(.fb-pal .under,.ar .tools :is(.foot,.beneath)) .fb-line-next button:disabled:not(.ink){background:none;box-shadow:none;opacity:1;cursor:default}.with-bar .fb-line-next kbd{font:600 12px/1.2 var(--b-type);border-width:1px;border-radius:0}.with-bar .fb-line-next small{font:500 12px/1.2 var(--b-type);color:inherit;opacity:.8}
 .with-bar .ar .tools .tile small:not(.bad,.says),.with-bar .ar .tools .tile br{display:none!important}
-/* What he has stands under a price that is more: a line more, for which the picture gives way. */
-.with-bar :is(.fb-pal .dp-tile,.ar .tools .dp-tile,.ar .tools .tile):is([data-dear],[data-needs]):not([data-small]) :is(.ic,svg){height:30px}
-/* What one should know of a thing that can be had all the same. It stands on one line over the price: on two it pushed the picture out at the top. */
-.with-bar .ar .tools .tile:has(small.says),.with-bar .ar .tools .tile[data-a=flyer]{max-width:210px}
-/* Where to go and its price there: two lines more, for which the picture gives way; and of what he cannot pay there what he has, for which "No room here." does. */
-.with-bar .ar .tools .tile small.says>i{font-style:normal}.with-bar .ar .tools .tile[data-in] :is(.ic,svg){height:22px}.with-bar .ar .tools .tile[data-in][data-dear] :is(.ic,svg){height:20px}.with-bar .ar .tools .tile[data-in][data-dear] small.says>i{display:none}
-.with-bar .ar .tools .tile small.says{display:block;white-space:pre-line;font:500 11.5px/12px var(--b-type)}
-/* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"). */
-.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr{display:none!important}
-.with-bar .fb-pal .dp-tile .no-room,.with-bar .ar .tools .tile small.bad{display:block!important;font:500 11.5px/12px var(--b-type)!important;color:inherit;opacity:1}
-.with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor:not(.on){color:var(--b-faint)}
-.with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor:not(.on) .ic{filter:grayscale(1);opacity:.45}
+/* One rule for all that he cannot have now: its picture is grey, its name set back and still read, whether it is the money or the room (three rules had made one tray look half switched off). */
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):is(:has(.no-room,.bad),.roomless,.poor,[data-dear],[data-needs]):not(.on){color:var(--b-dim)!important;opacity:1}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):is(:has(.no-room,.bad),.roomless,.poor,[data-dear],[data-needs]):not(.on)>:is(svg,.ic){filter:grayscale(1);opacity:.6}
 /* The word of a group stands over it, at its beginning: it takes no room of its own, and the tiles leave a line free for it. */
-.with-bar .ar .tools>.sub{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/18px var(--b-type);color:var(--b-dim)}
+.with-bar .ar .tools>.sub{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/16px var(--b-type);color:var(--b-dim)}
 /* A heading within a list stands on its edge, before what it is of. */
-.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/18px var(--b-type)!important;color:var(--b-dim)}
-.with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{padding-top:17px!important}.with-bar :is(.dp-tiles,.gd,.rd)>i:not(:first-child)+*,.with-bar .ar .tools>.sub:not(:first-child)+*{border-left:1px solid var(--b-rule)!important}
+.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/16px var(--b-type)!important;color:var(--b-dim)}
+.with-bar :is(.dp-tiles,.gd,.rd)>i:not(:first-child)+*,.with-bar .ar .tools>.sub:not(:first-child)+*{border-left:1px solid var(--b-rule)!important}
 .with-bar .ar .tools{width:max-content}.with-bar .ar .tools>*{flex:none}
 /* The two answers under a heading leave its line free as the tiles do: the red one had lain over "Rooms and planes" (2026-12-29). */
 .with-bar .ar .tools .beds{box-sizing:border-box;height:100%;padding:21px 8px 8px}
@@ -215,6 +229,8 @@ export const BAR_CSS = `
   .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:${NEWS_HIGH}px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
   .b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}
   .b-news:empty{display:none}
+  /* A window stands on the news there, and not on its words. */
+  .b-win{bottom:${BAR_HIGH + NEWS_HIGH + 8}px;max-height:min(${WINDOW.high + 50}px,calc(100cqh - ${BAR_HIGH + NEWS_HIGH + 16}px))}.b-win .nib{display:none}
   .b-bar .gap{flex:1}
   /* Out of a tray's way, whose reasons stand over its tiles. */
   [data-tray=list] .b-news,[data-tray=own] .b-news{left:auto;right:0;bottom:${BAR_HIGH + TRAY_HIGH}px}

@@ -12,6 +12,8 @@ import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { inATunnel, jawsReach, underGround, offTheGround } from '../aloft.ts'
 import { atGrate, gratesIn, overHim, type AtGrate } from './atGrates.ts'
+import { leapsThrough } from '../holes.ts'
+import { LAND } from '../../data/land.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
 import { goesOut, insideOn, inThereWithHim, openedBelow } from './comesIn.ts'
 import { collidersIn } from '../../geom/colliders.ts'
@@ -145,7 +147,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     prowl,
     glass: inWhichGlass(level, input),
     blows: [],
-    under: atGrate(level, player, input.sounds),
+    under: atGrate(level, player, input.sounds, input.rooms),
     attention,
     heard,
     scatter,
@@ -183,7 +185,10 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   // On a night with heights each stands on what is under it: a slope walked, an edge taken in a bound.
   const actors = level.heights === undefined ? stepped : stepped.map((a, k): Actor => {
     if (input.out?.has(a.id) === true) return a
-    const stood = feetOf(level, input.actors[k]!), feet = landed(worldOf(level), a.at, stood, TICK_SECONDS)
+    const stood = feetOf(level, input.actors[k]!), hole = a.pack === null || a.feet === undefined || a.feet === stood ? undefined : leapsThrough(level, input.rooms, a)
+    // In by a hole in the ceiling of his tunnel, or out: its feet are its leap's.
+    if (hole !== undefined) { if ((stood < hole.g.floor + LAND.tunnel.high) !== (a.feet! < hole.g.floor + LAND.tunnel.high)) t.events.push({ kind: 'bounds', actor: a.id, at: a.at, metres: hole.g.top - hole.g.floor, down: a.feet! < stood }); return a }
+    const feet = landed(worldOf(level), a.at, stood, TICK_SECONDS)
     // Leaving what it stood on for something a bound off, it is heard.
     const goes = floorAt(worldOf(level), a.at, stood) - stood
     if (a.pack !== null && Math.abs(goes) > BOUND_HEARD && Math.abs(floorAt(worldOf(level), input.actors[k]!.at, stood) - stood) < 0.1) t.events.push({ kind: 'bounds', actor: a.id, at: a.at, metres: Math.abs(goes), down: goes < 0 })
@@ -1150,6 +1155,11 @@ function stepLarge(t: Tick, a: Actor): Actor {
 }
 
 /**
+ * Come to where it was going it stands there, and is drawn so: what wanders is drawn walking. 2026-12-31 (two play-tests: "what kept ringing on the iron grates all night, I never found out"; "very even, they never came nearer"): it trod on the spot on the bars, and they rang at every step for half a minute.
+ */
+const STANDS_THERE = (a: Actor): Actor => ({ ...a, penned: 'listens' })
+
+/**
  * Section 5: a loose large animal wanders its territory at 1.5 m/s. Each leg heads for a cell of it
  * drawn from the level's seed by actor and leg, so the walk is the same on every run.
  */
@@ -1166,7 +1176,7 @@ function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
   const leg = Math.floor(t.input.tick / (LARGE.wanderLegSeconds * TICK_HZ))
   // Now and then to an iron grate in its pen: who is under that sees and hears something go over it.
   const iron = a.pen === null ? [] : gratesIn(t.level, a.pen), W = AT_GRATE.wanders, rolls = iron.length === 0 ? null : createRng(t.level.seed).fork(`grate:${a.id}:${Math.floor(t.input.tick / (W.seconds * TICK_HZ))}`)
-  if (rolls !== null && rolls.next() < W.share) { const { at } = iron[rolls.int(iron.length)]!; return distance(a.at, at) <= ARRIVED ? a : walkTo(t, a, at, LARGE.wanderSpeed) }
+  if (rolls !== null && rolls.next() < W.share) { const { at } = iron[rolls.int(iron.length)]!; return distance(a.at, at) <= ARRIVED ? STANDS_THERE(a) : walkTo(t, a, at, LARGE.wanderSpeed) }
   const pick = cells[createRng(t.level.seed).fork(`wander:${a.id}:${leg}`).int(cells.length)] as SiteCell
   return walkTo(t, a, a.pen === null ? cellCentreWorld(pick, t.level.cellWorldMetres) : onOwnSide(t.level, a.pen, cellCentreWorld(pick, t.level.cellWorldMetres)), LARGE.wanderSpeed)
 }
@@ -1189,7 +1199,7 @@ function stepFlock(t: Tick, a: Actor): Actor {
   if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
     // R326: along its fence with the train of his coaster, as by day.
     const beside = trainPlace(t.level, t.input.trains, a)
-    if (beside !== null) return { ...(distance(a.at, beside.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, beside.toward!) } : walkTo(t, a, beside.at, beside.pace)), mode: 'wander' }
+    if (beside !== null) return { ...(distance(a.at, beside.at) <= ARRIVED ? STANDS_THERE({ ...a, facing: yawTo(a.at, beside.toward!) }) : walkTo(t, a, beside.at, beside.pace)), mode: 'wander' }
     const pen = a.pen === null ? [] : penCells(t.level, a.pen)
     return { ...wander(t, a, new Set(pen)), mode: 'wander' }
   }

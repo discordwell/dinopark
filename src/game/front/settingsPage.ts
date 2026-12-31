@@ -13,13 +13,13 @@ import { stop } from './stopped.ts'
 
 const CSS = `
 .set-back{position:absolute;inset:0;background:rgb(6 40 48 / .5);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;z-index:60;pointer-events:auto}
-.set{--ink:#123849;--sea:#136372;--gold:#ffb928;--dim:#45616a;display:flex;flex-direction:column;width:min(780px,100%);max-height:100%;box-sizing:border-box;background:#fff5d5;color:var(--ink);border:2.5px solid var(--ink);border-radius:14px;box-shadow:3px 6px 0 rgb(3 38 51 / .4);font:15px/1.35 system-ui,sans-serif;overflow:hidden}
+.set{--ink:#123849;--sea:#136372;--gold:#ffb928;--dim:#45616a;display:flex;flex-direction:column;width:min(780px,100%);max-height:100%;box-sizing:border-box;background:var(--b-paper,#fdfcf7);color:var(--ink);border:2.5px solid var(--ink);border-radius:var(--b-round-key,0);box-shadow:3px 6px 0 rgb(3 38 51 / .4);font:15px/1.35 var(--b-type,Barlow,system-ui,sans-serif);overflow:hidden}
 .set header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--sea);color:#fff5d5;border-bottom:2.5px solid var(--ink)}
-.set h1{flex:1;margin:0;font:700 24px Georgia,serif}
+.set h1{flex:1;margin:0;font:700 24px var(--b-type,Barlow,system-ui,sans-serif)}
 .set .in{overflow:auto;padding:6px 18px 18px;overscroll-behavior:contain}
-.set h2{margin:16px 0 6px;font:700 18px Georgia,serif;border-bottom:1.5px solid rgb(18 56 73 / .18);padding-bottom:4px}
-.set h3{margin:12px 0 4px;font:700 14px system-ui,sans-serif;color:var(--sea)}
-.set button{font:700 14px system-ui,sans-serif;color:var(--ink);background:#fffaea;border:2px solid rgb(18 56 73 / .3);border-radius:8px;padding:5px 12px;cursor:pointer}
+.set h2{margin:16px 0 6px;font:700 18px var(--b-type,Barlow,system-ui,sans-serif);border-bottom:1.5px solid rgb(18 56 73 / .18);padding-bottom:4px}
+.set h3{margin:12px 0 4px;font:700 14px var(--b-type,Barlow,system-ui,sans-serif);color:var(--sea)}
+.set button{font:700 14px var(--b-type,Barlow,system-ui,sans-serif);color:var(--ink);background:var(--b-paper,#fdfcf7);border:2px solid rgb(18 56 73 / .3);border-radius:var(--b-round-key,0);padding:5px 12px;cursor:pointer}
 .set button:hover{border-color:var(--ink)}
 .set button.on{background:var(--gold);border-color:var(--ink)}
 .set header button,.set button.go{background:var(--gold);border-color:var(--ink)}

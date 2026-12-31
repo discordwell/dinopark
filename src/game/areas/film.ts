@@ -24,9 +24,9 @@ const CSS = `
 .run-film{position:absolute;inset:0;z-index:30;pointer-events:none;color:#fffbea}.run-film[hidden]{display:none}
 .run-film .set{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(86vw,calc((100vh - 90px)*1.5));aspect-ratio:1.5;box-sizing:border-box;border:16px solid #2b1a12;border-radius:34px;box-shadow:0 0 0 200vmax #0b0f14,inset 0 0 0 4px #000,inset 0 0 90px 24px #000a}
 .run-film .set::after{content:'';position:absolute;inset:0;border-radius:20px;background:repeating-linear-gradient(0deg,#0002 0 1px,#0000 1px 3px)}
-.run-film b{position:absolute;left:30px;top:24px;display:flex;align-items:center;gap:8px;font:800 17px/1 system-ui,sans-serif;letter-spacing:.08em;text-shadow:0 1px 3px #000}
+.run-film b{position:absolute;left:30px;top:24px;display:flex;align-items:center;gap:8px;font:700 17px/1 var(--b-type,Barlow,system-ui,sans-serif);letter-spacing:.08em;text-shadow:0 1px 3px #000}
 .run-film b i{width:11px;height:11px;border-radius:50%;background:#ff3b30}
-.run-film span{position:absolute;left:30px;bottom:24px;font:700 26px/1.1 Georgia,serif;text-shadow:0 1px 4px #000,0 0 14px #000}
+.run-film span{position:absolute;left:30px;bottom:24px;font:700 26px/1.1 var(--b-type,Barlow,system-ui,sans-serif);text-shadow:0 1px 4px #000,0 0 14px #000}
 .run-film .dark{position:absolute;inset:0;background:#05070a}
 `
 /** Words on the picture; the rest of it is the island's. */

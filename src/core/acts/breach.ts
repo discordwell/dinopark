@@ -61,7 +61,7 @@ import { stepFinds } from '../journey/finds.ts'
 import { stepPassing } from '../journey/passing.ts'
 import { nightNow, snapshotOf } from '../breach/begunAgain.ts'
 import { stepReached } from '../breach/reached.ts'
-import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp } from '../breach/rooms.ts'
+import { barredUnder, shortOfShut, roomsHold, roomsInput, stepRooms, stepsUp } from '../breach/rooms.ts'
 import { atTheWires, stepTerminal } from '../breach/terminal.ts'
 import { atLeaf, pensIn } from '../breach/roomPlace.ts'
 import { takeBottle, withBottle } from '../breach/bottles.ts'
@@ -69,6 +69,8 @@ import { roundYoung, underDin } from '../breach/hallAt.ts'
 import { stepBehind } from '../breach/behindHim.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
+import { stepGrates } from '../breach/breaksIn.ts'
+import { asideOfHoles } from '../breach/holes.ts'
 import { roundSleepers, stepWayIn, wayInput } from '../breach/wayIn.ts'
 import { chairOver, stepUnder } from '../breach/underChair.ts'
 import { animalsAtGate, atDeckGate } from '../breach/deckGate.ts'
@@ -203,14 +205,14 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (b.rooms !== undefined && b.player.underground !== null) b = stepTrolleys(level, b, input, input.use && !b.useHeld && b.rooms.move === undefined && usableOf(level, b)?.kind === 'trolley', events)
   const before = b.player
   // R435: and her dinner, under his hands and in her pen.
-  if (b.rooms !== undefined) { const u = input.use && b.player.underground !== null && b.rooms.move === undefined ? usableOf(level, b) : null; b = stepDinner(level, b, input, u?.kind === 'dinner' ? u.part : null, !b.useHeld, wantsGun, events) }
+  if (b.rooms !== undefined) { const u = input.use && underGround(level, b.player) && b.rooms.move === undefined ? usableOf(level, b) : null; b = stepDinner(level, b, input, u?.kind === 'dinner' ? u.part : null, !b.useHeld, wantsGun, events) }
   const moved = trolleyStep(level, b, input, TICK_SECONDS) ?? dinnerStep(level, b, input, TICK_SECONDS) ?? jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), barredUnder(level, b), !nothingAfterHim(b))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = !underGround(level, moved.player) && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: offTheGround(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
   if (b.glass !== undefined) player = asideOfTrain(level, b, player)
-  if (b.rooms !== undefined && b.rooms.move === undefined) player = roundTrolley(level, b, before.at, roundDinner(level, b, before.at, roundCart(level, b, before.at, roundSleepers(level, b, before.at, roundYoung(level, b, before.at, atDeckGate(level, b, before.at, player))))))
+  if (b.rooms !== undefined && b.rooms.move === undefined) player = shortOfShut(level, b.rooms, before.at, asideOfHoles(level, b.rooms, before.at, roundTrolley(level, b, before.at, roundDinner(level, b, before.at, roundCart(level, b, before.at, roundSleepers(level, b, before.at, roundYoung(level, b, before.at, atDeckGate(level, b, before.at, player))))))))
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {
@@ -556,6 +558,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R377: after the last sensor none of it is here any more.
   b = stepTide(level, b, events)
   if (b.tide === undefined) b = stepBigOne(level, b, events as BreachEvent[])
+  // R465: and what of all of them is heavy, on the iron grates over his tunnels.
+  b = stepGrates(level, act.breach, b, events)
   // R438: and whoever lives where the train he rides goes through in glass.
   if (rides) b = bitesAtTrain(level, b, trains, events)
   // R371: once in an area he comes to by road he knows that its largest hunter is near.

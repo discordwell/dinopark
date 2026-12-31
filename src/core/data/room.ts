@@ -215,7 +215,7 @@ export const KEEPER_EARS = {
 export const DOOR_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6, sure: 0.6 } as const
 
 /** The moves the hands and feet make by themselves, seconds: through a gate or a round door, under the bars of an arch, down the stair of a hall (longer the first time tonight: 540, "I wanted to look down that shaft with wet palms, and was at the bottom before I had looked") and up it. [mine] Undo: 0 (at once). */
-export const ROOM_MOVES = { gate: 0.8, down: 2.4, firstDown: 4.2, up: 1.7 } as const
+export const ROOM_MOVES = { gate: 0.8, down: 2.4, firstDown: 4.2, up: 1.7, /** Over the earth under a hole in a tunnel. */ climb: 1.5 } as const
 /**
  * Down a well: he steps over its middle first and then goes straight down, `steps` of the time for that, and by `turned` he looks the only way there is at its foot; up it the other way about. On one slant from the door to the
  * foot he went through the earth beside the well and saw a bare drum from without (look from outside, version 336).

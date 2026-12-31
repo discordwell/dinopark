@@ -8,6 +8,7 @@ import { landingZoo } from '../../areas/zoo.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
 import { onwardInTunnel, tunnelMetres, tunnelNet } from '../../ground/tunnelNet.ts'
+import { clear } from '../../ground/sight.ts'
 import { openNear } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
@@ -22,11 +23,14 @@ import { openWays } from './comesIn.ts'
 
 /** Turned about by so much, the short way. */
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
-/** The landing of the first island with two arches, a pair of raptors that walks free, and room to go on in the tunnel behind that arch. */
-const { act: laid, pack } = firstWith(5, (n) => {
-  const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), { level, breach: b } = act
+/** The landing of the first island with two arches, a pair of raptors that walks free, and behind the first arch a tunnel that goes on straight for fourteen metres and more, so that who stands in it is seen from its foot, with a door to go out by that is shut behind him. */
+const { act: laid, pack } = firstWith(6, (n) => {
+  const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), { level, breach: b } = act, m = level.land?.below?.mouths[0]
   const free = level.prowl?.rounds.find((r) => r.pen === undefined && b.actors.some((a) => a.pack === r.pack && a.kind === 'velociraptor'))
-  return free === undefined || (level.land?.below?.mouths.length ?? 0) < 2 ? null : { act, pack: free.pack }
+  if (free === undefined || m === undefined || level.land!.below!.mouths.length < 2) return null
+  const [foot, in14] = [-1.6, -15.6].map((off) => { const p = add(m.at, scale(m.out, off)), y = floorBelow(level.land!.below, p.x, p.z); return y === undefined ? null : { ...p, y: y + 1.2 } })
+  const door = level.rooms![0]!.ways.some((w) => foot != null && tunnelMetres(level, foot, w.door.before) < Infinity)
+  return foot == null || in14 == null || !door || !clear(level, foot, in14) ? null : { act, pack: free.pack }
 })
 const { level } = laid, dug = level.land!.below!, m = dug.mouths[0]!, foot = add(m.at, scale(m.out, -1.6))
 /** As far in as it goes. */

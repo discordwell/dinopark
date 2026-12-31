@@ -26,18 +26,18 @@ const CSS = `
 .run-last .two{display:grid;grid-template-columns:300px 1fr;gap:14px}
 .run-last .poster{align-self:start;position:relative;box-sizing:border-box;min-height:236px;padding:14px 11px 10px;margin-bottom:9px;display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:center;color:#fff3d0;background:radial-gradient(circle at 50% 38%,#a8607c 0,#5b3f6e 48%,#1c2c4c 100%);border:3px solid #fff5d5;outline:2px solid #123849;box-shadow:2px 4px 0 #03263355}
 .run-last .poster .lamps{position:absolute;left:0;top:0;width:100%;height:30px}
-.run-last .poster>small{font:700 12px system-ui,sans-serif;letter-spacing:.12em;margin-top:18px;color:#ffcf5a}
+.run-last .poster>small{font:700 12px var(--b-type);letter-spacing:.12em;margin-top:18px;color:#ffcf5a}
 .run-last .poster .beast{height:62px;display:grid;place-items:center;filter:drop-shadow(0 0 14px #ffcf5a99)}
 .run-last .poster .beast svg{width:84px;height:62px}
 .run-last .poster .line{display:flex;flex-direction:column;gap:3px;max-height:232px;overflow:auto}
 .run-last .poster .row{display:grid;grid-template-columns:12px minmax(0,1fr) auto 26px;gap:5px;align-items:center;text-align:left}
-.run-last .poster .row b{font:800 14.5px/1.05 Georgia,serif;text-transform:uppercase;white-space:nowrap}
-.run-last .poster .row i{font:italic 600 11px/1 Georgia,serif;color:#ffcf5a;display:block;text-transform:none}
+.run-last .poster .row b{font:700 14.5px/1.05 var(--b-type);text-transform:uppercase;white-space:nowrap}
+.run-last .poster .row i{font:600 11px/1 var(--b-type);color:#ffcf5a;display:block;text-transform:none}
 .run-last .poster .row.last b{font-size:16.5px}
 .run-last .poster .row button{padding:2px 5px;min-height:24px;font-size:11px;white-space:nowrap}
 .run-last .poster .row .up{padding:2px 0}
-.run-last .poster .none{font:italic 600 14px/1.3 Georgia,serif;padding:20px 6px}
-.run-last .poster em{margin-top:auto;font:600 12px/1.35 system-ui,sans-serif;color:#f3dbe2}
+.run-last .poster .none{font:600 14px/1.3 var(--b-type);padding:20px 6px}
+.run-last .poster em{margin-top:auto;font:600 12px/1.35 var(--b-type);color:#f3dbe2}
 .run-last h4{margin:0 0 4px;font:700 13px var(--b-type)}
 .run-last h4 small{font-weight:600;color:var(--b-dim);margin-left:6px}
 .run-last .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;max-height:128px;overflow:auto}
@@ -45,10 +45,10 @@ const CSS = `
 .run-last .pick button.on{background:var(--gold);border-color:var(--ink)}
 .run-last .pick button small{display:block;font-size:11px;font-weight:600}
 .run-last .pick label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
-.run-last .pick select{font:600 13px var(--b-type);color:#123849;background:var(--b-paper);border:2px solid #123849;border-radius:7px;padding:3px 5px}
+.run-last .pick select{font:600 13px var(--b-type);color:#123849;background:var(--b-paper);border:2px solid #123849;border-radius:var(--b-round-key);padding:3px 5px}
 .run-last .say{font-size:12px;line-height:1.3;color:var(--b-dim);margin:-3px 0 8px}
 .run-last .go{width:100%;min-height:38px;font-size:15px;background:var(--gold);border-color:var(--ink)}
-.run-last .unhung{margin:0 0 7px;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 var(--b-type)}
+.run-last .unhung{margin:0 0 7px;padding:6px 9px;border:2px solid #c0341f;border-radius:var(--b-round-key);background:#ffe9df;color:#8d1f10;font:700 13px/1.3 var(--b-type)}
 @media (max-width:640px){.run-last .two{grid-template-columns:1fr}}
 `
 

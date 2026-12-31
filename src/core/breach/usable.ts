@@ -27,10 +27,12 @@ import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
-import { archAt, beforeDoor, casingAt, gateAt, gateOf, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
+import { archAt, beforeDoor, casingAt, gateAt, gateOf, openDoorAt, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
 import { offTheGround } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
 import { dinnerAt } from './dinnerAt.ts'
+import { climbAt, type Climb } from './holes.ts'
+import { BREAKS_IN } from '../data/breaksIn.ts'
 import { hallWorkAt } from './hallAt.ts'
 import { KNOCKER } from '../data/unasked.ts'
 import { pipeAt } from './knocker.ts'
@@ -97,8 +99,12 @@ export type UpUsable =
 /** The keepers' (rooms.ts, terminal.ts): a pen's gate or its round door, the bars in a yard's arch, the door of a hall or the stair behind it, the hall's terminal. */
 export type RoomUsable =
   | { readonly kind: 'gate'; readonly x: PenAt; readonly at: Vec3 }
+  /** The round door of an empty pen, that stands open: from inside he shuts it. */
+  | { readonly kind: 'openDoor'; readonly x: PenAt; readonly at: Vec3 }
   /** `up`: they are wound up, and he goes through under them; else from inside they are wound, and from outside nothing moves them. */
   | { readonly kind: 'arch'; readonly n: number; readonly at: Vec3 }
+  /** The earth under a hole in the ceiling of his tunnel, to climb out by, or the edge of that hole, to climb down (holes.ts). */
+  | { readonly kind: 'hole'; readonly climb: Climb; readonly at: Vec3 }
   | { readonly kind: 'way'; readonly x: WayAt; readonly at: Vec3 }
   | { readonly kind: 'terminal'; readonly zone: number; readonly at: Vec3 }
   /** A door or a drawer of a hall's cupboard that is shut and would open (keeperChest.ts). */
@@ -195,7 +201,7 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     const off = Math.min(...trolley.body.map((p) => Math.max(0, offLook(at, yaw, p) - exact.atan2(ARM.half.trolley, gap(at, p)))))
     if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   }
-  const dinner = b.player.underground === null ? null : dinnerAt(level, b)
+  const dinner = dinnerAt(level, b)
   if (dinner !== null) {
     const u: Usable = { kind: 'dinner', part: dinner.part, at: dinner.at }
     if (dinner.part === 'bar' && dinner.held) return [{ u, off: -1 }]
@@ -212,7 +218,9 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     const above = b.player.underground === null, at = above ? x.w.door.at : stairAt(x.w)
     add({ kind: 'way', x, at: { x: at.x, y: above ? (beforeDoor(level, x.w) ?? 0) + ROOM_LOOK.gateKeyMetres : 0, z: at.z } }, ARM.half.gate, false)
   }
-  const g = gateAt(level, b.player)
+  const open = openDoorAt(level, b.player, b.rooms)
+  if (open !== null) { const { at: p } = open.h.gate; add({ kind: 'openDoor', x: open, at: { x: p.x, y: sillOf(level, open.h) + ROOM_LOOK.gateKeyMetres, z: p.z } }, ARM.half.gate, false) }
+  const g = gateAt(level, b.player, b.rooms)
   if (g !== null && !boltHolds(b, g)) { const { at: p, outside } = gateOf(g); add({ kind: 'gate', x: g, at: { x: p.x, y: (g.h.comesUp === true && g.front !== true ? sillOf(level, g.h) : groundAt(level, outside)) + ROOM_LOOK.gateKeyMetres, z: p.z } }, ARM.half.gate, false) }
   const n = archAt(level, b.player)
   if (n !== null) {
@@ -220,6 +228,8 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     // From outside nothing moves them: there his hand finds nothing (locked.ts has what he says).
     if (!up && (at.x - m.at.x) * m.out.x + (at.z - m.at.z) * m.out.z < 0) add({ kind: 'arch', n, at: { x: m.at.x, y: m.y + ROOM_LOOK.gateKeyMetres, z: m.at.z } }, m.half, b.useHeld)
   }
+  const climb = climbAt(level, b.rooms, b.player)
+  if (climb !== null) add({ kind: 'hole', climb, at: climb.hand }, climb.up ? BREAKS_IN.heap.along : 1, false)
   return found
 }
 
@@ -392,7 +402,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: 2 * Math.PI + offLook(at, yaw, p) })
   }
   // R371: the bolt that went home behind him.
-  const g = gateAt(level, b.player)
+  const g = gateAt(level, b.player, b.rooms)
   if (g !== null && boltHolds(b, g)) locked(boltedDoor(level, g))
   if (b.player.underground !== null) {
     const zone = zoneOfWay(level, b.player.underground)

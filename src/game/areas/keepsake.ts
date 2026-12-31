@@ -19,7 +19,7 @@ const CSS = `
 .isle-keepsake{left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1.2deg);width:min(640px,calc(100vw - 60px));box-sizing:border-box;padding:12px 12px 14px;background:#fffdf4;border-radius:4px;z-index:8;cursor:pointer}
 .isle-keepsake[hidden]{display:none!important}
 .isle-keepsake img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover}
-.isle-keepsake p{margin:11px 4px 0;font:italic 600 16px/1.35 Georgia,serif;color:#123849}
+.isle-keepsake p{margin:11px 4px 0;font:600 16px/1.35 var(--b-type);color:#123849}
 .isle-keepsake .two{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 `
 export const PHOTO = { move: 'Move', home: 'Back on the hotel', tile: 'Your photo', free: 'Free', not: 'Needs free ground.', back: 'Your photo is back on the hotel.' } as const

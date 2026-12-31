@@ -3,7 +3,7 @@
 //   node tools/play/grates.ts [--islands=1-15] [--seconds=170] [--days=14] [--jobs=4] [--stands=1] [--ways=walks,stands,lit,paces] [--keep=DIR]
 //
 // Four ways of being there. `walks`: through his tunnels from grate to grate, upright, with a stop of eight seconds beside each. `stands`: 2.5 m along the tunnel from one, `--stands` grates an area, each in another pen where there are so many. `lit`: the same, but under it, where its light falls. `paces`: to and fro by
-// that one, upright, and so heard up there. A row an island and way: how often a pair, a pen's large one and the large one that goes about went over a grate he was by (within `NEAR`), and over any at all; and how often one growled down at him. An island is `yes` where something went over his at least once. --keep: a folder the islands are kept in, for playing one to its last
+// that one, upright, and so heard up there. A row an island and way: how often a pair, a pen's large one and the large one that goes about went over a grate he was by (within `NEAR`), and over any at all; and how often one growled down at him, and something heavy broke in by him (breach/breaksIn.ts). An island is `yes` where something went over his at least once. --keep: a folder the islands are kept in, for playing one to its last
 // day takes a while. An area is laid once for all of them, and `--jobs` areas go side by side, each about a gigabyte: 15 islands take some two minutes with 4.
 import { fork } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -38,7 +38,7 @@ const BESIDE = 2.5, PACES = 2
 const WAYS = ['walks', 'stands', 'lit', 'paces'] as const
 type Way = (typeof WAYS)[number]
 const ASKED = WAYS.filter((w) => (flags.get('ways') ?? 'walks,stands,lit,paces').split(',').includes(w))
-interface Row { readonly seed: number; readonly way: Way; readonly stands: number; readonly his: Readonly<Record<string, number>>; readonly any: Readonly<Record<string, number>>; readonly growls: number; readonly hurts: number }
+interface Row { readonly seed: number; readonly way: Way; readonly stands: number; readonly his: Readonly<Record<string, number>>; readonly any: Readonly<Record<string, number>>; readonly growls: number; readonly hurts: number; /** Grates that gave under something heavy, that it came through, and came down on him by. */ readonly gave: number; readonly broke: number; readonly onHim: number }
 
 function isleOf(seed: number): Isle {
   const dir = flags.get('keep'), file = dir === undefined ? null : join(dir, `grates-${seed}-${days}.v8`)
@@ -74,7 +74,7 @@ function areaOf(seed: number, n: number): Row[] {
   while (tour.length > 0 && left.length > 0) { const from = tour.at(-1)!, far = left.map((p) => tunnelMetres(level, from, p)), k = far.indexOf(Math.min(...far)); if (far[k] === Infinity) break; tour.push(...left.splice(k, 1)) }
   return ASKED.map((way): Row => {
     const his: Record<string, number> = {}, any: Record<string, number> = {}
-    let hurts = 0, growls = 0
+    let hurts = 0, growls = 0, gave = 0, broke = 0, onHim = 0
     for (const s of way === 'walks' ? at.slice(0, 1) : way === 'lit' ? lit : at) {
       let goal = 0, stops = 0
       let act: BreachAct = { ...laid, breach: { ...b, opening: null, map: b.map ?? pickUpMap(level, b.tick), phase: 'crossing', armed: true, tick: tickOf(Math.max(b.tick, 60 * TICK_HZ)), player: { ...b.player, at: s.at, feet: s.feet, yaw: s.yaw, pitch: 0, underground: null, inside: null, sprintLeft: 6 } } }
@@ -88,6 +88,7 @@ function areaOf(seed: number, n: number): Row[] {
         if (!next.ok || next.state.act !== 'breach') break
         act = next.state
         growls += next.events.filter((e) => (e.kind as string) === 'growlsDown').length
+        for (const e of next.events) if (e.kind === 'grateGives') gave++; else if (e.kind === 'breaksIn') { broke++; if (e.him) onHim++ }
         const h = act.breach.headline, bodies: { readonly key: string; readonly who: string; readonly at: Vec2; readonly feet: number }[] = [
           ...act.breach.actors.filter((a) => a.mode !== 'dead').map((a: Actor) => ({ key: `a${a.id}`, who: a.pack !== null ? 'pair' : 'pen', at: a.at, feet: a.feet ?? groundAt(level, a.at) })),
           ...(level.bigOne === undefined ? [] : [{ key: 'big', who: 'big', at: h.at, feet: h.feet ?? groundAt(level, h.at) }]),
@@ -100,7 +101,7 @@ function areaOf(seed: number, n: number): Row[] {
       }
       hurts += act.breach.hits.filter((x) => x.takenBy === 'player' && (x.tick as number) >= 60 * TICK_HZ).length
     }
-    return { seed, way, stands: way === 'walks' ? tour.length : at.length, his, any, growls, hurts }
+    return { seed, way, stands: way === 'walks' ? tour.length : at.length, his, any, growls, hurts, gave, broke, onHim }
   })
 }
 
@@ -127,10 +128,10 @@ if (process.send !== undefined) {
   const sum = (of: readonly Readonly<Record<string, number>>[]): Record<string, number> => of.reduce<Record<string, number>>((t, r) => { for (const [k, v] of Object.entries(r)) t[k] = (t[k] ?? 0) + v; return t }, {})
   const told = (of: Readonly<Record<string, number>>): string => ['pair', 'pen', 'big'].map((k) => String(of[k] ?? 0).padStart(5)).join('')
   for (const way of ASKED) {
-    const isles = seeds.map((seed) => { const its = rows.filter((r) => r.seed === seed && r.way === way); return { seed, stands: its.reduce((t, r) => t + r.stands, 0), his: sum(its.map((r) => r.his)), any: sum(its.map((r) => r.any)), growls: its.reduce((t, r) => t + r.growls, 0), hurts: its.reduce((t, r) => t + r.hurts, 0) } })
+    const isles = seeds.map((seed) => { const its = rows.filter((r) => r.seed === seed && r.way === way); return { seed, stands: its.reduce((t, r) => t + r.stands, 0), his: sum(its.map((r) => r.his)), any: sum(its.map((r) => r.any)), growls: its.reduce((t, r) => t + r.growls, 0), hurts: its.reduce((t, r) => t + r.hurts, 0), broke: its.reduce((t, r) => t + r.broke, 0), gave: its.reduce((t, r) => t + r.gave, 0), onHim: its.reduce((t, r) => t + r.onHim, 0) } })
     const on = (k?: string): number => isles.filter((r) => (k === undefined ? Object.keys(r.his).length > 0 : (r.his[k] ?? 0) > 0)).length
-    console.log(`\nhe ${way}\nisland stands   his: pair  pen  big    any: pair  pen  big   growls  hurts`)
-    for (const r of isles) console.log(`${String(r.seed).padStart(6)} ${String(r.stands).padStart(6)}        ${told(r.his)}         ${told(r.any)}   ${String(r.growls).padStart(6)}  ${String(r.hurts).padStart(5)}  ${Object.keys(r.his).length > 0 ? 'yes' : 'no'}`)
-    console.log(`he ${way}: something over a grate he was by on ${on()} of ${isles.length} islands; a pair on ${on('pair')}, a pen's large one on ${on('pen')}, the large one that goes about on ${on('big')}; one growled down at him on ${isles.filter((r) => r.growls > 0).length}, ${isles.reduce((t, r) => t + r.growls, 0)} times`)
+    console.log(`\nhe ${way}\nisland stands   his: pair  pen  big    any: pair  pen  big   growls  hurts  broken in`)
+    for (const r of isles) console.log(`${String(r.seed).padStart(6)} ${String(r.stands).padStart(6)}        ${told(r.his)}         ${told(r.any)}   ${String(r.growls).padStart(6)}  ${String(r.hurts).padStart(5)}  ${String(r.broke).padStart(9)}  ${Object.keys(r.his).length > 0 ? 'yes' : 'no'}`)
+    console.log(`he ${way}: something over a grate he was by on ${on()} of ${isles.length} islands; a pair on ${on('pair')}, a pen's large one on ${on('pen')}, the large one that goes about on ${on('big')}; one growled down at him on ${isles.filter((r) => r.growls > 0).length}, ${isles.reduce((t, r) => t + r.growls, 0)} times; something broke in by him on ${isles.filter((r) => r.broke > 0).length}, ${isles.reduce((t, r) => t + r.broke, 0)} times (${isles.reduce((t, r) => t + r.gave, 0)} gave), ${isles.reduce((t, r) => t + r.onHim, 0)} of them on him`)
   }
 }

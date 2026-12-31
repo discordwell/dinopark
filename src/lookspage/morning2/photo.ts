@@ -1,3 +1,4 @@
+import { createSigns } from '../../game/builder/signs.ts'
 import type { Object3D } from 'three'
 import { batchWays, spaceSigns, memorialPieces, brokenRun } from '../../assets/looks/brochure/index.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
@@ -90,7 +91,7 @@ function panels(stage: Stage, park: FbPark) {
   const overlay = document.createElement('div')
   overlay.style.cssText = 'position:fixed;inset:0'
   document.body.append(overlay)
-  const screen = mountFbScreen({ stage: { ...stage, render() {} }, overlay }, {} as FbHandlers)
+  const screen = mountFbScreen({ stage: { ...stage, render() {} }, overlay, signs: createSigns() }, {} as FbHandlers)
   screen.draw({
     park, frame: fbFrame(park, FB_IDLE), held: null, turn: 'south', phase: { kind: 'build' },
     inspecting: null, naming: null, guests: [],

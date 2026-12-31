@@ -51,9 +51,10 @@ function compare(before: string, after: string): void {
   const a = rowsOf(before), b = rowsOf(after), pairs = [...a].flatMap(([k, x]) => (b.has(k) ? [[x, b.get(k)!] as const] : [])), n = pairs.length, out = (r: Row): boolean => r.ended === 'town'
   console.log(`${n} pairs; out ${pairs.filter(([x]) => out(x)).length} and ${pairs.filter(([, y]) => out(y)).length}; other ends ${pairs.filter(([x, y]) => !out(x) || !out(y)).map(([x, y]) => `${x.seed}: ${x.ended}, ${y.ended}`).join('; ') || 'none'}`)
   const mean = (of: readonly number[]): number => of.reduce((s, v) => s + v, 0) / of.length
-  for (const what of ['hurts', 'again', 'minutes', 'below', 'tunnel', 'fired', 'pens', 'followed', 'inThere', 'bitThere', 'growled']) {
-    if (!pairs.every(([x, y]) => typeof x[what] === 'number' && typeof y[what] === 'number')) continue
-    const [p, q] = [pairs.map(([x]) => x[what] as number), pairs.map(([, y]) => y[what] as number)], d = q.map((v, i) => v - p[i]!), m = mean(d), error = Math.sqrt(d.reduce((s, v) => s + (v - m) ** 2, 0) / (n - 1) / n)
+  for (const what of ['hurts', 'again', 'minutes', 'below', 'tunnel', 'fired', 'pens', 'followed', 'inThere', 'bitThere', 'growled', 'gives', 'brokeIn', 'brokeOn', 'climbed']) {
+    // One counted before there was such a thing has none of it.
+    if (!pairs.some((r) => r.some((x) => typeof x[what] === 'number'))) continue
+    const [p, q] = [pairs.map(([x]) => (x[what] as number | undefined) ?? 0), pairs.map(([, y]) => (y[what] as number | undefined) ?? 0)], d = q.map((v, i) => v - p[i]!), m = mean(d), error = Math.sqrt(d.reduce((s, v) => s + (v - m) ** 2, 0) / (n - 1) / n)
     console.log(`${what.padEnd(8)} ${mean(p).toFixed(2).padStart(6)} -> ${mean(q).toFixed(2).padStart(6)}   ${m >= 0 ? '+' : ''}${m.toFixed(2)} give or take ${error.toFixed(2)}`)
   }
   const kinds = new Map<string, readonly [number[], number[]]>(), kind = (leg: string): string => leg.replace(/\d*@.*/, '')

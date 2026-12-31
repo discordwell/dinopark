@@ -165,6 +165,8 @@ export type SoundName =
   | 'night.siren' | 'big.call'
   // 2026-12-30: an animal's foot on the iron grate over a keepers' tunnel, heard on the ground and under it.
   | 'grate.step'
+  // 2026-12-31: one of those giving way under something heavy: earth that trickles through it, the iron's one groan, and iron and earth coming down.
+  | 'grate.earth' | 'grate.groans' | 'grate.falls'
   | 'step.walk' | 'step.sprint' | 'step.crouch' | 'step.down' | 'step.up' | 'step.land' | 'step.over' | 'animal.bounds'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.thrown' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
@@ -629,6 +631,8 @@ export interface GrateView {
   readonly shut: number
   /** It rains through it. */
   readonly rain: boolean
+  /** Something heavy has come through it: a hole, and no bars in its light. */
+  readonly open?: true
 }
 
 export interface FirstPersonView {

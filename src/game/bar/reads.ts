@@ -3,6 +3,7 @@ import { dateOf, monthNamed } from '../../core/running/clock.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import { CALM } from '../../core/view/threatRows.ts'
 import type { HudView } from '../running/hud.ts'
+import { moneyDelta } from '../builder/panels.ts'
 
 /** The month it is, `n` counted from 1 from the first of the zoo, on the island as well; `short` where there is no room for all of it, and `least` where there is none for that. */
 export function dateNow(n: number): { readonly long: string; readonly short: string; readonly least: string } {
@@ -24,6 +25,8 @@ export const MAY_ESCAPE = (names: readonly string[]): string => `${THREAT_NAME}:
 export interface Reads {
   readonly money: string
   readonly moneyWay: Way
+  /** What this month has brought so far, less what it has cost; null while nothing has come or gone. */
+  readonly moneyNow: string | null
   readonly low: boolean
   readonly guests: string
   readonly guestsWay: Way
@@ -44,7 +47,7 @@ export interface Reads {
 export function readsOf(v: HudView): Reads {
   const ask = v.ask, danger: Danger | null = v.alarm ? 3 : v.coming === null ? null : v.coming.length ? 2 : 1
   return {
-    money: moneyShort(v.cashM), moneyWay: way(v.inM - v.outM), low: v.cashM < 0,
+    money: moneyShort(v.cashM), moneyWay: way(v.inM - v.outM), moneyNow: Math.abs(v.inM - v.outM) < 0.05 ? null : moneyDelta(v.inM - v.outM), low: v.cashM < 0,
     guests: count(v.counted), guestsWay: way(v.why.ahead ?? 0), onLast: v.why.ahead || null,
     comes: v.comes ? { what: `${monthNamed(v.since + v.comes.day)}: ${v.comes.what}`, has: `${v.comes.has}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}` } : null,
     goal: ask ? { of: count(ask.ask), by: monthNamed(v.since + ask.byDay), share: Math.max(0, Math.min(1, v.counted / Math.max(1, ask.ask))) } : null,

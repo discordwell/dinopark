@@ -301,7 +301,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         // What somebody asks for is a thing to breed: the page opens with it drawn.
         const o = bred().orders.find((x) => x.key === Number(d.order))
         if (!o) break
-        const { species, genes } = askedFor(o)
+        const { species, genes } = likes().get(o.key) ?? askedFor(o)
         page = { kind: 'book', tab: 'want' }
         draft = { species, genes, name: calledBy(genes) }
         named = false
@@ -420,11 +420,13 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return { nudge: c?.nudge ?? null, may: mayNudge(givesOf(a), givesOf(b), met()), priceM: LAB.nudgeM, affordable: isle().cashM >= LAB.nudgeM }
   }
   /** An animal like the one an order asks for: of a kind he has that may show it by nature, else of any he has. */
-  const askedFor = (o: Pick<Order, 'whom' | 'wants'>): { readonly species: SpeciesId; readonly genes: Genes } => {
-    const kinds = kindsHere(), species = kinds.find((k) => isWhom(o.whom, k) && o.wants.every((w) => ofItsKind(k, w[0]).includes(w[1]) || w[0] === 'coat')) ?? kinds.find((k) => isWhom(o.whom, k)) ?? blank().species
+  const askedFor = (o: Pick<Order, 'whom' | 'wants'>, not: ReadonlySet<SpeciesId> = new Set()): { readonly species: SpeciesId; readonly genes: Genes } => {
+    const all = kindsHere(), kinds = [...all.filter((k) => !not.has(k)), ...all.filter((k) => not.has(k))], species = kinds.find((k) => isWhom(o.whom, k) && o.wants.every((w) => ofItsKind(k, w[0]).includes(w[1]) || w[0] === 'coat')) ?? kinds.find((k) => isWhom(o.whom, k)) ?? blank().species
     return { species, genes: genesOfShown(o.wants) }
   }
-  const board = () => bred().orders.map((o) => ({ o, kept: keptBack(isle(), o)?.name ?? null, drawn: forHis(isle(), o) ? bred().want!.name : null, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sendsM(isle(), o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
+  /** Of two buyers who would take any kind each is shown with another: two of three had the same picture (the look from outside, 2026-12-31). */
+  const likes = (): ReadonlyMap<Order['key'], ReturnType<typeof askedFor>> => { const had = new Set<SpeciesId>(), out = new Map<Order['key'], ReturnType<typeof askedFor>>(); for (const o of bred().orders) { const a = askedFor(o, had); had.add(a.species); out.set(o.key, a) } return out }
+  const board = (like = likes()) => bred().orders.map((o) => ({ o, kept: keptBack(isle(), o)?.name ?? null, drawn: forHis(isle(), o) ? bred().want!.name : null, picture: ((a) => picture(a.species, a.genes))(like.get(o.key)!), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sendsM(isle(), o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
   const ordersPage = (): string => ordersHtml(board(), sends.waits())
   /** Who pays most for one of his: asked anew only for another animal or another island. */
   let bids: { readonly areas: Isle['areas']; readonly orders: readonly Order[]; readonly key: string; readonly best: Buyer | null } | null = null

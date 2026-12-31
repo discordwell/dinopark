@@ -3,6 +3,8 @@
  * a tray over the sign that was pressed; one window at a time over the reading it is of. Nothing opens by itself. It takes the hud's place (running/hud.ts) and the
  * assistant's (builder/advisor.ts) for the zoo and the island alike, and is given the same as they are. Where things are is style.ts's, how they look look.ts's.
  */
+import { createWholeLines } from './wholeLines.ts'
+import { MORE_WIDE } from './style.ts'
 import { SHOW_TUNNELS } from '../../core/view/showTunnelsWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { CLICK } from '../../core/view/outWords.ts'
@@ -268,7 +270,9 @@ function createPage(overlay: HTMLElement): BarPage {
     if (now?.tiles) rewrite(tray, now.tiles.map((t) => `<button class="b-key b-tile${twice.asks(`tile:${t.id}`) ? ' on' : ''}" data-b="tile:${esc(t.id)}" ${t.no ? `${t.no} aria-disabled="true"` : ''}><i>${t.icon}</i><b>${esc(t.name)}</b><span${t.low ? ' class="low"' : ''}>${esc(twice.asks(`tile:${t.id}`) && t.sure ? t.sure : t.price)}</span></button>`).join('') + (now.says ? `<p class="b-beside">${esc(now.says)}</p>` : ''))
   }
 
-  const TILES = '.tile,.dp-tile,.b-tile,.brood'
+  const TILES = '.tile,.dp-tile,.b-tile,.brood,.turn,.under>*,.beneath>*,.foot>*,.crated>*', HEADS = '.dp-tiles>i,.gd>i,.rd>i,.tools>.sub'
+  /** A heading takes no room of its own: how far its words go. */
+  const wordsOf = (e: Element): DOMRect => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   let halves: { of: Element | null; at: string } = { of: null, at: '' }
   const drawMore = (): void => {
     const list = sign ? listNow() : null
@@ -282,8 +286,9 @@ function createPage(overlay: HTMLElement): BarPage {
     const first = list?.querySelector(TILES) ?? null, is = `${past}|${ahead}|${list?.clientWidth}`
     if (list && (first !== halves.of || is !== halves.at)) {
       halves = { of: first, at: is }
-      const { left, right } = list.getBoundingClientRect(), k = words(), from = left + (past < 4 ? -1 : more[1]!.offsetWidth * k), to = right - (ahead < 4 ? -1 : more[1]!.offsetWidth * k)
+      const { left, right } = list.getBoundingClientRect(), k = words(), from = left + (past < 4 ? -1 : MORE_WIDE * k), to = right - (ahead < 4 ? -1 : MORE_WIDE * k)
       for (const t of list.querySelectorAll<HTMLElement>(TILES)) { const b = t.getBoundingClientRect(); t.classList.toggle('half', b.left < from - 1 || b.right > to + 1) }
+      for (const h of list.querySelectorAll<HTMLElement>(HEADS)) { const b = wordsOf(h); h.classList.toggle('half', b.left < from - 1 || b.right > to + 1) }
     }
     if (list && !more[1]!.hidden) { const at = `${list.offsetLeft + list.offsetWidth - more[1]!.offsetWidth}px`; if (more[1]!.style.left !== at) more[1]!.style.left = at }
   }
@@ -497,7 +502,8 @@ function createPage(overlay: HTMLElement): BarPage {
     if (walks && when.length) { hours.style.left = `${walks.offsetLeft}px`; rewrite(hours, when.map((h) => `<button type="button" data-b="hours:${h.id}" class="${h.on ? 'on' : ''}" aria-pressed="${h.on}">${esc(h.name)}</button>`).join('')) }
     const unread = box.unread()
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
-    set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)
+    // The month's own sum and no arrow: beside a purse that had just paid for a pen a green one pointed up (2026-12-31).
+    set(purse, `<span class="b-purse-is"><b class="${r.low ? 'low' : ''}">${r.money}</b>${r.moneyNow ? `<small class="${r.moneyWay}">${r.moneyNow}</small>` : ''}</span>`)
     set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>goal ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
     guests.dataset.tip = r.weight ? r.weight.says : r.goal ? `Goal: ${r.goal.of} guests by the end of ${r.goal.by}` : BOOK_NAME.guests
     // What is not there yet keeps its place: the keys beside it stay where they are.
@@ -524,7 +530,8 @@ function createPage(overlay: HTMLElement): BarPage {
     alarmed = a && !a.waits ? `${a.says}${v.threatOpen || a.out ? '' : ` ${CLICK}.`}` : null
     alarm.classList.toggle('warns', !a?.out)
     // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
-    alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)
+    const under = a?.at && document.elementFromPoint(a.at.x, a.at.y - 12)
+    alarm.hidden = !under || !(under instanceof HTMLCanvasElement || under.closest('.chips,.fb-marks,.line-marks'))
     if (!a?.at) return
     if (alarm.textContent !== who) alarm.textContent = who
     alarm.style.left = `${Math.round(a.at.x / words())}px`
@@ -536,8 +543,11 @@ function createPage(overlay: HTMLElement): BarPage {
   right.style.cssText = 'position:absolute;right:0;top:0;width:0;height:0'
   overlay.append(top, right)
 
+  const wholeLines = createWholeLines(overlay)
   const hud: Hud = {
     panels: [top, root.querySelector<HTMLElement>('.b-bar')!, tray, win],
+    ends: (seconds) => wholeLines.frame(seconds),
+    overWhom: () => (alarm.hidden || !view?.alarm?.at ? null : { el: alarm, at: view.alarm.at }),
     right: [right],
     frame(v, seconds) {
       time += seconds

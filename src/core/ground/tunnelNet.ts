@@ -6,6 +6,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { distance } from '../geom/vec2.ts'
+import type { RoomsNight } from '../../contract/room.ts'
+import { holesIn, type Hole } from '../breach/holes.ts'
 import { boxOfPiece, floorOfPiece } from '../land/place/below.ts'
 import { fitsAt, worldOf } from './world.ts'
 
@@ -64,9 +66,23 @@ export function tunnelMetres(level: BreachLevel, from: Vec2, to: Vec2): number {
   return a < 0 || b < 0 ? Infinity : fieldTo(net!, b)[a]! * S
 }
 
-/** The next place to walk to on the way through the tunnels from `at` to `goal`, some metres on; the goal itself once it is near. */
-export function onwardInTunnel(level: BreachLevel, at: Vec2, goal: Vec2, ahead = 2): Vec2 {
-  const net = tunnelNet(level)
+const round = new WeakMap<readonly Hole[], TunnelNet>()
+/** A foot goes so near the earth of a hole, metres: a little nearer than his body has room, or a lane by a narrow gap would hold no node; he is led along it (breach/holes.ts `asideOfHoles`). */
+const BY_EARTH = 0.2
+/** The net with what lies in the earth under the holes there are tonight taken out of it. */
+function netRound(level: BreachLevel, holes: readonly Hole[]): TunnelNet | null {
+  const whole = tunnelNet(level)
+  if (whole === null || holes.length === 0) return whole
+  let net = round.get(holes)
+  if (net !== undefined) return net
+  const shut = whole.at.map((p) => holes.some(({ earth: { box: { min, max } } }) => p.x > min.x - BY_EARTH && p.x < max.x + BY_EARTH && p.z > min.z - BY_EARTH && p.z < max.z + BY_EARTH))
+  round.set(holes, (net = { at: whole.at, by: new Map([...whole.by].filter(([, n]) => !shut[n])), next: whole.next.map((to, n) => (shut[n] ? [] : to.filter((k) => !shut[k]))), fields: new Map() }))
+  return net
+}
+
+/** The next place to walk to on the way through the tunnels from `at` to `goal`, some metres on; the goal itself once it is near. `rooms`: past the earth under what holes there are tonight. */
+export function onwardInTunnel(level: BreachLevel, at: Vec2, goal: Vec2, ahead = 2, rooms?: Pick<RoomsNight, 'grates'>): Vec2 {
+  const net = netRound(level, holesIn(level, rooms))
   if (net === null || distance(at, goal) < 1) return goal
   const f = fieldTo(net, Math.max(0, nodeNear(net, goal, 2.4)))
   let n = nodeNear(net, at)

@@ -102,6 +102,10 @@ export interface Hud {
   /** What stands down the window's right side. */
   readonly right: readonly HTMLElement[]
   frame(view: HudView, seconds: number): void
+  /** Once all windows of this picture are written: each that is longer than it shows ends between two of its lines (bar/wholeLines.ts). */
+  ends(seconds: number): void
+  /** The name over whoever is about to go or is out, and where on the page it wants to stand; null while none is up. */
+  overWhom(): { readonly el: HTMLElement; readonly at: { readonly x: number; readonly y: number } } | null
   /** A letter for the inbox; `shown` as it comes. */
   post(letter: Plain, shown?: () => void): void
   /** Its windows are out of sight: somebody else has the page for a moment (R392). */

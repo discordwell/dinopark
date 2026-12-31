@@ -124,8 +124,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 export const PEN_SAYS = {
   /** First on the card of every animal, always. */
   fed: 'Fed',
-  /** `now`: guests in the last month; `add`: those he has draw fewer than that. It is no fault of his, and what helps stands with it: three first players lost five to nine clicks looking for a way to feed it (2026-12-30). */
-  notYet: (guests: number, now: number, add: boolean): string => `Not fed yet: keepers come at ${guests} guests (${now} now).${add ? ' Add an animal.' : ''}`,
+  /** How many there are now the bar says, beside its goal: said here as well it was another number by a moment (2026-12-31). `add`: those he has draw fewer than that. It is no fault of his, and what helps stands with it: three first players lost five to nine clicks looking for a way to feed it (2026-12-30). */
+  notYet: (guests: number, add: boolean): string => `Not fed yet: keepers come at ${guests} guests.${add ? ' Add an animal.' : ''}`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
   /** `long`: a staff path comes to its hut, and is too long for it (2026-12-31: "the track runs right up to the hut, feeds the neighbour and not him, and nobody says why"). */
   dig: (long: boolean, m: number): string => `Not fed: ${long ? 'staff path too long' : 'no staff path'}. Lay a tunnel, $${m.toFixed(1)}M.`,

@@ -64,6 +64,9 @@ import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from './leastKept.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Spot, type Ticket } from './ticketAt.ts'
+import { createTickets, ticketsOf, type GroundTicket } from './tickets.ts'
+import { RANK, type Signs } from './signs.ts'
+import type { Body } from './lived.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, waysOf, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
@@ -120,6 +123,8 @@ export interface RunningPart {
   readonly piece?: { readonly id: number; readonly sign: number | null } | null
   /** "Show tunnels" is on. */
   readonly tunnels?: boolean
+  /** Those about to go, whose names stand over them already: their boards are not drawn. */
+  readonly goes?: readonly number[]
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** What the children of the garden have set going (R439). */
@@ -197,6 +202,8 @@ export interface FbScreen {
   /** The point of the ground under the pointer, in metres; null off the site. */
   pointer(): { readonly x: number; readonly z: number } | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
+  /** Where a pen's animal is drawn now, and how large. */
+  animalAt(pen: number): Body | null
   screenAt(cell: number): { x: number; y: number } | null
   /** Where a point of the ground (world metres), `y` metres up, is on the page; null off the view. */
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
@@ -256,8 +263,8 @@ const CSS = `
 /* A name is never cut: a long one takes a second line. */
 .fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:normal;line-height:1.15}
 .fb-pal .dp-tile .ic{width:36px;height:36px}
-.fb-pal .dp-tile .no-room{font:600 12px/1.15 system-ui,sans-serif;color:#b3261e}.fb-pal .dp-tile .no-room.none{color:#45616a}
-.fb-pal .none-fits{font:600 12.5px/1.25 system-ui,sans-serif;color:#b3261e;padding:1px 3px 3px}
+.fb-pal .dp-tile .no-room{font:600 12px/1.15 var(--b-type);color:#b3261e}.fb-pal .dp-tile .no-room.none{color:#45616a}
+.fb-pal .none-fits{font:600 12.5px/1.25 var(--b-type);color:#b3261e;padding:1px 3px 3px}
 .fb-pal .dp-tile.roomless{background:#efe8d3;color:#5b7078}.fb-pal .dp-tile.roomless svg{filter:grayscale(.75);opacity:.7}
 .fb-pal.many .dp-tile .nm{flex-wrap:wrap}.fb-pal.many .dp-tile .no-room{flex-basis:100%}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
@@ -265,7 +272,7 @@ const CSS = `
 .fb-pal .dp-tile.on{background:var(--gold);border-color:var(--ink)}
 /* Stranger I (007, 270): the advisor's card was filled gold like a card in hand, and a click on the land did
    nothing. The card he names is ringed and pulses; only a card in hand is filled. */
-.fb-pal .dp-tile.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
+.fb-pal .dp-tile.wanted{background:var(--b-paper);box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
 @keyframes fb-want{50%{box-shadow:inset 0 0 0 3px var(--gold),0 0 0 4px rgba(255,185,40,.55)}}
 .fb-pal .turn{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;font-size:15px}
 .fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
@@ -281,19 +288,19 @@ const CSS = `
 .fb-pal.many .turn{margin-top:4px;padding:3px 8px}
 .fb-pal.many .turn .pic{width:34px;height:34px}
 .fb-pal.many .turn svg{width:32px;height:32px}
-.fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
+.fb-pal .turn kbd{font:700 12px var(--b-type);border:1.5px solid var(--ink);border-radius:var(--b-round-key);padding:0 5px;margin-left:auto}
 ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-marks.hand .fb-name{pointer-events:none}
 /* While he speaks of viewing platforms: each stands under its pen's board, which hid the light on it. */
-.fb-marks.platforms .fb-name{outline:3px solid #ffb928;outline-offset:3px;border-radius:4px}
-.fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-marks.platforms .fb-name{outline:3px solid #ffb928;outline-offset:3px;border-radius:var(--b-round-key)}
+.fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:var(--b-round-key)}
 .fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
-.fb-sale b.asks{white-space:normal;width:190px;padding:6px 9px 7px;font:600 14px/1.3 system-ui,sans-serif;text-align:left}.fb-sale b.asks i{display:block;margin-top:5px;padding:4px 8px;border:2px solid #123849;border-radius:6px;background:#ffb928;font:800 14px system-ui,sans-serif;text-align:center}.fb-sale b.asks i:hover{background:#ffd057}
 .fb-sale:hover{
-outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
-.fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);padding:1px 6px;border:2px solid #123849;border-radius:4px;background:#fff8e0;color:#123849;font:800 14px Arial,sans-serif;white-space:nowrap;box-shadow:1px 2px 0 #03263355}
-.fb-sale.no b{background:#ed4034;border-color:#7a1410;color:#fff}
+outline:2px dashed #ffb928;outline-offset:1px;border-radius:var(--b-round-key)}
+.fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);height:24px;box-sizing:border-box;padding:3px 9px 0;border-top:3px solid var(--b-sign-gold);white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}
+.fb-sale.no b{border-top-color:#ed4034}
+.fb-sale b.asks{height:auto;white-space:normal;width:190px;border:0;padding:8px 11px 10px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);font:600 var(--b-size)/1.3 var(--b-type);letter-spacing:0;text-transform:none;text-align:left}.fb-sale b.asks i{display:block;margin-top:7px;padding:6px 8px;background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);font:600 var(--b-size)/1.2 var(--b-type);text-align:center}.fb-sale b.asks i:hover{filter:brightness(1.12)}
 .fb-card{padding:8px 10px;display:flex;flex-direction:column;gap:6px;width:200px}
 .fb-card .row{display:flex;align-items:center;gap:8px}
 .fb-card .ic{width:34px;height:34px;flex:none}
@@ -301,14 +308,14 @@ outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-card button.sure{background:var(--gold);border-color:var(--ink)}
 .fb-card .lost{font-size:14px;line-height:1.3}
 /* R137: the lost, on a sign the size of a gate board at the building they fell at, at every zoom. */
-.fb-lost{position:absolute;display:flex;align-items:center;gap:.25em;padding:.12em .4em .12em .2em;border:2px solid #fff5d5;border-radius:4px;background:#231d32;color:#fff5d5;font:800 12px Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:1px 3px 0 #03263355;transform:translate(-50%,-100%)}
+.fb-lost{position:absolute;display:flex;align-items:center;gap:.25em;padding:.12em .4em .12em .2em;border:2px solid #fff5d5;border-radius:var(--b-round-key);background:#231d32;color:#fff5d5;font:700 12px var(--b-type);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:1px 3px 0 #03263355;transform:translate(-50%,-100%)}
 .fb-lost[hidden]{display:none}
 /* Core nine's open ground: its board at the gate, named, with its head. */
-.fb-lost.herd{background:#fff5d5;color:#123849;border-color:#123849;cursor:default}
+.fb-lost.herd{background:var(--b-paper);color:#123849;border-color:#123849;cursor:default}
 .fb-lost.herd b{color:#ffca28;-webkit-text-stroke:1px #123849;letter-spacing:1px}
 .fb-lost.herd svg.broken{width:1.5em;height:1.5em}
 /* R136: the days until a broken pen's turn to mend, on its board's hammer. */
-.fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:900 12px Arial,sans-serif;line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
+.fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:700 12px var(--b-type);line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
 .fb-days[hidden]{display:none}
 /* Round twenty-one: a spot that opens a tower, off screen: the tower's mark at the window's edge, its point towards it. */
 .fb-brush{position:absolute;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
@@ -406,8 +413,8 @@ export interface PenSign {
   readonly height: number
 }
 
-export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
-  const { overlay } = host
+export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly signs: Signs }, on: FbHandlers): FbScreen {
+  const { overlay, signs } = host
   const unmount = mountOverlay(overlay)
   const style = document.createElement('style')
   style.textContent = CSS + SHELF_CSS + ADVISOR_CSS
@@ -543,7 +550,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let runningPart: RunningPart | null = null
   /** Pixels a card keeps clear at the window's top: the zoo's ask and calendar. */
   const topRoom = (): number => TOP
-  let handShown: { key: string; root: Object3D; dispose(): void } | null = null
+  let handShown: { key: string; root: Object3D; readonly tickets: readonly GroundTicket[]; dispose(): void } | null = null
+  const tickets = createTickets(overlay, signs, RANK.ticket, (p) => scene.toScreen(p.x, p.z, p.y))
   /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the land for sale, a second of a kind. */
   const firstSaid = new Set<'red' | 'lit' | 'land' | 'repeat'>()
   /** A route in walking order: from the cell it joins, through the laid cells, to the end it was laid for. */
@@ -736,10 +744,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         ...(lane ?? dug ? { lane: { ...priced((lane ?? dug)!, `${WAY_NAMES[lane ? 'back' : 'tunnel']} ${money(lane ? pr.laid.laneM : pr.laid.tunnelM!)}`), below: !lane } } : {}),
       }
     }
-    const made = handPreview(placement, mpp)
-    const also = shut ? handPreview(shut, mpp) : null
+    const made = handPreview(placement, mpp, false)
+    const also = shut ? handPreview(shut, mpp, false) : null
     const root = also ? new Group().add(made.root, also.root) : made.root
-    handShown = { key, root, dispose: () => { made.dispose(); also?.dispose() } }
+    handShown = { key, root, tickets: [...(shut ? ticketsOf(shut) : []), ...ticketsOf(placement)], dispose: () => { made.dispose(); also?.dispose() } }
     return root
   }
 
@@ -1037,6 +1045,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     saleButton.style.width = px(w)
     saleButton.style.height = px(h)
     saleButton.hidden = covered(left + w / 2, upper + h / 2, w / 2)
+    if (!saleButton.hidden) { signs.fixed({ left, top: upper, right: left + w, bottom: upper + h }); signs.fixed(saleButton.querySelector('b')!.getBoundingClientRect()) }
     // What it says stays on the page: at the window's edge the end of each line had been cut.
     const says = sale.asks ? saleButton.querySelector<HTMLElement>('b.asks') : null
     if (says) { const half = wide(says) / 2, mid = left + w / 2; says.style.left = px(w / 2 + Math.min(0, innerWidth - 8 - mid - half) + Math.max(0, 8 - mid + half)) }
@@ -1327,6 +1336,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         firstSaid.add('lit')
         advisor.react(LIT_GROUND, FB_VIEW.reactSeconds)
       }
+      // It is about what is in the hand, and goes with it.
+      if (heldNow === null && advisor.reaction() === LIT_GROUND) advisor.hush()
       lastHeld = heldNow
       // R146 (2): when a section first shuts the park, the view goes to the place when none of it is in view
       // (stranger N read "0" through three letters and found where only by accident).
@@ -1439,7 +1450,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       const at = scene.hover(), over = at === null ? undefined : m.park.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(at)), named = names.find((n) => !n.hidden && n.matches(':hover'))?.dataset.pen
-      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign }).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
+      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign }).concat(m.park.pens.filter((p) => m.running.goes?.includes(p.id))).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
       drawNames(m, quiet.size ? drawn.filter((e) => e.asset !== 'prop.sign.gate' || !quiet.has(Number(e.key.split(':')[1]))) : drawn)
       lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate' || e.asset === 'platform.tower')
       drawLost(m)
@@ -1468,6 +1479,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         tunnels: { on: m.running.tunnels === true || digs || m.running.garden?.digs !== undefined, all: () => (digs && hand?.preview.ok ? tunnelsWith({ from: m.park, after: hand.preview.after, of: inHand }) : m.running.garden?.digs ? tunnelsWith({ from: m.park, after: m.running.garden.digs, of: -1 }) : tunnelsOf(m.park)) },
         extra: m.running.rings ? m.running.rings : m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
+      tickets.frame(handShown?.tickets ?? [])
     },
     hover() { const at = scene.hover() as number | null; return onStar()?.cell ?? at },
     pointer: () => scene.pointer(),
@@ -1495,6 +1507,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const px = innerWidth / 2 - dx - o.x, py = innerHeight / 2 - dy - o.y
       scene.glide((d * px - b * py) / det, (a * py - c * px) / det, Infinity, FB_VIEW.glideSeconds)
     },
+    animalAt: (pen) => scene.bodyAt(`pen:${pen}:animal`),
     screenAt(cell) {
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null

@@ -1,7 +1,7 @@
 // Every place a night across the island cannot be ended from, looked for by machine on many islands: no night is played, each leg is laid and asked. Run over the newest build before each larger release
 // (2026-12-25: three such places in a day, each on a few islands only; whoever came there stood till he closed the page).
 //
-//   node tools/play/noWayOut.ts --islands=1001-1150 [--days=18,20,22,24] [--players=sensible] [--jobs=6] [--states=DIR] [--only=reach,gates,keepers,ways,tunnels,cable,again,jeeps,covers] [--keepers=tunnel|back]
+//   node tools/play/noWayOut.ts --islands=1001-1150 [--days=18,20,22,24] [--players=sensible] [--jobs=6] [--states=DIR] [--only=reach,gates,keepers,ways,tunnels,holes,cable,again,jeeps,covers] [--keepers=tunnel|back]
 //
 // An island takes about a minute and a gigabyte; `--jobs` islands go side by side. In parts of ten minutes: --islands=1001-1030, 1031-1060 and so on. One line a leg, `ok` or `BAD` with what holds him,
 // where, and why; at the end how many. `--states`: each finding as a night one can open on the page (`?state=`). The legs are those of one night: from each fork he goes on by one arm or the other.
@@ -18,6 +18,8 @@
 // - ways: a hall's door he does not get down by; no way below from its stair to the terminal or to another stair; up again, a place he does not get away from.
 // - tunnels: a round door or a hall's door from which his own body does not come along his keepers' tunnels to an arch, wind its bars up and get away; and a way in that may stand open, from behind which he has, with something come in after him by it, no other
 //   end, no door that is shut behind him and no room for a shot.
+//   Every grate over them that a heavy one can break in by (breach/breaksIn.ts) is broken meanwhile.
+// - holes: one of those grates, broken, by whose earth his own body does not come along the tunnel, from any side to any other; or that does not take him up and out over it to each of its sides, to where he can take a step, and down again.
 // - cable: the high land's own way: from its gate to the stair, over the land and down to the siren's wheel by plain steps and E, nobody about. No board on the way to it: a `note`.
 // - again: where a lost night begins again (each leg's gate; the hall, by whichever door he came in): no step, no terminal, no other stair.
 // - jeeps: a place on the road where a jeep may stop for good, every so many metres, that he does not get away from as he gets down.
@@ -41,6 +43,8 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { beforeDoor, clearBelow, casingAt, stairAt, terminalAt, tunnelLegs, onFoot } from '../../src/core/breach/roomPlace.ts'
 import { usableOf } from '../../src/core/breach/usable.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
+import { holesIn, rimOf } from '../../src/core/breach/holes.ts'
+import { tickOf } from '../../src/core/ids.ts'
 import { KINDS, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -66,7 +70,7 @@ import { seedsOf } from './one-night.ts'
 
 /** `only`: it stands where it should not, and he gets by. */
 interface Found { readonly what: string; readonly at: Vec2; readonly why: string; readonly act?: BreachAct; readonly only?: true }
-type Check = 'reach' | 'gates' | 'keepers' | 'ways' | 'tunnels' | 'cable' | 'again' | 'jeeps' | 'covers'
+type Check = 'reach' | 'gates' | 'keepers' | 'ways' | 'tunnels' | 'holes' | 'cable' | 'again' | 'jeeps' | 'covers'
 
 /** Every so many metres of a road a jeep is stopped, metres; below ground he is asked for on a floor of squares so wide. */
 const JEEP_EVERY = 20, FINE = 0.1
@@ -167,8 +171,38 @@ function followed(act: BreachAct): Found[] {
   })
 }
 
-function tunnels(act: BreachAct): Found[] {
-  const { level } = act, dug = level.land?.below
+/** The night with every grate that can break in broken. */
+const allBroken = (act: BreachAct): BreachAct => (act.breach.rooms === undefined || act.level.land?.below === undefined ? act : { ...act, breach: { ...act.breach, rooms: { ...act.breach.rooms, grates: act.level.land.below.grates.map((g) => ({ cell: g.cell, is: 'broken' as const, at: tickOf(0) })) } } })
+function holes(given: BreachAct): Found[] {
+  const act = allBroken(given), { level } = act, dug = level.land?.below
+  if (dug === undefined || act.breach.rooms === undefined) return []
+  const nobody: BreachAct = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
+  return holesIn(level, act.breach.rooms).flatMap(({ g, earth }): Found[] => {
+    const out: Found[] = [], sides = [{ x: 5, z: 0 }, { x: -5, z: 0 }, { x: 0, z: 5 }, { x: 0, z: -5 }].map((d) => add(g.at, d)).filter((p) => floorBelow(dug, p.x, p.z) !== undefined && tunnelMetres(level, p, g.at) < 8), its = `the hole over ${g.cell}`
+    for (const a of sides) for (const b of sides) {
+      if (a === b) continue
+      const start = stoodAt(nobody, a, turnTo(a, 0, b), floorBelow(dug, a.x, a.z)), went = goesOn(start, 9 * TICK_HZ, (x) => { const p = x.breach.player; return distance(p.at, b) < 0.8 ? null : { moveZ: 1, yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, onwardInTunnel(level, p.at, b, 2, x.breach.rooms)))) } }).act
+      if (distance(went.breach.player.at, b) > 0.9) out.push({ what: `by the earth under ${its} he does not come along the tunnel`, at: went.breach.player.at, why: `${distance(went.breach.player.at, b).toFixed(1)} m short; ${earth.wall === null ? 'it lies in the middle' : 'against a wall'}`, act: start })
+    }
+    const rim = rimOf(level, g)
+    // One that goes nowhere up there is no way out, and none in: that is no fault as long as he comes along under it.
+    for (const to of rim) {
+      const start = stoodAt(nobody, earth.foot, turnTo(earth.foot, 0, add(earth.foot, scale({ x: to.x - g.at.x, z: to.z - g.at.z }, 1))), earth.foot.y)
+      // His hand may be at something else there that he looks at: the door of a hall is as near under some.
+      if (usableOf(level, goesOn(start, 2, () => ({})).act.breach)?.kind !== 'hole') continue
+      const up = goesOn(start, 3 * TICK_HZ, (x) => ({ use: x.breach.tick - start.breach.tick < 4 })).act
+      if (isBelow(up)) { out.push({ what: `E at the earth under ${its} does not take him up`, at: earth.foot, why: 'below', act: start }); continue }
+      if (!steps(up)) out.push({ what: `up out of ${its} he cannot take a step`, at: up.breach.player.at, why: standing(up, up.breach.player.at, 1).join(', '), act: up })
+      const p = up.breach.player, faces: BreachAct = { ...up, breach: { ...up.breach, useHeld: false, player: { ...p, yaw: turnTo(p.at, 0, g.at) } } }, down = goesOn(faces, 3 * TICK_HZ, (x) => ({ use: x.breach.tick - up.breach.tick < 4 })).act
+      if (!isBelow(down)) out.push({ what: `from the edge of ${its} he does not get down again`, at: p.at, why: `${usableOf(level, faces.breach)?.kind ?? 'nothing'} is at his hand`, act: faces })
+    }
+    if (rim.length > 0 && !rim.some((to) => { const start = stoodAt(nobody, earth.foot, turnTo(earth.foot, 0, add(earth.foot, { x: to.x - g.at.x, z: to.z - g.at.z })), earth.foot.y); return !isBelow(goesOn({ ...start, breach: { ...start.breach, player: { ...start.breach.player, yaw: turnTo(earth.foot, 0, earth.at) } } }, 3 * TICK_HZ, (x) => ({ use: x.breach.tick - start.breach.tick < 4 })).act) })) out.push({ what: `looking at the earth under ${its}, E does not take him up`, at: earth.foot, why: 'below', act: nobody })
+    return out
+  })
+}
+
+function tunnels(given: BreachAct): Found[] {
+  const act = allBroken(given), { level } = act, dug = level.land?.below
   if (dug === undefined) return []
   // A hall whose only door is in a tunnel is come to by a pen he can go into (six of ninety-six nights had one that was not, 2026-12-30).
   const shut = (level.rooms ?? []).flatMap((r, z) => (r.ways.some((w) => w.own !== undefined || (beforeDoor(level, w) ?? 0) > -1) || r.ways.some((w) => (level.rooms ?? []).flatMap((q) => q.pens).some((h) => h.comesUp === true && (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity)) ? [] : [{ what: `no way in to the hall of zone ${z}`, at: r.ways[0]!.door.before, why: 'below', act }]))
@@ -186,7 +220,7 @@ function tunnels(act: BreachAct): Found[] {
       if ((a.breach.rooms?.arches?.[dug.mouths.indexOf(first.m)] ?? 0) >= 1) return { moveZ: 1, yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, add(first.m.at, scale(first.m.out, 2))))) }
       // The winch within his hand's reach, and he looks at it: a hall's door may be as near.
       if (distance(p.at, first.inside) < 0.35 || (distance(p.at, first.m.at) < 1.5 && a.breach.rooms?.arches !== undefined)) return { use: usableOf(level, a.breach)?.kind === 'arch', yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, first.m.at))) }
-      const to = onwardInTunnel(level, p.at, first.inside)
+      const to = onwardInTunnel(level, p.at, first.inside, 2, a.breach.rooms)
       return { moveZ: 1, yawDelta: Math.max(-0.4, Math.min(0.4, turnTo(p.at, p.yaw, distance(p.at, first.inside) < 2 ? first.inside : to))) }
     }), p = out.breach.player
     if (isBelow(out)) return [{ what: `from ${name}, ${Math.round(first.metres)} m from an arch, he does not get out`, at: p.at, why: `at ${distance(p.at, first.m.at).toFixed(1)} m from it, bars ${JSON.stringify(out.breach.rooms?.arches)}, ${((out.breach.tick - start.breach.tick) / TICK_HZ).toFixed(0)} s of ${ends.toFixed(0)}${over ? ', the night went on' : ''}; ${standing(out, p.at, 0.6).join(', ')}; feet ${p.feet?.toFixed(2)} stopped ${p.stoppedMetres?.toFixed(2)} ${p.stance}${out.breach.rooms?.move === undefined ? '' : `, ${out.breach.rooms.move.kind}`}`, act: start }]
@@ -265,7 +299,7 @@ function cable(act: BreachAct): Found[] {
   return [...signs, { what: `the cable does not take him to the wheel (${b.player.underground !== null ? 'in the hall' : b.player.up !== undefined ? `in its cabin, which ${does}` : distance(b.player.at, foot) < 12 ? 'by its stair' : 'on the way to it'})`, at: b.player.at, why: standing(act, b.player.at, 1).join(', ') || 'nothing stands there', act: went }]
 }
 
-const CHECKS: Readonly<Record<Check, (act: BreachAct) => Found[]>> = { reach, gates, keepers, ways, tunnels, cable, again, jeeps, covers }
+const CHECKS: Readonly<Record<Check, (act: BreachAct) => Found[]>> = { reach, gates, keepers, ways, tunnels, holes, cable, again, jeeps, covers }
 
 /** The legs of one night on the island, from each fork by the arm to the zone that is next in `walked`; past its end, or without it, by the arm its number says. */
 function* legsOf(isle: Isle, seed: number, walked: readonly string[] = []): Generator<readonly [string, BreachAct]> {

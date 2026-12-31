@@ -42,7 +42,7 @@ import { comesToIt, placeAhead, stepsAside, stepsOff, type Shown } from './bigSh
 import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigStands, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 import { underGround } from '../aloft.ts'
-import { atGrate, bigGrowls, bigHearsUnder, grateOf, hadEnough, seesUnder } from './atGrates.ts'
+import { atGrate, bigGrowls, bigHearsUnder, grateOf, nearIt, hadEnough, seesUnder } from './atGrates.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
 
 /** Whether this night's big one goes by the rules here: the map's night with a big one out, and not the one-room prototype. */
@@ -346,7 +346,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
     const L = AT_GRATE.large, g = hunt.above === undefined ? undefined : grateOf(level, hunt.above), leaves = (): HeadlineState => errand(h, b, 'about', h.at, { ...kept(hunt), ...(hunt.above === undefined ? {} : { above: { ...hunt.above, left: b.tick } }) })
     if (g === undefined || (hunt.until === undefined && tick - (hunt.since as number) > ticks(L.way * 2)) || (hunt.until !== undefined && tick >= hunt.until)) return leaves()
     // As near as its body gets to the middle of it: it is as long as three of them.
-    if (hunt.until === undefined) return distance(h.at, h.goal ?? g.at) <= ARRIVED * 1.5 ? { ...h, hunt: { ...hunt, since: b.tick, until: tickOf(tick + ticks(L.stands)) } } : h
+    if (hunt.until === undefined) return distance(h.at, h.goal ?? g.at) <= nearIt(b.rooms, g, ARRIVED * 1.5) ? { ...h, hunt: { ...hunt, since: b.tick, until: tickOf(tick + ticks(L.stands)) } } : h
     const at = atGrate(level, b.player, undefined), sees = seesUnder(level, { at: h.at, ...(h.feet === undefined ? {} : { feet: h.feet }), kind: level.bigOne!.species }, b.player, at), growls = bigGrowls(hunt.above!, sees, b.tick)
     if (growls) events.push({ kind: 'growlsDown', by: 'headline', at: h.at })
     return sees ? { ...h, facing: yawTo(h.at, you), hunt: { ...hunt, until: tickOf(Math.min((hunt.since as number) + ticks(L.most), Math.max(hunt.until as number, tick + ticks(L.sees)))), above: { ...hunt.above!, ...(growls ? { growls: b.tick } : {}) } } } : h
