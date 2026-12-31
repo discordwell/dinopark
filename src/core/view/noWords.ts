@@ -9,7 +9,7 @@ import type { Action, Refusal } from '../frontback/actions.ts'
 import { coasterById } from '../frontback/coasterRead.ts'
 import { runFor, trainsMost } from '../frontback/coaster.ts'
 import { cabinsMost, lineById, ropeOf } from '../frontback/line.ts'
-import { cheb, isLane, penById, penEnds, type FbPark } from '../frontback/park.ts'
+import { cheb, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import type { EveningRefused } from '../running/evening.ts'
 import type { LastDayRefused } from '../running/lastDay.ts'
 import { cashOf, type Run } from '../running/state.ts'
@@ -87,7 +87,7 @@ type By<C extends Refusal['code']> = (r: Extract<Refusal, { readonly code: C }>,
 const taken = (park: FbPark, cell: number): string => { const thing = thingAt(park, cell); return thing ? NO_WHY.inTheWay(thing) : NO_WHY.taken }
 /** Where nothing may be planted for those who pass: in a pen that is before a gate, or where a ride's glass runs. */
 export const nearWay = (park: FbPark, cell: number): string => {
-  const pen = penById(park, park.owner[cell]!), ends = pen && penEnds(pen), whose = pen ? undefined : park.pens.find((p) => { const { front, back } = penEnds(p); return front === cell || (back === cell && !p.tunnel) })
+  const pen = penById(park, park.owner[cell]!), ends = pen && penEnds(pen), whose = pen || isPath(park.kind[cell]!) || isLane(park.kind[cell]!) ? undefined : park.pens.find((p) => { const { front, back } = penEnds(p); return front === cell || (back === cell && !p.tunnel) })
   return NO_WHY.near(whose ? `${whose.name}’s gate` : isLane(park.kind[cell]!) ? 'the staff path' : !ends ? 'the path' : [ends.front, ends.back].some((e) => e >= 0 && cheb(e, cell) <= 1) ? 'the gate' : 'the glass tunnel')
 }
 

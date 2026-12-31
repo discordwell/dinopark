@@ -8,6 +8,8 @@ import { H, KIND, W, isPath, xOf, yOf } from '../frontback/park.ts'
 import { SH, SW, cornerSpot, middleOf, refusedAt, spanOf, spotAt, walkRuns } from '../frontback/pieces.ts'
 import { reaches } from '../frontback/scenery.ts'
 
+/** Of a square. */
+const SPOTS = SPOT.aCell * SPOT.aCell
 /** Whole squares, and of the others single spots. */
 export interface GardenGround { readonly cells: readonly number[]; readonly spots: readonly number[] }
 interface Kept { readonly decor: FbPark['decor']; readonly pens: FbPark['pens']; readonly of: Map<string, GardenGround> }
@@ -36,7 +38,7 @@ function worked(park: FbPark, kind: SceneryKind, lights: ReadonlySet<number> | n
     // What can take none of it, before each of its sixteen spots is asked.
     if (place === 'pen' ? k !== KIND.pen : k === KIND.pen || k === KIND.building || k === KIND.plot) continue
     if (isSeen(kind) && !near[c]) continue
-    for (let i = 0; i < SPOT.aCell ** 2; i++) for (const turn of turns) {
+    for (let i = 0; i < SPOTS; i++) for (const turn of turns) {
       const p = { kind, spot: cornerSpot(c) + (i % SPOT.aCell) + Math.floor(i / SPOT.aCell) * SW, turn }
       if (refusedAt(park, p)) continue
       if (AT_HAND.includes(kind)) { const by = reaches(park, middleOf(p)); if (!(lights ? by.some((x) => lights.has(x)) : by.length)) continue }
@@ -46,8 +48,8 @@ function worked(park: FbPark, kind: SceneryKind, lights: ReadonlySet<number> | n
   }
   const cells: number[] = [], spots: number[] = []
   for (let c = 0; c < W * H; c++) {
-    const its = Array.from({ length: SPOT.aCell ** 2 }, (_, i) => cornerSpot(c) + (i % SPOT.aCell) + Math.floor(i / SPOT.aCell) * SW).filter((s) => open[s])
-    if (its.length === SPOT.aCell ** 2) cells.push(c)
+    const its = Array.from({ length: SPOTS }, (_, i) => cornerSpot(c) + (i % SPOT.aCell) + Math.floor(i / SPOT.aCell) * SW).filter((s) => open[s])
+    if (its.length === SPOTS) cells.push(c)
     else spots.push(...its)
   }
   return { cells, spots }
