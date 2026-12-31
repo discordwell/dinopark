@@ -13,6 +13,8 @@ export const ROOM_ART = {
   along: { animals: 14, keepers: 9, apartMetres: 36, /** Those with a lamp of their own. */ lit: [1, 15, 17] },
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
+  /** The hoops round him in the well and the rails that carry them, which his hand slides on: so far from its middle, a hoop every so many metres from its ring to its lid; the one he holds is so far to the left of the way to the hall, radians. */
+  cage: { radius: 0.72, every: 0.3, from: 3.72, to: 5.98, rail: 0.5 },
   /**
    * 2026-12-24 (far-4, 3298 to 3308: he walked through the ladder "and lost it behind me", eight seconds): on the journey the foot of a hatch is a small room of its own, so far to
    * each side of the ladder's shaft, on past it, and back toward the hall; the ladder stands free in it, `thick`, half its width `rails`; nobody goes behind it.

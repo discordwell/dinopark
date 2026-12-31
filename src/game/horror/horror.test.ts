@@ -17,6 +17,7 @@ import { groundOf, sampleAt, surfaceAt } from '../../core/land/ground.ts'
 import { coatInk } from '../../assets/looks/brochure/index.ts'
 import { cellCentreWorld } from '../../core/ids.ts'
 import { breachScenery, breachView } from '../../core/view/firstPersonView.ts'
+import { legGaps } from '../../../tools/look/feetOf.ts'
 import { nightAtTheDoor } from '../../../tools/play/night.ts'
 import { beastBones } from './beast.ts'
 import { HORNED } from './beasts.ts'
@@ -191,6 +192,28 @@ describe('the horror look', () => {
     expect(slid).toBeLessThan(0.01)
     horror.dispose()
     a.dispose()
+  })
+
+  // Look from outside, version 336: "a hunter's foot stays standing on the floor while the leg walks off without it", by up to a metre. Every way of every kind is counted by tools/look/feet.ts.
+  it("parts no hunter's foot from its leg as it sets off, runs, stops, turns back and leaps", () => {
+    for (const asset of ['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'] as const) {
+      const { root, horror } = look(), a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      root.add(a.root)
+      let z = 0, most = 0
+      for (let i = 0; i < 150; i++) {
+        const t = i / 30, clip = t < 0.5 ? 'idle' : t < 2 ? 'run' : t < 2.7 ? 'warn' : t < 3.3 ? 'leap' : t < 4 ? 'run' : 'idle', back = t >= 3.3
+        z += ((clip === 'run' ? 6.5 : clip === 'leap' ? 12 : 0) * (back ? -1 : 1)) / 30
+        const e = animal(asset, z, a.clips.includes(clip) ? clip : 'run', clip === 'leap' ? 3.3 - t : t, back ? Math.PI : 0)
+        horror.begin(view(), 1 + t)
+        put(a, e)
+        horror.animal(e, a)
+        root.updateMatrixWorld(true)
+        for (const g of legGaps(asset, bodyIn(root))) most = Math.max(most, Math.max(g.knee, g.ankle, g.foot) / g.thick)
+      }
+      expect(most, asset).toBeLessThan(1)
+      horror.dispose()
+      a.dispose()
+    }
   })
 
   it("plants a large plant-eater's feet too, and has two of them on the ground at the least as it walks", () => {

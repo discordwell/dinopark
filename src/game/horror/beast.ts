@@ -132,7 +132,7 @@ export function cutBeast(of: Beast, own?: Own): Body<Beast> {
 }
 
 /** Upper leg, lower leg and the height of the foot, from the day's own rig (herbivores.ts), whose reach these keep. */
-const lengths = (leg: BeastLeg) => {
+export const lengths = (leg: BeastLeg) => {
   const sole = 0.83 * leg.width
   const span = leg.y - sole
   return { sole, a: 0.55 * span, b: 0.52 * span }
