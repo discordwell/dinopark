@@ -151,30 +151,34 @@ function loading(from: string, every: number | null): Row[] {
   act = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((x) => ({ ...x, mode: 'dead' as const })), rounds: live, hands: { ...act.breach.hands!, chambers, loose: 6 } } }
   const eye = new Group(), camera = new PerspectiveCamera(52, 16 / 9, 0.09, 40), layer = createOwnHandsLayer(eye, () => {}, () => {}), balls = { left: ballsOf(-1), right: ballsOf(1) }
   camera.add(eye)
-  let hands: OwnHands | null = null
-  const frame = (events: Parameters<typeof breachView>[1], open: boolean): void => {
+  let hands: OwnHands | null = null, shown: ReturnType<typeof breachView> | null = null
+  /** The next of the rules' thirty ticks a second; and a picture, of which the screen draws two to each. */
+  const tick = (open: boolean): void => {
     const s = step(act, open ? { open: true } : {})
     act = s.act
-    void events
-    const view = breachView(act, s.events)
-    camera.position.set(view.camera.at.x, view.camera.at.y, view.camera.at.z)
-    camera.rotation.set(view.camera.pitch, view.camera.yaw, 0, 'YXZ')
+    shown = breachView(act, s.events)
+    camera.position.set(shown.camera.at.x, shown.camera.at.y, shown.camera.at.z)
+    camera.rotation.set(shown.camera.pitch, shown.camera.yaw, 0, 'YXZ')
     camera.updateMatrixWorld(true)
-    hands = view.hands as unknown as OwnHands
-    layer.draw(view.hands ?? null, camera, 0.5 / TICK_HZ)
+    hands = shown.hands as unknown as OwnHands
   }
-  for (let i = 0; i < TICK_HZ; i++) frame([], false)
+  const draw = (): void => layer.draw(shown!.hands ?? null, camera, 0.5 / TICK_HZ)
+  for (let i = 0; i < TICK_HZ; i++) { tick(false); draw(); draw() }
   // Held till all six are in and it is shut again.
   let shut = 0
-  return follow('loading', `from ${from}`, layer.root as Group, balls, (i) => {
-    if (i > 14 * TICK_HZ || shut > 8) return null
-    frame([], i < 12 * TICK_HZ)
-    if (i > TICK_HZ && hands!.open === 0) shut++
+  return follow('loading', `from ${from}`, layer.root as Group, balls, (n) => {
+    const i = Math.floor(n / 2)
+    if (n % 2 === 0) {
+      if (i > 14 * TICK_HZ || shut > 8) return null
+      tick(i < 12 * TICK_HZ)
+      if (i > TICK_HZ && hands!.open === 0) shut++
+    }
+    draw()
     const l = hands!.loading, holds: Hold[] = [hands!.open > 0 && hands!.open < 0.4 ? { ...GRIPPED, digits: ['middle', 'ring', 'little'] } : GRIPPED]
     // Taken out of the palm, between its fingers till it is let go of in its chamber; then the thumb on its rim.
     if (l?.of === 'round' && l.share > 0.24 && l.share <= 0.66) holds.push({ hand: 'left', thing: 'round in his fingers', digits: ['thumb', 'index'] })
     if (l?.of === 'round' && l.share > 0.82) holds.push({ hand: 'left', thing: 'round in his fingers', digits: ['thumb'] })
-    return { at: `${(i / TICK_HZ).toFixed(2)} s, open ${hands!.open.toFixed(2)}${l === null ? '' : `, ${l.of} ${l.share.toFixed(2)}`}, turn ${hands!.turn.toFixed(2)}, ${hands!.palm} in the palm`, holds }
+    return { at: `${(n / 2 / TICK_HZ).toFixed(2)} s, open ${hands!.open.toFixed(2)}${l === null ? '' : `, ${l.of} ${l.share.toFixed(2)}`}, turn ${hands!.turn.toFixed(2)}, ${hands!.palm} in the palm`, holds }
   }, every)
 }
 
