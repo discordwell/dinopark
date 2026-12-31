@@ -19,7 +19,7 @@ import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
 import { loudCells, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { screens, sees } from './sight.ts'
-import { canLeave, savedBy, savedNear, worksOut } from './soonOn.ts'
+import { WHOM, canLeave, savedBy, savedNear, worksOut } from './soonOn.ts'
 import { LENT_M, dropGround, fromDraft, lent, siteDraft } from './site.ts'
 import { areaOf, withArea, inOrder, type Area, type Isle } from './state.ts'
 
@@ -128,7 +128,13 @@ function wayAt(isle: Isle, id: HeartId, hand: InHand, s: Pick<Spot, 'corner' | '
   return { corner: s.corner, turn: s.turn, way: 'pen' in hand.part && area.brood ? { ...way, mate: roomForTwo(way, id, own, hand), faults: (way.faults ?? 0) + Number(hand.lays === true && (way.nests ?? 0) <= 0) } : way }
 }
 /** What a station's place comes to: the seconds its men are sooner at the animals of the zone (soonOn.ts `savedBy`). It went by how far they were from the way in and from what hunts, in a straight line, and stood next to the command center, where guards come from already (2026-12-30). */
-const worthOf = (isle: Isle, id: HeartId, hand: InHand, p: Place): Place => ({ ...p, way: { ...p.way, fed: Math.round(savedBy(isle, id, areaOf(p.way.tried.isle, id)!, hand.ignore >= 0 ? hand.ignore : areaOf(isle, id)!.site.nextId, hand.whom)) } })
+const worthOf = (isle: Isle, id: HeartId, hand: InHand, p: Place): Place => {
+  const saved = Math.round(savedBy(isle, id, areaOf(p.way.tried.isle, id)!, hand.ignore >= 0 ? hand.ignore : areaOf(isle, id)!.site.nextId, hand.whom))
+  // Taken for one animal, so many seconds sooner at that one outweigh a thing to be said against the place, which the hint says in red: guards were 3 seconds sooner at Daisy on the best place, and 19 on another (2026-12-31).
+  return { ...p, way: hand.whom === undefined ? { ...p.way, fed: saved } : { ...p.way, fed: saved - A_FAULT * WHOM * (p.way.faults ?? 0), faults: 0 } }
+}
+/** Seconds at that one that a fault of the place is worth. */
+const A_FAULT = 4
 /** Which of two there is less to say against, before it is asked what they are good for: below nothing for the first. */
 const against = (a: Place, b: Place): number => Number(a.way.idle === true) - Number(b.way.idle === true) || (a.way.faults ?? 0) - (b.way.faults ?? 0)
 /** Whether one that stands there with nobody of its kind in sight has room for one: a pen as large, fed, that the two see each other from: 1; 2 where it has its mate already, 0 where there is no such ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) */
@@ -163,8 +169,8 @@ export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: n
       let p = wayAt(isle, id, hand, s)
       // A station's seconds take ten times as long as its place: they are worked out at the likeliest so many of those there is least to say against.
       if (p && hand.kind === 'station') {
-        const more: number = top ? against(p, top) : -1
-        if (more < 0) whole = 0
+        const more: number = top && hand.whom === undefined ? against(p, top) : -1
+        if (more < 0 && (!top || hand.whom === undefined)) whole = 0
         p = more > 0 || whole >= LOOKS.station ? null : worthOf(isle, id, hand, p)
         if (p) whole++
         else if (top && whole >= LOOKS.station && !top.way.idle && !top.way.faults) return top

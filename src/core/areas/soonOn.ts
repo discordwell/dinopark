@@ -32,7 +32,7 @@ export function changedBy(isle: Isle, id: HeartId, after: Area): readonly Change
 /** How much more a second saved is worth at the one that goes next, and at one that may go within two months; and at the most so many seconds for one that no truck reaches now. The next one had counted like any other that is named, and in a storm the best place was beside somebody else (a player of 2026-12-31). */
 const NEXT = 8, NAMED = 3, NONE = 60
 /** And at the one he takes it for, from its row in the Threat window: more than at all the others together. */
-const WHOM = 100
+export const WHOM = 100
 /** Who goes next, if it is of this zone: whom a storm that is told lets out, else whoever of those named is the most restless. */
 function nextOf(isle: Isle, id: HeartId): number | null {
   const storm = isle.storms?.now
