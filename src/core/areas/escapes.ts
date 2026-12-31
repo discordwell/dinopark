@@ -10,7 +10,9 @@ import { createRng } from '../rng.ts'
 import type { EscapeResult } from '../control/result.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case, Fate } from '../control/state.ts'
-import { cellMiddle, gateOf, groundOf, secondsOn, wayTo, type Ground, type Spot } from '../control/ground.ts'
+import { startEscape } from '../control/escape.ts'
+import { guardsIn } from '../control/soon.ts'
+import { cellMiddle, groundOf, secondsOn, wayTo, type Ground, type Spot } from '../control/ground.ts'
 import { TEAM } from '../data/control.ts'
 import { buildingsOf, doorOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
@@ -168,17 +170,22 @@ export function roadFor(isle: Isle, id: HeartId, pen: number): RoadIn {
   if (!of) roads.set(isle.areas, (of = new Map()))
   const known = of.get(`${id}:${pen}`)
   if (known) return known
-  const field = fieldOf(areaOf(isle, id)!), ground = groundOf(field), { out } = gateOf(field, pen)
+  const field = fieldOf(areaOf(isle, id)!), ground = groundOf(field), next_ = crossingsOn(isle).flatMap(({ a, b }) => (a.id === id ? [{ here: a, there: b }] : b.id === id ? [{ here: b, there: a }] : [])).filter(({ there }) => mans(isle, there.id, 'station') || mans(isle, there.id, 'control'))
+  const halt: RoadIn = { road: fromNext(isle, id) }
+  if (!next_.length) { of.set(`${id}:${pen}`, halt); return halt }
+  // To where they will meet: a quiet one is found on its way to the people and one that hunts goes to them, one that runs makes for the halt.
+  const e = startEscape(field, { ...breakOf(field, [pen], 0), empty: true }), b = e.beasts[0]!, out = b.wild.nature === 'grazer' ? b.at : b.wild.nature === 'runner' ? e.exit : e.crowd
   const drive = (g: Ground, from: Spot, to: Spot): number => { const way = wayTo(g, 'truck', from, to); return way.length ? secondsOn(g, 'truck', from, way, TEAM.truck) : Infinity }
-  let best: RoadIn = { road: fromNext(isle, id) }, least = best.road! + drive(ground, cellMiddle(doorOf(buildingsOf(field, 'visitorCenter')[0]!)), out)
-  for (const { a, b } of crossingsOn(isle)) for (const [here, there] of [[a, b], [b, a]] as const) {
-    if (here.id !== id) continue
+  let best = halt, least = halt.road! + drive(ground, cellMiddle(doorOf(buildingsOf(field, 'visitorCenter')[0]!)), out)
+  for (const { here, there } of next_) {
     const next = fieldOf(areaOf(isle, there.id)!), last = drive(ground, cellMiddle(here.cell), out)
     for (const house of [...buildingsOf(next, 'station'), ...buildingsOf(next, 'control')]) {
       const road = drive(groundOf(next), cellMiddle(doorOf(house)), cellMiddle(there.cell))
       if (road + last < least) { least = road + last; best = { road: Math.max(0.1, Math.round(road * 10) / 10), enters: here.cell } }
     }
   }
+  // Near enough to be told apart only by playing both: what the day and the screen will say.
+  if (best !== halt) { const seed = caseSeed(isle.seed, isle.outs), soon = (by: RoadIn): number => guardsIn(field, pen, { seed, ...by, rain: false }).seconds; if (soon(best) >= soon(halt)) best = halt }
   of.set(`${id}:${pen}`, best)
   return best
 }

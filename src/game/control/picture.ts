@@ -4,7 +4,7 @@
  * what happens when they are over. The red one is the largest thing on the screen and lies over everything else.
  */
 import { CONTROL_TICKS, GUNS, TEAM } from '../../core/data/control.ts'
-import { hasIn, stopIn } from '../../core/control/ahead.ts'
+import { goneIn, hasIn, stopIn } from '../../core/control/ahead.ts'
 import { ringNow, type Ring } from '../../core/control/crowd.ts'
 import { dangerOf, type Danger } from '../../core/control/forecast.ts'
 import { shutBy } from '../../core/control/gateWork.ts'
@@ -52,7 +52,8 @@ interface Flash { readonly born: number; readonly h: Happening }
 /** What an animal is about to do, and when those who are after it have stopped it: worked out once a tick for the picture, the sound and the bar. */
 export interface Threat { readonly beast: Beast; readonly danger: Danger | null; readonly stop: ReturnType<typeof stopIn>; /** It has somebody before it is stopped, or nobody is after it at all: as it stands he dies. */ readonly late: boolean }
 export const threatsOf = (e: Escape): readonly Threat[] => e.beasts.map((beast) => {
-  const danger = dangerOf(e, beast), stop = stopIn(e, beast)
+  // Of one that runs it is known: "Gone in 27 s" had stood beside "Asleep in 35 s", and it was asleep.
+  const now = dangerOf(e, beast), gone = now?.kind === 'out' ? goneIn(e, beast) : null, danger = now?.kind !== 'out' ? now : gone === null ? null : { ...now, seconds: gone }, stop = stopIn(e, beast)
   return { beast, danger, stop, late: danger !== null && danger.kind !== 'out' && danger.guests.length > 0 && danger.seconds < (stop?.seconds ?? Infinity) }
 })
 

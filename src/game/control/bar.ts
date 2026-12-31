@@ -107,8 +107,8 @@ export interface Bar {
   readonly arms: Readonly<Record<Arms, HTMLElement>>
   readonly clear: HTMLElement
   /** `arms`: which of the two is lit. */
-  /** `near`: by whom those stand whom CLEAR would send away next; null: by none of them; 'nobody': there is no guest left to be sent. `queued`: he has pressed it, and it goes as soon as it can. `unsent`: what it is worth to send each team that waits. */
-  sync(e: Escape, chosen: number | null, arms: Arms, near: { readonly by: string } | 'nobody' | null, queued: boolean, unsent: ReadonlyMap<number, Waits>): void
+  /** `near`: by whom those stand whom CLEAR would send away next; null: by none of them; 'nobody': there is no guest left to be sent. `harmless`: what is out hurts nobody. `queued`: he has pressed it, and it goes as soon as it can. `unsent`: what it is worth to send each team that waits. */
+  sync(e: Escape, chosen: number | null, arms: Arms, near: { readonly by: string; readonly harmless?: true } | 'nobody' | null, queued: boolean, unsent: ReadonlyMap<number, Waits>): void
   /** CLEAR was pressed and can do nothing now: why stands on it, and it shakes. */
   refused(): void
   /** What is called over a team's card, by its number, or over the button that clears; null: nobody calls. */
@@ -182,9 +182,10 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       for (const a of ['stun', 'lethal'] as const) { arms[a].classList.toggle('on', fires === a); arms[a].setAttribute('aria-pressed', String(fires === a)) }
       two.classList.toggle('off', nobodyLeft(s))
       const wait = Math.max(0, s.callsAt - s.tick) / ticks(CLEARS.every)
-      clear.classList.toggle('waits', (wait > 0 && !queued) || near === 'nobody')
+      const idle = near === 'nobody' || (near !== null && near.harmless === true)
+      clear.classList.toggle('waits', (wait > 0 && !queued) || idle)
       clear.classList.toggle('queued', queued)
-      const under = near === 'nobody' ? (s.guests.some(about) ? CLEAR.leaving : CLEAR.nobody) : wait > 0 ? (queued ? CLEAR.queued : CLEAR.ready)(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near.by) : CLEAR.small
+      const under = near === 'nobody' ? (s.guests.some((g) => about(g) && g.mood === 'go') ? CLEAR.leaving : CLEAR.nobody) : near?.harmless ? CLEAR.harmless(near.by) : wait > 0 ? (queued ? CLEAR.queued : CLEAR.ready)(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near.by) : CLEAR.small
       if (whom.textContent !== under) whom.textContent = under
       if (anew || Number(bar.closest<HTMLElement>('.ctl')?.style.getPropertyValue('--u')) !== of) fits()
       waits.style.width = `${Math.round((wait ? 1 - wait : 0) * 100)}%`

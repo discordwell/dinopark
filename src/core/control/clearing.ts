@@ -22,7 +22,8 @@ export function clearsFirst(e: Escape, meant: number | null = null): Clears | nu
   const guests = e.guests.filter(about)
   /** The fullest ring that he is well within. */
   const round = (him: Spot): Spot | null => guests.filter((g) => far(g.at, him) < CLEAR.ringM * WELL_IN && clearable(e, g.at)).map((g) => ({ at: g.at, n: inRing(e, g.at) })).sort((p, q) => q.n - p.n || far(p.at, him) - far(q.at, him))[0]?.at ?? null
-  const out = e.beasts.filter(loose).map((b) => ({ b, d: dangerOf(e, b) })).sort((p, q) => Number(q.b.id === meant) - Number(p.b.id === meant) || (p.d?.seconds ?? 999) - (q.d?.seconds ?? 999))
+  // One that runs hurts nobody.
+  const out = e.beasts.filter((b) => loose(b) && b.wild.nature !== 'runner').map((b) => ({ b, d: dangerOf(e, b) })).sort((p, q) => Number(q.b.id === meant) - Number(p.b.id === meant) || (p.d?.seconds ?? 999) - (q.d?.seconds ?? 999))
   const nearest = (b: Beast) => [...guests].sort((p, q) => far(p.at, b.at) - far(q.at, b.at))
   for (const { b, d } of out) {
     // A quiet one is dangerous to whoever crowds about it, and one that hunts to him it is after.

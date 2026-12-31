@@ -492,9 +492,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
-    const can = inside() && beat !== 'bill' && !big, to = can ? clearsNext() : null
+    const can = inside() && beat !== 'bill' && !big, to = can ? clearsNext() : null, out_ = e.beasts.filter(loose), harmless = out_.every((b) => b.wild.nature === 'runner') ? out_[0] : undefined
     picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to && ringAt(e, to.at, to.beast), wonNow())
-    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (can ? 'nobody' : null) : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])))
+    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (!can ? null : harmless ? { by: harmless.name, harmless: true } : 'nobody') : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])))
     bar.calls(calls())
   }
   paint()
