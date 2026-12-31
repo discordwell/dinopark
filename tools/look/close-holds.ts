@@ -109,7 +109,7 @@ export const HOLDS: Readonly<Record<string, HoldToFind>> = {
   revolver: {
     side: 1, thing: (make) => revolver(make), // From behind: the grip's back lies in the fork of his thumb and along his palm, and his arm comes to it from his right.
     wrist: [0.018, -0.042, 0.108], turn: turn([0.34, -0.04, -1], [-1, 0.02, -0.34]), pose: { ...HAND.grip, thumb: [0.55, 0.95, 0.25, 0.2, 0.35] },
-    balls: { index: 'trigger', middle: 'frame', ring: 'frame', little: 'frame', thumb: 'frame' }, near: { thumb: [-0.022, 0.006, 0.002, 16] }, meets: [{ hand: [0.031, 0.066, 0.012], thing: [0.0, -0.01, 0.04], within: 9 }], stiff: 5, palm: true, wraps: true, indexAlone: true, eye: [-0.2, 0.25, 0.4],
+    balls: { index: 'trigger', middle: 'frame', ring: 'frame', little: 'frame', thumb: 'frame' }, near: { thumb: [-0.022, 0.006, 0.002, 16] }, meets: [{ hand: [0.031, 0.066, 0.012], thing: [0.0, -0.01, 0.04], within: 13 }], stiff: 5, palm: true, wraps: true, indexAlone: true, eye: [-0.2, 0.25, 0.4],
   },
   // The thumb goes up to the spur, and draws it back; the finger draws the trigger; and lies along the frame while the cylinder is out.
   spur: { side: 1, from: 'revolver', thing: (make) => revolver(make), wrist: [0, 0, 0], turn: turn([0, 0, -1], [-1, 0, 0]), pose: HAND.grip, wristStays: true, stays: ['index', 'middle', 'ring', 'little'], balls: { thumb: 'hammer' }, eye: [-0.2, 0.3, 0.4], keeps: 0.1 },

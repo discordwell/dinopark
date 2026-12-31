@@ -634,9 +634,9 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
         quick = 0.18
       }
       else if (gunned && pistol && up > 0.05) {
-        // Over the right hand from the left, as the gun comes up: from out there, open, and then shut on it.
-        const O = hold('over'), over = wristAt(O, gunTo), k2 = between(h.raised, 0.15, 0.85), off = Math.sin(PI * k2)
-        want = { at: DOWN.at.clone().lerp(over.at, k2).add(gunWay(v(-0.05 * off, -0.03 * off, 0))), turn: DOWN.turn.clone().slerp(over.turn, k2), pose: blend(HAND.rest, O.pose, between(h.raised, 0.5, 0.85)) }
+        // Over the right hand from the left, as the gun comes up: the way its fingers point, open, and shut on it when it is there.
+        const O = hold('over'), over = wristAt(O, gunTo), shuts = between(h.raised, 0.76, 0.86), k2 = between(h.raised, 0.12, 0.77), off = Math.sin(PI * k2 ** 1.5)
+        want = { at: DOWN.at.clone().lerp(over.at, k2).addScaledVector(v(0, -1, 0).applyQuaternion(over.turn), 0.11 * off), turn: DOWN.turn.clone().slerp(over.turn, k2), pose: blend(blend(HAND.rest, opened(O.pose), clamp(1.6 * k2)), O.pose, shuts) }
         is = 'over'
       } else if (h.lamp !== undefined && gunned && ((h.lamp.on && pistol) || h.lamp.seconds < LAMP.handSeconds)) {
         // R381: the revolver leaves his left hand free for it while it burns; with the long gun it hangs at his coat, and the hand is at it only as he switches it.
