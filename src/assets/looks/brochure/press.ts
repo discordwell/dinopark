@@ -16,6 +16,7 @@ import { ROW } from './places.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
+import { lakeGLSL } from './water.ts'
 import { MARKS } from './weathering.ts'
 
 /** A GLSL float. */
@@ -307,6 +308,9 @@ function printShop(night: boolean) {
       #endif
       ${markGLSL}
       ${fieldsGLSL}
+      #ifndef NIGHT
+      ${lakeGLSL}
+      #endif
       #ifdef NIGHT
       uniform sampler2D patina,scales;
       ${lightGLSL}
@@ -446,13 +450,8 @@ function printShop(night: boolean) {
             }
             base+=.32*flash*smoothstep(0.,.25,depth);
           #else
-            if(!channel) {
-              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.03,.56,depth));
-              vec3 land=base.r<.08?vec3(.83,.57,.278):depth<-.14?vec3(.99,.85,.51):vec3(.92,.68,.34);
-              base=depth<0.?land:pool;
-              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.022,.071,abs(depth)));
-            }
-            base+=smoothstep(.05,.23,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
+            if(!channel) base=lakeInk(p,depth,mark,ink.g,wave);
+            else base+=(.025*wave+.39*flash)*vec3(1.,.64,.51);
           #endif
         }
         #ifdef NIGHT
@@ -490,11 +489,9 @@ function printShop(night: boolean) {
             base=ink.r>.29 ? vec3(.99,.868,.583) : ground(world.xz);
           }
           if(kind==${tile.pond}) {
-            // A pen's pool and a garden's have the same light running over them as the lake has, closer together, and none on their shallows.
-            vec2 lies=world.xz+origin, p=1.4*vec2(lies.x-lies.y,lies.x+lies.y);
-            float curl=sin(.93*p.y-.61*time+.72*sin(.38*p.x+.37*time)+.93*cos(.23*p.y));
-            float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
-            base+=(1.-smoothstep(.12,.4,base.r))*(.025*wave+.39*smoothstep(1.12,1.68,wave+.32*sin(.27*p.y+.41*p.x)))*vec3(1.,.64,.51);
+            // A pen's pool and a garden's have the lake's light on them, closer together, and none on their shallows.
+            vec2 lies=world.xz+origin;
+            base=mix(base,vec3(.95,1.,.912),glints(1.7*vec2(lies.x-lies.y,lies.x+lies.y))*(1.-smoothstep(.12,.4,base.r)));
           }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
