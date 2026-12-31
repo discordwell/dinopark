@@ -17,7 +17,7 @@
  * screen. Other shader materials (the rain, an effect) are left as they are.
  */
 import * as T from 'three'
-import { GRATES, lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, nightDefaults, type Light } from '../../assets/looks/brochure/index.ts'
+import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, nightDefaults, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GrateView, LampView } from '../../contract/view.ts'
@@ -27,6 +27,7 @@ import { TERMINAL } from '../../core/data/terminal.ts'
 import { LAND_LOOK } from '../../core/data/land.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
+import { GRATES } from './throughGrates.ts'
 import type { HandLamp } from './marks.ts'
 import type { HorrorFrame, HorrorLook } from '../horror/look.ts'
 import type { Bounds } from '../../core/geom/vec2.ts'

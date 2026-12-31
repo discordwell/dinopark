@@ -473,7 +473,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       if (night) {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
         // R102: the opening's room and tunnel keep their paper print.
-        const opening = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel'
+        const opening = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel', grates = without?.includes('grates') === true ? [] : view.grates ?? []
         const g = scenery.land === undefined ? null : groundOf(scenery.land)
         // A keepers' tunnel has the light of their rooms, and the land goes on round it.
         const covered = view.covered === true
@@ -497,13 +497,13 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,
           covered,
-          ...(view.grates === undefined ? {} : { grates: view.grates }),
+          grates,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: shotLight,
           ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
         })
         horror?.frame(at)
-        throughGrates?.frame(renderer, view.grates ?? [], bodies)
+        throughGrates?.frame(renderer, grates, bodies)
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
         // A look tool may draw the frame without the jobs' lights, to find them by difference (tools/look/job-light-frames.ts); play never sets it.

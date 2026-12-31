@@ -71,6 +71,9 @@ const EYESHINE = {
   train: { metres: 125, fades: 0.2, wide: 0.011, ink: new T.Color(1, 0.93, 0.55) },
 } as const
 
+/** So near a grate's middle, metres, some of the longest of them is over it. */
+const NEAR_GRATE = 9
+
 interface Hunter {
   readonly asset: string
   /** The day's feet, both, to be read where they stand. */
@@ -155,7 +158,6 @@ export const makeHorror: MakeHorror = (stage) => {
 
   /** Drawn by itself, wherever the frame says. */
   const put = (o: T.Object3D): void => {
-    o.traverse(overGrates)
     o.matrixAutoUpdate = false
     o.frustumCulled = false
     o.visible = false
@@ -245,8 +247,11 @@ export const makeHorror: MakeHorror = (stage) => {
     if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = stock
   }
   const [dress, clothe, bleed] = [dressed(press.stock), dressed(cloth), dressed(spilt)]
-  /** It stands in the light that falls through a grate (scene/throughGrates.ts). */
-  const overGrates = (o: T.Object3D): void => o.layers.enable(OVER_GRATES)
+  /** Whoever is about a grate that something stands on is drawn once more, as its light sees him (scene/throughGrates.ts); all others are spared that. */
+  const overGrates = (o: T.Object3D | null, at: T.Vector3): void => {
+    const near = view?.grates?.some((g) => g.shut > 0 && Math.hypot(g.at.x - at.x, g.at.z - at.z) < NEAR_GRATE) === true
+    o?.traverse((x) => (near ? x.layers.enable(OVER_GRATES) : x.layers.disable(OVER_GRATES)))
+  }
 
   /** It gives on the side a round has met it from. */
   const jolted = (e: EntityView, instance: AssetInstance): void => {
@@ -340,7 +345,7 @@ export const makeHorror: MakeHorror = (stage) => {
           if (e.over?.foot) footDown(instance, e.over.foot)
         }
         r.traverseVisible(dress)
-        r.traverseVisible(overGrates)
+        overGrates(r, r.position)
         const line = lines.get(e.key)
         if (line) {
           lines.delete(e.key)
@@ -355,7 +360,7 @@ export const makeHorror: MakeHorror = (stage) => {
     },
     person: (e, instance) => {
       instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe)
-      instance.root.traverseVisible(overGrates)
+      overGrates(instance.root, instance.root.position)
     },
     struck: () => true,
     gazes: () => [],
@@ -441,6 +446,8 @@ export const makeHorror: MakeHorror = (stage) => {
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
     d.mesh.visible = true
+    overGrates(d.mesh, frame.position)
+    overGrates(d.head, frame.position)
     dye(e.key, d.own, build.mark.ink)
     if (d.head) setCoat({ root: d.head }, worn(e.key))
     headAt.multiplyMatrices(frame.matrixWorld, d.bones[BONE.head]!.matrixWorld)
@@ -493,6 +500,7 @@ export const makeHorror: MakeHorror = (stage) => {
     g.mesh.matrix.copy(frame.matrixWorld)
     g.mesh.matrixWorld.copy(frame.matrixWorld)
     g.mesh.visible = true
+    overGrates(g.mesh, frame.position)
     // On a flank as broad as a door it is a small dark place, where it went in.
     if (lines.has(e.key)) wound(e.key, g.mesh, null, WOUND.large * build.hip, r.position.y)
     const marks = wounds.get(e.key)
