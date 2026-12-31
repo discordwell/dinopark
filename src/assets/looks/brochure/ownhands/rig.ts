@@ -374,7 +374,7 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
   let upWas = 0, nerves = 0, inWas = 0, downWas = 0, loaded = false
   /** Each hand as it goes from one thing it is at to the next: exactly where that has it, but for how far off it was as it began, which goes to nothing in a moment. So it is on what it holds, and never jumps. */
   const moves = { left: createGoing(), right: createGoing() }
-  let lampWas = false
+  let lampWas = false, shutNow = 0, inHandWas = 0
   /** The rounds he had in his hand as he left the cylinder: they go to the coat with it. */
   let took_: { readonly n: number; readonly fingers: Matrix4 | null } = { n: 0, fingers: null }
   const lag = v(0, 0, 0)
@@ -615,13 +615,15 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
         loaded = h.loading?.of === 'round' || (loaded && h.turn !== 0)
         want = c.wrist
         is = `cylinder ${c.at}`
-        // A round is between his fingers at a quarter of its time.
-        quick = h.shuts === true ? 0.13 : c.at === 'round' ? 0.1 : 0.2
+        // A round is between his fingers at a quarter of its time; and off the cylinder to the rod he goes from where he is.
+        quick = h.shuts === true ? 0.13 : c.at === 'round' ? 0.1 : c.at === 'cases' ? 0.02 : 0.2
         by = gunWay(is === 'cylinder drum' ? v(-0.18, -0.06, 0) : v(-0.05, -0.01, 0.03))
         // Its own nerves as well, till the round is at its chamber.
         const { loading } = h, free = h.shuts === true || (loading === null && h.turn !== 0) ? 0 : loading?.of === 'round' ? 1 - between(loading.share, 0.2, ROUND.over) : 1
         want.at.add(shaking(s, 2.1).multiplyScalar(0.0009 * nerves * free))
-        inHand_ = { n: c.palm, shut: c.shut, fingers: c.fingers }
+        // What lies in his palm rolls to its place as his hand opens, and no quicker.
+        shutNow = seconds <= 0 || inHandWas === 0 ? c.shut : shutNow + clamp(c.shut - shutNow, -6 * seconds, 16 * seconds)
+        inHand_ = { n: c.palm, shut: shutNow, fingers: c.fingers }
       } else if (mag > 0.02) {
         // Off the fore-end, opened and under it, to the magazine while that is in its well; and from then on the two are one.
         // His fingers straighten first, then he goes, back along them and out to the left; and shuts them on the magazine when he is there.
@@ -715,6 +717,7 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
         const { fingers } = inHand_, at = fingers === null ? null : 'inHand' in fingers ? hand.clone().multiply(fingers.inHand) : gunTo.clone().multiply(fingers.inGun)
         palmed.put(seen ? palmedRounds(inHand_.n, inHand_.shut).map((m) => hand.clone().multiply(m)) : [])
         inFingers.put(at === null ? [] : [at.clone().multiply(big)])
+        inHandWas = inHand_.n
         took_ = { n: inHand_.n, fingers: at === null ? null : hand.clone().invert().multiply(at) }
       } else {
         // Shut on what he has in his hand, he takes it to the coat.

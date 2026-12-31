@@ -169,7 +169,7 @@ export function leftAtCylinder(h: Pick<OwnHands, 'open' | 'loading' | 'palm' | '
     if (u < CASES.coat[0]) {
       // Round the outside of the barrel.
       const k = between(u, ...CASES.over), w = mixed(drum, over, clamp((k - 0.08) / 0.92))
-      w.at.add(v(-0.09, 0.01, -0.06).multiplyScalar(Math.sin(PI * k)).applyQuaternion(gunTurn)).add(v(0, -1, 0).applyQuaternion(drum.turn).multiplyScalar(0.09 * Math.sin(PI * Math.sqrt(clamp((k - 0.06) / 0.94)))))
+      w.at.add(v(-0.09, 0.01, -0.06).multiplyScalar(Math.sin(PI * k) ** 3).applyQuaternion(gunTurn)).add(v(0, -1, 0).applyQuaternion(drum.turn).multiplyScalar(0.09 * Math.sin(PI * Math.sqrt(clamp((k - 0.06) / 0.94)))))
       return { ...none, palm: 0, wrist: { ...w, pose: blend(w.pose, opened(w.pose), smooth(k * 30) * (1 - between(k, 0.7, 1))) }, at: 'cases' }
     }
     if (u < CASES.back[0]) {
