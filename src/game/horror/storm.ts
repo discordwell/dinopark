@@ -44,6 +44,49 @@ function carried(own: { readonly power: number; readonly spread: number; readonl
   return { power: Math.max(own.power + 2.2 * flash, mix(own.power, B.power)), spread: mix(own.spread, B.spread) - 6 * flash, from: mix(EYE.from, B.from), by: Math.max(mix(own.by, B.by), own.by + 6 * flash), widens: mix(EYE.widens, 1.5) }
 }
 
+/**
+ * Whether each lamp is itself in sight, 0 to 1: asked once a frame at the corners of the last pass, of five points about it. A lamp behind a gate's post or a wall had its halo all the same: a greenish disc with rings in the
+ * empty sky beside the gate, and no lamp in it (outside look at 336, row 12). Its glass and its hood are its own and hide nothing.
+ */
+const seenGLSL = `
+      uniform sampler2D depth;
+      uniform vec2 size;
+      uniform float near, far, span;
+      uniform mat3 basis;
+      uniform vec3 origin;
+      uniform vec4 lamps[16];
+      uniform int lampCount;
+      flat varying vec4 seen[4];
+      void corner(){
+        const vec2 by[5]=vec2[5](vec2(0.),vec2(2.5,0.),vec2(-2.5,0.),vec2(0.,2.5),vec2(0.,-2.5));
+        for(int i=0;i<16;i++){
+          float all_=0.;
+          if(i<lampCount){
+            vec3 to=(lamps[i].xyz-origin)*basis;
+            for(int k=0;k<5;k++){
+              vec2 at=to.xy/max(.01,-to.z)/span*vec2(size.y/size.x,1.)+.5+by[k]/size;
+              bool out_=to.z>-.01 || any(lessThan(at,vec2(0.))) || any(greaterThan(at,vec2(1.)));
+              all_+=out_ || near*far/(far-textureLod(depth,at,0.).r*(far-near))>-to.z-.85 ? .2 : 0.;
+            }
+          }
+          seen[i/4][i%4]=all_;
+        }
+      }`
+/** The light in the wet air round each lamp that is in sight, along the look as far as it goes: the press's own (illumination.ts `vapour`), laid here on the print's steps without rings. */
+const haloGLSL = `
+      uniform float halo;
+      flat varying vec4 seen[4];
+      vec3 halos(vec3 eye, float limit){
+        vec3 sum=vec3(0.);
+        for(int i=0;i<lampCount;i++){
+          vec3 delta=lamps[i].xyz-origin;
+          float along=dot(delta,eye), core=1.-max(0.,dot(delta,delta)-along*along)*falloff[i].w;
+          if(core<=0. || along<0. || along>limit+.56) continue;
+          sum+=tint[i].rgb*(halo*min(4.,abs(lamps[i].w))*seen[i/4][i%4]*smoothstep(0.,.37,along)*(1.-smoothstep(.05,.56,along-limit))*core*core*(1.-smoothstep(6.,23.,along)));
+        }
+        return sum;
+      }`
+
 export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
   const { lightUniforms: u } = lookStock('breach')
   // The print stock is shared across visits, including nights without this look.
@@ -78,6 +121,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const count = { value: 0 }
   /** How far his hand lamp burns (lampOf). */
   const lantern = { value: 0 }
+  /** How strong the light in the air round a lamp is. */
+  const halo = { value: 0 }
   /** 1 for each lamp whose glass a player gave a colour (Light, the last of it). */
   const dyed = { value: new Float32Array(16) }
   return {
@@ -135,7 +180,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       // The mist lies at your feet and, over the land, in every cut below them.
       mist: { height: lie + 0.53, sharpness: 1.35, strength: interior || atTheDoor(view) ? (landed ? 0.095 : 0.14) : 0, from: 5, by: 16, pool: landed ? 1 : 0 },
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
-      glow: { strength: interior ? 0.014 : 0.074, from: 6, by: 23 },
+      // The light in the air round a lamp is the last pass's (haloGLSL), which knows whether the lamp itself is seen.
+      glow: { strength: 0, from: 6, by: 23 },
       wet: { strength: 0.56, exponent: 76 },
       // Everything stands in the same rain, your own hands first; a lit inside is only damp.
       rain: { film: interior ? 0.16 : 0.5, held: interior ? 0.5 : 0.85, fill: interior ? 0.1 : 0.2 },
@@ -143,8 +189,6 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ...(calm && !interior ? {
         fog: { near: CALM.fog.near, far: CALM.fog.far, at: 0.025, sharpness: 2.55, ...airAt(false, 0) },
         ambient: CALM.ambient, lambert: CALM.sky,
-        // Dry air has next to no halo round a lamp.
-        glow: { strength: CALM.glow, from: 6, by: 23 },
         wet: { strength: 0.56 * CALM.wet, exponent: 76 }, rain: { film: 0, held: 0, fill: 0.05 },
         mist: { height: lie + 0.53, sharpness: 1.35, strength: 0, from: 5, by: 16, pool: 0 },
         eye: carried({ power: EYE.power * CALM.eye, spread: EYE.spread, by: EYE.by }, 0, lantern.value),
@@ -170,6 +214,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = atTheDoor(view)
       indoors.value = interior || passage.value
+      // Dry air has next to no halo round a lamp.
+      halo.value = below ? 0 : interior ? 0.014 : calm ? CALM.glow : 0.074
       stage.camera.updateWorldMatrix(true, false)
       origin.value.setFromMatrixPosition(stage.camera.matrixWorld)
       basis.value.setFromMatrix4(stage.camera.matrixWorld)
@@ -217,7 +263,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         ...grateUniforms,
         dyed,
         lantern,
+        halo,
       },
+      corner: seenGLSL,
       glsl: `
       uniform bool indoors, passage, buried;
       ${earthGLSL}
@@ -237,6 +285,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ${darkGLSL}
       ${calmGLSL}
       ${grateGLSL}
+      ${haloGLSL}
       // The light through a grate on what it falls on: concrete and gravel, for a tunnel has nothing else.
       vec3 grateFalls(vec3 at, vec3 eye, vec3 face){
         vec3 sum=vec3(0.), n=dot(face,eye)>0. ? -face : face;
@@ -381,6 +430,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c*=1.-smoothstep(rim+.004,rim+.016,out_);
         }
         if (grateCount>0) c += laid(shafts(ray,metres)+(r<1.25 ? vec3(0.) : grateFalls(origin+metres*ray,ray/length(ray),faceAt(uv,origin+metres*ray))));
+        // Last, in the lamp's own colour: weighed with what it lies on, a weak warm light was turned cold, and green.
+        if (halo>0.) c += laid(halos(ray/length(ray),r));
         // Blood on your own hands is dark too.
         float gore = smoothstep(.45,.72,(c.r-max(c.g,c.b))/max(.02,c.r))*(1.-smoothstep(1.1,1.9,metres));
         c *= 1.-.55*gore;

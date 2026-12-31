@@ -895,6 +895,8 @@ function printShop(night: boolean) {
           if(kind==${tile.socket}) surface=texture2D(sheet,printUV).rgb*(1.+.95*fog);
           // R371: with the lamps' current gone from the keepers' rooms nothing down there shines of itself.
           if(dp.current<1. && (kind==${tile.lens} || kind==${tile.interlock} || kind==${tile.counterSign} || kind==${tile.socket} || kind==${tile.rackGlass} || kind==5 || kind==7 || kind==9 || kind==12)) surface*=dp.current;
+          // Out of doors a pane that burns, burns as far as it is seen: fogged as a wall is, a street lamp was a grey lantern with one bright square in it till one stood under it (outside look at 336, rows 4 and 12).
+          if(kind==5 && !dp.interior) { surface=max(surface,vec3(1.,.77,.42)*1.3*smoothstep(4.,9.,distanceToEye)*dp.current); fog*=.12; }
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.
           float veil=fog*smoothstep(dp.fog.near+(.53*(dp.fog.far-dp.fog.near)),dp.fog.far,distanceToEye);
