@@ -265,7 +265,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const bank = clamp(-held.turn * 0.05, -0.16, 0.16) + 0.05 * held.roll * (1 - 0.5 * running) + 0.34 * shove * hitSide + 0.12 * buckle * hitSide - GRAZED_BODY.leans * held.gives * lameSide
   let stoops = pitch
   /** Over him who lies there its head is where the scene has it, and its body follows from that. */
-  const bends = over !== undefined && over.mouth !== true && over.foot === undefined ? smooth(over.bend / 0.6) : 0
+  const bends = over !== undefined && over.mouth !== true && over.foot === undefined ? smooth(over.bend / 0.35) : 0
   if (bends > 0) {
     headOver(over!, build.eye, root.scale, held)
     const to = behindHead(body, v[5]!.copy(held.head).applyMatrix4(inverse), v[6]!.set(0, 0, -1).applyQuaternion(held.aim).applyQuaternion(q[0]!.setFromAxisAngle(UP, -yaw)))

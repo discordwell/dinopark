@@ -74,8 +74,9 @@ function overHim(e: EntityView, taken: TakenView, you: Vec3, t: number): { reado
     return { e: { ...own, at: stand(hips), over }, at: v3(mix(face.x, sole.x, on), mix(face.y, sole.y, on), mix(face.z, sole.z, on)) }
   }
   const of = OVER_HIM[taken.way], small = e.asset === 'animal.compy', size = small ? 0.34 : 1, p = along(of.path, t)
-  const place = plus(plus(plus(lies, u, p.out * size), high, p.up * size), aside, p.side * size)
   const side = e.key.length % 2 === 0 ? 1 : -1
+  // Its head comes from the side its body is on: from the other its neck crossed before its own face.
+  const place = plus(plus(plus(lies, u, p.out * size), high, p.up * size), aside, -side * p.side * size)
   // The top of its head is away from its own feet: it bends over him from there.
   const over = headAt(place, lies, plus(v3(-u.x, 0, -u.z), high, 0.15), side, p.face, p.cock * side, p.gape, p.bend)
   // A step round to the side the back of its head is on: so its neck is seen to come to it, and is not hidden behind it (look from outside, version 336: "hangs on black sky with no neck").
