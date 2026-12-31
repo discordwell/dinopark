@@ -18,6 +18,9 @@ export interface Cuts {
   readonly haha: { pen: SitePen['id']; sides: LandSide[]; looks: LandSide[] }[]
 }
 
+/** So far each way from its middle the ground is level round a gate, a grate and the head of a ramp, metres. */
+export const LEVEL_HALF = 3
+
 export const penY = (p: Pick<SitePen, 'tier'>): number => -PEN_DEPTH[p.tier]
 export const point = (p: Vec2, y: number): LandPoint => [p.x, p.z, y]
 

@@ -96,7 +96,9 @@ function across(c: Collider, a: Spot, d: Vec2, rise: number): boolean {
 export function clearIn(w: World, a: Spot, b: Spot, own?: string): boolean {
   const d = { x: b.x - a.x, z: b.z - a.z }
   const flat = exact.hypot2(d.x, d.z)
-  if (collidersIn(w.set, areaOf(a, b), (c) => c.blocksSight && (c.soft === undefined || flat > c.soft) && (own === undefined || !c.id.startsWith(own))).some((c) => across(c, a, d, b.y - a.y))) return false
+  // From one place in his tunnels to another only what stands in them is in the way, as for a step (world.ts): the town's gate over one shut the look along it (2026-12-31).
+  const dug = w.land?.land.below, inside = dug !== undefined && tunnelAt(dug, a.x, a.z, a.y) !== null && tunnelAt(dug, b.x, b.z, b.y) !== null
+  if (collidersIn(w.set, areaOf(a, b), (c) => c.blocksSight && (!inside || c.id.startsWith('below:')) && (c.soft === undefined || flat > c.soft) && (own === undefined || !c.id.startsWith(own))).some((c) => across(c, a, d, b.y - a.y))) return false
   return overGround(w.land, a, b, flat) === 1
 }
 
