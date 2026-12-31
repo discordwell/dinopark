@@ -35,9 +35,10 @@ if (process.argv.includes('--one')) {
       const at = (u: number): Vec2 => add(m.at, scale(m.out, u)), foot = stoodAt(act, at(1), turnTo(m.at, 0, at(1)))
       const up = goesOn(foot, Math.ceil((m.long + 6) * TICK_HZ), (a) => (dot(sub(a.breach.player.at, at(m.long)), m.out) > 3 ? null : { moveZ: 1 })).act, p = up.breach.player.at, past = dot(sub(p, at(m.long)), m.out)
       const swell = Math.max(...[0.8, 1.5, 2, 2.5, 3].map((u) => Math.abs(groundAt(level, at(m.long + u)))))
+      const steep = Math.max(...[0.5, 1, 1.5, 2, 2.5].map((u) => Math.abs(groundAt(level, at(m.long + u + 0.5)) - groundAt(level, at(m.long + u))) / 0.5))
       const has = [...(past < 1 ? ['stopped'] : []), ...(past < 1 && !getsAway(up, level.way!.town.at) ? ['held'] : []), ...(swell >= 0.35 ? ['swells'] : [])], ahead = add(p, scale(m.out, 0.3))
       const by = past >= 1 ? [] : [...new Set(collidersIn(worldOf(level).set, { min: sub(ahead, { x: 1, z: 1 }), max: add(ahead, { x: 1, z: 1 }) }, (c) => c.blocksMove && c.lets !== 'person' && !isEdge(c) && inTheWay(c, groundAt(level, p), 1.6)).filter((c) => signedDistance(c.shape, ahead).distance < 0.5).map((c) => c.id))]
-      if (ALL || has.length > 0) console.log(`${has.join('+') || 'ok'} ${seed}:${days} ${area} arch ${m.cell} out ${m.out.x},${m.out.z}: ${past.toFixed(2)} m past the head${by.length === 0 ? '' : ` at ${by.join(', ')}`}, ground there ${swell.toFixed(2)}`)
+      if (ALL || has.length > 0) console.log(`${has.join('+') || 'ok'} ${seed}:${days} ${area} arch ${m.cell} out ${m.out.x},${m.out.z}: ${past.toFixed(2)} m past the head${by.length === 0 ? '' : ` at ${by.join(', ')}`}, ground there ${swell.toFixed(2)}, ${steep.toFixed(2)} a metre at the steepest`)
       console.log(`#${JSON.stringify(has)}`)
     }
   }

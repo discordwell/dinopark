@@ -2,17 +2,21 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandBelow } from '../../contract/land.ts'
+import type { LaidByDay } from '../../contract/park.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { LAND } from '../data/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
-import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { below, feetOf, fitsAt, floorAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
-import { floorBelow, floorOfPiece, halfOfGrate, lampsBelow } from './place/below.ts'
+import { yardHouse } from '../frontback/meadow.ts'
+import { cellAt, cellCentreWorld } from '../ids.ts'
+import { floorBelow, floorOfPiece, halfOfGrate, lampsBelow, rampOf } from './place/below.ts'
+import { shutBy } from './place/site.ts'
 import { fromSegment } from './place/route.ts'
 import { netOf, nodeNear } from '../ground/ways.ts'
 
@@ -119,22 +123,35 @@ describe('his tunnels by night', () => {
   })
 
   // Till 2026-12-30 the paving that leads to a yard went on over its ramp on planks, and the arch lay hidden under them.
-  it('have an open ramp down to each arch, with no bridge over it and level ground where it comes up', () => {
+  it('have an open ramp down to each arch, with no bridge over it and no bank before its head', () => {
     let arches = 0
     for (const { id, level, dug } of zones) for (const m of dug.mouths) {
       arches++
       for (let u = 0.3; u < m.long; u += 0.5) for (const c of level.land!.crossings) expect(fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], add(m.at, scale(m.out, u))), `${id} ${c.id} over the ramp of ${m.cell}`).toBeGreaterThan(c.half)
-      for (const u of [0.8, 2, 3]) expect(Math.abs(groundAt(level, add(m.at, scale(m.out, m.long + u)))), `${id} the head of the ramp of ${m.cell}`).toBeLessThan(0.35)
+      // Where it comes up on his walk that one goes on up its roll from there; a bank is twice as steep (LAND.bank.steepest).
+      const up = (u: number): number => groundAt(level, add(m.at, scale(m.out, m.long + u)))
+      for (const u of [0.5, 1, 1.5, 2, 2.5]) expect(Math.abs(up(u + 0.5) - up(u)) / 0.5, `${id} ${u} m past the head of the ramp of ${m.cell}, metres a metre`).toBeLessThan(0.5)
     }
     expect(arches).toBeGreaterThan(5)
   })
   // The landing of island 1007 on its day 24: a pen's fence stood across the head of the ramp, and he was shut in between that and the arch (2026-12-30).
-  it('come up where he gets on from there', () => {
+  it('come up where he gets on from there, with room to turn before whatever is ahead', () => {
     const isle = playIsle(1007, landingZoo(1007), 'sensible', 24, { desk: 'good', keepers: 'tunnel' }).isle, all = [...zones.map(({ id, level }) => ({ id, level })), { id: '1007 landing', level: layLeg(isle, startJourney(isle)).level }]
-    for (const { id, level } of all) for (const m of level.land!.below!.mouths) for (const u of [0, 0.5, 1]) {
+    for (const { id, level } of all) for (const m of level.land!.below!.mouths) for (const u of [0, 0.5, 1, 1.5, 2]) {
       const p = add(m.at, scale(m.out, m.long + u))
       expect(fitsAt(worldOf(level), p, groundAt(level, p), 0.35, 1.7), `${id}, ${u} m past the head of the ramp of ${m.cell}`).toBe(true)
     }
+  }, 600_000)
+  // Eight of the 582 ramps of islands 1 to 60 came up with their head a metre before the fence at the end of the land, each with another side of its square free: only pens and houses were asked (2026-12-30).
+  it('come up at a side that is free, and never against the end of the land', () => {
+    // By day the arch beside a yard to its west looks south, and this one lies in the last row.
+    const [x, y] = [10, SITE.height - 1], cell = cellAt(x, y)!, yard = yardHouse({ id: 1, corner: cellAt(x - 2, y - 1)!, turn: 'east' }), shut = shutBy({ pens: [], laid: { houses: [yard] } as unknown as LaidByDay }), mid = cellCentreWorld(cell, M)
+    const comes = (joins: number): Vec2 => rampOf({ houses: [yard] }, { cell, joins, over: 'staff', mouth: true }, shut)!, ahead = (o: Vec2): Vec2 => add(mid, scale(o, M / 2 + 1))
+    expect(shut(ahead({ x: 0, z: 1 })), 'the end of the land').toBe(true)
+    expect(shut(ahead(comes(0)))).toBe(false)
+    // Its tunnels go on north: east is left. And north and east: then before the yard itself.
+    expect(comes(1)).toMatchObject({ x: 1, z: 0 })
+    expect(comes(1 | 2)).toMatchObject({ x: -1, z: 0 })
   })
 
   // Till 2026-12-30 whoever came off a bank on to the turf over a stair fell through it, and stood walled in on the pen's ground beneath.
