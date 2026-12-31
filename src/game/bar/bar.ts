@@ -275,7 +275,8 @@ function createPage(overlay: HTMLElement): BarPage {
     if (list && atStart && list.querySelector(TILES)) { atStart = false; list.scrollTo({ left: 0, behavior: 'instant' }) }
     const past = list ? list.scrollLeft : 0, ahead = list ? list.scrollWidth - list.clientWidth - past : 0
     more[0]!.hidden = past < 4
-    more[1]!.hidden = ahead < 4
+    // Not through the Threat window, which can stand over the end of a tray that stays open with what he holds.
+    more[1]!.hidden = ahead < 4 || (view?.threatOpen === true && (document.querySelector('.run-threatens')?.getBoundingClientRect().left ?? Infinity) < (list?.getBoundingClientRect().right ?? 0))
     // A tile of which only a part would be seen, or that lies under an arrow, is not shown till the list has come to it.
     const first = list?.querySelector(TILES) ?? null, is = `${past}|${ahead}|${list?.clientWidth}`
     if (list && (first !== halves.of || is !== halves.at)) {
