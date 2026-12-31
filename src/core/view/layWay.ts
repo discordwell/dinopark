@@ -15,7 +15,7 @@ import { feeds, foodOver } from '../running/keepers.ts'
 import { small } from './gardenView.ts'
 import { LAYS_NAME, TAKE_UP } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
-import { handNo, partNo } from './refusals.ts'
+import { NO_WHY, handNo, partNo } from './refusals.ts'
 import type { HandLine } from './runView.ts'
 import { HAND_SAYS, LAY_SAYS, WAY_NAMES, namesOf } from './runWords.ts'
 
@@ -49,6 +49,8 @@ const bridges = (park: FbPark, after: FbPark, what: Lays, cells: readonly number
   const over = what === 'path' ? cells.filter((c) => park.kind[c] === KIND.lane) : [], stands = bridgesOf(after), up = over.filter((c) => stands.has(c)).length, flat = over.length - up
   return [...(up ? [line(null, LAY_SAYS.bridge(small(up * LAY.underpass)))] : []), ...(flat ? [line(null, LAY_SAYS.over(small(flat * LAY.underpass)))] : [])]
 }
+/** A pull that lays nothing, red as far as it goes, and why. */
+const nothing = (park: FbPark, pulled: readonly number[], why: string): LayPlan => { const action: Action = { type: 'walk', put: [], take: [] }; return { action, out: act(park, action), cells: [...new Set(pulled)].filter((c) => c >= 0), lines: [line(null, why, true)] } }
 /** The tunnel to a pen that stands; null where it has one already. */
 export function tunnelFor(park: FbPark, pen: number): LayPlan | null {
   const action: Action = { type: 'tunnel', id: pen }, out = act(park, action)
@@ -56,7 +58,7 @@ export function tunnelFor(park: FbPark, pen: number): LayPlan | null {
 }
 /** The pen he means with a square: the one it is of, or the one that goes hungry behind whose keepers' gate it lies. A tunnel that ends at the gate feeds nobody (jobs-4, 2026-12-30: $3.3M). */
 const penMeant = (park: FbPark, c: number): number | undefined => penById(park, park.owner[c]!)?.id ?? reading(park).pens.find((p) => !p.kept && !p.pen.tunnel && penEnds(p.pen).back === c)?.pen.id
-/** `pulled`: the squares he has pulled over, the first to the last; one alone is where he points. Null where there is nothing to lay. */
+/** `pulled`: the squares he has pulled over, the first to the last; one alone is where he points. Null where he points at what lies there already; a pull that lays nothing says why. */
 export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): LayPlan | null {
   const first = pulled[0]
   if (first === undefined || first < 0) return null
@@ -70,10 +72,11 @@ export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): La
   const over = (c: number): boolean => what === 'path' && isLane(park.kind[c]!) && !there(c)
   // It ends before what is in its way, as long as some of it can be laid, and on no staff path: a bridge leads to its other side, or to the walk that is there.
   let lies = [...new Set(what === 'path' && (way || there(first)) ? pulledWay(park, line) : line)]
+  const walked = lies.every(there)
   for (let refused: LayPlan | null = null; ;) {
     lies = lies.slice(0, lies.findLastIndex((c) => !over(c)) + 1)
     const put = lies.filter((c) => !there(c))
-    if (!put.length) return refused
+    if (!put.length) return refused ?? (what === 'path' && (pulled.length > 1 || !there(first)) ? nothing(park, pulled, walked ? LAY_SAYS.lies : NO_WHY.path) : null)
     const action: Action = { type: what === 'path' ? 'walk' : 'dig', put, take: [] }, out = act(park, action), at = out.ok || !('cell' in out.refusal) ? -1 : lies.indexOf(out.refusal.cell as number)
     refused = plan(action, out, put)
     if (at < 0 || put[0] === lies[at]) return refused

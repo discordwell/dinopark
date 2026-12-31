@@ -16,8 +16,25 @@ const STEPS = { wet: 3.5, garden: 5, bridge: 4, noBridge: 25, off: 0.3, bend: 0.
 const ROOM = 6, NEAR = 3
 const back = (side: number): number => side ^ 1
 
-/** `line`: the squares from the walk it begins at, each beside the one before. It ends on no staff path: beside it, or on the other side where he pulled over it or pointed at it alone. */
+/**
+ * `line`: the squares from the walk it begins at, each beside the one before. It ends on no staff path: beside it, or on the other side where he pulled over it or pointed at it alone. Where all of that is walk already, and he let go on a
+ * staff path, it goes over that to its other side; and through the water he pulled over: one pull in eleven along a staff path had found nothing to lay, and not a word (2026-12-31).
+ */
 export function pulledWay(park: FbPark, line: readonly number[]): readonly number[] {
+  const lies = liesAs(park, line), is = (c: number): boolean => isPath(park.kind[c]!), meets = meetsOf(park, 'path')
+  if (lies.some((c) => !is(c))) return lies
+  // From walk to walk along a staff path: there is a way already.
+  const roads = line.filter(meets.over)
+  if (!meets.over(line.at(-1)!)) return roads.length ? lies : line
+  const free = (c: number): readonly number[] => [0, 1, 2, 3].map((s) => BESIDE[4 * c + s]!).filter((n) => n >= 0 && isOpen(park, n) && !is(n))
+  // From where he let go back to where he came on to it.
+  for (let i = roads.length - 1; i >= 0; i--) {
+    const to = free(roads[i]!), over = to.length ? search(park, line, line[0]!, to, { ...meets, wet: (c) => park.terrain[c] === 'water' && !is(c) }) : null
+    if (over) return [line[0]!, ...over.way]
+  }
+  return lies
+}
+function liesAs(park: FbPark, line: readonly number[]): readonly number[] {
   const meets = meetsOf(park, 'path'), { over, bridges } = meets, wet = (c: number): boolean => park.terrain[c] === 'water' && !isPath(park.kind[c]!)
   const straight = (from: number, to: number): boolean => {
     const side = sideTo(line[from - 1]!, line[from]!)

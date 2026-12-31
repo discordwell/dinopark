@@ -137,6 +137,20 @@ describe('a path pulled along a staff path', () => {
     expect(bridgesOf(park).has(cellOf(12, 8))).toBe(true)
     expect(says).toBe('Path $1.0M | Bridge over a staff path: $1.0M')
   })
+  // One pull in eleven along a staff path laid nothing, and not a word: beside most of them lay a walk already (2026-12-31, tools/areas/pulls.ts).
+  it('goes over it where he let go on it and a walk lies on his side already, and where nothing can be laid says so in red', () => {
+    const walked = pulled(road(), [[7, 6], [8, 7], [18, 7]]).park, along = [[9, 8], [14, 8]] as const
+    const { park, says, last } = pulled(walked, along)
+    expect(bridgesOf(park).has(last) && isPath(park.kind[last + W]!)).toBe(true)
+    expect(says).toBe('Path $1.2M | Bridge over a staff path: $1.0M')
+    const shut = { ...walked, terrain: walked.terrain.map((t, c) => (yOf(c) === 9 ? 'ridge' as const : t)) }, h = handOn(shut)
+    h.hand.hold('path')
+    for (const [x, y] of along) h.hand.drawn(h.at(cellOf(x, y)), false)
+    const now = h.hand.frame(h.at(last))!
+    expect([now.lines.map((l) => [l.text, l.bad]), now.marks.every((m) => m.colour === '#ed4034') && now.marks.length > 0]).toEqual([[['A path is here already.', true]], true])
+    h.hand.drawn(h.at(last), true)
+    expect(h.park()).toBe(shut)
+  })
   it('goes over it where he points at it alone, down to the land beyond, and the mouse says then what stands there', () => {
     const { park, last } = pulled(road(), [[12, 8]])
     expect(isPath(park.kind[last + W]!) && isPath(park.kind[last - W]!)).toBe(true)
