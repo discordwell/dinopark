@@ -59,7 +59,7 @@ async function asks(asked: Asked, all: readonly Opened[]): Promise<void> {
       document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }))
       // Where the game has gone on to its night there is no page of the day any more.
       const there = (): boolean => w.__areas !== undefined || w.__run !== undefined
-      while (there() && !g.run().escape && performance.now() < end) { g.skip(60); if (g.run().escape || (g.run() as { cut?: unknown }).cut) break; g.step(0.05) }
+      while (there() && !g.run().escape && performance.now() < end) { g.skip(20); for (let k = 0; k < 12 && there() && !g.run().escape && !(g.run() as { cut?: unknown }).cut; k++) g.step(0.1); if (there() && (g.run() as { cut?: unknown }).cut) break }
       return !there() || (g.run() as { cut?: unknown }).cut ? null : g.run().escape !== null
     })
     if (out === null) return
@@ -80,7 +80,7 @@ export async function isleLists(asked: Asked): Promise<void> {
   await asks(asked, [
     ...(['animals', 'build', 'rides', 'garden'] as const).map((l): Opened => ({ kind: 'tray', what: l, sel: '.ar .tools', open: () => open(asked, LISTS[l] as List) })),
     ...['money', 'guests', 'inbox', 'goals'].map((b): Opened => ({ kind: 'window', what: b, sel: '.b-win', open: () => book(b) })),
-    { kind: 'table', what: 'money by things', sel: '.ar .acct', open: async () => { await book('money'); await step(0.2); await press(asked, '.b-win [data-b="other:acct"], .b-win [data-do="acct"], .b-win [data-b*="acct"]'); await step(0.3) } },
+    { kind: 'table', what: 'money by things', sel: '.ar .acct', open: async () => { await book('money'); await step(0.2); await press(asked, '.b-win [data-do="acct"]'); await step(0.3); await page.evaluate(() => { if (document.querySelector<HTMLElement>('.ar .acct')?.hidden) document.querySelector<HTMLElement>('.b-win [data-do="acct"]')?.click() }); await step(0.3) } },
     { kind: 'card', what: 'an animal', sel: '.run-animal', open: click },
   ])
 }

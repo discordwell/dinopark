@@ -542,7 +542,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const ROOM: Roomless = { html: '' }, roomless = new Map<string, Roomless>()
   const small = (cls: string, text: string): string => `<small class="${cls}" style="display:block;line-height:1.2">${esc(text)}</small>`
   /** "No room here." and "Go to Stables" are two things: the second is what a press does, and looks like it (d 16 of the fourth jobs, 2026-12-30). */
-  const roomless_ = (cls: string, text: string): string => { const [no, go] = text.split('\n'); return `<small class="${cls}" style="display:block;line-height:1.2">${esc(no!)}${go ? `<b class="leads">${esc(go)}</b>` : ''}</small>` }
+  const roomless_ = (cls: string, text: string): string => { const [no, go] = text.split('\n'); return `<small class="${cls}" style="display:block;line-height:1.2"><i>${esc(no!)}</i>${go ? `<b class="leads">${esc(go)}</b>` : ''}</small>` }
   const noRoomOn = (t: Tool | { readonly kind: 'flyer' }, m: UiModel): Roomless => {
     const here = areaOf(m.isle, m.active), house = HOUSE_FOR[t.kind]
     if (house && here && !house.has(here)) {

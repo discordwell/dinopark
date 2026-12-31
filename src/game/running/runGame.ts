@@ -741,7 +741,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.close()
       if (badge && mendsAt(cardDoes, pen, whyLess(pen))) return
       inspecting = pen
-      naming = pen
+      // Whoever presses why it lacks a star wants the line that says so, and not to rename it.
+      naming = badge ? null : pen
       asked = null
       look(pen)
     },
