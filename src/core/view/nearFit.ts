@@ -30,7 +30,7 @@ const UNFED = 6
 /** Every square under it that cannot take it, for the plan to redden: the one the rules name first is seldom all of them. */
 export function blockedUnder(park: FbPark, held: Held, corner: number): number[] {
   const own = held.kind === 'moving' ? held.id : -1
-  return (squareCells(corner, sideOfHeld(park, held)) ?? []).filter((c) => !groundTakes(park.terrain[c]!, isPen(park, held)) || (park.kind[c] !== KIND.free && park.owner[c] !== own))
+  return (squareCells(corner, sideOfHeld(park, held)) ?? []).filter((c) => !groundTakes(park.terrain[c]!, isPen(park, held)) || (park.kind[c] !== KIND.free && (own < 0 || park.owner[c] !== own)))
 }
 
 const STANDS: ReadonlySet<Refusal['code']> = new Set(['occupied', 'ground', 'wood', 'house', 'low', 'tall', 'glass'])
