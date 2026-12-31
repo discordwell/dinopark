@@ -3,7 +3,7 @@
  * Eight kinds of them had each been placed by whoever made them, and none knew of the rest (the look from outside, 2026-12-31: "Build $33.9M" lay on the coaster it asked about).
  */
 import type { Rect } from './boxPlace.ts'
-import { px, tall, wide } from '../front/words.ts'
+import { px, tall, wide, words } from '../front/words.ts'
 
 export interface Wanted {
   /** Left and top of its own place, in pixels of the page, and its size. */
@@ -35,7 +35,9 @@ const real = (r: Rect): boolean => r.right > r.left && r.bottom > r.top
 export function setApart(signs: readonly Wanted[], still: readonly Rect[], room: Rect, was: readonly (Spot | null | undefined)[] = [], rather: readonly Rect[] = []): readonly (Spot | null)[] {
   const lies: Rect[] = still.filter(real), soft = rather.filter(real)
   const placed = (s: Wanted, last: Spot | null | undefined, more: readonly Rect[]): Spot | null => {
-    const near = [...lies, ...more, ...(s.about ?? []).filter(real)]
+    // Of all that lies on the page only what is within its reach can be in its way.
+    const reach = s.within ?? Infinity, zone: Rect = { left: s.x - reach, top: s.y - reach, right: s.x + s.w + reach, bottom: s.y + s.h + reach }
+    const near = [...lies, ...more, ...(s.about ?? []).filter(real)].filter((r) => reach === Infinity || meets(r, zone, GAP + BACK))
     const at = (x: number, y: number): Rect => ({ left: x, top: y, right: x + s.w, bottom: y + s.h })
     const inRoom = (x: number, y: number): boolean => x >= room.left && y >= room.top && x + s.w <= room.right && y + s.h <= room.bottom
     const free = (x: number, y: number, gap = GAP): boolean => { const box = at(x, y); return inRoom(x, y) && !near.some((r) => meets(box, r, gap - 0.01)) }
@@ -45,14 +47,15 @@ export function setApart(signs: readonly Wanted[], still: readonly Rect[], room:
     if (aside && free(s.x + last.x, s.y + last.y)) return { x: s.x + last.x, y: s.y + last.y }
     if (aside && free(x0, y0)) return { x: x0, y: y0 }
     // The nearest free place touches something on one side, or stands level with where it wanted to be.
-    const reach = s.within ?? Infinity
     const xs = [x0, room.left, room.right - s.w], ys = [y0, room.top, room.bottom - s.h]
     for (const r of near) { xs.push(r.left - GAP - s.w, r.right + GAP); ys.push(r.top - GAP - s.h, r.bottom + GAP) }
+    // The nearest are looked at first, so that nothing farther off is once there is one.
+    xs.sort((a, b) => Math.abs(a - s.x) - Math.abs(b - s.x)); ys.sort((a, b) => Math.abs(a - s.y) - Math.abs(b - s.y))
     let best: Spot | null = null, least = reach
     for (const x of xs) {
       const dx = Math.abs(x - s.x)
-      if (dx >= least) continue
-      for (const y of ys) { const d = Math.hypot(dx, y - s.y); if (d < least && free(x, y)) { least = d; best = { x, y } } }
+      if (dx >= least) break
+      for (const y of ys) { const d = Math.hypot(dx, y - s.y); if (d >= least) break; if (free(x, y)) { least = d; best = { x, y } } }
     }
     return best ?? (s.within === undefined ? { x: x0, y: y0 } : null)
   }
@@ -95,14 +98,22 @@ export interface Signs {
 const EDGE = 6
 export function createSigns(): Signs {
   let added: { readonly el: HTMLElement; readonly sign: Sign }[] = [], stands: Rect[] = [], animals: Rect[] = [], lie: readonly Rect[] = []
-  const asides = new WeakMap<HTMLElement, Spot>()
+  const asides = new WeakMap<HTMLElement, Spot>(), sizes = new WeakMap<HTMLElement, { readonly of: string; readonly w: number; readonly h: number }>()
+  /** Its size, measured again only when something else is written on it, or the words are another size, or its typeface has come. */
+  const sizeOf = (el: HTMLElement): { readonly w: number; readonly h: number } => {
+    const of = `${el.className}|${el.textContent}|${words()}|${document.fonts?.size}|${document.fonts?.status}`, had = sizes.get(el)
+    if (had?.of === of && had.w > 0) return had
+    const now = { of, w: wide(el), h: tall(el) }
+    sizes.set(el, now)
+    return now
+  }
   return {
     add(el, sign) { added.push({ el, sign }) },
     fixed(box) { if (box) stands.push(box) },
     animal(box) { if (box) animals.push(box) },
     set(panels) {
       const all = added.map((a, i) => ({ ...a, i })).sort((a, b) => a.sign.rank - b.sign.rank || a.i - b.i)
-      const wants = all.map(({ el, sign: { at, by = { x: 0.5, y: 1 }, about, within } }): Wanted => { const w = wide(el), h = tall(el); return { x: at.x - by.x * w, y: at.y - by.y * h, w, h, ...(about ? { about } : {}), ...(within === undefined ? {} : { within }) } })
+      const wants = all.map(({ el, sign: { at, by = { x: 0.5, y: 1 }, about, within } }): Wanted => { const { w, h } = sizeOf(el); return { x: at.x - by.x * w, y: at.y - by.y * h, w, h, ...(about ? { about } : {}), ...(within === undefined ? {} : { within }) } })
       const to = setApart(wants, [...panels, ...stands], { left: EDGE, top: EDGE, right: innerWidth - EDGE, bottom: innerHeight - EDGE }, all.map(({ el }) => asides.get(el)), animals)
       const now: Rect[] = [...stands]
       for (const [i, { el, sign }] of all.entries()) {

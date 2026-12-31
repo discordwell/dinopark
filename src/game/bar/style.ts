@@ -228,6 +228,8 @@ export const BAR_CSS = `
   .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:${NEWS_HIGH}px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
   .b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}
   .b-news:empty{display:none}
+  /* A window stands on the news there, and not on its words. */
+  .b-win{bottom:${BAR_HIGH + NEWS_HIGH + 8}px;max-height:min(${WINDOW.high + 50}px,calc(100cqh - ${BAR_HIGH + NEWS_HIGH + 16}px))}.b-win .nib{display:none}
   .b-bar .gap{flex:1}
   /* Out of a tray's way, whose reasons stand over its tiles. */
   [data-tray=list] .b-news,[data-tray=own] .b-news{left:auto;right:0;bottom:${BAR_HIGH + TRAY_HIGH}px}

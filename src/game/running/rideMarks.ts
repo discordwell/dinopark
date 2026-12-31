@@ -99,9 +99,8 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         e.classList.toggle('bad', m.worth < 0)
         e.classList.toggle('paw', m.picture === 'paw')
         write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>${(m.does ?? []).map((d, i) => `<button type="button" data-does="${i}"${d.title ? ` title="${esc(d.title)}"` : ''}>${esc(d.name)}</button>`).join('')}`)
-        // By `left` and `top`, not by a transform: it springs up by its size, and goes aside by `translate`.
-        const w = e.offsetWidth, h = e.offsetHeight
-        e.style.left = `calc(${px(on.x)} - ${w / 2}px)`; e.style.top = `calc(${px(on.y)} - ${h}px)`
+        // It springs up by `scale` and goes aside by `translate`, so its own place is a transform. Nothing is measured here: each mark measured had the page laid out anew.
+        e.style.transform = `translate(${px(on.x)}, ${px(on.y)}) translate(-50%, -100%)`
         // One with a button on it is never left out; of the others none stands far from what it marks.
         host.signs.add(e, { at: on, rank: RANK.mark, about: track, stem: true, ...(m.does?.length ? {} : { within: MARK_WITHIN }) })
       }

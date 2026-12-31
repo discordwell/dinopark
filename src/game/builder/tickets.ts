@@ -44,8 +44,8 @@ export function createTickets(overlay: HTMLElement, signs: Signs, rank: number, 
         s.el.hidden = !on
         if (!on) continue
         // Its foot a little over the ground it speaks of.
-        const at = { x: on.x, y: on.y - 7 }, w = s.el.offsetWidth, h = s.el.offsetHeight
-        s.el.style.transform = `translate(${signs.px(at.x)},${signs.px(at.y)}) translate(${-w / 2}px,${-h}px)`
+        const at = { x: on.x, y: on.y - 7 }
+        s.el.style.transform = `translate(${signs.px(at.x)},${signs.px(at.y)}) translate(-50%,-100%)`
         signs.add(s.el, { at, rank, stem: true })
       }
     },

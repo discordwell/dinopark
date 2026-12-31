@@ -557,7 +557,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   const trackBoxes = (run: TrackRun | undefined): Rect[] => {
     const all = run?.points ?? [], each = Math.max(2, Math.ceil(all.length / TRACK_BOXES)), out: Rect[] = []
     for (let i = 0; i < all.length; i += each) {
-      const some = all.slice(i, i + each + 1).flatMap((p) => [host.screenOf(p.x * M, p.y * M, p.h), host.screenOf(p.x * M, p.y * M, 0)]).filter((p) => p !== null)
+      const some = [all[i]!, all[Math.min(all.length - 1, i + (each >> 1))]!, all[Math.min(all.length - 1, i + each)]!].flatMap((p) => [host.screenOf(p.x * M, p.y * M, p.h), host.screenOf(p.x * M, p.y * M, 0)]).filter((p) => p !== null)
       if (some.length) out.push({ left: Math.min(...some.map((p) => p.x)) - 4, right: Math.max(...some.map((p) => p.x)) + 4, top: Math.min(...some.map((p) => p.y)) - 6, bottom: Math.max(...some.map((p) => p.y)) + 4 })
     }
     return out

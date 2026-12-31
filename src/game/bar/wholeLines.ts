@@ -46,6 +46,15 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
   interface Ends { readonly head: HTMLElement; readonly foot: HTMLElement; is: string }
   const ends = new Map<HTMLElement, Ends>()
   let since = LOOKS, pages: readonly HTMLElement[] = []
+  /** The scrolled parts of each window, looked for again when what is in it has another length. */
+  const found = new WeakMap<HTMLElement, { readonly of: string; readonly parts: readonly HTMLElement[] }>()
+  const partsOf = (w: HTMLElement): readonly HTMLElement[] => {
+    const of = `${w.clientHeight}|${w.childElementCount}|${w.textContent!.length}`, had = found.get(w)
+    if (had?.of === of && had.parts.every((e) => e.isConnected)) return had.parts
+    const parts = [w, ...w.querySelectorAll<HTMLElement>('*')].filter(scrolls)
+    found.set(w, { of, parts })
+    return parts
+  }
   const strip = (cls: string): HTMLElement => { const e = document.createElement('div'); e.classList.add('b-end', cls); e.setAttribute('aria-hidden', 'true'); return e }
   const onScroll = (e: Event): void => { if (e.target instanceof HTMLElement && ends.has(e.target)) ends.get(e.target)!.is = '' }
   overlay.addEventListener('scroll', onScroll, { capture: true, passive: true })
@@ -54,9 +63,8 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
       since += seconds
       if (since >= LOOKS) {
         since = 0
-        pages = [...overlay.querySelectorAll<HTMLElement>(WINDOWS)].filter((w) => w.offsetParent !== null || w.clientHeight > 0).flatMap((w) => [w, ...w.querySelectorAll<HTMLElement>('*')]).filter((e, i, all) => scrolls(e) && all.indexOf(e) === i)
+        pages = [...overlay.querySelectorAll<HTMLElement>(WINDOWS)].filter((w) => w.offsetParent !== null || w.clientHeight > 0).flatMap(partsOf).filter((e, i, all) => all.indexOf(e) === i)
         for (const [page, e] of ends) if (!pages.includes(page)) { e.head.remove(); e.foot.remove(); ends.delete(page) }
-        for (const e of ends.values()) e.is = ''
       }
       for (const page of pages) {
         if (!page.isConnected) continue
@@ -64,7 +72,7 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
         if (!e) ends.set(page, (e = { head: strip('up'), foot: strip('down'), is: '' }))
         // Written anew, the page has lost them.
         if (e.foot.parentElement !== page) { page.prepend(e.head); page.append(e.foot); e.is = '' }
-        const now = `${page.scrollTop}|${page.clientHeight}|${page.scrollHeight}`
+        const now = `${page.scrollTop}|${page.clientHeight}|${page.scrollHeight}|${page.childElementCount}`
         if (e.is === now) continue
         e.is = now
         // What sticks in it does so within its padding, and a strip has to cover that as well.
