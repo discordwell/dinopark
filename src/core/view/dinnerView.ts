@@ -57,12 +57,14 @@ export function dinnerAbove(level: BreachLevel, b: BreachState, near = 70): Enti
   return out
 }
 
+/** How far to each side of its middle his hands are: on the bright part of the bar, between the arms that carry it. */
+const BRIGHT = 0.09
 /** Where his two hands are on its bar, and how far they have hold of it. */
-export function dinnerHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false } | null {
+export function dinnerHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false; readonly half: number } | null {
   const its = b.rooms?.dinner?.held === undefined ? null : dinnerHatch(level)
   if (its === null) return null
   const d = b.rooms!.dinner!, { at, dir } = barOfIt(its.h as HallWay, d), y = FLOOR_Y - depthUnder(level, its.room) + D.body.bar.y, on = (side: number): Vec3 => v3(at.x - dir.z * side, y, at.z + dir.x * side)
-  return { left: on(-D.body.bar.half), right: on(D.body.bar.half), share: Math.max(0, Math.min(1, ((b.tick - d.held!) / TICK_HZ - D.takes * 0.6) / (D.takes * 0.4))), key: false }
+  return { left: on(-BRIGHT), right: on(BRIGHT), share: Math.max(0, Math.min(1, ((b.tick - d.held!) / TICK_HZ - D.takes * 0.6) / (D.takes * 0.4))), key: false, half: 0.028 }
 }
 
 /** His eye as he pushes it: lower, his weight on the bar, and what the wheels give it on the sleepers of the floor. */

@@ -2,15 +2,16 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import type { OwnHands } from '../../../../contract/ownHands.ts'
 import { LOOK_IN } from '../../../../core/data/ownHands.ts'
 import { PI } from '../ink.ts'
-import { GRIP, heldRound, RIM_TO_MIDDLE, turnedTo, type Grip } from './grip.ts'
+import { LAID } from './found.ts'
 import { blend, HAND, handFrame, type HandPose } from './hand.ts'
+import { hold, inHand, opened, type Hold } from './hold.ts'
 import { chamberAt, CRANE, CYLINDER, OPENS, ROD } from './revolver.ts'
 
 /**
  * The owner, 2026-12-27: "loading bullets into the revolver being off ... the FPS needs to be a polished game that works as a standalone". The revolver loaded as a man does it with a swing-out
  * magnum, posed from what the rules say (`OwnHands`, src/core/breach/cylinder.ts): the cylinder swung out to the left with the muzzle down and its chambers to the eye; the muzzle up, his palm on
  * the rod once, the fired cases out; the muzzle down again, and round after round held by its rim, let into the chamber before his thumb and pressed home with it, the cylinder turned on by one.
- * A round between his fingers is where his fingers are, and on the chamber's own line before it goes in: the one is worked out from the other (`wristOf`).
+ * A round between his fingers is where his fingers are, and on the chamber's own line before it goes in: how his hand has it there was found on the drawn gun (hold.ts), and it is moved with the round.
  */
 export interface Hang {
   readonly at: Vector3
@@ -78,21 +79,25 @@ export function rodAt(h: Pick<OwnHands, 'loading'>): number {
 
 // ---------------------------------------------------------------- a round and the hand that has it
 
-/** The wrist, in the gun's frame, with a place of the hand's (`by`) at `at`, and a way of it (`way`) along the chambers to the muzzle. */
-function wristOf(at: Vector3, by: Vector3, way: Vector3, comes: number): { readonly at: Vector3; readonly turn: Quaternion } {
-  const turn = turnedTo(way, comes)
-  return { at: at.clone().sub(by.clone().applyQuaternion(turn)), turn }
-}
+/** A round as large as it is drawn in his fingers, and lying in his palm. */
+export const ROUND_SIZE = 1.05
+const LOOSE = 1.06
+/** The middle of the round in the chamber before his thumb, `seat` of the way in, the gun's frame. */
+const seated = (swung: number, turn: number, seat: number): Vector3 => inChamber(0, swung, turn, MOUTH * (1 - seat))
+/** The hold `h`, found with a round there, with that round `now`: the gun's frame. */
+const with_ = (h: Hold, was: Vector3, now: Vector3): { readonly at: Vector3; readonly turn: Quaternion } => ({ at: h.at.clone().add(now).sub(was), turn: h.turn.clone() })
+/** Shut on what he has left, thumb and forefinger free for the next one; and of six the last is between those. */
+const keeps = (n: number): HandPose => (n > 5 ? hold('pinch').pose : hold('spares').pose)
+const KEEPS = keeps(0)
+/** The round between thumb and forefinger, the hand's own frame. */
+const PINCHED = inHand(hold('pinch')).multiply(new Matrix4().makeTranslation(seated(OPENS, 0, ROUND.letIn)))
 
-/** Where up to six rounds lie in the open palm, side by side across it, to be counted: along the hand, and before it. Shut, they lie where the grip has them. */
-const LIE_OPEN = [[0.0644, 0.0246], [0.0472, 0.0286], [0.0816, 0.0226], [0.03, 0.0298], [0.0988, 0.021], [0.116, 0.0335]] as const
-/** Round `i` in the left hand's frame, the hand `shut` so far, 0 to 1. */
-function inPalm(i: number, shut: number, grip: Grip): Matrix4 {
-  const [y0, z0] = LIE_OPEN[i]!, [y1, z1] = grip.spare.at[i]!
-  return new Matrix4().compose(
-    v(0.003 + (grip.spare.x - 0.003) * shut + 0.002 * Math.sin(i * 2.6), y0 + (y1 - y0) * shut, z0 + (z1 - z0) * shut),
-    new Quaternion().setFromEuler(new Euler(0, PI / 2 + 0.07 * Math.sin(i * 3.1), 0.06 * Math.sin(i * 1.7))), v(1.06, 1.06, 1.06),
-  )
+/** Loose rounds lie across the hand: open, side by side to be counted, and shut in his three fingers. Round `i` in the left hand's frame, the hand `shut` so far, 0 to 1. */
+function inPalm(i: number, shut: number): Matrix4 {
+  const [x0, y0, z0] = LAID.counted[i]!, k = shut, lies = new Matrix4().compose(v(-x0, y0, z0), new Quaternion().setFromEuler(new Euler(0, -PI / 2, 0)), v(LOOSE, LOOSE, LOOSE)), last = LAID.spare[i]
+  if (last === undefined) return mixedAt(lies, PINCHED, k)
+  const [x1, y1, z1] = last
+  return new Matrix4().compose(v(-(x0 + (x1 - x0) * k), y0 + (y1 - y0) * k, z0 + (z1 - z0) * k), new Quaternion().setFromEuler(new Euler(0, -PI / 2 + 0.07 * Math.sin(i * 3.1) * (1 - k), 0)), v(LOOSE, LOOSE, LOOSE))
 }
 function mixedAt(a: Matrix4, b: Matrix4, k: number): Matrix4 {
   const [p, q, s, p2, q2, s2] = [v(0, 0, 0), new Quaternion(), v(1, 1, 1), v(0, 0, 0), new Quaternion(), v(1, 1, 1)]
@@ -101,23 +106,33 @@ function mixedAt(a: Matrix4, b: Matrix4, k: number): Matrix4 {
   return new Matrix4().compose(p.lerp(p2, k), q.slerp(q2, k), s.lerp(s2, k))
 }
 
+/** The thumb lifted `k` out of the way of the round that comes. */
+const thumbUp = (p: HandPose, k: number): HandPose => ({ ...p, thumb: [p.thumb[0] + 0.42 * k, p.thumb[1] - 0.75 * k, p.thumb[2], p.thumb[3], p.thumb[4]] })
+/** Thumb and forefinger a little apart, `k` of it: off the round between them. */
+const lets = (p: HandPose, k: number): HandPose => ({ ...p, index: [p.index[0], p.index[1] - 0.14 * k, p.index[2] - 0.2 * k, p.index[3] - 0.1 * k], thumb: [p.thumb[0] + 0.12 * k, p.thumb[1], p.thumb[2] - 0.2 * k, p.thumb[3] - 0.15 * k, p.thumb[4]] })
+/** Round `i` on its way out of his three fingers: along itself past the forefinger's side of them, and then between that and the thumb. */
+function outOfPalm(i: number, k: number): Matrix4 {
+  const lies = inPalm(i, 1), out = new Matrix4().makeTranslation(-0.044, 0.012, 0.014).multiply(lies)
+  return k < 0.5 ? mixedAt(lies, out, 2 * k) : mixedAt(out, PINCHED, 2 * k - 1)
+}
+
 // ---------------------------------------------------------------- the left hand
 
 /** By the coat, out of the frame; with the rounds before his eyes; beside the cylinder with the next one coming. Eye space. */
 export const DOWN = held(v(-0.24, -0.42, -0.2), v(0.25, 0.55, -0.8), v(0.8, 0.1, 0.3), HAND.rest)
 const SHOWS = held(v(-0.168, -0.128, -0.272), v(0.52, 0.3, -0.7), v(0.26, 0.8, 0.62), HAND.cup)
-const BESIDE = held(v(-0.198, -0.098, -0.25), v(0.86, 0.3, -0.36), v(0.3, 0.05, 0.95), HAND.keeps)
+const BESIDE = held(v(-0.198, -0.098, -0.25), v(0.86, 0.3, -0.36), v(0.3, 0.05, 0.95), KEEPS)
 
 /** Coming to the cylinder and going from it his hand keeps so far behind its back and out to the left, the gun's frame. */
 const AWAY_FROM = v(-0.036, 0.004, 0.024)
 
-/** On the cylinder's outer side with the crane at `swung`: under it as it is looked at, and pressing it home. */
+/** On the cylinder's outer side with the crane at `swung`, `off` metres from it: his fingers round it as it is looked at, the flat of them on it as he presses it home. */
 function onDrum(gun: Matrix4, gunTurn: Quaternion, swung: number, off: number): Wrist {
-  // The coordinating session, 2026-12-27: "the left sleeve at the end and at the first look into the cylinder: a dark block as large as the gun". His fingers go up its side, so his arm comes from below: a hand, a wrist
-  // and a finger's breadth of cuff. Cupped about it as he looks; flat as he presses it home, for there the barrel stands.
-  const out = swung / OPENS, middle = onCylinder(0, 0, -0.03, swung), turn = frameOf(v(0, 1, -0.25), v(1, 0, 0)).slerp(frameOf(v(0.12, 0.6, -0.7), v(1, 0, 0.1)), between(out, 0.55, 1))
-  const at = middle.add(v(-CYLINDER.radius - off, -0.004 * out, 0)).sub(v(0, 0.08, 0.019).applyQuaternion(turn))
-  return { at: at.applyMatrix4(gun), turn: turn.premultiply(gunTurn), pose: HAND.lays }
+  const [open, shut] = [hold('drum'), hold('drumShut')], out = between(swung / OPENS, 0.05, 1), middle = onCylinder(0, 0, 0, swung)
+  // Each as it lies to the cylinder's own middle, which comes in with the crane.
+  const at = shut.at.clone().sub(onCylinder(0, 0, 0, 0)).lerp(open.at.clone().sub(onCylinder(0, 0, 0, OPENS)), out).add(middle)
+  at.add(v(-1, -0.2, 0).normalize().multiplyScalar(off + 0.012 * Math.sin(PI * out)))
+  return { at: at.applyMatrix4(gun), turn: shut.turn.clone().slerp(open.turn, out).premultiply(gunTurn), pose: blend(shut.pose, open.pose, out) }
 }
 
 export interface AtCylinder {
@@ -131,63 +146,66 @@ export interface AtCylinder {
 }
 
 /** The left hand at the open cylinder. `gun` and `gunTurn`: the gun's frame in eye space; `swung`: the crane; `after`: what is turned now is turned after a round. */
-export function leftAtCylinder(h: Pick<OwnHands, 'open' | 'loading' | 'palm' | 'turn' | 'shuts'>, gun: Matrix4, gunTurn: Quaternion, swung: number, after: boolean, grip: Grip = GRIP): AtCylinder {
+export function leftAtCylinder(h: Pick<OwnHands, 'open' | 'loading' | 'palm' | 'turn' | 'shuts'>, gun: Matrix4, gunTurn: Quaternion, swung: number, after: boolean): AtCylinder {
   const inEye = (w: { readonly at: Vector3; readonly turn: Quaternion }, pose: HandPose): Wrist => ({ at: w.at.applyMatrix4(gun), turn: w.turn.premultiply(gunTurn), pose })
-  const none = { palm: h.palm, shut: 0, fingers: null } as const
-  const beside: Wrist = { ...BESIDE, pose: grip.keeps }
+  const none = { palm: h.palm, shut: 0, fingers: null } as const, [pinch, presses] = [hold('pinch'), hold('presses')]
   /** With the ball of the thumb on the rim of the round whose middle is there. */
-  const pressing = (middle: Vector3): Wrist => inEye(wristOf(middle.clone().add(v(0, 0, RIM_TO_MIDDLE)), grip.ball, grip.pushes, grip.comesToPress), grip.press)
+  const pressing = (middle: Vector3): Wrist => inEye(with_(presses, seated(OPENS, 0, 1), middle), presses.pose)
   if (h.shuts === true) {
     // With rounds left in it his hand is shut, and it is the backs of its bent fingers that press.
-    const w = onDrum(gun, gunTurn, swung, h.palm > 0 ? 0.058 : 0.0085), gone = 1 - between(h.open, 0, 0.14)
-    return { ...none, wrist: mixed({ ...w, pose: h.palm > 0 ? grip.keeps : w.pose }, DOWN, 0.4 * gone), at: 'presses', shut: 1 }
+    const w = onDrum(gun, gunTurn, swung, h.palm > 0 ? 0.052 : 0), gone = 1 - between(h.open, 0, 0.14)
+    return { ...none, wrist: mixed({ ...w, pose: h.palm > 0 ? keeps(h.palm) : w.pose }, DOWN, 0.4 * gone), at: 'presses', shut: 1 }
   }
   if (h.loading?.of === 'cases') {
-    const u = h.loading.share, push = rodAt(h)
-    // The heel of the hand over the rod, his fingers away and behind the barrel, his arm from the left.
-    const tip = onCylinder(0, 0, -2 * CYLINDER.half - ROD.long + ROD.stroke * push, swung), turn = frameOf(v(0.62, -0.78, 0.06), v(0, 0, 1))
-    const high = 0.075 * (1 - between(u, ...CASES.falls)) + 0.06 * between(u, ...CASES.off)
-    const over = inEye({ at: tip.add(v(0, 0, -high)).sub(v(-0.022, 0.056, 0.02).applyQuaternion(turn)), turn }, HAND.flat)
-    const drum = onDrum(gun, gunTurn, swung, 0.004)
+    const u = h.loading.share, push = rodAt(h), strikes = hold('strikes')
+    // The heel of the hand over the rod, his fingers away and behind the barrel, his arm from the left; and with the rod as far as that goes.
+    const high = 0.075 * (1 - between(u, ...CASES.falls)) + 0.06 * between(u, ...CASES.off) + ROD.stroke * (1 - push) * (u < STRIKES ? 1 : 0)
+    const over = inEye({ at: strikes.at.clone().add(v(0, 0, -high)), turn: strikes.turn.clone() }, strikes.pose)
+    const drum = onDrum(gun, gunTurn, swung, 0)
     if (u < CASES.coat[0]) {
       // Round the outside of the barrel.
       const k = between(u, ...CASES.over), w = mixed(drum, over, k)
-      w.at.add(v(-0.07, 0.01, -0.05).multiplyScalar(Math.sin(PI * k)).applyQuaternion(gunTurn))
-      return { ...none, palm: 0, wrist: w, at: 'cases' }
+      w.at.add(v(-0.09, 0.01, -0.06).multiplyScalar(Math.sin(PI * k)).applyQuaternion(gunTurn)).add(v(0, -1, 0).applyQuaternion(drum.turn).multiplyScalar(0.09 * Math.sin(PI * Math.sqrt(clamp((k - 0.04) / 0.96)))))
+      return { ...none, palm: 0, wrist: { ...w, pose: blend(w.pose, opened(w.pose), smooth(k * 14) * (1 - between(k, 0.7, 1))) }, at: 'cases' }
     }
     if (u < CASES.back[0]) {
       const k = between(u, ...CASES.coat), w = mixed(over, DOWN, k)
       w.at.add(v(-0.1, 0.03, 0.03).multiplyScalar(Math.sin(PI * k)))
       return { ...none, palm: 0, wrist: w, at: 'cases' }
     }
-    return { ...none, wrist: mixed({ ...DOWN, pose: grip.keeps }, SHOWS, between(u, ...CASES.back)), at: 'cases', shut: 1 - between(u, 0.71, 0.83) }
+    const shut = 1 - between(u, 0.71, 0.83)
+    return { ...none, wrist: { ...mixed(DOWN, SHOWS, between(u, ...CASES.back)), pose: blend(HAND.cup, keeps(h.palm), shut) }, at: 'cases', shut }
   }
   if (h.loading?.of === 'round') {
     const u = h.loading.share, i = Math.max(0, h.palm - 1)
     const seat = ROUND.letIn * between(u, ROUND.over, ROUND.in) + (1 - ROUND.letIn) * between(u, ROUND.thumb, 1)
     // It comes to the mouth of its chamber from a little behind it, on the chamber's line.
-    const lead = 0.026 * (1 - between(u, ROUND.picked, ROUND.over)), middle = inChamber(0, swung, h.turn, MOUTH * (1 - seat) + lead)
-    const has = inEye(wristOf(middle.clone().add(v(0, 0, RIM_TO_MIDDLE)), grip.rim, grip.point, grip.comes), grip.hold), go = between(u, 0.04, ROUND.over)
+    const lead = 0.026 * (1 - between(u, ROUND.picked, ROUND.over)), middle = seated(swung, h.turn, seat).add(v(0, 0, lead))
+    const has = inEye(with_(pinch, seated(OPENS, 0, ROUND.letIn), middle), pinch.pose), go = between(u, 0.04, ROUND.over)
     if (u <= ROUND.in) {
-      const fingers = u >= ROUND.over ? { inGun: new Matrix4().compose(middle, new Quaternion(), ONE) } : { inHand: mixedAt(inPalm(i, 1, grip), heldRound(grip), between(u, 0, ROUND.picked)) }
-      const w = mixed(beside, has, go)
+      const fingers = u >= ROUND.over ? { inGun: new Matrix4().compose(middle, new Quaternion(), ONE) } : { inHand: outOfPalm(i, between(u, 0, ROUND.picked)) }
+      const w = mixed({ ...BESIDE }, has, go)
       w.at.add(AWAY_FROM.clone().multiplyScalar(Math.sin(PI * go)).applyQuaternion(gunTurn))
-      return { wrist: { ...w, pose: blend(grip.keeps, grip.hold, between(u, 0, ROUND.picked)) }, at: 'round', palm: i, shut: 1, fingers }
+      return { wrist: { ...w, pose: thumbUp(blend(KEEPS, pinch.pose, between(u, 0, ROUND.picked)), Math.sin(PI * between(u, 0, ROUND.picked))) }, at: 'round', palm: i, shut: 1, fingers }
     }
     // Off it, back and over, and on to its rim.
-    const w = mixed(has, pressing(middle), between(u, ROUND.in, ROUND.thumb))
-    w.at.add(v(0, 0, 0.006 * Math.sin(PI * between(u, ROUND.in, ROUND.thumb))).applyQuaternion(gunTurn))
-    return { wrist: w, at: 'round', palm: i, shut: 1, fingers: { inGun: new Matrix4().compose(middle, new Quaternion(), ONE) } }
+    const k = between(u, ROUND.in, ROUND.thumb), w = mixed(has, pressing(middle), k), off = Math.sin(PI * k)
+    w.at.add(v(-0.008, 0.004, 0.028).multiplyScalar(off).applyQuaternion(gunTurn))
+    return { wrist: { ...w, pose: lets(w.pose, Math.sqrt(off)) }, at: 'round', palm: i, shut: 1, fingers: { inGun: new Matrix4().compose(middle, new Quaternion(), ONE) } }
   }
   if (h.turn !== 0) {
     // From the rim down the cylinder's outer side, which goes with his fingers, and back for the next.
     // Drawn between two ticks it may be a little short of the chamber it has just come to.
-    const k = after ? between(h.turn < 0 ? 1 + h.turn : h.turn, 0.08, 1) : 1, w = mixed(pressing(inChamber(0, swung, after ? h.turn : 0, 0)), beside, k)
-    return { ...none, wrist: { ...w, at: w.at.clone().add(AWAY_FROM.clone().multiplyScalar(Math.sqrt(Math.max(0, Math.sin(PI * k)))).applyQuaternion(gunTurn)), pose: blend(w.pose, grip.keeps, between(k, 0.3, 1)) }, at: 'turns', shut: 1 }
+    const k = after ? between(h.turn < 0 ? 1 + h.turn : h.turn, 0.08, 1) : 1, w = mixed(pressing(seated(swung, after ? h.turn : 0, 1)), BESIDE, k)
+    return { ...none, wrist: { ...w, at: w.at.clone().add(AWAY_FROM.clone().multiplyScalar(Math.sqrt(Math.max(0, Math.sin(PI * k)))).applyQuaternion(gunTurn)), pose: blend(w.pose, KEEPS, between(k, 0.3, 1)) }, at: 'turns', shut: 1 }
   }
   const comes = between(h.open, 0.3, 1)
-  return h.palm > 0 ? { ...none, wrist: mixed(DOWN, SHOWS, comes), at: 'shows' } : { ...none, wrist: mixed(DOWN, onDrum(gun, gunTurn, swung, 0.004), comes), at: 'drum' }
+  if (h.palm > 0) return { ...none, wrist: mixed(DOWN, SHOWS, comes), at: 'shows' }
+  // The cylinder swings out to meet him: he comes to it the way his fingers point, and shuts them when he is there.
+  const on = onDrum(gun, gunTurn, swung, 0), drum = mixed(DOWN, on, comes)
+  drum.at.add(v(0, -1, 0).applyQuaternion(on.turn).multiplyScalar(0.12 * Math.sin(PI * clamp(comes / 0.92) ** 1.6)))
+  return { ...none, wrist: { ...drum, pose: blend(opened(on.pose), on.pose, smooth((comes - 0.9) / 0.1)) }, at: 'drum' }
 }
 
 /** The rounds in the palm, the left hand's own frame. */
-export const palmed = (n: number, shut: number, grip: Grip = GRIP): Matrix4[] => Array.from({ length: Math.min(6, Math.max(0, n)) }, (_, i) => inPalm(i, shut, grip))
+export const palmed = (n: number, shut: number): Matrix4[] => Array.from({ length: Math.min(6, Math.max(0, n)) }, (_, i) => inPalm(i, shut))

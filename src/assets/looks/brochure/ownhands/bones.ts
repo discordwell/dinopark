@@ -27,7 +27,7 @@ export const BONES = {
   middle: { at: [0.0102, 0.1, -0.0015], long: [0.049, 0.031, 0.023], thick: [0.0114, 0.01, 0.009, 0.0076], gives: 0 },
   ring: { at: [-0.0106, 0.095, -0.0005], long: [0.045, 0.029, 0.022], thick: [0.0108, 0.0094, 0.0085, 0.0072], gives: 0.0025 },
   little: { at: [-0.0306, 0.084, 0.003], long: [0.035, 0.022, 0.019], thick: [0.0096, 0.0083, 0.0075, 0.0063], gives: 0.006 },
-  thumb: { at: [0.026, 0.028, 0.008], long: [0.044, 0.034, 0.027], thick: [0.0165, 0.0135, 0.0122, 0.0095], gives: 0 },
+  thumb: { at: [0.0305, 0.026, 0.0105], long: [0.0455, 0.034, 0.027], thick: [0.0165, 0.0135, 0.0122, 0.0095], gives: 0 },
 } as const satisfies Record<Digit, { readonly at: readonly [number, number, number]; readonly long: readonly [number, number, number]; readonly thick: readonly [number, number, number, number]; readonly gives: number }>
 
 /** One bone as it lies: from its joint `at` along `along`, `back` out of its nail's side, `across` out of its side (along × back). */

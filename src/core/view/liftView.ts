@@ -90,8 +90,8 @@ const freed = (x: ChairNight, tick: number, from: number, over: number): number 
 /** How the crank and the brake's lever stand turned, radians about their axles. */
 const crankTurn = (x: ChairNight, tick: number): number => FOLDED * (1 - freed(x, tick, CHAIR.strap, 0.5)) + (x.wound ?? 0) * CRANK_TURNS * 2 * Math.PI
 const brakeTurn = (x: ChairNight): number => BRAKE.on + (BRAKE.off - BRAKE.on) * (x.does === 'stands' ? Math.min(1, (x.pull ?? 0) / CHAIR.pull) : x.does === 'goes' ? 1 : 0)
-/** How far out from its axle the crank's grip is, and how far that stands in to him; and how long the brake's lever is (assets/looks/brochure/lift/seam.ts). */
-const GRIPS = { crank: 0.3, in: 0.15, brake: 0.62 } as const
+/** How far out from its axle the crank's grip is, and how far that stands in to him; and where on the brake's lever its grip is: up it, and off its line (assets/looks/brochure/lift/seam.ts). */
+const GRIPS = { crank: 0.3, in: 0.15, brake: { up: 0.5876, off: 0.052 } } as const
 
 /**
  * Where the grip of its crank or its brake is drawn now, and the line it lies along, a unit long. The coordinating session, 2026-12-27: his hand holds what it works: it had turned in the air over the crank's axle while the crank
@@ -103,7 +103,7 @@ export function liftGrip(level: BreachLevel, b: BreachState, part: 'crank' | 'br
   const { c, n } = now, pose = cabinNow(c, n, n.cabin), sway = swayOf(liftClip(n).clip, liftClock(n, b.tick)), hand = HANDS[part]
   const crank = part === 'crank', turn = crank ? crankTurn(x, b.tick) : brakeTurn(x), foot = hung(pose, sway, hand.x, hand.y - (crank ? 0 : BRAKE.axle), hand.z), f = pose.facing + (crank ? Math.PI : 0), [s, k] = [exact.sin(f), exact.cos(f)]
   // In the handle's own frame, as the picture turns it (assets/looks/brochure/lift/index.ts).
-  const [px, py, pz] = crank ? [GRIPS.crank * exact.cos(turn), -GRIPS.crank * exact.sin(turn), -GRIPS.in] : [0, GRIPS.brake * exact.cos(turn), GRIPS.brake * exact.sin(turn)]
+  const [px, py, pz] = crank ? [GRIPS.crank * exact.cos(turn), -GRIPS.crank * exact.sin(turn), -GRIPS.in] : [0, GRIPS.brake.up * exact.cos(turn) - GRIPS.brake.off * exact.sin(turn), GRIPS.brake.up * exact.sin(turn) + GRIPS.brake.off * exact.cos(turn)]
   return { at: v3(foot.x + px * k + pz * s, foot.y + py, foot.z - px * s + pz * k), line: crank ? v3(s, 0, k) : v3(k, 0, -s) }
 }
 

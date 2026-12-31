@@ -26,6 +26,8 @@ export interface Reach {
   readonly at: Vec3
   /** How far out the hand is: 0 out of the frame, 1 on the thing (or as near as an arm goes). */
   readonly share: number
+  /** The world's up, eye space: a bar lies as it lies, however he looks at it. Absent: he looks level. */
+  readonly up?: Vec3
   /** How far the thing has gone under the hand, 0 to 1, while it works it; null while it only waits there, open. */
   readonly done: number | null
   /** How hard it fights back now, 0 to 1: the wrist shakes, the arm strains. */
@@ -37,6 +39,8 @@ export interface Reach {
   /** With `rim`: the way across that wheel, level and to his right, a unit long, in the frame `at` is in: seen aslant, a hand gone round it as if it faced him was a hand's width off it. Absent: it faces him. On a crank: the line its
    * handle lies along, which the fist closes round. */
   readonly across?: Vec3
+  /** Half as thick as the bar, the rim or the handle is that the hand closes round at `at`, metres; `across` is then the line it lies along. Absent: a thin one, or none. */
+  readonly half?: number
   /** R447, with `across` (there the way along the wall to his right): how far his hand has gone round behind the casing, 0 to 1; and the way to that wall, level, a unit long, in the frame `at` is in. */
   readonly behind?: { readonly in: number; readonly into: Vec3 }
 }
@@ -83,7 +87,7 @@ export interface OwnHands {
   readonly magazine: { readonly out: number; readonly rounds: number; readonly holds: number } | null
   readonly reach: Reach | null
   /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
-  readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
+  readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean; /** Half as thick as that is, metres. */ readonly half: number; /** The world's up, eye space; absent: he looks level. */ readonly up?: Vec3; /** The way it runs under each hand; absent: one straight bar through both. */ readonly ways?: { readonly left: Vec3; readonly right: Vec3 } }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
   readonly took: { readonly seconds: number; readonly what: Taken; readonly rounds: number; /** 430: not taken: his own, out of his coat, to see that he has one. */ readonly own?: true } | null
   /**

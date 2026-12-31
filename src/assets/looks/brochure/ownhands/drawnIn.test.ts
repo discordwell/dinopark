@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import type { OwnHands } from '../../../../contract/ownHands.ts'
 import { PLAYER } from '../../../../core/data/breach.ts'
 import type { Press } from '../ink.ts'
-import { gunAt } from './measure.ts'
+import { gunAt } from './gunAt.ts'
 import { createHands } from './rig.ts'
 
 const rig = createHands({ night: true, stock: undefined } as unknown as Press)

@@ -17,6 +17,7 @@ const NEEDS_VITE = [
   'src/view-assets.test.ts',
   'src/contract/asset-names.test.ts',
   'tools/look-cost.test.ts',
+  'tools/look/holds.test.ts',
   'tools/play/struck.test.ts',
 ]
 

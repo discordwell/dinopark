@@ -7,7 +7,7 @@ import type { Chamber, OwnHands } from '../../src/contract/ownHands.ts'
 import { lookStock } from '../../src/assets/looks/brochure/index.ts'
 import { Cut, loft, PI, tau, type V } from '../../src/assets/looks/brochure/ink.ts'
 import { DIGITS, framesOf, type Digit, type HandPose } from '../../src/assets/looks/brochure/ownhands/bones.ts'
-import { GRIP } from '../../src/assets/looks/brochure/ownhands/grip.ts'
+import { createHand } from '../../src/assets/looks/brochure/ownHands.ts'
 import { createHands } from '../../src/assets/looks/brochure/ownhands/rig.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { BINDING, tookFor } from '../../src/core/data/ownHands.ts'
@@ -20,7 +20,7 @@ import { referencePark } from '../../src/core/testing/referenceParks.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { createOwnHandsLayer } from '../../src/game/fp/ownHands.ts'
 import { REST } from '../../src/lookspage/own-hands/states.ts'
-import { handSolid, NEAR, solidsOf, type Solid } from './solidOf.ts'
+import { handSolid, NEAR, solidsOf, type Solid } from '../../src/assets/looks/brochure/ownhands/measure.ts'
 
 type Off = Partial<Record<Digit, number>>
 export interface Row {
@@ -37,9 +37,11 @@ export interface Row {
 }
 
 /** Which corners of a hand's mesh are the ball of each digit: they are the same however it is bent, so they are looked for on a straight one. */
-function ballsOf(side: 1 | -1): Record<Digit, number[]> {
+function ballsOf(side: 1 | -1): Readonly<Record<Digit, readonly number[]>> {
+  const own = createHand(lookStock('breach'), side).balls as Readonly<Record<Digit, readonly number[]>> | undefined
+  if (own !== undefined) return own
   const straight = { index: [0, 0, 0, 0], middle: [0, 0, 0, 0], ring: [0, 0, 0, 0], little: [0, 0, 0, 0], thumb: [0.9, 0.3, 0, 0, 0] } as unknown as HandPose
-  const hand = GRIP.createHand(lookStock('breach'), side), F = framesOf(straight), at = hand.mesh.geometry.getAttribute('position'), p = new Vector3()
+  const hand = createHand(lookStock('breach'), side), F = framesOf(straight), at = hand.mesh.geometry.getAttribute('position'), p = new Vector3()
   hand.write(straight)
   return Object.fromEntries(DIGITS.map((d) => {
     const b = F[d].bones[2], long = F[d].tip.distanceTo(b.at), on: number[] = []
@@ -55,16 +57,16 @@ function ballsOf(side: 1 | -1): Record<Digit, number[]> {
 }
 
 /** What is held at a step: by which hand, what (a name begins so), with which balls. */
-interface Hold { readonly hand: 'left' | 'right'; readonly thing: string; readonly digits: readonly Digit[] }
+interface Hold { readonly hand: 'left' | 'right'; readonly thing: string; readonly digits: readonly Digit[]; /** He lets go of it now and then. */ readonly maybe?: true }
 interface Step { readonly at: string; readonly holds: readonly Hold[] }
 const ALL: readonly Digit[] = DIGITS
 const isHand = (m: Mesh): boolean => m.name === 'left hand' || m.name === 'right hand'
 /** Cloth gives, smoke and flame are nothing, and blood lies on him. */
-const NOT = /sleeve|smoke|flash|forearm|dressing$|folded|cloth/
+const NOT = /sleeve|smoke|flash|dressing$|cloth/
 const STILL = /^(frame|hammer|trigger|yoke|rod|drum|stock and barrel|magazine|hand lamp|hand lamp, lit|bottle|fixture.*)$/
 
 /** Measures one movement: `next` poses the rig and says what is held, null at its end. */
-function follow(kind: string, what: string, root: Group, balls: Record<'left' | 'right', Record<Digit, number[]>>, next: (i: number) => Step | null, every: number | null): Row[] {
+function follow(kind: string, what: string, root: Group, balls: Record<'left' | 'right', Readonly<Record<Digit, readonly number[]>>>, next: (i: number) => Step | null, every: number | null): Row[] {
   const said = { left: { steps: 0, mm: 0, what: 'nothing', over: 0, holds: {} as Off, all: [] as string[], held: false }, right: { steps: 0, mm: 0, what: 'nothing', over: 0, holds: {} as Off, all: [] as string[], held: false } }
   const p = new Vector3(), known = new Map<string, Found>()
   /** The deepest a hand and a thing are in one another. What has not moved in the hand since it was last asked is not asked again. */
@@ -91,7 +93,8 @@ function follow(kind: string, what: string, root: Group, balls: Record<'left' | 
       const which = h.name === 'left hand' ? 'left' : 'right', to = said[which], mine = solid.get(h)!, at = h.geometry.getAttribute('position')
       to.steps++
       let deep = 0, where = ''
-      const others: Solid[] = [...things, ...hands.filter((o) => o !== h).map((o) => solid.get(o)!)]
+      // His own forearm runs on into his hand.
+      const others: Solid[] = [...things.filter((t) => t.name !== `${which} forearm`), ...hands.filter((o) => o !== h).map((o) => solid.get(o)!)]
       for (const thing of others) { const f = between(h, mine, thing, which); if (f.deep > deep) { deep = f.deep; where = f.where } }
       if (deep * 1000 > to.mm) { to.mm = deep * 1000; to.what = `${where}, at ${step.at}` }
       if (deep > 0.001) to.over++
@@ -99,6 +102,7 @@ function follow(kind: string, what: string, root: Group, balls: Record<'left' | 
       for (const hold of step.holds) if (hold.hand === which) {
         to.held = true
         const holds = others.filter((o) => o.name.startsWith(hold.thing))
+        if (holds.length === 0 && hold.maybe === true) continue
         if (holds.length === 0) throw new Error(`${kind} ${what}, at ${step.at}: nothing called ${hold.thing} is there, only ${others.map((o) => o.name).join(', ')}`)
         for (const d of hold.digits) {
           let off = Infinity
@@ -125,7 +129,7 @@ function partOf(h: Mesh, c: Vector3, which: 'left' | 'right'): string {
   for (let k = 0; k < at.count; k++) { const d = q.fromBufferAttribute(at, k).distanceToSquared(p); if (d < best) { best = d; i = k } }
   return `${which} ${DIGITS.find((d) => i >= D[d][0] && i < D[d][1]) ?? 'palm'}`
 }
-const DIGITS_OF = Object.fromEntries(([['left', -1], ['right', 1]] as const).map(([n, s]) => [n, GRIP.createHand(lookStock('breach'), s).digits])) as Record<'left' | 'right', Readonly<Record<Digit, readonly [number, number]>>>
+const DIGITS_OF = Object.fromEntries(([['left', -1], ['right', 1]] as const).map(([n, s]) => [n, createHand(lookStock('breach'), s).digits])) as Record<'left' | 'right', Readonly<Record<Digit, readonly [number, number]>>>
 
 const FROM: Readonly<Record<string, readonly Chamber[]>> = {
   empty: ['spent', 'spent', 'spent', 'spent', 'spent', 'spent'], two: ['live', 'live', 'spent', 'spent', 'spent', 'spent'], one: ['live', 'spent', 'spent', 'spent', 'spent', 'spent'], full: ['live', 'live', 'live', 'live', 'live', 'live'],
@@ -166,7 +170,7 @@ function loading(from: string, every: number | null): Row[] {
     if (i > 14 * TICK_HZ || shut > 8) return null
     frame([], i < 12 * TICK_HZ)
     if (i > TICK_HZ && hands!.open === 0) shut++
-    const l = hands!.loading, holds: Hold[] = [GRIPPED]
+    const l = hands!.loading, holds: Hold[] = [hands!.open > 0 && hands!.open < 0.4 ? { ...GRIPPED, digits: ['middle', 'ring', 'little'] } : GRIPPED]
     // Taken out of the palm, between its fingers till it is let go of in its chamber; then the thumb on its rim.
     if (l?.of === 'round' && l.share > 0.24 && l.share <= 0.66) holds.push({ hand: 'left', thing: 'round in his fingers', digits: ['thumb', 'index'] })
     if (l?.of === 'round' && l.share > 0.82) holds.push({ hand: 'left', thing: 'round in his fingers', digits: ['thumb'] })
@@ -199,6 +203,8 @@ const ring = (name: string, mid: number, half: number, deep: number, sides: numb
     m.quad('#808080', p(i, a, f), p(i, a, k), p(i + 1, a, k), p(i + 1, a, f))
   }
 })
+/** The way a jeep's rim runs under his hands, at ten and at two. */
+const JEEP_WAYS = { left: at(0.54, 0.73, -0.418), right: at(0.54, -0.73, 0.418) }
 const HALF_PI = PI / 2
 const FOUR: readonly Digit[] = ['index', 'middle', 'ring', 'little']
 const held = (hand: 'left' | 'right', thing: string, digits: readonly Digit[]) => (): readonly Hold[] => [{ hand, thing, digits }]
@@ -226,7 +232,7 @@ const MOVES: Readonly<Record<string, readonly Moves[]>> = {
     return { what, seconds: all, h: (k) => ({ took: { seconds: k * all, what, rounds: what === 'box' ? 6 : what === 'rounds' ? 4 : 0, ...(own ? { own: true as const } : {}) }, ...(what === 'lamp' ? { lamp: { on: true, seconds: 5, asks: false } } : {}) }), ...(own ? { holds: (k: number): readonly Hold[] => (k > 0.25 && k < 0.8 ? [{ hand: 'left', thing: 'pen', digits: ['thumb', 'index', 'middle'] }] : []) } : {}) }
   }).concat([{ what: 'his own roll', seconds: 2.6, h: (k) => ({ took: { seconds: k * tookFor('roll', true), what: 'roll', rounds: 0, own: true } }) }]),
   dressing: [
-    { what: 'wound round his arm', seconds: BINDING.seconds, h: (k) => ({ drawn: 0, binding: k, hurt: k < 0.8 }), holds: (k) => (k > BINDING.from + 0.05 && k < BINDING.to - 0.02 ? [{ hand: 'left', thing: 'roll', digits: ['thumb', 'index'] }] : []) },
+    { what: 'wound round his arm', seconds: BINDING.seconds, h: (k) => ({ drawn: 0, binding: k, hurt: k < 0.8 }), holds: (k) => (k > BINDING.from + 0.05 && k < BINDING.to - 0.02 ? [{ hand: 'left', thing: 'roll', digits: ['thumb', 'index'], maybe: true }] : []) },
   ],
   carried: [
     { what: 'the lamp', still: true, seconds: 2, h: () => ({ lamp: { on: true, seconds: 5, asks: false }, walk: { metres: 1.2, pace: 'walk' } }), holds: held('left', 'hand lamp', FOUR) },
@@ -236,16 +242,17 @@ const MOVES: Readonly<Record<string, readonly Moves[]>> = {
   ],
   reach: [
     // Waiting, then the hand comes to it and works it, sixty steps.
-    ...([['a coaster\'s brake', () => square('bar', 0.075, 1.19)], ['a hall\'s pull', () => bar('bar', 0.054, 0.4)], ['a dinner lift\'s bar', () => square('bar', 0.056, 0.32)]] as const).map(([what, make]): Moves => { const f = make(); return { what, seconds: 1.2, h: (k) => ({ reach: { grip: 'lever', at: at(-0.12, -0.16 - 0.3 * k, -0.66), share: 1, done: 0.02 + 0.9 * k, strain: 0.3 } }), holds: (k) => (k > 0.2 ? [{ hand: 'left', thing: 'fixture', digits: FOUR }] : []), fixture: (k) => f(-0.12, -0.16 - 0.3 * k, -0.66, [0, HALF_PI, 0]) } }),
-    { what: 'the tunnel door\'s wheel', seconds: 3, h: (k) => ({ gun: null, reach: { grip: 'wheel', at: at(0.02, -0.05, -0.62), across: at(1, 0, 0), rim: 0.3065, share: 1, done: 0.05 + 0.6 * k, strain: 0.5 } }), holds: (k) => ((0.05 + 0.6 * k) * 6 % 1 < 0.7 ? [{ hand: 'left', thing: 'fixture', digits: FOUR }] : []), fixture: ((f) => () => f(0.02, -0.05, -0.62))(ring('rim', 0.3065, 0.0305, 0.049, 16)) },
-    { what: 'a crank', seconds: 2, h: (k) => ({ reach: { grip: 'crank', at: at(-0.1 + 0.13 * Math.sin(tau * k), -0.12 + 0.13 * Math.cos(tau * k), -0.6), across: at(0, 0, 1), share: 1, done: k, strain: 0.5 } }), holds: held('left', 'fixture', ALL), fixture: ((f) => (k: number) => f(-0.1 + 0.13 * Math.sin(tau * k), -0.12 + 0.13 * Math.cos(tau * k), -0.6))(bar('handle', 0.039, 0.12)) },
-    { what: 'the rail of the well', still: true, seconds: 2, h: () => ({ reach: { grip: 'crank', at: at(-0.345, -0.14, -0.632), across: at(0, 1, 0), share: 1, done: 0, strain: 0.25 } }), holds: held('left', 'fixture', ALL), fixture: ((f) => () => f(-0.345, -0.14, -0.632, [HALF_PI, 0, 0]))(square('rail', 0.045, 1.4)) },
+    ...([['a coaster\'s brake', () => square('bar', 0.075, 1.19), 0.0375], ['a hall\'s pull', () => bar('bar', 0.079, 0.6, 8), 0.079], ['a dinner lift\'s lever', () => square('bar', 0.056, 0.22), 0.028], ['a gondola\'s bar', () => fixture('bar', (m) => m.box('#808080', 0, 0, 0, 0.197, 0.249, 1.07)), 0.125]] as const).map(([what, make, half]): Moves => { const f = make(); return { what, seconds: 1.2, h: (k) => ({ reach: { grip: 'lever', at: at(-0.12, -0.16 - 0.3 * k, -0.62), across: at(1, 0, 0), half, share: 1, done: 0.02 + 0.9 * k, strain: 0.3 } }), holds: (k) => (k > 0.2 ? [{ hand: 'left', thing: 'fixture', digits: FOUR }] : []), fixture: (k) => f(-0.12, -0.16 - 0.3 * k, -0.62, [0, HALF_PI, 0]) } }),
+    { what: 'a bar he only tapped at', seconds: 1.4, h: (k) => ({ reach: { grip: 'lever', at: at(-0.12, -0.2, -0.62), across: at(1, 0, 0), half: 0.0375, share: 1, done: null, strain: 0.6 * (1 - k), tries: { grip: 1 - Math.min(1, k * 1.8), slip: Math.min(1, k * 1.8), pull: 0 } } }), fixture: ((f) => () => f(-0.12, -0.2, -0.62, [0, HALF_PI, 0]))(square('bar', 0.075, 1.19)) },
+    { what: 'the tunnel door\'s wheel', seconds: 3, h: (k) => ({ gun: null, reach: { grip: 'wheel', at: at(0.02, -0.05, -0.62), across: at(1, 0, 0), rim: 0.3065, half: 0.0245, share: 1, done: 0.05 + 0.6 * k, strain: 0.5 } }), holds: (k) => ((0.05 + 0.6 * k) * 6 % 1 < 0.68 && (0.05 + 0.6 * k) * 6 % 1 > 0.05 ? [{ hand: 'left', thing: 'fixture', digits: FOUR }] : []), fixture: ((f) => () => f(0.02, -0.05, -0.62))(ring('rim', 0.3065, 0.0305, 0.049, 16)) },
+    { what: 'a crank', seconds: 2, h: (k) => ({ reach: { grip: 'crank', at: at(-0.1 + 0.13 * Math.sin(tau * k), -0.12 + 0.13 * Math.cos(tau * k), -0.6), across: at(0, 0, 1), half: 0.039, share: 1, done: k, strain: 0.5 } }), holds: held('left', 'fixture', ALL), fixture: ((f) => (k: number) => f(-0.1 + 0.13 * Math.sin(tau * k), -0.12 + 0.13 * Math.cos(tau * k), -0.6))(bar('handle', 0.039, 0.12, 9)) },
+    { what: 'the rail of the well', still: true, seconds: 2, h: () => ({ reach: { grip: 'crank', at: at(-0.345, -0.14, -0.632), across: at(0, 1, 0), half: 0.0225, share: 1, done: 0, strain: 0.25 } }), holds: held('left', 'fixture', ALL), fixture: ((f) => () => f(-0.345, -0.14, -0.632, [HALF_PI, 0.5, 0]))(square('rail', 0.045, 1.4)) },
     { what: 'a door\'s plate', seconds: 1, h: (k) => ({ reach: { grip: 'push', at: at(-0.05, -0.05, -0.52 - 0.05 * k), share: 1, done: 0.1 + 0.8 * k, strain: 0.3 } }), holds: held('left', 'fixture', FOUR), fixture: ((f) => (k: number) => f(-0.05, -0.05, -0.52 - 0.05 * k - 0.02))(fixture('plate', (m) => m.box('#808080', 0, 0, 0, 0.34, 0.5, 0.04))) },
   ],
   hold: [
-    { what: 'a jeep\'s wheel', still: true, seconds: 2, h: () => ({ gun: null, wheel: { left: at(-0.16, -0.22, -0.5), right: at(0.16, -0.22, -0.5), share: 1, key: false } }), holds: () => [{ hand: 'left', thing: 'fixture', digits: FOUR }, { hand: 'right', thing: 'fixture', digits: FOUR }], fixture: ((f) => () => f(0, -0.34, -0.5 + 0.07, [-0.52, 0, 0]))(ring('rim', 0.2, 0.0185, 0.03, 18)) },
-    { what: 'a trolley\'s bar', still: true, seconds: 2, h: () => ({ gun: null, wheel: { left: at(-0.24, -0.3, -0.52), right: at(0.24, -0.3, -0.52), share: 1, key: false } }), holds: () => [{ hand: 'left', thing: 'fixture', digits: FOUR }, { hand: 'right', thing: 'fixture', digits: FOUR }], fixture: ((f) => () => f(0, -0.3, -0.52, [0, HALF_PI, 0]))(bar('bar', 0.046, 0.65)) },
-    { what: 'the bar over his knees', still: true, seconds: 2, h: () => ({ gun: null, wheel: { left: at(-0.2, -0.3, -0.5), right: at(0.2, -0.3, -0.5), share: 1, key: false } }), holds: () => [{ hand: 'left', thing: 'fixture', digits: FOUR }, { hand: 'right', thing: 'fixture', digits: FOUR }], fixture: ((f) => () => f(0, -0.3, -0.5, [0, HALF_PI, 0]))(square('bar', 0.075, 0.7)) },
+    { what: 'a jeep\'s wheel', still: true, seconds: 2, h: () => ({ gun: null, wheel: { left: at(-0.168, -0.246, -0.4837), right: at(0.168, -0.246, -0.4837), share: 1, key: false, half: 0.017, ways: JEEP_WAYS } }), holds: () => [{ hand: 'left', thing: 'fixture', digits: FOUR }, { hand: 'right', thing: 'fixture', digits: FOUR }], fixture: ((f) => () => f(0, -0.34, -0.5 + 0.07, [-0.52, 0, 0]))(ring('rim', 0.2, 0.0185, 0.03, 18)) },
+    { what: 'a trolley\'s bar', still: true, seconds: 2, h: () => ({ gun: null, wheel: { left: at(-0.24, -0.3, -0.52), right: at(0.24, -0.3, -0.52), share: 1, key: false, half: 0.046 } }), holds: () => [{ hand: 'left', thing: 'fixture', digits: FOUR }, { hand: 'right', thing: 'fixture', digits: FOUR }], fixture: ((f) => () => f(0, -0.3, -0.52, [0, HALF_PI, 0]))(bar('bar', 0.046, 0.65)) },
+    { what: 'the bar over his knees', still: true, seconds: 2, h: () => ({ gun: null, wheel: { left: at(-0.2, -0.3, -0.5), right: at(0.2, -0.3, -0.5), share: 1, key: false, half: 0.0375 } }), holds: () => [{ hand: 'left', thing: 'fixture', digits: FOUR }, { hand: 'right', thing: 'fixture', digits: FOUR }], fixture: ((f) => () => f(0, -0.3, -0.5, [0, HALF_PI, 0]))(square('bar', 0.075, 0.7)) },
   ],
 }
 
