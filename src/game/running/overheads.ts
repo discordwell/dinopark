@@ -204,7 +204,7 @@ export interface Overheads {
 const ROCKET_SECONDS = 1.9
 const ROCKETS = ['#ffb928', '#ff6f59', '#6fe0d0', '#ff9ac1'] as const
 
-export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null, signs: Signs, asked: (action: string) => void = () => {}): Overheads {
+export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null, signs: Signs, /** Where the pointer is on the ground. */ pointer: () => Spot | null, asked: (action: string) => void = () => {}): Overheads {
   const style = document.createElement('style')
   style.textContent = CSS + SIGNS_CSS + TICKETS_CSS
   const el = Object.assign(document.createElement('div'), { className: 'run-over' })
@@ -275,7 +275,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const w = wide(handEl), h = tall(handEl), foot_ = innerHeight - ADVISOR * words()
       // Under its ground, else at its corner; then beside whatever of these lies there.
       const own = foot && foot.y + 12 + h < foot_ ? { x: foot.x - w / 2, y: foot.y + 12 } : side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y }
-      const keeps = [...about, ...works.map((q) => ({ left: q.x - CLEAR, right: q.x + CLEAR, top: q.y - CLEAR, bottom: q.y + CLEAR }))]
+      // Nor under the pointer: there is what he looks at, a place that is refused the most of all.
+      const on = pointer(), keeps = [...about, ...(on ? [{ left: on.x - 12, right: on.x + 16, top: on.y - 12, bottom: on.y + 22 }] : []), ...works.map((q) => ({ left: q.x - CLEAR, right: q.x + CLEAR, top: q.y - CLEAR, bottom: q.y + CLEAR }))]
       // Off the middle of the window as well: that is the ground he is looking at. Where he works at a track it is the track that counts.
       const eye = { left: innerWidth * MIDDLE.x, right: innerWidth * (1 - MIDDLE.x), top: innerHeight * MIDDLE.y0, bottom: innerHeight * MIDDLE.y1 }
       const still = [...boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`), ...signs.stands], room = { left: 8, top: 8, right: innerWidth - 8, bottom: foot_ }

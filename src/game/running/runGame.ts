@@ -968,7 +968,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** Where the last ride is, as last drawn, while it goes. */
   let lastTrain: { readonly x: number; readonly y: number; readonly z: number } | null = null
   const walkPage = createWalkPage(overlay, { along: (at, step) => screen.goAlong(at, step), goesAlong: () => screen.goesAlong(), pause: () => pause(), click: () => sound?.play('ui.click', 0.6) })
-  const over_ = createOverheads(overlay, screen.screenOf, signs, (action) => rides.shelfDid(action, {}))
+  const over_ = createOverheads(overlay, screen.screenOf, signs, () => (pointer.plan ? pointer : null), (action) => rides.shelfDid(action, {}))
   const rides = createRideHand({
     overlay, signs, park: () => faced(parkNow()), face: faceNow, cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v = 1, more) => { if (ridesAt === 1 || (s !== 'line.tune' && (ridesAt > FAR_OFF || s !== 'coaster.chain'))) sound?.play(s, v * ridesAt, more) },
     screenOf: screen.screenOf, pageOf: (x, z) => screen.pageOf(x, z), point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), aside, clears,

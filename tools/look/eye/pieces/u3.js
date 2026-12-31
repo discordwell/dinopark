@@ -1,0 +1,7 @@
+// Ten seconds of a coaster drawn with the pointer going about, and the question at its end, for a film before and after: the zoo of u2.js, lib.js before this.
+const r=[]; const esc=async(n=5)=>{ for (let i=0;i<n;i++) await e.key('Escape'); await e.run(2) }; await esc(); if (!(await e.state('document.querySelector(\'[data-b="clock:0"]\')?.classList.contains("on")'))) await e.key(' '); await e.run(2);
+await e.state('__run.look(0,0,120)'); await e.run(14); await e.state('__run.run().park={...__run.run().park,cashM:300}'); await sign('sign:rides'); await e.run(3); const b=await e.find('Roller coaster')??await e.find('Keep editing')??await e.find('Coaster'); await e.click(b.x,b.y); await e.run(3); let st=null;
+for (let y=150;y<480&&!st;y+=45) for (let x=300;x<1100&&!st;x+=70) { await page.mouse.move(x,y); P.where=[x,y]; await page.evaluate(()=>window.__handClock.run(1,1)); const h=await hand(); if (/From \$/i.test(h)&&!/way|room|not/i.test(h)) st={x,y} }
+if (!st) return 'no place'; await e.click(st.x,st.y); await e.run(4); P.film=true; await e.film('coaster',3);
+for (const [dx,dy] of [[90,40],[190,60],[150,-40]]) { await e.move(st.x+dx,st.y+dy,14); await e.run(16); await page.mouse.down(); await e.run(2); await page.mouse.up(); await e.run(12) }
+const f=await e.find('Finish the track'); if (f) { await e.move(f.x,f.y,16); await page.mouse.down(); await e.run(2); await page.mouse.up() } await e.run(90); r.push(await e.cut()); P.film=false; return r.join('\n')

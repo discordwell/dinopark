@@ -1889,7 +1889,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const s = areaSpec(on), p = scene.toScreen(s.x + x, s.z + z, y + (on === active ? scene.up(x, z) : scene.stageOf(on)?.up(x, z) ?? 0))
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
   }
-  const over_ = createOverheads(overlay, toPage, signs, (action) => { if (lines.has(rideZone())) lines.hand().shelfDid(action, {}) })
+  const over_ = createOverheads(overlay, toPage, signs, () => pointer, (action) => { if (lines.has(rideZone())) lines.hand().shelfDid(action, {}) })
   const tickets = createTickets(overlay, signs, RANK.ticket, (p) => toPage(p.x, p.z, p.y, handOn))
   const setSpeed = (i: number): void => { paused = false; passing = null; speed = i; sound('ui.click', 0.7) }
   const pause = (): void => { paused = !paused; passing = null; sound('ui.click', 0.7) }

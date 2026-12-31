@@ -186,7 +186,7 @@ export const BAR_CSS = `
 /* What is new, at the tile's upper corner and within it: over its edge the tray had cut it to a sliver. */
 .with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do))>em{position:absolute;right:4px;top:3px;padding:1px 5px 0;background:var(--b-sign-gold);color:var(--b-ink);font:var(--b-sign-type);font-size:11px;line-height:13px;letter-spacing:.04em;text-transform:uppercase}
 .with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):hover{background:var(--b-sunk)}
-.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on{background:var(--hue);color:var(--b-on-ink)}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on .pr{color:inherit}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on{background:var(--hue);color:var(--b-on-ink)}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on .pr{color:inherit}.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).on::after{color:inherit}
 .with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)).wanted{box-shadow:inset 0 0 0 2px var(--hue)}
 .with-bar .fb-pal .turn{position:static;flex:none;margin:0;height:100%;box-sizing:border-box;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
 /* What stands beside the tiles goes on in columns, from the top down and then to the right: in a tray nothing is longer than the tray is high (the coaster's was cut at its top and at its foot, 2026-12-31). */

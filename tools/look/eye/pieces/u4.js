@@ -1,0 +1,5 @@
+// A station held where it is refused, and the question whether to build a coaster, from the view the zoo opens with: there it lay on the track it asks about. The zoo of u2.js, lib.js before this.
+const r=[]; await e.key(' '); await e.run(6); await sign('sign:rides'); await e.run(3); const b=await e.find('Roller coaster')??await e.find('Coaster'); await e.click(b.x,b.y); await e.run(3); await e.move(510,210); await e.run(4); await e.shot('u21-refused'); r.push(await hand()); let st=null;
+for (let y=150;y<520&&!st;y+=45) for (let x=300;x<1180&&!st;x+=70) { await page.mouse.move(x,y); P.where=[x,y]; await page.evaluate(()=>window.__handClock.run(1,1)); const h=await hand(); if (/From \$/i.test(h)&&!/way|room|not/i.test(h)) st={x,y} }
+if (!st) return 'no place'; await e.state('__run.run().park={...__run.run().park,cashM:300}'); await e.click(st.x,st.y); await e.run(6); for (const [dx,dy] of [[90,40],[190,60]]) { await e.click(st.x+dx,st.y+dy); await e.run(6) }
+r.push(await e.press('Finish the track')); await e.run(14); await e.shot('u20-coaster-asked-near'); r.push(await hand()); return r.join('\n')

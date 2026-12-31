@@ -43,6 +43,7 @@ import { COASTER_RUN } from '../../core/data/coaster.ts'
 import type { GlassNow } from './atGlass.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
 import type { Rect } from '../builder/boxPlace.ts'
+import { groundBox } from '../builder/onPage.ts'
 
 /** A train on its way, and who answers it: what the animals beside it go by. */
 export interface TrainNow {
@@ -562,6 +563,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     }
     return out
   }
+  /** The station as it would stand, with its roof. */
+  const stationBox = (corner: number): Rect[] => { const box = groundBox([[0, 0], [2, 0], [0, 2], [2, 2]].flatMap(([i, j]) => [0, 14].map((y) => host.screenOf((xOf(corner) + i!) * M, (yOf(corner) + j!) * M, y)))); return box ? [box] : [] }
   const footOf = (track: readonly TrackNode[]): { x: number; y: number } | null => {
     const at = track.map((t) => host.screenOf((xOf(t.cell) + 1) * M, (yOf(t.cell) + 1) * M, 0)).filter((p) => p !== null), xs = at.map((p) => p.x)
     return at.length ? { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.max(...at.map((p) => p.y)) } : null
@@ -812,7 +815,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: a.add.some((n) => n.glass) ? footOf(a.add.filter((n) => n.glass)) : across && at_ ? { x: at_.x, y: at_.y + 16 } : null, ...(asks ? { asks, about: trackBoxes(run) } : { works: worksAt(run!, i!) }) }
       }
       const st = a.station
-      return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: a.laid ? footOf(a.laid.track) : st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null }
+      return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: a.laid ? footOf(a.laid.track) : st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null, about: st ? stationBox(st.corner) : [] }
     },
     marks() {
       if (!inHand) return []

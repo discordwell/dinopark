@@ -8,7 +8,7 @@ import { isleGoes, zooGoes } from './waits.ts'
 
 interface Seen { readonly kind: string; readonly says: string; readonly fault: string; readonly on: string }
 /** Each sign on the page now, and what is wrong with where it stands. A sign that is all the same wrong in two ways is counted by the first of them. */
-const signsNow = (page: Asked['page']): Promise<Seen[]> => page.evaluate(() => {
+const signsNow = (page: Asked['page'], pointer: { x: number; y: number } | null): Promise<Seen[]> => page.evaluate((pointer_) => {
   type R = { left: number; top: number; right: number; bottom: number }
   const w = window as Hooked, about = (w.__areas ?? w.__run)!.onPage()
   const rect = (e: Element): R => { const { left, top, right, bottom } = e.getBoundingClientRect(); return { left, top, right, bottom } }
@@ -26,6 +26,7 @@ const signsNow = (page: Asked['page']): Promise<Seen[]> => page.evaluate(() => {
     const { box, kind } = s, is = (fault: string, on: string) => ({ kind, says: s.says, fault, on })
     const other = signs.find((o) => { if (o === s || (s.el && o.el && (s.el.contains(o.el) || o.el.contains(s.el)))) return false; const m = meets(box, o.box); return m.right - m.left > 2 && m.bottom - m.top > 2 })
     if (other) return is('on a sign', `${other.kind} "${other.says}"`)
+    if (pointer_ && kind === 'box in the hand' && pointer_.x > box.left && pointer_.x < box.right && pointer_.y > box.top && pointer_.y < box.bottom) return is('under the pointer', '')
     // What it is about: the ride that is drawn, for the box that asks and for its plate and marks; the hotel for its own line; the animals for everything.
     if (['box in the hand', 'board of a ride'].includes(kind)) { const n = about.track.filter((t) => { const x = (t.left + t.right) / 2, y = (t.top + t.bottom) / 2; return x > box.left && x < box.right && y > box.top && y < box.bottom }).length; if (n) return is('on its ride', `${n} of ${about.track.length} squares`) }
     const own = s.el?.dataset.kind === 'resort' ? about.hotels.find((h) => String(h.id) === s.el!.dataset.id) : undefined
@@ -37,8 +38,8 @@ const signsNow = (page: Asked['page']): Promise<Seen[]> => page.evaluate(() => {
     if (s.el && (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1)) return is('over the edge', '')
     return is('', '')
   })
-})
-const look = async (asked: Asked, moment: string): Promise<void> => { for (const s of await signsNow(asked.page)) asked.row(s.kind, `${moment}: ${s.says}`, s.fault, s.on) }
+}, pointer)
+const look = async (asked: Asked, moment: string, pointer: { x: number; y: number } | null = null): Promise<void> => { for (const s of await signsNow(asked.page, pointer)) asked.row(s.kind, `${moment}: ${s.says}`, s.fault, s.on) }
 /** The words now about the place where the pointer is. */
 const rest = async ({ page, step }: Asked, p: { x: number; y: number }): Promise<void> => { await page.mouse.move(p.x - 3, p.y - 2); await page.mouse.move(p.x, p.y); await step(0.3) }
 const PLACES = [[420, 200], [640, 330], [860, 240], [980, 470], [330, 420]] as const
@@ -52,13 +53,14 @@ async function handOver(asked: Asked, list: List, tiles: string, there: () => Pr
     const name = await page.evaluate(([s, k]) => { const b = [...document.querySelectorAll<HTMLElement>(s as string)][k as number]; if (!b || b.getAttribute('aria-disabled') === 'true') return null; b.click(); return b.innerText.split('\n')[0] ?? '' }, [tiles, i] as const)
     if (name === null) continue
     await step(0.4)
-    for (const [x, y] of PLACES) { await rest(asked, { x, y }); await look(asked, `${name} in the hand`) }
+    for (const [x, y] of PLACES) { await rest(asked, { x, y }); await look(asked, `${name} in the hand`, { x, y }) }
   }
 }
 /** A coaster from its station to the question whether to build it, and put away as a plan: the station on a lit place, then piece after piece where the pointer finds one. */
 async function coaster(asked: Asked, on: (c: number) => Promise<{ x: number; y: number } | null>): Promise<void> {
   const { page, step, seed } = asked, click = async (p: { x: number; y: number }): Promise<void> => { await rest(asked, p); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.5) }
   const lit = await page.evaluate(() => { const w = window as Hooked; return ((w.__areas ?? w.__run)!.washes() as readonly { cells?: readonly number[]; cell?: number }[]).flatMap((x) => x.cells ?? (x.cell === undefined ? [] : [x.cell])) }), track = (): Promise<number> => page.evaluate(() => { const w = window as Hooked; return (w.__areas ?? w.__run)!.onPage().track.length })
+  for (const [x, y] of PLACES) { await rest(asked, { x, y }); await look(asked, 'coaster, its station held', { x, y }) }
   let at: { x: number; y: number } | null = null
   for (let k = 0; k < 14 && !at && lit.length; k++) {
     const p = await on(lit[(seed * 7 + k * 11) % lit.length]!)
@@ -68,7 +70,7 @@ async function coaster(asked: Asked, on: (c: number) => Promise<{ x: number; y: 
   }
   if (!at) return
   await look(asked, 'coaster, its station')
-  for (const [dx, dy] of [[90, 40], [190, 60], [120, -50], [-90, 50]] as const) { const p = { x: at.x + dx, y: at.y + dy }; await rest(asked, p); await look(asked, 'coaster, the next piece'); await click(p) }
+  for (const [dx, dy] of [[90, 40], [190, 60], [120, -50], [-90, 50]] as const) { const p = { x: at.x + dx, y: at.y + dy }; await rest(asked, p); await look(asked, 'coaster, the next piece', p); await click(p) }
   await look(asked, 'coaster, some pieces')
   const home = await page.evaluate(() => { const b = [...document.querySelectorAll<HTMLElement>('.fb-pal button, .ar .tools button')].find((e) => /finish the track/i.test(e.innerText)); b?.click(); return b !== undefined })
   if (home) { await step(1.4); await look(asked, 'coaster, asked to build it') }
