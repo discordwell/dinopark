@@ -5,6 +5,7 @@ import type { BreachAct, GameEvent } from '../../../contract/game.ts'
 import type { LandGrate } from '../../../contract/land.ts'
 import { playIsle } from '../../areas/play.ts'
 import { landingZoo } from '../../areas/zoo.ts'
+import { BREAKS_IN } from '../../data/breaksIn.ts'
 import { LAND_LOOK } from '../../data/land.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
@@ -74,10 +75,12 @@ describe.each([['a pair', pair], ['a large one', large]] as const)('%s of a pen,
     expect(dark.act.breach.prowl!.find((m) => m.pack === keeps!.pack)?.above).toBeUndefined()
   }, 120_000)
 
-  it('sees him in its light, stands on the bars and growls down at him, and goes on; it does him no harm', () => {
+  it('sees him in its light, stands on the bars and growls down at him, and goes on; it does not get at him', () => {
     const lit = goes(u, put(u, beside(act, g, 0)!), ROUND(u) + 12), dark = goes(u, put(u, beside(act, g, 3)!), ROUND(u) + 12)
     expect(lit.growled.length).toBeGreaterThan(0)
-    expect(lit.growled.every((e) => within(e.at, penGround(level, x.h)) && distance(e.at, g.at) < 1.6)).toBe(true)
+    // Who stands there as long as this has it break in (../breaksIn.test.ts): after that it growls from the edge of the hole.
+    const edge = lit.act.breach.rooms!.grates?.some((q) => q.cell === g.cell && q.is === 'broken') === true ? BREAKS_IN.rim + 0.5 : 0
+    expect(lit.growled.every((e) => within(e.at, penGround(level, x.h)) && distance(e.at, g.at) < Math.max(1.6, edge))).toBe(true)
     // It darkens it for some seconds more than one that only goes over.
     expect(lit.over).toBeGreaterThan(dark.over + 2)
     expect(lit.over).toBeLessThan(40)

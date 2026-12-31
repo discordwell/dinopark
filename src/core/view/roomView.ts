@@ -273,7 +273,8 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   // R435: to the bar of the other one, or its edge; and the lever of its lift, which goes down with the hand.
   if (u.kind === 'dinner') {
     const pull = u.part === 'lever' ? Math.min(1, (b.rooms!.dinner?.pull ?? 0) / DINNER.lift.pull) : 0
-    return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y - 0.42 * pull, u.at.z), done: b.useHeld && pull > 0 ? pull : null, strain: b.useHeld && pull > 0 ? 0.5 : 0 }
+    const floor = b.player.underground === null ? (b.player.feet ?? 0) : FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!)
+    return { grip: 'lever', at: v3(u.at.x, floor + u.at.y - 0.42 * pull, u.at.z), done: b.useHeld && pull > 0 ? pull : null, strain: b.useHeld && pull > 0 ? 0.5 : 0 }
   }
   const share = b.useHeld ? roomHoldShare(level, b) : null
   return terminalReach(level, b, u.zone, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!))

@@ -201,7 +201,7 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     const off = Math.min(...trolley.body.map((p) => Math.max(0, offLook(at, yaw, p) - exact.atan2(ARM.half.trolley, gap(at, p)))))
     if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   }
-  const dinner = b.player.underground === null ? null : dinnerAt(level, b)
+  const dinner = dinnerAt(level, b)
   if (dinner !== null) {
     const u: Usable = { kind: 'dinner', part: dinner.part, at: dinner.at }
     if (dinner.part === 'bar' && dinner.held) return [{ u, off: -1 }]

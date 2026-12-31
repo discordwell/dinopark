@@ -13,10 +13,8 @@ import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { goesAlong } from './animals/prowl.ts'
 import { comesBehind } from './behindHim.ts'
-import { dinnerHatch, dinnerNow, dinnerSide, docked, hasDinner, inItsFrame, liftAt, liftMetres, onItsLine, pushesAt, standsNow } from './dinnerAt.ts'
+import { dinnerBy, dinnerHatch, dinnerNow, dinnerSide, docked, floorUnder, inItsFrame, liftAt, liftMetres, onItsLine, pushesAt, standsNow } from './dinnerAt.ts'
 import { stride, wrapAngle } from './player.ts'
-import { zoneBelow } from './roomPlace.ts'
-import { inTunnel } from './tunnelHappens.ts'
 
 const BODY = D.body
 const ago = (b: Pick<BreachState, 'tick'>, t: number): number => (b.tick - t) / TICK_HZ
@@ -81,8 +79,8 @@ export function dinnerStep(level: BreachLevel, b: BreachState, input: FirstPerso
   const d = b.rooms!.dinner!, now = pushesAt(its.h, d), was = onItsLine(its.h, d.metres - d.pace * dt - BODY.bar.back - D.lean.back, d.rolled), takes = ago(b, d.held!) < D.takes
   const { yaw, pitch, sprintLeft } = stride(b.player, { ...input, moveX: 0, moveZ: 0, sprint: false }, dt), yawOf = (v: Vec2): number => exact.atan2(-v.x, -v.z)
   const at = takes ? round(its.h, d, b.player.at, now.at) : now.at, turn = wrapAngle(yawOf(now.dir) - yawOf(was.dir)), k = takes ? 0.14 : 0
-  const { fell: _f, ...rest } = b.player
-  return { player: { ...rest, at, yaw: wrapAngle(yaw + turn + wrapAngle(yawOf(now.dir) - yaw) * k), pitch, sprintLeft: Math.max(sprintLeft, b.player.sprintLeft), stance: input.crouch ? 'crouch' : 'walk', inside: null, walkedMetres: b.player.walkedMetres + d.pace * dt }, walkedCells: 0 }
+  const { fell: _f, ...rest } = b.player, feet = floorUnder(level, its.h, at)
+  return { player: { ...rest, ...(feet === undefined ? {} : { feet }), at, yaw: wrapAngle(yaw + turn + wrapAngle(yawOf(now.dir) - yaw) * k), pitch, sprintLeft: Math.max(sprintLeft, b.player.sprintLeft), stance: input.crouch ? 'crouch' : 'walk', inside: null, walkedMetres: b.player.walkedMetres + d.pace * dt }, walkedCells: 0 }
 }
 /** A tick of his way round it to its bar: clear of it on the side of the tunnel that is open, back along that, and in behind it. */
 function round(h: HallWay, d: DinnerNight, from: Vec2, to: Vec2): Vec2 {
@@ -96,8 +94,8 @@ const ROUND = 7
 
 /** On foot he goes round it, by the side it leaves open (tunnelHappens.ts `roundCart`). `was`: where he stood. */
 export function roundDinner(level: BreachLevel, b: Pick<BreachState, 'rooms'>, was: Vec2, player: PlayerState): PlayerState {
-  const room = zoneBelow(level, player), here = room === undefined || pushes(b) ? null : inTunnel(room, player.at), h = here === null ? undefined : room!.ways[here.way]
-  if (h === undefined || !hasDinner(level, room!, h)) return player
+  const h = pushes(b) ? null : dinnerBy(level, player)
+  if (h === null) return player
   const d = dinnerNow(b, h)
   if (d.sent !== undefined) return player
   const r = PLAYER.radius, into = (p: Vec2): boolean => { const l = inItsFrame(h, d, p); return l.along > -BODY.bar.back - r + 0.05 && l.along < BODY.long / 2 + r - 0.05 && Math.abs(l.off) < BODY.wide / 2 + r - 0.05 }

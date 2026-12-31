@@ -10,6 +10,8 @@ export const DINNER = {
   least: 14, before: 34, share: 0.45, corner: 4,
   /** Off the tunnel's middle, on the side away from the trolley's rails (data/trolley.ts): by the wall as it was left, rolling, and on the lift in the ladder's room; how far it rolls from the wall to its line. */
   off: { wall: 1.12, rolls: 0.74, lift: 1.42 }, fromWall: 1.4,
+  /** 2026-12-31: in the last stretch of his own tunnel to her pen, which is narrower than a hall's passage and has no ladder's room: its lift by the wall, and the lever on the other wall across from it; its middle no nearer to a grate than `clear`, moved back from under the middle of the pen's last square by one of `back`. */
+  his: { lift: 0.93, lever: { along: 0, off: -1.32 }, clear: 3.6, back: [0, 2, 4, 6] },
   /** Over all; the bar behind it, how high, and half of it. */
   body: { long: 2.3, wide: 0.52, deck: 0.46, bar: { back: 1.24, y: 1.1, half: 0.2 } },
   /** He leans on it with his arms out: so far behind its bar he walks, and so far lower his eye is, that he has his hands before him (as on the trolley, data/trolley.ts `lean`). */

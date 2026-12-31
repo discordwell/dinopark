@@ -108,7 +108,7 @@ import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
 import { isAtIt } from '../breach/dinner.ts'
-import { dinnerAbove, dinnerEye, dinnerMoments } from './dinnerView.ts'
+import { dinnerAbove, dinnerInTunnel, dinnerEye, dinnerMoments } from './dinnerView.ts'
 import { deckGateEntity, liftBelow, liftEntities, liftJolt, liftLamp, liftMoments, liftSees, skyLit, underEyes, underSeen } from './liftView.ts'
 import { seatOf } from '../breach/seat.ts'
 import { bigWatches, bitesSeen, footLamp, inTheTrainsLamps, lookedFor, ridesSeat, seatCamera, seatMoments, seatSees, seatSky, springsSeen } from './seatView.ts'
@@ -2365,7 +2365,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   entities.push(...roomEntities(level, b, act.journey), ...(b.player.underground === null ? archBars(level, b) : []), ...grateThings(level, b))
   lamps.push(...roomLamps(level, b), ...tunnelLamps(level, b), ...beacons)
   // R435: the trap her dinner comes up by.
-  if (!belowRoom(level, b)) entities.push(...dinnerAbove(level, b))
+  if (!belowRoom(level, b)) entities.push(...dinnerAbove(level, b), ...dinnerInTunnel(level, b))
   // R294: his gondolas; below ground nothing of them shows.
   if (b.cables !== undefined && b.player.underground === null) {
     entities.push(...cableEntities(level, b), ...liftEntities(level, b, level.own?.coasters?.length ?? 0), ...deckGateEntity(level, b))
