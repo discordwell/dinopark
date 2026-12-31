@@ -520,7 +520,7 @@ function createPage(overlay: HTMLElement): BarPage {
     // Going for its fence and out are told apart at a glance: "Hugo and Otto are breaking out!" had one look for a loose animal, and find fences for sale (2026-12-30).
     if (who && who !== alarmedFor) play('alarm')
     alarmedFor = who
-    alarmed = a ? `${a.says}${v.threatOpen || a.out ? '' : ` ${CLICK}.`}` : null
+    alarmed = a && !a.waits ? `${a.says}${v.threatOpen || a.out ? '' : ` ${CLICK}.`}` : null
     alarm.classList.toggle('warns', !a?.out)
     // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
     alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)

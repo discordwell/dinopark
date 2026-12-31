@@ -16,7 +16,8 @@ import { unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 
 const CSS = `
-.run-threatens.run-threatens{overflow:hidden!important;gap:0!important}
+/* Over the arrow at the end of a tray, which stays open now with what he holds. */
+.run-threatens.run-threatens{overflow:hidden!important;gap:0!important;z-index:4}
 .run-threatens .rows{flex:0 1 auto!important;min-height:0;overflow:hidden auto;scrollbar-width:thin;margin:0 -10px;padding:0 10px}
 .run-threatens .who{display:grid;grid-template-columns:34px minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b-rule)}
 .run-threatens .who>svg{width:34px;height:28px;grid-row:1/3}

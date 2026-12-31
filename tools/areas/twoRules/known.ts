@@ -65,6 +65,29 @@ async function windows(asked: Asked, opens: readonly (readonly [what: string, se
   return out
 }
 
+/** An animal sold from its card, to whoever wrote for one and to a park: a word of it, and the sum, stands on the page a second later, also while the bar warns of another at its fence. */
+async function sales(asked: Asked, zones: readonly Area[]): Promise<void> {
+  const { page, step, row } = asked
+  await purse(asked, 900); await step(0.2); await keep(page)
+  for (const how of ['a buyer', 'a park'] as const) {
+    let n = 0
+    for (const a of zones) for (const p of a.site.pens) {
+      if (n > 1) break
+      await clear(asked)
+      const c = cellOf(xOf(p.corner) + (sideOf(p) >> 1), yOf(p.corner) + (sideOf(p) >> 1))
+      await over(asked, a.id, c, 130); await CLICK(asked, await spot(asked, a.id, c)); await DOWN(asked); await step(0.4)
+      const mark = (): Promise<string> => page.evaluate((to) => { const b = [...document.querySelectorAll<HTMLElement>('.run-animal button')].find((e) => e.getBoundingClientRect().width > 0 && (to ? e.dataset.order !== undefined : e.dataset.action === 'sell')); b?.setAttribute('data-sells', '1'); return b?.innerText.replace(/\s+/g, ' ') ?? '' }, how === 'a buyer'), says = await mark(), had = (await stateOf(page)).cashM
+      if (!says) continue
+      n++
+      await press(asked, '.run-animal [data-sells]'); await page.waitForTimeout(700); await step(0.2)
+      if ((await stateOf(page)).cashM === had) { await mark(); await press(asked, '.run-animal [data-sells]') }
+      await step(1)
+      const got = (await stateOf(page)).cashM - had, said = await text(page, '.b-news, .run-sold, .ar .just')
+      if (got > 0.01) row(`said: sold to ${how}`, p.name, /sold/i.test(said) && said.includes(`$${got.toFixed(1)}M`) ? '' : 'no word', `"${says}", came ${says$(got)}; the page says "${said.slice(0, 120)}"`)
+      await clear(asked); await again(page); await step(0.2)
+    }
+  }
+}
 export async function isleKnown(asked: Asked): Promise<void> {
   const { page, step, seed, only } = asked, part = only.split(' ')[1] ?? '', isle = await isleOf(page), zones = isle.areas.filter((a) => a.site.pens.length), all: Pressed[] = []
   const home = zones[seed % zones.length]!, mid = (corner: number, side: number): number => cellOf(xOf(corner) + (side >> 1), yOf(corner) + (side >> 1))
@@ -112,6 +135,7 @@ export async function isleKnown(asked: Asked): Promise<void> {
     const keys = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-animal button')].filter((b) => b.getBoundingClientRect().width > 0 && b.getAttribute('aria-disabled') !== 'true' && !(b as HTMLButtonElement).disabled && /\$[\d.]+[MK]/.test(b.innerText) && !/sell|crate|from/i.test(`${b.dataset.action} ${b.innerText}`)).map((b) => ({ key: JSON.stringify({ ...b.dataset }), says: `${b.innerText.replace(/\s+/g, ' ').trim()} ${b.dataset.tip ?? ''}` })))
     for (const { key, says } of keys) all.push({ kind: 'card of an animal', what: `${p.name}: ${says}`, async ready() { await card(); const lit = await page.evaluate((k) => { const b = [...document.querySelectorAll<HTMLElement>('.run-animal button')].find((e) => JSON.stringify({ ...e.dataset }) === k), r = b?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, key); if (!lit) return null; await page.mouse.move(lit.x, lit.y); await step(0.4); return `${await saidOf(asked, says)} | ${await text(page, '.b-tip, .run-animal')}` }, press: () => press(asked, '.run-animal button', key) })
   }
+  if (!part || part === 'sale') await sales(asked, zones)
   if (!part || part === 'window') all.push(...await windows(asked, [['threat', '.b-shield', '.run-threatens'], ['guests', '.b-bar [data-b="book:guests"]', '.b-win'], ['inbox', '.b-bar [data-b="book:inbox"]', '.b-win'], ['line', '.b-none', '.b-news']]))
   await each(asked, true, all)
 }

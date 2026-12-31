@@ -618,10 +618,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     speak(s)
   }
   /** What a press has just done: said now, whatever is up. What had not stood long enough to be read comes after it. "Archie sold" waited behind another line, and the buyer's card was all that had changed (a newcomer, 2026-12-31). */
+  let answered: { readonly text: string; readonly till: number } | null = null
   const answers = (text: string, seconds = 7): void => {
     const cut = line$ && speaks && clock < line$.since + readFor(line$.text) && wordsOf(speaks.line) === line$.text ? speaks : null
     if (hushes()) { say(null, text, seconds); return ahead(text) }
     speak({ who: null, line: text, seconds })
+    answered = { text, till: clock + readFor(text) }
     if (cut && wordsOf(cut.line) !== text) waiting.unshift(cut)
   }
   /** Of all that waits to be said this comes next: an answer to what he has just done, or what is so tonight. At the fastest speed a day's talk had stood before it (R419). */
@@ -2019,7 +2021,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!soon) worksOut(r.isle, who.area, who.pens.slice(0, 1), rain)
     if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys), soon?.seconds ?? null), out: true, at: outAt()[0] ?? null }
     const middle = middleOf(who.area, who.pens[0]!)
-    return { names, says: BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next))), at: middle && scene.toScreen(middle.x, middle.z, 14) }
+    // What his own press has just done is read first: "Daisy breaks out any time now" stood there before and after Archie was sold.
+    return { names, ...(answered && line$?.text === answered.text && clock < answered.till ? { waits: true as const } : {}), says: BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next))), at: middle && scene.toScreen(middle.x, middle.z, 14) }
   }
   const breed = createBreedGame(overlay, {
     wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),

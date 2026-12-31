@@ -103,7 +103,8 @@ Built 2026-12-31, after seven newcomers on version 333. Asked by machine: `tools
 - **One press, one Undo**, whatever it buys: "Fence all", the tunnels that clear a view, a staff path put underground (`with`, `pressOf`).
 - **His hand waits.** What else takes the page empties nothing: an alarm, or the Threat window that its line opens. Neither is drawn over, and no press is its own; then he has it again as it was, half laid or not. A pull that an alarm broke into goes on with the button up, and ends with his next press.
 - **The line does what it says whatever he holds.** The first press beside the window, or Escape, shuts the window and nothing else.
-- **What he sold is said at once**, to whom and for how much, before whatever else was being said.
+- **What he sold is said at once**, to whom and for how much, before whatever else was being said, the amber line of one at its fence among it: that comes back when he has had time to read it, and the sign over the pen stands all the while (`answers`, `waits`).
+- **What goes for the walk round a pen** stands on its button: "Removes your flowers."
 
 ## The alarm
 
