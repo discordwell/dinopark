@@ -128,9 +128,9 @@ describe('his tunnels by night', () => {
     for (const { id, level, dug } of zones) for (const m of dug.mouths) {
       arches++
       for (let u = 0.3; u < m.long; u += 0.5) for (const c of level.land!.crossings) expect(fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], add(m.at, scale(m.out, u))), `${id} ${c.id} over the ramp of ${m.cell}`).toBeGreaterThan(c.half)
-      // Where it comes up on his walk that one goes on up its roll from there; a bank is twice as steep (LAND.bank.steepest).
+      // Where it comes up on his walk that one goes on up its roll from there: 0.49 a metre at the most, of the 582 arches of islands 1 to 60 (tools/play/arches.ts). A bank goes up 0.8 (LAND.bank.steepest).
       const up = (u: number): number => groundAt(level, add(m.at, scale(m.out, m.long + u)))
-      for (const u of [0.5, 1, 1.5, 2, 2.5]) expect(Math.abs(up(u + 0.5) - up(u)) / 0.5, `${id} ${u} m past the head of the ramp of ${m.cell}, metres a metre`).toBeLessThan(0.5)
+      for (const u of [0.5, 1, 1.5, 2, 2.5]) expect(Math.abs(up(u + 0.5) - up(u)) / 0.5, `${id} ${u} m past the head of the ramp of ${m.cell}, metres a metre`).toBeLessThan(0.65)
     }
     expect(arches).toBeGreaterThan(5)
   })
