@@ -12,7 +12,7 @@ import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
-import { soonIn } from '../../core/areas/soonOn.ts'
+import { soonIn, stationHelps } from '../../core/areas/soonOn.ts'
 import { comingOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
 import { wireDoes } from '../../core/running/unrest.ts'
 import { isStorming } from '../../core/running/storm.ts'
@@ -24,21 +24,21 @@ import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
 import { partyMark } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
-import { guestsAt } from '../../core/areas/whyFew.ts'
+import { guestsAt, roundOn } from '../../core/areas/whyFew.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { areaName, areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
 import { buildingsOf, penById } from '../../core/frontback/park.ts'
-import { costsOn } from '../../core/areas/servedOn.ts'
-import { roundOffer, type RoundOffer } from '../../core/view/wayPlates.ts'
 import { withBrought } from '../../core/areas/brought.ts'
-import { FINE, animalView, worksSays, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
+import { FINE, animalView, worksSays, type AnimalView, type HeldBack, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { TALK_OF } from '../../core/view/runWords.ts'
-import { stormRow, threatRow, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
+import { stationWay, stormRow, threatRow, type StormRow, type ThreatRow, type WaysOut } from '../../core/view/threatRows.ts'
+import { feedWay, fedSays, moveWay } from '../../core/view/fedSays.ts'
+import { lent } from '../../core/areas/site.ts'
 
 import { parentSays } from './broodWords.ts'
 import { ANIMAL_NOTE, KIND_SEEN, LOOSE_SAYS, SAFER, HOME_AFTER, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
@@ -137,6 +137,11 @@ export function stormTold(r: IsleRun): { readonly row: StormRow; readonly on: nu
 }
 /** Every pen of the island, the weakest fence first: while the Threat window names nobody. */
 export const fenceRowsOn = (r: IsleRun): readonly ThreatRow[] => pensByFence(r.isle).flatMap(({ area, pen }) => threatRowOf(r, area, pen) ?? [])
+/** What helps an animal of a zone, by what ends what drives it. */
+const waysOn = (isle: Isle, area: Area, pen: number): WaysOut => (by) => {
+  const { cashM } = isle, read = by === 'feed' ? readIsle(isle).areas.find((a) => a.area.id === area.id)?.site.pens.find((p) => p.pen.id === pen) : undefined
+  return by === 'feed' ? read ? feedWay(fedSays({ park: lent(area), came: 0 }, read, true, cashM), cashM) : null : by === 'move' ? moveWay(cashM) : stationHelps(isle, area, pen) ? stationWay(cashM) : null
+}
 /** The Threat window's rows, for whoever it names or has named: with what a fence does to who comes, which is worked out while the window is open. */
 export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true): ThreatRow | null {
   const { isle } = r, site = areaOf(isle, area)?.site, p = site && penById(site, pen), priceM = fenceM('electric')
@@ -145,7 +150,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   return threatRow(site!, p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
     next, guards: soonIn(isle, areaOf(isle, area)!, pen, comingOn(isle, r.tick).some((g) => g.area === area && g.pen === pen && g.storm))?.seconds ?? null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen),
-  })
+  }, waysOn(isle, areaOf(isle, area)!, pen))
 }
 
 const fenced = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof fencing>>>()
@@ -189,15 +194,8 @@ export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | nul
     ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', of: here } } : {}),
   }
 }
-const rounds = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof costsOn>>>()
-/** The walk all the way round a pen, as its window offers it, by what it does to the guests of the island. */
-function roundOn(isle: Isle, area: HeartId, pen: number): RoundOffer | null {
-  let of = rounds.get(isle.areas)
-  if (!of) rounds.set(isle.areas, (of = new Map()))
-  const key = `${area}:${pen}`
-  if (!of.has(key)) of.set(key, costsOn(isle, area, { do: 'site', area, action: { type: 'round', id: pen } }, pen))
-  return roundOffer(of.get(key)!, isle.cashM)
-}
+/** Few come for the place it stands at: told to move, where that spares it (runView.ts `movedIf`). */
+const spared = (spares: 'loud' | 'walk', plain: string): HeldBack => ({ icon: 'far', text: ANIMAL_NOTE.move(plain), does: 'move', moves: { spares, plain } })
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
 export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null): AnimalView | null {
   const run = walkOf(r, area), at = areaOf(r.isle, area)
@@ -213,14 +211,14 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const ours = <H extends typeof v.held>(h: H): H | typeof v.held => (h.hides ? worksSays(withBrought(r.isle, site), pen, r.isle.cashM) : h)
   return {
     ...v, ...(row ? { guests: guestsAt(readIsle(r.isle), read, row) } : {}), fence: v.fence && { ...v.fence, enough: wireEnough(r.isle, area, pen), safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null },
-    held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS } : row?.loud && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
-      // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
-      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : ours(v.held),
+    held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS } : row?.loud && v.held.text === '' ? spared('loud', ANIMAL_NOTE.loud(row.loud)) : row && row.walk < 0.9 && v.held.text === '' ? spared('walk', ANIMAL_NOTE.walk(1 - row.walk))
+      : ours(v.held),
     ...(v.lacks ? { lacks: ours(v.lacks) } : {}),
     tower: v.tower.offer && !tower ? { sees: null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0, priceM: 0, affordable: true },
     notes: [
-      ...(v.notes ?? []),
+      // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
+      ...(row?.own === 'coat' || row?.own === 'look' || row?.breed ? [] : v.notes ?? []),
       ...(own.thatNight && r.isle.day + 1 - own.thatNight.day <= NIGHT_NOTE ? [{ good: null, text: ANIMAL_NOTE.thatNight(own.thatNight) }] : []),
       ...(row?.own === 'drawn' ? [{ good: true, text: ANIMAL_NOTE.drawn }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []),

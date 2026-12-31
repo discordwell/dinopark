@@ -56,11 +56,11 @@ describe('why not more guests come to the island', () => {
     expect([dull(false), dull(true)]).toEqual([true, false])
   })
 
-  it('has at most three rows, the largest first, and all his pens in the list, fewest stars first', () => {
+  it('has the three largest and one more that he can pay for, those with a price he can pay first and each by its guests, and all his pens in the list, fewest stars first', () => {
     const rows = largest(lossesOn(isle), new Proxy({}, { get: () => (who: readonly string[]) => who.join() }) as never), pens = pensOn(isle)
     expect(rows.length).toBeGreaterThan(0)
-    expect(rows.length).toBeLessThanOrEqual(3)
-    expect(rows.map((r) => r.guests)).toEqual(rows.map((r) => r.guests).sort((a, b) => b - a))
+    expect(rows.length).toBeLessThanOrEqual(4)
+    expect(rows).toEqual([...rows].sort((a, b) => Number(a.priceM === undefined) - Number(b.priceM === undefined) || b.guests - a.guests))
     expect(pens).toHaveLength(isle.areas.reduce((n, a) => n + a.site.pens.length, 0))
     expect(pens.map((p) => p.stars)).toEqual(pens.map((p) => p.stars).sort((a, b) => a - b))
     for (const p of pens) expect(goesTo(goesFrom(p.to))).toBe(p.to)

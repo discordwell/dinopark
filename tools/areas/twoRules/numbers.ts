@@ -23,7 +23,7 @@ const alike = (a: number, b: number): boolean => Math.abs(a - b) <= Math.max(1, 
 const wantedOn = (i: Isle): number => readIsle(i).wanted, netOn = (i: Isle): number => { const r = readIsle(i); return r.takesM - r.costsM }
 
 /** To the best place of what is in the hand, and what stands beside the pointer there. `zoo`: which animal that is, in the zoo, where no button leads there. */
-async function atBest(asked: Asked, isle: boolean, zoo?: SpeciesId): Promise<string> {
+export async function atBest(asked: Asked, isle: boolean, zoo?: SpeciesId): Promise<string> {
   const { page, step } = asked
   if (isle) {
     for (let k = 0; k < 90 && !(await text(page, '.ar .just .room')); k++) await step(0.4)
@@ -57,7 +57,7 @@ async function atBest(asked: Asked, isle: boolean, zoo?: SpeciesId): Promise<str
 }
 async function click({ page, step }: Asked): Promise<void> { await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.4) }
 /** What is in the hand set down where it is: on the island by the sign that stands over its marked place, for the pointer lies on the button that led there. */
-async function setsDown(asked: Asked): Promise<void> { if (await press(asked, '.ar [data-a="buildHere"], .ar [data-act="buildHere"]')) await asked.step(0.4); else await click(asked) }
+export async function setsDown(asked: Asked): Promise<void> { if (await press(asked, '.ar [data-a="buildHere"], .ar [data-act="buildHere"]')) await asked.step(0.4); else await click(asked) }
 
 /** Each reason in the Guests window that puts a thing into his hand: its number, the hand's at its best place, and how many more want to come once it stands there. */
 async function reasons(asked: Asked, isle: boolean): Promise<void> {

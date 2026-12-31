@@ -6,15 +6,19 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { LOUD, PEN, RIDE, type HeartId } from '../data/areas.ts'
 import { ALL_ROUND, FB_SPECIES } from '../data/frontBack.ts'
 import type { Prefers } from '../frontback/serves.ts'
-import { handServed } from './servedOn.ts'
+import { costsOn, handServed } from './servedOn.ts'
 import { animalName } from '../view/fbWords.ts'
 import { soonM, type Purse } from '../view/noWords.ts'
 import { animalPriceM } from './acts.ts'
 import { forSale } from './bred.ts'
 import { SOUGHT, bestOf, does } from './places.ts'
-import { LENT_M } from './site.ts'
+import { LENT_M, lent } from './site.ts'
 import { wordShare } from '../running/sights.ts'
-import { byStars, crowdOf, lacksOf, type Loss, type PenLine, type PenLoss } from '../view/whyGuests.ts'
+import { bestRound, byStars, crowdOf, endsLack, lacksOf, type Loss, type PenLine, type PenLoss } from '../view/whyGuests.ts'
+import { fedSays, feedWay } from '../view/fedSays.ts'
+import { roundOffer, type RoundOffer } from '../view/wayPlates.ts'
+import { FB_BUILDING } from '../data/frontBack.ts'
+import { resortPriceM } from './acts.ts'
 import { readIsle, type AreaReading, type IsleReading, type PenRow } from './reading.ts'
 import { inWords, nameOf, type Area, type Isle } from './state.ts'
 import { drawsStill, shownIn } from './variety.ts'
@@ -32,8 +36,8 @@ const here = (r: IsleReading, a: AreaReading): number => a.comfort * a.road * (r
 export const comesTo = (r: IsleReading, a: AreaReading, p: PenRow): number => p.guests * here(r, a)
 export const guestsAt = (r: IsleReading, a: AreaReading, p: PenRow): number => Math.round(comesTo(r, a, p))
 
-/** The owner's band, of 10: inside it a zone is neither too dangerous nor too safe (data/areas.ts RATING.comfort), though its ends cost a guest in twenty. */
-const LIKED = [3, 7] as const
+/** The owner's band, of 10, as it is told everywhere: inside it a zone is neither too dangerous nor too safe (data/areas.ts RATING.comfort), though its ends cost a guest in twenty. The hints said "3 to 7" and the handbook's table "4 to 6" (a newcomer of 2026-12-31). */
+export const LIKED = [3, 7] as const
 const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 /** What there is to spend, and what the last whole month left (view/noWords.ts Purse). */
 export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, monthM: n ? n.inM - n.outM : null } }
@@ -46,6 +50,21 @@ function moreOf(isle: Isle, { area, species }: Would, prefers: Prefers, looks = 
   const hand = handServed(isle, { part: { pen: species, genes: forSale(isle, species) }, ignore: -1, act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) }, prefers)
   const steps = bestOf({ ...isle, cashM: LENT_M }, area.id, hand, looks, null, looks > LOOKS)
   for (;;) { const s = steps.next(); if (s.done) return s.value && { brings: s.value.way.tried.wanted, priceM: s.value.way.tried.priceM, fed: does(hand, s.value) } }
+}
+const hotels = new WeakMap<Isle['areas'], Map<HeartId, Pick<Brings, 'brings' | 'priceM'> | null>>()
+/** What one hotel more in a zone brings where the hand is led to with it, and its price there; null where it has no ground or brings nobody. */
+function hotelIn(isle: Isle, id: HeartId): Pick<Brings, 'brings' | 'priceM'> | null {
+  let of = hotels.get(isle.areas)
+  if (!of) hotels.set(isle.areas, (of = new Map()))
+  let out = of.get(id)
+  if (out === undefined) {
+    const steps = bestOf({ ...isle, cashM: LENT_M }, id, { part: { resort: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'resort', area, corner, turn }) }, SOUGHT, null, true)
+    let s = steps.next()
+    while (!s.done) s = steps.next()
+    const t = s.value?.way.tried
+    of.set(id, (out = t && t.wanted > 0 ? { brings: t.wanted, priceM: t.priceM } : null))
+  }
+  return out
 }
 const mores = new WeakMap<Isle['areas'], { readonly all: readonly Would[]; readonly prefers: Prefers; readonly at: Map<Would, Brings | null>; /** What is said of the one that is named, by its kind and its zone. */ readonly said: Map<string, Brings> }>()
 /** One more animal, of the kind and in the zone where it would draw most and has ground to stand on, of those he can pay for within a month (soonM), or of the cheapest while there is none; where none has, land is what is missing. */
@@ -72,11 +91,11 @@ function oneMore(isle: Isle, r: IsleReading, prefers: Prefers): Loss<IsleWhy> | 
   const key = named ? `${named.species}:${named.area.id}` : ''
   if (named && !said.has(key)) said.set(key, moreOf(isle, named, prefers, SOUGHT) ?? named)
   const top = named && { ...named, ...said.get(key)! }
-  if (top) return { why: shown.some((s) => s.has(top.species)) ? 'animals' : 'kinds', who: animalName(top.species).toLowerCase(), species: top.species, guests: top.brings, to: goesTo({ area: top.area.id, kind: 'zone', id: 0 }), tray: 'animals' }
+  if (top) return { why: shown.some((s) => s.has(top.species)) ? 'animals' : 'kinds', who: animalName(top.species).toLowerCase(), species: top.species, guests: top.brings, priceM: top.priceM, to: goesTo({ area: top.area.id, kind: 'zone', id: 0 }), tray: 'animals' }
   return all[0] && all.every((x) => !there(x)) ? { why: 'room', guests: all[0].guests, tray: 'land' } : null
 }
 /** What an animal lacks where it stands, and the guests each costs it. */
-export function lacksAt(a: AreaReading, pen: number): readonly { readonly why: PenLoss | 'loud' | 'far'; readonly guests: number }[] {
+export function lacksAt(a: AreaReading, pen: number): readonly { readonly why: Exclude<PenLoss, 'round'> | 'loud' | 'far'; readonly guests: number }[] {
   const row = a.pens.find((p) => p.pen === pen), p = a.site.pens.find((x) => x.pen.id === pen)
   if (!row || !p) return []
   const k = a.comfort * a.road, no = lacksOf(p, 3), g = row.guests * k
@@ -87,21 +106,35 @@ export function lossesOn(isle: Isle, hurt = false, prefers: Prefers = 'plain'): 
   const r = readIsle(isle), out: Loss<IsleWhy>[] = []
   if (r.heldBy !== 'wanted') {
     const roomy = Math.min(r.wanted, r.seats) - r.rooms, seated = Math.min(r.wanted, r.rooms) - r.seats
-    // Rooms nobody takes come before new ones: which house, and what it is, is on its card.
-    const empty = r.areas.flatMap((a) => a.resorts.map((h) => ({ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }))).sort((p, q) => q.n - p.n)[0]
-    if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, r.beds - r.rooms), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
-    out.push({ why: 'beds', guests: roomy - (r.beds - r.rooms), tray: 'houses' }, { why: 'seats', guests: seated, tray: 'houses' })
+    // Rooms nobody takes come before new ones: which house, and what it is, is on its card. Not of the one that came with the land, which can stand nowhere else.
+    const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => (h.resort.given ? [] : [{ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }]))).sort((p, q) => q.n - p.n)[0]
+    if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, empty.n), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
+    out.push({ why: 'beds', guests: roomy - (empty ? Math.max(0, empty.n) : 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, tray: 'houses' })
     return out
   }
   r.areas.forEach((a) => {
     const { id } = a.area, name = inWords(nameOf(a.area)), k = a.comfort * a.road, zone = goesTo({ area: id, kind: 'zone', id: 0 })
-    a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: goesTo({ area: id, kind: 'pen', id: pen.id }) }) })
-    out.push({ why: 'road', guests: a.wanted * (1 / a.road - 1), who: name, to: zone, tray: 'houses' }, ...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const } : {}) }]))
+    a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: l.why === 'far' ? zone : goesTo({ area: id, kind: 'pen', id: pen.id }), ...(l.why === 'far' ? { tray: 'rides' as const } : {}), ...(l.why === 'loud' || l.why === 'far' ? {} : endsLack(lent(a.area), pen.id, l.why, l.why === 'hungry' ? feedWay(fedSays({ park: lent(a.area), came: 0 }, a.site.pens.find((p) => p.pen.id === pen.id)!, true), Infinity) : null)) }) })
+    out.push(...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const, house: 'station' as const, priceM: FB_BUILDING.station.priceM, from: true as const } : {}) }]))
     if (a.ride?.crossings) out.push({ why: 'crossed', guests: Math.min(a.ride.wanted / Math.max(0.2, 1 - RIDE.crossing * a.ride.crossings), a.ride.saddles) * k - a.riders * k, to: goesTo({ area: id, kind: 'loop', id: 0 }) })
   })
+  // Of the zones that are far from hotels the one it costs most, by what one hotel on its best place there brings: it had said +10 for three zones, and the one in the hand brought 6 (tools/areas/threeRules.ts numbers).
+  const [far] = [...r.areas].filter((a) => a.wanted * (1 / a.road - 1) >= 1).sort((a, b) => b.wanted / b.road - b.wanted - (a.wanted / a.road - a.wanted)), hotel = far ? hotelIn(isle, far.area.id) : null
+  if (far && hotel) out.push({ why: 'road', guests: hotel.brings, who: inWords(nameOf(far.area)), to: goesTo({ area: far.area.id, kind: 'zone', id: 0 }), tray: 'houses', house: 'resort', priceM: hotel.priceM })
   const more = oneMore(isle, r, prefers)
   if (more) out.push(more)
+  const round = bestRound(pensOn(isle), (p) => { const g = goesFrom(p.to); return roundOn(isle, g.area, g.id) })
+  if (round) out.push({ why: 'round', guests: round.offer.guests, who: round.pen.name, to: round.pen.to, priceM: round.offer.priceM })
   return out
+}
+const rounds = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof costsOn>>>()
+/** The walk all the way round a pen, as its card offers it, by what it does to the guests of the island. */
+export function roundOn(isle: Isle, area: HeartId, pen: number): RoundOffer | null {
+  let of = rounds.get(isle.areas)
+  if (!of) rounds.set(isle.areas, (of = new Map()))
+  const key = `${area}:${pen}`
+  if (!of.has(key)) of.set(key, costsOn(isle, area, { do: 'site', area, action: { type: 'round', id: pen } }, pen))
+  return roundOffer(of.get(key)!, isle.cashM)
 }
 
 /** Every pen of his, of all his zones. */

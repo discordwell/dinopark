@@ -74,12 +74,12 @@ export interface HudView {
 export interface HudHandlers {
   pause(): void
   speed(i: number): void
-  /** To what a row of the guests' window is about, by its `to` (view/whyGuests.ts). */
-  why(to: string): void
-  /** What the line of a pen says, done: the hedge in the hand, the tunnel laid. */
-  mends(to: string): void
+  /** To what a row of the guests' window is about, by its `to` (view/whyGuests.ts); `key`: which row, whose button on the card is ringed. */
+  why(to: string, key?: string): void
   /** An animal of this kind into the hand, where one more is what is missing. */
   takes(species: SpeciesId): void
+  /** And a house, where that is what helps. */
+  builds?(house: 'resort' | 'station'): void
   /** The shield clicked: which animal it means. */
   threat(): void
   walk?(): void
@@ -113,5 +113,7 @@ export interface Hud {
   reads(): string
   /** The money's window: a line that names it leads there. */
   toMoney(): void
+  /** The guests' window, where the reasons stand why not more of them come. */
+  toBook(page: 'guests'): void
   dispose(): void
 }

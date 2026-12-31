@@ -1,5 +1,5 @@
 /** Why not more guests come, as the Guests window says it (whyGuests.ts): the thing that is wrong, and nothing of what it costs, which stands beside it as a number. The island's own are areasWords.ts WHY_FEWER. */
-import { LEAVING } from './runWords.ts'
+import { LEAVING, WAY_NAMES } from './runWords.ts'
 
 
 /** "Bruno is", "3 pens are": one by its name, more by how many they are. */
@@ -17,6 +17,7 @@ export const WHY_FEW = {
   broken: (who: readonly string[]) => `Broken fence: ${at(who)}`,
   far: (who: readonly string[]) => `Too far to walk: ${at(who)}`,
   full: (who: readonly string[]) => `Too crowded: ${at(who)}`,
-  news: (who: readonly string[]) => `${areThey(who, 'animals')} new`,
+  /** Nothing is wrong with it, and there is more to be had: by the name of its card's button. */
+  round: (who: readonly string[]) => `${WAY_NAMES.round}: ${at(who)}`,
   leaving: () => LEAVING,
 } as const

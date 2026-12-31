@@ -5,10 +5,11 @@
 import { bringsOf } from '../../core/areas/eachBrings.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Isle } from '../../core/areas/state.ts'
+import { LIKED } from '../../core/areas/whyFew.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
 
 /** Beside a rating that is over it or under it. */
-export const GUESTS_LIKE = 'guests like 3 to 7'
+export const GUESTS_LIKE = `guests like ${LIKED[0]} to ${LIKED[1]}`
 export const STATION_SAYS = {
   safety: (rating: number): string => `Safety ${rating}/10; ${GUESTS_LIKE}.`,
   tooSafe: (rating: number, m: number): string => `Too safe for some guests (${rating}/10): ${moneyDelta(m)} a month`,

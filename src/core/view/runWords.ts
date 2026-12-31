@@ -127,12 +127,13 @@ export const PEN_SAYS = {
   /** `now`: guests in the last month; `add`: those he has draw fewer than that. It is no fault of his, and what helps stands with it: three first players lost five to nine clicks looking for a way to feed it (2026-12-30). */
   notYet: (guests: number, now: number, add: boolean): string => `Not fed yet: keepers come at ${guests} guests (${now} now).${add ? ' Add an animal.' : ''}`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
-  dig: 'Not fed: lay a tunnel.',
-  shutIn: 'Not fed: no room near it for a keeper yard.',
-  noPath: 'Not fed: no path to its front.',
+  /** `long`: a staff path comes to its hut, and is too long for it (2026-12-31: "the track runs right up to the hut, feeds the neighbour and not him, and nobody says why"). */
+  dig: (long: boolean, m: number): string => `Not fed: ${long ? 'staff path too long' : 'no staff path'}. Lay a tunnel, $${m.toFixed(1)}M.`,
+  shutIn: 'Not fed: no room for a keeper yard near it. Move it.',
+  noPath: 'Not fed: no path to its front. Move it.',
   shut: 'Closed briefly after the escape.',
   filmed: 'Closed to guests this month.',
-  path: 'No path to its front.',
+  path: 'No path to its front. Move it.',
   down: 'Keepers will repair its fence.',
   downHungry: 'Fence not repaired: keepers cannot reach it.',
   downUnseen: 'Fence not repaired: no path to its front.',
@@ -217,9 +218,9 @@ export const HAND_SAYS = {
   yardHere: (m: number): string => `A keeper yard on the blue squares feeds it here: $${m.toFixed(1)}M.`,
   yardThere: (m: number): string => `Needs a keeper yard on the blue squares: $${m.toFixed(1)}M.`,
   /** The red lines on the ground are named with it (stranger I lost about 15 minutes over them; N read them as lane crosses). */
-  works: 'Guests would see staff areas (red).',
-  /** Where no turn helps: what does. */
-  worksAll: 'Guests would see staff areas: keep 3 squares away.',
+  works: 'Guests would see staff areas (red): ★★ at most.',
+  /** Where no turn helps: what does. And what it costs, for a best place beside a yard was praised without a word of it (2026-12-31). */
+  worksAll: 'Guests would see staff areas: ★★ at most. Keep 3 squares away.',
   /** Turned by the player so, and another way would do. */
   get turnFed() { return `Keepers cannot reach it: turn it (${KEY.turn}).` },
   get turnClear() { return `Guests would see staff areas: turn it (${KEY.turn}).` },

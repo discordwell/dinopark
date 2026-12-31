@@ -128,10 +128,10 @@ describe('who THREAT names', () => {
     const run = zoo(101), first = threatView(run)!.pen!, { name } = penById(run.park, first)!, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
     run.unrest = new Map([[first, 0.9]])
     let seconds: GuardsAt = () => null
-    const card = (): string => ((v) => [v.mayGo, v.wasOut].filter(Boolean).join(' '))(animalView(run, first, null, frame, 0, undefined, rowOf(run, first, seconds))!)
+    const card = (): string => ((v) => [...(v.mayGo ?? []).map((l) => l.text), v.wasOut].filter(Boolean).join(' '))(animalView(run, first, null, frame, 0, undefined, rowOf(run, first, seconds))!)
     expect(card()).toBe('May escape any time now: the first escape always comes.')
     seconds = (pen, storm) => guardsIn(run.park, pen, { seed: 1, rain: storm }).seconds
-    expect(card()).toMatch(/^May escape any time now: the first escape always comes\. Guards in \d+ s\.$/)
+    expect(card()).toMatch(/^May escape any time now: the first escape always comes\. Guards need \d+ s\.$/)
     // The first is over, with nobody hurt: the month, the reason, and the bill.
     breakOut(run, caseNow(run)!)
     endEscape(run, { ...resultOf(playEscape(run.park, run.escape!.case, commander('good'))), killed: 0, menHurt: 0, billM: 0.1 })

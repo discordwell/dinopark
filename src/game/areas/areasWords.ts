@@ -26,8 +26,8 @@ import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
 import { WHY_FEW } from '../../core/view/whyWords.ts'
-import { wholeSeconds } from '../../core/view/outWords.ts'
-import type { IsleWhy } from '../../core/areas/whyFew.ts'
+import { SOONER_SAYS, secondsSay } from '../../core/view/outWords.ts'
+import { LIKED, type IsleWhy } from '../../core/areas/whyFew.ts'
 import { esc, money, moneyDelta, undoes } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The TV station', cruise: 'The cruise line', record: 'The Book of Records' }
@@ -66,6 +66,8 @@ export const ANIMAL_NOTE = {
   drawn: 'Your design: +50% guests',
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? '40% fewer: too close to the airstrip' : '40% fewer: too close to hunting'),
   walk: (back: number): string => `${Math.round(back * 100)}% fewer: too far from hotel rooms`,
+  /** Behind either, where other ground spares it that. */
+  move: (what: string): string => `${what}. Move the pen.`,
 } as const
 
 /** On the card of one that runs loose on a range (R425). */
@@ -176,7 +178,7 @@ export const WHY_FEWER: Readonly<Record<IsleWhy, (who: readonly string[]) => str
 }
 
 /** Why a zone's safety keeps guests away, behind a colon: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
-export const NOT_SAFE_SO = (rating: number): string => `safety ${rating}/10, they like 3 to 7`
+export const NOT_SAFE_SO = (rating: number): string => `safety ${rating}/10, they like ${LIKED[0]} to ${LIKED[1]}`
 
 /** What stands in a heart, as somebody points at it. */
 const PIECE: Readonly<Record<PieceKind, string>> = {
@@ -219,9 +221,9 @@ export const LOSES = (netM: number): string => `: ${moneyDelta(netM)} a month`
 export interface RoomSays { readonly text: string; readonly button: string | null; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
- * `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. `whom`: the hungry one a keeper yard is for, by name.
+ * `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. `whom`: the one a house is for, by name.
  */
-export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null, whom: string | null = null): RoomSays => {
+export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null, whom: { readonly name: string; /** What it is for: guards that are there sooner, and no food. */ readonly guards: boolean } | null = null): RoomSays => {
   const nothing = asked && `No place here suits ${low(asked.from)}.`
   if (asked?.none) {
     if (f.both) return { text: `${capped(inWords(called(f.both)))} has room for both ${it} and ${asked.other}.`, button: null, good: false }
@@ -240,7 +242,7 @@ export const ROOM_SAYS = (it: string, area: Area, called: (id: HeartId) => strin
   if (runs && !asked) return { text: `No room for a pen, but ${it} ${runs}.`, button: null, good: false }
   if (nothing) return { text: nothing, button: null, good: false }
   // No yard does it: then she has to come to one.
-  if (whom !== null) return { text: UNFED_HERE(whom), button: SAY.moves(whom), good: false }
+  if (whom !== null) return { text: whom.guards ? `${SAY.noSooner}.` : UNFED_HERE(whom.name), button: SAY.moves(whom.name), good: false }
   return { text: unfed ? UNFED_HERE(it) : needs === null ? `No room for ${it} here.` : `No room: ${it} needs ${needs} by ${needs} free squares.`, button: null, good: false }
 }
 /** To somebody refused again and again with the same thing in the hand (D350): the nearest ground to there that would do. */
@@ -278,8 +280,6 @@ export const WINDOW_OVER = (has: number, names: string): string => (has ? `One s
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number): string => (held === 'seats' ? 'Would stay empty: not enough plane seats' : `You already have ${rooms} rooms for ${wanted} guests`)
 
-/** Seconds as the control screen counts them; none where no road leads there. */
-const wait = (seconds: number): string => (Number.isFinite(seconds) ? String(wholeSeconds(seconds)) : '–')
 export const SAY = {
   /** On a tile that buys at one click, once it was clicked. */
   buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
@@ -300,12 +300,10 @@ export const SAY = {
   gondola: 'A gondola saves guests long walks. See Rides.',
 
   buy: 'You can afford more land.',
-  /** Of a station in the hand: over each pen it changes, in how many seconds guards are there now and then; the most of it in words; and where it helps nobody. */
-  nowThen: (now: number, then: number): string => `${wait(now)} → ${wait(then)} s`,
-  sooner: (who: string, now: number, then: number): string => `Guards at ${who}: ${SAY.nowThen(now, then)}`,
-  noSooner: 'Guards nowhere sooner',
+  /** Of a station in the hand (outWords.ts), over each pen it changes. */
+  nowThen: SOONER_SAYS.nowThen, sooner: SOONER_SAYS.at, noSooner: SOONER_SAYS.none,
   /** On its card, and on the command center's: whom its truck reaches, and how soon. */
-  reaches: (all: readonly { readonly name: string; readonly seconds: number }[]): string => `Guards reach ${all.map((a) => `${a.name} in ${wait(a.seconds)} s`).join(', ')}.`,
+  reaches: (all: readonly { readonly name: string; readonly seconds: number }[]): string => `Guards reach ${all.map((a) => `${a.name} in ${secondsSay(a.seconds)} s`).join(', ')}.`,
   mended: (name: string): string => `${name}’s fence is repaired.`,
 
   /** After the big night, once one of those who came home has said good morning; or where none of them lives, and nobody has (R408). */

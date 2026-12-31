@@ -405,8 +405,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
-      case 'mends': openBook(null); on.mends(of); play('press'); break
-      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to)); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); play('opens'); break }
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to), s.key); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }
@@ -557,6 +556,7 @@ function createPage(overlay: HTMLElement): BarPage {
     waits(yes) { waits = yes },
     reads: () => (own.text() !== null ? (ownSeen() ? own.text()! : '') : isStopped() ? '' : alarmed ?? newsNow()?.text ?? ''),
     toMoney() { openBook('money') },
+    toBook(page) { openBook(page) },
     putAway() { away = { book, sign, page, month, top: win.querySelector('.in')?.scrollTop ?? 0 }; openBook(null) },
     putBack() {
       if (away?.book) { openBook(away.book); ({ month } = away); backTo = away.top }
