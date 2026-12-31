@@ -1,4 +1,5 @@
 /** Down to a hall and out again (R465): in at a pen's front, across it to the round door, by his own tunnel to the hall's one door, and out by the arch, whose bars are wound up from inside; and in a zone of back areas alone by the door in the yard's house. */
+import { firstWith } from '../testing/isleWith.ts'
 import { describe, expect, it } from 'vitest'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
@@ -179,6 +180,16 @@ describe('where he has back areas alone', () => {
     }
     expect(yards).toBeGreaterThan(1)
     expect(atHouses, 'in a yard’s own house wherever he has one').toBe(yards)
+  }, 600_000)
+
+  // It had the feed stall alone, and whoever was met there had no other way (2026-12-30: 2.65 hurts a visit, against 1.76 where he has tunnels).
+  it('the hall of the stables has a door like that beside its feed stall, and he comes down by it', () => {
+    const act = firstWith(5, (n) => zonesOf(n, 'back').find((a) => a.level.rooms?.[0]?.ways.some((w) => w.own === 'feed')) ?? null), { room, ways } = act.level.rooms![0]!, yard = ways.filter((w) => w.own === undefined)
+    expect([ways.length, yard.length]).toEqual([2, 1])
+    expect(within(yard[0]!.at, { min: sub(room.at, room.half), max: add(room.at, room.half) })).toBe(false)
+    const down = goes(alone(act, yard[0]!.door.before), 0, 60, (a) => a.breach.player.underground !== null && a.breach.rooms!.move === undefined)
+    expect(down.seconds).toBeLessThan(60)
+    expect(down.act.breach.player.underground).toBe(yard[0]!.id)
   }, 600_000)
 
   // Under the cable of the high land the hall lies where it lies: its door stood over the middle of it, and he came down inside the shaft (island 1004, 2026-12-30).

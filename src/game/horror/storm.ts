@@ -10,6 +10,8 @@ import { LAMP } from '../../core/data/ownHands.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
+import { LAND_LOOK } from '../../core/data/land.ts'
+import { grateGLSL, grateUniforms } from '../scene/throughGrates.ts'
 import { BEARINGS, darkGLSL, darkHeadGLSL, glowsAt, layOf } from './dark.ts'
 import { CALM, calmGLSL } from './calm.ts'
 import { earth, earthGLSL, type Earth } from './earth.ts'
@@ -31,6 +33,8 @@ const EYE = { power: 0.61, inside: 0.19, spread: 11, from: 1, by: 13, widens: 5 
 export const lampOf = ({ hands }: Pick<FirstPersonView, 'hands'>): number => (hands?.lamp === undefined ? 0 : hands.lamp.on ? Math.min(1, 0.3 + hands.lamp.seconds / 0.16) : Math.max(0, 1 - hands.lamp.seconds / 0.12))
 /** R402, lightning over the high land at its brightest: what it adds to the light that lies on everything and to the light from above that gives the ground its shape, and to the air far off. The ground is to be pale under it and whoever walks there dark. */
 export const BOLT = { ambient: 0.16, lambert: 0.62, air: [0.05, 0.075, 0.095], /** The haze begins so much farther out while it stands, metres: it had climbed to black by 85. */ clears: 75, /** No shadow it throws is narrower than this to each side, metres; half its length to the height of what throws it; and how far from straight across his look towards him it lies, radians, so that those of two side by side are two. */ wide: 1.6, long: 2.8, toHim: 0.5 } as const
+/** In so many steps the eye's way through a grate's light is gone. */
+const SHAFT_STEPS = 9
 /** So many shadows lie on the ground at once: a night's hunters, by lightning. */
 const SHADES = 14
 /** The light every eye carries (`own`), a shot's flash on it, and the lamp's beam over it at `k` (LAMP.beam): no light more, but that one narrower, stronger and farther. */
@@ -207,6 +211,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         lampCount: u.lampCount,
         tint: u.tint,
         falloff: u.falloff,
+        ...grateUniforms,
         dyed,
         lantern,
       },
@@ -227,6 +232,42 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ${darkHeadGLSL}
       ${darkGLSL}
       ${calmGLSL}
+      ${grateGLSL}
+      // The light through a grate on what it falls on: concrete and gravel, for a tunnel has nothing else.
+      vec3 grateFalls(vec3 at, vec3 eye, vec3 face){
+        vec3 sum=vec3(0.), n=dot(face,eye)>0. ? -face : face;
+        bool lies=n.y>.7;
+        float wear=texture2D(textureWear,lies ? at.xz/3.1 : vec2(at.x+at.z,at.y)/3.1).r, stone=(lies ? .37 : .43)*(.35+.85*wear);
+        for(int i=0;i<grateCount;i++) {
+          vec2 away=abs(at.xz-grateAt[i].xy)-grateAt[i].zw;
+          if(at.y>grateLie[i].x || max(away.x,away.y)>3.) continue;
+          sum+=grateInk*stone*throughGrate(i,at+n*.02)*max(0.,dot(n,grateTo));
+          if(!lies || at.y>grateLie[i].z+.3) continue;
+          // The rain has wetted the floor there, and the opening stands in it.
+          vec3 up=reflect(eye,normalize(vec3(0.,1.,0.)+.035*vec3(sin(at.x*31.+clock*5.)+sin(at.z*23.-clock*7.),0.,sin(at.z*29.+clock*6.)+sin(at.x*19.+clock*4.))));
+          vec2 on=at.xz+up.xz*(grateLie[i].x-at.y)/max(.05,up.y)-grateAt[i].xy, in_=grateAt[i].zw-abs(on);
+          if(min(in_.x,in_.y)>0.) sum+=grateInk*(1.-smoothstep(0.,1.1,max(away.x,away.y)))*(.03+.4*pow(1.-clamp(up.y,0.,1.),3.))*grateBars(i,on,.05)*(1.-grateShut(i,on/grateAt[i].zw));
+        }
+        return sum;
+      }
+      // The light through a grate in the wet air under it, as far as the eye's way goes through it: in a few steps, their beginning broken by the print's own threshold.
+      vec3 shafts(vec3 ray, float metres){
+        vec3 sum=vec3(0.);
+        for(int i=0;i<grateCount;i++) {
+          vec4 lie_=grateLie[i];
+          vec2 lean=grateTo.xz/grateTo.y*(lie_.x-lie_.z), c=grateAt[i].xy, h=grateAt[i].zw;
+          vec3 lo=vec3(min(c-h,c-h-lean),lie_.z).xzy, hi=vec3(max(c+h,c+h-lean),lie_.x-.02).xzy;
+          vec3 a=(lo-origin)/ray, b=(hi-origin)/ray, n=min(a,b), f=max(a,b);
+          float t0=max(0.,max(n.x,max(n.y,n.z))), t1=min(metres,min(f.x,min(f.y,f.z)));
+          if(t1<=t0) continue;
+          const float d[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+          ivec2 q=ivec2(gl_FragCoord.xy)%4;
+          float s=0., first=(d[q.x+4*q.y]+.5)/16.;
+          for(int k=0;k<${SHAFT_STEPS};k++) s+=throughGrate(i,origin+ray*mix(t0,t1,(float(k)+first)/${SHAFT_STEPS}.));
+          sum+=grateInk*(s/${SHAFT_STEPS}.*min(3.,(t1-t0)*length(ray)));
+        }
+        return sum*${LAND_LOOK.grate.air.toFixed(3)};
+      }
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
         vec3 ray = basis * vec3(span * spot,-1.);
         float r = length(ray)*metres;
@@ -336,6 +377,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c+=vec3(.05,.07,.075)*smoothstep(.007,0.,abs(out_-rim-.006))*(.35+.65*smoothstep(-.2,.45,spot.y));
           c*=1.-smoothstep(rim+.004,rim+.016,out_);
         }
+        if (grateCount>0) c += laid(shafts(ray,metres)+(r<1.25 ? vec3(0.) : grateFalls(origin+metres*ray,ray/length(ray),faceAt(uv,origin+metres*ray))));
         // Blood on your own hands is dark too.
         float gore = smoothstep(.45,.72,(c.r-max(c.g,c.b))/max(.02,c.r))*(1.-smoothstep(1.1,1.9,metres));
         c *= 1.-.55*gore;

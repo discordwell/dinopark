@@ -1722,6 +1722,26 @@ export const PROWL = {
 export const WALLED = { hz: 650, db: -9, metres: 60 } as const
 
 /**
+ * 2026-12-30: what is heard in a keepers' tunnel (game/sound/underEarth.ts). [mine], every number.
+ * - `over`: so high over his ears the ground lies. `earth`: what goes on up there through the thin cover, and through that under a path or a house: dull, and a foot of the least of them is still a knock.
+ * - `grate`: by an iron grate it comes in as it is, within `whole` metres of its middle; farther from it less and less, to where the earth has it (LAND.tunnel.heard.grate), and from the opening's edge, on which it goes on by so much (`slides`).
+ * - `bed`: the night itself, the wind, the crickets and the rain on the land: what is left of it far from any opening and under one; `metres`: how near an opening has to be.
+ * - `iron`: a foot on the bars: the knock of it, the bars ringing, and the grate falling back into its seat. A heavy one's is lower and longer (KINDS size).
+ * - `rain`: that which falls through one on to the floor; `shut`: so much of it is gone under somebody who covers it.
+ */
+export const TUNNEL_SOUND = {
+  over: 2.3,
+  earth: { thin: { hz: 420, db: -4 }, thick: { hz: 240, db: -11 } },
+  grate: { whole: 1.9, slides: 0.35, hz: [9000, 700], db: -4 },
+  bed: { hz: [210, 5200], share: [0.45, 0.95], metres: 7, seconds: 0.35 },
+  iron: { level: 0.26, ringHz: [523, 811, 1370, 2210], ring: [1, 0.7, 0.45, 0.2], ringSeconds: 0.34, knockHz: 170, knock: 0.9, clickHz: 2700, click: 0.9, seatAt: 0.085, seat: 0.45 },
+  rain: {
+    level: 0.55, metres: 16, inSeconds: 0.6, outSeconds: 0.6, shut: 0.8, law: { nearMetres: 1.8, power: 1.2 }, drops: 34,
+    hiss: { hz: 3600, q: 0.5, gain: 0.05 }, patter: { hz: [900, 4600], seconds: 0.012, gain: 0.34, q: 3 }, plip: { share: 0.14, hz: [520, 1150], rise: 1.7, seconds: 0.05, gain: 0.22 },
+  },
+} as const
+
+/**
  * Sound fifteen, step 2 (R181 (2), the research's rule 5: "Pan on speakers; use HRTF on headphones for front, back and
  * height"): how a placed sound is put round you. `speakers`: the engine's own two ears (PLACE: level, time and shadow).
  * `headphones`: Web Audio's head-related panner (PannerNode, panningModel 'HRTF') at the sound's place round your head, its

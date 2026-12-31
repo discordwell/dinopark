@@ -185,6 +185,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'animal.bounds': 'claws raking off stone, and something heavy landing on two feet',
   'step.land': 'you coming down hard on both feet, the breath knocked out of you',
   'step.up': 'you getting to your feet: cloth, a breath in',
+  'grate.step': 'a foot coming down on an iron grate, and the bars ringing',
+  'grate.rain': 'rain falling through an iron grate on to a wet floor',
   'step.over': 'both hands on top of it, a boot against it, and you climbing over',
   'step.walk:water': 'your footsteps wading',
   'step.sprint:water': 'your running footsteps, splashing',

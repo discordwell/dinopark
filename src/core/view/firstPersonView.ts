@@ -6,7 +6,7 @@
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
  */
 import { halfOfGrate } from '../land/place/below.ts'
-import { inTunnel, tunnelLamps } from './staffTunnelView.ts'
+import { gratesNear, onIron, inTunnel, tunnelLamps, type Lies } from './staffTunnelView.ts'
 import { HEART_PIECES } from '../data/heartPieces.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { coatOf as coatText, coatParts } from '../data/coatMix.ts'
@@ -1019,6 +1019,9 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
 
+/** Whoever is in the frame as what he covers of the ground: a box's breadth and length are the widest of him, and his middle is rounder. */
+const bodiesOf = (entities: readonly EntityView[]): Lies[] => entities.flatMap((e) => { if (!/^(animal|person)\./.test(e.asset)) return []; const [wide, , long] = assetSpec(e.asset).size; return [{ at: e.at, facing: e.facing, half: [wide * e.scale * 0.5, long * e.scale * 0.42] }] })
+
 /** R50: an animal of a gentle species (the diplodocus). */
 const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
 
@@ -1058,6 +1061,18 @@ function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2
     if (seconds - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
   }
   return out
+}
+
+/** Its feet on an iron grate ring (`grate.step`), each with the step that is heard of it; one whose feet are too light to be heard on grass is heard there all the same. */
+function ironSteps(level: BreachLevel, b: BreachState, entities: readonly EntityView[], seconds: number, steps: readonly OpeningMoment[]): readonly OpeningMoment[] {
+  if (level.land?.below === undefined || b.player.underground !== null) return steps
+  const rings = steps.filter((m) => m.cue.sound === 'animal.step' && m.cue.at != null && onIron(level, m.cue.at)).map((m): OpeningMoment => ({ key: `iron:${m.key}`, cue: { sound: 'grate.step', at: m.cue.at!, volume: 1 } }))
+  const light = entities.flatMap((e): OpeningMoment[] => {
+    if (!e.key.startsWith('actor:') || e.asset in FOOTFALLS || (e.clip !== 'walk' && e.clip !== 'run') || !onIron(level, e.at)) return []
+    const every = e.clip === 'run' ? 0.24 : 0.42, k = Math.floor(seconds / every)
+    return seconds - k * every < WARNING.momentWindow ? [{ key: `iron:step:${e.key}:${k}`, cue: { sound: 'grate.step', at: e.at, volume: 0.8 } }] : []
+  })
+  return [...steps, ...rings, ...light]
 }
 
 /**
@@ -2460,9 +2475,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     ...(inTunnel(level, b) ? { covered: true as const } : {}),
+    ...((grates) => (grates.length === 0 ? {} : { grates }))(gratesNear(level, b, bodiesOf(entities), act.visit !== 'calm')),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
+    moments: [...truceMoments(b), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...ironSteps(level, b, entities, seconds, [...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds)]), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: seatSees(b, Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b))) }),
     ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), b.coasters === undefined ? 0 : seatSky(b))),
     ...((moon) => (moon === null || belowRoom(level, b) ? {} : { moon }))(moonNow(b)),
