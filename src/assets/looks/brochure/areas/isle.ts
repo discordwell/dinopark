@@ -9,6 +9,7 @@ import { lookStock } from '../press.ts'
 import { Cut, cream, ink, instance, paper, random, tau, tile, type V } from '../ink.ts'
 import { lettering } from '../lettering.ts'
 import { flat } from '../terrain.ts'
+import { fullQuadrants, joins, waterSquare } from '../water.ts'
 import { palm, patch, type Terrain } from '../island/land.ts'
 import { ribbon, type Line } from './land.ts'
 
@@ -137,14 +138,21 @@ const GROWS: Readonly<Record<'shore' | 'meadow' | 'plain' | 'high' | 'forest', {
 /** What stands and lies on the land nobody owns, cell by cell as a zone would have it (core/squares/ground.ts). It casts the day's shadows. */
 export function islandGrowth(plan: IslandPlan): AssetInstance {
   const m = new Cut(lookStock('builder')), { cells, squares } = plan.ground
-  const r = random(4177), casts: [number, number, number][] = [], wet: [number, number, number][] = []
+  const r = random(4177), casts: [number, number, number][] = []
+  // Water is drawn square by square as a zone draws its own (water.ts): one smooth reach with one bank round it, on over the edge of a zone that has it too.
+  const wetAt = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < WIDE && y < DEEP && cells[y * WIDE + x] === 'water' && squareIs(squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS))) !== 'sea'
   const clear = (x: number, z: number, by: number): boolean => toRoad(x, z, plan.roads) > 20 + by && !plan.sits.some((s) => Math.hypot(x - s.x, z - s.z) < NO_TREE + by)
     && !(Math.abs(x - plan.town.x) < 185 && Math.abs(z - plan.town.z) < 130)
   for (let y = 0; y < DEEP; y++) for (let x = 0; x < WIDE; x++) {
     const q = squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS)), is = squareIs(q), luck = r(), turn = r() * tau, kind = r(), dx = r() - 0.5, dz = r() - 0.5
     if (is === 'sea' || plan.his.has(q)) continue
     const lies = cells[y * WIDE + x]!, u = (x + 0.5) * CELL, v = (y + 0.5) * CELL
-    if (lies === 'water') { wet.push([u + dx * 5, v + dz * 5, 0.92 + kind * 0.2]); continue }
+    if (lies === 'water') {
+      const wet = (east: number, south: number): boolean => wetAt(x + east, y + south), was = m.surface
+      m.at([u, LOW + 0.5, v], 0, () => waterSquare(m, joins(wet) + 16 * ((x * 3 + y) & 7) + 128 * fullQuadrants(wet)))
+      m.surface = was
+      continue
+    }
     const g = squares[q] ?? 'meadow', px = u + dx * 12, pz = v + dz * 12
     if (is === 'town' || !clear(px, pz, lies === 'open' ? 6 : 0)) continue
     if (lies === 'ridge') {
@@ -173,9 +181,6 @@ export function islandGrowth(plan: IslandPlan): AssetInstance {
     m.at([x, 0, z], turn, () => palm(m, true), 0.7 + k * 0.6)
     casts.push([x, z, 12])
   }
-  // Water from below up: every bank first, so that a pool of many cells is one pool.
-  for (const [ink_, by, y] of [['#ecd592', 19, 0], ['#5fd9d2', 15.6, 0.05], ['#2cbccb', 12.4, 0.1]] as const) for (const [x, z, k] of wet) m.disc(ink_, x, LOW + 0.5 + y * 4, z, by * k, by * k * 0.94, 9, 0.06)
-  wet.forEach(([x, z], i) => { if (i % 4 === 0) m.disc('#8fe9e4', x, LOW + 1.1, z, 6, 1, 5) })
   m.shadowShape((p) => {
     for (const [x, z, w] of casts) p.disc(ink, x, w * 0.8, z, w, w * 0.84, 6)
     for (let j = 0; j < 4; j++) p.box(ink, plan.town.x + 16, 7, plan.town.z + j * 51 - 77, 292, 14, 26)
