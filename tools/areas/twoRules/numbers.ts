@@ -3,7 +3,11 @@
 import { readIsle } from '../../../src/core/areas/reading.ts'
 import type { Isle } from '../../../src/core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../../src/core/data/areas.ts'
-import { cellOf, sideOf, xOf, yOf } from '../../../src/core/frontback/park.ts'
+import type { SpeciesId } from '../../../src/contract/park.ts'
+import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
+import { KIND, W, cellOf, sideOf, xOf, yOf } from '../../../src/core/frontback/park.ts'
+import { animalName } from '../../../src/core/view/fbWords.ts'
+import { goodSpot } from '../../../src/core/view/goodSpot.ts'
 import { drawsOf } from '../../../src/core/running/sights.ts'
 import type { Asked, Hooked } from './harness.ts'
 import { TIP, again, clear, isleOf, keep, parkOf, press, stateOf, sumIn, text } from './page.ts'
@@ -18,8 +22,8 @@ const bringsOf = ({ page }: Asked, sel: string): Promise<number | null> => page.
 const alike = (a: number, b: number): boolean => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01)
 const wantedOn = (i: Isle): number => readIsle(i).wanted, netOn = (i: Isle): number => { const r = readIsle(i); return r.takesM - r.costsM }
 
-/** To the best place of what is in the hand, and what stands beside the pointer there. */
-async function atBest(asked: Asked, isle: boolean): Promise<string> {
+/** To the best place of what is in the hand, and what stands beside the pointer there. `zoo`: which animal that is, in the zoo, where no button leads there. */
+async function atBest(asked: Asked, isle: boolean, zoo?: SpeciesId): Promise<string> {
   const { page, step } = asked
   if (isle) {
     for (let k = 0; k < 16 && !(await text(page, '.ar .just .room')); k++) await step(0.4)
@@ -27,6 +31,15 @@ async function atBest(asked: Asked, isle: boolean): Promise<string> {
     const there = await text(page, '.ar .tip')
     if (/want|\$/.test(there)) return there
   } else await step(0.5)
+  if (zoo) {
+    const park = await parkOf(page), spot = goodSpot(park, zoo), mid = (of: (c: number) => number): number => { const all = [...park.kind].flatMap((k, c) => (k === KIND.pen ? [of(c)] : [])); return all.reduce((n, x) => n + x, 0) / Math.max(1, all.length) }
+    if (!spot) return ''
+    const c = spot.corner + (sideOf(zoo) >> 1) * (W + 1)
+    await page.evaluate(([x, z]) => (window as Hooked).__run!.look(x!, z!, 6), [(xOf(c) - mid(xOf)) * M, (yOf(c) - mid(yOf)) * M]); await step(1.5)
+    const p = await page.evaluate((x) => (window as Hooked).__run!.screenAt(x), c)
+    if (p) { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.4) }
+    return text(page, TIP)
+  }
   // On the gold itself.
   const p = await page.evaluate(() => {
     const w = window as Hooked, gold = ((w.__areas ?? w.__run)!.washes() as readonly { cells?: readonly number[]; cell?: number; colour: string | number; opacity: number }[]).filter((x) => String(x.colour) === '#ffb928' && x.opacity > 0.5), cells = gold.flatMap((x) => x.cells ?? [x.cell!])
@@ -43,6 +56,8 @@ async function atBest(asked: Asked, isle: boolean): Promise<string> {
   return text(page, isle ? '.ar .tip' : `${TIP}, .fb-ticket, .fb-tip`)
 }
 async function click({ page, step }: Asked): Promise<void> { await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.4) }
+/** What is in the hand set down where it is: on the island by the sign that stands over its marked place, for the pointer lies on the button that led there. */
+async function setsDown(asked: Asked): Promise<void> { if (await press(asked, '.ar [data-a="buildHere"], .ar [data-act="buildHere"]')) await asked.step(0.4); else await click(asked) }
 
 /** Each reason in the Guests window that puts a thing into his hand: its number, the hand's at its best place, and how many more want to come once it stands there. */
 async function reasons(asked: Asked, isle: boolean): Promise<void> {
@@ -58,9 +73,9 @@ async function reasons(asked: Asked, isle: boolean): Promise<void> {
     await step(1.4)
     const held = (await stateOf(page)).held
     if (!held || said === null) { await again(page); continue }
-    const tip = await atBest(asked, isle), there = guestsIn(isle ? tip.split(' / ').find((l) => /want/.test(l)) ?? '' : tip)
+    const zoo = isle ? undefined : (Object.keys(FB_SPECIES) as SpeciesId[]).find((s) => r.says.toLowerCase().includes(animalName(s).toLowerCase())), tip = await atBest(asked, isle, zoo), there = guestsIn(isle ? tip.split(' / ').find((l) => /want/.test(l)) ?? '' : tip)
     if (/you have/i.test(tip)) { await purse(asked, 900); await step(0.3) }
-    await click(asked)
+    await setsDown(asked)
     const came = Math.round((await draws()) - was)
     // In the zoo it is written on the ground and is no text of the page: there what came answers.
     if (isle) row('guests window, in the hand', r.says, there === null ? 'unsaid' : alike(said, there) ? '' : 'other', `says ${said}, the hand ${there} ("${tip.slice(0, 90)}")`)
@@ -139,7 +154,7 @@ async function money(asked: Asked): Promise<void> {
     await press(asked, '[data-asked]'); await step(1.4)
     const tip = await atBest(asked, true), there = /([+−-])\$([\d.]+)M a month/.exec(tip)
     row('money table, in the hand', l.says, there && Math.abs(Number(there[2]) - Number(said[1])) < 0.11 ? '' : there ? 'other' : 'unsaid', `the hand: "${tip.slice(0, 110)}"`)
-    await click(asked)
+    await setsDown(asked)
     const came = netOn(await isleOf(page)) - was
     row('money table, what came', l.says, Math.abs(came - Number(said[1])) < 0.11 ? '' : 'other', `came $${came.toFixed(2)}M a month`)
     await clear(asked); await again(page); await step(0.2)

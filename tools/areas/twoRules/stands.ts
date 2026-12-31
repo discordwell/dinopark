@@ -46,7 +46,9 @@ const tries = ({ page }: Asked, points: readonly { readonly x: number; readonly 
     const tip = says(), bad = red(), before = his(), on = held(p.cell, p.spot), kind = (w.__areas ? w.__areas.isle().areas.find((a) => a.id === (zone as string))!.site : w.__run!.run().park).kind[p.cell]!, way = kind > 0 && kind < 4
     move('pointerdown', at.x, at.y, 1); g.step(0.03); move('pointerup', at.x, at.y); g.step(0.03)
     const stood = his() !== before
-    out.push({ was, on, way, tip: tip || says(), red: bad, stood, off: false })
+    // Of a statue the hand waits to hear whose the next one is, and holds none.
+    const said = tip || says()
+    out.push({ was, on, way, tip: said, red: bad, stood, off: !stood && said === '' && key.includes('statue') })
     if (stood) { Object.assign(start, kept); g.step(0.03) }
     await new Promise((r) => setTimeout(r, 0))
   }

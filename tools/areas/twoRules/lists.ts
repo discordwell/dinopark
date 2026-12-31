@@ -57,9 +57,12 @@ async function asks(asked: Asked, all: readonly Opened[]): Promise<void> {
       // Nobody has a strong fence any more, so that somebody goes soon.
       if (w.__areas) { const r = w.__areas.run() as { isle: Isle }; r.isle = { ...r.isle, areas: r.isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.map((p) => ({ ...p, fence: 'wire' as const })) } })) } }
       document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }))
-      while (!g.run().escape && performance.now() < end) { g.skip(90); g.step(0.05) }
-      return g.run().escape !== null
+      // Where the game has gone on to its night there is no page of the day any more.
+      const there = (): boolean => w.__areas !== undefined || w.__run !== undefined
+      while (there() && !g.run().escape && performance.now() < end) { g.skip(60); if (g.run().escape || (g.run() as { cut?: unknown }).cut) break; g.step(0.05) }
+      return !there() || (g.run() as { cut?: unknown }).cut ? null : g.run().escape !== null
     })
+    if (out === null) return
     if (!out) { row(`${o.kind}, over an alarm`, o.what, '', 'nobody broke out'); await answers(); continue }
     // On the control screen he presses buttons, all of them outside of what had stood open.
     await step(0.5); await page.mouse.click(700, 420); await step(0.2); await answers(); await step(1.2)
