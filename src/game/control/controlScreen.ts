@@ -551,7 +551,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       clock += seconds
       t += seconds
       figures.more(AHEAD.here)
-      if (beat !== 'bill' && beat !== 'back') { moreAhead(e, AHEAD.scout); scout.more(AHEAD.scout, unsent()) }
+      if (beat !== 'bill' && beat !== 'back') {
+        const until = performance.now() + AHEAD.scout
+        moreAhead(e, () => performance.now() < until)
+        scout.more(AHEAD.scout, unsent())
+      }
       if (beat === 'there') {
         paint()
         if (inside()) lain.push(glassNow())

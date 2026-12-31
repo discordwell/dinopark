@@ -86,13 +86,13 @@ export function aheadOf(e: Escape): Ahead {
   if (was && drawn.has(e) && (kind === 'clear' || kind === 'gate')) return was
   for (;;) { const step = w.steps.next(); if (step.done) { known.set(e, step.value); return step.value } }
 }
-/** So many milliseconds of it, in each frame of whoever draws this escape. */
-export function moreAhead(e: Escape, ms: number): void {
+/** A piece of it, in each frame of whoever draws this escape: another as long as `goesOn`. */
+export function moreAhead(e: Escape, goesOn: () => boolean): void {
   drawn.add(e)
   aheadOf(e)
-  const w = working.get(e), until = performance.now() + ms
+  const w = working.get(e)
   if (!w || known.get(e)?.orders === w.orders) return
-  do { const step = w.steps.next(); if (step.done) { known.set(e, step.value); return } } while (performance.now() < until)
+  do { const step = w.steps.next(); if (step.done) { known.set(e, step.value); return } } while (goesOn())
 }
 
 const left = (e: Escape, tick: number): number => Math.max(0, tick - e.tick) / CONTROL_TICKS
