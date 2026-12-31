@@ -280,6 +280,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     await click('.ctl-clear'); await frames(8)
     screen += ` || cleared: ${await inked()} ${await words('.ctl-clear')}`
     await shot('cleared')
+    if (shots) { await frames(35); await shot('won') }
     read('screen', 'screen', screen)
     // Until the closing card, in one go on the page; once nothing is loose he goes back.
     const took = await page.evaluate(async (from) => {
