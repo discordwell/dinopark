@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-31T02:18Z.** Live: candidate 326. **The reason stands where one looks.** Why a pen has not three stars is said at its stars, at the eye beside the name, on both tabs of the card and in the Guests window, and a press there puts what helps in the hand. A line that says "build ..." puts it in the hand. The Guests window names the animal that brings most. **A bridge** of planks stands where a path goes over a staff path, by day and by night, and the road runs on under it. Path and Tunnel are among the houses too. "Show tunnels" lights the staff paths as well and says whom each feeds. **By night** a tunnel's ramp no longer comes up against the fence at the end of the land, and no coaster's rails hang in the air.
+
 **From home, 2026-12-31T01:21Z.** Live: candidate 324. **Under a grate.** In the tunnels by night cold light falls through each iron grate and lies in bars on the floor, rain comes down with it, and whoever goes over it throws its outline there. Steps overhead are dull through the earth and clear by a grate, and iron rings under a foot. **The stables' keepers' hall** has a second door in the yard's house where a park has ordinary staff paths alone: its nights there hurt less than half as often.
 
 **From home, 2026-12-31T00:42Z.** Live: candidate 323. Nothing to see: some 1,700 lines go that have shown nothing since 322 (the hatches the horror level once had in its pens), and two tests are put right.
