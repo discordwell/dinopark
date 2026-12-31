@@ -290,18 +290,26 @@ const ANY = { most: 60, steps: 1500 }
 export function wayHome(park: FbPark, h: Half, cruises?: readonly number[], most?: number, round?: boolean): readonly TrackNode[] | null {
   for (const steps = seekHome(park, h, cruises, most, round); ; ) { const s = steps.next(); if (s.done) return s.value }
 }
-/** The same a search at a time, a few to some fifty milliseconds each: so the hand can ask it of the piece he points at while the page draws. */
-export function* seekHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number, round = true): Generator<void, readonly TrackNode[] | null> {
+/**
+ * The same a search at a time, a few to some fifty milliseconds each: so the hand can ask it of the piece he points at while the page draws. `costs`: of all the heights the way that costs least, by this; without it the lowest
+ * that does, by which the scripted players build. The hand's had a second chain lift where a way below had none: $25.6M became $32.3M with the pointer on the station (player d, 2026-12-30).
+ */
+export function* seekHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number, round = true, costs?: (way: readonly TrackNode[]) => number): Generator<void, readonly TrackNode[] | null> {
   const end = goalOf(h)
-  let short = false
+  let short = false, best: { readonly way: readonly TrackNode[]; readonly m: number } | null = null
   for (const cruise of cruises) {
     const way = searched(park, h, { cell: end.cell, end }, cruise, end.up, most)
     yield
     if (!way || !stands(park, h, way)) continue
-    if (builds(park, h, way)) return way
+    if (builds(park, h, way)) {
+      if (!costs) return way
+      const m = costs(way)
+      if (!best || m < best.m - 1e-9) best = { way, m }
+      continue
+    }
     short ||= (runFor({ station: h.station, track: wholeOf(h, way)! })?.long ?? 0) < COASTER.least
   }
-  return short && round ? yield* further(park, h, most ?? 2500) : null
+  return best ? best.way : short && round ? yield* further(park, h, most ?? 2500) : null
 }
 /** The plainest way home makes too short a ride: out by a piece or two more, and home from there. */
 function* further(park: FbPark, h: Half, most?: number, pieces = 2): Generator<void, readonly TrackNode[] | null> {

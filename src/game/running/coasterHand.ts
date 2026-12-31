@@ -12,10 +12,10 @@ import type { Answer } from '../../core/frontback/answers.ts'
 import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
-import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
+import { type Half, chalkGround, goalOf, headOf, homeward, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type CoasterStation, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
+import { cheapestHome, NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
 import { createHomeSeek, saysLost } from './homeSeek.ts'
 import { glassSays } from '../../core/view/lineView.ts'
@@ -150,7 +150,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (key === aimKey && aimPark === park && aimHold === hold) return aim
     aimKey = key; aimPark = park; aimHold = hold
     if (homing) {
-      const on = groundOf(park, hold), way = on && hold.station ? wayHome(on.park, halfOf(hold, on)) : null
+      const on = groundOf(park, hold), way = on && hold.station ? cheapestHome(park, hold, on) : null
       return (aim = { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' }, asked: true })
     }
     return (aim = aimCoaster(park, hold, p!))
@@ -764,7 +764,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const held = laidOn(a), on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(held, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(held.before, a.add) : null
       const now = on && track ? read(on, track) : null, was = on && held.before.length ? read(on, held.before) : null
       // No way home from what lies: what undoes it is said as well. Else of the piece he points at, before it lies there. And with a way home there is a price for the whole.
-      const seeks = on && hold.station && !homing && !hold.glass && !a.closes ? halfOf(held, on) : null, comes = seeks && homeSeek.look(on!.park, seeks, []), next = seeks && !a.fault ? comes && homeSeek.look(on!.park, seeks, a.add) : null
+      const seeks = on && hold.station && !homing && !hold.glass && !a.closes ? halfOf(held, on) : null, costs = (of: Half, way: readonly TrackNode[]): number => laidPriceM(park, held, on!, wholeOf(of, way) ?? way), comes = seeks && homeSeek.look(on!.park, seeks, [], costs), next = seeks && !a.fault ? comes && homeSeek.look(on!.park, seeks, a.add, costs) : null
       if (!hold.station || comes === false) wholeM = null
       for (const add of seeks ? [a.fault ? NONE : a.add, NONE] : []) {
         const way = homeSeek.way(on!.park, seeks!, add), track = way && wholeOf(seeks!, [...add, ...way])

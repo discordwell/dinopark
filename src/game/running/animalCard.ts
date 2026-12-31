@@ -53,6 +53,7 @@ export const CARD_CSS = `
 .run-animal .leaves button.on{background:var(--stock);color:var(--b-ink);box-shadow:inset 0 3px 0 var(--b-act-on)}
 .run-animal .paper{position:relative;flex:0 1 auto;min-height:0;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .run-animal .paper>*{flex-shrink:0}
+.run-animal .onward{position:absolute;left:1px;right:1px;bottom:1px;height:26px;padding:8px 0 0;display:grid;place-items:center;border:0;border-radius:0 0 var(--b-round) var(--b-round);background:linear-gradient(transparent,var(--stock) 55%);box-shadow:none;color:var(--b-ink);cursor:pointer}.run-animal .onward[hidden]{display:none}.run-animal .onward svg{width:16px;height:9px}
 .run-animal .does{font-weight:700}
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .paper>.b-stars{align-self:flex-start}
@@ -261,7 +262,11 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   const glass = Object.assign(document.createElement('button'), { className: 'glass', ariaLabel: CARD_WORDS.closer })
   glass.dataset.action = 'closer'
   const leaves = Object.assign(document.createElement('div'), { className: 'leaves' }), paper = Object.assign(document.createElement('div'), { className: 'paper' })
-  el.append(top, live, glass, leaves, paper)
+  /** While there is more of it under its edge: that it goes on, and a press goes on. "Move to another zone" lay there, and nothing showed it (player e, 2026-12-30). */
+  const onward = Object.assign(document.createElement('button'), { className: 'onward', ariaLabel: 'Further', innerHTML: '<svg viewBox="0 0 14 8" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M2 1.5 7 6.5 12 1.5"/></svg>' })
+  onward.type = 'button'
+  onward.addEventListener('click', () => paper.scrollBy({ top: paper.clientHeight * 0.8, behavior: 'smooth' }))
+  el.append(top, live, glass, leaves, paper, onward)
   marksWhole(el)
   el.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement && pen !== null) on.rename(pen, e.target.value)
@@ -356,28 +361,26 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const sells = (about = ''): string => `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}" ${about}>${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)}${price(`+${money(v.sellM)}`)}</button>`
       // One that runs in a field is sold from there as from a pen (2026-12-29: its card had "Move" alone, and no word why).
-      const does = v.loose ? `<button data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>${born?.buyer ?? ''}${sells()}` : [
-        v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)}${price(money(v.mend.priceM))}</button>` : spent('mend'),
-        v.fenceLater ? `<button class="${wide}" disabled><span>${esc(CARD_WORDS.fence)}<small>${esc(v.fenceLater)}</small></span></button>` : v.fence ? `<button class="${wide}" data-action="fence" ${v.fence.enough ? '' : tip(CARD_WORDS.fenceDoes)} ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}><span>${esc(CARD_WORDS.fence)}${v.fence.enough ? `<small>${esc(CARD_WORDS.wireDoes(animalName(v.species).toLowerCase()))}</small>` : v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</span>${price(money(v.fence.priceM))}</button>`
+      const mend = v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)}${price(money(v.mend.priceM))}</button>` : spent('mend')
+      const fence = v.fenceLater ? `<button class="${wide}" disabled><span>${esc(CARD_WORDS.fence)}<small>${esc(v.fenceLater)}</small></span></button>` : v.fence ? `<button class="${wide}" data-action="fence" ${v.fence.enough ? '' : tip(CARD_WORDS.fenceDoes)} ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}><span>${esc(CARD_WORDS.fence)}${v.fence.enough ? `<small>${esc(CARD_WORDS.wireDoes(animalName(v.species).toLowerCase()))}</small>` : v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</span>${price(money(v.fence.priceM))}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
-            : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : '',
-        v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
-          : v.allRound ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : '',
-        v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish'),
-        v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(CARD_WORDS.crate)}${price(CARD_WORDS.from(money(v.crateM)))}</button>`,
-        v.justSet ? '' : born?.buyer ?? '',
-        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(CARD_WORDS.from(money(v.moveM)))}</button>`]),
-        v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : ''),
-        !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
-      ].join('')
+: v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : ''
+      const round = v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
+          : v.allRound ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : ''
+      const furnish = v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish')
+      const tower = !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`
+      // Whoever wanted to move one found it below the card's edge, after two others had looked for it on the tab "Pen", which had colours alone (player e, 2026-12-30): what one does with it stands before what one paints, on both leaves.
+      const goes = [round, v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(CARD_WORDS.crate)}${price(CARD_WORDS.from(money(v.crateM)))}</button>`, v.justSet ? '' : born?.buyer ?? '', ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(CARD_WORDS.from(money(v.moveM)))}</button>`]), v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : '')].join('')
+      const does = v.loose ? `<button data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>${born?.buyer ?? ''}${sells()}` : [mend, fence, goes, furnish, tower].join('')
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.
       const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`
         : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>“${esc(v.carer.text)}”</p>` : ''}</div>`
       // While its pen is being dressed the card is about nothing else than that and what it lacks, which four of ten looked for here.
-      if (opened) set(paper, `${row(lacks)}<div class="do">${pens}</div>`)
-      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      if (opened) set(paper, `${row(lacks)}<div class="do">${goes}</div><div class="do">${pens}</div>`)
+      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}<div class="do">${does}${born?.mates ?? ''}</div>${coats}${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       if (tops) { paper.scrollTop = left?.pen === pen ? left.top : 0; tops = false; left = null }
+      onward.hidden = paper.scrollHeight - paper.clientHeight - paper.scrollTop < 8
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false

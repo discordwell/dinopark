@@ -10,7 +10,7 @@ import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, stretchesOf, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type CoasterAction, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
-import { FIRST_UP, blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
+import { FIRST_UP, blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, seekHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { stationNear, stationSpots } from '../frontback/lineAct.ts'
@@ -167,7 +167,7 @@ function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; read
   // On what it is to come to: home, by as many pieces as that takes.
   const atGoal = hold.after.length ? away(goal) < 0.75 : stationCells(hold.station).includes(under)
   if (atGoal && (hold.before.length > 1 || hold.after.length)) {
-    const one = live.find((n) => n.closes), way = one ? [one.to] : wayHome(on.park, half)
+    const one = live.find((n) => n.closes), way = one ? [one.to] : cheapestHome(park, hold, on)
     return { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' } }
   }
   const nearest = (of: readonly Next[]): { readonly n: Next | null; readonly d: number } => of.reduce<{ n: Next | null; d: number }>((a, n) => { const d = away(n.to); return d < a.d - 1e-9 ? { n, d } : a }, { n: null, d: Infinity })
@@ -258,6 +258,20 @@ export function laidPriceM(park: FbPark, hold: CoasterHold, on: Stood, track: re
   if (!hold.station) return 0
   const run = runFor({ station: hold.station, track })
   return run ? coasterPrice(park, hold.station, track, run, hold.of ?? null, hold.paper).priceM + on.pathM : 0
+}
+/** The way home the hand draws: of all there are the one that costs least. */
+export function* seekCheapest(park: FbPark, hold: CoasterHold, on: Stood): Generator<void, readonly TrackNode[] | null> {
+  const half = halfOf(hold, on)
+  return yield* seekHome(on.park, half, undefined, undefined, true, (way) => laidPriceM(park, hold, on, wholeOf(half, way) ?? way))
+}
+const cheapest = new WeakMap<FbPark, Map<string, readonly TrackNode[] | null>>()
+export function cheapestHome(park: FbPark, hold: CoasterHold, on: Stood): readonly TrackNode[] | null {
+  let of = cheapest.get(park)
+  if (!of) cheapest.set(park, (of = new Map()))
+  const key = JSON.stringify([hold.station, hold.before, hold.after])
+  let way = of.get(key)
+  if (way === undefined) for (const steps = seekCheapest(park, hold, on); way === undefined; ) { const s = steps.next(); if (s.done) of.set(key, (way = s.value)) }
+  return way
 }
 /** What the whole of it does to the park once it is open. */
 export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'; do: 'lay' }>): LineDoes {
