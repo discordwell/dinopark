@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { KIND, N, W, xOf, yOf } from '../frontback/park.ts'
 import { asPlanned } from '../testing/zonesThere.ts'
 import { RIDE } from '../data/areas.ts'
-import { holdsEnd, isLoop, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled } from './ride.ts'
+import { holdsEnd, isLoop, readRide, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled } from './ride.ts'
 
 const { area } = asPlanned('stables', 900, true), g = rideGates(area)!
 /** A place of his ground from which a trail long enough comes home, and the squares the pointer goes over: there, and on to the arch. */
@@ -28,6 +28,15 @@ it('a quick one that jumps over squares is laid as a click there lays it, and on
   const back = pulled([g.out, ...out.one], [...out.one].reverse())
   expect(back).toEqual([g.out, out.one[0]])
   expect(ridePulled(area, back, g.out)).toEqual([g.out])
+})
+
+// "4 path crossings", and nothing on the ground that marked where they were (a newcomer, 2026-12-31).
+it('names the squares where a path crosses it, as many as it counts', () => {
+  const line = [g.out, ...out.one, ...out.two], c = out.one[3]!, kind = area.site.kind.slice()
+  kind[c] = KIND.path
+  const was = readRide(area, line), now = readRide({ ...area, site: { ...area.site, kind } }, line)
+  expect(now.crossed).toEqual(line.filter((x) => x === c || was.crossed.includes(x)))
+  expect(now.crossings).toBe(now.crossed.length)
 })
 
 it('stays as it is over what stands, and off the ground', () => {

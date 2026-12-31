@@ -254,15 +254,12 @@ export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about' | 'pens
   for (const over of [...paths, paths.flat()]) { const way = ring(over); if (isRound(pen, way)) return way }
   return beside
 }
-/** On how many of its sides guests stand along at least half of the fence. */
-const sidesOn = (pen: FbPen, way: readonly number[]): number => { const on = new Set(way); return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => on.has(c)).length >= cells.length }).length }
-/** Whether that is enough of the fence to go all the way round: three of its sides. */
-const isRound = (pen: FbPen, way: readonly number[]): boolean => sidesOn(pen, way) >= 3
-/** How far a walk goes that counts as all the way round: 'all' where nothing is in its way, else on so many sides. A house stood against the fourth, and "Walk all round $10.1M" was ticked (a newcomer, 2026-12-31). */
-export type RoundSides = 'all' | number
+/** Whether that is enough of the fence to go all the way round: at least half of three of its sides. */
+const isRound = (pen: FbPen, way: readonly number[]): boolean => { const on = new Set(way); return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => on.has(c)).length >= cells.length }).length >= 3 }
+/** How far a walk goes that counts as all the way round: 'all' where nothing is in its way, else on three sides, though the fourth may have a bit of it. A house stood against the fourth, and "Walk all round $10.1M" was ticked (a newcomer, 2026-12-31). */
+export type RoundSides = 'all' | 3
 export function roundSides(park: Parameters<typeof roundWay>[0], pen: FbPen): RoundSides {
-  const way = roundWay(park, pen)
-  return way.length === 4 * (sideOf(pen) + 1) ? 'all' : sidesOn(pen, way)
+  return roundWay(park, pen).length === 4 * (sideOf(pen) + 1) ? 'all' : 3
 }
 
 /**

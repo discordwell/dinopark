@@ -162,7 +162,7 @@ export const FIRST_STAR_IS = (pen: string): string => `${pen}’s first star. Mo
 /** How keepers come to a pen, and the walk round it: on the plates by the hand (their pictures say it, this is for who rests on one) and on the button of a pen that stands. */
 export const WAY_NAMES = { tunnel: 'Tunnel', back: 'Staff path', round: 'Walk all round' } as const
 /** The walk round a pen by how far it goes (core/frontback/ways.ts roundSides), before he pays and after it. */
-export const ROUND_SAYS = (sides: number | 'all' = 'all'): string => (sides === 'all' ? WAY_NAMES.round : `Walk on ${sides} sides`)
+export const ROUND_SAYS = (sides: 3 | 'all' = 'all'): string => (sides === 'all' ? WAY_NAMES.round : `Walk on ${sides} sides`)
 export const CARD_WORDS = {
   closer: 'Closer',
   unpaint: 'Original color',
