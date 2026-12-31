@@ -160,7 +160,8 @@ export function insideOn(level: BreachLevel, input: Input, a: Actor, m: PairMind
     if (by.drop === true) {
       if (distance(a.at, by.outside) <= AT_IT || inTheAir(a, by)) return leaps(does(a, 'runs', tick), by.outside, by.inside)
       const on = steps.down(a, wayThere(level, a, by.outside), C.pace.scents)
-      return does(on.a, 'goes', tick, on.way)
+      // Its way ends some hands short of there: the last of it straight on.
+      return on.way.length > 0 ? does(on.a, 'goes', tick, on.way) : does(stepsInside(level, rooms, a, by.outside, C.pace.scents), 'goes', tick)
     }
     if (distance(a.at, by.outside) > 0.5 && distance(a.at, by.at) > STEP) { const on = steps.down(a, wayThere(level, a, by.outside), C.pace.scents); return on.way.length > 0 ? does(on.a, 'goes', tick, on.way) : does(stepsInside(level, rooms, a, by.inside, C.pace.scents), 'goes', tick) }
     return does(stepsInside(level, rooms, a, by.inside, C.pace.scents), 'goes', tick)
