@@ -158,9 +158,9 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const s = go(rate, dt)
   for (const key of Object.keys(held.hold) as (keyof Held['hold'])[]) held.hold[key] = fresh ? want[key] : held.hold[key] + (want[key] - held.hold[key]) * s
   const H = held.hold
-  // The mouth: shut, the growl behind it; it parts in the last instant before the spring and comes open over the spring's first half.
+  // The mouth: shut, the growl behind it; it parts in the last instant before the spring and is wide open a third of the way through that: shut till he had it on him, it came as a lump with no mouth.
   let gape = H.gape
-  if (name === 'spring') gape = 0.54 * smooth((0.5 - e.clipTime) / 0.22)
+  if (name === 'spring') gape = 0.95 * smooth((0.6 - e.clipTime) / 0.2)
   if (name === 'coil') gape = 0.2 * smooth((0.16 - e.clipTime) / 0.14)
   if (name === 'feed') gape = 0.05 + 0.16 * Math.max(0, Math.sin(now * 5.1 + held.seed * 9)) ** 3
 

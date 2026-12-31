@@ -38,7 +38,7 @@ export default define('keeper.shaft', (press, variant) => {
   m.surface = tile.enamel
   m.quad(K.green, [-S.wall, 0, -1.49], [S.wall, 0, -1.49], [S.wall, S.dado, -1.49], [-S.wall, S.dado, -1.49])
   tide(m, -S.wall, S.wall, -1.484, 0.52, K.moss, K.lagging)
-  // The ring the well stands on, and the well: cast rings with a dark joint, streaked where the rain gets in.
+  // The ring the well stands on, and the well: dark cast rings with a joint, streaked where the rain gets in.
   const lip = 1.02
   for (let i = 0; i < N; i++) {
     const [a, b] = [round(lip, i, N, 2.94), round(lip, i + 1, N, 2.94)]
@@ -46,7 +46,7 @@ export default define('keeper.shaft', (press, variant) => {
     m.quad(K.ochre, a, b, d, c)
     m.quad(K.iron, c, d, [d[0], 3.02, d[2]], [c[0], 3.02, c[2]])
     const up = (r: number, y0: number, y1: number, col: string) => m.quad(col, round(r, i, N, y0), round(r, i + 1, N, y0), round(r, i + 1, N, y1), round(r, i, N, y1))
-    for (const [y0, y1] of [[2.94, 3.95], [4.0, 4.95], [5.0, 6.05]] as const) up(lip, y0, y1, i % 5 === 2 ? K.shade : K.concrete)
+    for (const [y0, y1] of [[2.94, 3.95], [4.0, 4.95], [5.0, 6.05]] as const) up(lip, y0, y1, i % 5 === 2 ? K.soot : K.joint)
     for (const y of [3.95, 4.95]) up(lip + 0.01, y, y + 0.05, K.soot)
     if (i % 4 === 1) {
       const w: V[] = [round(lip - 0.01, i + 0.3, N, 4.3), round(lip - 0.01, i + 0.5, N, 4.3), round(lip - 0.01, i + 0.8, N, 6), round(lip - 0.01, i + 0.1, N, 6)]
@@ -69,16 +69,16 @@ export default define('keeper.shaft', (press, variant) => {
   return instance(m.finish(false))
 }, (_clip, _t, variant) => (variant % 10 === 1 ? [[0, 3.9, -0.3, 1.9, undefined, 'exit']] : [[0.3, 3.3, 0.4, 3, undefined, 'tunnel']]))
 
-/** Rungs all round whoever goes down, whichever way he looks: iron hoops up the well, worn on top, on six rails, one of them where his hand is (core/view/roomView.ts railHand). */
+/** Rungs all round whoever goes down, whichever way he looks: pale hoops up the dark well on six rails, one of them where his hand is (core/view/roomView.ts railHand). */
 function cage(m: Cut) {
   const { radius: r, every, from, to, rail } = ROOM_ART.cage, n = 14, was = m.surface
   m.surface = tile.enamel
-  for (const a of [rail, 1.35, 2.2]) for (const s of [-1, 1]) m.at([Math.sin(s * a) * r, 0, Math.cos(a) * r], s * a, () => m.box(K.rust, 0, (3 + to) / 2, 0, 0.055, to - 3, 0.04))
+  for (const a of [rail, 1.35, 2.2]) for (const s of [-1, 1]) m.at([Math.sin(s * a) * r, 0, Math.cos(a) * r], s * a, () => m.box(K.bone, 0, (3 + to) / 2, 0, 0.045, to - 3, 0.045))
   for (let y = from; y < to; y += every) for (let i = 0; i < n; i++) {
     // Open at the back, where the ladder stands.
     const a = -2.35 + (4.7 * i) / n, b = -2.35 + (4.7 * (i + 1)) / n, p = (t: number, k: number, h: number): V => [Math.sin(t) * k, y + h, Math.cos(t) * k]
-    m.quad(K.iron, p(a, r - 0.02, -0.026), p(b, r - 0.02, -0.026), p(b, r - 0.02, 0.012), p(a, r - 0.02, 0.012))
-    m.quad(K.steel, p(a, r - 0.02, 0.012), p(b, r - 0.02, 0.012), p(b, r - 0.02, 0.022), p(a, r - 0.02, 0.022))
+    m.quad(K.lagging, p(a, r - 0.02, -0.026), p(b, r - 0.02, -0.026), p(b, r - 0.02, 0.012), p(a, r - 0.02, 0.012))
+    m.quad(K.bone, p(a, r - 0.02, 0.012), p(b, r - 0.02, 0.012), p(b, r - 0.02, 0.022), p(a, r - 0.02, 0.022))
     m.quad(K.bright, p(a, r - 0.02, 0.022), p(b, r - 0.02, 0.022), p(b, r + 0.03, 0.022), p(a, r + 0.03, 0.022))
     m.quad(K.iron, p(a, r - 0.02, -0.022), p(a, r + 0.03, -0.022), p(b, r + 0.03, -0.022), p(b, r - 0.02, -0.022))
   }
@@ -122,7 +122,7 @@ function little(press: Press, plate: number) {
   for (let i = 0; i < N; i++) {
     m.quad(K.shade, round(1, i, N, S.ceiling), round(1, i + 1, N, S.ceiling), out(i + 1), out(i))
     m.quad(K.ochre, round(lip, i, N, 2.94), round(lip, i + 1, N, 2.94), round(1.3, i + 1, N, 2.94), round(1.3, i, N, 2.94))
-    for (const [y0, y1] of [[2.94, 3.95], [4.0, 4.95], [5.0, 6.05]] as const) up(lip, y0, y1, i, i % 5 === 2 ? K.shade : K.concrete)
+    for (const [y0, y1] of [[2.94, 3.95], [4.0, 4.95], [5.0, 6.05]] as const) up(lip, y0, y1, i, i % 5 === 2 ? K.soot : K.joint)
     for (const y of [3.95, 4.95]) up(lip + 0.01, y, y + 0.05, i, K.soot)
   }
   for (const x of [-w, w]) for (const z of [back, front]) { const p = Array.from({ length: N }, (_, i) => out(i)).filter((q) => q[0] * x > 0 && q[2] * z > 0), a = p.find((q) => Math.abs(Math.abs(q[0]) - w) < 1e-6), b = p.find((q) => Math.abs(q[2] - z) < 1e-6); if (a !== undefined && b !== undefined) m.tri(K.shade, a, b, [x, S.ceiling, z]) }

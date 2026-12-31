@@ -828,7 +828,7 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
         palm = v(0, 0, 0).crossVectors(along, line)
         // Round a rail that stands up, the back of his hand is to him.
         if (Math.abs(line.y) > 0.8 ? palm.z > 0 : palm.y > 0) palm.negate()
-        wrist = at.clone().addScaledVector(along, working ? -0.088 : -0.1).addScaledVector(palm, working ? -0.03 : -0.075)
+        wrist = at.clone().addScaledVector(along, working ? (Math.abs(line.y) > 0.8 ? -0.068 : -0.088) : -0.1).addScaledVector(palm, working ? -0.03 : -0.075)
         pose = working ? HAND.fist : HAND.open
         break
       }

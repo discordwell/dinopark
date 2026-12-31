@@ -101,7 +101,7 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         if(dot(facet,eye)>0.) facet=-facet;
         vec3 n=normalize(mix(normalize(vNorm),facet,.45));
         vec2 st=vBind.zy+vBind.x*vec2(.75,.28);
-        float scale=texture2D(scales,st*.61).r;
+        float scale=mix(texture2D(scales,st*2.6).r,texture2D(scales,st*.61).r,smoothstep(.9,2.2,r));
         float blot=texture2D(scales,st*.13).r;
         vec3 coat=vFlesh.rgb*(.78+.4*blot);
         coat=mix(coat,markInk*(.75+.4*scale),max(0.,vMark));

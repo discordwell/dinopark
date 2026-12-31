@@ -80,7 +80,7 @@ function overHim(e: EntityView, taken: TakenView, you: Vec3, t: number): { reado
   // The top of its head is away from its own feet: it bends over him from there.
   const over = headAt(place, lies, plus(v3(-u.x, 0, -u.z), high, 0.15), side, p.face, p.cock * side, p.gape, p.bend)
   // A step round to the side the back of its head is on: so its neck is seen to come to it, and is not hidden behind it (look from outside, version 336: "hangs on black sky with no neck").
-  const round = -side * OVER_HIM.round, from = plus(v3(u.x * exact.cos(round), 0, u.z * exact.cos(round)), aside, exact.sin(round))
+  const [eyes, faces] = OVER_HIM.round, round = -side * mix(eyes, faces, smooth(p.face)), from = plus(v3(u.x * exact.cos(round), 0, u.z * exact.cos(round)), aside, exact.sin(round))
   // One no taller than a hand stands on him.
   return { e: { ...own, at: { ...plus(taken.head, from, of.stands * size), y: taken.stands + (small ? 0.2 : 0) }, facing: exact.atan2(-from.x, -from.z), over }, at: place }
 }
@@ -121,7 +121,8 @@ function handsAt(hands: NonNullable<FirstPersonView['hands']>, taken: TakenView,
     ...(lamp === undefined ? {} : { lamp: { ...lamp, asks: false } }),
     raised: 0, open: 0, loading: null, magazine: null, took: null, binding: null, shot: null,
     drawn: t < H.drops ? hands.drawn : 0,
-    reach: up && at !== null ? { grip: 'press', at, done: null, strain: 1 } : null,
+    // Flat against its throat, the fingers up.
+    reach: up && at !== null ? { grip: 'push', at, done: null, strain: 1 } : null,
     seconds: hands.seconds + t,
   }
 }
