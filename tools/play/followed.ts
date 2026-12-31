@@ -132,6 +132,6 @@ else {
   for (const how of HOW) { const of = rows.filter((r) => r.how === how), n = (is: (r: Row) => boolean): string => String(of.filter(is).length); console.log(`${how.padEnd(9)} ${n((r) => r.gaveUp !== null).padStart(9)} ${n((r) => r.stays !== null).padStart(27)} ${n((r) => r.never).padStart(26)} ${n((r) => r.late !== null).padStart(13)} ${n((r) => r.sits !== null).padStart(22)} ${n((r) => r.jumps !== null).padStart(18)} ${n((r) => r.spins !== null).padStart(29)}`) }
   const after = rows.flatMap((r) => ([['stays', r.stays], ['late', r.late], ['sits', r.sits], ['jumps', r.jumps], ['turns', r.spins]] as const).flatMap(([what, x]) => (x === null ? [] : [`${r.where} ${r.how} ${what}: ${x}`])))
   if (after.length > 0) console.log(`\nof those:\n${after.slice(0, number('shows', 30)).join('\n')}`)
-  const odd = rows.filter((r) => r.left || (r.bitAt !== null && r.growled === null) || r.inAt === null)
-  if (odd.length > 0) console.log(`\nto look at:\n${odd.slice(0, 24).map((r) => `${r.where} ${r.how}: ${r.left ? 'one is still in there' : r.inAt === null ? 'nobody came in' : 'a bite without a growl'}`).join('\n')}`)
+  const odd = rows.filter((r) => r.died || r.left || (r.bitAt !== null && r.growled === null) || r.inAt === null)
+  if (odd.length > 0) console.log(`\nto look at:\n${odd.slice(0, 24).map((r) => `${r.where} ${r.how}: ${r.died ? 'he died' : r.left ? 'one is still in there' : r.inAt === null ? 'nobody came in' : 'a bite without a growl'}`).join('\n')}`)
 }
