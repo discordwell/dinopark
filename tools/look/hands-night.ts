@@ -29,7 +29,7 @@ const stands = (at: Vec2, yaw: number, pitch: number, more: object = {}): object
 const relay = night.level.relays.find((r) => !b.relaysOn[r.id])!, f = relay.facing ?? 0, atBar: Vec2 = { x: relay.box.x + 1.12 * Math.sin(f) + 0.12 * Math.cos(f), z: relay.box.z + 1.12 * Math.cos(f) - 0.12 * Math.sin(f) }
 
 /** What he does: keys held from a second on, seconds after the start; a key pressed; and when a picture is taken. */
-interface Scene { readonly state: object; readonly keys?: readonly (readonly [number, object])[]; readonly at: readonly number[] }
+interface Scene { /** The page needs its own time for it, seconds. */ readonly waits?: number; readonly state: object; readonly keys?: readonly (readonly [number, object])[]; readonly at: readonly number[] }
 const SCENES: Readonly<Record<string, Scene>> = {
   hip: { state: stands(HERE, 0, -0.08), at: [0.8] },
   walk: { state: stands({ x: HERE.x, z: HERE.z + 3 }, 0, -0.05), keys: [[0.5, { hold: { moveZ: 1 } }]], at: [1.2] },
@@ -39,7 +39,8 @@ const SCENES: Readonly<Record<string, Scene>> = {
   rifle: { state: stands(HERE, 0, -0.08, RIFLE), at: [0.8] },
   rifleAim: { state: stands(HERE, 0, -0.03, RIFLE), keys: [[0.3, { hold: { aim: true } }]], at: [1.3] },
   magazine: { state: stands(HERE, 0, -0.1, RIFLE), keys: [[0.4, { hold: { open: true } }]], at: [0.85, 1.6] },
-  map: { state: stands(HERE, 0, -0.1), keys: [[0.4, { hold: { map: true } }]], at: [1.8] },
+  // The print is made beside the page and laid on the sheet bit by bit, in the page's own time.
+  map: { waits: 16, state: stands(HERE, 0, -0.1), keys: [[0.4, { hold: { map: true } }]], at: [6] },
   bar: { state: stands(atBar, f, -0.05), keys: [[0.9, { hold: { use: true } }]], at: [0.8, 1.5, 2.6] },
   lamp: { state: stands(HERE, 0, -0.08, { hands: { ...b.hands!, lamp: { on: true, at: b.tick - 200, told: true } } }), at: [0.8] },
   binds: { state: stands(HERE, 0.4, -0.12, { hurt: { at: b.tick - 900, by: 'fall' }, hands: { ...b.hands!, roll: true } }), keys: [[0.5, { hold: { use: true } }]], at: [0.45, 1.3, 2.2, 3.4] },
@@ -50,7 +51,7 @@ const taken: string[] = []
 await driveBuild(3000, async (page, url) => {
   mkdirSync(join(root, 'dist', 'look-states'), { recursive: true })
   for (const name of only) {
-    const { state: from, keys = [], at } = SCENES[name]!, file = `hands-${name}-${process.pid}.json`
+    const { state: from, keys = [], at, waits = 0 } = SCENES[name]!, file = `hands-${name}-${process.pid}.json`
     writeFileSync(join(root, 'dist', 'look-states', file), JSON.stringify(from))
     await page.goto('about:blank')
     await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file}`))
@@ -61,6 +62,7 @@ await driveBuild(3000, async (page, url) => {
     let now = 0
     for (const { t, what } of all) {
       await run(t - now)
+      if (what === null) for (let k = 0; k < 2 * waits; k++) { await page.waitForTimeout(500); await run(0.1) }
       now = t
       if (what !== null) { await page.evaluate((w) => window.__dino!.act(w as never), what); continue }
       const shot = join(out, `${name}-${String(Math.round(t * 100)).padStart(3, '0')}.png`)
