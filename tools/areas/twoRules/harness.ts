@@ -9,6 +9,7 @@ import type { HeartId } from '../../../src/core/data/areas.ts'
 import type { AreasHooks } from '../../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../../src/game/running/runGame.ts'
 import { keepPointerInPage } from '../../proof/pagePointer.ts'
+import { noCard } from '../noCard.ts'
 
 export type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks; __blind?: boolean; __kept?: unknown }
 /** One place asked: which kind of place, which of them, and what is wrong there; '' for nothing. */
@@ -42,6 +43,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
       page.setDefaultTimeout(120_000)
       await page.addInitScript(keepPointerInPage)
+      if (args.includes('--no-card')) await page.addInitScript(noCard)
       await page.addInitScript(() => {
         for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer'] as const) {
           const does = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void
@@ -76,7 +78,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
     const seeds = Array.from({ length: to! - from + 1 }, (_, i) => from + i), all: (Row & { readonly seed: number })[] = [], broke: string[] = []
     const parts = only ? [only] : asks.parts[where]
     const one = ([seed, part]: readonly [number, string]): Promise<void> => new Promise((done) => {
-      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`], { stdio: ['ignore', 'pipe', 'pipe'] })
+      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`, ...args.filter((a) => a === '--no-card')], { stdio: ['ignore', 'pipe', 'pipe'] })
       let out = '', err = ''
       child.stdout.on('data', (d: Buffer) => (out += String(d)))
       child.stderr.on('data', (d: Buffer) => (err += String(d)))

@@ -43,7 +43,7 @@ function judge({ row }: Asked, kind: string, t: Priced, least: number, cashM: nu
 }
 
 /** Whatever can be pressed for money on the card that is open: pressed, and what went held against what it says. `reopen`: the card again after a press. */
-async function buttons(asked: Asked, kind: string, within: string, reopen: () => Promise<boolean>): Promise<void> {
+export async function buttons(asked: Asked, kind: string, within: string, reopen: () => Promise<boolean>): Promise<void> {
   const { page, step, row } = asked
   if (!(await reopen())) return
   const had = (await stateOf(page)).cashM
@@ -80,7 +80,7 @@ async function buttons(asked: Asked, kind: string, within: string, reopen: () =>
   await purse(asked, had)
 }
 /** What was just bought is offered back by a button, and one press gives all of it. */
-async function undone(asked: Asked, kind: string, what: string, before: Awaited<ReturnType<typeof stateOf>>): Promise<void> {
+export async function undone(asked: Asked, kind: string, what: string, before: Awaited<ReturnType<typeof stateOf>>): Promise<void> {
   const { page, step, row } = asked
   const BACK = '[data-a="takeBack"],[data-action="takeBack"],[data-action="back"],[data-do="takeBack"]', offered = (await text(page, BACK)) || null
   if (offered !== null) await press(asked, BACK)
@@ -90,8 +90,8 @@ async function undone(asked: Asked, kind: string, what: string, before: Awaited<
 }
 
 /** A cell of a zone on the page. */
-const spot = (asked: Asked, id: HeartId, c: number, half = 0.5): Promise<{ x: number; y: number }> => asked.page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + half) * M, areaSpec(id).z + (yOf(c) + half) * M])
-async function clickAt(asked: Asked, p: { x: number; y: number }, button: 'left' | 'right' = 'left'): Promise<void> {
+export const spot = (asked: Asked, id: HeartId, c: number, half = 0.5): Promise<{ x: number; y: number }> => asked.page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + half) * M, areaSpec(id).z + (yOf(c) + half) * M])
+export async function clickAt(asked: Asked, p: { x: number; y: number }, button: 'left' | 'right' = 'left'): Promise<void> {
   await asked.page.mouse.move(p.x - 5, p.y - 3); await asked.page.mouse.move(p.x, p.y); await asked.step(0.2)
   await asked.page.mouse.down({ button }); await asked.step(0.1); await asked.page.mouse.up({ button }); await asked.step(0.2)
 }

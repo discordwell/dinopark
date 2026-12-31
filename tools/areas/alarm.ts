@@ -14,31 +14,26 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
-import { leadsOut } from '../../src/core/control/cases.ts'
-import { fieldOf } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { startIsle, type IsleRun } from '../../src/core/areas/run.ts'
-import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { areaSpec, kindOf, type HeartId } from '../../src/core/data/areas.ts'
-import { MONTH_TICKS, UNREST } from '../../src/core/data/breaks.ts'
-import { STORM } from '../../src/core/data/storm.ts'
-import { buildingsOf, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../src/core/frontback/park.ts'
+import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { MONTH_TICKS } from '../../src/core/data/breaks.ts'
+import { buildingsOf, sideOf, xOf, yOf } from '../../src/core/frontback/park.ts'
 import { encodeIsle, openIsle } from '../../src/core/keep/isleKeep.ts'
 import { playRunning } from '../../src/core/running/play.ts'
-import { moment, stirsOf, type Stirs } from '../../src/core/running/unrest.ts'
 import type { EscapeResult } from '../../src/core/control/result.ts'
 import type { Escape } from '../../src/core/control/state.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { ControlHooks } from '../../src/game/control/controlScreen.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
 import { driveBuild } from '../drive.ts'
+import { noCard } from './noCard.ts'
+import { AHEAD, CAUSES, isleSet, setFor, unrestFor, type Cause } from './goesSoon.ts'
 import { installStepClock } from '../proof/stepClock.ts'
 
 type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks; __control?: ControlHooks; __inked?: string[]; __ending?: EscapeResult }
 type Game = 'isle' | 'zoo'
-const CAUSES = ['storm', 'wire', 'hungry', 'first', 'ride'] as const
-type Cause = (typeof CAUSES)[number]
 const MOMENTS = ['warned', 'out', 'screen', 'home', 'month'] as const
 type Moment = (typeof MOMENTS)[number]
 const PLACES = ['line', 'shield', 'window', 'card', 'house', 'money', 'inbox', 'screen'] as const
@@ -60,39 +55,7 @@ const range = (t: string): number[] => { if (t === 'none') return []; const [a, 
 
 // ---------------------------------------------------------------- the park, and the escape that is on its way
 
-/** So many ticks before it goes: the warning is still to come. */
-const AHEAD = 230
 const M = 24
-interface Set_ { readonly cause: Cause; readonly pen: FbPen; readonly stirs: Stirs }
-/** The animal for a cause, that of its turn first. */
-function setFor(seed: number, park: FbPark, field: FbPark): Set_ | null {
-  const all = stirsOf(park).filter((s) => leadsOut(field, s.pen)), pen = (s: Stirs): FbPen => park.pens.find((p) => p.id === s.pen)!, quiet = (s: Stirs): boolean => s.wireDoes
-  const of: Readonly<Record<Cause, (s: Stirs) => boolean>> = { storm: () => true, wire: (s) => s.why === 'wire' && s.rise > 0, hungry: (s) => s.why === 'hungry', first: (s) => s.why === 'wire' && quiet(s), ride: (s) => s.why === 'stirred' || s.why === 'cabins' }
-  for (let i = 0; i < CAUSES.length; i++) {
-    const cause = CAUSES[(seed + i) % CAUSES.length]!, fits = all.filter(of[cause])
-    if (fits.length) { const stirs = fits[seed % fits.length]!; return { cause, pen: pen(stirs), stirs } }
-  }
-  return null
-}
-/** Its unrest, so that it goes in `AHEAD` ticks; by the moment that is its own (unrest.ts `ticksTo`). */
-const unrestFor = ({ stirs, cause }: Set_, seed: number, nth: number): number => { const rise = cause === 'first' ? Math.max(stirs.rise, stirs.top / UNREST.owed) : stirs.rise; return stirs.top - rise * (AHEAD / MONTH_TICKS - moment(seed, nth)) }
-const LONG_AGO = 3 * MONTH_TICKS
-
-function isleSet(isle: Isle, tick: number): { readonly isle: Isle; readonly area: HeartId; readonly set: Set_ } | null {
-  // The zone of the escape goes round as well: an area with a station of its own, the landing, one that is helped by the road.
-  const all = isle.areas.filter((a) => a.site.pens.length && kindOf(a.id) !== 'aviary'), from = isle.seed % all.length
-  const found = [...all.slice(from), ...all.slice(0, from)].flatMap((a) => { const set = setFor(isle.seed, a.site, fieldOf(a)); return set ? [{ a, set }] : [] })
-  const at = found.find((f) => f.set.cause === CAUSES[isle.seed % CAUSES.length]) ?? found[0]
-  if (!at) return null
-  const { a, set } = at, { cause, pen } = set, nth = cause === 'first' ? 0 : 1
-  const areas = cause !== 'storm' ? isle.areas : isle.areas.map((x) => (x.id !== a.id ? x : { ...x, site: { ...x.site, pens: x.site.pens.map((p) => ({ ...p, fence: 'electric' as const })) } }))
-  return { area: a.id, set, isle: {
-    ...isle, areas, big: null, outs: nth, lastOver: tick - LONG_AGO, cashM: 200, first: cause === 'first' ? { area: a.id, pen: pen.id } : undefined,
-    unrest: cause === 'storm' ? [] : [{ area: a.id, pen: pen.id, at: unrestFor(set, isle.seed, nth), since: tick - Math.round(0.6 * MONTH_TICKS) }],
-    storms: cause === 'storm' ? { n: 0, since: 0, now: { area: a.id, pen: pen.id, on: tick + AHEAD - Math.round(STORM.lasts * STORM.goes * MONTH_TICKS), told: tick - Math.round(0.4 * MONTH_TICKS) } } : { n: 0, since: tick },
-  } }
-}
-
 function make(cache: string, seed: number): void {
   const { run } = playIsle(seed, landingZoo(seed), 'squares', 11, { keepers: 'back' })
   writeFileSync(join(cache, `${seed}.json`), encodeIsle({ run }, 1))
@@ -105,31 +68,6 @@ if (shots) mkdirSync(shots, { recursive: true })
 
 /** Milliseconds a frame: a tick of the control screen, and as much as the page takes for one at the most. */
 const FRAME = 100
-/**
- * A graphics card that does nothing: only words are read here. With one worked out by the processor, though nothing was drawn, six games at once took 95 s each and one alone 47 (2026-12-31).
- */
-function noCard(): void {
-  const real = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, o?: unknown) => unknown, made = new WeakMap<HTMLCanvasElement, unknown>(), names = WebGL2RenderingContext as unknown as Record<string, number>
-  const answers: Record<string, (...a: number[]) => unknown> = {
-    getParameter: (n) => (n === names.VERSION ? 'WebGL 2.0' : n === names.SHADING_LANGUAGE_VERSION ? 'WebGL GLSL ES 3.00' : n === names.VENDOR || n === names.RENDERER ? 'none' : n === names.SCISSOR_BOX || n === names.VIEWPORT ? new Int32Array([0, 0, 1280, 800]) : n === names.MAX_VIEWPORT_DIMS ? new Int32Array([8192, 8192]) : n === names.MAX_SAMPLES ? 4 : 8192),
-    getShaderPrecisionFormat: () => ({ precision: 23, rangeMin: 127, rangeMax: 127 }), getExtension: () => null, getSupportedExtensions: () => [], getContextAttributes: () => ({ alpha: false, antialias: false, depth: true, stencil: false }),
-    getShaderParameter: () => true, getProgramParameter: (_p, n) => (n === names.LINK_STATUS || n === names.VALIDATE_STATUS ? true : 0), getShaderInfoLog: () => '', getProgramInfoLog: () => '', getError: () => 0, checkFramebufferStatus: () => names.FRAMEBUFFER_COMPLETE, isContextLost: () => false,
-    getAttribLocation: () => -1, getUniformLocation: () => null, getUniformBlockIndex: () => 0, fenceSync: () => ({}), clientWaitSync: () => names.ALREADY_SIGNALED, getSyncParameter: () => names.SIGNALED,
-  }
-  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: unknown) {
-    if (!/^(webgl|experimental)/.test(kind)) return real.call(this, kind, o)
-    if (!made.has(this)) made.set(this, new Proxy({} as Record<string, unknown>, { get: (kept, key) => {
-      if (typeof key !== 'string') return undefined
-      if (key === 'canvas') return this
-      if (key === 'drawingBufferWidth') return this.width
-      if (key === 'drawingBufferHeight') return this.height
-      if (key in kept) return kept[key]
-      if (names[key] !== undefined && /^[A-Z0-9_]+$/.test(key)) return names[key]
-      return (kept[key] = answers[key] ?? (key.startsWith('create') ? () => ({}) : () => undefined))
-    }, set: (kept, key, v) => { if (typeof key === 'string') kept[key] = v; return true } }))
-    return made.get(this)
-  } as typeof HTMLCanvasElement.prototype.getContext
-}
 /** Every word that is drawn on a canvas of the page, since it was last asked. */
 function inks(): void {
   const w = window as Hooked, fill = CanvasRenderingContext2D.prototype.fillText
