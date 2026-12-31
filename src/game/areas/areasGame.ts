@@ -646,7 +646,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return to && (() => goThere(to))
   }
   /** What his hand waits for is up yet. */
-  const elseOpen = (): boolean => threatens.isOpen() || inspect !== null || asked !== null || breed.isOpen() || ending.isOpen()
+  const elseOpen = (): boolean => threatens.isOpen() || inspect !== null || asked !== null || breed.isOpen() || ending.isOpen() || (!lining() && lines.has(active) && lines.now().showing())
   const goThere = (to: LineGoes): void => {
     switch (to.to) {
       case 'pen': {
@@ -659,7 +659,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'young': return findYoung(to.area, to.id)
       case 'crate': tab = 'animals'; opensNear(tab); return hold({ kind: 'crate', key: to.id })
       case 'flyer': return toThing({ area: to.area, kind: 'net', id: 0 })
-      case 'empty': { const at = emptyMid(to.area, to.id); setActive(to.area); putDown(); staying = asked = null; if (at) glideTo({ ...at, half: FOUND * 1.9 }, 1.1); inspect = { kind: 'empty', id: to.id }; return sound('ui.card', 0.7) }
+      case 'empty': { const at = emptyMid(to.area, to.id); setActive(to.area); if (!left) putDown(); staying = asked = null; if (at) glideTo({ ...at, half: FOUND * 1.9 }, 1.1); inspect = { kind: 'empty', id: to.id }; return sound('ui.card', 0.7) }
       case 'zone': return enter(to.area)
       case 'tab': return opensTray(to.tab)
       case 'money': return hud.toMoney()
@@ -1293,7 +1293,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (kind === 'pen') find(area, id)
     else {
       setActive(area)
-      putDown()
+      if (!left) putDown()
       staying = null
       inspect = asked = null
       if (kind === 'ride') { tab = 'rides'; lines.now().open(id); return }
