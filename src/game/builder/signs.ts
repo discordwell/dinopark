@@ -115,20 +115,24 @@ export function createSigns(): Signs {
     set(panels) {
       const all = added.map((a, i) => ({ ...a, i })).sort((a, b) => a.sign.rank - b.sign.rank || a.i - b.i)
       const wants = all.map(({ el, sign: { at, by = { x: 0.5, y: 1 }, about, within } }): Wanted => { const { w, h } = sizeOf(el); return { x: at.x - by.x * w, y: at.y - by.y * h, w, h, ...(about ? { about } : {}), ...(within === undefined ? {} : { within }) } })
-      const to = setApart(wants, [...panels, ...stands], { left: EDGE, top: EDGE, right: innerWidth - EDGE, bottom: innerHeight - EDGE }, all.map(({ el }) => asides.get(el)), animals)
+      // One that can be pressed stays where it is while the pointer is on it, and the rest gives way: "Build here" had gone aside from under the pointer as the hand's box came up beside it.
+      const under = all.findIndex(({ el }) => asides.has(el) && el.matches(':hover') && getComputedStyle(el).pointerEvents !== 'none'), last = under < 0 ? null : asides.get(all[under]!.el)!, kept = last && { x: wants[under]!.x + last.x, y: wants[under]!.y + last.y }, box = (p: Spot, { w, h }: Wanted): Rect => ({ left: p.x, top: p.y, right: p.x + w, bottom: p.y + h })
+      const rest = wants.map((w, i) => (i === under ? { ...w, w: 0, h: 0 } : w))
+      const to = setApart(rest, [...panels, ...stands, ...(kept ? [box(kept, wants[under]!)] : [])], { left: EDGE, top: EDGE, right: innerWidth - EDGE, bottom: innerHeight - EDGE }, all.map(({ el }) => asides.get(el)), animals)
       const now: Rect[] = [...stands]
       for (const [i, { el, sign }] of all.entries()) {
-        const p = to[i]!, want = wants[i]!, away = p === null
+        const p = i === under ? kept : to[i]!, want = wants[i]!, away = p === null
         if (el.hasAttribute('data-away') !== away) el.toggleAttribute('data-away', away)
         if (!p) { asides.delete(el); continue }
         const dx = Math.round(p.x - want.x), dy = Math.round(p.y - want.y), translate = dx || dy ? `${px(dx)} ${px(dy)}` : ''
         asides.set(el, { x: dx, y: dy })
         if (el.style.translate !== translate) el.style.translate = translate
-        if (sign.stem) stemOf(el, sign.at, { left: p.x, top: p.y, right: p.x + want.w, bottom: p.y + want.h })
-        now.push({ left: p.x, top: p.y, right: p.x + want.w, bottom: p.y + want.h })
+        if (sign.stem) stemOf(el, sign.at, box(p, want))
+        now.push(box(p, want))
       }
       lie = now
-      added = []; stands = []; animals = []
+      // It has its place in the next picture before all others.
+      added = []; stands = kept ? [box(kept, wants[under]!)] : []; animals = []
     },
     get stands() { return stands },
     get animals() { return animals },
