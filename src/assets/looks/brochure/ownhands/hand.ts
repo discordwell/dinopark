@@ -38,7 +38,7 @@ export const HAND = {
   bottle: { index: [0.06, 0.5, 0.62, 0.4], middle: [0, 0.54, 0.64, 0.42], ring: [-0.03, 0.58, 0.66, 0.42], little: [-0.08, 0.62, 0.66, 0.42], thumb: [0.85, 0.6, 0.4, 0.25, 0] },
 } as const satisfies Record<string, HandPose>
 
-export const SKIN = { light: '#dcb8a2', skin: '#bb917c', joint: '#8d6354', nail: '#ecd3c2', palm: '#caa38e' } as const
+export const SKIN = { light: '#dcb8a2', skin: '#bb917c', joint: '#8d6354', nail: '#d9b8a4', palm: '#caa38e' } as const
 
 /** The matrix that stands a hand with its fingers along `along` and its palm toward `palm`, its wrist at `wrist`. */
 export function handFrame(wrist: Vector3, along: Vector3, palm: Vector3, into = new Matrix4()): Matrix4 {

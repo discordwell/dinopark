@@ -55,7 +55,7 @@ function draw(): DrawnHand {
       }
       if (k === 4 || k === 8) return point(h >= 5 ? joint : h === 4 ? shadow : h < 2 ? '#ae735e' : ruddy)
       if (k >= 10) {
-        if (!h && (k === 11 || k === 12)) return point('#e6bfac')
+        if (!h && (k === 11 || k === 12)) return point('#cfa28c')
         if (h <= 1 && k <= 13) return point(k === 13 ? hollow : '#985f50')
         return point(h >= 5 ? (k === 12 ? '#d8a28a' : '#d29d84') : h >= 2 ? ruddy : warm)
       }
@@ -420,7 +420,12 @@ function draw(): DrawnHand {
       at[i * 3 + 2] = p.z * .001
     }
   }
-  return { at, facets, ink: Float32Array.from(colours), digits, balls, soft: .76, bend }
+  // Skin is of no one colour: every place a little lighter or darker than its neighbour, and now and then a little redder.
+  const ink = Float32Array.from(colours, (c, i) => {
+    const k = Math.floor(i / 3), wave = (a: number, b: number) => { const s = Math.sin(k * a + b) * 43758.5; return s - Math.floor(s) - .5 }
+    return c * (1 + .13 * wave(12.9898, 1) + (i % 3 ? -.07 : .03) * Math.max(0, wave(78.233, 2)))
+  })
+  return { at, facets, ink, digits, balls, soft: .5, bend }
 }
 
 export function createHand(press: Press, side: 1 | -1): HandMesh {

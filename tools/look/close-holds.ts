@@ -107,8 +107,9 @@ export const COUNTED = { x: 0.001, along: [0.0644, 0.0472, 0.0816, 0.03, 0.0988,
 export const HOLDS: Readonly<Record<string, HoldToFind>> = {
   // ---- the guns
   revolver: {
-    side: 1, thing: (make) => revolver(make), wrist: [0.03, -0.038, 0.094], turn: turn([-0.28, -0.04, -1], [-1, 0.02, 0.28]), pose: { ...HAND.grip, thumb: [0.55, 0.95, 0.25, 0.2, 0.35] },
-    balls: { index: 'trigger', middle: 'frame', ring: 'frame', little: 'frame', thumb: 'frame' }, near: { thumb: [-0.022, 0.006, 0.002, 16] }, meets: [{ hand: [0.034, 0.064, 0.006], thing: [0.004, -0.008, 0.04], within: 17 }], stiff: 10, palm: true, wraps: true, indexAlone: true, eye: [-0.2, 0.25, 0.4],
+    side: 1, thing: (make) => revolver(make), // From behind: the grip's back lies in the fork of his thumb and along his palm, and his arm comes to it from his right.
+    wrist: [0.018, -0.042, 0.108], turn: turn([0.34, -0.04, -1], [-1, 0.02, -0.34]), pose: { ...HAND.grip, thumb: [0.55, 0.95, 0.25, 0.2, 0.35] },
+    balls: { index: 'trigger', middle: 'frame', ring: 'frame', little: 'frame', thumb: 'frame' }, near: { thumb: [-0.022, 0.006, 0.002, 16] }, meets: [{ hand: [0.031, 0.066, 0.012], thing: [0.0, -0.01, 0.04], within: 9 }], stiff: 5, palm: true, wraps: true, indexAlone: true, eye: [-0.2, 0.25, 0.4],
   },
   // The thumb goes up to the spur, and draws it back; the finger draws the trigger; and lies along the frame while the cylinder is out.
   spur: { side: 1, from: 'revolver', thing: (make) => revolver(make), wrist: [0, 0, 0], turn: turn([0, 0, -1], [-1, 0, 0]), pose: HAND.grip, wristStays: true, stays: ['index', 'middle', 'ring', 'little'], balls: { thumb: 'hammer' }, eye: [-0.2, 0.3, 0.4], keeps: 0.1 },
@@ -178,7 +179,7 @@ export const HOLDS: Readonly<Record<string, HoldToFind>> = {
   windsHalf: { side: -1, from: 'winds', thing: ({ press }) => group(cutOf(press, 'roll', (m) => m.lathe('#d8d1ba', [[-0.024, 0.0204, 0.0204], [0.024, 0.0204, 0.0204]], 9)), hisArm(press)), wrist: [0, 0, 0], turn: new Quaternion(), pose: HAND.pinch, balls: { index: 'roll', middle: 'roll', thumb: 'roll' }, eye: [-0.1, 0.3, 0.35], keeps: 1.2 },
   windsLast: { side: -1, from: 'windsHalf', thing: ({ press }) => group(cutOf(press, 'roll', (m) => m.lathe('#d8d1ba', [[-0.024, 0.0125, 0.0125], [0.024, 0.0125, 0.0125]], 9)), hisArm(press)), wrist: [0, 0, 0], turn: new Quaternion(), pose: HAND.pinch, balls: { index: 'roll', middle: 'roll', thumb: 'roll' }, eye: [-0.1, 0.3, 0.35], keeps: 1.2 },
   // The paper map's edge: the sheet at z 0 on the side of x above 0, the thumb before it and the fingers behind.
-  map: { side: -1, thing: ({ press }) => cutOf(press, 'sheet', (m) => m.box('#d0c8b0', 0.1, 0, 0, 0.2, 0.3, 0.0006)), wrist: [-0.062, -0.03, -0.02], turn: turn([0.93, 0.36, 0], [0.12, 0, 1]), pose: { index: [0.12, 0.05, 0.1, 0.06], middle: [0.02, 0.05, 0.1, 0.06], ring: [-0.08, 0.08, 0.12, 0.06], little: [-0.2, 0.12, 0.16, 0.08], thumb: [0.7, 0.85, 0.3, 0.2, 0.5] }, balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, near: { thumb: [0.022, 0.0, 0.0003, 14], index: [0.07, 0.03, -0.0003, 25] }, eye: [0, 0, 0.45], keeps: 0.4 },
+  map: { side: -1, thing: ({ press }) => cutOf(press, 'sheet', (m) => m.box('#d0c8b0', 0.1, 0, 0, 0.2, 0.3, 0.0006)), wrist: [-0.032, -0.05, -0.022], turn: turn([0.86, 0.5, 0], [0.12, 0, 1]), pose: { index: [0.12, 0.05, 0.1, 0.06], middle: [0.02, 0.05, 0.1, 0.06], ring: [-0.08, 0.08, 0.12, 0.06], little: [-0.2, 0.12, 0.16, 0.08], thumb: [0.7, 0.85, 0.3, 0.2, 0.5] }, balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, near: { thumb: [0.052, 0.012, 0.0003, 12], index: [0.1, 0.05, -0.0003, 25] }, eye: [0, 0, 0.45], keeps: 0.4 },
 
   // ---- bars, by how thick they are: 0 along x, he stands on the side of +z
   bar13: bar(round(0.013), 0.013), bar22: bar(square(0.045), 0.0225), bar28: bar(square(0.056), 0.028), bar37: bar(square(0.075), 0.0375), bar39: bar(round(0.039, 0.118, 9), 0.039), bar46: bar(round(0.046, 0.4, 6), 0.046), bar54: bar(round(0.054), 0.054), bar79: bar(round(0.079, 0.5, 8), 0.079),

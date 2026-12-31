@@ -43,7 +43,7 @@ const mix = (a: Hang, b: Hang, k: number): Hang => ({ at: a.at.clone().lerp(b.at
 const EYE = { pistol: 0.4, rifle: 0.29 } as const
 /** High and far enough out that the hand on it is in the frame with it. */
 const HIP: Hang = { at: v(0.196, -0.158, -0.43), turn: turnOf(0.07, 0.37, 0.07) }
-const HIP_RIFLE: Hang = { at: v(0.19, -0.215, -0.33), turn: turnOf(0.03, 0.42, -0.06) }
+const HIP_RIFLE: Hang = { at: v(0.185, -0.168, -0.43), turn: turnOf(0.03, 0.42, -0.06) }
 /** The rifle put down to the right, and its magazine held up before the eye, its slot to it. */
 /**
  * Crouched: how far the gun comes in, down and over, on top of where it hangs. The revolver goes over to the right, its cylinder, its guard and his hand on it still to be seen: laid over to the left it showed its rib alone, and
@@ -66,7 +66,7 @@ const ACROSS = { from: -0.12, to: 0.1 } as const
 /** And with his hand gone out to what is on his right, a jeep's door or a rack, the gun goes down beside him, its muzzle to the ground: up by his shoulder it stood before the very hand that tells him of E (2026-12-27). */
 const TO_RIGHT = { from: 0.05, to: 0.17 } as const
 const LOWERED: Readonly<Record<'pistol' | 'rifle', Hang>> = { pistol: { at: v(0.3, -0.42, -0.3), turn: turnOf(-0.75, 0.3, 0.1) }, rifle: { at: v(0.33, -0.5, -0.32), turn: turnOf(-0.6, 0.35, 0.1) } }
-const TIPPED: Hang = { at: v(0.27, -0.27, -0.36), turn: turnOf(0.1, 0.5, -0.5) }
+const TIPPED: Hang = { at: v(0.215, -0.185, -0.45), turn: turnOf(0.1, 0.5, -0.5) }
 const MAGAZINE = { at: v(-0.035, -0.022, -0.29), turn: turnOf(0.12, 0.16, -0.16) } as const
 
 /** His hand is at the rifle's magazine by so much of the way out, and only then it leaves its well. */
@@ -151,7 +151,7 @@ function roundedOff(mesh: Mesh): Mesh {
 function forearm(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
-  m.lathe(SKIN.skin, [[0.012, 0.0255, 0.0178], [0.03, 0.0262, 0.0195], [0.055, 0.0272, 0.0225], [0.09, 0.029, 0.026], [0.14, 0.0315, 0.0285], [0.2, 0.034, 0.031]], 12)
+  m.lathe(SKIN.skin, [[0.012, 0.0255, 0.0178], [0.03, 0.0262, 0.0195], [0.055, 0.0272, 0.0225], [0.09, 0.029, 0.026], [0.14, 0.0305, 0.0265], [0.16, 0.0285, 0.0245]], 12)
   // Teeth: two rows of them, across it, on the side he sees as he holds it before him.
   m.surface = tile.enamelRed
   for (const [y, a] of [[0.056, 5.19], [0.066, 5.59], [0.062, 5.99], [0.088, 5.29], [0.096, 5.74], [0.09, 6.19]] as const) m.at([Math.sin(a) * 0.0288, y, Math.cos(a) * 0.0256], a, () => m.tri('#7c100b', [-0.004, 0.006, 0.0008], [0.004, 0.007, 0.0008], [0.001, -0.011, 0.0008]))
@@ -194,7 +194,7 @@ function smears(press: Press, skin: Mesh): { hand: Mesh; cuff: Mesh } {
  * R333: a dressing round the right forearm (537: on his skin, the sleeve pushed up), where the blood is (R372: it was the left), one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
  * drawn as far as it has been wound (BINDING, src/core/data/ownHands.ts).
  */
-const WRAP = { turns: 4, sides: 10, from: 0.052, to: 0.122, wide: 0.03 } as const
+const WRAP = { turns: 4, sides: 14, from: 0.052, to: 0.122, wide: 0.03 } as const
 const wrapAt = (share: number, over = 0): V => {
   const a = 4.43 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0305 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
   return [Math.sin(a) * r, y, Math.cos(a) * r * 0.93]
@@ -208,17 +208,17 @@ function dressing(press: Press): { strip: Mesh; roll: Mesh } {
     const at = (p: V, up: number): V => [p[0], p[1] + up, p[2]]
     // Each turn's edge toward the wrist lies in shadow over the last; and what comes through the second and the third.
     const [turn, side] = [Math.floor(i / WRAP.sides), i % WRAP.sides]
-    const soaked = turn === 1 && side === 2 ? '#8f3a2e' : (turn === 1 && (side === 1 || side === 3)) || (turn === 2 && side === 2) ? '#b9806c' : null
+    const soaked = turn === 1 && (side === 2 || side === 3) ? '#8f3a2e' : (turn === 1 && (side === 1 || side === 4)) || (turn === 2 && (side === 2 || side === 3)) ? '#b9806c' : null
     m.quad('#5f5b4e', at(a, -half), at(b, -half), at(b, -half * 0.74), at(a, -half * 0.74))
     m.quad(soaked ?? (i % 3 ? '#d6d0bb' : '#c8c1a9'), at(a, -half * 0.74), at(b, -half * 0.74), at(b, half), at(a, half))
   }
-  const strip = m.finish(false)
+  const strip = roundedOff(m.finish(false))
   strip.frustumCulled = false
   const c = new Cut(press)
   c.surface = tile.enamel
   // White and with its red cross on it, on whichever side he holds it: by the night's light it had been a grey stone in his hand (2026-12-26).
   // 594 (day-6, 2026-12-27: "a red hole in my palm"): larger, its turns to be seen at its ends, its last length hanging loose, and the cross small on it.
-  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0241, 0.001, 0.001], [-0.024, 0.027, 0.027], [0.024, 0.027, 0.027], [0.0241, 0.001, 0.001]], 9, false)
+  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0241, 0.001, 0.001], [-0.024, 0.027, 0.027], [0.024, 0.027, 0.027], [0.0241, 0.001, 0.001]], 12, false)
   for (const end of [-1, 1]) for (const [r, ink] of [[0.021, '#a79f86'], [0.0165, '#efe9d6'], [0.011, '#a79f86'], [0.0065, '#efe9d6']] as const) c.at([0, end * (0.0243 + 0.0002 * (0.021 - r) * 100), 0], 0, () => c.disc(ink, 0, 0, 0, r, r, 9), 1, 0, end === 1 ? 0 : PI)
   c.box('#f7f1de', 0.03, 0, -0.0262, 0.066, 0.045, 0.0022)
   c.at([0.062, 0, -0.0262], 0, () => c.box('#e6dfc8', 0.012, 0, 0.007, 0.0022, 0.045, 0.016))
@@ -535,7 +535,7 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
       let winds: { readonly roll: Wrist; /** The roll in his hand. */ readonly its: Matrix4; /** It has dropped behind his arm. */ readonly behind: boolean; readonly here: number } | null = null
       if (h.binding !== null && h.drawn < 0.05) {
         const t = h.binding, wound = Math.min(between(t, BINDING.from, BINDING.to), 0.999), comes = between(t, 0, 0.1) * (1 - between(t, 0.93, 1))
-        const low = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest), across = held(v(-0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(-0.66, 0.42, -0.3), v(0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(t, 0.74, 0.84))), elbow = v(0.31, -0.34, -0.12)
+        const low = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest), across = held(v(-0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(-0.66, 0.42, -0.3), v(0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.82 + 0.18 * between(t, 0.74, 0.84))), elbow = v(0.31, -0.34, -0.12)
         const arm: Wrist = { at: low.at.lerp(across.at, comes), turn: low.turn.slerp(across.turn, comes), pose: blend(HAND.rest, across.pose, comes) }
         right.mesh.visible = cuffs[0].visible = true
         wear(right, cuffs[0], moves.right('dressed', arm, 0), 1, elbow)

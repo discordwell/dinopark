@@ -92,12 +92,14 @@ const KEEPS = keeps(0)
 /** The round between thumb and forefinger, the hand's own frame. */
 const PINCHED = inHand(hold('pinch')).multiply(new Matrix4().makeTranslation(seated(OPENS, 0, ROUND.letIn)))
 
+/** How far each of them lies along itself, metres, and how askew, radians. */
+const ASKEW = [[0.003, 0.07], [-0.004, -0.05], [0.001, -0.02], [0.005, 0.1], [-0.003, 0.05], [0, -0.08]] as const
 /** Loose rounds lie across the hand: open, side by side to be counted, and shut in his three fingers. Round `i` in the left hand's frame, the hand `shut` so far, 0 to 1. */
 function inPalm(i: number, shut: number): Matrix4 {
-  const [x0, y0, z0] = LAID.counted[i]!, k = shut, lies = new Matrix4().compose(v(-x0, y0, z0), new Quaternion().setFromEuler(new Euler(0, -PI / 2, 0)), v(LOOSE, LOOSE, LOOSE)), last = LAID.spare[i]
+  // Open they lie as they came out of his coat, none quite like the next.
+  const [x0, y0, z0] = LAID.counted[i]!, k = shut, lies = new Matrix4().compose(v(-x0 + ASKEW[i]![0], y0, z0), new Quaternion().setFromEuler(new Euler(0, -PI / 2, 0)).premultiply(new Quaternion().setFromAxisAngle(AXIS, ASKEW[i]![1])), v(LOOSE, LOOSE, LOOSE)), last = LAID.spare[i]
   if (last === undefined) return mixedAt(lies, PINCHED, k)
-  const [x1, y1, z1] = last
-  return new Matrix4().compose(v(-(x0 + (x1 - x0) * k), y0 + (y1 - y0) * k, z0 + (z1 - z0) * k), new Quaternion().setFromEuler(new Euler(0, -PI / 2 + 0.07 * Math.sin(i * 3.1) * (1 - k), 0)), v(LOOSE, LOOSE, LOOSE))
+  return mixedAt(lies, new Matrix4().compose(v(-last[0], last[1], last[2]), new Quaternion().setFromEuler(new Euler(0, -PI / 2, 0)), v(LOOSE, LOOSE, LOOSE)), k)
 }
 function mixedAt(a: Matrix4, b: Matrix4, k: number): Matrix4 {
   const [p, q, s, p2, q2, s2] = [v(0, 0, 0), new Quaternion(), v(1, 1, 1), v(0, 0, 0), new Quaternion(), v(1, 1, 1)]
