@@ -53,7 +53,8 @@ export const CARD_CSS = `
 .run-animal .leaves button.on{background:var(--stock);color:var(--b-ink);box-shadow:inset 0 3px 0 var(--b-act-on)}
 .run-animal .paper{position:relative;flex:0 1 auto;min-height:0;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .run-animal .paper>*{flex-shrink:0}
-.run-animal .onward{position:absolute;left:1px;right:1px;bottom:1px;height:26px;padding:8px 0 0;display:grid;place-items:center;border:0;border-radius:0 0 var(--b-round) var(--b-round);background:linear-gradient(transparent,var(--stock) 55%);box-shadow:none;color:var(--b-ink);cursor:pointer}.run-animal .onward[hidden]{display:none}.run-animal .onward svg{width:16px;height:9px}
+/* A row of its own under the paper, and over none of its buttons. */
+.run-animal .onward{flex:none;height:20px;padding:0;display:grid;place-items:center;border:0;border-top:1px solid var(--b-rule);border-radius:0 0 var(--b-round) var(--b-round);background:var(--stock);box-shadow:none;color:var(--b-ink);cursor:pointer}.run-animal .onward[hidden]{display:none}.run-animal .onward.end svg{visibility:hidden}.run-animal .onward svg{width:16px;height:9px}
 .run-animal .does{font-weight:700}
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .paper>.b-stars{align-self:flex-start}
@@ -380,7 +381,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       if (opened) set(paper, `${row(lacks)}<div class="do">${goes}</div><div class="do">${pens}</div>`)
       else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}<div class="do">${does}${born?.mates ?? ''}</div>${coats}${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       if (tops) { paper.scrollTop = left?.pen === pen ? left.top : 0; tops = false; left = null }
-      onward.hidden = paper.scrollHeight - paper.clientHeight - paper.scrollTop < 8
+      // By the room there is without it, or it would come and go; at the end its row stays, and nothing over it moves.
+      onward.hidden = paper.scrollHeight - paper.clientHeight - (onward.hidden ? 0 : onward.offsetHeight) < 8
+      onward.classList.toggle('end', paper.scrollHeight - paper.clientHeight - paper.scrollTop < 8)
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false
