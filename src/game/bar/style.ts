@@ -197,8 +197,9 @@ export const BAR_CSS = `
 .with-bar :is(.fb-pal .under,.ar .tools :is(.foot,.beneath)) button.on:not(.ink,.tin){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge)}
 .with-bar :is(.fb-pal .under,.ar .tools :is(.foot,.beneath)) .fb-line-next button:disabled:not(.ink){background:none;box-shadow:none;opacity:1;cursor:default}.with-bar .fb-line-next kbd{font:600 12px/1.2 var(--b-type);border-width:1px;border-radius:0}.with-bar .fb-line-next small{font:500 12px/1.2 var(--b-type);color:inherit;opacity:.8}
 .with-bar .ar .tools .tile small:not(.bad,.says),.with-bar .ar .tools .tile br{display:none!important}
-.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):is(:has(.no-room,.bad),.roomless,.poor:not(.on)){color:var(--b-faint)}
-.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):is(:has(.no-room,.bad),.roomless,.poor:not(.on))>:is(svg,.ic){filter:grayscale(1);opacity:.45}
+/* One rule for all that he cannot have now: its picture is grey, its name set back and still read, whether it is the money or the room (three rules had made one tray look half switched off). */
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):is(:has(.no-room,.bad),.roomless,.poor,[data-dear],[data-needs]):not(.on){color:var(--b-dim)!important;opacity:1}
+.with-bar :is(.fb-pal,.ar .tools) :is(.dp-tile,.tile:not(.do)):is(:has(.no-room,.bad),.roomless,.poor,[data-dear],[data-needs]):not(.on)>:is(svg,.ic){filter:grayscale(1);opacity:.6}
 /* The word of a group stands over it, at its beginning: it takes no room of its own, and the tiles leave a line free for it. */
 .with-bar .ar .tools>.sub{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/16px var(--b-type);color:var(--b-dim)}
 /* A heading within a list stands on its edge, before what it is of. */

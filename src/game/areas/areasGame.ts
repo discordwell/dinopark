@@ -3702,7 +3702,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor
     const dug = planting ? planting.digs : tool ? now.digs : undefined
     scene.frame({
-      quiet: pens.map(boardHangs), beside: (livesBeside = alive.map((a) => a.id), alive),
+      // Nor that of one who is about to go: his name stands over him already, and there were two of it side by side.
+      quiet: [...pens, ...(r.escape || goesAt.who?.area !== active ? [] : siteNow?.pens.filter((p) => goesAt.who!.pens.includes(p.id)) ?? [])].map(boardHangs), beside: (livesBeside = alive.map((a) => a.id), alive),
       tunnels: { on: tunnelView.on() || digs() || garden.hand.holding() === 'tunnel' || dug !== undefined, hand: dug ? { area: handOn, all: tunnelsWith(dug) } : null },
       seconds, life, areas: read.areas, active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, heldOff: now.off ? { x: offRoot.position.x, z: offRoot.position.z } : handOn === active ? null : { x: handRoot.position.x, z: handRoot.position.z }, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, r.tick), camps: [...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: light_, crates: isle.crates,
       also: going, far: lines.far, arches: archesOf, looksAt: (id) => seat.where() !== null && (id === active || living.some((z) => z.id === id && z.metres < HILLS)) && seesZone(id), lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourSeen()) : 0, lamps: sits || toWalk ? lights() : [],

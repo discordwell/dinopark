@@ -123,6 +123,8 @@ export interface RunningPart {
   readonly piece?: { readonly id: number; readonly sign: number | null } | null
   /** "Show tunnels" is on. */
   readonly tunnels?: boolean
+  /** Those about to go, whose names stand over them already: their boards are not drawn. */
+  readonly goes?: readonly number[]
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** What the children of the garden have set going (R439). */
@@ -1448,7 +1450,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       const at = scene.hover(), over = at === null ? undefined : m.park.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(at)), named = names.find((n) => !n.hidden && n.matches(':hover'))?.dataset.pen
-      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign }).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
+      const quiet = m.phase.kind === 'build' ? new Map(quietNow(m.park, scene.half(), { piece: m.running.piece?.id ?? null, over: [over?.id, named === undefined ? null : Number(named)], open: m.inspecting, before: () => m.running.piece?.sign }).concat(m.park.pens.filter((p) => m.running.goes?.includes(p.id))).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
       drawNames(m, quiet.size ? drawn.filter((e) => e.asset !== 'prop.sign.gate' || !quiet.has(Number(e.key.split(':')[1]))) : drawn)
       lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate' || e.asset === 'platform.tower')
       drawLost(m)
