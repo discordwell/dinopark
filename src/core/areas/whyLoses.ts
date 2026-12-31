@@ -16,7 +16,7 @@ import { handServed } from './servedOn.ts'
 import { LENT_M } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
 import { takersOf } from './takers.ts'
-import { lacksAt } from './whyFew.ts'
+import { comesTo, lacksAt } from './whyFew.ts'
 
 export type LosesWhy =
   /** Another of its kind draws less for it: in a later zone of his, or beside it. */
@@ -82,6 +82,24 @@ const leaves = (h: Helps): number => h.netM * PAYS_IN - h.priceM
 /** $M a month under which nobody needs to be told; and the places looked at in its own zone. */
 const LEAST = 0.1, LOOKS = 40
 
+/** Whom a sale takes most guests from, and what share of his: a hotel sold for "+$0.4M a month", which was true, and an animal beside it lost 74% of its guests, of which nothing was said (e 38 of the fifth jobs, 2026-12-30). */
+export interface Hurt { readonly name: string; readonly share: number }
+const hurts = new WeakMap<Isle['areas'], Map<string, Hurt | null>>()
+/** The share of its guests under which nobody needs to be told. */
+const HURT = 0.2
+export function hurtBy(isle: Isle, t: Holding): Hurt | null {
+  const act = sale(t), key = `${t.area}|${t.kind}|${t.id}|${isle.planes}`, of = hurts.get(isle.areas) ?? new Map<string, Hurt | null>()
+  hurts.set(isle.areas, of)
+  if (!of.has(key)) {
+    const out = act && tryAct(isle, act), lost = !out?.ok ? [] : out.before.areas.flatMap((a) => a.pens.flatMap((p) => {
+      const b = out.after.areas.find((x) => x.area.id === a.area.id), q = b?.pens.find((x) => x.pen === p.pen), was = comesTo(out.before, a, p), share = b && q && was > 0 ? 1 - comesTo(out.after, b, q) / was : 0
+      return share >= HURT ? [{ name: a.area.site.pens.find((x) => x.id === p.pen)!.name, share }] : []
+    }))
+    of.set(key, lost.sort((x, y) => y.share - x.share)[0] ?? null)
+  }
+  return of.get(key)!
+}
+
 const sale = ({ area, kind, id }: Holding): AreaAct | null =>
   kind === 'pen' || kind === 'ride' ? { do: 'site', area, action: { type: 'sell', id } } : kind === 'resort' ? { do: 'pullDown', area, resort: id } : null
 /**
@@ -102,7 +120,7 @@ export function* helpsWith(poor: Isle, thing: Holding): Generator<unknown, Helps
   if (pen?.fence === 'wire') all.push(...done('fence', { do: 'site', area, action: { type: 'fence', id, fence: 'electric' } }))
   yield
   if (pen && who) {
-    const over = (to: HeartId) => handServed(isle, takenUp(isle, who, to)!.hand), moved = (to: HeartId, p: Place): Helps => ({ how: 'move', to, act: over(to).act(to, p.corner, p.turn), netM: p.way.tried.netM, priceM: p.way.tried.priceM })
+    const over = (to: HeartId) => handServed(isle, takenUp(isle, who, to)!.hand, 'plain'), moved = (to: HeartId, p: Place): Helps => ({ how: 'move', to, act: over(to).act(to, p.corner, p.turn), netM: p.way.tried.netM, priceM: p.way.tried.priceM })
     const here = yield* bestOf(isle, area, over(area), LOOKS, pen.corner)
     if (here && here.way.fed > 0) all.push(moved(area, here))
     const { best } = yield* takersOf(isle, area, { over, field: () => null, empty: () => null })

@@ -26,7 +26,9 @@ export function goesFrom(text: string): IsleGoes { const [kind, id, area] = text
 
 /** Guests who come for a pen, of those the island has now: the same number in the list, on its card and in what it lacks. */
 const here = (r: IsleReading, a: AreaReading): number => a.comfort * a.road * (r.wanted > 0 ? r.guests / r.wanted : 0)
-export const guestsAt = (r: IsleReading, a: AreaReading, p: PenRow): number => Math.round(p.guests * here(r, a))
+/** Before they are counted in whole people: of two who come one more or less is half of them. */
+export const comesTo = (r: IsleReading, a: AreaReading, p: PenRow): number => p.guests * here(r, a)
+export const guestsAt = (r: IsleReading, a: AreaReading, p: PenRow): number => Math.round(comesTo(r, a, p))
 
 /** The owner's band, of 10: inside it a zone is neither too dangerous nor too safe (data/areas.ts RATING.comfort), though its ends cost a guest in twenty. */
 const LIKED = [3, 7] as const

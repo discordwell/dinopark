@@ -9,6 +9,7 @@ import type { AreaAct } from '../../core/areas/acts.ts'
 import { ownedOf, type Owned } from '../../core/areas/bred.ts'
 import { takenUp, type Goes } from '../../core/areas/newPairs.ts'
 import { handServed } from '../../core/areas/servedOn.ts'
+import { prefers } from '../bar/wayPrefers.ts'
 import { takersOf, type Takers } from '../../core/areas/takers.ts'
 import { areaName, areaOf, inWords, waysOn, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
@@ -57,12 +58,12 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
   let of: { readonly areas: Isle['areas']; readonly key: string } | null = null, steps: ReturnType<typeof takersOf> | null = null, found: Takers | null = null
   return {
     look(isle, t, house = null) {
-      const goes = goesOf(isle, t), key = JSON.stringify(t)
+      const goes = goesOf(isle, t), key = `${JSON.stringify(t)}:${prefers()}`
       if (!t || (!goes && !house)) { of = steps = found = null; return null }
       if (of?.areas !== isle.areas || of.key !== key) {
         of = { areas: isle.areas, key }
         found = null
-        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => handServed(isle, takenUp(isle, goes, area)!.hand), field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
+        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => handServed(isle, takenUp(isle, goes, area)!.hand, prefers()), field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
       }
       for (const end = now() + MS; steps; ) {
         const s = steps.next()

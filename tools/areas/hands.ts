@@ -112,6 +112,8 @@ await driveBuild(6000, async (page, url) => {
     console.log(`      at the arch home: ${await words('.ar .tip')}`)
     await shot('loop-in-hand')
     await click(id, gates.home)
+    // Where its price has stood beside the hand too short a time to be read, the press that brings it home only draws it, and the next one pays.
+    if (!(await area(id)).ride) await click(id, gates.home)
     const laid = (await area(id)).ride
     says(!!laid && laid[0] === gates.out && laid.at(-1) === gates.home, `${id}: a riding loop laid with the mouse from his own gate and home, ${laid?.length ?? 0} squares`)
     if (!laid) continue
@@ -329,6 +331,11 @@ await driveBuild(6000, async (page, url) => {
         await step(2)
         const on = await page.evaluate(() => (window as Hooked).__areas!.zones().tray)
         says(zones && on !== a.id && (await view()).half < 470, `${p.name} to another zone: ${names} are lit; the first name pressed leads to ${on}`)
+        const had = await isle()
+        await page.keyboard.press('Escape')
+        await step(2)
+        const now = await isle()
+        says(now.cashM === had.cashM && now.crates.length === had.crates.length && now.areas.find((x) => x.id === a.id)!.site.pens.some((x) => x.id === p.id) && (await words(CARD)).includes(p.name), `${p.name} held over ${on}, and Escape: in its pen, nothing paid, its card open`)
       }
     }
     if (!back) says(false, 'no animal could be taken up from its card')
@@ -853,10 +860,10 @@ await driveBuild(6000, async (page, url) => {
           console.log(`      its station, ${xOf(on) - xOf(corner)},${yOf(on) - yOf(corner)} from the builder's: "${said}", then "${await hand()}"`)
           if (!(await page.$('.ar .tools [data-action="co-up"]'))) { console.log('      no station was set there: another place'); await drop(); continue }
           if (from) { await isNext('a coaster'); await look(id, 230) }
-          else if (/not paid yet/.test(await hand())) await looksOver('a coaster', on)
+          else if (/Finished|From \$/.test(await hand())) await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
           const homes = '.ar [data-action="co-home"]', round = cells.map((c) => ({ c, d: Math.hypot(xOf(c) - xOf(on), yOf(c) - yOf(on)) })).filter(({ d }) => d > 3 && d < 9).slice(0, 40)
-          for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/not paid yet/.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
+          for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/Finished|From \$/.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
           await press(homes); await step(0.6)
           // Boxed in, as in a small zone full of things: piece by piece back, as the hand says, till the track finds home (301, stables of seed 2).
           for (let back = 0; back < 12 && /cannot finish|dead end/i.test(await hand()); back++) { await page.mouse.down({ button: 'right' }); await step(0.05); await page.mouse.up({ button: 'right' }); await step(0.3); if (await page.$(homes)) { await press(homes); await step(0.6) } }

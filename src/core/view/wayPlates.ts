@@ -3,7 +3,6 @@
  * round it the first is the tunnel alone, if there is anything in it, and else there is nothing to choose and no plate. And the one offer in the window of a pen that stands. The zoo and the
  * island share them; what there is to choose is frontback/serves.ts's.
  */
-import type { StaffWay } from '../frontback/park.ts'
 import { penById, type FbPark } from '../frontback/park.ts'
 import { hasKeepers } from '../frontback/rules.ts'
 import { TUNNELS } from '../data/frontBack.ts'
@@ -16,10 +15,10 @@ export interface WayPlate {
   readonly priceM: number
   readonly guests: number
 }
-/** `now`: as it would go down there. */
-export const platesOf = ({ first, back }: Choice, now: StaffWay): readonly WayPlate[] => (!first || !back ? [] : [
-  { is: first.round ? 'round' : 'tunnel', on: now === 'tunnel', priceM: first.costs.priceM, guests: Math.round(first.costs.guests) },
-  { is: 'back', on: now === 'back', priceM: back.costs.priceM, guests: Math.round(back.costs.guests) },
+/** `now`: whether the first of them is what would go down there. */
+export const platesOf = ({ first, back }: Choice, now: boolean): readonly WayPlate[] => (!first || !back ? [] : [
+  { is: first.round ? 'round' : 'tunnel', on: now, priceM: first.costs.priceM, guests: Math.round(first.costs.guests) },
+  { is: back.way === 'tunnel' ? 'tunnel' : 'back', on: !now, priceM: back.costs.priceM, guests: Math.round(back.costs.guests) },
 ])
 
 /** The walk all the way round a standing pen, with the tunnel where it needs one. */

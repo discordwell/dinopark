@@ -22,6 +22,7 @@ import { stationCells } from '../../core/frontback/coasterAct.ts'
 import { KIND, cellOf, penById, xOf, yOf, type CoasterHead, type CoasterStation, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../../core/frontback/park.ts'
 import { blindsDown } from '../../core/frontback/tunnel.ts'
 import type { RideRoom } from '../../contract/view.ts'
+import { PLAN } from './planInk.ts'
 import { rideRoomOf } from './rideRoom.ts'
 import { spotsOf, type Placed } from './rideWays.ts'
 import { glassWays, layFrames, panesOf } from './tunnelScene.ts'
@@ -40,6 +41,8 @@ export interface DrawnTrack {
   readonly ink: FbCoaster['ink']
   /** What is in hand cannot stand there. */
   readonly bad: boolean
+  /** It is in nobody's hand: a plan that waits for the money (planInk.ts). */
+  readonly plan?: boolean
   /** Squares the next piece can end on; what the track is to come home to, once that is near enough to matter. */
   readonly ends: readonly number[]
   /** Which way the track points at each of them: a ring said where a piece ends and not where the next one goes (d 78 of the fourth jobs, 2026-12-30). */
@@ -108,13 +111,13 @@ function propsOf(park: FbPark, id: number, station: CoasterStation, points: read
 const groundAt = (park: FbPark, p: TrackPoint): number => (park.terrain[cellOf(Math.floor(p.x), Math.floor(p.y))] === 'ridge' ? LINE.ridgeM : 0)
 
 /** The same pieces in chalk, or red. */
-function washed(asset: AssetInstance, share: number, bad = false): AssetInstance {
+function washed(asset: AssetInstance, share: number, bad = false, to: readonly number[] = CHALK.ink): AssetInstance {
   asset.root.traverse((o) => {
     const paint = (o as Mesh).geometry?.getAttribute('paint') as BufferAttribute | undefined
     if (!paint) return
     const a = paint.array as Float32Array
     for (let i = 0; i < a.length; i += 4) {
-      if (bad) { a[i] = 0.93; a[i + 1] = 0.3 + 0.25 * a[i + 1]!; a[i + 2] = 0.24 + 0.2 * a[i + 2]! } else for (let k = 0; k < 3; k++) a[i + k] = a[i + k]! + (CHALK.ink[k]! - a[i + k]!) * share
+      if (bad) { a[i] = 0.93; a[i + 1] = 0.3 + 0.25 * a[i + 1]!; a[i + 2] = 0.24 + 0.2 * a[i + 2]! } else for (let k = 0; k < 3; k++) a[i + k] = a[i + k]! + (to[k]! - a[i + k]!) * share
     }
   })
   return asset
@@ -255,7 +258,7 @@ export function createCoasterScene(): CoasterScene {
       if (d) {
         const ink = inksOf(d.ink), laid = runFor({ station: d.station, track: d.before }), all = d.add.length ? runFor({ station: d.station, track: withAdd(d.before, d.add) }) : null
         const wide = Math.round(Math.log2(Math.max(1.2, 3.2 * m.mpp)) * 3), half = 2 ** (wide / 3), id = `${JSON.stringify(d.station)}${d.look}${Object.values(d.ink).join()}${wide}`
-        put('laid', laid ? `${id}${JSON.stringify(d.before)}${d.bad && !d.before.length && !d.add.length}` : null, () => washed(cut((q) => {
+        put('laid', laid ? `${id}${JSON.stringify(d.before)}${d.bad && !d.before.length && !d.add.length}${d.plan === true}` : null, () => washed(cut((q) => {
           const spots = spotsFor(laid!)
           stationAt(q, d.station, d.look, ink)
           if (!d.before.length && !d.add.length) {
@@ -272,7 +275,7 @@ export function createCoasterScene(): CoasterScene {
           chains(q, laid!, spots)
           props(q, d.park, d.id, d.station, laid!.points, spots, d.look, ink)
           layFrames(q, d.park, glassWays(laid!.points), framesOf(ink))
-        }), 0.12, d.bad && !d.before.length && !d.add.length))
+        }), d.plan ? PLAN.share : 0.12, d.bad && !d.before.length && !d.add.length, d.plan ? PLAN.ink : CHALK.ink))
         put('held', all ? `${id}${JSON.stringify(d.before.length)}${JSON.stringify(d.add)}${d.bad}` : null, () => washed(cut((q) => {
           const spots = spotsFor(all!), from = all!.pieces[d.before.length]!.a, to = all!.pieces.at(-1)!.b
           chalk(q, all!.points, spots, from, to, d.look, ink, half)

@@ -133,8 +133,8 @@ export const PEN_SAYS = {
   down: 'Keepers will repair its fence.',
   downHungry: 'Fence not repaired: keepers cannot reach it.',
   downUnseen: 'Fence not repaired: no path to its front.',
-  /** `by`: what would hide them there, or null where nothing would; `digs`: the tunnels that take them out of sight. Moving is the advice only where neither can be (jobs-4, 2026-12-30). */
-  eye: (by: string | null, digs: { readonly ids: readonly number[]; readonly priceM: number } | null): string => `Staff areas in view: ${by ? `put ${by} between` : digs ? `lay ${digs.ids.length === 1 ? 'a tunnel' : `${digs.ids.length} tunnels`}, $${digs.priceM.toFixed(1)}M` : 'move the pen'}.`,
+  /** `by`: what would hide them there, or null where nothing would; `digs`: the tunnels that take them out of sight. Moving is the advice only where neither can be (jobs-4, 2026-12-30), and where a move helps (`moves`): else nothing is. */
+  eye: (by: string | null, digs: { readonly ids: readonly number[]; readonly priceM: number } | null, moves = true): string => !by && !digs && !moves ? 'Staff areas in view.' : `Staff areas in view: ${by ? `put ${by} between` : digs ? `lay ${digs.ids.length === 1 ? 'a tunnel' : `${digs.ids.length} tunnels`}, $${digs.priceM.toFixed(1)}M` : 'move the pen'}.`,
   same: (kind: string, share: number): string => `Another ${kind}: ${Math.round(share * 100)}% as many guests.`,
   starLater: '★★★ after the second goal',
 } as const
@@ -173,7 +173,6 @@ export const CARD_WORDS = {
   /** Of its price: the ways to its new pen come to it. "$1.0M" stood here and "$1.2M" on the next button (2026-12-29). */
   from: (m: string): string => `from ${m}`,
   /** It is in the hand at the press, and no more in a crate at once (2026-12-29). */
-  crateDoes: 'Put away, it waits in a crate.',
   /** R425: one that runs on a range, off it and into the hand. */
   home: 'Move',
   homeDoes: 'To a pen or another field.',
