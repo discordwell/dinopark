@@ -65,8 +65,8 @@ const args = process.argv.slice(2), flag = (n: string, or: string): string => ar
 const things = args.filter((a) => !a.startsWith('--')), wants = (t: string): boolean => things.length === 0 || things.includes(t), out = process.env.OUT ?? 'shots', M = 24
 mkdirSync(out, { recursive: true })
 if (things[0] === 'all') { await everyPart(); process.exit() }
-let failed = 0
-const says = (ok: boolean, what: string): void => { if (!ok) failed++; console.log(`${ok ? 'ok   ' : 'FAILS'} ${what}`) }
+let failed = 0, asked = 0
+const says = (ok: boolean, what: string): void => { asked++; if (!ok) failed++; console.log(`${ok ? 'ok   ' : 'FAILS'} ${what}`) }
 
 await driveBuild(6000, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -524,8 +524,10 @@ await driveBuild(6000, async (page, url) => {
       const i = await isle(), use = useOf(kind)
       if (use === null || i.areas.some((a) => kindOf(a.id) === kind)) continue
       await rich()
+      // For `over` one that touches another zone of his before any that lies alone.
+      const taken = zonesOn(i).flatMap((z) => z.squares), touches = (set: readonly number[]): boolean => set.some((q) => taken.some((p) => Math.abs(colOf(p) - colOf(q)) + Math.abs(rowOf(p) - rowOf(q)) === 1)), beside = <T extends readonly number[]>(sets: readonly T[]): readonly T[] => (wants('over') && things.length > 0 ? [...sets.filter(touches), ...sets.filter((x) => !touches(x))] : sets)
       let has = false
-      for (const n of [4, 3, USE[use].least]) for (const squares of has ? [] : squareSets(i, n)) if (kindFor(use, mostly(groundsOf(i.seed, squares))) === kind && (await act({ do: 'zone', use, squares }))) { has = true; break }
+      for (const n of [4, 3, USE[use].least]) for (const squares of has ? [] : beside([...squareSets(i, n)])) if (kindFor(use, mostly(groundsOf(i.seed, squares))) === kind && (await act({ do: 'zone', use, squares }))) { has = true; break }
       if (!has) console.log(`      no ground for ${kind} on this island: another seed`)
     }
     first = await isle()
@@ -651,7 +653,8 @@ await driveBuild(6000, async (page, url) => {
           for (let r = 0; r < 4; r++) {
             for (const m of [-60, -24, -7, -1, 1, 7, 24, 60]) {
               const p = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [at.x + at.ux * m, at.z + at.uz * m])
-              await page.mouse.move(p.x, p.y); await step(0.4)
+              // Before a click till the best place is found, onto which the plan jumps: it is looked for a few thousandths of a second a picture (placeSeek.ts), and on a busy machine it came between the price read and the press ($21.8M said, $21.7M paid).
+              await page.mouse.move(p.x, p.y); await step(Math.abs(m) === 1 ? 1.5 : 0.4)
               const { tray: open_, hand: on, does, priceM, drawn } = await page.evaluate(() => (window as Hooked).__areas!.zones()), said = await hand(), want = m < 0 ? from! : id, corner = does?.do === 'site' && 'corner' in does.action ? does.action.corner : null
               // What it says costs is what the click takes: the price stands in the first of its lines, behind the thing's name.
               const says_ = /\$([\d.]+)M/.exec(said.split(' / ')[0]!), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
@@ -1235,6 +1238,7 @@ await driveBuild(6000, async (page, url) => {
 })
 // An error of the page or of this tool ends the task early, and driveBuild has said so with a 1: until 2026-12-28 it was written over here, and a run that broke off read as if all were well.
 const broke = process.exitCode === 1
+if (asked === 0 && !broke) says(false, 'nothing was asked here: another island, or another kind of zone')
 console.log(`${broke ? 'BROKE OFF: what comes after the last line was not asked' : failed === 0 ? 'all of it can be done by hand' : `${failed} FAIL`}; ${Math.round(performance.now() / 60_000)} minutes`)
 process.exitCode = broke || failed > 0 ? 1 : 0
 
