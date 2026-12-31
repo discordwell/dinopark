@@ -188,8 +188,11 @@ export const COASTER_STANDS = {
   /** The feet of what holds it up: how wide each is round and how high it hides, the leg over it; and between those he set, one so often, by its look. */
   foot: { radius: 0.62, high: 1.1, leg: 0.17 },
   between: { timber: 8.7, steel: 24 },
-  /** 634: with nothing under them for more than so many times that, the rails run on a girder: a joint so often, its depth at the most and at the least, and the room it leaves under it for whoever walks there. */
-  girder: { over: 1.9, joint: 3, deep: 2.4, least: 0.5, room: 3.3 },
+  /**
+   * 634: with nothing under them for more than so many times that, the rails run on a girder: a joint so often, its depth at the most and at the least, and the room it leaves under it for whoever walks there. `thin`: where the ground
+   * comes up under it and that room is not there it goes on so deep, as long as the rails are over a man's `reach`: it was broken off there, and 8 of 40 coasters had rails that hung bare up to 4.9 m over his walks (2026-12-30).
+   */
+  girder: { over: 1.9, joint: 3, deep: 2.4, least: 0.5, room: 3.3, thin: 0.2, reach: 2.6 },
   /** A foot between two others stands only where so much is free round it, so that nothing is ever shut off by one. */
   clearM: 1.3,
   /** Level ground about a foot; and under rails lower than `low`, so that no bank comes up to them. */

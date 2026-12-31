@@ -376,8 +376,11 @@ function girdersOf(s: Plan, bents: readonly Bent[], level: BreachLevel, park: Pa
     const from = ends[i]!
     if (to - from <= most) return []
     const n = Math.max(2, Math.round((to - from) / G.joint)), at = Array.from({ length: n + 1 }, (_, k) => onRails(s, from + ((to - from) * k) / n))
-    // Its depth at each joint; where there is no room for the least of it over the ground, or (R438) over whoever goes by below in a train, or the glass has them, it is broken off.
-    const deep = at.map((r, k) => { const share = Math.min(1, (3 * Math.min(k, n - k)) / n), room = r.y - Math.max(groundAt(level, r) + G.room, railsUnder(park, s.of, s.path, from + ((to - from) * k) / n, r.y, r) + K.rider.to + 0.6); return (glass.length > 0 && offGlass(glass, r) < GLASS_STANDS.rails.near) || room < G.least ? 0 : Math.min(room, G.least + (G.deep - G.least) * share) })
+    // Its depth at each joint: thin where the ground comes up under it. Where the rails are in a man's reach, or (R438) there is no room for the least of it over whoever goes by below in a train, or the glass has them, it is broken off.
+    const deep = at.map((r, k) => {
+      const share = Math.min(1, (3 * Math.min(k, n - k)) / n), up = r.y - groundAt(level, r), train = r.y - (railsUnder(park, s.of, s.path, from + ((to - from) * k) / n, r.y, r) + K.rider.to + 0.6)
+      return (glass.length > 0 && offGlass(glass, r) < GLASS_STANDS.rails.near) || up < G.reach || train < G.least ? 0 : Math.max(G.thin, Math.min(up - G.room, train, G.least + (G.deep - G.least) * share))
+    })
     const out: CoasterWay['girders'][number][] = []
     for (let k = 0; k <= n; k++) {
       if (deep[k]! === 0) continue
