@@ -59,7 +59,7 @@ const CROUCHED: Readonly<Record<'pistol' | 'rifle', { readonly at: readonly [num
  */
 const DRAWN_IN: Readonly<Record<'pistol' | 'rifle', Hang & { readonly from: readonly [hip: number, eye: number]; readonly by: number }>> = {
   pistol: { at: v(0.178, -0.158, -0.272), turn: turnOf(1.27, 0.24, 0.1), from: [0.92, 0.76], by: 0.42 },
-  rifle: { at: v(0.185, -0.2, -0.225), turn: turnOf(1.3, 0.2, 0.12), from: [1.36, 1.12], by: 0.62 },
+  rifle: { at: v(0.235, -0.24, -0.24), turn: turnOf(1.3, 0.2, 0.12), from: [1.36, 1.12], by: 0.62 },
 }
 /** Across him: from where his hand goes to, metres to his right, to where the gun is wholly out of its way. */
 const ACROSS = { from: -0.12, to: 0.1 } as const
@@ -128,9 +128,10 @@ export function sleeve(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
   // Wrist at y 0, elbow at 0.36 and the arm on past it, out of the frame however far you lean: a turned-back cuff, wet folds.
-  // Heavy wet cloth: it lies in folds across the arm, deep at the elbow, each a little askew; dark in the furrows.
+  // Heavy wet cloth: it lies in folds across the arm, deep at the elbow, each a little askew; dark in the furrows, but not all the way round.
+  const dice = random(23)
   const folds = [[0.052, 0.0325, 0.0285], [0.066, 0.0365, 0.0325], [0.082, 0.033, 0.0295], [0.1, 0.0378, 0.034], [0.114, 0.0345, 0.0315], [0.14, 0.0405, 0.0365], [0.158, 0.0375, 0.0345], [0.19, 0.0435, 0.04], [0.21, 0.0405, 0.038], [0.27, 0.0475, 0.0445], [0.36, 0.0525, 0.0495], [SLEEVE, 0.06, 0.057]] as const
-  m.lathe((i, j) => (j === 1 ? JACKET.edge : j < 4 ? JACKET.cuff : (j + (i % 5 === 0 ? 1 : 0)) % 2 === 0 ? JACKET.fold : JACKET.cloth), [
+  m.lathe((i, j) => (j === 1 ? JACKET.edge : j < 4 ? JACKET.cuff : j % 2 === 0 && dice() > 0.3 ? JACKET.fold : JACKET.cloth), [
     [-0.007, 0.0285, 0.0225], [-0.0055, 0.0335, 0.0275], [0.001, 0.0355, 0.0295], [0.03, 0.036, 0.031], [0.034, 0.0322, 0.028],
     ...folds.map(([y, x, z], k): [number, number, number, number, number] => [y, x, z, 0.0016 * Math.sin(k * 2.4), 0.0014 * Math.cos(k * 1.7)]),
   ], 11)
