@@ -185,7 +185,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   const player = input.player
   const speed = input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS
   // In a tunnel only the light under an iron grate shows him.
-  const known = atGrate(level, player, input.sounds), under = known?.lit === true ? known : null
+  const known = atGrate(level, player, input.sounds, input.rooms), under = known?.lit === true ? known : null
   const hidden = player.inside !== null || (under === null && underGround(level, player)) || input.doorGrace || input.shutIn === true
   // The light you stand in is asked for once something is near enough for it to matter.
   const farthest = Math.max(P.eyes.runMetres, P.eyes.standMetres * P.eyes.lit, P.hunt.standMetres * P.hunt.lit)
@@ -392,6 +392,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   }
   // It has him in its eyes in the tunnel under it: on to the bars, and no farther.
   if (m.knows === 'above') return staysAbove(level, m, pair, best !== null, input, here, events) ?? { ...calmed(m), knows: 'givingUp', since: tick, above: { ...m.above!, left: tick }, wary: after(tick, P.curious.warySeconds) }
+  // By a hole it does not look down at him, but comes (comesIn.ts), as it does wherever it has him.
+  if (best !== null && now.under?.hole === true && pen === null && m.sure + best.rate * TICK_SECONDS >= P.sure.curious) return { ...m, knows: 'coming', since: m.knows === 'coming' ? m.since : tick, sure: 1, senser: best.a.id, sensed: here, hadYou: tick }
   if (best !== null && now.under !== null) { const sure = Math.min(1, m.sure + best.rate * TICK_SECONDS); return sure >= P.sure.curious ? looksDown({ ...m, sure }, best.a.id, now.under.grate, tick, here) : { ...m, sure } }
   const from = input.from ?? player.at
   const gone = distance(from, player.at)

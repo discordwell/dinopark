@@ -14,7 +14,7 @@ import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
-import { groundAt, moveBody, worldOf } from '../../ground/world.ts'
+import { floorAt, groundAt, moveBody, worldOf } from '../../ground/world.ts'
 import { fitOf } from '../../ground/ways.ts'
 import { wantsToLie } from '../nightBody.ts'
 import { wrapAngle } from '../player.ts'
@@ -168,7 +168,9 @@ function gaveBack(level: BreachLevel, about: About, a: Actor, wants: number, ove
   // Between two things it stands as it is.
   if (Math.min(nose, tail) > STANDS_CLEAR.wire || Math.max(nose, tail) <= STANDS_CLEAR.wire) return a
   const way = nose > tail ? -1 : 1, step = Math.min(STANDS_CLEAR.pace * TICK_SECONDS, Math.max(nose, tail)), { radius, tall } = HEIGHTS.fits[fitOf(a.kind)]
-  const moved = moveBody(worldOf(level), a.at, a.feet ?? groundAt(level, a.at), scale(forward(wants), way * step), radius, tall, TICK_SECONDS, true)
+  const feet = a.feet ?? groundAt(level, a.at), moved = moveBody(worldOf(level), a.at, feet, scale(forward(wants), way * step), radius, tall, TICK_SECONDS, true)
+  // Nor off an edge, backwards; and one that is on its way down one falls no quicker for it (2026-12-31).
+  if (floorAt(worldOf(level), moved.at, feet) < feet - HEIGHTS.step) return a
   const next = { ...a, at: moved.at, ...(a.feet === undefined ? {} : { feet: moved.feet }) }
   // Not into something with its other end.
   return past(level, about, next, wants, way, edges) <= STANDS_CLEAR.wire && over(next, wants) <= over(a, wants) ? next : a

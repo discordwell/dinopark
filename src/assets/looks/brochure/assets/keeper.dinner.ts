@@ -1,5 +1,6 @@
 import { Group } from 'three'
 import { DINNER } from '../../../../core/data/dinner.ts'
+import { LAND } from '../../../../core/data/land.ts'
 import { Cut, PI, define, instance, tile } from '../kit.ts'
 import { K } from '../keeper.ts'
 import type { Light } from '../press.ts'
@@ -51,24 +52,25 @@ export default define('keeper.dinner', (press, variant) => {
     root.add(piece((m) => { trolley(m, variant); for (const [x, z] of WHEELS) m.box(K.iron, x, RADIUS + 0.12, z, 0.06, 0.22, 0.1) }), ...wheels)
     return instance(root, { hold: 1e9 }, (_clip, t) => { for (const w of wheels) w.rotation.z = -((t / RADIUS) % (2 * PI)) })
   }
-  if (variant === 3) {
-    const { long, wide } = L.half, H = 3
+  // 7: that frame as low as a tunnel of his own is, which goes to her pen.
+  if (variant === 3 || variant === 7) {
+    const { long, wide } = L.half, H = variant === 7 ? LAND.tunnel.high : 3, low = 3 - H
     root.add(piece((m) => {
       // Four guides from the floor to the ceiling, a cross rail at a man's head, the chain down its back, the plate it stands on.
       for (const x of [-1, 1]) for (const z of [-1, 1]) { m.box(K.iron, x * (long + 0.05), H / 2, z * (wide + 0.03), 0.09, H, 0.09); m.box(K.bright, x * (long - 0.005), H / 2, z * (wide + 0.03), 0.02, H, 0.04) }
-      for (const x of [-1, 1]) m.box(K.iron, x * (long + 0.05), 2.5, 0, 0.08, 0.1, wide * 2)
-      m.box(K.iron, 0, 2.5, wide + 0.03, long * 2, 0.1, 0.07)
+      for (const x of [-1, 1]) m.box(K.iron, x * (long + 0.05), 2.5 - low * 0.75, 0, 0.08, 0.1, wide * 2)
+      m.box(K.iron, 0, 2.5 - low * 0.75, wide + 0.03, long * 2, 0.1, 0.07)
       m.box(SOOT, 0, 0.02, 0, long * 2 + 0.1, 0.03, wide * 2 + 0.06)
       stripes(m, 0.045, -wide - 0.05, long * 2 + 0.2)
-      for (let i = 0; i < 24; i++) m.box(i % 2 ? K.steel : K.iron, 0, 0.2 + i * 0.116, wide + 0.1, i % 2 ? 0.05 : 0.025, 0.09, 0.03)
+      for (let i = 0; i < Math.floor((H - 0.2) / 0.116); i++) m.box(i % 2 ? K.steel : K.iron, 0, 0.2 + i * 0.116, wide + 0.1, i % 2 ? 0.05 : 0.025, 0.09, 0.03)
       // The hole in the ceiling, and its rim.
       m.box('#070a0b', 0, H - 0.02, 0, long * 2, 0.02, wide * 2)
       for (const z of [-1, 1]) m.box(K.rust, 0, H - 0.05, z * (wide + 0.02), long * 2 + 0.16, 0.1, 0.06)
       for (const x of [-1, 1]) m.box(K.rust, x * (long + 0.05), H - 0.05, 0, 0.06, 0.1, wide * 2)
       // A lamp of its own, small, so that one sees what it is.
-      m.box(K.iron, -long - 0.05, 2.32, -wide - 0.1, 0.1, 0.06, 0.12)
+      m.box(K.iron, -long - 0.05, 2.32 - low, -wide - 0.1, 0.1, 0.06, 0.12)
       m.surface = tile.interlock
-      m.box('#ffc46c', -long - 0.05, 2.22, -wide - 0.1, 0.08, 0.14, 0.08)
+      m.box('#ffc46c', -long - 0.05, 2.22 - low, -wide - 0.1, 0.08, 0.14, 0.08)
       m.surface = tile.enamel
     }))
     const leaves = [-1, 1].map((s) => { const g = piece((m) => { m.box(K.steel, 0, 0, (-s * wide) / 2, long * 2 - 0.04, 0.03, wide - 0.01); for (const x of [-0.8, 0, 0.8]) m.box(K.iron, x, -0.02, (-s * wide) / 2, 0.06, 0.03, wide - 0.06) }); g.position.set(0, H - 0.05, s * wide); root.add(g); return { s, g } })
@@ -97,12 +99,13 @@ export default define('keeper.dinner', (press, variant) => {
     return instance(root, { hold: 1 }, (_clip, t) => { arm.rotation.z = -0.62 + 1.24 * Math.min(1, Math.max(0, t)) })
   }
   // The trap in the pen, level with the grass: its kerb, two leaves of plate, the dark under them.
-  const { long, wide } = L.half
+  // 8: the same over a tunnel of his own, whose ceiling is a foot under the grass.
+  const { long, wide } = L.half, deep = variant === 8 ? LAND.tunnel.cover.thin : 1.77
   root.add(piece((m) => {
     // It goes down into the ground on every side, for the hatch's stands on a rise of its own (seen on the page: it hung there like a boat).
     // Its top is level with the grass: whoever looks out from under the lid beside it looks over it.
-    for (const z of [-1, 1]) m.box('#8d8c80', 0, -0.87, z * (wide + 0.13), long * 2 + 0.5, 1.8, 0.2)
-    for (const x of [-1, 1]) m.box('#8d8c80', x * (long + 0.13), -0.87, 0, 0.2, 1.8, wide * 2 + 0.1)
+    for (const z of [-1, 1]) m.box('#8d8c80', 0, 0.03 - (deep + 0.03) / 2, z * (wide + 0.13), long * 2 + 0.5, deep + 0.03, 0.2)
+    for (const x of [-1, 1]) m.box('#8d8c80', x * (long + 0.13), 0.03 - (deep + 0.03) / 2, 0, 0.2, deep + 0.03, wide * 2 + 0.1)
     for (const z of [-1, 1]) stripes(m, 0.034, z * (wide + 0.13), long * 2 + 0.46, 0.1, 0.012)
     m.box('#05080a', 0, -0.16, 0, long * 2, 0.02, wide * 2)
   }))
@@ -119,4 +122,4 @@ export default define('keeper.dinner', (press, variant) => {
   })
   // They fall in, out of the way of whoever looks out from under the lid beside it (seen on the page: standing up they hid her).
   return instance(root, { hold: 1 }, (_clip, t) => { for (const { s, g } of leaves) g.rotation.x = -s * 1.55 * Math.min(1, Math.max(0, t)) })
-}, (_clip, _t, variant): Light[] => (variant === 3 ? [[-L.half.long - 0.15, 2.15, -L.half.wide - 0.35, 2.2, undefined, 'ember']] : []))
+}, (_clip, _t, variant): Light[] => (variant === 3 || variant === 7 ? [[-L.half.long - 0.15, variant === 7 ? LAND.tunnel.high - 0.85 : 2.15, -L.half.wide - 0.35, 2.2, undefined, 'ember']] : []))

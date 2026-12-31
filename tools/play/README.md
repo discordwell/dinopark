@@ -203,6 +203,7 @@ low, ran only as she came or shot at her was at the gate in 21 to 86 seconds, al
 ```sh
 node tools/play/nights.ts play before.txt --islands=1-96 --keepers=tunnel --jobs=8      # `sneak` on each, a row a night; any other flag goes to ways.ts (--arch=open)
 node tools/play/nights.ts compare before.txt after.txt                                   # night by night: out, hurts, minutes, and where and by whom the hurts fell
+node tools/play/tunnelNight.ts out.json --seed=4 [--from=mouth --mouth=0]                    # a night with many tunnels to play by hand, from its beginning or from an arch
 ```
 
 What a change does to the hurts and the minutes: the same islands before it and after it. The same number is always the same island, so rows of two checkouts can be compared. Eight nights take four minutes on eight cores, 96 some 45. The error

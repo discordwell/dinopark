@@ -1734,6 +1734,13 @@ export const TUNNEL_SOUND = {
   earth: { thin: { hz: 420, db: -4 }, thick: { hz: 240, db: -11 } },
   grate: { whole: 1.9, slides: 0.35, hz: [9000, 700], db: -4 },
   bed: { hz: [210, 5200], share: [0.45, 0.95], metres: 7, seconds: 0.35 },
+  /**
+   * 2026-12-31: a grate that gives way (breach/breaksIn.ts). `gives`: so many small stones and crumbs come down in its seconds, from few to many, on to gravel, over a dry hiss of earth. `groans`: two irons rubbing on each other under a weight, a rough note that sinks from one `hz` to the other, with
+   * what rings over it. `falls`: the iron tears and comes down, `clangs` of it at those seconds; the load of earth, a thud and a slide after it; and crumbs that come after.
+   */
+  gives: { level: 0.75, seconds: 3.5, stones: 96, hz: [700, 3200], q: 5, stone: 0.5, hiss: { hz: 2600, q: 0.6, gain: 0.05 } },
+  groans: { level: 0.7, seconds: 1.35, hz: [118, 74], rateHz: [31, 13], partials: [1, 2.7, 4.3, 6.9], gains: [1, 0.55, 0.3, 0.14], bandHz: 900 },
+  falls: { level: 1, tear: { seconds: 0.35, hz: 1500, q: 1.2, gain: 0.5 }, clangs: [0.16, 0.3, 0.52, 0.86], ringHz: [286, 431, 702, 1190], ring: 0.42, ringSeconds: 0.9, thud: { at: 0.22, hz: 74, toHz: 30, seconds: 0.55, gain: 1 }, slide: { at: 0.24, seconds: 1.5, hz: 640, q: 0.5, gain: 0.75 }, crumbs: { from: 0.6, seconds: 2.4, stones: 46 } },
   iron: { level: 0.26, ringHz: [523, 811, 1370, 2210], ring: [1, 0.7, 0.45, 0.2], ringSeconds: 0.34, knockHz: 170, knock: 0.9, clickHz: 2700, click: 0.9, seatAt: 0.085, seat: 0.45 },
   rain: {
     level: 0.55, metres: 16, inSeconds: 0.6, outSeconds: 0.6, shut: 0.8, law: { nearMetres: 1.8, power: 1.2 }, drops: 34,

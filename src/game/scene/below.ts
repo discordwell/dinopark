@@ -9,7 +9,7 @@ import { LAND } from '../../core/data/land.ts'
 import { boxOfPiece, floorOfPiece, halfOfGrate, lampsBelow } from '../../core/land/place/below.ts'
 
 const T = LAND.tunnel
-const INK = { ring: ['#89806a', '#6b6556'], wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458', iron: '#3f474a' } as const
+const INK = { ring: ['#89806a', '#6b6556'], wall: ['#a79f8b', '#9c947f', '#b0a893'], foot: '#c9a24a', floor: '#8d8674', ceiling: '#8f8977', rib: '#7c7665', tread: '#a39b86', edge: '#f1e6bf', steel: '#5d6a70', paint: '#d8b04c', turf: '#6f9a55', stone: '#cdbf9a', dark: '#1d2427', lamp: '#ffe9a8', cage: '#4b5458' } as const
 
 type Put = (x: number, z: number, draw: (m: Cut) => void) => void
 /** From either side alike. */
@@ -111,15 +111,10 @@ function arch(m: Cut, q: LandTunnelMouth): void {
   })
 }
 
-/** An iron grate in the ground, and its shaft down to the tunnel's ceiling. */
+/** The frame of an iron grate in the ground, and its shaft down to the tunnel's ceiling; the iron is a thing of the view (core/view/holeView.ts), for a heavy one may break it. */
 function grate(m: Cut, g: LandGrate): void {
-  const { x, z } = g.at, { x: X, z: Z } = halfOfGrate(g), roof = g.floor + T.high, top = g.top + 0.03
+  const { x, z } = g.at, { x: X, z: Z } = halfOfGrate(g), roof = g.floor + T.high
   m.surface = tile.outcrop
   for (const [a, b] of [[[-X, -Z], [X, -Z]], [[X, -Z], [X, Z]], [[X, Z], [-X, Z]], [[-X, Z], [-X, -Z]]] as const) sheet(m, INK.wall[0], [x + a[0], roof, z + a[1]], [x + b[0], roof, z + b[1]], [x + b[0], g.top + 0.05, z + b[1]], [x + a[0], g.top + 0.05, z + a[1]])
   for (const s of [-1, 1]) { m.box(INK.stone, x + s * (X + 0.1), g.top + 0.02, z, 0.26, 0.14, 2 * Z + 0.46); m.box(INK.stone, x, g.top + 0.02, z + s * (Z + 0.1), 2 * X + 0.46, 0.14, 0.26) }
-  // Its bars go across the tunnel, on two beams along it.
-  const [across, along] = [T.grate.across, T.grate.along], at = (u: number, v: number, y: number): V => (g.northSouth ? [x + u, y, z + v] : [x + v, y, z + u])
-  m.surface = tile.enamel
-  for (let v = -along + 0.12; v < along; v += 0.22) m.beam(INK.iron, at(-across, v, top), at(across, v, top), 0.05)
-  for (const u of [-across / 2, across / 2]) m.beam(INK.iron, at(u, -along, top - 0.05), at(u, along, top - 0.05), 0.06)
 }

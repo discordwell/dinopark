@@ -187,7 +187,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   let plays = player(way, trolley), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
   const by: Record<string, number> = {}, whose = (e: { by?: unknown }): string => { const a = typeof e.by === 'number' ? act.breach.actors[e.by] : undefined, k = e.by === 'headline' ? 'the big one' : a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : a.kind; by[k] = (by[k] ?? 0) + 1; return k }
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
-  const n = { /** Through a keepers' gate or the small door of a pen, in or out; ticks in his keepers' tunnels. */ pens: 0, tunnel: 0, fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, /** In his tunnels: how often a pair followed him to a way in, one of it was in there, and it bit him there; how often one over a grate growled down at him. */ followed: 0, inThere: 0, bitThere: 0, growled: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
+  const n = { /** Through a keepers' gate or the small door of a pen, in or out; ticks in his keepers' tunnels. */ pens: 0, tunnel: 0, fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, /** In his tunnels: how often a pair followed him to a way in, one of it was in there, and it bit him there; how often one over a grate growled down at him. */ followed: 0, inThere: 0, bitThere: 0, growled: 0, /** Iron grates that gave under something heavy, that came down, and came down on him; holes he climbed by. */ gives: 0, brokeIn: 0, brokeOn: 0, climbed: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
   let atJeep: number | undefined
@@ -240,6 +240,9 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
       if (e.kind === 'mended') n.dressed++
       if (e.kind === 'manHeard') men.push(`${(ticks / TICK_HZ / 60).toFixed(1)} ${name(act)}`)
       if (e.kind === 'leap') n.comes++
+      if (e.kind === 'grateGives') n.gives++
+      if (e.kind === 'climbsHole') { n.climbed++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s climbs by a hole at ${where(act)}`) }
+      if (e.kind === 'breaksIn') { n.brokeIn++; if ((e as { him?: boolean }).him === true) n.brokeOn++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s something heavy breaks in, he at ${where(act)}`) }
       if (e.kind === 'reloaded') { n.again++; leg.again++; again = true; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s begins again, was at ${where(act)}`) }
     }
     n.fired += shots; leg.fired += shots

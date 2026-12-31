@@ -10,19 +10,21 @@ import { distance } from '../geom/vec2.ts'
 import { inATunnel } from '../breach/aloft.ts'
 import { halfOfGrate, lampsBelow } from '../land/place/below.ts'
 import { v3 } from './parkPlan.ts'
+import { holesIn } from '../breach/holes.ts'
+import { lampLight } from './holeView.ts'
 
 /** Whether he is in one: under a roof, and where no rain falls. */
 export const inTunnel = (level: BreachLevel, b: Pick<BreachState, 'player'>): boolean => inATunnel(level, b.player)
 
 /** So many burn about him, the nearest: from inside those of the next squares, from above what shines out at an arch or up through a grate. */
 const LIT = { inside: 6, above: 3, metres: 80 } as const
-export function tunnelLamps(level: BreachLevel, b: Pick<BreachState, 'player'>): LampView[] {
+export function tunnelLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): LampView[] {
   const dug = level.land?.below
   if (dug === undefined || b.player.underground !== null) return []
-  const inside = inTunnel(level, b), you = b.player.at
-  const at = lampsBelow(dug).map(({ cell, at: p, y, joint }, id) => ({ id, cell, joint, x: p.x, z: p.z, y: y - 0.2 })).filter((p) => distance(p, you) < LIT.metres && (inside || (p.joint !== true && (dug.mouths.some((m) => m.cell === p.cell) || dug.grates.some((g) => g.cell === p.cell)))))
+  const inside = inTunnel(level, b), you = b.player.at, burns = lampLight(level, b)
+  const at = lampsBelow(dug).map(({ cell, at: p, y, joint }, id) => ({ id, cell, joint, x: p.x, z: p.z, y: y - 0.2 })).filter((p) => distance(p, you) < LIT.metres && burns(p.id) > 0 && (inside || (p.joint !== true && (dug.mouths.some((m) => m.cell === p.cell) || dug.grates.some((g) => g.cell === p.cell)))))
   return at.sort((p, q) => distance(p, you) - distance(q, you) || p.id - q.id).slice(0, inside ? LIT.inside : LIT.above)
-    .map((p) => ({ key: `lamp:below:${p.id}`, at: v3(p.x, 0, p.z), lightY: p.y, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower }, cut: true as const }))
+    .map((p) => ({ key: `lamp:below:${p.id}`, at: v3(p.x, 0, p.z), lightY: p.y, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower * burns(p.id) }, cut: true as const }))
 }
 
 /** Something with a body over the ground: where its middle is, how high its feet, which way it goes (an entity's facing), and half its breadth and half its length. */
@@ -46,10 +48,10 @@ export const onIron = (level: BreachLevel, at: { readonly x: number; readonly z:
   level.land?.below?.grates.some((g) => { const h = halfOfGrate(g); return Math.abs(at.x - g.at.x) < h.x + FOOT && Math.abs(at.z - g.at.z) < h.z + FOOT }) ?? false
 
 /** The grates near him, the nearest first; from over the ground those he can look down into. */
-export function gratesNear(level: BreachLevel, b: Pick<BreachState, 'player'>, bodies: readonly Lies[], rains: boolean): GrateView[] {
+export function gratesNear(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>, bodies: readonly Lies[], rains: boolean): GrateView[] {
   const dug = level.land?.below, you = b.player
   if (dug === undefined || you.underground !== null || dug.grates.length === 0) return []
-  const reach = LAND_LOOK.grate.metres[inTunnel(level, b) ? 'below' : 'above']
+  const reach = LAND_LOOK.grate.metres[inTunnel(level, b) ? 'below' : 'above'], holes = holesIn(level, b.rooms)
   return dug.grates.filter((g) => distance(g.at, you.at) < reach).sort((p, q) => distance(p.at, you.at) - distance(q.at, you.at) || p.cell - q.cell)
-    .map((g) => ({ at: g.at, northSouth: g.northSouth, top: g.top, roof: g.floor + LAND.tunnel.high, floor: g.floor, shut: shutBy(g, bodies), rain: rains }))
+    .map((g) => ({ at: g.at, northSouth: g.northSouth, top: g.top, roof: g.floor + LAND.tunnel.high, floor: g.floor, shut: shutBy(g, bodies), rain: rains, ...(holes.some((h) => h.g === g) ? { open: true as const } : {}) }))
 }
