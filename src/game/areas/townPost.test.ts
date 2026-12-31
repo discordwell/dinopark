@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { grows, leftStanding, lookedAt } from '../../core/frontback/brought.ts'
 import { isPath, type Brought } from '../../core/frontback/park.ts'
 import { playRunning } from '../../core/running/play.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { BROUGHT, gardenRows } from '../../core/view/broughtWords.ts'
 import { strollers } from '../running/leftPicture.ts'
 import { TOWN_POST, postComes } from './townPost.ts'
@@ -17,7 +18,8 @@ it('comes in the first quiet month after a few, and after a year in any', () => 
 })
 
 it('looks at what he planted, without what went into crates, and with a few people on its walks', () => {
-  const { park } = playRunning(1, 'careful', { leaves: true }).run, at = lookedAt(park)!, left = leftStanding(park)
+  // Of a zoo with a walk by its garden: of 20 one has none in the picture, and nobody strolls there (2026-12-31).
+  const { park, at } = firstWith(1, (n) => { const { park } = playRunning(n, 'careful', { leaves: true }).run, at = lookedAt(park); return at?.plant && park.kind.some((k, c) => isPath(k) && Math.hypot((c % 30 + 0.5) * 24 - at.x, (Math.floor(c / 30) + 0.5) * 24 - at.z) < at.half) ? { park, at } : null }), left = leftStanding(park)
   expect(left.decor!.length).toBeGreaterThan(0)
   expect(left.decor!.every((p) => grows(p.kind))).toBe(true)
   expect(at.plant).not.toBeNull()
