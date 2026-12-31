@@ -246,5 +246,8 @@ asks of many islands, without playing a night, whether there is a place it canno
 hatch and away from there, and away from wherever he begins again or a jeep leaves him; a line a leg, `BAD` with the place and what stands there. `--rest` asks the areas a scripted night seldom has.
 Take islands nobody has asked yet. `finish.ts` asks the ground alone, of a whole zoo's nights too.
 
+`ISLES=/tmp/isles node tools/play/laysAll.ts --islands=1-60 --keepers=back` asks less and of more islands: whether every zone and road of a night can be laid at all, and names what throws by its place in the code. With `--cut` it
+only cuts the zones, some seconds an island. On the page such a leg does not end the night (`src/core/journey/layAnyway.ts`); the console says what was wrong.
+
 `node tools/play/silent.ts <seed> [days] [minutes]` plays the one who hides across an island and lists every stretch of over a minute in which he hears no animal, sees none, comes to nothing and
 finds nothing.
