@@ -21,6 +21,12 @@ import { LISTS, TIP, again, clear, differ, isleOf, keep, near, open, parkOf, pre
 
 const M = 24
 const purse = ({ page }: Asked, m: number): Promise<void> => page.evaluate((cash) => { const w = window as Hooked; if (w.__areas) { const r = w.__areas.run() as { isle: Isle }; r.isle = { ...r.isle, cashM: cash } } else { const r = w.__run!.run() as { park: { cashM: number }; flowM: number }; r.park = { ...r.park, cashM: cash }; r.flowM = 0 } }, m)
+/** What a goal paid that the last press met, as the offer to take it back says; 0 for none. */
+const goalIn = async (page: Asked['page']): Promise<number> => Number(/paying back the \$([\d.]+)M/.exec(await text(page, '.ar .just'))?.[1] ?? 0)
+/** As many pictures as he has in the second and a half in which he reads a list: what its things cost is worked out a few thousandths of a second in each. */
+async function reads({ page }: Asked): Promise<void> {
+  for (let k = 0; k < 9; k++) await page.evaluate(() => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let i = 0; i < 10; i++) g.step(0.017) })
+}
 /** The thing a tile of the island's lists is, as something to find the least for. */
 export function soughtOf(t: Tool, id: HeartId): Sought | null {
   const stands = (corner: number, turn: Turn): AreaAct | null => (t.kind === 'pen' ? { do: 'site', area: id, action: { type: 'pen', species: t.species, corner, turn, fence: 'wire' } } : t.kind === 'building' ? { do: 'site', area: id, action: { type: 'building', kind: t.what, corner, turn } } : t.kind === 'resort' || t.kind === 'nursery' || t.kind === 'lookout' ? { do: t.kind, area: id, corner, turn } : null)
@@ -106,9 +112,7 @@ export async function islePrices(asked: Asked): Promise<void> {
       if (m !== null) { await purse(asked, m); await step(0.4) }
       const cashM = (await stateOf(page)).cashM
       // The least takes a moment to be found, as it does for him.
-      // As many pictures as he has in the second and a half in which he reads the list: it is worked out a few thousandths of a second in each.
-      if (m === null) for (let k = 0; k < 9; k++) await page.evaluate(() => { for (let i = 0; i < 10; i++) (window as Hooked).__areas!.step(0.017) })
-      else await step(0.3)
+      await (m === null ? reads(asked) : step(0.3))
       for (const t of await pricedIn(page, '.ar .tools')) {
         const d = JSON.parse(t.key) as { a?: string; v?: string; id?: string; in?: string }
         if (d.a === 'hold' && d.v && !d.in) {
@@ -141,7 +145,7 @@ export async function islePrices(asked: Asked): Promise<void> {
         await press(asked, '.ar .chip.here[data-a="buildHere"]')
         await step(0.4)
         // A goal that is met by the same press pays at once: the offer to take it back says how much that was.
-        const now = await stateOf(page), goalM = Number(/paying back the \$([\d.]+)M/.exec(await text(page, '.ar .just'))?.[1] ?? 0), paid = before.cashM - now.cashM + goalM
+        const now = await stateOf(page), paid = before.cashM - now.cashM + (await goalIn(page))
         row('hand, at its best place', name, paid < 0.01 ? 'unsaid' : near(sign, paid) ? '' : (sumIn(sign) ?? 0) < paid ? 'short' : 'dear', `"${sign}", paid ${says$(paid)}`)
         if (paid > 0.01) await undone(asked, 'hand, had back', name, before)
       }
@@ -239,12 +243,16 @@ async function drawn(asked: Asked, isle: Isle): Promise<void> {
     // The last square before the arch home, as whoever goes on square by square comes to it.
     const now = areaOf(await isleOf(page), a.id)!, held = rideOn(now, [gates.out], via)!, home = rideOn(now, [gates.out, ...held], gates.home)!, last = home.at(-2) ?? gates.home
     // Pressed again where it asks for it: what pays is the press after the one that brought it home.
+    const isleWas = await isleOf(page)
     for (const c of [last, gates.home, gates.home]) {
+      // The arch in the middle of the window, clear of the list at its foot.
+      await page.evaluate(([x, z]) => (window as Hooked).__areas!.look({ x: x!, z: z!, half: 170 }), [areaSpec(a.id).x + (xOf(gates.home) + 0.5) * M, areaSpec(a.id).z + (yOf(gates.home) + 0.5) * M]); await step(0.2)
       const was = await stateOf(page), q = await spot(asked, a.id, c)
       await page.mouse.move(q.x, q.y); await step(0.3)
       const says = await tip()
       await clickAt(asked, q)
-      const paid = was.cashM - (await stateOf(page)).cashM
+      // What it cost by the rules: a goal it met has paid at the same press.
+      const ride = await page.evaluate(() => (window as Hooked).__areas!.acts().at(-1)), t = ride?.do === 'ride' && (await stateOf(page)).cashM !== was.cashM ? tryAct(isleWas, ride) : null, paid = t?.ok ? t.priceM : 0
       if (paid < 0.01) continue
       row('drawn: a trail', a.id, c === last ? 'unsaid' : sumIn(says) === null ? 'unsaid' : near(says, paid) ? '' : 'short', c === last ? `closed by itself a square before the arch, paid ${says$(paid)}` : `"${says}", paid ${says$(paid)}`)
       await undone(asked, 'drawn: a trail, had back', a.id, before)
@@ -344,7 +352,7 @@ export async function zooPrices(asked: Asked): Promise<void> {
     for (const m of [null, 0.1]) {
       if (m !== null) { await purse(asked, m); await step(0.4) }
       const cashM = (await stateOf(page)).cashM
-      await step(1.5)
+      await (m === null ? reads(asked) : step(0.3))
       for (const t of await pricedIn(page, '.fb-pal')) {
         const d = JSON.parse(t.key) as { action?: string; id?: string }, of = d.action === 'hold' ? placesOf(park, d.id as PartId) : null, least = of ? leastNow(of) : null
         if (of && least !== null) judge(asked, 'tile', t, least, cashM)

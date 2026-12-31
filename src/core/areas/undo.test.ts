@@ -133,6 +133,9 @@ it('a path he pulled is a step like any other, and goes back for its price', () 
   if (!out.ok) throw new Error('no path')
   const done: Done[] = [{ act, before: start }]
   expect(lastStep(done)).toBe(0)
-  expect(costOf({ clicks: done, isle: out.isle }, 0)).toBeGreaterThan(0)
+  const stood: Stood = { tick: 0, clicks: done, isle: out.isle }
+  expect(costOf(stood, 0)).toBeCloseTo(out.priceM, 6)
+  // A goal that it meets pays at the same press: it has cost what it cost.
+  expect(costOf({ ...stood, isle: { ...out.isle, cashM: out.isle.cashM + 6 } }, 0)).toBeCloseTo(out.priceM, 6)
   expect(takenBack(done, 0, 0)!.isle.cashM).toBeCloseTo(start.cashM, 6)
 })

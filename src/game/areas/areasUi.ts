@@ -714,7 +714,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     hidden(just, !s || s.key === leftAlone || m.tool !== null || (m.whole && !later) || m.looking !== null || own === true)
     // The list takes its room back once the hand has left it: its names stood two lines higher under a click that was on its way (day-5, D212).
     if (just.hidden || !s) { if (tools.style.maxHeight && !tools.matches(':hover')) tools.style.maxHeight = ''; return }
-    set(just, `<small>${esc(s.name)}</small>${later ? `<button data-a="takeBack">${esc(SAY.justSet.back(later.backM))}</button>` : justSetRow(m)!}`)
+    set(just, `<small>${esc(s.name)}</small>${later ? `<button data-a="takeBack">${esc(SAY.justSet.back(later.backM))}${SAY.justSet.why(later.goalM) ? `<small>${esc(SAY.justSet.why(later.goalM))}</small>` : ''}</button>` : justSetRow(m)!}`)
     // A long list gives it the room: it scrolls.
     const from = tools.getBoundingClientRect().top, most = px(innerHeight - 38 - just.offsetHeight * words() - from)
     if (tools.style.maxHeight !== most) tools.style.maxHeight = most

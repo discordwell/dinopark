@@ -34,9 +34,6 @@ const STEPS: ReadonlySet<AreaAct['do']> = new Set<AreaAct['do']>(['uncrate', 're
 /** The click Z takes back next; -1 with none. */
 export const lastStep = (done: readonly Done[]): number => nextBack(done, ({ act }) => (act.do === 'site' ? act.action : STEPS.has(act.do)))
 
-/** What click `i` cost him, $M: less than nothing where it brought something. */
-export const costOf = ({ clicks, isle }: Pick<Stood, 'clicks' | 'isle'>, i: number): number => clicks[i]!.before.cashM - (clicks[i + 1]?.before ?? isle).cashM
-
 /** The thing a click sets down, or moves; null for one that sets nothing with a front. */
 export function setBy({ act, before }: Done): Set | null {
   const next = (area: HeartId): number => areaOf(before, area)!.site.nextId
@@ -95,6 +92,9 @@ export function paidWith({ clicks, isle }: Stood, i: number): number {
   const d = clicks[i]!, out = areaAct(d.before, d.act)
   return out.ok ? Math.max(0, (clicks[i + 1]?.before ?? isle).cashM - out.isle.cashM) : 0
 }
+
+/** What click `i` cost him, $M, whatever came in with it: a trail for $3.6M that met a goal of $6.0M left more in the purse than before. Less than nothing where it brought something itself. */
+export const costOf = (s: Stood, i: number): number => s.clicks[i]!.before.cashM - (s.clicks[i + 1]?.before ?? s.isle).cashM + paidWith(s, i)
 
 /** The island without click `i`, whole: its money back, what was in a crate in its crate again. `tick`: now. */
 export function takenBack(done: readonly Done[], i: number, tick: number): Undone | null {
