@@ -4,6 +4,10 @@
  */
 import { far, wayTo, type Spot } from '../../core/control/ground.ts'
 import { armed, type Beast, type Escape, type Unit } from '../../core/control/state.ts'
+import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
+import type { Point } from './apart.ts'
+import { LOOK } from './look.ts'
+import type { Ctx } from './plates.ts'
 
 /** Seconds of it: the trailer is under it, it lies on it, they are off, and all of it. */
 export const FETCH = { there: 0.75, up: 1.25, off: 1.4, all: 2.9 } as const
@@ -58,4 +62,32 @@ export function hauledAt(h: Homeward, t: number): Hauled {
   const mix = ease((t / there - 0.5) * 2), x = goes.x + (head.face.x - goes.x) * mix, y = goes.y + (head.face.y - goes.y) * mix, n = Math.hypot(x, y)
   const face = n > 0.05 ? { x: x / n, y: y / n } : head.face
   return { truck, face, bed: { x: truck.x - face.x * h.gap, y: truck.y - face.y * h.gap }, up: 0, drives: true }
+}
+
+/** A flat trailer, seen as the ground is: its bed with a rim, three wheels on the side that is seen, and the bar to the truck. */
+export function trailer(c: Ctx, v: Lens, bed: Spot, { face, truck }: Hauled, long: number, up: number, colour: string, alpha: number, ui: number): void {
+  const side = { x: -face.y, y: face.x }, broad = long * 0.46, at = (l: number, b: number, high: number): Point => onScreen(v, { x: bed.x + face.x * long * l + side.x * broad * b, y: bed.y + face.y * long * l + side.y * broad * b }, high)
+  // The side nearer the eye.
+  const near = side.x + side.y > 0 ? 1 : -1, shape = (points: readonly Point[]): void => { c.beginPath(); points.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))) }
+  c.save()
+  c.globalAlpha *= alpha
+  c.lineJoin = 'round'
+  c.strokeStyle = colour
+  c.lineWidth = 3 * ui
+  shape([at(1, 0, up * 0.7), onScreen(v, truck, up * 0.7)]); c.stroke()
+  c.fillStyle = LOOK.glass
+  for (const l of [-0.62, -0.2, 0.55]) { const p = at(l, near, up * 0.15); c.beginPath(); c.ellipse(p.x, p.y, 4.4 * ui, 4.4 * ui, 0, 0, Math.PI * 2); c.fill(); c.lineWidth = 1.8 * ui; c.stroke() }
+  c.fillStyle = LOOK.crewDark
+  shape([at(-1, near, up), at(1, near, up), at(1, near, up * 0.45), at(-1, near, up * 0.45)]); c.closePath(); c.fill(); c.stroke()
+  shape([at(-1, -1, up), at(1, -1, up), at(1, 1, up), at(-1, 1, up)]); c.closePath(); c.fillStyle = '#2a1d06'; c.fill(); c.lineWidth = 2 * ui; c.stroke()
+  c.restore()
+}
+/** Two straps over what lies on it, `high` pixels over the bed. */
+export function straps(c: Ctx, v: Lens, bed: Spot, face: Spot, long: number, up: number, high: number, ui: number): void {
+  const side = { x: -face.y, y: face.x }, broad = long * 0.46
+  for (const l of [-0.3, 0.25]) {
+    const [a, b] = [-1, 1].map((s) => onScreen(v, { x: bed.x + face.x * long * l + side.x * broad * s, y: bed.y + face.y * long * l + side.y * broad * s }, up)) as [Point, Point]
+    c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - high * 1.6, b.x, b.y)
+    c.strokeStyle = LOOK.crew; c.lineWidth = 2.6 * ui; c.stroke()
+  }
 }
