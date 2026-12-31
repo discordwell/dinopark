@@ -108,18 +108,19 @@ function* sentNow(e: Escape, u: Unit, b: Beast): Generator<void, number> {
   }
   return Infinity
 }
-/** Seconds within which his click may come, for the number of one that runs. */
-const CLICKS = 3
+/** Seconds within which his click may come, for the number of one that runs, and ticks from one try to the next: a tenth of a second makes twelve seconds a hundred. */
+const CLICKS = 3, TRIES = 2
 /**
  * A team sent at an animal now: seconds until it can fire at it; Infinity where it never can. Played on a piece at each step, for whoever has a frame to draw. One that runs dodges the truck, and a second sooner or later
  * makes another chase of it: "28 s" before the click was "49 s" after it. So of that one it is the most that it takes in whichever of the next seconds he clicks, and never where it gets away from most of them.
  */
 export function* asksIfSent(e: Escape, u: Unit, b: Beast): Generator<void, number> {
   if (b.wild.nature !== 'runner') return yield* sentNow(e, u, b)
-  const on = copyOf(e), all: number[] = []
-  for (let s = 0; s <= CLICKS && loose(on.beasts[b.id]!); s++) {
+  // It minds no guests, and without them it is a tenth of the work.
+  const on = copyOf(e.beasts.every((o) => o.wild.nature === 'runner') ? { ...e, guests: [] } : e), all: number[] = []
+  for (let t = 0; t <= ticks(CLICKS) && loose(on.beasts[b.id]!); t += TRIES) {
     all.push(yield* sentNow(on, on.units[u.id]!, on.beasts[b.id]!))
-    for (let i = 0; i < ticks(1); i++) stepEscape(on)
+    for (let i = 0; i < TRIES; i++) stepEscape(on)
   }
   const has = all.filter(Number.isFinite)
   return has.length * 2 >= all.length && has.length ? Math.max(...has) : Infinity
