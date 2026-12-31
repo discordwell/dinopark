@@ -36,7 +36,8 @@ it('a station says of its path what the trail loses by it', () => {
   }
   expect(Math.min(over, clear)).toBeGreaterThan(0)
   expect(less).toBeLessThanOrEqual((over + clear) / 10)
-}, 60_000)
+  // 20 s, and 61 on the same machine in a slow hour beside three others (2026-12-31).
+}, 240_000)
 
 it('and of the places under the pointer one that leaves the trail whole is taken first', () => {
   const spots = stationSpots(park)

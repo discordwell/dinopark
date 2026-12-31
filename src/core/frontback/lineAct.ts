@@ -64,6 +64,26 @@ export function sharpAt(a: LinePost, post: LinePost, b: LinePost): boolean {
   const p = postAt(a), m = postAt(post), q = postAt(b), x1 = m.x - p.x, y1 = m.y - p.y, x2 = q.x - m.x, y2 = q.y - m.y
   return x1 * x2 + y1 * y2 < TURNS_BY[post.what] * Math.sqrt((x1 * x1 + y1 * y1) * (x2 * x2 + y2 * y2))
 }
+const roundIt = new WeakMap<FbPark, Map<string, readonly number[] | null>>()
+/**
+ * The squares of the path that lays itself to a station's stairs, the stairs' own first: the shortest, and where that runs over the station itself the one round it, as the act lays it. Null: none comes there. Kept, for whoever has the first
+ * station down asks it of some two thousand places for the second, and again at every other place of the first: laid anew each time that took 200 ms and not 130 (2026-12-31).
+ */
+function stairsWay(park: FbPark, p: Extract<LinePost, { what: 'station' }>): readonly number[] | null {
+  const way = routeTo(cachedField(park, 'path'), p.door), mine = postCells(p)
+  if (!way || !way.cells.some((c) => mine.includes(c))) return way && way.cells
+  let kept = roundIt.get(park)
+  if (!kept) roundIt.set(park, (kept = new Map()))
+  const key = `${p.corner}:${p.door}`
+  let round = kept.get(key)
+  if (round === undefined) {
+    const stood = draftOf(park)
+    for (const c of mine) stood.kind[c] = KIND.building
+    const laid = lay(stood, park, 'path', p.door, mine)
+    kept.set(key, (round = laid && [...new Set([p.door, ...laid.cells])]))
+  }
+  return round
+}
 /** Why a post cannot stand there, or null. `own`: the line being changed, whose own ground is free to it; `with`: posts it already has. */
 export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly LinePost[] = []): Refusal | null {
   // Of one that stands elsewhere its own ground is asked (areas/farLine.ts).
@@ -88,9 +108,7 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
     if (!doorsOfStation(p.corner, p.turn).includes(door) || !inParcel(park, door) || park.terrain[door] === 'ridge' || (isSolid(k) && !(own >= 0 && park.owner[door] === own)) || taken.has(door)) return { code: 'door-blocked', cell: door }
     // The path to it lays itself, as to a pen's front, and round the station: one was offered in a nook that it shut itself (2026-12-31).
-    const way = routeTo(cachedField(park, 'path'), door), stood = way?.cells.some((c) => cells.includes(c)) ? draftOf(park) : null
-    if (stood) for (const c of cells) stood.kind[c] = KIND.building
-    if (!way || (stood && !lay(stood, park, 'path', door, cells))) return { code: 'no-path', cell: door }
+    if (!stairsWay(park, p)) return { code: 'no-path', cell: door }
   }
   return null
 }
@@ -111,15 +129,7 @@ export const doorPathM = (park: FbPark, p: LinePost): number => (elsewhere(p) ? 
 export function trailCrossed(park: FbPark, p: LinePost): number {
   const loop = park.about?.loop?.cells
   if (!loop || p.what !== 'station' || p.door < 0) return 0
-  const mine = postCells(p)
-  let way = routeTo(cachedField(park, 'path'), p.door)?.cells ?? []
-  // Where the shortest way runs over the station itself, as the act lays it round that.
-  if (way.some((c) => mine.includes(c))) {
-    const stood = draftOf(park)
-    for (const c of mine) stood.kind[c] = KIND.building
-    way = [...new Set([p.door, ...(lay(stood, park, 'path', p.door, mine)?.cells ?? [])])]
-  }
-  return way.filter((c) => loop.includes(c)).length
+  return (stairsWay(park, p) ?? []).filter((c) => loop.includes(c)).length
 }
 
 /** Squares a little over the reach are the reach: a span is measured from middle to middle. */

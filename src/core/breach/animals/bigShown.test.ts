@@ -63,7 +63,8 @@ const next = (act: BreachAct, input: Partial<FirstPersonInput>): BreachAct => { 
 /** He walks to the nearest hatch, nothing else about: how near it comes, metres (Infinity: it did not cross), and how many seconds he has it before him. `till`: no farther than that. */
 function walks(act: BreachAct, till: (act: BreachAct) => boolean = () => false): { readonly near: number; readonly before: number; readonly act: BreachAct } {
   let now = alone(act)
-  const { level } = now, gates = level.rooms![0]!.pens.filter((h) => h.stall === undefined).map((h) => onFoot(h).outside)
+  // One there is a way to by his walks, by which this walker goes: to one pen's front on island 20 there was none, though a person comes there over open ground (2026-12-31).
+  const { level, breach: { player: he } } = now, gates = level.rooms![0]!.pens.filter((h) => h.stall === undefined).map((h) => onFoot(h).outside).filter((g) => onwardTo(level, { ...he.at, y: he.feet ?? 0 }, { ...g, y: groundAt(level, g) }) !== null)
   const to = gates.reduce((a, b) => (distance(b, now.breach.player.at) < distance(a, now.breach.player.at) ? b : a))
   let before = 0, near = Infinity
   for (let t = 0; t < 120 * TICK_HZ; t++) {
@@ -111,12 +112,14 @@ const looksThere = (a: BreachAct, yaw: number): BreachAct => next(a, { yawDelta:
 
 // Counted over whole scripted nights, 2026-12-28 (tools/play/goesBy.ts): it went by behind him, or was forgotten at the siren, and never came again.
 test('one who has turned away as it goes by is to have it another time, after the siren too; one who has seen it is not', () => {
-  const away = turnsAway(crossesOn(5).act)!
+  // He stands and looks a way where there is ground for it, and it goes by: from where he stood on island 19 there was none the way he had looked before (2026-12-29); and where there is none any way he looks, there is nothing to ask.
+  const { away, way } = firstWith(5, (from) => {
+    const a = turnsAway(crossesOn(from).act), open = a === null ? undefined : ROUND.map((r) => r + a.breach.player.yaw).find((yaw) => canShow(a, yaw))
+    return open === undefined ? null : { away: a!, way: open }
+  })
   expect(away.breach.headline.hunt?.shows).toBe(true)
   expect(hasGoneBy(away.breach)).toBe(false)
   expect(bigOneStirs(away.level, away.breach, 1).headline.hunt?.shows).toBe(true)
-  // He stands and looks a way where there is ground for it, and it goes by: from where he stood on island 19 there was none the way he had looked before (2026-12-29).
-  const way = ROUND.map((a) => a + away.breach.player.yaw).find((yaw) => canShow(away, yaw))!
   let saw = away
   for (let t = 0; t < 90 * TICK_HZ && !hasGoneBy(saw.breach); t++) saw = looksThere(saw, way)
   expect(hasGoneBy(saw.breach)).toBe(true)

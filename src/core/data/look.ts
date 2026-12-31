@@ -602,7 +602,7 @@ export const PENCIL = {
   // at 0.6 inside its first sensor's read as one thick ring): rings whose middles stand nearer than `side` of a ring's half
   // width are drawn side by side that far apart, each its full size (mapFace.ts sideBySide); `grips` where the hands
   // stand on the 186 by 118 sheet (MAP_FACE.sheet), as they stood on the 192 by 122 one; a plate never on another plate
-  // nor under a grip (on 10 to 22 of the way parks' plates it was, namesOnTheParks.test.ts), further out up to
+  // nor under a grip (on 10 to 22 of the way parks' plates it was), further out up to
   // `farTies` steps where no nearer place is clear of them. Undo: R211's nesting; `farTies` as `ties`.
   name: { font: 'bold 9px "DejaVu Sans", Verdana, sans-serif', height: 11, pad: 2, ringHalf: 9, clear: 0, apart: 2, tie: 3, ties: 3, farTies: 8, tieWidth: 1, side: 1.6, grips: [[0, 53, 10, 65], [175, 53, 11, 65]] as readonly (readonly [number, number, number, number])[] },
 } as const

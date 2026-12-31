@@ -43,11 +43,14 @@ function goes(from: BreachAct, aim: number | null, seconds: number, done: (a: Br
   return { act, seconds }
 }
 
+/** A pen of the zone's hall he goes in at by its small door, and down by its round one. Not one whose animal is out: its round door stands open and has no bolt. */
+const goneDownBy = ({ level }: BreachAct) => level.rooms![0]!.pens.find((x) => x.front !== undefined && x.hold !== 'out')
+
 describe('where his keepers go below', () => {
-  /** Of the first island with several such zones, in three of which at the least the hall has a pen with a small door to go in by. */
+  /** Of the first island with several such zones, in three of which at the least the hall has such a pen. */
   const zones = firstWith(7, (n) => {
     const its = zonesOf(n, 'tunnel').filter((a) => (a.level.land?.below?.mouths.length ?? 0) > 0 && a.level.rooms !== undefined)
-    return its.length > 3 && its.filter((a) => a.level.rooms![0]!.pens.some((x) => x.front !== undefined)).length > 2 ? its : null
+    return its.length > 3 && its.filter((a) => goneDownBy(a) !== undefined).length > 2 ? its : null
   })
 
   it('every hall has a door, in the wall of his tunnel at a yard, and every pen its own', () => {
@@ -67,7 +70,7 @@ describe('where his keepers go below', () => {
   it('he goes in at the front of a pen, down at its back, sees to the hall, winds up the bars and is out', () => {
     let went = 0
     for (const act of zones) {
-      const { level } = act, h = level.rooms![0]!.pens.find((x) => x.front !== undefined)
+      const { level } = act, h = goneDownBy(act)
       if (h === undefined) continue
       went++
       const begin = alone(act, onFoot(h).outside), events: GameEvent[] = []

@@ -93,8 +93,8 @@ describe('an ask met before its own month', () => {
 
 it('no party\'s money is lost by another\'s, and the Ministry\'s letter waits until the last has been', () => {
   let asked = 0
-  // Not 5: since the keepers come with the hundredth guest (R463) its scripted builder looks for a gondola at every step and finds none, two minutes long.
-  for (const seed of [2, 7, 9]) {
+  // Not 5, 4 or 9: since the keepers come with the hundredth guest (R463), and since ways and rides keep apart (2026-12-31), their scripted builder looks for a gondola at every step and finds none, up to two minutes long.
+  for (const seed of [2, 7, 11]) {
     const sums: number[] = [], due: number[] = []
     let told = 0, open: number | null = null
     playRunning(seed, 'optimiser', { pace: HURRIED, lines: 'good', further: (f) => { asked++; due.push(f.by); return true }, onTick(run) {
