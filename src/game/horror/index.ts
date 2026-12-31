@@ -114,7 +114,7 @@ export const makeHorror: MakeHorror = (stage) => {
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts, stage.scenery.penSigns) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
   const built = stage.scenery.skyline ? skyline(stage.scenery.skyline, viewport) : null
-  const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames) : null
+  const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames, weather.ground.height) : null
   world.add(eyes.object, blood.object, strikes.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(built ? [built.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
