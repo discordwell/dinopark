@@ -11,6 +11,7 @@ import { lettering } from '../lettering.ts'
 import { flat } from '../terrain.ts'
 import { fullQuadrants, joins, waterSquare } from '../water.ts'
 import { palm, patch, type Terrain } from '../island/land.ts'
+import { broadleaf } from '../foliage.ts'
 import { ribbon, type Line } from './land.ts'
 
 type P = { readonly x: number; readonly z: number }
@@ -135,6 +136,20 @@ const GROWS: Readonly<Record<'shore' | 'meadow' | 'plain' | 'high' | 'forest', {
   shore: { terrain: 'grass', often: 0.05 }, meadow: { terrain: 'grass', often: 0.09 }, plain: { terrain: 'scrub', often: 0.16 }, high: { terrain: 'scrub', often: 0.12 }, forest: { terrain: 'forest', often: 0.2 },
 }
 
+/** How high a palm of the beach stands, of the one that is drawn (land.ts `palm`, 26 m with its crown): beside the hotels it was one itself. */
+const PALM = 0.6
+/** The trees on a wooded square of 24 m, metres from its middle, and one that stands alone: the very ones the park is planted with (foliage.ts), a little higher in the wild. One tree a square, as high as a hotel, was two sorts of tree side by side wherever a zone met the wild (2026-12-31). */
+const WOOD = [[-7.4, -6.2], [1.2, -8.4], [8.3, -3.6], [-3.1, 1.4], [5.6, 4.9], [-8.2, 7.7], [-0.4, 9.1]] as const, TREE = { high: 1.45, wide: 3.5 } as const
+/** Plants them, by a number from 0 to 1 that is the square's own; `cast`: where each throws its shadow, by its own place there. */
+function plants(m: Cut, wood: boolean, kind: number, size: number, cast: (x: number, z: number, k: number) => void): void {
+  const own = (i: number): number => { const v = Math.sin((kind * 977 + i) * 78.233) * 43758.5453; return v - Math.floor(v) }
+  for (const [i, [x, z]] of (wood ? WOOD : [[0, 0] as const]).entries()) {
+    const k = TREE.high * size * (0.78 + 0.5 * own(i)), at = [x + 2.6 * (own(i + 9) - 0.5), z + 2.6 * (own(i + 19) - 0.5)] as const
+    m.at([at[0], 0, at[1]], own(i + 29) * tau, () => broadleaf(m, own(i + 39) < 0.58 ? 0 : own(i + 49) < 0.93 ? 1 : 2, true), k)
+    cast(at[0], at[1], k)
+  }
+}
+
 /** What stands and lies on the land nobody owns, cell by cell as a zone would have it (core/squares/ground.ts). It casts the day's shadows. */
 export function islandGrowth(plan: IslandPlan): AssetInstance {
   const m = new Cut(lookStock('builder')), { cells, squares } = plan.ground
@@ -165,21 +180,27 @@ export function islandGrowth(plan: IslandPlan): AssetInstance {
     const wood = lies === 'forest', { terrain, often } = GROWS[g]
     if (!wood && luck > often) continue
     if (!wood && g === 'shore') {
-      const s = luck < 0.03 ? growsTo(plan.room, 'palm', px, pz, 0.7 + kind * 0.6) : null
+      const s = luck < 0.03 ? growsTo(plan.room, 'palm', px, pz, PALM * (0.7 + kind * 0.6)) : null
       if (s !== null) { m.at([px, 0, pz], turn, () => palm(m, true), s); casts.push([px, pz, (10 * s) / (0.7 + kind * 0.6)]) }
       continue
     }
     const s = growsTo(plan.room, wood ? 'forest' : terrain, px, pz, wood ? 0.66 + kind * 0.36 : 0.4 + kind * 0.34)
     if (s === null) continue
-    m.at([px, 0, pz], turn, () => patch(m, wood ? 'forest' : terrain, Math.floor(kind * 40), true), s)
-    casts.push([px, pz, (terrain === 'scrub' && !wood ? 7 : 15) * s])
+    if (wood || terrain === 'grass') {
+      // As large as there is room for under a cabin, of what it would be.
+      const full = s / (wood ? 0.66 + kind * 0.36 : 0.4 + kind * 0.34), c = Math.cos(turn), d = Math.sin(turn)
+      m.at([px, 0, pz], turn, () => plants(m, wood, kind, full, (x, z, k) => casts.push([px + x * c + z * d, pz + z * c - x * d, TREE.wide * k])))
+      continue
+    }
+    m.at([px, 0, pz], turn, () => patch(m, terrain, Math.floor(kind * 40), true), s)
+    casts.push([px, pz, 7 * s])
   }
   // Palms along the beach, outside the squares.
   for (let i = 0; i < 260; i++) {
     const a = r() * tau, s = shoreOf(), d = s.reach[Math.floor((a / tau) * RAYS) % RAYS]! - 40 - r() * 46, x = s.x + d * Math.sin(a), z = s.z + d * Math.cos(a), turn = r() * tau, k = r(), q = squareAt(Math.floor(x / SQ), Math.floor(z / SQ))
     if (squareIs(q) !== 'sea' || !clear(x, z, 0) || inland(x, z) < 30) continue
-    m.at([x, 0, z], turn, () => palm(m, true), 0.7 + k * 0.6)
-    casts.push([x, z, 12])
+    m.at([x, 0, z], turn, () => palm(m, true), PALM * (0.7 + k * 0.6))
+    casts.push([x, z, 12 * PALM])
   }
   m.shadowShape((p) => {
     for (const [x, z, w] of casts) p.disc(ink, x, w * 0.8, z, w, w * 0.84, 6)
