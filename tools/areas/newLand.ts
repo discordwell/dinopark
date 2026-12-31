@@ -397,8 +397,11 @@ await driveBuild(3000, async (page, url) => {
     await open()
     let now = await isle()
     const pays = (i: Isle) => i.areas.flatMap((a) => a.site.pens.flatMap((pen) => { const b = bestBuyer(i, a.id, pen.id), ownM = penSellsM(a.site, pen); return b && b.paysM > ownM + 0.05 ? [{ a, pen, b, ownM }] : [] }))
-    for (let n = 0; n < 12 && !pays(now).length; n++) { await page.evaluate(() => { const g = (window as Hooked).__areas!; g.skip(300); if (g.run().escape) g.answer() }); now = await isle() }
-    const [one] = pays(now)
+    // Whoever is breaking out just then has no card to sell him from: somebody else, or a while later (seed 5, 2026-12-31).
+    const calm = async (): Promise<ReturnType<typeof pays>> => { const alarm = await words('.b-news.alarm p'); return pays(now).filter(({ a, pen }) => !alarm.includes(pen.name) && !a.site.broken.includes(pen.id)) }
+    let asked = await calm()
+    for (let n = 0; n < 12 && !asked.length; n++) { await page.evaluate(() => { const g = (window as Hooked).__areas!; g.skip(300); if (g.run().escape) g.answer() }); await step(0.3); now = await isle(); asked = await calm() }
+    const [one] = asked
     if (!one) { says(false, 'nobody asks for any of his'); break sell }
     await page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [one.a.id, { x: areaSpec(one.a.id).x + (xOf(one.pen.corner) + 2) * M, z: areaSpec(one.a.id).z + (yOf(one.pen.corner) + 2) * M, half: 120 }] as const)
     await step(0.4)
@@ -430,7 +433,8 @@ await driveBuild(3000, async (page, url) => {
 
   if (wants('move')) {
     await open()
-    const now = await isle(), a = now.areas.find((x) => x.site.pens.length > 1)!, pen = a.site.pens[0]!
+    const now = await isle(), out_ = await words('.b-news.alarm p'), calm = (x: Isle['areas'][number]) => x.site.pens.filter((p) => !out_.includes(p.name) && !x.site.broken.includes(p.id))
+    const a = now.areas.find((x) => x.site.pens.length > 1 && calm(x).length > 0)!, pen = calm(a)[0]!
     // Whoever is about to break out has his fence first, and then whoever is next: the news has room for nobody else meanwhile.
     for (let n = 0; n < 6; n++) {
       const alarm = await words('.b-news.alarm p')
