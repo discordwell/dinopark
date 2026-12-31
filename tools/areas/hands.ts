@@ -942,8 +942,9 @@ await driveBuild(6000, async (page, url) => {
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
           const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|needs flat|not your land|must be /i.test(said) }
+          // Of this zone's own ground alone: two squares on lay the woods next door, and the coaster was built there, as it should be (2026-12-31).
           // Up to three squares about it: the hand takes the nearest place for a station and its side by itself, and R turns only its train (310: in the resort of seed 2, with a pen, a yard and guards, eight places of a hundred squares).
-          const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
+          const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H && areaUnder(i, { x: areaSpec(id).x + (xOf(corner) + dx + 0.5) * M, z: areaSpec(id).z + (yOf(corner) + dy + 0.5) * M })?.id === id).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
           look: for (const [dx, dy] of about) for (let r = 0; r < 2; r++) {
             on = cellOf(xOf(corner) + dx, yOf(corner) + dy)
             if (r > 0) { await page.keyboard.press('KeyR'); await step(0.2) } else await over(id, on)
