@@ -23,6 +23,8 @@ export interface IsoPointer {
   nearest(step: number): void
   /** How often he has slid the view himself: by pulling the ground, with a key, at the window's edge. */
   slid(): number
+  /** The same with every step he has zoomed. */
+  moves(): number
   hover(): Hover | null
   /** Looks at `target`, zoomed in to `step` or closer. */
   focus(target: Vec2, step: number): void
@@ -150,11 +152,13 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   }
   let nearest = 0
   /** Moves the view by so many steps about the ground under a page point. */
+  let zoomed = 0
   const zoomAt = (wants: number, at: { x: number; y: number }) => {
     // Out as he likes, and in no nearer than there is something to see.
     const by = wants < 0 ? Math.min(0, Math.max(wants, nearest - view.step)) : wants
     if (by === 0) return
     const about = groundAt(at) ?? view.target
+    zoomed++
     show(zoomAbout(view, by, about, bounds))
   }
 
@@ -311,6 +315,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     view: () => view,
     nearest(step) { nearest = step },
     slid: () => slid,
+    moves: () => slid + zoomed,
     hover: () => hovered,
     focus(target, step) {
       show({ target, step: Math.min(view.step, step) })

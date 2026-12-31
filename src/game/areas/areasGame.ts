@@ -541,7 +541,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The view as it was before an animal looked at, or one that got out, took it. */
   let before: IslandView | null = null
   /** Where he was, what was open and what he held as something got out: all of it is there again once the chair has turned back (a stranger's drawn squares and their card were gone, 2026-12-29). */
-  let left: { readonly active: HeartId; readonly tab: Tab; readonly inspect: Inspect | null; readonly tool: Tool | null; readonly turn: Turn; readonly from: number | null; readonly line: readonly number[]; readonly piece: ReturnType<AreaGarden['hand']['holding']>; readonly land: LandDrawn | null; readonly threat: boolean } | null = null
+  let left: { readonly active: HeartId; readonly tab: Tab; readonly inspect: Inspect | null; readonly tool: Tool | null; readonly turn: Turn; readonly from: number | null; readonly line: readonly number[]; readonly piece: ReturnType<AreaGarden['hand']['holding']>; readonly land: LandDrawn | null; readonly threat: boolean; /** How far the table of money was scrolled; null: it was not open. */ readonly table: number | null } | null = null
   /** The animal the view stays with, as it moves. */
   let staying: number | null = null
   /** The viewing sides somebody's goal is about, marked for a while since it was clicked, whatever is in the hand meanwhile (partyView.ts viewingSides). */
@@ -795,7 +795,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'plane': if (h.n !== 0) float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, `${h.n > 0 ? '+' : ''}${h.n} guests`, h.n > 0); break
       case 'mended': say(null, SAY.mended(nameOf(h.area, h.pen)), 5); break
       case 'out': {
-        left = { active, tab, inspect, tool, turn, from, line, piece: garden.hand.holding(), land: land.on() ? land.state() : null, threat: threatens.isOpen() }
+        left = { active, tab, inspect, tool, turn, from, line, piece: garden.hand.holding(), land: land.on() ? land.state() : null, threat: threatens.isOpen(), table: ui.accountAt() }
+        card.keeps()
         inspect = asked = null
         hud.putAway()
         sound('park.siren')
@@ -977,6 +978,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else if (had.tool && (had.tool.kind !== 'move' || areaOf(r.isle, had.tool.from)?.site.owner.includes(had.tool.id))) { ({ tool, turn, from } = had); line = [...had.line] }
     if (had.inspect && (had.inspect.kind !== 'pen' || livingBy(areaOf(r.isle, active)!, had.inspect.id))) inspect = had.inspect
     if (had.threat) threatens.toggle()
+    if (had.table !== null) ui.account(true, had.table)
   }
   const giveEscape = (): void => {
     if (r.escape && !control && !start.headless) readyControl(stage, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case)
@@ -1550,16 +1552,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const { at } = two[0]!, by = !then && at.kind === 'pen' ? middleOf(area, at.pen) : null
     if (by) glideTo({ ...by, half: BY_MATE }, 1.1)
   }
-  /** The card what is in his hand came from, if any, and the view he had then: put away, it leads back there (jobs-4, 2026-12-30: four clicks to find her again). Another thing in the hand came from elsewhere. */
-  let cameFrom: { readonly area: HeartId; readonly card: Inspect | null; readonly view: IslandView; readonly slid: number; readonly tool: Tool | null; readonly piece: ReturnType<typeof garden.hand.holding> } | null = null
+  /**
+   * The card what is in his hand came from, if any, and the view as he last had it by his own hand: put away, it leads back there (jobs-4, 2026-12-30: four clicks to find her again). Only what the page has moved goes back: his own
+   * zoom was lost by it four times (two of five players, 2026-12-30). Another thing in the hand came from elsewhere.
+   */
+  let cameFrom: { readonly area: HeartId; readonly card: Inspect | null; readonly view: IslandView; /** He has moved the view since. */ readonly moved: boolean; readonly tool: Tool | null; readonly piece: ReturnType<typeof garden.hand.holding> } | null = null
   /** Whatever he presses that puts something into his hand, or another thing in its place: whichever card or list it is on. */
   const takesUp = (does: () => void): void => {
-    const was = { area: active, card: inspect, view: glide && !glide.between ? glide.to : view, slid }, full = handFull(), had = { tool, piece: garden.hand.holding() }
+    const was = { area: active, card: inspect, view: glide && !glide.between ? glide.to : view, moved: false }, full = handFull(), had = { tool, piece: garden.hand.holding() }
     does()
     const piece = garden.hand.holding()
     if (!handFull() || (full && tool === had.tool && piece === had.piece)) return
     cameFrom = { ...(full && cameFrom && cameFrom.tool === had.tool && cameFrom.piece === had.piece ? cameFrom : was), tool, piece }
   }
+  /** He has moved the view himself. */
+  const movesView = (): void => { if (cameFrom) cameFrom = { ...cameFrom, view, moved: true } }
   /** To be asked before the hand is emptied. */
   const wayBack = (): (() => void) => {
     const c = handFull() && cameFrom && cameFrom.tool === tool && cameFrom.piece === garden.hand.holding() ? cameFrom : null
@@ -1567,8 +1574,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       cameFrom = null
       const a = c && areaOf(r.isle, c.area)
       if (!c || !a) return
-      // From a list the map stays where he has moved it himself; what the page has moved goes back.
-      if (c.card || c.slid === slid) { if (active !== c.area) setActive(c.area); movedFor = slid; if (Math.hypot(view.x - c.view.x, view.z - c.view.z) > 1 || Math.abs(view.half - c.view.half) > 1) glideTo(c.view) }
+      if (active !== c.area) setActive(c.area)
+      // A card is of its own zone, wherever he looks; from a list the zone he has moved to is the one he is in.
+      if (c.card || !c.moved) movedFor = slid
+      if (Math.hypot(view.x - c.view.x, view.z - c.view.z) > 1 || Math.abs(view.half - c.view.half) > 1) glideTo(c.view)
       if (c.card?.kind === 'pen') { if (livingBy(a, c.card.id)) look(c.card.id) } else if (c.card) { inspect = c.card; if ('id' in c.card) lastSet.to({ card: c.card.id }) }
     }
   }
@@ -2998,6 +3007,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     view = clampView({ x: v.x + (most.x - v.x) * settle, z: v.z + (most.z - v.z) * settle, half })
     // The next notch may come before this one is drawn: the ground under the pointer is then asked of the view as it is now, or the view slides away from it.
     scene.look(view)
+    movesView()
   }
   const onDown = (e: PointerEvent): void => {
     if (film.on()) return film.end()
@@ -3031,7 +3041,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (plants && press.moved && !handOut) garden.hand.drawn(pointOf(pointer, handOn), false, pointOf(press, handOn))
     if (press.moved && press.grab && !draws) {
       const g = scene.groundAt(e.clientX, e.clientY)
-      if (g) { slid++; glide = null; staying = beside = null; ownDay.letGo(); view = clampView({ ...view, x: view.x + press.grab.x - g.x, z: view.z + press.grab.z - g.z }); scene.look(view) }
+      if (g) { slid++; glide = null; staying = beside = null; ownDay.letGo(); view = clampView({ ...view, x: view.x + press.grab.x - g.x, z: view.z + press.grab.z - g.z }); scene.look(view); movesView() }
     }
   }
   const onUp = (e: PointerEvent): void => {
@@ -3329,8 +3339,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const down = (code: string): boolean => keys.has(code) || tapped.has(code), pan = view.half * 1.5 * ([...tapped].some((c) => !keys.has(c)) ? PLAN_LOOK.panStepSeconds : Math.min(seconds, 0.1))
       const across = (down('KeyD') || down('ArrowRight') ? 1 : 0) - (down('KeyA') || down('ArrowLeft') ? 1 : 0)
       const up = (down('KeyW') || down('ArrowUp') ? 1 : 0) - (down('KeyS') || down('ArrowDown') ? 1 : 0)
-      if (across || up) slid++
-      if (across || up) view = clampView({ ...view, x: view.x + (across - 2 * up) * pan * Math.SQRT1_2, z: view.z + (-across - 2 * up) * pan * Math.SQRT1_2 })
+      if (across || up) { slid++; view = clampView({ ...view, x: view.x + (across - 2 * up) * pan * Math.SQRT1_2, z: view.z + (-across - 2 * up) * pan * Math.SQRT1_2 }); movesView() }
     }
     if (beside !== null && !glide && (keys.size || !(inspect?.kind === 'young' && inspect.id === beside))) beside = null
     tapped.clear()

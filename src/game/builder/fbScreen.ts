@@ -212,6 +212,8 @@ export interface FbScreen {
   washes(): readonly CellMark[]
   /** How often he has slid it himself, and the ground at its middle (slides.ts). */
   slid(): number
+  /** The same with every step he has zoomed. */
+  moves(): number
   middle(): { readonly x: number; readonly z: number }
   metresPerPixel(): number
   /** A place on the page lies under one of the panels. */
@@ -1476,6 +1478,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     nearest: (step) => scene.nearest(step),
     washes: () => lit,
     slid: () => scene.slid(),
+    moves: () => scene.moves(),
     middle: () => scene.middle(),
     metresPerPixel: () => scene.metresPerPixel(),
     covered: (x, y) => covered(x, y, 4),

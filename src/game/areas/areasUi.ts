@@ -396,8 +396,10 @@ export function herdSaleHtml(range: Range, what: 'prey' | 'pack', wants: number 
 const TURNED: ReadonlySet<Tool['kind']> = new Set(['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'])
 export interface AreasUi {
   draw(m: UiModel): void
-  /** What each area brings and costs, shown or put away. */
-  account(show?: boolean): void
+  /** What each area brings and costs, shown or put away; `at`: as it was left, scrolled so far. */
+  account(show?: boolean, at?: number): void
+  /** How far it is scrolled; null while it is not open. */
+  accountAt(): number | null
   readonly el: HTMLElement
   /** What stands over the ground on the left and by a clicked thing: nothing said over a head is drawn across it. */
   readonly panels: readonly HTMLElement[]
@@ -453,6 +455,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const stands = windowPlace(card, '.h', true, () => asked)
   acct.hidden = true
   let acctOpen = false
+  /** Scrolled so far as it comes back. */
+  let acctTo: number | null = null
   const table = createMoneyTable((t) => on.goes(t))
   // It lay over the letters and stayed there (day-4, D154): it goes with the next press on anything else.
   window.addEventListener('pointerdown', onElsewhere, { capture: true })
@@ -686,7 +690,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     ASIDE.wide = acctOpen ? acct.offsetWidth + 8 : 0
     if (!acctOpen) return
     // Written anew it stays where he has scrolled it.
-    const { scrollTop = 0 } = acct.querySelector('.rows') ?? {}
+    const scrollTop = acctTo ?? acct.querySelector('.rows')?.scrollTop ?? 0
+    acctTo = null
     set(acct, table.draw(m.isle, m.reading, m.loses))
     const rows = acct.querySelector('.rows')
     if (rows && rows.scrollTop !== scrollTop) rows.scrollTop = scrollTop
@@ -971,7 +976,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         tip.style.top = px(Math.round(to.y))
       } else tipSide = 0
     },
-    account(show = !acctOpen) { if (show && !acctOpen) table.opens(); acctOpen = show },
+    account(show = !acctOpen, at) { if (at !== undefined) acctTo = at; else if (show && !acctOpen) table.opens(); acctOpen = show },
+    accountAt: () => (acctOpen ? acct.querySelector('.rows')?.scrollTop ?? 0 : null),
     dispose() { ASIDE.wide = 0; window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
   }
 }

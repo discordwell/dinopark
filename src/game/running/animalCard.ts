@@ -135,6 +135,8 @@ export interface AnimalCard {
   readonly el: HTMLElement
   /** The pen's own look laid open as the next card comes. */
   dressing(): void
+  /** Somebody else takes the page: as this one's card comes next it is on the leaf and at the line it is at now. */
+  keeps(): void
   /** Its pen's look lies open. */
   isDressing(): boolean
   /** What a button that is pointed at would do, seen before the click; null: as it is. */
@@ -209,6 +211,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let opened = false
   /** The next card opens at its pen's look; and this one is another's than the last. */
   let dresses = false, tops = false
+  let left: { readonly pen: number; readonly opened: boolean; readonly top: number } | null = null
   let look: PenLook = PLAIN
   /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
   let piece: WalkPiece = 'roof', walks = false
@@ -292,6 +295,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   return {
     el,
     dressing() { dresses = true },
+    keeps() { left = pen === null || el.hidden ? null : { pen, opened, top: paper.scrollTop } },
     isDressing: () => pen !== null && opened && !el.hidden,
     tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, does: 'dress', look: { ...look, walk: { day: 0 } } } : (['furnish', 'round'] as const).flatMap((does) => (paper.querySelector(`[data-action="${does}"]:not([data-needs]):hover`) ? [{ pen: pen!, does }] : []))[0] ?? null),
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
@@ -307,7 +311,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         hadSet = false
         named = false
         // Each opens at the animal itself: at its pen's colours, as the last one was left, the fence was not to be found (day-3: "how to buy it took a minute").
-        opened = false
+        opened = left?.pen === pen && left.opened
         piece = 'roof'
         brought = false
         offered.clear()
@@ -373,7 +377,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // While its pen is being dressed the card is about nothing else than that and what it lacks, which four of ten looked for here.
       if (opened) set(paper, `${row(lacks)}<div class="do">${pens}</div>`)
       else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
-      if (tops) { paper.scrollTop = 0; tops = false }
+      if (tops) { paper.scrollTop = left?.pen === pen ? left.top : 0; tops = false; left = null }
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false
