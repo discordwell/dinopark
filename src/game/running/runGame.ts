@@ -1783,7 +1783,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     lastTrain = last === null ? null : rides.seat(last, LAST_TRAIN, 2) ?? lastTrain
     if (also.still.parent !== laid.still) { laid.still.add(also.still, walk.still); laid.moving.add(also.moving, walk.moving) }
     const both_ = walk.keys(), all = { ...laid, keys: { still: `${also.keys.still}&${both_.still}`, moving: `${also.keys.moving}&${both_.moving}` } }
-    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...waved]), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined, !yard.here(), screen.half(), folk.has())
+    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...waved]), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined, !yard.here(), screen.half(), folk.has(), run.escape?.case.pens ?? [])
     pictures(life, called.map((c) => c.pen))
     celebrate(life)
     // The rockets as they go up and as they open, near or far; the town; and the evening's waltz, each phrase where its part of the evening is.

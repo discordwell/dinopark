@@ -14,6 +14,7 @@ import { startRun } from '../../core/running/step.ts'
 import { fromAfar } from '../builder/gardenLayer.ts'
 import { partsOf, swayKey, type PlayNow } from '../builder/playParts.ts'
 import { createPeople } from './people.ts'
+import { guestScale } from '../../assets/looks/brochure/guests.ts'
 
 let bare: Run, home: number, pen: number
 beforeAll(() => {
@@ -47,7 +48,7 @@ function watch(run: Run, half: number, each: (now: Seen, play: PlayNow) => void,
 const hip = (w: Seen['guests'][number], size: number): { x: number; y: number; z: number } => { const h = 0.7 * size * w.size!, a = w.tilt ?? 0; return { x: w.x - Math.sin(w.facing) * h * Math.sin(a), y: w.y! + h * Math.cos(a), z: w.z - Math.cos(w.facing) * h * Math.sin(a) } }
 
 for (const half of [24, 60, 110]) it(`a child sits on the seat of the swing wherever that is just now, looked at from ${half} metres`, () => {
-  const { run, piece } = at('swing', [[0], [1]]), size = Math.min(4.6, Math.max(1, Math.min(3.2, half / 30), half / 46))
+  const { run, piece } = at('swing', [[0], [1]]), size = guestScale(half)
   let farthest = 0
   watch(run, half, ({ guests }, play) => {
     const seats = partsOf(fromAfar(gardenPiece('garden', piece, () => undefined, null), half), play.sways), kids = guests.filter((g) => g.clip === 'hold')

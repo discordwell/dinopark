@@ -102,7 +102,7 @@ export interface People {
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
   /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). `half`: metres of half the view's height, by which people and what they sit on are drawn larger. */
   /** `his`: pieces at which one with something of his own to do is just now, and the places there that are his (folk.ts `has`). */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** And those on their way under the grass, with their carts. */ readonly below: readonly EntityView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>, /** Pens whose animal is out. */ out?: readonly number[]): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** And those on their way under the grass, with their carts. */ readonly below: readonly EntityView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
   /** And those they came with, who are drawn and not counted (strollers.ts). */
@@ -132,9 +132,10 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   let beside = false, theirs = NOBODYS
   let clock = 0, last: { readonly run: Run; readonly now: number; readonly half: number } | null = null
   /** `dressed`: the copy they were drawn by before, whose clothes they still have on (guestOutfits: every so many are the same). */
-  const slot = (dressed?: number): number | null => {
+  const slot = (dressed?: number, most: number = PLAN_LOOK.maxGuests): number | null => {
+    if (most === PLAN_LOOK.maxGuests && [...drawn.values()].reduce((n, d) => n + d.figures.length, 0) >= most) return null
     const same = (): number => (dressed === undefined ? free.length - 1 : free.findIndex((s) => s % guestOutfits === dressed % guestOutfits))
-    while (same() < 0 && pool < PLAN_LOOK.maxGuests) {
+    while (same() < 0 && pool < PLAN_LOOK.maxWithCompany) {
       for (let i = 0; i < POOL_STEP; i++) free.push(pool + POOL_STEP - 1 - i)
       pool += POOL_STEP
     }
@@ -263,7 +264,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   })
 
   return {
-    frame(run, frac, seconds, called, clear, six = false, half = PLAN_LOOK.guestLifeSizeBelow, his = NOBODYS) {
+    frame(run, frac, seconds, called, clear, six = false, half = PLAN_LOOK.guestLifeSizeBelow, his = NOBODYS, out = []) {
       theirs = his
       clock += seconds
       last = { run, now: run.tick + frac, half }
@@ -343,13 +344,13 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       // Beside a man on his feet there are more of another kind (running/beside.ts).
       if (!beside) {
         const lends: Lends = {
-          take: () => (free.length === 0 && pool >= PLAN_LOOK.maxGuests ? null : slot()),
+          take: () => (free.length === 0 && pool >= PLAN_LOOK.maxWithCompany ? null : slot(undefined, PLAN_LOOK.maxWithCompany)),
           give: (s) => void free.push(s),
           rail: (pen, cell, s) => stands(run, { ...AT_RAIL, pen, at: cell, to: cell, slot: s }, 0, 0, 1),
           seated: children.seated,
         }
         const drawnNow = people.reduce((n, p) => n + (p.hidden ? 0 : 1), 0)
-        for (const { slot: s, as } of strollers.frame(run, seconds, half, drawnNow, new Set(cheer.keys()), lends)) { while (people.length <= s) people.push(HIDDEN); people[s] = onBoards(run.park, { ...as, y: as.y ?? 0 }) }
+        for (const { slot: s, as } of strollers.frame(run, seconds, half, drawnNow, new Set(cheer.keys()), out, lends)) { while (people.length <= s) people.push(HIDDEN); people[s] = onBoards(run.park, { ...as, y: as.y ?? 0 }) }
       }
       if (clear) for (let i = 0; i < people.length; i++) { const p = people[i]!; if (p !== HIDDEN && clear(p.x, p.z, p.y ?? 0)) people[i] = HIDDEN }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }

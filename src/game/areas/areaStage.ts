@@ -196,7 +196,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? visitors.get(animalKey(e.key)) ?? null) })
   let heldCoat: string | null = null
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
-  const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
+  const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxWithCompany)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
   /** Who was below the ground in the last frame (builder/underground.ts). */
   let below: readonly EntityView[] = []

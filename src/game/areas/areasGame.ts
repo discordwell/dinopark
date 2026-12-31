@@ -3526,7 +3526,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       // Among them they are as large as he is (guests.ts).
       const half = him ? 0 : view.half
       ten.frame(tenIn(id), t.life, t.seconds, half, sight)
-      const seen = folk.frame(walks, frac, t.ran, new Set([...called.map((c) => c.pen), ...goes.filter((f) => f.leaves).map((f) => f.pen)]), undefined, !isle.crew, half, ten.has())
+      const seen = folk.frame(walks, frac, t.ran, new Set([...called.map((c) => c.pen), ...goes.filter((f) => f.leaves).map((f) => f.pen)]), undefined, !isle.crew, half, ten.has(), r.escape?.area === id ? r.escape.case.pens : [])
       if (!paused && near) for (const h of folk.heard(sight, t.seconds)) cues.push({ sound: h.sound, at: { x: s.x + h.x, y: 2, z: s.z + h.z }, volume: h.volume })
       // Whoever has a rail for the month stands at it.
       const theirs = atTheRail(isle, id, walks.park, clock, shipGone(shipMet, r.tick)), with_ = hasSeat(r) && !home ? of(besides, id, () => createBeside(folk)) : null
