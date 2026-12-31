@@ -80,7 +80,8 @@ export function fillEnding(card: HTMLElement, r: EscapeResult, by: EndingBy, tol
   card.innerHTML = askMark('after-an-escape')
   people.classList.add('cut')
   // What the bill is made of, each with its own share: "-$100K" alone, and neither of two players could say for what; and over "Guards, Keepers" it was one sum for both (2026-12-31).
-  const costs = make('div', 'cut paid', (paid.length > 1 ? paid : []).map(([what, m]) => `<span>${what}</span><span>${money(m)}</span>`).join('') + `${paid.length === 1 ? `<span>${paid[0]![0]}</span>` : ''}<strong>${money(r.billM)}</strong>`)
+  const costs = make('div', 'paid', (paid.length > 1 ? paid : []).map(([what, m]) => `<span>${what}</span><span>${money(m)}</span>`).join('') + `${paid.length === 1 ? `<span>${paid[0]![0]}</span>` : ''}<strong>${money(r.billM)}</strong>`)
+  costs.classList.add('cut')
   card.classList.toggle('lost', r.killed > 0 || r.animals.some((a) => a.fate === 'dead' || a.fate === 'gone'))
   card.append(animals, ...(whys.length ? [make('div', 'why', whys.map((w) => esc(asHead(CAUSE_IS[w]))).join(', '))] : []), people, ...(says.length ? [lines] : []), costs, ...(r.killed ? [make('strong', 'away', GUESTS_AWAY(weighs.share, weighs.months))] : told ? [make('strong', 'away good', GUESTS_AWAY(-told.share, told.months))] : []), make('button', 'back', LEAVE_REST))
 }
