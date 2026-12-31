@@ -38,7 +38,8 @@ import { cornersOf, pavingAt, wearsAt, type Corners } from '../../core/frontback
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import { SCENERY, takesCorner } from '../../core/data/scenery.ts'
 import { growthOf } from '../../core/frontback/growth.ts'
-import { bridgesOf, builtCells, forSale, joinMask, laidGround, meadowIn, pathMasks, straight, walkLampsOf } from '../../core/frontback/meadow.ts'
+import { bridgesOf, joinMask, pathMasks } from '../../core/frontback/bridge.ts'
+import { builtCells, forSale, laidGround, meadowIn, straight, walkLampsOf } from '../../core/frontback/meadow.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { cellOfSpot, kindOn, statueOf } from '../../core/frontback/pieces.ts'
 import { insideRoom, rideRoomOf } from './rideRoom.ts'
@@ -48,7 +49,8 @@ import { bareOver, doorEntity, lookouts, fromBelow, staffwayOf } from './staffwa
 import { clearOf } from './walkLife.ts'
 import { clearOfRides } from './clearOfRides.ts'
 
-export { forSale, pathMasks, pathRuns } from '../../core/frontback/meadow.ts'
+export { pathMasks } from '../../core/frontback/bridge.ts'
+export { forSale, pathRuns } from '../../core/frontback/meadow.ts'
 
 const M = CELL_WORLD_METRES
 

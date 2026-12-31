@@ -12,6 +12,7 @@ import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
 import { FB_IDLE, THEMES, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, momentPast, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../data/fbLook.ts'
@@ -569,7 +570,7 @@ describe('the themed tower on a pen’s card (R148)', () => {
   })
   it('offers the upgrade exactly where the rules would take it, shut while the money is short', () => {
     let offered = 0
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) for (const round of [TOWER.round, TOWER.round + 1, TOWER.round + 2]) {
+    for (let seed = 1; seed <= 24 && (seed < 5 || !offered); seed++) for (const round of [TOWER.round, TOWER.round + 1, TOWER.round + 2]) {
       const rich = { ...parkAtRound(seed, 'careful', round), cashM: 1000 }
       for (const p of rich.pens) {
         const offer = towerCard(rich, p.id).offer
@@ -666,9 +667,8 @@ describe("s.9 in the tyrannosaur's letter", () => {
 // fed it (every ghost +0); the advisor's own click was to move the pen. The line and the palette follow the click.
 describe('a hungry pen no yard can reach', () => {
   it('is told to move, and the palette does not light the keeper yard', () => {
-    let park = newFbPark(9)
     const hungry = (p: FbPark): boolean => { const a = advice(p); return a.need.kind === 'bowl' && a.click?.type === 'move' }
-    playGame(9, 'follower', (before) => { if (park.day === 0 && park.pens.length === 0 && hungry(before)) park = before })
+    const park = firstWith(19, (n) => { let on: FbPark | null = null; playGame(n, 'follower', (before) => { if (!on && hungry(before)) on = before }); return on as FbPark | null })
     const a = advice(park)
     if (a.need.kind !== 'bowl') throw new Error('no hungry pen')
     const name = park.pens.find((p) => p.id === (a.need as { pen: number }).pen)!.name

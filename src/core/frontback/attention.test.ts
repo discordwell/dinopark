@@ -21,7 +21,7 @@ const ok = (p: FbPark, a: Action): FbPark => {
 const two = (): FbPark => {
   let p: FbPark = { ...newFbPark(1, flat()), round: TOWER.round, cashM: 500 }
   p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(2, 10), turn: 'south', fence: 'wire' })
-  return ok(p, { type: 'pen', species: 'triceratops', corner: cellOf(8, 9), turn: 'south', fence: 'wire' })
+  return ok(p, { type: 'pen', species: 'triceratops', corner: cellOf(11, 9), turn: 'south', fence: 'wire' })
 }
 
 describe('attention by day (R150)', () => {

@@ -4,10 +4,12 @@
  * then: a track that fitted, with its button bright, was refused twice without a word for a cable of his own over its glass (day-4, D120, 2026-12-26).
  */
 import { LINE } from '../data/gondola.ts'
+import { FOOTBRIDGE } from '../data/frontBack.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import type { Refusal } from './actions.ts'
 import * as exact from '../geom/exactMath.ts'
-import { besideCorner, cornerAt, crossedBy } from './coasterAct.ts'
+import { runFor } from './coaster.ts'
+import { besideCorner, cornerAt, crossedBy, overOf } from './coasterAct.ts'
 import { cableM, ropeAt, ropeOf } from './line.ts'
 import { postCells } from './lineAct.ts'
 import { cellOf, linesHere, type FbLine, type FbPark, type LinePost } from './park.ts'
@@ -160,4 +162,19 @@ export const TRACK_SLACK = 1.2
 export function trackOver(park: FbPark, cell: number, tallM: number, but = -1): Refusal | null {
   if (!park.coasters?.length) return null
   return crossedBy(park, but).get(cell)?.some((o) => !o.cable && !(o.glass && placeAt(park, cell)) && o.low < tallM - TRACK_SLACK - 1e-6) ? { code: 'under-track', cell: cell < 0 ? besideCorner(cell) : cell } : null
+}
+
+const lowKept = new WeakMap<FbPark, ReadonlySet<number>>()
+/** The squares a ride passes over so low that no footbridge has room under it (FOOTBRIDGE). Whoever lays a ride over one that stands goes higher (coasterAct.ts needsAt, lineAct.ts groundFault, tunnel.ts through). */
+export function lowForBridge(park: FbPark): ReadonlySet<number> {
+  let out = lowKept.get(park)
+  if (out) return out
+  const { rails, cabin, glass } = FOOTBRIDGE.clear, low = new Set<number>()
+  for (const c of park.coasters ?? []) for (const o of overOf(runFor(c)?.points ?? [])) if (o.low < rails) low.add(o.cell)
+  for (const l of linesHere(park)) {
+    for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) for (const o of passedOf(park, l.posts[i]!, l.posts[(i + 1) % l.posts.length]!)) if (o.low < cabin) low.add(o.cell)
+    for (const o of glassUp(park, l)) if (o.low < glass) low.add(o.cell)
+  }
+  lowKept.set(park, (out = low))
+  return out
 }

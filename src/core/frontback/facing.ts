@@ -69,7 +69,8 @@ export function stepsWithFood(park: FbPark): Int16Array {
     while (at >= 0 && out[at]! < 0 && dist[at]! > 0) { way.push(at); at = prev[at]! }
     // A lane no keeper's door is joined to feeds nobody.
     if (at < 0 || out[at]! < 0) continue
-    for (let i = way.length - 1, n = out[at]! + 1; i >= 0; i--, n++) out[way[i]!] = n = Math.min(n, beside(way[i]!))
+    // From one to the next, and under a walk that lies between them as far as that is wide.
+    for (let i = way.length - 1, n = out[at]!, from = at; i >= 0; from = way[i--]!) { const c = way[i]!; out[c] = n = Math.min(n + Math.abs(xOf(c) - xOf(from)) + Math.abs(yOf(c) - yOf(from)), beside(c)) }
   }
   return out
 }

@@ -8,12 +8,14 @@
  * Lengths are in squares along the ride; a point is in squares on the plan.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { FOOTBRIDGE } from '../data/frontBack.ts'
 import { GLASS_ANSWERS, GLASS_TIRES, TUNNEL, type GlassSpec } from '../data/tunnel.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Refusal } from './actions.ts'
 import { LINE } from '../data/gondola.ts'
 import { runFor, type TrackPoint } from './coaster.ts'
 import { ropeAt, ropeOf } from './line.ts'
+import { bridgesOf } from './bridge.ts'
 import { cableOver, lowOver } from './overhead.ts'
 import { KIND, N, cellOf, herdName, isLane, isPath, linesHere, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
 
@@ -126,7 +128,7 @@ function through(park: FbPark, way: Way, own: number, stands = false): { readonl
     if (c < 0) return { code: 'off-site' }
     // Paths and lanes are nobody's, and a ride that is only drawn has no number yet: until 2026-12-26 the two were taken for the same, and it struck none of them until it stood.
     const k = park.kind[c]!, mine = own >= 0 && park.owner[c] === own
-    if (!stands && k !== KIND.free && !mine && p.h < (isPath(k) || isLane(k) ? TUNNEL.clearM.path : LOW)) return { code: 'glass', why: 'strikes', cell: c }
+    if (!stands && k !== KIND.free && !mine && p.h < (bridgesOf(park).has(c) ? FOOTBRIDGE.clear.glass : isPath(k) || isLane(k) ? TUNNEL.clearM.path : LOW)) return { code: 'glass', why: 'strikes', cell: c }
   }
   // A corner of a second place it only brushes is no second place, nor is water before somebody's fence.
   const met = [...across].filter(([, long]) => long > 0.12).sort((a, b) => b[1] - a[1]), homes = met.filter(([p]) => p.kind !== 'water'), all = homes.length ? homes : met, first = all[0]

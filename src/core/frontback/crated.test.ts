@@ -10,15 +10,17 @@ import { packingOf } from './packing.ts'
 import { stationSpots } from './lineAct.ts'
 import { KIND, N, W, squareCells, type FbPark } from './park.ts'
 import { castIs, cornerSpot, refusedAt } from './pieces.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { areaAct, landIsle } from '../areas/acts.ts'
 import { zooLeft } from '../areas/zoo.ts'
 
 const PLATE = 'He only wanted a ride'
 const does = (park: FbPark, action: Action): FbPark => { const out = act(park, action); if (!out.ok) throw new Error(`${action.type}: ${out.refusal.code}`); return out.park }
 // The builder has built over one of his own already.
-const bare = ((): FbPark => { const { crated: _, ...park } = settled(playRunning(5, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' }).run); return { ...park, cashM: 400 } })()
+const places = (park: FbPark): readonly number[] => Array.from({ length: N }, (_, c) => c).filter((c) => c % W < W - 6 && act(park, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' }).ok)
+const bare = firstWith(5, (n): FbPark | null => { const { crated: _, ...park } = settled(playRunning(n, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' }).run), rich = { ...park, cashM: 400 }; return places(rich).length > 2 ? rich : null })
 /** The zoo with a statue that has a plate on it, on ground a pen could take. */
-const [pen] = bare.pens, spare = Array.from({ length: N }, (_, c) => c).filter((c) => c % W < W - 6 && act(bare, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' }).ok)
+const [pen] = bare.pens, spare = places(bare)
 const corner = spare[Math.floor(spare.length / 2)]!, spot = cornerSpot(corner + 1 + W)
 const zoo = ((): FbPark => {
   const set = does(bare, { type: 'decor', take: [], put: [{ kind: 'statue', spot, turn: 'south', look: 1, ink: 0, of: pen!.id }] })
@@ -45,9 +47,10 @@ describe('a statue something is built over', () => {
   })
 
   it('stands where it stood once the ride over it is taken back', () => {
-    const [a, b] = [...stationSpots(bare)].filter((s) => squareCells(s.post.corner, 2)!.every((c) => bare.kind[c] === KIND.free)).slice(0, 1).flatMap((s) => stationSpots(bare).filter((t) => Math.abs((t.post.corner % W) - (s.post.corner % W)) === 6 && Math.floor(t.post.corner / W) === Math.floor(s.post.corner / W)).slice(0, 1).map((t) => [s.post, t.post] as const)).flat()
-    const with_ = does(bare, { type: 'decor', take: [], put: [{ kind: 'statue', spot: cornerSpot(a!.corner), turn: 'south', look: 1, ink: 0, of: pen!.id }] })
-    const laid = does(with_, { type: 'line', do: 'lay', id: null, posts: [a!, b!], ring: false })
+    const spots = stationSpots(bare).map((s) => s.post).filter((p) => squareCells(p.corner, 2)!.every((c) => bare.kind[c] === KIND.free)), apart = (p: number, q: number): number => Math.hypot((p % W) - (q % W), Math.floor(p / W) - Math.floor(q / W))
+    const [a, b] = spots.flatMap((s) => spots.filter((t) => apart(s.corner, t.corner) > 4 && apart(s.corner, t.corner) < 8).map((t) => [s, t] as const)).find((posts) => act(bare, { type: 'line', do: 'lay', id: null, posts, ring: false }).ok)!
+    const with_ = does(bare, { type: 'decor', take: [], put: [{ kind: 'statue', spot: cornerSpot(a.corner), turn: 'south', look: 1, ink: 0, of: pen!.id }] })
+    const laid = does(with_, { type: 'line', do: 'lay', id: null, posts: [a, b], ring: false })
     expect(laid.crated).toHaveLength(1)
     const back = does(laid, { type: 'line', do: 'back' })
     expect(back.decor).toEqual(with_.decor)

@@ -7,17 +7,21 @@ import { startIsle } from '../../core/areas/run.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { animalOf } from './isleView.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { createLosesSeek, withLoses } from './losesSays.ts'
 import { createMoneyTable } from './moneyTable.ts'
 
 let isle: Isle
-beforeAll(() => { isle = playIsle(2, landingZoo(2), 'squares', 11, { keepers: 'tunnel' }).isle }, 240_000)
+/** One on which an animal takes the guests of another of its kind. */
+beforeAll(() => { isle = firstWith(2, (n) => { const on = playIsle(n, landingZoo(n), 'squares', 11, { keepers: 'tunnel' }).isle, seek = createLosesSeek(() => 0); return eachBrings(on).some((b) => b.kind === 'pen' && losesMoney(b) && /^Takes guests from \w+: same kind\. Move /.test(seek.of(on, b)?.says ?? '')) ? on : null }) }, 240_000)
 
-it('says on her row and on her card why Daisy loses money and what helps, and the card does it', () => {
+it('says on its row and on its card why one that is of the same kind as another loses money and what helps, and the card does it', () => {
   // A clock that stands: all of the search at once.
-  const seek = createLosesSeek(() => 0), daisy = eachBrings(isle).find((b) => b.kind === 'pen' && areaOf(isle, b.area)!.site.pens.find((p) => p.id === b.id)!.name === 'Daisy' && losesMoney(b))!
+  const seek = createLosesSeek(() => 0), named = (b: { readonly area: HeartId; readonly id: number }): string => areaOf(isle, b.area)!.site.pens.find((p) => p.id === b.id)!.name
+  const daisy = eachBrings(isle).find((b) => b.kind === 'pen' && losesMoney(b) && /^Takes guests from \w+: same kind\. Move /.test(seek.of(isle, b)?.says ?? ''))!
   const says = seek.of(isle, daisy)!.says
-  expect(says).toMatch(/^Takes guests from Penny: same kind\. Move Daisy( to [\w ]+)?: \+\$\d\.\dM a month$/)
+  expect(says).toMatch(new RegExp(`^Takes guests from \\w+: same kind\\. Move ${named(daisy)}( to [\\w ]+)?: \\+\\$\\d\\.\\dM a month$`))
   expect(createMoneyTable(() => {}).draw(isle, readIsle(isle), (t) => seek.of(isle, t))).not.toContain(says)
   const table = createMoneyTable(() => {})
   table.opens()

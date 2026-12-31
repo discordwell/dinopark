@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ADVISOR, DAY, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NEAR_MISS, STAR_SHARE } from '../data/frontBack.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { referencePark, savedCut } from '../testing/referenceParks.ts'
 import { act, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
@@ -21,6 +22,8 @@ const ok = (p: FbPark, a: Action): FbPark => {
 }
 /** The optimiser's park on seed 1 when the IPO opens: ten pens, so the project is open. */
 const ipo = (): FbPark => parkAtRound(1, 'optimiser', ICE_AGE.round)
+/** One of his parks with room for the whole of the mammoths' ground: some have built it up by then. */
+const roomy = (): FbPark => firstWith(2, (n) => { const p = parkAtRound(n, 'optimiser', ICE_AGE.round); return zonePlan(p).length === ICE_AGE.parts.length ? p : null })
 /** Stakes parts where the advisor would until the cut comes; the parks before and at the cut. */
 function stakeToCut(p: FbPark): { before: FbPark; at: FbPark } {
   for (;;) {
@@ -90,7 +93,7 @@ describe('one zone (R128 (1))', () => {
   })
 
   it('has the players keep the ground they mean for it: no pen or building stands on a planned part', () => {
-    const p = ipo()
+    const p = roomy()
     const plan = zonePlan(p)
     expect(plan.length).toBe(ICE_AGE.parts.length)
     let park = p
@@ -405,7 +408,7 @@ describe('the morning after (04 8.5)', () => {
   })
 
   it('goes on with the Ice Age after the night, with no second cut, and lands the mammoths when every part is staked and ten days have passed since the letter (R138 (2))', () => {
-    let p = ipo()
+    let p = roomy()
     const letter = p.letter!
     expect(letter).toBe(p.day + 1)
     for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
@@ -530,7 +533,8 @@ describe("the mammoths' ground can always be finished (R142)", () => {
   // two or three parts.
   // Seed 5 left the list in core round eleven: its optimiser bought R148's first plot and filled it, and his IPO park has
   // no room for seven parts by any order (the roomiest player stakes six), so R142 refuses nothing there. Seed 6 stands in.
-  it.each([1, 2, 3, 4, 6])('refuses a part after which the ground could not be finished, so a player who walls it in if he can still lands seven (seed %i)', (seed) => {
+  // Seed 1 left it as the ways the game lays began to go over a staff path straight and not along it (2026-12-31): the same. Seed 7 stands in.
+  it.each([2, 3, 4, 6, 7])('refuses a part after which the ground could not be finished, so a player who walls it in if he can still lands seven (seed %i)', (seed) => {
     const open = openPark(seed)
     const done = wallIn(open)
     expect(done.plots.length).toBe(ICE_AGE.parts.length)

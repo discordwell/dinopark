@@ -19,19 +19,23 @@ const isle = { ...laid.isle, cashM: 1e4 }, area = areaOf(isle, there.id)!, park 
 
 it('a station says of its path what the trail loses by it', () => {
   const crossings = readIsle(isle).areas.find((a) => a.area.id === there.id)!.ride!.crossings
-  let over = 0, clear = 0
+  let over = 0, clear = 0, less = 0
   for (const a of stationSpots(park).filter((_, i) => i % 23 === 0)) {
     // The other end by a path there is, so that this one's is the only path laid.
     for (const b of stationsTaken(park, [a.post], false, -1).filter((s) => s.wayM === 0).slice(0, 1)) {
       const t = tryAct(isle, { do: 'site', area: there.id, action: { type: 'line', do: 'lay', id: null, posts: [a.post, ...b.way, b.post], ring: false, set: { open: true } } })
       if (!t.ok) continue
       const more = t.after.areas.find((x) => x.area.id === there.id)!.ride!.crossings - crossings
-      expect(more, `${JSON.stringify(a.post)} to ${JSON.stringify(b.post)}`).toBe(trailCrossed(park, a.post))
+      // Of two ways that cost the same the act may lay the other, which spares the trail more (2026-12-31): never one that takes more of it.
+      const said = trailCrossed(park, a.post)
+      expect(more, `${JSON.stringify(a.post)} to ${JSON.stringify(b.post)}`).toBeLessThanOrEqual(said)
+      if (more < said) less++
       if (more > 0) over++
       else clear++
     }
   }
   expect(Math.min(over, clear)).toBeGreaterThan(0)
+  expect(less).toBeLessThanOrEqual((over + clear) / 10)
 }, 60_000)
 
 it('and of the places under the pointer one that leaves the trail whole is taken first', () => {

@@ -1,8 +1,8 @@
-/** The guests' bridges over staff paths, and the boards their walk goes on over water, as the day draws them (core/frontback/meadow.ts says where; looks/brochure/bridge.ts has the piece); and how whoever walks there goes over one, and under it. */
+/** The guests' bridges over staff paths, and the boards their walk goes on over water, as the day draws them (core/frontback/bridge.ts says where; looks/brochure/bridge.ts has the piece); and how whoever walks there goes over one, and under it. */
 import { BRIDGE, boardsAt, bridgeVariant, type BridgeShape } from '../../assets/looks/brochure/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { boardwalks, bridgesOf } from '../../core/frontback/meadow.ts'
+import { boardwalks, bridgesOf } from '../../core/frontback/bridge.ts'
 import { W, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 
 const kept = new WeakMap<FbPark, ReadonlyMap<number, BridgeShape>>()

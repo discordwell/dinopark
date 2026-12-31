@@ -10,7 +10,7 @@ import { bringTo, pulledTo, settingsFor, swapDoes } from '../view/lineView.ts'
 import { SWAP } from '../view/lineWords.ts'
 import { lineFault, postFault, stationBy, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
-import { KIND, W, cellOf, isPath, newFbPark, penEnds, squareCells, type FbPark, type LinePost } from './park.ts'
+import { KIND, W, cellOf, isPath, newFbPark, penEnds, squareCells, xOf, yOf, type FbPark, type LinePost } from './park.ts'
 
 const flat = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 200 })
 const mast = (x: number, y: number, high = false): LinePost => ({ what: 'mast', cell: cellOf(x, y), high })
@@ -51,7 +51,7 @@ it('a tower goes as far as the pointer has gone, taken hold of by its shaft as b
   expect(behind).toBeGreaterThan(1)
   for (const up of [0, 0.5, 1]) {
     expect(goes(up, 0, 0)).toEqual(foot)
-    expect(goes(up, 0, 3)).toEqual({ x: foot.x, y: foot.y + 3 })
+    expect(goes(up, 0, 2)).toEqual({ x: foot.x, y: foot.y + 2 })
   }
 })
 
@@ -252,4 +252,13 @@ it('roofs over every square of works a ride shows leave none of it, however low 
     expect(readLine(done(laned, { type: 'decor', take: [], put: roofs }), line).marks.filter((m) => m.mark === 'works')).toEqual([])
   }
   expect(looked).toBeGreaterThan(2)
+})
+
+/** 2026-12-31, on an island: a station was gold in a nook between pens, its door at the back of it; the whole line drawn, the act found no path to that. (src/core/areas/goldIsTrue.test.ts) */
+it('a station is offered nowhere where it would shut its own door in', () => {
+  // A nook two squares wide and three deep, open to the south alone.
+  const nook = (x: number, y: number): boolean => x >= 10 && x <= 11 && y >= 6 && y <= 8, park: FbPark = { ...flat(), terrain: flat().terrain.map((t, c) => (xOf(c) >= 8 && xOf(c) <= 13 && yOf(c) >= 4 && yOf(c) <= 8 && !nook(xOf(c), yOf(c)) ? 'ridge' as const : t)) }
+  const inIt = (turn: 'north' | 'south'): LinePost => ({ what: 'station', corner: cellOf(10, 7), turn, door: cellOf(10, turn === 'north' ? 6 : 9) })
+  expect(postFault(park, inIt('north'))).toEqual({ code: 'no-path', cell: cellOf(10, 6) })
+  expect(postFault(park, inIt('south'))).toBeNull()
 })

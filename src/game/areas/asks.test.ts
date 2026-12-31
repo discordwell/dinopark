@@ -93,7 +93,7 @@ describe('the tower', () => {
   it('is one card or one animal away wherever it is asked for, and the animal shown makes it', () => {
     let near = 0, there = 0
     const ms: number[] = []
-    for (const seed of [1, 2]) {
+    for (let seed = 1; seed <= 12 && near + there < 3; seed++) {
       const r = startIsle(landIsle(seed, landingZoo(seed)))
       for (let i = 0; i < 9; i++) {
         const from = performance.now(), isle = towerAsked(r.isle), t = towerNext(isle, 'landing')

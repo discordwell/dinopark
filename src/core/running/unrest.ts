@@ -105,8 +105,10 @@ function goers(h: Herd): readonly Goer[] {
   return climbs(h).filter((s) => s.rise > 0).map((s): Goer => {
     const at = h.unrest.get(s.pen) ?? 0, waits = UNREST.named - (h.named.get(s.pen) ?? 0)
     return { ...s, months: Math.max((s.top - at) / s.rise, waits), near: at / s.top, waits }
-  }).sort((a, b) => a.months - b.months || b.near - a.near || b.rise - a.rise || a.pen - b.pen)
+  }).sort((a, b) => alike(a.months) - alike(b.months) || b.near - a.near || b.rise - a.rise || a.pen - b.pen)
 }
+/** Months to the millionth: all that have waited out the rest after a break stand at the very same number, and the last digit of a sum had said who is next, one name in one step and another in the next (2 of 30 breaks, 2026-12-31). */
+const alike = (months: number): number => (Number.isFinite(months) ? Math.round(months * 1e6) : months)
 /** Whom the Threat window names: everybody that may go within `UNREST.tells` months, as they are kept now, the soonest first. Each as if it were alone; after a break the others wait. */
 export const comingOf = (h: Herd): readonly Goes[] => goers(h).filter((g) => g.months <= UNREST.tells).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
 /** A ground's pens by their fences, the weakest first: how many months each holds as they are kept now, those that hold for good after them, and wire before what is stronger. */
@@ -142,12 +144,13 @@ export function nextOf(h: Herd): Next | null {
 /**
  * The ground as it will be in so many months, if they are kept as they are: unrest climbs in straight lines, so the one that goes, and who goes with it, can be asked of the very moment. Asked of the
  * ground as it stood, the second of two was at the top only in the step in which the first went, and "next" was one name till then (13 of 103 breaks on 20 islands, 2026-12-29).
+ * `months`: from the last reckoning, for the unrest is as it was at that; `gone`: how many of them are over, for how long one has been named runs on with the clock. (Taken for the whole step it had moved him who was named last before the other.)
  */
-export function foretold(h: Herd, months: number): Herd {
+export function foretold(h: Herd, months: number, gone: number): Herd {
   if (months <= 0) return h
   const named = new Map(climbs(h).flatMap((s) => {
     const had = h.named.get(s.pen), comes = s.rise > 0 ? Math.max(0, (s.top - (h.unrest.get(s.pen) ?? 0)) / s.rise - UNREST.tells) : Infinity
-    return had !== undefined ? [[s.pen, had + months] as const] : comes < months ? [[s.pen, months - comes] as const] : []
+    return had !== undefined ? [[s.pen, had + months - gone] as const] : comes < months ? [[s.pen, months - comes] as const] : []
   }))
   return { ...h, unrest: steppedOn(h, months), named }
 }

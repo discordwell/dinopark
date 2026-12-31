@@ -1,5 +1,6 @@
-// The guests' footbridge over a staff path, and the boards they go on over water (core/frontback/meadow.ts says where and which way).
+// The guests' footbridge over a staff path, and the boards they go on over water (core/frontback/bridge.ts says where and which way).
 // Up at the middle of its square, down to the ground at its edge on every side that no other bridge goes on from.
+import { FOOTBRIDGE } from '../../../core/data/frontBack.ts'
 import { type Cut, type V, PI, cream, tile } from './ink.ts'
 
 /** A bridge's sides as bits (north 1, east 2, south 4, west 8): where one goes on, where of those the boards stay up, where a staff path runs under it. `low`: over water. */
@@ -8,7 +9,7 @@ export const bridgeVariant = ({ walk, on, lane, low }: BridgeShape): number => w
 export const bridgeOf = (variant: number): BridgeShape => ({ walk: variant & 15, on: (variant >> 4) & 15, lane: (variant >> 8) & 15, low: (variant & 4096) !== 0 })
 
 /** Metres. `high`: its boards over the road, with room for a keeper and his cart (staff.cart is 3 high); over water. `half` its width; the road's half, with its kerb; how thick it is; half a square. */
-export const BRIDGE = { high: 3.8, low: 0.5, half: 3.1, road: 5, thick: 0.45, edge: 12 } as const
+export const BRIDGE = { high: FOOTBRIDGE.boardsM, low: 0.5, half: 3.1, road: 5, thick: 0.45, edge: 12 } as const
 /** How high the boards are so far from the middle on a side that comes down. */
 const fall = (top: number, d: number): number => top * (1 - Math.max(0, (d - BRIDGE.half) / (BRIDGE.edge - BRIDGE.half)) ** 1.4)
 export const boardsAt = ({ on, low }: Pick<BridgeShape, 'on' | 'low'>, bit: number, d: number): number => { const top = low ? BRIDGE.low : BRIDGE.high; return on & bit ? top : fall(top, d) }

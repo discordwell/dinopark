@@ -159,6 +159,12 @@ export const LAY = {
 } as const
 
 /**
+ * The bridge guests go over a staff path by (frontback/bridge.ts bridgesOf). Metres to its boards; and what passes over it is at least so high, so that whoever walks there has his head free: a coaster's rails, with the
+ * beam they lie on, the floor of a cabin, and that of a cabin in its glass. Lower than that the walk lies flat, as anywhere under a ride.
+ */
+export const FOOTBRIDGE = { boardsM: 3.8, clear: { rails: 7.6, cabin: 6, glass: 7 } } as const
+
+/**
  * The keepers' tunnels (the owner, 2026-12-29: "Ultimately there has to be a reason for the tunnels, because tunnels are expensive to build! ... letting people walk all the way
  * round is (usually) worth the cost!"; "you can build something on top of it! The point of having a tunnel is that you can do that!"). A square of one costs the same under whatever
  * stands on it, and none goes through water or rock. A back area that is made a tunnel gives back this share of what its own squares cost.
