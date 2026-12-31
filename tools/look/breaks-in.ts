@@ -52,8 +52,8 @@ const made: Readonly<Record<string, () => BreachAct>> = {
   worn: () => night(near, 'floor', g.at, 0.1, { rooms: borne(0.6), actors: on.map((a) => ({ ...a, mode: 'dead' as const, gone: tickOf(1) }) as Actor) }),
   trickles: () => go(gives, 1.1), groans: () => go(gives, BREAKS_IN.earth - 0.2), falls: () => go(down, 0.24), hole: () => turned(after, near, feet(near), g.at, 0.12), beside: () => { const p = off(7.5, 0); return floorBelow(dug, p.x, p.z) === undefined ? after : turned(after, p, feet(p), g.at, 0.02) },
   above: () => turned(after, far, groundAt(level, far), g.at, -0.75),
-  climbs: () => { const at = earth.foot, up = go(turned(after, at, at.y, earth.at, 0.5), 0.06, undefined, { ...IDLE_INPUT, use: true }); if (up.breach.rooms?.move?.kind !== 'climb') throw new Error('E at the earth does not take him up'); return go(up, 0.75) },
-  before: () => night(near, 'floor', g.at, 0.12, { rooms: { ...b.rooms!, grates: [{ cell: g.cell, is: 'broken', at: tickOf(0) }] } }),
+  climbs: () => { const at = earth.foot, up = go(turned(after, at, at.y, earth.at, 0.5), 0.06, undefined, { ...IDLE_INPUT, use: true }); if (up.breach.rooms?.move?.kind !== 'climb') throw new Error('E at the earth does not take him up'); const half = go(up, 0.62), { to } = half.breach.rooms!.move!; return { ...half, breach: { ...half.breach, player: { ...half.breach.player, yaw: yawTo(g.at, to) + 0.5, pitch: 0.02 } } } },
+  before: () => night(floorBelow(dug, off(7.5, 0).x, off(7.5, 0).z) === undefined ? near : off(7.5, 0), 'floor', g.at, 0.02, { rooms: { ...b.rooms!, grates: [{ cell: g.cell, is: 'broken', at: tickOf(0) }] } }),
   // Its animal comes round to the grate, which has borne nearly all it can, in a little over three seconds, and he comes along under it.
   film: () => {
     let t = 3000
