@@ -164,8 +164,8 @@ export interface AreasScene {
 const pictureShader = (): ShaderMaterial => new ShaderMaterial({
   uniforms: { map: { value: null } },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  // The look's shaders write their inks as the screen shows them, and the picture is laid as it was written.
-  fragmentShader: 'uniform sampler2D map; varying vec2 v; void main() { vec4 c = texture2D(map, v); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }',
+  // The look's shaders write their inks as the screen shows them, and the picture is laid as it was written. Round a zone it is empty, and what is mixed with that at its edge, or in a smaller one of it, is given its own strength back: else each had a dark rim.
+  fragmentShader: 'uniform sampler2D map; varying vec2 v; void main() { vec4 c = texture2D(map, v); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb / c.a, 1.0); }',
   depthTest: false, depthWrite: false, side: DoubleSide,
 })
 
