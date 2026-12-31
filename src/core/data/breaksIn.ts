@@ -14,7 +14,7 @@ import type { SpeciesId, PackSpecies } from '../../contract/park.ts'
 export const BREAKS_IN = {
   tonnes: { compy: 0, velociraptor: 0.1, dilophosaurus: 0.4, gallimimus: 0.4, stegosaurus: 5, triceratops: 7, tyrannosaurus: 8, diplodocus: 14 } satisfies Readonly<Record<SpeciesId | PackSpecies, number>>,
   from: 5,
-  treads: 12, stands: 9,
+  treads: 8, stands: 9,
   under: 2.6, near: 18,
   earth: 3.6, groans: 1.3,
   foot: 0.9, back: { metres: 5.2, pace: 2.6 }, rim: 2.7,
