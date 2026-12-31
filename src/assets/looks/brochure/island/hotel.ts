@@ -323,7 +323,8 @@ function tower(m: Cut, kind: PoolHotel, far: boolean) {
 
 /** The road is on the -Z side. The opening between the two windbreaks leads straight into the park. */
 export function halt(m: Cut) {
-  flat(m, '#5d7384', 0, 0.02, -13, 46, 20)
+  // A forecourt of paving and no road of its own: where another zone lies before it none comes to it, and a piece of asphalt lay by itself in the grass.
+  flat(m, '#d9cba0', 0, 0.02, -13, 46, 20)
   flat(m, paper, 0, 0.05, 6, 46, 18)
   flat(m, gold, 0, 0.08, -2.3, 46, 1.4)
   flat(m, cream, 0, 0.08, 7, 8, 16)

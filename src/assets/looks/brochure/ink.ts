@@ -180,7 +180,10 @@ export class Cut {
   rooted(x = 0, z = 0) {
     if (!this.night) this.growing = { foot: 0, beat: (x * 0.37 + z * 0.59) % tau }
   }
-  private point(a: V, n: number, u: number, v: number) {
+  /** Another ink for each, while something cut for the night is printed for the day. */
+  inks: ((ink: number) => number) | null = null
+  private point(a: V, ink: number, u: number, v: number) {
+    const n = this.inks === null ? ink : this.inks(ink)
     this.v
       .set(...a)
       .applyMatrix4(this.matrix)

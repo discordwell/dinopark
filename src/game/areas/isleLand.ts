@@ -20,6 +20,12 @@ type Laid = ReturnType<typeof islandRoads>
 /** A road as it is drawn and driven: its corners round. */
 export const drawnRoad = (line: readonly { readonly x: number; readonly z: number }[]): Line => rounded(line.map((p) => [p.x, p.z] as const), 30)
 
+/** Metres from where a road ends before a zone's halt to the forecourt of its stop (looks/brochure/island/hotel.ts `halt`): it is drawn on up to that. */
+const TO_STOP = 12
+const toStops = (line: readonly { readonly x: number; readonly z: number }[], halts: readonly { readonly x: number; readonly z: number }[]): readonly { readonly x: number; readonly z: number }[] => {
+  const on = (end: { readonly x: number; readonly z: number }, from: { readonly x: number; readonly z: number }): readonly { readonly x: number; readonly z: number }[] => { const d = Math.hypot(end.x - from.x, end.z - from.z) || 1; return halts.some((h) => Math.hypot(h.x - end.x, h.z - end.z) < 1) ? [{ x: end.x + ((end.x - from.x) / d) * TO_STOP, z: end.z + ((end.z - from.z) / d) * TO_STOP }] : [] }
+  return [...on(line[0]!, line[1]!), ...line, ...on(line.at(-1)!, line.at(-2)!)]
+}
 /** What the fences and arches change with. */
 export const fencesKey = (isle: Areas): string => `${zonesOn(isle).map((z) => `${z.id}:${z.squares.join('.')}`).join('|')}#${crossingsOn(isle).map((c) => `${c.at.x},${c.at.z}`).join('|')}#${isle.areas.map((a) => areaName(isle, a.id)).join('|')}`
 /** `far`: as they are seen from high up. */
@@ -59,6 +65,6 @@ const wildKeys = new WeakMap<Isle['areas'], string>()
 export const wildKey = (isle: Areas): string => { let k = wildKeys.get(isle.areas); if (k === undefined) wildKeys.set(isle.areas, (k = keyOf(isle))); return k }
 const keyOf = (isle: Areas): string => `${zonesOn(isle).flatMap((z) => z.squares).sort((a, b) => a - b).join()}#${linesOnIsland(isle).map((l) => `${l.ring}${l.posts.map((p) => { const at = postAt(p); return `${p.what === 'mast' && p.high},${at.x},${at.y}` }).join()}`).join('|')}`
 export function wildOn(isle: Areas, ground: IsleGround): { readonly roads: Laid; readonly growth: Laid } {
-  const ways = waysOn(isle), zones = zonesOn(isle), roads = ways.roads.filter((r) => !r.hidden).map((r) => drawnRoad(r.line))
+  const ways = waysOn(isle), zones = zonesOn(isle), roads = ways.roads.filter((r) => !r.hidden).map((r) => drawnRoad(toStops(r.line, zones.map((z) => ways.halt(z.id)))))
   return { roads: islandRoads(roads), growth: islandGrowth({ ground, his: new Set(zones.flatMap((z) => z.squares)), town: TOWN, roads, sits: [...zones.map((z) => ways.sits(z.id)), ways.sits('town')], ...((room) => (room ? { room } : {}))(cabinsOverWild(isle)) }) }
 }
