@@ -6,7 +6,7 @@ import { act, cachedField, type Action, type Outcome } from '../frontback/action
 import { reading } from '../frontback/hand.ts'
 import { LAY } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
-import { bridgesOf } from '../frontback/meadow.ts'
+import { bridgesOf } from '../frontback/bridge.ts'
 import { SW, cornerSpot } from '../frontback/pieces.ts'
 import { KIND, W, doorSquare, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { pulledWay } from '../frontback/pulledWay.ts'

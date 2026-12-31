@@ -10,12 +10,13 @@ import { LINE } from '../data/gondola.ts'
 import { lineWays } from './tunnel.ts'
 import { runFor } from './coaster.ts'
 import { ropeAt, ropeOf } from './line.ts'
+import { bridgesOf } from './bridge.ts'
 import { crossedBy, crossesOf, overFault, stationCells, stood, trackFault } from './coasterAct.ts'
 import { nextPieces, wayHome, type Half } from './coasterWay.ts'
 import { cableFault, lineFault, linesClear, postCells, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
 import { TRACK_SLACK, cabinsOver, cableBy, cableOver } from './overhead.ts'
-import { cellOf, newFbPark, sideOf, xOf, yOf, type FbPark, type LinePost, type TrackNode } from './park.ts'
+import { KIND, cellOf, isPath, newFbPark, sideOf, xOf, yOf, type FbPark, type LinePost, type TrackNode } from './park.ts'
 import { glassTo, mouthsTo } from './tunnelWay.ts'
 
 const flat = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 1e6 })
@@ -153,5 +154,39 @@ describe('a ride drawn under what passes there already', () => {
     expect(linesClear(house)?.code).toBe('under-line')
     expect(linesClear(house, house)).toBeNull()
     expect(linesClear(house, park)?.code).toBe('under-line')
+  })
+})
+
+/**
+ * Two rides of the forty kept parks went through a bridge of planks that had come after them (tools/play/struck.test.ts, 2026-12-31): the bridge did not know of the ride over it, nor the ride of the bridge.
+ */
+describe('a footbridge and a ride over it', () => {
+  const walk = (p: FbPark, ...put: number[]): FbPark => done(p, { type: 'walk', put: put.filter((c) => !isPath(p.kind[c]!)), take: [] })
+  /** Three pens with a staff path from the west to the east below them, and a walk over it at every third square. */
+  const crossed = (): FbPark => {
+    const p = pens(), kind = p.kind.slice(), laneParent = p.laneParent.slice(), pathParent = p.pathParent.slice(), at = [3, 6, 9, 12, 15, 18, 21, 24]
+    for (let x = 1; x < 29; x++) { kind[cellOf(x, 12)] = KIND.lane; laneParent[cellOf(x, 12)] = -1; kind[cellOf(x, 14)] = KIND.path; pathParent[cellOf(x, 14)] = -1 }
+    return at.reduce<FbPark>((q, x) => walk(q, cellOf(x, 13), cellOf(x, 12), cellOf(x, 11)), { ...p, kind, laneParent, pathParent })
+  }
+  it('stands as it did under every ride that can be laid over it, and no ride that its hand takes is refused for it', () => {
+    const park = crossed(), had = [...bridgesOf(park).keys()], over = (p: FbPark): number => had.filter((c) => crossedBy(p, -1).has(c)).length
+    const { taken, refused, laid } = refusedAllTheSame(park, 40, 3)
+    expect(had.length).toBeGreaterThan(7)
+    expect([taken > 20, refused]).toEqual([true, []])
+    expect(laid.reduce((n, p) => n + over(p), 0)).toBeGreaterThan(10)
+    for (const p of laid) expect(had.filter((c) => p.kind[c] === KIND.under && !bridgesOf(p).has(c))).toEqual([])
+  })
+  it('does not rise into the room of a ride that is there first: the walk goes over the staff path flat', () => {
+    // A cable comes down to its station and hangs low over the staff path there, and three squares farther on over nothing.
+    const p = flat(), kind = p.kind.slice(), laneParent = p.laneParent.slice(), pathParent = p.pathParent.slice()
+    for (let y = 1; y < 19; y++) { kind[cellOf(9, y)] = KIND.lane; laneParent[cellOf(9, y)] = -1 }
+    for (let x = 1; x < 29; x++) { kind[cellOf(x, 16)] = KIND.path; pathParent[cellOf(x, 16)] = -1 }
+    const posts = [station(6, 9), mast(14, 9), station(20, 9)], before = { ...p, kind, laneParent, pathParent }, at = [cellOf(9, 9), cellOf(9, 12)]
+    const ridden = done(before, { type: 'line', do: 'lay', id: null, ring: false, posts })
+    const over = (q: FbPark): FbPark => walk(q, ...[15, 14, 13, 12, 11, 10, 9].map((y) => cellOf(8, y)), cellOf(9, 9), cellOf(10, 9), cellOf(9, 12), cellOf(10, 12))
+    expect(at.map((c) => bridgesOf(over(before)).has(c))).toEqual([true, true])
+    expect(at.map((c) => bridgesOf(over(ridden)).has(c))).toEqual([false, true])
+    // And over the bridge that stands no such cable is laid.
+    expect(cableFault(over(before), posts[0]!, posts[1]!)).toMatchObject({ code: 'low', cell: cellOf(9, 9) })
   })
 })

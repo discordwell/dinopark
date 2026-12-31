@@ -2,13 +2,13 @@
  * How a path lies that is pulled over the land by hand, counted over many zoos and islands: random pulls along his staff paths and anywhere, as the mouse draws them (game/builder/isoPointer.ts drawTo), laid by the plan of the hand itself.
  *   node tools/areas/pulls.ts [--islands=1-12] [--pulls=40] [--player=squares]
  * A row for either kind of pull: how many there were and were laid, and how many had nothing to lay; the squares laid; of those, on a staff path and along it, so that it comes out from under the walk on no side ("along"), and on one at all ("over"), and those of them that are a
- * bridge to look at (frontback/meadow.ts bridgesOf); pulls with more than one square on a staff path; squares in the water; what a pull cost.
+ * bridge to look at (frontback/bridge.ts bridgesOf); pulls with more than one square on a staff path; squares in the water; what a pull cost.
  */
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { KIND, N, W, cellOf, inParcel, isLane, isPath, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
-import * as meadow from '../../src/core/frontback/meadow.ts'
+import { bridgesOf, joinMask, pathMasks } from '../../src/core/frontback/bridge.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { playRunning } from '../../src/core/running/play.ts'
 import { layPlan } from '../../src/core/view/layWay.ts'
@@ -26,8 +26,8 @@ function pull(park: FbPark, points: readonly number[], into: ReturnType<typeof r
   const plan = layPlan({ ...park, cashM: 1e4 }, 'path', line.map(({ i, j }) => cellOf(i, j)))
   if (!plan) into.nothing++
   if (!plan?.out.ok) return
-  const after = plan.out.park, masks = meadow.pathMasks(after), over = plan.cells.filter((c) => isLane(park.kind[c]!)), bridges = 'bridgesOf' in meadow ? meadow.bridgesOf(after) : new Map<number, never>()
-  const along = over.filter((c) => (meadow.joinMask(c, (n) => isLane(after.kind[n]!)) & ~masks.get(c)!) === 0)
+  const after = plan.out.park, masks = pathMasks(after), over = plan.cells.filter((c) => isLane(park.kind[c]!)), bridges = bridgesOf(after)
+  const along = over.filter((c) => (joinMask(c, (n) => isLane(after.kind[n]!)) & ~masks.get(c)!) === 0)
   into.laid++; into.squares += plan.cells.length; into.along += along.length; into.over += over.length; into.bridges += over.filter((c) => bridges.has(c)).length
   if (along.length > 0 && process.argv.includes('--list')) console.log(`${points.map((c) => `${xOf(c)},${yOf(c)}`).join(' ')} | ${plan.cells.map((c) => `${xOf(c)},${yOf(c)}${over.includes(c) ? (bridges.has(c) ? 'B' : '!') : ''}`).join(' ')}`)
   into.twice += over.length > 1 ? 1 : 0; into.water += plan.cells.filter((c) => park.terrain[c] === 'water').length; into.costM += plan.out.priceM

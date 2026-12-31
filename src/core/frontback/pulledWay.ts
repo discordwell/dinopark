@@ -3,8 +3,8 @@
  *
  * Player c, 2026-12-30: one pull from walk to walk lay along the top of a staff path for a stretch, each square of it at a bridge's price, and then went through the edge of the lake.
  */
-import { bridgeRoom, laneMask, countSides } from './meadow.ts'
-import { KIND, N, inParcel, isLane, isPath, xOf, yOf, type FbPark } from './park.ts'
+import { WIDEST, meetsOf, type Meets } from './bridge.ts'
+import { KIND, N, inParcel, isPath, xOf, yOf, type FbPark } from './park.ts'
 import { BESIDE, gardened } from './ways.ts'
 
 /**
@@ -14,20 +14,11 @@ import { BESIDE, gardened } from './ways.ts'
 const STEPS = { wet: 3.5, garden: 5, bridge: 4, noBridge: 25, off: 0.3, bend: 0.2 } as const
 /** Squares off what he pulled that are looked at; and the good squares between two bad stretches that are mended as one. */
 const ROOM = 6, NEAR = 3
-/** The most squares of staff path one bridge goes over. */
-const WIDEST = 3
-/** The bit (`JOIN`) of each of the sides of BESIDE: east, west, south, north. */
-const BIT = [2, 8, 4, 1] as const
 const back = (side: number): number => side ^ 1
 
 /** `line`: the squares from the walk it begins at, each beside the one before. It ends on no staff path: beside it, or on the other side where he pulled over it or pointed at it alone. */
 export function pulledWay(park: FbPark, line: readonly number[]): readonly number[] {
-  const room = bridgeRoom(park), over = (c: number): boolean => isLane(park.kind[c]!) && !isPath(park.kind[c]!), wet = (c: number): boolean => park.terrain[c] === 'water' && !isPath(park.kind[c]!)
-  const beside = (c: number, side: number): number => laneMask(park, c) & ~(BIT[side]! | BIT[back(side)]!)
-  /** Whether a bridge can stand on a square of staff path for whoever comes over it to that side: the road comes out from under it on the one hand or the other. */
-  const bridges = (c: number, side: number): boolean => room(c) && countSides(laneMask(park, c)) >= 2 && beside(c, side) !== 0
-  /** Whether whoever goes on over it to that side goes along the staff path, and not over the next square of a road that turns there or is two wide. */
-  const along = (c: number, side: number): boolean => over(BESIDE[4 * c + side]!) && beside(c, side) === 0
+  const meets = meetsOf(park, 'path'), { over, bridges } = meets, wet = (c: number): boolean => park.terrain[c] === 'water' && !isPath(park.kind[c]!)
   const straight = (from: number, to: number): boolean => {
     const side = sideTo(line[from - 1]!, line[from]!)
     for (let i = from; i <= to; i++) if (!over(line[i]!) || !bridges(line[i]!, side) || sideTo(line[i]!, line[i + 1]!) !== side) return false
@@ -45,7 +36,7 @@ export function pulledWay(park: FbPark, line: readonly number[]): readonly numbe
   const out: number[] = []
   let at = 0
   for (const [from, to] of bad) {
-    const lies = { over, wet, bridges, along }, start = line[from - 1]!, ends = to + 1 < line.length ? [line[to + 1]!] : landings(line, over)
+    const lies = { ...meets, wet }, start = line[from - 1]!, ends = to + 1 < line.length ? [line[to + 1]!] : landings(line, over)
     const way = (to === line.length - 1 && !over(start) && over(line[to]!) && !over(line[to - 1]!) ? overAt(park, line, start, line[to]!, lies) : null) ?? (ends.length ? search(park, line, start, ends, lies)?.way ?? null : null)
     out.push(...line.slice(at, from))
     // With no room beside the staff path it ends before that; and what keeps him from the first square of all is said (view/layWay.ts).
@@ -83,7 +74,7 @@ function overAt(park: FbPark, line: readonly number[], from: number, at: number,
 /** Whether a path can lie on a square, or does. */
 const isOpen = (park: FbPark, c: number): boolean => inParcel(park, c) && park.terrain[c] !== 'ridge' && (park.kind[c] === KIND.free || isPath(park.kind[c]!))
 
-interface Lies { over(c: number): boolean; wet(c: number): boolean; bridges(c: number, side: number): boolean; along(c: number, side: number): boolean }
+interface Lies extends Meets { readonly wet: (c: number) => boolean }
 /** The squares after `from` to the nearest of `to`, by STEPS, over a staff path straight on alone; null where there is no way near what he pulled. */
 function search(park: FbPark, line: readonly number[], from: number, to: readonly number[], { over, wet, bridges, along }: Lies): { readonly way: readonly number[]; readonly steps: number } | null {
   const xs = line.map(xOf), ys = line.map(yOf), [x0, x1, y0, y1] = [Math.min(...xs) - ROOM, Math.max(...xs) + ROOM, Math.min(...ys) - ROOM, Math.max(...ys) + ROOM]
@@ -106,7 +97,7 @@ function search(park: FbPark, line: readonly number[], from: number, to: readonl
     if (done[k]) continue
     done[k] = 1
     if (ends.has(c) && !over(c)) { const way: number[] = []; for (let q = k; q >= 0; q = prev[q]!) way.unshift(q >> 2); return { way, steps: dist[k]! } }
-    for (let side = 0; side < 4; side++) if (side !== back(k & 3) && (!over(c) || (side === (k & 3) && !along(c, side)))) step(c, k, side, dist[k]!)
+    for (let side = 0; side < 4; side++) if (side !== back(k & 3) && (!over(c) || (side === (k & 3) && !(over(BESIDE[4 * c + side]!) && along(c, side))))) step(c, k, side, dist[k]!)
   }
   return null
 }

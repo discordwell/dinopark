@@ -4,12 +4,13 @@
  * said: where a post can stand (`postFault`), how far the next can be (`reaches`), what the cable clears (`cableFault`).
  */
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_NAME_MAX, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
-import type { Tag } from '../data/frontBack.ts'
+import { FOOTBRIDGE, type Tag } from '../data/frontBack.ts'
 import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, elsewhere, goesOut, headM, lineById, onRidge, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, openTo, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type GoneOn, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
+import { bridgesOf } from './bridge.ts'
 import { OVER_GLASS, cabinsAt, floorsOf, glassUp, passedOf, trackOver, wayDownOver } from './overhead.ts'
 import { prune } from './ways.ts'
 import { COASTER_CLEAR } from '../data/coaster.ts'
@@ -167,6 +168,7 @@ function groundFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
     const stands = Math.max(park.about?.high.get(c) ?? 0, park.terrain[c] === 'ridge' ? LINE.ridgeM : 0), house = park.kind[c] === KIND.building ? buildingById(park, park.owner[c]!) : undefined
     if (h < stands + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(stands + CABIN_CLEAR.spare + LINE.hangM) }
     if (house && h < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
+    if (h < FOOTBRIDGE.clear.cabin && bridgesOf(park).has(c)) return { code: 'low', cell: c, needM: FOOTBRIDGE.clear.cabin + LINE.hangM }
   }
   // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
   if (down) for (const { cell: c, h } of floorsOf(park, a, b)) {
