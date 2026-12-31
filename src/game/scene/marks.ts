@@ -46,8 +46,6 @@ export interface DoorLamp {
   readonly on: boolean
 }
 
-/** Whether something held to the eye covers this point of the picture (a hatch's lid: horror/storm.ts underLid): x and y from its middle, in heights of it. A mark is drawn over the finished picture, so it asks. */
-export type Covered = (x: number, y: number) => boolean
 
 export interface Marks {
   /**
@@ -59,7 +57,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[]; readonly mends?: readonly Vec3[]; readonly animals?: readonly EntityView[]; readonly covered?: Covered },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[]; readonly mends?: readonly Vec3[]; readonly animals?: readonly EntityView[] },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -186,7 +184,7 @@ export function createMarks(print: NightPrint): Marks {
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [], mends = [], animals = [], covered } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [], mends = [], animals = [] } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       counts = {}
@@ -210,7 +208,6 @@ export function createMarks(print: NightPrint): Marks {
         if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) continue
         const u = (projected.x + 1) / 2
         const v = (projected.y + 1) / 2
-        if (covered?.(((u - 0.5) * w) / h, v - 0.5) === true) continue
         const range = Math.hypot(x - camera.position.x, z - camera.position.z)
         if (typeof kind === 'string' && !markShows(kind, range)) continue
         const draw =

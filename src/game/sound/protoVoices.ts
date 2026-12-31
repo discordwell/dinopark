@@ -101,17 +101,6 @@ const doorPlate = (s: Strike): void => {
   n.connect(f).connect(e).connect(s.out)
 }
 
-/** The seal giving and the lid on its stay, a hand's width open. */
-const ajar = (s: Strike): void => {
-  const v = R.ajar
-  const n = noise(s, s.t, v.suckSeconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, v.suck, 0.02, v.suckSeconds, 0.08)
-  n.connect(filter(s.ctx, 'highpass', v.suckHz)).connect(e).connect(s.out)
-  groan(later(s, 0.05), v.groanHz, v.groanHz * 1.1, v.groanBandHz, v.groanSeconds, v.groan)
-  burst(later(s, v.stayAt), v.stayHz, 5, v.staySeconds, v.stay, 0.002)
-}
-
 /** The lid swung right back and laid on its stop. */
 const open = (s: Strike): void => {
   const v = R.open
@@ -181,17 +170,6 @@ const drip = (s: Strike): void => {
     const e = envelope(s.ctx)
     strike(e.gain, t, share, 0.004, v.seconds)
     o.connect(e).connect(s.out)
-  }
-}
-
-/** 2026-12-23: rain on a hatch's lid: a row of drops, each a small ring of the hollow steel. */
-const lidRain = (s: Strike): void => {
-  const v = KS.rain
-  for (let i = 0; i < v.drops; i++) {
-    const at = later(s, s.rng() * v.everySeconds * 0.92)
-    const loud = 0.35 + 0.65 * s.rng()
-    v.hz.forEach((hz, k) => burst(at, hz * (0.97 + 0.06 * s.rng()), 26, v.ringSeconds / (1 + k * 0.6), loud * (1 - k * 0.28)))
-    thud(at, v.bodyHz, v.bodyHz * 0.8, 0.06, v.body * loud)
   }
 }
 
@@ -481,7 +459,7 @@ function underLintel(s: Strike): void {
   noise(s, s.t, v.rain.seconds + 0.3).connect(filter(s.ctx, 'bandpass', v.rain.hz, 0.6)).connect(r).connect(s.out)
 }
 
-export type ProtoCue = Extract<SoundName, 'hatch.handle' | 'door.plate' | 'gate.bell' | 'desk.tone' | 'desk.tick' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
+export type ProtoCue = Extract<SoundName, 'hatch.handle' | 'door.plate' | 'gate.bell' | 'desk.tone' | 'desk.tick' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -490,7 +468,6 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'hatch.ratchet': (s) => ratchet(into(s, R.ratchet.level)),
   'hatch.handle': (s) => handle(into(s, R.handle.level)),
   'door.plate': (s) => doorPlate(into(s, R.plate.level)),
-  'hatch.ajar': (s) => ajar(into(s, R.ajar.level)),
   'hatch.open': (s) => open(into(s, R.open.level)),
   'ladder.climb': (s) => ladder(into(s, R.ladder.level)),
   'room.hum': (s) => void roomHumOf(into(s, R.hum.level), R.hum.rowSeconds),
@@ -503,7 +480,6 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'house.lift.shuts': (s) => lift(into(s, H.lift.level), false),
   'house.belt': (s) => belt(into(s, H.belt.level)),
   'house.creaks': (s) => creaks(into(s, H.creaks.level)),
-  'hatch.rain': (s) => lidRain(into(s, KS.rain.level)),
   'edge.stones': (s) => looseStones(into(s, KS.stones.level)),
   'room.monitor': (s) => monitor(into(s, KS.monitor.level)),
   'animal.sleep': (s) => sleeping(into(s, C.sleep.level)),

@@ -128,14 +128,11 @@ export const ROOM_LOOK = {
   bedLampColour: 0xffa25a,
   bedLampPower: 1.6,
   /**
-   * 2026-12-23: the lamp on a hatch's block (zone.hatch), so high over the pen's ground and so far behind the lid: the brightest thing in a
+   * 2026-12-23: the lamp by the way down (on a hatch's block till 2026-12-30), so high over the pen's ground: the brightest thing in a
    * pen, and white where the bed's is a dull ember, for a player told "There. The hatch" went to the lit bed. It lights you within
    * `hatchLitMetres`, for the animals as for the picture (wayLamps.ts).
    */
   hatchLampMetres: 2.4,
-  hatchLampBack: 1.05,
-  /** 542: and so far aside, at the corner of its block: behind the hinge it stood in the lid's way, which never came to its height for it. */
-  hatchLampAside: 1.5,
   /** 547: the kettle on its glowing plate, where a room has one, sings a little: every so many seconds, so loud, heard so far, metres. */
   kettle: { everySeconds: 2.15, volume: 0.22, metres: 9 },
   hatchLampPower: 4.6,

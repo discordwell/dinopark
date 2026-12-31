@@ -106,8 +106,6 @@ export interface AnimalCardHandlers {
   crate?(pen: number): void
   /** And one that runs on a range fetched home, into the hand (R425). */
   home?(pen: number): void
-  /** The button in the words of the view's `hatch`. */
-  hatch?(pen: number): void
   /** What would hide the works from its guests, into the hand, over the place where it does. */
   hides(pen: number, kind: Screen): void
   /** What its line says would feed it goes into the hand, for this animal (three of five pressed the sentence that told them to build a yard, 2026-12-29). */
@@ -223,7 +221,6 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'home') on.home?.(pen)
-    else if (action === 'hatch') on.hatch?.(pen)
     else if (action === 'hides') on.hides(pen, data.kind as Screen)
     else if (action === 'feeds') on.feeds(pen, data.cure as Cure)
     else if (action === 'digs') on.digs(data.of!.split(',').map(Number))
@@ -353,7 +350,6 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(money(v.moveM))}</button>`]),
         v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : ''),
         !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
-        v.hatch ? `<button class="wide" data-action="hatch">${esc(v.hatch)}</button>` : '',
       ].join('')
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.
       const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`

@@ -1,5 +1,5 @@
 /**
- * He takes the front seat of a ride of his own (R405), or looks out from under the lid of a pen's hatch (R429): the view goes there, and then he is in it and sees from
+ * He takes the front seat of a ride of his own (R405): the view goes there, and then he is in it and sees from
  * there what he has made, his head his own. The island goes on round him at a person's pace, nothing breaks out and nobody writes till he is up again; Escape, or the
  * end of the round, sets him down where he was, with the clock as he had it. When it is there at all is core/areas/frontSeat.ts's; the places are perch.ts's.
  */
@@ -21,7 +21,6 @@ import { onFoot, type OnFoot, type Underfoot } from './onFoot.ts'
 import { eased, type Carries, type Perch } from './perch.ts'
 import { rideSeat } from './rideSeat.ts'
 import { createSeatSays } from './seatSays.ts'
-import type { UnderLid } from './underLid.ts'
 
 export interface SeatHost {
   readonly overlay: HTMLElement
@@ -29,8 +28,6 @@ export interface SeatHost {
   readonly headless: boolean
   /** The rides of the area in view. */
   rides(): Pick<RideHand, 'car' | 'next' | 'mine'>
-  /** The hatch of a pen of the area in view; null where it has none. */
-  lid?(pen: number): UnderLid | null
   /** The ground he walks on in the area in view, in its metres; absent: he cannot. */
   readonly underfoot?: Underfoot
   /** What he can get on from where he stands, now that it is there; asked while he is on his feet. */
@@ -53,8 +50,6 @@ export interface SeatFrame {
   /** The lens at his eyes; null while he waits for the train. */
   readonly lens: PerspectiveCamera | null
   readonly ears: Listener | null
-  /** The pen he looks out in, from under its lid. */
-  readonly under?: UnderLid
   /** He is on his own feet, or on his way to them or up from them; and how far what is drawn has come from the plan's size to life's, 0 to 1. */
   readonly afoot?: true
   readonly life?: number
@@ -63,8 +58,6 @@ export interface SeatFrame {
 }
 export interface FrontSeat {
   take(ride: number): void
-  /** Under the lid of a pen's hatch. */
-  lift(pen: number): void
   /** Down to his feet at a place of the area in view, in its metres, looking that way, or as the plan looked (R444). */
   stand(x: number, z: number, yaw?: number): void
   /** Where he stands on them, or is carried; null while he does not. */
@@ -144,8 +137,6 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
 
   interface Now {
     readonly at: Perch
-    /** That of a pen's hatch. */
-    readonly lid: UnderLid | null
     /** He is in it, and no longer on the way to it. */
     sits: boolean
     /** Seconds of that, or of the way there. */
@@ -181,8 +172,6 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     if (!now || !from) return
     const { at } = now
     now.rides?.out()
-    // The lid comes down over him.
-    if (now.lid && now.sits) sound('hatch.ajar', 0.5)
     now = null
     ears = null
     keysAre('day')
@@ -318,9 +307,9 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     says.acts(is.steps ? null : is.rides ? ((!is.rides.anywhere || is.t < HINT || how === 'over') && is.rides.off() ? SEAT_WORDS.off : null) : is.boards ? SEAT_WORDS.on : null)
     return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, afoot: true, life: 1, ...(is.rides ? { carried: true } : {}) }
   }
-  const begin = (at: Perch | null, lid: UnderLid | null, foot: OnFoot | null = null): void => {
+  const begin = (at: Perch | null, foot: OnFoot | null = null): void => {
     if (!at) return
-    now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null, foot, flies: foot && { t: 0, up: null }, rides: null, boards: null, steps: null }
+    now = { at, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null, foot, flies: foot && { t: 0, up: null }, rides: null, boards: null, steps: null }
     ;({ yaw, pitch } = at.ahead)
     show(true)
     // On his feet he has the keys he has at night, as he has made them ("On foot" in the settings).
@@ -331,9 +320,8 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   }
 
   const seat: FrontSeat = {
-    take(ride) { if (!now) begin(rideSeat(host.rides, ride), null) },
-    lift(pen) { if (!now) { const lid = host.lid?.(pen) ?? null; begin(lid, lid) } },
-    stand(x, z, yaw = PLAN_AHEAD) { if (!now && host.underfoot) { const foot = onFoot({ x, z }, yaw, host.underfoot); begin(foot, null, foot) } },
+    take(ride) { if (!now) begin(rideSeat(host.rides, ride)) },
+    stand(x, z, yaw = PLAN_AHEAD) { if (!now && host.underfoot) { const foot = onFoot({ x, z }, yaw, host.underfoot); begin(foot, foot) } },
     where: () => (!now?.foot || now.flies ? null : now.rides ? { x: eye.x, z: eye.z, feet: eye.y - PLAYER.eyeHeight, falls: 0 } : now.foot.where()),
     carried: () => Boolean(now?.rides),
     moved(x, z) {
@@ -374,7 +362,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       if (now.then && now.dark >= 1) { const { then } = now; now.then = null; now.to = 0; then() }
       if (!now) return null
       if (now.foot) return onFeet(now, now.foot, seconds)
-      const { at, lid } = now, is = at.now(seconds), o = host.origin()
+      const { at } = now, is = at.now(seconds), o = host.origin()
       if (is === null) { over(); return null }
       const waits = now.then === null && now.to === 0
       if (!now.sits) {
@@ -384,9 +372,9 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
           now.sits = true; now.t = 0
           document.documentElement.classList.add('rides')
           at.sits()
-          if (lid === null) host.first()
-          told = [...(host.hangs() ? [SEAT_WORDS.takes] : []), lid ? SEAT_WORDS.shuts : SEAT_WORDS.up].join(' ')
-          sound(lid ? 'hatch.ajar' : 'line.open', lid ? 0.8 : 0.5)
+          host.first()
+          told = [...(host.hangs() ? [SEAT_WORDS.takes] : []), SEAT_WORDS.up].join(' ')
+          sound('line.open', 0.5)
         })
         // It comes in to where he waits: the view stands at the station and does not run along with the train.
         const { from } = now, half = from.half * (at.half / from.half) ** e
@@ -396,7 +384,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       says.hint(now.t < HINT ? told : null)
       at.hears(sound)
       place(at, seconds)
-      return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, ...(lid ? { under: lid } : {}) }
+      return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears }
     },
     key(e) {
       if (!now || resting) return

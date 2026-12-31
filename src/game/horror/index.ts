@@ -13,6 +13,7 @@
  * - What a round does (pose.ts, hide.ts, blood.ts), and where one goes that meets no body (strikes.ts); what eyes give back of your light (eyes.ts).
  */
 import * as T from 'three'
+import { OVER_GRATES } from '../scene/throughGrates.ts'
 import { animalGaze, coatInk, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -69,6 +70,9 @@ const EYESHINE = {
   /** R438, in the lamps of his train: `wide`, metres across for each metre off: no less than a point of the picture. */
   train: { metres: 125, fades: 0.2, wide: 0.011, ink: new T.Color(1, 0.93, 0.55) },
 } as const
+
+/** So near a grate's middle, metres, some of the longest of them is over it. */
+const NEAR_GRATE = 9
 
 interface Hunter {
   readonly asset: string
@@ -243,6 +247,11 @@ export const makeHorror: MakeHorror = (stage) => {
     if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = stock
   }
   const [dress, clothe, bleed] = [dressed(press.stock), dressed(cloth), dressed(spilt)]
+  /** Whoever is about a grate that something stands on is drawn once more, as its light sees him (scene/throughGrates.ts); all others are spared that. */
+  const overGrates = (o: T.Object3D | null, at: T.Vector3): void => {
+    const near = view?.grates?.some((g) => g.shut > 0 && Math.hypot(g.at.x - at.x, g.at.z - at.z) < NEAR_GRATE) === true
+    o?.traverse((x) => (near ? x.layers.enable(OVER_GRATES) : x.layers.disable(OVER_GRATES)))
+  }
 
   /** It gives on the side a round has met it from. */
   const jolted = (e: EntityView, instance: AssetInstance): void => {
@@ -336,6 +345,7 @@ export const makeHorror: MakeHorror = (stage) => {
           if (e.over?.foot) footDown(instance, e.over.foot)
         }
         r.traverseVisible(dress)
+        overGrates(r, r.position)
         const line = lines.get(e.key)
         if (line) {
           lines.delete(e.key)
@@ -348,7 +358,10 @@ export const makeHorror: MakeHorror = (stage) => {
       if (seen && metres < (thrown !== null ? 150 : view?.moon ? 40 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown !== null ? { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown, wide: BOLT.wide } : view?.moon ? { half: (assetSpec(e.asset).size[1] * e.scale * MOON.high.along) / MOON.high.up / 2, way: view.moon.yaw, wide: 0.3 } : undefined)
       trail(e, r, hip, seen)
     },
-    person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),
+    person: (e, instance) => {
+      instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe)
+      overGrates(instance.root, instance.root.position)
+    },
     struck: () => true,
     gazes: () => [],
     lamps: weather.lamps,
@@ -433,6 +446,8 @@ export const makeHorror: MakeHorror = (stage) => {
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
     d.mesh.visible = true
+    overGrates(d.mesh, frame.position)
+    overGrates(d.head, frame.position)
     dye(e.key, d.own, build.mark.ink)
     if (d.head) setCoat({ root: d.head }, worn(e.key))
     headAt.multiplyMatrices(frame.matrixWorld, d.bones[BONE.head]!.matrixWorld)
@@ -485,6 +500,7 @@ export const makeHorror: MakeHorror = (stage) => {
     g.mesh.matrix.copy(frame.matrixWorld)
     g.mesh.matrixWorld.copy(frame.matrixWorld)
     g.mesh.visible = true
+    overGrates(g.mesh, frame.position)
     // On a flank as broad as a door it is a small dark place, where it went in.
     if (lines.has(e.key)) wound(e.key, g.mesh, null, WOUND.large * build.hip, r.position.y)
     const marks = wounds.get(e.key)

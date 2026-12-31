@@ -89,7 +89,7 @@ const LINES: Readonly<Record<string, readonly (string | null | undefined)[]>> = 
   parties: [PARTY_ENDS.missed('The engaged couple', ''), PARTY_ENDS.gone('The engaged couple', NAME), PARTY_GROUND('The engaged couple'), DUSK_FILM(any([{ how: 'met', day: 1, said: 'great:television', who: [1] }]), 1, () => NAME)[0]!.text],
   brood: [CARRY_SAYS.waits(NAME), CARRY_SAYS.sold(NAME, '$123.4M'), SAY_BROOD.moved(NAME, 'Breeding 2'), SAY_OWN.written, EGGS_WAIT({ eggs: [{ genes: {} }, { genes: {} }, { genes: {} }, { genes: {} }], keep: 2 }), SAY_BREED.lamp.chosen(NAME, NAME, 2, 'September')],
   men: [...broughtHome([any({ men: [MAN, 'Okafor'], animals: [NAME], how: 'brought' })]), ...broughtHome([any({ men: [MAN, 'Okafor'], animals: [NAME], how: 'stunned' })]), goodMorning(any({ men: [{ name: MAN }, { name: 'Okafor' }], lost: [] }), 0)!.text],
-  morning: [SEEN_TO, AT_THE_BOTTLES, SEAT_WORDS.caught, SEAT_WORDS.told, PHOTO.back, ON_ITS_WAY],
+  morning: [SEEN_TO, AT_THE_BOTTLES, SEAT_WORDS.caught, PHOTO.back, ON_ITS_WAY],
 }
 
 describe('the news in the bar at 1280', () => {

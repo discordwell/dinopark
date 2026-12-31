@@ -9,7 +9,7 @@ import { WAKE } from '../../core/data/breach.ts'
 import { ANIMAL_UNSEEN } from '../../core/data/animals.ts'
 import { OWN_SOUND } from '../../core/data/ownSound.ts'
 import { SEAT_NIGHT } from '../../core/data/seat.ts'
-import { BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, PROWL, CLEAR_SOUND, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
+import { TUNNEL_SOUND, BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, PROWL, CLEAR_SOUND, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { ROOM } from '../../core/data/room.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createIslandBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
@@ -30,6 +30,8 @@ import { createBelow } from './below.ts'
 import { roomHumOf } from './protoVoices.ts'
 import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
 import { animalAt, onScreen } from './heard.ts'
+import { createGrateRain, type GrateRain } from './grateRain.ts'
+import { throughEarth } from './underEarth.ts'
 import type { HeardAnimal, SoundScene } from './scene.ts'
 import { bentBy, filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
@@ -38,7 +40,7 @@ import { createSpeech } from './speech.ts'
 import { outLoud, SPEECH_SOUND } from '../../core/data/speech.ts'
 import { HALL_SOUND } from '../../core/data/hallSound.ts'
 import { EARS_RING } from '../../core/data/ownHands.ts'
-import { alarmOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf, type Surface, type AnimalKind } from './voices.ts'
+import { alarmOf, callOf, limpStepOf, overheadOf, stepOn, tellOf, VOICE, warningOf, type Surface, type AnimalKind } from './voices.ts'
 
 export interface Listener {
   readonly x: number
@@ -302,9 +304,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
    * The node a sound at `at` plays into, carrying its volume, distance, side and the space's share of it. Sound fifteen:
    * `walled`, heard round a wall (WALLED); on headphones put round your head by the head-related panner (out.ts).
    */
-  function place(cue: SoundCue, into: AudioNode = loud[loudOf(cue.sound)], law?: Law, walled = false): { readonly node: AudioNode; readonly heard: Heard } {
+  function place(given: SoundCue, into: AudioNode = loud[loudOf(given.sound)], law?: Law, behind = false): { readonly node: AudioNode; readonly heard: Heard } {
+    // In a tunnel what is over him comes through the earth or by a grate (underEarth.ts); what he does with his own hands is by him.
+    const under = lastNight?.tunnel !== undefined && mode === 'night' && given.at && listener && (loudOf(given.sound) === 'animals' || given.sound === 'grate.step' || Math.hypot(given.at.x - listener.x, given.at.z - listener.z) > 3) ? throughEarth(lastNight.tunnel, given.at, listener) : null
+    const cue: SoundCue = under === null ? given : { ...given, at: { ...given.at!, ...under.at }, over: under.over }, walled = behind && under === null
     const heard = hearCue(cue, listener, law)
-    const input = gain(ctx, heard.gain * (walled && cue.at && listener ? 10 ** (WALLED.db / 20) : 1) * (only !== undefined && partOf(cue.sound) !== only ? 0 : 1))
+    const input = gain(ctx, heard.gain * (under !== null ? 10 ** (under.db / 20) : walled && cue.at && listener ? 10 ** (WALLED.db / 20) : 1) * (only !== undefined && partOf(cue.sound) !== only ? 0 : 1))
     const wet = cue.at && listener ? PLACE.wetNear + (PLACE.wetFar - PLACE.wetNear) * Math.min(1, heard.metres / PLACE.wetMetres) : PLACE.wetUnplaced
     // The space holds up with distance as the voice falls away: the reverb falls as the square root of the voice.
     const share = cue.volume > 0 ? heard.gain / cue.volume : 1
@@ -315,7 +320,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       return { node: input, heard }
     }
     const air = heard.metres > PLACE.airMetres ? Math.max(PLACE.minAirHz, (PLACE.airHz * PLACE.airMetres) / heard.metres) : PLACE.openHz
-    const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: Math.min(air, walled ? WALLED.hz : PLACE.openHz), Q: 0.5 })
+    const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: Math.min(air, under?.hz ?? (walled ? WALLED.hz : PLACE.openHz)), Q: 0.5 })
     input.connect(tone)
     if (ears === 'headphones') {
       send(1)
@@ -357,6 +362,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** Sound thirteen: the boarding's boots and door are started once, as it begins. */
   let boarded = false
   let holding: Hold | null = null
+  /** What falls through the grate he is by, in a tunnel; whether he is in one; and what the earth leaves of the night's own bed there. */
+  let grateRain: GrateRain | null = null
+  let inTunnel = false
+  const overhead = { tone: new BiquadFilterNode(ctx, { type: 'lowpass', frequency: PLACE.openHz, Q: 0.5 }), level: gain(ctx, 1) }
+  overhead.tone.connect(overhead.level).connect(buses.night)
   /** Sound seven (05 rule 3): your breath while you are hurt; a large animal stunned, where it lies. */
   let hurting: Hurting | null = null
   /** R224: your breath as you run and as you get it back. */
@@ -447,12 +457,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       for (const k of LOUDS) dayCues.loud[k].gain.value = level[k]
     }
   }
-  // Sound sixteen (ROOM_SOUND): from below, under prototype 1's room: its hum while you are in it, the feet overhead, and an
-  // animal standing over the hatch you are at, through the steel (below.ts says which).
+  // Sound sixteen (ROOM_SOUND): from below, under prototype 1's room: its hum while you are in it, and the feet overhead
+  // (below.ts says which).
   const belowClock = createBelow()
   type Running = { readonly level: GainNode; readonly sources: readonly AudioScheduledSourceNode[] }
   let hum: Running | null = null
-  const rumbles = new Map<string, Running & { readonly until: number; readonly heard: Heard }>()
   const cut = (r: Running, now: number, seconds: number): void => {
     r.level.gain.cancelScheduledValues(now)
     r.level.gain.setTargetAtTime(0, now, seconds / 3)
@@ -473,35 +482,17 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       hum = null
       started.push(heldAtYou('room.hum:stop', 0))
     }
-    const heard = scene && below ? belowClock.update(below, scene.player, scene.animals, now) : { steps: [], atHatch: [] }
+    const heard = scene && below ? belowClock.update(below, scene.player, scene.animals, now) : { steps: [] }
     for (const a of heard.steps) {
       const { node, heard: h } = place({ sound: 'animal.overhead', at: { x: a.at.x, y: 0, z: a.at.z }, volume: R.overhead.volume, over: ROOM.floorDepthMetres })
       overheadOf({ ctx, out: node, t: now, rng }, a.kind)
       started.push({ ...heldAt('animal.overhead', h), ...(a.key ? { who: a.key } : {}) })
     }
-    const there = new Set(heard.atHatch.map((a) => a.key))
-    for (const [key, r] of rumbles) {
-      if (there.has(key)) continue
-      cut(r, now, R.rumble.outSeconds)
-      rumbles.delete(key)
-      started.push({ ...heldAt('hatch.rumble:stop', r.heard), who: key })
-    }
-    for (const a of heard.atHatch) {
-      const key = a.key ?? ''
-      const was = rumbles.get(key)
-      if (was && now < was.until) continue
-      if (was) cut(was, now, R.rumble.inSeconds)
-      const { node, heard: h } = place({ sound: 'hatch.rumble', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1, over: ROOM.floorDepthMetres })
-      const level = gain(ctx, R.rumble.level)
-      level.connect(node)
-      rumbles.set(key, { level, sources: rumbleOf({ ctx, out: level, t: now, rng }, a.kind, R.rumble.heldSeconds), until: now + R.rumble.heldSeconds - R.rumble.outSeconds, heard: h })
-      if (!was) started.push({ ...heldAt('hatch.rumble', h), who: key })
-    }
     return started
   }
 
   const stopHeld = (now: number): HeldStart[] => {
-    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(winded?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? []), ...(coming?.stop(now) ?? []), ...hearBelow(null, now)]
+    const stopped = [...(grateRain?.stop(now) ?? []), ...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(winded?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? []), ...(coming?.stop(now) ?? []), ...hearBelow(null, now)]
     coming = null
     gait?.stop()
     follow?.stop()
@@ -603,13 +594,23 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             cutDay(now)
             room?.stop(now, false)
             room = null
-            night = createNightBed(ctx, buses.night, hearing, rng, now, tuning.bed)
+            night = createNightBed(ctx, overhead.tone, hearing, rng, now, tuning.bed)
             buses.night.gain.cancelScheduledValues(now)
             buses.night.gain.setValueAtTime(MIX.buses.night, now)
             space('night', now)
+            inTunnel = false
             mode = 'night'
           }
           lastNight = scene
+          if ((scene.tunnel !== undefined) !== inTunnel) space((inTunnel = scene.tunnel !== undefined) ? 'room' : 'night', now)
+          // The night itself is up there, and comes in where the tunnel is open.
+          {
+            const B = TUNNEL_SOUND.bed, open = scene.tunnel?.open
+            overhead.tone.frequency.setTargetAtTime(open === undefined ? PLACE.openHz : B.hz[0] * (B.hz[1] / B.hz[0]) ** open, now, B.seconds)
+            overhead.level.gain.setTargetAtTime(open === undefined ? 1 : B.share[0] + (B.share[1] - B.share[0]) * open, now, B.seconds)
+          }
+          grateRain ??= createGrateRain(ctx, cuesOf('world'), echoOf('world'), rng)
+          started.push(...grateRain.update(!scene.solo ? scene.tunnel : undefined, listener, now, until))
           night?.update(scene, now, until)
           // Round three: a raptor crouched to leap tells, once, where it crouches.
           {
@@ -711,7 +712,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // Sound fifteen (PROWL): each animal awake to you and near, heard prowling where it is; the bed steps down for it.
           {
             // 593 (day-6: "something ground its teeth close at my right all the time" as he wound a siren, and nothing was there): with him under the ground it is over him, and its breath does not come through six metres of earth. Its feet do (below.ts).
-            const heardNow = scene.below === undefined && (!scene.solo || scene.solo === 'feeding') ? scene.animals : []
+            // And in a tunnel only what stands by a grate is near enough to be heard breathing.
+            const heardNow = scene.below === undefined && (!scene.solo || scene.solo === 'feeding') ? (scene.tunnel === undefined ? scene.animals : scene.animals.filter((a) => a.walled !== true)) : []
             const keys = new Set(growling.keys())
             for (const h of started) if (h.who && h.key !== 'animal.prowl') prowl.heard(h.who, h.at ?? now)
             for (const { animal: a, t } of prowl.update(heardNow, scene.player, keys, now, until)) {

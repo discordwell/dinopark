@@ -47,7 +47,6 @@ import { asksNow } from './ask.ts'
 import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, makesRoom, namelessIn, offRange, settledRange } from './roamers.ts'
 import { carersHere } from './carers.ts'
 import { answered } from './parties.ts'
-import { hatchSaid } from './hatchTold.ts'
 import { itsUnrest, withItsUnrest } from './itsUnrest.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
@@ -168,8 +167,6 @@ export type AreaAct =
   | { readonly do: 'noOwnDay' }
   /** He sits in a ride of his own for the first time (frontSeat.ts, R405). */
   | { readonly do: 'sits' }
-  /** One of the men has spoken to him of a pen's hatch (hatchTold.ts, R429). */
-  | { readonly do: 'toldHatch' }
 
 export type AreaRefusal =
   | FarRefusal
@@ -316,7 +313,6 @@ function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
     return why ? no({ code: 'day', why }) : pay(ownDayNamed(isle, a.asked), ownDayM(isle, a.asked) - (ownDayAhead(isle)?.paidM ?? 0))
   }
   if (a.do === 'sits') return isle.sat === undefined && isle.big?.came != null ? pay({ ...isle, sat: isle.day }, 0) : no({ code: 'same' })
-  if (a.do === 'toldHatch') { const said = hatchSaid(isle); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'noOwnDay') return ownDayOpen(isle, tick) ? pay(ownDayOff(isle), -ownDayAhead(isle)!.paidM) : no({ code: 'same' })
   if (a.do === 'stone') { const next = stoneAnswered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }

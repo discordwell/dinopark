@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
-import { batchCopies, hatchSight, dartAdvance, flankDarts, shadowPass, worldLights, penPlateVariant } from './index.ts'
+import { batchCopies, dartAdvance, flankDarts, shadowPass, worldLights, penPlateVariant } from './index.ts'
 import { PLATES } from '../../../core/view/roomPieces.ts'
 import { bounds } from './measure.ts'
 import { ROOM_ART } from '../../../core/data/roomArt.ts'
@@ -69,25 +69,6 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
   }
 })
 
-// The step-mode walk, 2026-12-20 (frames 241, 244): the wheel let go at half its turn looked as it did untouched. 
-it('a kept turn shows: the wheel stands at an angle of its own for every share', () => {
-  for (const [name, clip] of [['zone.hatch', 'turn']] as const) {
-    const a = make(name)
-    const places = [0, 0.125, 0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1].map((t) => {
-      a.setPose(clip, t)
-      a.root.updateMatrixWorld(true)
-      const all: number[] = []
-      a.root.traverse((o) => { if (o instanceof Mesh) all.push(...o.matrixWorld.elements) })
-      return all
-    })
-    for (let i = 0; i < places.length; i++) for (let j = i + 1; j < places.length; j++) {
-      const moved = Math.hypot(...places[i]!.map((x, k) => x - places[j]![k]!))
-      expect(moved, `${name} ${i} against ${j}`).toBeGreaterThan(0.1)
-    }
-    a.dispose()
-  }
-})
-
 it('keeps the crossing and the exterior within separate budgets', () => {
   const scene = [
     ['zone.floor', 1],
@@ -97,7 +78,6 @@ it('keeps the crossing and the exterior within separate budgets', () => {
     ['zone.panel', 1],
     ['zone.rack', 1],
     ['zone.bay', 1],
-    ['zone.hatch', 1],
     ['gate.wicket', 1],
     ['prop.mast', 1],
     ['fp.dart', 1],
@@ -112,7 +92,6 @@ it('keeps the crossing and the exterior within separate budgets', () => {
     const a = make(name, name === 'fp.hands' ? 8 : 0)
     if (name === 'gate.wicket') a.setPose('bent', 0)
     const cost = count(a.root)
-    if (name === 'zone.hatch') expect(cost[0]).toBeLessThanOrEqual(1600)
     if (name === 'gate.wicket') {
       a.setPose('closed', 0)
       expect(count(a.root)).toEqual(cost)
@@ -122,21 +101,15 @@ it('keeps the crossing and the exterior within separate budgets', () => {
       a.setPose('dead', 0)
       expect(count(a.root)).toEqual([392, 2, 0])
     }
-    const total = totals[i < 7 ? 0 : i < 10 ? 1 : 2]!
+    const total = totals[i < 7 ? 0 : i < 9 ? 1 : 2]!
     cost.forEach((v, j) => (total[j] = total[j]! + n * v))
     if (process.env.LOOK_COSTS) console.log(name, n, cost)
     a.dispose()
   }
   if (process.env.LOOK_COSTS) console.log('crossing, pen and held', totals)
-  for (let v = 1; v <= 4; v++) {
-    const port = make('zone.hatch', v)
-    expect(count(port.root)).toEqual([[1495, 1497, 1504, 1476][v - 1], 3, 1])
-    if (process.env.LOOK_COSTS) console.log('glass', v, count(port.root))
-    port.dispose()
-  }
   expect(totals).toEqual([
     [8730, 35, 16],
-    [2729, 6, 1],
+    [1287, 3, 0],
     [2047, 6, 0],
   ])
   const copies = ['zone.wall', 'zone.ladder'].flatMap((key, i) =>
@@ -176,25 +149,12 @@ it('keeps the six cartridges, the gun and both flares independent on a partially
   }
 })
 
-it('holds the latch and only kills the alarm at full throw', () => {
-  const a = make('zone.hatch')
-  const hinge = a.root.children[0]!,
-    wheel = hinge.children[0]!
-  a.setPose('turn', 0.5)
-  const mid = wheel.quaternion.clone()
-  a.setPose('open', hatchSight.listen)
-  const angle = hinge.rotation.x
-  a.setPose('open', 1)
-  expect(hinge.rotation.x).toBeLessThan(-1)
-  a.setPose('turn', 0.5)
-  expect(wheel.quaternion.equals(mid)).toBe(true)
-  expect(2 * Math.sin(hinge.rotation.x - angle)).toBeCloseTo(0.114, 2)
+it('only kills the alarm at full throw', () => {
   const panel = make('zone.panel')
   for (const t of [1, 0.99, 0, 1]) {
     panel.setPose('hold', t)
     expect(worldLights(panel.root).length).toBe(t < 1 ? 1 : 0)
   }
-  a.dispose()
   panel.dispose()
 })
 

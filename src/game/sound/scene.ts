@@ -6,6 +6,7 @@
 import type { Surface } from './voices.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Below } from './below.ts'
+import type { Under } from './underEarth.ts'
 import type { Actor, ActorAttention, BreachState, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { Breathing, GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
@@ -24,7 +25,7 @@ import { nobodyHeard } from '../../core/breach/silences.ts'
 import { SILENCE } from '../../core/data/silences.ts'
 import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, RAIN, WALLED } from '../../core/data/sound.ts'
+import { TUNNEL_SOUND, COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, RAIN, WALLED } from '../../core/data/sound.ts'
 import { SHUT_CAR } from '../../core/data/shutCar.ts'
 import { isBehindGlass } from '../../core/view/shutCarView.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
@@ -42,6 +43,9 @@ import type { Flight } from './wayOut.ts'
 import { padOf } from '../fp/flight.ts'
 import type { AnimalKind } from './voices.ts'
 import { inATunnel } from '../../core/breach/aloft.ts'
+import { onIron } from '../../core/view/staffTunnelView.ts'
+import { LAND } from '../../core/data/land.ts'
+import { tunnelAt } from '../../core/land/place/below.ts'
 
 /** An animal the night can hear, where it stands. */
 export interface HeardAnimal {
@@ -162,8 +166,10 @@ export type SoundScene =
        * numbers (engine.ts eventDice) and two replays of a night name the same voices. Absent off the rules (the sounds page).
        */
       readonly tick?: number
-      /** Sound sixteen (ROOM_SOUND, below.ts): below ground under prototype 1's room: in the room or a tunnel, and the hatches. */
+      /** Sound sixteen (ROOM_SOUND, below.ts): below ground under prototype 1's room: in the room or a tunnel. */
       readonly below?: Below
+      /** He is in one of his keepers' tunnels: how the ground over it is heard there (underEarth.ts). */
+      readonly tunnel?: Under
       /** Sound sixteen (RAIN): it rains (the storm night); set only while RAIN.on. */
       readonly rain?: boolean
       readonly player: Vec2
@@ -274,6 +280,8 @@ function underfoot(level: BreachLevel, you: BreachState['player']): Surface {
     return cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass'
   }
   if (inATunnel(level, you)) return 'paving'
+  // His own boot on the bars over one rings as an animal's does.
+  if (onIron(level, you.at)) return 'grille'
   const on = footingOf(level, you.at, feetOf(level, you))
   return on === 'water' ? 'water' : rings(on) ? 'paving' : 'grass'
 }
@@ -352,10 +360,13 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   // blow on the door is its own (ears.ts --strays heard it from no animal, the nearest 17 m off). It can reach no one.
   if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', hunts: false })
   const p = b.player.at
+  const tunnel = tunnelOf(level, b, view)
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)
   for (const [i, a] of animals.entries()) {
-    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
+    // Under the ground it is the earth and the grates that say how one up there is heard, and not what stands between them on it.
+    if (tunnel !== undefined) { if (!nearGrate(tunnel, a.at)) animals[i] = { ...a, walled: true } }
+    else if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
   // R430: behind the shut door of a car what is about outside is dulled, but for what has its nose at the glass.
   if (isBehindGlass(b)) for (const [i, a] of animals.entries()) if (Math.hypot(a.at.x - p.x, a.at.z - p.z) > SHUT_CAR.near) animals[i] = { ...a, walled: true }
@@ -377,6 +388,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     tick: b.tick as number,
     ...(faced(b) ? { speaks: true as const } : {}),
     ...(RAIN.on ? { rain: true } : {}),
+    ...(tunnel === undefined ? {} : { tunnel }),
     player: p,
     // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
     surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : underfoot(level, b.player),
@@ -386,12 +398,12 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
     ...postsNear(view, p),
     fallen,
-    // Six metres of earth lie over the keepers' way: what stands at its hatches is heard through the steel (below.ts), and no chewing.
-    feeding: under !== undefined ? [] : [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
+    // Six metres of earth lie over the keepers' way: no chewing is heard down there; in his own tunnels it is by a grate.
+    feeding: under !== undefined ? [] : [...eating.values()].filter(({ at }) => tunnel === undefined || nearGrate(tunnel, at)).map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
-    // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
-    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}), hatches: [] } } : {}),
+    // home/rooms: below, its hum and the feet overhead (below.ts).
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}) } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ, ...(b.hands !== undefined && heartUp(level, b) ? { hurtNear: true as const } : {}) } : {}),
     ...breathOfYou(level, b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
@@ -408,6 +420,21 @@ function wayOutOf(shelter: Vec2, view: ScreenView | null): Flight {
   const entities = view?.screen === 'firstPerson' ? view.view.entities : []
   const heli = entities.find((e) => e.asset === 'vehicle.helicopter')
   return padOf(heli?.at ?? { x: shelter.x, y: 0, z: shelter.z }, entities.find((e) => e.asset === 'building.strongpoint')?.facing ?? 0)
+}
+
+/** Whether what goes on at a place over him comes down to him by a grate. */
+const nearGrate = (tunnel: Under, at: Vec2): boolean => tunnel.within.some((w) => distance(w, at) < 0.1) || tunnel.grates.some((g) => distance(g.at, at) < LAND.tunnel.heard.grate)
+
+/** His place in a tunnel as the sound needs it: the frame's grates, and the nearest opening of all, a grate or an arch. */
+function tunnelOf(level: BreachLevel, b: BreachState, view: ScreenView | null): Under | undefined {
+  const dug = level.land?.below, you = b.player
+  if (dug === undefined || !inATunnel(level, you)) return undefined
+  const near = view?.screen === 'firstPerson' ? (view.view.grates ?? []) : [], opening = Math.min(...[...dug.grates, ...dug.mouths].map((o) => distance(o.at, you.at)))
+  const over = tunnelAt(dug, you.at.x, you.at.z, feetOf(level, you))?.tunnel.over
+  return {
+    grates: near.map(({ at, shut }) => ({ at, shut })), rain: near.some((g) => g.rain), open: Math.max(0, 1 - opening / TUNNEL_SOUND.bed.metres), thick: over === 'walk' || over === 'house',
+    within: b.actors.filter((a) => a.mode !== 'dead' && tunnelAt(dug, a.at.x, a.at.z, feetOf(level, a)) !== null).map((a) => a.at),
+  }
 }
 
 const POSTS_METRES = 24

@@ -1722,6 +1722,26 @@ export const PROWL = {
 export const WALLED = { hz: 650, db: -9, metres: 60 } as const
 
 /**
+ * 2026-12-30: what is heard in a keepers' tunnel (game/sound/underEarth.ts). [mine], every number.
+ * - `over`: so high over his ears the ground lies. `earth`: what goes on up there through the thin cover, and through that under a path or a house: dull, and a foot of the least of them is still a knock.
+ * - `grate`: by an iron grate it comes in as it is, within `whole` metres of its middle; farther from it less and less, to where the earth has it (LAND.tunnel.heard.grate), and from the opening's edge, on which it goes on by so much (`slides`).
+ * - `bed`: the night itself, the wind, the crickets and the rain on the land: what is left of it far from any opening and under one; `metres`: how near an opening has to be.
+ * - `iron`: a foot on the bars: the knock of it, the bars ringing, and the grate falling back into its seat. A heavy one's is lower and longer (KINDS size).
+ * - `rain`: that which falls through one on to the floor; `shut`: so much of it is gone under somebody who covers it.
+ */
+export const TUNNEL_SOUND = {
+  over: 2.3,
+  earth: { thin: { hz: 420, db: -4 }, thick: { hz: 240, db: -11 } },
+  grate: { whole: 1.9, slides: 0.35, hz: [9000, 700], db: -4 },
+  bed: { hz: [210, 5200], share: [0.45, 0.95], metres: 7, seconds: 0.35 },
+  iron: { level: 0.26, ringHz: [523, 811, 1370, 2210], ring: [1, 0.7, 0.45, 0.2], ringSeconds: 0.34, knockHz: 170, knock: 0.9, clickHz: 2700, click: 0.9, seatAt: 0.085, seat: 0.45 },
+  rain: {
+    level: 0.55, metres: 16, inSeconds: 0.6, outSeconds: 0.6, shut: 0.8, law: { nearMetres: 1.8, power: 1.2 }, drops: 34,
+    hiss: { hz: 3600, q: 0.5, gain: 0.05 }, patter: { hz: [900, 4600], seconds: 0.012, gain: 0.34, q: 3 }, plip: { share: 0.14, hz: [520, 1150], rise: 1.7, seconds: 0.05, gain: 0.22 },
+  },
+} as const
+
+/**
  * Sound fifteen, step 2 (R181 (2), the research's rule 5: "Pan on speakers; use HRTF on headphones for front, back and
  * height"): how a placed sound is put round you. `speakers`: the engine's own two ears (PLACE: level, time and shadow).
  * `headphones`: Web Audio's head-related panner (PannerNode, panningModel 'HRTF') at the sound's place round your head, its
@@ -1763,18 +1783,14 @@ export const BEHIND = {
  * - `gate`: the keeper's gate swung (keeperGate): a short hinge squeal, the latch's clack, the mesh's rattle, the post's knock.
  * - `ratchet`: the hatch's wheel, one pawl a click every `everySeconds` while the wheel turns (one `wheel` event a tick; the
  *   engine lets one in each), none once let go: the click's pitch, its body and the seal's groan rise with the share turned.
- * - `ajar`: the seal giving and the lid lifted a hand's width onto its stay (hatchAjar); `open`: the lid swung right back
- *   and laid down on its stop (the whole of it, as you go through: hatchDown, hatchUp).
+ * - `open`: a lid swung right back and laid down on its stop: an arch's bars all the way up.
  * - `ladder`: a boot on each steel rung and a hand on the rail, `rungs` of them `everySeconds` apart (after `open`).
  * - `hum`: the room's lights and air, held while you are in it (scene `below.inRoom`).
  * - `dart`: the dart gun's pop (pneumatic: no low report, as a pistol has) and its slow reload, `reloadSeconds` long.
  * - `stumble`, `slur`: a darted animal (3.1): its feet going from under it and its call slowed and sagging.
  * - `overhead`: from below, an animal walking within `metres` overhead, its feet through the ground (`lowpassHz`), at most one
  *   step each `stepSeconds` for one that has moved `movedMetres` since its last.
- * - `rumble`: from below, at a hatch (`hatchMetres`), an animal standing within `animalMetres` of it heard through the steel:
- *   its breath and its weight shifting, under `lowpassHz`, and its breath's throat (`throatHz`) faintly, so a laptop plays it;
- *   with none there, nothing. Levels set by the table: the first render had the gate, the lever, the rumble and the feet
- *   overhead under the night's bed on a laptop's speakers.
+ *   Levels set by the table: the first render had the gate, the lever and the feet overhead under the night's bed on a laptop's speakers.
  */
 export const ROOM_SOUND = {
   gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.3, latchAt: 0.24, latchHz: [2600, 1400], latch: 1.6, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.6, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.25 },
@@ -1782,7 +1798,6 @@ export const ROOM_SOUND = {
   /** R447: a hatch's handle: out of its bed, then grinding round, a dog out of its seat at each of `dogs` of the way; one grain every `everySeconds`. And a door's push plate: its click, and air into the cylinder. */
   handle: { level: 1.1, everySeconds: 0.14, groanHz: [92, 138], groanBandHz: 520, groanSeconds: 0.2, groan: 0.9, gritHz: 1500, grit: 0.35, dogs: [0.2, 0.46, 0.72, 0.97], dogHz: 760, dogSeconds: 0.09, dog: 1.6, thudHz: 120, thud: 0.3 },
   plate: { level: 0.6, clickHz: 1500, click: 1.1, thudHz: 150, thud: 0.6, airHz: [900, 2600], air: 0.5, seconds: 0.5 },
-  ajar: { level: 0.55, suckHz: 3000, suckSeconds: 0.16, suck: 0.35, groanHz: 70, groanBandHz: 420, groanSeconds: 0.55, groan: 0.7, stayAt: 0.6, stayHz: 320, staySeconds: 0.2, stay: 0.8 },
   open: { level: 0.6, groanHz: [90, 62], groanBandHz: 380, groanSeconds: 0.95, groan: 0.75, clangAt: 1.0, clangHz: 880, clangSeconds: 0.8, clang: 0.7, thudHz: 170, thudSeconds: 0.18, thud: 0.9 },
   ladder: { level: 1, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },
   hum: { level: 0.12, hz: 60, harmonics: [1, 2, 3, 5], airHz: 500, air: 0.5, inSeconds: 0.8, outSeconds: 0.5, rowSeconds: 6, heldSeconds: 600 },
@@ -1791,7 +1806,6 @@ export const ROOM_SOUND = {
   stumble: { level: 1.4, feet: [0, 0.17, 0.52], dragAt: 0.6, dragSeconds: 0.45, dragHz: 380, drag: 0.5 },
   slur: { level: 0.9, long: 1.9, cents: [-80, -700] },
   overhead: { metres: 14, lowpassHz: 450, volume: 1.2, stepSeconds: 0.55, movedMetres: 0.6 },
-  rumble: { level: 0.9, rowSeconds: 5, heldSeconds: 30, hatchMetres: 3, animalMetres: 4, lowpassHz: 170, breathHz: 0.35, breath: 0.8, throatHz: 380, throatQ: 1.2, throat: 0.5, shiftEverySeconds: [2, 4.5], shiftHz: 48, shiftSeconds: 0.35, shift: 0.6, inSeconds: 0.6, outSeconds: 0.4 },
 } as const
 
 /**
@@ -1807,8 +1821,7 @@ export const KEEPER_SOUND = {
   shut: { level: 0.8, groanHz: [58, 70], groanBandHz: 320, groanSeconds: 0.35, groan: 0.5, clangAt: 0.32, clangHz: 410, clangSeconds: 1.5, clang: 0.9, thudHz: 88, thudSeconds: 0.35, thud: 1, dogsAt: [0.62, 0.74], dogHz: 1250, dog: 0.5 },
   drip: { level: 0.32, hz: [820, 1500], seconds: 0.07, echoes: [[0.16, 0.4], [0.37, 0.18]], everySeconds: 2.3, metres: 7 },
   monitor: { level: 0.16, hz: 940, seconds: 0.1, everySeconds: 1.9, metres: 16 },
-  /** 2026-12-23. `rain`: drops on a hatch's lid, one row of them every `everySeconds`, heard to `metres`: the one hollow thing in a pen. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. */
-  rain: { level: 0.2, everySeconds: 1.3, metres: 11, drops: 6, hz: [1180, 1740, 2650], ringSeconds: 0.16, bodyHz: 210, body: 0.35 },
+  /** 2026-12-23. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. */
   stones: { level: 0.34, gritHz: 2600, gritSeconds: 0.09, grit: 0.5, landsAt: [0.34, 0.47, 0.71], landsHz: [1250, 1700, 980], lands: 0.9 },
   grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
 } as const
