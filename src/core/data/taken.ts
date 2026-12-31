@@ -32,6 +32,8 @@ export interface OverAt { readonly t: number; readonly out: number; readonly up:
 export interface OverHim { readonly stands: number; readonly from: number; readonly path: readonly OverAt[] }
 
 export const OVER_HIM = {
+  /** So far round from over his feet its own feet are, radians: while it has one eye on him, and with both. */
+  round: [0.6, 0.2],
   /** One of a pack: low, near, in no hurry; it looks him over with one eye, as in the first room, and then with its mouth. */
   pack: {
     stands: 1.42,
@@ -39,8 +41,8 @@ export const OVER_HIM = {
     path: [
       { t: 0.3, out: 1.05, up: 1.2, side: 0.3, bend: 0.2, face: 0.5, gape: 0, cock: 0 },
       { t: 0.84, out: 0.34, up: 0.58, side: 0.05, bend: 0.8, face: 0, gape: 0, cock: 0 },
-      { t: 1.16, out: 0.3, up: 0.47, side: 0.03, bend: 0.9, face: 0, gape: 0.03, cock: 0.3 },
-      { t: 1.44, out: 0.27, up: 0.4, side: 0.02, bend: 0.95, face: 0, gape: 0.03, cock: 0.3 },
+      { t: 1.16, out: 0.3, up: 0.47, side: 0.03, bend: 0.9, face: 0, gape: 0.07, cock: 0.3 },
+      { t: 1.44, out: 0.27, up: 0.4, side: 0.02, bend: 0.95, face: 0, gape: 0.17, cock: 0.3 },
       { t: 1.68, out: 0.5, up: 0.72, side: 0, bend: 0.8, face: 1, gape: 0.5, cock: 0.1 },
       { t: 2, out: 0.14, up: 0.2, side: 0, bend: 1, face: 1, gape: 1.05, cock: 0 },
     ],
@@ -52,13 +54,13 @@ export const OVER_HIM = {
     path: [
       { t: 0.3, out: 1, up: 1.75, side: 0.5, bend: 0, face: 0.5, gape: 0, cock: 0 },
       { t: 0.86, out: 0.62, up: 1.08, side: 0.2, bend: 0.5, face: 0.28, gape: 0.03, cock: 0 },
-      { t: 1.2, out: 0.5, up: 0.86, side: 0.14, bend: 0.65, face: 0.24, gape: 0.05, cock: 0.22 },
+      { t: 1.2, out: 0.5, up: 0.86, side: 0.14, bend: 0.65, face: 0.24, gape: 0.14, cock: 0.22 },
       { t: 1.46, out: 0.52, up: 0.86, side: 0.04, bend: 0.7, face: 1, gape: 0.16, cock: 0.12 },
       { t: 1.7, out: 0.6, up: 0.96, side: 0, bend: 0.65, face: 1, gape: 0.5, cock: 0 },
       { t: 2, out: 0.16, up: 0.22, side: 0, bend: 1, face: 1, gape: 0.8, cock: 0 },
     ],
   },
-} as const satisfies Readonly<Record<string, OverHim>>
+} as const satisfies Readonly<Record<'pack' | 'frill', OverHim>> & { readonly round: readonly [number, number] }
 
 /**
  * A great one shoves him over and a foot comes down. Over time: how high the foot is (0 on him to 1 as high as it goes), how far out over him it has

@@ -74,7 +74,8 @@ vec3 overAir(vec3 c, vec3 glow, vec2 spot, vec3 eye, float r, float colour){
  * has no grain but its own, and within a few metres its colour is there, for one of six is to be told from another. Blood is dark and shines.
  */
 const FINISH = {
-  hide: { ink: '(.25 + y*.35)*mix(vec3(y),paint.rgb,.29)', coat: '', film: '1.', grain: 'texture2D(scales,st*.61).r' },
+  // From less than an arm's length its scales are smaller ones: the large, so near, were square patches.
+  hide: { ink: '(.25 + y*.35)*mix(vec3(y),paint.rgb,.29)', coat: '', film: '1.', grain: 'mix(texture2D(scales,st*2.6).r,texture2D(scales,st*.61).r,smoothstep(.9,2.2,r))' },
   cloth: { ink: '(.2 + y*.42)*mix(vec3(y),paint.rgb,.55)*vec3(.9,.98,1.05)', coat: 'coat=vec4(paint.rgb,.8);', film: '.3', grain: '.95' },
   blood: { ink: '(.5 + .6*y)*vec3(.5,.2,.19)', coat: 'coat=vec4(.46,.035,.03,1.);', film: '.22', grain: '.6+.4*texture2D(scales,st*.17).r' },
 } as const
@@ -147,10 +148,15 @@ export function wetSkin(of: keyof typeof FINISH = 'hide') {
         else if(worn>0 && worn<${WEAR.throat}) own*=mix(1.2,.2,peltMark(wear.xyz,worn));
         wetHide(own,his,tissue==92?.21:${finish.film},n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
         if(tissue==91) c*=.44;
-        else if(tissue==92) c=ink.rgb*(.24+.24*torch*(1.-smoothstep(2.5,5.,r))+.3*light+.41*bounce);
+        else if(tissue==92) c=ink.rgb*(.3+.3*torch*(1.-smoothstep(2.5,5.,r))+.3*light+.41*bounce);
         else if(tissue==93 || tissue==94) c=ink.rgb*clamp(.08+torch*1.3+light+length(bounce)*.6,0.,1.);
         else if(tissue==95) c=ink.rgb*(.52+light+.4*bounce);
-        else if(tissue==96) c=ink.rgb*(.05+.3*torch*(.2+.8*pow(clamp(dot(-eye,n),0.,1.),2.))+.7*light+.4*bounce)*(.7+.6*grainAt)+vec3(.5,.42,.36)*.1*torch*smoothstep(.62,.9,grainAt);
+        else if(tissue==96) {
+          // Darker the farther in, and wet: spit on every edge that faces him.
+          float in_=smoothstep(.02,.5,skin.z);
+          c=ink.rgb*mix(.3,1.12,in_)*(.05+.3*torch*(.2+.8*pow(clamp(dot(-eye,n),0.,1.),2.))+.7*light+.4*bounce)*(.92+.14*grainAt)
+            +vec3(.8,.72,.66)*in_*(.34*torch*pow(clamp(dot(-eye,n),0.,1.),14.)+.1*pow(max(0.,n.y),3.));
+        }
         if(worn==${WEAR.shines}) c+=shineOf(wear.y/max(length(wear.xy),.001),grainAt,r);
         gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),${SAYS.lives.toFixed(2)});
       }`,

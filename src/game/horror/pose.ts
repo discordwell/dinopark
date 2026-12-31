@@ -16,7 +16,7 @@ import type { EntityView, FirstPersonView, OverView } from '../../contract/view.
 import { GRAZED_BODY, HOLDS } from '../../core/data/nightBodies.ts'
 import { AT_YOU, DOWN, bentOf, castsAbout, eyesYouFrom, headStirs, holdOf, leadsWith, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
-import { joint, limb } from './limbs.ts'
+import { joint, limb, reachFoot } from './limbs.ts'
 import { lieAsleep, SLEEPERS } from './sleeper.ts'
 
 const TAU = Math.PI * 2
@@ -105,6 +105,10 @@ const m = new T.Matrix4()
 const inverse = new T.Matrix4()
 const euler = new T.Euler()
 const ONE = new T.Vector3(1, 1, 1)
+/** How far of its length a leg is ever stretched, and how far over the ground its long foot ends in its toes, a share of the hip's height over 0.88. */
+const REACHES = 0.985, BALL = 0.02
+/** The forebody is pitched by so much more than the back. */
+const CHEST = 0.35
 const X = new T.Vector3(1, 0, 0)
 const UP = new T.Vector3(0, 1, 0)
 
@@ -154,9 +158,9 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const s = go(rate, dt)
   for (const key of Object.keys(held.hold) as (keyof Held['hold'])[]) held.hold[key] = fresh ? want[key] : held.hold[key] + (want[key] - held.hold[key]) * s
   const H = held.hold
-  // The mouth: shut, the growl behind it; it parts in the last instant before the spring and comes open over the spring's first half.
+  // The mouth: shut, the growl behind it; it parts in the last instant before the spring and is wide open a third of the way through that: shut till he had it on him, it came as a lump with no mouth.
   let gape = H.gape
-  if (name === 'spring') gape = 0.54 * smooth((0.5 - e.clipTime) / 0.22)
+  if (name === 'spring') gape = 0.95 * smooth((0.6 - e.clipTime) / 0.2)
   if (name === 'coil') gape = 0.2 * smooth((0.16 - e.clipTime) / 0.14)
   if (name === 'feed') gape = 0.05 + 0.16 * Math.max(0, Math.sin(now * 5.1 + held.seed * 9)) ** 3
 
@@ -169,6 +173,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const stride = k * (0.75 + 0.4 * (speed / Math.sqrt(k)))
   // A leg reaches so far and no farther: the faster it goes, the longer both feet are off the ground.
   const air = Math.max(0.36 + 0.28 * running, 1 - (0.94 * k) / stride)
+  const longest = (build.leg.thigh + build.leg.shin) * REACHES + build.leg.meta
   // On a bank each foot stands where the ground is under it, and the back lies along the slope; on a deck or a stair it is as level as that.
   const [hereX, hereZ] = [root.position.x, root.position.z]
   const under = lie(hereX, hereZ)
@@ -213,7 +218,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       const other = held.feet[1 - i]!
       const reach = going > 0.05 ? Math.max(0.12 * k, stride * (1 - air) * 0.5) : 0.17 * k
       const twisted = Math.abs(wrap(yaw - ft.yaw)) > 0.55
-      if ((off > reach || twisted) && (!other.swinging || other.t >= Math.min(1, 0.5 / air))) {
+      // The other is so far through its step as this one sets off: half a stride between them, as it walks and as it runs.
+      const half = Math.min(1, 0.5 / air), early = other.swinging ? Math.max(0, half - other.t) : 0
+      const down = build.hip * H.h + (root.position.y - ft.at.y) / scale, strained = off > 0.88 * Math.sqrt(Math.max(0, longest * longest - down * down))
+      if (strained || ((off > reach || twisted) && early === 0)) {
         ft.swinging = true
         ft.t = 0
         ft.from.copy(ft.at)
@@ -221,8 +229,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
         ft.fromYaw = ft.yaw
         ft.toYaw = yaw
         ft.seconds = going > 0.05 ? clamp((air * stride) / Math.max(speed, 0.6), 0.12, 0.5) : 0.34
+        // One that has to go before its turn is the longer on its way, and the other the sooner down, till they are half a stride apart again.
+        ft.seconds *= 1 + 0.5 * early
+        other.seconds *= 1 - 0.3 * early
       }
-      if (off > 1.5 * k) ft.at.copy(rest)
     }
   }
   held.drop *= Math.exp(-dt * 9)
@@ -253,7 +263,17 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const slope = Math.atan2(step(hereX + Math.sin(yaw) * 0.6, hereZ + Math.cos(yaw) * 0.6) - step(hereX - Math.sin(yaw) * 0.6, hereZ - Math.cos(yaw) * 0.6), 1.2)
   const pitch = -0.55 * slope + H.pitch + 0.02 * held.drop - 0.03 * breath * 0.3 + 0.16 * shove
   const bank = clamp(-held.turn * 0.05, -0.16, 0.16) + 0.05 * held.roll * (1 - 0.5 * running) + 0.34 * shove * hitSide + 0.12 * buckle * hitSide - GRAZED_BODY.leans * held.gives * lameSide
-  const back = q[0]!.setFromEuler(euler.set(pitch, 0, bank, 'YXZ'))
+  let stoops = pitch
+  /** Over him who lies there its head is where the scene has it, and its body follows from that. */
+  const bends = over !== undefined && over.mouth !== true && over.foot === undefined ? smooth(over.bend / 0.35) : 0
+  if (bends > 0) {
+    headOver(over!, build.eye, root.scale, held)
+    const to = behindHead(body, v[5]!.copy(held.head).applyMatrix4(inverse), v[6]!.set(0, 0, -1).applyQuaternion(held.aim).applyQuaternion(q[0]!.setFromAxisAngle(UP, -yaw)))
+    hip.y += (to.high - hip.y) * bends
+    hip.z += (to.ahead - hip.z) * bends
+    stoops += (to.pitch - stoops) * bends
+  }
+  const back = q[0]!.setFromEuler(euler.set(stoops, 0, bank, 'YXZ'))
   if (e.clip === 'leap') {
     // The leap's length and time are the rules'. It goes flat and at the height of your chest, not over you.
     hip.y = Math.max(hip.y, build.hip * H.h + (puppet.hip.y - build.hip * H.h) * 0.55)
@@ -388,7 +408,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
 
   set(BONE.pelvis, hip, back)
   const chestTurn = q[4]!.copy(back)
-  if (f < 1) chestTurn.multiply(q[2]!.setFromEuler(euler.set((0.35 * pitch - 0.02) * (1 - f), clamp(held.turn * 0.05, -0.2, 0.2) * (1 - f), 0)))
+  if (f < 1) chestTurn.multiply(q[2]!.setFromEuler(euler.set((CHEST * stoops - 0.02) * (1 - f), clamp(held.turn * 0.05, -0.2, 0.2) * (1 - f), 0)))
   const chest = v[11]!.copy(span(BONE.pelvis, BONE.chest, v[12]!)).applyQuaternion(back).add(hip)
   set(BONE.chest, chest, chestTurn, v[13]!.set(1 + 0.022 * breath, 1 + 0.03 * breath, 1))
 
@@ -410,6 +430,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const bow = Math.sqrt(Math.max(0, l1 * l1 - along * along))
   const way = v[16]!.copy(reach).multiplyScalar(1 / Math.max(d, 1e-6))
   const up = v[17]!.set(0, 1, -0.6).applyQuaternion(chestTurn)
+  // Over him it comes to the skull from behind it, and not up from under the jaw.
+  if (bends > 0) up.lerp(v[12]!.set(0, 0, -1).applyQuaternion(skull), 0.8 * bends)
   up.addScaledVector(way, -up.dot(way)).normalize()
   const root2 = v[18]!.copy(root1).addScaledVector(way, along).addScaledVector(up, bow)
   const turnTo = (a: number, b: number, from: T.Vector3, to: T.Vector3, base: T.Quaternion, out: T.Quaternion): T.Quaternion => {
@@ -492,17 +514,17 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     if (f > 0) forward.lerp(v[15]!.set(0, 0, 1).applyQuaternion(back), f).normalize()
     const upward = v[15]!.set(0, 1, 0)
     if (f > 0) upward.lerp(v[16]!.set(0, 1, 0).applyQuaternion(back), f).normalize()
-    const ankle = v[16]!.copy(toe).addScaledVector(upward, Math.cos(heel) * meta + 0.02 * k).addScaledVector(forward, -Math.sin(heel) * meta)
-    // Out of reach, the heel comes up toward the hip; the leg is never longer than it is.
-    const gap = v[17]!.copy(ankle).sub(socket)
-    const most = (thigh + shin) * 0.985
-    if (gap.length() > most) ankle.copy(socket).addScaledVector(gap.normalize(), most)
+    // The leg ends a little over the ground, in its toes.
+    const ball = v[17]!.copy(toe).addScaledVector(upward, BALL * k)
+    const ankle = v[16]!.copy(ball).addScaledVector(upward, Math.cos(heel) * meta).addScaledVector(forward, -Math.sin(heel) * meta)
     if (limp > 0) ankle.y += (Math.max(0.05 * k, Math.min(ankle.y, toe.y + 0.12 * k)) - ankle.y) * limp
+    reachFoot(socket, ankle, ball, (thigh + shin) * REACHES, meta)
+    toe.copy(ball).addScaledVector(upward, -BALL * k)
     const knee = v[18]!
     joint(socket, ankle, thigh, shin, forward, knee)
     limb(bones[bone]!, socket, knee, forward)
     limb(bones[bone + 1]!, knee, ankle, forward)
-    limb(bones[bone + 2]!, ankle, toe, forward)
+    limb(bones[bone + 2]!, ankle, ball, forward)
     const flat = q[8]!.setFromRotationMatrix(m.makeBasis(v[19]!.crossVectors(upward, forward).normalize(), upward, v[20]!.crossVectors(v[19]!, upward)))
     flat.multiply(q[2]!.setFromAxisAngle(X, curl))
     bones[bone + 3]!.matrixWorld.compose(toe, flat, ONE)
@@ -528,17 +550,67 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     const by = smooth(held.asleep), rise = (x: number, z: number): number => { const at = v[0]!.set(x, 0, z).applyMatrix4(root.matrixWorld); return step(at.x, at.z) / scale }
     lieAsleep(body, abed, sleeper, held.seed > 0.5 ? 1 : -1, Math.sin(now * 1.15 + held.seed * 7), rise, e.headUp)
     held.gape *= 1 - by
-    for (let i = 0; i < BONES; i++) {
-      const at = bones[i]!.matrixWorld, to = abed[i]!.matrixWorld
-      if (by >= 1) { at.copy(to); continue }
-      // Between two places of a bone, by where it is cut and how it is turned.
+    // Between two places of a bone, by where it is cut and how it is turned: into v[1] and q[0].
+    const mid = (i: number): void => {
       const { x, y, z } = bind[i]!
-      m.copy(at).multiply(bound.makeTranslation(x, y, z)).decompose(v[1]!, q[0]!, v[2]!)
-      m.copy(to).multiply(bound).decompose(v[3]!, q[1]!, v[4]!)
-      at.compose(v[1]!.lerp(v[3]!, by), q[0]!.slerp(q[1]!, by), v[2]!.lerp(v[4]!, by)).multiply(bound.makeTranslation(-x, -y, -z))
+      m.copy(bones[i]!.matrixWorld).multiply(bound.makeTranslation(x, y, z)).decompose(v[1]!, q[0]!, v[2]!)
+      m.copy(abed[i]!.matrixWorld).multiply(bound).decompose(v[3]!, q[1]!, v[4]!)
+      v[1]!.lerp(v[3]!, by)
+      q[0]!.slerp(q[1]!, by)
+      v[2]!.lerp(v[4]!, by)
+    }
+    for (let i = 0; i < BONES; i++) {
+      const at = bones[i]!.matrixWorld
+      if (by >= 1) { at.copy(abed[i]!.matrixWorld); continue }
+      if (i >= BONE.thighL && i <= BONE.toesR) continue
+      mid(i)
+      const { x, y, z } = bind[i]!
+      at.compose(v[1]!, q[0]!, v[2]!).multiply(bound.makeTranslation(-x, -y, -z))
+    }
+    // A leg between the two is a leg still: its hip, its knee's side, its heel and its toes are half way, and it is bent to them.
+    if (by < 1) for (const bone of [BONE.thighL, BONE.thighR]) {
+      const [socket, knee, ankle, toe, front, ahead] = [v[5]!, v[6]!, v[7]!, v[8]!, v[9]!, v[10]!]
+      mid(bone)
+      socket.copy(v[1]!)
+      front.set(0, 0, 1).applyQuaternion(q[0]!)
+      mid(bone + 1)
+      knee.copy(v[1]!)
+      mid(bone + 2)
+      ankle.copy(v[1]!)
+      ahead.set(0, 0, 1).applyQuaternion(q[0]!)
+      mid(bone + 3)
+      toe.copy(v[1]!)
+      const toes = q[2]!.copy(q[0]!), ball = v[11]!.copy(toe)
+      reachFoot(socket, ankle, ball, (thigh + shin) * REACHES, meta)
+      const pole = v[12]!.copy(knee).sub(v[13]!.copy(socket).add(ankle).multiplyScalar(0.5))
+      joint(socket, ankle, thigh, shin, pole, knee)
+      limb(bones[bone]!, socket, knee, front)
+      limb(bones[bone + 1]!, knee, ankle, front)
+      limb(bones[bone + 2]!, ankle, ball, ahead)
+      bones[bone + 3]!.matrixWorld.compose(ball, toes, ONE)
     }
   }
 }
+/**
+ * Where a body stands whose skull is hinged at `head` and has its back toward `behind` (a unit long), in the root's frame: its neck comes out from behind the skull, bowed a little, and its hips are as high and its back
+ * as steep as that asks of it, within what its legs do. Held down as it feeds, its chest was lower than its head: the neck climbed up into that from under the jaw, and opened wide the mouth stood in its own neck.
+ */
+function behindHead({ build, bind }: Body, head: T.Vector3, behind: T.Vector3): { readonly high: number; readonly ahead: number; readonly pitch: number } {
+  const long = 0.86 * (bind[BONE.neck1]!.distanceTo(bind[BONE.neck2]!) + bind[BONE.neck2]!.distanceTo(bind[BONE.head]!))
+  const [y, z] = [head.y + behind.y * long, head.z + behind.z * long]
+  const [a, b] = [bind[BONE.chest]!, bind[BONE.neck1]!].map((p, i) => [p.y - bind[[BONE.pelvis, BONE.chest][i]!]!.y, p.z - bind[[BONE.pelvis, BONE.chest][i]!]!.z] as const) as [readonly [number, number], readonly [number, number]]
+  let best = { high: build.hip, ahead: 0, pitch: 0 }, least = Infinity
+  for (let i = 0; i <= 30; i++) {
+    const pitch = -0.25 + i * 0.04, more = pitch * (1 + CHEST)
+    const [up, on] = [a[0] * Math.cos(pitch) - a[1] * Math.sin(pitch) + b[0] * Math.cos(more) - b[1] * Math.sin(more), a[1] * Math.cos(pitch) + a[0] * Math.sin(pitch) + b[1] * Math.cos(more) + b[0] * Math.sin(more)]
+    const high = clamp(y - up, 0.72 * build.hip, 1.04 * build.hip), ahead = clamp(z - on, -0.3 * build.hip, 0.3 * build.hip)
+    // Of the ways that do it the one that is least of a stoop.
+    const off = Math.hypot(y - up - high, z - on - ahead) + 0.03 * Math.abs(pitch - 0.2)
+    if (off < least) { least = off; best = { high, ahead, pitch } }
+  }
+  return best
+}
+
 const abed: readonly T.Bone[] = Array.from({ length: BONES }, () => new T.Bone())
 const bound = new T.Matrix4()
 

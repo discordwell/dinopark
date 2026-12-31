@@ -1,4 +1,4 @@
-import { Cut, loft, type Press, type V } from '../../assets/looks/brochure/ink.ts'
+import { Cut, loft, ring, type Press, type V } from '../../assets/looks/brochure/ink.ts'
 import { BufferAttribute, type Mesh } from 'three'
 import { taller } from '../../assets/looks/brochure/bodies/crowns/index.ts'
 import { WEAR, wearOf } from '../../assets/looks/brochure/bodies/markings.ts'
@@ -6,119 +6,279 @@ import type { Look as Traits } from '../../core/data/genes.ts'
 import { cornea, enamel, gum, hide, hollow, iris } from './wetSkin.ts'
 
 const marrow = '#bea77b',
-  seam = '#29181b',
   shale = '#394343',
   ridge = '#68746e'
 
-// Flat shelves for the palate. Round ellipses leave a grin at the ends.
+function band(m: Cut, a: V[], b: V[], ink: (i: number) => string) {
+  for (let i = 0; i < a.length; i++) {
+    const k = (i + 1) % a.length
+    m.quad(ink(i), a[i]!, b[i]!, b[k]!, a[k]!)
+  }
+}
+
+function fan(m: Cut, edge: V[], centre: V, ink: string) {
+  for (let i = 0; i < edge.length; i++) m.tri(ink, edge[i]!, edge[(i + 1) % edge.length]!, centre)
+}
+
+// Half sections, from the spine down over the lip and back into the mouth.
+// The gum rolls round the tooth roots, then recedes towards the midline.
 type Slice = [z: number, half: number, lip: number, roof: number]
 function maxilla(m: Cut, sections: Slice[], lower: boolean, bull: boolean) {
-  const rows = sections.map(([z, w, y, h]) => {
-    const p = (s: number, t: number): V => [s * w, y + (h - y) * t, z]
-    return [
-      p(0, 1),
-      p(0.61, 0.93),
-      p(0.94, 0.69),
-      p(1, 0.23),
-      p(0.95, 0.02),
-      p(0.65, 0),
-      p(-0.65, 0),
-      p(-0.95, 0.02),
-      p(-1, 0.23),
-      p(-0.94, 0.69),
-      p(-0.61, 0.93),
-    ]
-  })
-  const hideColour = bull ? '#685345' : '#465458'
-  for (let j = 1; j < rows.length; j++) {
-    const a = rows[j - 1]!,
-      b = rows[j]!
-    for (let i = 0; i < a.length; i++) {
-      const k = (i + 1) % a.length
-      const band = Math.min(i, a.length - 1 - i)
-      m.surface = band >= 4 ? hollow : hide
-      const col =
-        band >= 4 ? seam : band === 3 ? '#4a3830' : band === 0 ? shale : lower ? '#726655' : j === 2 && band === 2 ? '#202429' : hideColour
-      m.quad(col, a[i]!, b[i]!, b[k]!, a[k]!)
+  const flank = lower ? '#726655' : bull ? '#685345' : '#465458'
+  const inward = lower ? -1 : 1
+  for (const s of [-1, 1]) {
+    const rows = sections.map(([z, w, y, h]) => {
+      const p = (x: number, t: number): V => [s * x * w, y + (h - y) * t, z]
+      const inside = (x: number, d: number): V => [s * x * w, y + inward * d, z]
+      if (z < 0) {
+        return [
+          p(0, 1), p(0.61, 0.93), p(0.94, 0.69), p(1, 0.4),
+          p(0.86, 0.19), p(0.61, 0.06), p(0.32, 0.012), p(0, z > -0.06 ? 0.12 : 0),
+        ]
+      }
+      const arch = z < 0.2 ? 0.087 : z > 0.54 ? -0.006 : 0.029
+      return [
+        p(0, 1), p(0.61, 0.93), p(0.94, 0.69), p(1, 0.23),
+        p(0.95, 0), inside(0.73, -0.009), inside(0.54, 0.004), inside(0, arch),
+      ]
+    })
+    for (let j = 1; j < rows.length; j++) {
+      const a = rows[j - 1]!, b = rows[j]!
+      const z = b[0]![2]
+      for (let i = 0; i < a.length - 1; i++) {
+        m.surface = hide
+        let col = i === 0 ? shale : i < 3 ? flank : z < 0 ? '#62544a' : '#50362f'
+        if (i >= 4 && z > 0 && z < 0.61) {
+          m.surface = gum
+          col = z < 0.2 ? '#240c11' : i === 4 ? '#68272a' : i === 5 ? '#9e4341' : z > 0.56 ? '#853237' : '#4e171e'
+        }
+        m.quad(col, a[i]!, b[i]!, b[i + 1]!, a[i + 1]!)
+      }
+    }
+    m.surface = hide
+    const base = rows[0]!, end = rows[rows.length - 1]!
+    const nape: V = [0, (base[0]![1] + base[7]![1]) / 2, base[0]![2] - 0.034]
+    for (let i = 0; i < base.length - 1; i++) {
+      m.tri(i >= 4 ? '#62544a' : shale, base[i]!, base[i + 1]!, nape)
+      if (i > 0 && i < 4) m.tri(shale, end[0]!, end[i]!, end[i + 1]!)
+      if (i > 4) m.tri('#422b28', end[4]!, end[i]!, end[i + 1]!)
+    }
+    m.tri('#454341', end[0]!, end[4]!, end[7]!)
+  }
+}
+
+// A few crowns have broken off obliquely at the bend. The others hook
+// inward and back towards the throat.
+function tooth(m: Cut, x: number, y: number, z: number, h: number, w: number, hook: number, worn: boolean) {
+  m.surface = enamel
+  const root = ring(4, (u, v) => [x + w * u, y - 0.012 * Math.sign(h), z + w * 1.32 * v])
+  const bend = ring(4, (u, v) => [
+    x * (1 - 0.15 * hook) + w * 0.69 * u, y + h * (worn ? 0.4 + 0.14 * v : 0.43), z + w * 0.83 * v - 0.003,
+  ])
+  const tip: V = [x * (1 - hook), y + h, z - (0.13 + hook) * Math.abs(h)]
+  for (let i = 0; i < 4; i++) {
+    const k = (i + 1) % 4
+    m.wash('#806043', marrow, root[i]!, root[k]!, bend[k]!, bend[i]!)
+    if (!worn) m.tri(i < 2 ? '#e3cd9d' : '#c0a37a', bend[i]!, bend[k]!, tip)
+  }
+  if (worn) m.quad('#dbc08a', bend[0]!, bend[1]!, bend[2]!, bend[3]!)
+
+  // The gum turns across the nose in scallops over the incisor roots.
+  if (h < 0 && z > 0.54) {
+    m.surface = gum
+    const socket = ring(4, (u, v) => [x + 1.6 * w * u, y + 0.012, z + 2 * w * v])
+    const cuff = ring(4, (u, v) => [x + 0.81 * w * u, y - 0.013 - 0.003 * v, z + 1.06 * w * v - 0.002])
+    band(m, socket, cuff, i => i === 0 || i === 3 ? '#a64345' : '#62232a')
+  }
+}
+
+function teeth(m: Cut, sections: Slice[], lower: boolean, bull: boolean) {
+  const lengths = lower ? [43, 58, 36, 52, 49, 37, 68, 44] : [41, 57, 65, 48, 69, 45, 73, 46, 60]
+  const hooks = [0.17, 0.29, 0.13, 0.19, 0.32, 0.16, 0.27, 0.2, 0.34]
+  const size = bull ? 1.23 : 1
+  for (const s of [-1, 1]) {
+    lengths.forEach((length, i) => {
+      const z = (lower ? 0.243 : 0.215) + i * 0.04 + 0.002 * s * (i % 3)
+      const k = sections.findIndex(section => section[0] >= z)
+      const a = sections[k - 1]!, b = sections[k]!, t = (z - a[0]) / (b[0] - a[0])
+      const x = s * (lower ? 0.77 : 0.68) * (a[1] + (b[1] - a[1]) * t), y = a[2] + (b[2] - a[2]) * t
+      const worn = i === (s > 0 ? 4 : 1) + Number(lower)
+      tooth(m, x, y, z, (lower ? 1 : -1) * 0.001 * length * size, size * (0.005 + length * 0.00014), hooks[i]!, worn)
+    })
+    if (lower) {
+      tooth(m, s * 0.041, -0.104, 0.546, 0.055 * size, 0.014, 0.21, false)
+      tooth(m, s * 0.016, -0.096, 0.554, 0.038 * size, 0.011, 0.1, s > 0)
+    } else {
+      tooth(m, s * 0.049 * size, -0.102, 0.545, (s > 0 ? -0.055 : -0.062) * size, 0.014, 0.24, false)
+      tooth(m, s * 0.018, -0.096, 0.557, (s > 0 ? -0.048 : -0.041) * size, 0.014, 0.13, false)
     }
   }
-  m.surface = hide
-  const end = rows[rows.length - 1]!
-  for (let i = 1; i < end.length - 1; i++) m.tri(shale, end[0]!, end[i]!, end[i + 1]!)
 }
 
-function tooth(m: Cut, x: number, y: number, z: number, h: number, w: number) {
-  m.surface = enamel
-  m.lathe(
-    (_, j) => (j === 1 ? '#887151' : marrow),
-    [
-      [y + h, 0.002, 0.002, x * 0.97, z - 0.018],
-      [y + h * 0.53, w * 0.65, w * 0.78, x * 1.02, z - 0.004],
-      [y, w, w * 1.19, x, z],
-    ],
-    5,
-    false,
-  )
+// Pairs of transverse folds sweep forward to the midline of the vault.
+// Each has a narrow light-catching edge and a steep dark face behind it.
+function palate(m: Cut, bull: boolean) {
+  m.surface = gum
+  const folds: [z: number, half: number, edge: number, centre: number, sweep: number][] = [
+    [0.178, 0.104, -0.107, -0.061, 0.04],
+    [0.236, 0.091, -0.112, -0.086, 0.029],
+    [0.301, 0.083, -0.109, -0.097, 0.038],
+    [0.366, 0.075, -0.114, -0.094, 0.031],
+    [0.422, 0.072, -0.119, -0.108, 0.024],
+    [0.476, 0.068, -0.123, -0.109, 0.018],
+    [0.514, 0.064, -0.117, -0.116, 0.015],
+  ]
+  for (const s of [-1, 1]) {
+    folds.forEach(([z, w, y, h, sweep], i) => {
+      const x = s * w * (bull ? 1.1 : 1)
+      const end: V = [x, y + 0.022, z]
+      const rise: V = [x * 0.68, y, z + sweep * 0.58]
+      const peak: V = [x * 0.24, h - 0.008, z + sweep + s * 0.004]
+      const notch: V = [0, h, z + sweep]
+      for (const front of [false, true]) {
+        const d = front ? 0.026 : -0.021
+        const outer: V = [rise[0], y + 0.03, rise[2] + d]
+        const inner: V = [peak[0], h + 0.023, peak[2] + d]
+        const mid: V = [0, h + 0.026, notch[2] + d]
+        const red = !front ? '#3a0e1a' : i < 2 ? '#551927' : i < 5 ? '#772331' : '#8c3038'
+        m.tri(red, end, rise, outer)
+        m.quad(red, rise, peak, inner, outer)
+        m.quad(front ? '#551822' : red, peak, notch, mid, inner)
+      }
+    })
+  }
 }
 
-// Orbital rim, deep fossa, iris and one small convex patch for the return.
+// A pair of raised lobes falling away into a narrow channel. Keep the
+// root dark, and turn the free end up behind the front teeth.
+function tongue(j: Cut, bull: boolean) {
+  j.surface = gum
+  const sections: [z: number, half: number, top: number, groove: number][] = [
+    [0.029, 0.106, -0.107, 0.006],
+    [0.129, 0.087, -0.078, 0.009],
+    [0.205, 0.074, -0.064, 0.01],
+    [0.288, 0.061, -0.072, 0.009],
+    [0.382, 0.053, -0.087, 0.007],
+    [0.441, 0.048, -0.07, 0.005],
+    [0.481, 0.031, -0.079, 0.004],
+    [0.498, 0.013, -0.106, 0.003],
+  ]
+  for (const s of [-1, 1]) {
+    const rows = sections.map(([z, w, h, groove]) => {
+      const centre = 0.006 * Math.sin(16 * z)
+      const p = (x: number, y: number): V => [centre + s * w * x * (bull ? 1.15 : 1), h - y, z]
+      return [p(0, groove), p(0.14, 0), p(0.61, 0.005), p(1, 0.023), p(0.88, 0.065)]
+    })
+    const colours = ['#230911', '#4e1723', '#872835', '#a03940', '#ab3e46', '#bb4e4e', '#a33e42']
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1]!, b = rows[i]!, red = colours[i - 1]!
+      for (let k = 0; k < 4; k++) {
+        const ink = k === 0 || k === 3 ? (i < 3 ? '#330e18' : '#65222b') : red
+        j.quad(ink, a[k]!, b[k]!, b[k + 1]!, a[k + 1]!)
+      }
+    }
+    const end = rows.at(-1)!
+    for (let k = 0; k < 4; k++) j.tri('#8c3036', end[k]!, end[k + 1]!, [0.006, -0.137, 0.499])
+  }
+}
+
+// The two folds sweep concentric arcs about the hinge. At full gape the
+// lower fold still slips behind the upper one. The turned edge is skin.
+function cheek(m: Cut, s: number, lower: boolean, bull: boolean) {
+  const angles = lower ? [0.61, 0.39, 0.18, -0.04, -0.22] : [0.28, 0.51, 0.73, 0.93, 1.12]
+  const width = (lower ? 0.108 : 0.126) + (bull ? 0.015 : 0)
+  const colours = ['#2d0a11', '#601824', '#812634', '#b64d51', '#865341', '#653532', '#53423d']
+  const rows = [0.265, 0.257, 0.235, 0.214, 0.206].map((reach, i) => {
+    const a = angles[i]!
+    const p = (x: number, r: number): V => [s * (width + x), -r * Math.sin(a), r * Math.cos(a)]
+    return [
+      p(-0.032, 0.066), p(-0.016, 0.137), p(0.007, reach - 0.046),
+      p(-0.004, reach - 0.018), p(0.003, reach), p(0.018, reach - 0.008), p(0.014, reach - 0.036), p(0.037, 0.109),
+    ]
+  })
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1]!, b = rows[i]!
+    for (let k = 0; k < colours.length; k++) {
+      m.surface = k < 4 ? gum : hide
+      m.quad(colours[k]!, a[k]!, b[k]!, b[k + 1]!, a[k + 1]!)
+    }
+  }
+}
+
+// Looking in past the folds there is an arch of soft palate, then a
+// narrowing, blind passage slanting down behind the tongue.
+function throat(m: Cut, bull: boolean) {
+  const arch = (w: number, h: number, y: number, z: number) => ring(12, (u, v) => [
+    (bull ? 1.1 : 1) * w * u, y + h * v * (1 - 0.52 * u * u) + 0.004 * u, z + h * v * 0.67 - 0.011 * v * v,
+  ])
+  const base = arch(0.146, 0.074, -0.114, 0.105)
+  const edge = arch(0.113, 0.059, -0.119, 0.141)
+  const inner = arch(0.072, 0.033, -0.115, 0.127)
+  const dark = arch(0.048, 0.016, -0.116, 0.086)
+  m.surface = gum
+  band(m, base, edge, i => i === 0 || i === 11 ? '#5d1922' : '#46151b')
+  band(m, edge, inner, i => i === 2 || i === 9 ? '#782332' : '#511420')
+  band(m, inner, dark, () => '#18060b')
+  fan(m, dark, [0, -0.113, 0.041], '#040103')
+}
+
+// Looking out along local Z. Positive X runs back to the temple on either side.
+function atEye(m: Cut, side: number, draw: () => void) {
+  m.at([side * 0.181, 0.055, 0.158], side * 1.06, draw, [side, 1, 1])
+}
+
+// The corners of the eye are pinched. Carry the same opening through the
+// wet edge, the rolled lips of the lids and the skin beyond the crease.
+function eyeRing(w: number, h: number, depth: number, curve: number): V[] {
+  return ring(12, (u, v) => [
+    w * u,
+    h * v * (1 - 0.32 * u * u) + 0.011 * u - 0.004 * v * v,
+    depth - curve * u * u,
+  ])
+}
+
 function orbit(m: Cut, s: number, bull: boolean) {
-  m.surface = hollow
-  m.at(
-    [s * 0.181, 0.055, 0.158],
-    s * 0.93,
-    () => {
-      loft(
-        m,
-        [
-          [-0.045, 0.01, 0.095, 0.084],
-          [0.014, 0.004, 0.082, 0.065],
-          [0.035, 0, 0.052, 0.034],
-        ],
-        '#160f0c',
-      )
-      m.surface = iris
-      loft(
-        m,
-        [
-          [0.03, 0, 0.031, 0.022],
-          [0.041, 0, 0.026, 0.019],
-          [0.044, 0, 0.017, 0.015],
-        ],
-        // A hunter's eye is dull until your light is in it.
-        bull ? '#c98d3c' : '#8a7238',
-        10,
-      )
-      m.surface = hollow
-      loft(
-        m,
-        [
-          [0.043, 0, 0.009, 0.015],
-          [0.046, 0, 0.007, 0.012],
-        ],
-        '#140e06',
-      )
-      m.surface = cornea
-      loft(
-        m,
-        [
-          [0.045, 0.006, 0.01, 0.009, -0.012 * s],
-          [0.05, 0.006, 0.008, 0.006, -0.012 * s],
-        ],
-        bull ? '#d8c89a' : '#a99c6c',
-      )
-    },
-    bull ? 0.86 : 1,
-  )
+  atEye(m, s, () => {
+    const upper = (i: number) => i < 3 || i >= 9
+    const root = eyeRing(0.107, 0.084, -0.007, 0.025)
+    const crease = eyeRing(0.082, 0.055, 0.023, 0.02)
+    const roll = eyeRing(0.068, 0.042, 0.047, 0.025)
+    const lip = eyeRing(0.057, 0.031, 0.044, 0.022)
+    const limbus = eyeRing(0.052, 0.027, 0.036, 0.016)
+    m.surface = hide
+    band(m, root, crease, i => upper(i) ? '#2b3032' : bull ? '#5d4939' : '#414d4e')
+    const top = bull ? '#72513e' : '#5f6968', bottom = bull ? '#81674f' : '#6a7469'
+    band(m, crease, roll, i => upper(i) ? top : bottom)
+    band(m, roll, lip, i => upper(i) ? '#342d28' : '#887960')
+    m.surface = hollow
+    band(m, lip, limbus, () => '#1c1110')
+
+    // Amber below, in shadow above. The facets run from the slit out to the limbus.
+    const gold = ring(12, (u, v) => [0.034 * u, 0.022 * v - 0.003 + 0.003 * u, 0.045 - 0.005 * u * u])
+    const slit = ring(12, (u, v) => [0.0076 * u * Math.abs(u), 0.021 * v - 0.003, 0.049 - 0.003 * v * v])
+    m.surface = iris
+    band(m, limbus, gold, i => upper(i) ? '#52280f' : '#844116')
+    const amber = [
+      '#794218', '#9b5a1c', '#c88925', '#e6a936', '#ffcd5a', '#ce8022',
+      '#f4b139', '#f0a931', '#dea22f', '#b6701c', '#965318', '#6c3710',
+    ]
+    band(m, gold, slit, i => amber[i]!)
+    m.surface = hollow
+    fan(m, slit, [0, -0.002, 0.05], '#080603')
+    m.surface = cornea
+    const glint = ring(5, (u, v) => [-0.008 + 0.006 * u, 0.006 + 0.005 * v - 0.002 * u, 0.05 + 0.001 * u])
+    fan(m, glint, [-0.008, 0.006, 0.052], '#fffef3')
+  })
+
   m.surface = hide
   loft(
     m,
     [
-      [-0.145, 0.113, 0.012, 0.011, s * 0.147],
-      [-0.016, 0.139, 0.07, 0.056, s * 0.151],
-      [0.122, 0.131, 0.067, 0.045, s * 0.17],
-      [0.187, 0.105, 0.045, 0.031, s * 0.183],
-      [0.262, 0.072, 0.02, 0.018, s * 0.14],
+      [-0.145, 0.093, 0.017, 0.016, s * 0.147],
+      [-0.016, 0.131, 0.07, 0.055, s * 0.151],
+      [0.122, 0.13, 0.079, 0.051, s * 0.17],
+      [0.187, 0.112, 0.057, 0.034, s * 0.183],
+      [0.299, 0.042, 0.014, 0.014, s * 0.111],
     ],
     (_, i) => (i === 3 || i === 4 ? '#242528' : bull ? '#735039' : ridge),
     7,
@@ -126,25 +286,54 @@ function orbit(m: Cut, s: number, bull: boolean) {
   loft(
     m,
     [
-      [-0.112, -0.035, 0.03, 0.02, s * 0.144],
-      [0.024, -0.063, 0.06, 0.047, s * 0.188],
-      [0.177, -0.012, 0.039, 0.019, s * 0.189],
-      [0.25, -0.01, 0.008, 0.006, s * 0.151],
+      [-0.123, -0.019, 0.031, 0.028, s * 0.169],
+      [-0.009, -0.044, 0.055, 0.049, s * 0.19],
+      [0.102, -0.015, 0.045, 0.032, s * 0.191],
+      [0.219, 0.006, 0.021, 0.017, s * 0.164],
+      [0.301, 0.006, 0.012, 0.006, s * 0.127],
     ],
-    shale,
+    (_, i) => i === 0 || i === 5 ? (bull ? '#79614c' : '#57605f') : bull ? '#5f4a3c' : '#435156',
     6,
   )
 }
 
-/** `look`: whose head it is, where it is somebody's of its own: a frilled one's sails and collar grow with what it was bred for, and its hide is marked. */
-/** Its eyes shut: a lid over each, of its hide, with the dark line where they meet. Shown while it sleeps (index.ts). */
+// Two overlapping masses. The temple sinks in behind the eye while the
+// lower muscle runs onto the moving ramus, covering the pivot as it turns.
+function hinge(m: Cut, j: Cut, s: number, bull: boolean) {
+  m.surface = hide
+  m.lathe(
+    (i) => i === 0 || i === 5 ? '#364042' : bull ? '#594239' : '#4a5657',
+    [
+      [-0.098, 0.043, 0.061, s * 0.164, -0.029],
+      [-0.012, 0.061, 0.128, s * 0.18, -0.045],
+      [0.078, 0.062, 0.11, s * 0.171, -0.018],
+      [0.135, 0.039, 0.062, s * 0.151, 0.032],
+    ],
+    6,
+    false,
+  )
+  if (bull) return
+  j.surface = hide
+  loft(j, [
+    [-0.151, -0.106, 0.023, 0.028, s * 0.117],
+    [-0.035, -0.115, 0.067, 0.099, s * 0.157],
+    [0.07, -0.129, 0.055, 0.101, s * 0.151],
+    [0.254, -0.152, 0.012, 0.019, s * 0.108],
+  ], (_, i) => i === 0 || i === 5 ? '#424948' : i === 2 || i === 3 ? '#786856' : '#59554c', 6)
+}
+
+// The sleeping lids span the same opening. A low line bows across the globe.
 function lids(press: Press): Mesh {
   const m = new Cut(press)
-  for (const s of [-1, 1]) m.at([s * 0.181, 0.055, 0.158], s * 0.93, () => {
+  for (const s of [-1, 1]) atEye(m, s, () => {
+    const edge = eyeRing(0.068, 0.042, 0.046, 0.025)
+    const fold = eyeRing(0.045, 0.028, 0.054, 0.012)
+    const seam = eyeRing(0.04, 0.003, 0.057, 0.009)
     m.surface = hide
-    loft(m, [[0.012, 0.002, 0.07, 0.054], [0.036, 0, 0.056, 0.042], [0.052, -0.002, 0.034, 0.026], [0.058, -0.004, 0.01, 0.008]], (_, i) => (i === 3 || i === 4 ? '#3a3a38' : ridge), 8)
+    band(m, edge, fold, i => i < 3 || i >= 9 ? '#575f58' : '#726857')
+    band(m, fold, seam, i => i < 3 || i >= 9 ? ridge : '#4b5048')
     m.surface = hollow
-    loft(m, [[0.05, -0.016, 0.036, 0.0035], [0.06, -0.012, 0.012, 0.0025]], '#140e0a', 6)
+    fan(m, seam, [0, -0.003, 0.059], '#140e0a')
   })
   const mesh = m.finish()
   mesh.name = 'lids'
@@ -156,89 +345,71 @@ export function jaws(press: Press, bull = false, frill = false, look?: Traits) {
   const sail = 1 + 0.85 * taller(look, 'crest'), collar = 1 + 0.3 * taller(look, 'frill'), open = taller(look, 'frill')
   const m = new Cut(press),
     j = new Cut(press)
-  maxilla(
-    m,
-    bull
-      ? [
-          [-0.216, 0.166, -0.124, 0.121],
-          [-0.058, 0.227, -0.181, 0.207],
-          [0.117, 0.208, -0.149, 0.179],
-          [0.248, 0.173, -0.112, 0.136],
-          [0.34, 0.15, -0.093, 0.121],
-          [0.495, 0.14, -0.108, 0.129],
-          [0.568, 0.126, -0.105, 0.102],
-          [0.609, 0.098, -0.075, 0.065],
-          [0.616, 0.078, -0.069, 0.019],
-        ]
-      : [
-          [-0.203, 0.13, -0.108, 0.086],
-          [-0.032, 0.211, -0.154, 0.19],
-          [0.118, 0.21, -0.125, 0.169],
-          [0.239, 0.159, -0.089, 0.108],
-          [0.353, 0.132, -0.084, 0.082],
-          [0.478, 0.128, -0.097, 0.086],
-          [0.556, 0.113, -0.087, 0.073],
-          [0.602, 0.083, -0.065, 0.039],
-          [0.615, 0.047, -0.047, 0.015],
-        ],
-    false,
-    bull,
-  )
-  maxilla(
-    j,
-    bull
-      ? [
-          [-0.108, 0.172, -0.064, -0.214],
-          [0.053, 0.204, -0.078, -0.267],
-          [0.188, 0.164, -0.111, -0.262],
-          [0.282, 0.133, -0.116, -0.222],
-          [0.462, 0.123, -0.132, -0.217],
-          [0.542, 0.109, -0.119, -0.201],
-          [0.582, 0.074, -0.107, -0.183],
-        ]
-      : [
-          [-0.075, 0.16, -0.092, -0.155],
-          [0.067, 0.183, -0.109, -0.228],
-          [0.196, 0.135, -0.111, -0.213],
-          [0.312, 0.117, -0.108, -0.181],
-          [0.462, 0.098, -0.126, -0.185],
-          [0.538, 0.084, -0.117, -0.172],
-          [0.575, 0.047, -0.102, -0.144],
-        ],
-    true,
-    bull,
-  )
-  // Open at you, a mouth is flesh going back into the dark, not a black box.
-  m.surface = j.surface = bull ? hollow : gum
-  loft(
-    m,
-    [
-      [0.013, -0.092, 0.15, 0.077],
-      [0.211, -0.084, 0.141, 0.044],
-      [0.494, -0.099, 0.11, 0.031],
-      [0.582, -0.083, 0.064, 0.024],
-    ],
-    bull ? seam : (back) => (back === 0 ? '#1c0c0d' : back === 1 ? '#43191c' : '#5c2628'),
-  )
-  loft(
-    j,
-    [
-      [0.02, -0.117, 0.09, 0.032],
-      [0.212, -0.1, bull ? 0.103 : 0.074, 0.031],
-      [bull ? 0.488 : 0.4, -0.113, bull ? 0.069 : 0.05, 0.024],
-      [bull ? 0.529 : 0.47, -0.122, 0.01, 0.005],
-    ],
-    bull ? '#62292a' : (back) => (back === 0 ? '#1c0c0d' : back === 1 ? '#4a1b1e' : '#642a2c'),
-  )
+  // Behind the jaw the nape wraps the neck end at about (0, -0.03, -0.12)
+  // in skull space for both hunters, with radii about 0.125 and 0.13.
+  const upper: Slice[] = bull
+    ? [
+        [-0.271, 0.112, -0.139, 0.082],
+        [-0.187, 0.187, -0.184, 0.148],
+        [-0.058, 0.227, -0.181, 0.207],
+        [0.117, 0.208, -0.149, 0.179],
+        [0.248, 0.173, -0.112, 0.136],
+        [0.34, 0.15, -0.105, 0.121],
+        [0.495, 0.14, -0.108, 0.129],
+        [0.568, 0.126, -0.105, 0.102],
+        [0.609, 0.098, -0.075, 0.065],
+        [0.616, 0.078, -0.069, 0.019],
+      ]
+    : [
+        [-0.264, 0.093, -0.124, 0.051],
+        [-0.158, 0.176, -0.178, 0.143],
+        [-0.032, 0.211, -0.154, 0.19],
+        [0.118, 0.21, -0.125, 0.169],
+        [0.239, 0.159, -0.102, 0.108],
+        [0.353, 0.132, -0.098, 0.082],
+        [0.478, 0.128, -0.114, 0.086],
+        [0.556, 0.113, -0.105, 0.073],
+        [0.602, 0.083, -0.08, 0.039],
+        [0.615, 0.047, -0.047, 0.015],
+      ]
+  const lower: Slice[] = bull
+    ? [
+        [-0.108, 0.172, -0.064, -0.214],
+        [0.053, 0.204, -0.078, -0.267],
+        [0.188, 0.164, -0.111, -0.262],
+        [0.282, 0.14, -0.103, -0.222],
+        [0.462, 0.126, -0.103, -0.217],
+        [0.542, 0.109, -0.106, -0.201],
+        [0.582, 0.074, -0.097, -0.183],
+      ]
+    : [
+        [-0.105, 0.149, -0.067, -0.177],
+        [0.067, 0.183, -0.109, -0.228],
+        [0.196, 0.135, -0.096, -0.213],
+        [0.312, 0.124, -0.096, -0.181],
+        [0.462, 0.109, -0.111, -0.191],
+        [0.538, 0.099, -0.103, -0.177],
+        [0.575, 0.063, -0.084, -0.144],
+      ]
+  maxilla(m, upper, false, bull)
+  maxilla(j, lower, true, bull)
+  teeth(m, upper, false, bull)
+  teeth(j, lower, true, bull)
+  throat(m, bull)
+  palate(m, bull)
+  tongue(j, bull)
   for (const s of [-1, 1]) {
+    cheek(m, s, false, bull)
+    cheek(j, s, true, bull)
+    hinge(m, j, s, bull)
     orbit(m, s, bull)
     // Raised nasal seam and an inset nostril under its heavy outer edge.
     loft(
       m,
       [
         [0.206, 0.065, 0.036, 0.028, s * 0.115],
-        [0.337, 0.045, 0.017, 0.018, s * 0.096],
-        [0.509, 0.068, 0.022, 0.019, s * 0.075],
+        [0.337, 0.055, 0.018, 0.021, s * 0.096],
+        [0.509, 0.069, 0.022, 0.02, s * 0.075],
         [0.571, 0.049, 0.013, 0.01, s * 0.079],
       ],
       ridge,
@@ -253,15 +424,15 @@ export function jaws(press: Press, bull = false, frill = false, look?: Traits) {
         [0.571, 0.019, 0.01, 0.012, s * 0.103],
       ],
       '#090e11',
-      7,
+      6,
     )
     if (bull) {
       m.surface = j.surface = hide
       loft(
         m,
         [
-          [0.137, 0.025, 0.031, 0.032, s * 0.161],
-          [0.214, 0.057, 0.041, 0.047, s * 0.166],
+          [0.137, 0.019, 0.031, 0.032, s * 0.14],
+          [0.249, 0.063, 0.027, 0.046, s * 0.139],
           [0.364, 0.089, 0.025, 0.034, s * 0.124],
           [0.538, 0.08, 0.023, 0.03, s * 0.104],
         ],
@@ -287,27 +458,9 @@ export function jaws(press: Press, bull = false, frill = false, look?: Traits) {
           [0.321, -0.176, 0.007, 0.012, s * 0.134],
         ],
         '#675444',
-        7,
+        6,
       )
-      j.surface = hollow
-      j.tri('#391c1a', [s * 0.148, -0.063, -0.108], [s * 0.143, -0.171, 0.241], [s * 0.163, 0.088, 0.071])
     }
-    for (let i = 0; i < 9; i++) {
-      const z = 0.206 + i * 0.043
-      if (i !== 2 || s > 0)
-        tooth(
-          m,
-          // A hunter's teeth close inside its lip: a shut mouth shows none.
-          s * (bull ? 0.154 - i * 0.005 : 0.108 - i * 0.004),
-          -0.074 - 0.013 * Math.sin(i * 0.41),
-          z,
-          -[0.052, 0.063, 0.049, 0.074, 0.048, 0.061, 0.086, 0.052, 0.057][i]! * (bull ? 1.29 : 0.92),
-          bull ? 0.018 : 0.014,
-        )
-      if (i < 7) tooth(j, s * ((bull ? 0.137 : 0.1) - 0.006 * i), -0.143, z + 0.017, i % 3 ? 0.052 : 0.071, 0.014)
-    }
-    tooth(m, 0.064 * s, -0.069, 0.574, -0.055, 0.015)
-    tooth(m, 0.023 * s, -0.059, 0.589, -0.035, 0.013)
   }
   m.surface = hide
   if (!bull && !frill) {
@@ -317,7 +470,7 @@ export function jaws(press: Press, bull = false, frill = false, look?: Traits) {
         m,
         [
           [-0.398 + 0.08 * Math.abs(i), 0.069, 0.003, 0.006, x * 1.5],
-          [-0.213, 0.192, 0.032, 0.037, x],
+          [-0.213, 0.196, 0.033, 0.041, x],
           [-0.04, 0.18, 0.037, 0.049, x],
           [0.113, 0.142, 0.023, 0.022, x * 0.68],
         ],

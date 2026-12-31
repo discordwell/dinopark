@@ -31,7 +31,8 @@ export const TRIGGER = { at: [0, 0.012, -0.045] as V, draws: 0.5 } as const
 export const GRIP = { top: [0, -0.004, 0.017] as V, foot: [0, -0.104, 0.052] as V, half: 0.0175 } as const
 
 const steel = '#2f3e47', dark = '#17212a', black = '#070b0e', edge = '#7f969f', cold = '#526771', bright = '#a9bec4', faint = '#24323a'
-const wood = '#6e4029', worn = '#a06a43', grain = '#4f2c1d'
+// Dark walnut: in the colour of his skin the grip was taken for the palm of the hand round it (three fresh lookers, 2026-12-31).
+const wood = '#41241a', worn = '#5f3826', grain = '#2c170f'
 const red = '#e2452c'
 
 /** A barrel-like thing along z from `a` to `b`, eight-sided. */

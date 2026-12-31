@@ -12,7 +12,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { PenNight, RoomMove, RoomsNight, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
 import { LAND } from '../data/land.ts'
-import { ARCH, DOOR_WATCH, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ARCH, DOOR_WATCH, ROOM, ROOM_MOVES, WELL } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -97,6 +97,15 @@ function lastStep(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): F
 /** How long a move takes, seconds (ROOM_MOVES). */
 export const moveSeconds = (move: Pick<RoomMove, 'kind' | 'first'>): number => (move.kind === 'down' && move.first === true ? ROOM_MOVES.firstDown : ROOM_MOVES[move.kind])
 
+/** Whether it is down a well, straight, or up it: a zone's own way (a chute, a net) goes as it lies. */
+const byWell = (level: BreachLevel, move: RoomMove): boolean => (move.kind === 'down' || move.kind === 'up') && level.rooms![move.zone]!.ways[move.n]!.own === undefined
+/** How far he has come over the ground, and how far down the well he is, of a move that has gone `share`: over it first, and then down. */
+export function wellShares(level: BreachLevel, move: RoomMove, share: number): { readonly over: number; readonly fallen: number } {
+  if (!byWell(level, move)) return { over: share, fallen: move.kind === 'up' ? 1 - share : share }
+  const s = WELL.steps, up = move.kind === 'up'
+  return { over: up ? Math.max(0, (share - 1 + s) / s) : Math.min(1, share / s), fallen: up ? Math.max(0, 1 - share / (1 - s)) : Math.max(0, (share - s) / (1 - s)) }
+}
+
 /** How far a move has gone, 0 to 1. */
 export const moveShare = (move: RoomMove, tick: number): number => {
   const of = ticks(moveSeconds(move))
@@ -138,8 +147,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     const move = n.move, share = moveShare(move, tick), way = move.kind === 'down' || move.kind === 'up' ? level.rooms[move.zone]!.ways[move.n]! : undefined
     // Down a stair you come off it facing the only way there is, and up it the way out of its door; the mouse is yours all the while.
     const on = way === undefined ? undefined : tunnelWay(way), looks = on === undefined ? undefined : move.kind === 'down' ? exact.atan2(-on.x, -on.z) : way!.door.facing + Math.PI
-    const still = ticks(moveSeconds(move)) + 1 - (tick - move.since), turn = looks === undefined ? 0 : wrapAngle(looks - s.player.yaw) / Math.max(1, still)
-    go({ at: lerp(move.from, move.to, share), ...(turn === 0 ? {} : { yaw: wrapAngle(s.player.yaw + turn) }), ...(move.feet === undefined ? {} : { feet: move.feet[0] + (move.feet[1] - move.feet[0]) * share }) })
+    const still = ticks(moveSeconds(move) * (move.kind === 'down' && way !== undefined && byWell(level, move) ? WELL.turned : 1)) + 1 - (tick - move.since), turn = looks === undefined ? 0 : wrapAngle(looks - s.player.yaw) / Math.max(1, still)
+    go({ at: lerp(move.from, move.to, wellShares(level, move, share).over), ...(turn === 0 ? {} : { yaw: wrapAngle(s.player.yaw + turn) }), ...(move.feet === undefined ? {} : { feet: move.feet[0] + (move.feet[1] - move.feet[0]) * share }) })
     if (share >= 1) {
       const { move: _done, ...after } = n
       n = after

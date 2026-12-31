@@ -44,7 +44,7 @@ import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
 import { liftGrip } from './liftView.ts'
 import { dinnerHands } from './dinnerView.ts'
-import { belowRoom, cardHand, doorHand, eyeDrop, roomReachOf } from './roomView.ts'
+import { belowRoom, cardHand, doorHand, eyeDrop, railHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
@@ -82,7 +82,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
   const { breach: b, level } = act
   // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
   if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw) }
-  if (b.rooms?.move !== undefined) return null
+  if (b.rooms?.move !== undefined) return railHand(level, b)
   const wheel = cardHand(level, b) ?? (b.useHeld ? null : doorHand(level, b))
   if (wheel !== null) return wheel
   const usable = usableOf(level, b)
