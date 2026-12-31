@@ -26,7 +26,9 @@ export interface Ahead {
   /** When each animal is stopped, and by what; and when one that runs is out of the park. */
   readonly stops: ReadonlyMap<number, Stop>
   readonly gone: ReadonlyMap<number, number>
+  /** By team; and by animal, of when it is stopped. */
   readonly later: ReadonlyMap<number, Later>
+  readonly stopsLater: ReadonlyMap<number, Later>
 }
 
 const aimOf = (u: Unit): number | null => (u.aim && 'beast' in u.aim ? u.aim.beast : null)
@@ -54,7 +56,13 @@ function played(e: Escape, was: Ahead | undefined): Ahead {
     if (by && then && then.beast === now.beast && e.units[id]!.had < 0 && now.tick - then.tick > ticks(TELLS) && Number.isFinite(now.tick)) later.set(id, { seconds: (now.tick - then.tick) / CONTROL_TICKS, by, tick: e.tick })
     else if (told) later.set(id, told)
   }
-  return { orders: e.orders.length, has: got, stops, gone, later }
+  const stopsLater = new Map<number, Later>()
+  for (const [id, now] of stops) {
+    const then = was?.stops.get(id), told = was?.stopsLater.get(id)
+    if (by && then && now.tick - then.tick > ticks(TELLS)) stopsLater.set(id, { seconds: (now.tick - then.tick) / CONTROL_TICKS, by, tick: e.tick })
+    else if (told) stopsLater.set(id, told)
+  }
+  return { orders: e.orders.length, has: got, stops, gone, later, stopsLater }
 }
 /** Seconds to an animal that is stopped and stays where it is; none lead to one that is out of the park. */
 const standing = (e: Escape, u: Unit, b: Beast): number => (b.fate === 'gone' ? Infinity : secondsTo(e, u, b))
@@ -124,5 +132,7 @@ export function stopIn(e: Escape, b: Beast): { readonly seconds: number; readonl
 /** Seconds until one that runs is out of the park; null where it is stopped before that, or stays. */
 export const goneIn = (e: Escape, b: Beast): number | null => { const at = loose(b) ? aheadOf(e).gone.get(b.id) : undefined; return at === undefined ? null : left(e, at) }
 /** By what his last order made a team later, for as long as that is said. */
-export const laterBy = (e: Escape, u: Unit): Later | null => { const l = aheadOf(e).later.get(u.id); return l && e.tick - l.tick < ticks(SAYS) ? l : null }
+const fresh = (e: Escape, l: Later | undefined): Later | null => (l && e.tick - l.tick < ticks(SAYS) ? l : null)
+export const laterBy = (e: Escape, u: Unit): Later | null => fresh(e, aheadOf(e).later.get(u.id))
+export const stopsLaterBy = (e: Escape, b: Beast): Later | null => fresh(e, aheadOf(e).stopsLater.get(b.id))
 const SAYS = 6

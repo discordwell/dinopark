@@ -13,7 +13,7 @@ import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { buildingsOf, doorOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, squareAt, wayTo, type Spot } from './ground.ts'
-import { call, guest, inRing, newGuest, ringNow, strollPlaces } from './crowd.ts'
+import { call, guest, inRing, newGuest, ringOf, strollPlaces } from './crowd.ts'
 import { changeArms, crew, drugs, send, shoot } from './crew.ts'
 import { sights } from './fault.ts'
 import { arrives, dangerOf } from './forecast.ts'
@@ -199,14 +199,15 @@ export function stepEscape(e: Escape): void {
   if (e.over) return
   e.events = []
   goThemselves(e)
-  const before = e.beasts.map((b) => b.fate), ring = ringNow(e)
+  const before = e.beasts.map((b) => b.fate), rings = e.beasts.map((b) => ringOf(e, b)?.told === true)
   stepGates(e)
   for (const u of e.units) { if (u.comesAt > 0 && e.tick === u.comesAt) e.events.push({ kind: 'arrive', unit: u.id, at: u.at }); crew(e, u) }
   for (const u of e.units) shoot(e, u)
   sights(e)
   for (const b of e.beasts) { drugs(e, b); mind(e, b); if (!b.marked && loose(b) && far(b.at, b.out) > far(b.mark, b.out)) b.mark = b.at }
   for (const g of e.guests) guest(e, g)
-  if (ring && !ringNow(e)) e.events.push({ kind: 'cleared', at: ring.at })
+  // Those who were told are out of its reach: that is heard.
+  e.beasts.forEach((b, i) => { if (rings[i] && loose(b) && b.mood !== 'over' && !ringOf(e, b)) e.events.push({ kind: 'cleared', at: b.at }) })
   e.tick++
   if (e.clearAt < 0 && e.tick >= ticks(LASTS.most)) for (const b of e.beasts) if (loose(b)) { b.mood = 'in'; b.homeFor = 'enough'; b.way = []; b.goal = null }
   if (e.clearAt < 0 && !e.beasts.some(loose)) e.clearAt = e.tick

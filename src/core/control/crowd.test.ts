@@ -4,7 +4,7 @@ import { GUESTS, ticks } from '../data/control.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { caseOf } from './cases.ts'
 import { clearsFirst } from './clearing.ts'
-import { ringAt } from './crowd.ts'
+import { ringOf } from './crowd.ts'
 import { giveOrder, startEscape, stepEscape } from './escape.ts'
 import { far } from './ground.ts'
 import { about, loose, type Escape, type Guest } from './state.ts'
@@ -48,26 +48,29 @@ it('they stroll on once it is home', () => {
   expect(afraid()).toEqual([])
 }, 60_000)
 
-// Two players of 2026-12-31 pressed CLEAR five and eight times: "the guests went slowly, in a clump, and stayed close to her". Of those near what hunts 27 of 100 had gone toward it.
-it('whoever is told to get away goes away from it at once, and most are out of the ring in eight seconds', () => {
-  const by: Record<string, { in: number; out: number; toward: number }> = {}
+// Two players of 2026-12-31 pressed CLEAR five and eight times: "the guests went slowly, in a clump, and stayed close to her". Of those near what hunts 27 of 100 had gone toward it, and the number stood on people far off.
+it('whoever is told to get away goes away from it at once; the ring is about whom it is after, and its number falls as they go', () => {
+  const by: Record<string, { at: number[]; steps: number; toward: number }> = {}
   for (const name of REFERENCE_PARK_NAMES) for (const kind of ['first', 'hunter'] as const) for (const seed of [1, 2, 3, 4]) {
-    const { park } = referencePark(name), e = startEscape(park, caseOf(park, kind, seed)!), b = e.beasts[0]!, of = (by[kind] ??= { in: 0, out: 0, toward: 0 })
-    let to = null as ReturnType<typeof clearsFirst>
-    for (let t = 0; t < ticks(20) && !to; t++) { stepEscape(e); if (t > ticks(4)) to = clearsFirst(e) }
-    if (!to) continue
-    const from = b.at, ring = ringAt(e, to.at, to.beast), ids = e.guests.filter((g) => about(g) && far(g.at, ring.at) < ring.metres).map((g) => ({ g, was: far(g.at, from) }))
-    expect(ring.left).toBe(ids.length)
+    const { park } = referencePark(name), e = startEscape(park, caseOf(park, kind, seed)!), b = e.beasts[0]!, of = (by[kind] ??= { at: [0, 0], steps: 0, toward: 0 })
+    let to: ReturnType<typeof clearsFirst> = null
+    for (let t = 0; t < ticks(20) && !(to && ringOf(e, b)?.told === false); t++) { stepEscape(e); to = t > ticks(4) ? clearsFirst(e) : null }
+    const ring = ringOf(e, b)
+    if (!to || !ring) continue
+    if (kind === 'hunter') expect(ring.at).toEqual(e.guests[b.prey]!.at)
+    of.at[0]! += ring.left
     giveOrder(e, { kind: 'clear', at: to.at })
-    for (let t = 0; t < ticks(8); t++) stepEscape(e)
-    of.in += ids.length
-    of.out += ids.filter(({ g }) => !about(g) || far(g.at, kind === 'first' ? b.at : to!.at) >= ring.metres).length
-    of.toward += ids.filter(({ g, was }) => about(g) && far(g.at, from) < was - 5).length
+    for (let t = 0; t < ticks(5); t++) {
+      const was = e.guests.map((g) => far(g.at, b.at)), from = b.at
+      stepEscape(e)
+      e.guests.forEach((g, n) => { if (g.mood !== 'go') return; of.steps++; if (far(g.at, from) < was[n]! - 0.15) of.toward++ })
+    }
+    of.at[1]! += ringOf(e, b)?.left ?? 0
   }
   for (const [kind, n] of Object.entries(by)) {
-    expect(n.in, kind).toBeGreaterThan(10)
-    expect(n.out / n.in, kind).toBeGreaterThan(0.7)
-    // Some make for a door that lies a few steps that way: behind it they are safe.
-    expect(n.toward / n.in, kind).toBeLessThan(0.15)
+    expect(n.at[0], kind).toBeGreaterThan(10)
+    expect(n.at[1]! / n.at[0]!, kind).toBeLessThan(0.35)
+    // Some make for a door that lies a few steps that way.
+    expect(n.toward / n.steps, kind).toBeLessThan(0.1)
   }
 }, 60_000)

@@ -6,8 +6,8 @@
 import { MANEATER } from '../data/breaks.ts'
 import { CLEAR, CONTROL_TICKS, GUESTS, QUIET, ticks } from '../data/control.ts'
 import { cos, sin } from '../geom/exactMath.ts'
-import { along, cellMiddle, clear, far, footing, inSite, lengthOf, paceOn, squareAt, standable, toward, wayBy, wayTo, waysToAny, type Shun, type Spot } from './ground.ts'
-import { about, hunts, loose, sees, type Beast, type Escape, type Guest } from './state.ts'
+import { along, cellMiddle, clear, far, footing, inSite, lengthOf, middleOf, paceOn, secondsToAll, squareAt, standable, toward, wayBy, wayTo, waysToAny, type Shun, type Spot } from './ground.ts'
+import { about, groundFor, hunts, loose, sees, walkerOf, type Beast, type Escape, type Guest } from './state.ts'
 
 /** Path cells' middles of the park, for places to stroll to. */
 export const strollPlaces = (e: Escape): readonly Spot[] => {
@@ -20,7 +20,7 @@ export const strollPlaces = (e: Escape): readonly Spot[] => {
 }
 const places = new WeakMap<object, Spot[]>()
 
-export const newGuest = (id: number, at: Spot, place: Spot): Guest => ({ id, at, face: { x: 0, y: 1 }, mood: 'stroll', place, way: [], until: 0, screamAt: 0, knew: Infinity, told: -1 })
+export const newGuest = (id: number, at: Spot, place: Spot): Guest => ({ id, at, face: { x: 0, y: 1 }, mood: 'stroll', place, way: [], until: 0, screamAt: 0, knew: Infinity, told: -1, from: null })
 
 /** So long ago that its ring is drawn no more, and that they come up to a quiet one again elsewhere. */
 const isOld = (e: Escape): boolean => e.tick - e.cleared!.tick > ticks(CLEAR.holds)
@@ -30,21 +30,23 @@ export const isCleared = (e: Escape, s: Spot): boolean => { const c = e.cleared;
 export const inRing = (e: Escape, at: Spot): number => e.guests.reduce((n, g) => n + (about(g) && far(g.at, at) < CLEAR.metres && !goes(g) ? 1 : 0), 0)
 const goes = (g: Guest): boolean => g.mood === 'go' || (g.mood === 'run' && g.told >= 0)
 
-/** A ring on the ground, and how many are in danger in it. Round a quiet one it is as wide as it bears people (`QUIET.pressM`), for that is what keeps the keepers off and makes it bolt; round one whom something hunts, those who are next to him. */
-export interface Ring { readonly at: Spot; readonly metres: number; readonly left: number }
-export function ringAt(e: Escape, at: Spot, beast: number | null): Ring {
-  const b = beast === null ? undefined : e.beasts[beast], quiet = b?.wild.nature === 'grazer', to = quiet ? b!.at : at, metres = quiet ? QUIET.pressM : CLEAR.ringM
-  return { at: to, metres, left: e.guests.reduce((n, g) => n + (about(g) && far(g.at, to) < metres ? 1 : 0), 0) }
-}
-/** That of his last call, till nobody is left in it, or till whoever is hunted is out of it: it had stayed where it was, "1 in danger", with the hunter after the six who had just left it. */
-export function ringNow(e: Escape): Ring | null {
-  if (!e.cleared || isOld(e)) return null
-  const r = ringAt(e, e.cleared.at, e.cleared.beast), after = e.cleared.beast !== null ? [] : e.beasts.flatMap((b) => (loose(b) && hunts(b) && b.prey >= 0 ? [e.guests[b.prey]!] : []))
-  return r.left > 0 && (!after.length || after.some((g) => far(g.at, r.at) < r.metres)) ? r : null
+/** A ring on the ground, and how many are in danger in it. `told`: all of them are on their way, and a press does nothing for them. */
+export interface Ring { readonly at: Spot; readonly metres: number; readonly left: number; readonly told: boolean }
+/**
+ * The one about an animal; null while nobody is in danger of it. Round a quiet one it is as wide as it bears people (`QUIET.pressM`): that keeps the keepers off and makes it bolt. Of one that hunts it is round whom it is
+ * after, and goes with him. It had been wherever the next press would clear: "1 in danger" lay on somebody far off with the crowd about to be attacked (a player of 2026-12-31).
+ */
+export function ringOf(e: Escape, b: Beast): Ring | null {
+  if (!loose(b) || b.wild.nature === 'runner' || b.mood === 'over') return null
+  const quiet = b.wild.nature === 'grazer', him = b.prey >= 0 ? e.guests[b.prey] : undefined, at = quiet ? b.at : him && about(him) ? him.at : null, metres = quiet ? QUIET.pressM : CLEAR.ringM
+  if (!at) return null
+  const gone = (g: Guest): boolean => goes(g) && g.from !== null && far(g.at, g.from) >= CLEAR.goneM && far(g.at, b.at) >= CLEAR.closeM
+  const all = e.guests.filter((g) => about(g) && far(g.at, at) < metres && (quiet || !gone(g)))
+  return all.length ? { at, metres, left: all.length, told: all.every(goes) } : null
 }
 
 /** The quiet animal a call at this place is for: its ring is then round that. */
-export const quietBy = (e: Escape, at: Spot): number | null => e.beasts.filter((b) => loose(b) && b.wild.nature === 'grazer' && far(b.at, at) < CLEAR.metres).sort((p, q) => far(p.at, at) - far(q.at, at))[0]?.id ?? null
+const quietBy = (e: Escape, at: Spot): number | null => e.beasts.filter((b) => loose(b) && b.wild.nature === 'grazer' && far(b.at, at) < CLEAR.metres).sort((p, q) => far(p.at, at) - far(q.at, at))[0]?.id ?? null
 /** Whoever is about this place gets away, at once: he does not finish what he was at, and waits for nobody. One who came for a Maneater is the last to go. */
 export function call(e: Escape, at: Spot): void {
   e.cleared = { at, tick: e.tick, beast: quietBy(e, at) }
@@ -52,6 +54,7 @@ export function call(e: Escape, at: Spot): void {
   for (const g of e.guests) {
     if (!about(g) || far(g.at, at) >= CLEAR.metres || goes(g)) continue
     g.told = e.tick
+    g.from = g.at
     if (g.mood === 'run') continue
     g.mood = 'go'
     g.way = []
@@ -70,10 +73,12 @@ const GOOD = 10
 function wayOut(e: Escape, g: Guest): Spot[] | null {
   const shun = wild(e)
   if (!e.waysOut || e.tick - e.waysOut.tick >= GOOD || e.waysOut.closed !== e.closed) {
-    const out = e.beasts.filter((b) => loose(b) && b.wild.nature !== 'runner').map((b) => ({ at: b.at, far: hunts(b) ? CLEAR.farM : CLEAR.quietM })), near = (s: Spot): number => Math.max(0, ...out.map((o) => o.far - far(o.at, s)))
-    const doors = e.doors.filter((s) => !out.some((o) => far(o.at, s) < 12)).map((s) => ({ square: squareAt(s), counts: near(s) * CLEAR.house }))
-    const ring = e.cleared?.at, places = strollPlaces(e).filter((s) => !ring || far(s, ring) > CLEAR.metres).map((s) => ({ square: squareAt(s), counts: CLEAR.houseM + near(s) * CLEAR.nearer }))
-    e.waysOut = { tick: e.tick, closed: e.closed, next: waysToAny(e.closed, 'foot', [...doors, ...places], shun) }
+    // What hunts is as near as it has to run, a quiet one as it stands.
+    const out = e.beasts.filter((b) => loose(b) && b.wild.nature !== 'runner').map((b) => ({ at: b.at, far: hunts(b) ? CLEAR.farM : CLEAR.quietM, runs: hunts(b) ? secondsToAll(groundFor(e, b), walkerOf(b), b.at, 1) : null })), hunters = out.flatMap((o) => o.runs ?? [])
+    const near = (c: number): number => Math.max(0, ...out.map((o) => o.far - (o.runs ? o.runs[c]! : far(o.at, middleOf(c))))), least = hunters.length > 1 ? Float32Array.from(hunters[0]!, (_, c) => Math.min(...hunters.map((h) => h[c]!))) : hunters[0]
+    const doors = e.doors.filter((s) => !out.some((o) => far(o.at, s) < 12)).map(squareAt).map((square) => ({ square, counts: near(square) * CLEAR.house }))
+    const ring = e.cleared?.at, places = strollPlaces(e).filter((s) => !ring || far(s, ring) > CLEAR.metres).map(squareAt).map((square) => ({ square, counts: CLEAR.houseM + near(square) * CLEAR.nearer }))
+    e.waysOut = { tick: e.tick, closed: e.closed, next: waysToAny(e.closed, 'foot', [...doors, ...places], shun, least, CLEAR.back) }
   }
   return wayBy(e.closed, 'foot', e.waysOut.next, g.at, shun)
 }

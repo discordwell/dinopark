@@ -10,7 +10,8 @@ import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
 import { aheadOf, hasIn } from '../../core/control/ahead.ts'
-import { quietBy, ringAt } from '../../core/control/crowd.ts'
+import { inRing, ringOf, type Ring } from '../../core/control/crowd.ts'
+import { CLEAR } from '../../core/data/control.ts'
 import { isWaiting, nextFor, type Waits } from '../../core/view/controlCard.ts'
 import { CALLS } from '../../core/view/controlWords.ts'
 import { clearsFirst, type Clears } from '../../core/control/clearing.ts'
@@ -315,6 +316,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** One press sends away those by the animal he has just clicked, or by the one that attacks first (core/control/clearing.ts); others he clicks on. The ring on the map, the button's words and what is called over it all ask here. */
   let next: { readonly key: string; readonly to: Clears | null } | null = null, meant: number | null = null
   const clearsNext = (): Clears | null => { const key = `${e.tick}|${meant}|${e.orders.length}`; return (next?.key === key ? next : (next = { key, to: clearsFirst(e, meant) })).to }
+  /** The one ring that is drawn: about the animal he has just clicked, else about the one that attacks first. */
+  const ringNow = (): Ring | null => [...threats].sort((p, q) => Number(q.beast.id === meant) - Number(p.beast.id === meant) || (p.danger?.seconds ?? 999) - (q.danger?.seconds ?? 999)).map((x) => ringOf(e, x.beast)).find((r) => r !== null) ?? null
   /** What his last press on CLEAR has won: of which animal, its seconds then, and at which tick. */
   let won: { readonly beast: number; readonly had: number; readonly tick: number } | null = null
   /** So much later it attacks for that than it would have, for some seconds after the press: he had seen a number jump and could not say whether he had helped (2026-12-30). */
@@ -329,17 +332,18 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const cleared = new Set<number>()
   const clears = (): void => {
     const to = clearsNext(), had = to && threats.find((x) => x.beast.id === to.beast)?.danger
+    if (inside() && e.tick < e.callsAt) { queued = true; return sound.play('ui.pick', 0.6) }
     queued = false
     if (!to) { bar.refused(); return sound.play('ui.refuse', 0.6) }
-    if (inside() && e.tick < e.callsAt) { queued = true; return sound.play('ui.pick', 0.6) }
     if (!give({ kind: 'clear', at: to.at })) return bar.refused()
-    if (to.beast !== null) { cleared.add(to.beast); won = had ? { beast: to.beast, had: had.seconds, tick: e.tick } : null }
+    cleared.add(to.beast)
+    won = had ? { beast: to.beast, had: had.seconds, tick: e.tick } : null
     meant = null
   }
   /** A click on guests, with no team chosen, clears the place about them. */
   const guestsAt = (p: { x: number; y: number }): Spot | null => {
     const at = onGround(lens, p)
-    return e.guests.some((g) => { const q = onScreen(lens, g.at); return about(g) && Math.hypot(q.x - p.x, q.y - 9 * u - p.y) < GRAB_GUEST * u }) && takes(e, { kind: 'clear', at }) ? at : null
+    return e.guests.some((g) => { const q = onScreen(lens, g.at); return about(g) && Math.hypot(q.x - p.x, q.y - 9 * u - p.y) < GRAB_GUEST * u }) && inRing(e, at) > 0 ? at : null
   }
   const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
   /** Whether a point of this screen's own picture is on a thing of its bar. */
@@ -398,7 +402,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     }
     if (gate !== null) return void give({ kind: 'gate', gate, shut: !e.gatesNow[gate]!.shut })
     if (unit !== null && unit !== id) { held = unit; pressed = here; sound.play('ui.pick', 0.6); return }
-    if (guests) return void give({ kind: 'clear', at: guests })
+    // Guests he clicks on while the button is not ready: as a press on it.
+    if (guests) return void (e.tick < e.callsAt ? clears() : give({ kind: 'clear', at: guests }))
     if (id !== null) { sendTo(id, p); choice.sent() } else if (beat === 'there') sound.play('ui.refuse', 0.35)
   }
   const onMove = (ev: PointerEvent): void => {
@@ -457,7 +462,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const p = point && !overBar && moved && beat === 'fight' && again ? point : null
     const beast = p ? beastNear(p) : null, gate = p && held === null && beast === null ? gateNear(p) : null, id = held ?? choice.now()
     // The ring that a press on the button would clear, or a click on those under the pointer.
-    const next_ = overClear ? clearsNext() : null, ring = beat !== 'fight' ? null : next_ ? ringAt(e, next_.at, next_.beast) : p && id === null && beast === null && gate === null && over === null ? ((at) => at && ringAt(e, at, quietBy(e, at)))(guestsAt(p)) : null
+    const next_ = overClear ? clearsNext() : null, place = (at: Spot): Ring => ({ at, metres: CLEAR.metres, left: 0, told: false }), ring = beat !== 'fight' ? null : next_ ? (now => (now && !now.told ? now : place(next_.at)))(ringNow()) : p && id === null && beast === null && gate === null && over === null ? ((at) => at && place(at))(guestsAt(p)) : null
     if (ring) return { unit: null, at: ring.at, beast: null, seconds: null, gate: null, clears: ring, over }
     const unit = id ?? (beast !== null ? soonest(e.beasts[beast]!) : null)
     return { unit, at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, seconds: unit !== null && beast !== null ? soonFor(e.units[unit]!, e.beasts[beast]!) : null, gate, clears: null, over }
@@ -493,8 +498,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
     const can = inside() && beat !== 'bill' && !big, to = can ? clearsNext() : null, out_ = e.beasts.filter(loose), harmless = out_.every((b) => b.wild.nature === 'runner') ? out_[0] : undefined
-    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to && ringAt(e, to.at, to.beast), wonNow())
-    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (!can ? null : harmless ? { by: harmless.name, harmless: true } : 'nobody') : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])))
+    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), can ? ringNow() : null, wonNow())
+    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (!can ? null : harmless ? { by: harmless.name, harmless: true } : 'nobody') : { by: e.beasts[to.beast]!.name }, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])))
     bar.calls(calls())
   }
   paint()
@@ -567,7 +572,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         while (acc >= 1 / CONTROL_TICKS && !e.over) {
           picture.before(e)
           stepEscape(e)
-          if (queued && e.tick >= e.callsAt) clears()
+          if (queued && e.tick >= e.callsAt) { if (clearsNext()) clears(); else queued = false }
+          // What it won is of a hunt that is over.
+          if (won && e.events.some((h) => h.kind === 'killed' && h.beast === won!.beast)) won = null
           picture.take(e.events, clock)
           sound.happenings(e, e.events)
           threats = threatsOf(e)

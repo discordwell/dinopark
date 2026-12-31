@@ -4,15 +4,15 @@
  * what happens when they are over. The red one is the largest thing on the screen and lies over everything else.
  */
 import { CONTROL_TICKS, GUNS, TEAM } from '../../core/data/control.ts'
-import { goneIn, hasIn, stopIn } from '../../core/control/ahead.ts'
-import { ringNow, type Ring } from '../../core/control/crowd.ts'
+import { goneIn, hasIn, stopIn, stopsLaterBy } from '../../core/control/ahead.ts'
+import type { Ring } from '../../core/control/crowd.ts'
 import { dangerOf, type Danger } from '../../core/control/forecast.ts'
 import { shutBy } from '../../core/control/gateWork.ts'
 import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/ground.ts'
 import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
-import { BEAST_IS, GATE_IS, KEEPERS_GO, NEEDS_DARTS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
+import { BEAST_IS, GATE_IS, KEEPERS_GO, LATER, NEEDS_DARTS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
 import { CAUSE_IS } from '../../core/view/outWords.ts'
 import { MANEATER_TAG } from '../../core/view/runWords.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
@@ -118,7 +118,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     gateAt: (e, n) => onScreen(lens(), e.gates[n]!.at, 4),
     draw(c, e, k, now, hand, threats, shown, clears, won = null) {
       const v = lens(), { w, h, u: ui } = size(), map = base()
-      const lerpRing = (r: Ring, share: number): Spot => { const b = e.beasts.find((x) => x.at === r.at); return b ? lerp(`b${b.id}`, b.at, share) : r.at }
+      const lerpRing = (r: Ring, share: number): Spot => { const b = e.beasts.find((x) => x.at === r.at), g = b ? undefined : e.guests.find((x) => x.at === r.at); return b ? lerp(`b${b.id}`, b.at, share) : g ? lerp(`g${g.id}`, g.at, share) : r.at }
       const atOf = (b: Beast): Spot => lerp(`b${b.id}`, b.at, k), unitSpot = (u: Unit): Spot => lerp(`u${u.id}`, u.at, k)
       /** What is written last, over everything. */
       const last: (() => void)[] = []
@@ -127,20 +127,20 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       c.drawImage(map.canvas, 0, 0, w, h)
       flashes = flashes.filter((f) => now - f.born < 2)
 
-      // ---- one ring, with how many are in danger in it: of the place he has cleared, till nobody is left there; else of the one a press would clear, before he goes near the button ("Clear the guests around Archie"
-      // stood over one that cleared round Nell, 2026-12-29). Each press had left another, with its own number (2026-12-31).
-      const called = hand.clears ? null : ringNow(e), round = called ?? hand.clears ?? clears
-      if (round && round.left > 0) {
+      // ---- one ring, about whom it is after or about a quiet one, with how many are in danger in it: dashed while a press on CLEAR would send them away, whole once they are on their way. Each press had left another, with
+      // its own number (2026-12-31). Under the pointer it is the place he would clear.
+      const round = hand.clears ?? clears
+      if (round) {
         const at = lerpRing(round, k), p = onScreen(v, at)
-        ring(c, v, at, round.metres * (called ? Math.min(1, 0.2 + ((e.tick - e.cleared!.tick) / CONTROL_TICKS) * 1.6) : 1))
-        c.fillStyle = rgba(LOOK.gate, hand.clears ? 0.2 : called ? 0.15 + 0.06 * Math.sin(now * 5) : 0.04)
+        ring(c, v, at, round.metres)
+        c.fillStyle = rgba(LOOK.gate, hand.clears ? 0.2 : round.told ? 0.15 + 0.06 * Math.sin(now * 5) : 0.04)
         c.fill()
-        c.strokeStyle = rgba(LOOK.gate, called || hand.clears ? 0.95 : 0.85)
+        c.strokeStyle = rgba(LOOK.gate, round.told || hand.clears ? 0.95 : 0.85)
         c.lineWidth = (hand.clears ? 3 : 2.2) * ui
-        if (!called && !hand.clears) c.setLineDash([3 * ui, 6 * ui])
+        if (!round.told && !hand.clears) c.setLineDash([3 * ui, 6 * ui])
         c.stroke()
         c.setLineDash([])
-        last.push(() => plate(c, STILL_IN(round.left), { x: p.x, y: p.y + round.metres * v.k * 0.5 + 20 * ui }, 1.5 * ui, LOOK.gate, 1))
+        if (round.left > 0) last.push(() => plate(c, STILL_IN(round.left), { x: p.x, y: Math.min(h - 104 * ui, p.y + round.metres * v.k * 0.5 + 20 * ui) }, 1.5 * ui, LOOK.gate, 1))
       }
 
       // ---- the gates.
@@ -369,7 +369,9 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const wide = d && d.seconds < SHOWN ? countdown(c, d.seconds, { x: left, y: top }, big, ui, LOOK.out, { word: WILL[d.kind], solid: late }) + 4 * ui : 0
         if (won?.beast === b.id && wide) plate(c, `+${Math.round(won.seconds)} s`, apart ? { x: left - 34 * ui, y: top } : { x: left + wide / 2, y: top - big * 1.55 }, 1.5 * ui, LOOK.gate, 1)
         if (stop) countdown(c, stop.seconds, { x: left + wide, y: top }, 30 * ui, ui, stop.arms === 'lethal' ? LOOK.round : LOOK.asleep, { word: WILL[stop.arms] })
-        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), apart ? { x: p.x + (wideOf(c, name, ui) + wideOf(c, NEEDS_DARTS(b.wild.darts), ui)) / 2 + 4 * ui, y } : { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
+        const slower = stop && stopsLaterBy(e, b)
+        if (slower) plate(c, LATER.turned(b.name, Math.round(slower.seconds)), { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
+        else if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), apart ? { x: p.x + (wideOf(c, name, ui) + wideOf(c, NEEDS_DARTS(b.wild.darts), ui)) / 2 + 4 * ui, y } : { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
       }
 
       if (shown) {

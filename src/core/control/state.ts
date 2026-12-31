@@ -175,8 +175,9 @@ export interface Guest {
   screamAt: number
   /** How near what is out was when he last did something about it, metres; Infinity: he has not heard of it. */
   knew: number
-  /** The tick he was last told to get away at, or -1: he goes on till he is far enough or indoors, and goes up to no quiet one any more. */
+  /** The tick he was last told to get away at, or -1: he goes on till he is far enough or indoors, and goes up to no quiet one any more; and where he stood then. */
   told: number
+  from: Spot | null
   /** He came for the Maneater and nothing else (R451): he shouts, he stays till it is nearly on him, and is the last to leave. */
   readonly thrill?: true
 }

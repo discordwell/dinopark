@@ -13,7 +13,7 @@ import { caseNow } from '../running/escapes.ts'
 import { startRun } from '../running/step.ts'
 import { clearsFirst } from './clearing.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
-import { inRing, isCleared, ringAt } from './crowd.ts'
+import { inRing, isCleared, ringOf } from './crowd.ts'
 import { giveOrder, playEscape, resumeEscape, startEscape, stepEscape, takes } from './escape.ts'
 import { arrives, dangerOf, stopOf } from './forecast.ts'
 import { gatesOf } from './gates.ts'
@@ -258,9 +258,9 @@ describe('clearing a part of the park', () => {
     for (const { park, c } of all) {
       const e = startEscape(park, c)
       until(e, () => e.tick >= after)
-      const [b] = e.beasts.filter(loose), prey = dangerOf(e, b!)?.guests[0], crowded = ringAt(e, b!.at, b!.id).left > 0, to = clearsFirst(e)
-      // Nobody is near enough to a quiet one to press it: there is nobody to be sent away.
-      if (!to) { expect([b!.wild.nature, crowded]).toEqual(['grazer', false]); continue }
+      const [b] = e.beasts.filter(loose), prey = dangerOf(e, b!)?.guests[0], crowded = b!.wild.nature === 'grazer' && ringOf(e, b!) !== null, to = clearsFirst(e)
+      // Nobody is in danger who has not been told.
+      if (!to) { expect(ringOf(e, b!)?.told ?? true).toBe(true); continue }
       const { at, beast } = to
       if (prey !== undefined || crowded) expect(beast).toBe(b!.id)
       expect(giveOrder(e, { kind: 'clear', at })).toBe(true)

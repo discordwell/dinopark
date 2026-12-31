@@ -31,8 +31,8 @@ export const CALLS = {
 } as const
 /** On a team's card, before the seconds till it has whom it was sent to; without a name it was sent to a place. "There in 34 s" stood beside two other countdowns (26 of the strangers' pictures, 2026-12-29). */
 export const REACH_IN = (name?: string): string => (name ? `reach ${name} in` : 'arrive in')
-/** The same of a team that is not sent yet, after the same number: as "reach in" it was read as if they drove already. */
-export const FAR_TO = (name: string): string => `to ${name}`
+/** The same of a team that is not sent yet, after the same number: as "reach in", and as "61 s to Millie", it was read as if they drove already (three players, 2026-12-31). */
+export const FAR_TO = (name: string): string => `if sent to ${name}`
 /** In place of it, for some seconds after the number has grown: why. It grows for nothing else. */
 export const LATER = { turned: (name: string, seconds: number): string => `${name} turned: +${seconds} s`, guns: 'changing guns', runsOn: (name: string): string => `${name} runs on` } as const
 /** Once they have had it in reach there is no number any more, but what they are doing. */

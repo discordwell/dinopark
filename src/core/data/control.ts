@@ -185,8 +185,10 @@ export const GATES = {
 /** A call to get away: to whoever is within a ring of ground, by the way that leads away from what is out. */
 export const CLEAR = {
   metres: 40,
-  /** Within so many metres of whom it is after they are in danger: the ring that is drawn, and its number. */
+  /** Within so many metres of whom it is after: the ring that is drawn. Its number is of those of them who may still be had: who have not gone so many metres yet, or have it nearer than that behind them (it runs from HUNT.runsM on; of those farther off who were on their way one in fifty died, 2026-12-31). */
   ringM: 25,
+  goneM: 8,
+  closeM: 60,
   /** Seconds from one call to the next; and for which its ring is drawn at the most, and nobody comes up to a quiet one again. */
   every: 6,
   holds: 12,
@@ -194,6 +196,8 @@ export const CLEAR = {
   farM: 110,
   quietM: 80,
   nearer: 1.5,
+  /** A step by which it has less far to run to them costs so many times as much: in a corner they had walked back past it (a player of 2026-12-31). */
+  back: 4,
   /** Metres round what hunts through which nobody goes who can help it, and how many times as long a metre is close by it. */
   shunM: 45,
   shuns: 9,

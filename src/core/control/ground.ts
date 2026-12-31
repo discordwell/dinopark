@@ -341,8 +341,8 @@ function pulled(g: Ground, who: Walker, from: Spot, start0: Spot, squares: reado
 
 /** Where one may go to, and what it counts beside a metre of way: the least first. */
 export interface Haven { readonly square: number; readonly counts: number }
-/** From every square the next one of the way that costs least, over it and what the haven at its end counts; itself where he is best off already, -1 where no way leads out. `shun`: a metre nearer than `metres` to one of these costs up to `more` times as much, the nearer the more. */
-export function waysToAny(g: Ground, who: Walker, havens: readonly Haven[], shun: readonly Shun[]): Int32Array {
+/** From every square the next one of the way that costs least, over it and what the haven at its end counts; itself where he is best off already, -1 where no way leads out. `shun`: a metre nearer than `metres` to one of these costs up to `more` times as much, the nearer the more. `from`: how far what they flee has to run to every square; a step to where that is less costs `back` times as much. */
+export function waysToAny(g: Ground, who: Walker, havens: readonly Haven[], shun: readonly Shun[], from?: Float32Array, back = 1): Int32Array {
   const next = new Int32Array(FW * FH).fill(-1), costs = new Float32Array(FW * FH).fill(Infinity), done = new Uint8Array(FW * FH)
   heapSize = 0
   for (const h of havens) if (h.counts < costs[h.square]!) { costs[h.square] = h.counts; next[h.square] = h.square; push(h.square, h.counts) }
@@ -357,7 +357,7 @@ export function waysToAny(g: Ground, who: Walker, havens: readonly Haven[], shun
       const nx = x + dx, ny = y + dy, n = ny * FW + nx
       if ((dx === 0 && dy === 0) || nx < 0 || ny < 0 || nx >= FW || ny >= FH || done[n] || !goes(g, who, n)) continue
       if (dx !== 0 && dy !== 0 && (!goes(g, who, y * FW + nx) || !goes(g, who, ny * FW + x))) continue
-      const all = costs[i]! + c * (dx !== 0 && dy !== 0 ? 1.4142 : 1)
+      const all = costs[i]! + c * (dx !== 0 && dy !== 0 ? 1.4142 : 1) * (from && from[i]! < from[n]! ? back : 1)
       if (all < costs[n]!) { costs[n] = all; next[n] = i; push(n, all) }
     }
   }

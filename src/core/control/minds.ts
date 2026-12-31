@@ -208,7 +208,8 @@ function quiet(e: Escape, b: Beast): void {
   if (e.tick >= b.thinkAt) {
     b.thinkAt = e.tick + ticks(2)
     const near = e.guests.filter(about).sort((p, q) => far(p.at, b.at) - far(q.at, b.at) || p.id - q.id)[0]
-    b.prey = near && !fed && far(near.at, b.at) > 11 ? near.id : -1
+    // It stands and eats while those by it leave: it had walked along behind them, and had them about it again at every stop (a player of 2026-12-31).
+    b.prey = near && near.told < 0 && !fed && far(near.at, b.at) > 11 ? near.id : -1
   }
   const to = b.prey >= 0 ? e.guests[b.prey]! : null
   if (to && about(to)) goTo(e, b, to.at, b.wild.walk, 'large', 10)
