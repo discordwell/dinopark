@@ -172,12 +172,12 @@ export function insideOn(level: BreachLevel, input: Input, a: Actor, m: PairMind
   if (now) {
     const { prowl: _p, ...bare } = a, runs: Actor = { ...bare, mode: 'stalk', timer: 0 }, near = open && gap <= C.growls, on = near && !steps.waits && !steps.growling(runs) ? steps.growls(runs) : runs
     if (near && gap <= C.springs) return !steps.waits && steps.ready(on) ? { ...on, mode: 'crouch', timer: C.coils, facing: him } : { ...on, facing: him }
-    return stepsInside(level, rooms, on, open ? player.at : onwardInTunnel(level, a.at, player.at), near ? C.pace.growls : C.pace.runs)
+    return stepsInside(level, rooms, on, open ? player.at : onwardInTunnel(level, a.at, player.at, 2, rooms), near ? C.pace.growls : C.pace.runs)
   }
   if (!inATunnel(level, a)) return does(stepsInside(level, rooms, a, by.inside, C.pace.scents), 'goes', tick)
   const last = m.sensed ?? by.inside
   if (distance(a.at, last) <= 1.2) return { ...does(a, 'sniffs', tick), facing: a.facing + 0.9 * exact.sin(((tick as number) * 2 * Math.PI) / ticks(1.8)) * TICK_SECONDS * 3 }
-  return does(stepsInside(level, rooms, a, onwardInTunnel(level, a.at, last), C.pace.scents), 'goes', tick)
+  return does(stepsInside(level, rooms, a, onwardInTunnel(level, a.at, last, 2, rooms), C.pace.scents), 'goes', tick)
 }
 
 /** One that is down there with nothing to hunt: out by the open way that is nearest, and up. Null: it is not down there. */
@@ -186,7 +186,7 @@ export function goesOut(level: BreachLevel, input: Input, a: Actor): Actor | nul
   const by = openWays(level, input.rooms).map((w) => ({ w, off: tunnelMetres(level, a.at, w.inside) })).sort((x, y) => x.off - y.off)[0]
   if (by === undefined || by.off === Infinity) return does(a, 'listens', input.tick)
   if (by.w.drop === true && (distance(a.at, by.w.inside) <= 0.8 || inTheAir(a, by.w))) return leaps(does(a, 'runs', input.tick), by.w.inside, by.w.outside)
-  const to = distance(a.at, by.w.inside) <= 0.8 || distance(a.at, by.w.at) < STEP ? by.w.outside : onwardInTunnel(level, a.at, by.w.inside)
+  const to = distance(a.at, by.w.inside) <= 0.8 || distance(a.at, by.w.at) < STEP ? by.w.outside : onwardInTunnel(level, a.at, by.w.inside, 2, input.rooms)
   return does(stepsInside(level, input.rooms, a, to, C.pace.leaves), 'goes', input.tick)
 }
 

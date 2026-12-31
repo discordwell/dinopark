@@ -54,8 +54,10 @@ export function holesIn(level: Pick<BreachLevel, 'land'>, rooms: Rooms): readonl
   const had = known.get(dug)
   if (had !== undefined && had.grates === grates) return had.holes
   const holes = dug.grates.flatMap((g, n): Hole[] => { const its = grates.find((x) => x.cell === g.cell); return its?.is !== 'broken' ? [] : [had?.holes.find((h) => h.n === n) ?? { n, g, key: `below:hole:${g.cell}`, opening: boxAt(g.at, halfOfGrate(g)), earth: earthUnder(dug, g), ...(its.by === undefined && (its.at as number) === 0 ? { before: true as const } : {}) }] })
-  known.set(dug, { grates, holes })
-  return holes
+  // What only treads on another changes nothing here, and who has worked out a way round these goes by them still.
+  const same = had !== undefined && had.holes.length === holes.length && holes.every((h, k) => h === had.holes[k]) ? had.holes : holes
+  known.set(dug, { grates, holes: same })
+  return same
 }
 
 const rims = new WeakMap<BreachLevel, Map<number, readonly Spot[]>>()

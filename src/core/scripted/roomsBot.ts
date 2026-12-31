@@ -224,7 +224,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const giving = rooms.grates?.find((s) => s.is === 'gives'), over = giving === undefined ? undefined : level.land!.below!.grates.find((g) => g.cell === giving.cell), off = over === undefined ? Infinity : tunnelMetres(level, b.player.at, over.at)
     const runs = after !== undefined || b.prowl?.some((m) => m.inside?.nosed !== undefined) === true || off <= TRICKLES.under
     const at = (p: Vec2): FirstPersonInput => {
-      const next = onwardInTunnel(level, b.player.at, p)
+      const next = onwardInTunnel(level, b.player.at, p, 2, rooms)
       if (off > TRICKLES.under && off <= TRICKLES.off && tunnelMetres(level, next, over!.at) < off) return IDLE_INPUT
       return { ...toward(b, next), ...(runs ? { sprint: true, crouch: false } : {}) }
     }, zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), far = (x: HallWay): number => tunnelMetres(level, b.player.at, x.door.before), w = level.rooms![zone]!.ways.filter((x) => far(x) < Infinity).sort((x, y) => far(x) - far(y))[0]

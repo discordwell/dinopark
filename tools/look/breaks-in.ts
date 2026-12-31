@@ -1,7 +1,7 @@
 // Usage: node tools/look/breaks-in.ts OUT [--seed=5] [--area=0] [--days=14] [--keep=DIR] [--only=worn,trickles,groans,falls,hole,beside,above,climbs,before] [--size=640x360] [--states] [--seconds=N]
 // A heavy one breaks in through an iron grate over one of his keepers' tunnels (core/breach/breaksIn.ts), each moment found by letting the night go by from a beginning that is set up: a pen's large one stands on a grate of its ground that has borne nearly all it can, and he is by it in the tunnel.
 // worn: a grate that has borne much, from beside it; trickles, groans: under way; falls: as it comes down; hole: after it; beside: from farther along the tunnel; above: from the ground by its rim; climbs: half way up over the earth; before: one broken before the night began.
-// Pictures of them, on a page it builds itself; with --states only the nights, to open by `?state=`, and `film`: the same from where he walks up to it. --seconds: so long after it came down for `hole`, `beside` and `above`.
+// Pictures of them, on a page it builds itself; with --states only the nights, to open by `?state=`; `film`: its animal is on its way round to that grate, and he comes along the tunnel toward it. --seconds: so long after it came down for `hole`, `beside` and `above`.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -14,7 +14,7 @@ import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { pickUpMap } from '../../src/core/breach/map.ts'
 import { earthUnder, holesIn, rimOf } from '../../src/core/breach/holes.ts'
-import { pensIn } from '../../src/core/breach/roomPlace.ts'
+import { onRound, pensIn } from '../../src/core/breach/roomPlace.ts'
 import { BREAKS_IN } from '../../src/core/data/breaksIn.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
@@ -54,7 +54,13 @@ const made: Readonly<Record<string, () => BreachAct>> = {
   above: () => turned(after, far, groundAt(level, far), g.at, -0.75),
   climbs: () => { const at = earth.foot, up = go(turned(after, at, at.y, earth.at, 0.5), 0.06, undefined, { ...IDLE_INPUT, use: true }); if (up.breach.rooms?.move?.kind !== 'climb') throw new Error('E at the earth does not take him up'); return go(up, 0.75) },
   before: () => night(near, 'floor', g.at, 0.12, { rooms: { ...b.rooms!, grates: [{ cell: g.cell, is: 'broken', at: tickOf(0) }] } }),
-  film: () => night(off(-9, 0), 'floor', g.at, 0, { rooms: borne(1), actors: on }),
+  // Its animal comes round to the grate, which has borne nearly all it can, in a little over three seconds, and he comes along under it.
+  film: () => {
+    let t = 3000
+    while (distance(onRound(pen.h, 0, t).at, g.at) > 0.4) t++
+    const from = onRound(pen.h, 0, t - 100).at
+    return night(off(-12, 0), 'floor', g.at, 0, { rooms: borne(0.95), tick: tickOf(t - 100), actors: on.map((a) => (a.pack === null && a.pen === pen.h.pen ? { ...a, at: from, feet: groundAt(level, from), facing: yawTo(from, g.at), penned: 'walks' as const } : a)) })
+  },
 }
 const acts = [...only].map((name) => [name, made[name]!()] as const)
 for (const [name, act] of acts) if (flags.has('states')) { writeFileSync(join(out, `${name}.json`), JSON.stringify(act)); console.log(`${name}: ${heavy.kind} over ${g.cell}, he ${distance(act.breach.player.at, g.at).toFixed(1)} m from it, ${its(act.breach)}; holes ${holesIn(level, act.breach.rooms).length}`) }
