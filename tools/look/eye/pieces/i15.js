@@ -1,0 +1,1 @@
+const r=[]; await page.mouse.move(70,190); P.where=[70,190]; for (let i=0;i<4;i++) { await page.mouse.wheel(0,-120); await e.run(5) } await e.run(24); await e.shot('67-coaster-near'); await e.run(40); await e.shot('68-coaster-near'); r.push(JSON.stringify(await e.state('__run.viewNow()'))); return r.join('\n')
