@@ -928,9 +928,9 @@ await driveBuild(6000, async (page, url) => {
         // He knows a zoo's rules alone: where the island says no (a hotel stands there, or it is a resort of one plot), a player is told so as well.
         const room = (corner: number): number => cells.filter((c) => a.site.kind[c] === KIND.free && Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)) < 9).length
         const builds = [5, 6, 7].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' && tryAct(i, { do: 'site', area: id, action: laid }).ok ? [laid.station.corner] : [] }).filter((c, k, all) => all.indexOf(c) === k).sort((p, q) => room(q) - room(p))
-        // And after them two of the hand's own, as somebody finds one who tries here and there: of the builder's it takes one in twenty for a dead end, for it looks a short while only (coasterWay.ts comesHome; the stables of seed 2 on 330, the only one he thought of).
+        // And after them up to five of the hand's own (of two in the stables of seed 2 it took neither, 2026-12-31), as somebody finds one who tries here and there: of the builder's it takes one in twenty for a dead end, for it looks a short while only (coasterWay.ts comesHome; the stables of seed 2 on 330, the only one he thought of).
         const own_: number[] = [], rules = { ...lent(a), cashM: 900 }
-        for (const { post } of builds.length ? [...stationSpots(rules)].sort((p, q) => room(q.post.corner) - room(p.post.corner)) : []) if (own_.length < 2 && !builds.includes(post.corner) && !own_.includes(post.corner) && comesHome(rules, { corner: post.corner, turn: post.turn, door: post.door, flip: false })) own_.push(post.corner)
+        for (const { post } of builds.length ? [...stationSpots(rules)].sort((p, q) => room(q.post.corner) - room(p.post.corner)) : []) if (own_.length < 5 && !builds.includes(post.corner) && !own_.includes(post.corner) && comesHome(rules, { corner: post.corner, turn: post.turn, door: post.door, flip: false })) own_.push(post.corner)
         const places = [...builds, ...own_]
         if (!places.length) console.log(`      ${id}: a coaster: the rules know no place for one of a scripted builder's here`)
         // The island as it lies here, to be looked at afterwards.
