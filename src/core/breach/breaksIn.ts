@@ -124,10 +124,16 @@ function comesDown(level: BreachLevel, b: BreachState, g: LandGrate, by: Heavy, 
   return { ...felt, hurt: { at: b.tick, by }, ...(first ? { hurtTold: b.tick } : {}) }
 }
 
-/** The lamp that went out as it came down: the nearest under that ceiling, as far off as its cage is knocked from its hook. */
-export function lampBy(level: Pick<BreachLevel, 'land'>, g: LandGrate): { readonly at: Vec2; readonly n: number } | null {
-  const lamps = level.land?.below === undefined ? [] : lampsBelow(level.land.below).map((l, n) => ({ at: l.at, n })), near = lamps.reduce<{ readonly at: Vec2; readonly n: number } | null>((a, c) => (a === null || distance(c.at, g.at) < distance(a.at, g.at) ? c : a), null)
-  return near !== null && distance(near.at, g.at) < 9 ? near : null
+type Lamp = { readonly at: Vec2; readonly n: number }
+const lamps = new WeakMap<LandGrate, Lamp | null>()
+/** The lamp that goes out as one comes down: the nearest under that ceiling, knocked from its hook. */
+export function lampBy(level: Pick<BreachLevel, 'land'>, g: LandGrate): Lamp | null {
+  let its = lamps.get(g)
+  if (its === undefined) {
+    const near = (level.land?.below === undefined ? [] : lampsBelow(level.land.below)).map((l, n): Lamp => ({ at: l.at, n })).reduce<Lamp | null>((a, c) => (a === null || distance(c.at, g.at) < distance(a.at, g.at) ? c : a), null)
+    lamps.set(g, (its = near !== null && distance(near.at, g.at) < 9 ? near : null))
+  }
+  return its
 }
 
 /** Everything up there goes round the holes there are, but for a small one on its way down one (animals/comesIn.ts). */

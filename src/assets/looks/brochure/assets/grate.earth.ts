@@ -29,11 +29,10 @@ export default define('grate.earth', (press, variant) => {
   const reach = wall ? out / 2 - 0.02 : HEAP.middle
   for (let n = 0; n < 6; n++) { const z = (wall ? -0.62 : -0.4) + n * (wall ? 0.22 : 0.15); m.beam(n % 3 === 1 ? RUST : IRON, [wall ? out / 2 - 0.12 : 0.35, high * (0.98 - 0.03 * n), z + 0.1], [-reach + 0.07 * (n % 2), 0.08 + 0.05 * (n % 3), z - 0.08], 0.05) }
   m.beam(IRON, [wall ? out / 2 - 0.5 : 0, high * 0.66, wall ? -0.75 : -0.5], [wall ? out / 2 - 0.42 : 0.05, high * 0.6, wall ? 0.68 : 0.5], 0.06)
-  const heap = m.finish(false), root = new Cut(press).finish(), clods = new Cut(press)
+  const heap = m.finish(false), root = new Cut(press).finish()
   root.add(heap)
-  clods.surface = tile.outcrop
   // What comes down through the air with it.
-  const parts = Array.from({ length: 14 }, (_, n) => { const r = 0.07 + 0.13 * next(), c = new Cut(press); c.surface = tile.outcrop; c.lathe(SOIL[n % 4]!, [[-r * 0.6, r * 0.7, r * 0.8], [0, r, r], [r * 0.7, r * 0.4, r * 0.5]], 5); const mesh = c.finish(false); root.add(mesh); return { mesh, x: (next() * 2 - 1) * (wall ? out / 2 : ACROSS * 0.6), z: (next() * 2 - 1) * along, after: 0.32 * next(), spin: 3 + 6 * next() } })
+  const parts = Array.from({ length: 8 }, (_, n) => { const r = 0.07 + 0.13 * next(), c = new Cut(press); c.surface = tile.outcrop; c.lathe(SOIL[n % 4]!, [[-r * 0.6, r * 0.7, r * 0.8], [0, r, r], [r * 0.7, r * 0.4, r * 0.5]], 5); const mesh = c.finish(false); root.add(mesh); return { mesh, x: (next() * 2 - 1) * (wall ? out / 2 : ACROSS * 0.6), z: (next() * 2 - 1) * along, after: 0.32 * next(), spin: 3 + 6 * next() } })
   return instance(root, { idle: 1, on: 1e9 }, (clip, t) => {
     const s = clip === 'on' ? t : 9, grown = Math.min(1, s / 0.5)
     heap.scale.set(1, Math.max(0.02, grown ** 0.7), 1)

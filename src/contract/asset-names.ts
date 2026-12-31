@@ -230,7 +230,7 @@ export const ASSETS = [
   { name: 'grate.iron', size: [2.5, 0.7, 3.5], pivot: 'centre', clips: ['idle', 'on'], what: 'The bars of an iron grate on their two beams: 0 as laid, 1 and 2 trodden down.' },
   { name: 'grate.earth', size: [2.6, 1.9, 3], pivot: 'base', clips: ['idle', 'on'], what: 'Earth on the floor under one: 0 and 1 a little that has trickled down, 2 the heap that came down with the iron, against the wall at +X, 3 the same in the middle of a crossing.' },
   { name: 'grate.hole', size: [4.6, 3, 5.6], pivot: 'base', clips: [], what: 'The torn edge of a hole where one was.' },
-  { name: 'grate.trickle', size: [2.4, 2.6, 3.4], pivot: 'base', clips: ['on'], what: 'Earth that trickles through one as it gives way.' },
+  { name: 'grate.trickle', size: [2.4, 3.1, 3.4], pivot: 'base', clips: ['on'], what: 'Earth that trickles through one as it gives way.' },
   { name: 'grate.foot', size: [1.9, 5.3, 2.2], pivot: 'base', clips: ['on'], what: "The leg of a heavy one that goes in through one and is drawn out: a stegosaurus', a triceratops', a diplodocus', a tyrannosaur's." },
   { name: 'grate.lamp', size: [0.8, 1.2, 0.8], pivot: 'base', clips: [], what: 'A caged lamp knocked from the ceiling, hanging on its wire, out.' },
   { name: 'gate.small', size: [2.2, 2.4, 1.4], pivot: 'base', clips: ['closed', 'open'], what: "The small door in the leaf of a pen's big gate (R465), the keepers' lantern beside it. Positive Z outside." },
