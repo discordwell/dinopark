@@ -218,9 +218,9 @@ export const HAND_SAYS = {
   yardHere: (m: number): string => `A keeper yard on the blue squares feeds it here: $${m.toFixed(1)}M.`,
   yardThere: (m: number): string => `Needs a keeper yard on the blue squares: $${m.toFixed(1)}M.`,
   /** The red lines on the ground are named with it (stranger I lost about 15 minutes over them; N read them as lane crosses). */
-  works: 'Guests would see staff areas (red).',
-  /** Where no turn helps: what does. */
-  worksAll: 'Guests would see staff areas: keep 3 squares away.',
+  works: 'Guests would see staff areas (red): ★★ at most.',
+  /** Where no turn helps: what does. And what it costs, for a best place beside a yard was praised without a word of it (2026-12-31). */
+  worksAll: 'Guests would see staff areas: ★★ at most. Keep 3 squares away.',
   /** Turned by the player so, and another way would do. */
   get turnFed() { return `Keepers cannot reach it: turn it (${KEY.turn}).` },
   get turnClear() { return `Guests would see staff areas: turn it (${KEY.turn}).` },
