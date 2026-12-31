@@ -1,8 +1,11 @@
 /** "Molly is grown up: sell it or move it to a pen." did nothing when it was pressed (b 21 of the fourth jobs, 2026-12-30). Whatever a message names, a press leads there. */
 import { beforeAll, expect, it } from 'vitest'
+import { namesWorn } from '../../core/areas/names.ts'
 import { playIsle } from '../../core/areas/play.ts'
+import { freeName } from '../../core/areas/site.ts'
 import { nameOf, type Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { PARTY_ENDS } from '../../core/view/partyWords.ts'
 import { SAY, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
@@ -14,7 +17,7 @@ import { lineGoes } from './lineGoes.ts'
 import { LOST_SAYS } from './lostUi.ts'
 
 let isle: Isle
-beforeAll(() => { isle = playIsle(7, landingZoo(7), 'squares', 11, { keepers: 'tunnel' }).isle }, 240_000)
+beforeAll(() => { isle = firstWith(7, (n) => { const i = playIsle(n, landingZoo(n), 'squares', 11, { keepers: 'tunnel' }).isle; return i.areas.some((a) => a.site.pens.length > 1) && i.areas.some((a) => a.brood) ? i : null }) }, 240_000)
 
 it('leads to the animal, the young one or the crate a message names, the first of two', () => {
   const zone = isle.areas.find((a) => a.site.pens.length > 1)!, [one, two] = zone.site.pens as unknown as readonly { readonly id: number; readonly name: string }[]
@@ -26,8 +29,9 @@ it('leads to the animal, the young one or the crate a message names, the first o
   // What it tells him to build for that one comes into the hand (2026-12-30).
   expect(lineGoes(isle, THREAT_WARNS([one!.name], 'feed'))).toEqual({ ...pen, asks: 'yard' })
   for (const by of ['hedge', 'wall', 'trees'] as const) for (const n of [1, 5]) expect(lineGoes(isle, HEDGE_FIRST(one!.name, by, n))).toEqual({ ...pen, asks: by })
-  const nursery = isle.areas.find((a) => a.brood)!, young = { key: 91, name: 'Molly' }, grown: Isle = { ...isle, areas: isle.areas.map((a) => (a === nursery ? { ...a, brood: { ...a.brood!, young: [young as never] } } : a)) }
-  for (const text of [SAY_BROOD.grown('Molly'), SAY_ORDER.fits('Molly', 'The opera house'), SAY_BREED.nearest('Molly')]) expect(lineGoes(grown, text), text).toEqual({ to: 'young', area: nursery.id, id: 91 })
+  // A name nobody has there, as the game gives them: on island 7 one in a pen was called Molly by then (2026-12-31).
+  const nursery = isle.areas.find((a) => a.brood)!, young = { key: 91, name: freeName(namesWorn(isle), 0) }, grown: Isle = { ...isle, areas: isle.areas.map((a) => (a === nursery ? { ...a, brood: { ...a.brood!, young: [young as never] } } : a)) }
+  for (const text of [SAY_BROOD.grown(young.name), SAY_ORDER.fits(young.name, 'The opera house'), SAY_BREED.nearest(young.name)]) expect(lineGoes(grown, text), text).toEqual({ to: 'young', area: nursery.id, id: 91 })
   const crated: Isle = { ...isle, crates: [{ key: 5, name: 'Pip' } as never] }
   expect(lineGoes(crated, LOST_SAYS.home('Pip', false))).toEqual({ to: 'crate', id: 5 })
 })
