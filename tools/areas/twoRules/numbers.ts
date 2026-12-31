@@ -26,7 +26,7 @@ const wantedOn = (i: Isle): number => readIsle(i).wanted, netOn = (i: Isle): num
 async function atBest(asked: Asked, isle: boolean, zoo?: SpeciesId): Promise<string> {
   const { page, step } = asked
   if (isle) {
-    for (let k = 0; k < 16 && !(await text(page, '.ar .just .room')); k++) await step(0.4)
+    for (let k = 0; k < 90 && !(await text(page, '.ar .just .room')); k++) await step(0.4)
     if (await press(asked, '.ar .just [data-a="showRoom"]')) await step(1.4)
     const there = await text(page, '.ar .tip')
     if (/want|\$/.test(there)) return there
