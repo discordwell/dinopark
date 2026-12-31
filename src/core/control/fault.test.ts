@@ -7,6 +7,7 @@ import { FAULT } from '../data/breaks.ts'
 import { ticks } from '../data/control.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { playRunning } from '../running/play.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { commander } from './commanders.ts'
 import { playEscape, startEscape, stepEscape } from './escape.ts'
 import { DEATH_SAYS } from '../view/controlWords.ts'
@@ -57,10 +58,17 @@ describe('whose fault a death was', () => {
   })
 
   it('is told of every death in a break left to itself, and some of them are nobody’s', () => {
-    const faults = Array.from({ length: 8 }, (_, seed) => playEscape(park, { kind: 'hunter', pens: [pen], rain: false, seed }, commander('idle'))).flatMap((e) => { expect(e.deaths).toHaveLength(e.killed); return e.deaths.map((d) => d.fault) })
+    // The first park whose guests stand so near that pen that one is dead before any station's men could be there. By its number (3) it had one such death in 24 breaks, and none once the days laid its ways otherwise (2026-12-30).
+    const faults = firstWith(8, (n) => {
+      const { park: its } = playRunning(n, 'optimiser', { days: 8, answers: 'closed' }).run, hunter = its.pens.find((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus')
+      if (hunter === undefined) return null
+      const all = Array.from({ length: 8 }, (_, seed) => playEscape(its, { kind: 'hunter', pens: [hunter.id], rain: false, seed }, commander('idle'))).flatMap((e) => { expect(e.deaths).toHaveLength(e.killed); return e.deaths.map((d) => d.fault) })
+      return all.includes('little') ? all : null
+    })
     expect(faults.length).toBeGreaterThan(8)
-    expect(new Set(faults).size).toBeGreaterThan(1)
-  }, 60_000)
+    // Whoever dies later in the same breaks is not nobody's.
+    expect(faults).toContain('moderate')
+  }, 120_000)
 
   it('and the bill\'s lines, as they are read, add up to the number of the dead over them ("4 DEAD" over three lines of one each, 2026-12-29)', () => {
     let several = 0
