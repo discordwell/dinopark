@@ -598,6 +598,10 @@ function printShop(night: boolean) {
           }
           vec3 axis=abs(n);
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
+          #ifdef LOOK_HELD
+          // The seams and rivets of a painted wall, fast to the world, went over his hands and his guns as he walked (2026-12-31).
+          float dirt=.8;
+          #else
           float dirt=markedOnce(patina,face/${print.wear.every}.,${box(MARKS.enamel[0])},${box(MARKS.enamel[1])},vec4(0.),vec2(0.),vec3(.2,.38,.38)).r;
           // At touching distance even the middle of a flat panel can
           // cover the view. Pick out a smaller course of seams and rivets.
@@ -605,9 +609,6 @@ function printShop(night: boolean) {
             float cut=texture2D(patina,face/.94).r;
             dirt*=1.+(cut-.80)*(1.-smoothstep(.9,2.3,distanceToEye));
           }
-          #ifdef LOOK_HELD
-          // The seams and rivets of a painted wall, fast to the world, went over his hands and his guns as he walked (2026-12-31).
-          dirt=.8;
           #endif
           bool pavingStone=kind==3;
           bool earth=kind==2||kind==${tile.paddock}||kind==${tile.land};

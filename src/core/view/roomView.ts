@@ -263,7 +263,11 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
 export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): WorldReach {
   if (u.kind === 'gate') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
   if (u.kind === 'way') return { grip: 'press', at: b.player.underground === null ? u.at : v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + 1.2, u.at.z), done: b.useHeld ? 1 : null, strain: 0 }
-  if (u.kind === 'arch') return { grip: 'crank', at: u.at, done: b.useHeld ? (b.rooms!.arches?.[u.n] ?? 0) : null, strain: b.useHeld ? 0.6 : 0 }
+  if (u.kind === 'arch') {
+    // On the rail across the bars, that lies a hand's breadth under the point the rules have him take (assets/gate.bars.ts).
+    const { out } = level.land!.below!.mouths[u.n]!
+    return { grip: 'crank', at: v3(u.at.x, u.at.y - 0.1, u.at.z), across: v3(out.z, 0, -out.x), half: 0.028, done: b.useHeld ? (b.rooms!.arches?.[u.n] ?? 0) : null, strain: b.useHeld ? 0.6 : 0 }
+  }
   // R433: to the bottle he looks at.
   if (u.kind === 'bottle') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   // R354: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.

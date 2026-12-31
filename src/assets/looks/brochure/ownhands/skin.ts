@@ -51,28 +51,49 @@ export function meshOf(press: Press, side: 1 | -1, drawn: DrawnHand): HandMesh {
   const round = new Float32Array(at.length), flat = new Float32Array(n), arm_ = new Vector3()
   const corners = Object.fromEntries(DIGITS.map((d) => [d, [drawn.digits[d][0] * 3, drawn.digits[d][1] * 3]])) as unknown as HandMesh['digits']
   const balls = Object.fromEntries(DIGITS.map((d) => { const on = new Set(drawn.balls[d]); return [d, [...order.keys()].filter((i) => on.has(order[i]!))] })) as unknown as HandMesh['balls']
+  /** As it was bent last: what has not moved is not written again. */
+  const was = new Float64Array(24).fill(NaN)
+  const still = (pose: HandPose, arm: Vector3): boolean => {
+    let same = true, k = 0
+    // A wrist that gives by a third of a degree nobody sees.
+    const ask = (x: number, by: number): void => { if (!(Math.abs(was[k]! - x) <= by)) same = false; k++ }
+    for (const d of DIGITS) for (const x of pose[d]) ask(x, 1e-4)
+    ask(arm.x, 0.005); ask(arm.y, 0.005); ask(arm.z, 0.005)
+    if (same) return true
+    k = 0
+    for (const d of DIGITS) for (const x of pose[d]) was[k++] = x
+    was[k] = arm.x; was[k + 1] = arm.y; was[k + 2] = arm.z
+    return false
+  }
   const write = (pose: HandPose, arm: Vector3 = STRAIGHT): void => {
+    if (still(pose, arm)) return
     drawn.bend(pose, arm_.set(arm.x * side, arm.y, arm.z))
     round.fill(0)
     for (let i = 0; i < n; i += 3) {
-      const [a, b, c] = [order[i]! * 3, order[i + 1]! * 3, order[i + 2]! * 3]
-      const ux = (at[b]! - at[a]!) * side, uy = at[b + 1]! - at[a + 1]!, uz = at[b + 2]! - at[a + 2]!, vx = (at[c]! - at[a]!) * side, vy = at[c + 1]! - at[a + 1]!, vz = at[c + 2]! - at[a + 2]!
-      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, long = Math.hypot(x, y, z) || 1
-      flat[i] = x / long
-      flat[i + 1] = y / long
-      flat[i + 2] = z / long
+      const a = order[i]! * 3, b = order[i + 1]! * 3, c = order[i + 2]! * 3, ax = at[a]!, ay = at[a + 1]!, az = at[a + 2]!
+      const ux = (at[b]! - ax) * side, uy = at[b + 1]! - ay, uz = at[b + 2]! - az, vx = (at[c]! - ax) * side, vy = at[c + 1]! - ay, vz = at[c + 2]! - az
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, by = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
+      flat[i] = x * by
+      flat[i + 1] = y * by
+      flat[i + 2] = z * by
       // A large facet has more to say about how its corners are turned than a small one.
-      for (const p of [a, b, c]) { round[p]! += x; round[p + 1]! += y; round[p + 2]! += z }
+      round[a]! += x; round[a + 1]! += y; round[a + 2]! += z
+      round[b]! += x; round[b + 1]! += y; round[b + 2]! += z
+      round[c]! += x; round[c + 1]! += y; round[c + 2]! += z
     }
-    for (let p = 0; p < round.length; p += 3) { const long = Math.hypot(round[p]!, round[p + 1]!, round[p + 2]!) || 1; round[p]! /= long; round[p + 1]! /= long; round[p + 2]! /= long }
-    for (let i = 0; i < n; i++) {
-      const p = order[i]! * 3, f = i - (i % 3), x = flat[f]! + (round[p]! - flat[f]!) * soft, y = flat[f + 1]! + (round[p + 1]! - flat[f + 1]!) * soft, z = flat[f + 2]! + (round[p + 2]! - flat[f + 2]!) * soft, long = Math.hypot(x, y, z) || 1
-      to[i * 3] = at[p]! * side
-      to[i * 3 + 1] = at[p + 1]!
-      to[i * 3 + 2] = at[p + 2]!
-      turned[i * 3] = x / long
-      turned[i * 3 + 1] = y / long
-      turned[i * 3 + 2] = z / long
+    for (let p = 0; p < round.length; p += 3) { const x = round[p]!, y = round[p + 1]!, z = round[p + 2]!, by = soft / (Math.sqrt(x * x + y * y + z * z) || 1); round[p] = x * by; round[p + 1] = y * by; round[p + 2] = z * by }
+    const hard = 1 - soft
+    for (let i = 0; i < n; i += 3) {
+      const fx = flat[i]! * hard, fy = flat[i + 1]! * hard, fz = flat[i + 2]! * hard
+      for (let k = i; k < i + 3; k++) {
+        const p = order[k]! * 3, x = fx + round[p]!, y = fy + round[p + 1]!, z = fz + round[p + 2]!, by = 1 / (Math.sqrt(x * x + y * y + z * z) || 1), to_ = k * 3
+        to[to_] = at[p]! * side
+        to[to_ + 1] = at[p + 1]!
+        to[to_ + 2] = at[p + 2]!
+        turned[to_] = x * by
+        turned[to_ + 1] = y * by
+        turned[to_ + 2] = z * by
+      }
     }
     position.needsUpdate = normal.needsUpdate = true
   }
