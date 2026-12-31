@@ -54,6 +54,7 @@ export default define('keeper.shaft', (press, variant) => {
     }
   }
   rungs(m, 0, -0.8, 0, 5.9)
+  cage(m)
   for (const y of [1.4, 2.8, 4.4]) m.box(K.iron, 0, y, -0.9, 0.7, 0.06, 0.16)
   // The well's lamp, and the wet the hatch lets in.
   m.surface = tile.interlock
@@ -67,6 +68,22 @@ export default define('keeper.shaft', (press, variant) => {
   plateOf(m, plate, -0.88, 1.78, -1.46, 0.66)
   return instance(m.finish(false))
 }, (_clip, _t, variant) => (variant % 10 === 1 ? [[0, 3.9, -0.3, 1.9, undefined, 'exit']] : [[0.3, 3.3, 0.4, 3, undefined, 'tunnel']]))
+
+/** Rungs all round whoever goes down, whichever way he looks: iron hoops up the well, worn on top, on six rails, one of them where his hand is (core/view/roomView.ts railHand). */
+function cage(m: Cut) {
+  const { radius: r, every, from, to, rail } = ROOM_ART.cage, n = 14, was = m.surface
+  m.surface = tile.enamel
+  for (const a of [rail, 1.35, 2.2]) for (const s of [-1, 1]) m.at([Math.sin(s * a) * r, 0, Math.cos(a) * r], s * a, () => m.box(K.rust, 0, (3 + to) / 2, 0, 0.055, to - 3, 0.04))
+  for (let y = from; y < to; y += every) for (let i = 0; i < n; i++) {
+    // Open at the back, where the ladder stands.
+    const a = -2.35 + (4.7 * i) / n, b = -2.35 + (4.7 * (i + 1)) / n, p = (t: number, k: number, h: number): V => [Math.sin(t) * k, y + h, Math.cos(t) * k]
+    m.quad(K.iron, p(a, r - 0.02, -0.026), p(b, r - 0.02, -0.026), p(b, r - 0.02, 0.012), p(a, r - 0.02, 0.012))
+    m.quad(K.steel, p(a, r - 0.02, 0.012), p(b, r - 0.02, 0.012), p(b, r - 0.02, 0.022), p(a, r - 0.02, 0.022))
+    m.quad(K.bright, p(a, r - 0.02, 0.022), p(b, r - 0.02, 0.022), p(b, r + 0.03, 0.022), p(a, r + 0.03, 0.022))
+    m.quad(K.iron, p(a, r - 0.02, -0.022), p(a, r + 0.03, -0.022), p(b, r + 0.03, -0.022), p(b, r - 0.02, -0.022))
+  }
+  m.surface = was
+}
 
 /**
  * 2026-12-24, on the island's night (ROOM_ART.foot): a little room at the foot of a hatch, four metres wide, its ladder standing free in the middle of it to be walked round and seen from every
@@ -114,6 +131,7 @@ function little(press: Press, plate: number) {
   for (const s of [-1, 1]) { m.box(K.bone, s * r, 2.95, at, 0.08, 5.9, 0.1); for (const y of [1.45, 1.75]) m.box(K.ochre, s * r, y, at, 0.09, 0.14, 0.11); m.box(K.iron, s * r, 0.05, at, 0.26, 0.1, 0.3) }
   for (let y = 0.3; y < 5.9; y += 0.3) m.box(K.bright, 0, y, at, 2 * r, 0.055, 0.06)
   for (const y of [3.1, 4.6]) for (const s of [-1, 1]) m.beam(K.iron, [s * r, y, at], [s * r * 1.3, y + 0.05, at - 0.36], 0.05)
+  cage(m)
   // A ring of lamps in the throat of the well: it burns whatever else is out.
   m.surface = tile.interlock
   for (let i = 0; i < N; i += 2) up(lip - 0.02, 3.36, 3.56, i, '#d9ffe2')

@@ -11,14 +11,14 @@ import type { HallWay, PenNight, RoomView, ZoneNight, ZoneRoom } from '../../con
 import type { EntityView, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
 import type { WorldReach } from '../../contract/ownHands.ts'
 import type { PenId } from '../../contract/ids.ts'
-import { moveShare } from '../breach/rooms.ts'
+import { moveShare, wellShares } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
 import { atPlate, fromDoor } from '../breach/roomDoors.ts'
 import { byClock, cardNow } from '../breach/timeClock.ts'
 import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
-import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, terminalAt, tunnelLegs, wayOf, zoneBelow } from '../breach/roomPlace.ts'
+import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, terminalAt, tunnelLegs, wayOf, zoneBelow, tunnelWay } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { PLAYER } from '../data/breach.ts'
 import { KEEPER_GATE, ROOM_LOOK } from '../data/room.ts'
@@ -57,15 +57,22 @@ type Rooms = Pick<BreachState, 'player' | 'rooms' | 'tick'>
 /** So far down a stair one is out of the picture of where it begins, and in that of where it ends, a share of it. */
 const DOWN_THERE = 0.3
 /** How far down the stair of a hall he is, 0 at its door to 1 at its foot, slower the farther the first time (540). */
-function downTheStair(b: Rooms): number {
+function downTheStair(level: BreachLevel, b: Rooms): number {
   const move = b.rooms?.move
   if (move === undefined || (move.kind !== 'down' && move.kind !== 'up')) return b.player.underground !== null ? 1 : 0
-  const t = ease(moveShare(move, b.tick))
-  return move.kind === 'down' ? t : 1 - t
+  return ease(wellShares(level, move, moveShare(move, b.tick)).fallen)
+}
+
+/** Down a well or up it his free hand is on a rail of it, before him to the left, and slides on that. */
+export function railHand(level: BreachLevel, b: BreachState): WorldReach | null {
+  const move = b.rooms?.move, way = move?.kind === 'down' || move?.kind === 'up' ? zoneBelow(level, b.player)?.ways[move.n] : undefined, t = downTheStair(level, b)
+  if (way === undefined || way.own !== undefined || t < 0.04 || t > 0.74) return null
+  const { radius, rail } = ROOM_ART.cage, on = tunnelWay(way), [s, c] = [exact.sin(rail), exact.cos(rail)]
+  return { grip: 'crank', at: v3(way.at.x + (on.x * c + on.z * s) * radius, eyeDrop(level, b) + PLAYER.eyeHeight - 0.14, way.at.z + (on.z * c - on.x * s) * radius), across: v3(0, 1, 0), done: 0, strain: 0.25 }
 }
 
 /** Whether you are below ground under a zone's hall: in it, in its passages or most of the way down its stair. */
-export const belowRoom = (level: BreachLevel, b: Rooms): boolean => level.rooms !== undefined && b.player.underground !== null && downTheStair(b) > DOWN_THERE
+export const belowRoom = (level: BreachLevel, b: Rooms): boolean => level.rooms !== undefined && b.player.underground !== null && downTheStair(level, b) > DOWN_THERE
 
 /**
  * How far the eye stands from where it would on level ground at 0, while your feet are not on it: on the floor below, as deep as the
@@ -79,7 +86,7 @@ export function eyeDrop(level: BreachLevel, b: Rooms): number {
   const floor = FLOOR_Y - depthUnder(level, under), move = b.rooms?.move, way = move?.kind === 'down' || move?.kind === 'up' ? under.ways[move.n] : undefined
   if (way === undefined) return floor
   const door = beforeDoor(level, way) ?? 0
-  return door + (floor - door) * downTheStair(b)
+  return door + (floor - door) * downTheStair(level, b)
 }
 
 /** A pen of a zone whose fence stands whole and its gate shut, whatever today's night did to it (layZones' colliders). */

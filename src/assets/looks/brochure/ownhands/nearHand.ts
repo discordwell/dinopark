@@ -158,10 +158,10 @@ function finger(tri: Tri, i: number) {
 // On the other side the heel and the thumb mound stand proud of the cup.
 const sections: V[][] = [
   [
-    [25, -11, -6], [21, -11, -13], [14, -11, -16], [8, -11, -18], [3, -11, -18],
-    [-4, -11, -18], [-10, -11, -17], [-16, -11, -15], [-22, -11, -11], [-25, -11, -5],
-    [-25, -11, 6], [-21, -11, 12], [-14, -11, 15], [-9, -11, 16], [-3, -11, 15],
-    [3, -11, 15], [9, -11, 16], [15, -11, 16], [21, -11, 13], [25, -11, 7],
+    [22, -11, -5], [18, -11, -11], [12, -11, -14], [7, -11, -15], [3, -11, -15],
+    [-3, -11, -15], [-9, -11, -15], [-14, -11, -13], [-19, -11, -9], [-22, -11, -4],
+    [-22, -11, 5], [-18, -11, 10], [-12, -11, 13], [-8, -11, 14], [-3, -11, 13],
+    [3, -11, 13], [8, -11, 14], [13, -11, 14], [18, -11, 11], [22, -11, 6],
   ], [
     [32, 16, -6], [26, 14, -13], [18, 11, -16], [10, 13, -19], [5, 15, -18],
     [-5, 15, -19], [-11, 14, -18], [-19, 12, -16], [-26, 14, -12], [-29, 14, -5],
@@ -212,7 +212,8 @@ function metacarpus(tri: Tri, fingers: ReturnType<typeof finger>[]) {
     tri(joint, edge[i + 1]!, edge[i]!, v)
     tri(shade, edge[i]!, crest[i]!, v)
   }
-  const wrist = new Vector3(0, -11, 0)
+  // Its end is round: bent, it is seen beside the cuff.
+  const wrist = new Vector3(0, -21, 0)
   for (let i = 0; i < 20; i++) tri(shade, rows[0]![(i + 1) % 20]!, rows[0]![i]!, wrist)
 
   // Continue the valleys between the knuckles into the forks of the fingers.

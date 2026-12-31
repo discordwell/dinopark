@@ -112,6 +112,8 @@ export function sleeve(press: Press): Mesh {
   m.lathe((i, j) => (j === 1 ? JACKET.edge : j === 2 ? JACKET.cuff : (i + j) % 3 === 0 ? JACKET.fold : JACKET.cloth), [
     [0.004, 0.026, 0.023], [0.006, 0.0325, 0.03], [0.014, 0.0345, 0.032], [0.044, 0.035, 0.0325], [0.048, 0.031, 0.029], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049], [SLEEVE, 0.06, 0.057],
   ], 9)
+  // The wrist in it, round: with the arm bent hard, as he looks into the cylinder, the hand's own end stood out beside the cuff like a sawn log (2026-12-31).
+  m.lathe(SKIN.skin, [[-0.0205, 0.004, 0.004], [-0.0165, 0.0135, 0.0125], [-0.006, 0.0215, 0.02], [0.006, 0.0225, 0.021], [0.016, 0.021, 0.0195]], 9)
   const mesh = m.finish(false)
   mesh.frustumCulled = false
   return mesh
@@ -824,7 +826,8 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
         const line = v(r.across.x, r.across.y, r.across.z).normalize(), from = v(0.62, 0.4, -0.55)
         along = from.addScaledVector(line, -from.dot(line)).normalize()
         palm = v(0, 0, 0).crossVectors(along, line)
-        if (palm.y > 0) palm.negate()
+        // Round a rail that stands up, the back of his hand is to him.
+        if (Math.abs(line.y) > 0.8 ? palm.z > 0 : palm.y > 0) palm.negate()
         wrist = at.clone().addScaledVector(along, working ? -0.088 : -0.1).addScaledVector(palm, working ? -0.03 : -0.075)
         pose = working ? HAND.fist : HAND.open
         break

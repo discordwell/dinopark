@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
+import { ROOM_ART } from '../data/roomArt.ts'
 import { ROOM, ROOM_LOOK } from '../data/room.ts'
 import { gateHeld } from '../data/hubs.ts'
 import { TERMINAL } from '../data/terminal.ts'
@@ -111,6 +112,8 @@ describe('the rooms in the frame', () => {
         const view = breachView(p.act, [])
         seen_.push(view.room!.below ? 'below' : 'above')
         eyes.push(view.camera.at.y)
+        // Look from outside, version 336: he went down on a slant, through the earth beside the well, and saw a bare drum from without.
+        if (view.room!.below) expect(Math.hypot(view.camera.at.x - way.at.x, view.camera.at.z - way.at.z), `${kind}: inside the well`).toBeLessThan(ROOM_ART.cage.radius)
         expect(view.entities.some((e) => (view.room!.below ? e.asset === ART.shaft : e.key === `zone${zone}:room:way:0`)), `${kind}: its own stair or its door is there`).toBe(true)
         p = tick(p, {})
       }
