@@ -193,8 +193,9 @@ function metacarpus(tri: Tri, fingers: ReturnType<typeof finger>[]) {
   const crest = points(20)
   const valleys = points(3)
   const front = rows[3]!
+  // Along the bones no darker than flesh: with a shadow's ink in every furrow it was a striped glove (fresh lookers, 2026-12-31).
   const ridge = [
-    shade, skin, shade, skin, shade, skin, shade, skin, shade, shade,
+    flush, skin, flush, skin, flush, skin, flush, skin, flush, shade,
     skin, palm, skin, shade, skin, skin, palm, palm, skin, shade,
   ]
   const knuckles = [

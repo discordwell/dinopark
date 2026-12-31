@@ -823,12 +823,12 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
     case 'crank':
       if (r.across !== undefined) {
         // A handle that lies along a line: the fist closed round that from over it, his forearm from below and the left, and round with it.
-        const line = v(r.across.x, r.across.y, r.across.z).normalize(), from = v(0.62, 0.4, -0.55)
+        const line = v(r.across.x, r.across.y, r.across.z).normalize(), stands = Math.abs(line.y) > 0.8, from = stands ? v(0.3, 0, -0.95) : v(0.62, 0.4, -0.55)
         along = from.addScaledVector(line, -from.dot(line)).normalize()
         palm = v(0, 0, 0).crossVectors(along, line)
-        // Round a rail that stands up, the back of his hand is to him.
-        if (Math.abs(line.y) > 0.8 ? palm.z > 0 : palm.y > 0) palm.negate()
-        wrist = at.clone().addScaledVector(along, working ? (Math.abs(line.y) > 0.8 ? -0.068 : -0.088) : -0.1).addScaledVector(palm, working ? -0.03 : -0.075)
+        // Round a rail that stands up, his palm is on its left and his fingers come round it to him.
+        if (stands ? palm.x < 0 : palm.y > 0) palm.negate()
+        wrist = at.clone().addScaledVector(along, working ? -0.088 : -0.1).addScaledVector(palm, working ? -0.03 : -0.075)
         pose = working ? HAND.fist : HAND.open
         break
       }
