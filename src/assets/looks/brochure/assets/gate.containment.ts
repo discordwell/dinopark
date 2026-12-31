@@ -158,6 +158,16 @@ export default define('gate.containment', (press, variant) =>
     m.box(steel, 0, 6.75, 0, 10.53, 0.9, 2.38)
     m.box(ink, 0, 7.3, 0, 10.55, 0.22, 2.66)
     m.box(gold, 0, 7.45, 0, 10.52, 0.104, 2.42)
+    // The two lamps that light the open way (below), each under a hood on its bracket from the lintel. Their light hung there with no lamp to it, a pale disc on the sky (outside look at 336, row 12).
+    // Shut they are out and not to be seen, and the shut gate has its leaves to draw.
+    if (m.night && open && TOWN_GATE.open.power > 0) for (const f of [-1, 1]) {
+      const { lamp, off } = TOWN_GATE.open
+      for (const x of [-0.32, 0.32]) m.beam(ink, [x, 6.42, f * 1.1], [x, lamp + 0.3, f * off], 0.07)
+      m.box(ink, 0, lamp + 0.27, f * off, 1.12, 0.1, 0.56)
+      m.surface = tile.interlock
+      m.box('#ffd890', 0, lamp + 0.13, f * off, 0.86, 0.17, 0.34)
+      m.surface = tile.enamel
+    }
     // One signal glass, solid amber bar or clear turquoise. No light pool.
     m.box(black, 0, 6.91, 1.27, 3.23, 1.12, 0.32)
     const sign = m.night ? placeSign(variant) : null, dark = sign?.dark === true
