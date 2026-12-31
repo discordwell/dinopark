@@ -19,22 +19,22 @@ export const CSS = `${ENDING_CSS}
 .ctl canvas{display:block}
 .ctl-map{position:absolute;inset:0;width:100%;height:100%}
 .ctl-glass{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.17) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(0,0,0,.5) 100%);box-shadow:inset 0 0 90px rgba(120,190,205,.07)}
-.ctl-bar{position:absolute;left:0;right:0;bottom:0;height:calc(${BAR.high}px*var(--u));display:flex;align-items:stretch;gap:calc(${BAR.gap}px*var(--u));padding:calc(9px*var(--u)) calc(${BAR.pad}px*var(--u));box-sizing:border-box;background:linear-gradient(${LOOK.panel}f2,${LOOK.panel});border-top:1px solid ${LOOK.panelLine}}
+.ctl-bar{position:absolute;left:0;right:0;bottom:0;height:calc(${BAR.high}px*var(--u));display:flex;align-items:stretch;gap:calc(${BAR.gap}px*var(--u));padding:calc(${BAR.over}px*var(--u)) calc(${BAR.pad}px*var(--u));box-sizing:border-box;background:linear-gradient(${LOOK.panel}f2,${LOOK.panel});border-top:1px solid ${LOOK.panelLine}}
 /* No width here comes from what is written: see barSize.ts. */
 .ctl-card,.ctl-arms,.ctl-clear{box-sizing:border-box;flex:0 0 auto;background:${LOOK.key}}
-.ctl-card{position:relative;display:flex;align-items:stretch;gap:calc(9px*var(--u));width:calc(var(--card)*var(--u));padding:calc(8px*var(--u)) calc(9px*var(--u));border:1px solid ${LOOK.panelLine};cursor:grab;font-size:calc(14px*var(--u));color:${LOOK.crew}}
+.ctl-card{position:relative;display:flex;align-items:stretch;gap:calc(9px*var(--u));width:calc(var(--card)*var(--u));padding:calc(${BAR.card.free}px*var(--u)) calc(9px*var(--u));border:1px solid ${LOOK.panelLine};cursor:grab;font-size:calc(14px*var(--u));color:${LOOK.crew}}
 .ctl-card *{pointer-events:none}
 .ctl-card canvas{flex:0 0 auto;align-self:center;width:calc(66px*var(--u));height:calc(66px*var(--u));margin-left:calc(-3px*var(--u))}
 .ctl-card>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
-.ctl-card b{display:flex;align-items:center;gap:calc(6px*var(--u));height:calc(17px*var(--u));white-space:nowrap}
+.ctl-card b{display:flex;align-items:center;gap:calc(6px*var(--u));height:calc(${BAR.card.name}px*var(--u));white-space:nowrap}
 .ctl-card i{display:flex;margin-left:auto;color:inherit}
 .ctl-card i s{display:flex;text-decoration:none;margin-left:calc(-1.5px*var(--u))}
 .ctl-card i svg{width:calc(10px*var(--u));height:calc(12px*var(--u));fill:currentColor}
 .ctl-card i s.d svg{fill:none;stroke:${LOOK.out};stroke-width:1.2}
-.ctl-card p{flex:1 1 0;min-height:0;margin:0;display:flex;align-items:flex-end;overflow:hidden;font:600 calc(13px*var(--u))/1.12 ${LOOK.font};letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
-.ctl-card em{display:flex;align-items:center;gap:calc(5px*var(--u));height:calc(23px*var(--u));font:800 calc(20px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
+.ctl-card p{flex:1 1 0;min-height:0;margin:0;display:flex;align-items:flex-end;overflow:hidden;font:600 calc(13px*var(--u))/calc(${BAR.card.line}px*var(--u)) ${LOOK.font};letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+.ctl-card em{display:flex;align-items:center;gap:calc(5px*var(--u));height:calc(${BAR.card.number}px*var(--u));font:800 calc(20px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
 .ctl-card em svg{width:calc(16px*var(--u));height:calc(16px*var(--u));fill:currentColor}
-.ctl-card>span{position:absolute;right:calc(9px*var(--u));bottom:calc(12px*var(--u));color:${LOOK.asleep}}
+.ctl-card>span{position:absolute;right:calc(9px*var(--u));bottom:calc(10px*var(--u));color:${LOOK.asleep}}
 .ctl-card>span svg{display:block;width:calc(38px*var(--u));height:calc(13px*var(--u))}
 .ctl-card.lethal>span{color:${LOOK.out}}
 .ctl-card q{quotes:none;display:inline-block;min-width:calc(17px*var(--u));padding:calc(2px*var(--u)) 0;text-align:center;letter-spacing:0;color:${LOOK.onCrew};background:${LOOK.crew}}

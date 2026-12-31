@@ -10,6 +10,8 @@ it('has room for up to six teams and both buttons in any window, at any size of 
     expect(bar.card).toBeGreaterThanOrEqual(BAR.card.least - 0.01)
     expect(bar.u).toBeLessThanOrEqual(u)
   }
+  // Two lines have their place between a team's name and its number: the upper one had been cut off under the name.
+  expect(BAR.high - 1 - 2 * BAR.over - 2 - 2 * BAR.card.free - BAR.card.name - BAR.card.number).toBeGreaterThanOrEqual(2 * BAR.card.line)
   // Its letters are as large as the rest of the screen's in the window it is made for, also with five.
   expect(barSize(1280, 720 / 760, 5).u).toBeCloseTo(720 / 760)
 })
