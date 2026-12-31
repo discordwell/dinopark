@@ -12,7 +12,7 @@ import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
   type Light, type Object3D, type OrthographicCamera, type PerspectiveCamera,
 } from 'three'
-import { lookStock, shadowPass, type Often, type Sees } from '../../assets/looks/brochure/index.ts'
+import { coatInk, lookStock, shadowPass, type Coat, type Often, type Sees } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { islandBase, shoreOf } from '../../assets/looks/brochure/areas/isle.ts'
 import type { Line } from '../../assets/looks/brochure/areas/land.ts'
@@ -21,7 +21,8 @@ import { colOf, rowOf } from '../../core/data/squares.ts'
 import { beyondOf } from '../../core/areas/crossings.ts'
 import { groundOf } from '../../core/squares/ground.ts'
 import { createIsleGround } from './isleGround.ts'
-import { drawnRoad, fencesKey, fencesOn, wildKey, wildOn } from './isleLand.ts'
+import { createFromHigh } from './fromHigh.ts'
+import { drawnRoad, fencesKey, fencesOn, roadsOn, wildKey, wildOn } from './isleLand.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
@@ -55,10 +56,16 @@ export const SITE_M = { w: W * M, d: H * M }
 const PICTURE_ROOM = 0.09
 /** Metres on a side of the fields the island's woods are drawn by. */
 const WOODS = 60
+/** Nobody of the zone in view is to be seen: from high up it is a drawing. */
+const UNSEEN: Sees = () => false
 /** Metres a zone's things may stand or hang out over the edge of its squares. */
 const OVER_EDGE = 30
 /** Half the view's height, metres, from which a zone's fence is a line. */
 const FENCE_IS_LINE = 240
+/** What moves over the island goes over its drawing from high up (fromHigh.ts), as its gondolas do. */
+const OVER_ALL = 8
+/** Up to this height, metres, what is in his hand goes down on the ground of the zone in view (areasGame.ts WHOLE_FROM): he sees it as it is. */
+const PLACES_TO = 470
 /** How many times its own size round what a window shows can be seen in that window. */
 const WINDOW = 4
 const PICTURE_WIDTH = 1536
@@ -208,10 +215,11 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   }
 
   // ---------------------------------------------------------------- the island, once for what is ours and for sale
-  let made: { key: string; shade: ReturnType<typeof shadowPass>; dispose(): void } | null = null
+  let made: { key: string; wild: readonly Object3D[]; shade: ReturnType<typeof shadowPass>; dispose(): void } | null = null
   // What stands by its roads, the bridges, and the wreaths of those who fell out there (R394); and the town (R398).
   const roadside = createRoadside(), theTown = createTown(island), wild = groundOf(seed), oneGround = createIsleGround(seed), sea = islandBase()
-  island.add(sea.root, roadside.root)
+  const high = createFromHigh(renderer)
+  island.add(sea.root, roadside.root, high.root)
   const camping = createEntityLayer(island, { instanced: new Set() })
   /** His areas as they were in the last frame: the same list for as long as each is the same, for all that is kept by it. */
   let his: Pick<Isle, 'areas'> = { areas: [] }
@@ -242,7 +250,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     // Of a whole island's woods a few fields are in the picture.
     growth.root.traverse((o) => { if (o instanceof Mesh) byFields(o, WOODS) })
     island.add(shade.mesh)
-    made = { key, shade, dispose() { for (const o of [laid, growth]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
+    made = { key, wild: [laid.root, growth.root, shade.mesh], shade, dispose() { for (const o of [laid, growth]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
     trips.clear()
   }
 
@@ -312,7 +320,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   }
 
   // ---------------------------------------------------------------- what moves over the island: the plane, the jeeps
+  const over = (o: Object3D): void => o.traverse((c) => { c.renderOrder = OVER_ALL })
   let plane = areaPiece('plane'), tailed = ''
+  over(plane.root)
   island.add(plane.root)
   /** Its tail painted like the animal the airline wrote about (R395). */
   const paintTail = (tail: readonly [string, string] | null): void => {
@@ -321,11 +331,12 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     plane.root.removeFromParent()
     plane.dispose()
     plane = areaPiece('plane', tail ? { tail } : {})
+    over(plane.root)
     island.add(plane.root)
     tailed = is
   }
   let shut = false
-  const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
+  const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); over(j.root); island.add(j.root); return j })
   let clock = 0, lived = 0
   const lens = createIsoCamera()
   /** What is seen in this picture; and the places that were looked at through another lens after the last one, in the island's metres. */
@@ -457,8 +468,13 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       }
       stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
-      if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far; for (const f of walls.fences) f.visible = !far }
-      for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && !alive.has(id) && shown.some((a) => a.area.id === id)
+      // From high up it is another drawing: over the near one while it comes, and then alone.
+      high.frame({ isle: his, half: view.half, seconds, near: seated !== null || (level && view.half <= PLACES_TO) || held !== null, ground: wild, roads: roadsOn(his), tin: town?.roofs ? coatInk[town.roofs as Coat] : undefined, key: made?.key ?? '' })
+      const near = high.there < 1
+      if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far && near; for (const f of walls.fences) f.visible = !far }
+      if (made) for (const o of made.wild) o.visible = near
+      theTown.root.visible = near
+      for (const [id, p] of pictures) p.mesh.visible = near && !seated && id !== active && !alive.has(id) && shown.some((a) => a.area.id === id)
       around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area, alive: new Set(alive.keys()) })
       for (const [id, s] of stages) if (id !== active && !alive.has(id)) s.root.removeFromParent()
       const now = shown.find((a) => a.area.id === active)!
@@ -486,7 +502,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       }
       fly(flight)
       drive(areas)
-      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: seesIn(active), often: oftenIn(active), thin: thinIn(active) })
+      st.draw(now, life, view.half, canvasBox(renderer.domElement).height || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [], sees: near ? seesIn(active) : UNSEEN, often: oftenIn(active), thin: thinIn(active) })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -506,6 +522,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stages.get(id)
         return s?.root.parent === root && !squares.some((q) => { const x = colOf(q) * SQUARE_M - base.x, z = rowOf(q) * SQUARE_M - base.z; return sight.seesOver(x - OVER_EDGE, z - OVER_EDGE, x + SQUARE_M + OVER_EDGE, z + SQUARE_M + OVER_EDGE) }) ? [s.root] : []
       })
+      if (!near) away.push(st.root)
       for (const o of away) o.visible = false
       // Neither on his feet nor in the seat of a ride does one look into the ground.
       if (!tunnels || seated) underground.off()
@@ -589,6 +606,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       negative.geometry.dispose()
       ;(negative.material as ShaderMaterial).dispose()
       made?.dispose()
+      high.dispose()
       plane.dispose()
       roadside.dispose()
       camping.dispose()
