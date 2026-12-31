@@ -18,6 +18,8 @@ import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
 import { MARKS } from './weathering.ts'
 
+/** So far from its foot a tree's crown reaches at the most, metres. */
+const TREE = 7.5
 /** A GLSL float. */
 const f = (n: number): string => n.toFixed(4)
 /** One of MARKS as the shader takes it. */
@@ -142,6 +144,9 @@ function printShop(night: boolean) {
       varying vec4 ink, wear;
       varying vec3 world, norm, local;
       varying vec2 st, printUV;
+      #ifdef NIGHT
+      varying float stands;
+      #endif
       uniform vec2 viewport;
       ${wornTin}
       #ifdef MOVES
@@ -210,6 +215,10 @@ function printShop(night: boolean) {
         #endif
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        #ifdef NIGHT
+          // How far off the thing itself stands: its foot, for what lies about it no farther than a tree's crown; else this corner.
+          stands=distance(world.xz,transform[3].xz)<${f(TREE)} ? -(viewMatrix*vec4(transform[3].xyz,1.)).z : gl_Position.w;
+        #endif
         #ifndef NIGHT
           // Expand the separation of the flat colours in depth only. These
           // still sit between the recessed lawn and the ink at grade.
@@ -326,8 +335,17 @@ function printShop(night: boolean) {
       }
       // How far the air has a thing that stands past the last of what is drawn (illumination.ts SAYS).
       float inAir=0.;
+      varying float stands;
+      bool thing=false;
       void outputInk(vec3 colour, float edge, float gradient) {
-        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1./gl_FragCoord.w>dp.fog.far+8.2 ? mix(${SAYS.far},${SAYS.lost},inAir) : 1.);
+        #ifdef STAYS
+        // What has its own far shape behind it (town.ts): the last pass takes none of it into the air.
+        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),${SAYS.far});
+        #else
+        // A thing goes into the air as one, by where it stands: each dot by its own distance, a palm came out of the dark as scraps of leaf before its trunk (outside look at 336, row 4). The ground goes by the dot (dark.ts).
+        float metres=1./gl_FragCoord.w, gone=metres>dp.fog.far+8.2 ? inAir : smoothstep(17.,33.,stands);
+        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),metres>dp.fog.far+8.2 || (thing && metres>15.) ? mix(${SAYS.far},${SAYS.lost},gone) : 1.);
+        #endif
         else {
           gl_FragColor=sRGBTransferEOTF(vec4(colour,1.));
           #include <colorspace_fragment>
@@ -589,6 +607,7 @@ function printShop(night: boolean) {
           // At the last bay, the post is less than a pixel wide. Leave a
           // dark cut in the mist right up to the camera's far plane.
           bool timber=kind==${tile.bankRail};
+          thing=kind!=2 && kind!=3 && kind!=${tile.land} && kind!=${tile.stone} && kind!=${tile.paddock} && kind!=${tile.paving} && kind!=${tile.kerb} && kind!=${tile.water} && kind!=${tile.bank} && kind!=${tile.moat} && kind!=${tile.brook} && kind!=${tile.pond} && kind!=${tile.lip} && kind!=4 && abs(stands*gl_FragCoord.w-1.)<.5;
           if(timber && distanceToEye>=dp.fog.far) {
             outputInk(haze,.12,0.); return;
           }
