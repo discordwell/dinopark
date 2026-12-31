@@ -94,7 +94,7 @@ const ARM = 0.52
 /** Where the right hand comes from without a gun in it. */
 const AWAY = held(v(0.24, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest)
 
-const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4f57' } as const
+const JACKET = { cloth: '#17242b', fold: '#121d23', cuff: '#24363e', edge: '#3b4f57' } as const
 
 /** R381: the hand lamp by its strap in his left hand, its glass ahead; and held up as he has just found it: where the middle of its strap is. It hangs as it is heavy, and the hand is where that has it. */
 const LAMP_OUT = v(-0.205, -0.112, -0.485), LAMP_FOUND = v(-0.075, -0.03, -0.455)
