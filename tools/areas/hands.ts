@@ -81,6 +81,8 @@ await driveBuild(6000, async (page, url) => {
   const thinks = (): Promise<void> => page.waitForTimeout(SURE_MS * 2)
   const act = (a: AreaAct): Promise<boolean> => page.evaluate((x) => (window as Hooked).__areas!.act(x), a)
   const isle = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__areas!.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_, v) => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells as number[]) : v)) as Isle
+  /** Money in hand: what is asked is whether it can be done, and not whether he can pay for it. */
+  const rich = (): Promise<void> => page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
   const area = async (id: HeartId): Promise<Area> => (await isle()).areas.find((a) => a.id === id)!
   /** The middle of a cell of a zone, on the page. */
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M])
@@ -116,13 +118,14 @@ await driveBuild(6000, async (page, url) => {
 
   if (wants('loop')) for (const { id } of first.areas.filter((a) => kindOf(a.id) === 'stables')) {
     if ((await area(id)).ride) await act({ do: 'ride', area: id, line: null })
+    await rich()
     const now = await isle(), a = now.areas.find((x) => x.id === id)!, gates = rideGates(a)!, mid = Array.from({ length: W * H }, (_, c) => c).filter((c) => a.site.squares?.includes(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10)) !== false)
     // A place of his ground from which it can come home by the rules: he clicks there, and then on the arch home.
     const via = mid.map((_, k) => mid[(k * 137 + 61) % mid.length]!).find((c) => {
       const one = rideOn(a, [gates.out], c), line = one && [gates.out, ...one], two = line && rideOn(a, line, gates.home)
       return two !== null && two !== undefined && line!.length > 9 && tryAct(now, { do: 'ride', area: id, line: [...line!, ...two] }).ok
     })
-    if (via === undefined) { console.log(`      ${id}: the rules know no loop here by one place`); continue }
+    if (via === undefined) { says(false, `${id}: the rules know no loop here by one place: nothing was asked, another island`); continue }
     await look(id, 200)
     console.log(`      in the tray: ${await takesTrail()}`)
     console.log(`      ${id}: his gates ${xOf(gates.out)},${yOf(gates.out)} and ${xOf(gates.home)},${yOf(gates.home)}; by ${xOf(via)},${yOf(via)}. The hand: ${await words('.ar .tip')}`)
@@ -152,6 +155,7 @@ await driveBuild(6000, async (page, url) => {
   if (wants('jeep')) first = await open('&morning=nobody')
   if (wants('jeep')) for (const { id } of first.areas.filter((a) => kindOf(a.id) === 'safari')) {
     for (const r of (await area(id)).ranges) await act({ do: 'openUp', area: id, range: r.id })
+    await rich()
     const now = await isle(), a = now.areas.find((x) => x.id === id)!, [gx, gy] = heartOf(a).jeepGate![0]!
     // From beside the gate to as far as it goes: the largest the rules and his purse allow.
     let best: { readonly from: number; readonly to: number; readonly n: number } | null = null
@@ -161,7 +165,7 @@ await driveBuild(6000, async (page, url) => {
       const t = tryAct(now, { do: 'range', area: id, range: null, ...rect })
       if (t.ok) { const after = t.isle.areas.find((x) => x.id === id)!; if (atJeepGate(after, groundOf(after, after.ranges.at(-1)!.id)!)) best = { ...rect, n } }
     }
-    if (best === null) { console.log(`      ${id}: the rules know no range over the gate here`); continue }
+    if (best === null) { says(false, `${id}: the rules know no range over the gate here: nothing was asked, another island`); continue }
     await look(id, 220)
     console.log(`      in the tray: ${await tray('range')}`)
     await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools .tile')].find((b) => (b.textContent ?? '').includes('New field'))?.click())
@@ -263,7 +267,7 @@ await driveBuild(6000, async (page, url) => {
     if (!line) says(false, 'the rules know no line between two of his zones here')
     else {
       const ends = [line.posts[0]!, line.posts.at(-1)!] as const, foot = (p: FarPost, m: number): { x: number; z: number } => { const s = areaSpec(p.zone), q = postAt(p.post), t = p.post.what === 'station' ? { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[p.post.turn] : 0; return { x: s.x + q.x * M + Math.sin(t) * m, z: s.z + q.y * M + Math.cos(t) * m } }
-      await page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
+      await rich()
       const laid = await act({ do: 'far', what: 'lay', id: null, posts: line.posts, ring: false, set: { open: true } }), what = `a gondola of ${line.all.toFixed(0)} m from ${ends[0].zone} to ${ends[1].zone}, ${line.wild.toFixed(0)} m of it over nobody's land`
       /** Till those words stand there, or do not. */
       const till = (w: string, stands: boolean): Promise<void> => page.evaluate(({ w, stands }) => {
@@ -279,9 +283,16 @@ await driveBuild(6000, async (page, url) => {
         await till('get on', true)
         const offered = await told()
         if (!offered.includes('get on')) return `no cabin offers itself in ten minutes: he stands ${await at()}, told "${offered}"`
-        await page.keyboard.press('KeyE'); await step(2)
-        const on_ = await told()
-        return on_.includes('get off') ? null : `told "${offered}", and E leaves him ${await at()}, told "${on_}"`
+        await page.keyboard.press('KeyE')
+        // "Get off" is said only as long as the cabin still stands there, and that may be over before he sits: then it has him all the same, and he goes with no key down.
+        let was = await where()
+        for (let k = 0; k < 40; k++) {
+          await step(0.25)
+          const is = await where()
+          if ((await told()).includes('get off') || (k > 8 && Math.hypot(is.x - was.x, is.z - was.z) > 6)) return null
+          if (k === 8) was = is
+        }
+        return `told "${offered}", and E leaves him ${await at()}, told "${await told()}"`
       }
       const no = laid ? await boards(ends[0]) : 'it cannot be laid'
       if (no !== null) { await shot('fails-cross-boards'); says(false, `${what}: ${no}`) }
@@ -327,11 +338,13 @@ await driveBuild(6000, async (page, url) => {
       await step(0.1)
     }
     const CARD = '.run-animal', takes = async (what: string): Promise<boolean> => { const there = await page.evaluate((w) => { const b = document.querySelector<HTMLElement>(`.run-animal [data-action="${w}"]`); b?.scrollIntoView({ block: 'nearest' }); return b !== null }, what); await step(0.1); const b = there ? await page.locator(`${CARD} [data-action="${what}"]`).boundingBox() : null; if (b) { await page.mouse.move(b.x + b.width / 2 - 5, b.y + b.height / 2); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) } await step(0.4); return b !== null }
+    /** Whose card is open: his name is a field to write in, and no part of its words. */
+    const whose = (): Promise<string> => page.evaluate((q) => { const card = [...document.querySelectorAll<HTMLElement>(q)].find((e) => e.getBoundingClientRect().width > 0); return card ? [...card.querySelectorAll('input')].map((e) => e.value).join('|') || card.innerText : '' }, CARD)
     let back = 0, away = 0
     for (const a of first.areas) for (const p of a.site.pens.slice(0, 2)) {
       if (back >= 2 && away >= 1) break
       const middle = p.corner + (sideOf(p) >> 1) * (W + 1)
-      const opens = async (): Promise<boolean> => { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await look(a.id, 170, [xOf(middle), yOf(middle)]); await click(a.id, middle); await step(1); return (await words(CARD)).includes(p.name) }
+      const opens = async (): Promise<boolean> => { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await look(a.id, 170, [xOf(middle), yOf(middle)]); await click(a.id, middle); await step(1); return (await whose()).includes(p.name) }
       if (back < 2 && (await opens())) {
         const was = await view()
         if (await takes('move')) {
@@ -343,7 +356,7 @@ await driveBuild(6000, async (page, url) => {
           await step(2)
           const now = await view()
           back++
-          says((await words(CARD)).includes(p.name) && Math.hypot(now.x - was.x, now.z - was.z) < 3, `${p.name} taken up from its card, looked at ${Math.round(Math.hypot(there.x - was.x, there.z - was.z))} m from there, and Escape: its card and the view he had`)
+          says((await whose()).includes(p.name) && Math.hypot(now.x - was.x, now.z - was.z) < 3, `${p.name} taken up from its card, looked at ${Math.round(Math.hypot(there.x - was.x, there.z - was.z))} m from there, and Escape: its card and the view he had`)
         }
       }
       if (away < 1 && (await opens()) && (await takes('crate'))) {
@@ -360,7 +373,7 @@ await driveBuild(6000, async (page, url) => {
         await page.keyboard.press('Escape')
         await step(2)
         const now = await isle()
-        says(now.cashM === had.cashM && now.crates.length === had.crates.length && now.areas.find((x) => x.id === a.id)!.site.pens.some((x) => x.id === p.id) && (await words(CARD)).includes(p.name), `${p.name} held over ${on}, and Escape: in its pen, nothing paid, its card open`)
+        says(now.cashM === had.cashM && now.crates.length === had.crates.length && now.areas.find((x) => x.id === a.id)!.site.pens.some((x) => x.id === p.id) && (await whose()).includes(p.name), `${p.name} held over ${on}, and Escape: in its pen, nothing paid, its card open`)
       }
     }
     if (!back) says(false, 'no animal could be taken up from its card')
@@ -405,7 +418,6 @@ await driveBuild(6000, async (page, url) => {
   // A gondola drawn with the mouse out of one zone, over land that is nobody's, into another; a tower of it moved, that taken back; opened from its other end; taken down.
   if (wants('far')) {
     first = await open('&days=0')
-    const rich = (): Promise<void> => page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
     const cash = async (): Promise<number> => (await isle()).cashM, press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); if (b) { b.scrollIntoView({ block: 'nearest' }); b.click() } return b !== null }, sel)
     const at = flag('at', '3.2,4.2/7.2,8.2').split('/').map((z) => z.split(',').map((q) => { const [x, y] = q.split('.').map(Number) as [number, number]; return y * 12 + x }))
     const ids: HeartId[] = []
@@ -504,7 +516,6 @@ await driveBuild(6000, async (page, url) => {
   }
 
   if (wants('tools') || wants('stands') || wants('over')) {
-    const rich = (): Promise<void> => page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
     // --fresh: on a new island with one zone of each use bought and nothing on it yet; else on the scripted player's as it stands, where much is full.
     first = await open()
     if (args.includes('--fresh')) for (let n = 0; n < 7; n++) { await rich(); const next = nextLand(await isle(), 'squares'); if (next) await act(next.act) }
