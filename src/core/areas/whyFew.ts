@@ -51,6 +51,21 @@ function moreOf(isle: Isle, { area, species }: Would, prefers: Prefers, looks = 
   const steps = bestOf({ ...isle, cashM: LENT_M }, area.id, hand, looks, null, looks > LOOKS)
   for (;;) { const s = steps.next(); if (s.done) return s.value && { brings: s.value.way.tried.wanted, priceM: s.value.way.tried.priceM, fed: does(hand, s.value) } }
 }
+const hotels = new WeakMap<Isle['areas'], Map<HeartId, Pick<Brings, 'brings' | 'priceM'> | null>>()
+/** What one hotel more in a zone brings where the hand is led to with it, and its price there; null where it has no ground or brings nobody. */
+function hotelIn(isle: Isle, id: HeartId): Pick<Brings, 'brings' | 'priceM'> | null {
+  let of = hotels.get(isle.areas)
+  if (!of) hotels.set(isle.areas, (of = new Map()))
+  let out = of.get(id)
+  if (out === undefined) {
+    const steps = bestOf({ ...isle, cashM: LENT_M }, id, { part: { resort: true }, ignore: -1, act: (area, corner, turn) => ({ do: 'resort', area, corner, turn }) }, SOUGHT, null, true)
+    let s = steps.next()
+    while (!s.done) s = steps.next()
+    const t = s.value?.way.tried
+    of.set(id, (out = t && t.wanted > 0 ? { brings: t.wanted, priceM: t.priceM } : null))
+  }
+  return out
+}
 const mores = new WeakMap<Isle['areas'], { readonly all: readonly Would[]; readonly prefers: Prefers; readonly at: Map<Would, Brings | null>; /** What is said of the one that is named, by its kind and its zone. */ readonly said: Map<string, Brings> }>()
 /** One more animal, of the kind and in the zone where it would draw most and has ground to stand on, of those he can pay for within a month (soonM), or of the cheapest while there is none; where none has, land is what is missing. */
 function oneMore(isle: Isle, r: IsleReading, prefers: Prefers): Loss<IsleWhy> | null {
@@ -100,9 +115,12 @@ export function lossesOn(isle: Isle, hurt = false, prefers: Prefers = 'plain'): 
   r.areas.forEach((a) => {
     const { id } = a.area, name = inWords(nameOf(a.area)), k = a.comfort * a.road, zone = goesTo({ area: id, kind: 'zone', id: 0 })
     a.site.pens.forEach(({ pen }) => { for (const l of lacksAt(a, pen.id)) out.push({ ...l, who: pen.name, to: l.why === 'far' ? zone : goesTo({ area: id, kind: 'pen', id: pen.id }), ...(l.why === 'far' ? { tray: 'rides' as const } : {}), ...(l.why === 'loud' || l.why === 'far' ? {} : endsLack(lent(a.area), pen.id, l.why, l.why === 'hungry' ? feedWay(fedSays({ park: lent(a.area), came: 0 }, a.site.pens.find((p) => p.pen.id === pen.id)!, true), Infinity) : null)) }) })
-    out.push({ why: 'road', guests: a.wanted * (1 / a.road - 1), who: name, to: zone, tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, ...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const, house: 'station' as const, priceM: FB_BUILDING.station.priceM, from: true as const } : {}) }]))
+    out.push(...((a.rating >= LIKED[0] && a.rating <= LIKED[1]) || (hurt && a.rating > LIKED[1]) ? [] : [{ why: a.rating < LIKED[0] ? 'danger' as const : 'dull' as const, guests: a.wanted * (1 / a.comfort - 1), who: name, to: zone, ...(a.rating < LIKED[0] ? { tray: 'houses' as const, house: 'station' as const, priceM: FB_BUILDING.station.priceM, from: true as const } : {}) }]))
     if (a.ride?.crossings) out.push({ why: 'crossed', guests: Math.min(a.ride.wanted / Math.max(0.2, 1 - RIDE.crossing * a.ride.crossings), a.ride.saddles) * k - a.riders * k, to: goesTo({ area: id, kind: 'loop', id: 0 }) })
   })
+  // Of the zones that are far from hotels the one it costs most, by what one hotel on its best place there brings: it had said +10 for three zones, and the one in the hand brought 6 (tools/areas/threeRules.ts numbers).
+  const [far] = [...r.areas].filter((a) => a.wanted * (1 / a.road - 1) >= 1).sort((a, b) => b.wanted / b.road - b.wanted - (a.wanted / a.road - a.wanted)), hotel = far ? hotelIn(isle, far.area.id) : null
+  if (far && hotel) out.push({ why: 'road', guests: hotel.brings, who: inWords(nameOf(far.area)), to: goesTo({ area: far.area.id, kind: 'zone', id: 0 }), tray: 'houses', house: 'resort', priceM: hotel.priceM })
   const more = oneMore(isle, r, prefers)
   if (more) out.push(more)
   const round = bestRound(pensOn(isle), (p) => { const g = goesFrom(p.to); return roundOn(isle, g.area, g.id) })
