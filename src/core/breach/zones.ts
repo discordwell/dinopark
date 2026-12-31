@@ -211,9 +211,6 @@ function walkable(nav: NavGrid, door: number, p: Vec2): boolean {
   return !nav.blocked[k] && nav.region[k] === door
 }
 
-/** Whether he comes to a place on foot from inside his zone, and so away from it: by the walking grid, and not on the town's side of its great gate. */
-const cameTo = (level: BreachLevel, nav: NavGrid, door: number, p: Vec2): boolean => walkable(nav, door, p) && !townSide(level, p)
-
 /** The small door in the leaf of a pen's big gate, beside the chain of that, on the one side or the other. Null where something stands before both (the wall of an area's great gate, island 1's town road). `free`: nothing solid is there but the pen's own fence. */
 const ASIDE = 1.5
 function smallDoor({ at: middle, out }: { readonly at: Vec2; readonly out: Vec2 }, free: (p: Vec2) => boolean): PenNight['gate'] | null {
@@ -251,7 +248,7 @@ function fenceGate(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds, s
   const hung = (out: Vec2, at: Vec2): Place | null => {
     if (big.out.x === out.x && big.out.z === out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) return null
     const hatch = clampTo(add(at, scale(out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
-    const before = add(at, scale(out, KEEPER_GATE.stepMetres + 1)), reached = cameTo(level, nav, door, before)
+    const before = add(at, scale(out, KEEPER_GATE.stepMetres + 1)), reached = walkable(nav, door, before) && !townSide(level, before)
     return { at, out, bars: (struck.some((p) => distance(p, at) < m) ? 2000 : 0) + (reached ? 0 : 1000) + (clearOf(hatch, 2) && clearOf(add(at, scale(out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) }
   }
   // R445: where his lane comes to it by day, in the middle of that square's edge, as the day has it.
@@ -610,8 +607,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   // So whether a gate's outside is come to is asked with all of these standing; and from inside the great gate, for in an area he comes to by road nobody comes out of the night's door, which may lie behind that wall
   // (island 3's safari, 2026-12-28: no place along any fence was come to from there, and each gate went where it was nearest to the hall).
   const { gate } = given.way.town, gateNav = levelNav(solid), gateDoor = regionAt(gateNav, wall.length === 0 ? doorAt : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)))
-  // The same is asked of a hall's door above the ground: one stood ten metres outside its zone's own gate, and whoever came up by it was shut out of the zone (island 1097's stables on squares, 2026-12-31).
-  const comesTo = ({ before, into }: DoorPlace): boolean => cameTo(solid, gateNav, gateDoor, add(before, scale(into, -1)))
+  // The same is asked of a hall's door above the ground, a step before it: one stood ten metres outside its zone's own gate, and whoever came up by it was shut out of the zone (island 1097's stables on squares, 2026-12-31).
+  // Of that ground alone: the wall and the gate's leaves stand in it, and what lies past the wall's back is come to (island 1088's stables).
+  const comesTo = ({ before, into }: DoorPlace): boolean => walkable(gateNav, gateDoor, add(before, scale(into, -1)))
 
   // ---- what each pen holds
   const packAt = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
