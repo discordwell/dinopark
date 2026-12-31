@@ -88,12 +88,13 @@ export function domeOnGate(gate: SiteCell, door: Door): boolean {
 }
 
 /**
- * Whether one walks from a square to the guests' walk, round what stands there and by a hut, as a service road goes. That road is reckoned without an area's own houses and may lie through one: on island 1109 a resort's
- * ran from the yard through a pocket and into the hotel, the door of the room the night begins in opened on it, and the night could not be cut (2026-12-31).
+ * Whether one walks from a square to where the guests' walk begins, round what stands there and by a hut, as a service road goes: what has its door so is joined to all else that has. A service road is reckoned without an area's own houses
+ * and may lie through one: on island 1109 a resort's ran from the yard through a pocket and into the hotel, the door of the room the night begins in opened on it, and the night could not be cut (2026-12-31).
  */
 function leadsToWalk(park: ParkState, walls: ReadonlySet<SiteCell>, taken: ReturnType<typeof occupancy>): (from: SiteCell) => boolean {
-  const seen = new Set(park.walk.filter((c) => !walls.has(c))), queue = [...seen]
-  for (const at of queue) for (const n of neighbours(at)) if (!seen.has(n) && !walls.has(n) && (!taken.has(n) || taken.get(n) === 'station') && park.terrain[n] !== 'water') { seen.add(n); queue.push(n) }
+  const walk = new Set(park.walk), open = (c: SiteCell): boolean => !walls.has(c) && park.terrain[c] !== 'water' && (walk.has(c) || !taken.has(c) || taken.get(c) === 'station')
+  const seen = new Set(park.walk.slice(0, 1).filter(open)), queue = [...seen]
+  for (const at of queue) for (const n of neighbours(at)) if (!seen.has(n) && open(n)) { seen.add(n); queue.push(n) }
   return (from) => seen.has(from)
 }
 
