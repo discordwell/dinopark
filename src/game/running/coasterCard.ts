@@ -15,7 +15,7 @@ import { coasterUpkeepM } from '../../core/frontback/rides.ts'
 import { LINE_CARD, LINE_HAND, MARK_SAYS } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { cannot, unpaid } from '../builder/no.ts'
-import { HAS, MOST } from '../../core/view/noWords.ts'
+import { BORROW, HAS, MOST } from '../../core/view/noWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { TOP_M, speedInk } from '../builder/coasterScene.ts'
 import { CROSSED, EYE, PAW, createRideCard, endRow, facts, fareRow, glassRow, inkRow, num, seatRow, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
@@ -33,7 +33,7 @@ export interface CoasterCardView extends RideCardBase {
   /** The numbers are told: the ride is over, or none was asked for. */
   readonly told: boolean
   readonly crowd: string
-  readonly build: { readonly priceM: number; readonly paid: boolean; /** Why it cannot be built where it is drawn. */ readonly stuck: string | null; readonly does: LineDoes; /** Of one that was sent along: the part that costs. */ readonly came?: string | null } | null
+  readonly build: { readonly priceM: number; readonly paid: boolean; readonly lendsM: number | null; /** Why it cannot be built where it is drawn. */ readonly stuck: string | null; readonly does: LineDoes; /** Of one that was sent along: the part that costs. */ readonly came?: string | null } | null
   readonly backM: number | null
   readonly sellM: number | null
   readonly trainsMost: number
@@ -105,7 +105,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p>${facts([v.crowd, ...(v.build && !v.build.stuck ? [LINE_CARD.would(v.build.does.guests), ...(v.build.does.says ?? []).map((s) => s.text)] : []), c?.open !== undefined && `${LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))}.`, v.here?.says, v.stirred, (c !== null || v.build !== null) && LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1))])}` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt="">${v.photo.says ? `<figcaption>${esc(v.photo.says)}</figcaption>` : ''}</figure>` : ''
   const does = v.build
-    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.does.takes ? `<p class="said cuts">${esc(v.build.does.takes)}</p>` : ''}${cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}${v.build.came ? `<p class="said cuts">${esc(v.build.came)}</p>` : ''}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
+    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.does.takes ? `<p class="said cuts">${esc(v.build.does.takes)}</p>` : ''}${cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}${v.build.came ? `<p class="said cuts">${esc(v.build.came)}</p>` : ''}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>${v.build.lendsM === null || v.build.stuck ? '' : `<div class="do"><button data-action="borrow" data-m="${v.build.lendsM}">${BORROW(v.build.lendsM)}</button></div>`}`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${!c ? '' : c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : `<b class="is-open">${esc(COASTER_CARD.open)} &#10003;</b>`}</div>${c?.open !== undefined ? seatRow(v.seat) : ''}`
   const hint = v.told && v.hint && c && !p ? `<div class="dim">${esc(COASTER_CARD.hint)}</div>` : ''
   let settings = ''

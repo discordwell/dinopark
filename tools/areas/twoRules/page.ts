@@ -3,7 +3,7 @@ import type { Page } from 'playwright'
 import type { HeartId } from '../../../src/core/data/areas.ts'
 import type { Isle } from '../../../src/core/areas/state.ts'
 import type { FbPark } from '../../../src/core/frontback/park.ts'
-import type { Asked, Hooked } from '../twoRules.ts'
+import type { Asked, Hooked } from './harness.ts'
 
 /** Typed arrays go over from the page as lists with their name. */
 const unpack = (_: string, v: unknown): unknown => { const x = v as { $?: string; cells?: number[] } | null; return x?.$ && x.cells ? (x.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(x.cells) : v }

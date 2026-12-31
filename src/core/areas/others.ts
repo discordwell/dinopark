@@ -13,4 +13,5 @@ export function othersOf(isle: Pick<Isle, 'areas'>, id: HeartId, says: string): 
   return blockSquares(blockOf(id)).map((q) => { const whose = has.get(q); return whose === undefined || whose === id ? null : says })
 }
 /** The ground a zone lends its rides and its garden (site.ts `lent`), which then know of them. */
-export const amongOthers = (isle: Pick<Isle, 'areas'>, id: HeartId, park: FbPark, says: string): FbPark => (park.about ? { ...park, about: { ...park.about, others: othersOf(isle, id, says) } } : park)
+/** `called`: what the page calls a thing of its own. */
+export const amongOthers = (isle: Pick<Isle, 'areas'>, id: HeartId, park: FbPark, says: string, called?: (owner: number) => string | null): FbPark => (park.about ? { ...park, about: { ...park.about, others: othersOf(isle, id, says), ...(called ? { called } : {}) } } : park)

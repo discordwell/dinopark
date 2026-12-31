@@ -12,10 +12,10 @@ import type { Answer } from '../../core/frontback/answers.ts'
 import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, sameEnd, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
-import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf, type Half } from '../../core/frontback/coasterWay.ts'
+import { type Half, chalkGround, goalOf, headOf, homeward, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type CoasterStation, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
+import { cheapestHome, homeNow, NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
 import { createHomeSeek, saysLost } from './homeSeek.ts'
 import { glassSays } from '../../core/view/lineView.ts'
@@ -162,7 +162,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (key === aimKey && aimPark === park && aimHold === hold) return aim
     aimKey = key; aimPark = park; aimHold = hold
     if (homing) {
-      const on = groundOf(park, hold), way = on && hold.station ? wayHome(on.park, halfOf(hold, on)) : null
+      const on = groundOf(park, hold), way = on && hold.station ? cheapestHome(park, hold, on) : null
       return (aim = { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' }, asked: true })
     }
     return (aim = aimCoaster(park, hold, p!))
@@ -395,13 +395,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!s) return []
     const notes = notesOf(s.on.park, s.reading), rough = new Set(notes.flatMap((n) => (n.kind === 'rough' && n.piece !== undefined ? [n.piece] : [])))
     const out = notes.flatMap((n): RideMark[] => {
-      if (n.kind === 'dull' || n.kind === 'thrill' || (test && test.till === null && n.at > test.s)) return []
+      if (n.kind === 'thrill' || (test && test.till === null && n.at > test.s)) return []
       // Of two such curves on end the first has the mark: they lay over each other, and its brake slows the train for the next.
       if (n.kind === 'rough' && rough.has((n.piece ?? 0) - 1)) return []
       // While it is laid only the animals that answer and what is wrong are said on the ground: the rest is on the strip.
-      if (inHand && n.kind === 'sight') return []
+      if (inHand && (n.kind === 'sight' || n.kind === 'dull')) return []
       const p = placeOf(s, n)
-      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, says: n.says,
+      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.kind === 'dull' ? n.at : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' || n.kind === 'dull' ? 'crossed' : null, worth: n.worth, says: n.says,
         // By how much, and what would hold it, there: on what is laid, and not on what only hangs from the pointer.
         ...(n.kind === 'rough' ? { text: n.pops, ...(n.piece !== undefined && (!inHand || n.piece < hold.before.length) ? { does: [{ name: COASTER_BRAKE.set, title: COASTER_BRAKE.does, go: () => brakes(n.piece!) }] } : {}) } : {}) }] : []
     })
@@ -434,6 +434,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'seat': if (typeof card === 'number') host.sits?.(card); return
         case 'dressing': dressing = !dressing; return
         case 'build': if (whole) build(whole); return
+        case 'borrow': host.borrow?.(Number(data.m)); return
         case 'mark': { const n = s && notesOf(s.on.park, s.reading)[Number(data.i)], p = n && placeOf(s!, n); if (n?.piece !== undefined) picked = n.piece; if (p) host.look(p.x, p.z); return }
         case 'lift': return lift(Number(data.by))
         case 'brakes': return brakes(null)
@@ -492,7 +493,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, ...(c && host.seat?.() ? { seat: SEAT_WORDS.train } : {}), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
-      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
+      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, lendsM: host.lendsM?.(priceM) ?? null, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
@@ -775,13 +776,14 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const held = laidOn(a), on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(held, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(held.before, a.add) : null
       const now = on && track ? read(on, track) : null, was = on && held.before.length ? read(on, held.before) : null
       // No way home from what lies: what undoes it is said as well. Else of the piece he points at, before it lies there. And with a way home there is a price for the whole.
-      const seeks = on && hold.station && !homing && !hold.glass && !a.closes ? halfOf(held, on) : null, comes = seeks && homeSeek.look(on!.park, seeks, []), next = seeks && !a.fault ? comes && homeSeek.look(on!.park, seeks, a.add) : null
+      const seeks = on && hold.station && !homing && !hold.glass && !a.closes ? halfOf(held, on) : null, costs = (of: Half, way: readonly TrackNode[]): number => laidPriceM(park, held, on!, wholeOf(of, way) ?? way), comes = seeks && homeSeek.look(on!.park, seeks, [], costs), next = seeks && !a.fault ? comes && homeSeek.look(on!.park, seeks, a.add, costs) : null
       lost = seeks && !a.back && a.stuck === undefined ? ringsOf(on!.park, seeks, comes, comes === null || (!a.fault && next === null)) : NONE
       if (!hold.station || comes === false) wholeM = null
-      for (const add of seeks ? [a.fault ? NONE : a.add, NONE] : []) {
-        const way = homeSeek.way(on!.park, seeks!, add), track = way && wholeOf(seeks!, [...add, ...way])
-        if (track) { wholeM = laidPriceM(park, held, on!, track); break }
-      }
+      const way = seeks && !a.fault && a.add.length ? homeSeek.way(on!.park, seeks, a.add) : null, piece = way && wholeOf(seeks!, [...a.add, ...way])
+      // With the pointer on the station, and as it lies, the tray and the pointer have one sum.
+      if (a.closes && all) wholeM = laidPriceM(park, held, on!, all)
+      else if (piece) wholeM = laidPriceM(park, held, on!, piece)
+      else if (seeks && comes) wholeM = homeNow(park, held, on!)?.m ?? wholeM
       let rows: HandRow[] = coasterSays(park, held, a, on, now, was, does(park, a, all), host.cashM(), wholeM)
       if (seeks && !a.fault) rows = [...saysLost(rows, comes, next)]
       if (homing && asLaid && !a.fault) rows.splice(1, 0, { icon: null, text: COASTER_HAND.goes(asLaid.before.length + asLaid.after.length - hold.before.length - hold.after.length, glassy(asLaid) > glassy(hold)), bad: glassy(asLaid) > glassy(hold) })
@@ -840,7 +842,6 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
             const notes = notesOf(s!.on.park, s!.reading)
             for (; test.seen < notes.length && notes[test.seen]!.at <= test.s; test.seen++) {
               const n = notes[test.seen]!
-              if (n.kind === 'dull') continue
               cardEl.pop(n.pops, n.worth, inWindow(placeOf(s!, n)), HEARD[n.kind])
               host.play(n.worth >= 0 ? 'line.sight' : 'line.spoil', 0.8, { count: notes.slice(0, test.seen).filter((x) => x.worth > 0).length })
             }

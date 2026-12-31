@@ -74,6 +74,8 @@ export const fedIn = (area: Area, pen: FbPen, species: SpeciesId): boolean => wi
 
 /** Places looked at whole in an area as it stands, and in one with a thing moved; and places tried for the thing that moves. */
 const LOOKS = { best: 60, then: 6, moves: 14, station: 16 } as const
+/** Among so many places the hand on the page looks for the best. */
+export const SOUGHT = LOOKS.best
 
 interface Spot { readonly corner: number; readonly turn: Turn; readonly guess: number; /** Keepers would bring its food there, as far as their steps go. */ readonly near: boolean; /** They might: a door of theirs is near enough. */ readonly could: boolean }
 /** Every place it fits at, the likeliest to be good first: by the ways it needs, the works before it, and how far its food is carried. Nothing is laid for it. */
@@ -172,6 +174,19 @@ export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: n
     }
   }
   return top
+}
+
+const more = new WeakMap<Place, boolean>()
+/** Whether an animal's best place brings more guests than the ground that touches it, or is all there is: only then is it gold (view/goodSpot.ts bringsMore, 2026-12-31). A house's is gold for what it does there. */
+export function bringsMore(isle: Isle, id: HeartId, hand: InHand, best: Place): boolean {
+  if (!('pen' in hand.part)) return true
+  let is = more.get(best)
+  if (is === undefined) {
+    const side = partSide(hand.part), its = Math.round(best.way.guests)
+    is = !spots(isle, areaOf(isle, id)!, hand).some((s) => cheb(s.corner, best.corner) === side && ((w) => w !== null && w.way.fed >= best.way.fed && (w.way.nests ?? 0) >= (best.way.nests ?? 0) && Math.round(w.way.guests) >= its)(wayAt(isle, id, hand, s)))
+    more.set(best, is)
+  }
+  return is
 }
 
 /** The area with a thing taken up, and what only it used. */

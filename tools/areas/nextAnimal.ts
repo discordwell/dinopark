@@ -7,8 +7,8 @@
 import { spawn } from 'node:child_process'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
-import { act } from '../../src/core/frontback/actions.ts'
-import { openTo, type FbPark } from '../../src/core/frontback/park.ts'
+import { W, openTo, sideOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { bestTurn } from '../../src/core/view/bestTurn.ts'
 import { roomLeft } from '../../src/core/running/advice.ts'
 import { MONTH_TICKS, ofMonth } from '../../src/core/running/clock.ts'
 import { shows } from '../../src/core/running/further.ts'
@@ -17,13 +17,14 @@ import { dueM } from '../../src/core/running/rounds.ts'
 import { drawsOf } from '../../src/core/running/sights.ts'
 import { enter, tickRun } from '../../src/core/running/step.ts'
 import { cashOf, type Run } from '../../src/core/running/state.ts'
-import { FB_IDLE, fbFrame } from '../../src/core/view/fbView.ts'
+import { FB_IDLE, fbFrame, heldThere } from '../../src/core/view/fbView.ts'
 import { goodSpot } from '../../src/core/view/goodSpot.ts'
 import { purseOf, soonM } from '../../src/core/view/noWords.ts'
 import { buyNow, largest, nextAnimal, shortZoo } from '../../src/core/view/whyGuests.ts'
 import { forSale } from '../../src/core/areas/bred.ts'
 import { islePurse, lossesOn } from '../../src/core/areas/whyFew.ts'
 import { bestOf } from '../../src/core/areas/places.ts'
+import { handServed } from '../../src/core/areas/servedOn.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { LENT_M } from '../../src/core/areas/site.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
@@ -45,8 +46,9 @@ function barOf(run: Run): SpeciesId | null {
 function zooMorning(run: Run, of: string): Morning {
   const { park } = run, from = performance.now(), row = shortZoo(run).find((x) => x.species), ms = performance.now() - from, rich: FbPark = { ...park, cashM: 1e6 }
   const all = KINDS.filter((s) => FB_SPECIES[s].round <= openTo(park)).flatMap((s): Can[] => {
-    const at = goodSpot(park, s), out = at && act(rich, { type: 'pen', species: s, corner: at.corner, turn: at.turn, fence: 'wire' })
-    return out?.ok ? [{ s, guests: drawsOf(out.park) - drawsOf(park), priceM: out.priceM, had: park.pens.some((p) => p.species === s) }] : []
+    // As it goes down out of the hand, with the ways that are laid for it.
+    const at = goodSpot(park, s), held = { kind: 'part', part: { type: 'pen', species: s, fence: 'wire' }, prefers: 'plain' } as const, turn = at && bestTurn(park, held, at.corner + (sideOf(s) >> 1) * (W + 1), at.turn, (was, is) => drawsOf(is) - drawsOf(was)), now = at && heldThere(park, held, at.corner, turn!).preview, out = at && (now!.ok ? now! : heldThere(rich, held, at.corner, turn!).preview)
+    return out?.ok ? [{ s, guests: drawsOf(out.after) - drawsOf(park), priceM: out.priceM, had: park.pens.some((p) => p.species === s) }] : []
   })
   const want = run.further?.shown === undefined ? run.further?.want : undefined, kinds = want?.kind === 'kinds' ? shows(run, want) : null
   return { of, cashM: cashOf(run), soonM: soonM(purseOf(run), dueM(run)), all, named: row?.species ?? null, said: row?.guests ?? 0, asks: kinds !== null && kinds.has < kinds.of, bar: barOf(run), ms, ...(BUYS && row ? { bought: bought(run, row.species!) } : {}) }
@@ -65,7 +67,7 @@ function isleMorning(isle: Isle, of: string): Morning {
   const all = KINDS.flatMap((s): Can[] => {
     const had = isle.areas.some((a) => a.site.pens.some((p) => p.species === s))
     const there = isle.areas.flatMap((a): Can[] => {
-      const steps = bestOf({ ...isle, cashM: LENT_M }, a.id, { part: { pen: s, genes: forSale(isle, s) }, ignore: -1, act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }) }, 60, null, true)
+      const steps = bestOf({ ...isle, cashM: LENT_M }, a.id, handServed(isle, { part: { pen: s, genes: forSale(isle, s) }, ignore: -1, act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }) }, 'plain'), 60, null, true)
       for (;;) { const x = steps.next(); if (x.done) return x.value ? [{ s, guests: x.value.way.tried.wanted, priceM: x.value.way.tried.priceM, had }] : [] }
     })
     return there.sort((a, b) => b.guests - a.guests).slice(0, 1)

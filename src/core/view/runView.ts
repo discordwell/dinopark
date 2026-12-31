@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
-import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS } from './gardenWords.ts'
+import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS_OF } from './gardenWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, TUNNELS, type PartyId } from '../data/frontBack.ts'
@@ -58,7 +58,7 @@ import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, t
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
 import { guestsOf, type Next } from './whyGuests.ts'
-import { screenKind, type Screen } from '../frontback/screen.ts'
+import { betweenFor, screenKind, type Between as Screens } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays } from './carerWords.ts'
 import { OUT_WAS } from './outWords.ts'
@@ -373,11 +373,13 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
-export interface Fed { readonly is: boolean; readonly text: string; readonly cure?: Cure }
+export interface Fed { readonly is: boolean; readonly text: string; readonly cure?: Cure; /** Nothing is wrong: there are no keepers yet. */ readonly waits?: true }
 /** What its line says would feed it, which is what a press on the line puts in the hand (jobs-4, 2026-12-30: "build a keeper yard" had put a tunnel there). */
-export type Cure = 'tunnel' | 'yard'
+export type Cure = 'tunnel' | 'yard' | 'animal'
+/** So many guests bring the keepers. */
+const KEEPERS_AT = ROUNDS[STAR_ROUND.kept - 1]!.guests
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { readonly hides?: Screen; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
+export type HeldBack = Says & { /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -392,7 +394,7 @@ export const FINE: Says = { icon: null, text: '' }
 /** `house`: what food comes from is called a keeper yard there, the first one as well. */
 export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, house: boolean): Fed {
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
-  if (!hasKeepers(park)) return { is: false, text: PEN_SAYS.notYet(ROUNDS[STAR_ROUND.kept - 1]!.guests, came) }
+  if (!hasKeepers(park)) { const add = drawsOf(park) < KEEPERS_AT; return { is: false, waits: true, text: PEN_SAYS.notYet(KEEPERS_AT, came, add), ...(add ? { cure: 'animal' as const } : {}) } }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
   if (!r.seen) return { is: false, text: PEN_SAYS.noPath }
   // Before a yard: where one feeds it, it is always the cheaper.
@@ -404,8 +406,8 @@ export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReadin
 
 /** Of a pen whose guests see staff areas: that, and what helps: a row of hedge, else tunnels and their price; other ground for it only where neither can be. */
 export function worksSays(park: FbPark, pen: number, cashM: number, moves = true): HeldBack {
-  const by = screenKind(park, pen), digs = by ? null : tunnelsHide(park, pen)
-  return { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null, digs, moves), ...(by ? { hides: by } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
+  const by = betweenFor(park, pen), digs = by ? null : tunnelsHide(park, pen)
+  return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
@@ -776,7 +778,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       // What is wrong and what mends it are one line.
       if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : HAND_SAYS.hungry, true))
       if (!mine.kept && !best?.fed && yard) out.push(line('bowl', HAND_SAYS.yardHere(yard.priceM)))
-    }
+    } else if (!park.pens.length) out.push(line('bowl', HAND_SAYS.first(KEEPERS_AT)))
     if (long < FAR_WALK) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(each(spoilt), false), true))
     out.push(...cutRows(cut))

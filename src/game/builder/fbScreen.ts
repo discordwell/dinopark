@@ -57,7 +57,7 @@ import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import './slid.ts'
 import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
-import { screenKind } from '../../core/frontback/screen.ts'
+import { betweenFor } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
@@ -208,8 +208,12 @@ export interface FbScreen {
   half(): number
   /** The step of PLAN_LOOK.zoomSteps he can zoom in to. */
   nearest(step: number): void
+  /** Checks only: what lay on the ground in the last picture. */
+  washes(): readonly CellMark[]
   /** How often he has slid it himself, and the ground at its middle (slides.ts). */
   slid(): number
+  /** The same with every step he has zoomed. */
+  moves(): number
   middle(): { readonly x: number; readonly z: number }
   metresPerPixel(): number
   /** A place on the page lies under one of the panels. */
@@ -739,6 +743,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     return root
   }
 
+  let lit: readonly CellMark[] = []
   let crossedShown: { key: string; root: Object3D; dispose(): void } | null = null
   /** The red crosses of standing pens, as the hand shows them while a pen is moved (R259: four players praised those and could not find them). */
   const crosses = (park: FbPark, pens: readonly number[], mpp: number): Object3D | null => {
@@ -841,8 +846,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const names: HTMLButtonElement[] = []
   /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
   const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string => {
-    const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? screenKind(park, pen) : null
-    return by ? HEDGE_FIRST(name, by) : LACK_FIRST[lack](name)
+    const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? betweenFor(park, pen) : null
+    return by ? HEDGE_FIRST(name, by.kind, by.n) : LACK_FIRST[lack](name)
   }
   const quietNow = createQuiet()
   /** The gate boards the last frame placed, for signs(). */
@@ -1445,7 +1450,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         coats: coatsShown(withEmpty(m.park)),
         ghost: m.running.garden ? m.running.garden.ghost : ghost,
         pens: fbPenPlans(m.park),
-        marks: m.running.garden ? [...marks, ...m.running.garden.marks] : marks,
+        marks: (lit = m.running.garden ? [...marks, ...m.running.garden.marks] : marks),
         opening: fbOpening(m.park),
         land: maxXOf(m.park),
         // art/morning2: the opening frames the park in the room beside the palette.
@@ -1471,7 +1476,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     closeUp: (pen, box, signs) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box, signs),
     half: () => scene.half(),
     nearest: (step) => scene.nearest(step),
+    washes: () => lit,
     slid: () => scene.slid(),
+    moves: () => scene.moves(),
     middle: () => scene.middle(),
     metresPerPixel: () => scene.metresPerPixel(),
     covered: (x, y) => covered(x, y, 4),

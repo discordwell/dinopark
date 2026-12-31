@@ -4,7 +4,7 @@
  * named. Every rule is core/areas/landActs.ts; here is only the hand, the wash on the ground and the card.
  */
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three'
-import type { AreaAct, AreaOutcome } from '../../core/areas/acts.ts'
+import { lendsM, type AreaAct, type AreaOutcome } from '../../core/areas/acts.ts'
 import { isBare, landSays, moreFor, nameFor, ownedBy, withLess, withMore } from '../../core/areas/landActs.ts'
 import { areaName, areaOf, type Isle } from '../../core/areas/state.ts'
 import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
@@ -12,6 +12,7 @@ import { BLOCK, SQUARES, USE, ZONE_NAME, colOf, rowOf, squareAt, squareIs, type 
 import { besides, joined, spread } from '../../core/squares/zones.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { NET_ICON } from '../../assets/looks/brochure/areas/cliffs/icons.ts'
+import { BORROW } from '../../core/view/noWords.ts'
 import { esc } from '../builder/panels.ts'
 import { EGG } from './broodUi.ts'
 import { COMES_WITH, GROUND, LAND, LAND_NO, USE_SAYS, landM as money } from './landWords.ts'
@@ -81,7 +82,7 @@ export interface LandTool {
   dispose(): void
 }
 
-export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): AreaOutcome | null; sound(ok: boolean): void; opened(open: boolean): void }): LandTool {
+export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): AreaOutcome | null; /** Of the bank, so much. */ borrow(m: number): void; sound(ok: boolean): void; opened(open: boolean): void }): LandTool {
   const style = Object.assign(document.createElement('style'), { textContent: CSS }), card = Object.assign(document.createElement('div'), { className: 'land-card' })
   card.hidden = true
   overlay.append(style, card)
@@ -126,6 +127,7 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
     if (b.dataset.l === 'x') tool.shut()
     else if (b.dataset.l === 'use') { use = b.dataset.v as Use; again() }
     else if (b.dataset.l === 'buy') buy()
+    else if (b.dataset.l === 'borrow') { if (b.dataset.v) use = b.dataset.v as Use; on.borrow(Number(b.dataset.m)); again() }
   })
   card.addEventListener('input', (e) => { if (e.target instanceof HTMLInputElement) name = e.target.value })
   card.addEventListener('keydown', (e) => {
@@ -170,6 +172,8 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
     const dear = priceM !== null && priceM > isle!.cashM, has = LAND.has(money(isle!.cashM)), small = priceM === null ? `Needs ${LAND.needs(u)}` : dear ? `${has.charAt(0).toUpperCase()}${has.slice(1)}` : u === 'resort' || u === use ? COMES_WITH(u) : USE_SAYS[u]
     return `<button class="use${u === use ? ' on' : ''}" data-l="use" data-v="${u}"${never ? ' disabled' : ''}>${ICON[u]}<b>${esc(USE[u].name)}</b><span class="n${dear ? ' bad' : ''}">${priceM === null ? '' : money(priceM)}</span><small class="${dear ? 'bad' : ''}">${esc(small)}</small></button>`
   }
+  /** Where the bank would lend what is wanting for it. */
+  const borrow = (priceM: number, of: Use | '' = ''): string => { const m = lendsM(isle!, priceM); return m === null ? '' : `<button class="buy" data-l="borrow" data-m="${m}" data-v="${of}">${BORROW(m)}</button>` }
   const write = (): void => {
     if (isle === null) return
     const area = chosen(), key = `${drawn.join()}|${zone}|${use}|${drawn.length === 0 ? hover : ''}|${Math.floor(isle.cashM * 10)}|${isle.areas.length}|${area?.name}|${area?.squares?.length}|${said}`
@@ -181,7 +185,7 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
       const selling = drawn.length > 0 && area.squares!.includes(drawn[0]!), out = drawn.length === 0 ? null : selling ? withLess(isle, area, drawn) : withMore(isle, area, drawn)
       const line = drawn.length > 0 ? LAND.squares(drawn.length) : `${LAND.squares(area.squares?.length ?? 6)}.${moreFor(isle, area).length > 0 ? ` ${LAND.drag}` : ''}`
       card.innerHTML = `${top(areaName(isle, area.id))}<input maxlength="${ZONE_NAME}" value="${esc(areaName(isle, area.id))}" aria-label="${LAND.name}" spellcheck="false"><div class="what">${line}</div>${bad}${out === null ? '' : 'why' in out ? `<div class="what bad">${esc(LAND_NO(out.why, out.least))}</div>`
-        : `<button class="buy" data-l="buy"${'priceM' in out && out.priceM > isle.cashM ? ' disabled' : ''}>${'backM' in out ? LAND.back(money(out.backM)) : `${LAND.more}, ${money(out.priceM)}`}</button>`}`
+        : `<button class="buy" data-l="buy"${'priceM' in out && out.priceM > isle.cashM ? ' disabled' : ''}>${'backM' in out ? LAND.back(money(out.backM)) : `${LAND.more}, ${money(out.priceM)}`}</button>${'priceM' in out ? borrow(out.priceM) : ''}`}`
       return
     }
     if (drawn.length === 0) {
@@ -193,8 +197,10 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
     const says = landSays(isle, drawn), full = drawn.length >= BLOCK.w * BLOCK.h, rows = says.uses.map((u) => kindRow(u.use, u.lacks !== null ? null : u.priceM, says.no !== null || (full && u.lacks !== null))).join('')
     // The kind he has picked stays picked while he draws, and is bought once the plots do for it and he can pay.
     const picked = says.uses.find((u) => u.use === use && u.lacks === null && u.priceM <= isle!.cashM), now = picked ?? null
+    // The one he has picked, or while he can pay for none the least there is.
+    const could = says.no !== null ? [] : says.uses.filter((u) => u.lacks === null), dear = now ? undefined : could.find((u) => u.use === use) ?? (could.some((u) => u.priceM <= isle!.cashM) ? undefined : [...could].sort((a, b) => a.priceM - b.priceM)[0])
     // Each kind has the price of the whole; the land's alone stood over them, and looked like something to buy (2026-12-29).
-    card.innerHTML = `${top(LAND.title)}<div class="what">${LAND.squares(drawn.length)}</div>${says.no === null ? bad : `<div class="what bad">${esc(LAND_NO(says.no))}</div>`}${rows}${now === null ? '' : `<input maxlength="${ZONE_NAME}" placeholder="${esc(nameFor(isle, now.use))}" value="${esc(name ?? '')}" aria-label="${LAND.name}" spellcheck="false"><button class="buy" data-l="buy">${LAND.buy}, ${money(now.priceM)}</button>`}`
+    card.innerHTML = `${top(LAND.title)}<div class="what">${LAND.squares(drawn.length)}</div>${says.no === null ? bad : `<div class="what bad">${esc(LAND_NO(says.no))}</div>`}${rows}${now === null ? '' : `<input maxlength="${ZONE_NAME}" placeholder="${esc(nameFor(isle, now.use))}" value="${esc(name ?? '')}" aria-label="${LAND.name}" spellcheck="false"><button class="buy" data-l="buy">${LAND.buy}, ${money(now.priceM)}</button>`}${dear ? borrow(dear.priceM, dear.use) : ''}`
   }
 
   const clear = (): void => { drawn = []; zone = null; use = null; name = null; said = null; again() }

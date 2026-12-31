@@ -40,7 +40,7 @@ function asks(where: string, run: Run, pen: number, yard: () => { readonly fed: 
   const { text, cure } = says.fed, name = text.replace(/\d+/g, 'N'), said = /tunnel/.test(text) ? 'tunnel' : /build /i.test(text) ? 'yard' : undefined
   sum.hungry++
   sum.says[name] = (sum.says[name] ?? 0) + 1
-  if (!cure) { sum.nothingInHand++; return }
+  if (!cure || cure === 'animal') { sum.nothingInHand++; return }
   sum[cure]++
   if (cure !== said) sum.wordsNotHand++
   const dug = cure === 'tunnel' ? tunnelFor(richOf(run.park), pen) : null, does = cure === 'yard' ? yard() : dug?.out.ok ? { fed: isFed(dug.out.park, pen), priceM: dug.out.priceM } : null

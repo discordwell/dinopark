@@ -63,6 +63,8 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
   el.setAttribute('role', 'alert')
   host.overlay.append(style, el)
   let left = 0, has = ''
+  /** Said beside his hand as he pressed: it stands where he pressed once the hand has gone on and says something else. A click for a bend was refused, and he had moved on before he read why (player d, 2026-12-30). */
+  let after_: { readonly why: string; till: number } | null = null
   const pointer = { x: innerWidth / 2, y: innerHeight / 2 }
   /** What was pressed last: the button's place, and that of the card or the list it is on, or a point of the ground. Kept as they were: a card may be written anew by the press. */
   let at: { readonly on: Box; readonly panel: Box } | null = null
@@ -81,7 +83,7 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
     if (!grey) return null
     return grey.dataset.needs === undefined ? grey.dataset.no! : shortOf(Number(grey.dataset.needs), host.purse())
   }
-  const onDown = (e: PointerEvent): void => { el.hidden = true; if (asked && !within(asked.on, e.clientX, e.clientY)) asked = null; pressed(e.target instanceof Element ? e.target : null, e.clientX, e.clientY) }
+  const onDown = (e: PointerEvent): void => { el.hidden = true; after_ = null; if (asked && !within(asked.on, e.clientX, e.clientY)) asked = null; pressed(e.target instanceof Element ? e.target : null, e.clientX, e.clientY) }
   const onMove = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
   /** A key is pressed at the box it is typed in, or where the pointer is. */
   const onKey = (e: KeyboardEvent): void => {
@@ -101,6 +103,7 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
   window.addEventListener('keydown', onKey, { capture: true })
   window.addEventListener('click', onClick, { capture: true })
   const hints = (): readonly HTMLElement[] => [...host.overlay.querySelectorAll<HTMLElement>(HINTS)].filter((e) => !e.hidden && e.offsetWidth > 0)
+  const hinted = (why: string): boolean => hints().some((e) => e.textContent.includes(why.replace(/\.$/, '')))
   const meets = (a: Box, b: Box): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
   const show = (why: string): void => {
     if (el.textContent !== why) el.textContent = why
@@ -127,7 +130,7 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
     say(why) {
       host.sound()
       // Said already, in red beside the thing in his hand.
-      if (hints().some((e) => e.textContent.includes(why.replace(/\.$/, '')))) return
+      if (hinted(why)) { after_ = { why, till: FB_VIEW.reactSeconds }; return }
       show(why)
     },
     pointed: () => (el.hidden ? whyOf(host.overlay.querySelector(GREY.split(',').map((g) => `${g}:hover`).join())) : null),
@@ -135,6 +138,8 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
     frame(seconds) {
       const now = `"${HAS(money(host.purse().cashM))}"`
       if (now !== has) host.overlay.style.setProperty('--purse', (has = now))
+      if (after_ && ((after_.till -= seconds) < 0 || !el.hidden)) after_ = null
+      if (after_ && !hinted(after_.why)) { show(after_.why); after_ = null }
       if (el.hidden) return
       left -= seconds
       // He has gone on, and what is in his hand has come under it.

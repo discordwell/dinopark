@@ -29,6 +29,7 @@ import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/vi
 import { isFolkThing } from '../../core/data/folk.ts'
 import { DIG, LAY, TUNNELS } from '../../core/data/frontBack.ts'
 import { createGoldRows, fillsGold, type GoldRow, type GoldRows } from '../../core/view/goldRows.ts'
+import { gardenGround, type GardenGround } from '../../core/view/gardenGround.ts'
 import { darkWalk, gardenList, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
 import { isLays, layPlan, liftPlan, tunnelFor, type LayPlan, type Lays } from '../../core/view/layWay.ts'
@@ -174,8 +175,6 @@ const LEAST_M = 0.0005
 export const HEDGE_VIEW = 70
 /** The same where he is led to what would feed an animal: the longest way there is seen whole. */
 export const WAY_VIEW = 260
-/** Spots round the pointer whose ground is shown free. */
-const NEAR = 4
 
 const CSS = `
 .run-piece{padding:7px 9px 8px;display:flex;flex-direction:column;gap:6px;width:max-content;min-width:176px;max-width:286px}
@@ -403,6 +402,15 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     ...[...new Set(left.map((s) => cellOfSpot(s.spot)))].map((cell): CellMark => ({ cell: cell as never, colour: '#ffb928', opacity: 0.3 })),
   ]
 
+  const lit = new WeakMap<GardenGround, CellMark[]>()
+  /** The ground that takes it, light as under a house in the hand; `lights`: gold, where a lamp lights one of these. */
+  const lightOn = (park: FbPark, kind: SceneryKind, lights: readonly number[] | null = null): readonly CellMark[] => {
+    const ground = gardenGround(park, kind, lights), ink = lights ? { colour: '#ffb928', opacity: 0.45 } : { colour: '#fff8e0', opacity: 0.3 }
+    let marks = lit.get(ground)
+    if (!marks) lit.set(ground, (marks = [...ground.cells.map((cell): CellMark => ({ cell: cell as never, ...ink })), ...ground.spots.map((spot): CellMark => ({ cell: cellOfSpot(spot) as never, spot, ...ink }))]))
+    return marks
+  }
+
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
   /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
   const planned = (point: Point): NonNullable<typeof plan> | null => {
@@ -421,7 +429,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (!want.length) return null
     const of = kind === 'statue' ? out_?.of?.pen ?? shown(park) : null
     const moment = kind === 'statue' ? chosen(park) : null
-    // One of what came along stands as it stood, and a row of them is no longer than there are of it.
+    // One of what came along stands as it stood. A row goes on past the last of them, for money, and the sum stands at the pointer: it had ended there without a word (two tests, 2026-12-30).
     const ours = out_ ? undefined : sortNow(park), looks = ours?.look ?? lookOf(kind), inks = ours?.ink ?? inkOf(kind)
     const key = `${kind}:${looks}:${inks}:${ours?.n}:${of}:${moment && keyOf(moment)}:${moving?.id}:${out_?.id}:${want.map((w) => `${w.spot}${w.turn[0]}`).join()}`
     if (plan?.of === park && plan.key === key) return plan
@@ -434,7 +442,6 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (rowed && (!spots || spots.some((s) => mine.has(s)) || refusedAt(park, p))) continue
       spots?.forEach((s) => mine.add(s))
       put.push(p)
-      if (ours && put.length === ours.n) break
     }
     const action: Decor = { type: 'decor', put, take: stood ? [stood.id] : [] }
     // Out of the zone next door: what it brings back there goes toward its price here.
@@ -447,14 +454,6 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const statue = out_ ? out_.of ?? null : of === null ? null : away() ?? (moving?.of && !(stood && park.pens.some((p) => p.id === moving!.of!.pen)) ? moving.of : { pen: of, ...park.pens.find((p) => p.id === of)! })
     const ghost = put.map((p) => gardenPiece('ghost', out_?.names ? { ...p, names: out_.names } : p, (s) => at.get(s) ?? laid(s), statue ? statueOf(park, { ...p, id: -1, day: 0, of: { pen: statue.pen, species: statue.species, name: statue.name, ...(statue.coat ? { coat: statue.coat } : {}), ...(statue.genes ? { genes: statue.genes } : {}), ...(out_ ? (out_.of?.moment ? { moment: out_.of.moment } : {}) : shows) } }) : null, park.kind[cellOfSpot(p.spot)] === KIND.building, out.ok ? 'ghostOk' : 'ghostBad', wornBy(p, cornersOf(park))))
     const marks: CellMark[] = []
-    // The free ground round the pointer, faintly: what a spot is.
-    if (!rowed && SCENERY[kind].place !== 'works') {
-      const cx = Math.floor(point.x / 6), cy = Math.floor(point.z / 6)
-      for (let y = cy - NEAR; y <= cy + NEAR; y++) for (let x = cx - NEAR; x <= cx + NEAR; x++) {
-        const s = spotAt(x, y)
-        if (s >= 0 && !at.has(s) && Math.hypot(x - cx, y - cy) <= NEAR + 0.5 && !unfit(park, { kind: SCENERY[kind].place === 'pen' ? 'rack' : 'flowers', spot: s, turn: 'south' })) marks.push({ cell: cellOfSpot(s) as never, spot: s, colour: '#fff8e0', opacity: 0.16 })
-      }
-    }
     for (const s of at.keys()) if (!over) marks.push({ cell: cellOfSpot(s) as never, spot: s, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.45 })
     if (over) for (const p of put) marks.push({ cell: cellOfSpot(p.spot) as never, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.4 })
     // What stands in a pen is worth most by its rail: that ground, while there is none of the kind there (day-6, D283: "right at the rail", seven tries for a rack).
@@ -474,14 +473,14 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
     const left = rowed ? [] : (gold?.put ?? []).filter((s) => !at.has(s.spot))
     marks.push(...goldMarks(left))
-    // With a lamp in hand, what is still dark of the walk it would light.
-    if (kind === 'lamp') for (const cell of darkWalk(after, point)?.dark ?? []) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.45 })
+    // With a lamp in hand, the ground from which it would light what is still dark of the walk by the pointer: the dark squares themselves were gold, and no lamp stands on a path.
+    const dark = kind === 'lamp' ? darkWalk(after, point)?.dark ?? [] : []
     // With a roof in hand, the works people look down on from a gondola: where one would help is seen before it is laid.
     if (over) for (const cell of seenFromAbove(after)) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.75 })
     const spots = [...at.keys(), ...left.map((s) => s.spot).filter((s) => farFrom(point, s) < GOLD_CLEAR)]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
     const works = [...marks.map((m) => (m.spot === undefined ? middleOfCell(m.cell as number) : middleOfSpot(m.spot))), ...walkBy(park, point)]
-    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out, gold) : [], foot, works } }
+    plan = { key, of: park, kind, action, out, now: { ghost, marks: [...lightOn(park, kind), ...(dark.length ? lightOn(park, kind, dark) : []), ...marks], after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out, gold) : [], foot, works } }
     return plan
   }
 
@@ -641,7 +640,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set([...(park.shed ?? SCENERY_KINDS), ...SHED.first]))
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(id === 'rack' ? { tip: FEEDER_HINT } : {}), ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !isLays(id) && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
-      const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, TILE_NAME(k), CRATED.tile(boxes(park, k).length)), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, TILE_NAME(k), CAME_ALONG), wanted: held !== k } : cameAlong(park, k) > 0 ? tile(k, TILE_NAME(k), CRATED.tile(cameAlong(park, k))) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
+      const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? tile(k, TILE_NAME(k), CRATED.tile(boxes(park, k).length)) : k === 'statue' && came(park) !== undefined ? tile(k, TILE_NAME(k), CAME_ALONG) : cameAlong(park, k) > 0 ? tile(k, TILE_NAME(k), CRATED.tile(cameAlong(park, k))) : forLooks(park, k) ? tile(k, TILE_NAME(k), FOR_LOOKS.price) : tile(k, TILE_NAME(k), small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       // With less than one square costs it can be taken in hand all the same, and what he has stands under its price, as on every tile.
       const laid = (id: Lays, squareM: number): Shelf['tiles'][number] => ({ ...tile(id, LAYS_NAME[id], small(squareM)), ...(squareM > park.cashM + 1e-9 ? { dear: true } : {}) })
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
@@ -759,7 +758,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (now) return now
       // Nowhere to lay it just here, or the pointer on the list: the lines still to be cut stand all the same, and the gold.
       const park = host.park()
-      return { ghost: [], marks: goldMarks(!moving && fillsGold(held) ? goldNow(park, pointed)?.put ?? [] : []), after: park, crossed: mindedIn(park, held), lines: [], foot: null, works: [] }
+      return { ghost: [], marks: [...lightOn(park, held), ...goldMarks(!moving && fillsGold(held) ? goldNow(park, pointed)?.put ?? [] : [])], after: park, crossed: mindedIn(park, held), lines: [], foot: null, works: [] }
     },
     click(point) {
       if (!point) return held !== null

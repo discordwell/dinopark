@@ -20,11 +20,16 @@ const alike = (a: ArrayLike<unknown> | undefined, b: ArrayLike<unknown> | undefi
 /** Whether on both a track goes where it goes on the other: the park is another thing twice a day, and all that was known of the ground was looked for again (2026-12-31). */
 const sameGround = (a: FbPark | null, b: FbPark): boolean => a === b || (a !== null && a.about === b.about && a.bought === b.bought && (['kind', 'owner', 'terrain', 'pens', 'buildings', 'lines', 'farLines', 'coasters'] as const).every((k) => alike(a[k], b[k])))
 
+/** Behind the name of a track of which the way that costs least was asked. */
+const CHEAPEST = '$'
 /** Milliseconds of a frame it may take. */
 const MS = 5
 export interface HomeSeek {
-  /** The track with these pieces on it: true, it comes home; false, no way was found; null while it is looked for. What was looked for goes on where it was when it is asked for again, as long as the track that lies is the same. */
-  look(park: FbPark, half: Half, add: readonly TrackNode[]): boolean | null
+  /**
+   * The track with these pieces on it: true, it comes home, by the way that costs least where `costs` is asked; false, no way was found; null while it is looked for. What was looked for goes on where it was when it is asked for
+   * again, as long as the track that lies is the same.
+   */
+  look(park: FbPark, half: Half, add: readonly TrackNode[], costs?: (of: Half, way: readonly TrackNode[]) => number): boolean | null
   /** What is known of that, or null: nothing is looked for. */
   knows(park: FbPark, half: Half, add: readonly TrackNode[]): boolean | null
   /** The way that was found for it, or null: nothing is looked for. */
@@ -35,22 +40,25 @@ export function createHomeSeek(now: () => number = () => performance.now()): Hom
   const keyOf = ({ station, before, after }: Half, add: readonly TrackNode[]): string => `${station.corner},${station.turn},${station.door},${station.flip}:${after.length}:${[...before, ...add].map((n) => `${n.cell}.${n.way}.${n.up}`).join()}`
   const begun = new Map<string, ReturnType<typeof seekHome>>()
   let on: FbPark | null = null, lies = ''
+  /** What was found; the cheapest way before any, which answers the plain question as well, as no way at all answers both. */
+  const had = (half: Half, add: readonly TrackNode[], cheapest: boolean): readonly TrackNode[] | null | undefined => { const key = keyOf(half, add), dear = known.get(key + CHEAPEST), any = known.get(key); return dear !== undefined ? dear : cheapest && any ? undefined : any }
   return {
-    look(park, half, add) {
+    look(park, half, add, costs) {
       if (on !== park) { if (!sameGround(on, park)) { known.clear(); begun.clear() } on = park }
-      const key = keyOf(half, add), is = known.get(key)
+      const is = had(half, add, costs !== undefined)
       if (is !== undefined) return is !== null
       const base = keyOf(half, [])
       if (lies !== base) { lies = base; begun.clear() }
+      const key = keyOf(half, add) + (costs ? CHEAPEST : ''), whole = { ...half, before: [...half.before, ...add] }
       let steps = begun.get(key)
-      if (!steps) begun.set(key, (steps = seekHome(park, { ...half, before: [...half.before, ...add] })))
+      if (!steps) begun.set(key, (steps = seekHome(park, whole, undefined, undefined, true, costs && ((way) => costs(whole, way)))))
       for (const end = now() + MS; ; ) {
         const s = steps.next()
         if (s.done) { known.set(key, s.value); begun.delete(key); return s.value !== null }
         if (now() >= end) return null
       }
     },
-    knows: (park, half, add) => { const is = on !== null && sameGround(on, park) ? known.get(keyOf(half, add)) : undefined; return is === undefined ? null : is !== null },
-    way: (park, half, add) => (on !== null && sameGround(on, park) ? known.get(keyOf(half, add)) ?? null : null),
+    knows: (park, half, add) => { const is = on !== null && sameGround(on, park) ? had(half, add, false) : undefined; return is === undefined ? null : is !== null },
+    way: (park, half, add) => (on !== null && sameGround(on, park) ? had(half, add, false) ?? null : null),
   }
 }

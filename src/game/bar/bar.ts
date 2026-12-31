@@ -152,7 +152,9 @@ function createPage(overlay: HTMLElement): BarPage {
   /** The alarm as the news says it, and for whom it was sounded. */
   let learns = true, alarmed: string | null = null, alarmedFor = ''
   const own = createOwnLine(), ownSeen = (): boolean => alarmed === null && !isStopped()
-  const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral, ...((go) => (go ? { go } : {}))(host?.names?.(answer.text)) } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null) ?? view?.waits ?? null)
+  /** Where it leads is asked for by whoever goes there: worked out with the words, it asked the page for its shelves, and those ask for the words (`reads`), without end while a zoo opened. */
+  const answered = (text: string): News => ({ text, face: faces.neutral, get go() { return host?.names?.(text) ?? undefined } })
+  const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? answered(answer.text) : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null) ?? view?.waits ?? null)
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
   const pen = document.createElement('canvas').getContext('2d')
@@ -233,7 +235,9 @@ function createPage(overlay: HTMLElement): BarPage {
   /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
   let awaits: string | null = null
   /** The window and the tray that stood open as somebody else took the page. */
-  let away: { readonly book: Book | null; readonly sign: Sign | null; readonly page: string } | null = null
+  let away: { readonly book: Book | null; readonly sign: Sign | null; readonly page: string; readonly month: number | null; readonly top: number } | null = null
+  /** Scrolled so far as it comes back. */
+  let backTo: number | null = null
   const opensLetter = (key: string): void => { openBook('inbox'); bringsUp = time + 0.4; if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
@@ -313,6 +317,7 @@ function createPage(overlay: HTMLElement): BarPage {
     win.hidden = book === null || view === null || waits
     if (!book || !view) return
     rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div>${host && LEAVES.has(book) ? askMark(host.articles[book as BookPage]) : ''}<button class="b-key" data-b="book:" aria-label="Close">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
+    if (backTo !== null) { const page = win.querySelector('.in'); if (page) page.scrollTop = backTo; backTo = null }
     if (time < bringsUp) bringUp()
     if (taken) return
     const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
@@ -550,10 +555,11 @@ function createPage(overlay: HTMLElement): BarPage {
     },
     post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
+    reads: () => (own.text() !== null ? (ownSeen() ? own.text()! : '') : isStopped() ? '' : alarmed ?? newsNow()?.text ?? ''),
     toMoney() { openBook('money') },
-    putAway() { away = { book, sign, page }; openBook(null) },
+    putAway() { away = { book, sign, page, month, top: win.querySelector('.in')?.scrollTop ?? 0 }; openBook(null) },
     putBack() {
-      if (away?.book) openBook(away.book)
+      if (away?.book) { openBook(away.book); ({ month } = away); backTo = away.top }
       // As it was, and nothing in the hand is put down for it (`opens`).
       else if (away?.sign && !sign && host?.pages(away.sign).some((p) => p.id === away!.page)) ({ sign, page } = away)
       away = null

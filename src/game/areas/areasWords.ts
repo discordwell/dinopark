@@ -8,7 +8,7 @@ import { COSTS_M } from '../../core/areas/faults.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
-import { FITS_ASIDE } from '../../core/view/refusals.ts'
+import { FITS_ASIDE, NO_WHY } from '../../core/view/refusals.ts'
 import type { RideReading, Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
@@ -21,14 +21,14 @@ import { HOLD, LOUD, NET, RIDE, WISH, heartOf, kindOf, type HeartId, type Letter
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Where } from '../../core/areas/where.ts'
-import { linesHere, type FbPen } from '../../core/frontback/park.ts'
+import { isSolid, linesHere, type FbPen } from '../../core/frontback/park.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
 import { WHY_FEW } from '../../core/view/whyWords.ts'
 import { wholeSeconds } from '../../core/view/outWords.ts'
 import type { IsleWhy } from '../../core/areas/whyFew.ts'
-import { esc, money, moneyDelta } from '../builder/panels.ts'
+import { esc, money, moneyDelta, undoes } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The TV station', cruise: 'The cruise line', record: 'The Book of Records' }
 
@@ -200,6 +200,11 @@ export function THING(area: Area, id: number): string {
   if (site.coasters?.some((l) => l.id === id)) return 'the coaster'
   const piece = heartOf(area).pieces[id - PIECE_ID]
   return piece ? PIECE[piece.what] : 'a building'
+}
+/** Why no trail runs onto a square: what stands there, by its name, or that no way leads to it. */
+export function trailNo(area: Area, c: number): string {
+  const { terrain, kind, owner } = area.site
+  return terrain[c] === 'ridge' ? NO_WHY.ground : isSolid(kind[c]!) ? NO_WHY.inTheWay(THING(area, owner[c]!)) : SAY.noWay
 }
 export const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
@@ -389,7 +394,7 @@ export const SAY = {
   /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
 
   herd: { sell: 'Sell', /** Where some on it have a name: they are not in the count (R425). */ named: 'Named animals are never sold.', home: (names: string, many: boolean): string => `Removing the field puts ${names} in ${many ? 'crates' : 'a crate'}.`, all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Undo sale of ${n} ${what} −${money(m)}` },
-  justSet: { turn: 'Turn', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Undo ${moneyDelta(m)}` : 'Undo'), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `Includes paying back the ${money(paidM)} goal` : '') },
+  justSet: { turn: 'Turn', back: (m: number): string => undoes(m), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `Includes paying back the ${money(paidM)} goal` : '') },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {
     windows: (rooms: number, m: number): string => `View from ${rooms} rooms: ${moneyDelta(m)} a month`,
@@ -419,6 +424,8 @@ export const SAY = {
   /** The squares of a trail so far, and, for as long as they are too few, how many it takes; that was told only at its end, after three routes laid for one, and "8 of 14" said not whether 14 was the least or the most (2026-12-29). */
   trailCount: (n: number): string => `${n < RIDE.least ? `${n} of at least ${RIDE.least}` : n} squares`,
   noWay: 'No way through',
+  /** While the ring at the arch home is red (player d, 2026-12-30: it turned red without a word). */
+  noHome: 'No way to the blue arch from here.',
   ownWay: 'Your trail is in the way.',
 
   give: 'Drag over the squares to remove.',

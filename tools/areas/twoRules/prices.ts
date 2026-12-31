@@ -16,11 +16,11 @@ import type { PartId } from '../../../src/core/frontback/view.ts'
 import { choiceOf, costsIn } from '../../../src/core/frontback/serves.ts'
 import { placesOf } from '../../../src/core/view/leastZoo.ts'
 import type { Tool } from '../../../src/game/areas/areasUi.ts'
-import type { Asked, Hooked } from '../twoRules.ts'
+import type { Asked, Hooked } from './harness.ts'
 import { LISTS, TIP, again, clear, differ, isleOf, keep, near, open, parkOf, press, pressIn, pricedIn, says$, saysPurse, stateOf, sumIn, text, type Priced } from './page.ts'
 
 const M = 24
-const purse = ({ page }: Asked, m: number): Promise<void> => page.evaluate((cash) => { const w = window as Hooked; if (w.__areas) { const r = w.__areas.run() as { isle: Isle }; r.isle = { ...r.isle, cashM: cash } } else { const r = w.__run!.run() as { park: { cashM: number }; flowM: number }; r.park = { ...r.park, cashM: cash }; r.flowM = 0 } }, m)
+export const purse = ({ page }: Asked, m: number): Promise<void> => page.evaluate((cash) => { const w = window as Hooked; if (w.__areas) { const r = w.__areas.run() as { isle: Isle }; r.isle = { ...r.isle, cashM: cash } } else { const r = w.__run!.run() as { park: { cashM: number }; flowM: number }; r.park = { ...r.park, cashM: cash }; r.flowM = 0 } }, m)
 /** What a goal paid that the last press met, as the offer to take it back says; 0 for none. */
 const goalIn = async (page: Asked['page']): Promise<number> => Number(/paying back the \$([\d.]+)M/.exec(await text(page, '.ar .just'))?.[1] ?? 0)
 /** As many pictures as he has in the second and a half in which he reads a list: what its things cost is worked out a few thousandths of a second in each. */

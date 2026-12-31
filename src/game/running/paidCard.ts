@@ -1,9 +1,8 @@
 /** What he has paid for last in the zoo, and one button that gives it back for its price (the fifth jobs, 2026-12-30), over the list till he presses anything else. The island has the same (areas/paidFor.ts). */
 import { boughtName } from '../../core/view/boughtWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
-import { UNDO } from '../../core/view/noWords.ts'
 import type { paidNow } from '../../core/running/back.ts'
-import { createPanel, esc, moneyDelta } from '../builder/panels.ts'
+import { createPanel, esc, undoes } from '../builder/panels.ts'
 import { BAR_HIGH, TRAY_HIGH } from '../bar/style.ts'
 
 /** Seconds it stands while the clock goes on, as the island's. */
@@ -32,7 +31,7 @@ export function createPaidCard(overlay: HTMLElement, back: () => void): PaidCard
       if (asks && left > 0) {
         const paid = is(), name = paid && boughtName(paid.act, paid.was)
         asks = false
-        if (name) panel.set(`<small>${esc(name)}</small><button data-action="takeBack">${esc(UNDO(moneyDelta(paid.backM)))} <kbd>${esc(KEY.undo)}</kbd></button>`)
+        if (name) panel.set(`<small>${esc(name)}</small><button data-action="takeBack">${esc(undoes(paid.backM))} <kbd>${esc(KEY.undo)}</kbd></button>`)
         else left = 0
       }
       panel.el.hidden = left <= 0 || shut

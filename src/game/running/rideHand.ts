@@ -28,6 +28,9 @@ export interface RideHost {
   /** The park as the screen reads it, its cash the purse's as it last mattered; and the purse now. */
   park(): FbPark
   cashM(): number
+  /** What the bank would lend for a price, $M, where there is one; and so much of it. */
+  lendsM?(priceM: number): number | null
+  borrow?(m: number): void
   act(action: Action): boolean
   /** Says why nothing came of what was pressed, beside it, with the sound of a no (builder/no.ts). */
   no(why: string): void

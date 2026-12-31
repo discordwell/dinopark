@@ -178,6 +178,8 @@ export interface TopDownScene {
   goesAlong(): boolean
   /** How often he has slid the view himself, and the ground at its middle (slides.ts). */
   slid(): number
+  /** The same with every step he has zoomed. */
+  moves(): number
   middle(): { readonly x: number; readonly z: number }
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
   metresPerPixel(): number
@@ -726,6 +728,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     },
     goesAlong: () => along !== null,
     slid: () => pointer.slid(),
+    moves: () => pointer.moves(),
     middle: () => pointer.view().target,
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, canvasBox(stage.renderer.domElement).height)

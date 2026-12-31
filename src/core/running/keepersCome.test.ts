@@ -9,10 +9,13 @@ import { act } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { TURNS } from '../frontback/park.ts'
 import { hasKeepers } from '../frontback/rules.ts'
-import { penSays } from '../view/runView.ts'
+import { handFrame } from '../view/fbView.ts'
+import { goodSpot } from '../view/goodSpot.ts'
+import { handSays, penSays } from '../view/runView.ts'
+import { nextAnimal } from '../view/whyGuests.ts'
 import { playRunning } from './play.ts'
 import { cashOf, type Run } from './state.ts'
-import { enter, tickRun } from './step.ts'
+import { enter, startRun, tickRun } from './step.ts'
 
 /** A zoo from its first pens on, its letters left lying. */
 const zoo = (seed: number): Run => playRunning(seed, 'optimiser', { days: 1, post: 'waits' }).run
@@ -24,7 +27,7 @@ it('come with the hundredth guest and not before, whether or not a letter has be
     while (!hasKeepers(run.park)) {
       expect(run.came).toBeLessThan(ROUNDS[0]!.guests)
       expect(run.park.round).toBe(0)
-      for (const p of run.park.pens) expect(penSays(run, p.id)!.fed).toEqual({ is: false, text: `Not fed: keepers come after 100 guests (${run.came} now).` })
+      for (const p of run.park.pens) expect(penSays(run, p.id)!.fed).toMatchObject({ is: false, waits: true, text: expect.stringMatching(new RegExp(`^Not fed yet: keepers come at 100 guests \\(${run.came} now\\)\\.( Add an animal\\.)?$`)) })
       tickRun(run)
     }
     expect([run.park.round, run.sealed ?? null]).toEqual([0, null])
@@ -54,4 +57,15 @@ it('are paid for once, out of the next party’s money, and the purse gives noth
   expect(enter(run, { tick: run.tick, kind: 'open' })).toBe(true)
   expect(run.park.grantShare).toBeCloseTo(1 - run.park.keepersM! / RUN_ROUNDS[1]!.grantM, 9)
   expect(told()).toBe(run.park.keepersM === lanesM ? first : first + 1)
+})
+
+// Three first players of three lost five to nine clicks looking for a way to feed the first animal, whose card was red from the first day on (2026-12-30).
+it('the first animal: its hint says when keepers come before it is paid for, and its card is no reproach and offers the second', () => {
+  const run = startRun({ seed: 3, endsAt: null }), at = goodSpot(run.park, 'gallimimus')!
+  const hint = (r: Run): string => handSays(r, r.park, handFrame(r.park, { held: { kind: 'part', part: { type: 'pen', species: 'gallimimus', fence: 'wire' } }, turn: at.turn, hover: at.corner })!).map((l) => l.text).join(' ')
+  expect(hint(run)).toContain('Keepers come at 100 guests.')
+  expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'pen', species: 'gallimimus', corner: at.corner, turn: at.turn, fence: 'wire' } })).toBe(true)
+  const { fed } = penSays(run, run.park.pens[0]!.id)!
+  expect(fed).toMatchObject({ is: false, waits: true, cure: 'animal' })
+  expect(nextAnimal(run)?.species).toBeDefined()
 })
