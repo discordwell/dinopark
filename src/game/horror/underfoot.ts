@@ -177,9 +177,12 @@ export function painted(): { readonly size: number; readonly ways: Uint8Array; r
   return { size: N, ways, wild }
 }
 
+/** Painted once for all of a night: every part of it lays its own land and asked for them again, half a second each time. */
+let pictures: ReturnType<typeof painted> | null = null
+
 /** The two pictures as the card has them. */
 export function underfoot(): { readonly uniforms: { readonly wayMap: { readonly value: T.DataTexture }; readonly wildMap: { readonly value: T.DataTexture } }; dispose(): void } {
-  const { ways, wild } = painted()
+  const { ways, wild } = (pictures ??= painted())
   const laid = (data: Uint8Array): T.DataTexture => {
     const t = new T.DataTexture(data, N, N, T.RGBAFormat)
     t.wrapS = t.wrapT = T.RepeatWrapping
@@ -224,14 +227,14 @@ vec4 tileOf(sampler2D picture, Pieces tile, vec2 p, vec2 dx, vec2 dy) {
 
 // Project earth on an inclined plane. U follows the contour, V climbs the bank.
 // The two neighbouring bearings share the stone and runoff drawings.
-void hillside(vec3 p, vec3 dx, vec3 dy, float angle, out vec4 way, out vec2 soil) {
+void hillside(vec3 p, vec3 dx, vec3 dy, float angle, bool byWay, inout vec4 way, out vec2 soil) {
   vec2 out_ = vec2(cos(angle), sin(angle));
   vec3 u = vec3(-out_.y, 0., out_.x);
   vec3 v = vec3(-out_.x * .64279, .76604, -out_.y * .64279);
   vec2 st = vec2(dot(p,u), dot(p,v));
   Pieces tile = pieces(st);
   vec2 ds = vec2(dot(dx,u), dot(dx,v)), dt = vec2(dot(dy,u), dot(dy,v));
-  way = tileOf(wayMap, tile, st, ds, dt);
+  if (byWay) way = tileOf(wayMap, tile, st, ds, dt);
   soil = tileOf(wildMap, tile, st, ds, dt).rg;
 }
 
@@ -258,7 +261,7 @@ vec2 grassAt(vec3 at, vec3 ray, float r, vec3 up, float pointy, float thin) {
     if (one) { to.x += dt.x; line.x += turn.x; } else { to.y += dt.y; line.y += turn.y; }
     vec2 q = eye.xz + ray.xz * t;
     vec3 by = layAt(q);
-    float grown = min(by.x + straysAt(q), by.y - .9);
+    float grown = min(by.x > 1.1 ? by.x : by.x + straysAt(q), by.y - .9);
     if (grown < 0. || by.x > 2.2 && lie(q).z < .9) continue;
     float key = groundKey(vec2(index * every * 7.7, one ? 21. : 89.)).x, high = (.50 + .75 * soft(q / 1.7 + 5.)) * smoothstep(-.05, .5, grown), v = (r - t) * falls / ${f(GRASS.high)} / max(.05, high);
     if (v > .97) continue;
@@ -299,17 +302,20 @@ Under underAt(vec3 at, vec3 ray, float r, vec3 up, float pointy) {
   Pieces tile = pieces(p);
   // The road's marks go over into their mean sooner than their size asks for: sharp to the last dot, all of it glittered as he walked.
   float eased = mix(1., 2., smoothstep(2.5, 9., r));
-  vec4 way = tileOf(wayMap, tile, p, dx.xz * eased, dy.xz * eased);
-  vec2 soil = tileOf(wildMap, tile, p, dx.xz, dy.xz).rg;
+  // Each picture is read only where what it shows may lie.
+  float large = soft(p / 9.7 + 3.) * .6 + soft(p / 23. + 17.) * .4, held = smoothstep(.36, .58, soft(p * .83 + vec2(at.y * .8, 2.)) * .6 + large * .4);
+  bool byWay = lay.x < 1.7;
+  vec4 way = byWay ? tileOf(wayMap, tile, p, dx.xz * eased, dy.xz * eased) : vec4(.48, .15, .33, .5);
+  vec2 soil = made.b > 0. && byWay ? tileOf(wildMap, tile, p, dx.xz, dy.xz).rg : vec2(.43, .5);
   float slope = 1. - smoothstep(.825, .966, up.y);
-  if (slope > 0.) {
+  if (slope > 0. && held < 1.) {
     const float turn = .78539816;
     float sector = atan(up.z, up.x) / turn;
     float a = floor(sector) * turn;
-    vec4 wayA, wayB;
+    vec4 wayA = way, wayB = way;
     vec2 soilA, soilB;
-    hillside(at, dx, dy, a, wayA, soilA);
-    hillside(at, dx, dy, a + turn, wayB, soilB);
+    hillside(at, dx, dy, a, byWay, wayA, soilA);
+    hillside(at, dx, dy, a + turn, byWay, wayB, soilB);
     float blend = smoothstep(.08, .92, fract(sector));
     way = mix(way, mix(wayA, wayB, blend), slope);
     soil = mix(soil, mix(soilA, soilB, blend), slope);
@@ -368,9 +374,9 @@ Under underAt(vec3 at, vec3 ray, float r, vec3 up, float pointy) {
   // Damp, sheltered hollows under the banks reflect less diffuse light.
   float hollow = smoothstep(.16, .77, lay.z);
   // Under and between the blades the wet mat, dark; from afar the mean of both. A bank shows its earth where no grass holds on.
-  float thin = 1. - smoothstep(${f(GRASS.from)}, ${f(GRASS.by)}, r), large = soft(p / 9.7 + 3.) * .6 + soft(p / 23. + 17.) * .4;
+  float thin = 1. - smoothstep(${f(GRASS.from)}, ${f(GRASS.by)}, r);
   vec2 leaf = grassAt(at, ray, r, up, pointy, thin);
-  float mat_ = .50 + .30 * soft(p * 3.1), over = leaf.y * thin, held = smoothstep(.36, .58, soft(p * .83 + vec2(at.y * .8, 2.)) * .6 + large * .4);
+  float mat_ = .50 + .30 * soft(p * 3.1), over = leaf.y * thin;
   float grass = mix(1.12, (leaf.x * 1.16 + (1. - leaf.y) * mat_) * 1.24, thin) * (.80 + .42 * large);
   float lawn = mix(grass, bank, slope * (1. - held) * (1. - over)) * (1. - .25 * hollow);
   float laid_ = road * (1. - over);
