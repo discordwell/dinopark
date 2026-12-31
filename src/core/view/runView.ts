@@ -63,7 +63,7 @@ import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays } from './carerWords.ts'
 import { GUARDS_NEED, OUT_WAS, asHead } from './outWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
-import { goodSpot } from './goodSpot.ts'
+import { goodSpot, moveSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
@@ -413,7 +413,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   if (run.shut.has(pen)) return { ...count, held: { icon: 'shut', text: PEN_SAYS.shut } }
   if (r.broken) return { ...count, held: !r.seen ? { icon: 'path', text: PEN_SAYS.downUnseen } : { icon: 'shut', text: r.kept ? PEN_SAYS.down : PEN_SAYS.downHungry } }
   if (r.lack === 'path' || !s) return { ...count, held: { icon: 'path', text: PEN_SAYS.path, does: 'move' } }
-  if (s.lack === 'eye') return { ...count, held: worksSays(park, pen, cashOf(run)) }
+  if (s.lack === 'eye') return { ...count, held: worksSays(park, pen, cashOf(run), run.offers !== null || moveSpot(park, pen) !== null) }
   const worst = now ? worstOf(now.gaveUp) : null
   if (worst && now && worst.n * 10 > now.looked) return { ...count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' '), ...(worst.why === 'full' && roomHelps(park, pen) ? { does: 'tower' as const } : {}) } }
   // What a star more wants is said once it can be had, and till then when that is (a52, a56: "The third star needs a view without staff areas", and it could not be had yet).

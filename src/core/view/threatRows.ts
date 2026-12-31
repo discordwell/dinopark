@@ -24,7 +24,7 @@ import { DOING_SAYS, whenSays } from './runWords.ts'
 
 /**
  * What helps, by the reason it goes for: the handbook's own table (handbook.ts 'after-an-escape'); null: an electric fence. Three of seven newcomers bought fences for Daisy beside "The first escape always comes", which
- * no fence ends (2026-12-31).
+ * no fence ends (2026-12-31). In a storm it is a station as well, whatever else there is but hunger, for the fences are without power.
  */
 export type Ends = 'feed' | 'move' | 'station'
 const ENDS: Readonly<Record<Restless, Ends | null>> = { hungry: 'feed', stirred: 'move', cabins: 'move', first: 'station', wire: null, maneater: null, strong: null }
@@ -122,7 +122,7 @@ const toRoad = (way: Way | null): Way | null => way && { ...way, says: THREAT_WO
  * was gone, and nobody heard any more that she was not fed).
  */
 export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'next' | 'enough' | 'holds' | 'guards'>, ways: WaysOut): ThreatRow => {
-  const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why, lacks = why === undefined ? null : ENDS[why]
+  const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why, lacks = goes?.storm && why !== 'hungry' ? 'station' : why === undefined ? null : ENDS[why]
   return {
     ...own, lacks, way: lacks && ways(lacks), ...(own.guards === Infinity ? { road: ways('station') ?? toRoad(ways('move')) } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
     when: goes && (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)), soon: goes !== null && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
@@ -161,6 +161,6 @@ export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).fl
 export function rowOf(run: Run, pen: number, guards: GuardsAt = () => null, sooner: (pen: number) => boolean = () => false): ThreatRow | null {
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
   const goes = comingNow(run).find((g) => g.pen === pen) ?? null, unfenced = p ? fenceLater(run.park, p) : undefined, fence = p?.fence === 'wire' && !unfenced ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
-  const later = goes?.why !== 'first' ? unfenced : openTo(run.park) < FB_BUILDING.station.round ? AFTER_GOAL(FB_BUILDING.station.round) : undefined
+  const later = goes?.why !== 'first' && !goes?.storm ? unfenced : openTo(run.park) < FB_BUILDING.station.round ? AFTER_GOAL(FB_BUILDING.station.round) : undefined
   return p ? threatRow(run.park, p, goes, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, guards: guards(pen, comingNow(run).some((g) => g.pen === pen && g.storm)), enough: wireEnough(run, pen), holds: wireDoes(run.park, pen) }, zooWays(run, p, openTo(run.park) >= FB_BUILDING.station.round && sooner(pen))) : null
 }

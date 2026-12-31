@@ -61,7 +61,7 @@ const SOONER = 5
 const helped = new WeakMap<Area, Map<string, boolean>>()
 /** Whether a further station in its zone would have guards at an animal a good deal sooner: from the door with the shortest road, of every place that takes one. False while it is not known how soon they are there now. */
 export function stationHelps(isle: Isle, area: Area, pen: number): boolean {
-  const now = soonIn(isle, area, pen), road = othersRoad(isle, area.id)
+  const now = soonIn(isle, area, pen) ?? soonIn(isle, area, pen, true), road = othersRoad(isle, area.id)
   if (!now) return false
   let of = helped.get(area)
   if (!of) helped.set(area, (of = new Map()))

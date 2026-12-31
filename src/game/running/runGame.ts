@@ -70,7 +70,7 @@ import { yardForHand, yardToFeed, type YardSpot } from '../../core/view/yardSpot
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
-import { FIRST_LINE, LETTER, PART_NAME, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
+import { FIRST_LINE, LETTER, PART_NAME, SEES_STAFF, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -1049,7 +1049,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const endsAgain = (): void => { if (run.ended && building() && controls) { ending ??= controls.createEnding(overlay, () => sound?.play('ui.click', 0.6)); ending.open(run.ended); sound?.play('ui.card', 0.7) } }
   const guardsAt: GuardsAt = (pen, storm) => controls?.soonAt(run.park, pen, undefined, storm)?.seconds ?? null
   /** Looked for once it is known how soon they are there now. */
-  const stationHelps = (pen: number): boolean => guardsAt(pen, false) !== null && guardSpots?.guardSpot(run.park, pen) != null
+  const stationHelps = (pen: number): boolean => (guardsAt(pen, false) ?? guardsAt(pen, true)) !== null && guardSpots?.guardSpot(run.park, pen) != null
   /** With a station in the hand, first of all: whom guards reach sooner, the one it was taken for before the others, or that it helps nobody. */
   const soonerSays = (park: FbPark, { held: of, preview: pr }: HandFrame): HandLine[] => {
     if (!guardSpots || of.kind === 'stake' || !pr.ok || (of.kind === 'part' ? of.part.type !== 'building' || of.part.kind !== 'station' : park.buildings.find((b) => b.id === of.id)?.kind !== 'station')) return []
@@ -1722,7 +1722,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (paperCalls()) return paperWord()
       if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? furtherStill(run) ?? (need.kind === 'open' ? (run.park.record.length ? RUN_NEED.open! : FIRST_LINE.open) : '')
       if (need.kind === 'animal' && need.scene) return tower?.text ?? ''
-      return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_.kind, screen_.n) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
+      return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_.kind, screen_.n) : need.kind === 'eye' && moveSpot(park, need.pen) === null ? SEES_STAFF(penById(park, need.pen)?.name ?? '', false) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
     }
     // What is in hand has its own two lines beside it: he says nothing over them.
     const words = free && held && hover !== null && base.hand ? ''

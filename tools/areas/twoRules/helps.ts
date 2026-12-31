@@ -30,7 +30,9 @@ import { again, clear, differ, isleOf, keep, parkOf, press, stateOf, sumIn, text
 import { atBest, setsDown } from './numbers.ts'
 import { purse } from './prices.ts'
 import { betweenFor } from '../../../src/core/frontback/screen.ts'
-import { LACK_FIRST, LANES_LAID, SEES_STAFF } from '../../../src/core/view/fbWords.ts'
+import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
+import type { SpeciesId } from '../../../src/contract/park.ts'
+import { LACK_FIRST, LANES_LAID, SEES_STAFF, animalName } from '../../../src/core/view/fbWords.ts'
 import { HEDGE_FIRST } from '../../../src/core/view/gardenWords.ts'
 
 /** The ground as it is, whichever of the two games it is of. */
@@ -79,6 +81,7 @@ interface Trouble {
 export const alike = (t: string, names: readonly string[]): string => names.reduce((s, n) => s.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), 'NAME'), t).replace(/\$?\d[\d,.]*\s?[MK%]?/g, '#').replace(/\s+/g, ' ').trim().slice(0, 90)
 
 const shown = (page: Asked['page'], sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0), sel)
+const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 /** What is in the hand, or lies open with one thing on it that is meant. */
 const HELD = '.ar .just.held, .fb-pal .turn, .fb-line-next'
 /** Where a press has led and nothing is done yet: the line of the card that opened, the tile that is lit. */
@@ -100,7 +103,7 @@ async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, s
     if (up || await shown(page, HELD) || await garden(page)) {
       via.push('hand')
       // Another tool of the garden's row, or the plate of a way: the gold is where it goes.
-      await atBest(asked, isle)
+      await atBest(asked, isle, isle ? undefined : KINDS.find((s) => / yet\b|^One more/.test(says) && says.toLowerCase().includes(animalName(s).toLowerCase())))
       // To another zone the map glides a while before the sign that sets it down stands there.
       for (let k = 0; k < 5 && isle && await shown(page, '.ar .just.held') && !(await shown(page, '.ar [data-a="buildHere"]')); k++) await step(0.6)
       if (/you have/i.test(await text(page, '.ar .tip, .run-hand, .fb-hand'))) { await purse(asked, 900); await step(0.3) }

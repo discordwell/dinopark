@@ -10,6 +10,7 @@ import { W, animalPriceM, openTo, sideOf, type FbPark } from '../frontback/park.
 import type { Prefers } from '../frontback/serves.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type Lack, type ParkReading } from '../frontback/rules.ts'
+import { LINE as GONDOLA } from '../data/gondola.ts'
 import { WORTH } from '../running/advice.ts'
 import { asksKind } from '../running/further.ts'
 import { staysOn } from '../running/guests.ts'
@@ -31,10 +32,10 @@ import { WHY_FEW } from './whyWords.ts'
 /** What ends one of them, as its row has it: its price, or the least it can be (`from`), and the house that a press puts into his hand. */
 interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' }
 /** One thing that keeps guests away. `who`: the names of those it is about; `to`: what the game goes to at a press, `tray`: the sign it opens. */
-export interface Loss<K extends string = string> extends Ends { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land'; /** Which animal a press puts into his hand. */ readonly species?: SpeciesId }
+export interface Loss<K extends string = string> extends Ends { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land' | 'rides'; /** Which animal a press puts into his hand. */ readonly species?: SpeciesId }
 /** The same as a row of the window: one for each reason, however many it is about. */
 /** `to`: every one of those it is about, the worst first. */
-export interface Short extends Ends { readonly key: string; readonly says: string; readonly guests: number; readonly to?: readonly string[]; readonly tray?: 'animals' | 'houses' | 'land'; readonly species?: SpeciesId; /** More than he has. */ readonly dear?: true }
+export interface Short extends Ends { readonly key: string; readonly says: string; readonly guests: number; readonly to?: readonly string[]; readonly tray?: 'animals' | 'houses' | 'land' | 'rides'; readonly species?: SpeciesId; /** More than he has. */ readonly dear?: true }
 /** One pen in the list of them. */
 export interface PenLine { readonly to: string; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly stars: 0 | 1 | 2 | 3; readonly guests: number; readonly lack: Lack }
 
@@ -156,7 +157,9 @@ export function shortZoo(run: Run, prefers: Prefers = 'plain'): readonly Short[]
     if (no) it(no.why, no.whole ?? p.guests * no.share!, endsLack(park, id, no.why, no.why === 'hungry' ? feedWay(fedSays(run, p, run.offers !== null), Infinity) : null))
     if (!s) continue
     const walk = walkTo(park, id), word = Math.min(walk, run.draw.get(id)?.word ?? walk), { full, far, shut } = run.today.pens.get(id)?.gaveUp ?? { full: 0, far: 0, shut: 0 }
-    it('far', s.guests * (1 - wordShare(walk)))
+    // A gondola is what spares them the walk, once there is one: the seven pens too far from one gate cost 303 guests, and the row led to a card with not a word of it (2026-12-31).
+    const rides = openTo(park) >= GONDOLA.round
+    all.push({ why: 'far', guests: s.guests * (1 - wordShare(walk)), who: name, ...(rides ? { tray: 'rides' as const } : { to: penTo(id) }) })
     if (full > far && full > shut) it('full', s.guests * (wordShare(walk) - wordShare(word)))
   }
   const next = run.stage === 'closing' ? null : oneMore(run, prefers), stays = staysOn(run)
