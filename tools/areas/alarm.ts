@@ -307,7 +307,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     await frames(8)
     const result = await page.evaluate((zoo) => { const w = window as Hooked; void zoo; const t = w.__areas?.isle().talk ?? w.__run?.run().talk ?? null; return { hurt: t?.hurt ?? 0 } }, game === 'zoo')
     const line = await words('.b-news')
-    const b = /-\$([\d.]+)([KM])/.exec(reads.find((x) => x.moment === 'home' && x.place === 'screen')?.text ?? ''), billM = b ? Number(b[1]) / (b[2] === 'K' ? 1000 : 1) : 0
+    const b = /[-−]\$([\d.]+)([KM])(?![^]*[-−]\$)/.exec(reads.find((x) => x.moment === 'home' && x.place === 'screen')?.text ?? ''), billM = b ? Number(b[1]) / (b[2] === 'K' ? 1000 : 1) : 0
     read('home', 'line', line)
     await shot('home')
     // What a press on the line leads to is the line's.

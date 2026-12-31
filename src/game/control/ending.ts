@@ -46,7 +46,7 @@ export const ENDING_CSS = `
 .ending[hidden]{display:none}
 `
 
-const money = (m: number): string => (m < 0.005 ? '$0' : m < 0.995 ? '-$' + Math.round(m * 100) * 10 + 'K' : '-$' + m.toFixed(1) + 'M')
+const money = (m: number): string => (m < 0.005 ? '$0' : m < 0.995 ? '−$' + Math.round(m * 100) * 10 + 'K' : '−$' + m.toFixed(1) + 'M')
 const make = (tag: string, cls: string, html = ''): HTMLElement => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el }
 /** What the bill is made of, each with its share, as it was reckoned (core/control/result.ts `resultOf`, crew.ts). */
 export function sharesOf(r: Pick<EscapeResult, 'went' | 'menHurt' | 'animals'>): readonly (readonly [what: string, m: number])[] {

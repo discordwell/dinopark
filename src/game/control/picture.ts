@@ -429,7 +429,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         full.push({ ...boxAt(onScreen(v, u.kind === 'team' ? truckSpot(u) : unitSpot(u)), u.kind === 'team' ? truck : cart), weighs: 2 })
         if (u.kind === 'team' && !inTruck(u)) full.push({ ...boxAt(onScreen(v, unitSpot(u)), men), weighs: 1.5 })
       }
-      for (const g of e.guests) if (g.mood !== 'safe') full.push({ ...boxAt(onScreen(v, guestSpot(g)), { half: 6 * ui, high: 24 * ui }), weighs: 0.1 })
+      for (const g of e.guests) if (g.mood !== 'safe') full.push({ ...boxAt(onScreen(v, guestSpot(g)), { half: 6 * ui, high: 24 * ui }), weighs: 0.3 })
       // The dead and the hurt are counted in the upper right corner (bar.ts).
       if (e.killed || e.menHurt) full.push({ x0: w - 330 * ui, x1: w, y0: 0, y1: 66 * ui, weighs: 3 })
       const line_ = 4 * ui

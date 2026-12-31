@@ -22,9 +22,9 @@ export const CSS = `${ENDING_CSS}
 .ctl-bar{position:absolute;left:0;right:0;bottom:0;height:calc(${BAR.high}px*var(--u));display:flex;align-items:stretch;gap:calc(${BAR.gap}px*var(--u));padding:calc(9px*var(--u)) calc(${BAR.pad}px*var(--u));box-sizing:border-box;background:linear-gradient(${LOOK.panel}f2,${LOOK.panel});border-top:1px solid ${LOOK.panelLine}}
 /* No width here comes from what is written: see barSize.ts. */
 .ctl-card,.ctl-arms,.ctl-clear{box-sizing:border-box;flex:0 0 auto;background:${LOOK.key}}
-.ctl-card{position:relative;display:flex;align-items:stretch;gap:calc(6px*var(--u));width:calc(var(--card)*var(--u));padding:calc(8px*var(--u)) calc(9px*var(--u));border:1px solid ${LOOK.panelLine};cursor:grab;font-size:calc(14px*var(--u));color:${LOOK.crew}}
+.ctl-card{position:relative;display:flex;align-items:stretch;gap:calc(9px*var(--u));width:calc(var(--card)*var(--u));padding:calc(8px*var(--u)) calc(9px*var(--u));border:1px solid ${LOOK.panelLine};cursor:grab;font-size:calc(14px*var(--u));color:${LOOK.crew}}
 .ctl-card *{pointer-events:none}
-.ctl-card canvas{flex:0 0 auto;align-self:center;width:calc(66px*var(--u));height:calc(66px*var(--u));margin:0 calc(-4px*var(--u))}
+.ctl-card canvas{flex:0 0 auto;align-self:center;width:calc(66px*var(--u));height:calc(66px*var(--u));margin-left:calc(-3px*var(--u))}
 .ctl-card>div{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
 .ctl-card b{display:flex;align-items:center;gap:calc(6px*var(--u));height:calc(17px*var(--u));white-space:nowrap}
 .ctl-card i{display:flex;margin-left:auto;color:inherit}

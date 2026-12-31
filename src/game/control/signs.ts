@@ -8,7 +8,7 @@ import type { Point } from './apart.ts'
 export interface Rect { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** `of`: what it belongs to, which it never covers. `likes`: on which side of it it stands where there is room. */
 export interface Sign { readonly key: string; readonly w: number; readonly h: number; readonly of: Rect; readonly likes?: 'over' | 'under' }
-/** Something that is to stay seen, and how much it matters: an animal 3, a truck 2, somebody in the crowd a tenth. */
+/** Something that is to stay seen, and how much it matters: an animal 3, a truck 2, somebody in the crowd a third. */
 export interface Full extends Rect { readonly weighs: number }
 /** Its upper left corner; `led`: it does not stand close by what it belongs to. */
 export interface Laid extends Point { readonly led: boolean }
