@@ -574,10 +574,10 @@ function keyboard(into: Group, finish: Finish, width: number): void {
 
 function mug(into: Group, finish: Finish): void {
   const cup = new Faces(), shade = new Faces()
-  cup.add(0xc23a2b, new LatheGeometry([[0, 0], [0.04, 0], [0.043, 0.01], [0.043, 0.1], [0.038, 0.1], [0.038, 0.02]].map(([x, y]) => new Vector2(x, y)), 14))
-  cup.add(0x35190d, new CylinderGeometry(0.038, 0.038, 0.004, 14).translate(0, 0.084, 0))
+  cup.add(0xc23a2b, new LatheGeometry([[0, 0], [0.04, 0], [0.043, 0.01], [0.043, 0.1], [0.038, 0.1], [0.038, 0.02]].map(([x, y]) => new Vector2(x, y)), 24))
+  cup.add(0x35190d, new CylinderGeometry(0.038, 0.038, 0.004, 24).translate(0, 0.084, 0))
   cup.add(0xe9e2cf, new CylinderGeometry(0.0438, 0.0438, 0.03, 14, 1, true).translate(0, 0.055, 0))
-  cup.add(0xe25b40, new TorusGeometry(0.041, 0.0023, 4, 14).rotateX(Math.PI / 2).translate(0, 0.1, 0))
+  cup.add(0xe25b40, new TorusGeometry(0.041, 0.0023, 4, 24).rotateX(Math.PI / 2).translate(0, 0.1, 0))
   cup.add(0xbf3927, new TorusGeometry(0.029, 0.0065, 6, 10, Math.PI).rotateZ(-Math.PI / 2).translate(0.04, 0.052, 0))
   shade.top(0, 0, 0.0007, 0, 0.143, 0.14, oval)
   shade.top(0, 0.042, 0.0007, -0.028, 0.166, 0.126, oval)

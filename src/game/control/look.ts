@@ -25,6 +25,8 @@ export const LOOK = {
   crew: '#ffb224',
   crewDark: '#7a4c00',
   out: '#ff4436',
+  /** A warning that is not the animal's own: how many stand too near. In the green of the button that sends them away it said that all was well. */
+  outSoft: '#ff9d92',
   asleep: '#8fc7d8',
   round: '#fff2c4',
   gate: '#7fe0a4',

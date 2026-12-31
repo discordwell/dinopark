@@ -6,17 +6,20 @@ export type Ctx = CanvasRenderingContext2D
 /** `y`: its upper edge. */
 export interface Piece { readonly w: number; readonly h: number; draw(c: Ctx, x: number, y: number): void }
 
+/** This screen's one typeface, for a canvas. */
+export const face = (weight: number, px: number): string => `${weight} ${px}px ${LOOK.font}`
 const BACK = 'rgba(5,7,8,.88)'
 const wide = (c: Ctx, font: string, text: string): number => { c.font = font; return c.measureText(text).width }
 
-/** Words on a dark plate with an edge in the colour of whose they are; `size` 1 is the smallest there is. */
-export function plate(c: Ctx, text: string, ui: number, colour: string, size = 1): Piece {
-  const px = 13 * ui * size, font = `700 ${px}px ${LOOK.font}`, edge = 3 * ui * size, w = wide(c, font, text) + 14 * ui * size, h = 19 * ui * size
+/** Words on a dark plate with an edge in the colour of whose they are, and in that colour or an `ink` of their own; `size` 1 is the smallest there is. */
+export function plate(c: Ctx, text: string, ui: number, colour: string, size = 1, ink = colour): Piece {
+  const px = 13 * ui * size, font = face(700, px), edge = 3 * ui * size, w = wide(c, font, text) + 14 * ui * size, h = 19 * ui * size
   return { w, h, draw(k, x, y) {
     k.fillStyle = BACK
     k.fillRect(x, y, w, h)
     k.fillStyle = colour
     k.fillRect(x, y, edge, h)
+    k.fillStyle = ink
     k.font = font
     k.textAlign = 'center'
     k.textBaseline = 'middle'
@@ -26,7 +29,7 @@ export function plate(c: Ctx, text: string, ui: number, colour: string, size = 1
 
 /** Words with nothing round them: nothing to be pressed. */
 export function words(c: Ctx, text: string, ui: number, colour: string): Piece {
-  const font = `600 ${13 * ui}px ${LOOK.font}`, w = wide(c, font, text), h = 16 * ui
+  const font = face(600, 13 * ui), w = wide(c, font, text), h = 16 * ui
   return { w, h, draw(k, x, y) { k.font = font; k.textAlign = 'left'; k.textBaseline = 'middle'; k.lineWidth = 3 * ui; k.lineJoin = 'round'; k.strokeStyle = BACK; k.strokeText(text, x, y + h / 2); k.fillStyle = colour; k.fillText(text, x, y + h / 2) } }
 }
 
@@ -36,7 +39,7 @@ export function tag(text: string, ui: number, h = 19 * ui): Piece {
   return { w, h, draw(k, x, y) {
     k.fillStyle = LOOK.crew
     k.fillRect(x, y, w, h)
-    k.font = `700 ${13 * ui}px ${LOOK.font}`
+    k.font = face(700, 13 * ui)
     k.textAlign = 'center'
     k.textBaseline = 'middle'
     k.fillStyle = LOOK.onCrew
@@ -49,7 +52,7 @@ export function tag(text: string, ui: number, h = 19 * ui): Piece {
  * at this moment than its place.
  */
 export function countdown(c: Ctx, seconds: number, px: number, ui: number, colour: string, { word = '', solid = false, beats = 1 }: { readonly word?: string; readonly solid?: boolean; readonly beats?: number } = {}): Piece {
-  const [n, unit = ''] = saidIn(seconds).split(' ') as [string, string?], number = `800 ${px}px ${LOOK.font}`, small = `700 ${px * 0.62}px ${LOOK.font}`, high = Math.max(13 * ui, px * 0.4), over = `700 ${high}px ${LOOK.font}`
+  const [n, unit = ''] = saidIn(seconds).split(' ') as [string, string?], number = face(800, px), small = face(700, px * 0.62), high = Math.max(13 * ui, px * 0.4), over = face(700, high)
   const r = px * 0.34, gap = px * 0.2, pad = 7 * ui, wn = wide(c, number, n), row = r * 2 + gap + Math.max(wn, wide(c, number, '88')) + px * 0.14 + wide(c, small, 's')
   const w = Math.max(row, word ? wide(c, over, word) : 0) + pad * 2, up = word ? high * 1.25 : 0, h = px * 0.98 + up + 4 * ui
   return { w, h, draw(k, x, y) {

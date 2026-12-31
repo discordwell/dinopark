@@ -423,6 +423,8 @@ function house(v: Lens, b: FbBuilding, x: number, y: number): Standing['draw'] {
 /** What stands up from the ground, back to front, so nearer things cover farther ones. */
 export interface Standing {
   readonly depth: number
+  /** One can stand behind it; a tree one stands among. */
+  readonly house?: boolean
   draw(c: Ctx): void
   /** The part of the screen it may cover. */
   box(v: Lens): { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
@@ -477,10 +479,10 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
   const standing: Standing[] = []
   const deep = (s: Spot): number => s.x + s.y
   /** `ground`: the square of ground it stands on, `tall` metres high. */
-  const add = (s: Spot, ground: readonly Spot[], tall: number, draw: (c: Ctx) => void): void => {
+  const add = (s: Spot, ground: readonly Spot[], tall: number, draw: (c: Ctx) => void, house_ = false): void => {
     const low = ground.map((q) => onScreen(v, q)), high = ground.map((q) => onScreen(v, q, tall))
     const xs = low.map((q) => q.x), box = { x0: Math.min(...xs) - 1, x1: Math.max(...xs) + 1, y0: Math.min(...high.map((q) => q.y)) - 1, y1: Math.max(...low.map((q) => q.y)) + 1 }
-    standing.push({ depth: deep(s), draw, box: () => box })
+    standing.push({ depth: deep(s), draw, box: () => box, house: house_ })
   }
   // Leave a gap at the keeper gate when the animal is out.
   for (const p of park.pens) {
@@ -523,7 +525,7 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
   const tall = { visitorCenter: 25, lab: 26, control: 42, station: 35, shelter: 11, yard: 16 }
   for (const b of park.buildings) {
     const x = xOf(b.corner) * CELL_WORLD_METRES + FINE, y = yOf(b.corner) * CELL_WORLD_METRES + FINE, s = 2 * CELL_WORLD_METRES - 2 * FINE
-    add({ x: x + s * 0.72, y: y + s * 0.72 }, square(x - 2, y - 2, s + 4), tall[b.kind], house(v, b, x, y))
+    add({ x: x + s * 0.72, y: y + s * 0.72 }, square(x - 2, y - 2, s + 4), tall[b.kind], house(v, b, x, y), true)
   }
   // The gondolas: a deck for each station, a stroke for each tower, and the cable over them, by itself, so that figures can pass beneath it.
   for (const l of park.lines ?? []) {
@@ -607,7 +609,7 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
       continue
     }
     const tall = 9 + p.storeys * 3.5
-    add({ x: x + w * 0.72, y: y + h * 0.72 }, square(x, y, w, h), tall, (k) => block(k, v, x, y, w, h, tall, true))
+    add({ x: x + w * 0.72, y: y + h * 0.72 }, square(x, y, w, h), tall, (k) => block(k, v, x, y, w, h, tall, true), true)
   }
   roads(c, v, g)
   c.restore()

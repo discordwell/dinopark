@@ -42,11 +42,12 @@ export const CSS = `${ENDING_CSS}
 .ctl-card.off q{background:${LOOK.dim}}
 .ctl-card:hover{border-color:${LOOK.crew}}
 .ctl-card.on{background:${LOOK.crew};color:${LOOK.onCrew};border-color:${LOOK.crew};cursor:grabbing}
+.ctl-card.on canvas{background:${LOOK.onCrew}}
 .ctl-card.on>span,.ctl-card.on i s.d svg{color:${LOOK.onCrew};stroke:${LOOK.onCrew}}
 .ctl-card.off{color:${LOOK.dim};cursor:default;border-color:${LOOK.panelLine}}
 .ctl-card.off canvas{opacity:.4}
 .ctl-arms{display:flex;border:1px solid ${LOOK.panelLine}}
-.ctl-arms button{padding:0;border:0;background:none;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(5px*var(--u));width:calc(${BAR.gun}px*var(--u));font-size:calc(16px*var(--u));color:#b9c6c9}
+.ctl-arms button{padding:0 0 calc(5px*var(--u));border:0;background:none;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4px*var(--u));box-sizing:border-box;width:calc(${BAR.gun}px*var(--u));font-size:calc(16px*var(--u));color:#b9c6c9}
 .ctl-arms svg{width:calc(56px*var(--u));height:calc(17px*var(--u))}
 .ctl-arms button.on.stun{background:#15323b;color:#a9e2f2;box-shadow:inset 0 calc(-4px*var(--u)) ${LOOK.asleep}}
 .ctl-arms button.on.lethal{background:#3b120e;color:#ffb1a8;box-shadow:inset 0 calc(-4px*var(--u)) ${LOOK.out}}
@@ -210,7 +211,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       bill.style.display = shade.style.display = ''
       sum.style.visibility = 'hidden'
       fillEnding(bill, r, {
-        face(i) { const a = r.animals[i]!, b = e.beasts[i]!; return portrait(figures, b.species, a.fate === 'dead' ? 'dead' : a.fate === 'carried' ? 'sleep' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : 'asleep', 210, 124, 220, SIDE, figures.of(b.pen)) },
+        face(i) { const a = r.animals[i]!, b = e.beasts[i]!; return portrait(figures, b.species, a.fate === 'dead' ? 'dead' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : 'asleep', 230, 132, 262, SIDE, figures.of(b.pen)) },
         team: (building) => ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === building)),
       }, told)
     },

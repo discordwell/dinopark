@@ -35,6 +35,8 @@ import { createChoice } from './choice.ts'
 import { createScout, type Gun } from './scout.ts'
 import { createPicture, tallOf, threatsOf, type Hand, type Picture, type Shown, type Threat } from './picture.ts'
 import { LOOK } from './look.ts'
+import { face } from './plates.ts'
+import type { Rect } from './signs.ts'
 import { FETCH } from './fetching.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
@@ -202,7 +204,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let width = 0, height = 0, u = 1
   let lens: Lens = { k: 1, x: 0, y: 0 }
   let box: Box = { x: 0, y: 0, w: 1, h: 1 }
-  let map: { readonly canvas: HTMLCanvasElement; readonly standing: readonly Standing[] } = { canvas: document.createElement('canvas'), standing: [] }
+  /** `named`: where the animals in their pens stand on it, with their names. */
+  let map: { readonly canvas: HTMLCanvasElement; readonly standing: readonly Standing[]; readonly named: readonly Rect[] } = { canvas: document.createElement('canvas'), standing: [], named: [] }
   let middle: Spot = { x: SITE_X / 2, y: SITE_Y / 2 }
   const out = new Set(c.pens)
   const fit = (): void => {
@@ -220,13 +223,13 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const ratio = ratioNow()
     mapEl.width = Math.round(width * ratio)
     mapEl.height = Math.round(height * ratio)
-    map = laid?.key === mapKey(lens, width, height, ratio) ? laid.map : drawMap(park, lens, width, height, ratio, out)
+    const ground = laid?.key === mapKey(lens, width, height, ratio) ? laid.map : drawMap(park, lens, width, height, ratio, out)
     laid = undefined
-    labels(map.canvas, ratio)
+    map = { ...ground, named: labels(ground.canvas, ratio) }
   }
   /** The animals still in their pens, dim, with their names: the player's own park. Whoever is out has its name with it. */
-  const labels = (on: HTMLCanvasElement, ratio: number): void => {
-    const k = on.getContext('2d')!
+  const labels = (on: HTMLCanvasElement, ratio: number): readonly Rect[] => {
+    const k = on.getContext('2d')!, named: Rect[] = []
     k.save()
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     for (const p of park.pens) {
@@ -236,12 +239,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       k.imageSmoothingQuality = 'high'
       const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home', figures.of(p.id)), w = f.metres * figures.pixels(p.species) * u * 0.85
       k.drawImage(f.sheet, f.x, f.y, f.side, f.side, m.x - w / 2, m.y - w * f.foot, w, w)
-      k.font = `700 ${10.5 * u}px ui-monospace, Menlo, Consolas, monospace`
+      k.font = face(700, 12 * u)
       k.textAlign = 'center'
       k.fillStyle = LOOK.name
       k.fillText(p.name.toUpperCase(), m.x, m.y + 20 * u)
+      const half = Math.max(w * 0.4, k.measureText(p.name.toUpperCase()).width / 2)
+      named.push({ x0: m.x - half, x1: m.x + half, y0: m.y - w * 0.42, y1: m.y + 23 * u })
     }
     k.restore()
+    return named
   }
   fit()
   const picture: Picture = createPicture(numbers, () => lens, () => map, figures, () => ({ w: width, h: height, u }))

@@ -27,16 +27,16 @@ export const ENDING_CSS = `
 .ctl-bill div{display:flex;gap:calc(26px*var(--u));align-items:center;justify-content:center;font-size:calc(22px*var(--u))}
 .ctl-bill div span{display:flex;gap:calc(8px*var(--u));align-items:center}
 .ctl-bill svg{height:calc(28px*var(--u));width:calc(28px*var(--u))}
-.ctl-bill canvas{width:calc(210px*var(--u));height:calc(124px*var(--u))}
+.ctl-bill canvas{width:calc(230px*var(--u));height:calc(132px*var(--u))}
 .ctl-bill .drawn svg{width:calc(170px*var(--u));height:calc(124px*var(--u))}
 .ctl-bill .a{flex-direction:column;gap:calc(4px*var(--u));font-size:calc(19px*var(--u))}
 .ctl-bill .why{margin-top:calc(-7px*var(--u));font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.line}}
 .ctl-bill .cut{border-top:1px solid ${LOOK.panelLine};padding-top:calc(15px*var(--u))}
 .ctl-bill .ctl-deaths{flex-direction:column;gap:calc(9px*var(--u))}
 .ctl-bill .ctl-deaths p{margin:0;font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.people}}
-.ctl-bill .paid{display:grid;grid-template-columns:1fr auto;gap:calc(6px*var(--u)) calc(30px*var(--u));align-items:baseline;font:600 calc(17px*var(--u))/1.2 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.name};font-variant-numeric:tabular-nums}
-.ctl-bill .paid span{display:block}.ctl-bill .paid span:nth-of-type(2n){justify-self:end}
-.ctl-bill .paid strong{grid-column:2;margin-top:calc(3px*var(--u))}
+.ctl-bill .paid{display:grid;grid-template-columns:auto auto;gap:calc(6px*var(--u)) calc(34px*var(--u));align-items:baseline;font:600 calc(17px*var(--u))/1.2 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.line};font-variant-numeric:tabular-nums}
+.ctl-bill .paid span{display:block}.ctl-bill .paid span:nth-of-type(2n){justify-self:end}.ctl-bill .paid .only{grid-column:1/3;justify-self:center}
+.ctl-bill .paid strong{grid-column:1/3;margin-top:calc(4px*var(--u))}
 .ctl-bill .b-ask.b-ask.b-ask{position:absolute;right:calc(6px*var(--u));top:calc(4px*var(--u));scale:var(--u);transform-origin:100% 0;color:${LOOK.line};pointer-events:auto}.ctl-bill .b-ask.b-ask.b-ask:hover{background:none;color:#fff}
 .ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line};text-align:center}
 .ctl-bill strong.away{margin-top:calc(-6px*var(--u));font-size:calc(22px*var(--u));letter-spacing:0;text-transform:none;color:${LOOK.out}}.ctl-bill strong.away.good{color:${LOOK.gate}}
@@ -80,7 +80,7 @@ export function fillEnding(card: HTMLElement, r: EscapeResult, by: EndingBy, tol
   card.innerHTML = askMark('after-an-escape')
   people.classList.add('cut')
   // What the bill is made of, each with its own share: "-$100K" alone, and neither of two players could say for what; and over "Guards, Keepers" it was one sum for both (2026-12-31).
-  const costs = make('div', 'paid', (paid.length > 1 ? paid : []).map(([what, m]) => `<span>${what}</span><span>${money(m)}</span>`).join('') + `${paid.length === 1 ? `<span>${paid[0]![0]}</span>` : ''}<strong>${money(r.billM)}</strong>`)
+  const costs = make('div', 'paid', (paid.length > 1 ? paid : []).map(([what, m]) => `<span>${what}</span><span>${money(m)}</span>`).join('') + `${paid.length === 1 ? `<span class="only">${paid[0]![0]}</span>` : ''}<strong>${money(r.billM)}</strong>`)
   costs.classList.add('cut')
   card.classList.toggle('lost', r.killed > 0 || r.animals.some((a) => a.fate === 'dead' || a.fate === 'gone'))
   card.append(animals, ...(whys.length ? [make('div', 'why', whys.map((w) => esc(asHead(CAUSE_IS[w]))).join(', '))] : []), people, ...(says.length ? [lines] : []), costs, ...(r.killed ? [make('strong', 'away', GUESTS_AWAY(weighs.share, weighs.months))] : told ? [make('strong', 'away good', GUESTS_AWAY(-told.share, told.months))] : []), make('button', 'back', LEAVE_REST))
