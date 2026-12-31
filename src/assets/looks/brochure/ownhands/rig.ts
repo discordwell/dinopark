@@ -544,7 +544,7 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
         right.mesh.visible = cuffs[0].visible = true
         wear(right, cuffs[0], moves.right('dressed', arm, 0), 1, elbow)
         cuffs[0].updateMatrix()
-        const roll = v(...wrapAt(wound, 0.02)).applyMatrix4(cuffs[0].matrix), pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1)), here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
+        const roll = v(...wrapAt(wound, 0.0245)).applyMatrix4(cuffs[0].matrix), pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1)), here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
         // The hand goes round his arm with the roll, always from outside; and at the last it has the end, and pulls.
         const [H, L] = wound < 0.5 ? [hold('winds'), hold('windsHalf')] : [hold('windsHalf'), hold('windsLast')], half = wound < 0.5 ? 2 * wound : 2 * wound - 1, found = { at: H.at.clone().lerp(L.at, half), turn: H.turn.clone().slerp(L.turn, half), pose: blend(H.pose, L.pose, half) }
         const middle = v(0, wrapAt(wound)[1], 0).applyMatrix4(cuffs[0].matrix), axis = v(0, 1, 0).applyQuaternion(cuffs[0].quaternion)
@@ -623,8 +623,9 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
         inHand_ = { n: c.palm, shut: c.shut, fingers: c.fingers }
       } else if (mag > 0.02) {
         // Off the fore-end, opened and under it, to the magazine while that is in its well; and from then on the two are one.
-        const { at, turn } = magazineTo(mag), M = hold('magazine'), on = wristAt(M, new Matrix4().compose(at, turn, ONE)), comes = between(mag, 0.02, COMES_TO_IT), away = Math.sin(PI * comes), cradles = wristAt(hold('fore'), gunTo)
-        want = { at: cradles.at.clone().lerp(on.at, comes).add(gunWay(v(-0.05 * away, -0.05 * away, 0))), turn: cradles.turn.clone().slerp(on.turn, comes), pose: blend(blend(cradles.pose, M.pose, comes), HAND.open, 0.8 * away) }
+        // His fingers straighten first, then he goes, back along them and out to the left; and shuts them on the magazine when he is there.
+        const { at, turn } = magazineTo(mag), M = hold('magazine'), on = wristAt(M, new Matrix4().compose(at, turn, ONE)), comes = between(mag, 0.02, COMES_TO_IT), goes_ = smooth((comes - 0.14) / 0.72), away = Math.sin(PI * goes_), cradles = wristAt(hold('fore'), gunTo), lies = cradles.turn.clone().slerp(on.turn, goes_)
+        want = { at: cradles.at.clone().lerp(on.at, goes_).addScaledVector(v(0, -1, 0).applyQuaternion(lies), 0.05 * away).add(gunWay(v(-0.08, -0.03, 0).multiplyScalar(away))), turn: lies, pose: comes < 0.14 ? blend(cradles.pose, opened(cradles.pose), smooth(comes / 0.14)) : blend(blend(opened(cradles.pose), opened(M.pose), clamp(1.6 * goes_)), M.pose, smooth((comes - 0.84) / 0.16)) }
         is = 'rifle'
       } else if (W !== null) {
         const on = onWheel(W, -1, s, h.hurt), k = smooth(W.share)
