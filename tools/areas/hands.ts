@@ -617,8 +617,8 @@ await driveBuild(6000, async (page, url) => {
               const p = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [at.x + at.ux * m, at.z + at.uz * m])
               await page.mouse.move(p.x, p.y); await step(0.4)
               const { tray: open_, hand: on, does, priceM, drawn } = await page.evaluate(() => (window as Hooked).__areas!.zones()), said = await hand(), want = m < 0 ? from! : id, corner = does?.do === 'site' && 'corner' in does.action ? does.action.corner : null
-              // What it says costs is what the click takes: the first of its lines is the price.
-              const says_ = /^\$([\d.]+)M/.exec(said), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
+              // What it says costs is what the click takes: the first of its lines is its name and the price.
+              const says_ = /^[^$/]*\$([\d.]+)M/.exec(said), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
               seen++
               if (!right) { wrong++; last = `${m} m: the tray is of ${open_}, the hand is for ${on}, the click for ${does && 'area' in does ? does.area : 'nothing'}, drawn on ${drawn}, corner ${corner}, $${priceM}M, it says "${said}"` }
               if (Math.abs(m) !== 1 || priceM === null) continue
