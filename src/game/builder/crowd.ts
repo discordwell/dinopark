@@ -87,7 +87,7 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
       const tall = size * TALL, unseen = shown.map((p) => p.hidden === true || (sees !== undefined && !sees(p.x, p.z, tall + (p.y ?? 0))))
       beat++
       // Whoever only stands or sits is posed every so manieth picture; among them on foot one would see it.
-      const calm = (p: Walker, i: number): boolean => { const o = drawn[i]; return size > 1.01 && (p.clip === 'idle' || p.clip === 'sit') && o !== undefined && o.clip === p.clip && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) + Math.abs(o.facing - p.facing) < 0.004 }
+      const calm = (p: Walker, i: number): boolean => { const o = drawn[i]; return o !== undefined && size > 1.01 && (p.clip === 'idle' || p.clip === 'sit') && (o === p || o.clip === p.clip && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) + Math.abs(o.facing - p.facing) < 0.004) }
       const every = size >= FROM_HIGH.size ? FROM_HIGH.every : 1
       const stays = rebuilt || size !== sized ? null : shown.map((p, i) => there[i] === true && (beat + i) % Math.max(often?.(p.x, p.z) ?? 1, calm(p, i) ? CALM * every : p.sits ? 1 : every) !== 0)
       sized = size

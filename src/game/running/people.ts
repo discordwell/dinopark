@@ -348,9 +348,10 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           give: (s) => void free.push(s),
           rail: (pen, cell, s) => stands(run, { ...AT_RAIL, pen, at: cell, to: cell, slot: s }, 0, 0, 1),
           seated: children.seated,
+          onBoards: (as) => onBoards(run.park, { ...as, y: as.y ?? 0 }),
         }
         const drawnNow = people.reduce((n, p) => n + (p.hidden ? 0 : 1), 0)
-        for (const { slot: s, as } of strollers.frame(run, seconds, half, drawnNow, new Set(cheer.keys()), out, lends)) { while (people.length <= s) people.push(HIDDEN); people[s] = onBoards(run.park, { ...as, y: as.y ?? 0 }) }
+        for (const { slot: s, as } of strollers.frame(run, seconds, half, drawnNow, new Set(cheer.keys()), out, lends)) { while (people.length <= s) people.push(HIDDEN); people[s] = as }
       }
       if (clear) for (let i = 0; i < people.length; i++) { const p = people[i]!; if (p !== HIDDEN && clear(p.x, p.z, p.y ?? 0)) people[i] = HIDDEN }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }

@@ -46,6 +46,8 @@ const CLOSES = 4, CATCHES = 1.7, TURNS = 9
 const STEP = 1.3
 /** How high one's hip is over his feet at life size (the art's person.guest); drawn larger than so, they stand round a table and do not sit at it. */
 const HIP = 0.7, SITS = 2.1
+/** Pictures from one look of a family whether its place has been taken to the next. */
+const LOOKS = 20
 /** Places in the crowd's list kept for the counted. */
 const RESERVE = 12
 /** Metres from the middle of a walk's square to its rail before a pen where they stand, and along it. */
@@ -56,7 +58,7 @@ interface Stand { readonly x: number; readonly y: number; readonly z: number; re
 /** Something to see or to do: the square of the walk it is come to from, and how much it draws. */
 interface Spot { readonly cell: number; readonly draw: number; readonly pen?: number; readonly stands: readonly Stand[] }
 
-interface Figure { slot: number; x: number; y: number; z: number; facing: number }
+interface Figure { slot: number; x: number; y: number; z: number; facing: number; /** As he is drawn while his family stands settled. */ as?: Walker }
 interface Family {
   readonly id: number
   readonly child: boolean
@@ -69,6 +71,8 @@ interface Family {
   left: number
   /** Metres it has gone, for its steps. */
   metres: number
+  /** All of them stand where they are to, at a gap that wide between two: nothing of them is worked out till they go on. */
+  settled: number | null
   /** It goes home, by this door; and whether it runs. */
   home: number | null
   runs?: true
@@ -80,6 +84,8 @@ export interface Lends {
   give(slot: number): void
   rail(pen: number, cell: number, slot: number): Placed
   seated(bench: FbPiece, across: number): Placed
+  /** Up on the boards, where he is over some. */
+  onBoards(as: Walker): Walker
 }
 export interface Strollers {
   /** Those about, `seconds` on, each by his place in the crowd's list. `drawn`: how many figures the parties have; `waves`: pens whose animal has just called to its people; `out`: those whose animal is out: whoever is near runs for the nearest door. */
@@ -161,7 +167,7 @@ function doorsOf({ park, offers }: Run): readonly number[] {
 
 export function createStrollers(): Strollers {
   const families = new Map<number, Family>()
-  let rng: Rng | null = null, next = 0, waits = 0, guests = 0, figures = 0, loose: readonly number[] = [], spots: readonly Spot[] = [], of: readonly unknown[] = [], shown: ReturnType<Strollers['at']> = []
+  let rng: Rng | null = null, beat = 0, next = 0, waits = 0, guests = 0, figures = 0, loose: readonly number[] = [], spots: readonly Spot[] = [], of: readonly unknown[] = [], shown: ReturnType<Strollers['at']> = []
 
   const taken = (stand: Stand, run: Run, spot: Spot, but?: Family): boolean =>
     [...families.values()].some((f) => f !== but && f.stand === stand)
@@ -185,6 +191,7 @@ export function createStrollers(): Strollers {
   const lengthOf = (cells: readonly number[]): number => Math.max(0, (cells.length - 1) * M)
   const goTo = (run: Run, f: Family, spot: Spot, from: number): void => {
     const room = free(run, spot)
+    f.settled = null
     f.spot = spot
     f.stand = room[rng!.int(room.length)]!
     f.way = from === spot.cell ? null : wayTo(run.park, from, spot.cell, f.id)
@@ -218,6 +225,7 @@ export function createStrollers(): Strollers {
     if (!by.length) return
     f.home = by.reduce((a, b) => (stepsTo(run.park, b, true)[cell]! < stepsTo(run.park, a, true)[cell]! ? b : a))
     f.way = cell === f.home ? null : wayTo(run.park, cell, f.home, f.id)
+    f.settled = null
   }
   const leave = (f: Family, lends: Lends): void => { for (const g of f.figures) lends.give(g.slot); families.delete(f.id) }
   const arrive = (run: Run, size: number, lends: Lends, there: boolean): Family | null => {
@@ -228,7 +236,7 @@ export function createStrollers(): Strollers {
     const slots: number[] = []
     for (let k = 0; k < size; k++) { const s = lends.take(); if (s === null) break; slots.push(s) }
     if (!slots.length) return null
-    const f: Family = { id: next++, child: slots.length === 3 || (slots.length === 2 && rng!.next() < 0.35), figures: slots.map((slot) => ({ slot, x: NaN, y: 0, z: 0, facing: 0 })), spot, stand: spot.stands[0]!, way: null, left: 0, metres: rng!.next() * 9, home: null }
+    const f: Family = { id: next++, child: slots.length === 3 || (slots.length === 2 && rng!.next() < 0.35), figures: slots.map((slot) => ({ slot, x: NaN, y: 0, z: 0, facing: 0 })), spot, stand: spot.stands[0]!, way: null, left: 0, metres: rng!.next() * 9, settled: null, home: null }
     goTo(run, f, spot, door ?? spot.cell)
     if (there) {
       f.left *= rng!.next()
@@ -243,6 +251,7 @@ export function createStrollers(): Strollers {
     frame(run, seconds, half, drawn, waves, out, lends) {
       const { park } = run
       loose = out
+      beat++
       rng ??= createRng(park.mapSeed).fork('strollers')
       const now = [park.kind, park.pens, park.decor, park.buildings, park.lines, park.coasters, run.offers?.sights, run.offers?.homes]
       if (now.some((o, i) => o !== of[i])) {
@@ -251,7 +260,7 @@ export function createStrollers(): Strollers {
         // What they stood at stands otherwise now: they go to what there is, those whose walk was taken up are there at once.
         for (const f of [...families.values()]) {
           const cell = on(f), same = spots.find((s) => s.cell === f.spot.cell && s.pen === f.spot.pen && s.stands.length === f.spot.stands.length)
-          if (same && isPath(park.kind[cell]!) && (!f.way || f.way.cells.every((c) => isPath(park.kind[c]!)))) { f.stand = same.stands[f.spot.stands.indexOf(f.stand)] ?? same.stands[0]!; f.spot = same; continue }
+          if (same && isPath(park.kind[cell]!) && (!f.way || f.way.cells.every((c) => isPath(park.kind[c]!)))) { f.stand = same.stands[f.spot.stands.indexOf(f.stand)] ?? same.stands[0]!; f.spot = same; f.settled = null; continue }
           const to = somewhere(run, isPath(park.kind[cell]!) ? cell : null)
           if (to) goTo(run, f, to, isPath(park.kind[cell]!) ? cell : to.cell)
           else leave(f, lends)
@@ -262,7 +271,8 @@ export function createStrollers(): Strollers {
       const atOnce = !families.size || counted < guests * SENT, slowly = atOnce ? 1 : 1 - Math.exp(-seconds / FOLLOWS)
       guests += (counted - guests) * slowly
       figures += (drawn - figures) * slowly
-      const want = Math.round(Math.max(0, Math.min(PLAN_LOOK.maxWithCompany - RESERVE, PLAN_LOOK.company * guests) - figures))
+      // Where the counted alone are as many as are drawn, as in a zoo of a thousand, nobody has company.
+      const want = figures > PLAN_LOOK.maxGuests - RESERVE ? 0 : Math.round(Math.max(0, Math.min(PLAN_LOOK.maxWithCompany - RESERVE, PLAN_LOOK.company * guests) - figures))
       const heads = (): number => [...families.values()].reduce((n, f) => n + (f.home === null ? f.figures.length : 0), 0), sizeOf = (): number => [2, 3, 2, 1, 3, 2][rng!.int(6)]!
       if (!families.size && want > 0) for (let tries = 0, n = 0; n < want && tries < 400; tries++) n += arrive(run, Math.min(want - n, sizeOf()), lends, true)?.figures.length ?? 0
       waits -= seconds
@@ -292,10 +302,12 @@ export function createStrollers(): Strollers {
           f.left -= seconds
           if (f.left <= 0) { const to = somewhere(run, f.spot.cell, f.spot); if (to) goTo(run, f, to, f.spot.cell); else f.left = STAYS[0] }
           // One of the counted has come to this very place: it makes room.
-          else if (taken(f.stand, run, f.spot, f)) { const other = free(run, f.spot, f)[0]; if (other) f.stand = other; else f.left = 0 }
+          else if ((beat + f.id) % LOOKS === 0 && taken(f.stand, run, f.spot, f)) { const other = free(run, f.spot, f)[0]; f.settled = null; if (other) f.stand = other; else f.left = 0 }
         }
         if (f.home !== null && !f.way) { leave(f, lends); continue }
-        const last = f.figures.length - 1
+        const last = f.figures.length - 1, waved = f.spot.pen !== undefined && waves.has(f.spot.pen)
+        if (f.settled === gap && !f.way && !waved) { for (const g of f.figures) { all.push({ slot: g.slot, as: g.as! }); places.push({ slot: g.slot, x: g.x, y: g.y, z: g.z, pen: f.spot.pen ?? null }) } continue }
+        let rests = !f.way && !waved
         f.figures.forEach((g, k) => {
           const to = aim(f, k, gap, size, lends)
           if (Number.isNaN(g.x)) { g.x = to.x; g.y = to.y; g.z = to.z; g.facing = to.facing ?? 0 }
@@ -303,10 +315,13 @@ export function createStrollers(): Strollers {
           g.x += dx; g.z += dz; g.y += (to.y - g.y) * close
           const wants = moves ? Math.atan2(dx, dz) : to.facing ?? g.facing, by = Math.atan2(Math.sin(wants - g.facing), Math.cos(wants - g.facing))
           g.facing += Math.max(-TURNS * seconds, Math.min(TURNS * seconds, by))
-          const walks = f.way !== null || moves, waving = !walks && to.clip === 'idle' && f.spot.pen !== undefined && waves.has(f.spot.pen) && (f.id + k) % 4 !== 3
-          all.push({ slot: g.slot, as: { x: g.x, y: g.y, z: g.z, facing: g.facing, variant: g.slot, ...(f.child && k === last ? { size: CHILD } : {}), ...(walks ? { clipTime: f.metres / (STEP * size) + k * 0.4 } : { clip: waving ? 'wave' as const : to.clip ?? 'idle', ...(to.clip === 'sit' ? { sits: true as const } : {}) }) } })
+          const walks = f.way !== null || moves, waving = !walks && to.clip === 'idle' && waved && (f.id + k) % 4 !== 3
+          if (off > 0.02 || Math.abs(by) > 0.01 || Math.abs(to.y - g.y) > 0.02) rests = false
+          g.as = lends.onBoards({ x: g.x, y: g.y, z: g.z, facing: g.facing, variant: g.slot, ...(f.child && k === last ? { size: CHILD } : {}), ...(walks ? { clipTime: f.metres / (STEP * size) + k * 0.4 } : { clip: waving ? 'wave' as const : to.clip ?? 'idle', ...(to.clip === 'sit' ? { sits: true as const } : {}) }) })
+          all.push({ slot: g.slot, as: g.as })
           places.push({ slot: g.slot, x: g.x, y: g.y, z: g.z, pen: f.way ? null : f.spot.pen ?? null })
         })
+        f.settled = rests ? gap : null
       }
       shown = places
       return all
