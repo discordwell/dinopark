@@ -35,14 +35,15 @@ const real = (r: Rect): boolean => r.right > r.left && r.bottom > r.top
 export function setApart(signs: readonly Wanted[], still: readonly Rect[], room: Rect, was: readonly (Spot | null | undefined)[] = [], rather: readonly Rect[] = []): readonly (Spot | null)[] {
   const lies: Rect[] = still.filter(real), soft = rather.filter(real)
   const placed = (s: Wanted, last: Spot | null | undefined, more: readonly Rect[]): Spot | null => {
-    // Of all that lies on the page only what is within its reach can be in its way.
-    const reach = s.within ?? Infinity, zone: Rect = { left: s.x - reach, top: s.y - reach, right: s.x + s.w + reach, bottom: s.y + s.h + reach }
+    // Within the window first: what it speaks of is in sight, and half a word at the edge says nothing.
+    const x0 = Math.max(room.left, Math.min(room.right - s.w, s.x)), y0 = Math.max(room.top, Math.min(room.bottom - s.h, s.y))
+    // Of all that lies on the page only what is within its reach can be in its way, from its own place and from there.
+    const reach = s.within ?? Infinity, zone: Rect = { left: Math.min(s.x, x0) - reach, top: Math.min(s.y, y0) - reach, right: Math.max(s.x, x0) + s.w + reach, bottom: Math.max(s.y, y0) + s.h + reach }
     const near = [...lies, ...more, ...(s.about ?? []).filter(real)].filter((r) => reach === Infinity || meets(r, zone, GAP + BACK))
     const at = (x: number, y: number): Rect => ({ left: x, top: y, right: x + s.w, bottom: y + s.h })
     const inRoom = (x: number, y: number): boolean => x >= room.left && y >= room.top && x + s.w <= room.right && y + s.h <= room.bottom
     const free = (x: number, y: number, gap = GAP): boolean => { const box = at(x, y); return inRoom(x, y) && !near.some((r) => meets(box, r, gap - 0.01)) }
-    // Within the window first: what it speaks of is in sight, and half a word at the edge says nothing.
-    const x0 = Math.max(room.left, Math.min(room.right - s.w, s.x)), y0 = Math.max(room.top, Math.min(room.bottom - s.h, s.y)), aside = last && Math.hypot(last.x, last.y) > 0.5
+    const aside = last && Math.hypot(last.x, last.y) > 0.5
     if (free(x0, y0, aside ? GAP + BACK : GAP)) return { x: x0, y: y0 }
     if (aside && free(s.x + last.x, s.y + last.y)) return { x: s.x + last.x, y: s.y + last.y }
     if (aside && free(x0, y0)) return { x: x0, y: y0 }

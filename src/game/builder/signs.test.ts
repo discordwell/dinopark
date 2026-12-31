@@ -43,6 +43,10 @@ describe('the signs over the ground', () => {
     expect(over(lies(sign, at!), animal)).toBe(false)
     expect(setApart([sign], [], { left: 390, top: 290, right: 530, bottom: 330 }, [], [animal])).toEqual([{ x: 400, y: 300 }])
   })
+  it('sees what stands at the edge it is brought in to, however far off it began', () => {
+    const [at] = setApart([{ x: -400, y: 300, w: 120, h: 24, within: 500 }], [box(0, 290, 150, 60)], ROOM, [], [box(600, 300, 40, 40)])
+    expect(at === null || !over(lies({ x: 0, y: 0, w: 120, h: 24 }, at!), box(0, 290, 150, 60))).toBe(true)
+  })
   it('shows none that has no room near what it marks', () => {
     expect(setApart([{ x: 100, y: 100, w: 60, h: 20, within: 40 }], [box(0, 0, 400, 400)], ROOM)).toEqual([null])
   })
