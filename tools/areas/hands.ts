@@ -49,10 +49,10 @@ import { archWays } from '../../src/core/testing/archWays.ts'
 import { zonesRound } from '../../src/game/areas/nearby.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { Tool } from '../../src/game/areas/areasUi.ts'
-import { driveBuild } from '../drive.ts'
+import { driveBuild, stillPage } from '../drive.ts'
 import { openList, type List } from '../onBar.ts'
 
-type Hooked = Window & { __areas?: AreasHooks }
+type Hooked = Window & { __areas?: AreasHooks; __still?: boolean }
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
 const things = args.filter((a) => !a.startsWith('--')), wants = (t: string): boolean => things.length === 0 || things.includes(t), out = process.env.OUT ?? 'shots', M = 24
 mkdirSync(out, { recursive: true })
@@ -61,16 +61,24 @@ const says = (ok: boolean, what: string): void => { if (!ok) failed++; console.l
 
 await driveBuild(6000, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
+  // Only what is looked at is drawn (drive.ts): the page works all of it out as ever, and nine tenths of a run had been pictures between two clicks.
+  await page.addInitScript(stillPage, true)
   page.on('pageerror', (e) => says(false, `the page threw: ${e.message}`))
   const step = (s: number): Promise<void> => page.evaluate((n) => { const g = (window as Hooked).__areas!; for (let left = n; left > 0.001;) { const d = Math.min(left, left > 1 ? 0.1 : 0.05); g.step(d); left -= d } }, s)
   const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim().replace(/\s*\n\s*/g, ' / ')).join(' || ').slice(0, 400), q)
-  const shot = async (n: string): Promise<void> => { await page.screenshot({ path: join(out, `${n}.jpg`), type: 'jpeg', quality: 80 }); console.log(`      picture ${n}.jpg`) }
+  const draws = (yes: boolean): Promise<void> => page.evaluate((y) => { (window as Hooked).__still = !y }, yes)
+  const shot = async (n: string): Promise<void> => { await draws(true); await step(0.05); await page.screenshot({ path: join(out, `${n}.jpg`), type: 'jpeg', quality: 80 }); await draws(false); console.log(`      picture ${n}.jpg`) }
   const act = (a: AreaAct): Promise<boolean> => page.evaluate((x) => (window as Hooked).__areas!.act(x), a)
   const isle = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__areas!.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_, v) => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells as number[]) : v)) as Isle
   const area = async (id: HeartId): Promise<Area> => (await isle()).areas.find((a) => a.id === id)!
   /** The middle of a cell of a zone, on the page. */
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M])
-  const over = async (id: HeartId, c: number): Promise<void> => { const p = await spot(id, c); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3) }
+  const over = async (id: HeartId, c: number): Promise<void> => {
+    const p = await spot(id, c)
+    // Nobody can point there, and what comes of it is no fault of the page's (the second station of a gondola lay at 1319 of 1280, and "nothing" was said of it).
+    if (p.x < 0 || p.y < 0 || p.x > 1280 || p.y > 800) console.log(`      THE TOOL points outside the window: ${id} ${xOf(c)},${yOf(c)} at ${p.x.toFixed(0)},${p.y.toFixed(0)}`)
+    await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3)
+  }
   const click = async (id: HeartId, c: number): Promise<void> => { await over(id, c); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
   /** The view on the middle of the squares that are his of its block, or on a cell of it; whoever is out is brought home first. */
   const look = async (id: HeartId, half: number, on?: readonly [number, number]): Promise<void> => {
@@ -357,6 +365,7 @@ await driveBuild(6000, async (page, url) => {
         ...standsOf(a).filter((s) => s.highM > 0 && !['net', 'crag'].includes(s.what)).map((s) => ({ what: s.what, x: o.x + (s.x + s.w / 2) * M, z: o.z + (s.y + s.d / 2) * M, high: s.highM * 0.5 })),
         ...a.site.pens.map((p) => ({ what: `${p.name}'s pen`, x: o.x + (xOf(p.corner) + sideOf(p) / 2) * M, z: o.z + (yOf(p.corner) + sideOf(p) / 2) * M, high: 0 })),
       ]
+      if (things.length === 0) { console.log(`      ${id}: nothing stands there yet`); continue }
       const dumb: string[] = []
       let asked = 0
       for (const t of things) for (const from of beside ? [id, beside.id] : [id]) {
@@ -617,8 +626,8 @@ await driveBuild(6000, async (page, url) => {
               const p = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [at.x + at.ux * m, at.z + at.uz * m])
               await page.mouse.move(p.x, p.y); await step(0.4)
               const { tray: open_, hand: on, does, priceM, drawn } = await page.evaluate(() => (window as Hooked).__areas!.zones()), said = await hand(), want = m < 0 ? from! : id, corner = does?.do === 'site' && 'corner' in does.action ? does.action.corner : null
-              // What it says costs is what the click takes: the first of its lines is the price.
-              const says_ = /^\$([\d.]+)M/.exec(said), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
+              // What it says costs is what the click takes: the price stands in the first of its lines, behind the thing's name.
+              const says_ = /\$([\d.]+)M/.exec(said.split(' / ')[0]!), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
               seen++
               if (!right) { wrong++; last = `${m} m: the tray is of ${open_}, the hand is for ${on}, the click for ${does && 'area' in does ? does.area : 'nothing'}, drawn on ${drawn}, corner ${corner}, $${priceM}M, it says "${said}"` }
               if (Math.abs(m) !== 1 || priceM === null) continue
@@ -815,6 +824,7 @@ await driveBuild(6000, async (page, url) => {
           if (from) await see(line.posts[0]!.what === 'station' ? line.posts[0]!.corner : 0)
           for (const [k, p] of line.posts.entries()) {
             if (k > 0) { await press(`.ar [data-action="next"][data-next="${p.what === 'station' ? 'station' : p.what === 'mast' && p.high ? 'high' : 'low'}"]`); await step(0.2) }
+            if (!from) await pan(p.what === 'station' ? p.corner : p.cell)
             await click(id, p.what === 'station' ? p.corner : p.cell)
             if (args.includes('--tell')) { console.log(`        post ${k + 1}, a ${p.what} on ${p.what === 'station' ? p.corner : p.cell}: ${await hand()}; ${JSON.stringify(await page.evaluate(() => (window as Hooked).__areas!.zones()))} ${JSON.stringify(await spot(id, p.what === 'station' ? p.corner : p.cell))}`); await shot(`post-${kind}-${k + 1}`) }
             if (from && k === 0) await isNext('a gondola')
@@ -827,7 +837,7 @@ await driveBuild(6000, async (page, url) => {
           await step(0.8)
           const seen = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('.run-ride [data-action="build"]'); return b !== null && b.getBoundingClientRect().width > 0 })
           await shot(`gondola-${kind}`)
-          if (seen) await press('.run-ride [data-action="build"]'); else console.log(`FAILS ${id}: a gondola's plan is whole and its card does not show`)
+          if (seen) await press('.run-ride [data-action="build"]'); else says(false, `${id}: a gondola's plan is whole and its card does not show`)
           await step(0.5)
           await tells(`a gondola of ${line.posts.length} posts`, a, '', heard)
         }
@@ -1018,8 +1028,8 @@ await driveBuild(6000, async (page, url) => {
         await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
         says(false, `${id}: ${what} ("${label}"); the hand said: ${heard || 'nothing'}`)
       }
-      /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. `putAway`: the button takes it into the hand, and Escape does the rest. */
-      const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string, putAway = false): Promise<void> => {
+      /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. */
+      const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string): Promise<void> => {
         if (some !== '' && !some.split(',').some((w) => what.includes(w))) return
         const { i, a } = await now(), cells = find(a)
         if (!cells) return console.log(`      ${id}: ${what}: none stands here`)
@@ -1032,12 +1042,39 @@ await driveBuild(6000, async (page, url) => {
         for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) {
           if (!(await shows(sel))) { console.log(`      ${id}: ${what}: after "${label}" its card was gone; the page said: ${await words('.b-news p')}`); await shot(`gone-${kind}-${what.replace(/\W+/g, '-')}`); if (!(await chosen(cells, sel))) break }
           had = await money(); label = (await button(sel)) ?? label
-          if (putAway) { await page.keyboard.press('Escape'); await step(0.3) }
         }
         const back = (await money()) - had, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
         const gone = find(await area(id)) === undefined, right = sum === null || Math.abs(Math.abs(back) - Math.abs(sum)) < 0.11
         if (!gone || !right) await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
         says(gone && right, `${id}: ${what} ("${label}"), ${gone ? 'gone' : 'it stands still'}, $${back.toFixed(2)}M came back${right ? '' : ', which is not what the button said'}${gone ? '' : `; the page says: ${await words('.b-news p')}`}`)
+      }
+      /**
+       * By its card's "Move to another zone": the zones that take it are lit from over the whole island, Escape leaves it in its pen for nothing, and set down over there it is gone from here, for what the hand said and no less than
+       * the button did. (It went into a crate at that press, and Escape left it there, until 327.)
+       */
+      const goesAway = async (pen: Area['site']['pens'][number] | undefined): Promise<void> => {
+        const what = 'an animal moved to another zone', sel = '.run-animal [data-action="crate"]', card = async (): Promise<boolean> => { const there = await chosen(under(pen!.corner, sideOf(pen!)), sel); await step(1.2); return there && (await shows(sel)) }
+        if (some !== '' && !some.split(',').some((w) => what.includes(w))) return
+        const { i } = await now(), lives = async (zone: HeartId): Promise<number> => (await area(zone)).site.pens.length
+        if (!pen) return console.log(`      ${id}: ${what}: none stands here`)
+        const make = (zone: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'rehouse', area: zone, from: id, pen: pen.id, corner, turn })
+        const to = i.areas.filter((o) => o.id !== id).flatMap((o) => { const c = Array.from({ length: W * H }, (_, k) => (k * 151 + 47) % (W * H)).find((k) => TURNS.some((turn) => tryAct(i, make(o.id, k, turn)).ok)); return c === undefined ? [] : [{ zone: o.id, c }] })[0]
+        if (!to) return console.log(`      ${id}: ${what}: the rules know no place for it in any`)
+        if (!(await card())) { await shot(`fails-${kind}-away`); return says(false, `${id}: ${what}: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`) }
+        const here = await lives(id), there = await lives(to.zone), had = await money(), label = await button(sel)
+        await step(2)
+        const lit = await words('.chip.here.far')
+        await page.keyboard.press('Escape'); await step(2)
+        says(lit !== '' && (await lives(id)) === here && (await money()) === had, `${id}: ${what} ("${label}"): lit are ${lit || 'none'}; and Escape leaves it in its pen, $${(had - (await money())).toFixed(2)}M paid`)
+        if (!(await card())) { await shot(`fails-${kind}-away`); return says(false, `${id}: ${what}: after Escape no card with that button`) }
+        await button(sel); await step(2)
+        await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: areaSpec(to.zone).x + (xOf(to.c) + 0.5) * M, z: areaSpec(to.zone).z + (yOf(to.c) + 0.5) * M, half: 200 }); await step(0.3)
+        const half = sideOf(pen) >> 1, on = cellOf(xOf(to.c) + half, yOf(to.c) + half), before = await money()
+        let said = ''
+        for (let r = 0; r < 4 && (await lives(to.zone)) === there; r++) { if (r > 0) { await page.keyboard.press('KeyR'); await step(0.2) } await over(to.zone, on); said = await hand(); await click(to.zone, on) }
+        const paid = before - (await money()), sum = (t: string | null): number => { const n = /\$([\d.]+)(M|K)/.exec(t ?? ''); return n ? Number(n[1]) * (n[2] === 'K' ? 0.001 : 1) : NaN }, ok = (await lives(to.zone)) === there + 1 && (await lives(id)) === here - 1 && Math.abs(paid - sum(said)) < 0.06 && paid > sum(label) - 0.06
+        if (!ok) await shot(`fails-${kind}-away`)
+        says(ok, `${id}: ${what} ("${label}"), set down in ${to.zone}: here ${here} -> ${await lives(id)}, there ${there} -> ${await lives(to.zone)}, $${paid.toFixed(2)}M paid; the hand had said: ${said || 'nothing'}`)
       }
       const penOf = (n: number) => (a: Area) => { const p = a.site.pens[n]; return p && { corner: p.corner, turn: p.turn, side: sideOf(p), id: p.id } }
       const houseOf = (what: string) => (a: Area) => { const b = a.site.buildings.findLast((x) => x.kind === what); return b && { corner: b.corner, turn: b.turn, side: 2, id: b.id } }
@@ -1081,7 +1118,7 @@ await driveBuild(6000, async (page, url) => {
       const { a: full } = await now(), gone = <T extends { readonly id: number }>(list: (a: Area) => readonly T[], one: T | undefined, cells: (t: T) => readonly number[]) => (a: Area): readonly number[] | undefined => { const t = one && list(a).find((x) => x.id === one.id); return t && cells(t) }
       const pens = (a: Area) => a.site.pens, whole = (p: Area['site']['pens'][number]): readonly number[] => under(p.corner, sideOf(p))
       await goes('an animal sold', gone(pens, full.site.pens.at(-1), whole), '.run-animal [data-action="sell"]')
-      await goes('an animal put into a crate', gone(pens, full.site.pens.at(-2), whole), '.run-animal [data-action="crate"]', true)
+      await goesAway(full.site.pens.at(-2))
       await goes('a station sent home', gone((a) => a.site.buildings, full.site.buildings.findLast((b) => b.kind === 'station'), (b) => under(b.corner, 2)), '.ar [data-a="guardsGo"]')
       await goes('a resort pulled down', gone((a) => a.resorts, resortOf(full), (r) => under(r.corner, r.side)), '.ar [data-a="pullDown"]')
       if (!full.brood?.young.length && !full.brood?.clutches.length) await goes('a nursery pulled down', (a) => (a.nursery ? under(a.nursery.corner, NURSERY.side) : undefined), '.ar [data-a="pullDown"]')
