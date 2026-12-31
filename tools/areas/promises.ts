@@ -143,15 +143,16 @@ async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void
       await step(1.2)
       // The inbox shut, and nothing else, is no answer.
       await page.evaluate(() => document.querySelector<HTMLElement>('.b-bar [data-b="book:inbox"].on')?.click()); await step(0.1)
-      const is = await looks(), asks = says.match(ASKS)
-      // The map may have stood there already, or moved with its tray still shut: whoever is told to build a thing wants it before him. A tower's button is on the animal's card.
-      if (asks) tell('line that asks for a thing', `with ${open} open`, await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].some((e) => e.getBoundingClientRect().width > 0), /viewing tower/.test(says) ? '.run-animal' : '.b-tray,.fb-pal,.ar .tools'), says)
+      const is = await looks(), asks = ASKS.test(says) && !/under Money/.test(says)
+      // The map may have stood there already, or moved with its tray still shut: whoever is told to build a thing wants it before him. A tower's button is on the animal's card as well; a loan lies in Money's window.
+      if (asks) tell('line that asks for a thing', `with ${open} open`, await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].some((e) => e.getBoundingClientRect().width > 0), `.b-tray,.fb-pal,.ar .tools${/viewing tower/.test(says) ? ',.run-animal' : ''}`), says)
       if (open === 'the inbox') { await bare(); await again() }
       tell(`line, ${from}`, `with ${open} open`, is !== was && !(open === 'the inbox' && is === (await looks())), says)
     }
   }
   const names = game === 'isle' ? (await on.isle()).areas.flatMap((a) => a.site.pens.map((p) => p.name)) : (await on.park()).pens.map((p) => p.name), [NAME = 'Max', SECOND = NAME] = names
-  const say = (text: string) => async (): Promise<void> => { await page.evaluate((t) => { const w = window as Hooked; (w.__areas ?? w.__run)!.said(t) }, text); await step(0.1) }
+  /** Two pictures: the island's bar has it with the second. */
+  const say = (text: string) => async (): Promise<void> => { await page.evaluate((t) => { const w = window as Hooked; (w.__areas ?? w.__run)!.said(t) }, text); await step(0.2) }
   if (args.includes('--lines') || !args.includes('--buttons')) {
     // By vite: the words come with the page's pictures, which node alone does not read.
     const { newsLines } = (await runnerImport<{ readonly newsLines: typeof Said }>('./src/game/bar/newsLines.ts')).module
