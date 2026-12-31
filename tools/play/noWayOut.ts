@@ -187,8 +187,11 @@ function holes(given: BreachAct): Found[] {
     const rim = rimOf(level, g)
     // One that goes nowhere up there is no way out, and none in: that is no fault as long as he comes along under it.
     for (const to of rim) {
-      const start = stoodAt(nobody, earth.foot, turnTo(earth.foot, 0, add(earth.foot, scale({ x: to.x - g.at.x, z: to.z - g.at.z }, 1))), earth.foot.y), up = goesOn(start, 3 * TICK_HZ, (x) => ({ use: x.breach.tick - start.breach.tick < 4 })).act
-      if (isBelow(up)) { const u = usableOf(level, goesOn(start, 2, () => ({})).act.breach); if (u?.kind === 'hole') out.push({ what: `E at the earth under ${its} does not take him up`, at: earth.foot, why: 'below', act: start }); continue }
+      const start = stoodAt(nobody, earth.foot, turnTo(earth.foot, 0, add(earth.foot, scale({ x: to.x - g.at.x, z: to.z - g.at.z }, 1))), earth.foot.y)
+      // His hand may be at something else there that he looks at: the door of a hall is as near under some.
+      if (usableOf(level, goesOn(start, 2, () => ({})).act.breach)?.kind !== 'hole') continue
+      const up = goesOn(start, 3 * TICK_HZ, (x) => ({ use: x.breach.tick - start.breach.tick < 4 })).act
+      if (isBelow(up)) { out.push({ what: `E at the earth under ${its} does not take him up`, at: earth.foot, why: 'below', act: start }); continue }
       if (!steps(up)) out.push({ what: `up out of ${its} he cannot take a step`, at: up.breach.player.at, why: standing(up, up.breach.player.at, 1).join(', '), act: up })
       const p = up.breach.player, faces: BreachAct = { ...up, breach: { ...up.breach, useHeld: false, player: { ...p, yaw: turnTo(p.at, 0, g.at) } } }, down = goesOn(faces, 3 * TICK_HZ, (x) => ({ use: x.breach.tick - up.breach.tick < 4 })).act
       if (!isBelow(down)) out.push({ what: `from the edge of ${its} he does not get down again`, at: p.at, why: `${usableOf(level, faces.breach)?.kind ?? 'nothing'} is at his hand`, act: faces })
