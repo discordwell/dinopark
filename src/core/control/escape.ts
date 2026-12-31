@@ -101,9 +101,11 @@ export function startEscape(park: FbPark, c: Case): Escape {
 }
 
 /**
- * Who answers: a team from every station, the nearest first, or the lab's men; and the keepers of the nearest yard, who come by themselves. On the
- * island, where no station stands: the command center's guards, or a team from the next area, which is at the halt only once it has driven there (areas/escapes.ts `roadTo`).
+ * Who answers: the truck that comes whether or not a station stands here, and one more from every station, the nearest first; and the keepers of the nearest yard, who come by themselves. That truck is the lab's in the
+ * zoo; on the island the command center's, or, where that is in another zone, the one from the nearest zone that has men, which is at the halt only once it has driven there (areas/escapes.ts `othersRoad`). With the
+ * first station that truck had stayed away: 32 seconds after $10.7M, where it had been 27 (a player of 2026-12-30).
  */
+export const answeredBy = (park: FbPark, from: Spot, c: Case): Unit[] => unitsFor(park, groundOf(park), from, c)
 function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Unit[] {
   const units: Unit[] = []
   const add = (kind: UnitKind, building: number): void => {
@@ -118,12 +120,11 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Uni
   }
   const byDist = (kind: 'yard' | 'lab' | 'station' | 'control' | 'visitorCenter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)
   add('keepers', byDist('yard')[0] ?? byDist('lab')[0]!)
-  const stations = byDist('station').slice(0, TEAM.most)
-  if (stations.length || road === undefined) for (const s of stations.length ? stations : byDist('lab').slice(0, 1)) add('team', s)
-  else {
-    add('team', road === 0 ? byDist('control')[0]! : byDist('visitorCenter')[0]!)
-    if (road > 0) units.at(-1)!.comesAt = ticks(road)
-  }
+  for (const id of byDist('station').slice(0, TEAM.most)) add('team', id)
+  // One kept from before 2026-12-31, in the middle of an escape in a zone with a station and no command center, has no road of others written down: it goes on with the men it had.
+  const base = road === undefined ? byDist('lab')[0] : road === 0 ? byDist('control')[0] : byDist('visitorCenter')[0]
+  if (base !== undefined) add('team', base)
+  if (road && base !== undefined) units.at(-1)!.comesAt = ticks(road)
   return units
 }
 

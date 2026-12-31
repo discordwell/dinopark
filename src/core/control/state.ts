@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { CONTROL_TICKS, GUNS, HUNT, type Wild } from '../data/control.ts'
-import type { Fault } from '../data/breaks.ts'
+import type { Cause, Fault } from '../data/breaks.ts'
 import type { FbPark, Killed } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import type { Gate } from './gates.ts'
@@ -24,10 +24,12 @@ export interface Case {
   readonly pens: readonly number[]
   readonly rain: boolean
   readonly seed: number
-  /** On the island: seconds the nearest men are off by the road where no station stands here, and 0 where men stand. Absent in the zoo. */
+  /** On the island: seconds the truck that always comes is off by the road; 0 where the command center stands in the zone itself. Absent in the zoo. */
   readonly road?: number
   /** He had closed the zone for the storm: there is nobody in it. */
   readonly empty?: true
+  /** Why each of them got out, pen by pen; absent in one begun before 2026-12-31. No rule of the break reads it. */
+  readonly whys?: readonly Cause[]
 }
 
 /** Where a team is sent: an animal by its number, or a place on the ground. */

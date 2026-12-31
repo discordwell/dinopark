@@ -1,9 +1,9 @@
 /** The shapes (shape.ts) of the zoo's clock as it is kept, with everybody on their feet; the island's areas walk by the same. How to change one: keep.ts. */
 import { BOOK_LINES, type BookLine, type Books } from '../running/books.ts'
-import type { Fault } from '../data/breaks.ts'
+import type { Cause, Fault } from '../data/breaks.ts'
 import type { Aim, Case, CaseKind, Death, Order, TimedOrder } from '../control/state.ts'
 import type { Fight } from '../control/escape.ts'
-import type { EscapeResult, Went } from '../control/result.ts'
+import type { EscapeResult, Ended, Went } from '../control/result.ts'
 import { LANDING, type MoveLineId } from '../data/theMove.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Carried, MoveState } from '../frontback/move.ts'
@@ -21,8 +21,9 @@ import { bool, cellsOf, either, flag, later, list, mapOf, maybe, namesOf, notKep
 
 const thought = namesOf<Thought>({ lovely: 1, hungry: 1, works: 1, same: 1, far: 1, full: 1, shut: 1, scared: 1, rode: 1, tame: 1, wild: 1, dear: 1, pretty: 1, home: 1 })
 
+export const cause = namesOf<Cause>({ storm: 1, hungry: 1, stirred: 1, cabins: 1, maneater: 1, wire: 1, first: 1 })
 export const caseKind = namesOf<CaseKind>({ first: 1, hunter: 1, runner: 1, pair: 1, large: 1, rain: 1, two: 1 })
-export const caseShape: Shape<Case> = thing<Case>({ kind: caseKind, pens: whole(num), rain: bool, seed: num, road: maybe(num), empty: flag })
+export const caseShape: Shape<Case> = thing<Case>({ kind: caseKind, pens: whole(num), rain: bool, seed: num, road: maybe(num), empty: flag, whys: maybe(list(cause)) })
 const spot = thing<{ readonly x: number; readonly y: number }>({ x: num, y: num })
 const aim: Shape<Aim> = {
   is: 'animal or spot',
@@ -40,11 +41,12 @@ export const stormsShape = (area: Maybe<HeartId>): Shape<Storms> => thing<Storms
 export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedOrder>({ tick: num, order })), tick: num })
 export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, killed: num, kind: caseKind, rain: bool, seconds: num, menHurt: num,
-  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num), killed: maybe(num), putDown: flag })),
+  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num), killed: maybe(num), putDown: flag, why: maybe(cause) })),
   deaths: maybe(list(thing<Death>({ pen: num, fault: namesOf<Fault>({ hard: 1, moderate: 1, little: 1 }), team: maybe(num), seconds: maybe(num), darts: flag, metres: maybe(num) }))),
   went: maybe(list(thing<Went>({ kind: oneOf('team', 'keepers'), building: num, road: flag, men: num, down: num, fired: num, took: list(num), brought: list(num) }))),
   // Until 2026-12-27 nobody died of one, and it counted those who were hurt.
 }, (raw) => ('killed' in raw ? raw : { ...raw, killed: raw.hurt }))
+export const ended = maybe(thing<Ended>({ on: str, when: str, result: resultShape }))
 
 const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })
 const party = thing<Party>({
@@ -96,7 +98,7 @@ const walking = {
 }
 export const runShape: Shape<RunKept> = thing<RunKept>({
   ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
-  met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer), waiting: maybe(list(offer)), gone: maybe(list(thing<Gone>({ pen: num, species, name: str, to: goneTo, on: num, told: flag }))),
+  met: list(caseKind), lastOut: num, lastOver: num, ended, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer), waiting: maybe(list(offer)), gone: maybe(list(thing<Gone>({ pen: num, species, name: str, to: goneTo, on: num, told: flag }))),
   unrest: later(mapOf(num, num), () => new Map()), named: maybe(mapOf(num, num)), first: maybe(num), storms: maybe(stormsShape(notKept)), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), coaster: maybe(num), openedOn: num, cut: bool,
   quiet: maybe(num), toSay: maybe(list(oneOf('noDice', 'nothingGreat', 'lease', 'resorts'))),
 }, cameDated)

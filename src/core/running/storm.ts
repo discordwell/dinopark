@@ -95,7 +95,7 @@ const waits = (s: Storm | undefined): s is Storm => s !== undefined && !s.went
 /** Who goes next, by itself or in the storm that is told, whichever is sooner; and in how many ticks. `late`, `since`: unrest.ts `ticksTo`. */
 export function soonerOf<N extends Next>(natural: N | null, s: Storm | undefined, tick: number, late: number, since: number | null, storm: (s: Storm, next: Next) => N): { readonly next: N | null; readonly ticks: number } {
   const by = natural ? ticksTo(natural, late, since) : Infinity, on = waits(s) ? Math.max(0, goesAt(s) - tick) : Infinity
-  return on < by || (waits(s) && on === by) ? { next: storm(s!, { pens: [s!.pen], months: (goesAt(s!) - tick) / MONTH_TICKS, near: 1, why: null, storm: true }), ticks: on } : { next: natural, ticks: by }
+  return on < by || (waits(s) && on === by) ? { next: storm(s!, { pens: [s!.pen], months: (goesAt(s!) - tick) / MONTH_TICKS, near: 1, why: null, whys: [], storm: true }), ticks: on } : { next: natural, ticks: by }
 }
 /** Whom the window names, with the one that goes in the storm at their head. */
 export function withStorm<G extends Goes>(all: readonly G[], s: Storm | undefined, tick: number, is: (g: G) => boolean, goes: (s: Storm, g: Goes) => G): readonly G[] {

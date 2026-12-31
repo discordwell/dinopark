@@ -26,7 +26,7 @@ import type { Attention, Brought, Cast, Drawing, FbLine, FbPark, FbPen, FbPiece,
 import { dateOf } from '../running/clock.ts'
 import type { Offer, Talk } from '../running/state.ts'
 import type { Storms } from '../running/storm.ts'
-import type { EscapeResult } from '../control/result.ts'
+import type { EscapeResult, Ended } from '../control/result.ts'
 import type { Crew } from './crew.ts'
 import type { Home } from './homes.ts'
 import type { Deed, DeedKind } from './deeds.ts'
@@ -432,6 +432,8 @@ export interface Isle {
   readonly storms?: Storms | undefined
   readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
   readonly lastOver: number
+  /** The last of them, whole; absent before the first, and in a save from before 2026-12-31. */
+  readonly ended?: Ended | undefined
   /** The big one (R274): the month it is to come in, from 1, once that is settled; and the one it came in. */
   readonly big: { readonly on: number; readonly came: number | null } | null
   /** The count that brings it (bigOne.ts bigSettled), which nobody is told of; absent till it has begun. */

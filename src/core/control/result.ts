@@ -1,6 +1,6 @@
 /** What a small break comes to: the bill, the dead, each animal's fate; and the park as it leaves it. */
 import { BILL } from '../data/control.ts'
-import { MANEATER } from '../data/breaks.ts'
+import { MANEATER, type Cause } from '../data/breaks.ts'
 import { emptied } from '../frontback/left.ts'
 import { remembered } from '../frontback/pieces.ts'
 import { cellOf, draftOf, type FbPark } from '../frontback/park.ts'
@@ -40,10 +40,13 @@ export interface EscapeResult {
   readonly rain: boolean
   readonly seconds: number
   readonly menHurt: number
-  readonly animals: readonly { readonly pen: number; readonly name: string; readonly fate: Fate; readonly led?: true; readonly hurt: boolean; /** Guests it killed; and that it was put down for it, having killed in another break before (R451): its fate is then that it is dead. */ readonly killed?: number; readonly putDown?: true; /** The square people will say it happened on (R349); absent in one written before. */ readonly at?: number }[]
+  readonly animals: readonly { readonly pen: number; readonly name: string; readonly fate: Fate; readonly led?: true; readonly hurt: boolean; /** Guests it killed; and that it was put down for it, having killed in another break before (R451): its fate is then that it is dead. */ readonly killed?: number; readonly putDown?: true; /** The square people will say it happened on (R349); absent in one written before. */ readonly at?: number; /** Why it got out; absent in one written before 2026-12-31. */ readonly why?: Cause }[]
   /** Those who went, on wheels (R412); absent in one written before. */
   readonly went?: readonly Went[]
 }
+
+/** The last escape as it ended, for its closing card to be opened again: on which ground, the zoo or an area by its name, and in which month. */
+export interface Ended { readonly on: string; readonly when: string; readonly result: EscapeResult }
 
 /** The owner, 2026-12-27: "If it kills a guest in two separate escapes, you're forced to put it down." However the second ended; one that died of a live round, or got away, needs none. */
 const putDown = (b: Beast): boolean => b.had > 0 && b.before.breaks + 1 >= MANEATER.putDownAfter && b.fate !== 'dead' && b.fate !== 'gone'
@@ -59,9 +62,9 @@ export function resultOf(e: Escape): EscapeResult {
     pen: e.case.pens[0]!, billM: Math.round(billM * 100) / 100, rounds: e.beasts.some((b) => b.rounds > 0) ? 'lethal' : 'stun',
     team: first && first.order.kind === 'send' ? e.units[first.order.unit]!.building : -1,
     killed: e.killed, ...(e.deaths.length ? { deaths: e.deaths } : {}), kind: e.case.kind, rain: e.case.rain, seconds: Math.round(secondsOf(e)), menHurt: e.menHurt,
-    animals: e.beasts.map((b) => ({ pen: b.pen, name: b.name, fate: putDown(b) ? 'dead' as const : b.fate ?? 'home', ...(putDown(b) ? { putDown: true as const } : {}), ...(b.had ? { killed: b.had } : {}), ...(b.led ? { led: true as const } : {}), hurt: b.rounds > 0 && b.fate !== 'dead', at: cellOf(Math.floor(b.mark.x / CELL_WORLD_METRES), Math.floor(b.mark.y / CELL_WORLD_METRES)) })),
+    animals: e.beasts.map((b, i) => ({ pen: b.pen, name: b.name, fate: putDown(b) ? 'dead' as const : b.fate ?? 'home', ...(putDown(b) ? { putDown: true as const } : {}), ...(b.had ? { killed: b.had } : {}), ...(b.led ? { led: true as const } : {}), hurt: b.rounds > 0 && b.fate !== 'dead', at: cellOf(Math.floor(b.mark.x / CELL_WORLD_METRES), Math.floor(b.mark.y / CELL_WORLD_METRES)), ...(e.case.whys?.[i] ? { why: e.case.whys[i] } : {}) })),
     went: e.units.flatMap((u): Went[] => (!u.used ? [] : [{
-      kind: u.kind, building: u.building, ...(u.kind === 'team' && e.case.road ? { road: true as const } : {}), men: u.men, down: u.down, fired: u.fired,
+      kind: u.kind, building: u.building, ...(u.kind === 'team' && u.comesAt > 0 ? { road: true as const } : {}), men: u.men, down: u.down, fired: u.fired,
       took: e.beasts.filter((b) => b.tookBy === u.id).map((b) => b.pen), brought: e.beasts.filter((b) => b.fetchedBy === u.id).map((b) => b.pen),
     }])),
   }

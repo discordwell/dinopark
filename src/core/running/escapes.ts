@@ -20,7 +20,7 @@ import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter } from './weight.ts'
-import { STEP_TICKS, breakOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, breakOf, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
 import { STORM } from '../data/storm.ts'
 import { canGo, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormShut, stormsOn, withStorm } from './storm.ts'
 import { eveningAhead } from './evening.ts'
@@ -98,7 +98,7 @@ export function closesForStorm(run: Run, shut: boolean): boolean {
 /** The break this zoo would have now, by its pens, its fences and how they are fed alone. */
 export function caseNow(run: Run): Case | null {
   const next = nextNow(run)
-  return next && { ...breakOf(run.park, next.pens, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648), next.storm), ...(isClosed(run.storms?.now, run.tick) ? { empty: true as const } : {}) }
+  return next && { ...breakOf(run.park, next.pens, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648), next.storm, causesOf(next)), ...(isClosed(run.storms?.now, run.tick) ? { empty: true as const } : {}) }
 }
 /** Ticks until the next one goes, as the zoo stands; Infinity where nobody ever does. */
 export const goesIn = (run: Run): number => (run.escape || run.cut || run.stage === 'moved' ? Infinity : nextIn(run).ticks)
@@ -133,7 +133,7 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   draft.cashM -= r.billM
   draft.breakouts.push({ day: run.park.day + 1, round: run.park.round, pen: r.pen, team: r.team, rounds: r.rounds, steps: 0, billM: r.billM })
   const clean = cleanEnd(r)
-  for (const a of r.animals) if (a.at !== undefined) draft.pens = happenedTo(draft.pens, a.pen, { what: 'out', ...where, at: a.at })
+  for (const a of r.animals) if (a.at !== undefined) draft.pens = happenedTo(draft.pens, a.pen, { what: 'out', ...where, at: a.at, came: { ...(a.why ? { why: a.why } : {}), killed: r.killed, hurt: r.menHurt, billM: r.billM } })
   setPark(run, afterEscape(draft, r))
   run.today.escapesM += r.billM
   book(run.today, 'escapes', r.billM)
@@ -141,6 +141,7 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   run.talk = talkAfter(run.talk, run.tick, r)
   run.escape = null
   run.lastOver = run.tick
+  run.ended = { ...where, result: r }
   run.unrest = quieted(run.unrest, r.animals.map((a) => a.pen))
   tell(run, { kind: 'back', result: r })
   return true

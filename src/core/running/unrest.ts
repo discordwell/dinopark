@@ -5,7 +5,7 @@
  * for half a month (`comingOf`). The zoo keeps its animals' in `Run.unrest`, the island its areas' in `Isle.unrest`; both step by the
  * rules here. All numbers are data/breaks.ts's, in months.
  */
-import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
+import { MONTH_TICKS, UNREST, type Cause } from '../data/breaks.ts'
 import { WILD } from '../data/control.ts'
 import { BUILDING_SIDE, DAY } from '../data/frontBack.ts'
 import { statsOf } from '../data/genes.ts'
@@ -16,8 +16,8 @@ import { reading } from '../frontback/hand.ts'
 import { buildingsOf, keepersAt, penById, sideOf, squareGap, type FbPark, type FbPen } from '../frontback/park.ts'
 import { lastSold } from '../frontback/sold.ts'
 
-/** Why an animal's unrest climbs: hunger, a ride's trains or its cabins, that it has killed, or its temper alone, behind wire or behind more. */
-export type Restless = 'hungry' | 'stirred' | 'cabins' | 'maneater' | 'wire' | 'strong'
+/** Why an animal's unrest climbs: hunger, a ride's trains or its cabins, that it has killed, or its temper alone, behind wire or behind more; or only that a first escape is owed, and it is the one. */
+export type Restless = Exclude<Cause, 'storm'> | 'strong'
 /** An animal as it is kept now. */
 export interface Stirs {
   readonly pen: number
@@ -74,7 +74,7 @@ export interface Herd {
   shut(pen: number): boolean
 }
 /** Those that can go, as they are kept: the one that is owed climbs from nothing to its top in half a month. */
-const climbs = (h: Pick<Herd, 'park' | 'owed' | 'shut'>): readonly Stirs[] => stirsOf(h.park).filter((s) => !h.shut(s.pen)).map((s) => (s.pen === h.owed ? { ...s, rise: Math.max(s.rise, s.top / UNREST.owed) } : s))
+const climbs = (h: Pick<Herd, 'park' | 'owed' | 'shut'>): readonly Stirs[] => stirsOf(h.park).filter((s) => !h.shut(s.pen)).map((s) => (s.pen === h.owed ? { ...s, rise: Math.max(s.rise, s.top / UNREST.owed), why: s.wireDoes && s.why === 'wire' ? 'first' as const : s.why } : s))
 
 /**
  * The unrest of a ground's animals a step on, or `months`. Of one whose pen stands open it is as it was. One that has nothing to climb for any more is
@@ -123,8 +123,9 @@ export interface Next {
   /** `Goes.months` of the first of them. */
   readonly months: number
   readonly near: number
-  /** Why, as far as it is so of every one of them. */
+  /** Why, as far as it is so of every one of them; and of each. */
   readonly why: Restless | null
+  readonly whys: readonly Restless[]
   readonly storm?: true
 }
 /** Who is next: the very one that will go (R283), as long as they are kept as they are. Null where nobody's unrest climbs. */
@@ -134,7 +135,7 @@ export function nextOf(h: Herd): Next | null {
   const then = Math.max(0, first.months)
   // Another that is at its top as the first goes is out with it, if the window has named it as long; the first of all comes alone.
   const other = first.pen === h.owed ? undefined : all.find((s) => s !== first && s.months <= UNREST.tells && s.waits <= then && s.near + (s.rise * then) / s.top >= UNREST.with)
-  return { pens: other ? [first.pen, other.pen] : [first.pen], months: first.months, near: Math.min(1, first.near), why: !other || other.why === first.why ? first.why : null }
+  return { pens: other ? [first.pen, other.pen] : [first.pen], months: first.months, near: Math.min(1, first.near), why: !other || other.why === first.why ? first.why : null, whys: other ? [first.why, other.why] : [first.why] }
 }
 /**
  * The ground as it will be in so many months, if they are kept as they are: unrest climbs in straight lines, so the one that goes, and who goes with it, can be asked of the very moment. Asked of the
@@ -159,11 +160,13 @@ export const moment = (seed: number, nth: number): number => createRng(seed).for
 /** Ticks until these go, as they are kept: once they are past the top by their moment, and the rest since the last one, `since` ticks ago (null: there was none), is over by as much. */
 export const ticksTo = (next: Pick<Next, 'months'>, late: number, since: number | null): number => Math.max(0, MONTH_TICKS * Math.max(next.months + late, since === null ? 0 : UNREST.rests + late - since / MONTH_TICKS))
 
-/** The break that these pens give (control/cases.ts); `rain`: it is a storm's (storm.ts), and there is no other rain by day. */
-export function breakOf(park: FbPark, pens: readonly number[], seed: number, rain = false): Case {
+/** Why each of those that go next does: in a storm it is that, whatever else there is; behind a strong fence nothing but a storm lets one out that lacks nothing. */
+export const causesOf = (next: Pick<Next, 'pens' | 'whys' | 'storm'>): readonly Cause[] => next.pens.map((_, i) => { const why = next.whys[i]; return next.storm || why === undefined || why === 'strong' ? 'storm' : why })
+/** The break that these pens give (control/cases.ts); `rain`: it is a storm's (storm.ts), and there is no other rain by day; `whys`: why each of them goes. */
+export function breakOf(park: FbPark, pens: readonly number[], seed: number, rain = false, whys?: readonly Cause[]): Case {
   const natures = pens.map((id) => WILD[penById(park, id)!.species].nature), hunters = natures.filter((n) => n === 'hunter').length
   const kind: CaseKind = natures.includes('tyrant') ? 'large' : pens.length > 1 ? (hunters > 1 ? 'pair' : 'two') : hunters ? (rain ? 'rain' : 'hunter') : natures[0] === 'runner' ? 'runner' : 'first'
-  return { kind, pens, rain, seed }
+  return { kind, pens, rain, seed, ...(whys ? { whys } : {}) }
 }
 /**
  * The one that goes where a first is owed, and how well it does for one: a quiet animal, else a runner, else whoever there is; of those the most restless. Nobody behind a strong fence, but in a storm (`any`).

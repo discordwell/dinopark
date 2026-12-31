@@ -46,6 +46,9 @@ export const UNREST = {
   islandFirst: 3,
 } as const
 
+/** Why one got out, as it is kept with the escape and said of it afterwards: the storm that cut the fences' power, hunger, a ride's trains or its cabins, that it has killed, a wire fence, or that it was the first of all, which always comes. */
+export type Cause = 'storm' | 'hungry' | 'stirred' | 'cabins' | 'maneater' | 'wire' | 'first'
+
 /** Whose fault a death was (R450), worked out by the rules for each one. */
 export const FAULT = {
   /** Seconds before a death in which a team that had the animal in reach of a live round counts as having had it. */
