@@ -21,6 +21,8 @@ export interface DrawnNight {
   skin(): Skin | null
   /** Each of those the last frame drew, by its key: where it stands and its skin. */
   bodies(): readonly { readonly key: string; readonly root: T.Object3D; readonly parts: readonly { readonly leg: boolean; readonly corners: Skin }[] }[]
+  /** The skin of each the last frame drew that has one of its own, by its key. */
+  skins(): readonly { readonly key: string; readonly asset: string; readonly mesh: T.SkinnedMesh }[]
   /** The same a part at a time, its legs told from the rest. `of`: of what hangs on that alone. */
   parts(of?: T.Object3D): readonly { readonly leg: boolean; readonly corners: Skin }[]
   dispose(): void
@@ -36,8 +38,8 @@ export function drawnNight(first: BreachAct): DrawnNight {
   root.traverse((o) => void own.add(o))
   const land = scenery.land === undefined ? undefined : groundOf(scenery.land)
   const actors = createActors(scenery.animals, horror, land === undefined ? undefined : (x, z) => surfaceAt(land, x, z))
-  const layer = createEntityLayer(moving, { look: 'breach', placed: (e, instance, ...more) => { stands.set(e.key, instance.root); actors.placed(e, instance, ...more) } })
-  const stands = new Map<string, T.Object3D>()
+  const layer = createEntityLayer(moving, { look: 'breach', placed: (e, instance, ...more) => { stands.set(e.key, instance.root); assets.set(e.key, e.asset); actors.placed(e, instance, ...more) } })
+  const stands = new Map<string, T.Object3D>(), assets = new Map<string, string>()
   let last = NaN
   return {
     marks() {
@@ -92,6 +94,11 @@ export function drawnNight(first: BreachAct): DrawnNight {
       const loose = new Map<unknown, T.Object3D[]>()
       root.traverseVisible((o) => { if (o.userData.of !== undefined) loose.set(o.userData.of, [...(loose.get(o.userData.of) ?? []), o]) })
       return [...stands].map(([key, o]) => ({ key, root: o, parts: (loose.get(o) ?? [o]).filter((q) => q.parent !== null).flatMap((q) => this.parts(q)) })).filter((b) => b.parts.length > 0)
+    },
+    skins() {
+      const out: { key: string; asset: string; mesh: T.SkinnedMesh }[] = [], of = new Map([...stands].map(([key, o]) => [o, key]))
+      root.traverseVisible((o) => { const key = of.get(o.userData.of as T.Object3D); if ((o as T.SkinnedMesh).isSkinnedMesh && key !== undefined) out.push({ key, asset: assets.get(key)!, mesh: o as T.SkinnedMesh }) })
+      return out
     },
     parts(of = root) {
       const out: { leg: boolean; corners: Skin }[] = []

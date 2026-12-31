@@ -1,6 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import * as T from 'three'
 import { getAsset } from '../../src/assets/registry.ts'
 import { assetSpec, type AssetName, type ClipName } from '../../src/contract/asset-names.ts'
+import type { BreachAct } from '../../src/contract/game.ts'
+import { advanceBreach } from '../../src/core/acts/breach.ts'
+import { FRESH_DRIVER, nextDriverStep } from '../../src/core/scripted/driverBot.ts'
+import { drawnNight } from '../actors/drawnBody.ts'
 import { PACKS, SPECIES } from '../../src/core/data/species.ts'
 import type { EntityView, FirstPersonView } from '../../src/contract/view.ts'
 import { makeHorror } from '../../src/game/horror/index.ts'
@@ -83,9 +89,36 @@ function play(asset: AssetName, name: string, seconds: number, way: Way, told: T
 
 const KINDS = { velociraptor: 'animal.velociraptor', dilophosaurus: 'animal.dilophosaurus', gallimimus: 'animal.gallimimus', compy: 'animal.compy', triceratops: 'animal.triceratops', stegosaurus: 'animal.stegosaurus', diplodocus: 'animal.diplodocus', tyrannosaurus: 'animal.apex' } as const
 const TOP: Readonly<Record<keyof typeof KINDS, number>> = { ...Object.fromEntries(Object.values(SPECIES).map((k) => [k.id, k.breach.speedWorld])), ...Object.fromEntries(Object.values(PACKS).map((k) => [k.id, k.speedWorld])) } as never
-const want = flags.get('kinds')?.split(',') ?? Object.keys(KINDS)
 const fresh = (): Told => ({ most: 0, where: '', frames: 0, parted: 0, slid: 0, slidWhere: '' })
 const line = (kind: string, t: Told): string => `${kind.padEnd(14)} most ${t.most.toFixed(3)} m (${t.where})   parted ${t.parted} of ${t.frames} frames   slid ${t.slid.toFixed(3)} m (${t.slidWhere})`
+const nights = flags.get('nights')
+const CELLS: Readonly<Record<string, { from(cells: number[]): Uint8Array | Int16Array }>> = { kind: Uint8Array, owner: Int16Array, pathParent: Int16Array, laneParent: Int16Array }
+/** A park's cells are written as objects (src/game/app/devStates.ts). */
+const asWritten = (key: string, value: unknown): unknown => Object.hasOwn(CELLS, key) && typeof value === 'object' && value !== null && !Array.isArray(value) && '0' in value ? CELLS[key]!.from(Object.values(value) as number[]) : value
+/** A night played on from a kept state by the scripted driver, every animal of it drawn as its screen draws it. */
+function playOn(file: string, seconds: number): void {
+  const first = JSON.parse(readFileSync(file, 'utf8'), asWritten) as BreachAct, drawn = drawnNight(first), by = new Map<string, Told>()
+  let act = first, mind = FRESH_DRIVER
+  for (let i = 0; i < seconds * HZ; i++) {
+    const step = nextDriverStep(act, 0.7, mind, true)
+    mind = step.mind
+    const next = advanceBreach(act, step.input)
+    if (!next.ok || next.state.act !== 'breach') break
+    act = next.state
+    drawn.frame(act, (e) => e.asset.startsWith('animal.'), 1 + i / HZ, next.events)
+    for (const { key, asset, mesh } of drawn.skins()) {
+      const t = by.get(asset) ?? fresh(), gaps = legGaps(asset, mesh)
+      by.set(asset, t)
+      t.frames++
+      if (gaps.some((g) => Math.max(g.knee, g.ankle, g.foot) > g.thick)) t.parted++
+      for (const g of gaps) for (const k of ['knee', 'ankle', 'foot'] as const) if (g[k] > t.most) Object.assign(t, { most: g[k], where: `${key}, ${k} ${g.leg} at ${(i / HZ).toFixed(2)} s` })
+    }
+  }
+  drawn.dispose()
+  for (const [asset, t] of by) console.log(`${basename(file, '.json').padEnd(22)} ${line(asset.slice(7), t).replace(/ {3}slid.*/, '')}`)
+}
+if (nights !== undefined) for (const file of nights.split(',')) playOn(file, Number(flags.get('seconds') ?? 14))
+const want = nights !== undefined ? [] : flags.get('kinds')?.split(',') ?? Object.keys(KINDS)
 for (const kind of want) {
   const asset = KINDS[kind as keyof typeof KINDS], all = fresh()
   const every = { ...ways(TOP[kind as keyof typeof KINDS]), ...Object.fromEntries(getAsset(asset, assetSpec(asset).size, 0, 'breach').clips.map((c) => [`clip ${c}`, [2.4, then([0.5, go(1.6, 'walk')], [1.4, stand(c as ClipName)], [0.5, stand()])]] as const)) }
