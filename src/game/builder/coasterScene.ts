@@ -112,6 +112,19 @@ function propsOf(park: FbPark, id: number, station: CoasterStation, points: read
 }
 /** Squares from one bent to the next that the rails lie by themselves. */
 const HANGS = 1.5
+/** Metres: from the rails down to a girder's top, how deep it hangs at the most and at the least, by what steps a free depth is looked for, half its breadth with its beams, and how much lower than its joints those reach. */
+const GIRDER = { top: 1.05, most: 8, least: 0.15, step: 0.5, half: 3.2, beam: 0.6 } as const
+/** Metres under a girder's top at each place that no ride goes through: the trains of a track below went through nineteen of them on forty scripted sites (tools/play/struck.test.ts, 2026-12-31). A panel runs from joint to joint, so a joint hangs no lower than what lies two places on allows. */
+function freeUnder(room: RideRoom | null, points: readonly TrackPoint[]): number[] {
+  const free = points.map((p) => {
+    if (!room) return GIRDER.most
+    const top = p.h - GIRDER.top
+    let deep = GIRDER.most
+    for (let d = GIRDER.step; d <= GIRDER.most; d += GIRDER.step) if (room.strikes(p.x * M, p.y * M, GIRDER.half, top - d - GIRDER.beam, top - d + GIRDER.step - GIRDER.beam)) { deep = d - GIRDER.step; break }
+    return Math.max(GIRDER.least, deep)
+  })
+  return free.map((_, i) => Math.min(...free.slice(Math.max(0, i - 2), i + 3)))
+}
 const groundAt = (park: FbPark, p: TrackPoint): number => (park.terrain[cellOf(Math.floor(p.x), Math.floor(p.y))] === 'ridge' ? LINE.ridgeM : 0)
 
 /** The same pieces in chalk, or red. */
@@ -171,7 +184,7 @@ export function createCoasterScene(): CoasterScene {
     const at = propsOf(park, id, st, points, look)
     for (const i of at) coaster.bent(m, look, spots[i]!, groundAt(park, points[i]!), ink)
     // Over a walk, a yard or a pen nothing holds it up: there it crosses on a girder (2026-12-31).
-    at.forEach((i, k) => { const j = at[k + 1]; if (j !== undefined && points[j]!.s - points[i]!.s > HANGS && !points.slice(i, j + 1).some((p) => p.glass)) coaster.girder(m, look, spots.slice(i, j + 1), groundAt(park, points[i]!), ink) })
+    at.forEach((i, k) => { const j = at[k + 1]; if (j !== undefined && points[j]!.s - points[i]!.s > HANGS && !points.slice(i, j + 1).some((p) => p.glass)) coaster.girder(m, look, spots.slice(i, j + 1), groundAt(park, points[i]!), ink, freeUnder(rideRoomOf(park), points.slice(i, j + 1))) })
   }
   /** Track in chalk, each stretch in the ink of its speed. */
   const chalk = (m: Cut, points: readonly TrackPoint[], spots: readonly TrackSpot[], a: number, b: number, look: CoasterStyle, ink: CoasterInks, half: number): void => {

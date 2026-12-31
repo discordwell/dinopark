@@ -118,12 +118,12 @@ function strut(m: Cut, color: string, a: V, b: V, along: V, width: number, count
   for (let i = 0; i < count; i++) m.quad(color, corner(a, i), corner(a, i + 1), corner(b, i + 1), corner(b, i))
 }
 
-/** A girder of panels some six metres long: deep where it rests on its bents and slender between them, and never lower than half as high as the rails lie. */
-export const girder: CoasterHand['girder'] = (m, style, spots, ground, { posts, rails }) => {
+/** A girder of panels some six metres long: deep where it rests on its bents and slender between them, and never lower than half as high as the rails lie, nor into the way of another train. */
+export const girder: CoasterHand['girder'] = (m, style, spots, ground, { posts, rails }, free) => {
   const last = spots.length - 1, joints = Array.from({ length: Math.max(1, Math.round(last / 2)) + 1 }, (_, i, all = Math.max(1, Math.round(last / 2))) => Math.round((i * last) / all))
   const deep = Math.max(2, Math.min(6.4, last * 0.28)), wide = style === 'steel' ? 0.42 : 0.56
   const chord = (i: number, s: number): readonly [top: V, foot: V] => {
-    const spot = spots[i]!, t = (2 * i) / last - 1, top = across(spot, s * 1.85, -1.05), down = Math.max(0.5, Math.min(1.5 + deep * t * t, (spot.at[1] - ground) * 0.5))
+    const spot = spots[i]!, t = (2 * i) / last - 1, top = across(spot, s * 1.85, -1.05), down = Math.min(free[i]!, Math.max(0.5, Math.min(1.5 + deep * t * t, (spot.at[1] - ground) * 0.5)))
     return [top, [top[0], top[1] - down, top[2]]]
   }
   for (const s of sides) for (let k = 1; k < joints.length; k++) {

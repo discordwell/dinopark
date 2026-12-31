@@ -1,6 +1,6 @@
 /**
- * Nights that 325's own code left (writing 6), 100 seconds into a landing, the road out of it and the second zone of three small islands: each goes on on the ground it was left on, to the bit, though today's are laid otherwise (nightKeep.ts,
- * writing 7), and so it does once this version has written it. On island 4 the airfield's step lies in a thicket, where the radio stood hidden till then.
+ * Nights that 325's own code left (writing 6), 100 seconds into a landing, the road out of it and the second zone of three small islands. Till 340 each went on on the ground it was left on, to the bit. Since 341 a stand is knocked over only where it has ground all
+ * round it (land/place/escape.ts), and the stop by the road has another body (data/footprints.ts): so each goes on on today's ground, he where he stood and with all he had, and once this version has written it to the bit. On island 4 the airfield's step lies in a thicket, where the radio stood hidden till then.
  */
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -23,13 +23,12 @@ describe('a night left under writing 6', () => {
   it.each(nights.map((n) => [`${n.isle}, ${n.place}`, n] as const))('%s', (_, { isle: name, text }) => {
     const isle = isleOf(name), was = read(text)
     expect(was.night).toBe(6)
-    let kept = text
-    for (const written of ['by 325', 'by this version']) {
-      const back: BreachAct = openNight(kept, layLeg(isle, journeyIn(kept, isle)!))!
-      expect(back.ground, written).toBe(was.ground)
-      kept = encodeNight(back, 0)
-      expect(read(kept).breach, written).toEqual(was.breach)
-    }
+    const back: BreachAct = openNight(text, layLeg(isle, journeyIn(text, isle)!))!, { player, rounds, racksTaken, dead } = back.breach
+    expect(distance(player.at, was.breach.player.at)).toBeLessThan(6)
+    expect({ rounds, racksTaken, dead }).toEqual({ rounds: was.breach.rounds, racksTaken: was.breach.racksTaken, dead: was.breach.dead })
+    const kept = encodeNight(back, 0), again: BreachAct = openNight(kept, layLeg(isle, journeyIn(kept, isle)!))!
+    expect(again.ground).toBe(back.ground)
+    expect(read(encodeNight(again, 0)).breach).toEqual(read(kept).breach)
   }, 240_000)
 
   it('begun today, the landing of island 4 has the radio beside the thicket it stood in', () => {
