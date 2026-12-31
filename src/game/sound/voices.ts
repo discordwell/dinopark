@@ -1611,6 +1611,48 @@ const ironStep: Voice = (s, kind) => {
   }
 }
 
+/** Small stones and crumbs of earth that come down on to gravel, `n` of them from `from` on over some seconds; `more`: more of them toward the end, or fewer. */
+const crumbs = (s: Strike, from: number, seconds: number, n: number, more: number): void => {
+  const v = TUNNEL_SOUND.gives
+  for (let k = 0; k < n; k++) {
+    const share = s.rng() ** (more > 0 ? 1 / (1 + more) : 1 - more), hz = v.hz[0] * (v.hz[1] / v.hz[0]) ** s.rng()
+    tick(later(s, from + share * seconds), hz, 0.006 + 0.016 * s.rng(), v.stone * (0.25 + 0.75 * s.rng() ** 2), v.q)
+  }
+}
+/** Earth that trickles through an iron grate something heavy stands on: little, and then more. */
+const grateGives: Voice = (s) => {
+  const v = TUNNEL_SOUND.gives, out = into(s, v.level), n = noise(out, s.t, v.seconds), e = envelope(s.ctx)
+  swell(e.gain, s.t, v.hiss.gain, v.seconds * 0.7, v.seconds, v.seconds * 0.12)
+  n.connect(filter(s.ctx, 'bandpass', v.hiss.hz, v.hiss.q)).connect(e).connect(out.out)
+  crumbs(out, 0, v.seconds, v.stones, 1.2)
+}
+/** The iron under it groans, once: a note that sinks and grates as it does. */
+const grateGroans: Voice = (s) => {
+  const v = TUNNEL_SOUND.groans, out = into(s, v.level), t = s.t, body = filter(s.ctx, 'lowpass', v.bandHz, 0.9), e = envelope(s.ctx), rub = gain(s.ctx, 0.55), rate = osc(out, 'sawtooth', v.rateHz[0], t, v.seconds), deep = gain(s.ctx, 0.45)
+  swell(e.gain, t, 0.5, 0.18, v.seconds, 0.5)
+  rate.frequency.exponentialRampToValueAtTime(v.rateHz[1], t + v.seconds)
+  rate.connect(deep).connect(rub.gain)
+  v.partials.forEach((p, i) => {
+    const o = osc(out, 'sawtooth', v.hz[0] * p, t, v.seconds), g = gain(s.ctx, v.gains[i]! * 0.4)
+    o.frequency.exponentialRampToValueAtTime(v.hz[1] * p, t + v.seconds)
+    o.connect(g).connect(rub)
+  })
+  rub.connect(body).connect(e).connect(out.out)
+}
+/** And it comes down: iron tears, bars and earth fall on the gravel, and crumbs after them. */
+const grateFalls: Voice = (s) => {
+  const v = TUNNEL_SOUND.falls, out = into(s, v.level)
+  band(out, { at: 0, ...v.tear })
+  fall(out, v.thud)
+  band(out, v.slide)
+  v.clangs.forEach((at, k) => v.ringHz.forEach((hz, i) => {
+    const t = out.t + at, o = osc(out, 'triangle', hz * (1 + 0.07 * k) * (0.98 + 0.04 * s.rng()), t, v.ringSeconds), e = envelope(s.ctx)
+    strike(e.gain, t, (v.ring * (1 - 0.18 * k)) / (1 + 0.5 * i), 0.002, v.ringSeconds / (1 + 0.4 * i))
+    o.connect(e).connect(out.out)
+  }))
+  crumbs(out, v.crumbs.from, v.crumbs.seconds, v.crumbs.stones, -1)
+}
+
 const gateBump: Voice = (s) => {
   const v = BUMP.gate
   bump(s, null)
@@ -2111,7 +2153,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.turn': animalTurn,
   'step.bump': (s) => bump(into(s, BUMP.level), null),
   'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
-  'grate.step': ironStep,
+  'grate.step': ironStep, 'grate.earth': grateGives, 'grate.groans': grateGroans, 'grate.falls': grateFalls,
   'step.bump.gate': (s) => gateBump(into(s, BUMP.gate.level), null),
   'step.bump.fence': bumpAs('fence'),
   'step.bump.wall': bumpAs('wall'),

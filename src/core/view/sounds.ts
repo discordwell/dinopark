@@ -383,11 +383,21 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     // home/rooms, 2026-12-22 (src/contract/room.ts): the way in and the room, in the voices sound sixteen made for them (ROOM_SOUND).
     case 'keeperGate':
+      if (event.shuts === true) return [cue('gate.falls', ground(event.at), 1.2)]
       // And behind you by itself: new-2 (1155) did not know, and opened it again to what was after him.
       return [cue('gate.clack', ground(event.at)), { ...cue('gate.falls', ground(event.at)), after: ROOM_MOVES.gate + 0.15 }]
     // The bars of an arch go up a hand at a time under his winch, and stop with a clang over it.
     case 'arch':
       return event.share < 1 ? [{ ...cue('hatch.handle', ground(event.at)), share: event.share }] : [cue('hatch.open', ground(event.at), 0.8)]
+    case 'grateGives':
+      return [cue('grate.earth', ground(event.at))]
+    case 'grateGroans':
+      return [cue('grate.groans', ground(event.at))]
+    // Down by him it is as loud as anything here; and the lamp goes with it.
+    case 'breaksIn':
+      return [cue('grate.falls', ground(event.at), 1.2), ...(event.lamp === undefined ? [] : [{ ...cue('lamp.falls', ground(event.lamp)), after: 0.35 }])]
+    case 'climbsHole':
+      return [cue('edge.stones', ground(event.at), 1.1), { ...cue('edge.stones', ground(event.at), 0.8), after: 0.55 }, { ...cue('step.land'), after: ROOM_MOVES.climb - 0.15 }]
     case 'wentDown':
     case 'cameUp': {
       const own = hearing?.ownWayAt?.(event.at) ?? null

@@ -6,9 +6,10 @@ import type { Actor, AnimalTickInput, BreachEvent, HeadlineState, PlayerState } 
 import type { LandGrate } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Above, MadeSound, PairMind } from '../../../contract/prowl.ts'
-import type { PenNight } from '../../../contract/room.ts'
+import type { PenNight, RoomsNight } from '../../../contract/room.ts'
 import type { ActorId, PenId, Tick } from '../../../contract/ids.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
+import { BREAKS_IN } from '../../data/breaksIn.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { clear, eyeOf, topOfYou } from '../../ground/sight.ts'
@@ -24,14 +25,14 @@ const after = (t: Tick, seconds: number): Tick => tickOf((t as number) + ticks(s
 const ago = (t: Tick, since: Tick): number => (t as number) - (since as number)
 
 /** By which grate those over him may know of him this tick: the one in whose light he stands, or one he went by on his feet; `loud`: how. Null: by none. */
-export interface AtGrate { readonly grate: LandGrate; readonly lit: boolean; readonly loud: 'step' | 'run' | null }
+export interface AtGrate { readonly grate: LandGrate; readonly lit: boolean; readonly loud: 'step' | 'run' | null; /** It is broken, a hole, and small ones come in by it. */ readonly hole?: true }
 const STEPS: Readonly<Partial<Record<MadeSound['kind'], 'step' | 'run'>>> = { step: 'step', run: 'run', bump: 'run', fall: 'run', shot: 'run' }
-export function atGrate(level: BreachLevel, player: PlayerState, sounds: readonly MadeSound[] | undefined): AtGrate | null {
+export function atGrate(level: BreachLevel, player: PlayerState, sounds: readonly MadeSound[] | undefined, rooms?: Pick<RoomsNight, 'grates'>): AtGrate | null {
   if (level.land?.below === undefined || !inATunnel(level, player)) return null
   const lit = underGrate(level, player), grate = lit ?? grateBy(level, player.at)
   if (grate === null) return null
   const did = (sounds ?? []).map((s) => STEPS[s.kind]), loud = did.includes('run') ? 'run' : did.includes('step') ? 'step' : null
-  return lit === null && loud === null ? null : { grate, lit: lit !== null, loud }
+  return lit === null && loud === null ? null : { grate, lit: lit !== null, loud, ...(rooms?.grates?.some((g) => g.cell === grate.cell && g.is === 'broken') === true ? { hole: true as const } : {}) }
 }
 
 const inPens = new WeakMap<BreachLevel, Map<PenId, readonly LandGrate[]>>()
@@ -46,6 +47,8 @@ export function gratesIn(level: BreachLevel, pen: PenId): readonly LandGrate[] {
 }
 /** The grate of a square. */
 export const grateOf = (level: BreachLevel, a: Pick<Above, 'cell'>): LandGrate | undefined => level.land?.below?.grates.find((g) => g.cell === a.cell)
+/** How near to its middle one stands that is at it: of one that is broken, at the edge of the hole. */
+const nearIt = (rooms: Pick<RoomsNight, 'grates'> | undefined, g: LandGrate, whole: number): number => (rooms?.grates?.some((x) => x.cell === g.cell && x.is === 'broken') === true ? BREAKS_IN.rim + 0.4 : whole)
 /** Whether one has him in its eyes through the bars. */
 export const seesUnder = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'kind'>, player: PlayerState, at: AtGrate | null): boolean => at?.lit === true && clear(level, eyeOf(level, a), topOfYou(level, player))
 /** Whether it lets the grate alone for now: it has stood on it lately. */
@@ -62,7 +65,7 @@ interface LargeSteps { walk(a: Actor, to: Vec2, speed: number): Actor; readonly 
 /**
  * One tick of a large animal of a pen that is up and has nothing else to do with him: at a grate of its own ground, or on its way there. Null: it goes on with its round.
  */
-export function overHim(level: BreachLevel, input: Pick<AnimalTickInput, 'tick' | 'player'>, at: AtGrate | null, given: Actor, pen: PenNight, steps: LargeSteps, events: BreachEvent[]): Actor | null {
+export function overHim(level: BreachLevel, input: Pick<AnimalTickInput, 'tick' | 'player' | 'rooms'>, at: AtGrate | null, given: Actor, pen: PenNight, steps: LargeSteps, events: BreachEvent[]): Actor | null {
   const { tick, player } = input, L = AT_GRATE.large, H = AT_GRATE.hears.pen, was = given.above
   if (was === undefined || was.left !== undefined) {
     if (at === null || hadEnough(was, tick, L.again) || !within(at.grate.at, penGround(level, pen))) return null
@@ -74,7 +77,7 @@ export function overHim(level: BreachLevel, input: Pick<AnimalTickInput, 'tick' 
   if (g === undefined) return leaves()
   if (was.until === undefined) {
     if (ago(tick, was.since) > ticks(L.way)) return leaves()
-    if (distance(a.at, g.at) > ON) { const moved = steps.walk(a, g.at, Math.min(L.pace, steps.pace)); return { ...moved, mode: 'home', timer: 0, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' } }
+    if (distance(a.at, g.at) > nearIt(input.rooms, g, ON)) { const moved = steps.walk(a, g.at, Math.min(L.pace, steps.pace)); return { ...moved, mode: 'home', timer: 0, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' } }
     return { ...a, mode: 'home', timer: 0, penned: 'listens', above: { ...was, since: tick, until: after(tick, L.stands) } }
   }
   if (tick >= was.until) return leaves()
@@ -98,10 +101,10 @@ export const looksDown = (m: PairMind, senser: ActorId, g: LandGrate, tick: Tick
   return { ...rest, knows: 'above', since: tick, senser, sensed: you, hadYou: tick, above: { cell: g.cell, since: tick } }
 }
 /** Its next tick there; null: it has done with him. */
-export function staysAbove(level: BreachLevel, m: PairMind, pair: readonly Actor[], sees: boolean, input: Pick<AnimalTickInput, 'tick' | 'player'>, you: Spot, events: BreachEvent[]): PairMind | null {
+export function staysAbove(level: BreachLevel, m: PairMind, pair: readonly Actor[], sees: boolean, input: Pick<AnimalTickInput, 'tick' | 'player' | 'rooms'>, you: Spot, events: BreachEvent[]): PairMind | null {
   const { tick, player } = input, P = AT_GRATE.pair, was = m.above!, g = grateOf(level, was), lead = pair.find((a) => a.id === m.senser) ?? pair[0]!
   if (g === undefined || !inATunnel(level, player) || ago(tick, m.since) > ticks(P.most) || ago(tick, m.hadYou ?? m.since) > ticks(P.keeps)) return null
-  const now = distance(lead.at, g.at) <= 1.2 && growls(was, sees, tick)
+  const now = distance(lead.at, g.at) <= nearIt(input.rooms, g, 1.2) && growls(was, sees, tick)
   if (now) events.push({ kind: 'growlsDown', by: lead.id, at: lead.at })
   return { ...m, senser: lead.id, ...(sees ? { sensed: you, hadYou: tick } : {}), ...(now ? { above: { ...was, growls: tick } } : {}) }
 }

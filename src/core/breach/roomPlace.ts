@@ -407,13 +407,22 @@ export function wayAt(level: BreachLevel, player: You): WayAt | null {
 /** The sill of a pen's round door, or the ground at its gate. */
 export const sillOf = (level: BreachLevel, h: PenNight): number => level.land?.below?.doors.find((d) => d.pen === h.pen)?.y ?? groundAt(level, h.gate.inside)
 
+/** Whether the round door of a pen whose animal is out stands open: as the alarm left it, till he shuts it from below. */
+export const standsOpen = (h: Pick<PenNight, 'pen' | 'hold' | 'comesUp'>, rooms: Pick<RoomsNight, 'closed'> | undefined): boolean => h.comesUp === true && h.hold === 'out' && rooms?.closed?.includes(h.pen) !== true
+
+/** The open round door of an empty pen that he stands at in his tunnel, or on its stair: he can shut it. Null: at none, or he is out by it. */
+export function openDoorAt(level: BreachLevel, player: You, rooms: Pick<RoomsNight, 'closed'> | undefined): PenAt | null {
+  if (player.underground !== null || !inATunnel(level, player)) return null
+  return pensIn(level).find(({ h }) => standsOpen(h, rooms) && distance(player.at, h.gate.at) <= KEEPER_GATE.reachMetres && onSill(level, player, sillOf(level, h)) && dot(sub(player.at, h.gate.at), forward(h.gate.facing)) * dot(sub(h.gate.outside, h.gate.at), forward(h.gate.facing)) > 0) ?? null
+}
+
 /** The pen's gate or round door you stand at, either side of it; null with none (an empty pen's stand open, the small door too; a broken fence has no gate). */
-export function gateAt(level: BreachLevel, player: You): PenAt | null {
+export function gateAt(level: BreachLevel, player: You, rooms?: Pick<RoomsNight, 'closed'>): PenAt | null {
   if (player.underground !== null || aloft(level, player)) return null
   const under = inATunnel(level, player)
   for (const x of pensIn(level)) {
     const { h } = x, near = (g: PenNight['gate']): boolean => distance(player.at, g.at) <= KEEPER_GATE.reachMetres
-    if (h.comesUp === true ? h.hold !== 'out' && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
+    if (h.comesUp === true ? (h.hold !== 'out' || (rooms !== undefined && !standsOpen(h, rooms))) && near(h.gate) && onSill(level, player, sillOf(level, h)) : !under && h.fence === 'whole' && h.hold !== 'out' && near(h.gate)) return x
     if (h.front !== undefined && h.hold !== 'out' && near(h.front) && !under) return { ...x, front: true }
   }
   return null

@@ -11,6 +11,7 @@ import type { PenId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PenNight, RoomMove, RoomsNight, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
+import { PLAYER } from '../data/breach.ts'
 import { LAND } from '../data/land.ts'
 import { ARCH, DOOR_WATCH, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -59,7 +60,7 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
   if (b.rooms === undefined) return false
   if (b.rooms.move !== undefined || (b.rooms.arm !== undefined && b.rooms.zones[b.rooms.arm.zone]!.thrownAt === undefined)) return true
   const works = use ? usableOf(level, b)?.kind : undefined
-  return b.rooms.ride !== undefined || b.rooms.dinner?.held !== undefined || works === 'dinner' || works === 'gate' || works === 'arch' || works === 'way' || works === 'terminal' || works === 'own' || works === 'trolley' || works === 'unasked' || works === 'palm'
+  return b.rooms.ride !== undefined || b.rooms.dinner?.held !== undefined || works === 'dinner' || works === 'gate' || works === 'openDoor' || works === 'arch' || works === 'hole' || works === 'way' || works === 'terminal' || works === 'own' || works === 'trolley' || works === 'unasked' || works === 'palm'
 }
 
 /** On a stair or in a gate your feet are not your own: the look is. */
@@ -165,7 +166,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   const gate = works?.kind === 'gate' && n.spent !== true ? works.x : null
   // ---- the bars of an arch that are not up yet
   const arch = works?.kind === 'arch' ? works : null
-  if (pressed && works !== null && gate === null && arch === null) n = { ...n, spent: true }
+  if (pressed && works !== null && gate === null && arch === null && works.kind !== 'hole') n = { ...n, spent: true }
   if (gate !== null) {
     const g = gateOf(gate), comesUp = gate.front === true ? undefined : gate.h.comesUp, inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside), to = inside ? g.outside : g.inside, sill = sillOf(level, gate.h)
     start('gate', gate.zone, gate.n, to, level.heights === undefined ? undefined : [feetOf(level, s.player), standsAt(level, to, comesUp === true ? sill : feetOf(level, s.player))], gate.front)
@@ -181,6 +182,23 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     events.push({ kind: 'arch', n: arch.n, share, at })
     acts.push({ what: 'arch', at })
     return { ...s, rooms: { ...n, arches, ...(share >= 1 ? { spent: true as const } : {}), acts } }
+  }
+
+  // ---- the open round door of an empty pen: shut behind him, and from then on one like any other
+  if (works?.kind === 'openDoor' && pressed) {
+    const { zone: _z, n: which, h } = works.x
+    n = { ...n, spent: true, closed: [...(n.closed ?? []), h.pen] }
+    events.push({ kind: 'keeperGate', pen: which, at: h.gate.at, below: true, shuts: true })
+    acts.push({ what: 'gate', at: h.gate.at })
+    return { ...s, rooms: { ...n, acts } }
+  }
+  // ---- a hole in the ceiling: up over its earth, or down
+  if (works?.kind === 'hole' && pressed) {
+    const { hole, up, to } = works.climb
+    start('climb', 0, hole.n, { x: to.x, z: to.z }, [feetOf(level, s.player), to.y])
+    events.push({ kind: 'climbsHole', at: hole.g.at, up })
+    acts.push({ what: 'gate', at: hole.g.at })
+    return { ...s, rooms: { ...n, acts } }
   }
 
   // ---- the door of a hall
@@ -221,6 +239,17 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     }
   }
   return { ...s, rooms: acts.length > 0 ? { ...n, acts } : n }
+}
+
+/** He stays on his side of a round door he has shut: the ground was laid with that one open, and has nothing there that would stop him. */
+export function shortOfShut(level: BreachLevel, rooms: RoomsNight | undefined, was: Vec2, player: PlayerState): PlayerState {
+  if (rooms?.closed === undefined || player.underground !== null || rooms.move !== undefined) return player
+  for (const d of level.land?.below?.doors ?? []) {
+    if (!rooms.closed.includes(d.pen) || distance(player.at, d.at) > 2 || Math.abs(feetOf(level, player) - d.y) > LAND.tunnel.high) continue
+    const off = (p: Vec2): number => (p.x - d.at.x) * d.out.x + (p.z - d.at.z) * d.out.z, side = off(was) >= 0 ? 1 : -1, short = PLAYER.radius + LAND.tunnel.door.wall / 2 - side * off(player.at)
+    if (short > 0 && Math.abs((player.at.x - d.at.x) * d.out.z - (player.at.z - d.at.z) * d.out.x) < d.half + PLAYER.radius) return { ...player, at: add(player.at, scale(d.out, side * short)) }
+  }
+  return player
 }
 
 /** Above ground every door below is shut. */

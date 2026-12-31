@@ -16,8 +16,9 @@ import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { bodyOf } from '../breach/player.ts'
 import { usableOf } from '../breach/usable.ts'
-import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, penGround, stairAt, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
+import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, openDoorAt, penGround, stairAt, standsOpen, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
 import { floorBelow } from '../land/place/below.ts'
+import { holesIn, rimOf } from '../breach/holes.ts'
 import { below as inTunnelNow, spotOf } from '../ground/world.ts'
 import { youSee } from '../ground/sight.ts'
 import { inATunnel } from '../breach/aloft.ts'
@@ -137,13 +138,15 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
   return of.length === 0 ? -1 : of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }
 
-/** The place in his tunnels it makes for once it is out of the hall: an arch, whose bars it winds up, or a round door whose bolt has not gone home and where nothing waits; the nearest, a pen with somebody in it counted for farther. `on`: that one stands open, and is walked through to there. `by`: the open
+/** The place in his tunnels it makes for once it is out of the hall: a hole something heavy has made, an arch, whose bars it winds up, or a round door whose bolt has not gone home and where nothing waits; the nearest, a pen with somebody in it counted for farther. `on`: that one stands open, and is walked through to there. `by`: the open
  * ways something follows him in by, which are none out; and at a winch he would stand with it behind him. */
 function outBy(level: BreachLevel, b: BreachState, zone: number, by: ReadonlySet<string>): { readonly at: Vec2; readonly use: Vec2; readonly on?: Vec2; readonly metres: number } | null {
   const room = level.rooms![zone]!, dug = level.land!.below!, night = b.rooms!.zones[zone]!
   const all = [
     ...dug.mouths.map((m, n) => ({ at: add(m.at, scale(m.out, -1)), use: m.at, ...((b.rooms!.arches?.[n] ?? 0) >= 1 ? { on: add(m.at, scale(m.out, 2)), more: by.has(`below:bars:${m.cell}`) ? 400 : 0 } : { more: by.size > 0 ? 40 : 12 }) })),
-    ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n ? [] : [{ at: h.gate.outside, use: h.gate.at, ...(h.hold === 'out' ? { on: h.gate.inside } : {}), more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) || by.has(`below:door:${h.pen}`) ? 400 : 0) }])),
+    ...room.pens.flatMap((h, n) => (h.comesUp !== true || night.shut === n ? [] : [{ at: h.gate.outside, use: h.gate.at, ...(standsOpen(h, b.rooms) ? { on: h.gate.inside } : {}), more: (h.hold === 'out' || h.hold === 'kept' ? 20 : 90) + (b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, n })) || by.has(`below:door:${h.pen}`) ? 400 : 0) }])),
+    // Up by a hole, over its earth: in a pen that somebody is up in as dear as that one's door.
+    ...holesIn(level, b.rooms).flatMap((h) => { const up = rimOf(level, h.g)[0], pen = up === undefined ? undefined : room.pens.find((x) => within(up, squareOf(level, x))); return up === undefined ? [] : [{ at: h.earth.foot, use: h.earth.at, more: (pen === undefined || pen.hold === 'out' ? 8 : 95) + (by.has(h.key) ? 400 : 0) }] }),
   ].map((x) => ({ ...x, metres: tunnelMetres(level, b.player.at, x.at) + x.more })).filter((x) => x.metres < Infinity)
   return all.length === 0 ? null : all.reduce((x, y) => (y.metres < x.metres ? y : x))
 }
@@ -173,6 +176,8 @@ export interface RoomsStep {
 
 /** What is in a tunnel with him he minds from so near, along it, and shoots at from so near, metres; and so many seconds he stays in the hall he fled into. */
 const FOLLOWED = { metres: 26, shoots: 10, hides: 15 } as const
+/** Where earth trickles from a grate over his tunnel: under it, so near its middle, he goes on, at a run; and with it before him he stands off so far till it has come down, metres. */
+const TRICKLES = { under: 2.6, off: 4.5 } as const
 /**
  * One tick of a player in the night of rooms. `aim`: the job (zone) it makes for, or null when none is left; `threatened`: something
  * comes for it, which the breach bot answers unless it is a step from safety.
@@ -213,8 +218,16 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const after = b.actors.filter((a) => a.mode !== 'dead' && b.prowl?.some((m) => m.pack === a.pack) === true && inATunnel(level, a) && tunnelMetres(level, a.at, b.player.at) < FOLLOWED.metres).sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
     if (after !== undefined && b.rounds > 0 && distance(after.at, b.player.at) <= FOLLOWED.shoots && youSee(level, b.player, after)) return { mind, input: null, shoots: after }
     // Heard at the way he came in by, it is run from already.
-    const runs = after !== undefined || b.prowl?.some((m) => m.inside?.nosed !== undefined) === true
-    const at = (p: Vec2): FirstPersonInput => ({ ...toward(b, onwardInTunnel(level, b.player.at, p)), ...(runs ? { sprint: true, crouch: false } : {}) }), zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), far = (x: HallWay): number => tunnelMetres(level, b.player.at, x.door.before), w = level.rooms![zone]!.ways.filter((x) => far(x) < Infinity).sort((x, y) => far(x) - far(y))[0]
+    // In by the open door of an empty pen, and what hunts him not in after him yet: he shuts it.
+    const open = openDoorAt(level, b.player, rooms)
+    if (open !== null && b.prowl?.some((m) => (m.knows === 'coming' && m.inside === undefined) || (m.inside !== undefined && m.inside.went === undefined && m.inside.by === `below:door:${open.h.pen}`)) === true) return { mind, input: press(b, open.h.gate.at) }
+    const giving = rooms.grates?.find((s) => s.is === 'gives'), over = giving === undefined ? undefined : level.land!.below!.grates.find((g) => g.cell === giving.cell), off = over === undefined ? Infinity : tunnelMetres(level, b.player.at, over.at)
+    const runs = after !== undefined || b.prowl?.some((m) => m.inside?.nosed !== undefined) === true || off <= TRICKLES.under
+    const at = (p: Vec2): FirstPersonInput => {
+      const next = onwardInTunnel(level, b.player.at, p)
+      if (off > TRICKLES.under && off <= TRICKLES.off && tunnelMetres(level, next, over!.at) < off) return IDLE_INPUT
+      return { ...toward(b, next), ...(runs ? { sprint: true, crouch: false } : {}) }
+    }, zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), far = (x: HallWay): number => tunnelMetres(level, b.player.at, x.door.before), w = level.rooms![zone]!.ways.filter((x) => far(x) < Infinity).sort((x, y) => far(x) - far(y))[0]
     if (aim !== null && w !== undefined) return { mind, input: distance(b.player.at, w.door.before) < 0.45 ? press(b, w.door.at) : at(w.door.before) }
     // Followed in here, the nearest door that is shut behind him, the hall's among them, or another end.
     const by = new Set((b.prowl ?? []).flatMap((m) => (m.inside === undefined ? [] : [m.inside.by]))), to = outBy(level, b, zone, by), n = archAt(level, b.player)
@@ -247,7 +260,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   if (pen !== undefined && forIt && (pen.h.comesUp === true || ownDoor !== undefined)) {
     const { h } = pen, quiet = (h.hold === 'asleep' || h.hold === 'feeding') && !isUp(rooms, { zone: pen.z, n: pen.i }), door = ownDoor === undefined ? h.gate.inside : ownDoor.door.before, use = ownDoor === undefined ? h.gate.at : ownDoor.door.at
     // At its door: in, whatever comes.
-    if (distance(b.player.at, door) < 1.2) return { mind, input: ownDoor === undefined && h.hold === 'out' ? toward(b, h.gate.outside) : press(b, use) }
+    if (distance(b.player.at, door) < 1.2) return { mind, input: ownDoor === undefined && standsOpen(h, rooms) ? toward(b, h.gate.outside) : press(b, use) }
     if (threatened && distance(b.player.at, door) > 9) return { mind, input: null }
     return { mind, input: walkIn(level, b, pastItsBody(level, b, h, door), { crouch: quiet && !threatened }) }
   }
@@ -255,7 +268,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   if (pen !== undefined && pen.h.fence === 'whole' && pen.h.hold !== 'out') {
     const g = onFoot(pen.h)
     if (threatened && distance(b.player.at, g.inside) > 6) return { mind, input: null }
-    if (gateAt(level, b.player) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b, g.at) }
+    if (gateAt(level, b.player, rooms) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b, g.at) }
     return { mind, input: walkIn(level, b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
   }
 
@@ -288,7 +301,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     return { mind: { zone: aim, by, shunned }, input: null, goal: { at, cell: cellOfWorld(at, level.cellWorldMetres)! } }
   }
   if (about) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.gate.inside)) } }
-  if (gateAt(level, b.player) !== null) return { mind, input: press(b, g.at) }
+  if (gateAt(level, b.player, rooms) !== null) return { mind, input: press(b, g.at) }
   return { mind, input: toward(b, g.at) }
 }
 

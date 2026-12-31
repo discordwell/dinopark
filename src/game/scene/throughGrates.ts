@@ -13,7 +13,7 @@ import { halfOfGrate } from '../../core/land/place/below.ts'
 export const OVER_GRATES = 5
 const L = LAND_LOOK.grate
 /** The bars of a grate as its light has them: one every so many metres from so far before its end on, and half as wide as they stand there. They are 5 cm thick and throw a broader shadow, for in a picture of so few rows the true one is less than a point. */
-const GRATE_BARS = { every: 0.22, first: 1.58, half: 0.048, /** Some of it comes round a bar, and none round a body: the one is seen on the other. */ lets: 0.3 } as const
+const GRATE_BARS = { every: 0.22, first: 1.58, half: 0.048, /** Some of it comes round a bar, and none round a body: the one is seen on the other. */ lets: 0.3, /** And of a hole, where nothing cuts it, so much of what falls between two bars: a grey light, and not the brightest thing down there by twice. */ none: 0.62 } as const
 /** So many iron grates let light through at once, the nearest. */
 export const GRATES = 2
 /**
@@ -23,7 +23,7 @@ export const GRATES = 2
 export const grateGLSL = `
 uniform int grateCount;
 uniform vec4 grateAt[${GRATES}];   // its middle, x and z; half its size
-uniform vec4 grateLie[${GRATES}];  // how high its bars lie, its tunnel's ceiling and its floor; 1: its bars run along x
+uniform vec4 grateLie[${GRATES}];  // how high its bars lie, its tunnel's ceiling and its floor; 1: its bars run along x; 2: it has none
 uniform float grateOver[${GRATES}]; // 1: something stands over it, and grateSeen has it
 uniform vec3 grateTo;              // the way to the light
 uniform vec3 grateInk;             // its colour, as strong as it is
@@ -31,6 +31,7 @@ uniform sampler2D grateSeen;       // what stands over them as the light sees it
 // What stands on it and is in the way, at a place of its bars ('on': -1 to 1 each way).
 float grateShut(int i, vec2 on){ return grateOver[i]>0. ? textureLod(grateSeen,vec2((float(i)+clamp(.5+.5*on.x,.01,.99))/${GRATES}.,.5+.5*on.y),0.).r : 0.; }
 float grateBars(int i, vec2 off, float soft){
+  if(grateLie[i].w>1.5) return ${GRATE_BARS.none.toFixed(2)};
   float along=grateLie[i].w>.5 ? off.y : off.x, across=grateLie[i].w>.5 ? off.x : off.y;
   float half_=grateLie[i].w>.5 ? grateAt[i].z : grateAt[i].w;
   float bar=abs(fract((along+${(GRATE_BARS.first).toFixed(2)})/${GRATE_BARS.every}+.5)-.5)*${GRATE_BARS.every};
@@ -106,7 +107,7 @@ export function createThroughGrates(root: T.Object3D): ThroughGrates {
       near.forEach((g, i) => {
         const half = halfOfGrate(g)
         u.grateAt.value[i]!.set(g.at.x, g.at.z, half.x, half.z)
-        u.grateLie.value[i]!.set(g.top + 0.03, g.roof, g.floor, g.northSouth ? 1 : 0)
+        u.grateLie.value[i]!.set(g.top + 0.03, g.roof, g.floor, g.open === true ? 2 : g.northSouth ? 1 : 0)
         u.grateOver.value[i] = g.shut > 0 ? 1 : 0
         if (g.shut <= 0) return
         const was = { target: renderer.getRenderTarget(), clear: renderer.autoClear }

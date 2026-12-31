@@ -226,6 +226,13 @@ export const ASSETS = [
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'gate.round', size: [2.3, 2.3, .33], pivot: 'base', clips: ['closed', 'open', 'bent'], what: "The leaf of a round door in a pen (R465), the keepers' paw on it; bent, it stands wide." },
   { name: 'gate.bars', size: [3, 2.2, .3], pivot: 'base', clips: ['open'], what: "The bars in a yard's arch (R465), let down by the alarm; its time is how far up they are wound." },
+  // 2026-12-31: an iron grate over a keepers' tunnel, and what a heavy one makes of it (looks/brochure/caveIn.ts): the opening's middle, its long side along Z; but for the iron, the floor of the tunnel at 0.
+  { name: 'grate.iron', size: [2.5, 0.7, 3.5], pivot: 'base', clips: ['idle', 'on'], what: 'The bars of an iron grate on their two beams: 0 as laid, 1 and 2 trodden down.' },
+  { name: 'grate.earth', size: [2.6, 1.9, 3], pivot: 'base', clips: ['idle', 'on'], what: 'Earth on the floor under one: 0 and 1 a little that has trickled down, 2 the heap that came down with the iron, against the wall at +X, 3 the same in the middle of a crossing.' },
+  { name: 'grate.hole', size: [4.6, 3, 5.6], pivot: 'base', clips: [], what: 'The torn edge of a hole where one was.' },
+  { name: 'grate.trickle', size: [2.4, 2.6, 3.4], pivot: 'base', clips: ['on'], what: 'Earth that trickles through one as it gives way.' },
+  { name: 'grate.foot', size: [1.9, 5.3, 2.2], pivot: 'base', clips: ['on'], what: "The leg of a heavy one that goes in through one and is drawn out: a stegosaurus', a triceratops', a diplodocus', a tyrannosaur's." },
+  { name: 'grate.lamp', size: [0.8, 1.2, 0.8], pivot: 'base', clips: [], what: 'A caged lamp knocked from the ceiling, hanging on its wire, out.' },
   { name: 'gate.small', size: [2.2, 2.4, 1.4], pivot: 'base', clips: ['closed', 'open'], what: "The small door in the leaf of a pen's big gate (R465), the keepers' lantern beside it. Positive Z outside." },
   { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
   { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },

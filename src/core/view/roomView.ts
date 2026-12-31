@@ -18,7 +18,7 @@ import { byClock, cardNow } from '../breach/timeClock.ts'
 import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
-import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, terminalAt, tunnelLegs, wayOf, zoneBelow } from '../breach/roomPlace.ts'
+import { archAt, atLeaf, beforeDoor, depthUnder, inTheRoom, penOf, planOf, sillOf, standsOpen, terminalAt, tunnelLegs, wayOf, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { PLAYER } from '../data/breach.ts'
 import { KEEPER_GATE, ROOM_LOOK } from '../data/room.ts'
@@ -173,7 +173,7 @@ export function leafGives(b: Pick<BreachState, 'player'>, gate: PenNight['gate']
 function gateOf(level: BreachLevel, b: BreachState, gate_: PenNight['gate'], h: PenNight, night: ZoneNight, i: number, key: string): EntityView {
   const swung = night.gates[i]
   const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
-  const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: leafGives(b, gate_) }
+  const gate = h.hold === 'out' && (h.comesUp !== true || standsOpen(h, b.rooms)) ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: leafGives(b, gate_) }
   const small = gate_ === h.front
   if (small || h.comesUp === true) return entity(`${key}:wicket:${i}`, small ? ART.small : ART.round, at3(gate_.at, small ? groundAt(level, gate_.outside) : sillOf(level, h)), { facing: facingAlong(forward(gate_.facing)), ...(small && h.hold === 'out' ? { clip: 'open' as const, clipTime: 0.6 } : gate) })
   return entity(`${key}:wicket:${i}`, ART.wicket, at3(gate_.at, groundAt(level, gate_.outside)), { facing: facingAlong(forward(gate_.facing)), variant: 200 + plateOf(level, h) + (wayMouth(level) === null || h.front !== undefined ? 0 : WICKET_DARK), ...gate })
@@ -254,8 +254,10 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
  * hall's door, on the winch of an arch, in behind a terminal (hubView.ts).
  */
 export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): WorldReach {
-  if (u.kind === 'gate') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
+  if (u.kind === 'gate' || u.kind === 'openDoor') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
   if (u.kind === 'way') return { grip: 'press', at: b.player.underground === null ? u.at : v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + 1.2, u.at.z), done: b.useHeld ? 1 : null, strain: 0 }
+  // Up the earth under a hole, or down over its edge: flat on what he climbs.
+  if (u.kind === 'hole') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
   if (u.kind === 'arch') return { grip: 'crank', at: u.at, done: b.useHeld ? (b.rooms!.arches?.[u.n] ?? 0) : null, strain: b.useHeld ? 0.6 : 0 }
   // R433: to the bottle he looks at.
   if (u.kind === 'bottle') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }

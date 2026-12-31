@@ -7,6 +7,7 @@
  */
 import { halfOfGrate } from '../land/place/below.ts'
 import { gratesNear, onIron, inTunnel, tunnelLamps, type Lies } from './staffTunnelView.ts'
+import { grateThings } from './holeView.ts'
 import { HEART_PIECES } from '../data/heartPieces.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { coatOf as coatText, coatParts } from '../data/coatMix.ts'
@@ -1723,7 +1724,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  climbs: true, handSlips: true, trolley: true, dinner: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
+  climbs: true, climbsHole: true, grateGives: true, grateGroans: true, breaksIn: true, handSlips: true, trolley: true, dinner: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true, eaten: true, openingTakes: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -2361,7 +2362,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const bare = new Set(walkLamps(level, park).filter((l) => l.bare === true).map((l) => l.key))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
-  entities.push(...roomEntities(level, b, act.journey), ...(b.player.underground === null ? archBars(level, b) : []))
+  entities.push(...roomEntities(level, b, act.journey), ...(b.player.underground === null ? archBars(level, b) : []), ...grateThings(level, b))
   lamps.push(...roomLamps(level, b), ...tunnelLamps(level, b), ...beacons)
   // R435: the trap her dinner comes up by.
   if (!belowRoom(level, b)) entities.push(...dinnerAbove(level, b))

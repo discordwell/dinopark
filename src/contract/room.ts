@@ -137,7 +137,7 @@ export type RoomEvent =
   | { readonly kind: 'wentDown'; readonly way: number; readonly at: Vec2; /** 540: the first time tonight. */ readonly first?: true }
   | { readonly kind: 'cameUp'; readonly way: number; readonly at: Vec2 }
   /** A keeper's gate swung as you went through it (the clack). */
-  | { readonly kind: 'keeperGate'; readonly pen: number; readonly at: Vec2; /** It is a round door, come to from below. */ readonly below?: true }
+  | { readonly kind: 'keeperGate'; readonly pen: number; readonly at: Vec2; /** It is a round door, come to from below. */ readonly below?: true; /** One that stood open: he has shut it. */ readonly shuts?: true }
   /** Branch home/room-art: the pressure door at a tunnel's mouth started open before you, or came home behind you (roomDoors.ts). */
   | { readonly kind: 'roomDoor'; readonly way: number; readonly opens: boolean; readonly at: Vec2 }
   /** 545, R447: its plate goes in under his hand. */
@@ -148,6 +148,11 @@ export type RoomEvent =
   | { readonly kind: 'chest'; readonly what: 'door' | 'drawer'; readonly at: Vec2 }
   /** The bars in a yard's arch: they go up a hand under his (`share`), and are up; or he has gone through under them. */
   | { readonly kind: 'arch'; readonly n: number; readonly share: number; readonly at: Vec2 }
+  /** An iron grate over his tunnel under something heavy: earth trickles; it groans, once; it has come down, on `him` who stood under it, and `lamp` is where the light went out. */
+  | { readonly kind: 'grateGives' | 'grateGroans'; readonly at: Vec2 }
+  | { readonly kind: 'breaksIn'; readonly at: Vec2; readonly him: boolean; readonly lamp?: Vec2 }
+  /** He climbs over the earth under a hole, out or down. */
+  | { readonly kind: 'climbsHole'; readonly at: Vec2; readonly up: boolean }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
   | { readonly kind: 'roomEntered' }
 
@@ -219,7 +224,8 @@ export interface PenKept {
 
 /** A step you take through a gate, or in at a way's door and down its stair, or up it and out: the feet are its own until it ends (ROOM_MOVES' seconds). `n`: which of the zone's pens, or of its ways. */
 export interface RoomMove {
-  readonly kind: 'gate' | 'down' | 'up'
+  /** `climb`: over the earth under a hole in one of his tunnels, up or down; `n` is then its grate's place among the land's. */
+  readonly kind: 'gate' | 'down' | 'up' | 'climb'
   readonly zone: number
   readonly n: number
   readonly since: Tick
@@ -333,12 +339,30 @@ export interface WayNight {
   readonly after?: Tick
 }
 
+/**
+ * What the heavy ones have done tonight to one of the iron grates over his tunnels, by its square (breach/breaksIn.ts):
+ * - `bears`: how much it has borne, 0 to 1, and who stands on it now, whose one coming is one tread. It shows it: earth under it, bars that sag.
+ * - `gives`: since then earth trickles through it, and who stands on it has not moved from `from`.
+ * - `broken`: it came down at that tick, and what is there is a hole for the rest of the night; `by`: who did it, till it has drawn back. Without: before the night began.
+ */
+export type GrateNight = { readonly cell: SiteCell } & (
+  | { readonly is: 'bears'; readonly borne: number; readonly on?: Heavy }
+  | { readonly is: 'gives'; readonly since: Tick; readonly by: Heavy; readonly from: Vec2; readonly facing: number }
+  | { readonly is: 'broken'; readonly at: Tick; readonly by?: Heavy; readonly from?: Vec2; readonly facing?: number }
+)
+/** Who does it: a pen's large one, or the large one that goes about. */
+export type Heavy = ActorId | 'headline'
+
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
 export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
   readonly move?: RoomMove
   /** The gates in the arches of his yards (land.ts `LandBelow.mouths`, in their order): how far each is wound up, 0 as the alarm let it down, 1 up for the night. Absent: he has touched none. */
   readonly arches?: readonly number[]
+  /** The iron grates over his tunnels that anything heavy has trodden on. Absent: none. */
+  readonly grates?: readonly GrateNight[]
+  /** The round doors of pens whose animal is out, that stood open till he shut them behind him. Absent: none. */
+  readonly closed?: readonly PenId[]
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
   readonly acts?: readonly { readonly what: 'gate' | 'arch'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */

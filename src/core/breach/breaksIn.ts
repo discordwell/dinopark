@@ -1,0 +1,131 @@
+/**
+ * Unit `breach-core`. A heavy one breaks in through an iron grate over one of his keepers' tunnels. The iron bears so much and no more, and there is no dice in it: every time something heavy treads on it, and every second that stands on it with him under it, is
+ * added up, and it shows (the earth under it, the bars that sag: view/holeView.ts). When it has borne all it can, something heavy is on it and he is down there near it, earth trickles, the iron groans, once, and after BREAKS_IN.earth seconds it
+ * comes down: a foot, the iron, the earth, the rain. What did it does not come down; it draws back. The hole stays for the night (holes.ts).
+ *
+ * Who stood right under it is hurt once, and not one who is hurt already: nobody dies of a ceiling.
+ */
+import type { Actor, BreachState } from '../../contract/breach.ts'
+import type { GameEvent } from '../../contract/game.ts'
+import type { LandGrate } from '../../contract/land.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { GrateNight, Heavy, RoomsNight } from '../../contract/room.ts'
+import { BREAKS_IN as B } from '../data/breaksIn.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
+import { distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { tunnelMetres } from '../ground/tunnelNet.ts'
+import { feetOf, groundAt, moveBody, worldOf } from '../ground/world.ts'
+import { halfOfGrate, lampsBelow } from '../land/place/below.ts'
+import { inATunnel } from './aloft.ts'
+import { holesIn, roundHoles } from './holes.ts'
+
+/** One that the iron feels, where it is now. */
+interface Body { readonly who: Heavy; readonly tonnes: number; readonly at: Vec2; readonly facing: number }
+const weighs = (kind: Actor['kind']): number => B.tonnes[kind]
+/** So far past a grate's edge its middle is, and it is on the iron. */
+const FOOT = 0.3
+const onIt = (g: LandGrate, at: Vec2): boolean => { const h = halfOfGrate(g); return Math.abs(at.x - g.at.x) <= h.x + FOOT && Math.abs(at.z - g.at.z) <= h.z + FOOT }
+
+/** Everything heavy that is on its feet up there. */
+function heavies(level: BreachLevel, b: BreachState): readonly Body[] {
+  const out = b.actors.flatMap((a): Body[] => (weighs(a.kind) < B.from || a.mode === 'dead' || a.mode === 'stunned' || a.gone !== undefined ? [] : [{ who: a.id, tonnes: weighs(a.kind), at: a.at, facing: a.facing }]))
+  const big = level.bigOne === undefined ? 0 : weighs(level.bigOne.species)
+  return big >= B.from && b.headline.stunned !== true ? [...out, { who: 'headline', tonnes: big, at: b.headline.at, facing: b.headline.facing }] : out
+}
+
+/** The night with one of those put where it is held, or a step back from there. */
+function put(level: BreachLevel, b: BreachState, who: Heavy, at: Vec2, facing: number, walks: boolean): BreachState {
+  if (who === 'headline') return { ...b, headline: { ...b.headline, at, facing, ...(b.headline.feet === undefined ? {} : { feet: groundAt(level, at) }) } }
+  return { ...b, actors: b.actors.map((a) => (a.id === who ? { ...a, at, feet: groundAt(level, at), facing, timer: 0, ...(a.mode === 'home' || a.mode === 'feeding' ? { penned: walks ? ('walks' as const) : ('listens' as const) } : {}) } : a)) }
+}
+/** It lets that grate be for a while: what stood over him at it does not go straight back (animals/atGrates.ts). */
+const lets = (b: BreachState, who: Heavy, g: LandGrate): BreachState => (who === 'headline' ? b : { ...b, actors: b.actors.map((a) => (a.id === who ? { ...a, above: { cell: g.cell, since: b.tick, left: b.tick } } : a)) })
+
+const seconds = (b: Pick<BreachState, 'tick'>, since: number): number => ((b.tick as number) - since) / TICK_HZ
+const withGrate = (rooms: RoomsNight, to: GrateNight): RoomsNight => ({ ...rooms, grates: rooms.grates?.some((g) => g.cell === to.cell) === true ? rooms.grates.map((g) => (g.cell === to.cell ? to : g)) : [...(rooms.grates ?? []), to] })
+
+/** One tick of all of it, after everything up there has stepped; `before`: where that stood then. */
+export function stepGrates(level: BreachLevel, before: Pick<BreachState, 'actors' | 'headline'>, given: BreachState, events: GameEvent[]): BreachState {
+  const dug = level.land?.below
+  if (dug === undefined || dug.grates.length === 0 || given.rooms === undefined) return given
+  let b = goRound(level, before, given)
+  const up = heavies(level, b), you = b.player, under = inATunnel(level, you), was = new Map(b.rooms!.grates?.map((g) => [g.cell, g]))
+  for (const g of dug.grates) {
+    const s = was.get(g.cell), on = up.find((h) => onIt(g, h.at))
+    if (s === undefined && on === undefined) continue
+    const off = under && distance(g.at, you.at) < B.near ? tunnelMetres(level, you.at, g.at) : Infinity, next = one(level, b, g, s ?? { cell: g.cell, is: 'bears', borne: 0 }, on, up, off, events)
+    b = next.b
+    if (next.s !== s) b = { ...b, rooms: withGrate(b.rooms!, next.s) }
+  }
+  return b
+}
+
+function one(level: BreachLevel, given: BreachState, g: LandGrate, s: GrateNight, on: Body | undefined, up: readonly Body[], off: number, events: GameEvent[]): { readonly b: BreachState; readonly s: GrateNight } {
+  let b = given
+  if (s.is === 'bears') {
+    if (on === undefined) { if (s.on === undefined) return { b, s }; const { on: _o, ...left } = s; return { b, s: left } }
+    const load = Math.sqrt(on.tonnes / B.from), borne = Math.min(1, s.borne + (s.on === on.who ? 0 : load / B.treads) + (off <= B.under ? (load * TICK_SECONDS) / B.stands : 0))
+    if (borne < 1 || off > B.near) return borne === s.borne && s.on === on.who ? { b, s } : { b, s: { cell: g.cell, is: 'bears', borne, on: on.who } }
+    events.push({ kind: 'grateGives', at: g.at })
+    return { b, s: { cell: g.cell, is: 'gives', since: b.tick, by: on.who, from: on.at, facing: on.facing } }
+  }
+  if (s.is === 'gives') {
+    const its = up.find((h) => h.who === s.by), t = seconds(b, s.since)
+    // Shot down or gone from there: it holds for now.
+    if (its === undefined || distance(its.at, s.from) > 3) return { b, s: { cell: g.cell, is: 'bears', borne: 1 } }
+    b = put(level, b, s.by, s.from, s.facing, false)
+    if (t >= B.groans && t < B.groans + TICK_SECONDS - 1e-9) events.push({ kind: 'grateGroans', at: g.at })
+    return t < B.earth ? { b, s } : { b: comesDown(level, b, g, s.by, events), s: { cell: g.cell, is: 'broken', at: b.tick, by: s.by, from: s.from, facing: s.facing } }
+  }
+  if (s.by === undefined) return { b, s }
+  // It stands with a foot in it, then draws back and lets it be.
+  const { by, from, facing, ...done } = s, its = up.find((h) => h.who === by), t = seconds(b, s.at as number)
+  if (its === undefined || from === undefined || facing === undefined || t > B.foot + B.back.metres / B.back.pace + 0.5) return { b: lets(b, by, g), s: done }
+  const body = by === 'headline' ? b.headline : b.actors.find((a) => a.id === by)!, left = B.back.metres - distance(from, g.at)
+  if (t <= B.foot || left <= 0) return { b: put(level, b, by, from, facing, false), s }
+  const { radius, tall } = HEIGHTS.fits.big, step = scale(backFrom(g, from, facing), Math.min(B.back.pace * TICK_SECONDS, left)), { at } = moveBody(worldOf(level), from, feetOf(level, body), step, radius, tall, TICK_SECONDS, false)
+  return { b: put(level, b, by, at, facing, true), s: { ...s, from: at } }
+}
+/** The way it draws back: off the hole, and as far as that lets it backwards. */
+function backFrom(g: LandGrate, at: Vec2, facing: number): Vec2 {
+  const d = { x: at.x - g.at.x + exact.sin(facing) * 1.5, z: at.z - g.at.z + exact.cos(facing) * 1.5 }, long = exact.hypot2(d.x, d.z)
+  return long < 1e-6 ? { x: exact.sin(facing), z: exact.cos(facing) } : scale(d, 1 / long)
+}
+
+/** It comes down: on him, if he stands under it still. */
+function comesDown(level: BreachLevel, b: BreachState, g: LandGrate, by: Heavy, events: GameEvent[]): BreachState {
+  const you = b.player, h = halfOfGrate(g), him = inATunnel(level, you) && Math.abs(you.at.x - g.at.x) <= h.x && Math.abs(you.at.z - g.at.z) <= h.z
+  const lamp = lampBy(level, g)
+  events.push({ kind: 'breaksIn', at: g.at, him, ...(lamp === null ? {} : { lamp: lamp.at }) })
+  if (!him || b.hurt !== undefined) return b
+  const first = b.hurtTold === undefined
+  events.push({ kind: 'hurt', by, at: g.at, ...(first ? { first: true as const } : {}) })
+  return { ...b, hurt: { at: b.tick, by }, ...(first ? { hurtTold: b.tick } : {}) }
+}
+
+/** The lamp that went out as it came down: the nearest under that ceiling, as far off as its cage is knocked from its hook. */
+export function lampBy(level: Pick<BreachLevel, 'land'>, g: LandGrate): { readonly at: Vec2; readonly n: number } | null {
+  const lamps = level.land?.below === undefined ? [] : lampsBelow(level.land.below).map((l, n) => ({ at: l.at, n })), near = lamps.reduce<{ readonly at: Vec2; readonly n: number } | null>((a, c) => (a === null || distance(c.at, g.at) < distance(a.at, g.at) ? c : a), null)
+  return near !== null && distance(near.at, g.at) < 9 ? near : null
+}
+
+/** Everything up there goes round the holes there are, but for a small one on its way down one (animals/comesIn.ts). */
+function goRound(level: BreachLevel, before: Pick<BreachState, 'actors' | 'headline'>, b: BreachState): BreachState {
+  const holes = holesIn(level, b.rooms)
+  if (holes.length === 0) return b
+  const held = new Set<Heavy>(b.rooms!.grates!.flatMap((g) => (g.is === 'broken' && g.by !== undefined ? [g.by] : []))), down = new Set(b.prowl?.flatMap((m) => (m.inside === undefined ? [] : [m.inside.who])))
+  let moved = false
+  const actors = b.actors.map((a): Actor => {
+    if (a.mode === 'dead' || held.has(a.id) || down.has(a.id)) return a
+    const by = holes.filter((h) => distance(h.g.at, a.at) < B.rim && Math.abs(feetOf(level, a) - h.g.top) < 1)
+    if (by.length === 0) return a
+    const at = roundHoles(by, before.actors[a.id]?.at ?? a.at, a.at, weighs(a.kind) < B.from ? B.rim - 0.5 : B.rim)
+    if (at === a.at) return a
+    moved = true
+    return { ...a, at, feet: groundAt(level, at) }
+  })
+  const h = b.headline, at = held.has('headline') ? h.at : roundHoles(holes, before.headline.at, h.at, B.rim), headline = at === h.at ? h : { ...h, at, ...(h.feet === undefined ? {} : { feet: groundAt(level, at) }) }
+  return moved || headline !== h ? { ...b, actors: moved ? actors : b.actors, headline } : b
+}

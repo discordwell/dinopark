@@ -12,6 +12,8 @@ import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { inATunnel, jawsReach, underGround, offTheGround } from '../aloft.ts'
 import { atGrate, gratesIn, overHim, type AtGrate } from './atGrates.ts'
+import { leapsThrough } from '../holes.ts'
+import { LAND } from '../../data/land.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
 import { goesOut, insideOn, inThereWithHim, openedBelow } from './comesIn.ts'
 import { collidersIn } from '../../geom/colliders.ts'
@@ -145,7 +147,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     prowl,
     glass: inWhichGlass(level, input),
     blows: [],
-    under: atGrate(level, player, input.sounds),
+    under: atGrate(level, player, input.sounds, input.rooms),
     attention,
     heard,
     scatter,
@@ -183,7 +185,10 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   // On a night with heights each stands on what is under it: a slope walked, an edge taken in a bound.
   const actors = level.heights === undefined ? stepped : stepped.map((a, k): Actor => {
     if (input.out?.has(a.id) === true) return a
-    const stood = feetOf(level, input.actors[k]!), feet = landed(worldOf(level), a.at, stood, TICK_SECONDS)
+    const stood = feetOf(level, input.actors[k]!), hole = a.pack === null || a.feet === undefined || a.feet === stood ? undefined : leapsThrough(level, input.rooms, a)
+    // In by a hole in the ceiling of his tunnel, or out: its feet are its leap's.
+    if (hole !== undefined) { if ((stood < hole.g.floor + LAND.tunnel.high) !== (a.feet! < hole.g.floor + LAND.tunnel.high)) t.events.push({ kind: 'bounds', actor: a.id, at: a.at, metres: hole.g.top - hole.g.floor, down: a.feet! < stood }); return a }
+    const feet = landed(worldOf(level), a.at, stood, TICK_SECONDS)
     // Leaving what it stood on for something a bound off, it is heard.
     const goes = floorAt(worldOf(level), a.at, stood) - stood
     if (a.pack !== null && Math.abs(goes) > BOUND_HEARD && Math.abs(floorAt(worldOf(level), input.actors[k]!.at, stood) - stood) < 0.1) t.events.push({ kind: 'bounds', actor: a.id, at: a.at, metres: Math.abs(goes), down: goes < 0 })
