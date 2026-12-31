@@ -22,8 +22,8 @@ import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { keepLookout, lookoutOf } from './inView.ts'
 import { laneOff, type Before, type Standing } from './laneOff.ts'
-import { STAR_ROUND, brokenThing, hasKeepers, mendPriceM, mendTurns, readPark, seenCells, towersWith } from './rules.ts'
-import { BESIDE, fieldOf, isBelow, isDug, layRoute, ledBelow, mouthsOf, prune, roundWay, routeTo, stepsBelow, takeOut, tunnelTo, wayTo, type Field, type Mode, type Way } from './ways.ts'
+import { STAR_ROUND, brokenThing, hasKeepers, mendPriceM, mendTurns, readPark, seenCells, stepsSeen, towersWith } from './rules.ts'
+import { BESIDE, fieldOf, goesRound, isBelow, isDug, layRoute, ledBelow, mouthsOf, prune, roundWay, routeTo, stepsBelow, takeOut, tunnelTo, wayTo, type Field, type Mode, type Way } from './ways.ts'
 import { GIVEN, PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
@@ -452,6 +452,17 @@ function layRound(draft: Draft, pen: FbPen): { readonly cells: readonly number[]
   // As one goes round it, for whoever draws the line of it.
   return { cells: own.sort((a, b) => ring.indexOf(a) - ring.indexOf(b)).flatMap((c) => [...(joins.get(c) ?? []), c]), priceM }
 }
+/**
+ * The walk all round a pen goes on over the ground that something else leaves beside it: it had ended before a staff path along the fence, and as that went one bare square lay in its way, and nobody got round an animal any more
+ * to which nothing had been done (island 10, 2026-12-31). Nobody pays for it. `was`: the park before.
+ */
+function closeRounds(draft: Draft, was: FbPark): void {
+  if (!was.sightlines) return
+  const stood = new Map(was.pens.map((p) => [p.id, p])), left = draft.pens.filter((p) => { const q = stood.get(p.id); return p.tunnel && q?.tunnel && q.corner === p.corner && q.turn === p.turn && ringOf(p.corner, sideOf(p)).some((c) => c >= 0 && draft.kind[c] === KIND.free && was.kind[c] !== KIND.free) })
+  if (!left.length) return
+  const walked = stepsSeen(was) ?? seenCells(was)
+  for (const p of left) if (goesRound(was, p, walked)) layRound(draft, p)
+}
 /** The first square beside this one that is so. */
 const beside = (c: number, is: (n: number) => boolean): number | undefined => [0, 1, 2, 3].map((s) => BESIDE[4 * c + s]!).find((n) => n >= 0 && is(n))
 /** With a pen goes the walk that was laid round it, but for what goes round another. */
@@ -646,6 +657,7 @@ function rule(park: FbPark, action: Action): Outcome {
         draft.pens.push(moved)
         draft.pens.sort((p, q) => p.id - q.id)
         const round = action.round && moved.tunnel ? layRound(draft, moved) : null
+        closeRounds(draft, park)
         return finish(draft, MOVE.priceM + stood.priceM + (round?.priceM ?? 0), round ? { ...stood.laid, round: round.cells, roundM: round.priceM } : stood.laid, null, leftOf(draft, park))
       }
       const moved: FbBuilding = served({ ...b!, corner: action.corner, turn: action.turn }, way)
@@ -656,6 +668,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const under = linesClear(draft, park)
       if (under) return refuse(under)
       const againM = b!.kind === 'yard' ? rejoin(draft) : 0, dug = digToHungry(draft, moved)
+      closeRounds(draft, park)
       return finish(draft, MOVE.priceM + stood.priceM + againM + dug.priceM, andDug(stood.laid, dug), null, leftOf(draft, park))
     }
     case 'sell': {
@@ -670,6 +683,7 @@ function rule(park: FbPark, action: Action): Outcome {
         closeDoor(draft, house)
         draft.buildings = draft.buildings.filter((b) => b.id !== house.id)
         prune(draft)
+        closeRounds(draft, park)
         return finish(draft, -FB_BUILDING.station.priceM * MOVE.sellShare, NONE)
       }
       if (emptyOf(park, action.id)) {
@@ -679,6 +693,7 @@ function rule(park: FbPark, action: Action): Outcome {
         dropRound(draft, emptyOf(park, action.id)!.empty.pen)
         draft.grounds = draft.grounds.filter((g) => g.id !== action.id)
         prune(draft)
+        closeRounds(draft, park)
         return finish(draft, 0, NONE)
       }
       if (!pen) return refuse(house ? { code: 'fixed' } : { code: 'unknown', id: action.id })
@@ -690,6 +705,7 @@ function rule(park: FbPark, action: Action): Outcome {
       // Its statues stay, as it was.
       Object.assign(draft, remembered(park, pen.id))
       prune(draft)
+      closeRounds(draft, park)
       return finish(draft, -FB_SPECIES[pen.species].priceM * MOVE.sellShare, NONE)
     }
     case 'tunnel': {
@@ -711,6 +727,7 @@ function rule(park: FbPark, action: Action): Outcome {
       }
       prune(draft)
       const againM = house?.kind === 'yard' ? rejoin(draft) : 0
+      closeRounds(draft, park)
       return finish(draft, dug.priceM + againM - laneBackM(park, draft), { ...NONE, tunnel: dug.cells, tunnelM: dug.priceM })
     }
     case 'walk': {
@@ -786,6 +803,7 @@ function rule(park: FbPark, action: Action): Outcome {
         prune(draft)
       }
       const backM = laneBackM(park, draft), round = layRound(draft, its)
+      closeRounds(draft, park)
       if (!round.cells.length && !dug) return refuse({ code: 'same' })
       return finish(draft, round.priceM + (dug?.priceM ?? 0) - backM, { ...NONE, round: round.cells, roundM: round.priceM, ...(dug ? { tunnel: dug.cells, tunnelM: dug.priceM } : {}) }, null, leftOf(draft, park))
     }
