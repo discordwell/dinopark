@@ -46,10 +46,13 @@ import { KEPT } from './keep.ts'
  * where the ground comes up under it. That is a zone's ground, on which he goes on as on any other that is laid anew; a road is laid as under 5, and one that was left under it has no mark. (Live: 309 to 324 wrote 5.)
  * 7, 2026-12-31: the radio stands where he sees it (breach/radioPlace.ts), and a person's way breaks off nowhere (ground/ways.ts `spread`), so that what is laid along it lies along the whole of it. A zone that one of 5 or 6 was left in is
  * marked and laid by the two rules of then; of a road nothing is laid otherwise. (Live: 325 wrote 6.)
+ * 8, the same day: `OVER_GRATES`. (Live: 326 to 334 wrote 7.)
  */
-const WRITTEN = 7
+const WRITTEN = 8
 /** Since which writing a road is laid as it is today: only one left under an older one is marked. */
 const ROADS_SINCE = 5
+/** The first writing whose pens' rounds go over the iron grates of the tunnels under them (breach/overGrates.ts): a zone that one of before was left in is marked, and laid with the rounds it had. */
+const OVER_GRATES = 8
 export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: WRITTEN, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
 
 /** The journey a night was left on (R339), with what one of an older version had not from one begun today on the same island; null: it was on the landing alone. */
@@ -61,7 +64,10 @@ export function journeyIn(text: string, isle: Isle): Journey | null {
     // R446: one left in the first scene as it was before the shutters begins again (`onOtherGround`), and so with them.
     const begun: Journey = breach?.phase === 'bunker' && kept.opens === undefined ? { ...kept, opens: 'shutters' } : kept
     // A zone that one of 5 or 6 was left in is laid by the rules of then, and so for as long as he is in it. Of one before nothing of the ground has a rule any more, whatever mark it has: he goes on in it on today's (`onOtherGround`). A road goes on as it was laid.
-    if (begun.leg.kind === 'area') { const { laidBy: _, ...leg } = begun.leg; return { ...begun, leg: night === 5 || night === 6 || ((night ?? 1) > 6 && begun.leg.laidBy === 6) ? { ...leg, laidBy: 6 } : leg } }
+    if (begun.leg.kind === 'area') {
+      const { laidBy: was, ...leg } = begun.leg, by = night ?? 1
+      return { ...begun, leg: { ...leg, ...(by === 5 || by === 6 || (by > 6 && was === 6) ? { laidBy: 6 as const } : {}), ...(by < OVER_GRATES ? { rounds: 'beside' as const } : {}) } }
+    }
     const was = begun as Journey & { readonly leg: Extract<Journey['leg'], { kind: 'road' }> }
     if ((night ?? 1) >= ROADS_SINCE) return was
     // It may have an older one's mark already: it was left on that leg by the version before.

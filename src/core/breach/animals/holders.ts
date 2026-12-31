@@ -14,7 +14,7 @@ import { KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { GLASS_NIGHT } from '../../data/ownNight.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { underGround, offTheGround } from '../aloft.ts'
+import { inATunnel, underGround, offTheGround } from '../aloft.ts'
 import { underDin } from '../hallAt.ts'
 import { isUp, keptPenOf, layAt, onRound, penGround, within } from '../roomPlace.ts'
 import { glassAt } from '../tunnels.ts'
@@ -23,6 +23,8 @@ import { chairPlace } from '../underChair.ts'
 import { trainPlace, type Rumble } from './alongside.ts'
 import { speedOf } from './spawn.ts'
 import { setLooking } from './prowl.ts'
+import { AT_GRATE } from '../../data/atGrates.ts'
+import { grateBy } from '../../ground/throughGrate.ts'
 
 /** Whether you stand on the ground of a pen. */
 export const inPen = (level: BreachLevel, h: PenNight, player: Pick<PlayerState, 'at' | 'feet' | 'underground' | 'inside'>): boolean =>
@@ -87,7 +89,9 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
   const acts = rooms.acts ?? []
   const inGlass = b.glass === undefined ? null : glassAt(level, you)
   const above = !underGround(level, you)
-  const moved = above && distance(before.at, you.at) > 0.01
+  const goes = distance(before.at, you.at) > 0.01, moved = above && goes
+  // In a tunnel his feet are heard through the iron grates, by whatever lies near one in its pen.
+  const grate = goes && you.stance !== 'crouch' && inATunnel(level, you) ? grateBy(level, you.at) : null
   const shots = b.noises.filter((n) => n.kind === 'shot')
   const covered = underDin(level, b, you.at)
   let actors = b.actors
@@ -131,7 +135,8 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
         if (at !== undefined && mine[0]!.pack === null) look(mine, at)
         return
       }
-      const step = !moved || !inPen(level, h, you) ? 0 : heard(you.stance === 'sprint' ? KEEPER_EARS.run : you.stance === 'crouch' ? KEEPER_EARS.crouch : KEEPER_EARS.walk, near(you.at)) * TICK_SECONDS +
+      const through = grate === null || !within(grate.at, penGround(level, h)) ? 0 : heard(AT_GRATE.wakes[you.stance === 'sprint' ? 'run' : 'step'], near(grate.at)) * TICK_SECONDS
+      const step = through > 0 ? through : !moved || !inPen(level, h, you) ? 0 : heard(you.stance === 'sprint' ? KEEPER_EARS.run : you.stance === 'crouch' ? KEEPER_EARS.crouch : KEEPER_EARS.walk, near(you.at)) * TICK_SECONDS +
         // R351: and one who goes through their pen in glass is seen, and not only heard.
         (inGlass === null || level.own!.glass![inGlass]!.of.pen !== h.pen ? 0 : GLASS_NIGHT.stirs * (you.stance === 'crouch' ? GLASS_NIGHT.crouched : 1) * TICK_SECONDS)
       const did = loud.reduce((s, x) => s + heard(KEEPER_EARS[x.what], near(x.at)) * (x.what === 'gate' ? 1 : TICK_SECONDS), 0)
@@ -143,7 +148,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
         risen = risen.map((r, k) => (k === i ? b.tick : r))
         stirred = stirred.map((x, k) => (k === i ? 0 : x))
         events.push({ kind: 'wakes', actor: lead.id, at: lead.at, ...(h.stall !== undefined && h.keeps.pack === null ? { kicks: true as const } : {}) })
-        look(mine, shot?.at ?? loud[0]?.at ?? you.at)
+        look(mine, shot?.at ?? loud[0]?.at ?? (through > 0 ? grate!.at : you.at))
         return
       }
       if (now >= KEEPER_EARS.stirsAt && was < KEEPER_EARS.stirsAt) events.push({ kind: 'stirs', actor: lead.id, at: lead.at, share: now })

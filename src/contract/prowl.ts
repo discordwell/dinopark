@@ -5,7 +5,7 @@
  * and nothing else; without it no field here exists.
  */
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
-import type { ActorId, PackId, Tick } from './ids.ts'
+import type { ActorId, PackId, SiteCell, Tick } from './ids.ts'
 
 /** What a pair does while nothing has stirred it. */
 export type Habit = 'rounds' | 'feeds' | 'sleeps'
@@ -77,8 +77,12 @@ export interface ProwlLevel {
  *   another side, or lies and waits for him to leave (animals/gunshy.ts).
  * - 'ending': it has nothing of you any more, and leaves off in its own way (`End`, animals/ends.ts).
  * - 'atGlass': it looks for you in a car whose door you have pulled to (R430, journey/atTheGlass.ts).
+ * - 'above': one of them has you in its eyes through the iron grate over a keepers' tunnel, and stands on the bars (animals/atGrates.ts).
  */
-export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following' | 'shy' | 'ending' | 'atGlass'
+export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following' | 'shy' | 'ending' | 'atGlass' | 'above'
+
+/** Over you at an iron grate, by its square: since when it stands there, or is on its way; until when it stands (a large one); when it last growled down; and since when it has let it be again, for it does not come back at once. */
+export interface Above { readonly cell: SiteCell; readonly since: Tick; readonly until?: Tick; readonly growls?: Tick; readonly left?: Tick }
 
 /**
  * How a pair leaves off that looked for you, or half noticed you, and has nothing of you any more (2026-12-24, animals/ends.ts; far-1: "The dilophosaurs did the same 'huh,
@@ -206,6 +210,13 @@ export interface PairMind {
   readonly lay?: Tick
   /** R430, 'atGlass': where each of the two goes now, the first alive first (null: it is at the car, and moved there by journey/atTheGlass.ts), and how fast. */
   readonly glass?: { readonly to: readonly (Spot | null)[]; readonly pace: number }
+  /**
+   * 'coming', into one of his tunnels (animals/comesIn.ts): by which way that stands open, which of the two goes in, since when he is in there, the tick it sets foot in there, since when it stands at the head of the way and noses (`nosed`), since when it is down there with him (`went`), and since when it
+   * has nothing of him down there (`lost`). Absent: he is not in one, or none of it can follow.
+   */
+  readonly inside?: { readonly by: string; readonly who: ActorId; readonly since: Tick; readonly sets: Tick; readonly nosed?: Tick; readonly went?: Tick; readonly lost?: Tick }
+  /** 'above': at which grate; kept a while after. Absent: at none yet. */
+  readonly above?: Above
   /** It has looked in through a car's glass and found nobody: it does not look there for long a second time. */
   readonly looked?: Tick
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */

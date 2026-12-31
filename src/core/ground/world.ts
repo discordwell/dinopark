@@ -167,9 +167,9 @@ export function fitsAt(w: World, p: Vec2, feet: number, radius: number, tall: nu
     .every((c) => signedDistance(c.shape, p).distance >= radius - 1e-3)
 }
 
-/** One tick of an animal's body moved by `delta`: along what it meets, up and down stairs and kerbs, off an edge or (a hunter) up one in a bound. */
-export function moveBody(w: World, at: Vec2, feet: number, delta: Vec2, radius: number, tall: number, dt: number, bounds: boolean): { readonly at: Vec2; readonly feet: number; readonly touched: boolean } {
-  const { position, touched } = moveCircle(w.set, at, delta, radius, stopsAt(w, at, feet, tall, bounds, true))
+/** One tick of an animal's body moved by `delta`: along what it meets, up and down stairs and kerbs, off an edge or (a hunter) up one in a bound. `open`: what stood in the way and does not tonight, by its name. */
+export function moveBody(w: World, at: Vec2, feet: number, delta: Vec2, radius: number, tall: number, dt: number, bounds: boolean, open?: ReadonlySet<string>): { readonly at: Vec2; readonly feet: number; readonly touched: boolean } {
+  const stops = stopsAt(w, at, feet, tall, bounds, true), { position, touched } = moveCircle(w.set, at, delta, radius, open === undefined ? stops : (c) => !open.has(c.id) && stops(c))
   return { at: position, feet: landed(w, position, feet, dt), touched }
 }
 

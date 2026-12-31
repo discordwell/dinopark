@@ -16,7 +16,8 @@
 // - gates: an area's gate, a road's, the town's, open and all its jobs done, that his own body does not get through.
 // - keepers: a keepers' gate, a small door in a big gate or a round door that E does not take him through, in and out, or that stands open and he does not walk through.
 // - ways: a hall's door he does not get down by; no way below from its stair to the terminal or to another stair; up again, a place he does not get away from.
-// - tunnels: a round door or a hall's door from which his own body does not come along his keepers' tunnels to an arch, wind its bars up and get away.
+// - tunnels: a round door or a hall's door from which his own body does not come along his keepers' tunnels to an arch, wind its bars up and get away; and a way in that may stand open, from behind which he has, with something come in after him by it, no other
+//   end, no door that is shut behind him and no room for a shot.
 // - cable: the high land's own way: from its gate to the stair, over the land and down to the siren's wheel by plain steps and E, nobody about. No board on the way to it: a `note`.
 // - again: where a lost night begins again (each leg's gate; the hall, by whichever door he came in): no step, no terminal, no other stair.
 // - jeeps: a place on the road where a jeep may stop for good, every so many metres, that he does not get away from as he gets down.
@@ -51,7 +52,8 @@ import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { WAY_OF } from '../../src/core/data/waysIn.ts'
 import { onwardTo } from '../../src/core/ground/ways.ts'
 import { below, feetOf, groundAt, inTheWay, isEdge, spotOf, worldOf } from '../../src/core/ground/world.ts'
-import { onwardInTunnel, tunnelMetres } from '../../src/core/ground/tunnelNet.ts'
+import { onwardInTunnel, tunnelMetres, tunnelNet } from '../../src/core/ground/tunnelNet.ts'
+import { clear } from '../../src/core/ground/sight.ts'
 import { floorBelow } from '../../src/core/land/place/below.ts'
 import { roomsStep } from '../../src/core/scripted/roomsBot.ts'
 import { netOf, nodeNear } from '../../src/core/ground/ways.ts'
@@ -152,12 +154,27 @@ function ways(act: BreachAct): Found[] {
 }
 
 /** Along his keepers' tunnels on his own feet, from each of their doors to the nearest arch, its bars wound up, and out (R465). */
+/** What comes in after him by a way that stands open (breach/animals/comesIn.ts): from behind each that may, whether he has another end to go to, a door that is shut behind him, or so many metres in a straight line to shoot along. */
+const SHOT_METRES = 6
+function followed(act: BreachAct): Found[] {
+  const { level } = act, dug = level.land!.below!, into = (at: Vec2, out: Vec2): Vec2 => add(at, scale(out, -1.3))
+  const ends = [...dug.mouths.map((m) => ({ key: `the arch of ${m.cell}`, at: into(m.at, m.out), opens: true })), ...dug.doors.map((d) => ({ key: `the round door of pen ${d.pen}`, at: into(d.at, d.out), opens: d.open === true })), ...(level.rooms ?? []).flatMap((r) => r.ways).filter((w) => w.own === undefined && (beforeDoor(level, w) ?? 0) < -1).map((w) => ({ key: `the hall's door ${w.id}`, at: w.door.before, opens: false }))]
+  return ends.filter((e) => e.opens).flatMap((e): Found[] => {
+    if (ends.some((o) => o !== e && tunnelMetres(level, o.at, e.at) < Infinity)) return []
+    const y = (p: Vec2): number => floorBelow(dug, p.x, p.z) ?? 0, eye = { ...e.at, y: y(e.at) + 1.4 }
+    if (tunnelNet(level)!.at.some((p) => distance(p, e.at) >= SHOT_METRES && clear(level, eye, { ...p, y: p.y + 1.4 }))) return []
+    return [{ what: `in by ${e.key}, with something behind him, he has no other end and no room for a shot`, at: e.at, why: 'below', act: stoodAt(act, e.at, 0, y(e.at)) }]
+  })
+}
+
 function tunnels(act: BreachAct): Found[] {
   const { level } = act, dug = level.land?.below
   if (dug === undefined) return []
   // A hall whose only door is in a tunnel is come to by a pen he can go into (six of ninety-six nights had one that was not, 2026-12-30).
   const shut = (level.rooms ?? []).flatMap((r, z) => (r.ways.some((w) => w.own !== undefined || (beforeDoor(level, w) ?? 0) > -1) || r.ways.some((w) => (level.rooms ?? []).flatMap((q) => q.pens).some((h) => h.comesUp === true && (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity)) ? [] : [{ what: `no way in to the hall of zone ${z}`, at: r.ways[0]!.door.before, why: 'below', act }]))
   if (shut.length > 0) return shut
+  const caught = followed(act)
+  if (caught.length > 0) return caught
   const from = [...dug.doors.map((d) => ({ name: `the round door of pen ${d.pen}`, at: add(d.at, scale(d.out, -1.3)) })), ...(level.rooms ?? []).flatMap((r) => r.ways).filter((w) => w.own === undefined && (beforeDoor(level, w) ?? 0) < -1).map((w) => ({ name: `the hall's door ${w.id}`, at: w.door.before }))]
   return from.flatMap(({ name, at }): Found[] => {
     const arches = dug.mouths.map((m) => ({ m, inside: add(m.at, scale(m.out, -1.1)) })).map((x) => ({ ...x, metres: tunnelMetres(level, at, x.inside) })).sort((p, q) => p.metres - q.metres), first = arches[0], start = stoodAt(act, at, 0, floorBelow(dug, at.x, at.z)), ends = (first?.metres ?? 0) / 2 + 40
