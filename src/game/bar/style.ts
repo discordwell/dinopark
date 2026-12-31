@@ -180,7 +180,7 @@ export const BAR_CSS = `
 .with-bar .ar .tools .tile:has(small.says),.with-bar .ar .tools .tile[data-a=flyer]{max-width:210px}
 .with-bar .ar .tools .tile small.says{display:block;white-space:pre-line;font:500 11.5px/12px var(--b-type)}
 /* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"). */
-.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr,.with-bar .ar .tools .tile[data-in] .pr{display:none!important}
+.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr{display:none!important}
 .with-bar .fb-pal .dp-tile .no-room,.with-bar .ar .tools .tile small.bad{display:block!important;font:500 11.5px/12px var(--b-type)!important;color:inherit;opacity:1}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor:not(.on){color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor:not(.on) .ic{filter:grayscale(1);opacity:.45}

@@ -824,7 +824,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     // Its tray is open with it: what he holds has its name there.
     hides: (pen, kind) => takesUp(() => { inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.hides(kind, pen)) }),
-    feeds: (pen, by) => takesUp(() => { if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.digsTo(pen), WAY_VIEW) }),
+    feeds: (pen, by) => takesUp(() => { if (by === 'animal') { const next = nextAnimal(run); if (next) { page.turns('animals'); takes({ type: 'pen', species: next.species, fence: 'wire' }) } return } if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.digsTo(pen), WAY_VIEW) }),
     digs(to) { if (to.map((id) => doAct({ type: 'tunnel', id })).includes(true)) sound?.play('ui.place') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),

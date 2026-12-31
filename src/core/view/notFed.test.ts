@@ -35,7 +35,7 @@ describe('the line on the card of an animal that goes hungry', () => {
       const { cure, text } = penSays({ ...run, park }, pen)!.fed
       if (!cure) continue
       said[cure] = (said[cure] ?? 0) + 1
-      expect(text).toMatch({ tunnel: /lay a tunnel\.$/, yard: /build a keeper yard\.$|Build another\.$/ }[cure])
+      expect(text).toMatch({ tunnel: /lay a tunnel\.$/, yard: /build a keeper yard\.$|Build another\.$/, animal: /Add an animal\.$/ }[cure])
       if (cure === 'tunnel') { const { out } = tunnelFor(park, pen)!; expect(out.ok && fed(out.park, pen), text).toBe(true) }
       if (cure === 'yard') { const at = yardToFeed(park, pen)!, { preview } = heldThere(richOf(park), { kind: 'part', part: { type: 'building', kind: 'yard' } }, at.corner, at.turn); expect(preview.ok && fed(preview.after, pen), text).toBe(true) }
     }
