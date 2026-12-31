@@ -27,7 +27,7 @@ describe.each([false, true])('with tunnels offered: %s', (on) => {
     TUNNELS.offered = on
     const { choice, held: as, preview } = heldThere(meadow(), held, cellOf(8, 10), 'south')
     expect(preview.ok).toBe(true)
-    expect(choice ? platesOf(choice, 'tunnel').map((p) => p.is) : []).toEqual(on ? ['round', 'back'] : [])
+    expect(choice ? platesOf(choice, true).map((p) => p.is) : []).toEqual(on ? ['round', 'back'] : [])
     expect('way' in as && as.way === 'tunnel').toBe(on)
     if (preview.ok) expect(preview.after.pens.at(-1)!.tunnel === true).toBe(on)
   })

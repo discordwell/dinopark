@@ -207,6 +207,8 @@ export const NO_ROOM_HERE = (no: NoRoomHere, called: (id: HeartId) => string): s
 /** What stands under a thing in hand of its place here: a line, or none where the button says all of it; `good`: the gold squares are lit, and the button takes the view there. */
 const UNFED_HERE = (it: string): string => `Keepers cannot feed ${it} here.`
 /** Behind the price of a place that costs more a month than it brings, where every other does as well. */
+/** Of whom a sale hurts most. */
+export const HURTS = (name: string, share: number): string => `${name} ${Math.round(share * 100)}% fewer guests`
 export const LOSES = (netM: number): string => `: ${moneyDelta(netM)} a month`
 export interface RoomSays { readonly text: string; readonly button: string | null; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
@@ -404,6 +406,8 @@ export const SAY = {
   loopFrom: 'From the red arch to the blue',
   /** On the sign over what stands on the place marked for it: a click sets it down there. */
   buildHere: (m: string): string => `Build here ${m}`,
+  /** The bank's two buttons: one press, and what there is still to be had. */
+  repay: (stepM: number): string => `Pay back $${stepM}M`, borrow: (stepM: number, leftM: number): string => `Borrow $${stepM}M<small>$${Math.max(0, leftM)}M left</small>`,
   /** What a press takes into the hand, for whoever is in need of it. */
   moves: (name: string): string => `Move ${name}`,
   buys: (kind: string): string => `Buy a ${kind}`,

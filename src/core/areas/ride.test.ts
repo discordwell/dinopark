@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { KIND, N, W, xOf, yOf } from '../frontback/park.ts'
 import { asPlanned } from '../testing/zonesThere.ts'
 import { RIDE } from '../data/areas.ts'
-import { holdsEnd, isLoop, rideGates, rideOn, ridePulled } from './ride.ts'
+import { holdsEnd, isLoop, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled } from './ride.ts'
 
 const { area } = asPlanned('stables', 900, true), g = rideGates(area)!
 /** A place of his ground from which a trail long enough comes home, and the squares the pointer goes over: there, and on to the arch. */
@@ -45,4 +45,20 @@ it('is taken hold of by its end and by the arch it begins at, and a press anywhe
   expect([holdsEnd(area, [g.out], g.out), holdsEnd(area, [g.out], yard)]).toEqual([true, true])
   expect(holdsEnd(area, [g.out], end)).toBe(false)
   expect(holdsEnd(area, line, yard)).toBe(false)
+})
+
+// The fifth jobs, 2026-12-30 (d 15): the trail closed by itself a square before the arch and took $1.7M, and no sum had stood there.
+it('comes home at the arch and nowhere before it, and says from its first square what it will cost', () => {
+  let near = 0
+  for (let c = 0; c < N; c++) {
+    if (c === g.home || Math.max(Math.abs(xOf(c) - xOf(g.home)), Math.abs(yOf(c) - yOf(g.home))) > 2) continue
+    const line = rideOn(area, [g.out], c)
+    if (!line) continue
+    near++
+    expect(rideAim(area, [g.out, ...line], c)).toBe(c)
+  }
+  expect(near).toBeGreaterThan(0)
+  // No trail is shorter than the least there may be; brought home from there it costs what was said.
+  expect(rideHomeM(area, [g.out])).toBeCloseTo(RIDE.least * RIDE.cellM, 6)
+  expect(rideHomeM(area, [g.out, ...out.one])).toBeCloseTo(rideM(area, [g.out, ...out.one, ...out.two]), 6)
 })

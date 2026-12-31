@@ -1,6 +1,6 @@
 /** On the island: how a thing is served, by what an act does to the month's money there (frontback/serves.ts); for the hand on the page and for the scripted players. */
 import { reading } from '../frontback/hand.ts'
-import { betterServed, choiceOf, servedBy, taken, type Choice, type Costs } from '../frontback/serves.ts'
+import { betterServed, choiceOf, servedBy, taken, type Choice, type Costs, type Prefers } from '../frontback/serves.ts'
 import type { Served } from '../frontback/actions.ts'
 import { LENT_M } from './site.ts'
 import { tryAct, type AreaAct, type Tried } from './acts.ts'
@@ -22,24 +22,24 @@ export function servedSo(a: AreaAct, s: Served): AreaAct | null {
   const { action } = a
   return action.type === 'pen' || action.type === 'move' ? { ...a, action: { ...action, ...s } } : action.type === 'building' ? { ...a, action: { ...action, ...(s.way ? { way: s.way } : {}) } } : null
 }
-/** The choice there is for it; null for what has none. */
-export function choiceOn(isle: Isle, a: AreaAct): Choice<IsleCosts> | null {
+/** The choice there is for it; null for what has none. `plain`: as the hand on the page has it (serves.ts). */
+export function choiceOn(isle: Isle, a: AreaAct, plain = false): Choice<IsleCosts> | null {
   if (!servedSo(a, {}) || !('area' in a)) return null
   const area = a.area as HeartId, site = areaOf(isle, area)?.site, id = a.do === 'site' && a.action.type === 'move' ? a.action.id : site?.nextId ?? -1
   const isPen = a.do !== 'site' || a.action.type === 'pen' || (a.action.type === 'move' && site?.pens.some((p) => p.id === id) === true)
-  return choiceOf(isPen, (s) => costsOn(isle, area, servedSo(a, s)!, id))
+  return choiceOf(isPen, (s) => costsOn(isle, area, servedSo(a, s)!, id), plain)
 }
 
-/** The same click of a scripted player, served as is usual there, where he has the money for it. */
-export function servedOn(isle: Isle, a: AreaAct): AreaAct {
-  const c = choiceOn(isle, a)
-  const way = c && taken(c, undefined, isle.cashM)
+/** The same click of a scripted player, served as is usual there, where he has the money for it; or of the hand on the page, as he does (`prefers`). */
+export function servedOn(isle: Isle, a: AreaAct, prefers?: Prefers): AreaAct {
+  const c = choiceOn(isle, a, prefers !== undefined)
+  const way = c && taken(c, undefined, isle.cashM, prefers)
   return way ? servedSo(a, servedBy(way))! : a
 }
 /** What is in the hand while tunnels are offered, looked for a place as it goes down there from this purse: all round, from below, or over a staff path. So its price is that of the click. */
-export const handServed = (isle: Isle, hand: InHand): InHand => {
+export const handServed = (isle: Isle, hand: InHand, prefers?: Prefers): InHand => {
   if (!TUNNELS.offered || !('pen' in hand.part || hand.kind)) return hand
-  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(isle, hand.act(area, corner, turn)) }
+  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(isle, hand.act(area, corner, turn), prefers) }
 }
 /** What he does for a pen that stands, over all his zones: he spends no more on it at once than a third of what he has. */
 export function betterIsle(isle: Isle): AreaAct | null {

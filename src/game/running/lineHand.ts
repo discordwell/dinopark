@@ -12,7 +12,7 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { LEAST_LINE_M, lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { cellOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stationsFor, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, leastDrawnM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stationsFor, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
@@ -80,7 +80,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   const style = document.createElement('style')
   style.textContent = CSS
   host.overlay.append(style)
-  const over = createRideMarks(host, (id) => tool.open(id))
+  const over = createRideMarks(host, (id) => (id === 'plan' ? planPressed() : tool.open(id)))
   const scene = createGondolaScene()
 
   let draft: Draft = { ...NOTHING_HELD, closed: null }
@@ -248,10 +248,29 @@ export function createLineHand(host: OneRideHost): LineHand {
     })
   }
   /** Each open line's name and the best View it ever had, over its first station; a click on it opens its card. */
-  const boardsNow = (half: number): RideBoard[] => (inHand || test || half > BOARDS_WITHIN ? [] : standing().filter((l) => l.open).map((l) => {
+  /** What lies here drawn and is in nobody's hand, as the coaster's (coasterHand.ts): whole its card opens, half laid the hand goes on with it. */
+  const planned = (): boolean => !inHand && !draft.of && draft.posts.length > 1
+  const openPlan = (): void => {
+    if (!draft.closed) return takeUp()
+    if (card !== 'drawn') { putAway(); card = 'drawn'; bring = true; host.opened(); host.play('ui.click', 0.7) }
+  }
+  const planM = (): number => drawnPriceM(host.park(), draft.posts, draft.closed === 'ring')
+  const planPressed = (): void => {
+    const no = draft.closed && (stuck()?.says ?? does(host.park(), draft.posts, draft.closed === 'ring').no)
+    if (draft.closed && !no && planM() <= host.cashM() + 1e-9) return build()
+    const whole = draft.closed
+    openPlan()
+    if (whole) host.no(no || LINE_HAND.short(planM(), host.cashM()))
+  }
+  const planBoard = (): RideBoard[] => {
+    if (!planned()) return []
+    const p = postAt(draft.posts[0]!)
+    return [{ id: 'plan', at: { x: p.x * M, z: p.y * M, y: 25 }, name: draft.closed ? LINE_TILES.drawn : LINE_TILES.go, best: draft.closed ? money(planM()) : '' }]
+  }
+  const boardsNow = (half: number): RideBoard[] => (inHand || test || half > BOARDS_WITHIN ? [] : [...planBoard(), ...standing().filter((l) => l.open).map((l) => {
     const p = postAt(markedAt(l))
     return { id: l.id, at: { x: p.x * M, z: p.y * M, y: postersOf(host.park(), l).length ? 37 : 25 }, name: l.name, best: Math.max(l.best, read(l.posts, l.ring, l)?.view ?? 0) }
-  }))
+  })])
 
   // ---------------------------------------------------------------- what is clicked
 
@@ -504,9 +523,9 @@ export function createLineHand(host: OneRideHost): LineHand {
     showing: () => card !== null,
     shelf() {
       const park = host.park(), tiles: ShelfTile[] = []
-      const costs = draft.posts.length ? drawnPriceM(park, draft.posts, draft.closed === 'ring', draft.of) : 0
+      const costs = !draft.posts.length ? 0 : draft.closed || draft.of ? drawnPriceM(park, draft.posts, draft.closed === 'ring', draft.of) : leastDrawnM(park, draft.posts)
       if (draft.closed) tiles.push({ id: 'drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck() === null && !does(park, draft.posts, draft.closed === 'ring').no })
-      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : noStation(park) ?? LINE_TILES.from(money(LEAST_LINE_M)), on: inHand })
+      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? (draft.closed ? money(costs) : LINE_TILES.from(money(costs))) : noStation(park) ?? LINE_TILES.from(money(LEAST_LINE_M)), dear: draft.posts.length ? costs > host.cashM() : !noStation(park) && LEAST_LINE_M > host.cashM(), on: inHand })
       for (const l of standing()) tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? '' : LINE_CARD.notOpen, on: card === l.id, his: true })
       const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.filter((n) => n !== 'glass' || !goesOut(draft.posts)).map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" ${POST_SAYS[n] ? `title="${esc(POST_SAYS[n])}"` : ''}>${n === 'glass' ? `${esc(TUNNEL_HAND.tile)}<small>${esc(TUNNEL_HAND.does)}<br>${esc(TUNNEL_HAND.costs)}` : `${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}`}</small></button>`).join('')}</div>${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }
@@ -524,6 +543,8 @@ export function createLineHand(host: OneRideHost): LineHand {
       // A press on a post that went nowhere is a click on it.
       drag = null
       if (inHand) { place(); return true }
+      const under = !test && planned() ? at() : null
+      if (under && draft.posts.some((p) => { const q = postAt(p); return Math.hypot(q.x - under.x, q.y - under.y) < 2 })) { openPlan(); return true }
       if (card === null) return false
       const g = grabbed()
       if (!g || g.fresh) return false
@@ -625,7 +646,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       }
       if (drag) {
         const post = drag.posts[drag.at]!, line = drag.line === null ? null : byId(drag.line) ?? null
-        const rows: HandRow[] = [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring', draft.of)), bad: false }]
+        const rows: HandRow[] = [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : ((m) => LINE_HAND.soFar(m, host.cashM()))(draft.closed ? drawnPriceM(park, drag.posts, draft.closed === 'ring', draft.of) : leastDrawnM(park, drag.posts)), bad: false }]
         return { rows, ...spot(post, drag.posts[drag.at - 1] ?? drag.posts[drag.at + 1]) }
       }
       if (!inHand) return null

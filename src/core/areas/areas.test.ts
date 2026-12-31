@@ -107,7 +107,7 @@ describe('the riding loop', () => {
   })
 
   // 2026-12-29: "No way through" on the ring he was to begin at and on the arch he was to end at, and beside it no more stretches from eight squares on: three trails laid for one.
-  it('means an arch by the arch and the yard behind it, and by the ground beside it only once that closes a trail that is long enough', () => {
+  it('means an arch by the arch and the yard behind it, and never by the ground beside it, however long the trail is', () => {
     const stands = (c: number): boolean => area.site.terrain[c] === 'ridge' || isSolid(area.site.kind[c]!)
     const round = (gate: number): number[] => Array.from({ length: N }, (_, c) => c).filter((c) => c !== gate && cheb(c, gate) <= 2)
     for (const gate of [g.out, g.home]) {
@@ -118,7 +118,7 @@ describe('the riding loop', () => {
     expect(rideAim(area, [g.out], g.out)).toBe(g.out)
     const beside = round(g.home).filter((c) => !stands(c) && !line.includes(c)), short = [g.out, ...rideOn(area, [g.out], g.home)!].slice(0, -1)
     expect(short.length).toBeLessThan(RIDE.least)
-    for (const c of beside) { expect(rideAim(area, short, c)).toBe(c); expect(rideAim(area, line.slice(0, -1), c)).toBe(g.home) }
+    for (const c of beside) { expect(rideAim(area, short, c)).toBe(c); expect(rideAim(area, line.slice(0, -1), c)).toBe(c) }
     for (const c of round(g.home).filter(stands)) expect(rideAim(area, short, c)).toBe(g.home)
   })
 

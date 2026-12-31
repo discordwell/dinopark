@@ -21,10 +21,12 @@ export interface RideMark {
   readonly does?: readonly { readonly name: string; readonly title?: string; readonly go: () => void }[]
 }
 export interface RideBoard {
-  readonly id: number
+  /** Of one that is only drawn, whole or half: the plan's plate. */
+  readonly id: number | 'plan'
   readonly at: { readonly x: number; readonly z: number; readonly y: number }
   readonly name: string
-  readonly best: number
+  /** The best it ever had; of a plan its price. */
+  readonly best: number | string
 }
 export interface RideMarks {
   frame(marks: readonly RideMark[], boards: readonly RideBoard[]): void
@@ -46,12 +48,13 @@ const CSS = `
 .line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
 .line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;font:800 12px system-ui,sans-serif;color:#fff5d5;background:#136372;border:2px solid #123849;border-radius:5px;padding:1px 3px 1px 7px;box-shadow:1px 2px 0 #03263355,inset 0 0 0 1px #fff5d555;white-space:nowrap}
 .line-board b{background:#fff5d5;color:#123849;border-radius:3px;padding:0 5px;font-variant-numeric:tabular-nums}
+.line-board.plan{color:#123849;background:#d9effa;border-style:dashed;font-size:14px;padding:3px 4px 3px 9px}.line-board.plan b{padding:1px 6px}
 .line-board:hover{outline:2px solid #ffb928}
 @keyframes line-mark{from{scale:.3}to{scale:1}}
 `
 const PICTURES = { eye: EYE, crossed: CROSSED, paw: PAW }
 
-export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered'>, open: (id: number) => void): RideMarks {
+export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered'>, open: (id: RideBoard['id']) => void): RideMarks {
   const style = document.createElement('style')
   style.textContent = CSS
   const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
@@ -68,7 +71,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-does]') : null, mark = b?.closest<HTMLElement>('.line-mark')
     if (b && mark) does_.get(mark)?.[Number(b.dataset.does)]?.go()
   })
-  const marksUp = new Map<string, HTMLElement>(), boardsUp = new Map<number, HTMLButtonElement>()
+  const marksUp = new Map<string, HTMLElement>(), boardsUp = new Map<RideBoard['id'], HTMLButtonElement>()
   const keep = <K>(up: Map<K, HTMLElement>, wanted: ReadonlySet<K>): void => { for (const [key, e] of up) if (!wanted.has(key)) { e.remove(); up.delete(key) } }
   const write = (e: HTMLElement, html: string): void => { if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html }
   const seen = (at: RideMark['at']): { x: number; y: number } | null => { const on = host.screenOf(at.x, at.z, at.y); return on && !host.covered(on.x, on.y) ? on : null }
@@ -95,22 +98,22 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         e.style.translate = `${px(on.x - 26 * words())} ${px(on.y - 10 * words())}`
       }
       keep(marksUp, wanted)
-      const named = new Set<number>()
+      const named = new Set<RideBoard['id']>()
       for (const b of boards) {
         const on = seen(b.at)
         if (!on) continue
         named.add(b.id)
         let e = boardsUp.get(b.id)
         if (!e) {
-          e = Object.assign(document.createElement('button'), { className: 'line-board' })
+          e = Object.assign(document.createElement('button'), { className: `line-board${b.id === 'plan' ? ' plan' : ''}` })
           e.addEventListener('click', () => open(b.id))
           layer.append(e)
           boardsUp.set(b.id, e)
         }
-        write(e, `${esc(b.name)}<b>${b.best.toFixed(1)}</b>`)
+        write(e, `${esc(b.name)}${b.best === '' ? '' : `<b>${esc(typeof b.best === 'number' ? b.best.toFixed(1) : b.best)}</b>`}`)
         e.style.transform = `translate(${px(on.x)}, ${px(on.y)}) translate(-50%, -100%)`
       }
-      keep(boardsUp as Map<number, HTMLElement>, named)
+      keep(boardsUp as Map<RideBoard['id'], HTMLElement>, named)
     },
     saysAt(x, y) {
       for (const e of [...marksUp.values()].reverse()) { const r = e.getBoundingClientRect(); if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return words_.get(e) || null }
@@ -118,7 +121,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
     },
     clear() {
       keep(marksUp, new Set())
-      keep(boardsUp as Map<number, HTMLElement>, new Set())
+      keep(boardsUp as Map<RideBoard['id'], HTMLElement>, new Set())
     },
     dispose: () => layer.remove(),
   }

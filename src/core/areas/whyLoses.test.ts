@@ -8,7 +8,8 @@ import { eachBrings, losesMoney } from './eachBrings.ts'
 import { playIsle } from './play.ts'
 import { LENT_M } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
-import { helpsWith, lostBy, type Helps } from './whyLoses.ts'
+import { comesTo } from './whyFew.ts'
+import { helpsWith, hurtBy, lostBy, type Helps } from './whyLoses.ts'
 import { landingZoo } from './zoo.ts'
 
 let isles: readonly Isle[] = []
@@ -48,3 +49,19 @@ it('has a reason for every animal and hotel that loses money, and what it says h
   expect(n).toBeGreaterThan(5)
   expect(helped).toBeGreaterThan(4)
 }, 120_000)
+
+// The fifth jobs, 2026-12-30 (e 38): a hotel was sold for "+$0.4M a month", which was true, and an animal beside it lost 74% of its guests, of which nothing was said.
+it('names the animal a hotel\'s sale takes most guests from, and by how much', () => {
+  let named = 0
+  for (const isle of isles) {
+    for (const a of isle.areas) for (const h of a.resorts.filter((r) => !r.given)) {
+      const hurt = hurtBy(isle, { area: a.id, kind: 'resort', id: h.id }), out = tryAct(isle, { do: 'pullDown', area: a.id, resort: h.id })
+      if (!out.ok || !hurt) continue
+      named++
+      const share = out.before.areas.flatMap((x) => x.pens.map((p) => { const b = out.after.areas.find((y) => y.area.id === x.area.id)!, q = b.pens.find((o) => o.pen === p.pen)!; return { name: x.area.site.pens.find((o) => o.id === p.pen)!.name, less: 1 - comesTo(out.after, b, q) / comesTo(out.before, x, p) } })).filter((x) => x.less > 0).sort((x, y) => y.less - x.less)[0]!
+      expect(share.name).toBe(hurt.name)
+      expect(hurt.share).toBeCloseTo(share.less, 6)
+    }
+  }
+  expect(named).toBeGreaterThan(0)
+})

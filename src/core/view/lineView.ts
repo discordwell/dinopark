@@ -9,7 +9,7 @@ import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { asDrawn, cabinsFirst, elsewhere, goesOut, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { lifeOf, thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
-import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
+import { LEAST_LINE_M, cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { endsFault, stationsTaken, towersToward, type StationTaken } from '../frontback/lineWay.ts'
@@ -226,6 +226,9 @@ export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: bool
   return linePrice(park, posts, ring, was).priceM + posts.reduce((n, p) => n + doorPathM(park, p), 0)
 }
 
+/** The least it comes to when it is whole: with a station at its end, and never less than the shortest there is. */
+export const leastDrawnM = (park: FbPark, posts: readonly LinePost[]): number => Math.max(LEAST_LINE_M, drawnPriceM(park, posts, false) + (posts.length > 1 && posts.at(-1)!.what === 'station' ? 0 : LINE.priceM.station))
+
 /** What the line does to the park once it stands open: guests a day more, those it carries to a pen too far off among them; and the pens it costs a star, where a tower takes the hedge or the trees that hid the works. */
 export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** The animals in the shop it takes the last room of, in words (roomFor.ts), or absent. */ readonly takes?: string; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: Cut | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
 export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineDoes {
@@ -341,7 +344,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.beside) out.push(row(null, LINE_HAND.beside))
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
-  else out.push(row('money', LINE_HAND.soFar(priceM)))
+  else { const leastM = hold.of ? priceM : leastDrawnM(park, posts); out.push(row('money', LINE_HAND.soFar(leastM, cashM), leastM > cashM + 1e-9)) }
   // First what the click does: a player who meant a tower had set the last station by a walk, and thought his drawing lost (day-2, 2026-12-24).
   if (aim.closes && reading && !(hold.of && (does.no || priceM > cashM + 1e-9))) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long), goesOut(posts)))))

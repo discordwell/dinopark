@@ -8,7 +8,7 @@ import { carried, nextBack, type Did } from '../frontback/since.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { ridesChanged } from './ride.ts'
 import { setPark, settled } from './rounds.ts'
-import type { Run } from './state.ts'
+import { cashOf, type Run } from './state.ts'
 
 /** The clicks since this morning, and the park as the last of them left it. */
 export interface Today { readonly clicks: readonly Did<FbPark, Action>[]; readonly park: FbPark }
@@ -23,11 +23,11 @@ export function backNow(run: Run): Action | null {
   const clicks = clicksNow(run, settled(run))
   return clicks[nextBack(clicks, (c) => c.act)]?.act ?? null
 }
-/** It is taken back; false where there is nothing, or where something he did after it needs it. A sale is had back by its own act (sold.ts). */
-export function takeBack(run: Run): boolean {
-  if (run.escape || run.cut) return false
+/** The park without the last step, and the clicks that make it so; null where there is nothing, or where something he did after it needs it. A sale is had back by its own act (sold.ts). */
+function without(run: Run): (Today & { readonly step: Did<FbPark, Action>; readonly costM: number }) | null {
+  if (run.escape || run.cut) return null
   const now = settled(run), clicks = clicksNow(run, now), i = nextBack(clicks, (c) => c.act), step = clicks[i]
-  if (!step || step.act.type === 'sell') return false
+  if (!step || step.act.type === 'sell') return null
   // Later clicks that are no steps, a look at another animal among them, are done again; those about the thing itself go with it.
   const { act: a } = step, about = a.type === 'pen' || a.type === 'building' ? step.before.nextId : null
   let park: FbPark = { ...step.before, nextId: now.nextId, ...(now.nextPiece === undefined ? {} : { nextPiece: now.nextPiece }) }
@@ -35,15 +35,25 @@ export function takeBack(run: Run): boolean {
   for (const { act: later } of clicks.slice(i + 1)) {
     if (about !== null && 'id' in later && later.id === about) continue
     const out = act(park, later)
-    if (!out.ok) return false
+    if (!out.ok) return null
     did.push({ act: later, before: park })
     park = out.park
   }
   // What it brought has been spent since.
-  if (park.cashM < Math.min(0, now.cashM)) return false
+  return park.cashM < Math.min(0, now.cashM) ? null : { park, clicks: did, step, costM: step.before.cashM - (clicks[i + 1]?.before ?? now).cashM }
+}
+/** What he paid for last today, as long as it can be had back: the click, the park before it, and what comes back, $M. */
+export function paidNow(run: Run): { readonly act: Action; readonly was: FbPark; readonly backM: number } | null {
+  const back = without(run)
+  return back && back.costM >= 0.0005 ? { act: back.step.act, was: back.step.before, backM: back.park.cashM - cashOf(run) } : null
+}
+/** It is taken back; false where there is no way back. */
+export function takeBack(run: Run): boolean {
+  const back = without(run)
+  if (!back) return false
   const was = run.park
-  setPark(run, park)
-  if (was.lines !== park.lines || was.coasters !== park.coasters) ridesChanged(run, was)
-  run.did = { clicks: did, park: run.park }
+  setPark(run, back.park)
+  if (was.lines !== back.park.lines || was.coasters !== back.park.coasters) ridesChanged(run, was)
+  run.did = { clicks: back.clicks, park: run.park }
   return true
 }

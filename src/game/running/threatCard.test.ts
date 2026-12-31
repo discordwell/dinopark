@@ -164,3 +164,19 @@ it('fences all of them with one button, whose price is theirs together, and says
   expect([...w.wired]).toEqual(['Frank', 'Otto', 'Nell'])
   expect(all(w)!.live).toBe(false)
 })
+
+// The fifth jobs, 2026-12-30 (a 53): "All fences hold.", and beside each animal "Fence $1.0M"; three were bought, for $3.0M, and nothing changed.
+it('offers no fence for one that wire holds, and "Fence all" does not count it', () => {
+  const card = createThreatCard(fakePage(), { fence() {}, open() {}, helps() {}, closes() {}, station() {} }), el = card.el as unknown as Fake
+  const rows = { calm: [row('Bruno', { when: null, soon: false, holds: true }), row('Rex', { when: null, soon: false })], comes: [row('Otto'), row('Nell'), row('Ada'), row('Gus', { enough: true })] }
+  const of = (key: string): ThreatRow | null => [...rows.calm, ...rows.comes].find((r) => r.key === key) ?? null, fences = (): readonly (string | undefined)[] => [...el.innerHTML.matchAll(/data-action="fence" data-key="([^"]*)"/g)].map((m) => m[1])
+  card.toggle()
+  card.frame({ rows: [], pens: () => rows.calm, of, cashM: 60, storm: null }, 0.1)
+  expect(fences()).toEqual(['Rex'])
+  card.close(); card.frame({ rows: [], pens: () => [], of, cashM: 60, storm: null }, 60)
+  card.toggle()
+  card.frame({ rows: rows.comes, pens: () => [], of, cashM: 60, storm: null }, 0.1)
+  expect(fences()).toEqual(['Otto', 'Nell', 'Ada'])
+  expect(el.innerHTML).toContain('$3.0M')
+  expect(el.innerHTML).not.toContain('$4.0M')
+})

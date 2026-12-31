@@ -4,7 +4,7 @@ import { SCENERY, type SceneryKind } from '../data/scenery.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { since } from '../frontback/since.ts'
 import { SH, SW, refusedAt } from '../frontback/pieces.ts'
-import { backNow } from './back.ts'
+import { backNow, paidNow } from './back.ts'
 import { DAY_TICKS } from './clock.ts'
 import { playRunning } from './play.ts'
 import { settled } from './rounds.ts'
@@ -87,4 +87,21 @@ describe('what the clock has done since', () => {
   it('leaves no way back where it has changed the same thing', () => {
     expect(since(was, then, { ...then, areas: [then.areas[0]!, { id: 2, trees: 12 }, then.areas[2]!] })).toBeNull()
   })
+})
+
+// The fifth jobs, 2026-12-30 (c 66): $33.1M became $26.7M for a path pulled far, and there was no undo after it, for Z knew nothing of paths. Plots, the walk round a pen and a ride were no steps either.
+it('gives back what was just paid for a path and for a plot, and says beforehand how much that is', () => {
+  const cell = [...run.park.kind.keys()].find((c) => act(settled(run), { type: 'walk', put: [c], take: [] }).ok)!
+  for (const action of [{ type: 'walk', put: [cell], take: [] }, { type: 'land' }] satisfies Action[]) {
+    if (!act(settled(run), action).ok) continue
+    const had = cashOf(run), was = [...run.park.kind].join(), plots = run.park.plots
+    does(action)
+    const paid = paidNow(run)!
+    expect(paid.act.type).toBe(action.type)
+    expect(paid.backM).toBeCloseTo(had - cashOf(run), 6)
+    expect(back()).toBe(true)
+    expect(cashOf(run)).toBeCloseTo(had, 6)
+    expect([...run.park.kind].join()).toBe(was)
+    expect(run.park.plots).toEqual(plots)
+  }
 })

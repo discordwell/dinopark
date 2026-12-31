@@ -174,6 +174,8 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
 .with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
 .with-bar .ar .tools .tile small:not(.bad,.says),.with-bar .ar .tools .tile br{display:none!important}
+/* What he has stands under a price that is more: a line more, for which the picture gives way. */
+.with-bar :is(.fb-pal .dp-tile,.ar .tools .dp-tile,.ar .tools .tile):is([data-dear],[data-needs]):not([data-small]) :is(.ic,svg){height:30px}
 /* What one should know of a thing that can be had all the same. It stands on one line over the price: on two it pushed the picture out at the top. */
 .with-bar .ar .tools .tile:has(small.says),.with-bar .ar .tools .tile[data-a=flyer]{max-width:210px}
 .with-bar .ar .tools .tile small.says{display:block;white-space:pre-line;font:500 11.5px/12px var(--b-type)}
@@ -202,7 +204,7 @@ export const BAR_CSS = `
 .with-bar .ar .tools>.sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 /* Near and far. */
-.with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .line-board,.with-bar[data-far] .gd-plates div:not(.bare):not(.at),.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
+.with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .line-board:not(.plan),.with-bar[data-far] .gd-plates div:not(.bare):not(.at),.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
 /* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 

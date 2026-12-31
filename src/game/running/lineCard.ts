@@ -13,7 +13,7 @@ import { CABIN_NAME, LINE_CARD, LINE_HAND, MARK_SAYS, SWAP } from '../../core/vi
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
-import { MOST, SHORT } from '../../core/view/noWords.ts'
+import { HAS, MOST, SHORT } from '../../core/view/noWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { CROSSED, EYE, createRideCard, endRow, facts, fareRow, glassRow, inkRow, num, seatRow, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
 
@@ -103,7 +103,7 @@ export function write(v: LineCardView, sure: boolean): string {
   if (line && v.told) {
     const kinds = v.kinds.length > 1 ? setRow('', `<select data-set="cabin">${v.kinds.map((k) => `<option value="${k}" ${k === (v.swap?.kind ?? line.cabin) ? 'selected' : ''} ${v.kindM(k) > v.cashM ? 'disabled' : ''}>${esc(CABIN_NAME[k])}${k === line.cabin ? '' : ` ${money(v.kindM(k))}${v.kindM(k) > v.cashM ? `, ${SHORT(v.kindM(k), v.cashM)}` : ''}`}</option>`).join('')}</select>`) + (v.swap ? `<div class="swap"><p class="said">${esc(v.swap.says)}</p><div class="do"><button data-action="swap" class="open" ${v.kindM(v.swap.kind) > v.cashM ? unpaid(v.kindM(v.swap.kind)) : ''}>${esc(SWAP.yes(money(v.kindM(v.swap.kind))))}</button><button data-action="keep">${esc(SWAP.no)}</button></div></div>` : '') : ''
     settings = `<div class="set">${fareRow(r, v.per)}` +
-      setRow(LINE_CARD.cabins, `<button data-action="cabins" data-by="-1" ${line.cabins <= 1 ? cannot(MOST.oneCabin) : ''}>&minus;</button><b>${line.cabins}</b><button data-action="cabins" data-by="1" ${line.cabins >= v.cabinsMost ? cannot(MOST.cabins(v.cabinsMost)) : v.cabinM > v.cashM ? unpaid(v.cabinM) : ''}>+</button><em>${line.cabins < v.cabinsMost && v.cabinM > 0 ? money(v.cabinM) + ' more' : ''}</em>`) + kinds +
+      setRow(LINE_CARD.cabins, `<button data-action="cabins" data-by="-1" ${line.cabins <= 1 ? cannot(MOST.oneCabin) : ''}>&minus;</button><b>${line.cabins}</b><button data-action="cabins" data-by="1" ${line.cabins >= v.cabinsMost ? cannot(MOST.cabins(v.cabinsMost)) : v.cabinM > v.cashM ? unpaid(v.cabinM, true) : ''}>+</button><em>${line.cabins < v.cabinsMost && v.cabinM > 0 ? `${money(v.cabinM)}${v.cabinM > v.cashM ? `, ${HAS(money(v.cashM))}` : ' more'}` : ''}</em>`) + kinds +
       inkRow(LINE_CARD.partCabins, 'cabins', line.ink.cabins) + inkRow(LINE_CARD.partTowers, 'towers', line.ink.towers) + inkRow(LINE_CARD.partLamps, 'lamps', line.ink.lamps) + tuneRow(line.tune) + '</div>' +
       (v.theme ? `<div class="do"><button data-action="theme" class="${v.theme.on ? 'on' : 'wanted'}">${esc(v.theme.label)}</button></div>` : '') + endRow(v.backM, v.sellM, sure)
   }

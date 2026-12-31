@@ -51,8 +51,8 @@ const UNDOES = 'Right click: undo'
 export const LINE_HAND = {
   first: 'Click beside a path to start.',
   ring: 'Click for a round trip.',
-  /** Beside the hand and on its tile. */
-  soFar: (m: number): string => `${sum(m)}, not paid yet`,
+  /** Beside the hand and on its tile: the least it comes to with a station at its end, for whatever is drawn is paid for whole. */
+  soFar: (m: number, have: number): string => `From ${sum(m)}${m > have + 1e-9 ? `, you have ${sum(have)}` : ''}`,
   inAll: (m: number, guests: number): string => `${sum(m)}, ${guestsAMonth(guests)}`,
   short: (m: number, have: number): string => `Costs ${sum(m)}, you have ${sum(have)}.`,
   /** By the day, before it is paid for (co-new-2: the bills went from $200K to $920K and nothing had said so). */

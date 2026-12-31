@@ -36,6 +36,12 @@ export const NOTHING_BACK = 'Nothing to undo.'
 export const BACK_STUCK = 'Too late to undo this.'
 /** Beside a box for a name that has all the letters it may have, as one more is typed (day-4, D242). */
 export const NAME_FULL = (most: number): string => `${most} letters at most.`
+/** On the button that takes back what was just paid for; `m`: with its sign. */
+export const UNDO = (m: string): string => `Undo ${m}`
+/** Before a price that can be more, by the ways that go with it. */
+export const FROM = (m: string): string => `from ${m}`
+/** Beside or under a price that is more than he has. */
+export const HAS = (m: string): string => `you have ${m}`
 /** What is missing for a price, by itself: beside the price on a button that cannot be paid yet. */
 export const SHORT = (priceM: number, cashM: number): string => `${sum(priceM - cashM)} short`
 /** And how fast it comes. */
