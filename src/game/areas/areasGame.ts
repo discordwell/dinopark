@@ -1912,7 +1912,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (kind === 'wish') uiDoes.act('wish', { v: of } as DOMStringMap)
       else if (kind === 'party') uiDoes.act('party', {} as DOMStringMap)
     },
-    busy: () => control !== null || r.escape !== null || handFull() || inspect !== null || threatens.isOpen() || asked !== null || staying !== null || looking === 'town' || breed.isOpen() || ownDay.shows() || ownDay.isOpen() || (lines.has(active) && lines.now().showing() !== false),
+    busy: () => control !== null || r.escape !== null || handFull() || inspect !== null || threatens.isOpen() || ending.isOpen() || asked !== null || staying !== null || looking === 'town' || breed.isOpen() || ownDay.shows() || ownDay.isOpen() || (lines.has(active) && lines.now().showing() !== false),
     clears() {
       landAside()
       inspect = asked = null
@@ -3909,6 +3909,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       ownCard.dispose()
       townCard.dispose()
       threatens.dispose()
+      ending.dispose()
       land.dispose()
       zonesLit.dispose()
       camera.dispose()

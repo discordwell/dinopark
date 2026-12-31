@@ -66,9 +66,21 @@ export function startEscape(park: FbPark, c: Case): Escape {
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
   // Measured from between those that are out; from the gate of one where that is ground nobody can walk from (six out at once, a house in their midst).
   const placesFrom = (o: Spot) => strollPlaces(e).map((s) => ({ s, d: lengthOf(o, wayTo(ground, 'foot', o, s)), n: Math.min(...beasts.map((b) => far(b.at, s))) })).filter((p) => p.d > 0).sort((p, q) => p.d - q.d)
-  const places = [from, ...beasts.map((b) => b.out)].reduce<ReturnType<typeof placesFrom>>((found, o) => (found.length ? found : placesFrom(o)), [])
   const wanted = beasts.some((b) => b.wild.nature === 'grazer') ? 165 : 115
-  const crowd = (places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1))?.s ?? exit
+  // With nobody in the park only where they would be is asked, by the page as well for each pen (soon.ts): the nearest such place by the way there, and none is nearer by the way than it is in a straight line.
+  const nearest = (): Spot | undefined => {
+    let best: { readonly s: Spot; readonly d: number } | undefined
+    for (const p of strollPlaces(e).map((s) => ({ s, line: far(from, s) })).sort((a, b) => a.line - b.line)) {
+      if (best && p.line >= best.d) break
+      if (beasts.some((b) => far(b.at, p.s) <= 75)) continue
+      const d = lengthOf(from, wayTo(ground, 'foot', from, p.s))
+      if (d >= wanted && d < (best?.d ?? Infinity)) best = { s: p.s, d }
+    }
+    return best?.s
+  }
+  const quick = c.empty ? nearest() : undefined
+  const places = quick ? [] : [from, ...beasts.map((b) => b.out)].reduce<ReturnType<typeof placesFrom>>((found, o) => (found.length ? found : placesFrom(o)), [])
+  const crowd = quick ?? (places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1))?.s ?? exit
   ;(e as { crowd: Spot }).crowd = crowd
   for (const b of beasts) {
     // A quiet one is not missed at once: it is well on its way to them when the alarm goes.
@@ -79,7 +91,9 @@ export function startEscape(park: FbPark, c: Case): Escape {
     // One that runs has been running: it is a good way from the gate out, wherever its pen stands.
     if (b.wild.nature === 'runner') {
       const [least, most] = RUNNER.fromGate, now = lengthOf(b.out, wayTo(ground, 'small', b.out, exit))
-      const at = now >= least && now <= most ? undefined : places.map((p) => ({ s: p.s, out: lengthOf(p.s, wayTo(ground, 'small', p.s, exit)), d: far(p.s, b.out) })).filter((p) => p.out > least && p.out < most).sort((p, q) => p.d - q.d)[0]
+      // The nearest to its gate from which the way out is so long; of two as near the one people have the shorter way to.
+      const known = new Map(places.map((p) => [p.s, p.d])), wayOf = (at: Spot): number => { let d = known.get(at); if (d === undefined) known.set(at, (d = lengthOf(from, wayTo(ground, 'foot', from, at)))); return d }
+      const at = now >= least && now <= most ? undefined : (quick ? strollPlaces(e) : places.map((p) => p.s)).map((at) => ({ s: at, d: far(at, b.out) })).sort((p, q) => p.d - q.d || wayOf(p.s) - wayOf(q.s)).find((p) => { const out = lengthOf(p.s, wayTo(ground, 'small', p.s, exit)); return out > least && out < most && wayOf(p.s) > 0 })
       if (at) b.at = at.s
     }
   }

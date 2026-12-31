@@ -1198,7 +1198,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }
     },
     leads() {},
-    busy: () => !building() || handFull() || inspecting !== null || asked !== null || rides.showing() || evening.isOpen() || lastDay.isOpen() || leaving.isOpen() || threatens.isOpen() || !pack.el.hidden,
+    busy: () => !building() || handFull() || inspecting !== null || asked !== null || rides.showing() || evening.isOpen() || lastDay.isOpen() || leaving.isOpen() || threatens.isOpen() || ending?.isOpen() === true || !pack.el.hidden,
     clears() {
       inspecting = naming = asked = null
       rides.close()
@@ -1288,7 +1288,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   window.addEventListener('keydown', onKey)
   const onAsk = (e: Event): void => { if (e.type === 'blur') asks = false; else if ((e as KeyboardEvent).code === 'KeyF' && !(e.target instanceof HTMLInputElement)) asks = e.type === 'keydown' }
   for (const kind of ['keydown', 'keyup', 'blur'] as const) window.addEventListener(kind, onAsk)
-  const stopDulling = dullClicks(() => run.escape !== null && !control && !options.headless, () => sound?.play('ui.refuse', 0.35), (e) => { if (!run.escape || !meansIt(e, outAt())) return false; brought = true; sound?.play('ui.click', 0.7); return true })
+  const stopDulling = dullClicks(() => run.escape !== null && !control && !options.headless, () => sound?.play('ui.refuse', 0.35), (e) => { if (!run.escape || !meansIt(e, outAt())) return false; hurried = true; sound?.play('ui.click', 0.7); return true })
 
   // ---------------------------------------------------------------- the clock's news
 
@@ -1438,7 +1438,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** Where on the page those are that are out. */
   const outAt = (): readonly { x: number; y: number }[] => (run.escape?.case.pens ?? []).flatMap((id) => { const at = looseAt(run.park, id), p = at && screen.pageOf(at.x, at.z); return p ? [p] : [] })
   /** He has pressed on one that is out: the control screen comes at once. */
-  let brought = false
+  let hurried = false
   const goesNow = (): HudView['alarm'] => {
     if (goesAt.tick !== run.tick || goesAt.of !== run.park) {
       const was = goesAt.pens
@@ -1474,8 +1474,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // From the warning on, so that a press as it gets out finds the screen ready.
     const comes_ = run.escape?.case ?? (goesAt.pens.length ? caseNow(run) : null)
     if (comes_ && !control) controls?.readyControl(stage, run.park, comes_)
-    if (!run.escape) brought = false
-    if (!run.escape || control || (runs(run) && !brought) || !controls) return
+    if (!run.escape) hurried = false
+    if (!run.escape || control || (runs(run) && !hurried) || !controls) return
     control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep, first: run.met.length <= 1 })
 
     left = undefined
