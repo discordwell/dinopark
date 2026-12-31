@@ -2638,7 +2638,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     /** It as it stands at a corner. */
     const stood = (corner: number, ok: boolean, below = false): Pick<Held, 'entities' | 'pieces' | 'coat'> => ({
       entities: 'pen' in p.part ? penInHand(p.part.pen, p.part.genes, corner, ok, turn, below) : 'building' in p.part ? ghost(builtEntities({ id: 998, kind: tool!.kind === 'building' ? tool!.what : area.site.buildings.find((b) => b.id === p.ignore)!.kind, corner, turn, armoury: false }), ok) : [],
-      pieces: 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : [],
+      pieces: 'resort' in p.part ? [resortPiece({ id: p.ignore ?? area.site.nextId, corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : [],
       coat: tool!.kind === 'pen' ? bornCoat('pen' in p.part ? p.part.genes : undefined) : tool!.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool!.kind === 'move' ? areaOf(r.isle, tool!.from)?.site.pens.find((q) => q.id === (tool as { id: number }).id)?.coat : undefined,
     })
     if (hover === null) return done(out ? { ...out, held: { ...stood(0, false), ...('pen' in p.part ? {} : { look: 'whole' as const }) }, off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})

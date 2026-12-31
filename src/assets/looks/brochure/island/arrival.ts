@@ -37,76 +37,12 @@ export function shade(m: Cut, x: number, z: number, c: string) {
 export const roofSignWide = (name: string): number => Math.min(62, Math.max(22, inLetters(name).length * 4.5)) + 4
 export const ROOF_SIGN = { z: -3, top: 48 } as const
 /** Its name in large letters on a frame over the roof, as hotels have it, read from before the house and from behind it (D363). */
-function roofSign(m: Cut, name: string) {
+export function roofSign(m: Cut, name: string) {
   const text = inLetters(name), wide = roofSignWide(name) - 4, [y, z] = [43, ROOF_SIGN.z]
   for (const x of [-8, 8, -wide / 2 + 2, wide / 2 - 2]) { const foot = Math.abs(x) < 9 ? 35 : 25; m.box(ink, x, (foot + y) / 2, z, 0.9, y - foot, 0.9) }
   m.box(ink, 0, y, z, wide + 4, 9.4, 1)
   m.box(sea, 0, y, z, wide + 2.6, 8, 1.4)
   if (text) for (const turn of [0, PI]) m.at([0, y, z], turn, () => lettering(m, text, 0, 0, 0.8, wide, 6.6, paper))
-}
-
-export function resort(m: Cut, full: boolean, far: boolean, name?: string) {
-  if (name !== undefined) roofSign(m, name)
-  flat(m, paper, 0, 0.017, 0, 72, 58)
-  m.disc(glass, 0, 0.028, 15, 21, 11, 18)
-  m.disc('#0ad2e6', 0, 0.037, 15, 19, 9, 18)
-  m.disc('#77f6ef', -5, 0.046, 16, 11, 6, 16)
-  for (const s of [-1, 1]) {
-    const x = s * 20
-    m.box(paper, x, 10, -13, 24, 20, 21)
-    for (let i = 0; i < 3; i++) {
-      const h = 4 + i * 5.6
-      m.box(glass, x, h, -13, 24.4, 3.9, 21.4)
-      m.box(paper, x, h - 2.3, -12.5, 26, 1.2, 24)
-      if (!far)
-        for (let j = -1; j <= 1; j++) {
-          m.box(cream, x + j * 6, h, -2, 1, 5, 1.2)
-          m.box(cream, x + s * 12.3, h, j * 6 - 13, 1, 5, 1.2)
-        }
-      if (full) {
-        m.box(gold, x, h - 1, -0.8, 24, 1.1, 1.2)
-        m.box(gold, x + s * 12.8, h - 1, -13, 1.2, 1.1, 22)
-      }
-    }
-    roof(m, red, x, 20, -13, 29, 26, 7)
-    m.box(cream, x, 19.5, -13, 29, 1, 26)
-    m.at([s * 29, 0.02, 14], (s * PI) / 2, () => palm(m, far), 0.74)
-    if (full) {
-      for (let i = 0; i < 3; i++) {
-        shade(m, s * (23 - i * 4), 6 + i * 9, i % 2 ? gold : red)
-        if (!far) m.box(red, s * (20 - i * 4), 1, 10 + i * 8, 4, 1, 1.6)
-      }
-    }
-  }
-  m.box(paper, 0, 16, -10, 20, 32, 23)
-  m.box(paper, 0, 33, -10, 16, 5, 18)
-  m.box(gold, 0, 36, -10, 12, 2, 14)
-  for (let i = 0; i < 4; i++) m.box(glass, 0, 10 + i * 5.5, -10, 11, 3, 23.5)
-  for (const s of [-1, 1]) m.box(gold, s * 7, 18, 1.6, 1.6, 29, 1.2)
-  m.box(sea, 0, 3, 2, 9, 6, 1.5)
-  m.box(red, 0, 6, 3, 14, 1.6, 6)
-  // Where its name stands over the roof its flag flies over the door: on the roof the pole stood before a letter of the name, seen from behind ("POPPY'S ULLABY", 2026-12-27).
-  if (name === undefined) flag(m, 0, 37, -10)
-  else flag(m, 0, 6.8, 5.2)
-  if (full) for (const x of [-21, 21]) flag(m, x, 26, -13, gold)
-  if (!far) {
-    for (const s of [-1, 1]) {
-      m.box(gold, s * 10, 17, -9, 1.1, 28, 1.8)
-      for (let i = 0; i < 4; i++) m.box(glass, s * 10, 10 + i * 5.5, -15, 1.1, 3, 6)
-    }
-    for (const x of [-7, 4, 10]) flat(m, paper, x, 0.12, 16 + Math.sin(x) * 4, 5, 0.62)
-    for (let i = 0; i < (full ? 6 : 2); i++) {
-      const x = (i % 2 ? 1 : -1) * (12 + Math.floor(i / 2) * 5)
-      m.box(ink, x, 1, 2, 1, 2, 1)
-      m.post([gold, red, blue][i % 3]!, x, 3, 2, 1.3, 2)
-      m.post(cream, x, 4.5, 2, 1, 1)
-    }
-  }
-  m.shadowShape((p) => {
-    p.box(ink, 0, 10, -13, 64, 20, 23)
-    p.box(ink, 0, 18, -10, 19, 36, 20)
-    for (const s of [-1, 1]) p.disc(ink, s * 29, 14, 14, 7, 7, 6)
-  })
 }
 
 export function strip(m: Cut, large: boolean) {

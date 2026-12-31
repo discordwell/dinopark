@@ -8,7 +8,8 @@ import { islandCoat } from './portraits.ts'
 import { Cut, instance, PI } from '../ink.ts'
 import { lookStock } from '../press.ts'
 import { coastline, turf, type Reserve, type Terrain } from './land.ts'
-import { control, crate, plane, resort, strip, town } from './arrival.ts'
+import { control, crate, plane, strip, town } from './arrival.ts'
+import { resort } from './hotel.ts'
 import { enclosure, kit, mark, resident } from './animals.ts'
 import {
   border,
