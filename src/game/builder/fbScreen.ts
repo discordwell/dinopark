@@ -208,6 +208,8 @@ export interface FbScreen {
   half(): number
   /** The step of PLAN_LOOK.zoomSteps he can zoom in to. */
   nearest(step: number): void
+  /** Checks only: what lay on the ground in the last picture. */
+  washes(): readonly CellMark[]
   /** How often he has slid it himself, and the ground at its middle (slides.ts). */
   slid(): number
   middle(): { readonly x: number; readonly z: number }
@@ -739,6 +741,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     return root
   }
 
+  let lit: readonly CellMark[] = []
   let crossedShown: { key: string; root: Object3D; dispose(): void } | null = null
   /** The red crosses of standing pens, as the hand shows them while a pen is moved (R259: four players praised those and could not find them). */
   const crosses = (park: FbPark, pens: readonly number[], mpp: number): Object3D | null => {
@@ -1445,7 +1448,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         coats: coatsShown(withEmpty(m.park)),
         ghost: m.running.garden ? m.running.garden.ghost : ghost,
         pens: fbPenPlans(m.park),
-        marks: m.running.garden ? [...marks, ...m.running.garden.marks] : marks,
+        marks: (lit = m.running.garden ? [...marks, ...m.running.garden.marks] : marks),
         opening: fbOpening(m.park),
         land: maxXOf(m.park),
         // art/morning2: the opening frames the park in the room beside the palette.
@@ -1471,6 +1474,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     closeUp: (pen, box, signs) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box, signs),
     half: () => scene.half(),
     nearest: (step) => scene.nearest(step),
+    washes: () => lit,
     slid: () => scene.slid(),
     middle: () => scene.middle(),
     metresPerPixel: () => scene.metresPerPixel(),

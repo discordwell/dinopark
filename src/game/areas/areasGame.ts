@@ -322,6 +322,8 @@ export interface AreasHooks {
   pageOf(x: number, z: number): { x: number; y: number }
   /** Checks only: what of the page the thing in the hand takes, as its words keep clear of it; null with nothing to place. */
   handOn(): Rect | null
+  /** Checks only: what lies on the ground now for the thing in the hand, in the zone that is for. */
+  washes(): readonly Wash[]
   /** The men who came home with him, those of the area in view: where each stands (R408). */
   crew(): ReturnType<CrewWalk['where']>
   /** Of the ten with something of their own to do, those about in the zone in view and in those alive beside it (R443). */
@@ -2348,6 +2350,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   interface HandNow { /** Where a click would dig a tunnel. */ readonly digs?: Digs; readonly key: string; readonly act: AreaAct | null; readonly tried: Tried | null; /** A field or an empty pen under the pointer takes it as it is. */ readonly takes?: true; readonly held: Held | null; readonly lines: readonly string[]; readonly bad: boolean; readonly washes: readonly Wash[]; readonly three: { readonly root: Object3D; dispose(): void } | null; readonly stretch: readonly number[] | null; /** The ground it is about: its first cell, how many squares it is across, and how many metres what is shown there stands up. */ readonly ground: readonly [number, number, number?] | null; /** Over land that is not his, outside the frame of the zone it is for: how far from there the first square of that frame lies then, metres, and how many squares it is across. */ readonly off?: { readonly x: number; readonly z: number; readonly side: number; readonly high: number } }
   let hand: HandNow | null = null
+  /** What lies on the ground for it now, as it was drawn last. */
+  let washed: readonly Wash[] = []
   let fits: { key: string; at: ReadonlyMap<Turn, readonly number[]>; corners: readonly number[]; lit: Lit } | null = null
   /** Where what is in the hand would let whoever has written see what he wants (partyAsks.ts), in the zone it is for: worked out once for a thing in hand, not for a place of it. */
   let seenKept: { readonly tool: Tool; readonly areas: Isle['areas']; readonly at: HeartId; readonly spots: readonly Spot[] } | null = null
@@ -3383,7 +3387,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (p) carried.wall.carry(p.x, p.z, ok)
       carried.wall.frame(p !== null)
     }
-    marks.show(whole ? [] : ropes?.holding() || drags ? handOut ? [] : washesOf(ropes?.marks() ?? []) : planting?.washes ?? now.washes)
+    marks.show((washed = whole ? [] : ropes?.holding() || drags ? handOut ? [] : washesOf(ropes?.marks() ?? []) : planting?.washes ?? now.washes))
     backLit(whole ? [] : isle.areas)
     sideMarks.show(whole || ropes?.holding() || drags || planting ? [] : [...sidesNow(), ...boughtLit(), ...(asTried(isle) === isle ? [] : [{ cells: tried!.lays, ...LAID }])])
     const read = readIsle(asTried(isle)), run = walkOf(r, active), light_ = lightOn(r, owed)
@@ -3827,6 +3831,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     signs: () => scene.boards(active).flatMap(({ left, top, width, height }) => { const s = signUnder({ x: left + width / 2, y: top + height / 2 }); return s && !s.tower ? [{ pen: s.pen.id, left, top, width, height }] : [] }),
     pageOf: (x, z) => scene.toScreen(x, z),
     handOn: () => (hand?.ground ? onPage(...hand.ground) : null),
+    washes: () => washed,
     crew: () => crewWalk.where(),
     folk: () => [...tens].flatMap(([zone, t]) => t.where().map((m) => ({ ...m, zone, on: toPage(m.x, m.z, 1, zone) }))),
     six: () => six.where().map((m) => ({ ...m, on: toPage(m.x, m.z, 1) })),

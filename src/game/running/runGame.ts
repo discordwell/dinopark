@@ -231,6 +231,8 @@ export interface RunHooks {
   standsNow(): readonly { readonly who: number; readonly at: { x: number; z: number }; readonly on: { x: number; y: number } | null }[]
   /** Half the view's height, and the ground at its middle, metres. */
   viewNow(): { readonly half: number; readonly x: number; readonly z: number }
+  /** Checks only: what lay on the ground in the last picture: its square, or its garden's spot, and the colour. */
+  washes(): ReturnType<ReturnType<typeof mountFbScreen>['washes']>
   /** The view to the first page at the gate, and where that hangs, metres (R411). */
   toBoard(step: number): { readonly x: number; readonly z: number } | null
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
@@ -2091,6 +2093,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     back: finish,
     standsNow: () => keeperStands.views(screen.half(), 0).map((e) => ({ who: (e.variant ?? 0) - KEEPER_SIX, at: { x: e.at.x, z: e.at.z }, on: screen.screenOf(e.at.x, e.at.z, 1) })),
     viewNow: () => ({ half: screen.half(), ...screen.middle() }),
+    washes: () => screen.washes(),
     toBoard(step) { const at = pageAt.at(); if (at) screen.look(at.x, at.z, step); return at },
     look(east, south, step) {
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
