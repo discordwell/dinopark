@@ -14,7 +14,7 @@ import { coasterById, readCoaster } from './coasterRead.ts'
 import { LINE_STANDS, postFault, standsOn } from './lineAct.ts'
 import { bridgesOf } from './bridge.ts'
 import { OVER_GLASS, TRACK_SLACK, cabinsOver, cableOver, glassUp, trackOver, wayDownOver } from './overhead.ts'
-import { H, KIND, W, buildingById, cellOf, draftOf, inParcel, isLane, isPath, linesHere, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, inParcel, isLane, isPath, linesHere, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { setOut } from './pieces.ts'
@@ -575,6 +575,14 @@ export function sellCoaster(park: FbPark, id: number, finish: Finish): Outcome {
 }
 /** What a drawing costs set down anew, $M: what its pieces, its station and its chain come to, at a drawing's share. It hangs on its ways and heights and not on the ground. */
 export function drawingM(d: Drawing): number {
-  const station: CoasterStation = { corner: Math.floor(W / 2) + W * Math.floor(W / 2), turn: 'south', door: 0, flip: d.flip }, track = placed(d, station), run = runFor({ station, track })
+  const station = whereItLies(d), track = placed(d, station), run = runFor({ station, track })
   return cents(COASTER.drawingShare * (COASTER.priceM.station + piecesOf(station, track).reduce((n, p) => n + p.m, 0) + (run ? chainM(run) : 0)))
+}
+/** A place on the plan where the whole of a drawing lies: a piece off its edge is on no square and had no price ("$9.8M" on the tile, and $16.6M to pay, 2026-12-31). */
+function whereItLies(d: Drawing): CoasterStation {
+  const on = TURNS.flatMap((turn): CoasterStation[] => {
+    const all = [[0, 0], [LINE.side - 1, LINE.side - 1], ...d.track.map((t) => quarter(t.x, t.y, EAST[turn]))] as const, [x, y] = [0, 1].map((k) => -Math.min(...all.map((p) => p[k]!))) as [number, number]
+    return all.every((p) => cellOf(x + p[0]!, y + p[1]!) >= 0) ? [{ corner: cellOf(x, y), turn, door: 0, flip: d.flip }] : []
+  })
+  return on[0] ?? { corner: cellOf(W >> 1, H >> 1), turn: 'south', door: 0, flip: d.flip }
 }
