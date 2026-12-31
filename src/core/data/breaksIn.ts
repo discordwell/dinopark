@@ -18,7 +18,7 @@ export const BREAKS_IN = {
   under: 2.6, near: 18,
   earth: 3.6, groans: 1.3,
   foot: 0.9, back: { metres: 5.2, pace: 2.6 }, rim: 2.7,
-  heap: { along: 1.35, out: 1.5, gap: 1.05, middle: 0.7, high: 1.25 },
+  heap: { along: 1.35, out: 1.5, gap: 1.05, middle: 0.6, high: 1.25 },
   reach: 0.95, off: 0.6,
   before: { share: 0.5, metres: 110 },
 } as const

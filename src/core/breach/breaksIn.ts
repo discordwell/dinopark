@@ -20,7 +20,7 @@ import { feetOf, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { halfOfGrate, lampsBelow } from '../land/place/below.ts'
 import { inATunnel } from './aloft.ts'
-import { holesIn, rimOf, roundHoles } from './holes.ts'
+import { holesIn, rimOf, roundHoles, wayRound } from './holes.ts'
 
 /** One that the iron feels, where it is now. */
 interface Body { readonly who: Heavy; readonly tonnes: number; readonly at: Vec2; readonly facing: number }
@@ -136,21 +136,18 @@ export function lampBy(level: Pick<BreachLevel, 'land'>, g: LandGrate): Lamp | n
   return its
 }
 
-/** Everything up there goes round the holes there are, but for a small one on its way down one (animals/comesIn.ts). */
+/** Everything up there goes round the holes there are, but for a small one on its way down one or up (animals/comesIn.ts): its feet are under the ground there. */
 function goRound(level: BreachLevel, before: Pick<BreachState, 'actors' | 'headline'>, b: BreachState): BreachState {
   const holes = holesIn(level, b.rooms)
   if (holes.length === 0) return b
   const held = new Set<Heavy>(b.rooms!.grates!.flatMap((g) => (g.is === 'broken' && g.by !== undefined ? [g.by] : []))), down = new Set(b.prowl?.flatMap((m) => (m.inside === undefined ? [] : [m.inside.who])))
-  let moved = false
   const actors = b.actors.map((a): Actor => {
     if (a.mode === 'dead' || held.has(a.id) || down.has(a.id)) return a
-    const by = holes.filter((h) => distance(h.g.at, a.at) < B.rim && Math.abs(feetOf(level, a) - h.g.top) < 1)
-    if (by.length === 0) return a
-    const at = roundHoles(by, before.actors[a.id]?.at ?? a.at, a.at, weighs(a.kind) < B.from ? B.rim - 0.5 : B.rim)
-    if (at === a.at) return a
-    moved = true
-    return { ...a, at, feet: groundAt(level, at) }
-  })
-  const h = b.headline, at = held.has('headline') ? h.at : roundHoles(holes, before.headline.at, h.at, B.rim), headline = at === h.at ? h : { ...h, at, ...(h.feet === undefined ? {} : { feet: groundAt(level, at) }) }
+    const rim = weighs(a.kind) < B.from ? B.rim - 0.5 : B.rim, way = a.prowl?.way === undefined ? undefined : wayRound(holes, a.prowl.way, rim), on = way === a.prowl?.way ? a : { ...a, prowl: { ...a.prowl!, way: way! } }
+    const feet = feetOf(level, a), by = holes.filter((h) => distance(h.g.at, a.at) < B.rim && Math.abs(feet - h.g.top) < 1 && feet > groundAt(level, a.at) - 0.1), at = by.length === 0 ? a.at : roundHoles(by, before.actors[a.id]?.at ?? a.at, a.at, rim)
+    return at === a.at ? on : { ...on, at, feet: groundAt(level, at) }
+  }), moved = actors.some((a, k) => a !== b.actors[k])
+  const h = b.headline, left = h.way === undefined || held.has('headline') ? undefined : wayRound(holes, h.way.left, B.rim), at = held.has('headline') ? h.at : roundHoles(holes, before.headline.at, h.at, B.rim)
+  const headline = at === h.at && (left === undefined || left === h.way!.left) ? h : { ...h, at, ...(h.feet === undefined ? {} : { feet: groundAt(level, at) }), ...(left === undefined ? {} : { way: { ...h.way!, left } }) }
   return moved || headline !== h ? { ...b, actors: moved ? actors : b.actors, headline } : b
 }

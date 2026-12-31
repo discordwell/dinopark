@@ -120,14 +120,17 @@ function stepsInside(level: BreachLevel, rooms: Input['rooms'], a: Actor, to: Ve
   return { ...a, at, feet, facing: yawOf(a.at, to) }
 }
 
-/** In by a hole, or out: one leap from its rim to beside the earth under it, or back up; nothing is in its way there. */
+/** In by a hole, or out: one leap from its rim to beside the earth under it, or back up; nothing is in its way there. Up over the edge first, and then down; or up from the floor, and over it. */
 function leaps(a: Actor, from: Spot, to: Spot): Actor {
-  const long = Math.max(0.1, distance(from, to)), left = Math.max(0, distance(a.at, to) - C.drops * TICK_SECONDS), share = 1 - Math.min(1, left / long), at = add(to, scale(sub(from, to), Math.min(1, left / long)))
-  // Up over the edge first, and then down: or up from the floor and over it.
-  return { ...a, at, feet: from.y + (to.y - from.y) * (to.y < from.y ? share * share : Math.sqrt(share)), facing: yawOf(from, to) }
+  const long = Math.max(0.1, distance(from, to)), left = Math.max(0, Math.min(long, distance(a.at, to)) - C.drops * TICK_SECONDS), share = 1 - left / long, high = to.y < from.y ? share ** 1.5 : 1 - (1 - share) ** 1.5
+  // Its feet no quicker than any bound has them, and to the end though the rest of it is there already.
+  const was = a.feet ?? from.y, by = HEIGHTS.bound.speed * TICK_SECONDS, feet = Math.max(was - by, Math.min(was + by, from.y + (to.y - from.y) * high))
+  return { ...a, at: add(to, scale(sub(from, to), left / long)), feet, facing: yawOf(from, to) }
 }
-/** Whether it is on its way through that one, between the two ends of its leap. */
-const inTheAir = (a: Actor, by: OpenWay): boolean => distance(a.at, by.outside) + distance(a.at, by.inside) < distance(by.outside, by.inside) + 0.15
+/** So near either end of it one leaps, or has come down. */
+const AT_IT = 0.3
+/** Whether it is on its way through that one: between the two ends of its leap, and its feet neither on the floor of the tunnel nor on the ground. */
+const inTheAir = (a: Actor, by: OpenWay): boolean => distance(a.at, by.outside) + distance(a.at, by.inside) < distance(by.outside, by.inside) + 0.1 && a.feet !== undefined && a.feet > by.inside.y + 0.02 && a.feet < by.outside.y - 0.02
 
 const PROWLS: ReadonlySet<Actor['mode']> = new Set(['prowl', 'feeding', 'alert', 'home'])
 const does = (a: Actor, what: Prowling['does'], tick: Tick, way?: readonly Spot[]): Actor => {
@@ -155,7 +158,7 @@ export function insideOn(level: BreachLevel, input: Input, a: Actor, m: PairMind
     if (i.nosed === undefined) { const on = steps.down(a, wayThere(level, a, by.head), C.pace.there); return does(on.a, on.way.length === 0 ? 'sniffs' : 'goes', tick, on.way) }
     if (tick < i.sets) return { ...does(a, 'sniffs', tick), facing: yawOf(a.at, by.at) }
     if (by.drop === true) {
-      if (distance(a.at, by.outside) <= 0.5 || inTheAir(a, by)) return leaps(does(a, 'runs', tick), by.outside, by.inside)
+      if (distance(a.at, by.outside) <= AT_IT || inTheAir(a, by)) return leaps(does(a, 'runs', tick), by.outside, by.inside)
       const on = steps.down(a, wayThere(level, a, by.outside), C.pace.scents)
       return does(on.a, 'goes', tick, on.way)
     }
@@ -183,13 +186,13 @@ export function insideOn(level: BreachLevel, input: Input, a: Actor, m: PairMind
 /** One that is down there with nothing to hunt: out by the open way that is nearest, and up. Null: it is not down there. */
 export function goesOut(level: BreachLevel, input: Input, a: Actor): Actor | null {
   // Up through a hole: it lands on the edge of it, wherever in its leap it is.
-  const up = inATunnel(level, a) ? undefined : openWays(level, input.rooms).find((w) => w.drop === true && inTheAir(a, w) && feetOf(level, a) < w.outside.y - 0.05)
+  const up = inATunnel(level, a) ? undefined : openWays(level, input.rooms).find((w) => w.drop === true && inTheAir(a, w))
   if (up !== undefined) return leaps(does(a, 'runs', input.tick), up.inside, up.outside)
   if (!inATunnel(level, a)) return null
   const by = openWays(level, input.rooms).map((w) => ({ w, off: tunnelMetres(level, a.at, w.inside) })).sort((x, y) => x.off - y.off)[0]
   if (by === undefined || by.off === Infinity) return does(a, 'listens', input.tick)
-  if (by.w.drop === true && (distance(a.at, by.w.inside) <= 0.8 || inTheAir(a, by.w))) return leaps(does(a, 'runs', input.tick), by.w.inside, by.w.outside)
-  const to = distance(a.at, by.w.inside) <= 0.8 || distance(a.at, by.w.at) < STEP ? by.w.outside : onwardInTunnel(level, a.at, by.w.inside, 2, input.rooms)
+  if (by.w.drop === true && (distance(a.at, by.w.inside) <= AT_IT || inTheAir(a, by.w))) return leaps(does(a, 'runs', input.tick), by.w.inside, by.w.outside)
+  const to = by.w.drop !== true && (distance(a.at, by.w.inside) <= 0.8 || distance(a.at, by.w.at) < STEP) ? by.w.outside : distance(a.at, by.w.inside) <= 1 ? by.w.inside : onwardInTunnel(level, a.at, by.w.inside, 2, input.rooms)
   return does(stepsInside(level, input.rooms, a, to, C.pace.leaves), 'goes', input.tick)
 }
 

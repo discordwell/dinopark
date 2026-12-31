@@ -5,7 +5,7 @@
 // The scripted players of whole nights (nights.ts) seldom go into a tunnel with something after them, and so their nights say little of breach/animals/comesIn.ts. Here he is just in under an arch whose bars are up, or behind the round door of an empty pen (`--ways` an area at the most), and
 //   player: goes on as the careful scripted player of the whole nights does: on to the hall or out, running from what he hears, shooting what he sees near;  walks: on along the tunnel as far as it goes, and stands there;  waits: fourteen metres in, and stands there quiet: round a corner he may not be found;  runs: the same, running while he can;  stands: stays where he is.
 // A row for each: in how many of them one came in after him, how soon, how often he was bitten, how long its growl had stood by then (the shortest), how many bites had none, and whether anything was left in the tunnel or he nowhere to go at the end.
-// And of the two after that, for whoever comes back to that way meets them: 20 s after they have given up, and not minding him again, in how many is not each of them up on the ground and ten metres from the way in; in how many did a body's height change by more than 0.4 m in one tick, at any time; and in how
+// And of the two after that, for whoever comes back to that way meets them: 20 s after they have given up, and not minding him again, in how many is not each of them up on the ground and ten metres from the way in, and in how many had one not been that at any time since (a pair that gives up goes off, and comes by again: animals/ends.ts); in how many did a body's height change by more than 0.4 m in one tick, at any time; and in how
 // many did one turn round on the spot for more than 5 s (twice round to one side, within a metre and a half).
 import { fork } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -36,7 +36,7 @@ const ALL = ['player', 'walks', 'waits', 'runs', 'stands'] as const
 type How = (typeof ALL)[number]
 /** `player` alone takes longer than the others together. */
 const HOW = ALL.filter((h) => (flags.get('how') ?? ALL.join()).split(',').includes(h))
-interface Row { readonly where: string; readonly how: How; readonly door: boolean; readonly inAt: number | null; readonly bitAt: number | null; readonly growled: number | null; readonly shot: boolean; /** How he left the tunnel first: into the hall, by a pen's round door, or back by an open way; and whether he was bitten after that. */ readonly by: 'hall' | 'door' | 'open way' | null; readonly bitOut: boolean; readonly gone: boolean; readonly left: boolean; readonly died: boolean; /** When they had given up; what is wrong with them 20 s later; the first jump of a body's height, and the first turning on the spot. */ readonly gaveUp: number | null; readonly stays: string | null; readonly jumps: string | null; readonly spins: string | null }
+interface Row { readonly where: string; readonly how: How; readonly door: boolean; readonly inAt: number | null; readonly bitAt: number | null; readonly growled: number | null; readonly shot: boolean; /** How he left the tunnel first: into the hall, by a pen's round door, or back by an open way; and whether he was bitten after that. */ readonly by: 'hall' | 'door' | 'open way' | null; readonly bitOut: boolean; readonly gone: boolean; readonly left: boolean; readonly died: boolean; /** When they had given up; what is wrong with them 20 s later; the first jump of a body's height, and the first turning on the spot. */ readonly gaveUp: number | null; readonly stays: string | null; /** Nor had one of them been up and off at any time since. */ readonly never: boolean; readonly jumps: string | null; readonly spins: string | null }
 
 function isleOf(seed: number): Isle {
   const dir = flags.get('keep'), file = dir === undefined ? null : join(dir, `grates-${seed}-${days}.v8`)
@@ -64,25 +64,28 @@ function flees(laid: BreachAct, w: OpenWay, how: How, pack: Actor['pack'], arche
   let k = 0, act: BreachAct = { ...laid, breach: { ...b, opening: null, map: b.map ?? pickUpMap(level, b.tick), phase: 'crossing', armed: true, tick: tickOf(3000), headline: { ...b.headline, phase: 'away' }, rooms: { ...b.rooms!, arches },
     actors: b.actors.map((a) => (a.pack === pack ? { ...a, kind: 'velociraptor' as const, at: { x: at.x + k++ * 1.2, z: at.z }, feet: at.y, mode: 'stalk' as const } : { ...a, mode: 'dead' as const })),
     prowl: b.prowl!.map((x) => (x.pack === pack ? { ...x, knows: 'coming' as const, since: tickOf(2900), hadYou: tickOf(2999), sure: 1, sensed: { ...w.at, y: w.inside.y } } : x)), player: { ...b.player, at: { x: w.inside.x, z: w.inside.z }, feet: w.inside.y, yaw: Math.atan2(out.x, out.z), pitch: 0, underground: null, inside: null, sprintLeft: 6 } } }
-  let inAt: number | null = null, bitAt: number | null = null, growl: number | null = null, growled: number | null = null, shot = false, died = false, by_: Row['by'] = null, bitOut = false, gaveUp: number | null = null, stays: string | null = null, jumps: string | null = null, spins: string | null = null
-  const trail = new Map<number, { readonly at: Vec2; readonly turned: number }[]>(), said = (a: Actor): string => `${a.id} at ${a.at.x.toFixed(1)}, ${a.at.z.toFixed(1)}, feet ${feetOf(level, a).toFixed(2)}, ${a.prowl?.does ?? a.mode}`
+  let inAt: number | null = null, bitAt: number | null = null, growl: number | null = null, growled: number | null = null, shot = false, died = false, by_: Row['by'] = null, bitOut = false, gaveUp: number | null = null, stays: string | null = null, never = false, jumps: string | null = null, spins: string | null = null
+  const been = new Set<number>(), trail = new Map<number, { readonly at: Vec2; readonly turned: number }[]>(), said = (a: Actor): string => `${a.id} at ${a.at.x.toFixed(1)}, ${a.at.z.toFixed(1)}, feet ${feetOf(level, a).toFixed(2)}, ${a.prowl?.does ?? a.mode}`
   /** One tick of the two of them: a jump up or down, and round and round on one spot. */
   const looks = (was: BreachAct, is: BreachAct, now: number): void => {
     for (const a of is.breach.actors) {
       const o = was.breach.actors[a.id]
       if (!two.has(a.id) || a.mode === 'dead' || o === undefined || o.mode === 'dead') continue
       const rise = feetOf(level, a) - feetOf(level, o)
-      if (Math.abs(rise) > 0.4) jumps ??= `${now.toFixed(1)} s, ${rise.toFixed(2)} m: ${said(a)}`
+      // As they are set down at its beginning the second of them is as high as the first.
+      if (Math.abs(rise) > 0.4 && now > 0.5) jumps ??= `${now.toFixed(1)} s, ${rise.toFixed(2)} m: ${said(a)}`
       const t = trail.get(a.id) ?? [], turned = (t.at(-1)?.turned ?? 0) + turn(a.facing - o.facing), from = t[t.length - 5 * TICK_HZ]
       t.push({ at: a.at, turned })
       trail.set(a.id, t)
       if (from !== undefined && Math.abs(turned - from.turned) > 4 * Math.PI && t.slice(-5 * TICK_HZ).every((x) => distance(x.at, a.at) < 1.5)) spins ??= `${now.toFixed(1)} s: ${said(a)}`
     }
     const mind = (x: BreachAct): NonNullable<BreachAct['breach']['prowl']>[number] | undefined => x.breach.prowl?.find((m) => m.pack === pack), m = mind(is)
-    if (mind(was)?.inside !== undefined && m?.inside === undefined) gaveUp = now
+    if (mind(was)?.inside !== undefined && m?.inside === undefined) { gaveUp = now; been.clear() }
+    const there = (a: Actor): boolean => inATunnel(level, a) || Math.abs(feetOf(level, a) - groundAt(level, a.at)) > 0.6 || distance(a.at, w.at) < 10, live = is.breach.actors.filter((a) => two.has(a.id) && a.mode !== 'dead')
+    for (const a of live) if (!there(a)) been.add(a.id)
     // It minds him again, or hears him: that is another story, and not one of who is left there.
     if (m === undefined || m.inside !== undefined || m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious') { if (gaveUp !== null && now - gaveUp < 20 && now > gaveUp) gaveUp = null; return }
-    if (gaveUp !== null && Math.abs(now - gaveUp - 20) < 0.5 / TICK_HZ) stays = is.breach.actors.filter((a) => two.has(a.id) && a.mode !== 'dead' && (inATunnel(level, a) || Math.abs(feetOf(level, a) - groundAt(level, a.at)) > 0.6 || distance(a.at, w.at) < 10)).map((a) => `${said(a)}, ${distance(a.at, w.at).toFixed(1)} m from it`).join('; ') || null
+    if (gaveUp !== null && Math.abs(now - gaveUp - 20) < 0.5 / TICK_HZ) { const at20 = live.filter(there); never = at20.some((a) => !been.has(a.id)); stays = at20.map((a) => `${said(a)}, ${distance(a.at, w.at).toFixed(1)} m from it${been.has(a.id) ? ', it had been off' : ''}`).join('; ') || null }
   }
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const p = act.breach.player, to = inATunnel(level, p) ? onwardInTunnel(level, p.at, deep, 1.5) : deep, moves = distance(p.at, deep) > 1.2 && (how !== 'waits' || tunnelMetres(level, p.at, w.inside) < 14)
@@ -100,7 +103,7 @@ function flees(laid: BreachAct, w: OpenWay, how: How, pack: Actor['pack'], arche
     if (by_ !== null && next.events.some((e) => e.kind === 'hurt')) bitOut = true
     if (bitAt === null && next.events.some((e) => e.kind === 'hurt') && inATunnel(level, p)) { bitAt = now; growled = growl === null ? null : now - growl }
   }
-  return { how, door: w.key.includes(':door:'), inAt, bitAt, growled, shot, by: by_, bitOut, gone: !inATunnel(level, act.breach.player), left: below(act), died, gaveUp, stays, jumps, spins }
+  return { how, door: w.key.includes(':door:'), inAt, bitAt, growled, shot, by: by_, bitOut, gone: !inATunnel(level, act.breach.player), left: below(act), died, gaveUp, stays, never, jumps, spins }
 }
 
 type Unit = readonly [seed: number, area: number | null]
@@ -122,8 +125,8 @@ else {
   }
   console.log('\nhow he left the tunnel first, and in how many of those he was bitten after:')
   for (const how of HOW) { const of = rows.filter((r) => r.how === how), said = (['hall', 'door', 'open way'] as const).map((x) => { const its = of.filter((r) => r.by === x); return `${x} ${its.length} (${its.filter((r) => r.bitOut).length} bitten, one came in after him in ${its.filter((r) => r.inAt !== null).length})` }); console.log(`${how.padEnd(9)} ${said.join('; ')}; stayed ${of.filter((r) => r.by === null).length}`) }
-  console.log('\nafter it, of the two:\nhe          gave up   not up and off 20 s later   a jump in height   round and round on the spot')
-  for (const how of HOW) { const of = rows.filter((r) => r.how === how), n = (is: (r: Row) => boolean): string => String(of.filter(is).length); console.log(`${how.padEnd(9)} ${n((r) => r.gaveUp !== null).padStart(9)} ${n((r) => r.stays !== null).padStart(27)} ${n((r) => r.jumps !== null).padStart(18)} ${n((r) => r.spins !== null).padStart(29)}`) }
+  console.log('\nafter it, of the two:\nhe          gave up   not up and off 20 s later   nor at any time in them   a jump in height   round and round on the spot')
+  for (const how of HOW) { const of = rows.filter((r) => r.how === how), n = (is: (r: Row) => boolean): string => String(of.filter(is).length); console.log(`${how.padEnd(9)} ${n((r) => r.gaveUp !== null).padStart(9)} ${n((r) => r.stays !== null).padStart(27)} ${n((r) => r.never).padStart(26)} ${n((r) => r.jumps !== null).padStart(18)} ${n((r) => r.spins !== null).padStart(29)}`) }
   const after = rows.flatMap((r) => ([['stays', r.stays], ['jumps', r.jumps], ['turns', r.spins]] as const).flatMap(([what, x]) => (x === null ? [] : [`${r.where} ${r.how} ${what}: ${x}`])))
   if (after.length > 0) console.log(`\nof those:\n${after.slice(0, number('shows', 30)).join('\n')}`)
   const odd = rows.filter((r) => r.left || (r.bitAt !== null && r.growled === null) || r.inAt === null)

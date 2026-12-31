@@ -21,6 +21,8 @@ type Rooms = Pick<RoomsNight, 'grates'> | undefined
 export interface Earth { readonly box: Bounds; readonly at: Spot; readonly foot: Spot; readonly wall: Vec2 | null }
 export interface Hole { readonly n: number; readonly g: LandGrate; readonly key: string; readonly opening: Bounds; readonly earth: Earth; readonly before?: true }
 
+/** So far from every wall. */
+const CLEAR = 0.46
 const boxAt = (at: Vec2, half: Vec2): Bounds => ({ min: sub(at, half), max: add(at, half) })
 
 const earths = new WeakMap<LandBelow, Map<number, Earth>>()
@@ -30,17 +32,21 @@ export function earthUnder(dug: LandBelow, g: LandGrate): Earth {
   if (of === undefined) earths.set(dug, (of = new Map()))
   const had = of.get(g.cell)
   if (had !== undefined) return had
-  const H = B.heap, along: Vec2 = g.northSouth ? { x: 0, z: 1 } : { x: 1, z: 0 }, across: Vec2 = { x: along.z, z: along.x }, put = (u: number, v: number): Vec2 => add(g.at, add(scale(across, u), scale(along, v)))
-  const floors = (u: number): number => [-H.along, 0, H.along].filter((v) => { const p = put(u, v); return floorBelow(dug, p.x, p.z) !== undefined }).length
+  const H = B.heap, along: Vec2 = g.northSouth ? { x: 0, z: 1 } : { x: 1, z: 0 }, across: Vec2 = { x: along.z, z: along.x }, put = (u: number, v: number): Vec2 => add(g.at, add(scale(across, u), scale(along, v))), has = (p: Vec2): boolean => floorBelow(dug, p.x, p.z) !== undefined
+  // A grate may lie half over the end of its tunnel, or of the square of a crossing: the earth lies where there is floor, as near under it as that lets it.
+  const reach = (s: 1 | -1): number => { let v = 0; while (v < 2 * H.along && has(put(0, s * (v + 0.05)))) v += 0.05; return s * v }, [low, high] = [reach(-1), reach(1)], long = Math.min(H.along, (high - low) / 2), fits = (half: number): number => Math.max(low + half, Math.min(high - half, 0)), mid = fits(long)
+  const floors = (u: number): number => [mid - long + 0.05, mid, mid + long - 0.05].filter((v) => has(put(u, v))).length
   /** To the first place that way where the floor ends for some of the earth's length, and whether it does for all of it: a wall, and no way on. */
   const side = (s: 1 | -1): { readonly s: 1 | -1; readonly far: number; readonly wall: boolean } => { let u = 0; while (u < 4 && floors(s * (u + 0.05)) === 3) u += 0.05; return { s, far: u, wall: floors(s * (u + 0.15)) === 0 } }
   const sides = [side(1), side(-1)] as const, wide = sides[0].far + sides[1].far
   const against = sides.filter((x) => x.wall).sort((p, q) => q.far - p.far || p.s - q.s)[(g.cell as number) % 2 === 0 && sides.every((x) => x.wall) ? 1 : 0], out = Math.min(H.out, wide - H.gap)
   const spot = (p: Vec2): Spot => ({ ...p, y: floorBelow(dug, p.x, p.z) ?? g.floor })
+  /** Of those the first where a raptor stands, which is a little wider than he. */
+  const free = (all: readonly Vec2[]): Spot => spot(all.find((p) => [[0, CLEAR], [0, -CLEAR], [CLEAR, 0], [-CLEAR, 0], [CLEAR, CLEAR], [CLEAR, -CLEAR], [-CLEAR, CLEAR], [-CLEAR, -CLEAR]].every(([x, z]) => has({ x: p.x + x!, z: p.z + z! }))) ?? all[0]!)
   const its = ((): Earth => {
-    if (against === undefined || out < 0.4) { const p = put(H.middle + PLAYER.radius + 0.15, 0); return { box: boxAt(g.at, { x: H.middle, z: H.middle }), at: spot(g.at), foot: spot(p), wall: null } }
-    const middle = against.s * (against.far - out / 2), half = add(scale(across, out / 2), scale(along, H.along))
-    return { box: boxAt(put(middle, 0), { x: Math.abs(half.x), z: Math.abs(half.z) }), at: spot(put(middle, 0)), foot: spot(put(against.s * (against.far - out - PLAYER.radius - 0.12), 0)), wall: scale(across, against.s) }
+    if (against === undefined || out < 0.4) { const v = fits(H.middle), by = H.middle + PLAYER.radius + 0.05; return { box: boxAt(put(0, v), { x: H.middle, z: H.middle }), at: spot(put(0, v)), foot: free([put(by, v), put(-by, v), put(0, v + by), put(0, v - by)]), wall: null } }
+    const middle = against.s * (against.far - out / 2), half = add(scale(across, out / 2), scale(along, long)), by = against.s * (against.far - out - PLAYER.radius - 0.12)
+    return { box: boxAt(put(middle, mid), { x: Math.abs(half.x), z: Math.abs(half.z) }), at: spot(put(middle, mid)), foot: free([put(by, mid), put(by, mid - long / 2), put(by, mid + long / 2)]), wall: scale(across, against.s) }
   })()
   of.set(g.cell, its)
   return its
@@ -127,13 +133,19 @@ export const leapsThrough = (level: BreachLevel, rooms: Rooms, a: Pick<Actor, 'a
 
 /** Who is over one comes off it at so many metres a tick at the least. */
 const OFF = 0.15
-/** An animal's step round the holes in the ground it goes over: come to the edge of one it goes along that, by the side that is nearer to where it was going. */
+/**
+ * An animal's step round the holes in the ground it goes over: come to the edge of one it goes along that, by the side that is nearer to where it was going; and straight at it always by the same one, or it would stand where it is, to and fro.
+ */
 export function roundHoles(holes: readonly Hole[], from: Vec2, to: Vec2, rim: number): Vec2 {
   for (const { g } of holes) {
     const d = sub(to, g.at)
     if (exact.hypot2(d.x, d.z) >= rim) continue
-    const f = sub(from, g.at), step = distance(from, to), a = exact.atan2(f.x, f.z), side = f.x * (to.z - from.z) - f.z * (to.x - from.x) > 0 ? -1 : 1, was = exact.hypot2(f.x, f.z), b = a + (was < rim - 0.2 ? 0 : side * (step / rim)), out = was < rim ? Math.min(rim, was + Math.max(step, OFF)) : Math.max(rim, was - step)
+    const f = sub(from, g.at), goes = sub(to, from), step = distance(from, to), was = exact.hypot2(f.x, f.z), straight = -(f.x * goes.x + f.z * goes.z) > 0.64 * was * step
+    const side = straight || f.x * goes.z - f.z * goes.x <= 0 ? 1 : -1, b = exact.atan2(f.x, f.z) + (was < rim - 0.2 ? 0 : side * (step / rim)), out = was < rim ? Math.min(rim, was + Math.max(step, OFF)) : Math.max(rim, was - step)
     return add(g.at, { x: exact.sin(b) * out, z: exact.cos(b) * out })
   }
   return to
 }
+/** What is left of a way over the ground without the places of it that lie in a hole: nobody comes to those. */
+export const wayRound = (holes: readonly Hole[], way: readonly Spot[], rim: number): readonly Spot[] => (way.some((p) => inOne(holes, p, rim)) ? way.filter((p) => !inOne(holes, p, rim)) : way)
+const inOne = (holes: readonly Hole[], p: Spot, rim: number): boolean => holes.some(({ g }) => distance(g.at, p) < rim + 0.3 && Math.abs(p.y - g.top) < 1)
