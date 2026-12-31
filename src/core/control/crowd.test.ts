@@ -75,3 +75,18 @@ it('whoever is told to get away goes away from it at once; the ring is about who
     expect(n.toward / n.steps, kind).toBeLessThan(0.2)
   }
 }, 60_000)
+
+// "Nobody is near" stood on the button while it was over somebody, with people beside it, one of whom it had next (a player of 2026-12-31).
+it('while it is over somebody the ring is about whom it has chosen next', () => {
+  let seen = 0
+  for (const name of REFERENCE_PARK_NAMES) for (const seed of [1, 2, 3]) {
+    const { park } = referencePark(name), e = startEscape(park, caseOf(park, 'hunter', seed)!), b = e.beasts[0]!
+    while (!e.over && b.mood !== 'over') stepEscape(e)
+    for (let t = 0; t < ticks(2); t++) stepEscape(e)
+    if (b.mood !== 'over' || b.prey < 0) continue
+    seen++
+    expect(ringOf(e, b)?.at).toEqual(e.guests[b.prey]!.at)
+    expect(clearsFirst(e)?.beast).toBe(b.id)
+  }
+  expect(seen).toBeGreaterThan(3)
+}, 60_000)

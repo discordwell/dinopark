@@ -37,7 +37,7 @@ export interface Ring { readonly at: Spot; readonly metres: number; readonly lef
  * after, and goes with him. It had been wherever the next press would clear: "1 in danger" lay on somebody far off with the crowd about to be attacked (a player of 2026-12-31).
  */
 export function ringOf(e: Escape, b: Beast): Ring | null {
-  if (!loose(b) || b.wild.nature === 'runner' || b.mood === 'over') return null
+  if (!loose(b) || b.wild.nature === 'runner') return null
   const quiet = b.wild.nature === 'grazer', him = b.prey >= 0 ? e.guests[b.prey] : undefined, at = quiet ? b.at : him && about(him) ? him.at : null, metres = quiet ? QUIET.nearM : CLEAR.ringM
   if (!at) return null
   const gone = (g: Guest): boolean => goes(g) && g.from !== null && far(g.at, g.from) >= CLEAR.goneM && far(g.at, b.at) >= CLEAR.closeM
