@@ -57,6 +57,8 @@ const PICTURE_ROOM = 0.09
 const WOODS = 60
 /** Metres a zone's things may stand or hang out over the edge of its squares. */
 const OVER_EDGE = 30
+/** Half the view's height, metres, from which a zone's fence is a line. */
+const FENCE_IS_LINE = 240
 /** How many times its own size round what a window shows can be seen in that window. */
 const WINDOW = 4
 const PICTURE_WIDTH = 1536
@@ -213,7 +215,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const camping = createEntityLayer(island, { instanced: new Set() })
   /** His areas as they were in the last frame: the same list for as long as each is the same, for all that is kept by it. */
   let his: Pick<Isle, 'areas'> = { areas: [] }
-  let walls: { key: string; roots: readonly Object3D[]; dispose(): void } | null = null
+  let walls: { key: string; roots: readonly Object3D[]; /** The fences among them, and those as lines. */ fences: readonly Object3D[]; lines: Group; dispose(): void } | null = null
   const trips = new Map<HeartId, { readonly line: Line; readonly length: number } | null>()
   const layIsland = (areas: readonly Area[]): void => {
     if (his.areas.length !== areas.length || areas.some((a, i) => a !== his.areas[i])) his = { areas }
@@ -222,7 +224,10 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       walls?.dispose()
       const up = fencesOn(his)
       for (const o of up) island.add(o.root)
-      walls = { key: fenced, roots: up.map((o) => o.root), dispose() { for (const o of up) { o.root.removeFromParent(); o.dispose() } } }
+      const afar = fencesOn(his, true), lines = new Group()
+      for (const o of afar) lines.add(o.root)
+      island.add(lines)
+      walls = { key: fenced, roots: up.map((o) => o.root), fences: up.slice(0, afar.length).map((o) => o.root), lines, dispose() { lines.removeFromParent(); for (const o of [...up, ...afar]) { o.root.removeFromParent(); o.dispose() } } }
     }
     const key = wildKey(his)
     if (made?.key === key && !again) return
@@ -452,6 +457,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       }
       stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
+      if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far; for (const f of walls.fences) f.visible = !far }
       for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && !alive.has(id) && shown.some((a) => a.area.id === id)
       around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area, alive: new Set(alive.keys()) })
       for (const [id, s] of stages) if (id !== active && !alive.has(id)) s.root.removeFromParent()

@@ -241,6 +241,18 @@ export function zoneFence(squares: readonly number[], gaps: readonly (P & { read
   }
   return instance(m.finish(false))
 }
+/** The same fence from so high that its rails are thinner than a dot: a line, or it falls apart into black and white ones. */
+export function zoneLine(squares: readonly number[], gaps: readonly (P & { readonly r: number })[]): AssetInstance {
+  const m = new Cut(lookStock('builder')), IN = 1.6, BAY = 12, HALF = 1.7
+  for (const { a, b } of sidesOf(squares)) {
+    const ux = (b.x - a.x) / SQ, uz = (b.z - a.z) / SQ, at = (s: number, by: number): V => [a.x + ux * s - uz * (IN + by), 1.2, a.z + uz * s + ux * (IN + by)]
+    for (let s = 0; s < SQ; s += BAY) {
+      const mid = at(s + BAY / 2, 0)
+      if (!gaps.some((g) => Math.hypot(g.x - mid[0], g.z - mid[2]) < g.r)) m.quad(cream, at(s, -HALF), at(s + BAY, -HALF), at(s + BAY, HALF), at(s, HALF))
+    }
+  }
+  return instance(m.finish(false))
+}
 /** The arches, each two posts and a board with a name on either side. */
 export function zoneArches(arches: readonly Arch[]): AssetInstance {
   const m = new Cut(lookStock('builder'))

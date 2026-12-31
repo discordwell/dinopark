@@ -2,7 +2,7 @@
  * What lies on the island besides its zones and what stands by its roads (roadside.ts): the roads themselves, the woods and stones where nobody owns the land, and round each zone its fence, open at
  * its halt and where a path of his crosses, with an arch there. The island's screen (areasScene.ts) and the paper map (paper/dayScenes.ts) are drawn from the same.
  */
-import { islandGrowth, islandRoads, zoneArches, zoneFence } from '../../assets/looks/brochure/areas/isle.ts'
+import { islandGrowth, islandRoads, zoneArches, zoneFence, zoneLine } from '../../assets/looks/brochure/areas/isle.ts'
 import { rounded, type Line } from '../../assets/looks/brochure/areas/land.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { crossingsOn } from '../../core/areas/crossings.ts'
@@ -22,10 +22,11 @@ export const drawnRoad = (line: readonly { readonly x: number; readonly z: numbe
 
 /** What the fences and arches change with. */
 export const fencesKey = (isle: Areas): string => `${zonesOn(isle).map((z) => `${z.id}:${z.squares.join('.')}`).join('|')}#${crossingsOn(isle).map((c) => `${c.at.x},${c.at.z}`).join('|')}#${isle.areas.map((a) => areaName(isle, a.id)).join('|')}`
-export function fencesOn(isle: Areas): readonly Laid[] {
-  const ways = waysOn(isle), all = crossingsOn(isle)
-  return [
-    ...zonesOn(isle).map((z) => zoneFence(z.squares, [{ ...ways.halt(z.id), r: 19 }, ...all.filter((c) => c.a.id === z.id || c.b.id === z.id).map((c) => ({ ...c.at, r: 15 }))])),
+/** `far`: as they are seen from high up. */
+export function fencesOn(isle: Areas, far = false): readonly Laid[] {
+  const ways = waysOn(isle), all = crossingsOn(isle), of = far ? zoneLine : zoneFence, fences = zonesOn(isle).map((z) => of(z.squares, [{ ...ways.halt(z.id), r: 19 }, ...all.filter((c) => c.a.id === z.id || c.b.id === z.id).map((c) => ({ ...c.at, r: 15 }))]))
+  return far ? fences : [
+    ...fences,
     zoneArches(all.map((c) => ({ at: c.at, turn: c.down ? 0 : Math.PI / 2, name: areaName(isle, c.a.id), behind: areaName(isle, c.b.id) }))),
   ]
 }

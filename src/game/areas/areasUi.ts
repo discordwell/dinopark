@@ -337,6 +337,7 @@ const CSS = `
 .ar .area .nm{background:var(--stock);border:2px solid var(--ink);border-radius:8px;padding:2px 11px 3px;font:700 16px Georgia,serif;box-shadow:2px 3px 0 #0326334d}
 .ar .area .nm small{display:block;font:700 13px system-ui;line-height:1.25}.ar .area .nm small.dim{max-width:290px}
 .ar .area.wild .nm{background:#ffffffb8;border-color:#12384966;color:#123849b0;font-size:13px;padding:0 8px;box-shadow:none}
+.ar .area.plain{transform:translate(-50%,-50%)}.ar .area.plain .nm{font-size:12px;padding:0 7px 1px;border-width:1.5px;border-radius:6px;box-shadow:1px 1px 0 #0326334d}
 .ar .area:hover .nm{border-color:var(--gold)}
 /* The name of one of ours keeps its place however many live there: with a second row of them it had gone up, and a press where it had been was an animal's (day-6, D348). */
 .ar .area.mine{transform:translate(-50%,-24px);padding-top:3px}.ar .area.mine>.nm{position:absolute;bottom:calc(100% - 3px);left:50%;translate:-50% 0;width:max-content;max-width:300px;box-sizing:border-box}
@@ -773,14 +774,16 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.opens) { /* nothing on it yet */ } else if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
       for (const l of m.isle.lost ?? []) if (l.seen) { const at = spotAt(l.seen.at); pin(`lost:${l.key}`, 'chip lost', `<div class="ic">${head(l.animal.species, l.animal.coat, l.animal.genes)}</div><span>${esc(l.animal.name)}</span>`, m.toScreen(at.x, at.z), { lost: 'letter', id: String(l.key) }) }
-      // A few zones have their names on them; of many, only the one under the pointer (docs/design/13, "The page"). None while he draws land.
+      // A few zones have their cards on them; of many, only the one under the pointer (docs/design/13, "The page"). None while he draws land.
       // Nor while the zones that take the animal in his hand have theirs at their arches (carry.ts).
       const few = m.reading.areas.length <= NAMED_FROM_FAR
       for (const ours of m.land || m.signs.length ? [] : m.reading.areas) {
         const { id } = ours.area, over = m.hoverArea === id || (live.get(`area:${id}`)?.matches(':hover') ?? false)
-        if (!few && !over) continue
         // Below the middle of its ground: the words cover no house of it.
-        const mid = placeOnIsle(waysOn(m.isle), id), at = m.toScreen(mid.x + 60, mid.z + 60), net = ours.takesM - ours.costsM
+        const mid = placeOnIsle(waysOn(m.isle), id), at = m.toScreen(mid.x + 60, mid.z + 60)
+        // Of many each has its bare name, or the park from so far is specks that nothing tells apart (2026-12-31); its money and its animals the one pointed at.
+        if (!few && !over) { pin(`area:${id}`, 'area plain', `<div class="nm" data-a="enter" data-v="${id}">${esc(areaName(m.isle, id))}</div>`, at); continue }
+        const net = ours.takesM - ours.costsM
         const far = over ? roadSays(ours) : '', text = `<small class="n ${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)} a month</small>${far ? `<small class="dim">${esc(far)}</small>` : ''}`
         pin(`area:${id}`, `area mine${over ? ' at' : ''}`,`<div class="nm" data-a="enter" data-v="${id}">${esc(areaName(m.isle, id))}${text}</div><div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${id}"` : `data-a="find" data-area="${id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat, h.genes)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>${kindOf(id) === 'hatchery' ? m.wishSign() : ''}`, { x: at.x, y: at.y + 30 }, { a: 'enter', v: id })
       }
