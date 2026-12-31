@@ -6,10 +6,11 @@ import { bringsOf, losesMoney, type Holding } from '../../core/areas/eachBrings.
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaName, areaOf, inWords, type Isle } from '../../core/areas/state.ts'
-import { helpsWith, lostBy, type Helps, type Loses } from '../../core/areas/whyLoses.ts'
+import { moveHelps } from '../../core/areas/moveHelps.ts'
+import { helpsWith, hurtBy, lostBy, type Helps, type Loses } from '../../core/areas/whyLoses.ts'
 import { fedSays, worksSays, type AnimalView } from '../../core/view/runView.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
-import { ANIMAL_NOTE, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
+import { ANIMAL_NOTE, HURTS, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
 import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
 import { STATION_SAYS } from './stationSays.ts'
 
@@ -37,7 +38,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     case 'road': return ANIMAL_NOTE.walk(1 - a.road)
     case 'far': return ANIMAL_NOTE.walk(1 - row!.walk)
     case 'loud': return ANIMAL_NOTE.loud(row!.loud!)
-    case 'works': return worksSays(a.area.site, t.id, 0).text.replace(/\.$/, '')
+    case 'works': return worksSays(a.area.site, t.id, 0, false).text.replace(/\.$/, '')
     case 'beds': return SAY.noRooms
     case 'seats': return SAY.noSeats
     case 'rooms': return ROOMS_EMPTY(r.heldBy, Math.round(r.wanted), r.rooms)
@@ -48,7 +49,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
 }
 const helpSays = (isle: Isle, t: Holding, h: Helps): string => {
   const name = t.kind === 'pen' ? NAMED(isle, t) : ''
-  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : h.how === 'sell' ? `${SAY.herd.sell} ${name}`.trim() : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM)
+  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : h.how === 'sell' ? `${SAY.herd.sell} ${name}`.trim() : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
 }
 
 export interface LosesNow {
@@ -74,6 +75,18 @@ export interface LosesSeek {
 }
 /** Milliseconds of a frame it may take. */
 const MS = 5
+/** Whether a move would spare an animal the staff areas (core/areas/moveHelps.ts), looked for while the page draws; false till that is known. */
+export function createMoveSeek(now: () => number = () => performance.now()): (isle: Isle, area: Holding['area'], pen: number) => boolean {
+  let of: Isle['areas'] | null = null, key = '', steps: ReturnType<typeof moveHelps> | null = null
+  const known = new Map<string, boolean>()
+  return (isle, area, pen) => {
+    if (of !== isle.areas) { of = isle.areas; known.clear(); steps = null }
+    const k = `${area}|${pen}`
+    if (!known.has(k) && (!steps || key !== k)) { key = k; steps = moveHelps(isle, area, pen) }
+    for (const end = now() + MS; steps && now() < end; ) { const s = steps.next(); if (s.done) { known.set(key, s.value); steps = null } }
+    return known.get(k) === true
+  }
+}
 interface Known { readonly why: Loses | null; steps: ReturnType<typeof helpsWith> | null; helps: Helps | null }
 export function createLosesSeek(now: () => number = () => performance.now()): LosesSeek {
   let of: Pick<Isle, 'areas' | 'planes' | 'town'> | null = null, known = new Map<string, Known>(), left = MS

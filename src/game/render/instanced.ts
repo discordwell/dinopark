@@ -8,6 +8,7 @@
  * for its cell size) do not.
  */
 import { Euler, Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Object3D } from 'three'
+import { standsUpright } from '../../gfx/form/bySize.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -48,7 +49,7 @@ export function createInstancedScenery(parent: Object3D, entities: readonly Enti
   }
   const meshes: InstancedMesh[] = []
   for (const list of byAsset.values()) {
-    const first = list[0]!.e
+    const first = list[0]!.e, upright = list.every(({ e }) => !e.tilt && !e.roll)
     const root = template(first).root
     root.position.set(0, 0, 0)
     root.rotation.set(0, 0, 0)
@@ -83,6 +84,7 @@ export function createInstancedScenery(parent: Object3D, entities: readonly Enti
         mesh.computeBoundingBox()
         mesh.computeBoundingSphere()
         mesh.name = `${first.asset}@${key}`
+        if (upright) standsUpright(mesh)
         patch.add(mesh)
         meshes.push(mesh)
       }

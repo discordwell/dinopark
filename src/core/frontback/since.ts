@@ -60,16 +60,19 @@ function laid(was: unknown, then: unknown, now: unknown, key = ''): unknown {
 }
 
 /** What he does to the ground, a thing or an animal, that Z takes back: one press, one step, whatever it was. A look at one is none, and a ride has a way back of its own (lineAct.ts). */
-const STEPS: ReadonlySet<Action['type']> = new Set<Action['type']>(['decor', 'pen', 'building', 'move', 'sell', 'fence', 'tower', 'paint', 'rename', 'dress', 'plate', 'wood'])
+const STEPS: ReadonlySet<Action['type']> = new Set<Action['type']>(['decor', 'pen', 'building', 'move', 'sell', 'fence', 'tower', 'paint', 'rename', 'dress', 'plate', 'wood', 'walk', 'dig', 'round', 'tunnel', 'land'])
 /** Which of these acts is the next to be taken back, the last being the latest; -1 with none. A sale that was had back is none any more. `on`: the act on a site each of them is, or whether it is a step in itself. */
 export function nextBack<A>(acts: readonly A[], on: (act: A) => Action | boolean): number {
-  let had = 0
+  let had = 0, rides = 0
   for (let i = acts.length - 1; i >= 0; i--) {
     const act = on(acts[i]!)
     if (act === true) return i
     if (act === false) continue
     if (act.type === 'unsell') had++
     else if (act.type === 'sell' && had > 0) had--
+    // A ride laid, or changed, is a step like any other; one had back by its own button (lineAct.ts) is none any more.
+    else if ((act.type === 'line' || act.type === 'coaster') && act.do === 'back') rides++
+    else if ((act.type === 'line' || act.type === 'coaster') && act.do === 'lay') { if (rides > 0) rides--; else return i }
     else if (STEPS.has(act.type)) return i
   }
   return -1

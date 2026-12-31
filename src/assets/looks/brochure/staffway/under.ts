@@ -44,6 +44,8 @@ export function under(m: Cut, turn: Quarter, hole: readonly (readonly [x: number
   const [sx, sz] = [[SUN[0], SUN[2]], [-SUN[2], SUN[0]], [-SUN[0], -SUN[2]], [SUN[2], -SUN[0]]][turn] as [number, number]
   const round = hole.reduce((n, [x, z], i) => { const [u, v] = hole[(i + 1) % hole.length]!; return n + x * v - u * z }, 0) > 0 ? 1 : -1
   draw(own)
+  // Some of its points stand a hand's breadth over others that are metres before or behind them.
+  m.exact = true
   own.facets((corners, ink, surface) => {
     const [a, b, c] = corners, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const, w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as const
     const n: P = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], faces = n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2], long = Math.hypot(...n) * (faces < 0 ? -1 : 1)

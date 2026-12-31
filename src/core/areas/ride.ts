@@ -22,7 +22,7 @@ const shut = (area: Area, c: number): boolean => area.site.terrain[c] === 'ridge
 
 /**
  * The square a pointer means while a loop is drawn. On an arch or the yard behind it, that arch: the one it begins at while nothing is drawn ("No way through" was said on the ring round it,
- * 2026-12-29), else the arch home. On open ground by the arch home the arch too, once that closes a loop that is long enough; before that it is a stretch like any other.
+ * 2026-12-29), else the arch home. On open ground by the arch home it is a stretch like any other: it had closed by itself a square before the arch, and took $1.7M (d 15 of the fifth jobs, 2026-12-30).
  */
 export function rideAim(area: Area, line: readonly number[], at: number): number {
   const g = rideGates(area)
@@ -30,7 +30,15 @@ export function rideAim(area: Area, line: readonly number[], at: number): number
   const by = (gate: number): boolean => cheb(at, gate) <= 2, stands = shut(area, at)
   if (line.length <= 1 && stands && by(g.out) && cheb(at, g.out) <= cheb(at, g.home)) return g.out
   if (!by(g.home) || at === g.home) return at
-  return stands || line.length + (rideOn(area, line, g.home)?.length ?? -N) >= RIDE.least ? g.home : at
+  return stands ? g.home : at
+}
+
+/** What a trail costs that runs so, $M: only squares it did not have are paid for (acts.ts). */
+export const rideM = (area: Area, line: readonly number[]): number => { const had = new Set(area.ride ?? []); return line.filter((c) => !had.has(c)).length * RIDE.cellM }
+/** And one that is only begun, brought home the shortest way from where it is; null where none is left. No trail is shorter than `RIDE.least`. */
+export function rideHomeM(area: Area, line: readonly number[]): number | null {
+  const g = rideGates(area), home = g && (line.at(-1) === g.home ? [] : rideOn(area, line, g.home))
+  return home === null ? null : Math.max(RIDE.least * RIDE.cellM - rideM(area, []), rideM(area, [...line, ...home]) + Math.max(0, RIDE.least - line.length - home.length) * RIDE.cellM)
 }
 
 /** Whether with this line drawn no way is left to the arch home. Of one that is not begun, or has come home, never. */

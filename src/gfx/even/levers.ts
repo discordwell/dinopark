@@ -35,14 +35,17 @@ export const DETAIL: Readonly<Record<Where, readonly Detail[]>> = {
 }
 /** The card's: the share of the screen's own dots drawn each way. The page's words are not among them, they are the browser's. */
 export const DOTS: Readonly<Record<Where, readonly number[]>> = { above: [1, 0.86, 0.74, 0.62, 0.5], foot: [1, 0.86, 0.74, 0.62, 0.5], night: [1] }
+/** And how many of those dots count for one at each step, when it is asked how many corners of a thing are to be seen (src/gfx/form): 1 is what nobody can tell from the whole. What is printed or shines keeps all of its own. */
+export const PER: Readonly<Record<Where, readonly number[]>> = { above: [1, 1.25, 1.5, 1.9, 2.4], foot: [1, 1.25, 1.5, 1.9, 2.4], night: [1] }
 /** On a screen of plain dots no fewer than this of them, or a board's letters are lost; on a fine one, half. */
 const FEWEST = 0.7
 /** Dots a page's dot for a screen that has `own`: at most two, or a fine screen is given four times the work. */
 export const ratioOf = (own: number, share: number): number => { const full = Math.min(own, 2); return Math.max(full * share, Math.min(full, FEWEST)) }
 
-/** What is left of each side's work at each step, to begin with: the page's as it was measured on a fast machine, the card's where a processor did the drawing (tools/look/even.ts, 2026-12-29); and learnt on every other as it goes. */
+/** What is left of each side's work at each step, to begin with: the page's as it was measured on a fast machine, the card's where a processor did the drawing (tools/look/even.ts, 2026-12-29); and learnt on every other as it goes. `form`: of the card's
+ * work, where a processor did the drawing (2026-12-30): a quarter less in the full zone and on foot. */
 export const LEVERS: Readonly<Record<Where, Levers>> = {
-  above: { page: [1, 0.94, 0.9], card: [1, 0.88, 0.8, 0.66, 0.61] },
-  foot: { page: [1, 0.93, 0.89, 0.84], card: [1, 0.88, 0.8, 0.66, 0.61] },
-  night: { page: [1], card: [1] },
+  above: { page: [1, 0.94, 0.9], form: [1, 0.78], card: [1, 0.88, 0.8, 0.66, 0.61] },
+  foot: { page: [1, 0.93, 0.89, 0.84], form: [1, 0.76], card: [1, 0.88, 0.8, 0.66, 0.61] },
+  night: { page: [1], form: [1], card: [1] },
 }

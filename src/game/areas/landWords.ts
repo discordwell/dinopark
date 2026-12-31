@@ -1,5 +1,6 @@
 /** What the page says of land: one short line each (docs/design/13, "Words"). */
 import type { LandNo } from '../../core/areas/landActs.ts'
+import { FROM, HAS } from '../../core/view/noWords.ts'
 import { USE, type SquareLand, type Use } from '../../core/data/squares.ts'
 
 export const LAND_NO = (why: LandNo, least = 0): string => ({
@@ -28,7 +29,7 @@ export const COMES_WITH = (use: Use): string => `With ${HOUSE[use] === null ? ''
 /** A price on the page of the land. */
 export const landM = (m: number): string => `$${Number(m.toFixed(1))}M`
 export const LAND = {
-  title: 'Land', squaresTile: 'Plots', from: (m: string): string => `from ${m}`, /** Beside a price that is more than he has. */ has: (m: string): string => `you have ${m}`, drag: 'Drag over plots.', /** Of the plot he points at: what he can have on it alone, and for what. */ alone: (ground: string, m: string): string => `${ground}, ${m} with a hotel`, name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
+  title: 'Land', squaresTile: 'Plots', from: FROM, /** Beside a price that is more than he has. */ has: HAS, drag: 'Drag over plots.', /** Of the plot he points at: what he can have on it alone, and for what. */ alone: (ground: string, m: string): string => `${ground}, ${m} with a hotel`, name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
   needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} plots, one with rock` : `${USE[use].least} plots`),
   squares: (n: number): string => (n === 1 ? '1 plot' : `${n} plots`),
   back: (m: string): string => `Sell +${m}`,

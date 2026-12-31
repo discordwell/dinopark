@@ -9,9 +9,9 @@ const LEAST_M = 4, SHARE = 0.1
 
 /**
  * Milliseconds after a press in which another is not its answer: a click that was already on its way says nothing (day-3 sold a gondola with three quick
- * ones, 2026-12-25). One that comes too soon begins them anew.
+ * ones, 2026-12-25). One that comes too soon begins them anew. It was half a second, and an answer given in just that had done nothing (e 31 of the fifth jobs, 2026-12-30).
  */
-export const SURE_MS = 500
+export const SURE_MS = 250
 
 /** Where a button stands on the page. */
 export interface Stands { readonly left: number; readonly top: number }

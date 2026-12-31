@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { byStretches } from '../../../gfx/form/bySize.ts'
+import type { Stretch } from '../../../gfx/form/laid.ts'
 import { createPlaces } from './places.ts'
 import { lookStock } from './press.ts'
 
@@ -33,7 +35,7 @@ export function movingShadows(roots: readonly T.Object3D[]) {
   let corners = 0, count = 0
   for (const root of roots) root.traverseVisible((o) => {
     if (!(o instanceof T.Mesh) || !o.geometry.userData.casts) return
-    const casts: number = o.geometry.userData.casts, copies = o instanceof T.InstancedMesh ? o.count : 1, from = (o.geometry.userData.silhouette ?? o.geometry.getAttribute('position')) as T.BufferAttribute
+    const casts: number = o.geometry.userData.casts, copies = o instanceof T.InstancedMesh ? o.instanceMatrix.count : 1, from = (o.geometry.userData.silhouette ?? o.geometry.getAttribute('position')) as T.BufferAttribute
     casters.push({ source: o, from, version: from.version, at: corners, casts, first: count, copies })
     corners += casts * copies
     count += copies
@@ -46,14 +48,18 @@ export function movingShadows(roots: readonly T.Object3D[]) {
   const places = createPlaces(count), material = lookStock('builder').shadowAt!(places.picture), mesh = new T.Mesh(geometry, material)
   mesh.renderOrder = 2
   mesh.frustumCulled = false
-  const at = new T.Matrix4(), one = new T.Matrix4(), reach = new T.Sphere()
+  const at = new T.Matrix4(), one = new T.Matrix4(), reach = new T.Sphere(), now: Stretch[] = []
+  // Of a shadow that falls out of sight no corner is worked out.
+  byStretches(mesh, () => now)
   let sees: Sees | undefined
   mesh.onBeforeRender = () => {
     const from = places.from(mesh)
-    for (const { source, first, copies } of casters) {
+    now.length = 0
+    for (const { source, first, copies, at: begins, casts } of casters) {
       from(at, source.matrixWorld)
       if (source instanceof T.InstancedMesh) {
-        for (let i = 0; i < copies; i++) { source.getMatrixAt(i, one); places.set(first + i, one.premultiply(at)) }
+        for (let i = 0; i < copies; i++) if (i < source.count) { source.getMatrixAt(i, one); places.set(first + i, one.premultiply(at)) } else places.none(first + i)
+        if (source.count) now.push({ from: begins, count: casts * source.count })
         continue
       }
       if (sees) {
@@ -62,6 +68,7 @@ export function movingShadows(roots: readonly T.Object3D[]) {
         reach.copy(g.boundingSphere!).applyMatrix4(at)
         if (!sees(reach.center.x, reach.center.z, reach.radius + FALL * (Math.max(0, reach.center.y) + reach.radius))) { places.none(first); continue }
       }
+      now.push({ from: begins, count: casts })
       places.set(first, at)
     }
     places.told()

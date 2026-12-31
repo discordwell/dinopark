@@ -1,5 +1,9 @@
 import * as T from 'three'
+import { byFields } from '../../../gfx/form/bySize.ts'
 import { lookStock } from './press.ts'
+
+/** Metres on a side of the fields of ground it is drawn by, and how far a shadow may fall beyond the corners that throw it. */
+const FIELD = 40, FALLS = 16
 
 /**
  * One stencil submission for a patch of scenery. Pass world roots once, after placement.
@@ -21,6 +25,7 @@ export function shadowPass(roots: readonly T.Object3D[]) {
   geometry.setAttribute('position', position)
   const mesh = new T.Mesh(geometry, lookStock('builder').shadow!)
   mesh.renderOrder = 2
+  byFields(mesh, FIELD, FALLS)
   const matrix = new T.Matrix4()
   const sphere = new T.Sphere()
   const out = position.array as Float32Array

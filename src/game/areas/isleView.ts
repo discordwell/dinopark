@@ -14,6 +14,7 @@ import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { comingOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
+import { wireDoes } from '../../core/running/unrest.ts'
 import { isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
 import { leftOf } from '../../core/running/weight.ts'
@@ -142,7 +143,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   const n = nextOn(isle, r.tick), next = n?.area === area && n.pens.includes(pen), two = open && next && n.pens.length > 1 && n.pens.every((id) => penById(site, id)?.fence === 'wire')
   return threatRow(site!, p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
-    next, enough: wireEnough(isle, area, pen),
+    next, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen),
   })
 }
 

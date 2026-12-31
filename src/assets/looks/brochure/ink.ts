@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { keepsItsCorners } from '../../../gfx/form/bySize.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Look as Traits } from '../../../core/data/genes.ts'
 
@@ -318,6 +319,8 @@ export class Cut {
     })
     for (let i = 0; i < n; i++) this.tri(col, [x, y, z], points[i]!, points[(i + 1) % n]!)
   }
+  /** Something in it lies otherwise than it looks (staffway/under.ts): from far off, too, it keeps all its corners (src/gfx/form/bySize.ts `keepsItsCorners`). */
+  exact = false
   private shadowVertices?: number
   private silhouette?: number[]
   /** What casts this cut's shadow in place of its own shape: drawn where the cut is being drawn, and with what was given before. */
@@ -342,6 +345,7 @@ export class Cut {
     }
     geo.computeVertexNormals()
     const mesh = new T.Mesh(geo, this.press.stock)
+    if (this.exact) keepsItsCorners(mesh)
     if (cast && !this.night) {
       if (this.silhouette) geo.userData.silhouette = new T.Float32BufferAttribute(this.silhouette, 3)
       geo.userData.casts = (this.silhouette?.length ?? this.p.length) / 3

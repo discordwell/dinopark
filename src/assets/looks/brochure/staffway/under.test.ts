@@ -43,6 +43,14 @@ describe.each([0, 1, 2, 3] as const)('what lies under the lawn, turned by %i qua
     for (const k of [0, 1] as const) { expect(Math.min(...down.map((p) => p[k]))).toBeCloseTo(-3, 4); expect(Math.max(...down.map((p) => p[k]))).toBeCloseTo(3, 4) }
   })
 
+  it('keeps all its corners however far off it is seen from: a hand\'s breadth is metres there', () => {
+    const plain = new Cut(press), pit = new Cut(press), box = (m: Cut): void => m.box('#ffffff', 0, -2, 0, 1, 1, 1)
+    box(plain)
+    under(pit, turn, WIDE, box)
+    expect(plain.finish(false).geometry.userData.exact).toBeUndefined()
+    expect(pit.finish(false).geometry.userData.exact).toBe(true)
+  })
+
   it('leaves what stands above the grass as it is, and what shines its own ink', () => {
     const post = cut(turn, GAP, (m) => { m.surface = tile.evening; m.quad('#ffcc66', [0, -1, 0], [1, -1, 0], [1, 2, 0], [0, 2, 0]) })
     expect(Math.max(...post.map((p) => p.at[1]))).toBe(2)
