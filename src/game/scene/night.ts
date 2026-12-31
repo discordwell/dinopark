@@ -99,6 +99,10 @@ type Uniforms = ReturnType<typeof lookStock>['lightUniforms'] & {
   readonly lookPatina: { value: T.Texture }
 }
 
+/** A lamp on its post on the open land. Its pool was told by a light 6.07 m over the level (lights.ts `walk`), and so none on a slope had it. Its power there lights the ground at its foot as it was lit from too low down (landView.ts). */
+const alongWalk = (l: LampView): boolean => l.key.startsWith('lamp:land:') || l.key.startsWith('lamp:find:') && l.key.endsWith(':post')
+const WALK_POOL = 9
+
 export function createNightLight(viewport: T.Vector2, scenery: readonly EntityView[]): NightLight {
   const shop = lookStock('breach')
   // The view already submits the stage lamps. brief.ts times the nearest broken bay.
@@ -209,7 +213,8 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       const cut = lamps.filter((l) => l.on && l.cut === true).map((l): Light => { const power = l.light?.power ?? P.power.walkLamp, y = l.lightY ?? 0; return covered ? [l.at.x, y, l.at.z, power, undefined, 'tunnel'] : [l.at.x, y, l.at.z, power] })
       const near = covered ? [...cut, ...grates.slice(0, GRATES).map((g): Light => [g.at.x, g.roof + 0.1, g.at.z, LAND_LOOK.grate.sky * (1 - g.shut) ** 1.5, undefined, 'sky']), ...[...carried, ...moving].filter((l) => underGround(l, ground))].sort((a, b) => flat(a) - flat(b)) : lamps
         .filter((l) => l.on && l.cut !== true)
-        .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp, ...(l.tint === undefined ? [] as const : [undefined, undefined, l.tint] as const)])
+        .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : alongWalk(l) ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, WALK_POOL, 'walk', undefined, ...(l.tint === undefined ? [] as const : [l.tint] as const)]
+          : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp, ...(l.tint === undefined ? [] as const : [undefined, undefined, l.tint] as const)])
         .concat(carried, lit(banners, time))
         // What moves with the frame is drawn, so its lamps light it: a shaft's, seen from over its open hatch.
         .filter((l) => underGround(l, ground) === below)
