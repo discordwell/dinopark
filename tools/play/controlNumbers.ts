@@ -64,6 +64,8 @@ interface Row {
   readonly before: number; readonly after: number; readonly took: number; readonly sleptSaid: number; readonly slept: number
   /** The same three of one who only clicks. */
   readonly alone: readonly [number, number, number]
+  /** Seconds into it at which it slept or lay dead; 180: nobody stopped it. */
+  readonly stopped: number
   readonly grew: readonly Grew[]; readonly presses: readonly Press[]; /** Of those he called, who died of it, each counted once. */ readonly calledDied: number
 }
 
@@ -124,6 +126,7 @@ function newcomer(e: Escape): { readonly e: Escape; readonly row: Omit<Row, 'nam
     stepEscape(e)
     for (const o of open) if (o.out < 0 && e.tick - o.tick === ticks(6)) { o.out = o.in.filter(({ id }) => e.guests[id]!.mood !== 'dead' && !o.still(id)).length; o.nearer = o.in.filter(({ id, far: was }) => about(e.guests[id]!) && far(e.guests[id]!.at, o.from) < was - 3).length }
     if (sent && had < 0 && fires(e, sent, b)) had = e.tick - 1
+    if (!loose(b) && slept < 0 && b.tookBy >= 0) slept = e.tick
     if (short) continue
     if (sent && loose(b)) watch('reach', 'reach', cardSays(e, sent, b), `${b.prey}|${sent.mode === 'ride'}`)
     if (loose(b)) {
@@ -135,6 +138,7 @@ function newcomer(e: Escape): { readonly e: Escape; readonly row: Omit<Row, 'nam
   }
   return { e, row: {
     before, after, took: had > 0 ? (had - clicks) / 10 : NaN, sleptSaid, slept: slept > 0 ? (slept - saidAt) / 10 : NaN, grew,
+    stopped: slept > 0 ? slept / 10 : 180,
     calledDied: new Set(open.flatMap((o) => o.ids.filter((id) => e.guests[id]!.mood === 'dead'))).size,
     presses: open.map((o) => ({ danger: o.in.length, out: Math.max(0, o.out), nearer: o.nearer, died: o.ids.filter((id) => e.guests[id]!.mood === 'dead').length })),
   } }
@@ -184,6 +188,8 @@ function tables(rows: readonly Row[]): void {
   }
   console.log('| CLEAR, the newcomer | presses | an escape: middle, most | in danger at a press | out of it 6 s later | went toward it | died who were called | nobody in danger |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
   for (const n of ['hunter', 'tyrant', 'grazer'] as const) { const of = rows.filter((r) => r.nature === n && !r.pair), p = of.flatMap((r) => r.presses), d = sum(p.map((x) => x.danger)); if (p.length) console.log(`| ${n} (${of.length}) | ${p.length} | ${med(of.map((r) => r.presses.length))}, ${Math.max(0, ...of.map((r) => r.presses.length))} | ${f1(d / p.length)} | ${pc(sum(p.map((x) => x.out)), d)} | ${pc(sum(p.map((x) => x.nearer)), d)} | ${sum(of.map((r) => r.calledDied))} | ${p.filter((x) => x.danger === 0).length} |`) }
+  const hunted = rows.filter((r) => r.nature === 'hunter' && !r.pair).map((r) => r.stopped)
+  console.log(`\nA hunter is stopped, by the newcomer, after ${f1(med(hunted))} s in the middle, ${f1(med(hunted, 0.9))} in nine of ten; never ${hunted.filter((x) => x >= 180).length} of ${hunted.length}.`)
   console.log(`\n| Dead an escape (all) | ${HANDS.join(' | ')} |\n| --- | ${HANDS.map(() => '---').join(' | ')} |`)
   for (const n of [...NATURES, 'two at once'] as const) { const of = rows.filter((r) => (n === 'two at once' ? r.pair : r.nature === n && !r.pair)); if (of.length) console.log(`| ${n} (${of.length}) | ${HANDS.map((h) => `${(sum(of.map((r) => r.killed[h])) / of.length).toFixed(2)} (${sum(of.map((r) => r.killed[h]))})`).join(' | ')} |`) }
   console.log(`| all (${rows.length}) | ${HANDS.map((h) => `${(sum(rows.map((r) => r.killed[h])) / rows.length).toFixed(2)} (${sum(rows.map((r) => r.killed[h]))})`).join(' | ')} |`)
