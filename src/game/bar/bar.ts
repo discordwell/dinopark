@@ -151,7 +151,9 @@ function createPage(overlay: HTMLElement): BarPage {
   /** The alarm as the news says it, and for whom it was sounded. */
   let learns = true, alarmed: string | null = null, alarmedFor = ''
   const own = createOwnLine(), ownSeen = (): boolean => alarmed === null && !isStopped()
-  const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral, ...((go) => (go ? { go } : {}))(host?.names?.(answer.text)) } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null) ?? view?.waits ?? null)
+  /** Where it leads is asked for by whoever goes there: worked out with the words, it asked the page for its shelves, and those ask for the words (`reads`), without end while a zoo opened. */
+  const answered = (text: string): News => ({ text, face: faces.neutral, get go() { return host?.names?.(text) ?? undefined } })
+  const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? answered(answer.text) : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null) ?? view?.waits ?? null)
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
   const pen = document.createElement('canvas').getContext('2d')
