@@ -9,7 +9,7 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { aheadOf, hasIn } from '../../core/control/ahead.ts'
+import { aheadOf, hasIn, moreAhead } from '../../core/control/ahead.ts'
 import { inRing, ringOf, type Ring } from '../../core/control/crowd.ts'
 import { CLEAR } from '../../core/data/control.ts'
 import { isWaiting, nextFor, type Waits } from '../../core/view/controlCard.ts'
@@ -551,7 +551,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       clock += seconds
       t += seconds
       figures.more(AHEAD.here)
-      if (beat !== 'bill' && beat !== 'back') scout.more(AHEAD.scout, unsent())
+      if (beat !== 'bill' && beat !== 'back') { moreAhead(e, AHEAD.scout); scout.more(AHEAD.scout, unsent()) }
       if (beat === 'there') {
         paint()
         if (inside()) lain.push(glassNow())

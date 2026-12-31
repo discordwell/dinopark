@@ -140,6 +140,9 @@ export const TEAM = {
   aboard: 1,
   /** They stop and get down within this share of their reach, so that it is not out of it again at its next step. */
   stops: 0.8,
+  /** They drive to where what hunts will be, so much of the way it has to go till they are there; at the most so many metres on. (Till 2026-12-31 to where it was: with nobody left for it to stand over it walked on before them, "reach Otto in 186 s".) */
+  leads: 1,
+  leadsM: 60,
   /** And short of a quiet one by so many metres: from there they walk. */
   shortM: 60,
 } as const

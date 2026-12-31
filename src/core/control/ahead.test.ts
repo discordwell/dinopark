@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ticks } from '../data/control.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { cardLine } from '../view/controlCard.ts'
-import { aheadOf, copyOf, hasIn, ifSent, laterBy, stopIn } from './ahead.ts'
+import { aheadOf, copyOf, hasIn, ifSent, laterBy, moreAhead, stopIn } from './ahead.ts'
 import { caseOf } from './cases.ts'
 import { clearsFirst } from './clearing.ts'
 import { giveOrder, startEscape, stepEscape } from './escape.ts'
@@ -103,3 +103,18 @@ it('an animal sleeps when it is said to, from the click on', () => {
   }
   expect(slept).toBeGreaterThan(8)
 }, 60_000)
+
+it('of one that is drawn it is worked out a piece a frame after a CLEAR, and comes to the same', () => {
+  for (const { e, b, what } of begun().slice(0, 6)) {
+    const u = soonest(e, b)
+    moreAhead(e, 0)
+    send(e, u, b)
+    const before = aheadOf(e), to = clearsFirst(e) ?? { at: e.crowd }
+    if (!giveOrder(e, { kind: 'clear', at: to.at })) continue
+    const whole = copyOf(e)
+    expect(aheadOf(e), what).toBe(before)
+    for (let i = 0; i < 5000 && aheadOf(e) === before; i++) { if (i % 3 === 0) stepEscape(e); moreAhead(e, 0) }
+    expect([...aheadOf(e).has], what).toEqual([...aheadOf(whole).has])
+    expect([...aheadOf(e).stops], what).toEqual([...aheadOf(whole).stops])
+  }
+})

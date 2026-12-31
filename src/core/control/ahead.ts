@@ -35,7 +35,7 @@ const aimOf = (u: Unit): number | null => (u.aim && 'beast' in u.aim ? u.aim.bea
 /** Seconds more than were promised from which it is said why. */
 const TELLS = 2
 
-function played(e: Escape, was: Ahead | undefined): Ahead {
+function* played(e: Escape, was: Ahead | undefined): Generator<void, Ahead> {
   const on = copyOf(e), got = new Map<number, { tick: number; beast: number | null }>(), stops = new Map<number, Stop>(), gone = new Map<number, number>(), teams = on.units.filter((u) => u.kind === 'team')
   const sees = (): void => {
     for (const u of teams) if (u.had >= 0 && u.aim && !got.has(u.id)) got.set(u.id, { tick: u.had, beast: aimOf(u) })
@@ -45,6 +45,7 @@ function played(e: Escape, was: Ahead | undefined): Ahead {
   // Till every team has whom it is after, each of those is stopped, and whoever runs is out or taken: what comes then nobody asks.
   const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => aimOf(u) === b.id)) || on.beasts.some((b) => loose(b) && b.wild.nature === 'runner') || teams.some((u) => u.comesAt > on.tick)
   for (sees(); !on.over && on.clearAt < 0 && open(); sees()) {
+    if (on.tick % 5 === 0) yield
     const at = teams.map(aimOf)
     stepEscape(on)
     // Too late for whom they were sent at, the keepers or others have it: when they would have been where it was stopped.
@@ -67,14 +68,31 @@ function played(e: Escape, was: Ahead | undefined): Ahead {
 /** Seconds to an animal that is stopped and stays where it is; none lead to one that is out of the park. */
 const standing = (e: Escape, u: Unit, b: Beast): number => (b.fate === 'gone' ? Infinity : secondsTo(e, u, b))
 
-const known = new WeakMap<Escape, Ahead>()
-/** As it stands, with the orders there are: worked out once, and again after each order. Some hundredths of a second. */
+const known = new WeakMap<Escape, Ahead>(), working = new WeakMap<Escape, { readonly orders: number; readonly steps: Generator<void, Ahead> }>(), drawn = new WeakSet<Escape>()
+/**
+ * As it stands, with the orders there are: worked out once, and again after each order. Some hundredths of a second, and up to two tenths after a CLEAR, for everybody looks for a way then. Of an escape that is drawn
+ * (`moreAhead`) what was known before stands for the few frames that takes; of a team that is sent it is known at once.
+ */
 export function aheadOf(e: Escape): Ahead {
-  const was = known.get(e)
+  const was = known.get(e), kind = e.orders.at(-1)?.order.kind
   if (was?.orders === e.orders.length) return was
-  const now = played(e, was)
-  known.set(e, now)
-  return now
+  let w = working.get(e)
+  // Its first step takes the escape as it is now.
+  if (w?.orders !== e.orders.length) {
+    working.set(e, (w = { orders: e.orders.length, steps: played(e, was) }))
+    const step = w.steps.next()
+    if (step.done) { known.set(e, step.value); return step.value }
+  }
+  if (was && drawn.has(e) && (kind === 'clear' || kind === 'gate')) return was
+  for (;;) { const step = w.steps.next(); if (step.done) { known.set(e, step.value); return step.value } }
+}
+/** So many milliseconds of it, in each frame of whoever draws this escape. */
+export function moreAhead(e: Escape, ms: number): void {
+  drawn.add(e)
+  aheadOf(e)
+  const w = working.get(e), until = performance.now() + ms
+  if (!w || known.get(e)?.orders === w.orders) return
+  do { const step = w.steps.next(); if (step.done) { known.set(e, step.value); return } } while (performance.now() < until)
 }
 
 const left = (e: Escape, tick: number): number => Math.max(0, tick - e.tick) / CONTROL_TICKS
