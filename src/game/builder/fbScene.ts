@@ -61,7 +61,8 @@ function entity(key: string, asset: AssetName, at: Vec3, extra: Partial<EntityVi
 const centre = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 
 /** Tiles sit just above one another so they never fight for depth. */
-const LAYER = { terrain: 0.01, pen: 0.02, path: 0.04 } as const
+/** What lies over what on the ground, metres; `overField`: the water of the plot for sale, over its hay and not under it. */
+const LAYER = { terrain: 0.01, pen: 0.02, path: 0.04, overField: 0.055 } as const
 
 const FENCE_ASSET: Readonly<Record<FenceKind, AssetName>> = { wire: 'fence.wire', electric: 'fence.electric', moat: 'fence.heavy' }
 export const FENCE_TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
@@ -481,12 +482,14 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   // R148: the plot for sale is art/zoo's hay field with its SALE board. Its water, ridges and woods stay drawn on
   // it: what is bought is what was seen.
   const sale = plotOnOffer(park)
-  if (sale) out.push(...salePieces(sale.x, 0, sale.columns, H, 'sale'))
+  const wetAt = (x: number): number[] => Array.from({ length: H }, (_, y) => y).filter((y) => park.terrain[y * W + x] === 'water')
+  if (sale) out.push(...salePieces(sale.x, 0, sale.columns, H, 'sale', [wetAt(sale.x), wetAt(sale.x + sale.columns - 1)]))
+  const onSale = (c: number): boolean => sale !== null && xOf(c) >= sale.x && xOf(c) < sale.x + sale.columns
   park.terrain.forEach((t, c) => {
     if (t === 'open' || steppe.has(c)) return
     const w = centre(c)
     if (t === 'water' || t === 'ridge') {
-      out.push(entity(`terrain:${c}`, t === 'water' ? 'ground.water' : 'ground.ridge', v3(w.x, LAYER.terrain, w.z), { variant: joinMask(c, of[t]) }))
+      out.push(entity(`terrain:${c}`, t === 'water' ? 'ground.water' : 'ground.ridge', v3(w.x, t === 'water' && onSale(c) ? LAYER.overField : LAYER.terrain, w.z), { variant: joinMask(c, of[t]) }))
       return
     }
     const pen = pens.get(c)

@@ -6,9 +6,9 @@ import { DEEP, door as doorPiece, doorOf as doorIs, doorVariant, grate as grateP
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { Disc, EntityView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { KIND, TURNS, W, doorOf, doorSquare, isLane, isPath, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { KIND, TURNS, W, doorOf, doorSquare, isLane, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { joinMask } from '../../core/frontback/bridge.ts'
-import { sidesOf } from '../../core/frontback/rules.ts'
+import { railSquares } from '../../core/frontback/rules.ts'
 import { DOOR_IN, TO, grates } from '../../core/frontback/staffWay.ts'
 import { hasMouth, isBelow } from '../../core/frontback/ways.ts'
 
@@ -108,12 +108,8 @@ export function doorstep(p: FbPen): { readonly x: number; readonly z: number } {
   return { x: d.x + s * 4.6 + c * 3.4, z: d.z + c * 4.6 - s * 3.4 }
 }
 
-/** The squares of the guests' walk that run along a side of a pen guests look in from besides its front: each with the side the pen lies to. */
-function roundPens(park: FbPark): { readonly pen: FbPen; readonly cell: number; readonly to: Turn }[] {
-  return park.pens.flatMap((pen) => sidesOf(pen).flatMap((t) => sideSquares(pen, t).flatMap((cell) => (cell >= 0 && isPath(park.kind[cell]!) ? [{ pen, cell, to: across(t) }] : []))))
-}
 /** The rails people look in at all the way round a pen (core/running/sights.ts puts them there). */
-export const lookouts = (park: FbPark): EntityView[] => roundPens(park).map(({ cell, to }) => {
+export const lookouts = (park: FbPark): EntityView[] => railSquares(park).map(({ cell, to }) => {
   const { x, z } = middle(cell)
   return entity(`lookout:${cell}:${to}`, 'walk.lookout', x, z, { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[to], 0, 'none')
 })

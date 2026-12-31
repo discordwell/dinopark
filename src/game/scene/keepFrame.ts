@@ -42,5 +42,5 @@ export function keepFrame(renderer: T.WebGLRenderer, frame: T.WebGLRenderTarget,
   renderer.readRenderTargetPixels(deep, 0, 0, width, height, all)
   renderer.setRenderTarget(null)
   for (const x of [deep, read, cover]) x.dispose()
-  return { width, height, frame: text(lit), depth: text(Float32Array.from({ length: width * height }, (_, i) => all[i * 4]!)), uniforms: Object.fromEntries(Object.entries(pass.uniforms).map(([k, u]) => [k, value(u.value)])), shader: pass.fragmentShader }
+  return { width, height, frame: text(lit), depth: text(Float32Array.from({ length: width * height }, (_, i) => all[i * 4]!)), uniforms: Object.fromEntries(Object.entries(pass.uniforms).map(([k, u]) => [k, value(u.value)])), shader: pass.fragmentShader, corner: pass.vertexShader }
 }

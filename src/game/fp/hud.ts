@@ -44,6 +44,7 @@ import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
+import { NIGHT_TYPE } from '../horror/dotType.ts'
 
 
 /** Round fifteen: the help line stands clear above two rows of brass, in print rows from the frame's bottom. */
@@ -51,8 +52,8 @@ const HELP_ABOVE = BRASS.bottom + 2 * (BRASS.pad + BRASS.height) + BRASS.rowGap 
 
 /** The look's night palette (NIGHT_PRINT.paper at full and dim value, and signal red) and its type. */
 const CSS = `
-.fp-hud{--copy:#dce4e2;--dim:rgba(220,228,226,.28);--red:#ff1506;position:absolute;inset:0;pointer-events:none;font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--copy);text-shadow:0 0 2px #000,0 1px 0 #000}
-body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:5px 12px;border-radius:2px;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:${(100 * HELP_ABOVE) / NIGHT_PRINT.rows}vh}
+.fp-hud{--copy:#dce4e2;--dim:rgba(220,228,226,.28);--red:#ff1506;position:absolute;inset:0;pointer-events:none;font:400 20px/30px ${NIGHT_TYPE};text-transform:uppercase;color:var(--copy);text-shadow:0 0 2px #000,0 2px 0 #000}
+body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:5px 12px;border-radius:2px;color:var(--copy,#dce4e2);font:400 20px/30px ${NIGHT_TYPE};text-transform:uppercase;text-shadow:0 0 2px #000,0 2px 0 #000;bottom:${(100 * HELP_ABOVE) / NIGHT_PRINT.rows}vh}
 .fp-hud .corner{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .fp-hud .faces{display:flex;gap:calc(var(--face) / 6)}
 .fp-hud .faces i{display:block;width:var(--face);height:var(--face);border-radius:50%}

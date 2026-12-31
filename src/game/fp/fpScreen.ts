@@ -516,7 +516,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         const pairs = buried ? [] : actors.pairs()
         const nothing = unmarked || buried
         marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
-        points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps), ...brassPoints(entities, camera.position, time)], time)
+        points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps, camera.position), ...brassPoints(entities, camera.position, time)], time)
         eyes?.set(horror ? horror.gazes(pairs) : pairs)
       }
       if (view.refused) mapFace.ask(view.refused)

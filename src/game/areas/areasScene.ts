@@ -9,7 +9,7 @@ import { quietPens, type Hangs } from '../bar/boards.ts'
 import { boardHangs } from '../builder/fbScene.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
-  Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
+  Color, DoubleSide, Group, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
   type Light, type Object3D, type OrthographicCamera, type PerspectiveCamera,
 } from 'three'
 import { lookStock, shadowPass, type Often, type Sees } from '../../assets/looks/brochure/index.ts'
@@ -39,6 +39,7 @@ import { byFields } from '../../gfx/form/bySize.ts'
 import { canvasBox } from '../../gfx/canvasBox.ts'
 import { createSight, type Spot } from '../../gfx/sight.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
+import { windAt } from '../builder/flutter.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
 import { createAround } from './around.ts'
 import type { Beside } from './beside.ts'
@@ -56,6 +57,8 @@ const PICTURE_ROOM = 0.09
 const WOODS = 60
 /** Metres a zone's things may stand or hang out over the edge of its squares. */
 const OVER_EDGE = 30
+/** Half the view's height, metres, from which a zone's fence is a line. */
+const FENCE_IS_LINE = 240
 /** How many times its own size round what a window shows can be seen in that window. */
 const WINDOW = 4
 const PICTURE_WIDTH = 1536
@@ -161,8 +164,8 @@ export interface AreasScene {
 const pictureShader = (): ShaderMaterial => new ShaderMaterial({
   uniforms: { map: { value: null } },
   vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  // The look's shaders write their inks as the screen shows them, and the picture is laid as it was written.
-  fragmentShader: 'uniform sampler2D map; varying vec2 v; void main() { vec4 c = texture2D(map, v); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }',
+  // The look's shaders write their inks as the screen shows them, and the picture is laid as it was written. Round a zone it is empty, and what is mixed with that at its edge, or in a smaller one of it, is given its own strength back: else each had a dark rim.
+  fragmentShader: 'uniform sampler2D map; varying vec2 v; void main() { vec4 c = texture2D(map, v); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb / c.a, 1.0); }',
   depthTest: false, depthWrite: false, side: DoubleSide,
 })
 
@@ -212,7 +215,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const camping = createEntityLayer(island, { instanced: new Set() })
   /** His areas as they were in the last frame: the same list for as long as each is the same, for all that is kept by it. */
   let his: Pick<Isle, 'areas'> = { areas: [] }
-  let walls: { key: string; roots: readonly Object3D[]; dispose(): void } | null = null
+  let walls: { key: string; roots: readonly Object3D[]; /** The fences among them, and those as lines. */ fences: readonly Object3D[]; lines: Group; dispose(): void } | null = null
   const trips = new Map<HeartId, { readonly line: Line; readonly length: number } | null>()
   const layIsland = (areas: readonly Area[]): void => {
     if (his.areas.length !== areas.length || areas.some((a, i) => a !== his.areas[i])) his = { areas }
@@ -221,7 +224,10 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       walls?.dispose()
       const up = fencesOn(his)
       for (const o of up) island.add(o.root)
-      walls = { key: fenced, roots: up.map((o) => o.root), dispose() { for (const o of up) { o.root.removeFromParent(); o.dispose() } } }
+      const afar = fencesOn(his, true), lines = new Group()
+      for (const o of afar) lines.add(o.root)
+      island.add(lines)
+      walls = { key: fenced, roots: up.map((o) => o.root), fences: up.slice(0, afar.length).map((o) => o.root), lines, dispose() { lines.removeFromParent(); for (const o of [...up, ...afar]) { o.root.removeFromParent(); o.dispose() } } }
     }
     const key = wildKey(his)
     if (made?.key === key && !again) return
@@ -247,8 +253,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   let holding: (id: HeartId) => boolean = () => false
   const pictures = new Map<HeartId, { of: unknown; ground: unknown; breeds: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
-  /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
-  const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
+  /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on, with smaller ones of itself for when it is seen from far off: one dot in ten of it was a fence of black and white specks. */
+  const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: rough ? LinearFilter : LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: !rough, anisotropy: rough ? 1 : 4 })
   const print = new Scene(), printLens = new OrthoLens(-1, 1, 1, -1, 0, 2)
   const negative = new Mesh(new PlaneGeometry(2, 2), pictureShader())
   print.add(negative)
@@ -438,7 +444,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       if (lines && far !== lines) { far = lines; root.add(far.root) }
       holding = looksAt
       oneGround.bind(his.areas)
-      stock.setLights({ time: clock })
+      stock.setLights({ time: clock, wind: 0 })
       // One picture a frame at most: a new one is taken when an area has changed since the last, and the area now in view was left behind. None while he is down there and sees none of them.
       for (const a of seated ? [] : shown) {
         if (a.area.id === active || alive.has(a.area.id)) continue
@@ -449,7 +455,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         photograph(a, full, crates)
         break
       }
+      stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
+      if (walls) { const far = !seated && view.half > FENCE_IS_LINE; walls.lines.visible = far; for (const f of walls.fences) f.visible = !far }
       for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && !alive.has(id) && shown.some((a) => a.area.id === id)
       around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area, alive: new Set(alive.keys()) })
       for (const [id, s] of stages) if (id !== active && !alive.has(id)) s.root.removeFromParent()

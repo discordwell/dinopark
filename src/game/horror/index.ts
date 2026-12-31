@@ -114,7 +114,7 @@ export const makeHorror: MakeHorror = (stage) => {
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts, stage.scenery.penSigns) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
   const built = stage.scenery.skyline ? skyline(stage.scenery.skyline, viewport) : null
-  const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames) : null
+  const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames, weather.ground.height) : null
   world.add(eyes.object, blood.object, strikes.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(built ? [built.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
@@ -355,7 +355,7 @@ export const makeHorror: MakeHorror = (stage) => {
         }
       }
       // R402: by lightning, from over the high land, each throws its shadow however far off it is.
-      if (seen && metres < (thrown !== null ? 150 : view?.moon ? 40 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown !== null ? { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown, wide: BOLT.wide } : view?.moon ? { half: (assetSpec(e.asset).size[1] * e.scale * MOON.high.along) / MOON.high.up / 2, way: view.moon.yaw, wide: 0.3 } : undefined)
+      if (seen && metres < (thrown !== null ? 150 : view?.moon || view?.opening ? 40 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown !== null ? { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown, wide: BOLT.wide } : view?.moon ? { half: (assetSpec(e.asset).size[1] * e.scale * MOON.high.along) / MOON.high.up / 2, way: view.moon.yaw, wide: 0.3 } : undefined)
       trail(e, r, hip, seen)
     },
     person: (e, instance) => {

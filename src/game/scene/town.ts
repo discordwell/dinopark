@@ -9,6 +9,8 @@ import { TOWN_END, TOWN_HOUSES } from '../../core/data/townEnd.ts'
 import { Cut, type V } from '../../assets/looks/brochure/ink.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { townHand } from '../../assets/looks/brochure/town/index.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
+import { stripGLSL } from '../horror/dark.ts'
 import { wetGLSL } from '../horror/wetSkin.ts'
 
 export interface TownPicture {
@@ -24,6 +26,10 @@ const HELD = { from: 17, over: 15 } as const
 
 export function createTown(scene: TownScene, about: (s: number, side: number) => V): TownPicture {
   const press = lookStock('breach'), group = new T.Group()
+  // A house does not go into the air before the last of what is drawn, as a tree does: past that its own shape stands behind it (`shapes`), and between the two it was gone for some ten metres.
+  const stays = press.stock.clone()
+  stays.uniforms = press.stock.uniforms
+  stays.defines = { ...press.stock.defines, STAYS: 1 }
   group.name = 'look.town'
   const pieces: { readonly mesh: T.Object3D; readonly at: T.Vector3; readonly round: number }[] = []
   const add = (name: string, m: Cut, at: V, facing: number, round: number): T.Mesh => {
@@ -38,7 +44,7 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
   scene.houses.forEach((h, i) => {
     const m = new Cut(press), house = TOWN_HOUSES[h.make]!
     townHand.house(m, house, 2.2, i + 1)
-    add(`house:${i}`, m, [h.at.x, h.at.y, h.at.z], h.facing, 8)
+    add(`house:${i}`, m, [h.at.x, h.at.y, h.at.z], h.facing, 8).material = stays
   })
   // Walls by the half dozen bays, so that what lies behind him is not drawn.
   for (let i = 0; i < scene.walls.length; i += 7) {
@@ -73,6 +79,10 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
     shut.at([o.at.x - h.at.x, o.at.y - h.at.y, o.at.z - h.at.z], o.facing, () => shut.at([door.x - door.w, door.y - door.h, half.z - 0.03], 0, () => townHand.door(shut, TOWN_HOUSES[o.make]!)))
   })
   add('doors', shut, [h.at.x, h.at.y, h.at.z], 0, 45)
+
+  // ---- its houses from afar: walls and roofs, black before the land and the sky, the wet roofs a little less. Its lit windows are seen from the gate on, and hung in the dark with no house to them (outside look at 336, row 4).
+  const shapes = farHouses(scene)
+  group.add(shapes)
 
   // ---- its windows
   const position: number[] = [], pane: number[] = [], which: number[] = []
@@ -176,6 +186,54 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
       group.removeFromParent()
       group.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose() })
       for (const w of windows) (w.material as T.Material).dispose()
+      stays.dispose()
     },
   }
+}
+
+/** Metres by which a house of the town is only its shape, and by which the air has taken what it takes of that. */
+const SHAPE = { from: 26, whole: 33, air: [45, 150], most: 0.5 } as const
+
+function farHouses(scene: TownScene): T.Mesh {
+  const position: number[] = [], up: number[] = []
+  for (const { make, at, facing } of scene.houses) {
+    const { half: { x: hx, z: hz }, eaves, ridge } = TOWN_HOUSES[make]!, [c, s] = [Math.cos(facing), Math.sin(facing)]
+    const p = (x: number, y: number, z: number): V => [at.x + x * c + z * s, at.y + y, at.z - x * s + z * c]
+    const face = (roof: number, ...q: readonly V[]): void => { for (let i = 2; i < q.length; i++) for (const v of [q[0]!, q[i - 1]!, q[i]!]) { position.push(...v); up.push(roof) } }
+    // Its ridge along the longer side; its foot a little in the ground.
+    const long = hx >= hz, [a, b] = long ? [p(-hx, ridge, 0), p(hx, ridge, 0)] : [p(0, ridge, -hz), p(0, ridge, hz)], over = 0.25
+    const ring = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([x, z]) => [p(x * hx, -0.6, z * hz), p(x * hx, eaves, z * hz), p(x * (hx + over), eaves - 0.1, z * (hz + over))] as const)
+    ring.forEach(([low, high], i) => { const [low1, high1] = ring[(i + 1) % 4]!; face(0, low, low1, high1, high) })
+    const [e0, e1, e2, e3] = ring.map((r) => r[2]) as [V, V, V, V]
+    if (long) { face(1, e0, e1, b, a); face(1, e3, e2, b, a); face(0, e0, e3, a); face(0, e1, e2, b) } else { face(1, e0, e3, b, a); face(1, e1, e2, b, a); face(0, e0, e1, a); face(0, e3, e2, b) }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geometry.setAttribute('roof', new T.Float32BufferAttribute(up, 1))
+  const mesh = new T.Mesh(geometry, new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: { ...lookStock('breach').lightUniforms },
+    vertexShader: `
+      attribute float roof; varying vec3 world; varying float on;
+      void main() {
+        world=(modelMatrix*vec4(position,1.)).xyz; on=roof;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        // However far, before the end of what is drawn and behind all else that is.
+        gl_Position.z=min(gl_Position.z,gl_Position.w*.99982);
+      }`,
+    fragmentShader: `
+      ${wetGLSL}
+      ${stripGLSL}
+      varying vec3 world; varying float on;
+      void main() {
+        vec3 eye=normalize(world-cameraPosition), air=stripAt(eye);
+        float away=distance(world,cameraPosition);
+        if(away<mix(${SHAPE.from.toFixed(1)},${SHAPE.whole.toFixed(1)},bayer())) discard;
+        vec3 ink=mix(vec3(.004,.006,.008),air*.34,on);
+        gl_FragColor=vec4(screen(mix(ink,air*.55,${SHAPE.most.toFixed(2)}*smoothstep(${SHAPE.air[0].toFixed(1)},${SHAPE.air[1].toFixed(1)},away)),.5),${SAYS.far});
+      }`,
+  }))
+  mesh.name = 'patch:town:shapes'
+  mesh.frustumCulled = false
+  return mesh
 }

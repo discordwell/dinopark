@@ -112,6 +112,7 @@ export const tile = {
   lip: 87, // the wet painted stone along an open drop (LAND.brink): the low sky lies on it, and the rain runs over
   stone: 95, // a stone of a walk that wears its pen (corner/walk.ts): the paving's own, in its own ink
   mound: 96, // the lawn drawn over something raised: the grass of the place, bright to the sun and dark away from it (day only)
+  bankside: 97, // the lawn of a bank (game/builder/dayRelief.ts): the grass or sand of the place in a few flat tones, by how it lies to the sun (day only)
   farland: 88, // the lie of the land past the fog, dark against the lit air (src/game/scene/land.ts)
   skyline: 86, // a house of a heart past the fog: its outline against the lit air (built.far)
 }
@@ -128,6 +129,13 @@ export interface Press {
   traits?: Traits
 }
 
+/** Metres a leaf goes to and fro for each metre it is over its root, and how much less it is the higher it hangs: a flower by a hand's breadth, the top of a palm by half a metre. */
+const SWAY = { near: 0.085, stiff: 0.13 } as const
+
+/** A plant as `draw` has it, going with the wind from its root up (`Cut.grows`): from where it is drawn, or from the place it is given first. */
+export const growing = <A extends unknown[]>(draw: (m: Cut, ...of: A) => void) => (m: Cut, ...of: A): void => m.grows(() => draw(m, ...of))
+export const growingAt = <A extends unknown[]>(draw: (m: Cut, x: number, y: number, z: number, ...of: A) => void) => (m: Cut, x: number, y: number, z: number, ...of: A): void => m.grows(() => draw(m, x, y, z, ...of), [x, y, z])
+
 // One buffer per rigid moving piece. Colours are display inks, never linear-light albedo.
 export class Cut {
   readonly press: Press
@@ -139,6 +147,9 @@ export class Cut {
   surface = tile.enamel
   /** Where the hide of an animal with traits of its own lies, three numbers a corner (`layHide`). */
   private pelt?: number[]
+  /** What grows here goes with the wind by day: two numbers a corner, the metres it goes to and fro and the beat it does it to (press.ts `sway`). */
+  private sway?: number[]
+  private growing: { readonly foot: number; readonly beat: number } | null = null
   constructor(press: Press) {
     this.press = press
     if (press.traits) this.pelt = []
@@ -157,7 +168,22 @@ export class Cut {
     draw()
     this.matrix = m
   }
-  private point(a: V, n: number, u: number, v: number) {
+  /** What `draw` cuts has its root where it stands and bends in the wind, the more the higher over it; of one plant in another, the outer one is the plant. */
+  grows(draw: () => void, root: V = [0, 0, 0]) {
+    if (this.night || this.growing) return draw()
+    const [x, y, z] = this.v.set(...root).applyMatrix4(this.matrix).toArray()
+    this.growing = { foot: y, beat: (x * 0.37 + z * 0.59) % tau }
+    draw()
+    this.growing = null
+  }
+  /** From here on all that is cut is one plant, whose root is on the ground there. */
+  rooted(x = 0, z = 0) {
+    if (!this.night) this.growing = { foot: 0, beat: (x * 0.37 + z * 0.59) % tau }
+  }
+  /** Another ink for each, while something cut for the night is printed for the day. */
+  inks: ((ink: number) => number) | null = null
+  private point(a: V, ink: number, u: number, v: number) {
+    const n = this.inks === null ? ink : this.inks(ink)
     this.v
       .set(...a)
       .applyMatrix4(this.matrix)
@@ -165,6 +191,11 @@ export class Cut {
     this.c.push((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, this.surface)
     this.uv.push(u / 1024, 1 - v / 1024)
     this.pelt?.push(0, 0, 0)
+    if (this.growing) {
+      this.sway ??= new Array<number>(2 * (this.vertexCount - 1)).fill(0)
+      const over = Math.max(0, this.p.at(-2)! - this.growing.foot)
+      this.sway.push((SWAY.near * over) / (1 + SWAY.stiff * over), this.growing.beat)
+    } else this.sway?.push(0, 0)
   }
   /**
    * Notes for the last six corners where each lies on the piece's own hide: across and up from its middle line, and along it.
@@ -231,6 +262,10 @@ export class Cut {
     const n = parseInt(color.slice(1), 16)
     const [a, b, c, d] = corners
     for (const [at, along, off] of [a!, b!, c!, a!, c!, d!]) this.point(at, n, foot * 1024, 1024 * (1 - (along + 2 * Math.round(101 + 100 * off))))
+  }
+  /** One corner of a reed (tile.sedge), growing at height `foot`; `says`, below 2 and never 1: which way it is broad and on which side of it the corner stands (land.ts `reeds`). */
+  reed(color: string, foot: number, at: V, says: number) {
+    this.point(at, parseInt(color.slice(1), 16), foot * 1024, 1024 * (1 - says))
   }
   label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false, bothSides = false) {
     const prev = this.surface
@@ -338,6 +373,7 @@ export class Cut {
     geo.setAttribute('position', new T.Float32BufferAttribute(this.p, 3))
     geo.setAttribute('paint', new T.Float32BufferAttribute(this.c, 4))
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    if (this.sway) geo.setAttribute('sway', new T.Float32BufferAttribute(this.sway, 2))
     if (this.pelt) {
       geo.userData.pelt = this.pelt
       geo.userData.crowned = this.crowned

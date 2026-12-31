@@ -95,6 +95,9 @@ export const sidesOf = (pen: FbPen): readonly Turn[] => TURNS.filter((t) => t !=
 /** The squares of the guests' walk that run along those sides, side by side, by the steps from the gate. */
 export const besidePen = (pen: FbPen, walked: Int16Array): readonly { readonly side: Turn; readonly cells: readonly number[] }[] =>
   sidesOf(pen).flatMap((side) => { const cells = sideSquares(pen, side).filter((c) => c >= 0 && walked[c]! >= 0); return cells.length ? [{ side, cells }] : [] })
+/** Every square of the walk that runs along one of those sides, with the side the pen lies to from there: each is paved out to a rail before the fence. */
+export const railSquares = (park: Pick<FbPark, 'pens' | 'kind'>): readonly { readonly pen: FbPen; readonly cell: number; readonly to: Turn }[] =>
+  park.pens.flatMap((pen) => sidesOf(pen).flatMap((side) => sideSquares(pen, side).flatMap((cell) => (cell >= 0 && isPath(park.kind[cell]!) ? [{ pen, cell, to: across(side) }] : []))))
 /** The share of all three that is. */
 function roundOf(pen: FbPen, walked: Int16Array): number {
   const by = besidePen(pen, walked)

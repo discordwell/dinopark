@@ -172,6 +172,7 @@ import { bareOfPlate } from '../../core/frontback/scenery.ts'
 import { HEDGE_VIEW, WAY_VIEW, createGardenHand } from './gardenHand.ts'
 import { besidePanel, createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
+import { speaksFor } from './strollers.ts'
 import { createRunSound } from './runSound.ts'
 import { createVoice } from './voice.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
@@ -260,7 +261,7 @@ export interface RunGame {
   dispose(): void
 }
 
-type Asked = { readonly kind: 'guest'; readonly id: number } | { readonly kind: 'path'; readonly cell: number } | { readonly kind: 'gate' }
+type Asked = { readonly kind: 'guest'; readonly id: number; /** He is one of those they came with, at this place of the crowd's list, and says what they say. */ readonly slot?: number } | { readonly kind: 'path'; readonly cell: number } | { readonly kind: 'gate' }
 const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${turn}`
 /** CSS pixels round the pointer whose squares are the ones he works at with something of the garden's in hand: the whole walk's would push its words out of sight. */
 const AT_HAND = 150
@@ -527,13 +528,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   for (const kind of ['pointermove', 'pointerdown', 'pointerup', 'pointercancel'] as const) window.addEventListener(kind, onHand, { capture: true })
 
   /** The guest under the pointer, or null. */
-  const guestAt = (): number | null => {
-    let best: number | null = null, near = GUEST_PICK
-    for (const p of people.at()) {
-      const at = screen.screenOf(p.x, p.z, p.y + 2)
-      const d = at ? Math.hypot(at.x - pointer.x, at.y - pointer.y) : Infinity
-      if (d < near) { near = d; best = p.party.id }
-    }
+  const guestAt = (): { readonly id: number; readonly slot?: number } | null => {
+    let best: ReturnType<typeof guestAt> = null, near = GUEST_PICK
+    const off = (p: { readonly x: number; readonly y: number; readonly z: number }): number => { const at = screen.screenOf(p.x, p.z, p.y + 2); return at ? Math.hypot(at.x - pointer.x, at.y - pointer.y) : Infinity }
+    for (const p of people.at()) { const d = off(p); if (d < near) { near = d; best = { id: p.party.id } } }
+    for (const p of people.others()) { const d = off(p); if (d < near) { const says = speaksFor(run, p.pen, p.slot); if (says) { near = d; best = { id: says.id, slot: p.slot } } } }
     return best
   }
 
@@ -632,7 +631,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         asked = null
         const guest = guestAt()
         if (guest !== null) {
-          asked = { kind: 'guest', id: guest }
+          asked = { kind: 'guest', ...guest }
           inspecting = null
           sound?.play('ui.click', 0.6)
           return
@@ -1608,9 +1607,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const saidNow = (): { says: Says; at: { x: number; z: number; y?: number } } | null => {
     if (!asked) return null
     if (asked.kind === 'guest') {
-      const { id } = asked
-      const p = people.at().find((x) => x.party.id === id)
-      return p ? { says: guestSays(run, p.party), at: { x: p.x, z: p.z, y: 5 } } : null
+      const { id, slot } = asked
+      const p = people.at().find((x) => x.party.id === id), at = slot === undefined ? p : people.others().find((o) => o.slot === slot)
+      return p && at ? { says: guestSays(run, p.party), at: { x: at.x, z: at.z, y: 5 } } : null
     }
     if (asked.kind === 'gate') {
       const b = buildingsOf(run.park, 'visitorCenter')[0]!
@@ -1784,7 +1783,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     lastTrain = last === null ? null : rides.seat(last, LAST_TRAIN, 2) ?? lastTrain
     if (also.still.parent !== laid.still) { laid.still.add(also.still, walk.still); laid.moving.add(also.moving, walk.moving) }
     const both_ = walk.keys(), all = { ...laid, keys: { still: `${also.keys.still}&${both_.still}`, moving: `${also.keys.moving}&${both_.moving}` } }
-    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...waved]), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined, !yard.here(), screen.half(), folk.has())
+    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...waved]), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined, !yard.here(), screen.half(), folk.has(), run.escape?.case.pens ?? [])
     pictures(life, called.map((c) => c.pen))
     celebrate(life)
     // The rockets as they go up and as they open, near or far; the town; and the evening's waltz, each phrase where its part of the evening is.

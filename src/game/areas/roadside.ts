@@ -22,6 +22,9 @@ import type { Isle } from '../../core/areas/state.ts'
 import type { LitterNow } from '../../core/areas/litter.ts'
 import { DAY_INKS, mark } from '../scene/landPieces.ts'
 
+/** The tall things of the kinds are cut to stand black against the night's sky: by day a windsock looked as if its colours were missing (three who looked at the pictures, 2026-12-31). Its cloth has a windsock's own; whatever else is as dark as that sky is the iron of the day. */
+const CLOTH: Readonly<Record<number, number>> = { 0x45443c: 0xf4e7bf, 0x321f1a: 0xef6a32 }, IRON = DAY_INKS.iron.map((c) => Number.parseInt(c.slice(1), 16)), DARK = 0x44
+const inDaylight = (ink: number): number => CLOTH[ink] ?? (Math.max(ink >> 16, (ink >> 8) & 255, ink & 255) < DARK ? IRON[(ink >> 1) % IRON.length]! : ink)
 /** How many times the night's they are drawn, as every house here is drawn over its size: the ribs as wide as the road wants. */
 export const TIMES = { mark: 2.7, garden: 3.6, field: 3 } as const
 const PLANK = ['#c99a62', '#b98a55', '#d6aa72'] as const, RAIL = '#8a6a45', STREAM = ['#5fd9d2', '#2cbccb'] as const
@@ -85,7 +88,7 @@ export function createRoadside(): Roadside {
       marks.forEach(({ what, of, x, z, turn }, i) => {
         if (what === 'bridge') m.at([x, 0, z], turn, () => bridge(m))
         // R432: the very thing that stands before that area's gate at night (R370); till 2026-12-27 a dead tree stood here for the weather mast.
-        else if (of) m.at([x, 0, z], turn, () => areaThings.draw(m, of, 'mark', i), TIMES.mark)
+        else if (of) { m.inks = inDaylight; m.at([x, 0, z], turn, () => areaThings.draw(m, of, 'mark', i), TIMES.mark); m.inks = null }
         else if (what !== 'gate') m.at([x, 0, z], turn, () => mark(m, what, i, DAY_INKS), what === 'garden' ? TIMES.garden : TIMES.mark)
       })
       // What belongs to the land before each zone's gate (R434).

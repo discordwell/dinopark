@@ -16,8 +16,11 @@ import { ROW } from './places.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
+import { lakeGLSL } from './water.ts'
 import { MARKS } from './weathering.ts'
 
+/** So far from its foot a tree's crown reaches at the most, metres. */
+const TREE = 7.5
 /** A GLSL float. */
 const f = (n: number): string => n.toFixed(4)
 /** One of MARKS as the shader takes it. */
@@ -34,6 +37,8 @@ export interface Lighting extends LightControls {
   /** Up to 16 world-space [x,y,z,power] tuples. Pass [] to turn all off. */
   lamps?: readonly Light[]
   time?: number
+  /** By day: how far what grows goes with the wind, 1 all the way; 0, and it stands still, as on every picture that is kept. */
+  wind?: number
   /** By day: what the evening's wash (src/game/running/dusk.ts) leaves of each ink, so that what shines of itself is not dimmed with the rest. */
   wash?: V
   /** Drawing buffer size in physical pixels. */
@@ -111,6 +116,7 @@ function printShop(night: boolean) {
     lamps: { value: lamps },
     time: { value: 0 },
     viewport: { value: viewport },
+    ...(night ? {} : { wind: { value: 0 } }),
   }
   const printInk = { value: true }
   /** Where each of the things drawn together is, by the number each corner bears (places.ts). */
@@ -142,10 +148,18 @@ function printShop(night: boolean) {
       varying vec4 ink, wear;
       varying vec3 world, norm, local;
       varying vec2 st, printUV;
+      #ifdef NIGHT
+      varying float stands;
+      #endif
       uniform vec2 viewport;
       ${wornTin}
       #ifdef MOVES
       ${placeOf}
+      #endif
+      #ifndef NIGHT
+      attribute vec2 sway;
+      uniform float time, wind;
+      uniform vec2 origin;
       #endif
       void main() {
         mat4 transform=modelMatrix;
@@ -156,6 +170,14 @@ function printShop(night: boolean) {
           transform*=instanceMatrix;
         #endif
         world=(transform*vec4(position,1.)).xyz;
+        #ifndef NIGHT
+          // Each plant to a beat of its own, by where on the island it stands, and all of them more and less as a gust goes over. Its shadow lies still.
+          if(sway.x*wind>0.) {
+            vec2 root=transform[3].xz+origin;
+            float beat=sway.y+dot(root,vec2(.37,.59)), gust=.62+.38*sin(.43*time+dot(world.xz+origin,vec2(.016,-.023)));
+            world.xz+=vec2(.8,-.6)*wind*gust*sway.x*length(transform[0].xyz)*(sin(1.25*time+beat)+.42*sin(2.9*time+1.7*beat));
+          }
+        #endif
         #ifdef NIGHT
           if(paint.w==${tile.apron}.) {
             world=(transform*vec4(position.x*9.,position.y,position.z*9.5,1.)).xyz;
@@ -186,6 +208,13 @@ function printShop(night: boolean) {
               float bends=1.-smoothstep(.45,1.7,away);
               world.y-=height*.42*bends;
               world.xz+=offset/max(.05,away)*min(1.,height*1.6)*max(.34*bends,.62-away);
+              if(uv.y<2. && abs(uv.y-1.)>.001) {
+                // A reed's blade: half a dot of the picture to each side at the least, square to the look.
+                float says=uv.y*16., turn=floor(says)*${f(Math.PI / 32)}, side=fract(says)>.5 ? 1. : -1.;
+                vec2 right=vec2(-offset.y,offset.x)/max(.05,away);
+                side*=dot(vec2(cos(turn),sin(turn)),right)<0. ? -1. : 1.;
+                world.xz+=right*side*max(0.,.58*away*2./(projectionMatrix[1][1]*viewport.y)-.008);
+              }
             } else {
             float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
             float height=world.y-transform[3].y;
@@ -203,6 +232,10 @@ function printShop(night: boolean) {
         #endif
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        #ifdef NIGHT
+          // How far off the thing itself stands: its foot, for what lies about it no farther than a tree's crown; else this corner.
+          stands=distance(world.xz,transform[3].xz)<${f(TREE)} ? -(viewMatrix*vec4(transform[3].xyz,1.)).z : gl_Position.w;
+        #endif
         #ifndef NIGHT
           // Expand the separation of the flat colours in depth only. These
           // still sit between the recessed lawn and the ink at grade.
@@ -291,6 +324,9 @@ function printShop(night: boolean) {
       #endif
       ${markGLSL}
       ${fieldsGLSL}
+      #ifndef NIGHT
+      ${lakeGLSL}
+      #endif
       #ifdef NIGHT
       uniform sampler2D patina,scales;
       ${lightGLSL}
@@ -319,8 +355,17 @@ function printShop(night: boolean) {
       }
       // How far the air has a thing that stands past the last of what is drawn (illumination.ts SAYS).
       float inAir=0.;
+      varying float stands;
+      bool thing=false;
       void outputInk(vec3 colour, float edge, float gradient) {
-        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1./gl_FragCoord.w>dp.fog.far+8.2 ? mix(${SAYS.far},${SAYS.lost},inAir) : 1.);
+        #ifdef STAYS
+        // What has its own far shape behind it (town.ts): the last pass takes none of it into the air.
+        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),${SAYS.far});
+        #else
+        // A thing goes into the air as one, by where it stands: each dot by its own distance, a palm came out of the dark as scraps of leaf before its trunk (outside look at 336, row 4). The ground goes by the dot (dark.ts).
+        float metres=1./gl_FragCoord.w, gone=metres>dp.fog.far+8.2 ? inAir : smoothstep(17.,33.,stands);
+        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),metres>dp.fog.far+8.2 || (thing && metres>15.) ? mix(${SAYS.far},${SAYS.lost},gone) : 1.);
+        #endif
         else {
           gl_FragColor=sRGBTransferEOTF(vec4(colour,1.));
           #include <colorspace_fragment>
@@ -386,13 +431,12 @@ function printShop(night: boolean) {
           base*=mix(.82,tone,near);
           n=normalize(n+near*1.1*(tilt-.5));
         }
-        if(kind==${tile.land}) base*=.62+.62*texture2D(lawn,world.xz/12.).g;
         #endif
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
-            vec3 blades=texture2D(lawn,world.xz/12.).rgb;
-            if(site.x>0.) base=ground(world.xz)*(.48+.64*blades.g);
-            else if(kind==2) base=blades;
+            // Over land with height the ground has its marks from the last pass (src/game/horror/underfoot.ts), and here only the lawn's own mean colour: one picture laid from above every 12 m was a stretched smear on every slope.
+            if(site.x>0.) base=ground(world.xz)*(.48+.64*texture2D(lawn,world.xz/12.).g);
+            else if(kind==2) base=vec3(.520,.602,.318);
           #else
             base=ground(world.xz);
             // Keep the same soil and stamps on the crest, with a step
@@ -430,13 +474,8 @@ function printShop(night: boolean) {
             }
             base+=.32*flash*smoothstep(0.,.25,depth);
           #else
-            if(!channel) {
-              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.03,.56,depth));
-              vec3 land=base.r<.08?vec3(.83,.57,.278):depth<-.14?vec3(.99,.85,.51):vec3(.92,.68,.34);
-              base=depth<0.?land:pool;
-              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.022,.071,abs(depth)));
-            }
-            base+=smoothstep(.05,.23,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
+            if(!channel) base=lakeInk(p,depth,mark,ink.g,wave);
+            else base+=(.025*wave+.39*flash)*vec3(1.,.64,.51);
           #endif
         }
         #ifdef NIGHT
@@ -463,11 +502,20 @@ function printShop(night: boolean) {
             float s=dot(n,sun)-.538;
             base=ground(world.xz)*(s>0. ? mix(vec3(1.),vec3(1.21,1.16,1.03),min(1.,s/.4)) : mix(vec3(1.),vec3(.5,.62,.68),min(1.,-s/.84)));
           }
+          if(kind==${tile.bankside}) {
+            float s=dot(normalize(n),sun)-.538;
+            base=ground(world.xz)*(s>.13 ? vec3(1.09,1.065,.99) : s>-.12 ? vec3(1.) : s>-.27 ? vec3(.89,.945,.95) : vec3(.79,.885,.9));
+          }
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
           if(kind==${tile.shore}) {
             base=ink.r>.29 ? vec3(.99,.868,.583) : ground(world.xz);
+          }
+          if(kind==${tile.pond}) {
+            // A pen's pool and a garden's have the lake's light on them, closer together, and none on their shallows.
+            vec2 lies=world.xz+origin;
+            base=mix(base,vec3(.95,1.,.912),glints(1.7*vec2(lies.x-lies.y,lies.x+lies.y))*(1.-smoothstep(.12,.4,base.r)));
           }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
@@ -481,7 +529,7 @@ function printShop(night: boolean) {
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
-          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.evening}||kind==${tile.slope}||kind==${tile.mound}||kind==${tile.gateSign})?vec3(1.):tint),1.);
+          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.evening}||kind==${tile.slope}||kind==${tile.mound}||kind==${tile.bankside}||kind==${tile.gateSign})?vec3(1.):tint),1.);
         #else
           vec3 ray=world-cameraPosition;
           float distanceToEye=length(ray);
@@ -583,6 +631,7 @@ function printShop(night: boolean) {
           // At the last bay, the post is less than a pixel wide. Leave a
           // dark cut in the mist right up to the camera's far plane.
           bool timber=kind==${tile.bankRail};
+          thing=kind!=2 && kind!=3 && kind!=${tile.land} && kind!=${tile.stone} && kind!=${tile.paddock} && kind!=${tile.paving} && kind!=${tile.kerb} && kind!=${tile.water} && kind!=${tile.bank} && kind!=${tile.moat} && kind!=${tile.brook} && kind!=${tile.pond} && kind!=${tile.lip} && kind!=4 && abs(stands*gl_FragCoord.w-1.)<.5;
           if(timber && distanceToEye>=dp.fog.far) {
             outputInk(haze,.12,0.); return;
           }
@@ -598,6 +647,8 @@ function printShop(night: boolean) {
           }
           vec3 axis=abs(n);
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
+          // Each thing is worn by itself, told by its ink and its stuff: one crack ran straight on through lintel, sign and door, one stain through a wall and the cabinet before it (outside look at 336, row 6).
+          face+=${print.wear.every.toFixed(1)}*fract(sin(vec2(dot(floor(ink.rgb*255.+.5),vec3(.1271,.3117,.0747)),dot(floor(ink.rgb*255.+.5),vec3(.2695,.1833,.4219)))+float(kind)*vec2(.731,.417))*437.585);
           float dirt=markedOnce(patina,face/${print.wear.every}.,${box(MARKS.enamel[0])},${box(MARKS.enamel[1])},vec4(0.),vec2(0.),vec3(.2,.38,.38)).r;
           // At touching distance even the middle of a flat panel can
           // cover the view. Pick out a smaller course of seams and rivets.
@@ -853,8 +904,7 @@ function printShop(night: boolean) {
           if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
             float grazing=pow(1.-clamp(dot(-eye,n),0.,1.),dp.sheen.grazing);
             // In the grass's own colour, so it reads as wet lawn, not as the river's water.
-            vec3 blades=texture2D(lawn,world.xz/12.).rgb;
-            low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
+            low+=vec3(.464,.537,.284)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           }
           // Bare ground is wet too, in its own colour.
           if(kind==${tile.land}) low+=base*dp.sheen.strength*.7*pow(1.-clamp(dot(-eye,n),0.,1.),dp.sheen.grazing)*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
@@ -898,6 +948,8 @@ function printShop(night: boolean) {
           if(kind==${tile.socket}) surface=texture2D(sheet,printUV).rgb*(1.+.95*fog);
           // R371: with the lamps' current gone from the keepers' rooms nothing down there shines of itself.
           if(dp.current<1. && (kind==${tile.lens} || kind==${tile.interlock} || kind==${tile.counterSign} || kind==${tile.socket} || kind==${tile.rackGlass} || kind==5 || kind==7 || kind==9 || kind==12)) surface*=dp.current;
+          // Out of doors a pane that burns, burns as far as it is seen: fogged as a wall is, a street lamp was a grey lantern with one bright square in it till one stood under it (outside look at 336, rows 4 and 12).
+          if(kind==5 && !dp.interior) { surface=max(surface,vec3(1.,.77,.42)*1.3*smoothstep(4.,9.,distanceToEye)*dp.current); fog*=.12; }
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.
           float veil=fog*smoothstep(dp.fog.near+(.53*(dp.fog.far-dp.fog.near)),dp.fog.far,distanceToEye);
@@ -939,7 +991,7 @@ function printShop(night: boolean) {
       }`,
   })
   // Every other cut has no hide of its own and is not given one.
-  Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
+  Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0], sway: [0, 0] })
   // From far off a cut in these is drawn in a simpler form (src/gfx/form): they are one ink all over, and nothing is printed on them by its place on the cut. An animal's hide and teeth are not among
   // them: of an animal nothing is ever given up (R464).
   if (!night) drawnPlain(stock, [tile.enamel, tile.cap, tile.enamelRed, tile.skin, tile.leaflet, tile.brush])
@@ -1010,6 +1062,7 @@ function printShop(night: boolean) {
     if (state.print !== undefined) printInk.value = state.print
     if (state.viewport) viewport.set(...state.viewport)
     if (state.time !== undefined) lightUniforms.time.value = state.time
+    if (state.wind !== undefined && lightUniforms.wind) lightUniforms.wind.value = state.wind
     if (state.lamps) sources = state.lamps
     if (!night) return
     const clock = lightUniforms.time.value

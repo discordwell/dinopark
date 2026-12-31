@@ -3,6 +3,7 @@
  * his yards the stores' crates burst; off a lane a feed cart run over; by the walk from the pens that broke to the way out a jeep on its side and what families let go of; and a stand of his by a broken pen
  * knocked down where it stood. Nothing lies on a way, in a cut, or where the day has something. The same night lays the same.
  */
+import { assetSpec } from '../../../contract/asset-names.ts'
 import type { LandLevel, LandThing } from '../../../contract/land.ts'
 import { ESCAPE } from '../../data/land.ts'
 import { collidersIn, type ColliderSet } from '../../geom/colliders.ts'
@@ -50,7 +51,9 @@ export function escaped(site: Site, land: LandLevel, cuts: Cuts, solids: Collide
     if (at !== undefined) put('prop.escape', at, 6.28 * roll(at, 6), { variant: 1 })
   }
   beside('walk', 0.9, 0.9, ESCAPE.dropped, ran, (at, u) => put('prop.dropped', at, yaw(u, 3 * roll(at, 7))))
+  /** Whether a stand of his would lie on the ground: on its side it reaches nearly as far about it as it was high, and one by a keepers' road hung with its awning over the drop, a box in the air (outside look at 336, row 11). */
+  const lies = (t: LandThing): boolean => outOfCuts(cuts, t.at) > assetSpec(t.asset).size[1] * 0.9
   // Of his stands the nearest to a pen that broke lies where it was knocked over.
-  const down = broken.length === 0 ? [] : land.things.filter((t) => t.asset === 'prop.ices' && near(t.at) < ESCAPE.knocked.metres).sort((a, b) => near(a.at) - near(b.at)).slice(0, ESCAPE.knocked.most)
+  const down = broken.length === 0 ? [] : land.things.filter((t) => t.asset === 'prop.ices' && near(t.at) < ESCAPE.knocked.metres && lies(t)).sort((a, b) => near(a.at) - near(b.at)).slice(0, ESCAPE.knocked.most)
   return [...land.things.map((t) => (down.includes(t) ? { ...t, id: `escape:${t.id}`, asset: 'prop.ices' as const, roll: ESCAPE.knocked.roll, up: ESCAPE.knocked.up } : t)), ...laid]
 }

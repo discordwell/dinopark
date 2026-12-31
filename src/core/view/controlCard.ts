@@ -25,7 +25,8 @@ export const isWaiting = (e: Escape, u: Unit): boolean => u.kind === 'team' && a
 const never = (b: Beast | null): string => (b?.wild.nature === 'runner' ? TEAM_IS.late : TEAM_IS.noWay)
 /** `waits`: of one that is not sent; null while that is not known. */
 export function cardLine(e: Escape, u: Unit, waits: Waits | null): CardLine | null {
-  const has = hasIn(e, u), aimed = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
+  // Of one that is taken already nothing counts down any more.
+  const at = hasIn(e, u), has = at?.beast != null && !loose(e.beasts[at.beast]!) ? null : at, aimed = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
   if (has) {
     const b = has.beast === null ? null : e.beasts[has.beast]!, later = laterBy(e, u)
     if (!Number.isFinite(has.seconds)) return { says: never(b), seconds: null }

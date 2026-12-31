@@ -249,6 +249,8 @@ export interface Figures {
   get(name: FigureName, pose: string, frame: number, face: { readonly x: number; readonly y: number }, tint: Tint, variant?: number): Figure
   /** Which body the animal of a pen has: the `variant` it is drawn by. */
   of(pen: number): number
+  /** Metres a figure's picture spans, whichever way it stands. */
+  span(name: FigureName, variant?: number): number
   /** Screen pixels a metre of a figure at `scale` (1 at 720 high). */
   pixels(name: FigureName): number
   /** So many milliseconds of the work of taking what will be needed. */
@@ -306,6 +308,7 @@ export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen
       return made.get(w.key)!
     },
     of: (pen) => body.get(pen) ?? 0,
+    span: (name, variant = 0) => instanceOf(name, variant).half * 2,
     pixels: (name) => SIZE[name],
     more(ms) {
       const until = performance.now() + ms, time = (): boolean => performance.now() < until

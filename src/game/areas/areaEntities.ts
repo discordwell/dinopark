@@ -3,6 +3,7 @@
  * and what the area has that the zoo had not: its heart's pieces, the resorts, the ranges' fences and gates, the loop.
  * Drawn only: every rule is the core's.
  */
+import { HOTELS } from '../../assets/looks/brochure/island/hotel.ts'
 import type { AreaPiece, AreaVariant } from '../../assets/looks/brochure/areas/hearts.ts'
 import type { NameBoard } from '../../assets/looks/brochure/areas/nameBoard.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -56,8 +57,10 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
 
 /** Its name on the sign over its roof, where it has one (D363). */
 const signed = (name: string | undefined): Pick<AreaVariant, 'name'> => (name === undefined ? {} : { name })
-export const resortPiece = (r: { readonly corner: number; readonly side: number; readonly turn: Turn; readonly name?: string }, key: string, full = false): PlacedPiece =>
-  ({ key, name: 'resort', variant: { full, ...signed(r.name) }, x: (xOf(r.corner) + r.side / 2) * M, z: (yOf(r.corner) + r.side / 2) * M, turn: YAW[r.turn], scale: 0.97 })
+/** Which kind of hotel one is, by its number, the same as long as it stands; the one that came with a zone is the first. Its numbers go up by three or four, and two beside each other are to differ. */
+const hotelKind = (id: number): number => (id < 0 ? 0 : (id * 7 + (id >> 2)) % HOTELS)
+export const resortPiece = (r: { readonly id: number; readonly corner: number; readonly side: number; readonly turn: Turn; readonly name?: string }, key: string, full = false): PlacedPiece =>
+  ({ key, name: 'resort', variant: { full, ...signed(r.name), kind: hotelKind(r.id) }, x: (xOf(r.corner) + r.side / 2) * M, z: (yOf(r.corner) + r.side / 2) * M, turn: YAW[r.turn], scale: 0.97 })
 
 export const nurseryPiece = (n: Pick<Nursery, 'corner' | 'turn'>, key: string): PlacedPiece =>
   ({ key, name: 'lampHouse', variant: {}, x: (xOf(n.corner) + NURSERY.side / 2) * M, z: (yOf(n.corner) + NURSERY.side / 2) * M, turn: YAW[n.turn], scale: 0.97 })

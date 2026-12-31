@@ -52,7 +52,7 @@ export function parkPicture(
   scene.add(new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity), sun)
   // The water held still at one moment of its motion (art/land); the builder's next frame sets its own clock again.
   const stock = lookStock('builder')
-  stock.setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds })
+  stock.setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds, wind: 0 })
   const root = new Group()
   scene.add(root)
   // Everything still, laid as the builder lays it (dayPlan.ts); animals stand where the view puts them.

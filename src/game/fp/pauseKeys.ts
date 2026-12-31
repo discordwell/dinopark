@@ -7,14 +7,14 @@ import { keyFor, type KeyId } from '../front/keys.ts'
 import { hasLamp } from '../front/settings.ts'
 
 const KEYS: readonly (readonly [readonly [KeyId, ...KeyId[]], string])[] = [
-  [['night.forward', 'night.left', 'night.back', 'night.right'], 'walk'],
-  [['night.run'], 'run'],
+  [['night.forward', 'night.left', 'night.back', 'night.right'], 'Walk'],
+  [['night.run'], 'Run'],
   [['night.low'], 'Crouch'],
   [['night.use'], 'Use (hold)'],
   // R404 (playtest far-8: a bandage carried for three hours, and its key "found by guessing"): it is the same key, held.
   [['night.use'], 'Bandage yourself (hold, when safe)'],
   [['night.map'], 'Map'],
-  [['night.fire'], 'fire'],
+  [['night.fire'], 'Fire'],
   [['night.aim'], 'Aim'],
   [['night.open'], 'Reload'],
   [['night.other'], 'Switch gun'],

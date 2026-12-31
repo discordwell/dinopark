@@ -175,8 +175,9 @@ export function domeLampBurns(o: OpeningState, i: number): boolean {
   return !hits
 }
 /** The glow of his screens on what is in the gap. */
+// Before the gap and well into the room: close by its right end it lit one leaf and left the other blue, a hard edge between them from the gap to the desk (outside look at 336, row 10).
 export function gapLamps(level: BreachLevel, o: OpeningState): LampView[] {
-  const s = o.shutters!, at = seen(level, { u: 0.75, d: 0.95, y: 0 }), k = smooth((s.torn - T.gives) / 0.4)
+  const s = o.shutters!, at = seen(level, { u: -0.1, d: 2.1, y: 0 }), k = smooth((s.torn - T.gives) / 0.4)
   return k <= 0 ? [] : [{ key: 'lamp:opening:gap', at, lightY: 2.05, colour: 0xffffff, on: true, light: { power: 2.6 * k, pool: 'torch' } }]
 }
 

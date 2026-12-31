@@ -1,14 +1,18 @@
 import type { EntityView } from '../../../contract/view.ts'
 
-export function fieldVariant(width: number, depth: number) {
+/** Rows of a field that can say of themselves that a river comes in or goes out there. */
+export const FIELD_ROWS = 20
+/** `wet`: the rows at its west side and at its east side that are water, whose hedge is left open there. */
+export function fieldVariant(width: number, depth: number, wet: readonly [west: readonly number[], east: readonly number[]] = [[], []]) {
   if (!Number.isInteger(width) || width < 3 || width > 6 || !Number.isInteger(depth) || depth < 1 || depth > 63)
     throw RangeError('Expected a 3–6 by 1–63 field')
-  return depth * 4 + width - 3
+  const rows = (all: readonly number[]): number => all.reduce((n, j) => n + (j < FIELD_ROWS ? 2 ** j : 0), 0)
+  return depth * 4 + width - 3 + 256 * rows(wet[0]) + 256 * 2 ** FIELD_ROWS * rows(wet[1])
 }
 
 /** Low corner and sides in cells. Leave out the board when this plot is not on offer. */
-export function salePieces(i: number, j: number, width: number, depth: number, state: 'field' | 'sale' | 'bought') {
-  const variant = fieldVariant(width, depth)
+export function salePieces(i: number, j: number, width: number, depth: number, state: 'field' | 'sale' | 'bought', wet?: Parameters<typeof fieldVariant>[2]) {
+  const variant = fieldVariant(width, depth, wet)
   const at = { x: 24 * i + 12 * width, y: 0, z: 24 * j + 12 * depth }
   const key = 'field:' + i + ':' + j
   const field: EntityView = {

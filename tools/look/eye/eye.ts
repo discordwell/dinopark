@@ -17,7 +17,8 @@ import { heardLine } from '../../../src/game/sound/ears.ts'
 const ALL = process.env.EYE_ALL === '1'
 const [out, query, portArg = '4801'] = process.argv.slice(2) as [string, string, string?]
 mkdirSync(out, { recursive: true })
-const dist = resolve(import.meta.dirname, '../../../dist')
+/** EYE_DIST: another build than the one that stands in dist/, to see two of them by the same eye. */
+const dist = resolve(process.env.EYE_DIST ?? resolve(import.meta.dirname, '../../../dist'))
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
 const site = createServer(async (q, r) => {
   const path = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname), file = join(dist, path === '/' ? 'index.html' : path)
@@ -31,7 +32,7 @@ const browser = await chromium.launch({ channel: 'chromium', args: [...(process.
 const page: Page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 page.setDefaultTimeout(600_000)
 await page.addInitScript(keepPointerInPage)
-page.on('pageerror', (err) => { console.log('PAGE ERROR', err.message); appendFileSync(join(out, 'errors.txt'), err.message + '\n') })
+page.on('pageerror', (err) => { console.log('PAGE ERROR', err.message); appendFileSync(join(out, 'errors.txt'), (err.stack ?? err.message) + '\n') })
 await page.addInitScript(installStepClock, 1000 / 30)
 await page.addInitScript(() => {
   const w = window as any
@@ -60,6 +61,8 @@ let film: { name: string; every: number; ff: ChildProcess; from: number; n: numb
 const heardAll: any[] = []
 /** The browser gives a picture only with a new frame of its own; where the page stands still it waits for ever, so it is nudged till the picture is there. */
 const picture = async (): Promise<Buffer> => {
+  // The arrow this tool draws is not there where the page shows none.
+  await page.evaluate(([x, y]) => { const el = document.getElementById('__cursor'), on = document.elementFromPoint(x, y); if (el) el.style.visibility = on && getComputedStyle(on).cursor === 'none' ? 'hidden' : '' }, at)
   let there = false
   const got = cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true }).then((r) => { there = true; return Buffer.from(r.data, 'base64') })
   for (let i = 0; !there; i++) { await Promise.race([got, page.evaluate((k) => { let c = document.getElementById('__nudge'); if (!c) { c = document.createElement('div'); c.id = '__nudge'; c.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;z-index:2147483647;pointer-events:none'; document.documentElement.append(c) } c.style.background = k % 2 ? '#101010' : '#121212' }, i)]); if (!there) await Promise.race([got, new Promise((r) => setTimeout(r, 60))]) }
@@ -85,6 +88,7 @@ const ease = (u: number): number => u * u * (3 - 2 * u)
 const e = {
   run, said, picture,
   get tick() { return tick },
+  get filming() { return film !== null },
   async move(x: number, y: number, n = Math.max(3, Math.round(Math.hypot(x - at[0], y - at[1]) / 60))) {
     const [x0, y0] = at
     for (let i = 1; i <= n; i++) { const u = ease(i / n); await page.mouse.move(x0 + (x - x0) * u, y0 + (y - y0) * u); await page.evaluate(([a, b]) => (window as any).__cursorAt(a, b), [x0 + (x - x0) * u, y0 + (y - y0) * u] as const); if (film) await run(1) }

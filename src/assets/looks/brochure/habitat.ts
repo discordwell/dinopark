@@ -1,6 +1,6 @@
 // Draw in local metres. The caller puts these on the rear bank, clear of
 // the animal's floor. Only the flat, grazed plants repeat in the foreground.
-import { arc, type Cut, gold, loft, lemon, paper, sea, tile, type V } from './ink.ts'
+import { arc, type Cut, gold, growing, loft, lemon, paper, sea, tile, type V } from './ink.ts'
 import type { Resident } from './exhibits.ts'
 
 type Cluster = 'fan' | 'pine' | 'fern' | 'thorn' | 'orchard'
@@ -130,7 +130,7 @@ export function crag(m: Cut, p: Pick<Palette, 'rock'>, h: number, r: number, til
   )
 }
 
-export function leaves(m: Cut, p: Pick<Palette, 'leaves'>, n: number, wide: number, high: number, drop: number) {
+export const leaves = growing(function leaves(m: Cut, p: Pick<Palette, 'leaves'>, n: number, wide: number, high: number, drop: number) {
   for (let i = 0; i < n; i++) {
     const [s, c] = arc(i, n)
     const h = high * (1 + 0.21 * Math.sin(i * 9))
@@ -145,11 +145,11 @@ export function leaves(m: Cut, p: Pick<Palette, 'leaves'>, n: number, wide: numb
       m.tri(p.leaves[a === 1 ? 2 : 1]!, mid, edge, tip)
     }
   }
-}
+})
 
 const bark = '#874e37',
   wood = '#eab879'
-export function tree(m: Cut, p: Palette, n: number) {
+export const tree = growing(function tree(m: Cut, p: Palette, n: number) {
   const lean = 0.72 * Math.sin(n * 31)
   const tall = p.crown === 'pine',
     fan = p.crown === 'fan' || p.crown === 'fern'
@@ -205,9 +205,9 @@ export function tree(m: Cut, p: Palette, n: number) {
       )
     }
   }
-}
+})
 
-export function rosette(m: Cut, p: Palette, bloom: boolean) {
+export const rosette = growing(function rosette(m: Cut, p: Palette, bloom: boolean) {
   const before = m.surface
   // Keep the same survey points on the plan and on foot. The night
   // press lays the three spikes low even at the 1.4× stand.
@@ -224,7 +224,7 @@ export function rosette(m: Cut, p: Palette, bloom: boolean) {
       )
     }
   m.surface = before
-}
+})
 
 export function snag(m: Cut, fallen: boolean) {
   m.at(

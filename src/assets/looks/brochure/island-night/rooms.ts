@@ -1,5 +1,6 @@
 import { Cut, blue, cream, glass, gold, ink, paper, PI, red, sea, tile } from '../ink.ts'
-import { control, resort } from '../island/arrival.ts'
+import { control } from '../island/arrival.ts'
+import { resort } from '../island/hotel.ts'
 import { shelter, restaurant, lodge } from '../island/facilities.ts'
 import { flat } from '../terrain.ts'
 import { cut, kit, landmark, SetPiece } from './stock.ts'

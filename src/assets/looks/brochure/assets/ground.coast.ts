@@ -96,7 +96,8 @@ function canopy(m: Cut, x: number, z: number, r: number, y: number, colour: numb
   m.at([x, y, z], x * 0.8, () => broadleaf(m, species, true), [r / 3.39, r / 3.84, r / 3.39])
 }
 
-function palm(m: Cut, x: number, z: number, h: number, y: number) {
+const palm = (m: Cut, x: number, z: number, h: number, y: number): void => m.grows(() => palmTree(m, x, z, h, y), [x, y, z])
+function palmTree(m: Cut, x: number, z: number, h: number, y: number) {
   const lean = 1.7 * sin(x)
   m.surface = tile.shade
   if (!m.night) m.disc('#549458', x + lean + 1.6, y + 0.04, z - 3.2, 3, 2.6, 6, 0.14)

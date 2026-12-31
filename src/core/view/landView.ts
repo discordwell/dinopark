@@ -18,7 +18,7 @@ import { LAND } from '../data/land.ts'
 import { SHUT_KIOSK, WORN, isWorn, lampTint } from '../data/corners.ts'
 import { ROAD_LAMPS } from '../data/journey.ts'
 import { WILD_PLACES } from '../data/wild.ts'
-import { WALK_LAMP } from '../data/look.ts'
+import { WALK_LAMP, NIGHT_PRINT } from '../data/look.ts'
 import { lampedAs } from '../journey/roadside.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { takesCorner } from '../data/scenery.ts'
@@ -290,7 +290,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.flatMap((l, i): LampView[] => (l.bite === true ? [] : [{ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: lampBurns(level, b, i), lead: i, ...(l.wide === true ? { light: { power: 11, pool: 'street' as const } } : {}), ...tinted(l, worn, level.own) }])),
+    ...land.lamps.flatMap((l, i): LampView[] => (l.bite === true ? [] : [{ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + NIGHT_PRINT.lampHeight, colour: 0xffd7a0, on: lampBurns(level, b, i), lead: i, ...(l.wide === true ? { light: { power: 11, pool: 'street' as const } } : {}), ...tinted(l, worn, level.own) }])),
     ...land.stands.flatMap((s): LampView[] => {
       const lit = s.kind === 'place' ? WILD_PLACES[s.place!].lamp : undefined
       if (lit !== undefined) {
