@@ -2,6 +2,7 @@
  * What the page says of a thing that loses money (core/areas/whyLoses.ts): the largest reason, and what helps with what it brings a month; under the pointer on its row of the money's table, and on its
  * card, where a press does it. What helps is looked for while the page draws, a few thousandths of a second a frame.
  */
+import { PLANES } from '../../core/data/areas.ts'
 import { withBrought } from '../../core/areas/brought.ts'
 import { bringsOf, losesMoney, type Holding } from '../../core/areas/eachBrings.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
@@ -113,7 +114,9 @@ export function createLosesSeek(now: () => number = () => performance.now()): Lo
         left -= now() - from
       }
       const why = reasonSays(isle, t, k.why), helps = k.helps
-      return why === null && !helps ? null : { why: k.why?.why ?? null, says: [...(why ? [why] : []), ...(helps ? [helpSays(isle, t, helps)] : [])].join('. '), helps, away: helps?.to !== undefined && helps.to !== t.area, known: k.steps === null }
+      // There are none larger than his: a press on it would lead nowhere.
+      const none = k.why?.why === 'seats' && !PLANES.bigger[isle.planes]
+      return why === null && !helps ? null : { why: none ? null : k.why?.why ?? null, says: [...(why ? [why] : []), ...(helps ? [helpSays(isle, t, helps)] : [])].join('. '), helps, away: helps?.to !== undefined && helps.to !== t.area, known: k.steps === null }
     },
   }
 }

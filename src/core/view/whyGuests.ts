@@ -30,7 +30,7 @@ import { tunnelsHide } from '../frontback/serves.ts'
 import { WHY_FEW } from './whyWords.ts'
 
 /** What ends one of them, as its row has it: its price, or the least it can be (`from`), and the house that a press puts into his hand. */
-interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' }
+interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' | 'planes' }
 /** One thing that keeps guests away. `who`: the names of those it is about; `to`: what the game goes to at a press, `tray`: the sign it opens. */
 export interface Loss<K extends string = string> extends Ends { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land' | 'rides'; /** Which animal a press puts into his hand. */ readonly species?: SpeciesId }
 /** The same as a row of the window: one for each reason, however many it is about. */

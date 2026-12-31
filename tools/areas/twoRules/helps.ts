@@ -90,6 +90,9 @@ const HELD = '.ar .just.held, .fb-pal .turn, .fb-line-next'
 /** Where a press has led and nothing is done yet: the line of the card that opened, the tile that is lit. */
 const NEXT = ['.run-animal .paper [data-action].helps', '.run-animal .paper [data-action].no', '.run-animal .paper [data-action].run-hides', '.run-animal .paper .wanted[data-action]', '.ar .card [data-a].helps', '.ar .card [data-a="viewHelp"]', '.b-win button.b-short']
 
+/** A tile that has had its first press. */
+const ASKS = '.ar .tools [data-asks].on'
+
 /** What is built, whatever the date is: that it was looked at, or opened, writes a date in it. */
 const built = async (page: Asked['page']): Promise<string> => (await stateOf(page)).ground.replace(/"day":-?\d+|"\d+":\{"named":\d+,"painted":\d+,"moved":\d+,"tower":\d+\},?/g, '')
 /** So many pictures at sixty a second, as his page draws them. */
@@ -103,6 +106,13 @@ async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, s
   for (let k = 0; k < 4; k++) {
     await step(0.6)
     if ((await built(page)) !== was) return { how: 'done', via: via.join(' > ') + (process.env.PROF ? ` [${differ(was, await built(page)).slice(0, 170)}]` : '') }
+    // A tile that is bought where it lies, and asks for its price: with money enough the next press buys it.
+    if (await shown(page, ASKS)) {
+      via.push(`asks: ${(await text(page, ASKS)).slice(0, 40)}`)
+      await purse(asked, 900); await step(0.3)
+      await press(asked, ASKS)
+      continue
+    }
     if (up || await shown(page, HELD) || await garden(page)) {
       via.push('hand')
       // Another tool of the garden's row, or the plate of a way: the gold is where it goes.
@@ -144,7 +154,9 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   if (!t.sel && t.later) return tell('', `nothing to be had yet, and it says when: ${t.later}`)
   if (!t.sel) return tell('mute', 'no press')
   await timed('open', t.open)
-  for (let wait = 0; wait < 6 && !(await shown(page, t.sel)); wait++) await frames(page, 45)
+  // Its line changes a moment after the card opens: till these words stand there, for it is found by its place.
+  const stands = (): Promise<boolean> => page.evaluate(([q, says]) => { const e = document.querySelector<HTMLElement>(q!); return e !== null && e.getBoundingClientRect().width > 0 && (e.closest('.run-fed') === null || e.innerText.replace(/\s+/g, ' ').includes(says!)) }, [t.sel!, t.says.slice(0, 24)] as const)
+  for (let wait = 0; wait < 6 && !(await stands()); wait++) await frames(page, 45)
   const was = { ...(await stateOf(page)), ground: await built(page) }, dear = await page.evaluate((s) => document.querySelector<HTMLElement>(s)?.dataset.needs !== undefined, t.sel)
   if (dear) { await purse(asked, 900); await step(0.3) }
   const lifted = await lifts(page, t.sel)

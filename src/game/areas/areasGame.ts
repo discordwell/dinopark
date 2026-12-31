@@ -1443,7 +1443,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'placeSign': if (site$({ type: 'placeSign', id, up: d.up === '1' })) sound('ui.click'); break
         case 'noTrail': if (doAct({ do: 'ride', area, line: null })) { inspect = null; sound('ui.place') } break
         case 'guests': inspect = null; hud.toBook('guests'); break
-        case 'planes': cardDoes.planes?.(); break
+        case 'toPlanes': cardDoes.planes?.(); break
         case 'herd': opensTray('range'); break
         case 'pullDown': if (doAct({ do: 'pullDown', area, resort: id })) { inspect = null; sound('ui.place') } break
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
@@ -1863,7 +1863,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else toThing({ area, kind, id })
     },
     takes(species) { putDown(); tab = 'animals'; hold({ kind: 'pen', species }) },
-    builds(house) { putDown(); tab = 'build'; hold(house === 'resort' ? { kind: 'resort' } : { kind: 'building', what: 'station' }) },
+    builds(house) { if (house === 'planes') return cardDoes.planes?.(); putDown(); tab = 'build'; hold(house === 'resort' ? { kind: 'resort' } : { kind: 'building', what: 'station' }) },
     // The map stays where he has it (D249): whoever is next has a row there, and a press on that goes to it.
     threat() {
       if (!threatOf(r)) return
@@ -2093,7 +2093,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     // The view goes out till the zones that take it are seen, each lit and named: it had hung in the old one, among red squares (jobs-4, 2026-12-30).
     crate: (id) => takesUp(() => { lift(id, active, { away: true }); glideTo(overZones(), 1.1) }),
-    planes() { inspect = asked = staying = null; uiDoes.tab('build') },
+    // Its tile lies among the others: lit, and with its price, as after a first press. "Not enough plane seats" had led to the list alone, and a hotel's own line had bought them at once (2026-12-31).
+    planes() { staying = null; opensTray('build'); ui.offers('planes') },
     // Off its range and into the hand: let go of, it waits in its crate (R425).
     home(id) {
       const key = r.isle.nextCrate

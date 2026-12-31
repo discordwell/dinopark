@@ -1,5 +1,6 @@
 /** Why not more guests come to the island (e12 of the fifteen jobs, 2026-12-29: "434 rooms, only 282 guests want to come", and nothing about any one thing): what a row costs is what comes back once it is mended. */
 import { describe, expect, it } from 'vitest'
+import { PLANES } from '../data/areas.ts'
 import { FB_FENCE } from '../data/frontBack.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { firstWith } from '../testing/isleWith.ts'
@@ -33,6 +34,15 @@ describe('why not more guests come to the island', () => {
     expect(r.heldBy).toBe('beds')
     expect(all.every((l) => ['beds', 'empty', 'seats'].includes(l.why))).toBe(true)
     expect(all.filter((l) => l.why !== 'seats').reduce((n, l) => n + l.guests, 0)).toBeCloseTo(Math.min(r.wanted, r.seats) - r.rooms, 6)
+  })
+  // "Too few plane seats +5" opened the list of houses, where the planes lay among eight others, and with none larger to be had it led there as well (2026-12-31).
+  it('leads from seats to the larger planes, with their price, and nowhere where there are none', () => {
+    const seats = (planes: number): Loss | undefined => { const { host: _, ...own } = isle, on: Isle = { ...own, planes }; return readIsle(on).heldBy === 'seats' ? lossesOn(on).find((l) => l.why === 'seats') : undefined }
+    expect(seats(0)).toMatchObject({ house: 'planes', tray: 'houses', priceM: PLANES.bigger[0].priceM })
+    // As many as there are, and more who want to come than they carry.
+    const none = lossesOn({ ...isle, planes: PLANES.bigger.length }).find((l) => l.why === 'seats')
+    expect(none?.house).toBeUndefined()
+    expect(none?.tray).toBeUndefined()
   })
 
   // As in the zoo (player a, 2026-12-30): by the purse of that very day it named one that brought less than what he could have at the month's end.

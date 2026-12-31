@@ -404,6 +404,8 @@ export interface AreasUi {
   account(show?: boolean, at?: number): void
   /** How far it is scrolled; null while it is not open. */
   accountAt(): number | null
+  /** A tile stands as after its first press: lit, and asks for its price. Whoever is led to it from a trouble sees which of them helps. */
+  offers(asks: string): void
   readonly el: HTMLElement
   /** What stands over the ground on the left and by a clicked thing: nothing said over a head is drawn across it. */
   readonly panels: readonly HTMLElement[]
@@ -626,7 +628,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     } else if (m.tab === 'build') {
       const ways = waysOf(m.garden)
       body = (ways ? `<div class="gd">${shelfTiles(ways)}</div>` : '') + tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes))
-      const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
+      // Whoever sees to the hotels buys them himself; where seats are short he has not had the money, and they can be bought here.
+      const next = hostSees(m.isle) && m.reading.heldBy !== 'seats' ? undefined : PLANES.bigger[m.isle.planes]
       if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : SAY.planes}${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
       body += hostSwitch(m.isle)
     } else if (m.tab === 'range') {
@@ -869,7 +872,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   /** Whose card it is: another's opens at its top. */
   let cardOf = ''
   /** Why a hotel or a field loses money, and at a press what helps: sold, or larger planes, or more to see in the field; and for rooms that stand empty for want of guests, why not more of them come (2026-12-31: it was said, and nothing there could be pressed). */
-  const losesHtml = (l: LosesNow, id: number): string => { const does = l.helps?.how === 'sell' ? 'pullDown' : l.helps?.how === 'planes' || l.why === 'seats' ? 'planes' : l.why === 'rooms' ? 'guests' : l.why === 'few' || l.why === 'bare' ? 'herd' : null; return does ? `<div class="r"><button class="bad helps" data-a="${does}" data-id="${id}">${esc(l.says)} &#9656;</button></div>` : `<div class="bad">${esc(l.says)}</div>` }
+  const losesHtml = (l: LosesNow, id: number): string => { const does = l.helps?.how === 'sell' ? 'pullDown' : l.helps?.how === 'planes' || l.why === 'seats' ? 'toPlanes' : l.why === 'rooms' ? 'guests' : l.why === 'few' || l.why === 'bare' ? 'herd' : null; return does ? `<div class="r"><button class="bad helps" data-a="${does}" data-id="${id}">${esc(l.says)} &#9656;</button></div>` : `<div class="bad">${esc(l.says)}</div>` }
   /** What a house costs to move at the least, with the ways it has there: by "$1M" he had paid $3.2M. */
   const moves = (m: UiModel, t: Tool): string => `Move ${LAND.from(money(m.least(t) ?? MOVE.priceM))}`
   const drawCard = (m: UiModel): void => {
@@ -991,6 +994,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     },
     account(show = !acctOpen, at) { if (at !== undefined) acctTo = at; else if (show && !acctOpen) table.opens(); acctOpen = show },
     accountAt: () => (acctOpen ? acct.querySelector('.rows')?.scrollTop ?? 0 : null),
+    offers(asks) { if (!twice.asks(asks)) twice.pressed(asks, true) },
     dispose() { ASIDE.wide = 0; window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
   }
 }
