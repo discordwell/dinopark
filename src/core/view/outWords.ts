@@ -20,7 +20,7 @@ export const GUARDS_IN = (seconds: number): string => (Number.isFinite(seconds) 
 export const whyAll = (whys: readonly Cause[] | undefined): Cause | null => (whys?.length && whys.every((w) => w === whys[0]) ? whys[0]! : null)
 const because = (why: Cause | null): string => (why ? `: ${CAUSE_IS[why]}` : '')
 /** While it goes for its fence and is in its pen yet: in amber. "Hugo and Otto are breaking out!" had one look for a loose animal, and find fences for sale. */
-export const BREAKS_OUT = (names: readonly string[], seconds: number, why: Cause | null): string => `${both(names)} ${names.length > 1 ? 'break' : 'breaks'} out in ${wholeSeconds(seconds)} s${because(why)}.`
+export const BREAKS_OUT = (names: readonly string[], seconds: number, why: Cause | null): string => `${both(names)} ${names.length > 1 ? 'break' : 'breaks'} out in ${Math.max(1, wholeSeconds(seconds))} s${because(why)}.`
 /** Once it is out: in red. `guards`: null while it is not worked out. */
 export const IS_OUT = (names: readonly string[], why: Cause | null = null, guards: number | null = null): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out${because(why)}.${guards === null ? '' : ` ${asHead(GUARDS_IN(guards))}.`}`
 /** Behind both of them, for as long as a press leads somewhere. */

@@ -601,7 +601,10 @@ export interface AnimalView {
   readonly towerShares: string | null
   readonly moveM: number
   readonly sellM: number
-  /** What its keeper says of it (R387), and on the island what else is true of it there; and what crating it up for another area costs. */
+  /** That it may escape, when, why, and how soon guards would be at it; and what came of the last time it was out. */
+  readonly mayGo?: string
+  readonly wasOut?: string
+  /** On the island what else is true of it there; and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
   /** It has killed (R451): what it is called for it, and how dangerous it is, over everything else. */
   readonly tag?: { readonly says: string; readonly danger: string }
@@ -684,8 +687,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   // Of a pen that lacks something they say so; else what they see it do.
   const quote = first ? (doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : undefined) ?? guestSays(run, first).text : null
   const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null)
-  // That it may go, why, and how soon guards would be there; and what came of the last time it was out.
-  const out = p.had?.findLast((h) => h.what === 'out'), notes = [...(goes?.when ? [{ good: false, text: THREAT_WORDS.may(goes.when, goes.why, goes.guards ?? null) }] : []), ...(out ? [{ good: null, text: OUT_WAS([p.name], out.when, out.came) }] : [])]
+  const out = p.had?.findLast((h) => h.what === 'out')
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, quote,
@@ -698,7 +700,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(notes.length ? { notes } : {}),
+    ...(goes?.when ? { mayGo: THREAT_WORDS.may(goes.when, goes.why, goes.guards ?? null) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
 }
 

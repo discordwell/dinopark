@@ -2,7 +2,7 @@
 import type { HeartId } from '../data/areas.ts'
 import { leadsOut } from '../control/cases.ts'
 import { guardsFrom, guardsIn, guardsWith, roadOf, soonAt, worksOutAt, type Soon } from '../control/soon.ts'
-import { along, cellAtSpot, lengthOf } from '../control/ground.ts'
+import type { Spot } from '../control/ground.ts'
 import { othersRoad } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import { underNet } from './reading.ts'
@@ -43,14 +43,10 @@ export const reachedBy = (isle: Isle, id: HeartId, building: number): readonly {
   return canLeave(area).filter((pen) => soonIn(isle, area, pen)).map((pen) => ({ pen, seconds: guardsFrom(fieldOf(area), pen, road, building) })).filter((x) => Number.isFinite(x.seconds)).sort((a, b) => a.seconds - b.seconds)
 }
 
-/** The squares over which the truck drives that is first at an animal, in a zone as it would be built: none while it is not known where the animal is found. */
-export function drivesOver(isle: Isle, id: HeartId, after: Area, pen: number): readonly number[] {
+/** The road of the truck that is first at an animal, in a zone as it would be built, metres of the zone: none while it is not known where the animal is found. */
+export function firstRoad(isle: Isle, id: HeartId, after: Area, pen: number): readonly Spot[] {
   const area = areaOf(isle, id)!, field = fieldOf(area), then = fieldOf(after), road = othersRoad(isle, id)
   if (!soonIn(isle, area, pen)) return []
-  const { building } = guardsWith(field, then, pen, road), way = building < 0 ? [] : roadOf(field, then, pen, road, building)
-  if (way.length < 2) return []
-  const [from, ...rest] = way, long = lengthOf(from!, rest)
-  return [...new Set(Array.from({ length: Math.ceil(long / STEP) + 1 }, (_, i) => cellAtSpot(along(from!, [...rest], Math.min(long, i * STEP)))))]
+  const { building } = guardsWith(field, then, pen, road)
+  return building < 0 ? [] : roadOf(field, then, pen, road, building)
 }
-/** Metres from one look at its road to the next: less than a square. */
-const STEP = 8

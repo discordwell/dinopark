@@ -5,7 +5,7 @@
  * out. The rules are src/core/areas; the drawing is areasScene.ts and areasUi.ts. Loaded for those addresses alone.
  */
 import { Group, type Object3D } from 'three'
-import { handPreview, penDisplay, viewCrosses, waysPreview, type Placement } from '../../assets/looks/brochure/index.ts'
+import { handPreview, penDisplay, truckRoad, viewCrosses, waysPreview, type Placement } from '../../assets/looks/brochure/index.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
@@ -108,7 +108,7 @@ import { asideFrom, inSight, intoRoom, underPanel } from '../builder/boxPlace.ts
 import { roundIt, type RideHand } from '../running/rideHand.ts'
 import { createThreatCard, lastSays } from '../running/threatCard.ts'
 import { createEnding } from '../control/ending.ts'
-import { canLeave, changedBy, drivesOver, soonIn, worksOut, type Changes } from '../../core/areas/soonOn.ts'
+import { canLeave, changedBy, firstRoad, soonIn, worksOut, type Changes } from '../../core/areas/soonOn.ts'
 import { causesOf } from '../../core/running/unrest.ts'
 import { BREAKS_OUT, IS_OUT, whyAll } from '../../core/view/outWords.ts'
 import { createSoldCard } from '../running/soldCard.ts'
@@ -2322,7 +2322,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!tool || !place || !p) return []
     const s = areaSpec(handOn), over = (corner: number, side: number) => ({ x: s.x + (xOf(corner) + side / 2) * M, z: s.z + (yOf(corner) + side / 2) * M }), side = partSide(p.part), gold = goldOf(tool), { makes } = place
     // Over each pen it changes, how soon guards are there now and then.
-    const soons = (hand?.soon ?? []).flatMap((c) => { const at = middleOf(handOn, c.pen); return at ? [{ key: `soon:${c.pen}`, gold: c.then < c.now, text: SAY.nowThen(c.now, c.then), x: at.x, z: at.z }] : [] })
+    const soons = (hand?.soon ?? []).flatMap((c) => { const at = middleOf(handOn, c.pen); return at ? [{ key: `soon:${c.pen}`, gold: false, soon: c.then < c.now ? 'sooner' as const : 'later' as const, text: SAY.nowThen(c.now, c.then), x: at.x, z: at.z }] : [] })
     if (onPlace && gold) return [...soons, { key: 'stands', gold: true, text: SAY.buildHere(money(hand?.tried?.ok ? hand.tried.priceM : gold.way.priceM)), act: 'buildHere', ...over(gold.corner, side) }]
     if (gold) return hand?.ground?.[0] === gold.corner ? soons : [...soons, { key: 'best', gold: true, text: gold === forTower ? 'For the viewing tower' : gold === nearBy?.found ? 'Nearest place' : gold === offered?.place || gold === advised?.place ? `${SAY_HOST.sign} ${money(gold.way.priceM)}` : placeAsked?.best === gold && !mateOf(r.isle, tool) ? 'Here' : 'Best place', ...over(gold.corner, side) }]
     if (!makes || hand?.takes) return soons
@@ -2460,7 +2460,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Round the pointer, for a piece small beside its words. */
   const around = (p: { x: number; y: number }): Rect => ({ left: p.x - 26, top: p.y - 26, right: p.x + 26, bottom: p.y + 26 })
   /** The bar's news as well, which on a small page lies on the bar and over whatever is said there (seen at 1100 by 700 with the largest words, 2026-12-29). */
-  const panelsNow = (): Rect[] => [...hud.panels, ...ui.panels, ...breed.panels, ...overlay.querySelectorAll('.b-news')].map((p) => p.getBoundingClientRect())
+  const panelsNow = (): Rect[] => [...hud.panels, ...ui.panels, ...breed.panels, ...overlay.querySelectorAll('.b-news,.b-alarm:not([hidden])')].map((p) => p.getBoundingClientRect())
   /** What a square of ground and all that stands on it cover on the page, with the row round it where its ways and their prices are. */
   const onPage = (corner: number, side: number, high = TALL, off = { x: 0, z: 0 }): Rect => {
     const o = areaSpec(handOn), s = { x: o.x + off.x, z: o.z + off.z }, at = [-1, side + 1].flatMap((i) => [-1, side + 1].flatMap((j) => [0, high].map((y) => scene.toScreen(s.x + (xOf(corner) + i) * M, s.z + (yOf(corner) + j) * M, y))))
@@ -2712,18 +2712,22 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       }
     }
     if (t.ok) lines.splice('resort' in p.part ? 1 : lines.length, 0, ...spoils(t, ownId, 'building' in p.part))
-    // What he builds it for, first of all: how soon guards are there now and then. Two players had paid $10.7M and $9.2M, and nobody had said a word of seconds (2026-12-30).
-    const soon = guards && t.ok ? changedBy(r.isle, handOn, after!) : undefined
-    if (soon) {
-      const best = soon.find((c) => c.then < c.now), at = hover === null ? 0 : area.site.kind[hover] === KIND.pen ? area.site.owner[hover]! : 0, to = leaves_.includes(at) ? at : best?.pen
-      if (leaves_.length) lines.splice(short ? 1 : 0, 0, best ? `<span class="n good">${esc(SAY.sooner(nameOf(handOn, best.pen), best.now, best.then))}</span>` : `<span class="bad">${esc(SAY.noSooner)}</span>`)
-      if (to !== undefined) washes.push({ cells: drivesOver(r.isle, handOn, after!, to), colour: '#ffb224', opacity: 0.95, metres: 8, size: 1 })
-    }
     lines.push(...cuts.map((c) => `<span class="bad">${esc(c.text)}</span>`))
     // What a click lays with a house it shows, as with a pen; and what it takes away is marked where it stands (D294, day-6: a yard's lane took the ground its pen was to have, "without a word").
     if (t.ok && !three) {
       const routes = laidRoutes(t.laid, after!.site)
       if (routes.path || routes.lane) three = overWashes(waysPreview(routes, mpp))
+    }
+    // What he builds it for, first of all: how soon guards are there now and then. Two players had paid $10.7M and $9.2M, and nobody had said a word of seconds (2026-12-30).
+    const soon = guards && t.ok ? changedBy(r.isle, handOn, after!) : undefined
+    if (guards && leaves_.length) {
+      const best = soon?.find((c) => c.then < c.now), on = hover !== null && area.site.kind[hover] === KIND.pen ? area.site.owner[hover]! : -1, at = leaves_.includes(on) ? on : null, now = at === null ? null : soonIn(r.isle, area, at)
+      if (soon) lines.splice(short ? 1 : 0, 0, best ? `<span class="n good">${esc(SAY.sooner(nameOf(handOn, best.pen), best.now, best.then))}</span>` : `<span class="bad">${esc(SAY.noSooner)}</span>`)
+      // Over a pen it cannot stand, and he asks how they come to that one now.
+      else if (now) lines.unshift(`<span class="n">${esc(SAY.reaches([{ name: nameOf(handOn, at!), seconds: now.seconds }]))}</span>`)
+      // The road that truck takes: to the one he points at, or to the one it helps most.
+      const to = at ?? best?.pen, way = to === undefined ? [] : firstRoad(r.isle, handOn, after ?? area, to).map((q) => ({ x: q.x, z: q.y }))
+      if (way.length > 1) { const road = overWashes(truckRoad(way, mpp)); three = three ? together(three, road) : road }
     }
     if (t.ok) washes.push({ cells: goesFor(area.site, after!.site), colour: '#ed4034', opacity: 0.8, metres: SPOT.metres, size: 1 })
     // Moved aside to the nearest ground that takes it, it says for what.

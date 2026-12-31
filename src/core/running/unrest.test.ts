@@ -128,7 +128,7 @@ describe('who THREAT names', () => {
     const run = zoo(101), first = threatView(run)!.pen!, { name } = penById(run.park, first)!, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
     run.unrest = new Map([[first, 0.9]])
     let seconds: GuardsAt = () => null
-    const card = (): string => animalView(run, first, null, frame, 0, undefined, rowOf(run, first, seconds))!.notes?.map((n) => n.text).join(' ') ?? ''
+    const card = (): string => ((v) => [v.mayGo, v.wasOut].filter(Boolean).join(' '))(animalView(run, first, null, frame, 0, undefined, rowOf(run, first, seconds))!)
     expect(card()).toBe('May escape any time now: the first escape always comes.')
     seconds = (pen, storm) => guardsIn(run.park, pen, undefined, storm).seconds
     expect(card()).toMatch(/^May escape any time now: the first escape always comes\. Guards in \d+ s\.$/)
