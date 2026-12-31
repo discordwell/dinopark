@@ -12,6 +12,7 @@ import { helpsWith, hurtBy, lostBy, type Helps, type Loses } from '../../core/ar
 import { fedSays } from '../../core/view/fedSays.ts'
 import { worksSays, type AnimalView } from '../../core/view/runView.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
+import { money } from '../builder/panels.ts'
 import { ANIMAL_NOTE, HURTS, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
 import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
 import { STATION_SAYS } from './stationSays.ts'
@@ -49,9 +50,10 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     default: return null
   }
 }
+/** What is paid for a sale stands in it, for a press on the line sells. */
 const helpSays = (isle: Isle, t: Holding, h: Helps): string => {
   const name = t.kind === 'pen' ? NAMED(isle, t) : ''
-  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : h.how === 'sell' ? `${SAY.herd.sell} ${name}`.trim() : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
+  return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
 }
 
 export interface LosesNow {
