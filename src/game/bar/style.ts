@@ -90,9 +90,9 @@ export const BAR_CSS = `
 /* The tray: over the bar at the left, from the sign that was pressed. Its pages, where it has more than one, stand on its edge. */
 .b-tray{position:absolute;left:0;bottom:${BAR_HIGH}px;height:${TRAY_HIGH}px;max-width:min(100%,${TRAY_WIDE}px);box-sizing:border-box;display:flex;background:var(--b-tray);border-top:var(--b-tray-edge) solid var(--hue);box-shadow:var(--b-shade);z-index:2;animation:b-rise var(--b-comes);overflow:auto hidden;scrollbar-width:thin}
 @keyframes b-rise{from{transform:translateY(100%)}}
-.b .b-tile{flex:none;width:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;border-radius:var(--b-round-tile)!important}
+.b .b-tile{flex:none;width:${TILE_WIDE}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;border-radius:var(--b-round-tile)!important}
 .b-tile i{width:52px;height:50px;display:block}
-.b-tile b{font-weight:600;line-height:16px;max-width:90px}.b-tile span{color:var(--b-dim)}.b-tile.on span{color:inherit}
+.b-tile b{font-weight:600;line-height:16px;max-width:${TILE_WIDE - 6}px}.b-tile span{color:var(--b-dim)}.b-tile.on span{color:inherit}
 .b-tile[aria-disabled=true]{cursor:default;color:var(--b-dim)}.b-tile[aria-disabled=true] i{filter:grayscale(1);opacity:.4}
 .b-beside{align-self:center;max-width:300px;margin:0;padding:0 16px 0 12px;color:var(--b-tray-ink)}
 .b-win p.up{color:var(--b-good)}.b-win p .way{display:inline-block}

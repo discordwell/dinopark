@@ -27,7 +27,7 @@ export const TICKETS_CSS = `
 .ground-sign.path{--tone:#ffecbf}.ground-sign.lane{--tone:#c2764f}.ground-sign.gain{--tone:var(--b-sign-gold)}.ground-sign.no{--tone:#ed4034}
 .ground-sign svg{height:14px;flex:none;fill:currentColor}.ground-sign .stars{width:44px;fill:var(--b-sign-gold)}.ground-sign .none{fill:#5b7480}.ground-sign .who{width:10px;margin-right:-2px}
 /* The point under it, while it stands over its place. */
-.ground-sign:not([data-stem^="--"])::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-bottom-width:0;border-top-color:var(--b-sign)}
+.ground-sign[data-stem=""]::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-bottom-width:0;border-top-color:var(--b-sign)}
 `
 export interface Tickets { frame(list: readonly GroundTicket[]): void }
 export function createTickets(overlay: HTMLElement, signs: Signs, rank: number, toScreen: (p: Spot) => { readonly x: number; readonly y: number } | null): Tickets {
@@ -38,7 +38,7 @@ export function createTickets(overlay: HTMLElement, signs: Signs, rank: number, 
     frame(list) {
       while (up.length > list.length) up.pop()!.el.remove()
       for (const [i, t] of list.entries()) {
-        const s = up[i] ?? (up[i] = { el: layer.appendChild(document.createElement('div')), html: '' }), cls = `ground-sign ${t.tone}`, html = `${t.stars === undefined ? '' : `${stars(t.stars)}${HEAD}`}<span>${esc(t.text)}</span>`, on = toScreen(t.at)
+        const s = up[i] ?? (up[i] = { el: layer.appendChild(document.createElement('div')), html: '' }), cls = ['ground-sign', t.tone].join(' '), html = `${t.stars === undefined ? '' : `${stars(t.stars)}${HEAD}`}<span>${esc(t.text)}</span>`, on = toScreen(t.at)
         if (s.el.className !== cls) s.el.className = cls
         if (s.html !== html) s.el.innerHTML = s.html = html
         s.el.hidden = !on

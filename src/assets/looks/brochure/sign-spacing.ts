@@ -78,6 +78,9 @@ export function planPrint(
   for (const child of mesh.children) hook(child as Mesh)
 }
 
+/** Whether what a sign is of lies behind it for whoever looks at the plan: its gate is on his side of the pen. */
+const inFront = (root: Object3D): boolean => root.name === 'prop.sign.gate' && Math.sin(root.rotation.y) + Math.cos(root.rotation.y) > 0.1
+
 // The builder has one fixed projection. Its right/up distances in metres
 // are independent of pan. Seat the lower faces first, then raise just the
 // colliding plaque or cloth. Recompute from scratch, including on removal.
@@ -94,7 +97,9 @@ export function spaceSigns(roots: readonly Object3D[], halfHeight: number, cssHe
       const scale = scaleAt(m, halfHeight, cssHeight)
       const centre = (x - z) * Math.SQRT1_2,
         base = y * Math.sqrt(0.75) - (x + z) * Math.SQRT1_2 * 0.5
-      const w = m.halfWidth * scale
+      const w = m.halfWidth * scale,
+        // There it hangs from its gate down over the walk: up from it, it lay on whoever lives in the pen (the look from outside, 2026-12-31).
+        drop = inFront(root) ? m.top * scale + gap : 0
       return [
         {
           root: root as Mesh,
@@ -102,14 +107,15 @@ export function spaceSigns(roots: readonly Object3D[], halfHeight: number, cssHe
           scale,
           left: centre - w,
           right: centre + w,
-          bottom: base + m.bottom * scale,
-          top: base + m.top * scale,
+          drop,
+          bottom: base + m.bottom * scale - drop,
+          top: base + m.top * scale - drop,
         },
       ]
     })
     .sort((a, b) => a.bottom - b.bottom || a.left - b.left)
   for (const sign of signs) {
-    const { root, m, scale, left, right, bottom, top } = sign
+    const { root, m, scale, drop, left, right, bottom, top } = sign
     let raise = 0
     for (const other of seated) {
       if (left >= other.right + gap || right <= other.left - gap || top + raise + gap <= other.bottom)
@@ -118,8 +124,9 @@ export function spaceSigns(roots: readonly Object3D[], halfHeight: number, cssHe
     }
     seated.push({ left, right, bottom: bottom + raise, top: top + raise })
     seated.sort((a, b) => a.top - b.top)
-    if (m.lift === raise / scale) continue
-    m.lift = raise / scale
+    const lift = (raise - drop) / scale
+    if (m.lift === lift) continue
+    m.lift = lift
     seatFeet(root, m)
   }
 }

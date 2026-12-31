@@ -24,13 +24,16 @@ const LOOKS = 0.3
 const WINDOWS = '.b-win,[data-win],.ar .card,.land-card,.town-card,.fb-card,.run-card,.breed .p'
 const scrolls = (e: Element): boolean => e.scrollHeight > e.clientHeight + 2 && e.clientHeight > 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)
 
+const under = (e: Element, deep: number): Element[] => (deep ? [...e.children].flatMap((c) => [c, ...under(c, deep - 1)]) : [])
+const lay = (e: HTMLElement, at: Partial<Record<'top' | 'bottom' | 'height' | 'marginTop' | 'marginBottom' | 'marginLeft' | 'marginRight', number>>): void => { for (const [k, v] of Object.entries(at)) e.style[k as 'top'] = `${v}px` }
+
 /** The lines of a page as they lie on it: its text, and each key, field and picture as a whole. */
 function linesIn(page: Element, but: (e: Element) => boolean): Line[] {
   const out: Line[] = [], range = document.createRange()
   const walk = (n: Node): void => {
     if (n instanceof Element) {
       if (but(n)) return
-      if (n.matches('button,input,select,textarea,img,svg,canvas')) { const r = n.getBoundingClientRect(); if (r.height > 0) out.push(r); return }
+      if (/^(button|input|select|textarea|img|svg|canvas)$/i.test(n.tagName)) { const r = n.getBoundingClientRect(); if (r.height > 0) out.push(r); return }
       for (const c of n.childNodes) walk(c)
     } else if (n.nodeType === Node.TEXT_NODE && n.textContent!.trim()) { range.selectNodeContents(n); for (const r of range.getClientRects()) if (r.height > 0) out.push(r) }
   }
@@ -43,7 +46,7 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
   interface Ends { readonly head: HTMLElement; readonly foot: HTMLElement; is: string }
   const ends = new Map<HTMLElement, Ends>()
   let since = LOOKS, pages: readonly HTMLElement[] = []
-  const strip = (cls: string): HTMLElement => { const e = document.createElement('div'); e.className = `b-end ${cls}`; e.setAttribute('aria-hidden', 'true'); return e }
+  const strip = (cls: string): HTMLElement => { const e = document.createElement('div'); e.classList.add('b-end', cls); e.setAttribute('aria-hidden', 'true'); return e }
   const onScroll = (e: Event): void => { if (e.target instanceof HTMLElement && ends.has(e.target)) ends.get(e.target)!.is = '' }
   overlay.addEventListener('scroll', onScroll, { capture: true, passive: true })
   return {
@@ -66,13 +69,13 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
         e.is = now
         // What sticks in it does so within its padding, and a strip has to cover that as well.
         const pad = getComputedStyle(page), [pt, pr, pb, pl] = [pad.paddingTop, pad.paddingRight, pad.paddingBottom, pad.paddingLeft].map(parseFloat) as [number, number, number, number], gap = parseFloat(pad.rowGap) || 0
-        const box = page.getBoundingClientRect(), k = box.height / Math.max(1, page.offsetHeight), sticks = new Set([...page.querySelectorAll(':scope>*,:scope>*>*,:scope>*>*>*')].filter((c) => c !== e.head && c !== e.foot && getComputedStyle(c).position === 'sticky')), stays = [...sticks].map((c) => c.getBoundingClientRect())
+        const box = page.getBoundingClientRect(), k = box.height / Math.max(1, page.offsetHeight), sticks = new Set(under(page, 3).filter((c) => c !== e.head && c !== e.foot && getComputedStyle(c).position === 'sticky')), stays = [...sticks].map((c) => c.getBoundingClientRect())
         const top = Math.max(box.top, ...stays.filter((r) => r.top < box.top + (pt + 4) * k).map((r) => r.bottom)), low = Math.min(box.bottom, ...stays.filter((r) => r.bottom > box.bottom - (pb + 4) * k && r.top > top).map((r) => r.top))
         const more = page.scrollTop + page.clientHeight < page.scrollHeight - 2
         const to = between(linesIn(page, (x) => sticks.has(x) || x === e.head || x === e.foot), top, low - (more ? MORE * k : 0))
         const head = page.scrollTop > 1 ? (to.top - top) / k : 0, foot = more ? (low - to.bottom) / k : 0
-        e.head.style.cssText = `top:${(top - box.top) / k - pt}px;height:${head}px;margin:0 ${-pr}px ${-head - gap}px ${-pl}px`
-        e.foot.style.cssText = `bottom:${(box.bottom - low) / k - pb}px;height:${foot}px;margin:${-foot - gap}px ${-pr}px 0 ${-pl}px`
+        lay(e.head, { top: (top - box.top) / k - pt, height: head, marginBottom: -head - gap, marginLeft: -pl, marginRight: -pr })
+        lay(e.foot, { bottom: (box.bottom - low) / k - pb, height: foot, marginTop: -foot - gap, marginLeft: -pl, marginRight: -pr })
         e.foot.classList.toggle('more', more)
       }
     },

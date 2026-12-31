@@ -127,13 +127,16 @@ export function createSigns(): Signs {
 /** The line from a sign that has gone aside to the place it speaks of: from the nearest point of its edge. */
 function stemOf(el: HTMLElement, at: Spot, box: Rect): void {
   const x = Math.max(box.left, Math.min(box.right, at.x)), y = Math.max(box.top, Math.min(box.bottom, at.y)), long = Math.hypot(at.x - x, at.y - y)
-  const says = long < 6 ? '' : `--stem-x:${px(x - box.left)};--stem-y:${px(y - box.top)};--stem:${px(long)};--stem-turn:${Math.atan2(at.y - y, at.x - x).toFixed(3)}rad`
-  if (el.dataset.stem === says) return
-  el.dataset.stem = says
-  for (const name of ['--stem-x', '--stem-y', '--stem', '--stem-turn']) el.style.removeProperty(name)
-  for (const pair of says.split(';').filter(Boolean)) { const [name, value] = pair.split(':') as [string, string]; el.style.setProperty(name, value) }
+  const goes = long < 6 ? null : { x: px(x - box.left), y: px(y - box.top), long: px(long), turn: Math.atan2(at.y - y, at.x - x).toFixed(3) }, is = goes ? Object.values(goes).join() : ''
+  if (el.dataset.stem === is) return
+  el.dataset.stem = is
+  if (!goes) return
+  el.style.setProperty('--stem-x', goes.x)
+  el.style.setProperty('--stem-y', goes.y)
+  el.style.setProperty('--stem', goes.long)
+  el.style.setProperty('--stem-turn', `${goes.turn}rad`)
 }
 export const SIGNS_CSS = `
 [data-away]{visibility:hidden!important}
-[data-stem^="--"]::before{content:"";position:absolute;left:var(--stem-x);top:var(--stem-y);width:var(--stem);height:2px;margin-top:-1px;background:var(--b-sign);transform-origin:0 50%;transform:rotate(var(--stem-turn));pointer-events:none}
+[data-stem]:not([data-stem=""])::before{content:"";position:absolute;left:var(--stem-x);top:var(--stem-y);width:var(--stem);height:2px;margin-top:-1px;background:var(--b-sign);transform-origin:0 50%;transform:rotate(var(--stem-turn));pointer-events:none}
 `
