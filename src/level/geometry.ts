@@ -126,8 +126,8 @@ export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCe
   const first = (of: readonly Door[]): Door | undefined => of.find((d) => walk.has(d.outside)) ?? of.find((d) => net.has(d.outside)) ?? of.find((d) => !taken.has(d.outside))
   const gate = kind === 'bunker' && corner === park.bunker && park.visitorCenter !== null ? buildingDoor(park, 'visitorCenter', park.visitorCenter).outside : null
   const among = (of: readonly Door[]): Door | undefined => (gate === null ? undefined : first(of.filter((d) => !domeOnGate(gate, d)))) ?? first(of.filter((d) => !huts.has(d.outside))) ?? first(of)
-  // Of those that lead to the walk, while there is such a one.
-  const leads = leadsToWalk(park, new Set([...own, ...houses]), taken), door = among(ring.filter((d) => leads(d.outside))) ?? among(ring) ?? ring[0]
+  // Where the night begins and where it ends, of those from which one comes to the walk, while there is such a one: the night goes from the one to the other. The rest may stand behind a rock, as they do.
+  const leads = kind === 'bunker' || kind === 'strongpoint' ? leadsToWalk(park, new Set([...own, ...houses]), taken) : () => true, door = among(ring.filter((d) => leads(d.outside))) ?? among(ring) ?? ring[0]
   if (!door) throw new Error(`level: the ${kind} at cell ${corner} has no dry cell beside it`)
   return door
 }
