@@ -87,10 +87,12 @@ export const PLAN_LOOK = {
   stationByDay: 12,
   /** A feeding deck's counter by its animal's diet (art/day-pens `platform.deck` variants): browse for a plant-eater, a bone-in haunch for a hunter. */
   deckFood: { herb: 1, pred: 0 },
-  /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
+  /** What goes with the guests in a zone (jeeps, those of the yard) is life size while the view is at most this many metres half-height, and grows with it to `guestScale` beyond; they themselves: looks/brochure/guests.ts. */
   guestLifeSizeBelow: 30,
-  /** The most guests drawn at once. */
-  maxGuests: 200,
+  /** The most guests drawn at once in a zone: the three for each of the ninety or so that a full one has. */
+  maxGuests: 280,
+  /** For each guest that is counted so many are drawn at the most, himself among them: whoever he came with stands where there is something to see (src/game/running/strollers.ts). No number on the page is about them. */
+  company: 3,
   /** And as many more, on a night by lamplight alone (src/game/running/eveningCrowd.ts). */
   eveningGuests: 160,
   /** Before the park opens no guest walks the walk; one keeper for this many guests it will hold walks it instead. */

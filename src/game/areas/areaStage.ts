@@ -447,7 +447,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const near = half <= 330
       const feet = (all: readonly Walker[] | undefined): readonly Walker[] => (!near || !all ? [] : banks ? all.map(onFeet) : all)
       // Round him on his feet each stands where he has walked to (running/beside.ts).
-      const people = foot ? about!.guests : feet(about?.guests), crew = feet(about?.keepers), size = guestScale(half), clock = time
+      const people = foot ? about!.guests : feet(about?.guests), crew = feet(about?.keepers), size = foot ? 1 + (guestScale(half) - 1) * (1 - (about?.lifeSize ?? 0)) : guestScale(half), clock = time
       const crowdChanged = guests.draw(people, clock, size, sees, often)
       const keepersChanged = keepers.draw(crew, clock, size, sees, often)
       everybody = sees ? () => { movers.sync(goes); guests.draw(people, clock, size); keepers.draw(crew, clock, size); pass.moving?.update() } : null

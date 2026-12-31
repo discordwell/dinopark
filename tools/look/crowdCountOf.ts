@@ -16,12 +16,12 @@ if (kept && !had) writeFileSync(kept, encodeIsle({ run: r }, 0))
 const FRAME = 1 / 30, TICKS = 10
 const folk = new Map([...r.walks].map(([id]) => [id, createPeople()] as const))
 const rows = new Map<string, { counted: number; parties: number; drawn: number; walks: number; stands: number; alone: number; metres: number; doing: Record<string, number> }>()
-for (let i = 0; i < 540 && !r.escape; i++) tickIsle(r)
+for (let i = 0; i < 900 && !r.escape; i++) { tickIsle(r); if (i % 2) for (const [id, w] of r.walks) folk.get(id)?.frame(w.run, 0, 0.2, new Set(), undefined, false, half) }
 let taken = 0
 for (let m = 0; m < moments; m++) {
   for (let i = 0; i < 40 && !r.escape; i++) {
     tickIsle(r)
-    for (const [id, w] of r.walks) for (let f = 0; f < 3; f++) folk.get(id)?.frame(w.run, f / 3, 1 / TICKS / 3, new Set(), undefined, false, half)
+    for (const [id, w] of r.walks) folk.get(id)?.frame(w.run, 0, 1 / TICKS, new Set(), undefined, false, half)
   }
   taken++
   for (const [id, { run }] of r.walks) {

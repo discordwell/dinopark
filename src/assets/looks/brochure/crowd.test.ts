@@ -38,8 +38,11 @@ for (const look of ['builder', 'breach'] as const) {
   })
 }
 
-it('holds the old scale through 135 m, keeping a hat inside one walk lane at the widest zoom', () => {
-  expect([12, 27, 60, 90, 135].map(guestScale)).toEqual([1, 1, 2, 3, 3.2])
+it('draws nobody seen from above smaller than a keeper, never smaller from farther up, as large as life among them, and keeps a hat inside one walk lane at the widest zoom', () => {
+  const by = [12, 27, 60, 90, 135].map(guestScale)
+  expect(Math.min(...by)).toBeGreaterThan(1.7)
+  expect([...by].sort((a, b) => a - b)).toEqual(by)
+  expect(guestScale(0)).toBe(1)
   expect(guestScale(200)).toBeGreaterThan(3.2)
   expect(guestScale(273) * .68).toBeLessThan(4)
 })
