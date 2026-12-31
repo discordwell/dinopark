@@ -109,7 +109,7 @@ import { asideFrom, inSight, intoRoom, underPanel } from '../builder/boxPlace.ts
 import { roundIt, type RideHand } from '../running/rideHand.ts'
 import { createThreatCard, lastSays } from '../running/threatCard.ts'
 import { createEnding } from '../control/ending.ts'
-import { canLeave, changedBy, firstRoad, soonIn, worksOut, type Changes } from '../../core/areas/soonOn.ts'
+import { canLeave, changedBy, firstRoad, saysOf, soonIn, worksOut, type Changes } from '../../core/areas/soonOn.ts'
 import { causesOf } from '../../core/running/unrest.ts'
 import { GUESTS_LIKE } from './stationSays.ts'
 import { BREAKS_OUT, IS_OUT, whyAll } from '../../core/view/outWords.ts'
@@ -1971,7 +1971,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!who) return null
     const next = out ? null : nextOn(r.isle, r.tick), rain = out ? out.case.rain : next?.storm === true, names = who.pens.map((pen) => nameOf(who.area, pen)), soon = soonIn(r.isle, areaOf(r.isle, who.area)!, who.pens[0]!, rain, out?.case)
     if (!soon) worksOut(r.isle, who.area, who.pens.slice(0, 1), rain, out?.case)
-    if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys), soon?.seconds ?? null), out: true, at: outAt()[0] ?? null }
+    if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys), saysOf(soon)), out: true, at: outAt()[0] ?? null }
     const middle = middleOf(who.area, who.pens[0]!)
     return { names, says: BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next))), at: middle && scene.toScreen(middle.x, middle.z, 14) }
   }
@@ -3823,7 +3823,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (of?.kind === 'building') worksOut(isle, active, canLeave(areaOf(isle, active)!))
     }
     threatens.frame(control || r.escape || r.cut || !threat ? null : {
-      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], pens: () => fenceRowsOn(r), of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM, storm: ((s) => s && { ...s.row, guards: soonIn(isle, areaOf(isle, s.area)!, isle.storms!.now!.pen, true)?.seconds ?? null })(stormTold(r)), noneYet: isle.outs === 0, last: lastSays(isle.ended),
+      rows: threatens.isOpen() ? threat.all.flatMap((g) => threatRowOf(r, g.area, g.pen) ?? []) : [], pens: () => fenceRowsOn(r), of: (key) => { const { area, pen } = goer(key); return threatRowOf(r, area, pen) }, cashM: isle.cashM, storm: ((s) => s && { ...s.row, guards: saysOf(soonIn(isle, areaOf(isle, s.area)!, isle.storms!.now!.pen, true)) })(stormTold(r)), noneYet: isle.outs === 0, last: lastSays(isle.ended),
     }, seconds)
     if (roped) roped.card(!control && !r.escape, seconds)
     else if (lines.has(active)) lines.now().card(false, 0)

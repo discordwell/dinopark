@@ -1,7 +1,7 @@
 /** How soon guards are at each animal of a zone (core/control/soon.ts), as it is built and with a station more or elsewhere. */
 import type { HeartId } from '../data/areas.ts'
 import { leadsOut } from '../control/cases.ts'
-import { comesAs, guardsFrom, guardsIn, guardsWith, roadOf, roadsTo, soonAt, worksOutAt, type Comes, type Soon } from '../control/soon.ts'
+import { comesAs, guardsFrom, guardsIn, guardsWith, roadOf, roadsTo, saysOf, soonAt, worksOutAt, type Comes, type Soon } from '../control/soon.ts'
 import type { Case } from '../control/state.ts'
 import { caseSeed } from '../running/unrest.ts'
 import { cellMiddle, squareAt, type Spot } from '../control/ground.ts'
@@ -13,6 +13,7 @@ import { fitCorners } from './fits.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { TURNS, endsOf } from '../frontback/park.ts'
 
+export { saysOf }
 /** The pens of a zone something can get out of. */
 export const canLeave = (area: Area): readonly number[] => area.site.pens.filter((p) => !underNet(area, p) && leadsOut(fieldOf(area), p.id)).map((p) => p.id)
 /** The next alarm in a zone, if it is this one that goes. */

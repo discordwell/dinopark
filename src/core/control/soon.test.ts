@@ -14,10 +14,10 @@ import { firstWith, isleWith } from '../testing/isleWith.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { ticks } from '../data/control.ts'
-import { cellMiddle, far } from './ground.ts'
+import { FH, FW, GROUND, cellMiddle, far, groundOf, squareAt, truckTo, wayTo } from './ground.ts'
 import { startEscape } from './escape.ts'
 import { ifSent } from './ahead.ts'
-import { guardsIn } from './soon.ts'
+import { guardsIn, saysOf } from './soon.ts'
 
 /** The first island that has one, for the time it saves. */
 const NEXT_DOOR = 21
@@ -55,5 +55,23 @@ describe('how soon guards are there', () => {
     const truck = startEscape(field, { ...breakOf(field, [pen], comes.seed), ...comes }).units.at(-1)!
     expect(truck.comesAt).toBe(ticks(comes.road!))
     expect(far(truck.at, cellMiddle(comes.enters!))).toBeLessThan(30)
+  })
+  // 2026-12-31: a bit of road lay alone at the back of a pen that is fed by a tunnel, between woods and the fence. The truck was sent to it, no way led there, and the page said there was no road.
+  it('the truck goes to the nearest place it can get to, where the animal stands on ground no truck comes to', () => {
+    const field = fieldOf(areaOf(isle, 'landing')!), e = startEscape(field, { ...breakOf(field, [pens[0]!], caseSeed(isle.seed, isle.outs)), ...roadFor(isle, 'landing', pens[0]!) }), truck = e.units.find((u) => u.kind === 'team')!.at, open = groundOf(field), kind = open.kind.slice(), at = cellMiddle(penEnds(field.pens.find((p) => p.id === pens[0])!).front), mid = squareAt(at)
+    // A ring of trees round where it stands.
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = (mid % FW) + dx, y = Math.floor(mid / FW) + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) === 2 && x >= 0 && y >= 0 && x < FW && y < FH) kind[y * FW + x] = GROUND.trees }
+    const g = { ...open, kind }
+    expect(wayTo(g, 'truck', truck, at)).toEqual([])
+    const to = truckTo(g, at, truck)
+    expect(wayTo(g, 'truck', truck, to).length).toBeGreaterThan(0)
+    expect(far(to, at)).toBeLessThan(30)
+    // Where it can come to it is that very place.
+    expect(truckTo(open, at, truck)).toEqual(at)
+  })
+  it('nothing is said of a road where one leads there and it outruns whoever comes', () => {
+    expect(saysOf({ seconds: Infinity, building: -1, outruns: true })).toBeNull()
+    expect(saysOf({ seconds: Infinity, building: -1 })).toBe(Infinity)
+    expect(saysOf({ seconds: 12, building: 1 })).toBe(12)
   })
 }, 60_000)

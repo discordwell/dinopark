@@ -5,7 +5,7 @@
  */
 import { BILL, CONTROL_TICKS, GUNS, KEEPERS, QUIET, TEAM, ticks } from '../data/control.ts'
 import { scare } from './crowd.ts'
-import { along, clear, far, footing, goes, paceOn, squareAt, toward, wayTo, type Spot } from './ground.ts'
+import { along, clear, far, footing, goes, paceOn, squareAt, toward, truckTo, wayTo, type Spot } from './ground.ts'
 import { frightened, pressing, struck } from './minds.ts'
 import { armed, drugged, hunts, loose, onFoot, reachOf, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
 
@@ -76,7 +76,7 @@ export function crew(e: Escape, u: Unit): void {
     case 'ride': {
       if (!aim) return go(u, 'stand')
       const stops = b && (isQuiet(b) ? far(u.at, b.at) <= TEAM.shortM && clear(e.ground, u.at, b.at) : hasIt(e, u, b, u.arms, TEAM.stops))
-      if (stops || moveOn(e, u, footing(e.ground, 'truck', b ? meets(e, u, b) : aimAt(e, aim)), 'truck', TEAM.truck, b ? 4 : 2)) {
+      if (stops || moveOn(e, u, truckTo(e.ground, b ? meets(e, u, b) : aimAt(e, aim), u.at), 'truck', TEAM.truck, b ? 4 : 2)) {
         go(u, 'down', e.tick + ticks(TEAM.down))
         e.events.push({ kind: 'arrive', unit: u.id, at: u.at })
       }
@@ -135,7 +135,7 @@ function keep(e: Escape, u: Unit): void {
   const stop = willFollow(e, b) ? KEEPERS.feedM - 4 : KEEPERS.waitsM
   if (d <= stop && near) { if (u.mode !== 'stand') go(u, 'stand'); turnTo(u, b.at); return }
   if (u.mode !== 'ride') go(u, 'ride')
-  moveOn(e, u, footing(e.ground, 'truck', b.at), 'truck', KEEPERS.cart, 3)
+  moveOn(e, u, truckTo(e.ground, b.at, u.at), 'truck', KEEPERS.cart, 3)
 }
 /** Whether a quiet one would go with them now: nothing frightens it, and no crowd is about it. */
 export const willFollow = (e: Escape, b: Beast): boolean => b.mood === 'quiet' && pressing(e, b) < QUIET.pressed
@@ -221,7 +221,7 @@ export function secondsTo(e: Escape, u: Unit, b: Beast): number {
   if (u.mode === 'down' && hasIt(e, u, b, u.arms)) return Math.max(ready, (u.until - e.tick) / CONTROL_TICKS)
   // To a calm one they go on foot from where the truck stops short of it (`crew`): with the truck's road to within reach reckoned in it said 42 seconds, and they had it after 32 (tools/areas/alarm.ts, 2026-12-31).
   if (quiet && onFoot(u) && !soonerAboard(e, u, b)) return Math.max(ready, (u.mode === 'down' ? (u.until - e.tick) / CONTROL_TICKS : 0) + afoot(e, u, u.at, b))
-  const reach = quiet ? TEAM.shortM : reachOf(e, u.arms) * TEAM.stops, way = wayTo(e.ground, 'truck', u.at, footing(e.ground, 'truck', b.at))
+  const reach = quiet ? TEAM.shortM : reachOf(e, u.arms) * TEAM.stops, way = wayTo(e.ground, 'truck', u.at, truckTo(e.ground, b.at, u.at))
   if (!way.length) return Infinity
   // As far as it has to go: to the first place of its road from which it has it in reach and in line; where the road ends short of that they walk the rest.
   let seconds = 0, at = u.at, there = far(at, b.at) <= reach && clear(e.ground, at, b.at)
