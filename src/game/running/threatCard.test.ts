@@ -208,7 +208,7 @@ it('offers beside each name what ends its danger, and no fence where none does',
   expect([keys('Daisy'), keys('Otto'), keys('Toby'), keys('Nell')]).toEqual([['station'], ['digs'], ['fence', 'move'], ['fence']])
   expect(el.innerHTML).toContain('No fence stops the first escape.')
   // And the button for all of them is for those whom a fence holds.
-  expect(el.innerHTML).toMatch(/Fence all: \$2\.0M/)
+  expect(el.innerHTML).toMatch(/Fence the others: \$2\.0M/)
   const press = (data: Record<string, string>): void => { const target = { dataset: data, closest: () => target }; for (const f of el.heard.get('click') ?? []) f({ target }) }
   press({ action: 'all' })
   expect(fenced).toEqual(['Toby', 'Nell'])
