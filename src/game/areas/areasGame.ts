@@ -44,7 +44,7 @@ import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
 import { holdsEnd, inOwnWay, readRide, rideAim, rideGates, rideHomeM, rideM, rideOn, ridePulled, shutsHome, type RideReading } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
-import { booksOf, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
+import { enterIsle, isleRuns, monthsOf, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { leaseShareOf } from '../../core/areas/day.ts'
 import { seenSo, standing } from '../../core/areas/parties.ts'
@@ -3756,7 +3756,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       waits: alone ? null : eggNews(isle, breed.seen, toEggs),
       ask, shut: null, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
-      cashM: isle.cashM, money: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), { n: isle.since + isle.day + 1, inM: r.inM, outM: r.outM, by: booksOf(r) }], guests: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), { n: isle.since + isle.day + 1, guests: isle.guests }], short: () => (!rooms ? [] : [...(whyNow.text && whyNow.left === undefined ? [{ key: 'said', says: whyNow.text, guests: 0 }] : []), ...largest(lossesOn(isle, whyNow.left !== undefined, prefers()), WHY_FEWER, isle.cashM)]), pens: () => pensOn(isle).map((p) => ({ ...p, icon: thingIs(isle, { ...goesFrom(p.to), kind: 'pen' }).icon, why: p.stars < 3 ? whyLess(goesFrom(p.to).area, p.pen) : null })),
+      cashM: isle.cashM, money: monthsOf(r, BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), guests: monthsOf(r, BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), short: () => (!rooms ? [] : [...(whyNow.text && whyNow.left === undefined ? [{ key: 'said', says: whyNow.text, guests: 0 }] : []), ...largest(lossesOn(isle, whyNow.left !== undefined, prefers()), WHY_FEWER, isle.cashM)]), pens: () => pensOn(isle).map((p) => ({ ...p, icon: thingIs(isle, { ...goesFrom(p.to), kind: 'pen' }).icon, why: p.stars < 3 ? whyLess(goesFrom(p.to).area, p.pen) : null })),
       inM: r.inM, outM: r.outM, day: isle.day + 1, speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,
       foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read) : footSmall(),
     }, unfilled)
