@@ -25,11 +25,13 @@ import { cutBy } from '../../core/view/cutSays.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { HandRow, Hold } from '../../core/view/lineView.ts'
 import { createRideHand, type AllRides } from '../running/rideHand.ts'
+import type { Signs } from '../builder/signs.ts'
 import { createFarScene, type FarScene } from './farScene.ts'
 import { THING, SAY } from './areasWords.ts'
 import { isleNo } from './isleNo.ts'
 
 export interface AreaLineHost {
+  readonly signs: Signs
   /** So much of the bank. */
   borrow(m: number): void
   /** He may sit in his rides himself (R405), and does. */
@@ -99,7 +101,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     }
     const here = (): boolean => host.on() === id
     return createRideHand({
-      overlay, park, cashM: () => host.isle().cashM, lendsM: (priceM) => lendsM(host.isle(), priceM), borrow: host.borrow, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
+      overlay, signs: host.signs, park, cashM: () => host.isle().cashM, lendsM: (priceM) => lendsM(host.isle(), priceM), borrow: host.borrow, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(id, x, z, y) : null), pageOf: (x, z) => host.pageOf(id, x, z), point: () => (here() ? host.point(id) : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
       coasters: () => true, look: (x, z) => host.look(id, x, z), seat: host.seat, sits: host.sits,
       riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: (cells, card) => host.aside(id, cells, card), clears: (end) => host.clears(id, end), opened: host.opened, covered: host.covered,

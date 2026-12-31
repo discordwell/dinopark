@@ -64,6 +64,9 @@ import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from './leastKept.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Spot, type Ticket } from './ticketAt.ts'
+import { createTickets, ticketsOf, type GroundTicket } from './tickets.ts'
+import { RANK, type Signs } from './signs.ts'
+import type { Body } from './lived.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, waysOf, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
@@ -197,6 +200,8 @@ export interface FbScreen {
   /** The point of the ground under the pointer, in metres; null off the site. */
   pointer(): { readonly x: number; readonly z: number } | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
+  /** Where a pen's animal is drawn now, and how large. */
+  animalAt(pen: number): Body | null
   screenAt(cell: number): { x: number; y: number } | null
   /** Where a point of the ground (world metres), `y` metres up, is on the page; null off the view. */
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
@@ -406,8 +411,8 @@ export interface PenSign {
   readonly height: number
 }
 
-export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
-  const { overlay } = host
+export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly signs: Signs }, on: FbHandlers): FbScreen {
+  const { overlay, signs } = host
   const unmount = mountOverlay(overlay)
   const style = document.createElement('style')
   style.textContent = CSS + SHELF_CSS + ADVISOR_CSS
@@ -543,7 +548,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let runningPart: RunningPart | null = null
   /** Pixels a card keeps clear at the window's top: the zoo's ask and calendar. */
   const topRoom = (): number => TOP
-  let handShown: { key: string; root: Object3D; dispose(): void } | null = null
+  let handShown: { key: string; root: Object3D; readonly tickets: readonly GroundTicket[]; dispose(): void } | null = null
+  const tickets = createTickets(overlay, signs, RANK.ticket, (p) => scene.toScreen(p.x, p.z, p.y))
   /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the land for sale, a second of a kind. */
   const firstSaid = new Set<'red' | 'lit' | 'land' | 'repeat'>()
   /** A route in walking order: from the cell it joins, through the laid cells, to the end it was laid for. */
@@ -736,10 +742,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         ...(lane ?? dug ? { lane: { ...priced((lane ?? dug)!, `${WAY_NAMES[lane ? 'back' : 'tunnel']} ${money(lane ? pr.laid.laneM : pr.laid.tunnelM!)}`), below: !lane } } : {}),
       }
     }
-    const made = handPreview(placement, mpp)
-    const also = shut ? handPreview(shut, mpp) : null
+    const made = handPreview(placement, mpp, false)
+    const also = shut ? handPreview(shut, mpp, false) : null
     const root = also ? new Group().add(made.root, also.root) : made.root
-    handShown = { key, root, dispose: () => { made.dispose(); also?.dispose() } }
+    handShown = { key, root, tickets: [...(shut ? ticketsOf(shut) : []), ...ticketsOf(placement)], dispose: () => { made.dispose(); also?.dispose() } }
     return root
   }
 
@@ -1037,6 +1043,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     saleButton.style.width = px(w)
     saleButton.style.height = px(h)
     saleButton.hidden = covered(left + w / 2, upper + h / 2, w / 2)
+    if (!saleButton.hidden) { signs.fixed({ left, top: upper, right: left + w, bottom: upper + h }); signs.fixed(saleButton.querySelector('b')!.getBoundingClientRect()) }
     // What it says stays on the page: at the window's edge the end of each line had been cut.
     const says = sale.asks ? saleButton.querySelector<HTMLElement>('b.asks') : null
     if (says) { const half = wide(says) / 2, mid = left + w / 2; says.style.left = px(w / 2 + Math.min(0, innerWidth - 8 - mid - half) + Math.max(0, 8 - mid + half)) }
@@ -1468,6 +1475,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         tunnels: { on: m.running.tunnels === true || digs || m.running.garden?.digs !== undefined, all: () => (digs && hand?.preview.ok ? tunnelsWith({ from: m.park, after: hand.preview.after, of: inHand }) : m.running.garden?.digs ? tunnelsWith({ from: m.park, after: m.running.garden.digs, of: -1 }) : tunnelsOf(m.park)) },
         extra: m.running.rings ? m.running.rings : m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
+      tickets.frame(handShown?.tickets ?? [])
     },
     hover() { const at = scene.hover() as number | null; return onStar()?.cell ?? at },
     pointer: () => scene.pointer(),
@@ -1495,6 +1503,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const px = innerWidth / 2 - dx - o.x, py = innerHeight / 2 - dy - o.y
       scene.glide((d * px - b * py) / det, (a * py - c * px) / det, Infinity, FB_VIEW.glideSeconds)
     },
+    animalAt: (pen) => scene.bodyAt(`pen:${pen}:animal`),
     screenAt(cell) {
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null

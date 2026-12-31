@@ -9,8 +9,10 @@ import { PAW } from './rideCard.ts'
 import { twoRows } from '../../core/view/twoRows.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
-import { underPanel } from '../builder/boxPlace.ts'
+import { underPanel, type Rect } from '../builder/boxPlace.ts'
+import { setApart, SIGNS_CSS, type Signs, type Spot } from '../builder/signs.ts'
 import { esc } from '../builder/panels.ts'
+import { TICKETS_CSS } from '../builder/tickets.ts'
 import { isPressed } from '../builder/press.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
 import { BOWL } from '../../assets/looks/brochure/ui/icons.ts'
@@ -120,15 +122,12 @@ export interface HandAsk { readonly action: string; readonly says: string; reado
 const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .run-fold, .wantstrip, .run-post .fb-letter, .run-post .run-card'
 /** Every window that is open: no hint and nothing anybody says lies over one (2026-12-29: Daisy's "The animal is hungry." over Bruno's card, "Drag to move this station." over a ride's numbers). */
 const OPEN_WINDOWS = '[data-win]'
-/** A box on the page, in pixels. */
-export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** The middle of the window, in shares of it: no tip of the hand's lies over it. */
 const MIDDLE = { x: 0.32, y0: 0.33, y1: 0.62 } as const
 /** Pixels at the window's foot where the advisor speaks. */
 const ADVISOR = 84
-/** Pixels the hand's lines keep from every point he works at, and the ways round it they are tried, the first first. */
+/** Pixels the hand's lines keep from every point he works at. */
 const CLEAR = 13
-const ROUND = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const
 /** Money at one place is gathered this long before it is shown as one sum. */
 const GATHER_SECONDS = 1.3
 
@@ -161,18 +160,28 @@ export function besidePanel(on: Element): { readonly x: number; readonly y: numb
   return { x: panel.getBoundingClientRect().right - 8, y: on.getBoundingClientRect().top - 18 }
 }
 
+/** What the hand says, and where: under the foot of its ground (`foot`), or at its right corner (`side`; `left`: its left) where the advisor would lie over it. */
+export interface HandSaid {
+  readonly lines: readonly HandLine[] | null
+  readonly foot?: Spot | null
+  readonly side: Spot | null
+  readonly left?: boolean
+  readonly asks?: readonly HandAsk[]
+  /** The points of the page he works at, squares or track; and what else it speaks of. The lines lie beside all of it, and stay on that side for as long as it is free (R376). */
+  readonly works?: readonly Spot[]
+  readonly about?: readonly Rect[]
+}
 export interface Overheads {
   /** A party thought something just now. */
   think(t: ThoughtAt): void
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
-  /** The lines beside what is in hand, or null, in two rows at most: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them; off the middle of the window, where he looks. Never over `clearOf`: the good spot they speak of. */
-  /** `works`: the points of the page he works at, squares or track: with any given the lines lie as near as they can where none of them is, and stay on that side for as long as it is free (R376). */
-  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null, asks?: readonly HandAsk[], works?: readonly { readonly x: number; readonly y: number }[]): void
+  /** The lines beside what is in hand, in two rows at most; null: nothing is. */
+  hand(says: HandSaid | null): void
   /** The thought drawn at a point of the page, or null. */
   thoughtAt(x: number, y: number): { readonly thought: Thought; readonly x: number; readonly z: number } | null
-  /** What the thing pointed at means, beside the pointer; null: nothing is. */
-  tip(text: string | null, x: number, y: number): void
+  /** What the thing pointed at means, beside the pointer and beside it (`about`); null: nothing is. */
+  tip(text: string | null, x: number, y: number, about?: Rect | null): void
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
   /** What a dilophosaurus does to a window (R351): it lands, and runs down. */
@@ -185,8 +194,8 @@ export interface Overheads {
   say(line: { readonly icon: SaysIcon; readonly text: string; readonly who?: string } | null): void
   /** Whether it stood on the page in the last frame, where it can be read. */
   saying(): boolean
-  /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `names`: the animals' boards on the page, which no thought lies over; `life`: seconds the thoughts grow older, none while the clock stands. */
-  frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean, names?: readonly { readonly left: number; readonly top: number; readonly width: number; readonly height: number }[], life?: number): void
+  /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `life`: seconds the thoughts grow older, none while the clock stands. */
+  frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean, life?: number): void
   dispose(): void
 }
 
@@ -195,9 +204,9 @@ export interface Overheads {
 const ROCKET_SECONDS = 1.9
 const ROCKETS = ['#ffb928', '#ff6f59', '#6fe0d0', '#ff9ac1'] as const
 
-export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null, asked: (action: string) => void = () => {}): Overheads {
+export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null, signs: Signs, asked: (action: string) => void = () => {}): Overheads {
   const style = document.createElement('style')
-  style.textContent = CSS
+  style.textContent = CSS + SIGNS_CSS + TICKETS_CSS
   const el = Object.assign(document.createElement('div'), { className: 'run-over' })
   // Under every panel, over the land's own marks.
   const marks = overlay.querySelector('.fb-marks')
@@ -212,13 +221,13 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   /** What somebody says stood on the page in the last frame, to be read. */
   let shown = false
   /** The panels that show, as boxes on the page. */
-  const boxesOf = (which: string): Box[] => [...overlay.querySelectorAll(which)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }))
+  const boxesOf = (which: string): Rect[] => [...overlay.querySelectorAll(which)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0)
   const tipEl = Object.assign(document.createElement('div'), { className: 'run-tip', hidden: true })
   tipEl.setAttribute('role', 'tooltip')
   overlay.append(tipEl)
   let handHtml = ''
-  /** Where the hand's lines lay beside its place while he works at squares or a track. */
-  let lay: { readonly x: number; readonly y: number } | null = null
+  /** How far beside their own places the hand's lines and the word at the pointer lay in the last picture. */
+  let lay: Spot | null = null, tipLay: Spot | null = null
   let line: { readonly icon: SaysIcon; readonly text: string; readonly who?: string } | null = null
 
   /** `at`: where it was last drawn, the foot of its bubble. */
@@ -255,72 +264,47 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (t) t.m += m
       else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
     },
-    hand(lines, foot, side, left = false, clearOf = null, asks = [], works = []) {
-      const at = foot ?? side
-      handEl.hidden = !lines?.length || !at
-      if (!lines?.length || !at) return void (lay = null)
+    hand(says) {
+      const at = says?.foot ?? says?.side ?? null
+      handEl.hidden = !says?.lines?.length || !at
+      if (!says?.lines?.length || !at) return void (lay = null)
+      const { lines, foot, side, left = false, asks = [], works = [], about = [] } = says
       const two = twoRows(lines), html = two.rows.map((row, i) => `<div${row[0]!.own ? ' class="own"' : ''}>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
       if (html !== handHtml && !isPressed(handEl)) handEl.innerHTML = handHtml = html
-      const w = wide(handEl), h = tall(handEl)
-      const under = foot && foot.y + 12 + h < innerHeight - (ADVISOR * words()) ? { x: foot.x - w / 2, y: foot.y + 12 } : null
-      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`)
-      const over = (p: { x: number; y: number }, b: Box): boolean => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0
-      if (works.length) {
-        const on = (p: { x: number; y: number }): number => works.reduce((n, q) => n + (q.x > p.x - CLEAR && q.x < p.x + w + CLEAR && q.y > p.y - CLEAR && q.y < p.y + h + CLEAR ? 1 : 0), 0)
-        const room = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y > 8 && p.y + h < innerHeight - ADVISOR * words() && !panels.some((b) => over(p, b))
-        const was = lay && { x: at.x + lay.x, y: at.y + lay.y }
-        let to = was && room(was) && on(was) === 0 ? was : null, best: { x: number; y: number } | null = null, least = Infinity
-        for (let d = 14; !to && d < innerWidth / 2; d += 22) {
-          for (const [dx, dy] of ROUND) {
-            const p = { x: at.x + (dx > 0 ? d : dx < 0 ? -d - w : -w / 2), y: at.y + (dy > 0 ? d : dy < 0 ? -d - h : -h / 2) }, n = room(p) ? on(p) : Infinity
-            if (n === 0) { to = p; break }
-            if (n < least) { least = n; best = p }
-          }
-        }
-        to ??= best ?? { x: at.x + 14, y: at.y + 14 }
-        lay = { x: to.x - at.x, y: to.y - at.y }
-        handEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
-        return
-      }
-      lay = null
-      const fits = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y + h < innerHeight - (ADVISOR * words()) && (clearOf === null || !over(p, clearOf))
-      const first = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
-      // Else beside the ground on its right or its left, else on the far side of the good spot.
-      const beside = side && foot ? [{ x: side.x + 14, y: side.y - h / 2 }, { x: 2 * foot.x - side.x - 14 - w, y: side.y - h / 2 }] : []
-      const near = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])]
-      // Off the middle of the window, by the shortest way: that is the ground he is looking at.
-      const eye: Box = { x0: innerWidth * MIDDLE.x, x1: innerWidth * (1 - MIDDLE.x), y0: innerHeight * MIDDLE.y0, y1: innerHeight * MIDDLE.y1 }
-      const off = near.filter((p) => over(p, eye)).flatMap((p) => [{ x: p.x, y: eye.y1 }, { x: p.x, y: eye.y0 - h }, { x: eye.x1, y: p.y }, { x: eye.x0 - w, y: p.y }]).sort((a, b) => Math.hypot(a.x - first.x, a.y - first.y) - Math.hypot(b.x - first.x, b.y - first.y))
-      // Low on the left the tray and the plates over it have its place: then beside what it would lie under, or over that.
-      const round = panels.filter((b) => over(first, b)).flatMap((b) => [{ x: b.x1 + 8, y: first.y }, { x: first.x, y: b.y0 - h - 8 }])
-      const places = [...near.filter((p) => !over(p, eye)), ...off, ...round].filter(fits)
-      const to = places.find((p) => !panels.some((b) => over(p, b))) ?? places[0] ?? first
-      let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - (ADVISOR * words()) - h, Math.max(8, to.y))
-      // Clear of what stands at the window's top and right, not behind it.
-      for (const b of boxesOf(TOP)) if (x < b.x1 && x + w > b.x0 && y < b.y1) y = b.y1 + 6
-      for (const b of boxesOf(RIGHT)) if (over({ x, y }, b)) x = b.x0 - w - 6
-      handEl.style.transform = `translate(${px(x)}, ${px(y)})`
+      const w = wide(handEl), h = tall(handEl), foot_ = innerHeight - ADVISOR * words()
+      // Under its ground, else at its corner; then beside whatever of these lies there.
+      const own = foot && foot.y + 12 + h < foot_ ? { x: foot.x - w / 2, y: foot.y + 12 } : side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y }
+      const keeps = [...about, ...works.map((q) => ({ left: q.x - CLEAR, right: q.x + CLEAR, top: q.y - CLEAR, bottom: q.y + CLEAR }))]
+      // Off the middle of the window as well: that is the ground he is looking at. Where he works at a track it is the track that counts.
+      const eye = { left: innerWidth * MIDDLE.x, right: innerWidth * (1 - MIDDLE.x), top: innerHeight * MIDDLE.y0, bottom: innerHeight * MIDDLE.y1 }
+      const still = [...boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`), ...signs.stands], room = { left: 8, top: 8, right: innerWidth - 8, bottom: foot_ }
+      const beside = (all: readonly Rect[], within?: number): Spot | null => setApart([{ ...own, w, h, about: all, ...(within === undefined ? {} : { within }) }], still, room, [lay])[0] ?? null
+      const to = (works.length || asks.length ? null : beside([...keeps, eye], innerWidth)) ?? beside(keeps, innerWidth) ?? beside([])!
+      lay = { x: to.x - own.x, y: to.y - own.y }
+      handEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
+      signs.fixed({ left: to.x, top: to.y, right: to.x + w, bottom: to.y + h })
     },
     thoughtAt(x, y) {
       // The last drawn lies on top.
       const t = (read = thoughts.findLast(({ at }) => at !== null && Math.abs(at.x - x) <= BUBBLE.half + NEAR && y >= at.y - BUBBLE.height - NEAR && y <= at.y + NEAR) ?? null)
       return t ? { thought: t.thought, x: t.x, z: t.z } : null
     },
-    tip(text, x, y) {
+    tip(text, x, y, about) {
       tipEl.hidden = text === null
-      if (text === null) return
-      if (tipEl.textContent !== text) tipEl.textContent = text
-      const w = wide(tipEl), h = tall(tipEl)
-      const top = y + 18 + h < innerHeight - 1.6 * (ADVISOR * words()) ? y + 18 : y - h - 12
-      let left = Math.min(innerWidth - w - 8, x + 16)
-      // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
-      for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
-      // Nor over a window the pointer is not in: at the pointer's other side, over it or under it; with room nowhere it is not said.
-      const wins = boxesOf(OPEN_WINDOWS).filter((b) => x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1), free = (at: { readonly x: number; readonly y: number }): boolean => !wins.some((b) => at.x < b.x1 && at.x + w > b.x0 && at.y < b.y1 && at.y + h > b.y0)
-      const to = [{ x: Math.max(8, left), y: top }, { x: x - w - 12, y: top }, { x: x - w - 12, y: y - h - 12 }, { x: Math.max(8, left), y: y - h - 12 }].find((at) => at.x >= 8 && at.y >= 8 && free(at))
-      tipEl.hidden = to === undefined
-      if (to) tipEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
+      if (text === null) return void (tipLay = null)
+      if (tipEl.textContent !== text) { tipEl.textContent = text; tipLay = null }
+      const w = wide(tipEl), h = tall(tipEl), own = { x: x + 16, y: y + 18 }
+      // Beside the pointer and what it points at, never over a window the pointer is not in; with room nowhere it is not said.
+      const wins = boxesOf(OPEN_WINDOWS).filter((b) => x < b.left || x > b.right || y < b.top || y > b.bottom)
+      const to = setApart([{ ...own, w, h, about: [{ left: x - 4, right: x + 12, top: y - 4, bottom: y + 14 }, ...(about ? [about] : [])], within: innerWidth / 2 }], [...wins, ...boxesOf(RIGHT), ...signs.stands], { left: 8, top: 8, right: innerWidth - 8, bottom: innerHeight - 1.6 * (ADVISOR * words()) }, [tipLay])[0]
+        // On the bar and its tray there is no other room than theirs.
+        ?? (y > innerHeight - 1.6 * (ADVISOR * words()) && !wins.length ? { x: Math.min(innerWidth - w - 8, own.x), y: y - h - 12 } : null)
+      tipEl.hidden = !to
+      if (!to) return void (tipLay = null)
+      tipLay = { x: to.x - own.x, y: to.y - own.y }
+      tipEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
+      signs.fixed({ left: to.x, top: to.y, right: to.x + w, bottom: to.y + h })
     },
     spat(x, z, y) {
       const p = toScreen(x, z, y)
@@ -366,7 +350,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       saidEl.classList.toggle('long', (next?.text.length ?? 0) > LONG)
       saidEl.innerHTML = next ? `${next.who ? `<i>${keeperFace[next.who] ?? ''}</i>` : picture(next.icon)}<span>${esc(next.text)}</span>` : ''
     },
-    frame(seconds, at, said, covered, names = [], life = seconds) {
+    frame(seconds, at, said, covered, life = seconds) {
       for (let i = thoughts.length - 1; i >= 0; i--) {
         const t = thoughts[i]!
         // One that is pointed at waits to be read, and where it is: it went off with its guest from under the pointer (day-3: "no words when pointed at").
@@ -376,9 +360,9 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         if (t.left <= 0) { t.el.remove(); thoughts.splice(i, 1); continue }
         const head = toScreen(t.x, t.z, 3)
         // Under an animal's name rather than over it (zoo-1, zoo-2: on a busy day no name could be read).
-        const board = head && names.find((b) => head.x + BUBBLE.half > b.left && head.x - BUBBLE.half < b.left + b.width && head.y > b.top && head.y - BUBBLE.height < b.top + b.height)
-        const p = head && board ? { x: head.x, y: board.top + board.height + BUBBLE.height + 2 } : head
-        t.at = p && !covered(p.x, p.y - 20) ? p : null
+        const under = (y: number): Rect | undefined => head === null ? undefined : signs.lie.find((b) => head.x + BUBBLE.half > b.left && head.x - BUBBLE.half < b.right && y > b.top && y - BUBBLE.height < b.bottom), board = head && under(head.y)
+        const p = head && board ? { x: head.x, y: board.bottom + BUBBLE.height + 2 } : head
+        t.at = p && !covered(p.x, p.y - 20) && !(board && under(p.y)) ? p : null
         place(t.el, t.at, 0)
       }
       read = null
@@ -405,11 +389,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         place(f.el, p && !covered(p.x, p.y + 26) ? { x: p.x - 18, y: p.y } : null, 30 - 22 * gone)
       }
       if (line && said) {
-        const p = toScreen(said.x, said.z, said.y ?? 4), wins = [...overlay.querySelectorAll(OPEN_WINDOWS)].map((e) => e.getBoundingClientRect()), lies = (x: number, y: number): boolean => covered(x, y) || underPanel(wins, x, y)
+        const p = toScreen(said.x, said.z, said.y ?? 4), wins = [...overlay.querySelectorAll(OPEN_WINDOWS)].map((e) => e.getBoundingClientRect()), lies = (x: number, y: number): boolean => covered(x, y) || underPanel(wins, x, y) || underPanel(signs.stands, x, y)
         const size = { w: wide(saidEl), h: tall(saidEl) }, over = p && besidePanels(p, size, innerWidth, lies), foot = over || !line.who ? null : toScreen(said.x, said.z, 0), at = over ?? (foot && underFeet(foot, size, innerWidth, innerHeight, lies))
         saidEl.classList.toggle('under', !over && at !== null)
         saidEl.style.visibility = at ? '' : 'hidden'
-        if (at) { saidEl.style.left = px(at.x); saidEl.style.top = px(at.y); saidEl.style.setProperty('--at', px(at.tail)) }
+        if (at) { saidEl.style.left = px(at.x); saidEl.style.top = px(at.y); saidEl.style.setProperty('--at', px(at.tail)); signs.fixed({ left: at.x, top: at.y, right: at.x + size.w, bottom: at.y + size.h }) }
       }
       shown = line !== null && said !== null && saidEl.style.visibility !== 'hidden'
     },

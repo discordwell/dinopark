@@ -2,9 +2,11 @@
  * What a ride writes over the park (R288, R324): a small mark on each thing that counts for it or against it, with what it gives,
  * and over each open one's station a board with its name and the best it ever had. Every ride's hand hands its own in.
  */
-import { px, words } from '../front/words.ts'
+import { px } from '../front/words.ts'
 import type { RideHost } from './rideHand.ts'
 import { esc } from '../builder/panels.ts'
+import { RANK } from '../builder/signs.ts'
+import type { Rect } from '../builder/boxPlace.ts'
 import { CROSSED, EYE, PAW } from './rideCard.ts'
 
 export interface RideMark {
@@ -29,7 +31,8 @@ export interface RideBoard {
   readonly best: number | string
 }
 export interface RideMarks {
-  frame(marks: readonly RideMark[], boards: readonly RideBoard[]): void
+  /** `track`: what of the page the ride lies on that they are about; they stand beside it. */
+  frame(marks: readonly RideMark[], boards: readonly RideBoard[], track?: readonly Rect[]): void
   /** What the mark at a point of the page says, or null: a click there is still the ground's. */
   saysAt(x: number, y: number): string | null
   clear(): void
@@ -52,9 +55,11 @@ const CSS = `
 .line-board:hover{outline:2px solid #ffb928}
 @keyframes line-mark{from{scale:.3}to{scale:1}}
 `
+/** Pixels from its place within which a mark is still read as that place's. */
+const MARK_WITHIN = 110
 const PICTURES = { eye: EYE, crossed: CROSSED, paw: PAW }
 
-export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered'>, open: (id: RideBoard['id']) => void): RideMarks {
+export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered' | 'signs'>, open: (id: RideBoard['id']) => void): RideMarks {
   const style = document.createElement('style')
   style.textContent = CSS
   const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
@@ -77,7 +82,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
   const seen = (at: RideMark['at']): { x: number; y: number } | null => { const on = host.screenOf(at.x, at.z, at.y); return on && !host.covered(on.x, on.y) ? on : null }
 
   return {
-    frame(marks, boards) {
+    frame(marks, boards, track = []) {
       const wanted = new Set<string>()
       for (const m of marks) {
         const on = seen(m.at)
@@ -94,8 +99,11 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         e.classList.toggle('bad', m.worth < 0)
         e.classList.toggle('paw', m.picture === 'paw')
         write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>${(m.does ?? []).map((d, i) => `<button type="button" data-does="${i}"${d.title ? ` title="${esc(d.title)}"` : ''}>${esc(d.name)}</button>`).join('')}`)
-        // Its own place first, and then the size it springs to: by `transform` it flew in from the window's corner.
-        e.style.translate = `${px(on.x - 26 * words())} ${px(on.y - 10 * words())}`
+        // By `left` and `top`, not by a transform: it springs up by its size, and goes aside by `translate`.
+        const w = e.offsetWidth, h = e.offsetHeight
+        e.style.left = `calc(${px(on.x)} - ${w / 2}px)`; e.style.top = `calc(${px(on.y)} - ${h}px)`
+        // One with a button on it is never left out; of the others none stands far from what it marks.
+        host.signs.add(e, { at: on, rank: RANK.mark, about: track, stem: true, ...(m.does?.length ? {} : { within: MARK_WITHIN }) })
       }
       keep(marksUp, wanted)
       const named = new Set<RideBoard['id']>()
@@ -112,6 +120,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         }
         write(e, `${esc(b.name)}${b.best === '' ? '' : `<b>${esc(typeof b.best === 'number' ? b.best.toFixed(1) : b.best)}</b>`}`)
         e.style.transform = `translate(${px(on.x)}, ${px(on.y)}) translate(-50%, -100%)`
+        host.signs.add(e, { at: on, rank: b.id === 'plan' ? RANK.plan : RANK.ride, about: track, stem: true })
       }
       keep(boardsUp as Map<RideBoard['id'], HTMLElement>, named)
     },

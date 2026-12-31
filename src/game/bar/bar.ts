@@ -524,7 +524,8 @@ function createPage(overlay: HTMLElement): BarPage {
     alarmed = a && !a.waits ? `${a.says}${v.threatOpen || a.out ? '' : ` ${CLICK}.`}` : null
     alarm.classList.toggle('warns', !a?.out)
     // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
-    alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)
+    const under = a?.at && document.elementFromPoint(a.at.x, a.at.y - 12)
+    alarm.hidden = !under || !(under instanceof HTMLCanvasElement || under.closest('.chips,.fb-marks,.line-marks'))
     if (!a?.at) return
     if (alarm.textContent !== who) alarm.textContent = who
     alarm.style.left = `${Math.round(a.at.x / words())}px`
@@ -538,6 +539,7 @@ function createPage(overlay: HTMLElement): BarPage {
 
   const hud: Hud = {
     panels: [top, root.querySelector<HTMLElement>('.b-bar')!, tray, win],
+    overWhom: () => (alarm.hidden || !view?.alarm?.at ? null : { el: alarm, at: view.alarm.at }),
     right: [right],
     frame(v, seconds) {
       time += seconds

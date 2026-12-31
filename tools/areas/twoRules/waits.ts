@@ -41,7 +41,7 @@ const plain = (asked: Asked, t: Taken): InHand => ({
   },
 })
 /** The first two pieces of a coaster by what the page lights: a place for its station, and one of the rings its track can go on to; where it rests then, or null where nothing is lit. */
-async function twoLit(asked: Asked, on: (c: number) => Promise<{ x: number; y: number } | null>): Promise<{ x: number; y: number } | null> {
+export async function twoLit(asked: Asked, on: (c: number) => Promise<{ x: number; y: number } | null>): Promise<{ x: number; y: number } | null> {
   const { page, step, seed } = asked
   let at: { x: number; y: number } | null = null
   for (const which of ['station', 'piece'] as const) {
@@ -193,6 +193,19 @@ function zooHalf(asked: Asked, park: FbPark): readonly InHand[] {
   } }]
 }
 
+/** An animal of the page's own park goes for its fence in half a minute, as goesSoon.ts sets it. */
+export function isleGoes(page: Asked['page'], set: NonNullable<ReturnType<typeof isleSet>>): Promise<void> {
+  const { big, outs: n, lastOver, first, unrest, storms } = set.isle, strong = set.set.cause === 'storm' ? set.area : null
+  return page.evaluate(([p, strong_, skip]) => { const g = (window as Hooked).__areas!, r = g.run() as { isle: Isle }; const { first: _, ...rest } = r.isle; r.isle = { ...rest, ...p, areas: r.isle.areas.map((a) => (a.id !== strong_ ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((q) => ({ ...q, fence: 'electric' as const })) } })) } as Isle; g.skip(skip) }, [{ big, outs: n, lastOver, unrest, storms, ...(first ? { first } : {}) } as Partial<Isle>, strong, AHEAD - 60] as const)
+}
+export function zooGoes(page: Asked['page'], set: NonNullable<ReturnType<typeof setFor>>, seed: number): Promise<void> {
+  const { cause, pen } = set, nth = cause === 'first' ? 0 : 1, at = unrestFor(set, seed, nth), half = Math.round(0.6 * MONTH_TICKS)
+  return page.evaluate(({ pen, at, cause, half, skip }) => {
+      const g = (window as Hooked).__run!, run = g.run()
+      Object.assign(run, { unrest: new Map([[pen, at]]), named: new Map([[pen, run.tick - half]]), met: cause === 'first' ? [] : ['hunter'], lastOver: run.tick - half * 6, first: cause === 'first' ? pen : undefined, storms: cause === 'storm' ? { n: 0, since: 0, now: { pen, on: run.tick + 185, told: run.tick - half } } : undefined, firstEscapeOn: cause === 'first' ? 0 : run.firstEscapeOn })
+      g.skip(skip)
+    }, { pen: pen.id, at, cause, half, skip: AHEAD - 60 })
+}
 export async function isleWaits(asked: Asked): Promise<void> {
   const { page, only } = asked, all = await isleHands(asked)
   if (!only || only.startsWith('alarm')) {
@@ -205,8 +218,7 @@ export async function isleWaits(asked: Asked): Promise<void> {
   if (!only || only.startsWith('line')) {
     const { isle, tick } = { isle: await isleOf(page), tick: await page.evaluate(() => (window as Hooked).__areas!.run().tick) }, set = isleSet(isle, tick)
     if (!set) return
-    const { big, outs: n, lastOver, first, unrest, storms } = set.isle, strong = set.set.cause === 'storm' ? set.area : null
-    await overLine(asked, all, () => page.evaluate(([p, strong_, skip]) => { const g = (window as Hooked).__areas!, r = g.run() as { isle: Isle }; const { first: _, ...rest } = r.isle; r.isle = { ...rest, ...p, areas: r.isle.areas.map((a) => (a.id !== strong_ ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((q) => ({ ...q, fence: 'electric' as const })) } })) } as Isle; g.skip(skip) }, [{ big, outs: n, lastOver, unrest, storms, ...(first ? { first } : {}) } as Partial<Isle>, strong, AHEAD - 60] as const))
+    await overLine(asked, all, () => isleGoes(page, set))
   }
 }
 export async function zooWaits(asked: Asked): Promise<void> {
@@ -218,11 +230,6 @@ export async function zooWaits(asked: Asked): Promise<void> {
   if (!only || only.startsWith('line')) {
     const seed = await page.evaluate(() => (window as Hooked).__run!.run().seed), set = setFor(seed, park, park)
     if (!set) return
-    const { cause, pen } = set, nth = cause === 'first' ? 0 : 1, at = unrestFor(set, seed, nth), half = Math.round(0.6 * MONTH_TICKS)
-    await overLine(asked, all, () => page.evaluate(({ pen, at, cause, half, skip }) => {
-      const g = (window as Hooked).__run!, run = g.run()
-      Object.assign(run, { unrest: new Map([[pen, at]]), named: new Map([[pen, run.tick - half]]), met: cause === 'first' ? [] : ['hunter'], lastOver: run.tick - half * 6, first: cause === 'first' ? pen : undefined, storms: cause === 'storm' ? { n: 0, since: 0, now: { pen, on: run.tick + 185, told: run.tick - half } } : undefined, firstEscapeOn: cause === 'first' ? 0 : run.firstEscapeOn })
-      g.skip(skip)
-    }, { pen: pen.id, at, cause, half, skip: AHEAD - 60 }))
+    await overLine(asked, all, () => zooGoes(page, set, seed))
   }
 }

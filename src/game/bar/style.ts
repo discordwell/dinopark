@@ -154,8 +154,8 @@ export const BAR_CSS = `
 
 .b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}
 /* The one that goes for its fence: its own sign over its pen, red and shaking. The only thing that comes over the park by itself. */
-.b-alarm{position:absolute;translate:-50% -100%;z-index:1;pointer-events:none!important;padding:5px 12px;background:var(--b-alarm);color:var(--b-alarm-ink);font:800 19px/1.2 var(--b-type);text-transform:uppercase;border:2.5px solid var(--b-alarm-ink);animation:b-shake .42s linear infinite}
-@keyframes b-shake{0%,100%{transform:rotate(-3deg) translateX(-2px)}50%{transform:rotate(3deg) translateX(2px)}}
+.b-alarm{position:absolute;transform:translate(-50%,-100%);z-index:1;pointer-events:none!important;padding:5px 12px;background:var(--b-alarm);color:var(--b-alarm-ink);font:800 19px/1.2 var(--b-type);text-transform:uppercase;border:2.5px solid var(--b-alarm-ink);animation:b-shake .42s linear infinite}
+@keyframes b-shake{0%,100%{transform:translate(-50%,-100%) rotate(-3deg) translateX(-2px)}50%{transform:translate(-50%,-100%) rotate(3deg) translateX(2px)}}
 
 /* The game's own list as a tray, till one is drawn for both halves; and what the bar has taken the place of. */
 .with-bar .fb-pal,.with-bar .ar .tools{top:auto!important;left:0;bottom:${BAR_HIGH}px;width:auto;max-width:min(100%,${TRAY_WIDE}px);height:${TRAY_HIGH}px;max-height:none!important;box-sizing:border-box;padding:0 6px;flex-direction:row;align-items:stretch;gap:0;overflow:auto hidden;scrollbar-width:thin;background:var(--b-tray);color:var(--b-tray-ink);font-family:var(--b-type);border:0;border-top:var(--b-tray-edge) solid var(--hue);border-radius:0;box-shadow:var(--b-shade);z-index:6}

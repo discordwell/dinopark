@@ -57,6 +57,8 @@ import { isleNo } from './isleNo.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
+import { bodyBox } from '../builder/onPage.ts'
+import { RANK, type Signs } from '../builder/signs.ts'
 import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
 import { yardFeeds } from '../../core/view/layWay.ts'
@@ -67,7 +69,7 @@ import type { WayPlate } from '../../core/view/wayPlates.ts'
 import type { Paid } from './paidFor.ts'
 import { boxOf, windowPlace } from '../bar/window.ts'
 import { ASIDE } from '../bar/style.ts'
-import { clearOf, setApart } from './clearOf.ts'
+import { clearOf } from './clearOf.ts'
 import { cardArticle } from './cardArticle.ts'
 import { houseBy, houseHtml } from './houseCard.ts'
 import { createStillLists } from './stillList.ts'
@@ -178,6 +180,8 @@ export interface UiModel {
   /** What rises over the ground. On the page with a bar that is only what his own click gave him `back` (bar/style.ts). */
   readonly floats: readonly { readonly x: number; readonly y: number; readonly text: string; readonly good: boolean; readonly back: boolean; readonly age: number }[]
   readonly toScreen: (x: number, z: number, y?: number) => { x: number; y: number }
+  /** Where all signs over the ground find their places (builder/signs.ts). */
+  readonly apart: Signs
   /** The beginning, and none of them has a place yet: their names and nothing beside them (R421). `opens`: the view is still coming down; `rooms`: they are spoken of. */
   readonly alone: boolean
   readonly opens: boolean
@@ -747,7 +751,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const live = new Map<string, HTMLElement>()
   let seen = new Set<string>()
-  const pin = (key: string, cls: string, html: string, at: { x: number; y: number }, attrs: Readonly<Record<string, string>> = {}): void => {
+  /** `about`: what of the page it speaks of, which it never lies on. */
+  const pin = (key: string, cls: string, html: string, at: { x: number; y: number }, attrs: Readonly<Record<string, string>> = {}, about: Rect | null = null): void => {
     seen.add(key)
     let e = live.get(key)
     if (!e) { e = document.createElement('div'); chips.append(e); live.set(key, e) }
@@ -755,13 +760,19 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     set(e, html)
     for (const [k, v] of Object.entries(attrs)) if (e.dataset[k] !== v) e.dataset[k] = v
     const left = px(Math.round(at.x)), top = px(Math.round(at.y))
-    // An animal's card is open there: its window is a hole, and a sign over the ground stood in it before the animal.
-    hidden(e, cardAt !== null && at.x > cardAt.left - 40 && at.x < cardAt.right + 40 && at.y > cardAt.top && at.y < cardAt.bottom + 30)
+    // What it speaks of is off the window; or an animal's card is open there: its window is a hole, and a sign over the ground stood in it before the animal.
+    const inSight = about ? about.right > 0 && about.left < innerWidth && about.bottom > 0 && about.top < innerHeight : at.x > 0 && at.x < innerWidth && at.y > 0 && at.y < innerHeight, chip = cls.startsWith('chip')
+    hidden(e, (chip && !inSight) || (cardAt !== null && at.x > cardAt.left - 40 && at.x < cardAt.right + 40 && at.y > cardAt.top && at.y < cardAt.bottom + 30))
     if (e.style.left !== left) e.style.left = left
     if (e.style.top !== top) e.style.top = top
+    if (!chip || e.hidden) return
+    const is = (word: string): boolean => cls.includes(word), goes = is(' rider')
+    apart.add(e, { at, ...(is(' here') && !is(' new') ? { by: { x: 0.5, y: 0.5 } } : {}), rank: is(' here') ? RANK.place : is(' lost') || is(' eggs') ? RANK.asks : is(' warn') ? RANK.warns : goes ? RANK.goes : RANK.says, ...(about ? { about: [about] } : {}), ...(goes ? { within: 40 } : {}) })
   }
+  let apart!: Signs
   let cardAt: DOMRect | null = null
   const drawPins = (m: UiModel): void => {
+    apart = m.apart
     cardAt = host.querySelector('.run-animal:not([hidden]):not(.near)')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
@@ -791,13 +802,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       for (const e of signs) if (e.style.marginTop) e.style.marginTop = ''
       const over = signs.filter((e) => !bare.includes(e)).flatMap((e) => [...e.children].map((c) => c.getBoundingClientRect()))
       for (const e of bare) { const by = clearOf(e.getBoundingClientRect(), over); if (by) e.style.marginTop = px(by) }
-      // Those at the arches of zones side by side lie on each other with large words in a small window: each goes clear of the ones before it, of what waits for him, and of the panel at the left.
-      const arches = m.signs.flatMap((s) => { const e = live.get(`sign:${s.key}`); return e ? [e] : [] })
-      for (const e of arches) if (e.style.marginTop) e.style.marginTop = ''
-      if (arches.length) {
-        const inWay = [...[...live].flatMap(([key, e]) => (seen.has(key) && /^(lamp|lost):/.test(key) ? [e] : [])), ...(just.hidden ? [] : [just])]
-        for (const [i, by] of setApart(arches.map((e) => e.getBoundingClientRect()), inWay.map((e) => e.getBoundingClientRect())).entries()) if (by) arches[i]!.style.marginTop = px(by)
-      }
+      // The names stand, and whatever else is on the island gives way to them.
+      for (const b of [...over, ...bare.map((e) => e.getBoundingClientRect())]) apart.fixed(b)
     } else if (!m.looking) {
       const a = m.reading.areas.find((x) => x.area.id === m.active), s = areaSpec(m.active)
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)
@@ -809,11 +815,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         }
         for (const r of a.resorts) {
           const c = r.resort.corner, k = r.resort.side / 2
-          const p = on3(((c % 30) + k) * 24, (Math.floor(c / 30) + k) * 24, 44)
+          const x = ((c % 30) + k) * 24, z = (Math.floor(c / 30) + k) * 24, p = on3(x, z, 44), house = bodyBox(on3(x, z), on3(x, z, 30), 0.8 * Math.abs(on3(x + 2 * k * 24, z).x - on3(x, z + 2 * k * 24).x))
           const full = m.reading.heldBy === 'beds', wrong = ROOMS_EMPTY_OF(a.area, r)
           // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left. What is wrong it says by its name: "20 of 40 rooms empty" was looked for in the wrong one (jobs-3, 2026-12-29).
           if (r.joined && !full && (!wrong || !m.rooms)) continue
-          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${wrong ? `<b>${esc(capped(houseName(r.resort)))}</b> ${esc(wrong)}` : `${r.rooms} rooms, full`}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${wrong ? `<b>${esc(capped(houseName(r.resort)))}</b> ${esc(wrong)}` : `${r.rooms} rooms, full`}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) }, house)
         }
         for (const r of a.ranges) {
           const c = r.ground.cells
@@ -981,9 +987,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const cls = `tip${m.tip.bad ? ' no' : ''}`
         if (tip.className !== cls) tip.className = cls
         set(tip, m.tip.lines.map((l) => `<div>${l}</div>`).join(''))
-        // Off the signs of where it would go as well: "Best place" stood half under the box.
-        const signs = m.signs.flatMap((s) => { const e = live.get(`sign:${s.key}`); return e && !e.hidden ? [e.getBoundingClientRect()] : [] })
-        const to = besideHand(wide(tip), tall(tip), m.tip.held, [...m.tip.clear, ...signs], { w: innerWidth, h: innerHeight }, tipSide)
+        // Off the signs that have their place as well; the others give way to it ("Best place" stood half under the box).
+        const w = wide(tip), h = tall(tip), to = besideHand(w, h, m.tip.held, [...m.tip.clear, ...m.apart.stands], { w: innerWidth, h: innerHeight }, tipSide)
+        m.apart.fixed({ left: to.x, top: to.y, right: to.x + w, bottom: to.y + h })
         tipSide = to.side
         tip.style.left = px(Math.round(to.x))
         tip.style.top = px(Math.round(to.y))

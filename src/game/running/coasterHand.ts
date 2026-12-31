@@ -42,6 +42,7 @@ import { blindsDown, tunnelsBy } from '../../core/frontback/tunnel.ts'
 import { COASTER_RUN } from '../../core/data/coaster.ts'
 import type { GlassNow } from './atGlass.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
+import type { Rect } from '../builder/boxPlace.ts'
 
 /** A train on its way, and who answers it: what the animals beside it go by. */
 export interface TrainNow {
@@ -75,6 +76,8 @@ const NOTHING_DONE: LineDoes = { guests: 0, loses: [] }
 const RIDE = { seconds: 26, half: 34, slow: 0.6 }
 const BOARDS_WITHIN = 240
 /** Points of the track behind its end that the hand's lines keep off (day-3: they lay over the very piece he was drawing). */
+/** Boxes a track is taken for at the most, however long it is. */
+const TRACK_BOXES = 36
 const TAIL = 90, NO_RINGS: readonly number[] = []
 /** Squares behind the front of a train its middle is. */
 const MIDDLE = 0.75
@@ -550,6 +553,15 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let rings: readonly number[] = []
   const worksAt = (run: TrackRun, to: number): { x: number; y: number }[] =>
     [...rings.map((c) => host.screenOf((xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M, 0)), ...run.points.slice(Math.max(0, to - TAIL), to + 1).flatMap((p, k) => (k % 3 ? [] : [host.screenOf(p.x * M, p.y * M, p.h), host.screenOf(p.x * M, p.y * M, 0)]))].filter((p) => p !== null)
+  /** The whole of a track as it lies on the page, for what is asked about it and what is marked on it: the rails, and their posts down to the ground. */
+  const trackBoxes = (run: TrackRun | undefined): Rect[] => {
+    const all = run?.points ?? [], each = Math.max(2, Math.ceil(all.length / TRACK_BOXES)), out: Rect[] = []
+    for (let i = 0; i < all.length; i += each) {
+      const some = all.slice(i, i + each + 1).flatMap((p) => [host.screenOf(p.x * M, p.y * M, p.h), host.screenOf(p.x * M, p.y * M, 0)]).filter((p) => p !== null)
+      if (some.length) out.push({ left: Math.min(...some.map((p) => p.x)) - 4, right: Math.max(...some.map((p) => p.x)) + 4, top: Math.min(...some.map((p) => p.y)) - 6, bottom: Math.max(...some.map((p) => p.y)) + 4 })
+    }
+    return out
+  }
   const footOf = (track: readonly TrackNode[]): { x: number; y: number } | null => {
     const at = track.map((t) => host.screenOf((xOf(t.cell) + 1) * M, (yOf(t.cell) + 1) * M, 0)).filter((p) => p !== null), xs = at.map((p) => p.x)
     return at.length ? { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.max(...at.map((p) => p.y)) } : null
@@ -797,7 +809,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
           { action: 'co-home', says: COASTER_TILES.go },
         ] : undefined
         const at_ = host.screenOf(end.x * M, end.y * M, 0) ?? (asks ? { x: innerWidth / 2, y: innerHeight * 0.6 } : null), left = at_ !== null && (across ? dx - dy < 0 : at_.x > innerWidth * 0.62)
-        return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: a.add.some((n) => n.glass) ? footOf(a.add.filter((n) => n.glass)) : across && at_ ? { x: at_.x, y: at_.y + 16 } : null, ...(asks ? { asks } : { works: worksAt(run!, i!) }) }
+        return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: a.add.some((n) => n.glass) ? footOf(a.add.filter((n) => n.glass)) : across && at_ ? { x: at_.x, y: at_.y + 16 } : null, ...(asks ? { asks, about: trackBoxes(run) } : { works: worksAt(run!, i!) }) }
       }
       const st = a.station
       return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: a.laid ? footOf(a.laid.track) : st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null }
@@ -874,7 +886,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const c = bring ? openOne() ?? (card === 'drawn' && hold.station && whole ? { station: hold.station, track: whole } : null) : null
       bring = false
       if (c) host.aside([...stationCells(c.station), ...c.track.map((n) => n.cell)], cardEl.el.getBoundingClientRect())
-      over.frame(marksNow(), boardsNow())
+      const marks = marksNow(), boards = boardsNow()
+      over.frame(marks, boards, marks.length || boards.some((b) => b.id === 'plan') ? trackBoxes(shape()?.reading.run) : [])
     },
     window() {
       const box = cardEl.window(), p = scene.testAt()
