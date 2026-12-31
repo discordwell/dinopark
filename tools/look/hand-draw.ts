@@ -7,7 +7,7 @@ import type { HandMesh } from '../../src/assets/looks/brochure/ownhands/skin.ts'
 import { picture, sheet } from './cut-view.ts'
 
 const args = process.argv.slice(2), opt = (name: string, or: string): string => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1]! : or)
-const made = (await import(/* @vite-ignore */ `/src/assets/looks/brochure/ownhands/${opt('hand', 'nearHand')}.ts`)) as Record<string, unknown>
+const made = (await import(/* @vite-ignore */ `/src/assets/looks/brochure/ownhands/${opt('hand', 'drawnHand')}.ts`)) as Record<string, unknown>
 type Make = (press: Press, side: 1 | -1) => HandMesh
 const createHand = (made.createHand ?? (Object.values(made).find((x) => typeof x === 'object' && x !== null && 'createHand' in x) as { createHand: Make }).createHand) as Make
 const hand = createHand({ night: true, stock: undefined } as unknown as Press, args.includes('--left') ? -1 : 1), day = args.includes('--day')
