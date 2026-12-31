@@ -14,7 +14,7 @@ import type { MoveState } from '../frontback/move.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { FbPark } from '../frontback/park.ts'
 import type { RideReading } from '../frontback/rideSight.ts'
-import type { EscapeResult } from '../control/result.ts'
+import type { EscapeResult, Ended } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Sight } from './sights.ts'
@@ -411,6 +411,8 @@ export interface Run {
   readonly met: CaseKind[]
   lastOut: number
   lastOver: number
+  /** The last of them, whole; absent before the first, and in a save from before 2026-12-31. */
+  ended?: Ended | undefined
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null

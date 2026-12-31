@@ -61,10 +61,10 @@ export const BAR_CSS = `
 .b-pens{margin-top:4px;border-top:1px solid var(--b-rule)}.b .b-pen{display:grid;grid-template-columns:24px 1fr auto 36px 22px;align-items:center;gap:0 8px;box-sizing:border-box;width:100%;min-height:28px;padding:2px 12px!important}.b-pen i{display:block;width:24px;height:22px}.b-pen i:last-child{width:20px;height:20px}.b-pen b{text-align:right;font-weight:600}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
 .b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}
-.b-news button.goes{cursor:pointer}.b-news button.goes:hover p{text-decoration:underline;text-underline-offset:3px}
+.b-win p.goes{cursor:pointer;text-decoration:underline;text-decoration-color:var(--b-faint);text-underline-offset:3px}.b-news button.goes{cursor:pointer}.b-news button.goes:hover p{text-decoration:underline;text-underline-offset:3px}
 .b-news .face{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--b-face)}
 .b-news p{margin:0;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}.b-news.alarm p{font-weight:700;font-size:var(--b-large)}
+.b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}.b-news.alarm p{font-weight:700}.b .b-news.warns{background:#f2b01e;color:#1d1300}.b .b-alarm.warns{background:#f2b01e;color:#1d1300;border-color:#1d1300}
 @keyframes b-says{from{transform:translateY(60%);opacity:0}}
 .b-goal{display:grid;gap:2px}.b-goal b{font-weight:600;line-height:17px}.b-goal small{font-size:var(--b-small);font-weight:500;color:var(--b-bar-dim);margin-left:4px}.b-bar .on small{color:inherit}
 .b-goal .run,.b-win .run{display:block;height:6px;background:var(--b-rule)}.b-goal .run i,.b-win .run i{display:block;height:100%;background:var(--b-goal)}

@@ -5,7 +5,7 @@
  */
 import { BILL, CONTROL_TICKS, GUNS, KEEPERS, QUIET, TEAM, ticks } from '../data/control.ts'
 import { scare } from './crowd.ts'
-import { along, clear, far, footing, goes, lengthOf, paceOn, squareAt, toward, wayTo, type Spot } from './ground.ts'
+import { along, clear, far, footing, goes, paceOn, squareAt, toward, wayTo, type Spot } from './ground.ts'
 import { frightened, pressing, struck } from './minds.ts'
 import { armed, drugged, loose, onFoot, reachOf, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
 
@@ -78,7 +78,7 @@ export function crew(e: Escape, u: Unit): void {
     case 'down':
       if (e.tick < u.until) return
       // They stand a few steps before their truck, toward what they came for.
-      if (aim) { const s = toward(u.at, aimAt(e, aim), Math.min(5, far(u.at, aimAt(e, aim)))); if (goes(e.ground, 'foot', squareAt(s))) u.at = s }
+      if (aim) { const s = toward(u.at, aimAt(e, aim), Math.min(STEPS, far(u.at, aimAt(e, aim)))); if (goes(e.ground, 'foot', squareAt(s))) u.at = s }
       return go(u, 'walk')
     case 'walk':
       if (!aim) return go(u, 'stand')
@@ -194,32 +194,33 @@ export function drugs(e: Escape, b: Beast): void {
   e.events.push({ kind: 'asleep', beast: b.id })
 }
 
+/** Seconds men on foot need from a place until they have an animal in reach, going straight at it. */
+const afoot = (e: Escape, u: Unit, from: Spot, b: Beast): number => Math.max(0, far(from, b.at) - reachOf(e, u.arms)) / (TEAM.foot * paceOn(e.ground, 'foot', from))
+/** The steps they stand before their truck as they are down. */
+const STEPS = 5
 /** Seconds until a team can fire at an animal where it stands now: its road, getting down, and what is left of a change of guns or of the last volley. Infinity where it cannot come. */
 export function secondsTo(e: Escape, u: Unit, b: Beast): number {
-  const ready = Math.max(0, u.readyAt - e.tick) / CONTROL_TICKS, onRoad = Math.max(0, u.comesAt - e.tick) / CONTROL_TICKS
+  const ready = Math.max(0, u.readyAt - e.tick) / CONTROL_TICKS, onRoad = Math.max(0, u.comesAt - e.tick) / CONTROL_TICKS, quiet = isQuiet(b)
   if (!armed(u)) return Infinity
   if (onFoot(u) && u.mode !== 'down' && hasIt(e, u, b, u.arms)) return ready
   if (u.mode === 'down' && hasIt(e, u, b, u.arms)) return Math.max(ready, (u.until - e.tick) / CONTROL_TICKS)
-  const reach = reachOf(e, u.arms) * TEAM.stops, way = wayTo(e.ground, 'truck', u.at, footing(e.ground, 'truck', b.at))
+  // To a calm one they go on foot from where the truck stops short of it (`crew`): with the truck's road to within reach reckoned in it said 42 seconds, and they had it after 32 (tools/areas/alarm.ts, 2026-12-31).
+  if (quiet && onFoot(u) && !soonerAboard(e, u, b)) return Math.max(ready, (u.mode === 'down' ? (u.until - e.tick) / CONTROL_TICKS : 0) + afoot(e, u, u.at, b))
+  const reach = quiet ? TEAM.shortM : reachOf(e, u.arms) * TEAM.stops, way = wayTo(e.ground, 'truck', u.at, footing(e.ground, 'truck', b.at))
   if (!way.length) return Infinity
-  let long = lengthOf(u.at, way), seconds = 0, at = u.at
-  // As far as it has to go: to the first place of its road from which it has it in reach and in line.
-  let left = 0
-  for (const to of way) {
-    const d = far(at, to), steps = Math.max(1, Math.ceil(d / 8))
-    let there = false
-    for (let i = 1; i <= steps; i++) {
-      const s = toward(at, to, (d * i) / steps)
-      seconds += d / steps / (TEAM.truck * paceOn(e.ground, 'truck', s))
-      left += d / steps
-      if (far(s, b.at) <= reach && clear(e.ground, s, b.at)) { there = true; break }
+  // As far as it has to go: to the first place of its road from which it has it in reach and in line; where the road ends short of that they walk the rest.
+  let seconds = 0, at = u.at, there = far(at, b.at) <= reach && clear(e.ground, at, b.at)
+  for (const to of there ? [] : way) {
+    const d = far(at, to), steps = Math.max(1, Math.ceil(d / 8)), from = at
+    for (let i = 1; i <= steps && !there; i++) {
+      at = toward(from, to, (d * i) / steps)
+      seconds += d / steps / (TEAM.truck * paceOn(e.ground, 'truck', at))
+      there = far(at, b.at) <= reach && clear(e.ground, at, b.at)
     }
     if (there) break
     at = to
   }
-  long = Math.max(0, long - left)
-  // Where the truck's road ends short of it they walk the rest.
-  const end = way.at(-1)!, walks = long < 1 ? Math.max(0, far(end, b.at) - reach) / TEAM.foot : 0, quiet = isQuiet(b) ? Math.max(0, TEAM.shortM - reach) * (1 / TEAM.foot - 1 / TEAM.truck) : 0
+  const walks = quiet || !there ? afoot(e, u, toward(at, b.at, Math.min(STEPS, far(at, b.at))), b) : 0
   const board = onFoot(u) && u.mode !== 'down' ? far(u.at, u.truck) / (TEAM.foot * 2) + TEAM.aboard : 0
-  return Math.max(ready, onRoad + board + seconds + walks + quiet + TEAM.down)
+  return Math.max(ready, onRoad + board + seconds + walks + TEAM.down)
 }

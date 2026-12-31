@@ -29,8 +29,8 @@ const LINE_NAME: Readonly<Record<BookLine, string>> = {
   wages: 'Food, wages', lease: 'Lease', bank: 'Loan interest', upkeep: 'Upkeep', guards: 'Guards, fences', escapes: 'Escapes',
 }
 /** What is a tenth of a million or more, the largest first. */
-const linesOf = (by: Books | undefined, all: readonly BookLine[]): readonly { readonly name: string; readonly m: number }[] =>
-  all.flatMap((l) => ((by?.[l] ?? 0) >= 0.05 ? [{ name: LINE_NAME[l], m: by![l]! }] : [])).sort((a, b) => b.m - a.m)
+const linesOf = (by: Books | undefined, all: readonly BookLine[]): readonly { readonly line: BookLine; readonly name: string; readonly m: number }[] =>
+  all.flatMap((l) => ((by?.[l] ?? 0) >= 0.05 ? [{ line: l, name: LINE_NAME[l], m: by![l]! }] : [])).sort((a, b) => b.m - a.m)
 /** Whether the lines make up the sum. A month that had begun before there were books has only what came since: no lines are better than a few tenths under $19 million. */
 const allThere = (by: Books | undefined, sum: number, all: readonly BookLine[]): boolean => Math.abs(all.reduce((n, l) => n + (by?.[l] ?? 0), 0) - sum) <= Math.max(0.1, sum * 0.02)
 
@@ -44,10 +44,11 @@ export const pagesHtml = (now: BookPage): string => `<nav class="b-leaves">${PAG
 export const monthAt = <T extends { readonly n: number }>(months: readonly T[], picked: number | null): T | undefined => months.find((m) => m.n === picked) ?? months.at(-1)
 
 /** `foot`: rows of the game's own under it, the loan among them. */
-export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: number | null, rows: string, foot: string): string {
+/** `ended`: the last escape, in the month it was over: what stands under "Escapes" was paid for that, and a press opens its closing card (2026-12-30: 0.1, and nobody could tell for what). */
+export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: number | null, rows: string, foot: string, ended: { readonly n: number; readonly says: string } | null = null): string {
   const months = all.slice(-BACK), at = monthAt(months, picked), most = Math.max(1, ...months.flatMap((m) => [m.inM, m.outM])), runs = at === months.at(-1)
   const side = (name: string, sum: number, cls: 'got' | 'gone', lines: readonly BookLine[]): string =>
-    `<div><h3 class="${cls}">${name}<b>${money(sum)}</b></h3>${(allThere(at?.by, sum, lines) ? linesOf(at?.by, lines) : []).map((l) => `<p><span>${l.name}</span>${l.m.toFixed(1)}</p>`).join('')}</div>`
+    `<div><h3 class="${cls}">${name}<b>${money(sum)}</b></h3>${(allThere(at?.by, sum, lines) ? linesOf(at?.by, lines) : []).map((l) => `<p${l.line === 'escapes' && ended?.n === at?.n ? ` class="goes" data-do="ended" data-tip="${esc(ended!.says)}"` : ''}><span>${l.name}</span>${l.m.toFixed(1)}</p>`).join('')}</div>`
   return `<div class="figure${cashM < 0 ? ' low' : ''}">${money(cashM)}</div>` + (!at ? '' :
     `<p class="b-month">${runs ? 'This month' : esc(monthNamed(at.n))} <b class="${at.inM < at.outM ? 'low' : 'up'}">${signed(at.inM - at.outM)}</b></p>` +
     `<div class="b-chart two">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${money(m.inM)} in, ${money(m.outM)} out`)}"><i class="got" style="height:${share(m.inM, most)}"></i><i class="gone" style="height:${share(m.outM, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}</div>` +

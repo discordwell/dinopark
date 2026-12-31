@@ -166,6 +166,27 @@ export function waysPreview(hand: Ways, metresPerPixel: number) {
   ways(m, hand, gauge(metresPerPixel))
   return instance(m.finish(false))
 }
+/** The road a truck of guards would take, on top of whatever lies there: amber dashes, with an edge, that keep their width on the page. */
+export function truckRoad(way: readonly Point[], metresPerPixel: number) {
+  const m = new Cut(lookStock('builder')), unit = gauge(metresPerPixel), wide = 9 * unit, dash = 20 * unit, gap = 11 * unit
+  m.surface = tile.lit
+  let left = 0
+  for (const [i, a] of way.entries()) {
+    const b = way[i + 1]
+    if (!b) break
+    const x = b.x - a.x, z = b.z - a.z, run = Math.hypot(x, z)
+    if (run > 1e-6) m.at([a.x, 0.5, a.z], Math.atan2(x, z), () => {
+      for (let d = -left; d < run; d += dash + gap) {
+        const from = Math.max(0, d), to = Math.min(run, d + dash)
+        if (to <= from) continue
+        flat(m, '#3a2500', 0, 0, (from + to) / 2, wide + 3 * unit, to - from + 3 * unit)
+        flat(m, '#ffb224', 0, 0.06, (from + to) / 2, wide, to - from)
+      }
+    })
+    left = (left + run) % (dash + gap)
+  }
+  return instance(m.finish(false))
+}
 export function handPreview(hand: Placement, metresPerPixel: number) {
   const m = new Cut(lookStock('builder'))
   m.surface = tile.lit

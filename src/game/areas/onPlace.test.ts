@@ -16,6 +16,12 @@ it('stays there while he goes from the button to the sign on it, however slow, a
   const rests = asked(), half = { x: 395, y: 480 }
   expect([0, 0.5, 1].map((t) => letGo(rests, half, off(half), PLACE, false, t))).toEqual([false, false, true])
 })
+it('lets go over the ground of another zone, where no square of its own is under the pointer (2026-12-30: it hung in the old one, and a click elsewhere did nothing)', () => {
+  const w = asked(), over = { x: 1100, y: 300 }
+  expect(letGo(w, PLACE, 0, PLACE, false, 1)).toBe(false)
+  expect(letGo(w, over, Infinity, PLACE, false, 2)).toBe(true)
+  expect(letGo(asked(), over, Infinity, PLACE, false, 2)).toBe(true)
+})
 it('stays there while he points at the panel or the map is moving, and lets go as he goes on from it', () => {
   const w = asked(), away = { x: 420, y: 225 }
   expect(letGo(w, null, null, PLACE, false, 9)).toBe(false)

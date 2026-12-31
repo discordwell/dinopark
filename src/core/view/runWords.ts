@@ -7,6 +7,7 @@ import { BRIDGE, FB_FENCE, NEAR_MISS, type Tag } from '../data/frontBack.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
+import { ANY_TIME, HURT } from './outWords.ts'
 import type { Brought } from '../areas/hunt.ts'
 import { broughtHome } from './crewWords.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -39,6 +40,8 @@ export const MANEATER_DANGER = 'Danger: very high'
 /** What keeps them away, as one thing with a name and a size (weight.ts): who killed how many, and the share that stays at home for it today; or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
 export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }, away?: number): string =>
   t.night ? `Guests fear ${t.name} since that night` : t.hurt ? `${t.name} killed ${t.hurt === 1 ? '1 guest' : `${t.hurt} guests`}${away !== undefined && away >= 0.01 ? `: ${Math.round(away * 100)}% stay at home` : ''}` : WHY_LINE.hurt(t.name)
+/** What a good end of an escape brings, for as long as it does (weight.ts): looked for in the guests' window by a player who had got both back with nobody hurt (2026-12-31). `more`: the share it is now. */
+export const TOLD_OF = (name: string, more: number): string | null => (more >= 0.005 ? `They talk about ${name}: +${Math.round(more * 100)}% guests` : null)
 /** Only what keeps people away: what brings more of them stands nowhere as a reason ("Daisy is new" was read as why not more come, a54 of the fifteen jobs, 2026-12-29). */
 export const WHY_LINE: Readonly<Record<HoldsBack, (pen: string) => string>> = {
   hungry: (p) => `${p} is hungry`,
@@ -311,8 +314,6 @@ export const WOULD_BRING = (kind: string, gain: number): string => `Buy a ${kind
 /** "Fig", "Fig and Juno". */
 const both = (names: readonly string[]): string => names.join(' and ')
 
-/** The advisor as the siren goes. */
-export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
  * The advisor as the chair turns back: what became of each animal, who died and what it cost (three strangers looked
  * for a stun's price in the day's sum). A lost one's pen stands empty.
@@ -323,11 +324,12 @@ export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${na
 export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = [], zoo = false): string => {
   const down = r.animals.filter((a) => a.putDown).map((a) => a.name)
   if (down.length) return PUT_DOWN(both(down))
-  const named = new Set(by.flatMap((b) => b.animals))
+  // That nobody was hurt is what he wants to hear first, and stood nowhere once the card had gone (2026-12-30).
+  const named = new Set(by.flatMap((b) => b.animals)), whole = r.killed + r.menHurt === 0 ? { killed: 0, hurt: 0 } : null
   const home = r.animals.filter((a) => a.fate !== 'dead' && a.fate !== 'gone' && !named.has(a.name)).map((a) => a.name)
   return [
     ...broughtHome(by),
-    ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home.`] : []),
+    ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home${whole ? `: ${HURT(whole)}` : ''}.`] : []),
     ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'died' : zoo ? 'escaped for good' : 'is missing'}.`),
     ...(r.killed ? [`${count(r.killed, 'guest')} died: fewer guests for months.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'guard', 'guards')} hurt.`] : []),
@@ -335,7 +337,7 @@ export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = [], zoo = fa
 }
 
 /** In how many months, as THREAT says it. */
-export const whenSays = (months: number): string => (months < 0.75 ? 'any time now' : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'in over a year')
+export const whenSays = (months: number): string => (months < 0.75 ? ANY_TIME : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'in over a year')
 /** The owner's own words, 2026-12-27: "we had to put <dinosaur name> down". The adviser's, and he says nothing beside it. */
 const PUT_DOWN = (who: string): string => `We had to put ${who} down.`
 /** The same to be said aloud once, in the two rows of the bar: who, why where it is hunger, and what holds it. */
@@ -344,10 +346,6 @@ export const THREAT_ALOUD = {
   /** Of two, whose names leave no room for the fence. */
   fence: (p: readonly string[]): string => `${both(p)} may escape soon. Click the shield ${p.length > 1 ? 'to stop them' : 'for a stronger fence'}.`,
 } as const
-/**
- * R387: what a keeper says of two that go for their fence together where nothing is wrong with them, and no more than that (R442). Of one alone: carerWords.ts `wellSays`.
- */
-export const WELL_BOTH = (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are not hungry. Only a strong fence helps.”`
 /** A storm that is told, aloud once (running/storm.ts); the island's names the zone (areasWords.ts STORM_WARNS). */
 export const STORM_ALOUD = 'Storm coming. Click the shield.'
 /** The shield in its own few words: the advisor's once, on the first day it stands there. */

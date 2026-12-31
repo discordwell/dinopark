@@ -11,7 +11,8 @@ import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/gro
 import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
-import { BEAST_IS, GATE_IS, KEEPERS, NEEDS_DARTS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
+import { BEAST_IS, GATE_IS, KEEPERS_GO, NEEDS_DARTS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
+import { CAUSE_IS } from '../../core/view/outWords.ts'
 import { MANEATER_TAG } from '../../core/view/runWords.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
@@ -60,13 +61,15 @@ export interface Picture {
   take(events: readonly Happening[], now: number): void
   /** Where everything stood before the tick that is being drawn towards. */
   before(e: Escape): void
-  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand, threats: readonly Threat[], shown: Shown | null, clears: Spot | null): void
+  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand, threats: readonly Threat[], shown: Shown | null, clears: Spot | null, won?: { readonly beast: number; readonly seconds: number } | null): void
   /** Where a team's figure is drawn now, for the pointer. */
   unitAt(e: Escape, u: Unit, k: number): Point
   beastAt(e: Escape, b: Beast, k: number): Point
   gateAt(e: Escape, n: number): Point
 }
 
+/** Seconds for which its name says why it is out, as the screen comes up. */
+const WHY_FOR = 10
 /** Seconds ahead from which what an animal is about to do is shown. */
 const SHOWN = 60
 /** Seconds a dart is seen to fly, a live round's line stands, and the rest of the picture is dim round somebody who has died. */
@@ -109,7 +112,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     unitAt: (_e, u, k) => onScreen(lens(), lerp(`u${u.id}`, u.at, k)),
     beastAt: (_e, b, k) => onScreen(lens(), lerp(`b${b.id}`, b.at, k)),
     gateAt: (e, n) => onScreen(lens(), e.gates[n]!.at, 4),
-    draw(c, e, k, now, hand, threats, shown, clears) {
+    draw(c, e, k, now, hand, threats, shown, clears, won = null) {
       const v = lens(), { w, h, u: ui } = size(), map = base()
       const atOf = (b: Beast): Spot => lerp(`b${b.id}`, b.at, k), unitSpot = (u: Unit): Spot => lerp(`u${u.id}`, u.at, k)
       /** What is written last, over everything. */
@@ -250,7 +253,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (g.mood === 'dead') { put(at, 'guest', 'down', `g${g.id}`, g.face, 'home', { variant: g.id % 3, ghost: true }); continue }
         const a = was.get(`g${g.id}`), moving = a !== undefined && far(a, g.at) > 0.03
         // Running they are drawn running; behind something, or stock still, they are down on their heels.
-        const flees = g.mood === 'run' || g.mood === 'clear' || g.mood === 'hide'
+        const flees = g.mood === 'run' || g.mood === 'clear' || g.mood === 'hide' || g.mood === 'go'
         put(at, 'guest', !moving ? 'stand' : flees ? 'run' : 'walk', `g${g.id}`, g.face, 'people', { variant: g.id % 3, pace: g.mood === 'run' ? 1.7 : flees ? 1.3 : 1, ...(!moving && (g.mood === 'hide' || g.mood === 'freeze') ? { small: 0.7 } : {}) })
       }
       for (const b of e.beasts) {
@@ -268,7 +271,12 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (u.kind === 'keepers') {
           // They cannot be sent: gray as the animals in their pens are, figure and name. In the guards' amber they were clicked, while a guest died (2026-12-29).
           put(at, 'keepers', foot && u.moved > 0.4 ? 'walk' : 'stand', `u${u.id}`, u.face, 'home', { ghost: true })
-          last.push(() => { c.font = `700 ${10.5 * ui}px ${LOOK.font}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = LOOK.name; c.fillText(KEEPERS, p.x, p.y + 20 * ui) })
+          // Whom they go to, with their way there, as long as somebody is out for them: a sign and no name to press.
+          const to = u.mode === 'lead' ? undefined : e.beasts.filter((b) => loose(b) && b.wild.nature === 'grazer').sort((a, b) => far(a.at, u.at) - far(b.at, u.at))[0]
+          if (to) {
+            line(c, v, [at, ...(u.way.length ? u.way : [atOf(to)])]); c.strokeStyle = rgba(LOOK.name, 0.5); c.lineWidth = 1.4 * ui; c.setLineDash([2 * ui, 6 * ui]); c.stroke(); c.setLineDash([])
+            last.push(() => { c.font = `600 ${11 * ui}px ${LOOK.font}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = LOOK.name; c.fillText(KEEPERS_GO(to.name), p.x, p.y + 20 * ui) })
+          }
           if (u.mode === 'lead' && u.beast >= 0) { line(c, v, [at, atOf(e.beasts[u.beast]!)]); c.strokeStyle = rgba(LOOK.name, 0.9); c.lineWidth = 1.4 * ui; c.stroke() }
           continue
         }
@@ -338,17 +346,26 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (Math.hypot(p.x - q.x, p.y - q.y) < 100 * ui) continue
         countdown(c, arrives(e, u, b), { x: p.x, y: p.y - 24 * ui }, 19 * ui, ui, LOOK.crew, { mid: true })
       }
-      // And over each animal its name, when it has them, and beside that when it is stopped.
-      for (const { beast: b, danger: d, stop, late } of threats) {
+      // And over each animal its name, when it has them, and beside that when it is stopped. Those of two that stand together lie one over the other, each with a line down to its own (2026-12-31: nobody could read either).
+      const lie: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }[] = []
+      for (const { beast: b, danger: d, stop, late } of [...threats].sort((m, n) => onScreen(v, atOf(n.beast)).y - onScreen(v, atOf(m.beast)).y)) {
         if (b.fate === 'gone' || b.fate === 'home' || b.fate === 'carried') continue
-        const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, ate = b.before.people + b.had, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : ''}`.toUpperCase()
+        const p = onScreen(v, atOf(b)), ate = b.before.people + b.had, why = e.tick < WHY_FOR * CONTROL_TICKS ? e.case.whys?.[b.id] : undefined, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : why ? `: ${CAUSE_IS[why]}` : ''}`.toUpperCase()
+        const soon = d !== null && d.seconds < 15, big = (late && soon ? 44 + 4 * Math.sin(now * 9) * COMFORT.shake : late || soon ? 38 : 30) * ui, own = p.y - tallOf(b) * ui
+        const x0 = p.x - 60 * ui, x1 = p.x + 175 * ui, high = 24 * ui + (loose(b) ? 46 * 1.5 * ui : 0)
+        let y = own
+        for (const o of lie) if (x0 < o.x1 && o.x0 < x1 && y - high < o.y1 && o.y0 < y) y = o.y0 - 5 * ui
+        lie.push({ x0, x1, y0: y - high, y1: y })
+        const apart = y < own - 1
+        if (apart) { c.beginPath(); c.moveTo(p.x, y); c.lineTo(p.x, own + 14 * ui); c.strokeStyle = rgba(loose(b) ? LOOK.out : LOOK.asleep, 0.8); c.lineWidth = 1.6 * ui; c.stroke() }
         if (b.fate === 'dead') { plate(c, name, { x: p.x, y }, ui, LOOK.dim, 0.9); continue }
         if (!loose(b)) { plate(c, name, { x: p.x, y }, ui, LOOK.asleep, 1); if (b.mood in BEAST_IS) plate(c, BEAST_IS[b.mood as keyof typeof BEAST_IS], { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95); continue }
         plate(c, name, { x: p.x, y }, ui, LOOK.out, 1)
-        const top = y - 21 * ui, left = p.x - 46 * ui, soon = d !== null && d.seconds < 15, big = (late && soon ? 44 + 4 * Math.sin(now * 9) * COMFORT.shake : late || soon ? 38 : 30) * ui
+        const top = y - 21 * ui, left = p.x - 46 * ui
         const wide = d && d.seconds < SHOWN ? countdown(c, d.seconds, { x: left, y: top }, big, ui, LOOK.out, { word: WILL[d.kind], solid: late }) + 4 * ui : 0
+        if (won?.beast === b.id && wide) plate(c, `+${Math.round(won.seconds)} s`, apart ? { x: left - 34 * ui, y: top } : { x: left + wide / 2, y: top - big * 1.55 }, 1.5 * ui, LOOK.gate, 1)
         if (stop) countdown(c, stop.seconds, { x: left + wide, y: top }, 30 * ui, ui, stop.arms === 'lethal' ? LOOK.round : LOOK.asleep, { word: WILL[stop.arms] })
-        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
+        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), apart ? { x: p.x + (wideOf(c, name, ui) + wideOf(c, NEEDS_DARTS(b.wild.darts), ui)) / 2 + 4 * ui, y } : { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
       }
 
       if (shown) {
@@ -420,13 +437,14 @@ function tag(c: Ctx, text: string, p: Point, ui: number): void {
   c.fillText(text, p.x, p.y + 0.5)
 }
 
+/** Pixels a plate of this text is wide. */
+function wideOf(c: Ctx, text: string, ui: number): number { c.font = `700 ${12.5 * ui}px ${LOOK.font}`; return c.measureText(text).width + 13 * ui }
 function plate(c: Ctx, text: string, p: Point, ui: number, colour: string, alpha: number): void {
   c.save()
   c.globalAlpha *= alpha
-  c.font = `700 ${12.5 * ui}px ${LOOK.font}`
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  const w = c.measureText(text).width + 13 * ui, h = 18 * ui
+  const w = wideOf(c, text, ui), h = 18 * ui
   c.fillStyle = 'rgba(5,7,8,.82)'
   c.fillRect(p.x - w / 2, p.y - h, w, h)
   c.fillStyle = colour

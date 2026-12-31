@@ -15,7 +15,7 @@ import { givenComes } from '../../core/view/givenWords.ts'
 import { LAST_DAY_SAYS, LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import { PAGE } from '../../core/view/pageWords.ts'
-import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LANES_COME, LOBBY_SAYS, NO_ROOM, OWN_WAY, PACK_READY, PASS, RUN_FIRST, RUN_NEED, SALE_SAYS, SHORT_DRAW, STORM_ALOUD, THREAT_ALOUD, THREAT_IS, TOWER_WORDS, WHY_LINE, WITH_THE_POST, WOULD_BRING } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, LAB_CLICKED, LANES_COME, LOBBY_SAYS, NO_ROOM, OWN_WAY, PACK_READY, PASS, RUN_FIRST, RUN_NEED, SALE_SAYS, SHORT_DRAW, STORM_ALOUD, THREAT_ALOUD, THREAT_IS, TOWER_WORDS, WHY_LINE, WITH_THE_POST, WOULD_BRING } from '../../core/view/runWords.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { SAY, STORM_WARNS, THREAT_WARNS } from '../areas/areasWords.ts'
 import { ZONE_NAME } from '../../core/data/squares.ts'
@@ -58,14 +58,14 @@ export function newsLines({ NAME, SECOND, MAN, KIND, SPECIES }: Names): Lines {
     draw: [SHORT_DRAW(crowd, crowd, ''), SHORT_DRAW(crowd, crowd, WHY_LINE.far(NAME)), SHORT_DRAW(crowd, crowd, WOULD_BRING(KIND, 280))],
     rides: [COASTER_COMES, COASTER_AGAIN(false), COASTER_AGAIN(true), LINE_COMES, CHAIRS_COME, LINE_FOR_FAR(NAME)],
     garden: [CRATED.did('two benches', 2), PLATE.offer(`${NAME}’s statue`)],
-    escapes: [IS_OUT([NAME]), IS_OUT([NAME, SECOND]), back({ animals: [one('home')] }), back({ animals: [one('home')], killed: 12 }), back({ animals: [one('home')], menHurt: 2 }), back({ animals: [one('dead')], killed: 1 }), back({ animals: [one('gone')] }), back({ animals: [{ ...one('dead'), putDown: true }] })],
+    escapes: [back({ animals: [one('home')] }), back({ animals: [one('home')], killed: 12 }), back({ animals: [one('home')], menHurt: 2 }), back({ animals: [one('dead')], killed: 1 }), back({ animals: [one('gone')] }), back({ animals: [{ ...one('dead'), putDown: true }] })],
     sales: [SALE_SAYS(KIND), ...Object.values(GIFT_SAYS).flatMap((g) => [g.promised(NAME), g.fetched(NAME, 12.5)]), LOBBY_SAYS.paid],
     sums: [WITH_THE_POST.land(6), WITH_THE_POST.party('The Animal Welfare Board', 122.5), { m: '+$133.4M', for: PASS.brought(month) }].map((s) => `${s.m} ${s.for}`),
     council: [COUNCIL_SAYS.first, ...['works', 'bare', 'few', 'plain', 'ride', 'full', undefined].map((what) => COUNCIL_SAYS.now(any({ m: 119.5, best: 1240, missed: what && { what, name: NAME } }))), COUNCIL_SAYS.now(any({ m: 119.5, best: 1240 }), true, true), ...[null, { what: 'walk', piece: 'fountain', name: NAME }, { what: 'look', name: NAME }].map((liked) => COUNCIL_SAYS.been(any({ liked })))],
     evenings: [EVENING_WORDS.now(any({ name: NAME })), EVENING_WORDS.planned(any({ name: NAME, on: month })), EVENING_SAYS.could(NAME), EVENING_SAYS.over(any({ name: NAME, guests: crowd })), LAST_DAY_SAYS.asks, LAST_DAY_SAYS.over(any({ guests: crowd })), ...[[], [1]].flatMap((walk) => [LAST_DAY_WORDS.now(any({ walk })), LAST_DAY_WORDS.named(any({ walk, on: month }))])],
     paper: [PAGE.asks, PAGE.goes(NAME), PAGE.out(NAME)],
     comes: (['sign', 'film', 'museum', 'class', 'camp'] as const).flatMap((kind) => [0, 1].map((nth) => givenComes(any({ kind, nth }), NAME))),
-    isle: [SAY.landed, SAY.crates, SAY.firstBeds, SAY.itsStatue(NAME), SAY.cabins('The Long Way Round'), SAY.drawing('The Long Way Round'), SAY.shipped('The Long Way Round'), SAY.gondola, SAY.buy, SAY.farOff, SAY.mended(NAME), SAY.mending, SAY.starved(12, 'dilophosaurs'), SAY.tooMany('dilophosaurs', 3), SAY.leaseFirst(40, 0.3), SAY.calf([NAME, SECOND]), SAY.wrongMeat, SAY.wantsFence(NAME, 1), SAY.loop, SAY.give, SAY.town, SAY.debt, SAY.debtFull, SAY.bank, LAND.variety],
+    isle: [SAY.landed, SAY.crates, SAY.firstBeds, SAY.itsStatue(NAME), SAY.cabins('The Long Way Round'), SAY.drawing('The Long Way Round'), SAY.shipped('The Long Way Round'), SAY.gondola, SAY.buy, SAY.mended(NAME), SAY.mending, SAY.starved(12, 'dilophosaurs'), SAY.tooMany('dilophosaurs', 3), SAY.leaseFirst(40, 0.3), SAY.calf([NAME, SECOND]), SAY.wrongMeat, SAY.wantsFence(NAME, 1), SAY.loop, SAY.give, SAY.town, SAY.debt, SAY.debtFull, SAY.bank, LAND.variety],
     warns: (['feed', 'fence', 'station'] as const).flatMap((cure) => [THREAT_WARNS([NAME], cure), THREAT_WARNS([NAME, SECOND], cure)]).concat(STORM_WARNS('The landing'), STORM_WARNS('The Long Meadow'.slice(0, ZONE_NAME))),
     lost: [LOST_SAYS.out(NAME), LOST_SAYS.home(NAME, true), LOST_SAYS.home(NAME, false), LOST_SAYS.ran(NAME)],
     planes: [SAY_HOST.landed(1240), SAY_HOST.notNow],

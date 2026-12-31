@@ -26,6 +26,7 @@ import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
 import { WHY_FEW } from '../../core/view/whyWords.ts'
+import { wholeSeconds } from '../../core/view/outWords.ts'
 import type { IsleWhy } from '../../core/areas/whyFew.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 
@@ -272,6 +273,8 @@ export const WINDOW_OVER = (has: number, names: string): string => (has ? `One s
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number): string => (held === 'seats' ? 'Would stay empty: not enough plane seats' : `You already have ${rooms} rooms for ${wanted} guests`)
 
+/** Seconds as the control screen counts them; none where no road leads there. */
+const wait = (seconds: number): string => (Number.isFinite(seconds) ? String(wholeSeconds(seconds)) : '–')
 export const SAY = {
   /** On a tile that buys at one click, once it was clicked. */
   buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
@@ -292,9 +295,12 @@ export const SAY = {
   gondola: 'A gondola saves guests long walks. See Rides.',
 
   buy: 'You can afford more land.',
-  /** Who answers a siren in an area with no station of its own. */
-  farOff: 'No security station there: guards come by road.',
-  onTheSpot: (road: number): string => `Guards arrive ${road} seconds sooner`,
+  /** Of a station in the hand: over each pen it changes, in how many seconds guards are there now and then; the most of it in words; and where it helps nobody. */
+  nowThen: (now: number, then: number): string => `${wait(now)} → ${wait(then)} s`,
+  sooner: (who: string, now: number, then: number): string => `Guards at ${who}: ${SAY.nowThen(now, then)}`,
+  noSooner: 'Guards nowhere sooner',
+  /** On its card, and on the command center's: whom its truck reaches, and how soon. */
+  reaches: (all: readonly { readonly name: string; readonly seconds: number }[]): string => `Guards reach ${all.map((a) => `${a.name} in ${wait(a.seconds)} s`).join(', ')}.`,
   mended: (name: string): string => `${name}’s fence is repaired.`,
 
   /** After the big night, once one of those who came home has said good morning; or where none of them lives, and nobody has (R408). */
@@ -315,7 +321,7 @@ export const SAY = {
   givenStands: 'Cannot be moved or sold.',
   crosses: (riders: number): string => `Crosses the riding trail: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
-  stationDoes: (road = 0): string => `Guards catch escaped animals for ${money(HOLD.station)} a month.${road > 0 ? ` Nearest guards: ${road} seconds away.` : ''}`,
+  stationDoes: `Guards catch escaped animals for ${money(HOLD.station)} a month.`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `+${more} guests${rooms ? ', then all rooms are full' : ''}` : rooms ? 'no use yet, all rooms are full' : 'no use yet, planes are not full'}`,
   fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small ${feeds === 1 ? 'plant-eater' : 'plant-eaters'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M per square of fence`,
@@ -372,7 +378,6 @@ export const SAY = {
   /** Of a trail, on its sign, in its window and as it is drawn. */
   riders: (n: number): string => `${n} ${n === 1 ? 'rider' : 'riders'}`,
   yardDoes: YARD_DOES,
-  controlDoes: 'Lets you send guards to escaped animals.',
   crossings: (n: number): string => `${n} path ${n === 1 ? 'crossing' : 'crossings'}`,
   /** What they cost, in the trail's window. They are counted by the squares crossed, and one path may cross it three times: not "6 paths cross it". */
   crossed: (n: number, percent: number): string => `${n === 1 ? 'A path crosses it' : `Paths cross it ${n} times`}: ${percent}% fewer riders`,

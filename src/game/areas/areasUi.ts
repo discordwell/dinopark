@@ -42,6 +42,7 @@ import type { Holding } from '../../core/areas/eachBrings.ts'
 import { hurtBy } from '../../core/areas/whyLoses.ts'
 import type { ViewHelp } from '../../core/areas/viewHelps.ts'
 import { stationSays } from './stationSays.ts'
+import { reachedBy } from '../../core/areas/soonOn.ts'
 import { viewHelpsHtml } from './viewUi.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { BUTTON, PART_NAME, animalName } from '../../core/view/fbWords.ts'
@@ -160,15 +161,13 @@ export interface UiModel {
   /** How keepers would come to what is in hand (bar/wayPlates.ts). */
   readonly ways: readonly WayPlate[]
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
-  readonly signs: readonly { readonly key: string; readonly text: string; /** Under its name, what came with land just bought (newLand.ts). */ readonly says?: string; readonly gold: boolean; readonly x: number; readonly z: number; /** Metres over the ground, and never over the window's top. */ readonly up?: number; /** What a click on it does, and to what. */ readonly act?: string; readonly v?: string }[]
+  readonly signs: readonly { readonly key: string; readonly text: string; /** How soon guards are at the pen under it, now and then. */ readonly soon?: 'sooner' | 'later'; /** Under its name, what came with land just bought (newLand.ts). */ readonly says?: string; readonly gold: boolean; readonly x: number; readonly z: number; /** Metres over the ground, and never over the window's top. */ readonly up?: number; /** What a click on it does, and to what. */ readonly act?: string; readonly v?: string }[]
   /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
   /** What was sold off a range this month and can be had back: whose, how many and what it costs. */
   readonly herdSold: { readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind; readonly n: number; readonly m: number } | null
   readonly justSet: { readonly id: number; readonly backM: number; /** What it brought as it was set down (undo.ts paidWith), and goes back with it. */ readonly paidM: number; readonly turns: boolean; /** Which setting down it is, and of what. */ readonly key: string; readonly name: string } | null
   /** What he has paid for last, whatever it is: one press gives it all back. */
   readonly paid: Paid | null
-  /** Seconds men need by road to an area without a station of its own. */
-  readonly road: number
   /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
   readonly tip: { readonly held: Rect; readonly clear: readonly Rect[]; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
@@ -317,7 +316,7 @@ const CSS = `
 /* While something is in hand a sign over the ground is read and not clicked: a click on one threw a half-drawn loop away (breeds-1). */
 .ar .chips.busy .chip{pointer-events:none;opacity:.62}
 /* And the asks at the side give the ground they lie over back to whoever builds there. */
-.ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}.ar .chips .chip.here.does{pointer-events:auto;cursor:pointer}
+.ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}.ar .chips .chip.here.does{pointer-events:auto;cursor:pointer}.ar .chips .chip.here.soon{background:#fffdf5;color:#17643a;border:2px solid #17643a;font-weight:700}.ar .chips .chip.here.soon.later{color:#b3261e;border-color:#b3261e}
 .ar .chips .chip.here.new{flex-direction:column;gap:0;transform:translate(-50%,-100%);background:var(--stock);border-radius:8px;padding:3px 14px 5px;font:700 20px/1.2 Georgia,serif}.ar .chip.new small{font:600 14px/1.3 system-ui}
 .ar .chip.empty{border-style:dashed}
 /* It is seen as it comes: "clicked before I read", and $9.7M back stood there for him (day-4, D137). */
@@ -612,7 +611,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (ours.length || free.length) body += `<div class="sub">Find your animals</div><div class="crates">${zooPlaces(m.isle).map((o) => (o === null ? '<div class="tile gone"></div>' : finds(o.area, o.pen))).join('')}${free.map((l) => finds(l.area.id, l.who)).join('')}</div>`
     } else if (m.tab === 'build') {
       const ways = waysOf(m.garden)
-      body = (ways ? `<div class="gd">${shelfTiles(ways)}</div>` : '') + tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
+      body = (ways ? `<div class="gd">${shelfTiles(ways)}</div>` : '') + tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes))
       const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
       if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : SAY.planes}${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
       body += hostSwitch(m.isle)
@@ -752,7 +751,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
     const standsAt = (s: UiModel['signs'][number]): { x: number; y: number } => { const at = m.toScreen(s.x, s.z, s.up ?? 2); return s.up === undefined ? at : { x: at.x, y: Math.max(at.y, SIGN_HIGH * words()) } }
-    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}${s.says ? ' new' : m.whole ? ' far' : ''}${s.act ? ' does' : ''}`, `${esc(s.text)}${s.says ? `<small>${esc(s.says)}</small>` : ''}`, standsAt(s), s.act ? { a: s.act, ...(s.v ? { v: s.v } : {}) } : {})
+    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}${s.soon ? ` soon ${s.soon}` : ''}${s.says ? ' new' : m.whole ? ' far' : ''}${s.act ? ' does' : ''}`, `${esc(s.text)}${s.says ? `<small>${esc(s.says)}</small>` : ''}`, standsAt(s), s.act ? { a: s.act, ...(s.v ? { v: s.v } : {}) } : {})
     // The eggs that wait for him, over their house in every zone; not while he draws land.
     if (!m.opens && !m.looking && !m.land) for (const s of broodSigns(m.reading.areas, m.active, m.whole, m.young.calls)) { const at = m.toScreen(s.at.x, s.at.z, s.at.y); pin(s.key, s.cls, s.html, { x: at.x, y: at.y - s.up }, s.does) }
     // As the page opens he sees his island, and not what the rest of it costs.
@@ -937,8 +936,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {
           place(b.corner, 2)
+          const reaches = (id: number): string => { const all = reachedBy(m.isle, a.area.id, id).map((x) => ({ name: a.area.site.pens.find((p) => p.id === x.pen)!.name, seconds: x.seconds })); return all.length ? `<div>${esc(SAY.reaches(all))}</div>` : '' }
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals hall' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div>${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${esc(yardFeeds(a.area.site, b.id) ?? SAY.yardDoes)}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">${moves(m, { kind: 'move', id: i.id, from: m.active })}</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes}</div>${reaches(b.id)}${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${esc(yardFeeds(a.area.site, b.id) ?? SAY.yardDoes)}</div>` : b.kind === 'control' ? reaches(b.id) : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">${moves(m, { kind: 'move', id: i.id, from: m.active })}</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }

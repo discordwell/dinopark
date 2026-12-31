@@ -7,8 +7,10 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
 
+/** Beside a rating that is over it or under it. */
+export const GUESTS_LIKE = 'guests like 3 to 7'
 export const STATION_SAYS = {
-  safety: (rating: number): string => `Safety ${rating}/10; guests like 3 to 7.`,
+  safety: (rating: number): string => `Safety ${rating}/10; ${GUESTS_LIKE}.`,
   tooSafe: (rating: number, m: number): string => `Too safe for some guests (${rating}/10): ${moneyDelta(m)} a month`,
 } as const
 

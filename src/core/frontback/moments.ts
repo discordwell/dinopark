@@ -37,7 +37,7 @@ export function momentsOf(park: FbPark, pen: FbPen, on: string, dayOf: (day: num
 }
 /** A moment as it is cut on the ground `on`: the square it happened on only where that is a square of this ground. */
 export function cutOn(had: Had, on: string): Moment {
-  const { on: was, at, ...moment } = had
+  const { on: was, at, came: _, ...moment } = had
   return was === on && at !== undefined && at >= 0 ? { ...moment, at } : moment
 }
 
