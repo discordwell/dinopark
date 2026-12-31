@@ -54,7 +54,9 @@ export function largest<K extends string>(all: readonly Loss<K>[], says: Readonl
     return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(tray ? { tray } : {}), ...(species ? { species } : {}), ...(house ? { house } : {}), ...(priceM === undefined ? {} : { priceM, ...(from || of.length > 1 ? { from: true as const } : {}), ...(priceM > cashM + 1e-9 ? { dear: true as const } : {}) }) }
   }).filter((s) => s.guests >= LEAST).sort((a, b) => b.guests - a.guests)
   const can = (s: Short): boolean => s.priceM !== undefined && !s.dear, rows = sorted.slice(0, ROWS), more = rows.some(can) ? undefined : sorted.slice(ROWS).find(can)
-  return [...rows, ...(more ? [more] : [])].sort((a, b) => Number(b.dear !== true) - Number(a.dear !== true))
+  // What he can pay, then what has no price, then what he has not the money for; each by its guests.
+  const rank = (s: Short): number => (can(s) ? 0 : s.dear ? 2 : 1)
+  return [...rows, ...(more ? [more] : [])].sort((a, b) => rank(a) - rank(b))
 }
 
 type PenRead = ParkReading['pens'][number]

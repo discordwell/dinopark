@@ -18,7 +18,8 @@ import { animalName } from './fbWords.ts'
 import type { Prefers } from '../frontback/serves.ts'
 import { goodSpot } from './goodSpot.ts'
 import { purseOf, soonM } from './noWords.ts'
-import { guestsOf, nextAnimal, pensZoo, shortZoo } from './whyGuests.ts'
+import { guestsOf, largest, nextAnimal, pensZoo, shortZoo } from './whyGuests.ts'
+import { WHY_FEW } from './whyWords.ts'
 
 const early = playRunning(5, 'follower', { days: 3 }).run
 const rich = (park: FbPark): FbPark => ({ ...park, cashM: 1e6 })
@@ -122,4 +123,12 @@ describe('a pen’s number', () => {
     expect(pensZoo(early).map((p) => p.guests).every((n) => n >= 0)).toBe(true)
     expect(first + reading(early.park).pens.length).toBeGreaterThan(0)
   })
+})
+
+// "No diplodocus yet +197" put $20M into the hand of one who had $7.4M, and the walk round a pen, $2.2M and +23, was not in the list (a newcomer of 2026-12-31).
+it('has first what he can pay for, with its price, and at least one of those where there is any', () => {
+  const rows = largest([{ why: 'kinds', who: 'diplodocus', guests: 197, priceM: 20, species: 'diplodocus' }, { why: 'far', who: 'Rosie', guests: 60, to: '4' }, { why: 'hungry', who: 'Otto', guests: 50, to: '2', priceM: 12 }, { why: 'round', who: 'Bruno', guests: 23, to: '1', priceM: 2.2 }], WHY_FEW, 7.4)
+  expect(rows.map((r) => [r.key, r.priceM, r.dear === true])).toEqual([['round', 2.2, false], ['far', undefined, false], ['kinds', 20, true], ['hungry', 12, true]])
+  // Of several it is the price of the worst, which a press goes to: the least there is to pay.
+  expect(largest([{ why: 'hungry', who: 'Otto', guests: 50, to: '2', priceM: 1.6 }, { why: 'hungry', who: 'Nell', guests: 20, to: '3', priceM: 6 }], WHY_FEW, 10)[0]).toMatchObject({ guests: 70, priceM: 1.6, from: true, to: ['2', '3'] })
 })

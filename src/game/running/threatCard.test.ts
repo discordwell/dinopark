@@ -194,3 +194,25 @@ it('offers no fence for one that wire holds, and "Fence all" does not count it',
   expect(el.innerHTML).toContain('$3.0M')
   expect(el.innerHTML).not.toContain('$4.0M')
 })
+
+// Three of seven newcomers bought fences for Daisy, beside "The first escape always comes" (2026-12-31): "It looks as if the money did nothing."
+it('offers beside each name what ends its danger, and no fence where none does', () => {
+  const w = opened(['Bruno']), helped: string[] = [], overlay = fakePage()
+  const ways = { station: { action: 'station', data: {}, says: 'Security station', priceM: 8, from: true }, digs: { action: 'digs', data: { of: '7' }, says: 'Tunnel', priceM: 1.6 }, move: { action: 'move', data: {}, says: 'Move', priceM: 1, from: true } } as const
+  const rows = [row('Daisy', { lacks: 'station', way: ways.station, why: 'The first escape always comes', first: true, guards: 27 }), row('Otto', { lacks: 'feed', way: ways.digs, why: 'Hungry' }), row('Toby', { why: 'Only a wire fence', guards: Infinity, road: ways.move }), row('Nell', { why: 'Only a wire fence' })]
+  const fenced: string[] = [], card = createThreatCard(overlay, { fence: (keys) => void fenced.push(...keys), open() {}, helps: (key, { action }) => void helped.push(`${key}:${action}`), closes() {}, station() {} })
+  card.toggle()
+  const draw = (): void => card.frame({ rows, pens: () => [], of: (key) => rows.find((r) => r.key === key) ?? null, cashM: 60, storm: null }, 0.1)
+  draw()
+  const el = card.el as unknown as Fake, keys = (name: string): string[] => [...el.innerHTML.matchAll(/<button([^>]*)>/g)].map(([, says]) => says!).filter((says) => says.includes(`data-key="${name}"`) && !says.includes('"open"')).map((says) => /data-does="(\w+)"/.exec(says)?.[1] ?? /data-action="(\w+)"/.exec(says)![1]!)
+  expect([keys('Daisy'), keys('Otto'), keys('Toby'), keys('Nell')]).toEqual([['station'], ['digs'], ['fence', 'move'], ['fence']])
+  expect(el.innerHTML).toContain('No fence stops the first escape.')
+  // And the button for all of them is for those whom a fence holds.
+  expect(el.innerHTML).toMatch(/Fence all: \$2\.0M/)
+  const press = (data: Record<string, string>): void => { const target = { dataset: data, closest: () => target }; for (const f of el.heard.get('click') ?? []) f({ target }) }
+  press({ action: 'all' })
+  expect(fenced).toEqual(['Toby', 'Nell'])
+  press({ action: 'helps', key: 'Daisy', does: 'station' })
+  expect(helped).toEqual(['Daisy:station'])
+  expect(w.rows()).toEqual(['Bruno'])
+})

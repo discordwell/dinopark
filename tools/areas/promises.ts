@@ -147,8 +147,8 @@ async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void
         // The inbox shut, and nothing else, is no answer.
         await page.evaluate(() => document.querySelector<HTMLElement>('.b-bar [data-b="book:inbox"].on')?.click()); await step(0.1)
         const is = await looks()
-        // The map may have stood there already, or moved with its tray still shut: whoever is told to build a thing wants it before him. A tower's button is on the animal's card as well; a loan lies in Money's window.
-        const there = ASKS.test(says) && !/under Money/.test(says) ? await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].some((e) => e.getBoundingClientRect().width > 0), `.b-tray,.fb-pal,.ar .tools${/viewing tower/.test(says) ? ',.run-animal' : ''}`) : null
+        // The map may have stood there already, or moved with its tray still shut: whoever is told to build a thing wants it before him. A tower's button is on the animal's card, and so is what goes between, laid whole there at one press; a loan lies in Money's window.
+        const there = ASKS.test(says) && !/under Money/.test(says) ? await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].some((e) => e.getBoundingClientRect().width > 0), `.b-tray,.fb-pal,.ar .tools${/viewing tower|between/.test(says) ? ',.run-animal' : ''}`) : null
         if (open === 'the inbox') { await bare(); await again() }
         return { says, arrow, does: is !== was && !(open === 'the inbox' && is === (await looks())), there }
       }

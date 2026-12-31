@@ -3,6 +3,7 @@ import { beforeAll, expect, it } from 'vitest'
 import { playIsle } from '../../core/areas/play.ts'
 import { nameOf, type Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
+import { LANES_LAID } from '../../core/view/fbWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { PARTY_ENDS } from '../../core/view/partyWords.ts'
 import { SAY, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
@@ -23,6 +24,9 @@ it('leads to the animal, the young one or the crate a message names, the first o
     SAY.mended(one!.name), THREAT_WARNS([one!.name, two!.name], 'fence'), PARTY_ENDS.gone('The opera house', one!.name), LOST_SAYS.home(one!.name, true),
     WAY_SAYS.apart(one!.name, two!.name), WAY_SAYS.watched(one!.name, two!.name), SAY_LAB.twin(one!.name, 2),
   ]) expect(lineGoes(isle, text), text).toEqual(pen)
+  // Whom it is about, and not who is well off: this one opened the card of the one that is fed (2026-12-31).
+  expect(lineGoes(isle, LANES_LAID([one!.name], [two!.name]))).toEqual({ ...pen, id: two!.id })
+  expect(lineGoes(isle, LANES_LAID([], [two!.name]))).toEqual({ ...pen, id: two!.id })
   // What it tells him to build for that one comes into the hand (2026-12-30).
   expect(lineGoes(isle, THREAT_WARNS([one!.name], 'feed'))).toEqual({ ...pen, asks: 'yard' })
   for (const by of ['hedge', 'wall', 'trees'] as const) for (const n of [1, 5]) expect(lineGoes(isle, HEDGE_FIRST(one!.name, by, n))).toEqual({ ...pen, asks: by })

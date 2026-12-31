@@ -54,7 +54,7 @@ export interface ThreatRow {
   /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
   readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly costs?: { readonly guests: number; readonly why: string } | null; /** The same for this one and the one that goes with it. */ readonly bothCost?: { readonly guests: number; readonly why: string } | null } | null
   readonly fenced: boolean
-  /** Behind wire while there is no electric fence to be had yet: when there will be (jobs-3, the one job of fifteen not done: the handbook spoke of one, and no window had it). */
+  /** While what helps cannot be had yet, a security station for the first of all, else an electric fence: when there will be (jobs-3, the one job of fifteen not done: the handbook spoke of one, and no window had it). */
   readonly later?: string | undefined
   /** It has killed: its reason is red. */
   readonly tag?: boolean
@@ -106,16 +106,10 @@ export const THREAT_WORDS = {
   /** Beside the one that goes next. */
   next: 'Next',
   fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
-  /** Under the pointer on what drives it. */
-  feed: 'Build a keeper yard nearby',
-  move: 'Move the pen or the ride',
   /** Under the rows, while the first is among them: what no fence does, and what helps. */
-  first: 'No fence stops the first escape. Guards nearby help, and few people around its pen.',
-  /** Under the pointer on "Restless", on its card: why, and what helps. */
-  restless: (when: string, why: string | null, helps: string | null): string => `May escape ${when}. ${why ? `${why}${helps ? `: ${helps.charAt(0).toLowerCase()}${helps.slice(1)}` : ''}` : helps}.`,
+  first: 'No fence stops the first escape. Guards nearby help, and nobody around its pen.',
   /** On its card, to be read without a pointer. */
   may: (when: string, why: string | null, guards: number | null): string => `May escape ${when}${why ? `: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : ''}.${guards === null ? '' : ` ${asHead(GUARDS_IN(guards))}.`}`,
-  holds: 'An electric fence holds it',
 } as const
 
 /**
@@ -131,13 +125,10 @@ export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<T
   }
 }
 
-/** What an animal is about, on its card. That it is restless stands there only while there is something he can do about it, which is for the pointer. */
+/** What an animal is about, on its card. That it is restless stands there only while it may escape, which the line under it says, with why and what helps. */
 export function isAbout(what: Doing | undefined, goes: ThreatRow | null): { readonly does: string; readonly doesWhy?: string } {
   const does = (what && DOING_SAYS[what]) ?? ''
-  if (what !== 'gazes') return { does }
-  // Of the first of all nothing helps that a fence could do: it always comes, and guards are what there is.
-  const helps = goes?.lacks && goes.lacks !== 'station' ? THREAT_WORDS[goes.lacks] : goes?.fence && !goes.first ? THREAT_WORDS.holds : null
-  return goes?.when && (helps || goes.first) ? { does, doesWhy: THREAT_WORDS.restless(goes.when, goes.why, helps) } : { does: '' }
+  return what !== 'gazes' ? { does } : goes?.when && (goes.way || goes.fence || goes.first) ? { does, doesWhy: THREAT_WORDS.may(goes.when, goes.why, goes.guards ?? null) } : { does: '' }
 }
 
 /** When an electric fence for a pen behind wire can be had, while it cannot yet. */
@@ -164,6 +155,7 @@ export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).fl
 /** `sooner`: whether a station has guards there a good deal sooner; false while none can be had. */
 export function rowOf(run: Run, pen: number, guards: GuardsAt = () => null, sooner: (pen: number) => boolean = () => false): ThreatRow | null {
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
-  const later = p ? fenceLater(run.park, p) : undefined, fence = p?.fence === 'wire' && !later ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
-  return p ? threatRow(run.park, p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, guards: guards(pen, comingNow(run).some((g) => g.pen === pen && g.storm)), enough: wireEnough(run, pen), holds: wireDoes(run.park, pen) }, zooWays(run, p, openTo(run.park) >= FB_BUILDING.station.round && sooner(pen))) : null
+  const goes = comingNow(run).find((g) => g.pen === pen) ?? null, unfenced = p ? fenceLater(run.park, p) : undefined, fence = p?.fence === 'wire' && !unfenced ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
+  const later = goes?.why !== 'first' ? unfenced : openTo(run.park) < FB_BUILDING.station.round ? AFTER_GOAL(FB_BUILDING.station.round) : undefined
+  return p ? threatRow(run.park, p, goes, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, guards: guards(pen, comingNow(run).some((g) => g.pen === pen && g.storm)), enough: wireEnough(run, pen), holds: wireDoes(run.park, pen) }, zooWays(run, p, openTo(run.park) >= FB_BUILDING.station.round && sooner(pen))) : null
 }

@@ -70,6 +70,8 @@ interface Trouble {
   readonly sel: string | null
   readonly said?: number
   readonly pen?: Of
+  /** What helps cannot be had yet, and it says when it can. */
+  readonly later?: string
   /** By how much it has to be smaller at the least; for what is never quite gone: seconds, guests, money. */
   readonly least?: number
 }
@@ -131,6 +133,7 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   if (bad <= 0 && t.least === undefined) return tell('', 'nothing is wrong by the count')
   // Nothing on the ground has guards there sooner: it says how soon they are, and there is no more to be done.
   if (!t.sel && t.least === 0.5 && t.pen && /first escape/.test(t.says) && !stationWould(before, t.pen)) return tell('', `guards in ${bad.toFixed(0)} s, and no station would be sooner`)
+  if (!t.sel && t.later) return tell('', `nothing to be had yet, and it says when: ${t.later}`)
   if (!t.sel) return tell('mute', 'no press')
   await timed('open', t.open)
   for (let wait = 0; wait < 6 && !(await shown(page, t.sel)); wait++) await frames(page, 45)
@@ -183,12 +186,12 @@ async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: re
 async function threat(asked: Asked, names: readonly string[]): Promise<Trouble[]> {
   const { page, step } = asked, open = async (): Promise<void> => { await clear(asked); await press(asked, '.b-shield:not(.none):not(.on)'); await step(0.8) }
   await open()
-  const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-threatens .rows .who')].filter((e) => !e.matches('.storm') && e.querySelector('.when')).map((e) => ({ key: e.querySelector<HTMLElement>('.name[data-key]')!.dataset.key!, says: e.innerText.replace(/\s+/g, ' ').trim(), why: e.querySelector<HTMLElement>('.lacks,.because,.eater')?.innerText ?? '', guards: e.querySelector<HTMLElement>('.guards')?.innerText ?? '', press: [...e.querySelectorAll<HTMLElement>('button:not(.name):not([disabled])')].map((b) => ({ action: b.dataset.action!, does: b.dataset.does ?? b.dataset.how ?? '' })) })))
+  const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-threatens .rows .who')].filter((e) => !e.matches('.storm') && e.querySelector('.when')).map((e) => ({ key: e.querySelector<HTMLElement>('.name[data-key]')!.dataset.key!, says: e.innerText.replace(/\s+/g, ' ').trim(), why: e.querySelector<HTMLElement>('.lacks,.because,.eater')?.innerText ?? '', guards: e.querySelector<HTMLElement>('.guards')?.innerText ?? '', later: e.querySelector<HTMLElement>('.pay[disabled] small')?.innerText ?? '', press: [...e.querySelectorAll<HTMLElement>('button:not(.name):not([disabled])')].map((b) => ({ action: b.dataset.action!, does: b.dataset.does ?? b.dataset.how ?? '' })) })))
   return some(rows.flatMap((r): Trouble[] => {
     const [area, pen] = r.key.includes(':') ? r.key.split(':') as [HeartId, string] : [null, r.key] as const, of: Of = { area, pen: Number(pen) }, road = /No road/.test(r.guards)
     const sel = (action: string, does_: readonly string[] = ['']): string | null => { const b = r.press.find((p) => p.action === action && does_.includes(p.does)); return b ? `.run-threatens [data-action="${action}"][data-key="${r.key}"]${b.does ? `:is([data-does="${b.does}"],[data-how="${b.does}"])` : ''}` : null }
     const any = sel('helps', ['station', 'move', 'feed', 'feeds', 'digs']) ?? sel('fence') ?? sel('both')
-    const why: Trouble = /first escape/.test(r.why) ? { at: 'threat', says: `Threat: ${r.why}`, bad: seconds(of), open, sel: any, pen: of, least: 0.5 }
+    const why: Trouble = /first escape/.test(r.why) ? { at: 'threat', says: `Threat: ${r.why}`, bad: seconds(of), open, sel: any, pen: of, least: 0.5, ...(r.later ? { later: r.later } : {}) }
       : { at: 'threat', says: `Threat: ${r.why || 'may escape'}`, bad: /hungry/i.test(r.why) ? HUNGRY(of) : /near a/i.test(r.why) ? STIRRED(of) : named(of), open, sel: /hungry/i.test(r.why) ? sel('helps', ['feed', 'feeds', 'digs']) : /near a/i.test(r.why) ? sel('helps', ['move']) : sel('fence') ?? sel('both'), pen: of }
     return [why, ...(road ? [{ at: 'threat', says: `Threat: ${r.guards}`, bad: seconds(of), open, sel: sel('helps', ['station', 'move']), pen: of, least: 0.5 }] : [])]
   }), names)
