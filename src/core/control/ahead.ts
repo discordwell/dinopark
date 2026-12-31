@@ -1,0 +1,101 @@
+/**
+ * What comes of it: the break played on by its own rules, on a copy, with nobody giving another order. There are no dice in them that anybody throws, so what it finds is what happens, to the tick, until he does something else.
+ * The guards' number is read off it, and when an animal is stopped. They had been worked out from the road to where the animal stood at that moment: of 171 hunters one in seven was in reach within two seconds of what was said
+ * after the click, and the number grew by more than two seconds four times an escape ("It was the one number I relied on", a player of 2026-12-31; tools/play/controlNumbers.ts).
+ */
+import { CONTROL_TICKS, LASTS, ticks } from '../data/control.ts'
+import { secondsTo } from './crew.ts'
+import { giveOrder, stepEscape } from './escape.ts'
+import { armed, loose, type Arms, type Beast, type Escape, type Order, type Unit } from './state.ts'
+
+/** One that can be played on by itself: what is written in place is its own, the ground and the park are the same. */
+export const copyOf = (e: Escape): Escape => ({
+  ...e, rng: e.rng.copy(), events: [], orders: [...e.orders], deaths: [...e.deaths], cleared: e.cleared.map((c) => ({ ...c })), gatesNow: e.gatesNow.map((g) => ({ ...g })),
+  beasts: e.beasts.map((b) => ({ ...b, way: [...b.way], sighted: new Map([...b.sighted].map(([unit, at]) => [unit, [...at]])) })),
+  units: e.units.map((u) => ({ ...u, way: [...u.way] })), guests: e.guests.map((g) => ({ ...g, way: [...g.way] })),
+})
+
+export interface Stop { readonly tick: number; readonly arms: Arms }
+/** So much later a team has its animal than was promised, by what he ordered. */
+export interface Later { readonly seconds: number; readonly by: Order['kind']; readonly tick: number }
+export interface Ahead {
+  /** The orders there were as it was played on. */
+  readonly orders: number
+  /** The tick at which each team has what it is after, and which animal that is; also of those who come by the road and will go for one by themselves. */
+  readonly has: ReadonlyMap<number, { readonly tick: number; readonly beast: number | null }>
+  /** When each animal is stopped, and by what. */
+  readonly stops: ReadonlyMap<number, Stop>
+  readonly later: ReadonlyMap<number, Later>
+}
+
+const has = (u: Unit): number | null => (u.aim && 'beast' in u.aim ? u.aim.beast : null)
+/** Seconds more than were promised from which it is said why. */
+const TELLS = 2
+
+function played(e: Escape, was: Ahead | undefined): Ahead {
+  const on = copyOf(e), got = new Map<number, { tick: number; beast: number | null }>(), stops = new Map<number, Stop>(), teams = on.units.filter((u) => u.kind === 'team')
+  const sees = (): void => {
+    for (const u of teams) if (u.had >= 0 && u.aim && !got.has(u.id)) got.set(u.id, { tick: u.had, beast: has(u) })
+    for (const b of on.beasts) if (!stops.has(b.id) && (b.mood === 'asleep' || b.fate === 'dead')) stops.set(b.id, { tick: on.tick, arms: b.fate === 'dead' ? 'lethal' : 'stun' })
+  }
+  // Till every team has whom it is after and each of those is stopped: what comes then nobody asks.
+  const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => has(u) === b.id)) || teams.some((u) => u.comesAt > on.tick)
+  for (sees(); !on.over && on.clearAt < 0 && open(); sees()) {
+    stepEscape(on)
+    // Too late for whom they were sent at: when they would have been where it was stopped.
+    for (const u of teams) { const b = has(u), it = b === null ? null : on.beasts[b]!; if (it && !loose(it) && u.had < 0 && !got.has(u.id)) got.set(u.id, { tick: on.tick + ticks(standing(on, u, it)), beast: b }) }
+  }
+  const later = new Map<number, Later>(), by = e.orders.at(-1)?.order.kind
+  for (const [id, now] of got) {
+    const then = was?.has.get(id), told = was?.later.get(id)
+    if (by && then && then.beast === now.beast && e.units[id]!.had < 0 && now.tick - then.tick > ticks(TELLS)) later.set(id, { seconds: (now.tick - then.tick) / CONTROL_TICKS, by, tick: e.tick })
+    else if (told) later.set(id, told)
+  }
+  return { orders: e.orders.length, has: got, stops, later }
+}
+/** Seconds to an animal that is where it is and stays there. */
+const standing = (e: Escape, u: Unit, b: Beast): number => { const s = secondsTo(e, u, b); return Number.isFinite(s) ? s : LASTS.most }
+
+const known = new WeakMap<Escape, Ahead>()
+/** As it stands, with the orders there are: worked out once, and again after each order. Some hundredths of a second. */
+export function aheadOf(e: Escape): Ahead {
+  const was = known.get(e)
+  if (was?.orders === e.orders.length) return was
+  const now = played(e, was)
+  known.set(e, now)
+  return now
+}
+
+const left = (e: Escape, tick: number): number => Math.max(0, tick - e.tick) / CONTROL_TICKS
+
+/** A team sent at an animal now: seconds until it can fire at it; Infinity where it never can. Played on a piece at each step, for whoever has a frame to draw. */
+export function* asksIfSent(e: Escape, u: Unit, b: Beast): Generator<void, number> {
+  const on = copyOf(e), it = on.beasts[b.id]!, he = on.units[u.id]!
+  if (!giveOrder(on, { kind: 'send', unit: u.id, aim: { beast: b.id } })) return Infinity
+  for (let i = 1; !on.over && armed(he); i++) {
+    if (he.had >= 0) return left(e, he.had)
+    if (!loose(it)) return left(e, on.tick) + secondsTo(on, he, it)
+    stepEscape(on)
+    if (i % 10 === 0) yield
+  }
+  return Infinity
+}
+/** The same at once. */
+export function ifSent(e: Escape, u: Unit, b: Beast): number {
+  for (const asks = asksIfSent(e, u, b); ; ) { const step = asks.next(); if (step.done) return step.value }
+}
+
+/** Seconds until a team has the animal it is after, or is at the place he sent it to, and which animal; null: it is after nobody, or has had it. */
+export function hasIn(e: Escape, u: Unit): { readonly seconds: number; readonly beast: number | null } | null {
+  if (u.had >= 0) return null
+  const it = aheadOf(e).has.get(u.id)
+  return it && it.tick >= e.tick ? { seconds: left(e, it.tick), beast: it.beast } : null
+}
+/** Seconds until an animal is stopped by those who are after it, and by what; null while nobody will. */
+export function stopIn(e: Escape, b: Beast): { readonly seconds: number; readonly arms: Arms } | null {
+  const it = loose(b) ? aheadOf(e).stops.get(b.id) : undefined
+  return it ? { seconds: left(e, it.tick), arms: it.arms } : null
+}
+/** By what his last order made a team later, for as long as that is said. */
+export const laterBy = (e: Escape, u: Unit): Later | null => { const l = aheadOf(e).later.get(u.id); return l && e.tick - l.tick < ticks(SAYS) ? l : null }
+const SAYS = 6

@@ -141,6 +141,8 @@ export interface Unit {
   comesAt: number
   moved: number
   used: boolean
+  /** The tick at which it first could fire at the animal it was sent at, or was at the place it was sent to; -1 till then. The screen's number runs to it (ahead.ts); no rule reads it. */
+  had: number
   /** Volleys it has fired: told afterwards by who was in it (R412); no rule reads them. */
   fired: number
 }

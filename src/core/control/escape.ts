@@ -129,7 +129,7 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Uni
     const post = beside ? footing(ground, 'truck', { x: door.x + 11, y: door.y - 11 }) : door
     units.push({
       id: units.length, kind, building, post, at: post, face: { x: 0, y: 1 }, truck: post, men: kind === 'team' ? TEAM.men : KEEPERS.men, down: 0,
-      mode: 'post', until: 0, aim: null, way: [], wayFor: null, wayAt: 0, arms: 'stun', readyAt: 0, beast: -1, comesAt: 0, moved: 0, used: false, fired: 0,
+      mode: 'post', until: 0, aim: null, way: [], wayFor: null, wayAt: 0, arms: 'stun', readyAt: 0, beast: -1, comesAt: 0, moved: 0, used: false, had: -1, fired: 0,
     })
   }
   const byDist = (kind: 'yard' | 'lab' | 'station' | 'control' | 'visitorCenter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)

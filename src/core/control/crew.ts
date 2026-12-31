@@ -22,6 +22,7 @@ const go = (u: Unit, mode: Unit['mode'], until = 0): void => {
 
 /** The order as the team takes it: it moves off on this tick. */
 export function send(e: Escape, u: Unit, aim: Aim): void {
+  if (!(u.aim && 'beast' in u.aim && 'beast' in aim && u.aim.beast === aim.beast)) u.had = -1
   u.aim = aim
   if (!u.used) { u.used = true; e.billM += BILL[u.kind] }
   if (u.mode === 'post' || u.mode === 'ride' || u.mode === 'down') return go(u, 'ride')
@@ -160,7 +161,13 @@ export function firesAt(e: Escape, u: Unit): Beast | null {
   return e.beasts.filter(can).sort((p, q) => far(p.at, u.at) - far(q.at, u.at) || p.id - q.id)[0] ?? null
 }
 
+/** From when it can: his animal in reach and in line, their guns ready; or they are at the place he showed them. */
+function has(e: Escape, u: Unit): void {
+  if (u.had >= 0 || !u.aim || !armed(u)) return
+  if ('spot' in u.aim ? u.mode === 'stand' : e.tick >= u.readyAt && (u.mode === 'stand' || u.mode === 'walk') && e.beasts[u.aim.beast]!.mood !== 'wake' && loose(e.beasts[u.aim.beast]!) && hasIt(e, u, e.beasts[u.aim.beast]!, u.arms)) u.had = e.tick
+}
 export function shoot(e: Escape, u: Unit): void {
+  has(e, u)
   if (e.tick < u.readyAt) return
   const b = firesAt(e, u)
   if (!b) return
