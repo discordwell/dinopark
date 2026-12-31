@@ -167,8 +167,8 @@ function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; read
   // On what it is to come to: home, by as many pieces as that takes.
   const atGoal = hold.after.length ? away(goal) < 0.75 : stationCells(hold.station).includes(under)
   if (atGoal && (hold.before.length > 1 || hold.after.length)) {
-    const one = live.find((n) => n.closes), way = one ? [one.to] : cheapestHome(park, hold, on)
-    return { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' } }
+    const one = live.find((n) => n.closes), home: Pick<CoasterAim, 'add' | 'back'> | null = one ? { add: [one.to] } : homeNow(park, hold, on)
+    return { station: null, add: [], closes: home !== null, fault: home ? null : { code: 'half-track' }, ...home }
   }
   const nearest = (of: readonly Next[]): { readonly n: Next | null; readonly d: number } => of.reduce<{ n: Next | null; d: number }>((a, n) => { const d = away(n.to); return d < a.d - 1e-9 ? { n, d } : a }, { n: null, d: Infinity })
   const best = nearest(live), end = nearest(dead)
@@ -188,7 +188,7 @@ function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; read
     if (way?.length) {
       const closes = sameEnd(way.at(-1)!, goal) && builds(on.park, half, way)
       // Pointed at the square beside the station it comes home as well, and not at the height that is in the hand: that had made a loop with a chain lift of its own.
-      if (closes) return { station: null, add: cheapestHome(park, hold, on) ?? way, closes, fault: null }
+      if (closes) return { station: null, add: way, closes, fault: null, ...homeNow(park, hold, on) }
       return goesOn(on.park, { ...half, before: [...half.before, ...way] }) ? { station: null, add: way, closes, fault: null } : deadEnd(way)
     }
   }
@@ -269,14 +269,30 @@ export function* seekCheapest(park: FbPark, hold: CoasterHold, on: Stood): Gener
   const half = halfOf(hold, on)
   return yield* seekHome(on.park, half, undefined, undefined, true, (way) => laidPriceM(park, hold, on, wholeOf(half, way) ?? way))
 }
-const cheapest = new WeakMap<FbPark, Map<string, readonly TrackNode[] | null>>()
+interface Homes { readonly lines: FbPark['lines']; readonly coasters: FbPark['coasters']; readonly pens: FbPark['pens']; readonly of: Map<string, readonly TrackNode[] | null> }
+/** By the ground it is on, for that stays while the money runs. */
+const cheapest = new WeakMap<Uint8Array, Homes>()
 export function cheapestHome(park: FbPark, hold: CoasterHold, on: Stood): readonly TrackNode[] | null {
-  let of = cheapest.get(park)
-  if (!of) cheapest.set(park, (of = new Map()))
-  const key = JSON.stringify([hold.station, hold.before, hold.after])
-  let way = of.get(key)
-  if (way === undefined) for (const steps = seekCheapest(park, hold, on); way === undefined; ) { const s = steps.next(); if (s.done) of.set(key, (way = s.value)) }
+  let now = cheapest.get(park.kind)
+  if (!now || now.lines !== park.lines || now.coasters !== park.coasters || now.pens !== park.pens) cheapest.set(park.kind, (now = { lines: park.lines, coasters: park.coasters, pens: park.pens, of: new Map() }))
+  const key = JSON.stringify([hold.station, hold.before, hold.after, hold.of?.id])
+  let way = now.of.get(key)
+  if (way === undefined) for (const steps = seekCheapest(park, hold, on); way === undefined; ) { const s = steps.next(); if (s.done) now.of.set(key, (way = s.value)) }
   return way
+}
+/** So much less, $M, does a way home have to cost that takes up the last piece or two for it. */
+const WORTH_BACK = 1
+/** With the pointer on the station: home from where the track ends; or, where that is a loop more and one from a piece or two before is not, from there, as at a dead end. It says so (COASTER_HAND.instead). */
+export function homeNow(park: FbPark, hold: CoasterHold, on: Stood): (Pick<CoasterAim, 'add' | 'back'> & { /** What the whole of it costs, $M. */ readonly m: number }) | null {
+  const from = (h: CoasterHold): { readonly way: readonly TrackNode[]; readonly m: number } | null => { const way = cheapestHome(park, h, on); return way && { way, m: laidPriceM(park, h, on, wholeOf(halfOf(h, on), way) ?? way) } }
+  let best = from(hold), back: CoasterAim['back']
+  // One that stands already is his as it is.
+  if (!hold.of && !hold.after.length) for (let pieces = 1; pieces <= Math.min(2, hold.before.length - 2); pieces++) {
+    if (sound(hold.before, hold.before.length - pieces).length !== hold.before.length - pieces) continue
+    const before = hold.before.slice(0, -pieces), less = from({ ...hold, before })
+    if (less && (!best || less.m < best.m - WORTH_BACK)) { best = less; back = { before, pieces } }
+  }
+  return best && { add: best.way, m: best.m, ...(back ? { back } : {}) }
 }
 /** What the whole of it does to the park once it is open. */
 export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'; do: 'lay' }>): LineDoes {

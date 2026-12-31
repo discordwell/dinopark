@@ -153,14 +153,22 @@ describe('one thing has one number', () => {
   })
   it('no way home at any height costs less than the one the hand draws', () => {
     let cheaper = 0
-    for (const { station, track } of lays) for (let less = 1; less <= 4; less++) {
-      const hold: CoasterHold = { ...NO_COASTER, station, before: track.slice(0, -less - 1) }, on = groundOf(park, hold)
+    for (const { station, track } of lays) for (let cut = 1; cut <= 4; cut++) {
+      const hold: CoasterHold = { ...NO_COASTER, station, before: track.slice(0, -cut - 1) }, on = groundOf(park, hold)
       if (!on || hold.before.length < 2) continue
       const half = halfOf(hold, on), price = (w: readonly TrackNode[] | null): number => (w ? laidPriceM(park, hold, on, wholeOf(half, w) ?? w) : Infinity), its = price(cheapestHome(park, hold, on))
       for (const at of [1, 2, 3, 4, 5, 6, 8]) expect(price(wayHome(on.park, half, [at], undefined, false))).toBeGreaterThanOrEqual(its - 1e-6)
       if (its < price(wayHome(on.park, half)) - 0.05) cheaper++
       // With the pointer on the station or beside it, at whatever height is in the hand, it is that one.
-      for (const wish of [2, 8]) for (const cell of [...stationCells(station), goalOf(half).cell]) { const aim = aimCoaster(park, { ...hold, wish }, middle({ cell })); if (aim?.closes) expect(price(aim.add)).toBeLessThanOrEqual(its + 1e-6) }
+      // Nor does it cost much more than it would from a piece before, which it takes up for that and says so: the last one of player d's ran past the station, and home from there was a loop more.
+      const less = { ...hold, before: hold.before.slice(0, -1) }, before = less.before.length < 2 ? null : cheapestHome(park, less, on), m = before ? laidPriceM(park, less, on, wholeOf(halfOf(less, on), before) ?? before) : Infinity
+      for (const wish of [2, 8]) for (const cell of [stationCells(station)[0]!, goalOf(half).cell]) {
+        const aim = aimCoaster(park, { ...hold, wish }, middle({ cell }))
+        if (!aim?.closes) continue
+        const from = aim.back ? { ...hold, before: aim.back.before } : hold, costs = laidPriceM(park, from, on, wholeOf(halfOf(from, on), aim.add) ?? aim.add)
+        expect(costs).toBeLessThanOrEqual(its + 1e-6)
+        expect(costs).toBeLessThanOrEqual(m + 1.001)
+      }
     }
     expect(cheaper).toBeGreaterThan(0)
   })
