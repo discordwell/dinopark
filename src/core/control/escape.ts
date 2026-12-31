@@ -13,7 +13,7 @@ import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { buildingsOf, doorOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, squareAt, wayTo, type Spot } from './ground.ts'
-import { guest, inRing, newGuest, strollPlaces } from './crowd.ts'
+import { call, guest, inRing, newGuest, ringNow, strollPlaces } from './crowd.ts'
 import { changeArms, crew, drugs, send, shoot } from './crew.ts'
 import { sights } from './fault.ts'
 import { arrives, dangerOf } from './forecast.ts'
@@ -60,7 +60,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
   const doors = [exit, ...park.buildings.filter((b) => b !== vc).map((b) => footing(ground, 'foot', cellMiddle(doorOf(b)))), ...houseDoors(park, ground)]
   const gates = gatesOf(park)
   const e: Escape = {
-    park, case: c, ground, closed: ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c), guests: [], gates, gatesNow: gates.map(() => ({ shut: false, moves: 0, broken: false })), cleared: [], callsAt: 0,
+    park, case: c, ground, closed: ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c), guests: [], gates, gatesNow: gates.map(() => ({ shut: false, moves: 0, broken: false })), cleared: null, callsAt: 0, waysOut: null,
     doors, exit, crowd: from, orders: [], killed: 0, deaths: [], menHurt: 0, billM: 0, events: [], clearAt: -1, over: false,
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
@@ -143,7 +143,7 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Uni
 }
 
 /** Whether anybody would be sent from there, whenever it is called. */
-export const clearable = (e: Escape, at: Spot): boolean => !e.over && e.clearAt < 0 && !e.cleared.some((c) => far(c.at, at) < CLEAR.metres / 2) && inRing(e, at) > 0
+export const clearable = (e: Escape, at: Spot): boolean => !e.over && e.clearAt < 0 && inRing(e, at) > 0
 /** Whether an order does something now. */
 export function takes(e: Escape, order: Order): boolean {
   if (e.over || e.clearAt >= 0) return false
@@ -164,7 +164,7 @@ export function giveOrder(e: Escape, order: Order): boolean {
   if (!takes(e, order)) return false
   e.orders.push({ tick: e.tick, order })
   switch (order.kind) {
-    case 'clear': e.cleared.push({ at: order.at, tick: e.tick }); e.callsAt = e.tick + ticks(CLEAR.every); break
+    case 'clear': call(e, order.at); e.callsAt = e.tick + ticks(CLEAR.every); break
     case 'gate': moveGate(e, order.gate, order.shut); break
     case 'arms': for (const u of e.units) if (u.kind === 'team' && (order.unit === undefined || u.id === order.unit)) changeArms(e, u, order.arms); break
     case 'send': send(e, e.units[order.unit]!, order.aim)
@@ -195,14 +195,14 @@ export function stepEscape(e: Escape): void {
   if (e.over) return
   e.events = []
   goThemselves(e)
-  const before = e.beasts.map((b) => b.fate), full = e.cleared.map((c) => inRing(e, c.at) > 0)
+  const before = e.beasts.map((b) => b.fate), ring = ringNow(e)
   stepGates(e)
   for (const u of e.units) { if (u.comesAt > 0 && e.tick === u.comesAt) e.events.push({ kind: 'arrive', unit: u.id, at: u.at }); crew(e, u) }
   for (const u of e.units) shoot(e, u)
   sights(e)
   for (const b of e.beasts) { drugs(e, b); mind(e, b); if (!b.marked && loose(b) && far(b.at, b.out) > far(b.mark, b.out)) b.mark = b.at }
   for (const g of e.guests) guest(e, g)
-  full.forEach((was, n) => { const { at } = e.cleared[n]!; if (was && inRing(e, at) === 0) e.events.push({ kind: 'cleared', at }) })
+  if (ring && !ringNow(e)) e.events.push({ kind: 'cleared', at: ring.at })
   e.tick++
   if (e.clearAt < 0 && e.tick >= ticks(LASTS.most)) for (const b of e.beasts) if (loose(b)) { b.mood = 'in'; b.homeFor = 'enough'; b.way = []; b.goal = null }
   if (e.clearAt < 0 && !e.beasts.some(loose)) e.clearAt = e.tick

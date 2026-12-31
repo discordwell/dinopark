@@ -306,7 +306,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const loads = (arms: Arms): void => { const id = held ?? choice.now(), order: Order = { kind: 'arms', arms, ...(id === null ? {} : { unit: id }) }; if (takes(e, order)) give(order); else sound.play('ui.click', 0.5) }
   /** One press sends away those by the animal he has just clicked, or by the one that attacks first (core/control/clearing.ts); others he clicks on. The ring on the map, the button's words and what is called over it all ask here. */
   let next: { readonly key: string; readonly to: Clears | null } | null = null, meant: number | null = null
-  const clearsNext = (): Clears | null => { const key = `${e.tick}|${meant}|${e.cleared.length}`; return (next?.key === key ? next : (next = { key, to: clearsFirst(e, meant) })).to }
+  const clearsNext = (): Clears | null => { const key = `${e.tick}|${meant}|${e.orders.length}`; return (next?.key === key ? next : (next = { key, to: clearsFirst(e, meant) })).to }
   /** What his last press on CLEAR has won: of which animal, its seconds then, and at which tick. */
   let won: { readonly beast: number; readonly had: number; readonly tick: number } | null = null
   /** So much later it attacks for that than it would have, for some seconds after the press: he had seen a number jump and could not say whether he had helped (2026-12-30). */

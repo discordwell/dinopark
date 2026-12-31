@@ -148,8 +148,8 @@ export const KEEPERS = { men: 2, cart: 10, leads: 3.4, waitsM: 34, feedM: 30, fo
 export const GUESTS = {
   about: 26,
   walk: 1,
-  /** Cleared out of a part they go so fast; and run, from what they see. */
-  leaves: 3.4,
+  /** Told to get away they go so fast, and so fast from what they see. (3.4 until 2026-12-31: "the guests went slowly".) */
+  leaves: 4.2,
   runs: 4.2,
   /** They see what hunts so far off, and one that bolts at them. */
   sees: 44,
@@ -182,15 +182,24 @@ export const GATES = {
   holds: 10,
 } as const
 
-/** Clearing a part of the park: a ring of ground about the place he points at. */
+/** A call to get away: to whoever is within a ring of ground, by the way that leads away from what is out. */
 export const CLEAR = {
   metres: 40,
-  /** Seconds from one call to the next. */
+  /** Within so many metres of whom it is after they are in danger: the ring that is drawn, and its number. */
+  ringM: 25,
+  /** Seconds from one call to the next; and for which its ring is drawn at the most, and nobody comes up to a quiet one again. */
   every: 6,
-  /** Metres round what hunts that nobody is sent through. */
+  holds: 12,
+  /** Metres from what hunts, and from a quiet one, at which they are far enough; and what a metre nearer to it counts beside a metre of way: more than one, so that nobody goes past it to be sooner away. */
+  farM: 110,
+  quietM: 50,
+  nearer: 1.5,
+  /** Metres round what hunts through which nobody goes who can help it, and how many times as long a metre is close by it. */
   shunM: 45,
-  /** They go so much farther for a house than for its edge. */
+  shuns: 9,
+  /** They go so much farther for a house than for its edge, and a metre nearer to it counts only so much there: behind a door he is safe. */
   houseM: 35,
+  house: 0.5,
 } as const
 
 /** $M. */

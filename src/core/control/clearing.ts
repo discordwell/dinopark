@@ -4,7 +4,7 @@
  * room for. The screen shows the place before he presses, and says by whom it is: it had named the quiet animal over a button that cleared round the other (2026-12-29).
  */
 import { CLEAR } from '../data/control.ts'
-import { inRing } from './crowd.ts'
+import { inRing, ringAt } from './crowd.ts'
 import { clearable } from './escape.ts'
 import { dangerOf } from './forecast.ts'
 import { far, type Spot } from './ground.ts'
@@ -21,15 +21,16 @@ export interface Clears { readonly at: Spot; readonly beast: number | null }
 export function clearsFirst(e: Escape, meant: number | null = null): Clears | null {
   const guests = e.guests.filter(about)
   /** The fullest ring that he is well within. */
-  const round = (him: Spot): Spot | null => guests.filter((g) => far(g.at, him) < CLEAR.metres * WELL_IN && clearable(e, g.at)).map((g) => ({ at: g.at, n: inRing(e, g.at) })).sort((p, q) => q.n - p.n || far(p.at, him) - far(q.at, him))[0]?.at ?? null
+  const round = (him: Spot): Spot | null => guests.filter((g) => far(g.at, him) < CLEAR.ringM * WELL_IN && clearable(e, g.at)).map((g) => ({ at: g.at, n: inRing(e, g.at) })).sort((p, q) => q.n - p.n || far(p.at, him) - far(q.at, him))[0]?.at ?? null
   const out = e.beasts.filter(loose).map((b) => ({ b, d: dangerOf(e, b) })).sort((p, q) => Number(q.b.id === meant) - Number(p.b.id === meant) || (p.d?.seconds ?? 999) - (q.d?.seconds ?? 999))
   const nearest = (b: Beast) => [...guests].sort((p, q) => far(p.at, b.at) - far(q.at, b.at))
   for (const { b, d } of out) {
     // A quiet one is dangerous to whoever crowds about it, and one that hunts to him it is after.
-    if (b.wild.nature === 'grazer' && clearable(e, b.at)) return { at: b.at, beast: b.id }
+    if (b.wild.nature === 'grazer') { if (ringAt(e, b.at, b.id).left > 0 && clearable(e, b.at)) return { at: b.at, beast: b.id }; continue }
     const who = d?.guests[0], near = [...(who === undefined ? [] : [e.guests[who]!]), ...nearest(b).filter((g) => far(g.at, b.at) <= NEAR)].map((g) => round(g.at)).find((at) => at !== null)
     if (near) return { at: near, beast: b.id }
   }
-  const at = out.flatMap(({ b }) => nearest(b)).map((g) => round(g.at)).find((s) => s !== null)
+  // Nobody is near a quiet one: there is nobody to be sent away for its sake.
+  const at = out.filter(({ b }) => b.wild.nature !== 'grazer').flatMap(({ b }) => nearest(b)).map((g) => round(g.at)).find((s) => s !== null)
   return at ? { at, beast: null } : null
 }

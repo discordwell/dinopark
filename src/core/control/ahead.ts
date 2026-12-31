@@ -10,7 +10,7 @@ import { armed, loose, type Arms, type Beast, type Escape, type Order, type Unit
 
 /** One that can be played on by itself: what is written in place is its own, the ground and the park are the same. */
 export const copyOf = (e: Escape): Escape => ({
-  ...e, rng: e.rng.copy(), events: [], orders: [...e.orders], deaths: [...e.deaths], cleared: e.cleared.map((c) => ({ ...c })), gatesNow: e.gatesNow.map((g) => ({ ...g })),
+  ...e, rng: e.rng.copy(), events: [], orders: [...e.orders], deaths: [...e.deaths], gatesNow: e.gatesNow.map((g) => ({ ...g })),
   beasts: e.beasts.map((b) => ({ ...b, way: [...b.way], sighted: new Map([...b.sighted].map(([unit, at]) => [unit, [...at]])) })),
   units: e.units.map((u) => ({ ...u, way: [...u.way] })), guests: e.guests.map((g) => ({ ...g, way: [...g.way] })),
 })

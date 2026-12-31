@@ -1,8 +1,11 @@
 // Whether the numbers of the control screen hold, and whether CLEAR clears, over some hundred escapes and without a page: every animal that can get out of the islands and zoos it is given, each played by scripted hands.
 //
 //   node tools/areas/alarm.ts make CACHE            makes the islands first (tools/areas/alarm.ts)
-//   node tools/play/controlNumbers.ts CACHE [--isles=1-24] [--zoos=1-12] [--most=400] [--every=2] [--at=7] [--each]     every second animal: some 300 escapes in a minute
+//   node tools/play/controlNumbers.ts CACHE [--isles=1-24] [--zoos=1-12] [--every=2] [--at=7] [--each]     every second animal: some 300 escapes in a minute
 //   ROOT=<folder>                                   the same of another checkout: before and after
+//
+//   --set=GUESTS.leaves=4.2                         the same with a number of data/control.ts otherwise
+//   --clear                                         only what CLEAR does, by the two hands who press it: four times as fast, for choosing such a number
 //
 // The hands: nobody (`idle`), `first-timer`, `good` (commanders.ts), and `newcomer`, who does what two people did who had never seen it (2026-12-31): a click on the animal four seconds in, CLEAR two seconds later, and again
 // whenever the button is ready and somebody is still near. Of him the numbers are asked; the deaths of all four.
@@ -37,7 +40,9 @@ const range = (t: string): number[] => { if (t === 'none') return []; const [a, 
 const ROOT = resolve(process.env.ROOT ?? join(import.meta.dirname, '../..')), from = async <T>(path: string): Promise<T> => (await import(join(ROOT, 'src/core', path))) as T
 const { leadsOut } = await from<typeof Cases>('control/cases.ts'), { clearsFirst } = await from<typeof Clearing>('control/clearing.ts'), { commander } = await from<typeof Commanders>('control/commanders.ts')
 const { hasIt } = await from<typeof Crew>('control/crew.ts'), crowd = await from<typeof Crowd>('control/crowd.ts'), { giveOrder, startEscape, stepEscape, takes } = await from<typeof Escapes>('control/escape.ts')
-const forecast = await from<typeof Forecast>('control/forecast.ts'), { far } = await from<typeof Ground>('control/ground.ts'), { about, armed, loose } = await from<typeof State>('control/state.ts'), { CLEAR, ticks } = await from<typeof Data>('data/control.ts')
+const forecast = await from<typeof Forecast>('control/forecast.ts'), { far } = await from<typeof Ground>('control/ground.ts'), { about, armed, loose } = await from<typeof State>('control/state.ts'), { CLEAR, QUIET, ticks } = await from<typeof Data>('data/control.ts')
+const sets = args.filter((a) => a.startsWith('--set=')), numbers = (await from<typeof Data>('data/control.ts')) as unknown as Record<string, Record<string, number>>
+for (const set of sets) { const [, of, key, value] = /^--set=(\w+)\.(\w+)=([\d.]+)$/.exec(set)!; numbers[of!]![key!] = Number(value) }
 const { fieldOf } = await from<typeof Night>('areas/night.ts'), { othersRoad } = await from<typeof IsleEscapes>('areas/escapes.ts'), { canLeave } = await from<typeof Soon>('areas/soonOn.ts'), { openIsle } = await from<typeof Keep>('keep/isleKeep.ts'), { playRunning } = await from<typeof Play>('running/play.ts'), { breakOf } = await from<typeof Unrest>('running/unrest.ts')
 
 /** Absent in a checkout from before it. */
@@ -46,11 +51,12 @@ const ahead = existsSync(join(ROOT, 'src/core/control/ahead.ts')) ? await from<t
 type Escape = State.Escape
 type Beast = State.Beast
 type Unit = State.Unit
-const HANDS = ['idle', 'first-timer', 'good', 'newcomer'] as const
-type Hand = (typeof HANDS)[number]
+type Hand = 'idle' | 'first-timer' | 'good' | 'newcomer'
+const short = args.includes('--clear'), HANDS: readonly Hand[] = short ? ['good', 'newcomer'] : ['idle', 'first-timer', 'good', 'newcomer']
 const NATURES = ['hunter', 'tyrant', 'grazer', 'runner'] as const
 
-interface Press { readonly called: number; readonly out: number; readonly died: number }
+/** `danger`: who were in danger as he pressed: within 25 m of the place, or, of a quiet one, near enough to press it. `out`: those of them who no longer were six seconds later, `nearer`: who had gone toward where it was. */
+interface Press { readonly danger: number; readonly out: number; readonly nearer: number; readonly died: number }
 interface Grew { readonly what: 'reach' | 'stops' | 'attacks'; readonly by: number; readonly why: string; readonly told: boolean }
 interface Row {
   readonly name: string; readonly nature: State.Beast['wild']['nature']; readonly rain: boolean; readonly road: number | null; readonly pair: boolean; readonly killed: Readonly<Record<Hand, number>>; readonly lost: Readonly<Record<Hand, number>>
@@ -70,6 +76,8 @@ const cardSays = (e: Escape, u: Unit, b: Beast): number => {
 const stops = (e: Escape, b: Beast): number => (ahead ? ahead.stopIn(e, b) : forecast.stopOf(e, b))?.seconds ?? NaN
 const team = (e: Escape, b: Beast): Unit | undefined => e.units.filter((u) => u.kind === 'team' && armed(u)).map((u) => ({ u, s: ahead ? ahead.ifSent(e, u, b) : forecast.arrives(e, u, b) })).sort((p, q) => p.s - q.s)[0]?.u
 
+/** Metres of the place that was called, whatever ring a version draws. */
+const NEAR = 25
 /** They have it: they fire, or its darts are in already and it stands in their reach. */
 const fires = (e: Escape, u: Unit, b: Beast): boolean => e.events.some((h) => h.kind === 'shot' && h.unit === u.id && h.beast === b.id) || (b.downAt >= 0 && loose(b) && (u.mode === 'stand' || u.mode === 'walk') && hasIt(e, u, b, u.arms))
 /** Only the click, four seconds in: what the number is worth while nobody does anything else. */
@@ -84,7 +92,7 @@ function sender(e: Escape): readonly [number, number, number] {
   return [before, after, at < 0 ? NaN : (at - clicks) / 10]
 }
 function newcomer(e: Escape): { readonly e: Escape; readonly row: Omit<Row, 'name' | 'nature' | 'rain' | 'road' | 'pair' | 'killed' | 'lost' | 'alone'> } {
-  const b = e.beasts[0]!, clicks = ticks(4), grew: Grew[] = [], open: { readonly tick: number; readonly ids: readonly number[]; readonly at: State.Spot; out: number }[] = []
+  const b = e.beasts[0]!, clicks = ticks(4), grew: Grew[] = [], open: { readonly tick: number; readonly ids: readonly number[]; readonly in: readonly { readonly id: number; readonly far: number }[]; readonly still: (id: number) => boolean; readonly from: State.Spot; out: number; nearer: number }[] = []
   let before = NaN, after = NaN, sent: Unit | undefined, had = -1, slept = -1, saidAt = 0, sleptSaid = NaN, order = -1e9
   const least = new Map<string, number>(), was = new Map<string, string>()
   const watch = (what: Grew['what'], key: string, n: number, state: string): void => {
@@ -101,18 +109,22 @@ function newcomer(e: Escape): { readonly e: Escape; readonly row: Omit<Row, 'nam
   while (!e.over) {
     if (e.tick === clicks && loose(b)) {
       sent = team(e, b)
-      if (sent) { before = cardSays(e, sent, b); if (giveOrder(e, { kind: 'send', unit: sent.id, aim: { beast: b.id } })) { after = cardSays(e, sent, b); order = e.tick } }
+      if (sent && short) giveOrder(e, { kind: 'send', unit: sent.id, aim: { beast: b.id } })
+      else if (sent) { before = cardSays(e, sent, b); if (giveOrder(e, { kind: 'send', unit: sent.id, aim: { beast: b.id } })) { after = cardSays(e, sent, b); order = e.tick } }
     }
     if (e.tick >= clicks + ticks(2) && e.beasts.some((x) => loose(x) && x.wild.nature !== 'runner')) {
       const to = e.tick >= e.callsAt ? clearsFirst(e) : null
       if (to && to.beast !== null && takes(e, { kind: 'clear', at: to.at })) {
         const ids = e.guests.filter((g) => about(g) && far(g.at, to.at) < CLEAR.metres).map((g) => g.id)
-        if (giveOrder(e, { kind: 'clear', at: to.at })) { open.push({ tick: e.tick, ids, at: to.at, out: -1 }); order = e.tick }
+        const by = e.beasts[to.beast]!, quiet = by.wild.nature === 'grazer', still = (id: number): boolean => { const g = e.guests[id]!; return about(g) && far(g.at, quiet ? by.at : to.at) < (quiet ? QUIET.pressM : NEAR) }
+        const all = { tick: e.tick, ids, in: ids.filter(still).map((id) => ({ id, far: far(e.guests[id]!.at, by.at) })), still, from: by.at, out: -1, nearer: 0 }
+        if (giveOrder(e, { kind: 'clear', at: to.at })) { open.push(all); order = e.tick }
       }
     }
     stepEscape(e)
-    for (const o of open) if (o.out < 0 && e.tick - o.tick === ticks(6)) o.out = o.ids.filter((id) => { const g = e.guests[id]!; return g.mood === 'safe' || (g.mood !== 'dead' && far(g.at, o.at) >= CLEAR.metres) }).length
+    for (const o of open) if (o.out < 0 && e.tick - o.tick === ticks(6)) { o.out = o.in.filter(({ id }) => e.guests[id]!.mood !== 'dead' && !o.still(id)).length; o.nearer = o.in.filter(({ id, far: was }) => about(e.guests[id]!) && far(e.guests[id]!.at, o.from) < was - 3).length }
     if (sent && had < 0 && fires(e, sent, b)) had = e.tick - 1
+    if (short) continue
     if (sent && loose(b)) watch('reach', 'reach', cardSays(e, sent, b), `${b.prey}|${sent.mode === 'ride'}`)
     if (loose(b)) {
       const stop = stops(e, b), red = forecast.dangerOf(e, b)
@@ -124,7 +136,7 @@ function newcomer(e: Escape): { readonly e: Escape; readonly row: Omit<Row, 'nam
   return { e, row: {
     before, after, took: had > 0 ? (had - clicks) / 10 : NaN, sleptSaid, slept: slept > 0 ? (slept - saidAt) / 10 : NaN, grew,
     calledDied: new Set(open.flatMap((o) => o.ids.filter((id) => e.guests[id]!.mood === 'dead'))).size,
-    presses: open.map((o) => ({ called: o.ids.length, out: Math.max(0, o.out), died: o.ids.filter((id) => e.guests[id]!.mood === 'dead').length })),
+    presses: open.map((o) => ({ danger: o.in.length, out: Math.max(0, o.out), nearer: o.nearer, died: o.ids.filter((id) => e.guests[id]!.mood === 'dead').length })),
   } }
 }
 
@@ -133,7 +145,7 @@ function play(name: string, park: FbPark, pens: readonly number[], road: number 
   const first = startEscape(park, c), begin = (): Escape => (ahead ? ahead.copyOf(first) : startEscape(park, c))
   const ends = HANDS.map((hand) => { if (hand !== 'newcomer') { const e = begin(), orders = commander(hand); while (!e.over) { for (const o of orders(e)) giveOrder(e, o); stepEscape(e) } return { hand, e, row: null } } return { hand, ...newcomer(begin()) } })
   const of = (f: (e: Escape) => number): Record<Hand, number> => Object.fromEntries(ends.map(({ hand, e }) => [hand, f(e)])) as Record<Hand, number>
-  return { name, nature: ends[0]!.e.beasts[0]!.wild.nature, rain, road: road ?? null, pair: pens.length > 1, killed: of((e) => e.killed), lost: of((e) => e.beasts.filter((b) => b.fate === 'dead' || b.fate === 'gone').length), ...ends.at(-1)!.row!, alone: sender(begin()) }
+  return { name, nature: ends[0]!.e.beasts[0]!.wild.nature, rain, road: road ?? null, pair: pens.length > 1, killed: of((e) => e.killed), lost: of((e) => e.beasts.filter((b) => b.fate === 'dead' || b.fate === 'gone').length), ...ends.at(-1)!.row!, alone: short ? [NaN, NaN, NaN] : sender(begin()) }
 }
 
 function ofGame(cache: string, game: string, seed: number): Row[] {
@@ -159,17 +171,19 @@ const med = (xs: readonly number[], k = 0.5): number => { const s = xs.filter(Nu
 const f1 = (n: number): string => (Number.isFinite(n) ? n.toFixed(1) : '-'), pc = (n: number, of: number): string => (of ? `${Math.round((100 * n) / of)} %` : '-'), sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
 function tables(rows: readonly Row[]): void {
   console.log(`${rows.length} escapes: ${NATURES.map((n) => `${n} ${rows.filter((r) => r.nature === n).length}`).join(', ')}; in rain ${rows.filter((r) => r.rain).length}, two at once ${rows.filter((r) => r.pair).length}, guards by the road ${rows.filter((r) => (r.road ?? 0) > 0).length}\n`)
-  console.log('| Guards | a number before the click | before, middle | right after | it took | before: off by, middle and nine of ten | after: the same | within 2 s: before | after |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+  if (!short) console.log('| Guards | a number before the click | before, middle | right after | it took | before: off by, middle and nine of ten | after: the same | within 2 s: before | after |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |')
   for (const [says, three] of [['who only clicks', (r: Row) => r.alone], ['who clears as well', (r: Row) => [r.before, r.after, r.took] as const]] as const) for (const n of NATURES) {
     const of = rows.filter((r) => r.nature === n).map(three).filter((x) => Number.isFinite(x[2])), b = of.map((x) => Math.abs(x[0] - x[2])), a = of.map((x) => Math.abs(x[1] - x[2]))
     if (of.length) console.log(`| ${says}, ${n}, ${of.length} reached | ${pc(of.filter((x) => Number.isFinite(x[0])).length, of.length)} | ${f1(med(of.map((x) => x[0])))} | ${f1(med(of.map((x) => x[1])))} | ${f1(med(of.map((x) => x[2])))} | ${f1(med(b))}, ${f1(med(b, 0.9))} | ${f1(med(a))}, ${f1(med(a, 0.9))} | ${pc(b.filter((x) => x <= 2).length, of.length)} | ${pc(a.filter((x) => x <= 2).length, of.length)} |`)
   }
-  console.log('\n| A number grew by more than 2 s | times | an escape | the most | by his order | it turned, or they did | crept up | the screen says why |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
-  for (const w of ['reach', 'stops', 'attacks'] as const) { const g = rows.flatMap((r) => r.grew.filter((x) => x.what === w)), why = (y: string): number => g.filter((x) => x.why === y).length; console.log(`| ${{ reach: 'Guards in', stops: 'Asleep in', attacks: 'Attacks in' }[w]} | ${g.length} | ${(g.length / rows.length).toFixed(2)} | ${f1(Math.max(0, ...g.map((x) => x.by)))} | ${why('his order')} | ${why('it turned, or they did')} | ${why('crept up')} | ${g.filter((x) => x.told).length} |`) }
-  const slept = rows.filter((r) => Number.isFinite(r.slept) && Number.isFinite(r.sleptSaid)).map((r) => Math.abs(r.slept - r.sleptSaid))
-  console.log(`\n"Asleep in" as it was first said against when it slept: off by ${f1(med(slept))} in the middle, ${f1(med(slept, 0.9))} in nine of ten (${slept.length}).\n`)
-  console.log('| CLEAR, the newcomer | presses | an escape: middle, most | called by a press | out of it 6 s later | died who were called | nobody called | \n| --- | --- | --- | --- | --- | --- | --- |')
-  for (const n of ['hunter', 'tyrant', 'grazer'] as const) { const of = rows.filter((r) => r.nature === n && !r.pair), p = of.flatMap((r) => r.presses); console.log(`| ${n} (${of.length}) | ${p.length} | ${med(of.map((r) => r.presses.length))}, ${Math.max(0, ...of.map((r) => r.presses.length))} | ${f1(sum(p.map((x) => x.called)) / p.length)} | ${pc(sum(p.map((x) => x.out)), sum(p.map((x) => x.called)))} | ${sum(of.map((r) => r.calledDied))} | ${p.filter((x) => x.called === 0).length} |`) }
+  if (!short) {
+    console.log('\n| A number grew by more than 2 s | times | an escape | the most | by his order | it turned, or they did | crept up | the screen says why |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (const w of ['reach', 'stops', 'attacks'] as const) { const g = rows.flatMap((r) => r.grew.filter((x) => x.what === w)), why = (y: string): number => g.filter((x) => x.why === y).length; console.log(`| ${{ reach: 'Guards in', stops: 'Asleep in', attacks: 'Attacks in' }[w]} | ${g.length} | ${(g.length / rows.length).toFixed(2)} | ${f1(Math.max(0, ...g.map((x) => x.by)))} | ${why('his order')} | ${why('it turned, or they did')} | ${why('crept up')} | ${g.filter((x) => x.told).length} |`) }
+    const slept = rows.filter((r) => Number.isFinite(r.slept) && Number.isFinite(r.sleptSaid)).map((r) => Math.abs(r.slept - r.sleptSaid))
+    console.log(`\n"Asleep in" as it was first said against when it slept: off by ${f1(med(slept))} in the middle, ${f1(med(slept, 0.9))} in nine of ten (${slept.length}).\n`)
+  }
+  console.log('| CLEAR, the newcomer | presses | an escape: middle, most | in danger at a press | out of it 6 s later | went toward it | died who were called | nobody in danger |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
+  for (const n of ['hunter', 'tyrant', 'grazer'] as const) { const of = rows.filter((r) => r.nature === n && !r.pair), p = of.flatMap((r) => r.presses), d = sum(p.map((x) => x.danger)); if (p.length) console.log(`| ${n} (${of.length}) | ${p.length} | ${med(of.map((r) => r.presses.length))}, ${Math.max(0, ...of.map((r) => r.presses.length))} | ${f1(d / p.length)} | ${pc(sum(p.map((x) => x.out)), d)} | ${pc(sum(p.map((x) => x.nearer)), d)} | ${sum(of.map((r) => r.calledDied))} | ${p.filter((x) => x.danger === 0).length} |`) }
   console.log(`\n| Dead an escape (all) | ${HANDS.join(' | ')} |\n| --- | ${HANDS.map(() => '---').join(' | ')} |`)
   for (const n of [...NATURES, 'two at once'] as const) { const of = rows.filter((r) => (n === 'two at once' ? r.pair : r.nature === n && !r.pair)); if (of.length) console.log(`| ${n} (${of.length}) | ${HANDS.map((h) => `${(sum(of.map((r) => r.killed[h])) / of.length).toFixed(2)} (${sum(of.map((r) => r.killed[h]))})`).join(' | ')} |`) }
   console.log(`| all (${rows.length}) | ${HANDS.map((h) => `${(sum(rows.map((r) => r.killed[h])) / rows.length).toFixed(2)} (${sum(rows.map((r) => r.killed[h]))})`).join(' | ')} |`)
@@ -177,17 +191,17 @@ function tables(rows: readonly Row[]): void {
 }
 
 const [cache = ''] = args.filter((a) => !a.startsWith('--')), one = flag('one', '')
-if (one) { const [game, seed] = one.split(':') as [string, string]; console.log(JSON.stringify(ofGame(cache, game, Number(seed)), (_, v) => (typeof v === 'number' && !Number.isFinite(v) ? null : v))) } else {
-  const jobs = [...range(flag('isles', '1-24')).filter((s) => existsSync(join(cache, `${s}.json`))).map((s) => `isle:${s}`), ...range(flag('zoos', '1-12')).map((s) => `zoo:${s}`)], left = [...jobs], got = new Map<string, Row[]>()
-  await Promise.all(Array.from({ length: Number(flag('at', '7')) }, async () => {
-    for (let j = left.shift(); j; j = left.shift()) await new Promise<void>((done) => {
-      const p = spawn(process.execPath, [import.meta.filename, cache, `--one=${j}`, `--every=${flag('every', '2')}`], { stdio: ['ignore', 'pipe', 'inherit'] })
-      let text = ''
-      p.stdout.on('data', (d) => { text += d })
-      p.on('close', (code) => { if (code) console.log(`${j}: exit ${code}`); else got.set(j!, JSON.parse(text, (k, v) => (v === null && k !== 'road' ? NaN : v)) as Row[]); done() })
-    })
-  }))
-  const all = jobs.flatMap((j) => got.get(j) ?? []), most = Number(flag('most', '100000')), rows = all.length > most ? all.filter((_, i) => Math.floor((i * most) / all.length) !== Math.floor(((i - 1) * most) / all.length)) : all
+if (one) for (const job of one.split(',')) { const [game, seed] = job.split(':') as [string, string]; console.log(JSON.stringify([job, ofGame(cache, game, Number(seed))], (_, v) => (typeof v === 'number' && !Number.isFinite(v) ? null : v))) } else {
+  // Each process plays its share of the games, one after another: to start one for each took as long as the playing.
+  const jobs = [...range(flag('isles', '1-24')).filter((s) => existsSync(join(cache, `${s}.json`))).map((s) => `isle:${s}`), ...range(flag('zoos', '1-12')).map((s) => `zoo:${s}`)], at = Number(flag('at', '7')), got = new Map<string, Row[]>()
+  await Promise.all(Array.from({ length: Math.min(at, jobs.length) }, (_, k) => new Promise<void>((done) => {
+    const p = spawn(process.execPath, [import.meta.filename, cache, `--one=${jobs.filter((_, i) => i % at === k).join()}`, `--every=${flag('every', '2')}`, ...sets, ...(short ? ['--clear'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
+    let text = ''
+    p.stdout.on('data', (d) => { text += d })
+    p.on('close', (code) => { if (code) console.log(`${k}: exit ${code}`); for (const line of text.split('\n').filter((x) => x.startsWith('["'))) { const [job, rows] = JSON.parse(line, (key, v) => (v === null && key !== 'road' ? NaN : v)) as [string, Row[]]; got.set(job, rows) } done() })
+  })))
+  const rows = jobs.flatMap((j) => got.get(j) ?? [])
+  if (got.size < jobs.length) console.log(`only ${got.size} of ${jobs.length} games were played`)
   tables(rows)
-  if (args.includes('--each')) for (const r of rows) console.log(`${r.name} ${r.nature}${r.rain ? ' rain' : ''}${r.pair ? ' two' : ''} road ${r.road}: before ${f1(r.before)} after ${f1(r.after)} took ${f1(r.took)}; grew ${r.grew.map((g) => `${g.what}+${f1(g.by)} ${g.why}`).join(', ')}; presses ${r.presses.map((p) => `${p.called}/${p.out}/${p.died}`).join(' ')}; dead ${HANDS.map((h) => r.killed[h]).join('/')}`)
+  if (args.includes('--each')) for (const r of rows) console.log(`${r.name} ${r.nature}${r.rain ? ' rain' : ''}${r.pair ? ' two' : ''} road ${r.road}: before ${f1(r.before)} after ${f1(r.after)} took ${f1(r.took)}; grew ${r.grew.map((g) => `${g.what}+${f1(g.by)} ${g.why}`).join(', ')}; presses ${r.presses.map((p) => `${p.danger}/${p.out}/${p.died}`).join(' ')}; dead ${HANDS.map((h) => r.killed[h]).join('/')}`)
 }
