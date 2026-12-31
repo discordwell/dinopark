@@ -4,8 +4,10 @@
  */
 import { expect, it } from 'vitest'
 import type { BreachLevel } from '../../contract/level.ts'
+import { areaAct, landIsle, type AreaAct } from '../areas/acts.ts'
 import type { IslePlayer } from '../areas/players.ts'
 import { playIsle } from '../areas/play.ts'
+import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { kindOf } from '../data/areas.ts'
 import { add, forward, scale, type Vec2 } from '../geom/vec2.ts'
@@ -21,13 +23,21 @@ const BESIDE = 11.2
 const offSite = (level: BreachLevel, p: Vec2): boolean => cellOfWorld(p, level.cellWorldMetres) === null
 const inAPen = (level: BreachLevel, p: Vec2): boolean => level.animals.some((a) => a.cells.includes(cellOfWorld(p, level.cellWorldMetres)!))
 
-it.each<[string, (level: BreachLevel, p: Vec2) => boolean, 'stables' | 'high', number, IslePlayer, number]>([
-  ['beyond the zone’s own gate', townSide, 'stables', 1097, 'squares', 20],
-  ['in an animal’s pen', inAPen, 'stables', 1096, 'sensible', 18],
-  ['past the edge of the site', offSite, 'high', 54, 'zoos', 22],
-])('a hall with a side %s has no door there', (_, bad, kind, from, player, days) => {
+const played = (player: IslePlayer, days: number) => (n: number): Isle => playIsle(n, landingZoo(n), player, days, { desk: 'good', keepers: 'back' }).isle
+/** A high land of two squares whose hall lies by the edge, with one pen: as somebody bought it on island 54, his other land first, for that says where on its site it lies. Of 95 bought elsewhere four lay so, and none showed it (2026-12-31). */
+const byTheEdge = (): Isle => {
+  const act = (isle: Isle, a: AreaAct): Isle => { const out = areaAct(isle, a); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out.isle }
+  const his = [[14, 26], [3, 15], [27, 39], [60, 61], [13, 25], [51, 63], [73, 74], [75, 87]].reduce((isle, squares) => act(isle, { do: 'zone', use: 'zoo', squares }), { ...landIsle(54, { cashM: 1e6, crates: [] }), cashM: 1e6 } as Isle)
+  return act(his, { do: 'site', area: his.areas.at(-1)!.id, action: { type: 'pen', species: 'dilophosaurus', corner: 33, turn: 'east', fence: 'wire' } })
+}
+
+it.each<[string, (level: BreachLevel, p: Vec2) => boolean, 'stables' | 'high', number, (n: number) => Isle]>([
+  ['beyond the zone’s own gate', townSide, 'stables', 1097, played('squares', 20)],
+  ['in an animal’s pen', inAPen, 'stables', 1096, played('sensible', 18)],
+  ['past the edge of the site', offSite, 'high', 54, byTheEdge],
+])('a hall with a side %s has no door there', (_, bad, kind, from, isleOf) => {
   const { level } = firstWith(from, (n) => {
-    const { isle } = playIsle(n, landingZoo(n), player, days, { desk: 'good', keepers: 'back' })
+    const isle = isleOf(n)
     return isle.areas.filter((a) => kindOf(a.id) === kind && nightGoesTo(a)).map((a) => legTo(isle, a.id)).find(({ level: l }) => {
       const hall = l.rooms?.[0]
       return hall?.hall === kind && [0, 1, 2, 3].some((k) => bad(l, add(hall.room.at, scale(forward((k * Math.PI) / 2), Math.max(hall.room.half.x, hall.room.half.z) + BESIDE))))
