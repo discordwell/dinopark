@@ -17,7 +17,11 @@ const seen = ({ page }: Asked, sel: string): Promise<{ readonly open: boolean; r
 async function wheels({ page, step }: Asked, sel: string, dy: number): Promise<void> {
   const at = await page.evaluate((q) => { const r = [...document.querySelectorAll<HTMLElement>(q)].map((x) => x.getBoundingClientRect()).find((b) => b.width > 0); return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.6 } : null }, sel)
   if (!at) return
-  await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, dy); await page.waitForTimeout(350); await step(0.2)
+  const had = await seen({ page } as Asked, sel)
+  await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, dy)
+  // The browser takes its time over it, and on a machine that is busy a good deal more: read before it had come, the list seemed to have moved by itself.
+  for (let k = 0; k < 20; k++) { await page.waitForTimeout(200); const now = await seen({ page } as Asked, sel); if (had.most < 8 || now.left !== had.left || now.top !== had.top) break }
+  await page.waitForTimeout(250); await step(0.2)
 }
 interface Opened { readonly kind: string; readonly what: string; readonly sel: string; readonly open: () => Promise<void> }
 
