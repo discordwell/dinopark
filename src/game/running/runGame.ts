@@ -160,7 +160,7 @@ import { buyNow, nextAnimal, pensZoo, shortZoo } from '../../core/view/whyGuests
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherSaid, furtherStill } from '../../core/view/furtherWords.ts'
 import { cellOfSpot, middleOf } from '../../core/frontback/pieces.ts'
-import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
+import { betweenFor, screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { HEDGE_NEED, PLATE } from '../../core/view/gardenWords.ts'
 import { bareOfPlate } from '../../core/frontback/scenery.ts'
 import { HEDGE_VIEW, WAY_VIEW, createGardenHand } from './gardenHand.ts'
@@ -825,7 +825,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     // Its tray is open with it: what he holds has its name there.
-    hides: (pen, kind) => takesUp(() => { inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.hides(kind, pen)) }),
+    // All of them that it takes, at one press: "put a hedge between" needed five, laid one by one (player e, 2026-12-30).
+    hides(pen) { const row = betweenFor(parkNow(), pen)?.row; if (row && doAct(row)) sound?.play('ui.place') },
     feeds: (pen, by) => takesUp(() => { if (by === 'animal') { const next = nextAnimal(run, prefers()); if (next) { page.turns('animals'); takes({ type: 'pen', species: next.species, fence: 'wire' }) } return } if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.digsTo(pen), WAY_VIEW) }),
     digs(to) { if (to.map((id) => doAct({ type: 'tunnel', id })).includes(true)) sound?.play('ui.place') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
@@ -1217,7 +1218,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const says = toBuild(text), asks = says === 'yard' && !barDoes.pages('houses').length ? null : says
       // Its ground is gold while that is said.
       if (asks === 'station') return () => { const gold = farStation(); barDoes.clears(); page.turns('rides'); if (gold.length) leadsTo(gold.map(cellCentre), WAY_VIEW) }
-      return asks === 'yard' ? () => cardDoes.feeds(p.id, 'yard') : asks ? () => cardDoes.hides(p.id, asks) : () => hudDoes.why(String(p.id))
+      return asks === 'yard' ? () => cardDoes.feeds(p.id, 'yard') : asks ? () => takesUp(() => { inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.hides(asks, p.id)) }) : () => hudDoes.why(String(p.id))
     },
     inbox: { kept: options.inbox ?? null, keep: (text) => options.onInbox?.(text) },
   }
@@ -1665,7 +1666,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const unfed = kind !== null && held !== null && hasKeepers(park) && gold?.fed === false && litFor(park, held, TURNS).near.length === 0
     const tower = held || spoken.quiet ? null : towerNeed(park, need, screenAdvice(park).click)
     /** His one need in words (R328): what the purse alone brings is not said again for some days, and then the day's own count stands there. */
-    const screen_ = need.kind === 'eye' ? screenKind(park, need.pen) : null
+    const screen_ = need.kind === 'eye' ? betweenFor(park, need.pen) : null
     const needSays = (): string => {
       // The six want a word (R410): that stands till he has been near them, or for a while.
       if (yard.calls() && keepersWait()) return keepersWord()
@@ -1673,7 +1674,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (paperCalls()) return paperWord()
       if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? furtherStill(run) ?? (need.kind === 'open' ? (run.park.record.length ? RUN_NEED.open! : FIRST_LINE.open) : '')
       if (need.kind === 'animal' && need.scene) return tower?.text ?? ''
-      return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
+      return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_.kind, screen_.n) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
     }
     // What is in hand has its own two lines beside it: he says nothing over them.
     const words = free && held && hover !== null && base.hand ? ''

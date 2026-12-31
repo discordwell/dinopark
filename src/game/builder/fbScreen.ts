@@ -57,7 +57,7 @@ import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import './slid.ts'
 import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
-import { screenKind } from '../../core/frontback/screen.ts'
+import { betweenFor } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
@@ -846,8 +846,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const names: HTMLButtonElement[] = []
   /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
   const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string => {
-    const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? screenKind(park, pen) : null
-    return by ? HEDGE_FIRST(name, by) : LACK_FIRST[lack](name)
+    const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? betweenFor(park, pen) : null
+    return by ? HEDGE_FIRST(name, by.kind, by.n) : LACK_FIRST[lack](name)
   }
   const quietNow = createQuiet()
   /** The gate boards the last frame placed, for signs(). */

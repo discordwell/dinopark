@@ -33,6 +33,7 @@ import { crateStands, fieldOf } from '../../core/areas/night.ts'
 import { bestWay, waysAt, type IsleWay } from '../../core/areas/facing.ts'
 import { ridersLost, viewsLost } from '../../core/areas/faults.ts'
 import { emptyOf, emptyPens, fenceM, fitsIn } from '../../core/areas/empty.ts'
+import { betweenFor } from '../../core/frontback/screen.ts'
 import { bringsMore, does, fedIn, fitsFed, nearestPlace, type Found, type InHand, type Place } from '../../core/areas/places.ts'
 import type { PenReading } from '../../core/frontback/rules.ts'
 import { litGround, type Lit } from '../../core/frontback/facing.ts'
@@ -186,7 +187,7 @@ import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST
 import { ASHORE, atTheRail, partyLacks, partyNames, partyOffer, printOf, partyRow, shipGone, stoneOffer, tailOf, viewingSides } from './partyView.ts'
 import { faceOf, footOf, footSmall, hasHouseFor, mountAreasUi, nameOfHeld, ridersOf, sameTool, tabOfShelf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
-import { ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS } from './areasWords.ts'
+import { trailNo, ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS } from './areasWords.ts'
 import { LOST_SAYS, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { createViewsOf } from './viewUi.ts'
@@ -634,7 +635,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const { asks } = to
         if (!asks) return find(to.area, to.id)
         if (to.area !== active) enter(to.area)
-        return asks === 'station' ? opensTray('rides') : asks === 'yard' ? cardDoes.feeds(to.id, 'yard') : cardDoes.hides(to.id, asks)
+        return asks === 'station' ? opensTray('rides') : asks === 'yard' ? cardDoes.feeds(to.id, 'yard') : takesUp(() => { putDown(); inspect = asked = staying = null; tab = 'garden'; opensNear(tab); leadsTo(active, garden.hand.hides(asks, to.id), HEDGE_VIEW) })
       }
       case 'young': return findYoung(to.area, to.id)
       case 'crate': tab = 'animals'; opensNear(tab); return hold({ kind: 'crate', key: to.id })
@@ -2039,7 +2040,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
     // Its tray is open with it: what he holds has its name there.
-    hides: (id, kind) => takesUp(() => { putDown(); inspect = asked = staying = null; tab = 'garden'; opensNear(tab); leadsTo(active, garden.hand.hides(kind, id), HEDGE_VIEW) }),
+    // All of them that it takes, at one press: "put a hedge between" needed five, laid one by one (player e, 2026-12-30).
+    hides(id) { const site = areaOf(r.isle, active)?.site, row = site && betweenFor(site, id)?.row; if (row && site$(row)) sound('ui.place') },
     // Of the island's no one waits for keepers: they came along from the zoo.
     feeds: (id, by) => takesUp(() => { if (by !== 'tunnel') return yardFor(active, id); putDown(); inspect = asked = staying = null; tab = 'garden'; opensNear(tab); leadsTo(active, garden.hand.digsTo(id), WAY_VIEW) }),
     // The one it has already is no refusal.
@@ -2364,7 +2366,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const own = t.kind === 'move' ? areaOf(r.isle, t.from)?.site.pens.find((x) => x.id === t.id)?.who : t.kind === 'crate' ? r.isle.crates.find((x) => x.key === t.key)?.who : undefined, other = p.who.find((w) => w !== own)
     return { from: PARTY_FROM(p), none: !(placeAsked.best && placeAsked.best.way.fed > 0) && !placeAsked.makes, other: other === undefined ? '' : kinOf(r.isle.bred, other)?.name ?? '' }
   }
-  interface HandNow { /** Where a click would dig a tunnel. */ readonly digs?: Digs; readonly key: string; readonly act: AreaAct | null; readonly tried: Tried | null; /** A field or an empty pen under the pointer takes it as it is. */ readonly takes?: true; readonly held: Held | null; readonly lines: readonly string[]; readonly bad: boolean; readonly washes: readonly Wash[]; readonly three: { readonly root: Object3D; dispose(): void } | null; readonly stretch: readonly number[] | null; /** The ground it is about: its first cell, how many squares it is across, and how many metres what is shown there stands up. */ readonly ground: readonly [number, number, number?] | null; /** Over land that is not his, outside the frame of the zone it is for: how far from there the first square of that frame lies then, metres, and how many squares it is across. */ readonly off?: { readonly x: number; readonly z: number; readonly side: number; readonly high: number } }
+  interface HandNow { /** Where a click would dig a tunnel. */ readonly digs?: Digs; readonly key: string; readonly act: AreaAct | null; readonly tried: Tried | null; /** A field or an empty pen under the pointer takes it as it is. */ readonly takes?: true; readonly held: Held | null; readonly lines: readonly string[]; /** Why a trail cannot go there, for the press. */ readonly no?: string; readonly bad: boolean; readonly washes: readonly Wash[]; readonly three: { readonly root: Object3D; dispose(): void } | null; readonly stretch: readonly number[] | null; /** The ground it is about: its first cell, how many squares it is across, and how many metres what is shown there stands up. */ readonly ground: readonly [number, number, number?] | null; /** Over land that is not his, outside the frame of the zone it is for: how far from there the first square of that frame lies then, metres, and how many squares it is across. */ readonly off?: { readonly x: number; readonly z: number; readonly side: number; readonly high: number } }
   let hand: HandNow | null = null
   /** Its best place brings more than the ground beside it, and is gold for that. */
   let shines = true
@@ -2524,18 +2526,19 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const act: AreaAct | null = home ? { do: 'ride', area: handOn, line: whole } : null
       const t = act && tryAct(r.isle, act)
       washes.push({ cells: ride.sights.map((s) => s.cell), colour: '#ffb928', opacity: 0.6 })
-      const lines = aim !== null && !stretch ? (inOwnWay(area, line, aim) ? [`<span class="bad">${SAY.ownWay}</span>`, `<span class="dim">${SAY.loop}</span>`] : [`<span class="bad">${SAY.noWay}</span>`]) : [
+      const shuts = shutsHome(area, whole), own = aim !== null && !stretch && inOwnWay(area, line, aim), not = aim === null || stretch ? null : own ? SAY.ownWay : trailNo(area, aim), lines = not !== null ? [`<span class="bad">${esc(not)}</span>`, ...(own ? [`<span class="dim">${SAY.loop}</span>`] : [])] : [
         `<span class="n${home && ride.cells < RIDE.least ? ' bad' : ''}">${SAY.trailCount(whole.length > 1 ? ride.cells : 0)}${ride.crossings ? `, <span class="bad">${SAY.crossings(ride.crossings)}</span>` : ''}</span>`,
+        ...(shuts ? [`<span class="bad">${SAY.noHome}</span>`, `<span class="dim">${SAY.loop}</span>`] : []),
         `Sights: ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'none yet'}`,
         ...loopFor(whole),
         ...ridersSay(ride),
         // From the first square on: what it costs brought home from there (the fifth jobs, 2026-12-30: nothing is paid without a sum having stood there).
-        ...(home ? [] : ((m, least) => [`<span class="n${(m ?? least) > r.isle.cashM ? ' bad' : ''}">${m === null ? COASTER_HAND.least(least, r.isle.cashM) : COASTER_HAND.finished(m, r.isle.cashM)}</span>`])(rideHomeM(area, whole), Math.max(RIDE.least * RIDE.cellM, rideM(area, whole)))),
+        ...(home || shuts ? [] : ((m, least) => [`<span class="n${(m ?? least) > r.isle.cashM ? ' bad' : ''}">${m === null ? COASTER_HAND.least(least, r.isle.cashM) : COASTER_HAND.finished(m, r.isle.cashM)}</span>`])(rideHomeM(area, whole), Math.max(RIDE.least * RIDE.cellM, rideM(area, whole)))),
         ...(line.at(-1) === g.home ? [COASTER_HAND.builds] : []),
         // That it is too short the count says, in red.
         ...(t && (t.ok || t.refusal.code !== 'small') ? [t.ok ? money2(t) : `<span class="bad">${handNo(r.isle, act!, t.refusal)}</span>`] : []),
       ]
-      return done({ act, tried: t, stretch, lines, bad: hover !== null && !stretch, three: gateRings([...(line.length <= 1 ? [mid(g.out)] : []), { ...mid(g.home), shut: shutsHome(area, whole) }]), held: { entities: [], pieces: [], trail: { line: whole, home } } })
+      return done({ act, tried: t, stretch, lines, ...(not === null ? {} : { no: not }), bad: hover !== null && !stretch, three: gateRings([...(line.length <= 1 ? [mid(g.out)] : []), { ...mid(g.home), shut: shuts }]), held: { entities: [], pieces: [], trail: { line: whole, home } } })
     }
     if (tool.kind === 'mast') return done({ ...mastInHand(r.isle, area, hover, washes), ...out })
     if (tool.kind === 'tower') return done({ ...towerInHand(r.isle, area, hover, worth), ...out })
@@ -2884,7 +2887,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       // The click that brings it home pays for it only where its price has stood beside the hand long enough to be read; else it lies there whole, with the price, and the next one does.
       if (hand?.act && line.at(-1) !== rideGates(areaOf(r.isle, handOn)!)?.home && !(sumStood?.of === hand.key && clock - sumStood.since >= SUM_READ)) { clicksOf.push(line.length); line = [...(hand.act as Extract<AreaAct, { do: 'ride' }>).line!]; hand = null; sound('ui.place', 0.8); return }
       if (hand?.act) { if (doAct(hand.act, line[Math.floor(line.length / 2)])) { sound('build.yard'); line = []; putDown() } return }
-      if (hand?.stretch) { if (hand.stretch.length) clicksOf.push(line.length); line = [...line, ...hand.stretch]; hand = null; sound('ui.place', 0.8) } else sound('ui.refuse')
+      if (hand?.stretch) { if (hand.stretch.length) clicksOf.push(line.length); line = [...line, ...hand.stretch]; hand = null; sound('ui.place', 0.8) } else { const why = handOut ?? hand?.no; if (why) no.say(why); else sound('ui.refuse') }
       return
     }
     if (tool.kind === 'range') return
@@ -3802,7 +3805,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const brings = (thing: Thing): boolean => {
     const { isle } = r
     switch (thing) {
-      case 'hedge': { const minds = garden.wanted(); return minds !== null && once('hedge', null, HEDGE_FIRST(minds.pen, minds.kind), 9) }
+      case 'hedge': { const minds = garden.wanted(); return minds !== null && once('hedge', null, HEDGE_FIRST(minds.pen, minds.kind, minds.n), 9) }
       case 'drawing': { const drawn = isle.drawings!.find((d) => d.shipped) ?? isle.drawings!.at(-1)!; return once('drawing', null, (drawn.shipped ? SAY.shipped : SAY.drawing)(drawn.name), 10) }
       case 'gondola': return once('gondola', null, SAY.gondola, 10)
       case 'area': return once(`buy:${isle.areas.length}`, null, SAY.buy, 8)

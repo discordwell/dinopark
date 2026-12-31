@@ -22,7 +22,6 @@ import { atItsRail } from '../../core/frontback/furnish.ts'
 import type { FbPark, PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
-import type { Screen } from '../../core/frontback/screen.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
@@ -107,8 +106,8 @@ export interface AnimalCardHandlers {
   crate?(pen: number): void
   /** And one that runs on a range fetched home, into the hand (R425). */
   home?(pen: number): void
-  /** What would hide the works from its guests, into the hand, over the place where it does. */
-  hides(pen: number, kind: Screen): void
+  /** What would hide the works from its guests, laid between, all of it. */
+  hides(pen: number): void
   /** What its line says would feed it goes into the hand, for this animal (three of five pressed the sentence that told them to build a yard, 2026-12-29). */
   feeds(pen: number, by: Cure): void
   /** The tunnels that take the staff areas out of its guests' sight, to these pens and houses. */
@@ -170,15 +169,15 @@ function walkSwatches(piece: WalkPiece, species: SpeciesId, look: PenLook): read
 /** A line that does something, as attributes of what it stands on. */
 const pressHtml = (p: Pressed | null): string => (p === null ? '' : `data-action="${p.action}" ${Object.entries(p.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${p.needsM === undefined ? '' : unpaid(p.needsM)}`)
 
-/** What puts something into his hand, or digs. */
+/** What puts something into his hand, or lays it. */
 function does(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, { action, data }: { readonly action: Pressed['action']; readonly data: { readonly [k: string]: string | undefined } }): void {
-  if (action === 'hides') on.hides(pen, data.kind as Screen)
+  if (action === 'hides') on.hides(pen)
   else if (action === 'feeds') on.feeds(pen, data.cure as Cure)
   else if (action === 'digs') on.digs(data.of!.split(',').map(Number))
 }
 /** The line of a pen pressed at a sign of it that is not its card. What goes into the hand is there at once; what costs money at one press is asked for on the card, where the line stands. False: that is to be opened. */
 export function mendsAt(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, why: Reason | null): boolean {
-  if (why?.press?.action !== 'hides' && why?.press?.action !== 'feeds') return false
+  if (why?.press?.action !== 'feeds') return false
   does(on, pen, why.press)
   return true
 }

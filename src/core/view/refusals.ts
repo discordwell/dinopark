@@ -1,6 +1,6 @@
 /**
  * Why something cannot be done: one table for the whole game (2026-12-28; there had been seventeen, with a thousand words in them). What is wrong, and then what to do, if anything helps.
- * What stands in the way is red on the ground and is not named; `inTheWay` and `under` name it for a button that is pressed far from it.
+ * What stands in the way is red on the ground, and named: "Something is in the way." was all that was said beside the hand (2026-12-31). `taken` is for what has no name.
  */
 import { LINE } from '../data/gondola.ts'
 import type { Refusal } from '../frontback/actions.ts'
@@ -71,7 +71,6 @@ export function handNo(code: Refusal['code'], turned = false): string | null {
     case 'parcel-closed': return NO_WHY.landYet
     case 'ground': return NO_WHY.ground
     case 'wood': return NO_WHY.wood
-    case 'occupied': return NO_WHY.taken
     case 'touches-pen': return NO_WHY.pens
     case 'front-blocked': return turned ? NO_WHY.sides : NO_WHY.front
     case 'back-blocked': return turned ? NO_WHY.sides : NO_WHY.back

@@ -22,15 +22,26 @@ export function screenFor(park: FbPark, id: number): Decor | null {
   return out
 }
 
+const prices = new WeakMap<Decor, number>()
+/** The same as something to say and to lay at one press: how many of what, and what they cost with what lies free. */
+export interface Between { readonly kind: Screen; readonly n: number; readonly priceM: number; readonly row: Decor }
+export function betweenFor(park: FbPark, id: number): Between | null {
+  const row = screenFor(park, id)
+  if (!row) return null
+  let priceM = prices.get(row)
+  if (priceM === undefined) { const out = act({ ...park, cashM: 1e6 }, row); prices.set(row, (priceM = out.ok ? out.priceM : 0)) }
+  return { kind: row.put[0]!.kind as Screen, n: row.put.length, priceM, row }
+}
+
 /** What that row is of: a hedge, or where a hedge is too low, a wall or trees. */
 export type Screen = 'hedge' | 'wall' | 'trees'
 /** What would hide the works from pen `id`'s guests; null where nothing would, or they see none. */
 export const screenKind = (park: FbPark, id: number): Screen | null => (screenFor(park, id)?.put[0]?.kind as Screen | undefined) ?? null
 /** The pen whose guests mind the works and what would hide them, for the assistant to name; null where none do, or nothing would. */
-export function screenWanted(park: FbPark): { readonly pen: string; readonly kind: Screen } | null {
+export function screenWanted(park: FbPark): { readonly pen: string; readonly kind: Screen; readonly n: number } | null {
   for (const p of reading(park).pens) {
-    const kind = p.lack === 'eye' ? screenKind(park, p.pen.id) : null
-    if (kind) return { pen: p.pen.name, kind }
+    const row = p.lack === 'eye' ? screenFor(park, p.pen.id) : null
+    if (row) return { pen: p.pen.name, kind: row.put[0]!.kind as Screen, n: row.put.length }
   }
   return null
 }

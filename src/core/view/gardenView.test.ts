@@ -95,8 +95,8 @@ describe('the gold spots', () => {
       const row = screenFor(park, park.pens.find((p) => p.name === want.pen)!.id)!
       expect(row.put.every((p) => p.kind === want.kind)).toBe(true)
       const word = { hedge: 'hedge', wall: 'wall', trees: 'trees' }[want.kind]
-      expect(HEDGE_FIRST(want.pen, want.kind)).toContain(word)
-      expect(HEDGE_NEED(want.pen, want.kind)).toContain(word)
+      expect(HEDGE_FIRST(want.pen, want.kind, want.n)).toContain(word)
+      expect(HEDGE_NEED(want.pen, want.kind, want.n)).toContain(word)
       expect(said(park, want.kind, { type: 'decor', put: row.put, take: [] }).join(' ')).toContain(`Hides staff areas from ${want.pen}`)
     }
     expect(asked).toBeGreaterThan(1)

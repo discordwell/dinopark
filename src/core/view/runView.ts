@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
-import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS } from './gardenWords.ts'
+import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS_OF } from './gardenWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, TUNNELS, type PartyId } from '../data/frontBack.ts'
@@ -58,7 +58,7 @@ import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, t
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
 import { guestsOf, type Next } from './whyGuests.ts'
-import { screenKind, type Screen } from '../frontback/screen.ts'
+import { betweenFor, screenKind, type Between as Screens } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays, wellSays } from './carerWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
@@ -378,7 +378,7 @@ export type Cure = 'tunnel' | 'yard' | 'animal'
 /** So many guests bring the keepers. */
 const KEEPERS_AT = ROUNDS[STAR_ROUND.kept - 1]!.guests
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { readonly hides?: Screen; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
+export type HeldBack = Says & { /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -405,8 +405,8 @@ export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReadin
 
 /** Of a pen whose guests see staff areas: that, and what helps: a row of hedge, else tunnels and their price; other ground for it only where neither can be. */
 export function worksSays(park: FbPark, pen: number, cashM: number, moves = true): HeldBack {
-  const by = screenKind(park, pen), digs = by ? null : tunnelsHide(park, pen)
-  return { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null, digs, moves), ...(by ? { hides: by } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
+  const by = betweenFor(park, pen), digs = by ? null : tunnelsHide(park, pen)
+  return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
