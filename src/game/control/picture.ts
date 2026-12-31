@@ -365,7 +365,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const wide = d && d.seconds < SHOWN ? countdown(c, d.seconds, { x: left, y: top }, big, ui, LOOK.out, { word: WILL[d.kind], solid: late }) + 4 * ui : 0
         if (won?.beast === b.id && wide) plate(c, `+${Math.round(won.seconds)} s`, apart ? { x: left - 34 * ui, y: top } : { x: left + wide / 2, y: top - big * 1.55 }, 1.5 * ui, LOOK.gate, 1)
         if (stop) countdown(c, stop.seconds, { x: left + wide, y: top }, 30 * ui, ui, stop.arms === 'lethal' ? LOOK.round : LOOK.asleep, { word: WILL[stop.arms] })
-        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), apart ? { x: p.x + 105 * ui, y } : { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
+        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), apart ? { x: p.x + (wideOf(c, name, ui) + wideOf(c, NEEDS_DARTS(b.wild.darts), ui)) / 2 + 4 * ui, y } : { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
       }
 
       if (shown) {
@@ -437,13 +437,14 @@ function tag(c: Ctx, text: string, p: Point, ui: number): void {
   c.fillText(text, p.x, p.y + 0.5)
 }
 
+/** Pixels a plate of this text is wide. */
+function wideOf(c: Ctx, text: string, ui: number): number { c.font = `700 ${12.5 * ui}px ${LOOK.font}`; return c.measureText(text).width + 13 * ui }
 function plate(c: Ctx, text: string, p: Point, ui: number, colour: string, alpha: number): void {
   c.save()
   c.globalAlpha *= alpha
-  c.font = `700 ${12.5 * ui}px ${LOOK.font}`
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  const w = c.measureText(text).width + 13 * ui, h = 18 * ui
+  const w = wideOf(c, text, ui), h = 18 * ui
   c.fillStyle = 'rgba(5,7,8,.82)'
   c.fillRect(p.x - w / 2, p.y - h, w, h)
   c.fillStyle = colour
