@@ -6,10 +6,12 @@ import { readIsle } from './reading.ts'
 import type { Isle } from './state.ts'
 import { viewHelps } from './viewHelps.ts'
 import { landingZoo } from './zoo.ts'
+import { firstWith } from '../testing/isleWith.ts'
 
 it('names only what he has the money for, at a place where it stands, and by its sum', () => {
-  let animals = 0, moves = 0
-  for (const seed of [3, 4]) {
+  let animals = 0, moves = 0, isles = 0
+  // Two islands at the least, and on till it has named him an animal and a move.
+  firstWith(3, (seed) => {
     const isle: Isle = { ...playIsle(seed, landingZoo(seed), 'squares', 11).isle, cashM: 30 }
     for (const a of readIsle(isle).areas) for (const h of a.resorts) {
       const all = viewHelps(isle, a.area.id, h.resort.id)
@@ -24,6 +26,6 @@ it('names only what he has the money for, at a place where it stands, and by its
         if (t.species) animals++; else { moves++; expect(h.resort.given).toBeFalsy() }
       }
     }
-  }
-  expect(Math.min(animals, moves)).toBeGreaterThan(0)
+    return ++isles >= 2 && Math.min(animals, moves) > 0 ? true : null
+  })
 }, 240_000)

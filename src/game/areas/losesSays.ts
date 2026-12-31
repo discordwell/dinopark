@@ -64,7 +64,7 @@ export interface LosesNow {
 export function withLoses(v: AnimalView | null, l: LosesNow | null): AnimalView | null {
   if (!v || !l || v.broken || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
   const does = l.helps && l.helps.how !== 'sell' ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : {}
-  return { ...v, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: `${l.says}.`, ...does } }
+  return { ...v, lacks: v.held, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: `${l.says}.`, ...does } }
 }
 export interface LosesSeek {
   /** What is said of a thing that loses money; null of one that does not, and where nothing is known. Looks on for what helps, as long as `work` allows. */

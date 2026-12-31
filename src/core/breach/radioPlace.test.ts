@@ -89,7 +89,7 @@ it('the landing of an island where a rock or a trunk of his land lies where it s
   expect(amiss(act)).toEqual([])
 }, 600_000)
 
-/** The landing of an island whose step lies in a thicket, and the radio with it: how it is laid, and as a night of writing 5 has it. */
+/** The landing of an island whose step lies in a thicket, and the radio with it: how it is laid, and as a night of writing 6 has it. */
 let inLeaves: { readonly cut: NonNullable<ReturnType<typeof cutJourney>>; readonly how: Laying } | undefined
 const thicket = (): NonNullable<typeof inLeaves> => (inLeaves ??= firstWith(4, (n) => {
   const zoo = landingZoo(n), { isle } = playIsle(n, { ...zoo, cashM: zoo.cashM * 0.8 }, 'zoos', 6, { desk: 'good' }), cut = cutJourney(isle)
@@ -105,7 +105,7 @@ const seenFrom = ({ level }: BreachAct): number => {
 
 // Decided 2026-12-30: he must see it. On 11 landings of 400 it stood in leaves higher than a man.
 it('one where a thicket higher than a man stands on it: it stands beside the leaves, in sight; a night left there before has it where it was', () => {
-  const act = landing(thicket()), before = landing(thicket(), { laidBy: 5 })
+  const act = landing(thicket()), before = landing(thicket(), { laidBy: 6 })
   expect(before.level.way!.airfield.radio).toEqual(blindly(before))
   expect(seenFrom(before)).toBe(0)
   expect(seenFrom(act)).toBeGreaterThan(4)

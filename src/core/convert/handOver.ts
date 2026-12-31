@@ -20,7 +20,7 @@ const HOUSES: readonly Kind[] = ['resort', 'nursery', 'mast', 'crag', 'lookout',
 /** `cells`: those his garden and his rides stand on (frontback/ownPark.ts `ownCells`), where the night puts nothing of its own. */
 export function handedOver({ things }: ConvertedPark, cells: readonly SiteCell[]): { readonly stands: ParkStand[]; readonly laid: LaidByDay } & Pick<ParkState, 'own' | 'coasters' | 'corners'> {
   const stands: ParkStand[] = [], houses: DayHouse[] = [], pieces: OwnPiece[] = [], lines: OwnLine[] = [], passing: OwnLine[] = [], glass: OwnTunnel[] = [], coasters: OwnCoaster[] = [], pens: OwnCorners['pens'][number][] = [], wears: OwnCorners['walk'][number][] = []
-  const walk: SiteCell[] = [], joins: number[] = [], lane: SiteCell[] = [], doors: SiteCell[] = [], tunnels: TunnelSquare[] = [], penDoors: PenDoor[] = [], growth: Growth[] = [], trees: LaidByDay['trees'][number][] = [], lamps: LaidByDay['lamps'][number][] = [], beside: LaidByDay['beside'][number][] = []
+  const walk: SiteCell[] = [], joins: number[] = [], lane: SiteCell[] = [], doors: SiteCell[] = [], bridges: NonNullable<LaidByDay['bridges']>[number][] = [], tunnels: TunnelSquare[] = [], penDoors: PenDoor[] = [], growth: Growth[] = [], trees: LaidByDay['trees'][number][] = [], lamps: LaidByDay['lamps'][number][] = [], beside: LaidByDay['beside'][number][] = []
   let ride: LaidByDay['ride'] = []
   for (const t of things.values()) {
     if (t.form === null) continue
@@ -44,6 +44,7 @@ export function handedOver({ things }: ConvertedPark, cells: readonly SiteCell[]
       case 'staff':
         if (t.is.way === 'tunnel') { const { way: _, ...is } = t.is; tunnels.push({ cell: cellAt(t.at), ...is }) } else { lane.push(cellAt(t.at)); if (t.is.door === true) doors.push(cellAt(t.at)) }
         break
+      case 'bridge': bridges.push({ cell: cellAt(t.at), ...t.is }); break
       case 'keepersDoor': { const { on, ...is } = t.is; penDoors.push({ ...is, at: t.at, on: on === null ? null : (Number(/\d+/.exec(on)![0]) as SiteCell) }); break }
       case 'trail': ride = t.course; break
       case 'clump': growth.push({ cell: cellAt(t.at), at: t.at, yaw: t.facing, look: t.is.look }); break
@@ -55,7 +56,7 @@ export function handedOver({ things }: ConvertedPark, cells: readonly SiteCell[]
   const own: OwnPark | undefined = pieces.length + lines.length + passing.length + coasters.length === 0 ? undefined
     : { pieces, ...(lines.length === 0 ? {} : { lines }), ...(passing.length === 0 ? {} : { passing }), ...(glass.length === 0 ? {} : { tunnels: glass }), cells }
   return {
-    stands, laid: { walk, joins, lane, doors, tunnels, penDoors, ride, growth, houses, trees, lamps, beside },
+    stands, laid: { walk, joins, lane, doors, bridges, tunnels, penDoors, ride, growth, houses, trees, lamps, beside },
     ...(own === undefined ? {} : { own }), ...(coasters.length === 0 ? {} : { coasters }), ...(wears.length + pens.length === 0 ? {} : { corners: { walk: wears, pens } }),
   }
 }

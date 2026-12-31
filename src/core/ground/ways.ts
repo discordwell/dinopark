@@ -402,7 +402,7 @@ const NEAR_FLOOR = 2 * HEIGHTS.step + 0.3
 export const HUNTER = (kind: Actor['kind'], ways = false): Gait => ({ fit: fitOf(kind), bounds: true, ...(ways ? { ways } : {}) })
 export const PERSON: Gait = { fit: 'person', bounds: false }
 export const BY_THE_WAYS: Gait = { ...PERSON, ways: true }
-/** A person's till 2026-12-30: by it a zone is laid again that a night was left in then (`Laying.laidBy` 5). */
+/** A person's till 2026-12-31: by it a zone is laid again that a night was left in then (`Laying.laidBy`). */
 export const BY_BROKEN_WAYS: Gait = { ...BY_THE_WAYS, breaks: true }
 
 /** The node one step on from `n` in cell `m`, or -1: within a step of it; else, a hunter's bound or a person's drop between one ground and the other. */

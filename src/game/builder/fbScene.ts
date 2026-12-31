@@ -38,11 +38,12 @@ import { cornersOf, pavingAt, wearsAt, type Corners } from '../../core/frontback
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import { SCENERY, takesCorner } from '../../core/data/scenery.ts'
 import { growthOf } from '../../core/frontback/growth.ts'
-import { builtCells, forSale, joinMask, laidGround, meadowIn, pathMasks, straight, walkLampsOf } from '../../core/frontback/meadow.ts'
+import { bridgesOf, builtCells, forSale, joinMask, laidGround, meadowIn, pathMasks, straight, walkLampsOf } from '../../core/frontback/meadow.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { cellOfSpot, kindOn, statueOf } from '../../core/frontback/pieces.ts'
 import { insideRoom, rideRoomOf } from './rideRoom.ts'
 import { movedGates, type BackGate } from './backGate.ts'
+import { boardsOf, bridgeEntity } from './walkBridge.ts'
 import { bareOver, doorEntity, lookouts, fromBelow, staffwayOf } from './staffway.ts'
 import { clearOf } from './walkLife.ts'
 import { clearOfRides } from './clearOfRides.ts'
@@ -511,8 +512,10 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   const turns = park.grounds.length && park.broken.length ? mendTurns(park) : []
   for (const g of park.grounds) out.push(...groundEntities(g, broken.has(g.id), turns.some((t) => t.pen === g.id && t.days === 1)))
 
-  const masks = pathMasks(park), corners = cornersOf(park)
+  const masks = pathMasks(park), corners = cornersOf(park), boards = boardsOf(park)
+  for (const [c, shape] of boards) out.push(bridgeEntity(c, shape))
   for (const [c, mask] of masks) {
+    if (boards.has(c)) continue
     const w = centre(c), paving = pavingAt(park, corners, c)
     out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { variant: paving ? mask + pavingCode(paving) : mask }))
   }
@@ -528,7 +531,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   const below = staffwayOf(park, laneShown), beside = [...moved.values()].flatMap((g) => (g?.laid ? [centre(g.cell)] : []))
   if (below) out.push(...below.pieces)
   out.push(...clearOfRides(lookouts(park), park))
-  out.push(...lanePieces([...(below ? lane.filter((p) => below.road.has(Math.floor(p.z / M) * W + Math.floor(p.x / M))) : lane), ...beside], lanePorts(park), walks, 'builder'))
+  out.push(...lanePieces([...(below ? lane.filter((p) => below.road.has(Math.floor(p.z / M) * W + Math.floor(p.x / M))) : lane), ...beside], lanePorts(park), walks, 'builder', [...bridgesOf(park).keys()].map(centre)))
 
   for (const b of park.buildings) {
     if (b.id === skip) continue

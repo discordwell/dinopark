@@ -34,6 +34,7 @@ export type Where =
   | { readonly on: 'shelf'; readonly shelf: Shelf; readonly tile: Tile | null }
   | { readonly on: 'range'; readonly range: number }
   | { readonly on: 'pen'; readonly pen: number }
+  | { readonly on: 'resort'; readonly resort: number }
   | { readonly on: 'tower'; readonly tower: TowerNext }
 
 const towers = new WeakMap<Area, TowerNext | null>()
@@ -119,7 +120,8 @@ export function whereOf(isle: Isle, heart: HeartId, wish: WishId): Where | null 
   if (!a) return null
   const jeeps = a.ranges.find((r) => r.jeeps)
   switch (wish) {
-    case 'quietBeds': case 'roomView': case 'threeViews': case 'lodgeBeds': case 'cliffBeds': return shelf('build', 'resort')
+    case 'threeViews': { const most = [...a.resorts].sort((p, q) => q.views.length - p.views.length)[0]; return most ? { on: 'resort', resort: most.resort.id } : shelf('build', 'resort') }
+    case 'quietBeds': case 'roomView': case 'lodgeBeds': case 'cliffBeds': return shelf('build', 'resort')
     case 'station': return shelf('build', 'station')
     case 'threeStars': case 'sixStars': return forStars(a)
     case 'tower': { const tower = towerNext(isle, heart); return tower && { on: 'tower', tower } }

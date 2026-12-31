@@ -6,6 +6,7 @@ import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'
 import { OWN_DAY_NO } from '../../core/view/ownDayView.ts'
 import { lent } from '../../core/areas/site.ts'
 import { othersOf } from '../../core/areas/others.ts'
+import { islePurse } from '../../core/areas/whyFew.ts'
 import { areaName, areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, NET, RANGE, type HeartId } from '../../core/data/areas.ts'
 import type { Refusal } from '../../core/frontback/actions.ts'
@@ -16,8 +17,6 @@ import { NO_WHY, handNo as zooNo, partNo } from '../../core/view/refusals.ts'
 import { money } from '../builder/panels.ts'
 import { SAY, THING } from './areasWords.ts'
 import { LAND_NO } from './landWords.ts'
-
-export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, monthM: n ? n.inM - n.outM : null } }
 
 type Own = Exclude<AreaRefusal['code'], Refusal['code']>
 type By<C extends Own> = (r: Extract<AreaRefusal, { readonly code: C }>, at: { readonly isle: Isle; readonly a: AreaAct; readonly area: Area | undefined }) => string

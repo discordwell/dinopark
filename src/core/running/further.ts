@@ -41,6 +41,8 @@ export function shows(run: Pick<Run, 'park' | 'today'>, want: Want, park: FbPark
   }
 }
 export const isThere = (run: Pick<Run, 'park' | 'today'>, want: Want): boolean => { const { has, of } = shows(run, want); return has >= of }
+/** A party would come to see more kinds of animal than there are here yet, whether he has asked them to come or not. */
+export const asksKind = (run: Pick<Run, 'park' | 'today' | 'further'>): boolean => run.further?.want.kind === 'kinds' && run.further.shown === undefined && !isThere(run, run.further.want)
 
 /** The one of his that he has done most with, of those that are alone of their kind and whose like would find ground here. */
 function alone(park: FbPark): FbPen | undefined {

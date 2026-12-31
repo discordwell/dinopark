@@ -178,7 +178,7 @@ export function cableUnder(cut: BreachAct, how: Laying): boolean {
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). `how`: as a leg of the journey (R339). */
 export function withOneNight(cut: BreachAct, { built, heart: given, how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
-  const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given, by = how?.laidBy === 5 ? BY_BROKEN_WAYS : BY_THE_WAYS
+  const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given, by = how?.laidBy === 6 ? BY_BROKEN_WAYS : BY_THE_WAYS
   // 354: only an area's gate on the journey has its lit name.
   const { roomed, tall: laid } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? [], by)), by) }, tall = set(laid)
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).

@@ -5,8 +5,13 @@
 import { act, cachedField, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { LAY } from '../data/frontBack.ts'
-import { KIND, doorSquare, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
+import { SPOT } from '../data/scenery.ts'
+import { bridgesOf } from '../frontback/meadow.ts'
+import { SW, cornerSpot } from '../frontback/pieces.ts'
+import { KIND, W, doorSquare, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
+import { pulledWay } from '../frontback/pulledWay.ts'
 import { BESIDE, isBelow, mouthsOf, routeTo } from '../frontback/ways.ts'
+import { feeds, foodOver } from '../running/keepers.ts'
 import { small } from './gardenView.ts'
 import { LAYS_NAME, TAKE_UP } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
@@ -38,8 +43,12 @@ function doesTo(park: FbPark, after: FbPark): HandLine[] {
   ]
 }
 
-const planned = (park: FbPark, what: Lays, action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', `${LAYS_NAME[what]} ${small(out.priceM)}`), ...bridges(park, what, cells), ...doesTo(park, out.park)] : [no(park, action, out)] })
-const bridges = (park: FbPark, what: Lays, cells: readonly number[]): HandLine[] => { const n = what === 'path' ? cells.filter((c) => park.kind[c] === KIND.lane).length : 0; return n ? [line(null, LAY_SAYS.bridge(small(n * LAY.underpass)))] : [] }
+const planned = (park: FbPark, what: Lays, action: Action, out: Outcome, cells: readonly number[]): LayPlan => ({ action, out, cells, lines: out.ok ? [line('money', `${LAYS_NAME[what]} ${small(out.priceM)}`), ...bridges(park, out.park, what, cells), ...doesTo(park, out.park)] : [no(park, action, out)] })
+/** What it costs to go over a staff path, and by a bridge only where one will stand: before a pen's platform or at a door there is no room for any, and the walk lies flat. */
+const bridges = (park: FbPark, after: FbPark, what: Lays, cells: readonly number[]): HandLine[] => {
+  const over = what === 'path' ? cells.filter((c) => park.kind[c] === KIND.lane) : [], stands = bridgesOf(after), up = over.filter((c) => stands.has(c)).length, flat = over.length - up
+  return [...(up ? [line(null, LAY_SAYS.bridge(small(up * LAY.underpass)))] : []), ...(flat ? [line(null, LAY_SAYS.over(small(flat * LAY.underpass)))] : [])]
+}
 /** The tunnel to a pen that stands; null where it has one already. */
 export function tunnelFor(park: FbPark, pen: number): LayPlan | null {
   const action: Action = { type: 'tunnel', id: pen }, out = act(park, action)
@@ -57,23 +66,38 @@ export function layPlan(park: FbPark, what: Lays, pulled: readonly number[]): La
     if (pen !== undefined) return tunnelFor(park, pen)
   }
   const mouths = what === 'tunnel' ? new Set(mouthsOf(park)) : null, there = (c: number): boolean => (mouths ? isBelow(park, c) || mouths.has(c) : isPath(park.kind[c]!))
-  const way = there(first) ? null : routeTo(cachedField(park, what), first)
-  let put = [...new Set([...(there(first) ? [] : way ? [...way.cells].reverse() : [first]), ...pulled.slice(1)])].filter((c) => !there(c))
-  if (!put.length) return null
-  // It ends before what is in its way, as long as some of it can be laid.
-  for (;;) {
-    const action: Action = { type: what === 'path' ? 'walk' : 'dig', put, take: [] }, out = act(park, action), at = out.ok || !('cell' in out.refusal) ? -1 : put.indexOf(out.refusal.cell as number)
-    if (at <= 0) return plan(action, out, put)
-    put = put.slice(0, at)
+  const way = there(first) ? null : routeTo(cachedField(park, what), first), line = [...(way ? [way.root, ...[...way.cells].reverse()] : [first]), ...pulled.slice(1)]
+  const over = (c: number): boolean => what === 'path' && isLane(park.kind[c]!) && !there(c)
+  // It ends before what is in its way, as long as some of it can be laid, and on no staff path: a bridge leads to its other side, or to the walk that is there.
+  let lies = [...new Set(what === 'path' && (way || there(first)) ? pulledWay(park, line) : line)]
+  for (let refused: LayPlan | null = null; ;) {
+    lies = lies.slice(0, lies.findLastIndex((c) => !over(c)) + 1)
+    const put = lies.filter((c) => !there(c))
+    if (!put.length) return refused
+    const action: Action = { type: what === 'path' ? 'walk' : 'dig', put, take: [] }, out = act(park, action), at = out.ok || !('cell' in out.refusal) ? -1 : lies.indexOf(out.refusal.cell as number)
+    refused = plan(action, out, put)
+    if (at < 0 || put[0] === lies[at]) return refused
+    lies = lies.slice(0, at)
   }
 }
 
-/** What a square of the keepers' own is called, for whoever points at it with nothing in his hand: a mouth of the tunnels or the door one comes up at, or a staff path; null for any other. (jobs-4, 2026-12-30: a click on either, and no word.) */
-export function wayNamed(park: FbPark, c: number): string | null {
-  if (c < 0) return null
+/** What a square of the keepers' own is called, for whoever points at it with nothing in his hand: a mouth of the tunnels or the door one comes up at, a staff path, or a bridge over one; null for any other. (jobs-4, 2026-12-30: a click on either, and no word.) */
+/** And whom food comes to by it; `below`: the tunnels are shown, and the one under a staff path is named after that. */
+export function wayNamed(park: FbPark, c: number, below = false): readonly string[] | null {
+  const is = c < 0 ? null : wayIs(park, c), under = below && isBelow(park, c) && is !== WAY_NAMES.tunnel, { back, below: dug } = foodOver(park)
+  const row = (name: string, by: typeof back): string[] => [name, HAND_SAYS.feeds(namesOf((by.get(c) ?? []).map((id) => penById(park, id)!.name)) || 'nobody')]
+  const all = [...(is === null ? [] : row(is, is === WAY_NAMES.tunnel ? dug : back)), ...(under ? row(WAY_NAMES.tunnel, dug) : [])]
+  return all.length ? all : null
+}
+/** Whom a yard feeds, by name; null for one that feeds nobody yet. */
+export function yardFeeds(park: FbPark, yard: number): string | null {
+  const pens = feeds(park).get(yard)
+  return pens ? HAND_SAYS.feeds(namesOf(pens.map((id) => penById(park, id)!.name))) : null
+}
+function wayIs(park: FbPark, c: number): string | null {
   const pen = park.pens.find((p) => p.tunnel && doorSquare(p) === c)
   if ((pen && isBelow(park, c)) || (mouthsOf(park).includes(c) && [0, 1, 2, 3].some((s) => isBelow(park, BESIDE[4 * c + s]!)))) return WAY_NAMES.tunnel
-  return isLane(park.kind[c]!) && !isPath(park.kind[c]!) ? WAY_NAMES.back : null
+  return bridgesOf(park).has(c) ? LAY_SAYS.bridge() : isLane(park.kind[c]!) ? WAY_NAMES.back : null
 }
 
 /** Whether something of what he can take up lies on a square: a walk he laid, or a tunnel under it. */
@@ -85,4 +109,24 @@ export function liftPlan(park: FbPark, over: readonly number[]): LayPlan | null 
   const action: Action = { type: what === 'path' ? 'walk' : 'dig', put: [], take }, out = act(park, action)
   const says = what === 'tunnel' ? `${WAY_NAMES.tunnel}: ` : ''
   return { action, out, cells: take, lines: out.ok ? [line('money', `${says}${out.priceM < 0 ? `+${small(-out.priceM)}` : TAKE_UP}`), ...doesTo(park, out.park)] : [no(park, action, out)] }
+}
+
+/** The colour of a back area while the tunnels are shown: a way of the keepers' as they are, and another than theirs. */
+export const BACK_INK = '#ff8a3d'
+const bands = new WeakMap<Uint8Array, readonly number[]>()
+/** The spots (pieces.ts) of a band along every staff path on the ground, joined from square to square: "Show tunnels" lit the tunnels alone, and the yard's card says "by staff path or tunnel" (player c of 2026-12-30). */
+export function backBand({ kind }: Pick<FbPark, 'kind'>): readonly number[] {
+  let out = bands.get(kind)
+  if (out) return out
+  const spots: number[] = [], last = SPOT.aCell - 1
+  kind.forEach((k, c) => {
+    if (!isLane(k)) return
+    const on = [0, 1, 2, 3].map((s) => { const n = BESIDE[4 * c + s]!; return n >= 0 && isLane(kind[n]!) ? n - c : 0 }), to = (by: number): boolean => on.includes(by)
+    for (let j = 0; j <= last; j++) for (let i = 0; i <= last; i++) {
+      const mid = (n: number): boolean => n > 0 && n < last
+      if ((mid(i) && mid(j)) || (mid(j) && ((i === 0 && to(-1)) || (i === last && to(1)))) || (mid(i) && ((j === 0 && to(-W)) || (j === last && to(W))))) spots.push(cornerSpot(c) + i + j * SW)
+    }
+  })
+  bands.set(kind, (out = spots))
+  return out
 }

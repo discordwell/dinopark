@@ -310,6 +310,8 @@ export interface LaidByDay {
   /** His keepers' lanes, and the squares before the doors they begin at. */
   readonly lane: readonly SiteCell[]
   readonly doors: readonly SiteCell[]
+  /** Where his walk goes over his back area on a bridge, and on which of its sides the next square is a bridge as well, as the bits of `joins`. Absent: a park made by hand. */
+  readonly bridges?: readonly { readonly cell: SiteCell; readonly on: number }[]
   /** His keepers' tunnels, and the doors of his pens. Absent: a park kept from before 2026-12-30. */
   readonly tunnels?: readonly TunnelSquare[]
   readonly penDoors?: readonly PenDoor[]

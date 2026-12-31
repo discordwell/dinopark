@@ -74,7 +74,7 @@ export interface Site {
   readonly spots: readonly { readonly at: Vec2; readonly radius: number; readonly keep?: number }[]
   /** Level ground under a building. */
   readonly pads: readonly { readonly box: Bounds; readonly round: number }[]
-  /** Whether somebody on foot is stopped at a place by what he built by day (`shutBy`). */
+  /** Whether somebody on foot is stopped at a place by what he built by day, or by the end of the land (`shutBy`). */
   readonly shut: (p: Vec2) => boolean
   /** Ground something else lays (`BreachLevel.houses`), and the openings in its wall. */
   readonly kept: readonly Bounds[]
@@ -82,7 +82,7 @@ export interface Site {
   /** Where his last steps go, out between the leaves of the gate he leaves by: a parasol of the walk stood in them. */
   readonly leaves: Bounds | undefined
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
-  readonly day: Pick<LaidByDay, 'walk' | 'joins' | 'lane' | 'doors' | 'tunnels' | 'penDoors' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
+  readonly day: Pick<LaidByDay, 'walk' | 'joins' | 'lane' | 'doors' | 'bridges' | 'tunnels' | 'penDoors' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
   /** The squares of water a way of his goes over. */
   readonly wet: ReadonlySet<number>
   /** The squares whose walk lamp burns tonight. */
@@ -130,10 +130,13 @@ export function outOf(box: Bounds, p: Vec2): Vec2 {
   return SIDES.reduce((a, b) => (gap(b.out) < gap(a.out) ? b : a)).out
 }
 
-/** Whether somebody on foot is stopped at a place by what the player built by day: a pen with its fence, the wall of a yard's house, of the halt or of an arch. */
+/**
+ * Whether somebody on foot is stopped at a place by what the player built by day: a pen with its fence, the wall of a yard's house, of the halt or of an arch; or by the fence at the end of the land, past which there is
+ * nothing (till 2026-12-30 that was free ground here, and 8 of 582 ramps of his tunnels came up with their head a metre before it).
+ */
 export function shutBy(park: Pick<ParkState, 'pens' | 'laid'>): (p: Vec2) => boolean {
   const pens = new Set<number>(park.pens.flatMap((p) => cellsOfPen(p))), walls = dayHouseBodies(park)
-  return (p) => pens.has(cellAt(Math.floor(p.x / CELL_WORLD_METRES), Math.floor(p.z / CELL_WORLD_METRES)) ?? -1) || walls.some((c) => signedDistance(c.shape, p).distance < 0.6)
+  return (p) => { const c = cellAt(Math.floor(p.x / CELL_WORLD_METRES), Math.floor(p.z / CELL_WORLD_METRES)); return c === null || pens.has(c) || walls.some((w) => signedDistance(w.shape, p).distance < 0.6) }
 }
 
 export function siteOf(level: BreachLevel, park: ParkState): Site {

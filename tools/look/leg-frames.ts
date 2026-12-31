@@ -6,7 +6,7 @@
 //           `jeep` by the door of the road's jeep, `wreck:N:FAR` a wreck; `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
 //           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves, or, less than nothing, so far up it; any of them with `+map` after it: the paper held up before him there
-//   --purse=0.8  he began with so many times the money; --zone=ID  in place of a leg, one of his zones as the night comes to it; --before  a zone laid as one is that a night of writing 5 was left in, a road as one begun before 2026-12-29 (keep/nightKeep.ts)
+//   --purse=0.8  he began with so many times the money; --zone=ID  in place of a leg, one of his zones as the night comes to it; --before  a zone laid as one is that a night of writing 6 was left in, a road as one begun before 2026-12-29 (keep/nightKeep.ts)
 //   --road=hatchery>stables,high   (or ids: hatchery1@2,2>safari1@0,5,stables1@1,1) in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
 //   --far=2  with so many gondolas from zone to zone (tools/areas/farOn.ts); `post:N:FAR` one of their stations and towers here from FAR metres off, along the walk; `post:N:FAR,on` back along the cable from there, to where it leaves the zone
 //   --lit   in a light that is not the night's, to see what stands there
@@ -45,7 +45,7 @@ const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => 
 const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}), ...BEFORE } } } }
 const BEFORE: { readonly laidBy?: 2 } = flags.has('before') ? { laidBy: 2 } : {}
 /** The night in one zone of his, as tools/areas/nightGround.ts lays it: come to after those the night has before it. */
-const inZone = (id: HeartId): Journey => { const j = startJourney(isle), n = j.areas.indexOf(id); return { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id, ...(flags.has('before') ? { laidBy: 5 as const } : {}) } } }
+const inZone = (id: HeartId): Journey => { const j = startJourney(isle), n = j.areas.indexOf(id); return { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id, ...(flags.has('before') ? { laidBy: 6 as const } : {}) } } }
 const zone = flags.get('zone'), first = layLeg(isle, zone !== undefined ? inZone(named(zone)) : asked === undefined ? startJourney(isle) : onRoad()), act = leg === 0 || asked !== undefined || zone !== undefined ? first : onToLeg(isle, first, leg)
 const { level } = act, land = level.land!, g = groundOf(land), road = level.road
 console.log(`seed ${seed}, leg ${leg}: ${road === undefined ? act.journey?.seen.at(-1) : `road from ${road.spec.from} to ${road.spec.to.join(', ')}; country ${road.country.join(', ')}; arms ${road.lines.map((l) => Math.round(l.length * 4)).join(', ')} m`}`)

@@ -1,16 +1,22 @@
 /** Why not more guests come to the zoo, and what a pen's number is (a54, a56 and the question about the handbook's numbers, of the fifteen jobs, 2026-12-29). */
 import { describe, expect, it } from 'vitest'
+import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES, STAR_SHARE } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { preview, reading } from '../frontback/hand.ts'
-import { TURNS, animalPriceM, type FbPark } from '../frontback/park.ts'
-import { penOptions, unlockedSpecies } from '../frontback/players.ts'
+import { TURNS, type FbPark } from '../frontback/park.ts'
+import { penOptions } from '../frontback/players.ts'
 import { playRunning } from '../running/play.ts'
+import { ofMonth } from '../running/clock.ts'
+import { dueM, settled } from '../running/rounds.ts'
 import { drawsOf } from '../running/sights.ts'
-import type { Run } from '../running/state.ts'
+import { cashOf, type Run } from '../running/state.ts'
+import { firstWith } from '../testing/isleWith.ts'
+import { FB_IDLE, fbFrame, screenAdvice } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { goodSpot } from './goodSpot.ts'
-import { guestsOf, pensZoo, shortZoo } from './whyGuests.ts'
+import { purseOf, soonM } from './noWords.ts'
+import { guestsOf, nextAnimal, pensZoo, shortZoo } from './whyGuests.ts'
 
 const early = playRunning(5, 'follower', { days: 3 }).run
 const rich = (park: FbPark): FbPark => ({ ...park, cashM: 1e6 })
@@ -29,15 +35,44 @@ describe('why not more guests come to the zoo', () => {
     expect(stood.ok && Math.round(drawsOf(stood.park) - drawsOf(park))).toBe(row.guests)
   })
 
-  it('names one he has the money for, while there is any', () => {
+  it('names one he can pay for within a month, while there is any', () => {
     let paid = 0
     for (const cashM of [7, 9, 12, 40]) {
-      const run: Run = { ...early, park: { ...early.park, cashM }, flowM: 0 }, row = shortZoo(run).find((s) => s.species)
-      const can = unlockedSpecies(run.park).filter((s) => animalPriceM(run.park, s) <= cashM)
-      if (!row || !can.length) continue
-      if (can.includes(row.species!)) paid++
+      const run: Run = { ...early, park: { ...early.park, cashM }, flowM: 0 }, next = nextAnimal(run)
+      if (next && next.priceM <= soonM(purseOf(run), dueM(run))) paid++
     }
     expect(paid).toBeGreaterThan(2)
+  })
+
+  // Player a, 2026-12-30: a triceratops and a gallimimus, $8.4M, the goal met and its $28M half a month off, a party that would see a third kind, and the window said "One more gallimimus +46".
+  it('names a new kind, and the best there is within the month, when a party would come to see more kinds', () => {
+    const run = firstWith(2, (n) => {
+      let at: Run | null = null
+      playRunning(n, 'careful', { days: 3, onTick: (r) => { if (!at && r.further?.want.kind === 'kinds' && r.park.pens.some((p) => p.species === 'gallimimus') && cashOf(r) < 12) at = structuredClone(r) } })
+      return at as Run | null
+    }), { park } = run, row = shortZoo(run).find((s) => s.species)!
+    expect(row.key).toBe('kinds')
+    expect(park.pens.map((p) => p.species)).not.toContain(row.species)
+    // Bought with the money that is on its way, no other brings more.
+    const soon: FbPark = { ...park, cashM: cashOf(run) + dueM(run) }
+    const gain = (species: SpeciesId): number => { const at = goodSpot(park, species), out = at && act(soon, { type: 'pen', species, corner: at.corner, turn: at.turn, fence: 'wire' }); return out?.ok ? Math.round(drawsOf(out.park) - drawsOf(park)) : 0 }
+    expect(gain(row.species!)).toBe(row.guests)
+    expect(Math.max(...(Object.keys(FB_SPECIES) as SpeciesId[]).map(gain))).toBe(row.guests)
+  })
+
+  it('and the line of the bar names the same animal', () => {
+    // Of its own accord the advisor names one he has fewest of, for the money of today.
+    const { run, was } = firstWith(2, (n) => {
+      let at: { readonly run: Run; readonly was: SpeciesId } | null = null
+      playRunning(n, 'careful', { days: 6, onTick: (r) => {
+        if (at || ofMonth(r.tick) % 270 || r.stage !== 'rounds' || !r.park.pens.length) return
+        const { need } = screenAdvice(settled(r)), next = nextAnimal(r)
+        if (next && need.kind === 'animal' && !need.scene && need.species !== next.species) at = { run: structuredClone(r), was: need.species }
+      } })
+      return at as { readonly run: Run; readonly was: SpeciesId } | null
+    }), row = shortZoo(run).find((s) => s.species)!, { line } = fbFrame(settled(run), { ...FB_IDLE, next: () => nextAnimal(run)?.species })
+    expect(line).toContain(animalName(row.species!).toLowerCase())
+    expect(line).not.toContain(animalName(was).toLowerCase())
   })
 
   it('counts for a hungry animal what a keeper yard that feeds it brings', () => {

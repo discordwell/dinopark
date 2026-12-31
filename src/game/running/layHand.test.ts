@@ -4,8 +4,9 @@ import { TUNNELS } from '../../core/data/frontBack.ts'
 import { act } from '../../core/frontback/actions.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { KIND, W, cellOf, doorSquare, isPath, newFbPark, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { bridgesOf } from '../../core/frontback/meadow.ts'
 import { isBelow, mouthsOf, roundWay } from '../../core/frontback/ways.ts'
-import { wayNamed } from '../../core/view/layWay.ts'
+import { layPlan, wayNamed } from '../../core/view/layWay.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createGardenHand, type GardenHand } from './gardenHand.ts'
 
@@ -83,19 +84,86 @@ describe('Path in the hand', () => {
 it('a path that goes over a staff path says what that costs, and one that does not says nothing of it', () => {
   const park = pen(meadow(), 8, 10, 'back'), h = handOn(park), lanes = [...park.kind.keys()].filter((c) => park.kind[c] === KIND.lane)
   h.hand.hold('path')
-  const said = lanes.map((c) => h.says(c)).filter((s) => s.startsWith('Path $'))
-  expect(said.length).toBeGreaterThan(0)
-  for (const s of said) expect(s).toMatch(/^Path \$[\d.]+M \| Bridge over a staff path: \$\d\.0M/)
-  expect([...park.kind.keys()].filter((c) => park.kind[c] === KIND.free).map((c) => h.says(c)).some((s) => /^Path \$\d+K$/.test(s))).toBe(true)
+  let over = 0
+  for (const c of [...park.kind.keys()].filter((c) => park.kind[c] === KIND.free || lanes.includes(c))) {
+    const said = h.says(c), laid = h.hand.frame(h.at(c))!.works.map((m) => cellOf(Math.floor(m.x / 24), Math.floor(m.z / 24)))
+    if (!said.startsWith('Path $')) continue
+    const n = laid.filter((q) => lanes.includes(q)).length
+    over += n
+    // A bridge is promised where one will stand, and nowhere else (2026-12-30: "Bridge", and a flat walk lay across the road).
+    const said_ = (re: RegExp): number => Number(re.exec(said)?.[1] ?? 0), up = said_(/Bridge over a staff path: \$(\d+)\.0M/), { out } = layPlan(park, 'path', [c])!
+    expect(up + said_(/Over a staff path: \$(\d+)\.0M/)).toBe(n)
+    expect(out.ok && laid.filter((q) => lanes.includes(q) && bridgesOf(out.park).has(q)).length).toBe(up)
+  }
+  expect(over).toBeGreaterThan(0)
 })
+
+// Player c, 2026-12-30: one pull from walk to walk lay along the top of the staff path for a stretch, each square at a bridge's price, and nobody could say whether the keepers still got through.
+describe('a path pulled along a staff path', () => {
+  /** A staff path of fourteen squares from the west to the east, with nothing beside it, and a walk over its western end's north. */
+  const road = (): FbPark => {
+    const park = meadow(), kind = park.kind.slice(), laneParent = park.laneParent.slice(), pathParent = park.pathParent.slice()
+    for (let x = 8; x < 22; x++) { kind[cellOf(x, 8)] = KIND.lane; laneParent[cellOf(x, 8)] = -1 }
+    for (let y = 3; y < 7; y++) { kind[cellOf(7, y)] = KIND.path; pathParent[cellOf(7, y)] = -1 }
+    return { ...park, kind, laneParent, pathParent }
+  }
+  const pulled = (park: FbPark, points: readonly (readonly [number, number])[]) => {
+    const h = handOn(park)
+    h.hand.hold('path')
+    for (const [x, y] of points) h.hand.drawn(h.at(cellOf(x, y)), false)
+    const last = cellOf(...points.at(-1)!), says = h.says(last)
+    h.hand.drawn(h.at(last), true)
+    return { park: h.park(), says, last }
+  }
+  it('lies beside it, and comes over it once, straight, by one bridge at one price', () => {
+    // Along the top of it for ten squares, and off it on the other side.
+    const { park, says, last } = pulled(road(), [[7, 6], [8, 7], [9, 8], [18, 8], [19, 10]]), over = [...park.kind.keys()].filter((c) => park.kind[c] === KIND.under)
+    expect(over).toHaveLength(1)
+    expect(bridgesOf(park).get(over[0]!)).toMatchObject({ walk: 5, lane: 10, on: 0 })
+    expect(isPath(park.kind[last]!)).toBe(true)
+    expect(says).toContain('Bridge over a staff path: $1.0M')
+    expect(says.match(/Bridge/g)).toHaveLength(1)
+  })
+  it('stays on its own side where he comes back to that, or lets go on the road', () => {
+    for (const points of [[[7, 6], [8, 7], [9, 8], [18, 8], [19, 7]], [[7, 6], [8, 7], [9, 8], [18, 8]]] as const) {
+      const { park, says } = pulled(road(), points)
+      expect([...park.kind].filter((k) => k === KIND.under)).toEqual([])
+      expect(says).toMatch(/^Path \$[\d.]+M$/)
+    }
+  })
+  it('goes over it to a walk that lies beside it already', () => {
+    const first = pulled(road(), [[7, 6], [8, 7], [18, 7]]).park, below = pulled(first, [[7, 6], [6, 6], [6, 10], [12, 10], [12, 9]]).park
+    const { park, says } = pulled(below, [[12, 9], [12, 7]])
+    expect(bridgesOf(park).has(cellOf(12, 8))).toBe(true)
+    expect(says).toBe('Path $1.0M | Bridge over a staff path: $1.0M')
+  })
+  it('goes over it where he points at it alone, down to the land beyond, and the mouse says then what stands there', () => {
+    const { park, last } = pulled(road(), [[12, 8]])
+    expect(isPath(park.kind[last + W]!) && isPath(park.kind[last - W]!)).toBe(true)
+    expect(bridgesOf(park).has(last)).toBe(true)
+    expect(wayNamed(park, last)?.[0]).toBe('Bridge over a staff path')
+  })
+})
+
+it('a path through the edge of a lake goes round it, and through the middle of a broad one over the water', () => {
+  const lake = (x0: number, x1: number, y0: number, y1: number): FbPark => {
+    const park = meadow(), kind = park.kind.slice(), pathParent = park.pathParent.slice()
+    for (let y = 6; y < 10; y++) { kind[cellOf(4, y)] = KIND.path; pathParent[cellOf(4, y)] = -1 }
+    return { ...park, kind, pathParent, terrain: park.terrain.map((t, c) => (xOf(c) >= x0 && xOf(c) <= x1 && yOf(c) >= y0 && yOf(c) <= y1 ? 'water' : t)) }
+  }
+  const wet = (park: FbPark): number => { const h = handOn(park); h.hand.hold('path'); for (const x of [4, 18]) h.hand.drawn(h.at(cellOf(x, 8)), x === 18); return [...h.park().kind.keys()].filter((c) => isPath(h.park().kind[c]!) && park.terrain[c] === 'water').length }
+  expect(wet(lake(8, 11, 7, 13))).toBe(0)
+  expect(wet(lake(8, 11, 1, 15))).toBe(4)
+})
+
 
 // The same day (c 22, c 29): "brown paths" on the yard's card, and no word on a tunnel's mouth or a staff path.
 it('a staff path, a mouth and the door in a pen have their names', () => {
   const park = pen(pen(meadow(), 8, 10, 'back'), 14, 10, 'tunnel'), door = doorSquare(park.pens.at(-1)!), mouth = mouthsOf(park)[0]!
-  expect([door, mouth].map((c) => wayNamed(park, c))).toEqual(['Tunnel', 'Tunnel'])
-  expect(wayNamed(park, [...park.kind.keys()].find((c) => park.kind[c] === KIND.lane && c !== mouth)!)).toBe('Staff path')
+  expect([door, mouth].map((c) => wayNamed(park, c)?.[0])).toEqual(['Tunnel', 'Tunnel'])
+  expect(wayNamed(park, [...park.kind.keys()].find((c) => park.kind[c] === KIND.lane && c !== mouth)!)?.[0]).toBe('Staff path')
   expect([...park.kind.keys()].filter((c) => park.kind[c] === KIND.free || park.kind[c] === KIND.path).map((c) => wayNamed(park, c)).filter((n) => n !== null)).toEqual([])
-  expect(wayNamed(pen(meadow(), 8, 10, 'back'), mouth)).toBe('Staff path')
+  expect(wayNamed(pen(meadow(), 8, 10, 'back'), mouth)?.[0]).toBe('Staff path')
 })
 
 describe('Tunnel in the hand', () => {

@@ -14,7 +14,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
-import { BUTTON, MENDS_IN, MEND_NOW, animalName } from '../../core/view/fbWords.ts'
+import { BUTTON, MEND_NOW, animalName } from '../../core/view/fbWords.ts'
+import { whyStars, whyHeld, whyHungry, type Pressed, type Reason } from '../../core/view/penReason.ts'
 import type { AnimalView, Cure } from '../../core/view/runView.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
@@ -164,6 +165,22 @@ function walkSwatches(piece: WalkPiece, species: SpeciesId, look: PenLook): read
   return [{ n: null, ink: pens }, { n: 0, ink: comes }, ...Array.from({ length: WALK_CHOICES[piece] }, (_, i) => ({ n: i + 1, ink: piece === 'paving' ? stone(i + 1) : GARDEN_INKS[i]! }))]
 }
 
+/** A line that does something, as attributes of what it stands on. */
+const pressHtml = (p: Pressed | null): string => (p === null ? '' : `data-action="${p.action}" ${Object.entries(p.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${p.needsM === undefined ? '' : unpaid(p.needsM)}`)
+
+/** What puts something into his hand, or digs. */
+function does(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, { action, data }: { readonly action: Pressed['action']; readonly data: { readonly [k: string]: string | undefined } }): void {
+  if (action === 'hides') on.hides(pen, data.kind as Screen)
+  else if (action === 'feeds') on.feeds(pen, data.cure as Cure)
+  else if (action === 'digs') on.digs(data.of!.split(',').map(Number))
+}
+/** The line of a pen pressed at a sign of it that is not its card. What goes into the hand is there at once; what costs money at one press is asked for on the card, where the line stands. False: that is to be opened. */
+export function mendsAt(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, why: Reason | null): boolean {
+  if (why?.press?.action !== 'hides' && why?.press?.action !== 'feeds') return false
+  does(on, pen, why.press)
+  return true
+}
+
 const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 const plainWalk = (look: PenLook): PenLook => { const { walk: _, ...pen } = look; return pen }
@@ -221,9 +238,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'home') on.home?.(pen)
-    else if (action === 'hides') on.hides(pen, data.kind as Screen)
-    else if (action === 'feeds') on.feeds(pen, data.cure as Cure)
-    else if (action === 'digs') on.digs(data.of!.split(',').map(Number))
+    else if (action === 'hides' || action === 'feeds' || action === 'digs') does(on, pen, { action, data })
     else if (action === 'planes') on.planes?.()
     else if (action === 'carers') shares = true
     else if (action === 'carer') { shares = false; on.carer?.(pen, Number(data.who)) }
@@ -311,13 +326,14 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         field?.select()
       }
       el.classList.toggle('near', near)
-      const stars = v.broken || v.loose ? '' : starsHtml(v.stars)
+      const hungry = whyHungry(v), lacks = whyHeld({ ...v, held: v.lacks ?? v.held }), why = whyStars(v)
+      // At the stars as well, where one looks why there are not three; pressed there it does what the line does.
+      const stars = v.broken || v.loose ? '' : starsHtml(v.stars, why && v.stars < 3 ? `data-tip="${esc(why.text)}" ${pressHtml(why.press)}` : '')
       // That it is restless, with why and what helps on the pointer, stands behind its food and before its mate (the coordinator, 2026-12-29), in the same line: it comes and goes, and nothing under it moves for that.
       const about = v.doesWhy ? '' : v.does, restless = v.doesWhy ? ` <em data-tip="${esc(v.doesWhy)}">${esc(v.does)}</em>` : ''
       set(glass, `${about ? `<i>${esc(about)}</i>` : ''}${stars}`)
       // Whether it is fed stands first on every card, always; who comes for it beside that; and under it the one thing that keeps more away, with its sign.
-      const holds = v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text
-      const held = `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : v.fed.cure ? `<button class="no" data-action="feeds" data-cure="${v.fed.cure}">${esc(v.fed.text)}${restless}</button>` : `<span class="no">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture(v.held.icon)}</i>${(v.held.hides || v.held.does || v.held.digs) && !v.broken ? `<button class="run-hides" data-action="${v.held.does ?? (v.held.digs ? 'digs' : 'hides')}" data-kind="${v.held.hides ?? ''}" data-of="${v.held.digs?.ids.join() ?? ''}" ${!v.held.digs || v.held.digs.affordable ? '' : unpaid(v.held.digs.priceM)}>${esc(holds)}</button>` : `<p>${esc(holds)}</p>`}` : ''}</div>`
+      const row = (holds: Reason | null): string => `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : hungry?.press ? `<button class="no" ${pressHtml(hungry.press)}>${esc(v.fed.text)}${restless}</button>` : `<span class="no">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture((holds === lacks ? v.lacks ?? v.held : v.held).icon)}</i>${holds.press ? `<button class="run-hides" ${pressHtml(holds.press)}>${esc(holds.text)}</button>` : `<p>${esc(holds.text)}</p>`}` : ''}</div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN
@@ -354,9 +370,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.
       const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`
         : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>“${esc(v.carer.text)}”</p>` : ''}</div>`
-      // While its pen is being dressed the card is about nothing else.
-      if (opened) set(paper, `<div class="do">${pens}</div>`)
-      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      // While its pen is being dressed the card is about nothing else than that and what it lacks, which four of ten looked for here.
+      if (opened) set(paper, `${row(lacks)}<div class="do">${pens}</div>`)
+      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       if (tops) { paper.scrollTop = 0; tops = false }
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
