@@ -12,6 +12,7 @@
  *   stands what stands there: moved, taken back, sold or taken down by its card's own buttons, and whether what comes back is what the button said; every piece of the garden's shelf set down, moved and taken up
  *   over   every tool that two of his zones beside one another both have, out of the tray of the one and set down in the other, with the map as it lies: that it stands there and not here, was paid once, and goes back whole with Z; a pen and a bench moved over; and what does not go over says why. A run of its own as well (over --fresh --days=0 --seed=2), a zone of each kind that has another beside it, or --kinds
  *   answers every house and every pen clicked, with the view on its own zone and on the one beside it: each opens a window
+ *   tower  a viewing tower set on a platform with three kinds of animal about it, in each zone that has the room
  *   --fresh is a new island with one zone of each use bought; without it the scripted player's as it stands after --days months, where much is full
  *   signs  each sign of the bar pressed from over the whole island: its tray is there at once, and stays as he goes out again; and an animal taken up from its card: Escape leads back to the card and the view, and
  *          "Move to another zone" goes out till the zones are lit and named, where a press on a name goes there with it in the hand (jobs-4, 2026-12-30)
@@ -39,8 +40,9 @@ import { farBetween } from '../../src/core/areas/farPlayers.ts'
 import { areaUnder, zonesOn, type Area, type FarLine, type FarPost, type Isle } from '../../src/core/areas/state.ts'
 import { KINDS, NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { SCENERY, type SceneryKind } from '../../src/core/data/scenery.ts'
+import { TOWER } from '../../src/core/data/frontBack.ts'
 import { USE, colOf, kindFor, rowOf, useOf } from '../../src/core/data/squares.ts'
-import { H, KIND, TURNS, W, cellOf, isPath, keepersAt, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
+import { H, KIND, TURNS, W, cellOf, endsOf, isPath, keepersAt, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
 import { isBelow } from '../../src/core/frontback/ways.ts'
 import { SH, SW, middleOf, sxOf, syOf, type Placed } from '../../src/core/frontback/pieces.ts'
 import { createRng } from '../../src/core/rng.ts'
@@ -115,6 +117,25 @@ await driveBuild(6000, async (page, url) => {
     return isle()
   }
   let first = await open()
+
+  /** The island on which things are laid. `--fresh`: on a new island with one zone of each use bought and nothing on it yet; else on the scripted player's as it stands, where much is full. */
+  const settles = async (): Promise<void> => {
+    first = await open()
+    if (args.includes('--fresh')) for (let n = 0; n < 7; n++) { await rich(); const next = nextLand(await isle(), 'squares'); if (next) await act(next.act) }
+    // Of the kinds asked for, those he has none of are bought: a zoo on the high land, or on the town's road.
+    for (const kind of flag('kinds', '').split(',').filter((k): k is Kind => k !== '' && k !== 'landing')) {
+      const i = await isle(), use = useOf(kind)
+      if (use === null || i.areas.some((a) => kindOf(a.id) === kind)) continue
+      await rich()
+      // For `over` one that touches another zone of his before any that lies alone.
+      const taken = zonesOn(i).flatMap((z) => z.squares), touches = (set: readonly number[]): boolean => set.some((q) => taken.some((p) => Math.abs(colOf(p) - colOf(q)) + Math.abs(rowOf(p) - rowOf(q)) === 1)), beside = <T extends readonly number[]>(sets: readonly T[]): readonly T[] => (wants('over') && things.length > 0 ? [...sets.filter(touches), ...sets.filter((x) => !touches(x))] : sets)
+      let has = false
+      for (const n of [4, 3, USE[use].least]) for (const squares of has ? [] : beside([...squareSets(i, n)])) if (kindFor(use, mostly(groundsOf(i.seed, squares))) === kind && (await act({ do: 'zone', use, squares }))) { has = true; break }
+      if (!has) console.log(`      no ground for ${kind} on this island: another seed`)
+    }
+    first = await isle()
+    console.log(`      the zones: ${first.areas.map((a) => a.id).join(' ')}`)
+  }
 
   if (wants('loop')) for (const { id } of first.areas.filter((a) => kindOf(a.id) === 'stables')) {
     if ((await area(id)).ride) await act({ do: 'ride', area: id, line: null })
@@ -415,6 +436,45 @@ await driveBuild(6000, async (page, url) => {
     }
   }
 
+  // A tower wants three kinds of animal with their platforms by its own, which neither a new zone of `tools` nor any scripted player has: "the rules know no place for it" in every zone of every run, and nobody had set one by hand
+  // (until 2026-12-31). So the three are laid by the rules, close together, in every zone that has the room.
+  if (wants('tower')) await settles()
+  if (wants('tower')) for (const { id } of first.areas) {
+    await rich()
+    const plots = (await area(id)).site.squares ?? [0, 1, 2, 3, 4, 5], cells = Array.from({ length: W * H }, (_, k) => (k * 151 + 47) % (W * H)).filter((c) => plots.includes(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10)))
+    /** The next of the three by the platform of the first, and so on, till a tower may stand there. */
+    const three = (at: Isle, kinds: readonly SpeciesId[], by: number | null, laid: readonly AreaAct[]): { readonly laid: readonly AreaAct[]; readonly pen: number } | null => {
+      const [species, ...left] = kinds, pens = at.areas.find((x) => x.id === id)!.site.pens
+      if (!species) { const pen = pens.slice(-3).find((q) => tryAct(at, { do: 'site', area: id, action: { type: 'tower', id: q.id } }).ok); return pen ? { laid, pen: pen.id } : null }
+      let tried = 0
+      for (const corner of cells) for (const turn of TURNS) {
+        const { front } = endsOf(corner, sideOf({ species }), turn), a: AreaAct = { do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'wire' } }
+        if (front < 0 || (by !== null && Math.max(Math.abs(xOf(front) - xOf(by)), Math.abs(yOf(front) - yOf(by))) > TOWER.view[0]) || tried > 6) continue
+        const out = areaAct(at, a)
+        if (!out.ok) continue
+        tried++
+        const all = three({ ...out.isle, cashM: 900 }, left, by ?? front, [...laid, a])
+        if (all) return all
+      }
+      return null
+    }
+    const found = three(await isle(), ['gallimimus', 'stegosaurus', 'triceratops'], null, [])
+    if (!found) { console.log(`      ${id}: a viewing tower: no place found for three kinds together`); continue }
+    for (const a of found.laid) { await rich(); await act(a) }
+    await rich()
+    const pen = (await area(id)).site.pens.find((q) => q.id === found.pen)!, c = penEnds(pen).front, had = (await isle()).cashM, high = async (): Promise<number> => (await area(id)).site.pens.find((q) => q.id === pen.id)!.tower ?? 0
+    await look(id, 170, [xOf(c), yOf(c)])
+    await tray('build')
+    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="hold"]')].find((b) => b.dataset.v === '{"kind":"tower"}')?.click()); await step(0.3)
+    await over(id, c)
+    const said = await words('.ar .tip'), sum = Number(/\$([\d.]+)M/.exec(said)?.[1])
+    await click(id, c)
+    const paid = had - (await isle()).cashM, ok = (await high()) > 0 && Math.abs(paid - sum) < 0.06
+    if (!ok) await shot(`fails-tower-${kindOf(id)}`)
+    says(ok, `${id}: a viewing tower on ${pen.name}'s platform, ${await high()} in view, $${paid.toFixed(2)}M; the hand said: ${said || 'nothing'}`)
+    await page.keyboard.press('Escape')
+  }
+
   // A gondola drawn with the mouse out of one zone, over land that is nobody's, into another; a tower of it moved, that taken back; opened from its other end; taken down.
   if (wants('far')) {
     first = await open('&days=0')
@@ -516,22 +576,7 @@ await driveBuild(6000, async (page, url) => {
   }
 
   if (wants('tools') || wants('stands') || wants('over')) {
-    // --fresh: on a new island with one zone of each use bought and nothing on it yet; else on the scripted player's as it stands, where much is full.
-    first = await open()
-    if (args.includes('--fresh')) for (let n = 0; n < 7; n++) { await rich(); const next = nextLand(await isle(), 'squares'); if (next) await act(next.act) }
-    // Of the kinds asked for, those he has none of are bought: a zoo on the high land, or on the town's road.
-    for (const kind of flag('kinds', '').split(',').filter((k): k is Kind => k !== '' && k !== 'landing')) {
-      const i = await isle(), use = useOf(kind)
-      if (use === null || i.areas.some((a) => kindOf(a.id) === kind)) continue
-      await rich()
-      // For `over` one that touches another zone of his before any that lies alone.
-      const taken = zonesOn(i).flatMap((z) => z.squares), touches = (set: readonly number[]): boolean => set.some((q) => taken.some((p) => Math.abs(colOf(p) - colOf(q)) + Math.abs(rowOf(p) - rowOf(q)) === 1)), beside = <T extends readonly number[]>(sets: readonly T[]): readonly T[] => (wants('over') && things.length > 0 ? [...sets.filter(touches), ...sets.filter((x) => !touches(x))] : sets)
-      let has = false
-      for (const n of [4, 3, USE[use].least]) for (const squares of has ? [] : beside([...squareSets(i, n)])) if (kindFor(use, mostly(groundsOf(i.seed, squares))) === kind && (await act({ do: 'zone', use, squares }))) { has = true; break }
-      if (!has) console.log(`      no ground for ${kind} on this island: another seed`)
-    }
-    first = await isle()
-    console.log(`      the zones: ${first.areas.map((a) => a.id).join(' ')}`)
+    await settles()
     /** How much of everything a zone has: what a click has set down shows in it. */
     const holds = (a: Area): Record<string, number> => ({
       pens: a.site.pens.length, towers: a.site.pens.reduce((n, p) => n + (p.tower ?? 0), 0), houses: a.site.buildings.length, resorts: a.resorts.length, nursery: a.nursery ? 1 : 0, garden: a.site.decor?.length ?? 0, lines: a.site.lines?.length ?? 0, coasters: a.site.coasters?.length ?? 0,
@@ -1248,7 +1293,7 @@ async function everyPart(): Promise<void> {
   const parts = [
     ...KINDS.map((k) => [`over-${k}`, fresh('over', k)] as const),
     ...KINDS.map((k) => [k, fresh('tools stands', k)] as const),
-    ['answers', 'answers --days=14 --seed=5'], ['cross', 'cross --seed=2 --days=22'], ...['signs', 'loop', 'jeep', 'far'].map((p) => [p, `${p} --days=14 --seed=2`] as const),
+    ['answers', 'answers --days=14 --seed=5'], ['tower', 'tower --fresh --days=0 --seed=2'], ['cross', 'cross --seed=2 --days=22'], ...['signs', 'loop', 'jeep', 'far'].map((p) => [p, `${p} --days=14 --seed=2`] as const),
   ].filter(([name]) => asked.length === 0 || asked.some((p) => name!.startsWith(p))) as (readonly [string, string])[]
   if (process.env.DRIVE_NO_BUILD !== '1') await build({ root, logLevel: 'warn' })
   const reds: string[] = []
