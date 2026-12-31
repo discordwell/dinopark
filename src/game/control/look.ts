@@ -35,6 +35,9 @@ export const LOOK = {
   asleep: '#8fc7d8',
   round: '#fff2c4',
   gate: '#7fe0a4',
+  /** A button, or a card, on the bar; and what is written on the crew's amber. */
+  key: '#111a1d',
+  onCrew: '#140c00',
   panel: '#0b1012',
   panelLine: '#2b373b',
   font: 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace',
