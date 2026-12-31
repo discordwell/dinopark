@@ -17,7 +17,7 @@ const seen = ({ page }: Asked, sel: string): Promise<{ readonly open: boolean; r
 async function wheels({ page, step }: Asked, sel: string, dy: number): Promise<void> {
   const at = await page.evaluate((q) => { const r = [...document.querySelectorAll<HTMLElement>(q)].map((x) => x.getBoundingClientRect()).find((b) => b.width > 0); return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.6 } : null }, sel)
   if (!at) return
-  await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, dy); await page.waitForTimeout(80); await step(0.2)
+  await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, dy); await page.waitForTimeout(350); await step(0.2)
 }
 interface Opened { readonly kind: string; readonly what: string; readonly sel: string; readonly open: () => Promise<void> }
 
@@ -61,7 +61,8 @@ async function asks(asked: Asked, all: readonly Opened[]): Promise<void> {
       return g.run().escape !== null
     })
     if (!out) { row(`${o.kind}, over an alarm`, o.what, '', 'nobody broke out'); await answers(); continue }
-    await step(0.5); await answers(); await step(1.2)
+    // On the control screen he presses buttons, all of them outside of what had stood open.
+    await step(0.5); await page.mouse.click(700, 420); await step(0.2); await answers(); await step(1.2)
     const now = await seen(asked, o.sel)
     row(`${o.kind}, over an alarm`, o.what, !now.open ? 'shut' : off(his, now) > 24 && now.most >= Math.max(his.left, his.top) ? 'scrolled back' : '', `stood at ${his.top} of ${his.most}; ${now.open ? `stands at ${now.top} of ${now.most}` : 'is not open'}`)
   }
