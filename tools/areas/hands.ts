@@ -55,6 +55,7 @@ import { archWays } from '../../src/core/testing/archWays.ts'
 import { zonesRound } from '../../src/game/areas/nearby.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { Tool } from '../../src/game/areas/areasUi.ts'
+import { SURE_MS } from '../../src/game/running/twice.ts'
 import { build } from 'vite'
 import { driveBuild, root, stillPage } from '../drive.ts'
 import { openList, type List } from '../onBar.ts'
@@ -76,6 +77,8 @@ await driveBuild(6000, async (page, url) => {
   const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.trim().replace(/\s*\n\s*/g, ' / ')).join(' || ').slice(0, 400), q)
   const draws = (yes: boolean): Promise<void> => page.evaluate((y) => { (window as Hooked).__still = !y }, yes)
   const shot = async (n: string): Promise<void> => { await draws(true); await step(0.05); await page.screenshot({ path: join(out, `${n}.jpg`), type: 'jpeg', quality: 80 }); await draws(false); console.log(`      picture ${n}.jpg`) }
+  /** Between the question of a button ("Sure?") and its answer: one that comes sooner is a double click to it, by the browser's clock (running/twice.ts), and a page that draws nothing is as fast as that. */
+  const thinks = (): Promise<void> => page.waitForTimeout(SURE_MS * 2)
   const act = (a: AreaAct): Promise<boolean> => page.evaluate((x) => (window as Hooked).__areas!.act(x), a)
   const isle = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify((window as Hooked).__areas!.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_, v) => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells as number[]) : v)) as Isle
   const area = async (id: HeartId): Promise<Area> => (await isle()).areas.find((a) => a.id === id)!
@@ -492,8 +495,7 @@ await driveBuild(6000, async (page, url) => {
         const had = await cash(), sells = await words('.run-ride [data-action="sell"]')
         const stood_ = (await lines()).length
         await press('.run-ride [data-action="sell"]'); await step(0.3)
-        // It asks once, and takes no answer for half a second (running/twice.ts).
-        if ((await lines()).length) { await page.waitForTimeout(700); await press('.run-ride [data-action="sell"]'); await step(0.4) }
+        if ((await lines()).length) { await thinks(); await press('.run-ride [data-action="sell"]'); await step(0.4) }
         const got = (await cash()) - had
         says(stood_ === 1 && (await lines()).length === 0 && Math.abs(got - paid / 2) < 0.06, `taken down for $${got.toFixed(2)}M, half of what it cost; the button said: ${sells}`)
         await shot('far-gone')
@@ -769,8 +771,7 @@ await driveBuild(6000, async (page, url) => {
         if (!from && only('a pteranodon')) {
           await drop()
           const { a } = await now()
-          // It asks first, and a second press within half a second is a double click to it, by the browser's clock (running/twice.ts).
-          await tray('net'); await press('.ar .tools [data-a="flyer"]'); await step(0.3); await page.waitForTimeout(700); await press('.ar .tools [data-a="flyer"]'); await step(0.3)
+          await tray('net'); await press('.ar .tools [data-a="flyer"]'); await step(0.3); await thinks(); await press('.ar .tools [data-a="flyer"]'); await step(0.3)
           await tells('a pteranodon', a, '', await words('.ar .tools [data-a="flyer"]'))
         }
       }
@@ -788,7 +789,7 @@ await driveBuild(6000, async (page, url) => {
         if (at === null) return console.log(`      ${id}: ${what}: the rules know no place for it here`)
         await tray('range')
         if (!(await hold(t))) return says(false, `${id}: ${what}: no such tile in the tray`)
-        if (from) await pan(at[0], 230)
+        await pan(at[0], 230)
         const [p, q] = [await spot(id, at[0]), await spot(id, at[1])]
         await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.move((p.x + q.x) / 2, (p.y + q.y) / 2); await step(0.2); await page.mouse.move(q.x, q.y); await step(0.3)
         const heard = await hand()
@@ -927,7 +928,7 @@ await driveBuild(6000, async (page, url) => {
         if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { await shot(`fails-${kind}-${piece}`); says(false, `${id}: ${what}: no such tile in the tray, where there is ${(await words('.ar .tools')).slice(0, 160) || 'nothing'}`); continue }
         await step(0.3)
         for (const c of bare) {
-          if (from) await pan(c)
+          await pan(c)
           if (piece === 'hedge') { const p = await spot(id, c), q = await spot(id, cellOf(xOf(c), Math.min(H - 1, yOf(c) + 2))); await over(id, c); await page.mouse.down(); await step(0.1); await page.mouse.move((p.x + q.x) / 2, (p.y + q.y) / 2); await step(0.2); await page.mouse.move(q.x, q.y); await step(0.3); await page.mouse.up(); await step(0.3) }
           else await click(id, c)
           if (holds(await area(id)).garden! > holds(a).garden!) break
@@ -1065,6 +1066,7 @@ await driveBuild(6000, async (page, url) => {
         let label = '', had = i.cashM
         for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) {
           if (!(await shows(sel))) { console.log(`      ${id}: ${what}: after "${label}" its card was gone; the page said: ${await words('.b-news p')}`); await shot(`gone-${kind}-${what.replace(/\W+/g, '-')}`); if (!(await chosen(cells, sel))) break }
+          if (k > 0) await thinks()
           had = await money(); label = (await button(sel)) ?? label
         }
         const back = (await money()) - had, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
