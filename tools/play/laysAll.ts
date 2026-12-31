@@ -7,7 +7,7 @@
 // are those of one night, from each fork by one arm or the other, each laid by itself: one that throws does not hide the next. `--cut`: every zone of the island is only cut, in some seconds, which is the part that throws where his
 // ground is small. `--visits`: besides, each zone as he visits it on a calm night and on a hunted one, those without animals too.
 // One line an island; at the end every error by its place, with how many legs and which islands.
-import { spawn } from 'node:child_process'
+import { fork } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -64,32 +64,40 @@ function* asked(isle: Isle, seed: number): Generator<readonly [string, () => voi
 /** The place in the code an error came from, and what it says. */
 const placeOf = (e: unknown): string => { const [says, ...at] = String((e as Error).stack ?? e).split('\n'); return `${at.map((l) => /src\/[^)]*/.exec(l)?.[0]).find((l) => l !== undefined) ?? '?'}: ${says}` }
 
-if (process.argv.includes('--one')) {
-  const seed = Number(arg('one-of', '')), isle = isleOf(seed)
+/** What came of an island: how many legs, and of each that threw its name and the place. */
+interface Asked { readonly legs: number; readonly threw: readonly (readonly [place: string, leg: string])[] }
+function ask(seed: number): Asked {
+  const threw: (readonly [string, string])[] = []
   let legs = 0
-  for (const [name, lay] of asked(isle, seed)) { legs++; try { lay() } catch (e) { console.log(`#${JSON.stringify([placeOf(e), name])}`) } }
-  console.log(legs)
-  process.exit(0)
+  try { for (const [name, lay] of asked(isleOf(seed), seed)) { legs++; try { lay() } catch (e) { threw.push([placeOf(e), name]) } } } catch (e) { threw.push([placeOf(e), 'the island']) }
+  return { legs, threw }
 }
-
-const todo = seedsOf(arg('islands', '1-60')), errors = new Map<string, { legs: number; readonly islands: Set<number> }>(), all = { islands: todo.length, legs: 0, thrown: 0 }
-await Promise.all(Array.from({ length: Number(arg('jobs', '4')) }, async () => {
-  for (let seed = todo.shift(); seed !== undefined; seed = todo.shift()) {
-    const from = performance.now(), pass = ['keepers', 'players', 'days'].map((k) => `--${k}=${{ keepers: KEEPERS, players: PLAYERS.join(','), days: DAYS.join(',') }[k]}`)
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--one-of=${seed}`, ...pass, ...(CUT ? ['--cut'] : []), ...(VISITS ? ['--visits'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] })
-    let out = '', err = ''
-    child.stdout.on('data', (d) => { out += d })
-    child.stderr.on('data', (d) => { err += d })
-    const code = await new Promise((done) => child.on('close', done)), lines = out.split('\n').filter(Boolean)
-    const threw = lines.filter((l) => l.startsWith('#')).map((l) => JSON.parse(l.slice(1)) as [string, string])
-    // The island itself could not be played, or its process died.
-    if (code !== 0) threw.push([placeOf({ stack: err.split('\n').filter((l) => /Error|^ {4}at /.test(l)).join('\n') }), 'the island'])
-    all.legs += Number(lines.at(-1) ?? 0) || 0
-    all.thrown += threw.length
-    for (const [place] of threw) { const e = errors.get(place) ?? { legs: 0, islands: new Set() }; e.legs++; e.islands.add(seed); errors.set(place, e) }
-    console.log(`${threw.length === 0 ? 'ok ' : 'BAD'} ${seed} ${lines.at(-1) ?? 0} legs ${((performance.now() - from) / 1000).toFixed(0)} s`)
-    for (const [place, name] of threw) console.log(`      ${name}: ${place}`)
-  }
-}))
-for (const [place, { legs, islands }] of [...errors].sort((a, b) => b[1].legs - a[1].legs)) console.log(`${place}\n      ${legs} legs, islands ${[...islands].sort((a, b) => a - b).join(' ')}`)
-console.log(`${KEEPERS}${CUT ? ', only cut' : ''}: ${all.islands} islands, ${all.legs} legs, ${all.thrown} not laid`)
+/** A process goes on from island to island, for the first legs of each take three times as long as the rest; after so many it is let go with all it has remembered. */
+const ISLANDS_EACH = 12
+if (process.send !== undefined) {
+  process.on('message', (seed: number) => process.send!(ask(seed)))
+} else {
+  const todo = seedsOf(arg('islands', '1-60')), errors = new Map<string, { legs: number; readonly islands: Set<number> }>(), all = { islands: 0, legs: 0, thrown: 0 }
+  await Promise.all(Array.from({ length: Number(arg('jobs', '4')) }, async () => {
+    while (todo.length > 0) {
+      const child = fork(import.meta.filename, process.argv.slice(2))
+      for (let n = 0, seed = todo.shift(); seed !== undefined; seed = ++n < ISLANDS_EACH ? todo.shift() : undefined) {
+        const from = performance.now()
+        const { legs, threw } = await new Promise<Asked>((done) => {
+          const died = (code: number | null): void => done({ legs: 0, threw: [[`?: its process ended with ${code}`, 'the island']] })
+          child.once('exit', died).once('message', (m) => { child.off('exit', died); done(m as Asked) }).send(seed!)
+        })
+        all.islands++
+        all.legs += legs
+        all.thrown += threw.length
+        for (const [place] of threw) { const e = errors.get(place) ?? { legs: 0, islands: new Set() }; e.legs++; e.islands.add(seed); errors.set(place, e) }
+        console.log(`${threw.length === 0 ? 'ok ' : 'BAD'} ${seed} ${legs} legs ${((performance.now() - from) / 1000).toFixed(0)} s`)
+        for (const [place, name] of threw) console.log(`      ${name}: ${place}`)
+        if (!child.connected) break
+      }
+      child.kill()
+    }
+  }))
+  for (const [place, { legs, islands }] of [...errors].sort((a, b) => b[1].legs - a[1].legs)) console.log(`${place}\n      ${legs} legs, islands ${[...islands].sort((a, b) => a - b).join(' ')}`)
+  console.log(`${KEEPERS}${CUT ? ', only cut' : ''}: ${all.islands} islands, ${all.legs} legs, ${all.thrown} not laid`)
+}
