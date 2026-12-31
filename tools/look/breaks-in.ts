@@ -59,7 +59,7 @@ const made: Readonly<Record<string, () => BreachAct>> = {
     let t = 3000
     while (distance(onRound(pen.h, 0, t).at, g.at) > 0.4) t++
     const from = onRound(pen.h, 0, t - 100).at
-    return night(off(-12, 0), 'floor', g.at, 0, { rooms: borne(0.95), tick: tickOf(t - 100), actors: on.map((a) => (a.pack === null && a.pen === pen.h.pen ? { ...a, at: from, feet: groundAt(level, from), facing: yawTo(from, g.at), penned: 'walks' as const } : a)) })
+    return night(off(-10, 0), 'floor', g.at, 0, { rooms: borne(0.95), tick: tickOf(t - 100), actors: on.map((a) => (a.pack === null && a.pen === pen.h.pen ? { ...a, at: from, feet: groundAt(level, from), facing: yawTo(from, g.at), penned: 'walks' as const } : a)) })
   },
 }
 const acts = [...only].map((name) => [name, made[name]!()] as const)

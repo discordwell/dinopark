@@ -116,8 +116,8 @@ const JOLT = { metres: 9, near: 0.9, him: 2.2 } as const
 /** It comes down: on him, if he stands under it still. */
 function comesDown(level: BreachLevel, b: BreachState, g: LandGrate, by: Heavy, events: GameEvent[]): BreachState {
   const you = b.player, h = halfOfGrate(g), him = inATunnel(level, you) && Math.abs(you.at.x - g.at.x) <= h.x && Math.abs(you.at.z - g.at.z) <= h.z
-  const lamp = lampBy(level, g), near = inATunnel(level, you) && distance(you.at, g.at) < JOLT.metres, felt = near ? { ...b, player: { ...you, landed: { at: b.tick, metres: him ? JOLT.him : JOLT.near } } } : b
-  events.push({ kind: 'breaksIn', at: g.at, him, ...(lamp === null ? {} : { lamp: lamp.at }) })
+  const near = inATunnel(level, you) && distance(you.at, g.at) < JOLT.metres, felt = near ? { ...b, player: { ...you, landed: { at: b.tick, metres: him ? JOLT.him : JOLT.near } } } : b
+  events.push({ kind: 'breaksIn', at: g.at, him })
   if (!him || b.hurt !== undefined) return felt
   const first = b.hurtTold === undefined
   events.push({ kind: 'hurt', by, at: g.at, ...(first ? { first: true as const } : {}) })

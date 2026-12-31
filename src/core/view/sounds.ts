@@ -393,9 +393,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('grate.earth', ground(event.at))]
     case 'grateGroans':
       return [cue('grate.groans', ground(event.at))]
-    // Down by him it is as loud as anything here; and the lamp goes with it.
+    // Down by him it is as loud as anything here.
     case 'breaksIn':
-      return [cue('grate.falls', ground(event.at), 1.2), ...(event.lamp === undefined ? [] : [{ ...cue('lamp.falls', ground(event.lamp)), after: 0.35 }])]
+      return [cue('grate.falls', ground(event.at), 1.2)]
     case 'climbsHole':
       return [cue('edge.stones', ground(event.at), 1.1), { ...cue('edge.stones', ground(event.at), 0.8), after: 0.55 }, { ...cue('step.land'), after: ROOM_MOVES.climb - 0.15 }]
     case 'wentDown':

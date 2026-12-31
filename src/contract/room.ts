@@ -148,9 +148,9 @@ export type RoomEvent =
   | { readonly kind: 'chest'; readonly what: 'door' | 'drawer'; readonly at: Vec2 }
   /** The bars in a yard's arch: they go up a hand under his (`share`), and are up; or he has gone through under them. */
   | { readonly kind: 'arch'; readonly n: number; readonly share: number; readonly at: Vec2 }
-  /** An iron grate over his tunnel under something heavy: earth trickles; it groans, once; it has come down, on `him` who stood under it, and `lamp` is where the light went out. */
+  /** An iron grate over his tunnel under something heavy: earth trickles; it groans, once; it has come down, on `him` who stood under it. */
   | { readonly kind: 'grateGives' | 'grateGroans'; readonly at: Vec2 }
-  | { readonly kind: 'breaksIn'; readonly at: Vec2; readonly him: boolean; readonly lamp?: Vec2 }
+  | { readonly kind: 'breaksIn'; readonly at: Vec2; readonly him: boolean }
   /** He climbs over the earth under a hole, out or down. */
   | { readonly kind: 'climbsHole'; readonly at: Vec2; readonly up: boolean }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
