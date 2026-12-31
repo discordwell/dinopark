@@ -71,16 +71,20 @@ export default define('keeper.shaft', (press, variant) => {
 
 /** Rungs all round whoever goes down, whichever way he looks: pale hoops up the dark well on six rails, one of them where his hand is (core/view/roomView.ts railHand). */
 function cage(m: Cut) {
-  const { radius: r, every, from, to, rail } = ROOM_ART.cage, n = 14, was = m.surface
+  const { radius: r, every, from, to, rail } = ROOM_ART.cage, n = 10, in_ = r - 0.02, was = m.surface
   m.surface = tile.enamel
-  for (const a of [rail, 1.35, 2.2]) for (const s of [-1, 1]) m.at([Math.sin(s * a) * r, 0, Math.cos(a) * r], s * a, () => m.box(K.bone, 0, (3 + to) / 2, 0, 0.045, to - 3, 0.045))
+  // Only what is seen from inside it: of a rail its face and its two sides, of a hoop its face and its worn top.
+  for (const a of [rail, 1.35, 2.2]) for (const s of [-1, 1]) m.at([Math.sin(s * a) * r, 0, Math.cos(a) * r], s * a, () => {
+    const h = 0.0225, face = (x: number, z: number, x1: number, z1: number): void => m.quad(K.bone, [x, 3, z], [x1, 3, z1], [x1, to, z1], [x, to, z])
+    face(h, -h, -h, -h)
+    face(-h, -h, -h, h)
+    face(h, h, h, -h)
+  })
   for (let y = from; y < to; y += every) for (let i = 0; i < n; i++) {
     // Open at the back, where the ladder stands.
     const a = -2.35 + (4.7 * i) / n, b = -2.35 + (4.7 * (i + 1)) / n, p = (t: number, k: number, h: number): V => [Math.sin(t) * k, y + h, Math.cos(t) * k]
-    m.quad(K.lagging, p(a, r - 0.02, -0.026), p(b, r - 0.02, -0.026), p(b, r - 0.02, 0.012), p(a, r - 0.02, 0.012))
-    m.quad(K.bone, p(a, r - 0.02, 0.012), p(b, r - 0.02, 0.012), p(b, r - 0.02, 0.022), p(a, r - 0.02, 0.022))
-    m.quad(K.bright, p(a, r - 0.02, 0.022), p(b, r - 0.02, 0.022), p(b, r + 0.03, 0.022), p(a, r + 0.03, 0.022))
-    m.quad(K.iron, p(a, r - 0.02, -0.022), p(a, r + 0.03, -0.022), p(b, r + 0.03, -0.022), p(b, r - 0.02, -0.022))
+    m.quad(K.lagging, p(a, in_, -0.026), p(b, in_, -0.026), p(b, in_, 0.022), p(a, in_, 0.022))
+    m.quad(K.bone, p(a, in_, 0.022), p(b, in_, 0.022), p(b, r + 0.03, 0.022), p(a, r + 0.03, 0.022))
   }
   m.surface = was
 }

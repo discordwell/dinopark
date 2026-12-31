@@ -38,7 +38,8 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     // What stands along one tunnel and no other: two of them have a lamp of their own.
     ['keeper.along', Array.from({ length: ALONG }, (_, i) => i).filter((i) => !(ROOM_ART.along.lit as readonly number[]).includes(i)), 900, 1, 0],
     ['keeper.along', ROOM_ART.along.lit, 900, 1, 1],
-    ['keeper.shaft', [1850], 1100, 1, 1],
+    // 2026-12-31: with the rungs round whoever goes down it, 356 triangles.
+    ['keeper.shaft', [1850], 1400, 1, 1],
     ['keeper.door', [1840], 1100, 4, 1],
     ['keeper.hall', [0], 2200, 1, 6],
     ['keeper.wall', [0, 1, 2, 3, 4], 220, 1, 0],
