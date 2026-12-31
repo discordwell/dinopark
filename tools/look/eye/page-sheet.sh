@@ -16,5 +16,5 @@ n=0; list=()
 for r in "${rows[@]}"; do IFS='|' read -r pic says ra rb <<< "$r"; [ -f "$a/$pic.jpg" ] && [ -f "$b/$pic.jpg" ] || { echo "no $pic"; continue; }
   for side in a b; do ring=$([ $side = a ] && echo "${ra#A:}" || echo "${rb#B:}"); dir=$([ $side = a ] && echo "$a" || echo "$b"); draw=()
     if [ -n "$ring" ]; then IFS=, read -r x y w <<< "$ring"; draw=(-fill none -stroke '#ff2a6d' -strokewidth 4 -draw "ellipse $x,$y $((w / 2)),$((w / 4)) 0,360"); fi
-    convert "$dir/$pic.jpg" "${draw[@]}" -stroke none -resize 760x -background '#13272f' -fill white -font DejaVu-Sans -pointsize 15 -gravity northwest -splice 0x24 -annotate +8+4 "$([ $side = a ] && echo before || echo after): $says" "$t/$(printf %02d $n)$side.png"; list+=("$t/$(printf %02d $n)$side.png"); done; n=$((n + 1)); done
+    convert "$dir/$pic.jpg" "${draw[@]}" -stroke none -resize 760x -background '#13272f' -fill white -font DejaVu-Sans -pointsize 15 -gravity northwest -splice 0x24 -annotate +8+4 "$([ $side = a ] && echo "before: $says" || echo "after: row ${says%% [a-z]*}")" "$t/$(printf %02d $n)$side.png"; list+=("$t/$(printf %02d $n)$side.png"); done; n=$((n + 1)); done
 montage "${list[@]}" -tile 2x -geometry +4+4 -background white -quality 80 "$out"; rm -r "$t"; identify "$out" | cut -c1-120
