@@ -17,7 +17,8 @@ import { heardLine } from '../../../src/game/sound/ears.ts'
 const ALL = process.env.EYE_ALL === '1'
 const [out, query, portArg = '4801'] = process.argv.slice(2) as [string, string, string?]
 mkdirSync(out, { recursive: true })
-const dist = resolve(import.meta.dirname, '../../../dist')
+/** EYE_DIST: another built page than dist/, for the same picture before and after a change. */
+const dist = resolve(process.env.EYE_DIST ?? resolve(import.meta.dirname, '../../../dist'))
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
 const site = createServer(async (q, r) => {
   const path = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname), file = join(dist, path === '/' ? 'index.html' : path)
