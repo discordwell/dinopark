@@ -393,13 +393,12 @@ function printShop(night: boolean) {
           base*=mix(.82,tone,near);
           n=normalize(n+near*1.1*(tilt-.5));
         }
-        if(kind==${tile.land}) base*=.62+.62*texture2D(lawn,world.xz/12.).g;
         #endif
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
-            vec3 blades=texture2D(lawn,world.xz/12.).rgb;
-            if(site.x>0.) base=ground(world.xz)*(.48+.64*blades.g);
-            else if(kind==2) base=blades;
+            // Over land with height the ground has its marks from the last pass (src/game/horror/underfoot.ts), and here only the lawn's own mean colour: one picture laid from above every 12 m was a stretched smear on every slope.
+            if(site.x>0.) base=ground(world.xz)*(.48+.64*texture2D(lawn,world.xz/12.).g);
+            else if(kind==2) base=vec3(.520,.602,.318);
           #else
             base=ground(world.xz);
             // Keep the same soil and stamps on the crest, with a step
@@ -852,8 +851,7 @@ function printShop(night: boolean) {
           if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
             float grazing=pow(1.-clamp(dot(-eye,n),0.,1.),dp.sheen.grazing);
             // In the grass's own colour, so it reads as wet lawn, not as the river's water.
-            vec3 blades=texture2D(lawn,world.xz/12.).rgb;
-            low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
+            low+=vec3(.464,.537,.284)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           }
           // Bare ground is wet too, in its own colour.
           if(kind==${tile.land}) low+=base*dp.sheen.strength*.7*pow(1.-clamp(dot(-eye,n),0.,1.),dp.sheen.grazing)*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);

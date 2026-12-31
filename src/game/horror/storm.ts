@@ -14,6 +14,7 @@ import { LAND_LOOK } from '../../core/data/land.ts'
 import { grateGLSL, grateUniforms } from '../scene/throughGrates.ts'
 import { BEARINGS, darkGLSL, darkHeadGLSL, glowsAt, layOf } from './dark.ts'
 import { CALM, calmGLSL } from './calm.ts'
+import { underfoot, underfootGLSL } from './underfoot.ts'
 import { earth, earthGLSL, type Earth } from './earth.ts'
 
 interface Shadows {
@@ -56,7 +57,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const cloth = calm ? null : bunting(stage.root)
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
-  const lay = layOf(stage.scenery, ground.heights), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }
+  const { lay, made } = layOf(stage.scenery, ground.heights), floor = underfoot(), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }
   /** R424: the night's one tear in the cloud (FirstPersonView.moon). */
   const moonAt = { value: new T.Vector3() }, moonTo = { value: new T.Vector3() }
   const { drops, feet, thins, shelter } = squall(ground)
@@ -195,6 +196,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         earthFrame: ground.frame,
         soil: ground.soil,
         layMap: { value: lay },
+        madeMap: { value: made },
+        ...floor.uniforms,
         glows,
         moonAt,
         moonTo,
@@ -230,6 +233,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform float widths[${SHADES}];
       uniform float clock;
       ${darkHeadGLSL}
+      ${underfootGLSL}
       ${darkGLSL}
       ${calmGLSL}
       ${grateGLSL}
@@ -304,6 +308,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c = mix(c, lit, max(0.,1.-over)*smoothstep(.43,.54,(lit.r-lit.g)/max(lit.r,.05))*smoothstep(.05,.15,lit.r)*step(${(NIGHT_PRINT.far * 0.88).toFixed(1)},r));
           vec3 pos=origin+metres*ray;
           vec3 here=lie(pos.xz);
+          Under under=Under(1.,0.,0.,0.,0.);
           vec3 up=rise(pos.xz);
           float down=-dot(normalize(ray),up);
           // The ground itself, however it lies: wet under the open sky, and dry earth where a roof keeps the sky off it (a floor there is the floor's own).
@@ -325,17 +330,15 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             float tooth = texture2D(textureWear,pos.zx/4.3).r;
             float damp = smoothstep(.58,.94,.83*patchTone+.17*tooth);
             float wet = open*smoothstep(.54,.12,down)*(1.-smoothstep(10.,21.,r))*(1.-${(1 - CALM.wet).toFixed(2)}*calm);
-            // Earth is not a floor: tussock and hollow, blades where you stand over them, and water in the low places.
-            vec3 earth = texture2D(soil,pos.xz/9.3).rgb, close = texture2D(soil,mat2(.8,.6,-.6,.8)*pos.xz/4.4).rgb;
-            float near = 1.-smoothstep(5.,13.,r);
-            float grown = 1.45*(.36+.93*smoothstep(.25,.75,earth.r))*mix(.74,.42+1.1*close.g*(.55+.8*close.r),near);
-            float pool = open*here.b*smoothstep(.985,.998,up.y)*smoothstep(.6,.66,earth.b);
-            c *= mix(1.,grown,here.b*(1.-smoothstep(14.,26.,r)));
+            // What lies there, by its own marks (underfoot.ts); the stones of a walk have theirs from the press.
+            under=underAt(pos,ray/length(ray),r,up,span/size.y);
+            c *= mix(1.,under.tone,here.b);
+            float pool = open*under.pool;
             // Standing water: the sky dimly in it, broken by the rain that falls on it.
             float drops = mix(.55+.9*texture2D(soil,pos.xz/1.9+.013*floor(rainClock*9.)).g,1.,calm);
             c = mix(c,vec3(.012,.021,.027)*drops+.3*c,pool*.75);
-            damp = open*mix(damp,mix(.12*earth.r,.8*drops,pool),here.b);
-            c+=vec3(.043,.074,.091)*(.45*(1.-.55*here.b*(1.-pool))+.77*damp)*wet;
+            damp = open*mix(damp,mix(.75*under.film,.8*drops,pool),here.b);
+            c+=vec3(.043,.074,.091)*(.45*mix(1.,.12+.9*under.film,here.b)+.77*damp)*wet;
             vec3 v=normalize(ray);
             for(int i=0;i<min(4,lampCount);i++){
               vec3 d=lamps[i].xyz-pos;
@@ -359,7 +362,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           // The wet air in it.
           c += aim*vec3(.026,.025,.021)*smoothstep(1.5,9.,r);
           bool sky = metres>far*.985;
-          c = dark(c,Here(pos,normalize(ray),r,sky,!sky && abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5,up,here,layAt(pos.xz),faceAt(uv,pos),uv,spot,smoothstep(.16,.34,y),clock));
+          c = dark(c,Here(pos,normalize(ray),r,sky,!sky && abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5,up,here,layAt(pos.xz),faceAt(uv,pos),uv,spot,smoothstep(.16,.34,y),clock,under));
         }
         // R439, 651: his eye at a telescope: a round picture in the dark, dimmer toward its edge, a thin light along it where the tube's wall is wet, and the rain's drops on the glass before it, that run down when they are heavy.
         if (glass>0.) {
@@ -389,6 +392,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       cloth?.dispose()
       ground.dispose()
       lay.dispose()
+      made.dispose()
+      floor.dispose()
       drops.removeFromParent()
       drops.geometry.dispose()
       drops.material.dispose()
