@@ -150,6 +150,8 @@ export const PLAN_LOOK = {
   walkLife: { junctionFree: 6, scatterClear: 1 },
   /** The paper map's water is still: held at this moment of its motion, in seconds (art/land's handoff). */
   pictureWaterSeconds: 1.14,
+  /** What grows goes with the wind (looks/brochure/press.ts) all the way while the view is at most `all` metres half-height, and not at all from `none` on: from there a leaf moves less than a dot of the page, and flickers. */
+  wind: { all: 60, none: 125 },
   /** The island's meadow flowers (art/land) are one patch: wider than the world, so one draw a variant for all of them. */
   meadowPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */

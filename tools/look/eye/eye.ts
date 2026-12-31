@@ -32,7 +32,7 @@ const browser = await chromium.launch({ channel: 'chromium', args: [...(process.
 const page: Page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 page.setDefaultTimeout(600_000)
 await page.addInitScript(keepPointerInPage)
-page.on('pageerror', (err) => { console.log('PAGE ERROR', err.message); appendFileSync(join(out, 'errors.txt'), err.message + '\n') })
+page.on('pageerror', (err) => { console.log('PAGE ERROR', err.message); appendFileSync(join(out, 'errors.txt'), (err.stack ?? err.message) + '\n') })
 await page.addInitScript(installStepClock, 1000 / 30)
 await page.addInitScript(() => {
   const w = window as any

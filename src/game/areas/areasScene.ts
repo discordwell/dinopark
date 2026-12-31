@@ -9,7 +9,7 @@ import { quietPens, type Hangs } from '../bar/boards.ts'
 import { boardHangs } from '../builder/fbScene.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
-  Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
+  Color, DoubleSide, Group, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
   type Light, type Object3D, type OrthographicCamera, type PerspectiveCamera,
 } from 'three'
 import { lookStock, shadowPass, type Often, type Sees } from '../../assets/looks/brochure/index.ts'
@@ -39,6 +39,7 @@ import { byFields } from '../../gfx/form/bySize.ts'
 import { canvasBox } from '../../gfx/canvasBox.ts'
 import { createSight, type Spot } from '../../gfx/sight.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
+import { windAt } from '../builder/flutter.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
 import { createAround } from './around.ts'
 import type { Beside } from './beside.ts'
@@ -247,8 +248,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   let holding: (id: HeartId) => boolean = () => false
   const pictures = new Map<HeartId, { of: unknown; ground: unknown; breeds: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
-  /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
-  const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
+  /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on, with smaller ones of itself for when it is seen from far off: one dot in ten of it was a fence of black and white specks. */
+  const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: rough ? LinearFilter : LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: !rough, anisotropy: rough ? 1 : 4 })
   const print = new Scene(), printLens = new OrthoLens(-1, 1, 1, -1, 0, 2)
   const negative = new Mesh(new PlaneGeometry(2, 2), pictureShader())
   print.add(negative)
@@ -438,7 +439,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       if (lines && far !== lines) { far = lines; root.add(far.root) }
       holding = looksAt
       oneGround.bind(his.areas)
-      stock.setLights({ time: clock })
+      stock.setLights({ time: clock, wind: 0 })
       // One picture a frame at most: a new one is taken when an area has changed since the last, and the area now in view was left behind. None while he is down there and sees none of them.
       for (const a of seated ? [] : shown) {
         if (a.area.id === active || alive.has(a.area.id)) continue
@@ -449,6 +450,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         photograph(a, full, crates)
         break
       }
+      stock.setLights({ wind: seated ? 1 : windAt(view.half) })
       from(active)
       for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && !alive.has(id) && shown.some((a) => a.area.id === id)
       around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area, alive: new Set(alive.keys()) })

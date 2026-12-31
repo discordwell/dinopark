@@ -1,6 +1,7 @@
 import { Group, Mesh, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
+import { CLUMPS } from '../../../core/data/growth.ts'
 import { getAsset } from '../../registry.ts'
 import { batchWays } from './plan-ways.ts'
 
@@ -29,4 +30,16 @@ it('prints joined strips at their source transforms and restores the layout on z
   expect(rail.root.visible && path.root.visible).toBe(true)
   expect(root.children).toHaveLength(3)
   for (const a of [rail, path, board]) a.dispose()
+})
+
+it('joins what goes with the wind and what does not, each plant to its own beat', () => {
+  const root = new Group(), names = ['ground.path', 'growth.clump', 'growth.clump', 'ground.forest'] as const, fern = CLUMPS.findIndex((parts) => parts.some((p) => p.kind === 'thicket'))
+  const all = names.map((name, i) => { const a = getAsset(name, assetSpec(name).size, name === 'growth.clump' ? fern : 0, 'builder'); a.root.name = name; a.root.position.set(48 * i, 0, 24); root.add(a.root); return a })
+  const batch = batchWays(root), merged = root.children.at(-1) as Mesh, sway = merged.geometry.getAttribute('sway'), counts = all.map((a) => (a.root as Mesh).geometry.getAttribute('position').count)
+  expect(sway.count).toBe(counts.reduce((n, c) => n + c, 0))
+  const beats = [1, 2].map((k) => { const from = counts.slice(0, k).reduce((n, c) => n + c, 0); return Array.from({ length: counts[k]! }, (_, i) => from + i).filter((i) => sway.getX(i) > 0).map((i) => sway.getY(i))[0] })
+  expect(beats[0]).toBeDefined()
+  expect(beats[0]).not.toBeCloseTo(beats[1]!, 2)
+  batch.dispose()
+  for (const a of all) a.dispose()
 })

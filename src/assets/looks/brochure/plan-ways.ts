@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh, type Object3D } from 'three'
+import { BufferAttribute, InstancedMesh, Mesh, type BufferGeometry, type Matrix4, type Object3D } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { byFields } from '../../../gfx/form/bySize.ts'
 import { lookStock } from './press.ts'
@@ -17,6 +17,13 @@ const FIELD = 40
 /** What the joined ways are called; each of the ways joined in it says so of itself (`userData.joined`), for whoever reads what stands there and not what is drawn. */
 export const JOINED = 'the ways, joined'
 
+/** What grows among them goes with the wind (press.ts `sway`), each to the beat of the place it stood at, which the joined list no longer has; and in a list all have what one has. */
+function swayAt(piece: BufferGeometry, { elements: e }: Matrix4): void {
+  const own = piece.getAttribute('sway') as BufferAttribute | undefined, sway = own ?? new BufferAttribute(new Float32Array(2 * piece.getAttribute('position').count), 2)
+  if (own) for (let i = 0; i < own.count; i++) own.setY(i, own.getY(i) + e[12]! * 0.37 + e[14]! * 0.59)
+  piece.setAttribute('sway', sway)
+}
+
 /** The wide plan, and on foot. After sync and shadowPass, on the identity still
  * group. Restore before the next layout, shadow rebuild or close view. */
 export function batchWays(root: Object3D) {
@@ -29,6 +36,7 @@ export function batchWays(root: Object3D) {
   })
   if (!sources.length) return { dispose() {} }
   const pieces = sources.map(o => o.geometry.clone().applyMatrix4(o.matrixWorld))
+  if (pieces.some((p) => p.hasAttribute('sway'))) pieces.forEach((p, i) => swayAt(p, sources[i]!.matrixWorld))
   const batch = new Mesh(mergeGeometries(pieces), stock)
   for (const piece of pieces) piece.dispose()
   batch.name = JOINED

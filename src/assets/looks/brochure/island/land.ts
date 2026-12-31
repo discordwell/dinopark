@@ -1,4 +1,4 @@
-import { arc, Cut, gold, green, ink, lime, paper, random, tau, type V } from '../ink.ts'
+import { arc, Cut, gold, green, growing, ink, lime, paper, random, tau, type V } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { fronds } from '../fronds.ts'
 
@@ -15,7 +15,7 @@ const soil = {
   high: ['#93cdad', '#81c5ab', '#a5d5b4', '#d0e4bd', '#6caf9b'],
 } as const
 
-export function palm(m: Cut, small: boolean) {
+export const palm = growing(function palm(m: Cut, small: boolean) {
   m.lathe(
     '#ac6536',
     [
@@ -28,10 +28,10 @@ export function palm(m: Cut, small: boolean) {
   m.at([5, 22, 0], 0, () => fronds(m, 0, 0, 0, 17, small), 4.6)
   m.post(green, 5, 21, 0, 3.2, 2, 2, 5)
   if (!small) for (let i = 0; i < 3; i++) m.post(gold, 3 + i * 1.7, 20, 2.3, 1.1, 2, 1, 5)
-}
+})
 
 // Joined crowns with a deep skirt, a side facing the sky and a lime cap.
-function almond(m: Cut, i: number, broad: boolean) {
+const almond = growing(function almond(m: Cut, i: number, broad: boolean) {
   const canopy = ['#2da755', '#67bf3f', '#36b877', '#a5d733', '#3dc346'][i % 5]!
   const top = ['#77cf3b', '#aae049', '#76d974', '#d8ed54', '#86db43'][i % 5]!
   const w = broad ? 21 : 17
@@ -47,7 +47,7 @@ function almond(m: Cut, i: number, broad: boolean) {
     ],
     6,
   )
-}
+})
 function stone(m: Cut, warm: boolean, i: number) {
   const ledge = warm ? ['#b6754c', '#e49552', '#ffe09c'] : ['#637e94', '#91a6b7', '#ecf1dd']
   m.lathe(
@@ -61,7 +61,7 @@ function stone(m: Cut, warm: boolean, i: number) {
     6,
   )
 }
-function leaf(m: Cut, c: string, h: number, w: number) {
+const leaf = growing(function leaf(m: Cut, c: string, h: number, w: number) {
   for (let j = 0; j < 7; j++) {
     const [s, t] = arc(j, 7)
     const y = j % 2 ? h : h * 0.48
@@ -72,7 +72,7 @@ function leaf(m: Cut, c: string, h: number, w: number) {
       m.tri(k > 0 ? c : green, [0, 0, 0], edge, tip)
     }
   }
-}
+})
 export function patch(m: Cut, terrain: Terrain, i: number, far: boolean) {
   switch (terrain) {
     case 'grass':

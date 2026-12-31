@@ -1,6 +1,6 @@
-import { lime, PI, random, tau, type Cut, type V } from './ink.ts'
+import { growingAt, lime, PI, random, tau, type Cut, type V } from './ink.ts'
 
-export function fronds(m: Cut, x: number, y: number, z: number, seed: number, small = false) {
+export const fronds = growingAt(function fronds(m: Cut, x: number, y: number, z: number, seed: number, small = false) {
   const rng = random(seed)
   const n = small ? 7 : 11
   for (let i = 0; i < n; i++) {
@@ -36,4 +36,4 @@ export function fronds(m: Cut, x: number, y: number, z: number, seed: number, sm
       }
     }
   }
-}
+})

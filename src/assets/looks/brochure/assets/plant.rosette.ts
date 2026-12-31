@@ -9,6 +9,7 @@ export default define('plant.rosette', (press, variant) => {
     cup(m, .93, .77, i*.31, [undefined, '#c58c48', '#dca866', gold][i])
     return instance(m.finish(false))
   }
+  m.rooted()
   if (i) {
     // The four florets used to sit like a cap on a solid, waist-high
     // cylinder. Split the base into folded blades and tip the cups out.

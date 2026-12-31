@@ -59,6 +59,7 @@ export default define('plant.meadow', (press, variant) => {
       h = 0.33 + 0.34 * r()
     const col = m.night ? '#d7d9bf' : colours[i % 5 ? v : (v + 1) % 3]!
     const base: V = [x, 0, z]
+    m.rooted(x, z)
     for (let j = -1; j <= 1; j++) {
       m.tri(
         j ? '#459d43' : '#86bd35',

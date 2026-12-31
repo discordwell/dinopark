@@ -1,4 +1,4 @@
-import { arc, random, tile, type Cut, type V } from './ink.ts'
+import { arc, growing, growingAt, random, tile, type Cut, type V } from './ink.ts'
 
 // Underleaf, side, sun side, folded tops and tips. A tier consists of two
 // pentagons and an underside tapered into the crotch of the branch.
@@ -43,7 +43,7 @@ function tier(
 
 /** Three distinct outlines in the same timber. Spreading almond, rising
  * lime, and a double parasol of copper flowers. The shelf uses two tiers. */
-export function broadleaf(m: Cut, form: number, simple = false, branch = false) {
+export const broadleaf = growing(function broadleaf(m: Cut, form: number, simple = false, branch = false) {
   const tall = form === 1
   if (!branch)
     m.lathe(
@@ -75,10 +75,10 @@ export function broadleaf(m: Cut, form: number, simple = false, branch = false) 
     if (!simple) tier(m, form, tall ? 1.65 : -1.64, 3.07, 0.82, tall ? 1.77 : 2.36, tall ? 2.77 : 2.66, 0.5, false)
     tier(m, form, tall ? -0.6 : 0.51, 4.13, -0.38, tall ? 2.13 : 2.57, tall ? 3.35 : 2.71, 0.02, true)
   }
-}
+})
 
 /** Folded ground leaves radiating from a low woody centre. */
-export function spray(m: Cut, x: number, y: number, z: number, w: number, h: number, n = 6) {
+export const spray = growingAt(function spray(m: Cut, x: number, y: number, z: number, w: number, h: number, n: number = 6) {
   for (let i = 0; i < n; i++) {
     const [a, b] = arc(i + 0.21, n)
     const lift = h * (i % 2 ? 1 : 0.62)
@@ -93,9 +93,9 @@ export function spray(m: Cut, x: number, y: number, z: number, w: number, h: num
       ])
     }
   }
-}
+})
 
-export function shrub(m: Cut, x: number, y: number, z: number, r: number, h: number, colour: string) {
+export const shrub = growingAt(function shrub(m: Cut, x: number, y: number, z: number, r: number, h: number, colour: string) {
   const p = (i: number, scale: number): V => {
     const [a, b] = arc(i + 0.33, 5)
     return [x + r * scale * a, y + h * (scale === 1 ? 0.36 : 0.83), z + 0.8 * r * scale * b]
@@ -123,11 +123,11 @@ export function shrub(m: Cut, x: number, y: number, z: number, r: number, h: num
       [u, y + h * 1.08, v + t * 0.63],
     )
   }
-}
+})
 
 // Overlapping folded leaves planted right to the ground. A round crown
 // with upright tips, even when there is only a silhouette behind a flare.
-export function cup(m: Cut, width: number, height: number, turn: number, flower?: string) {
+export const cup = growing(function cup(m: Cut, width: number, height: number, turn: number, flower?: string) {
   for (let i = 0; i < 7; i++) {
     const [s, c] = arc(i + turn, 7)
     const p = (r: number, y: number, u = 0): V =>
@@ -142,7 +142,7 @@ export function cup(m: Cut, width: number, height: number, turn: number, flower?
       m.tri(flower && i%2 ? flower : '#76ae3e', shoulder, tip, p(0, 1))
     }
   }
-}
+})
 
 const CUT_LEAF = ['#2f6b34', '#3f8040', '#26562f', '#54913f', '#1f4a2b'] as const
 

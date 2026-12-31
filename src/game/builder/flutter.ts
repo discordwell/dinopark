@@ -9,6 +9,10 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
+
+/** How far what grows goes with the wind in a view so many metres half-height (PLAN_LOOK.wind). */
+export const windAt = (half: number): number => { const { all, none } = PLAN_LOOK.wind; return Math.min(1, Math.max(0, (none - half) / (none - all))) }
 
 export interface Flutter {
   /** Shows `flags` swinging `seconds` into the day; true when the batch was rebuilt. */
