@@ -2,7 +2,7 @@
  * The rings of a coaster in the hand: how soon it is known from which of them a way home is found, and what the search takes of a frame.
  *   node tools/areas/coasterRings.ts [--dir=DIR] [--zoos=1-6] [--tracks=6] [--all=1]
  * Tracks laid piece by piece without a plan in played zoos (DIR: as tools/areas/overStaff.ts keeps them). At each piece the hand stands still over one ring and the frames go by, as in game/running/coasterHand.ts: the track that lies, the piece
- * pointed at, and then (`--all=0`: not) the rings one by one. Milliseconds of the search in a frame; frames until the piece is known and until all rings are; how many of the rings lead nowhere.
+ * pointed at, and then (`--all=0`: not) the rings one by one. Milliseconds of the search in a frame, of the processor's own time, which a busy machine does not lengthen; frames until the piece is known and until all rings are; how many of the rings lead nowhere.
  */
 import { readFileSync } from 'node:fs'
 import { sameEnd } from '../../src/core/frontback/coaster.ts'
@@ -15,6 +15,8 @@ import { NO_COASTER, groundOf, halfOf, headsFor, type CoasterHold } from '../../
 import { createHomeSeek } from '../../src/game/running/homeSeek.ts'
 import { readPark } from '../play/readPark.ts'
 
+/** Milliseconds this process has worked. */
+const clock = (): number => { const u = process.cpuUsage(); return (u.user + u.system) / 1000 }
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const dir = arg('dir', ''), [from, to] = arg('zoos', '1-6').split('-').map(Number) as [number, number], all = arg('all', '1') === '1'
 const ms: number[] = [], piece: number[] = [], rings: number[] = []
@@ -23,7 +25,7 @@ for (let seed = from; seed <= to; seed++) {
   const park: FbPark = { ...(dir ? readPark<FbPark>(readFileSync(`${dir}/zoo-${seed}.json`, 'utf8')) : playRunning(seed, 'follower', { leaves: true }).run.park), cashM: 1000 }, rng = createRng(seed)
   const spots = stationSpots(park).flatMap((s): CoasterStation[] => (s.post.what === 'station' ? [{ corner: s.post.corner, turn: s.post.turn, door: s.post.door, flip: rng.next() < 0.5 }] : []))
   for (let k = 0; spots.length && k < Number(arg('tracks', '6')); k++) {
-    const seek = createHomeSeek()
+    const seek = createHomeSeek(clock)
     let hold: CoasterHold = { ...NO_COASTER, station: spots[rng.int(spots.length)]! }
     for (let i = 0; i < 9; i++) {
       const on = groundOf(park, hold)
@@ -34,11 +36,11 @@ for (let seed = from; seed <= to; seed++) {
       places++
       let known = -1, comes: boolean | null = null
       for (let frame = 0; frame < 3000; frame++) {
-        const t = performance.now()
+        const t = clock()
         comes = seek.look(on.park, half, [])
         const next = comes && seek.look(on.park, half, add), open = comes && next !== null && all ? ends.find((n) => seek.knows(on.park, half, [n]) === null) : undefined
         if (open) seek.look(on.park, half, [open])
-        ms.push(performance.now() - t)
+        ms.push(clock() - t)
         if (known < 0 && comes !== null && next !== null) { known = frame; piece.push(frame) }
         if (known >= 0 && !open) { rings.push(frame - known); break }
       }
