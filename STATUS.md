@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-31T10:45Z.** Live: candidate 333. **What you moved stays where it is.** Escape takes back only what the page has moved, never a zoom or a pull of your own; after an alarm the windows are as they were. **One thing has one number:** what a window promises is what the hand says at its place. **Where a thing may stand is seen on the ground,** and what is in the way has its name. "Put 3 hedges between, $150K" lays all three at one press. On an animal's card walk, move and sell come first. The first animal's card says when keepers come and offers the second. A coaster comes home the cheapest way: $20.7M where it was $32.3M. Where money is short for land, a hotel or a coaster, the bank's button stands beside it.
+
 **From home, 2026-12-31T10:14Z.** Live: candidate 332. **By night every zone can be come to.** Of 300 islands two had a zone that could not be laid: the night broke off before it. Both are laid now, 8,954 zones and roads of them all. Should one ever fail again, it lies locked for that night and one goes on past it.
 
 **From home, 2026-12-31T08:12Z.** Live: candidate 331. **Ways and rides keep out of each other's way.** No ride goes through a footbridge any more. The park's own walks cross a staff path once, straight, on a bridge, as the pulled ones do; a walk all round a pen costs $5.1M on the average where it was $6.3M. A coaster's ring from which no way home is found is red. Where a pull lays nothing the hand says why. A drawing's tile has the price of all of it: one said $9.8M and cost $16.6M.
