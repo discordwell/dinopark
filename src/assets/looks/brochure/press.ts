@@ -738,6 +738,10 @@ function printShop(night: boolean) {
             light*=1.+.38*max(0.,n.y);
           }
           float gradient=light+luma(bounce);
+          #ifdef LOOK_HELD
+          // How warm its ink is: his skin, the grip's wood, brass.
+          float own=smoothstep(.08,.2,base.r-base.b)*(1.-scarlet);
+          #endif
           if(kind==7) light+=.59;
           if(kind==12) light+=1.2;
           if(kind==5) light=2.8;
@@ -783,6 +787,10 @@ function printShop(night: boolean) {
             vec3 pigment=mix(vec3(luma(base)),base,cornerStone?1.:dull<1.?.56:.74)*(cornerStone?vec3(.92,.95,.97):vec3(.89,.98,.84));
             pigment=mix(pigment,dull<1.?vec3(.40,.15,.105):vec3(.68,.196,.116),scarlet*.83);
             if(timber && dull<1.) pigment=mix(vec3(luma(pigment)),pigment,.35)*vec3(.86,.98,1.02);
+            #ifdef LOOK_HELD
+            // At his very eye skin, wood and brass keep their own colour: soured as the world is, his hand before the head that kills him had the hide's blue, and was taken for a loose piece of it (look from outside, version 336).
+            pigment=mix(pigment,base*vec3(1.04,.97,.92),own);
+            #endif
             float value=stock/max(.015,luma(base));
             paint=mix(paint,pigment*value*min(1.23,light),colour);
             // Branch home/room-art: under the keepers' lamps a coloured light falls on the paint, not on its grey (0 outside).
@@ -870,7 +878,7 @@ function printShop(night: boolean) {
           vec3 surface=paint+bounce*max(vec3(.121),body)+shine+low;
           // R265: the same rain on everything (illumination.ts wetSheen); the ground's own wet is its highlights' and the print's.
           #ifdef LOOK_HELD
-          if(dp.rain.held>0.) surface+=wetSheen(world,n,eye,.4,dirt)*dp.rain.held+base*skylight*dp.rain.fill*(.45+.55*max(0.,n.y));
+          if(dp.rain.held>0.) surface+=wetSheen(world,n,eye,.4,dirt)*dp.rain.held*(1.-.8*own)+base*mix(skylight,vec3(1.75,1.28,1.02),own)*dp.rain.fill*(.45+.55*max(0.,n.y));
           #else
           if(dp.rain.film>0. && !animal && !water && kind!=${tile.land} && world.y>.14 && distanceToEye<18.)
             surface+=wetSheen(world,n,eye,0.,dirt)*dp.rain.film*(1.-smoothstep(9.,18.,distanceToEye))*(1.-smoothstep(.9,1.5,light));

@@ -41,9 +41,12 @@ const EYE = { pistol: 0.4, rifle: 0.29 } as const
 const HIP: Hang = { at: v(0.212, -0.192, -0.385), turn: turnOf(0.07, 0.37, 0.07) }
 const HIP_RIFLE: Hang = { at: v(0.19, -0.215, -0.33), turn: turnOf(0.03, 0.42, -0.06) }
 /** The rifle put down to the right, and its magazine held up before the eye, its slot to it. */
-/** Crouched: how far the gun comes in, down and over, on top of where it hangs. */
+/**
+ * Crouched: how far the gun comes in, down and over, on top of where it hangs. The revolver goes over to the right, its cylinder, its guard and his hand on it still to be seen: laid over to the left it showed its rib alone, and
+ * was taken for another gun (look from outside, version 336).
+ */
 const CROUCHED: Readonly<Record<'pistol' | 'rifle', { readonly at: readonly [number, number, number]; readonly turn: readonly [number, number, number] }>> = {
-  pistol: { at: [-0.08, -0.004, 0.045], turn: [-0.1, 0.12, 0.62] },
+  pistol: { at: [-0.075, 0.012, 0.045], turn: [-0.12, 0.2, -0.3] },
   rifle: { at: [-0.065, -0.015, 0.05], turn: [-0.08, 0.1, 0.5] },
 }
 /**
@@ -404,7 +407,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       downWas = seconds <= 0 ? lowers : downWas + clamp(lowers - downWas, -IN * seconds, IN * seconds)
       // R271: taken up off the counter.
       if (h.lies) hang = mix({ at: v(h.lies.at.x, h.lies.at.y, h.lies.at.z), turn: turnOf(...h.lies.turn) }, hang, smooth(h.lies.share))
-      // Down (2026-12-23: a player could not tell from the picture): drawn in to the chest, low, and laid over to the left with its muzzle dipped, still or moving.
+      // Down (2026-12-23: a player could not tell from the picture): drawn in to the chest, low, and laid over with its muzzle dipped, still or moving.
       // None of it at the eye: there the sights are the sight.
       const low = smooth(h.low) * (1 - up) * (1 - open) * (1 - mag)
       const { at: inBy, turn: over } = CROUCHED[pistol ? 'pistol' : 'rifle']

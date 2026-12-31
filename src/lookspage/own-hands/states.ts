@@ -64,6 +64,8 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   penin: { took: { seconds: 0.15, what: 'pen', rounds: 0, own: true } },
   pen: { took: { seconds: 0.55, what: 'pen', rounds: 0, own: true } },
   penover: { took: { seconds: 0.8, what: 'pen', rounds: 0, own: true } },
+  crouchArm: { low: 1, reach: { grip: 'arm', at: at(0.2, -0.3, -0.4), share: 1, done: 0.4, strain: 0.4 } },
+  crouchReach: { low: 1, reach: { grip: 'lever', at: at(-0.12, -0.13, -0.85), share: 1, done: null, strain: 0 } },
   penaway: { took: { seconds: 1.36, what: 'pen', rounds: 0, own: true } },
   hurt: { hurt: true },
   ...Object.fromEntries([0.12, 0.22, 0.33, 0.45, 0.58, 0.7, 0.8, 0.86, 0.94].map((t) => [`bind${Math.round(t * 100)}`, { drawn: 0, binding: t, bound: t > 0.84, hurt: t < 0.84 }])),
