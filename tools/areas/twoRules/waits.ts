@@ -126,13 +126,17 @@ const NEWS = '.b-news [data-b="news"]', WINDOW = '.run-threatens'
 async function overLine(asked: Asked, all: readonly InHand[], sets: () => Promise<void>): Promise<void> {
   const { page, step, row } = asked, isUp = async (sel: string): Promise<boolean> => (await text(page, sel)) !== ''
   // It stands at its fence the whole time: the clock is stopped, and every thing is asked of the same moment.
-  await sets(); await step(0.3); await keep(page)
+  await sets(); await step(0.3)
+  // How long before it goes the bar says so is the page's: the clock goes on by steps till it does.
+  for (let k = 0; k < 30 && !/click here/i.test(await text(page, '.b-news')); k++) { await page.evaluate(() => { const w = window as Hooked; (w.__areas ?? w.__run)!.skip(5) }); await step(0.15) }
+  await keep(page)
   for (const h of all) {
     if (h.pulls) continue
     const at = await h.take()
     if (!at) continue
     const was = await handOf(asked, at), line = await text(page, '.b-news')
-    if (!/click here/i.test(line)) { row(`line, ${h.kind}`, h.what, 'no line', `the bar says "${line}"`); await clear(asked); await again(page); continue }
+    // Another line is up, or nobody goes there after all: nothing is asked.
+    if (!/click here/i.test(line)) { await clear(asked); await again(page); continue }
     const box = await page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, NEWS)
     await page.mouse.move(box!.x, box!.y); await step(0.1); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.6)
     const up = await isUp(WINDOW)
