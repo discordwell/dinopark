@@ -67,7 +67,7 @@ export function aboutBeside(r: IsleRun, id: HeartId, at: { readonly life: number
   if (!run) return { id, about: null, also, at: { life, seconds } }
   const out = r.escape?.area === id ? r.escape.case.pens : [], trains = rides?.trains ?? [], poses = lives.frame(run, at.life, trains, at.seconds, rides?.glass ?? [], [])
   ten.show.frame(ten.now, at.life, at.seconds, at.half, ten.on)
-  const seen = folk.frame(run, at.owed, at.life, new Set(lives.called().map((c) => c.pen)), undefined, !r.isle.crew, at.half, ten.show.has())
+  const seen = folk.frame(run, at.owed, at.life, new Set(lives.called().map((c) => c.pen)), undefined, !r.isle.crew, at.half, ten.show.has(), out)
   // What is heard of them is heard in the zone he is in.
   lives.sparks(); lives.knocks(); lives.cries()
   return { id, about: { ...seen, play: ten.show.swings(seen.play), poses, out, trains, more: ten.show.views() }, also, at: { life, seconds } }

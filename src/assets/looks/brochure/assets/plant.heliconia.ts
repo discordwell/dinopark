@@ -16,6 +16,7 @@ export default define('plant.heliconia', (press, variant) => {
     }
     return instance(m.finish())
   }
+  m.rooted()
   // A carpet of folded leaves around a cluster of paired bracts.
   spray(m, 0, 0, 0, 2.38, 0.87, 11)
   for (let i = 0; i < 7; i++) {

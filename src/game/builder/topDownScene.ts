@@ -34,7 +34,7 @@ import { createCrowd, type Walker } from './crowd.ts'
 import { animalKey, inWalk } from './loose.ts'
 import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
-import { createFlutter } from './flutter.ts'
+import { createFlutter, windAt } from './flutter.ts'
 import { createGardenLayer, heldFromAfar, isGarden } from './gardenLayer.ts'
 import type { PlayNow } from './playParts.ts'
 import { framing, glideOn, type Framed, type Glide } from './glide.ts'
@@ -362,7 +362,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
-  const guestCrowd = createCrowd(movingRoot, 'person.guest', guestOutfits, MAX_GUESTS + PLAN_LOOK.eveningGuests)
+  const guestCrowd = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxWithCompany + PLAN_LOOK.eveningGuests)
   // The lab's keepers, and before opening the few who walk the walk.
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length,PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
@@ -569,7 +569,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       }
       time += life
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
-      shop.setLights({ time })
+      shop.setLights({ time, wind: windAt(halfHeight(pointer.view().step)) })
       pointer.light(pointing)
       const hall = hallOf(entities)
       // The palette's room, kept once it has shown: a day or a letter that hides it does not move the view.

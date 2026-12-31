@@ -3,6 +3,7 @@ import { define, arc, Cut, instance } from '../kit.ts'
 
 export default define('plant.sea-almond', (press, variant) => {
   const m = new Cut(press)
+  m.rooted()
   const form = Math.abs(variant % 3)
   const colors = [
     ['#0f6450', '#128263', '#23975e', '#48b849', '#77cf50'],

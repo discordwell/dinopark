@@ -138,6 +138,7 @@ import { besidePanel, createOverheads } from '../running/overheads.ts'
 import { createBeside } from '../running/beside.ts'
 import { BESIDE as BESIDE_HIM, guestsHere, seenBeside } from '../../core/running/besideHim.ts'
 import { createPeople } from '../running/people.ts'
+import { speaksFor } from '../running/strollers.ts'
 import { stairsIn, type Stairs } from '../running/stairs.ts'
 import { createVoice } from '../running/voice.ts'
 import { words } from '../front/words.ts'
@@ -422,7 +423,7 @@ const few = (lines: readonly string[]): readonly string[] => {
   return out.slice(0, HAND_LINES)
 }
 
-type Asked = { readonly kind: 'guest'; readonly id: number } | { readonly kind: 'path'; readonly cell: number } | { readonly kind: 'gate' }
+type Asked = { readonly kind: 'guest'; readonly id: number; /** He is one of those they came with, at this place of the crowd's list, and says what they say. */ readonly slot?: number } | { readonly kind: 'path'; readonly cell: number } | { readonly kind: 'gate' }
 
 export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const canvas = stage.renderer.domElement
@@ -2637,7 +2638,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     /** It as it stands at a corner. */
     const stood = (corner: number, ok: boolean, below = false): Pick<Held, 'entities' | 'pieces' | 'coat'> => ({
       entities: 'pen' in p.part ? penInHand(p.part.pen, p.part.genes, corner, ok, turn, below) : 'building' in p.part ? ghost(builtEntities({ id: 998, kind: tool!.kind === 'building' ? tool!.what : area.site.buildings.find((b) => b.id === p.ignore)!.kind, corner, turn, armoury: false }), ok) : [],
-      pieces: 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : [],
+      pieces: 'resort' in p.part ? [resortPiece({ id: p.ignore >= 0 ? p.ignore : area.site.nextId, corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : [],
       coat: tool!.kind === 'pen' ? bornCoat('pen' in p.part ? p.part.genes : undefined) : tool!.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool!.kind === 'move' ? areaOf(r.isle, tool!.from)?.site.pens.find((q) => q.id === (tool as { id: number }).id)?.coat : undefined,
     })
     if (hover === null) return done(out ? { ...out, held: { ...stood(0, false), ...('pen' in p.part ? {} : { look: 'whole' as const }) }, off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})
@@ -2915,7 +2916,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (flyer) { inspect = flyer; asked = null; sound('ui.card', 0.7); return }
       watch = null
       const guest = guestAt()
-      if (guest !== null) { asked = { kind: 'guest', id: guest }; inspect = null; sound('ui.click', 0.6); return }
+      if (guest !== null) { asked = { kind: 'guest', ...guest }; inspect = null; sound('ui.click', 0.6); return }
       // What he clicks on the land next door is that zone's, and makes it the one in view; the map stays (2026-12-29).
       const g = pointer && scene.groundAt(pointer.x, pointer.y), on = thing?.on ?? (g && hoverArea(g))
       if (on && on !== active) { setActive(on); movedFor = slid; if (lines.has(active) && lines.hand().pick()) return }
@@ -3243,21 +3244,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- what is clicked says something
   /** The guest under the pointer in the area in view, or null. */
-  const guestAt = (): number | null => {
-    if (!pointer || view.half > 330) return null
-    let best: number | null = null, near = GUEST_PICK
-    for (const p of people.get(active)?.at() ?? []) {
-      const at = toPage(p.x, p.z, 2), d = at ? Math.hypot(at.x - pointer.x, at.y - pointer.y) : Infinity
-      if (d < near) { near = d; best = p.party.id }
-    }
+  const guestAt = (): { readonly id: number; readonly slot?: number } | null => {
+    const run = walkOf(r, active), folk = people.get(active)
+    if (!pointer || view.half > 330 || !run || !folk) return null
+    let best: ReturnType<typeof guestAt> = null, near = GUEST_PICK
+    const off = (p: { readonly x: number; readonly z: number }): number => { const at = toPage(p.x, p.z, 2); return at ? Math.hypot(at.x - pointer!.x, at.y - pointer!.y) : Infinity }
+    for (const p of folk.at()) { const d = off(p); if (d < near) { near = d; best = { id: p.party.id } } }
+    for (const p of folk.others()) { const d = off(p); if (d < near) { const says = speaksFor(run, p.pen, p.slot); if (says) { near = d; best = { id: says.id, slot: p.slot } } } }
     return best
   }
   const saidNow = (): { says: Says; at: { x: number; z: number; y?: number } } | null => {
     const run = walkOf(r, active)
     if (!asked || !run || view.half > WHOLE_FROM) return null
     if (asked.kind === 'guest') {
-      const { id } = asked, p = people.get(active)?.at().find((x) => x.party.id === id), on = p && boundFor(r.walks, p.party)
-      return p ? { says: on ? { icon: 'walk', text: LAND.onTo(inWords(areaName(r.isle, on))) } : guestSays(run, p.party), at: { x: p.x, z: p.z, y: 5 } } : null
+      const { id, slot } = asked, folk = people.get(active), p = folk?.at().find((x) => x.party.id === id), on = p && boundFor(r.walks, p.party), at = slot === undefined ? p : folk?.others().find((o) => o.slot === slot)
+      return p && at ? { says: on ? { icon: 'walk', text: LAND.onTo(inWords(areaName(r.isle, on))) } : guestSays(run, p.party), at: { x: at.x, z: at.z, y: 5 } } : null
     }
     if (asked.kind === 'gate') {
       const b = buildingsOf(run.park, 'visitorCenter')[0]!
@@ -3522,8 +3523,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const greets = by ? of(answering, id, createSeatAnswers).animals(poses, by, new Set(area.site.pens.flatMap((p) => (p.knows ? [p.id] : []))), t.life) : []
       const walking = here ? ownDay.frame(frac, seconds, life, poses, TOP) : null
       const called = [...lived.called(), ...greets], goes = leaving.filter((f) => f.area === id)
-      ten.frame(tenIn(id), t.life, t.seconds, view.half, sight)
-      const seen = folk.frame(walks, frac, t.ran, new Set([...called.map((c) => c.pen), ...goes.filter((f) => f.leaves).map((f) => f.pen)]), undefined, !isle.crew, view.half, ten.has())
+      // Among them they are as large as he is (guests.ts).
+      const half = him ? 0 : view.half
+      ten.frame(tenIn(id), t.life, t.seconds, half, sight)
+      const seen = folk.frame(walks, frac, t.ran, new Set([...called.map((c) => c.pen), ...goes.filter((f) => f.leaves).map((f) => f.pen)]), undefined, !isle.crew, half, ten.has(), r.escape?.area === id ? r.escape.case.pens : [])
       if (!paused && near) for (const h of folk.heard(sight, t.seconds)) cues.push({ sound: h.sound, at: { x: s.x + h.x, y: 2, z: s.z + h.z }, volume: h.volume })
       // Whoever has a rail for the month stands at it.
       const theirs = atTheRail(isle, id, walks.park, clock, shipGone(shipMet, r.tick)), with_ = hasSeat(r) && !home ? of(besides, id, () => createBeside(folk)) : null

@@ -5,6 +5,7 @@
  * its fence while it is the next to go for it, calls over the rail to another of its kind that it can see and is answered (R387), and sleeps through the night. What it is about is said on its card, so what a player reads is what he sees it do.
  */
 import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
+import { inProfile, turnsAt } from '../../assets/looks/brochure/day-pen.ts'
 import { assetSpec, type ClipName } from '../../contract/asset-names.ts'
 import { along } from '../../core/data/genes.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -53,8 +54,8 @@ export const SIDES_SEEN: readonly Place[] = [0.5, 0.3, 0.7].flatMap((v) => [{ x:
 const WALKS = 3.2, TROTS = 8
 /** And going for its fence. */
 const CHARGES = 17
-/** Radians a second it turns on the spot. */
-const TURNS_BY = 2.6
+/** So many times faster than it turns at ease it turns to its fence and from it; how far off, radians, it is not the way it is to look yet, and steps round; and how far off it stands and turns before it goes. */
+const AT_ONCE = 2, STEPS_ROUND = 0.01, TURNS_FIRST = 1.1
 /** People at a platform that are a crowd to it. */
 const CROWD = 8
 /** How often one that THREAT names turns from anything else to its fence. */
@@ -72,6 +73,7 @@ interface Animal {
   readonly rng: Rng
   x: number
   z: number
+  /** The way it is drawn: seen from above, as it goes, more to the side than its way is (looks/brochure/day-pen.ts `inProfile`). */
   facing: number
   doing: Doing
   /** Where it goes and which way it stands there. */
@@ -293,7 +295,7 @@ export function createLife(): Life {
         const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p) * M
         if (!a || a.x < x0 || a.x > x0 + span || a.z < z0 || a.z > z0 + span) {
           // New here, or its pen was moved from round it.
-          a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: 0.8, doing: hunts(p) ? 'prowls' : 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, there: true, fedTo: -1, last: null }
+          a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: lifeSize ? 0.8 : inProfile(0.8), doing: hunts(p) ? 'prowls' : 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, there: true, fedTo: -1, last: null }
           all.set(p.id, a)
         }
         if (fed.has(p.id)) a.fedTo = time + MEAL
@@ -340,21 +342,23 @@ export function createLife(): Life {
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
         const step = (a.doing === 'tries' ? CHARGES : a.doing === 'stung' ? CHARGES * 0.7 : a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' || a.doing === 'gazes' || a.doing === 'hails' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
-        const turnTo = (to: number): void => {
-          const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
+        /** Turns it that way, the larger it is the slower: how far off it was. */
+        const turnTo = (to: number): number => {
+          const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = turnsAt(p.species) * (fenced ? AT_ONCE : 1) * seconds
           a!.facing += Math.max(-most, Math.min(most, by))
+          return Math.abs(by)
         }
         let clip: ClipName
         a.there = !goal || d <= 0.6
         if (goal && !a.there) {
-          turnTo(Math.atan2(dx, dz))
-          const go = Math.min(d, step)
+          const way = Math.atan2(dx, dz), off = turnTo(lifeSize ? way : inProfile(way)), go = Math.min(d, step * Math.max(0, 1 - off / TURNS_FIRST))
           a.x += (dx / d) * go
           a.z += (dz / d) * go
           clip = a.doing === 'eats' || a.doing === 'tries' || a.doing === 'stung' ? 'run' : 'walk'
         } else {
-          if (goal && goal.facing !== null) turnTo(goal.facing)
-          a.left -= seconds
+          const round = goal && goal.facing !== null && turnTo(goal.facing) > STEPS_ROUND
+          // What it came for begins when it looks at it.
+          if (!round) a.left -= seconds
           if (a.doing === 'shows' && a.calls === 0 && a.left < 4.5) {
             a.calls = 1
             called.push({ pen: p.id, x: a.x, z: a.z })
@@ -365,7 +369,7 @@ export function createLife(): Life {
             const q = a.answers ? undefined : penById(park, a.to ?? -1), b = q && all.get(q.id)
             if (q && b && LEAVES.includes(b.doing) && !run.shut.has(q.id)) { b.to = p.id; b.answers = true; begin(b, park, q, 'hails') }
           } else if (a.calls > 0 && a.left < (a.doing === 'hails' ? (a.answers ? CALLS.answer : CALLS.first) - 3.3 : 2.2)) a.calls = -1
-          clip = clipOf(a, p)
+          clip = round ? 'walk' : clipOf(a, p)
           // It rubs itself, to and fro.
           if (a.doing === 'scratches') { a.x += Math.sin(time * 5) * 0.9 * seconds; a.facing += Math.cos(time * 5) * 0.25 * seconds }
           if (a.left <= 0 && a.doing === 'tries') {
@@ -373,7 +377,7 @@ export function createLife(): Life {
             begin(a, park, p, 'stung')
           } else if (a.left <= 0 && !(a.doing === 'sleeps' && night)) begin(a, park, p, next(run, a, p, crowd, hungry))
         }
-        poses.set(`pen:${p.id}:animal`, { x: a.x, z: a.z, facing: a.facing, clip, held: a.there && a.goal !== null && a.goal.facing !== null })
+        poses.set(`pen:${p.id}:animal`, { x: a.x, z: a.z, facing: a.facing, clip, held: true })
       }
       for (const id of all.keys()) if (!park.pens.some((p) => p.id === id)) all.delete(id)
       return poses

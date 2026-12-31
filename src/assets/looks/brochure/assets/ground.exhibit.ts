@@ -335,10 +335,11 @@ export default define('ground.exhibit', (press, variant) => {
       for (let j = 0; j < bands.length; j++) {
         const [outer, color] = bands[j]!,
           inner = bands[j + 1]?.[0] ?? 0.48
-        m.surface = m.night && j >= 3 ? tile.pond : tile.enamel
+        m.surface = j >= 3 ? tile.pond : tile.enamel
         m.quad(color, shore(i, outer), shore(i + 1, outer), shore(i + 1, inner), shore(i, inner))
       }
       // Follow the bend across the centre too, even on narrow channels.
+      m.surface = tile.pond
       if (i < count / 4 || i >= (3 * count) / 4)
         m.quad(
           '#0babc2',
@@ -351,10 +352,12 @@ export default define('ground.exhibit', (press, variant) => {
     m.surface = tile.enamel
     for (let i = 0; i < w * d * 0.06 + 3; i++) {
       const [x, y, z] = point((r() - 0.5) * 1.23, (r() - 0.5) * 0.68, 0.025)
-      m.at([x, y, z], mirror * 0.78, () =>
-        flat(m, i % 4 ? '#72e3e2' : paper, 0, 0, 0, 0.53 + 1.87 * r(), 0.09 + 0.13 * r()),
-      )
+      const long = 0.53 + 1.87 * r(), wide = 0.09 + 0.13 * r()
+      // By day the light that runs over it is the pond's own (press.ts, tile.pond), and these are the water's tone.
+      m.surface = m.night ? tile.enamel : tile.pond
+      m.at([x, y, z], mirror * 0.78, () => flat(m, m.night ? (i % 4 ? '#72e3e2' : paper) : '#1ab9c6', 0, 0, 0, long, wide))
     }
+    m.surface = tile.enamel
     if (marsh)
       for (const s of [-0.61, -0.48, 0.3, 0.45, 0.57]) {
         const [x, y, z] = point(s, 0.31 * Math.sin(s * 8), 0.029)

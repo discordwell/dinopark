@@ -5,6 +5,7 @@
  * triceratops charges along with its head down and stops dead; a stegosaurus turns its tail to it and swings; a diplodocus
  * lifts its neck and looks along with the riders. It ends where it stands, and the animal's own day goes on from there.
  */
+import { whirlsAt } from '../../assets/looks/brochure/day-pen.ts'
 import { animalRoom } from '../../assets/looks/brochure/day-pen.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
 import { COASTER_RUN, type AnswerKind } from '../../core/data/coaster.ts'
@@ -26,7 +27,6 @@ const COMES = 2.1, AFTER = 1.7
 const MIDDLE = 0.75
 /** Metres a second at the plan's size: as it comes to the fence, and the most it runs by kind, over what the train's speed is worth to it. */
 const HURRIES = 34, KEEPS = 1.08
-const TURNS = 9
 /** How fast its legs go as it runs, of its own size's pace: it is drawn many times that, and covers a pen in a second. */
 const LEGS = 0.6
 /** Seconds between two swings of a tail, and those one takes. */
@@ -102,7 +102,7 @@ export function createBeside(): Beside {
       const moving = g.speed > 5 && go > 0
       const watch = by ? Math.atan2(by.x * M - at.x, by.y * M - at.z) : at.facing
       const wants = moving && answer.does !== 'peers' ? Math.atan2(dx, dz) : answer.does === 'swings' ? watch + Math.PI : runs ? (to.alongX === null || !run ? at.facing : alongFence(run, answer, to.alongX)) : watch
-      const turn = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), by_ = TURNS * seconds
+      const turn = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), by_ = whirlsAt(p.species) * seconds
       at.facing += Math.max(-by_, Math.min(by_, turn))
 
       // What it cries, once as the train is there.

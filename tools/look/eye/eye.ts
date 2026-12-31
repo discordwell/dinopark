@@ -17,7 +17,8 @@ import { heardLine } from '../../../src/game/sound/ears.ts'
 const ALL = process.env.EYE_ALL === '1'
 const [out, query, portArg = '4801'] = process.argv.slice(2) as [string, string, string?]
 mkdirSync(out, { recursive: true })
-const dist = resolve(import.meta.dirname, '../../../dist')
+/** EYE_DIST: another build than the one that stands in dist/, to see two of them by the same eye. */
+const dist = resolve(process.env.EYE_DIST ?? resolve(import.meta.dirname, '../../../dist'))
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }
 const site = createServer(async (q, r) => {
   const path = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname), file = join(dist, path === '/' ? 'index.html' : path)
@@ -31,7 +32,7 @@ const browser = await chromium.launch({ channel: 'chromium', args: [...(process.
 const page: Page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 page.setDefaultTimeout(600_000)
 await page.addInitScript(keepPointerInPage)
-page.on('pageerror', (err) => { console.log('PAGE ERROR', err.message); appendFileSync(join(out, 'errors.txt'), err.message + '\n') })
+page.on('pageerror', (err) => { console.log('PAGE ERROR', err.message); appendFileSync(join(out, 'errors.txt'), (err.stack ?? err.message) + '\n') })
 await page.addInitScript(installStepClock, 1000 / 30)
 await page.addInitScript(() => {
   const w = window as any

@@ -6,6 +6,7 @@ import { landUnder } from '../breach/oneNight.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { KIND, W } from '../frontback/park.ts'
+import { railSquares } from '../frontback/rules.ts'
 import { groundOf } from '../land/ground.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { SPOT } from '../data/scenery.ts'
@@ -42,6 +43,14 @@ describe('the day\'s ground', () => {
       // Up the line of sight from the path's middle: a bank under it hides nothing.
       for (let d = 2; d < 20; d += 2) expect(reliefAt(relief, at.x + d * Math.SQRT1_2, at.z + d * Math.SQRT1_2)).toBeLessThan(d * Math.tan(Math.PI / 6))
     }
+  })
+
+  // Seen by three who looked at the day's pictures: "hard-edged patches of lawn in the grey paving, under each pair of flower boxes".
+  it('is level under the paving from a walk to the rail of the pen it runs along, where it had banks without the pen', () => {
+    const rails = railSquares(park), most = (r: typeof relief): number => Math.max(...rails.flatMap(({ cell }) => [1, 4, 8, 12, 16, 20, 23].flatMap((dx) => [1, 4, 8, 12, 16, 20, 23].map((dz) => reliefAt(r, (cell % W) * M + dx, Math.floor(cell / W) * M + dz)))))
+    expect(rails.length).toBeGreaterThan(5)
+    expect(most(reliefOf(land, { ...park, pens: [] }))).toBeGreaterThan(0.3)
+    expect(most(relief)).toBe(0)
   })
 
   it('is level under what he sets beside a lane or a walk: far-8\'s bench stood half in the bank at a lane\'s end (D287)', () => {

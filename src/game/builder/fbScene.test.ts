@@ -250,8 +250,11 @@ describe('the land for sale on the plan (R148, art/zoo)', () => {
     for (const seed of [1, 2, 3]) {
       const park = parkAtRound(seed, 'follower', LAND.plots[0]!.round)
       const onIt = park.terrain.flatMap((t, c) => (t !== 'open' && forSale(park, c) ? [c] : []))
-      const keys = new Set(fbEntities(park).map((e) => e.key))
-      for (const c of onIt) expect(keys.has(`terrain:${c}`)).toBe(true)
+      const all = fbEntities(park), of = new Map(all.map((e) => [e.key, e]))
+      for (const c of onIt) expect(of.has(`terrain:${c}`)).toBe(true)
+      // The river stopped dead at the field's edge and went on behind it (looked at, 2026-12-31): its hay lies up to so high over the plot.
+      const hay = 0.05
+      for (const c of onIt) if (park.terrain[c] === 'water') expect(of.get(`terrain:${c}`)!.at.y).toBeGreaterThan(hay)
       seen += onIt.length
       expect(fbMeadow(park).clear.some((c) => forSale(park, c))).toBe(false)
     }

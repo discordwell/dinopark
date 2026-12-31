@@ -2,6 +2,7 @@ import { define, Cut, gold, instance, orange, fronds } from '../kit.ts'
 
 export default define('plant.areca', (press, variant) => {
   const m = new Cut(press)
+  m.rooted()
   const seed = 19 + Math.abs(variant % 3) * 73
   m.at(
     [0, 0, 0],

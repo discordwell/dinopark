@@ -6,7 +6,8 @@ import { Cut, blue, cream, glass, gold, green, ink, instance, lime, paper, PI, r
 import { CRATE_WOODS } from '../../../../core/data/theMove.ts'
 import { CRATE_INKS } from '../crate-look.ts'
 import { flat } from '../terrain.ts'
-import { crate, flag, plane, resort, roof, strip } from '../island/arrival.ts'
+import { crate, flag, plane, roof, strip } from '../island/arrival.ts'
+import { halt, resort } from '../island/hotel.ts'
 import { stalls, taxi } from '../island/facilities.ts'
 import { nightCrag, nightGorge, nightLookout, nightMast } from './cliffs/night.ts'
 import { incubator, nestHouse, nursery, silo } from './hatchery.ts'
@@ -125,15 +126,6 @@ function gunRoom(m: Cut) {
 }
 
 /** Where a road ends at an area: a shelter with the area's flag, a turning ring for the jeeps from the beds. */
-function halt(m: Cut) {
-  flat(m, '#5d7384', 0, 0.02, -8, 46, 30); flat(m, paper, 0, 0.05, 8, 46, 14)
-  m.disc('#e8d9a8', 0, 0.06, -9, 9, 6, 14); m.post(green, 0, 2, -9, 5, 4, 3, 8); m.post('#e8583f', 0, 4.6, -9, 3, 1.6, 2, 8)
-  m.box(paper, 0, 6, 10, 30, 12, 7); m.box(glass, 0, 7, 13.7, 24, 7, 0.6)
-  roof(m, red, 0, 12, 10, 38, 17, 6)
-  for (const s of [-1, 1]) { m.box(gold, s * 15, 5, 17, 1.4, 10, 1.4); flag(m, s * 15, 8, 17, s > 0 ? gold : blue) }
-  m.shadowShape((p) => p.box(ink, 0, 8, 10, 34, 15, 11))
-}
-
 /** The arch over a riders' gate, `home` blue and `out` red; the jeeps' the same, wider and gold. */
 function arch(m: Cut, wide: number, color: string) {
   for (const s of [-1, 1]) { m.box(paper, s * wide, 6, 0, 2.2, 12, 2.2); m.box(color, s * wide, 12.6, 0, 3, 1.4, 3) }
@@ -142,7 +134,7 @@ function arch(m: Cut, wide: number, color: string) {
   m.shadowShape((p) => { p.box(ink, 0, 11, 0, wide * 2 + 4, 3.4, 2); for (const s of [-1, 1]) p.box(ink, s * wide, 6, 0, 2.2, 12, 2.2) })
 }
 
-export interface AreaVariant { /** The jeeps' yard without its jeeps: beside a man they are as large as jeeps are, and drawn by themselves (game/areas/jeepTour.ts). */ readonly empty?: boolean; readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number; /** The plane's tail, in the colours of an animal of his: its body's and its back's. */ readonly tail?: readonly [string, string]; /** Over the nursery's door, the breeds he has named (D390). */ readonly board?: NameBoard }
+export interface AreaVariant { /** Which kind of hotel (island/hotel.ts HOTELS). */ readonly kind?: number; /** The jeeps' yard without its jeeps: beside a man they are as large as jeeps are, and drawn by themselves (game/areas/jeepTour.ts). */ readonly empty?: boolean; readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number; /** The plane's tail, in the colours of an animal of his: its body's and its back's. */ readonly tail?: readonly [string, string]; /** Over the nursery's door, the breeds he has named (D390). */ readonly board?: NameBoard }
 
 export const areaPiece = (name: AreaPiece, v: AreaVariant = {}): AssetInstance => drawPiece(lookStock('builder'), name, v)
 
@@ -152,7 +144,7 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'strip':
       m.at([0, 0.02, 0], PI / 2, () => strip(m, true))
       return instance(m.finish(false))
-    case 'hotel': case 'resort': resort(m, !!v.full, !!v.far, v.name); break
+    case 'hotel': case 'resort': resort(m, !!v.full, !!v.far, v.name, v.kind); break
     case 'barn': m.at([0, 0, -6], 0, () => stalls(m, true), 1.12); break
     case 'treats': treats(m); break
     case 'rideYard': rideYard(m); break

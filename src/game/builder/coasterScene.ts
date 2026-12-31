@@ -110,6 +110,8 @@ function propsOf(park: FbPark, id: number, station: CoasterStation, points: read
   })
   return out
 }
+/** Squares from one bent to the next that the rails lie by themselves. */
+const HANGS = 1.5
 const groundAt = (park: FbPark, p: TrackPoint): number => (park.terrain[cellOf(Math.floor(p.x), Math.floor(p.y))] === 'ridge' ? LINE.ridgeM : 0)
 
 /** The same pieces in chalk, or red. */
@@ -166,7 +168,10 @@ export function createCoasterScene(): CoasterScene {
   /** What lies between the rails: the chains, and the brakes. */
   const chains = (m: Cut, run: TrackRun, spots: readonly TrackSpot[]): void => { for (const q of run.pieces) { if (q.chain) coaster.chain(m, spots.slice(q.a, q.b + 1)); if (q.to.brake) coaster.brake(m, spots.slice(q.a, q.b + 1)) } }
   const props = (m: Cut, park: FbPark, id: number, st: CoasterStation, points: readonly TrackPoint[], spots: readonly TrackSpot[], look: CoasterStyle, ink: CoasterInks): void => {
-    for (const i of propsOf(park, id, st, points, look)) coaster.bent(m, look, spots[i]!, groundAt(park, points[i]!), ink)
+    const at = propsOf(park, id, st, points, look)
+    for (const i of at) coaster.bent(m, look, spots[i]!, groundAt(park, points[i]!), ink)
+    // Over a walk, a yard or a pen nothing holds it up: there it crosses on a girder (2026-12-31).
+    at.forEach((i, k) => { const j = at[k + 1]; if (j !== undefined && points[j]!.s - points[i]!.s > HANGS && !points.slice(i, j + 1).some((p) => p.glass)) coaster.girder(m, look, spots.slice(i, j + 1), groundAt(park, points[i]!), ink) })
   }
   /** Track in chalk, each stretch in the ink of its speed. */
   const chalk = (m: Cut, points: readonly TrackPoint[], spots: readonly TrackSpot[], a: number, b: number, look: CoasterStyle, ink: CoasterInks, half: number): void => {

@@ -1,4 +1,4 @@
-import { arc, tile, type Cut, type V } from '../ink.ts'
+import { arc, growing, tile, type Cut, type V } from '../ink.ts'
 import type { Dress } from './seam.ts'
 
 const bark = '#82422c'
@@ -145,7 +145,7 @@ function low(m: Cut, d: Dress, form: number) {
   }
 }
 
-export function plant(m: Cut, d: Dress, form: number) {
+export const plant = growing(function plant(m: Cut, d: Dress, form: number) {
   // A shifted row of plants can carry a fraction of a cell through the variant.
   form = Math.floor(form)
   const high = form === 4
@@ -170,4 +170,4 @@ export function plant(m: Cut, d: Dress, form: number) {
     }
   }
   m.surface = old
-}
+})

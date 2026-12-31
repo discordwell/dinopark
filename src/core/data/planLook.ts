@@ -87,10 +87,13 @@ export const PLAN_LOOK = {
   stationByDay: 12,
   /** A feeding deck's counter by its animal's diet (art/day-pens `platform.deck` variants): browse for a plant-eater, a bone-in haunch for a hunter. */
   deckFood: { herb: 1, pred: 0 },
-  /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
+  /** What goes with the guests in a zone (jeeps, those of the yard) is life size while the view is at most this many metres half-height, and grows with it to `guestScale` beyond; they themselves: looks/brochure/guests.ts. */
   guestLifeSizeBelow: 30,
-  /** The most guests drawn at once. */
+  /** The most guests drawn at once, of those that are counted; and with whoever they came with (`company`), the three for each of the ninety or so that a full zone of the island has. */
   maxGuests: 200,
+  maxWithCompany: 280,
+  /** For each guest that is counted so many are drawn at the most, himself among them: whoever he came with stands where there is something to see (src/game/running/strollers.ts). No number on the page is about them. */
+  company: 3,
   /** And as many more, on a night by lamplight alone (src/game/running/eveningCrowd.ts). */
   eveningGuests: 160,
   /** Before the park opens no guest walks the walk; one keeper for this many guests it will hold walks it instead. */
@@ -150,6 +153,8 @@ export const PLAN_LOOK = {
   walkLife: { junctionFree: 6, scatterClear: 1 },
   /** The paper map's water is still: held at this moment of its motion, in seconds (art/land's handoff). */
   pictureWaterSeconds: 1.14,
+  /** What grows goes with the wind (looks/brochure/press.ts) all the way while the view is at most `all` metres half-height, and not at all from `none` on: from there a leaf moves less than a dot of the page, and flickers. */
+  wind: { all: 60, none: 125 },
   /** The island's meadow flowers (art/land) are one patch: wider than the world, so one draw a variant for all of them. */
   meadowPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */

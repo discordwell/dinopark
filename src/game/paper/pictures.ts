@@ -103,7 +103,7 @@ function pose(of: PictureOf): Posed {
     metres: { wide: right - left - 2 * pad, tall: high - low - 2 * pad },
     forget: () => model.dispose(),
     draw(renderer) {
-      lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds })
+      lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds, wind: 0 })
       // Drawn at twice its size and brought down, beside the target's own samples: a clean edge at any size.
       const canvas = canvasOf(width, height)
       const ctx = canvas.getContext('2d')!

@@ -146,7 +146,7 @@ async function printed(press: Press, scene: DayScene, taken: Taken, came: Came):
     const { colours, lines, out } = on, side = piece / taken.scale, [px, py] = [taken.left + x / taken.scale - centre.x, taken.top + y / taken.scale - centre.z]
     lens.left = px; lens.right = px + side; lens.top = -py; lens.bottom = -(py + side)
     lens.updateProjectionMatrix()
-    lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds })
+    lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds, wind: 0 })
     scene.bind()
     into(renderer, colours, () => renderer.clear())
     await drawnIn(press, colours, studio, lens, pile)

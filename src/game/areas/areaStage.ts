@@ -196,7 +196,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? visitors.get(animalKey(e.key)) ?? null) })
   let heldCoat: string | null = null
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
-  const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
+  const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxWithCompany)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
   /** Who was below the ground in the last frame (builder/underground.ts). */
   let below: readonly EntityView[] = []
@@ -447,7 +447,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const near = half <= 330
       const feet = (all: readonly Walker[] | undefined): readonly Walker[] => (!near || !all ? [] : banks ? all.map(onFeet) : all)
       // Round him on his feet each stands where he has walked to (running/beside.ts).
-      const people = foot ? about!.guests : feet(about?.guests), crew = feet(about?.keepers), size = guestScale(half), clock = time
+      const people = foot ? about!.guests : feet(about?.guests), crew = feet(about?.keepers), size = foot ? 1 + (guestScale(half) - 1) * (1 - (about?.lifeSize ?? 0)) : guestScale(half), clock = time
       const crowdChanged = guests.draw(people, clock, size, sees, often)
       const keepersChanged = keepers.draw(crew, clock, size, sees, often)
       everybody = sees ? () => { movers.sync(goes); guests.draw(people, clock, size); keepers.draw(crew, clock, size); pass.moving?.update() } : null

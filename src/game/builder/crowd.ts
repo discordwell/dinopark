@@ -38,6 +38,8 @@ export interface Crowd {
   dispose(): void
 }
 
+/** Pictures from one pose of somebody who only stands there to the next; and of anybody, once people are drawn so many times life size: from as high as that nobody goes as far as a dot of the page in one. */
+const CALM = 4, FROM_HIGH = { size: 3, every: 2 } as const
 /** Metres round a person's feet within which all of one of life size is, and the shadow. */
 const TALL = 3.2
 
@@ -51,6 +53,8 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
   let shape = '', beat = 0
   /** Who was drawn in the last picture. */
   let there: readonly boolean[] = []
+  /** Each as he was posed last, and how large. */
+  let drawn: Walker[] = [], sized = 0
   const release = () => {
     batch?.root.removeFromParent()
     batch?.dispose()
@@ -78,13 +82,19 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
           parent.add(batch.root)
         }
         rebuilt = true
+        drawn = []
       }
       const tall = size * TALL, unseen = shown.map((p) => p.hidden === true || (sees !== undefined && !sees(p.x, p.z, tall + (p.y ?? 0))))
       beat++
-      const stays = often === undefined || rebuilt ? null : shown.map((p, i) => there[i] === true && (beat + i) % often(p.x, p.z) !== 0)
+      // Whoever only stands or sits is posed every so manieth picture; among them on foot one would see it.
+      const calm = (p: Walker, i: number): boolean => { const o = drawn[i]; return o !== undefined && size > 1.01 && (p.clip === 'idle' || p.clip === 'sit') && (o === p || o.clip === p.clip && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) + Math.abs(o.facing - p.facing) < 0.004) }
+      const every = size >= FROM_HIGH.size ? FROM_HIGH.every : 1
+      const stays = rebuilt || size !== sized ? null : shown.map((p, i) => there[i] === true && (beat + i) % Math.max(often?.(p.x, p.z) ?? 1, calm(p, i) ? CALM * every : p.sits ? 1 : every) !== 0)
+      sized = size
       there = unseen.map((u) => !u)
       shown.forEach((person, i) => {
         if (unseen[i] || stays?.[i]) return
+        drawn[i] = person
         const { copy, phase } = copies[i]!
         copy.root.position.set(person.x, person.y ?? 0, person.z)
         copy.root.rotation.set(-(person.tilt ?? 0), person.facing, 0, 'YXZ')
