@@ -110,7 +110,7 @@ it('says of a second tower whose tower it takes from, and what it brings with th
 
 // Two strangers of 2026-12-29 read "Restless" on the card of one that was fed and had its strong fence, and could find neither why nor what would help.
 it('calls an animal restless only while there is something he can do about it, and says what', () => {
-  const row = { key: '1', name: 'Daisy', species: 'stegosaurus' as const, where: null, when: 'any time now', soon: true, lacks: null, why: null, fence: { priceM: 1, affordable: false }, fenced: false }
+  const row = { key: '1', name: 'Daisy', species: 'stegosaurus' as const, where: null, when: 'any time now', soon: true, lacks: null, way: null, why: null, fence: { priceM: 1, affordable: false }, fenced: false }
   expect(isAbout('gazes', row)).toEqual({ does: 'Restless', doesWhy: 'May escape any time now. An electric fence holds it.' })
   expect(isAbout('gazes', { ...row, fence: null, fenced: true, lacks: 'feed', why: 'Hungry' }).doesWhy).toBe('May escape any time now. Hungry: build a keeper yard nearby.')
   for (const none of [null, { ...row, when: null }, { ...row, fence: null, fenced: true }]) expect(isAbout('gazes', none)).toEqual({ does: '' })

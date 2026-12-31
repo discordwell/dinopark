@@ -127,12 +127,13 @@ export const PEN_SAYS = {
   /** `now`: guests in the last month; `add`: those he has draw fewer than that. It is no fault of his, and what helps stands with it: three first players lost five to nine clicks looking for a way to feed it (2026-12-30). */
   notYet: (guests: number, now: number, add: boolean): string => `Not fed yet: keepers come at ${guests} guests (${now} now).${add ? ' Add an animal.' : ''}`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
-  dig: 'Not fed: lay a tunnel.',
-  shutIn: 'Not fed: no room near it for a keeper yard.',
-  noPath: 'Not fed: no path to its front.',
+  /** `long`: a staff path comes to its hut, and is too long for it (2026-12-31: "the track runs right up to the hut, feeds the neighbour and not him, and nobody says why"). */
+  dig: (long: boolean, m: number): string => `Not fed: ${long ? 'staff path too long' : 'no staff path'}. Lay a tunnel, $${m.toFixed(1)}M.`,
+  shutIn: 'Not fed: no room for a keeper yard near it. Move it.',
+  noPath: 'Not fed: no path to its front. Move it.',
   shut: 'Closed briefly after the escape.',
   filmed: 'Closed to guests this month.',
-  path: 'No path to its front.',
+  path: 'No path to its front. Move it.',
   down: 'Keepers will repair its fence.',
   downHungry: 'Fence not repaired: keepers cannot reach it.',
   downUnseen: 'Fence not repaired: no path to its front.',

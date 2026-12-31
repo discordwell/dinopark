@@ -1,6 +1,6 @@
 /** The page as tools/areas/twoRules.ts and threeRules.ts ask it: one seed on a page of its own, another age and another purse for each, and the table of what is wrong. */
 import { spawn } from 'node:child_process'
-import { createReadStream, existsSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { chromium, type Page } from 'playwright'
@@ -22,7 +22,7 @@ export const AGE = [4, 8, 12, 18] as const, ZOO_AGE = [3, 6, 9, 12] as const, PU
 export async function runRules(file: string, rules: Readonly<Record<string, Rule>>): Promise<void> {
   const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
   const [rule = Object.keys(rules)[0]!, where = 'isles', range = '1-12'] = args.filter((a) => !a.startsWith('--')) as [string?, ('isles' | 'zoos')?, string?], asks = rules[rule]!
-  const dist = resolve(flag('dist', join(import.meta.dirname, '../../../dist'))), only = flag('only', '')
+  const dist = resolve(flag('dist', join(import.meta.dirname, '../../../dist'))), only = flag('only', ''), kept = flag('kept', '') && resolve(flag('kept', ''))
   const [from, to = from] = range.split('-').map(Number) as [number, number?]
 
   const TYPES: Readonly<Record<string, string>> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' }
@@ -51,8 +51,12 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       })
       page.on('pageerror', (e) => rows.push({ kind: 'page', what: 'threw', fault: 'ground', says: e.message }))
       const age = (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
-      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : '&day=run&played=careful&escape=none'}`)
+      // `--kept=DIR`: a game that lies there is opened as it is, and one that does not is played, and put there: its months took two thirds of all the time (2026-12-31).
+      const store = where === 'isles' ? 'dinopark.areas' : 'dinopark.testZoo', file = kept && join(kept, `${where}-${seed}-${age}.json`), lies = file !== '' && existsSync(file)
+      if (lies) await page.addInitScript(([k, text]) => window.localStorage.setItem(k!, text!), [store, readFileSync(file, 'utf8')] as const)
+      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : '&day=run&played=careful&escape=none'}${kept ? '&kept=1' : ''}`)
       await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined)
+      if (file && !lies) { mkdirSync(kept, { recursive: true }); const text = await page.waitForFunction((k) => window.localStorage.getItem(k), store); writeFileSync(file, (await text.jsonValue())!) }
       const step = (s = 0.2): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.15) g.step(Math.min(0.15, left)) }, s)
       await step(0.8)
       await page.keyboard.press('Space')
@@ -61,7 +65,9 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       if (purse !== null) await page.evaluate((m) => { const w = window as Hooked; if (w.__areas) { const r = w.__areas.run() as { isle: Isle }; r.isle = { ...r.isle, cashM: m } } else { const r = w.__run!.run() as { park: { cashM: number } }; r.park = { ...r.park, cashM: m } } }, purse)
       await step(0.2)
       const asked: Asked = { page, seed, only, step, row: (kind, what, fault, says = '') => { rows.push({ kind, what, fault, says }) } }
+      if (process.env.PROF) console.error(`PROF open after ${Math.round(performance.now())} ms`)
       await asks[where](asked)
+      if (process.env.PROF) console.error(`PROF asked after ${Math.round(performance.now())} ms`)
     } finally {
       await browser.close()
       server.close()
@@ -76,7 +82,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
     const seeds = Array.from({ length: to! - from + 1 }, (_, i) => from + i), all: (Row & { readonly seed: number })[] = [], broke: string[] = []
     const parts = only ? [only] : asks.parts[where]
     const one = ([seed, part]: readonly [number, string]): Promise<void> => new Promise((done) => {
-      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`], { stdio: ['ignore', 'pipe', 'pipe'] })
+      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`, ...(kept ? [`--kept=${kept}`] : [])], { stdio: ['ignore', 'pipe', 'pipe'] })
       let out = '', err = ''
       child.stdout.on('data', (d: Buffer) => (out += String(d)))
       child.stderr.on('data', (d: Buffer) => (err += String(d)))

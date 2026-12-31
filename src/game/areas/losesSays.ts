@@ -7,9 +7,10 @@ import { bringsOf, losesMoney, type Holding } from '../../core/areas/eachBrings.
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaName, areaOf, inWords, type Isle } from '../../core/areas/state.ts'
-import { moveHelps } from '../../core/areas/moveHelps.ts'
+import { moveHelps, type Spared } from '../../core/areas/moveHelps.ts'
 import { helpsWith, hurtBy, lostBy, type Helps, type Loses } from '../../core/areas/whyLoses.ts'
-import { fedSays, worksSays, type AnimalView } from '../../core/view/runView.ts'
+import { fedSays } from '../../core/view/fedSays.ts'
+import { worksSays, type AnimalView } from '../../core/view/runView.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { ANIMAL_NOTE, HURTS, LOOSE_SAYS, LOSES, ROOMS_EMPTY, SAY, THING } from './areasWords.ts'
 import { BABIES_HIDE, NOT_BREEDING, whoIs } from './broodWords.ts'
@@ -65,7 +66,8 @@ export interface LosesNow {
 /** Its animal's card with it: on the line for what holds it back, and a press on that is a press on the button that helps. What feeds it stands over that line already, and what hides the staff areas on it. */
 export function withLoses(v: AnimalView | null, l: LosesNow | null): AnimalView | null {
   if (!v || !l || v.broken || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
-  const does = l.helps && l.helps.how !== 'sell' ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : {}
+  // Every one that names a way out does it at a press: "Sell Nell: +$0.3M a month" and "Not enough hotel rooms" had none (2026-12-31).
+  const does = l.helps ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : l.why === 'beds' ? { does: 'rooms' as const } : l.why === 'seats' ? { does: 'planes' as const } : {}
   return { ...v, lacks: v.held, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: `${l.says}.`, ...does } }
 }
 export interface LosesSeek {
@@ -76,14 +78,14 @@ export interface LosesSeek {
 }
 /** Milliseconds of a frame it may take. */
 const MS = 5
-/** Whether a move would spare an animal the staff areas (core/areas/moveHelps.ts), looked for while the page draws; false till that is known. */
-export function createMoveSeek(now: () => number = () => performance.now()): (isle: Isle, area: Holding['area'], pen: number) => boolean {
+/** Whether a move would spare an animal that (core/areas/moveHelps.ts), looked for while the page draws; false till that is known. */
+export function createMoveSeek(now: () => number = () => performance.now()): (isle: Isle, area: Holding['area'], pen: number, spares: Spared) => boolean {
   let of: Isle['areas'] | null = null, key = '', steps: ReturnType<typeof moveHelps> | null = null
   const known = new Map<string, boolean>()
-  return (isle, area, pen) => {
+  return (isle, area, pen, spares) => {
     if (of !== isle.areas) { of = isle.areas; known.clear(); steps = null }
-    const k = `${area}|${pen}`
-    if (!known.has(k) && (!steps || key !== k)) { key = k; steps = moveHelps(isle, area, pen) }
+    const k = `${area}|${pen}|${spares}`
+    if (!known.has(k) && (!steps || key !== k)) { key = k; steps = moveHelps(isle, area, pen, spares) }
     for (const end = now() + MS; steps && now() < end; ) { const s = steps.next(); if (s.done) { known.set(key, s.value); steps = null } }
     return known.get(k) === true
   }

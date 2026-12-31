@@ -18,6 +18,14 @@ export const ANY_TIME = 'any time now'
 export const wholeSeconds = (seconds: number): number => Math.ceil(seconds - 1e-9)
 /** `seconds`: till the first of them can fire at it, by its number on the control screen; Infinity: no road leads there. */
 export const GUARDS_IN = (seconds: number): string => (Number.isFinite(seconds) ? `guards in ${wholeSeconds(seconds)} s` : 'no road for guards')
+/** Seconds alone; none where no road leads there. */
+export const secondsSay = (seconds: number): string => (Number.isFinite(seconds) ? String(wholeSeconds(seconds)) : '–')
+/** Of a station in the hand: in how many seconds guards are at a pen now and then; the most of it in words; and where it helps nobody. */
+export const SOONER_SAYS = {
+  nowThen: (now: number, then: number): string => `${secondsSay(now)} → ${secondsSay(then)} s`,
+  at: (who: string, now: number, then: number): string => `Guards at ${who}: ${SOONER_SAYS.nowThen(now, then)}`,
+  none: 'Guards nowhere sooner',
+} as const
 /** One reason for all of them, or none is said. */
 export const whyAll = (whys: readonly Cause[] | undefined): Cause | null => (whys?.length && whys.every((w) => w === whys[0]) ? whys[0]! : null)
 const because = (why: Cause | null): string => (why ? `: ${CAUSE_IS[why]}` : '')

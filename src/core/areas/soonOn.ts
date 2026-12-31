@@ -7,6 +7,9 @@ import { othersRoad } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import { underNet } from './reading.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
+import { fitCorners } from './fits.ts'
+import { BUILDING_SIDE } from '../data/frontBack.ts'
+import { TURNS, endsOf } from '../frontback/park.ts'
 
 /** The pens of a zone something can get out of. */
 export const canLeave = (area: Area): readonly number[] => area.site.pens.filter((p) => !underNet(area, p) && leadsOut(fieldOf(area), p.id)).map((p) => p.id)
@@ -28,6 +31,8 @@ export function changedBy(isle: Isle, id: HeartId, after: Area): readonly Change
 
 /** How much more a second saved is worth at the one that goes next, and at one that may go within two months; and at the most so many seconds for one that no truck reaches now. The next one had counted like any other that is named, and in a storm the best place was beside somebody else (a player of 2026-12-31). */
 const NEXT = 8, NAMED = 3, NONE = 60
+/** And at the one he takes it for, from its row in the Threat window: more than at all the others together. */
+const WHOM = 100
 /** Who goes next, if it is of this zone: whom a storm that is told lets out, else whoever of those named is the most restless. */
 function nextOf(isle: Isle, id: HeartId): number | null {
   const storm = isle.storms?.now
@@ -36,19 +41,37 @@ function nextOf(isle: Isle, id: HeartId): number | null {
   return first?.area === id ? first.pen : null
 }
 /** How much a second counts at each animal of a zone: at those the Threat window names three times, at the next one eight. */
-function weighed(isle: Isle, id: HeartId): readonly { readonly pen: number; readonly now: number; readonly by: number }[] {
+function weighed(isle: Isle, id: HeartId, whom?: number): readonly { readonly pen: number; readonly now: number; readonly by: number }[] {
   const area = areaOf(isle, id)!, field = fieldOf(area), road = othersRoad(isle, id), named = new Set((isle.unrest ?? []).flatMap((u) => (u.area === id && u.since !== undefined ? [u.pen] : []))), next = nextOf(isle, id)
-  return canLeave(area).map((pen) => ({ pen, now: Math.min(NONE, guardsIn(field, pen, road).seconds), by: pen === next ? NEXT : named.has(pen) ? NAMED : 1 }))
+  return canLeave(area).map((pen) => ({ pen, now: Math.min(NONE, guardsIn(field, pen, road).seconds), by: pen === whom ? WHOM : pen === next ? NEXT : named.has(pen) ? NAMED : 1 }))
 }
 /** What a station in a zone is good for: the seconds it saves over all its animals, so weighed. Of one that is moved: against where it stands now. */
-export function savedBy(isle: Isle, id: HeartId, after: Area, station: number): number {
+export function savedBy(isle: Isle, id: HeartId, after: Area, station: number, whom?: number): number {
   const field = fieldOf(areaOf(isle, id)!), then = fieldOf(after), road = othersRoad(isle, id)
-  return weighed(isle, id).reduce((n, { pen, now, by }) => n + (now - Math.min(now, guardsWith(field, then, pen, road, station).seconds)) * by, 0)
+  return weighed(isle, id, whom).reduce((n, { pen, now, by }) => n + (now - Math.min(now, guardsWith(field, then, pen, road, station).seconds)) * by, 0)
 }
 /** The same guessed for a door on any square of the site, by the roads as they lie: the likeliest places are looked at first, and only those whole. */
-export function savedNear(isle: Isle, id: HeartId): (door: number) => number {
-  const field = fieldOf(areaOf(isle, id)!), road = othersRoad(isle, id), all = weighed(isle, id).map((w) => ({ ...w, from: roadsTo(field, w.pen, road) }))
+export function savedNear(isle: Isle, id: HeartId, whom?: number): (door: number) => number {
+  const field = fieldOf(areaOf(isle, id)!), road = othersRoad(isle, id), all = weighed(isle, id, whom).map((w) => ({ ...w, from: roadsTo(field, w.pen, road) }))
   return (door) => { const at = squareAt(cellMiddle(door)); return all.reduce((n, { now, by, from }) => n + Math.max(0, now - Math.min(NONE, from[at]!)) * by, 0) }
+}
+
+/** Seconds by which guards have to be there sooner, by the roads as they lie, for a further station to be offered for one animal. */
+const SOONER = 5
+const helped = new WeakMap<Area, Map<string, boolean>>()
+/** Whether a further station in its zone would have guards at an animal a good deal sooner: from the door with the shortest road, of every place that takes one. False while it is not known how soon they are there now. */
+export function stationHelps(isle: Isle, area: Area, pen: number): boolean {
+  const now = soonIn(isle, area, pen), road = othersRoad(isle, area.id)
+  if (!now) return false
+  let of = helped.get(area)
+  if (!of) helped.set(area, (of = new Map()))
+  const key = `${pen}:${road}`
+  let is = of.get(key)
+  if (is === undefined) {
+    const from = roadsTo(fieldOf(area), pen, road), doors = TURNS.flatMap((turn) => fitCorners(area, { building: true }, turn).map((corner) => endsOf(corner, BUILDING_SIDE, turn).front)).filter((c) => c >= 0)
+    of.set(key, (is = doors.some((c) => now.seconds - from[squareAt(cellMiddle(c))]! > SOONER)))
+  }
+  return is
 }
 
 /** Whom the truck of a house reaches, the soonest first: what its card says. Those of whom it is not known yet are left out. */

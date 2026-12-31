@@ -33,7 +33,7 @@ function fakePage(): HTMLElement {
 }
 afterEach(() => { vi.unstubAllGlobals(); made = []; over = false; page.clear() })
 
-const row = (key: string, more: Partial<ThreatRow> = {}): ThreatRow => ({ key, name: key, species: 'velociraptor', where: 'Zoo', when: 'any time now', soon: true, lacks: null, why: null, fence: { priceM: 1, affordable: true }, fenced: false, ...more })
+const row = (key: string, more: Partial<ThreatRow> = {}): ThreatRow => ({ key, name: key, species: 'velociraptor', where: 'Zoo', when: 'any time now', soon: true, lacks: null, way: null, why: null, fence: { priceM: 1, affordable: true }, fenced: false, ...more })
 /** The window over a ground whose animals can be fenced, and what there is to press on it. */
 function opened(names: string[], cashM = 60, quiet: readonly string[] = [], next: readonly string[] = []) {
   const wired = new Set<string>(), helped: string[] = [], overlay = fakePage()

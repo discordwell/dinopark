@@ -35,7 +35,7 @@ import { leftOf } from '../running/weight.ts'
 import { UNREST } from '../data/breaks.ts'
 import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
-import { tunnelFeeds, tunnelsHide, type TunnelsHide } from '../frontback/serves.ts'
+import { tunnelsHide, type TunnelsHide } from '../frontback/serves.ts'
 import { FAR_WALK, drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
 import { rideRead } from '../running/ride.ts'
@@ -56,7 +56,7 @@ import { noSays, purseOf } from './noWords.ts'
 import { isPatient } from '../running/offers.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
-import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
+import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
 import { guestsOf, type Next } from './whyGuests.ts'
 import { betweenFor, screenKind, type Between as Screens } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
@@ -64,13 +64,14 @@ import { carerSays } from './carerWords.ts'
 import { OUT_WAS } from './outWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
-import { yardToFeed } from './yardSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy, cutRows } from './cutSays.ts'
 import { nearFit, nearSays } from './nearFit.ts'
 import { handNo } from './refusals.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
+import { KEEPERS_AT, fedSays, type Fed } from './fedSays.ts'
+import { wayOut, type Way } from './penReason.ts'
 import { THREAT_WORDS, fenceLater, isAbout, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
@@ -372,42 +373,30 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
   return near ? [near.ride ? POINTED.thoughts.fullRide : POINTED.thoughts.full, roomHelps(run.park, near.id)].filter(Boolean).join(' ') : POINTED.thoughts.full
 }
 
-/** Whether keepers come to it with food, and if not why, and what would bring them: the first line of every animal's card (a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal stayed hungry though a staff path reached its hut, and only the handbook said why). */
-export interface Fed { readonly is: boolean; readonly text: string; readonly cure?: Cure; /** Nothing is wrong: there are no keepers yet. */ readonly waits?: true }
-/** What its line says would feed it, which is what a press on the line puts in the hand (jobs-4, 2026-12-30: "build a keeper yard" had put a tunnel there). */
-export type Cure = 'tunnel' | 'yard' | 'animal'
-/** So many guests bring the keepers. */
-const KEEPERS_AT = ROUNDS[STAR_ROUND.kept - 1]!.guests
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' }
+export type HeldBack = Says & { /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
   readonly fed: Fed
   /** The one thing besides that holds it back; no words where nothing does. */
   readonly held: HeldBack
+  /** Another of its kind stands here already: so it is, nothing is wrong with this pen, and nobody can do anything about it there. */
+  readonly same?: string
 }
 
 /** Nothing keeps anybody away. */
 export const FINE: Says = { icon: null, text: '' }
 
-/** `house`: what food comes from is called a keeper yard there, the first one as well. */
-export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, house: boolean): Fed {
-  if (r.kept) return { is: true, text: PEN_SAYS.fed }
-  if (!hasKeepers(park)) { const add = drawsOf(park) < KEEPERS_AT; return { is: false, waits: true, text: PEN_SAYS.notYet(KEEPERS_AT, came, add), ...(add ? { cure: 'animal' as const } : {}) } }
-  // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
-  if (!r.seen) return { is: false, text: PEN_SAYS.noPath }
-  // Before a yard: where one feeds it, it is always the cheaper.
-  if (tunnelFeeds(park, r.pen.id)) return { is: false, text: PEN_SAYS.dig, cure: 'tunnel' }
-  // Shut in by other pens it may have no ground near it for a yard. On the island the hand says that, and what would make room.
-  if (!house && !yardToFeed(park, r.pen.id)) return { is: false, text: PEN_SAYS.shutIn }
-  return { is: false, text: PEN_SAYS.tooFar(house || park.buildings.some((b) => b.kind === 'yard')), cure: 'yard' }
-}
-
 /** Of a pen whose guests see staff areas: that, and what helps: a row of hedge, else tunnels and their price; other ground for it only where neither can be. */
 export function worksSays(park: FbPark, pen: number, cashM: number, moves = true): HeldBack {
   const by = betweenFor(park, pen), digs = by ? null : tunnelsHide(park, pen)
-  return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}) }
+  return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}), ...(!by && !digs && moves ? { does: 'move' as const, moves: { spares: 'works' as const, plain: PEN_SAYS.eye(null, null, false) } } : {}) }
+}
+/** The same, told to move only where that helps. */
+export const movedIf = (held: HeldBack, helps: (spares: NonNullable<HeldBack['moves']>['spares']) => boolean): HeldBack => {
+  const { moves, does: _does, ...plain } = held
+  return !moves || helps(moves.spares) ? held : { ...plain, text: moves.plain }
 }
 
 /** What a pen's card says of it: whether it is fed, who comes for it, and the one thing that keeps more away. */
@@ -417,16 +406,15 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const now = today.pens.get(pen)
   const r = reading(park).pens.find((p) => p.pen.id === pen)
   if (!r) return null
-  const count = { guests: guestsOf(run, pen), fed: fedSays(run, r, run.offers !== null) }
+  const count = { guests: guestsOf(run, pen), fed: fedSays(run, r, run.offers !== null, cashOf(run)), ...(s && s.nth > 1 ? { same: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } : {}) }
   const star = run.fame.get(pen)
   if (star && run.tick < star.from) return { ...count, held: { icon: 'shut', text: PEN_SAYS.filmed } }
   if (run.shut.has(pen)) return { ...count, held: { icon: 'shut', text: PEN_SAYS.shut } }
   if (r.broken) return { ...count, held: !r.seen ? { icon: 'path', text: PEN_SAYS.downUnseen } : { icon: 'shut', text: r.kept ? PEN_SAYS.down : PEN_SAYS.downHungry } }
-  if (r.lack === 'path' || !s) return { ...count, held: { icon: 'path', text: PEN_SAYS.path } }
+  if (r.lack === 'path' || !s) return { ...count, held: { icon: 'path', text: PEN_SAYS.path, does: 'move' } }
   if (s.lack === 'eye') return { ...count, held: worksSays(park, pen, cashOf(run)) }
   const worst = now ? worstOf(now.gaveUp) : null
-  if (worst && now && worst.n * 10 > now.looked) return { ...count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' ') } }
-  if (s.nth > 1) return { ...count, held: { icon: 'same', text: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } }
+  if (worst && now && worst.n * 10 > now.looked) return { ...count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' '), ...(worst.why === 'full' && roomHelps(park, pen) ? { does: 'tower' as const } : {}) } }
   // What a star more wants is said once it can be had, and till then when that is (a52, a56: "The third star needs a view without staff areas", and it could not be had yet).
   return { ...count, held: r.kept && park.round < STAR_ROUND.unspoilt ? { icon: null, text: PEN_SAYS.starLater } : FINE }
 }
@@ -603,8 +591,8 @@ export interface AnimalView {
   readonly towerShares: string | null
   readonly moveM: number
   readonly sellM: number
-  /** That it may escape, when, why, and how soon guards would be at it; and what came of the last time it was out. */
-  readonly mayGo?: string
+  /** That it may escape, when, why, and how soon guards would be at it, with what helps; and what came of the last time it was out. */
+  readonly mayGo?: { readonly text: string; readonly ways: readonly Way[] }
   readonly wasOut?: string
   /** On the island what else is true of it there; and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
@@ -669,6 +657,8 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
   return p.fence === 'wire' && !fenceLater(run.park, p) ? { priceM, affordable: priceM <= cashOf(run) + 1e-9, enough: wireEnough(run, p.id) } : null
 }
 
+/** What ends that it may escape, and what brings guards where no road leads: as its row in the Threat window has it. Hunger has its line over this one, and is pressed there. */
+const waysOf = (goes: ThreatRow, cashM: number): readonly Way[] => [goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null, goes.road ?? null].flatMap((w, i, [first]) => (w && !(i && first?.action === w.action) ? [w] : []))
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   const { front } = penEnds(p)
@@ -692,7 +682,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const out = p.had?.findLast((h) => h.what === 'out')
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
-    guests: says.guests, fed: says.fed, held: says.held, quote,
+    guests: says.guests, fed: says.fed, held: says.held, ...(says.same ? { notes: [{ text: says.same, good: null }] } : {}), quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }), allRound: TUNNELS.offered && reading(run.park).pens.some((r) => r.pen.id === pen && r.allRound),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
@@ -702,7 +692,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(goes?.when ? { mayGo: THREAT_WORDS.may(goes.when, goes.why, goes.guards ?? null) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
+    ...(goes?.when ? { mayGo: { text: THREAT_WORDS.may(goes.when, goes.why, goes.guards ?? null), ways: waysOf(goes, cash) } } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
 }
 

@@ -12,7 +12,8 @@ import type { Run } from '../running/state.ts'
 import { richOf } from './bestTurn.ts'
 import { heldThere } from './fbView.ts'
 import { layPlan, tunnelFor } from './layWay.ts'
-import { penSays, type Cure } from './runView.ts'
+import type { Cure } from './fedSays.ts'
+import { penSays } from './runView.ts'
 import { yardToFeed } from './yardSpot.ts'
 
 const fed = (park: FbPark, pen: number): boolean => reading(park).pens.find((p) => p.pen.id === pen)!.kept
@@ -35,7 +36,7 @@ describe('the line on the card of an animal that goes hungry', () => {
       const { cure, text } = penSays({ ...run, park }, pen)!.fed
       if (!cure) continue
       said[cure] = (said[cure] ?? 0) + 1
-      expect(text).toMatch({ tunnel: /lay a tunnel\.$/, yard: /build a keeper yard\.$|Build another\.$/, animal: /Add an animal\.$/ }[cure])
+      expect(text).toMatch({ tunnel: /Lay a tunnel, \$[\d.]+M\.$/, yard: /build a keeper yard\.$|Build another\.$/, animal: /Add an animal\.$/, move: /Move it\.$/ }[cure])
       if (cure === 'tunnel') { const { out } = tunnelFor(park, pen)!; expect(out.ok && fed(out.park, pen), text).toBe(true) }
       if (cure === 'yard') { const at = yardToFeed(park, pen)!, { preview } = heldThere(richOf(park), { kind: 'part', part: { type: 'building', kind: 'yard' } }, at.corner, at.turn); expect(preview.ok && fed(preview.after, pen), text).toBe(true) }
     }

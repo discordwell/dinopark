@@ -8,6 +8,12 @@ export const trayNamed = (text: string): 'rides' | 'garden' | null => TRAYS.find
 const BUILDS = [[/\bbuild a keeper yard\b/, 'yard'], [/\bput (a|\d+) hedges? between\b/, 'hedge'], [/\bput (a|\d+) walls? between\b/, 'wall'], [/\bput (a|\d+) trees? between\b/, 'trees'], [/\bput a gondola station\b/, 'station']] as const
 export type Asked = (typeof BUILDS)[number][1]
 export const toBuild = (text: string): Asked | null => BUILDS.find(([says]) => says.test(text))?.[1] ?? null
-/** Of these whoever is named first; undefined where nobody is. */
-export const firstNamed = <T>(text: string, all: readonly T[], called: (x: T) => string): T | undefined =>
+/** The end of a line that names whom it is about: "Keepers feed Daisy, not Bruno." opened Daisy's card (a newcomer of 2026-12-31). */
+const NOT = /, not ([^.]+)\.?$/
+/** Of these whoever is named first, or whoever goes without; undefined where nobody is. */
+export const firstNamed = <T>(text: string, all: readonly T[], called: (x: T) => string): T | undefined => {
+  const without = NOT.exec(text)?.[1]
+  return (without === undefined ? undefined : firstIn(without, all, called)) ?? firstIn(text, all, called)
+}
+const firstIn = <T>(text: string, all: readonly T[], called: (x: T) => string): T | undefined =>
   all.map((x) => ({ x, on: nameAt(text, called(x)) })).filter((n) => n.on >= 0).sort((a, b) => a.on - b.on)[0]?.x

@@ -16,7 +16,8 @@ import { coatParts } from '../../core/data/coatMix.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import { BUTTON, MEND_NOW, animalName } from '../../core/view/fbWords.ts'
 import { whyStars, whyHeld, whyHungry, type Pressed, type Reason } from '../../core/view/penReason.ts'
-import type { AnimalView, Cure } from '../../core/view/runView.ts'
+import type { Cure } from '../../core/view/fedSays.ts'
+import type { AnimalView } from '../../core/view/runView.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import type { FbPark, PenLook, WalkLook } from '../../core/frontback/park.ts'
@@ -34,6 +35,7 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { MOST } from '../../core/view/noWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 import { createTwice } from './twice.ts'
+import { wayHtml, wayOf } from './wayOut.ts'
 import { isPressed } from '../builder/press.ts'
 import { picture } from './overheads.ts'
 
@@ -58,7 +60,7 @@ export const CARD_CSS = `
 .run-animal .does{font-weight:700}
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .paper>.b-stars{align-self:flex-start}
-.run-animal .run-out{padding:4px 0;color:var(--b-dim)}.run-animal .run-out.mayGo{color:var(--b-low);font-weight:600}
+.run-animal .run-out{padding:4px 0;color:var(--b-dim)}.run-animal .run-out.mayGo{color:var(--b-low);font-weight:600;display:grid;gap:5px;justify-items:start}.run-animal .run-out.mayGo small{display:inline;margin-left:5px;opacity:.85}
 .run-animal .eater{display:flex;justify-content:space-between;align-items:center;margin:-8px -10px 2px;padding:5px 10px;background:var(--b-alarm);color:var(--b-alarm-ink);font-weight:600}
 .run-animal .eater b{font-weight:700;font-size:var(--b-large)}
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines, whether it is fed and who comes, and what holds it back. */
@@ -115,8 +117,11 @@ export interface AnimalCardHandlers {
   feeds(pen: number, by: Cure): void
   /** The tunnels that take the staff areas out of its guests' sight, to these pens and houses. */
   digs(to: readonly number[]): void
-  /** Larger planes are what helps it: to where they are sold (areas/losesSays.ts). */
+  /** Larger planes are what helps it, or more hotel rooms: to where they are sold (areas/losesSays.ts). */
   planes?(): void
+  rooms?(): void
+  /** A security station into the hand, for this one: guards are there sooner. */
+  station?(pen: number): void
   /** Another of the six looks after it from now on (R410), by his place in ROSTER. */
   carer?(pen: number, who: number): void
   /** R301: the pen's own look: one of its four choices changed. */
@@ -137,6 +142,8 @@ export interface AnimalCard {
   readonly el: HTMLElement
   /** The pen's own look laid open as the next card comes. */
   dressing(): void
+  /** He comes from a row that speaks of this button: it is ringed on the card that opens. */
+  means(what: 'round'): void
   /** Somebody else takes the page: as this one's card comes next it is on the leaf and at the line it is at now. */
   keeps(): void
   /** Its pen's look lies open. */
@@ -172,24 +179,28 @@ function walkSwatches(piece: WalkPiece, species: SpeciesId, look: PenLook): read
 /** A line that does something, as attributes of what it stands on. */
 const pressHtml = (p: Pressed | null): string => (p === null ? '' : `data-action="${p.action}" ${Object.entries(p.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${p.needsM === undefined ? '' : unpaid(p.needsM)}`)
 
-/** What puts something into his hand, or lays it. */
-function does(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, { action, data }: { readonly action: Pressed['action']; readonly data: { readonly [k: string]: string | undefined } }): void {
-  if (action === 'hides') on.hides(pen)
-  else if (action === 'feeds') on.feeds(pen, data.cure as Cure)
-  else if (action === 'digs') on.digs(data.of!.split(',').map(Number))
-}
-/** The line of a pen pressed at a sign of it that is not its card. What goes into the hand is there at once; what costs money at one press is asked for on the card, where the line stands. False: that is to be opened. */
-export function mendsAt(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, why: Reason | null): boolean {
-  if (why?.press?.action !== 'feeds') return false
-  does(on, pen, why.press)
-  return true
+/** What a line or a button that names the way out of a trouble does (penReason.ts), on the card, in the Threat window and wherever else one stands. */
+export function takesWay(on: AnimalCardHandlers, pen: number, { action, data }: { readonly action: Pressed['action']; readonly data: { readonly [k: string]: string | undefined } }): void {
+  switch (action) {
+    case 'hides': return on.hides(pen)
+    case 'feeds': return on.feeds(pen, data.cure as Cure)
+    case 'digs': return on.digs(data.of!.split(',').map(Number))
+    case 'fence': return on.fence(pen)
+    case 'move': return on.move(pen)
+    case 'crate': return on.crate?.(pen)
+    case 'planes': return on.planes?.()
+    case 'rooms': return on.rooms?.()
+    case 'station': return on.station?.(pen)
+    case 'sell': return on.sell(pen)
+    case 'tower': return on.tower(pen)
+  }
 }
 
 const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 const plainWalk = (look: PenLook): PenLook => { const { walk: _, ...pen } = look; return pen }
 /** What costs money, or takes the animal out of its pen: not done by a click where the last one was, which was on something else before the card came (breeds-3: $3M for a fence nobody wanted). */
-const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'round', 'furnish', 'unfence', 'crate', 'move', 'sell', 'walk'])
+const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'round', 'furnish', 'unfence', 'crate', 'move', 'sell', 'walk', 'digs', 'hides', 'helps'])
 /** Pixels the pointer has to have gone since the card opened. */
 const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
@@ -213,6 +224,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let opened = false
   /** The next card opens at its pen's look; and this one is another's than the last. */
   let dresses = false, tops = false
+  /** The button that is ringed on this card, and on the next. */
+  let meant: 'round' | null = null, ringed: 'round' | null = null
   let left: { readonly pen: number; readonly opened: boolean; readonly top: number } | null = null
   let look: PenLook = PLAIN
   /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
@@ -226,10 +239,13 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   /** The six stand there to choose from (R410). */
   let shares = false
   /** What it has said of its escapes since this card opened: a line that goes keeps its place, or the button under the pointer would be another (he buys the fence, and "May escape" is no more). */
-  let said: { mayGo?: string; wasOut?: string } = {}
+  let said: Pick<AnimalView, 'mayGo' | 'wasOut'> = {}
   const outs = (v: Pick<AnimalView, 'mayGo' | 'wasOut'>): string => {
     said = { ...said, ...(v.mayGo ? { mayGo: v.mayGo } : {}), ...(v.wasOut ? { wasOut: v.wasOut } : {}) }
-    return (['mayGo', 'wasOut'] as const).map((k) => (said[k] ? `<div class="run-out ${k}"${v[k] ? '' : ' style="visibility:hidden"'}>${esc(v[k] ?? said[k]!)}</div>` : '')).join('')
+    const hid = (is: unknown): string => (is ? '' : ' style="visibility:hidden"'), { mayGo, wasOut } = said
+    // What it may do and why, with the button that ends it right under it: "May escape any time now: hungry." had stood there with nothing to press (2026-12-31).
+    const goes = !mayGo ? '' : `<div class="run-out mayGo"${hid(v.mayGo)}><span>${esc(mayGo.text)}</span>${mayGo.ways.map((w) => `<button data-action="helps" ${wayHtml(w)}</button>`).join('')}</div>`
+    return `${goes}${wasOut ? `<div class="run-out wasOut"${hid(v.wasOut)}>${esc(wasOut)}</div>` : ''}`
   }
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null || !isArmed(action, from, pointer)) return
@@ -249,8 +265,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'home') on.home?.(pen)
-    else if (action === 'hides' || action === 'feeds' || action === 'digs') does(on, pen, { action, data })
-    else if (action === 'planes') on.planes?.()
+    else if (action === 'hides' || action === 'feeds' || action === 'digs' || action === 'planes' || action === 'rooms' || action === 'station') takesWay(on, pen, { action, data })
+    else if (action === 'helps') takesWay(on, pen, wayOf(data))
     else if (action === 'carers') shares = true
     else if (action === 'carer') { shares = false; on.carer?.(pen, Number(data.who)) }
     else if (action === 'leaf') opened = data.of === 'pen'
@@ -307,6 +323,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   return {
     el,
     dressing() { dresses = true },
+    means(what) { meant = what; if (!el.hidden) pen = null },
     keeps() { left = pen === null || el.hidden ? null : { pen, opened, top: paper.scrollTop } },
     isDressing: () => pen !== null && opened && !el.hidden,
     tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, does: 'dress', look: { ...look, walk: { day: 0 } } } : (['furnish', 'round'] as const).flatMap((does) => (paper.querySelector(`[data-action="${does}"]:not([data-needs]):hover`) ? [{ pen: pen!, does }] : []))[0] ?? null),
@@ -327,6 +344,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         opened = left?.pen === pen && left.opened
         piece = 'roof'
         brought = false
+        ringed = meant
+        meant = null
         offered.clear()
         pressed.clear()
         top.dataset.html = ''
@@ -375,7 +394,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
 : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : ''
-      const round = v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
+      const round = v.round ? `<button class="${wide}${ringed === 'round' ? ' wanted' : ''}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
           : v.allRound ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : ''
       const furnish = v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish')
       const tower = !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`

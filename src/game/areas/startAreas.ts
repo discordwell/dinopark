@@ -17,7 +17,7 @@ import { registerAssets } from '../../assets/registry.ts'
 import { landIsle } from '../../core/areas/acts.ts'
 import { cutArea } from '../../core/areas/night.ts'
 import { playIsle } from '../../core/areas/play.ts'
-import { openIsle, type IsleOpened } from '../../core/keep/isleKeep.ts'
+import { encodeIsle, openIsle, type IsleOpened } from '../../core/keep/isleKeep.ts'
 import { firstOf, type Isle } from '../../core/areas/state.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { TUNNELS } from '../../core/data/frontBack.ts'
@@ -72,6 +72,9 @@ function stormy(isle: Isle): Isle {
 
 export async function startAreas(stage: Stage, params: URLSearchParams, page: AreasPage): Promise<void> {
   const seed = Number(params.get('seed') ?? 1)
+  // `&kept=1`: the one that is kept here goes on as it is, with no question; where there is none, the one asked for is kept as it opens. For a tool that asks the same island twice: its months are played once (tools/areas/twoRules/harness.ts).
+  const again = params.get('kept') === '1' ? isleKept() : null
+  if (again) return playIsleDay(stage, { seed: again.run.isle.seed, headless: page.headless, zoo: { cashM: 0, crates: [] }, left: again })
   // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` (the first of his) or `&cut=stables1@1,1` on the night of an area as it
   // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come that evening, and nothing before it.
   // `&coasters=good`: the zoo left had a scripted player's coaster, whose drawing came along.
@@ -117,4 +120,5 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   const found = own && params.get('seed') === null ? isleKept() : null
   const goOn = found && (await offerRun(WHERE_ISLE(found.run), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
   playIsleDay(stage, { seed: goOn ? found.run.isle.seed : seed, headless: page.headless, zoo, ...fromTown, ...(goOn ? { left: found } : { isle: built }), ...(own ? { keep: keeper(page.tellNoSave) } : {}) })
+  if (params.get('kept') === '1' && window.__areas) window.localStorage.setItem(AREAS_KEY, encodeIsle({ run: window.__areas.run() }, 0))
 }

@@ -28,7 +28,7 @@ export interface InHand {
   readonly part: Part
   readonly ignore: number
   readonly kind?: 'yard' | 'station'
-  /** The pen in the zone it is over that a yard is for: he came from that animal, which is hungry, and no place does that does not feed it (H 1, 2026-12-29: "Too far from Felix" at the "Best place"). */
+  /** The pen in the zone it is over that a yard is for: he came from that animal, which is hungry, and no place does that does not feed it (H 1, 2026-12-29: "Too far from Felix" at the "Best place"). Or that a station is for: one from which guards are there sooner. */
   readonly whom?: number | undefined
   /** Which animal it is, by its number among the kin: neither of its parents is asked to make way for it (R397). */
   readonly who?: number | undefined
@@ -87,7 +87,7 @@ function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
   const works = pen ? worksMask(park) : null, loud = pen || 'resort' in hand.part ? loudCells(area) : null
   const hears = (c: number): boolean => c >= 0 && !!(loud?.strip?.[c] || loud?.guns?.[c])
   // What a station would save with its door there.
-  const saves = hand.kind === 'station' ? savedNear(isle, area.id) : null
+  const saves = hand.kind === 'station' ? savedNear(isle, area.id, hand.whom) : null
   const asked = hand.asks && new Set(hand.asks(isle, area).map((s) => `${s.corner}:${s.turn}`))
   const hungry = hand.kind === 'yard' ? area.site.pens.filter((p) => !within(carriedTo(park, p), p.species)) : []
   return TURNS.flatMap((turn) => fitCorners(area, hand.part, turn, hand.ignore).filter((corner) => !asked || asked.has(`${corner}:${turn}`)).filter((corner) => !hand.drawn?.size || !squareCells(corner, side)!.some((c) => hand.drawn!.has(c))).map((corner): Spot => {
@@ -128,7 +128,7 @@ function wayAt(isle: Isle, id: HeartId, hand: InHand, s: Pick<Spot, 'corner' | '
   return { corner: s.corner, turn: s.turn, way: 'pen' in hand.part && area.brood ? { ...way, mate: roomForTwo(way, id, own, hand), faults: (way.faults ?? 0) + Number(hand.lays === true && (way.nests ?? 0) <= 0) } : way }
 }
 /** What a station's place comes to: the seconds its men are sooner at the animals of the zone (soonOn.ts `savedBy`). It went by how far they were from the way in and from what hunts, in a straight line, and stood next to the command center, where guards come from already (2026-12-30). */
-const worthOf = (isle: Isle, id: HeartId, hand: InHand, p: Place): Place => ({ ...p, way: { ...p.way, fed: Math.round(savedBy(isle, id, areaOf(p.way.tried.isle, id)!, hand.ignore >= 0 ? hand.ignore : areaOf(isle, id)!.site.nextId)) } })
+const worthOf = (isle: Isle, id: HeartId, hand: InHand, p: Place): Place => ({ ...p, way: { ...p.way, fed: Math.round(savedBy(isle, id, areaOf(p.way.tried.isle, id)!, hand.ignore >= 0 ? hand.ignore : areaOf(isle, id)!.site.nextId, hand.whom)) } })
 /** Which of two there is less to say against, before it is asked what they are good for: below nothing for the first. */
 const against = (a: Place, b: Place): number => Number(a.way.idle === true) - Number(b.way.idle === true) || (a.way.faults ?? 0) - (b.way.faults ?? 0)
 /** Whether one that stands there with nobody of its kind in sight has room for one: a pen as large, fed, that the two see each other from: 1; 2 where it has its mate already, 0 where there is no such ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) */
