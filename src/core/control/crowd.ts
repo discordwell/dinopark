@@ -36,8 +36,12 @@ export function ringAt(e: Escape, at: Spot, beast: number | null): Ring {
   const b = beast === null ? undefined : e.beasts[beast], quiet = b?.wild.nature === 'grazer', to = quiet ? b!.at : at, metres = quiet ? QUIET.pressM : CLEAR.ringM
   return { at: to, metres, left: e.guests.reduce((n, g) => n + (about(g) && far(g.at, to) < metres ? 1 : 0), 0) }
 }
-/** That of his last call, till nobody is left in it. */
-export const ringNow = (e: Escape): Ring | null => { const r = e.cleared && !isOld(e) && ringAt(e, e.cleared!.at, e.cleared!.beast); return r && r.left > 0 ? r : null }
+/** That of his last call, till nobody is left in it, or till whoever is hunted is out of it: it had stayed where it was, "1 in danger", with the hunter after the six who had just left it. */
+export function ringNow(e: Escape): Ring | null {
+  if (!e.cleared || isOld(e)) return null
+  const r = ringAt(e, e.cleared.at, e.cleared.beast), after = e.cleared.beast !== null ? [] : e.beasts.flatMap((b) => (loose(b) && hunts(b) && b.prey >= 0 ? [e.guests[b.prey]!] : []))
+  return r.left > 0 && (!after.length || after.some((g) => far(g.at, r.at) < r.metres)) ? r : null
+}
 
 /** The quiet animal a call at this place is for: its ring is then round that. */
 export const quietBy = (e: Escape, at: Spot): number | null => e.beasts.filter((b) => loose(b) && b.wild.nature === 'grazer' && far(b.at, at) < CLEAR.metres).sort((p, q) => far(p.at, at) - far(q.at, at))[0]?.id ?? null

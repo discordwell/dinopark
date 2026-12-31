@@ -192,7 +192,7 @@ export const CLEAR = {
   holds: 12,
   /** Metres from what hunts, and from a quiet one, at which they are far enough; and what a metre nearer to it counts beside a metre of way: more than one, so that nobody goes past it to be sooner away. */
   farM: 110,
-  quietM: 50,
+  quietM: 80,
   nearer: 1.5,
   /** Metres round what hunts through which nobody goes who can help it, and how many times as long a metre is close by it. */
   shunM: 45,
