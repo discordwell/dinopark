@@ -18,7 +18,7 @@
  *   cross  by day on his feet (only when it is named): down by the sign and a click, through an arch into the next zone, up again there; by E into a cabin of a gondola from zone to zone and off at its other end; and up by Escape in the middle of its way, over land that is nobody's
  * A line for each: `ok` or `FAILS` with what the page said.
  */
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { areaAct, tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
 import { wishesMet } from '../../src/core/areas/day.ts'
@@ -75,8 +75,9 @@ await driveBuild(6000, async (page, url) => {
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M])
   const over = async (id: HeartId, c: number): Promise<void> => {
     const p = await spot(id, c)
-    // Nobody can point there, and what comes of it is no fault of the page's (the second station of a gondola lay at 1319 of 1280, and "nothing" was said of it).
-    if (p.x < 0 || p.y < 0 || p.x > 1280 || p.y > 800) console.log(`      THE TOOL points outside the window: ${id} ${xOf(c)},${yOf(c)} at ${p.x.toFixed(0)},${p.y.toFixed(0)}`)
+    // Nobody can point at the ground there, and what comes of it is no fault of the page's: the second station of a gondola lay at 1319 of 1280, and "nothing" was said of it.
+    const lies = await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e === null ? 'nothing, outside the window' : e instanceof HTMLCanvasElement ? '' : e.closest('[class]')?.className ?? e.tagName }, p)
+    if (lies !== '') console.log(`      THE TOOL points at ${lies}, and not at ${id} ${xOf(c)},${yOf(c)}: ${p.x.toFixed(0)},${p.y.toFixed(0)}`)
     await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3)
   }
   const click = async (id: HeartId, c: number): Promise<void> => { await over(id, c); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
@@ -253,22 +254,26 @@ await driveBuild(6000, async (page, url) => {
       const ends = [line.posts[0]!, line.posts.at(-1)!] as const, foot = (p: FarPost, m: number): { x: number; z: number } => { const s = areaSpec(p.zone), q = postAt(p.post), t = p.post.what === 'station' ? { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[p.post.turn] : 0; return { x: s.x + q.x * M + Math.sin(t) * m, z: s.z + q.y * M + Math.cos(t) * m } }
       await page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
       const laid = await act({ do: 'far', what: 'lay', id: null, posts: line.posts, ring: false, set: { open: true } }), what = `a gondola of ${line.all.toFixed(0)} m from ${ends[0].zone} to ${ends[1].zone}, ${line.wild.toFixed(0)} m of it over nobody's land`
-      /** In a small window, where he only waits or sits: with no graphics card a picture of the whole one takes a second. */
-      const small = async (goes: () => Promise<void>): Promise<void> => { const size = page.viewportSize()!; await page.setViewportSize({ width: 320, height: 192 }); await goes(); await page.setViewportSize(size); await step(0.1) }
       /** Till those words stand there, or do not. */
-      const till = (w: string, stands: boolean): Promise<void> => small(() => page.evaluate(({ w, stands }) => {
+      const till = (w: string, stands: boolean): Promise<void> => page.evaluate(({ w, stands }) => {
         const g = (window as Hooked).__areas!, says = (): boolean => [...document.querySelectorAll('.seat-says b.on')].some((e) => (e.textContent ?? '').includes(w))
         for (let i = 0; i < 6000 && says() !== stands; i++) g.step(0.1)
-      }, { w, stands }))
-      /** Down before a station, up its stairs, and into a cabin that has just come in. */
-      const boards = async (p: FarPost): Promise<boolean> => {
-        if (!(await down(foot(p, 25))) || !(await walks(foot(p, 9.5)))) return false
+      }, { w, stands })
+      /** Down before a station, up its stairs, and into a cabin that has just come in; which of these did not go, null: he sits in it. */
+      const boards = async (p: FarPost): Promise<string | null> => {
+        const at = async (): Promise<string> => { const { x, z } = await where(), to = foot(p, 0); return `${Math.hypot(x - to.x, z - to.z).toFixed(1)} m from the station's middle` }
+        if (!(await down(foot(p, 25)))) return 'the sign and a click before its station do not bring him down'
+        if (!(await walks(foot(p, 9.5)))) return `he does not come up its stairs: he stands ${await at()}`
         await till('get on', false)
         await till('get on', true)
+        const offered = await told()
+        if (!offered.includes('get on')) return `no cabin offers itself in ten minutes: he stands ${await at()}, told "${offered}"`
         await page.keyboard.press('KeyE'); await step(2)
-        return (await told()).includes('get off')
+        const on_ = await told()
+        return on_.includes('get off') ? null : `told "${offered}", and E leaves him ${await at()}, told "${on_}"`
       }
-      if (!laid || !(await boards(ends[0]))) { await shot('fails-cross-boards'); says(false, `${what}: ${laid ? `nothing takes him: "${await told()}"` : 'it cannot be laid'}`) }
+      const no = laid ? await boards(ends[0]) : 'it cannot be laid'
+      if (no !== null) { await shot('fails-cross-boards'); says(false, `${what}: ${no}`) }
       else {
         await till('get off', false)
         await till('get off', true)
@@ -277,12 +282,13 @@ await driveBuild(6000, async (page, url) => {
         await page.keyboard.press('Escape'); await step(1.6)
         says(zone === ends[1].zone && off < 21 && down_ && low < 2, `${what}: on by E, off by E in ${zone}, ${off.toFixed(0)} m from the middle of its station, ${down_ ? 'and down its stairs' : 'and NOT down its stairs'}`)
         // Up in the middle of the way.
-        if (!(await boards(ends[1]))) says(false, `${what}: nothing takes him back`)
+        const back = await boards(ends[1])
+        if (back !== null) { await shot('fails-cross-back'); says(false, `${what}: on the way back ${back}`) }
         else {
           let p = await where()
           const lies = await isle()
           await till('get off', false)
-          await small(async () => { for (let i = 0; i < 1200 && areaUnder(lies, p); i++) { await step(0.5); p = await where(); if (line.wild < 1 && i > 60) break } })
+          for (let i = 0; i < 1200 && areaUnder(lies, p); i++) { await step(0.5); p = await where(); if (line.wild < 1 && i > 60) break }
           p = await where()
           const nearest = zonesRound(lies, p)[0]!
           await page.keyboard.press('Escape'); await step(1.6)
@@ -630,6 +636,7 @@ await driveBuild(6000, async (page, url) => {
               const says_ = /\$([\d.]+)M/.exec(said.split(' / ')[0]!), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
               seen++
               if (!right) { wrong++; last = `${m} m: the tray is of ${open_}, the hand is for ${on}, the click for ${does && 'area' in does ? does.area : 'nothing'}, drawn on ${drawn}, corner ${corner}, $${priceM}M, it says "${said}"` }
+              if (args.includes('--tell') && priceM !== null) console.log(`        ${m} m, ${on}: the tile "${await words('.ar .tools .tile.on')}", the hand $${priceM.toFixed(1)}M`)
               if (Math.abs(m) !== 1 || priceM === null) continue
               const was = await isle(), many = (z: HeartId, of: Isle): number => { const a = of.areas.find((x) => x.id === z)!; return a.site.pens.length + a.site.buildings.length }
               await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
@@ -851,10 +858,12 @@ await driveBuild(6000, async (page, url) => {
         const room = (corner: number): number => cells.filter((c) => a.site.kind[c] === KIND.free && Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)) < 9).length
         const places = [5, 6, 7, 8, 9, 10].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' && tryAct(i, { do: 'site', area: id, action: laid }).ok ? [laid.station] : [] }).filter((s, i, all) => all.findIndex((o) => o.corner === s.corner) === i).sort((p, q) => room(q.corner) - room(p.corner))
         if (!places.length) console.log(`      ${id}: a coaster: the rules know no place for one of a scripted builder's here`)
+        // The island as it lies here, to be looked at afterwards.
+        writeFileSync(join(out, `isle-${kind}.json`), JSON.stringify(i, (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v)))
         let heard = ''
         for (const { corner, turn } of places) {
           await home(); await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="coaster:lay"]'); await step(0.3)
-          if (from) await see(corner)
+          if (from) await see(corner); else await pan(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
           const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|needs flat|not your land|must be /i.test(said) }
