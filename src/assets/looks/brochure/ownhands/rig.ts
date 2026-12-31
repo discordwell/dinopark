@@ -549,7 +549,8 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
         const lets = clamp((Math.abs(round) - PASSES) / (PI - PASSES)), behind = Math.abs(round) <= PASSES ? 0 : round > 0 ? lets / 2 : 1 - lets / 2, opens = smooth(Math.min(behind, 1 - behind) / 0.1)
         const turned = behind === 0 ? round : PASSES * Math.cos(PI * behind), side = near.applyAxisAngle(axis, turned), its = middle.clone().addScaledVector(side, roll.distanceTo(middle) + 0.035 * opens)
         const w_ = wristAt(found, new Matrix4().compose(its, turnedSo(v(0, 1, 0), v(0, 0, 1), axis, side), ONE)), on = { ...w_, pose: blend(w_.pose, opened(w_.pose), opens) }
-        const pulls = held(roll.clone().add(v(-0.138, 0.016, 0.045)), v(0.72, 0.5, -0.42), v(0.35, -0.75, -0.3), hold('bar13').pose), away = Math.sin(PI * pulled), grips: Wrist = { at: on.at.lerp(pulls.at, pulled).addScaledVector(near, 0.07 * away), turn: on.turn.slerp(pulls.turn, pulled), pose: blend(blend(on.pose, pulls.pose, pulled), HAND.open, away) }
+        // Its end in his fist, a hand's breadth off the arm to the left, where he sees it, and drawn away from it.
+        const fist = middle.clone().add(v(-0.095 - 0.045 * pulled, 0.0, 0.045)), up_ = v(0.3, 0.72, -0.6).normalize(), pulls = held(fist.addScaledVector(up_, -0.085), up_, v(0.85, -0.3, 0.2), hold('bar13').pose), away = Math.sin(PI * pulled), grips: Wrist = { at: on.at.lerp(pulls.at, pulled).add(v(-0.07, -0.03, 0.05).multiplyScalar(away)), turn: on.turn.slerp(pulls.turn, pulled), pose: blend(blend(on.pose, pulls.pose, pulled), HAND.open, away) }
         winds = { its: inHand(found), here, roll: { at: DOWN.at.clone().lerp(grips.at, here), turn: DOWN.turn.clone().slerp(grips.turn, here), pose: grips.pose }, behind: behind > 0 }
       }
       blood.hand.visible = blood.cuff.visible = h.hurt
