@@ -4,7 +4,7 @@ import { areaAct } from '../areas/acts.ts'
 import { roadFor, roadTo } from '../areas/escapes.ts'
 import { fieldOf } from '../areas/night.ts'
 import { placeFor, type InHand } from '../areas/places.ts'
-import { canLeave, comesOf } from '../areas/soonOn.ts'
+import { canLeave, comesOf, soonIn, worksOut } from '../areas/soonOn.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { LENT_M } from '../areas/site.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -55,5 +55,10 @@ describe('how soon guards are there', () => {
     const truck = startEscape(field, { ...breakOf(field, [pen], comes.seed), ...comes }).units.at(-1)!
     expect(truck.comesAt).toBe(ticks(comes.road!))
     expect(far(truck.at, cellMiddle(comes.enters!))).toBeLessThan(30)
+    // Sold while the page still named it as the next to go: nothing is asked of it, and nothing throws (it did in every frame, on 337 to 341).
+    const sold = areaAct(on, { do: 'site', area: id, action: { type: 'sell', id: pen } })
+    if (!sold.ok) throw new Error('not sold')
+    expect(worksOut(sold.isle, id, [pen])).toBe(false)
+    expect(soonIn(sold.isle, areaOf(sold.isle, id)!, pen)).toBeNull()
   })
 }, 60_000)
