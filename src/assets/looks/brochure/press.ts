@@ -34,6 +34,8 @@ export interface Lighting extends LightControls {
   /** Up to 16 world-space [x,y,z,power] tuples. Pass [] to turn all off. */
   lamps?: readonly Light[]
   time?: number
+  /** By day: how far what grows goes with the wind, 1 all the way; 0, and it stands still, as on every picture that is kept. */
+  wind?: number
   /** By day: what the evening's wash (src/game/running/dusk.ts) leaves of each ink, so that what shines of itself is not dimmed with the rest. */
   wash?: V
   /** Drawing buffer size in physical pixels. */
@@ -111,6 +113,7 @@ function printShop(night: boolean) {
     lamps: { value: lamps },
     time: { value: 0 },
     viewport: { value: viewport },
+    ...(night ? {} : { wind: { value: 0 } }),
   }
   const printInk = { value: true }
   /** Where each of the things drawn together is, by the number each corner bears (places.ts). */
@@ -147,6 +150,11 @@ function printShop(night: boolean) {
       #ifdef MOVES
       ${placeOf}
       #endif
+      #ifndef NIGHT
+      attribute vec2 sway;
+      uniform float time, wind;
+      uniform vec2 origin;
+      #endif
       void main() {
         mat4 transform=modelMatrix;
         #ifdef MOVES
@@ -156,6 +164,14 @@ function printShop(night: boolean) {
           transform*=instanceMatrix;
         #endif
         world=(transform*vec4(position,1.)).xyz;
+        #ifndef NIGHT
+          // Each plant to a beat of its own, by where on the island it stands, and all of them more and less as a gust goes over. Its shadow lies still.
+          if(sway.x*wind>0.) {
+            vec2 root=transform[3].xz+origin;
+            float beat=sway.y+dot(root,vec2(.37,.59)), gust=.62+.38*sin(.43*time+dot(world.xz+origin,vec2(.016,-.023)));
+            world.xz+=vec2(.8,-.6)*wind*gust*sway.x*length(transform[0].xyz)*(sin(1.25*time+beat)+.42*sin(2.9*time+1.7*beat));
+          }
+        #endif
         #ifdef NIGHT
           if(paint.w==${tile.apron}.) {
             world=(transform*vec4(position.x*9.,position.y,position.z*9.5,1.)).xyz;
@@ -463,11 +479,22 @@ function printShop(night: boolean) {
             float s=dot(n,sun)-.538;
             base=ground(world.xz)*(s>0. ? mix(vec3(1.),vec3(1.21,1.16,1.03),min(1.,s/.4)) : mix(vec3(1.),vec3(.5,.62,.68),min(1.,-s/.84)));
           }
+          if(kind==${tile.bankside}) {
+            float s=dot(normalize(n),sun)-.538;
+            base=ground(world.xz)*(s>.13 ? vec3(1.09,1.065,.99) : s>-.12 ? vec3(1.) : s>-.27 ? vec3(.89,.945,.95) : vec3(.79,.885,.9));
+          }
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
           if(kind==${tile.shore}) {
             base=ink.r>.29 ? vec3(.99,.868,.583) : ground(world.xz);
+          }
+          if(kind==${tile.pond}) {
+            // A pen's pool and a garden's have the same light running over them as the lake has, closer together, and none on their shallows.
+            vec2 lies=world.xz+origin, p=1.4*vec2(lies.x-lies.y,lies.x+lies.y);
+            float curl=sin(.93*p.y-.61*time+.72*sin(.38*p.x+.37*time)+.93*cos(.23*p.y));
+            float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
+            base+=(1.-smoothstep(.12,.4,base.r))*(.025*wave+.39*smoothstep(1.12,1.68,wave+.32*sin(.27*p.y+.41*p.x)))*vec3(1.,.64,.51);
           }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
@@ -481,7 +508,7 @@ function printShop(night: boolean) {
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
-          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.evening}||kind==${tile.slope}||kind==${tile.mound}||kind==${tile.gateSign})?vec3(1.):tint),1.);
+          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.evening}||kind==${tile.slope}||kind==${tile.mound}||kind==${tile.bankside}||kind==${tile.gateSign})?vec3(1.):tint),1.);
         #else
           vec3 ray=world-cameraPosition;
           float distanceToEye=length(ray);
@@ -931,7 +958,7 @@ function printShop(night: boolean) {
       }`,
   })
   // Every other cut has no hide of its own and is not given one.
-  Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
+  Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0], sway: [0, 0] })
   // From far off a cut in these is drawn in a simpler form (src/gfx/form): they are one ink all over, and nothing is printed on them by its place on the cut. An animal's hide and teeth are not among
   // them: of an animal nothing is ever given up (R464).
   if (!night) drawnPlain(stock, [tile.enamel, tile.cap, tile.enamelRed, tile.skin, tile.leaflet, tile.brush])
@@ -1002,6 +1029,7 @@ function printShop(night: boolean) {
     if (state.print !== undefined) printInk.value = state.print
     if (state.viewport) viewport.set(...state.viewport)
     if (state.time !== undefined) lightUniforms.time.value = state.time
+    if (state.wind !== undefined && lightUniforms.wind) lightUniforms.wind.value = state.wind
     if (state.lamps) sources = state.lamps
     if (!night) return
     const clock = lightUniforms.time.value

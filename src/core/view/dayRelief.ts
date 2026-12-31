@@ -11,6 +11,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { H, KIND, W, type FbPark } from '../frontback/park.ts'
 import { SPOT } from '../data/scenery.ts'
 import { cellOfSpot, spotsOf, sxOf, syOf } from '../frontback/pieces.ts'
+import { railSquares } from '../frontback/rules.ts'
 import { atan, cos, sin } from '../geom/exactMath.ts'
 import { groundOf } from '../land/ground.ts'
 
@@ -39,12 +40,13 @@ export interface Relief {
 }
 /** Not where the bank is lower than this, metres: at its foot a stone would lie in the walk. */
 
-type Site = Pick<FbPark, 'kind' | 'terrain' | 'decor'>
+type Site = Pick<FbPark, 'kind' | 'terrain' | 'decor' | 'pens'>
 /** How high a bank may be at a place at the most, for what lies flat round it: `level` are cells the heart's pieces stand on, and any other the day keeps level. */
 function mostAt(park: Site, level: readonly number[]): (x: number, z: number) => number {
+  // Along a pen the walk is paved out to the rail: the lawn came up through that paving in patches, under its beds of flowers (2026-12-31).
   // His own hedges and beds stand on level ground too: the whole square of them, and beside a walk or a lane, whose squares are level along their paving only, the spots themselves
   // and what a height reaches round them (D287: the bench far-8 set by a lane's end stood half in the bank).
-  const spots = (park.decor ?? []).flatMap((p) => spotsOf(p) ?? []), whole = new Set(level), kept = new Set([...level, ...spots.map(cellOfSpot)])
+  const spots = (park.decor ?? []).flatMap((p) => spotsOf(p) ?? []), whole = new Set([...level, ...railSquares(park).map((r) => r.cell)]), kept = new Set([...level, ...spots.map(cellOfSpot)])
   const set = new Map<number, (readonly [number, number, number, number])[]>()
   for (const s of spots) { const c = cellOfSpot(s), x = sxOf(s) * SPOT.metres, z = syOf(s) * SPOT.metres, r = SPOT.metres; set.set(c, [...(set.get(c) ?? []), [x - ROUND_SPOT, z - ROUND_SPOT, x + r + ROUND_SPOT, z + r + ROUND_SPOT]]) }
   // A path over water has the water beside it, and no bank: square patches of sand had lain in the lake on both sides of one (player c, 2026-12-30).
