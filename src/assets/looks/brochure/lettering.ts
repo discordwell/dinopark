@@ -1,7 +1,9 @@
 import { NOTICE_TYPE } from '../../../core/data/look.ts'
 import { REGULATION } from '../../../core/data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../../../core/data/species.ts'
-import { type Cut, paper, type Rect } from './ink.ts'
+import { ShapeUtils, Vector2 } from 'three'
+import { BARLOW, BARLOW_CAP } from './barlow.ts'
+import { type Cut, paper, type Rect, type V } from './ink.ts'
 import { lookStock } from './press.ts'
 
 // Variant 0 is the park mascot until the view supplies a species.
@@ -197,7 +199,11 @@ export function lettering(
   // strokes fell between pixels, the upright ones thinnest, since a letter is narrower than its cell is tall): `stroke`,
   // every stroke that many metres thick whichever way it runs; omitted, the cast weight (1.88 of the masters' units).
   stroke?: number,
+  /** In the strokes by day as well: what is only ever seen in his hand, or on his way down, at night. */
+  cast = false,
 ) {
+  // By day the park is lettered as its page is (the look from outside, 2026-12-31: three kinds of lettering within a few centimetres); at night the cast strokes stay, which the print's few rows hold.
+  if (!m.night && !cast) return barlow(m, text, x, y, z, w, h, col)
   const { step, sx, sy, out } = strokesOf(text, w, h, stroke)
   m.at(
     [x - w / 2 + step / 2, y, z],
@@ -208,3 +214,34 @@ export function lettering(
     [sx, sy, 1],
   )
 }
+
+type Corner = readonly [number, number]
+const area = (r: readonly Corner[]): number => r.reduce((n, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]!; return n + x * b - a * y }, 0) / 2
+const within = ([x, y]: Corner, r: readonly Corner[]): boolean => r.reduce((is, [ax, ay], i) => { const [bx, by] = r[(i + 1) % r.length]!; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !is : is }, false)
+const cuts = new Map<string, readonly (readonly [Corner, Corner, Corner])[]>()
+/** A letter's face in triangles, each worked out once. */
+function faceOf(letter: string): readonly (readonly [Corner, Corner, Corner])[] {
+  const had = cuts.get(letter)
+  if (had) return had
+  const rings = (BARLOW[letter]?.[1] ?? '').split(';').filter(Boolean).map((r) => { const n = r.split(' ').map(Number); return Array.from({ length: n.length / 2 }, (_, i): Corner => [n[2 * i]!, n[2 * i + 1]!]) })
+  // A ring that turns the other way is a hole, in the one it lies in.
+  const outer = rings.filter((r) => area(r) < 0), holes = rings.filter((r) => area(r) > 0), out: [Corner, Corner, Corner][] = []
+  for (const o of outer) {
+    const own = holes.filter((h) => within(h[0]!, o)), all = [o, ...own].flat(), at = (r: readonly Corner[]): Vector2[] => r.map(([x, y]) => new Vector2(x, y))
+    for (const [a, b, c] of ShapeUtils.triangulateShape(at(o), own.map(at)) as [number, number, number][]) { const t: [Corner, Corner, Corner] = [all[a]!, all[b]!, all[c]!]; out.push(area(t) > 0 ? t : [t[0], t[2], t[1]]) }
+  }
+  cuts.set(letter, out)
+  return out
+}
+/** The same words in the page's own type: as high as the strokes would be, at its own widths, and closer only where they would not fit. */
+function barlow(m: Cut, text: string, x: number, y: number, z: number, w: number, h: number, col: string): void {
+  const k = h / BARLOW_CAP, advance = (c: string): number => (BARLOW[c]?.[0] ?? 260) + TRACKING, wide = [...text].reduce((n, c) => n + advance(c), -TRACKING) * k, squeeze = Math.min(1, w / wide)
+  let at = x - (wide * squeeze) / 2
+  for (const c of text) {
+    const put = ([a, b]: Corner): V => [at + a * k * squeeze, y + (b - BARLOW_CAP / 2) * k, z]
+    for (const [a, b, d] of faceOf(c)) m.tri(col, put(a), put(b), put(d))
+    at += advance(c) * k * squeeze
+  }
+}
+/** Room between two capitals, in thousandths. */
+const TRACKING = 30

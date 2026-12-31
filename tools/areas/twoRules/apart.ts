@@ -117,3 +117,67 @@ export async function zooSigns(asked: Asked): Promise<void> {
     for (const near of [150, 90]) { await page.evaluate((n) => (window as Hooked).__run!.look(0, 0, n), near); await step(1.4); await look(asked, 'one at its fence') }
   }
 }
+
+/** Lines of words that the edge of a tray, a window or a list cuts through, and tiles of one tray that are not of one size. */
+const cutsNow = (page: Asked['page']): Promise<{ readonly lines: number; readonly cut: readonly string[]; readonly sizes: readonly string[] }> => page.evaluate(() => {
+  const shown = (e: Element): boolean => { const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return false; for (let p: Element | null = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) < 0.05) return false } return true }
+  const boxes = [...document.querySelectorAll('.b-win, [data-win], .fb-pal, .ar .tools, .b-tray, .ar .card, .breed:not(.wantstrip), .land-card, .town-card')].filter((e, i, all) => shown(e) && !all.some((o, k) => k !== i && o !== e && o.contains(e) && shown(o))), cut: string[] = []
+  let lines = 0
+  const range = document.createRange()
+  for (const box of boxes) {
+    const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
+    for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+      const says = n.textContent!.trim(), own = n.parentElement!
+      if (!says || !shown(own)) continue
+      range.selectNodeContents(n)
+      for (const r of range.getClientRects()) {
+        if (r.width < 2 || r.height < 2) continue
+        // Every edge over it that cuts, and whatever lies on it there.
+        let { left, right, top, bottom } = r
+        for (let p: Element | null = own; p; p = p.parentElement) { const s = getComputedStyle(p), b = p.getBoundingClientRect(); if (s.textOverflow === 'ellipsis' && s.overflowX !== 'visible') { left = r.left; right = r.right; break } if (s.overflowX !== 'visible') { left = Math.max(left, b.left); right = Math.min(right, b.right) } if (s.overflowY !== 'visible') { top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom) } if (p === box) break }
+        if (right - left < 1 || bottom - top < 1) continue
+        const over = [...box.querySelectorAll('.b-end, .foot, .b-more')].filter((e) => !e.contains(own) && shown(e)).map((e) => e.getBoundingClientRect()).filter((b) => b.left < right && b.right > left && b.top < bottom && b.bottom > top)
+        for (const b of over) { if (b.top <= top && b.bottom < bottom) top = b.bottom; else if (b.bottom >= bottom) bottom = Math.min(bottom, b.top) }
+        if (bottom - top < 1) continue
+        lines++
+        // The letters are the middle of a line's box: a sixth of it over them and under them is empty.
+        if (top > r.top + r.height / 6 || bottom < r.bottom - r.height / 6 || left > r.left + 3 || right < r.right - 3) cut.push(says.slice(0, 40))
+      }
+    }
+  }
+  const tiles = [...document.querySelectorAll('.fb-pal .dp-tile, .ar .tools .dp-tile, .ar .tools .tile:not(.do,.gone)')].filter(shown).map((t) => { const b = t.getBoundingClientRect(), i = (t.querySelector(':scope > svg, :scope > .ic') ?? t).getBoundingClientRect(); return `${Math.round(b.width)} wide, picture ${Math.round(i.height)}` })
+  return { lines, cut, sizes: [...new Set(tiles)] }
+})
+const lookCut = async (asked: Asked, moment: string): Promise<void> => {
+  const { lines, cut, sizes } = await cutsNow(asked.page)
+  for (const says of cut) asked.row('line of words', `${moment}: ${says}`, 'cut through')
+  for (let i = cut.length; i < lines; i++) asked.row('line of words', moment, '')
+  if (sizes.length) asked.row('tray', moment, sizes.length > 1 ? `${sizes.length} sizes of tile` : '', sizes.join('; '))
+}
+/** Every tray and page of one, along its length; every window, and the card of every third animal, from its top to its end. */
+async function allBoxes(asked: Asked, zones: readonly (() => Promise<void>)[], cards: readonly (() => Promise<boolean>)[]): Promise<void> {
+  const { page, step, only } = asked, along = async (moment: string, sel: string, way: 'scrollTop' | 'scrollLeft'): Promise<void> => {
+    await lookCut(asked, moment)
+    for (const by of [31, 77, 140, 390]) { const goes = await page.evaluate(([s, w, n]) => { const all = [...document.querySelectorAll<HTMLElement>(s as string)].filter((e) => e.getBoundingClientRect().height > 0), e = all.find((x) => w === 'scrollTop' ? x.scrollHeight > x.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(x).overflowY) : x.scrollWidth > x.clientWidth + 2); if (!e) return false; const was = e[w as 'scrollTop']; e[w as 'scrollTop'] = was + (n as number); return e[w as 'scrollTop'] !== was }, [sel, way, by] as const); if (!goes) break; await step(0.5); await lookCut(asked, `${moment}, further on`) }
+  }
+  if (!only || only === 'trays') for (const there of zones) for (const sign of ['animals', 'houses', 'rides', 'garden', 'evenings']) {
+    await clear(asked); await there()
+    await page.evaluate((s) => document.querySelector<HTMLElement>(`.b-sign[data-sign="${s}"]:not(.on)`)?.click(), sign); await step(0.5)
+    const pages = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-pages [data-b^="page:"]')].map((b) => b.dataset.b!))
+    for (const p of pages.length ? pages : ['']) { if (p) { await page.evaluate((b) => document.querySelector<HTMLElement>(`.b-pages [data-b="${b}"]:not(.on)`)?.click(), p); await step(0.5) } await along(`${sign} ${p}`, '.ar .tools, .fb-pal, .b-tray', 'scrollLeft') }
+    const tiles = await page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0 && e.getAttribute('aria-disabled') !== 'true').length, TILES)
+    for (let i = asked.seed % 3; i < tiles; i += 3) { const name = await page.evaluate(([s, k]) => { const b = [...document.querySelectorAll<HTMLElement>(s as string)].filter((e) => e.getBoundingClientRect().width > 0 && e.getAttribute('aria-disabled') !== 'true')[k as number]; b?.click(); return b?.innerText.split('\n')[0] ?? null }, [TILES, i] as const); if (name === null) break; await step(0.5); await rest(asked, { x: 640, y: 300 }); await along(`${sign}, ${name} in the hand`, '.ar .tools, .fb-pal, .b-tray', 'scrollLeft') }
+  }
+  if (!only || only === 'windows') {
+    for (const b of ['book:inbox', 'book:goals', 'book:money', 'book:guests', 'do:threat', 'book:menu']) { await clear(asked); if (!(await press(asked, `[data-b="${b}"]`))) continue; await step(0.7); await along(b.slice(b.indexOf(':') + 1), '.b-win .in, [data-win], [data-win] *', 'scrollTop') }
+    for (const card of cards) { await clear(asked); if (!(await card())) continue; await step(1); await along('a card', '[data-win], [data-win] *, .ar .card', 'scrollTop') }
+  }
+}
+export async function isleCuts(asked: Asked): Promise<void> {
+  const isle = await isleOf(asked.page), zones = isle.areas.filter((a) => a.site.pens.length), click = async (at: { x: number; y: number }): Promise<boolean> => { await rest(asked, at); await asked.page.mouse.down(); await asked.step(0.1); await asked.page.mouse.up(); return true }
+  await allBoxes(asked, zones.slice(0, 2).map((a) => () => over(asked, a.id, cellOf(14, 9), 200)), zones.flatMap((a) => [...a.site.pens.filter((_, i) => (i + asked.seed) % 3 === 0).map((p) => async () => { await over(asked, a.id, p.corner, 190); return click(await spot(asked, a.id, p.corner, sideOf(p) / 2)) }), ...a.resorts.slice(0, 1).map((h) => async () => { await over(asked, a.id, h.corner, 190); return click(await spot(asked, a.id, h.corner, h.side / 2)) })]))
+}
+export async function zooCuts(asked: Asked): Promise<void> {
+  const { page } = asked, park = await parkOf(page)
+  await allBoxes(asked, [async () => {}], [...park.pens.filter((_, i) => (i + asked.seed) % 2 === 0).map((p) => async () => { const at = await page.evaluate((c) => (window as Hooked).__run!.screenAt(c), p.corner + (sideOf(p) >> 1) * 31); if (!at || at.y > 600) return false; await rest(asked, at); await page.mouse.down(); await asked.step(0.1); await page.mouse.up(); return true }), ...(park.coasters ?? []).map((c) => async () => { await page.evaluate(() => document.querySelector<HTMLElement>('.b-sign[data-sign="rides"]:not(.on)')?.click()); await asked.step(0.4); return page.evaluate((id) => { const b = document.querySelector<HTMLElement>(`.fb-pal [data-id="coaster:${id}"]`); b?.click(); return b !== null }, c.id) })])
+}

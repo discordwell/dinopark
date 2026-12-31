@@ -4,6 +4,7 @@
  * assistant's (builder/advisor.ts) for the zoo and the island alike, and is given the same as they are. Where things are is style.ts's, how they look look.ts's.
  */
 import { createWholeLines } from './wholeLines.ts'
+import { MORE_WIDE } from './style.ts'
 import { SHOW_TUNNELS } from '../../core/view/showTunnelsWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { CLICK } from '../../core/view/outWords.ts'
@@ -285,7 +286,7 @@ function createPage(overlay: HTMLElement): BarPage {
     const first = list?.querySelector(TILES) ?? null, is = `${past}|${ahead}|${list?.clientWidth}`
     if (list && (first !== halves.of || is !== halves.at)) {
       halves = { of: first, at: is }
-      const { left, right } = list.getBoundingClientRect(), k = words(), from = left + (past < 4 ? -1 : more[1]!.offsetWidth * k), to = right - (ahead < 4 ? -1 : more[1]!.offsetWidth * k)
+      const { left, right } = list.getBoundingClientRect(), k = words(), from = left + (past < 4 ? -1 : MORE_WIDE * k), to = right - (ahead < 4 ? -1 : MORE_WIDE * k)
       for (const t of list.querySelectorAll<HTMLElement>(TILES)) { const b = t.getBoundingClientRect(); t.classList.toggle('half', b.left < from - 1 || b.right > to + 1) }
       for (const h of list.querySelectorAll<HTMLElement>(HEADS)) { const b = wordsOf(h); h.classList.toggle('half', b.left < from - 1 || b.right > to + 1) }
     }
@@ -501,7 +502,8 @@ function createPage(overlay: HTMLElement): BarPage {
     if (walks && when.length) { hours.style.left = `${walks.offsetLeft}px`; rewrite(hours, when.map((h) => `<button type="button" data-b="hours:${h.id}" class="${h.on ? 'on' : ''}" aria-pressed="${h.on}">${esc(h.name)}</button>`).join('')) }
     const unread = box.unread()
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
-    set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)
+    // The month's own sum and no arrow: beside a purse that had just paid for a pen a green one pointed up (2026-12-31).
+    set(purse, `<span class="b-purse-is"><b class="${r.low ? 'low' : ''}">${r.money}</b>${r.moneyNow ? `<small class="${r.moneyWay}">${r.moneyNow}</small>` : ''}</span>`)
     set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>goal ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
     guests.dataset.tip = r.weight ? r.weight.says : r.goal ? `Goal: ${r.goal.of} guests by the end of ${r.goal.by}` : BOOK_NAME.guests
     // What is not there yet keeps its place: the keys beside it stay where they are.
@@ -544,11 +546,11 @@ function createPage(overlay: HTMLElement): BarPage {
   const wholeLines = createWholeLines(overlay)
   const hud: Hud = {
     panels: [top, root.querySelector<HTMLElement>('.b-bar')!, tray, win],
+    ends: (seconds) => wholeLines.frame(seconds),
     overWhom: () => (alarm.hidden || !view?.alarm?.at ? null : { el: alarm, at: view.alarm.at }),
     right: [right],
     frame(v, seconds) {
       time += seconds
-      wholeLines.frame(seconds)
       own.frame(seconds, ownSeen())
       view = v
       box.stands([...closingLetter(v), ...v.letters], v.day)

@@ -140,7 +140,7 @@ export const fenceRowsOn = (r: IsleRun): readonly ThreatRow[] => pensByFence(r.i
 /** What helps an animal of a zone, by what ends what drives it. */
 const waysOn = (isle: Isle, area: Area, pen: number): WaysOut => (by) => {
   const { cashM } = isle, read = by === 'feed' ? readIsle(isle).areas.find((a) => a.area.id === area.id)?.site.pens.find((p) => p.pen.id === pen) : undefined
-  return by === 'feed' ? read ? feedWay(fedSays({ park: lent(area), came: 0 }, read, true, cashM), cashM) : null : by === 'move' ? moveWay(cashM) : stationHelps(isle, area, pen) ? stationWay(cashM) : null
+  return by === 'feed' ? read ? feedWay(fedSays({ park: lent(area) }, read, true, cashM), cashM) : null : by === 'move' ? moveWay(cashM) : stationHelps(isle, area, pen) ? stationWay(cashM) : null
 }
 /** The Threat window's rows, for whoever it names or has named: with what a fence does to who comes, which is worked out while the window is open. */
 export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true): ThreatRow | null {

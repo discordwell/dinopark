@@ -1956,6 +1956,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => underPanel((lying ??= hud.panels.map((el) => el.getBoundingClientRect())), x, y), paused ? 0 : seconds)
     const whom = hud.overWhom()
     if (whom) signs.add(whom.el, { at: whom.at, rank: RANK.alarm, about: (run.escape?.case.pens ?? goesAt.pens).flatMap((pen) => bodyOf(pen) ?? []), stem: true })
+    hud.ends(seconds)
     signs.set([...hud.panels, ...overlay.querySelectorAll('.fb-pal, .b-news, .ways-at, [data-win]')].map((e) => e.getBoundingClientRect()))
     // A shower comes with an escape in the rain, and passes a while after.
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS

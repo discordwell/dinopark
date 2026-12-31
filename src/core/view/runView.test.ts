@@ -175,7 +175,7 @@ it('says with a crossed eye whose guests they are', () => {
 
 // day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds three lines of some thirty letters (.run-held, animalCard.ts).
 it('what a card says of a pen fits the row it stands in', () => {
-  const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : key === 'eye' ? PEN_SAYS.eye({ says: SCREENS_OF('hedge', 12), priceM: 0.6 }, null) : key === 'notYet' ? PEN_SAYS.notYet(100, 99, true) : (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5)] as const)
+  const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : key === 'eye' ? PEN_SAYS.eye({ says: SCREENS_OF('hedge', 12), priceM: 0.6 }, null) : key === 'notYet' ? PEN_SAYS.notYet(100, true) : (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5)] as const)
   expect(said.length).toBeGreaterThan(10)
   expect(said.filter(([, text]) => text.length > 88).map(([key, text]) => `${key}: ${text.length}`)).toEqual([])
 })

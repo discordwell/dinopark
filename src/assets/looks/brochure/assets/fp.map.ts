@@ -33,7 +33,7 @@ export default define('fp.map', (press, variant) => {
     m.label(badge, -0.236, 0.157, 0.003, 0.039, 0.037, true)
     let x = -0.112
     for (const word of ['WISH', 'YOU', 'WERE', 'HERE']) {
-      lettering(m, word, x + word.length * 0.007, 0.156, 0.002, word.length * 0.014, 0.016, ink)
+      lettering(m, word, x + word.length * 0.007, 0.156, 0.002, word.length * 0.014, 0.016, ink, undefined, true)
       x += word.length * 0.014 + 0.009
     }
     m.panel(red, 0.206, 0.156, 0.003, 0.098, 0.019)

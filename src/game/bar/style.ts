@@ -7,6 +7,8 @@ import { words } from '../front/words.ts'
 export const BAR_HIGH = 44, TRAY_HIGH = 112
 /** And how wide a tile in one is, the longest name with it: "Security station", "Scratching post". */
 const TILE_WIDE = 106
+/** How wide the arrow at a tray's end is, over whose tiles nothing is read. */
+export const MORE_WIDE = 30
 /** A tray goes along under the pointer's wheel past this width: with its pages on it, it covers 12 of a hundred at 1280 by 800, and no more. */
 const TRAY_WIDE = 1040
 export const WINDOW = { wide: 320, high: 420 } as const
@@ -70,6 +72,7 @@ export const BAR_CSS = `
 @keyframes b-says{from{transform:translateY(60%);opacity:0}}
 .b-goal{display:grid;gap:2px}.b-goal b{font-weight:600;line-height:17px}.b-goal small{font-size:var(--b-small);font-weight:500;color:var(--b-bar-dim);margin-left:4px}.b-bar .on small{color:inherit}
 .b-goal .run,.b-win .run{display:block;height:6px;background:var(--b-rule)}.b-goal .run i,.b-win .run i{display:block;height:100%;background:var(--b-goal)}
+.b-purse-is{display:grid;justify-items:center;line-height:17px}.b-purse-is b{font-weight:600}.b-purse-is small{font-size:var(--b-small);font-weight:600;line-height:14px}.b-purse-is .up{color:var(--b-up)}.b-purse-is .down{color:var(--b-down)}.b-bar .on .b-purse-is :is(small,b){color:inherit}
 .b-bar .b-guests{position:relative}.b-weight{display:block;height:4px;background:var(--b-alarm)}.b-bar .b-weight{position:absolute;left:0;bottom:0}.b-win .run.weight{height:6px}.b-win .run.weight .b-weight{height:100%;background:var(--b-alarm)}
 .b-bar .post{position:relative;padding:0 14px 0 9px}
 .b-bar .post em{position:absolute;left:21px;top:5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--b-unread);color:var(--b-unread-ink);font:700 12px/17px var(--b-type);text-align:center}
@@ -99,7 +102,7 @@ export const BAR_CSS = `
 /* When he goes to walk (R444), over its sign: no tray lies under them. */
 .b-hours{--hue:var(--b-ink);bottom:${BAR_HIGH}px}.b-hours button{height:34px;padding:0 14px}
 
-.b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
+.b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:${MORE_WIDE}px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
 
 /* One window at a time, over the reading it is of. */
 .b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high + 50}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}

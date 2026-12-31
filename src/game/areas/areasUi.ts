@@ -820,8 +820,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const x = ((c % 30) + k) * 24, z = (Math.floor(c / 30) + k) * 24, p = on3(x, z, 44), house = bodyBox(on3(x, z), on3(x, z, 30), 0.8 * Math.abs(on3(x + 2 * k * 24, z).x - on3(x, z + 2 * k * 24).x))
           const full = m.reading.heldBy === 'beds', wrong = ROOMS_EMPTY_OF(a.area, r)
           // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left. What is wrong it says by its name: "20 of 40 rooms empty" was looked for in the wrong one (jobs-3, 2026-12-29).
-          if (r.joined && !full && (!wrong || !m.rooms)) continue
-          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${wrong ? `<b>${esc(capped(houseName(r.resort)))}</b> ${esc(wrong)}` : `${r.rooms} rooms, full`}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) }, house)
+          // While something is in his hand it is not there: he reads the ground then, and it had stood half through on the runway (the look from outside, 2026-12-31).
+          if (m.tool !== null || m.busy || (r.joined && !full && (!wrong || !m.rooms))) continue
+          const [short = '', why] = wrong?.split(': ') ?? []
+          pin(`resort:${r.resort.id}`, `chip${wrong ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${wrong ? esc(`${capped(houseName(r.resort))}: ${short}`) : `${r.rooms} rooms, full`}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id), tip: why ? capped(why) : '' }, house)
         }
         for (const r of a.ranges) {
           const c = r.ground.cells

@@ -1334,6 +1334,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         firstSaid.add('lit')
         advisor.react(LIT_GROUND, FB_VIEW.reactSeconds)
       }
+      // It is about what is in the hand, and goes with it.
+      if (heldNow === null && advisor.reaction() === LIT_GROUND) advisor.hush()
       lastHeld = heldNow
       // R146 (2): when a section first shuts the park, the view goes to the place when none of it is in view
       // (stranger N read "0" through three letters and found where only by accident).

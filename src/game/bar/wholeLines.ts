@@ -64,13 +64,13 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
         const now = `${page.scrollTop}|${page.clientHeight}|${page.scrollHeight}`
         if (e.is === now) continue
         e.is = now
-        const box = page.getBoundingClientRect(), k = box.height / Math.max(1, page.offsetHeight), stays = [...page.children].filter((c) => c !== e.head && c !== e.foot && getComputedStyle(c).position === 'sticky').map((c) => c.getBoundingClientRect())
-        const top = Math.max(box.top, ...stays.filter((r) => r.top < box.top + 4 * k).map((r) => r.bottom)), low = Math.min(box.bottom, ...stays.filter((r) => r.bottom > box.bottom - 4 * k && r.top > top).map((r) => r.top))
-        const more = page.scrollTop + page.clientHeight < page.scrollHeight - 2, sticks = new Set([...page.children].filter((c) => getComputedStyle(c).position === 'sticky'))
-        const to = between(linesIn(page, (x) => sticks.has(x)), top, low - (more ? MORE * k : 0))
-        const head = page.scrollTop > 1 ? (to.top - top) / k : 0, foot = more ? (low - to.bottom) / k : 0
-        // A strip sticks within the page's padding, and has to cover that as well.
+        // What sticks in it does so within its padding, and a strip has to cover that as well.
         const pad = getComputedStyle(page), [pt, pr, pb, pl] = [pad.paddingTop, pad.paddingRight, pad.paddingBottom, pad.paddingLeft].map(parseFloat) as [number, number, number, number], gap = parseFloat(pad.rowGap) || 0
+        const box = page.getBoundingClientRect(), k = box.height / Math.max(1, page.offsetHeight), sticks = new Set([...page.querySelectorAll(':scope>*,:scope>*>*,:scope>*>*>*')].filter((c) => c !== e.head && c !== e.foot && getComputedStyle(c).position === 'sticky')), stays = [...sticks].map((c) => c.getBoundingClientRect())
+        const top = Math.max(box.top, ...stays.filter((r) => r.top < box.top + (pt + 4) * k).map((r) => r.bottom)), low = Math.min(box.bottom, ...stays.filter((r) => r.bottom > box.bottom - (pb + 4) * k && r.top > top).map((r) => r.top))
+        const more = page.scrollTop + page.clientHeight < page.scrollHeight - 2
+        const to = between(linesIn(page, (x) => sticks.has(x) || x === e.head || x === e.foot), top, low - (more ? MORE * k : 0))
+        const head = page.scrollTop > 1 ? (to.top - top) / k : 0, foot = more ? (low - to.bottom) / k : 0
         e.head.style.cssText = `top:${(top - box.top) / k - pt}px;height:${head}px;margin:0 ${-pr}px ${-head - gap}px ${-pl}px`
         e.foot.style.cssText = `bottom:${(box.bottom - low) / k - pb}px;height:${foot}px;margin:${-foot - gap}px ${-pr}px 0 ${-pl}px`
         e.foot.classList.toggle('more', more)
@@ -81,5 +81,6 @@ export function createWholeLines(overlay: HTMLElement): WholeLines {
 }
 export const ENDS_CSS = `
 .b-end{position:sticky!important;z-index:1;flex:none!important;width:auto!important;min-height:0!important;padding:0!important;border:0!important;background:var(--b-paper);pointer-events:none}
-.b-end.more::after{content:"";position:absolute;left:50%;bottom:4px;margin-left:-6px;border:6px solid transparent;border-bottom-width:0;border-top-color:var(--b-dim)}
+/* An animal's card has a key of its own there (animalCard.ts). */
+.b-end.more:not(.run-animal *)::after{content:"";position:absolute;left:50%;bottom:4px;margin-left:-6px;border:6px solid transparent;border-bottom-width:0;border-top-color:var(--b-dim)}
 `

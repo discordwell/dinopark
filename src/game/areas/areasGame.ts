@@ -3956,6 +3956,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel((lying ??= [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())), x, y), whole ? 99 : paused ? 0 : seconds)
     const whom = hud.overWhom()
     if (whom) signs.add(whom.el, { at: whom.at, rank: RANK.alarm, about: whole ? [] : goingBodies(), stem: true })
+    hud.ends(seconds)
     signs.set(panelsNow(false))
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
