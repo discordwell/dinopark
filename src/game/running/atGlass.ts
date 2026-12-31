@@ -7,6 +7,7 @@
  *
  * It also keeps an animal's own day off the glass: a tunnel parts its pen, and it lives on one side of it.
  */
+import { whirlsAt } from '../../assets/looks/brochure/day-pen.ts'
 import { animalRoom } from '../../assets/looks/brochure/day-pen.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
 import type { SoundName } from '../../contract/view.ts'
@@ -45,7 +46,7 @@ const ROOF = TUNNEL.topM + 0.2, HOP = TUNNEL.topM + 5
 const COMES = 2.6, AFTER = 1.5, LETS = [7, 9] as const
 /** Metres a second at the plan's size: hurrying there, the most along the roof, and one that takes its time. */
 const HURRIES = 34, ALONG = 62, STROLLS = 12
-const TURNS = 9, LEGS = 0.6
+const LEGS = 0.6
 /** Seconds up onto the glass, and down; and between two blows. */
 const LEAP = 0.42, EVERY: Readonly<Partial<Record<GlassKind, number>>> = { bites: 1.15, pushes: 1.3, thumps: 1, spits: 1.6 }
 
@@ -161,7 +162,7 @@ export function createAtGlass(): AtGlass {
         const dx = x - at.x, dz = z - at.z, d = Math.hypot(dx, dz), go = d > 0.4 ? Math.min(d, most * seconds) : 0
         if (go > 0) { at.x += (dx / d) * go; at.z += (dz / d) * go }
         g!.speed += ((seconds > 0 ? go / seconds : 0) - g!.speed) * Math.min(1, seconds * 14)
-        const moving = go > 0 && d > 1.2, wants = moving ? Math.atan2(dx, dz) : facing ?? at.facing, by = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), most_ = TURNS * seconds
+        const moving = go > 0 && d > 1.2, wants = moving ? Math.atan2(dx, dz) : facing ?? at.facing, by = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), most_ = whirlsAt(p.species) * seconds
         at.facing += Math.max(-most_, Math.min(most_, by))
         return moving
       }
@@ -197,7 +198,7 @@ export function createAtGlass(): AtGlass {
             const q = line.at(g.m), down = beside(line, g.m, side, TUNNEL.halfM + wide + 5), u = g.up, ease = u * u * (3 - 2 * u)
             at.x = down.x + (q.x - down.x) * ease
             at.z = down.z + (q.z - down.z) * ease
-            const wants = Math.atan2(q.dx * way, q.dz * way), by = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), most = TURNS * 1.6 * seconds
+            const wants = Math.atan2(q.dx * way, q.dz * way), by = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), most = whirlsAt(p.species) * 1.6 * seconds
             at.facing += Math.max(-most, Math.min(most, by))
             const y = (ROOF + Math.max(0, q.h - TUNNEL.railM)) * ease + Math.sin(u * Math.PI) * 3.5
             // Its own leap throws it many lengths, at the size the plan draws it: its legs run, and the height is this one's.

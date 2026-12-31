@@ -30,6 +30,20 @@ export const animalRoom = (species: Resident): readonly [long: number, wide: num
 /** How large the plan draws a kind at a zoom, times life size, where no fence is near it. */
 export const planScale = (species: Resident, halfHeight: number): number => { const [near, map] = sizes[species]; return near + (map - near) * ease((halfHeight - 22) / 58) }
 
+/**
+ * The way one is drawn from above that looks this way as it goes: spend the long sections in profile. When the path points down the
+ * lens at the crossover, lead with the right shoulder. Smooth through the opposite turn, so a sideways step never flips the whole rig.
+ */
+export function inProfile(facing: number): number {
+  const axis = Math.PI / 4, c = Math.cos(facing - axis)
+  return axis + Math.atan2(3.8 * Math.sin(facing - axis) + 1.65 * c ** 3, c)
+}
+
+/** Radians a second a kind turns on the spot: its nose and its tail go round no faster than it could walk, so the longest take some four seconds to look the other way, and the small ones none. */
+export const turnsAt = (species: Resident): number => Math.min(2.6, 6.4 / sizes[species][2])
+/** And with a train upon it. */
+export const whirlsAt = (species: Resident): number => 3.5 * turnsAt(species)
+
 /** Apply to the plan's roaming outline before handing it to the entity
  * layer. Keep the walking surface, path and clip. A staged arrival can
  * opt out of the turn. Hand-feeding uses its own reach across the rail. */
@@ -44,13 +58,7 @@ export function penDisplay(
 ) {
   const [near, map, length, width] = sizes[species]
   const desired = planScale(species, halfHeight)
-  // Spend the long sections in profile. When the path points down the
-  // lens at the crossover, lead with the right shoulder. Smooth through
-  // the opposite turn, so a sideways step never flips the whole rig.
-  const axis = Math.PI / 4
-  const angle = pose.facing - axis
-  const c = Math.cos(angle)
-  const facing = held ? pose.facing : axis + Math.atan2(3.8 * Math.sin(angle) + 1.65 * c ** 3, c)
+  const facing = held ? pose.facing : inProfile(pose.facing)
   const x = Math.abs(Math.sin(facing))
   const z = Math.abs(Math.cos(facing))
   const room = (d: number) => Math.min(d, pen.span - d) - 0.65
