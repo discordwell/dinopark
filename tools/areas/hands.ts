@@ -1101,17 +1101,21 @@ await driveBuild(6000, async (page, url) => {
         if (!(await chosen(under(was.corner, was.side), sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with a button to move it; clicked at ${opened.join('; ')}`) }
         const label = await button(sel)
         let heard = ''
+        const all: string[] = []
         for (const c of at) for (let r = 0; r < 4; r++) {
           if (r === 0) await pan(c); else { await page.keyboard.press('KeyR'); await step(0.2) }
           // The ways to it are paid for with it: what the hand says before the click is what he goes by, and not the button's round sum.
           await over(id, cellOf(xOf(c) + (was.side >> 1), yOf(c) + (was.side >> 1)))
           heard = await hand()
+          all.push(`${xOf(c)},${yOf(c)}: ${heard.slice(0, 50)}`)
           await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
           const is = find(await area(id)), paid = i.cashM - (await money())
           if (is && is.corner !== was.corner) return says(true, `${id}: ${what} ("${label}") from ${xOf(was.corner)},${yOf(was.corner)} to ${xOf(is.corner)},${yOf(is.corner)}, for $${paid.toFixed(2)}M; the hand had said: ${heard || 'nothing'}`)
         }
+        // The island as it lay, to be asked again: tools of its own can put it into another page.
+        writeFileSync(join(out, `fails-${kind}-${what.replace(/\W+/g, '-')}.json`), JSON.stringify(i, (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v)))
         await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
-        says(false, `${id}: ${what} ("${label}"); the hand said: ${heard || 'nothing'}`)
+        says(false, `${id}: ${what} ("${label}"); the hand said, at each place and each way round: ${all.join('; ')}`)
       }
       /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. */
       const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string): Promise<void> => {
