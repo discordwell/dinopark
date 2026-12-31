@@ -139,3 +139,23 @@ it('a path he pulled is a step like any other, and goes back for its price', () 
   expect(costOf({ ...stood, isle: { ...out.isle, cashM: out.isle.cashM + 6 } }, 0)).toBeCloseTo(out.priceM, 6)
   expect(takenBack(done, 0, 0)!.isle.cashM).toBeCloseTo(start.cashM, 6)
 })
+
+// "Fence all: $7.0M", and "Undo +$1.0M" beside it (seven newcomers, 2026-12-31): one press is one step, whatever it buys.
+it('all that one press bought goes back with it, to the cent, also after the clock has gone on; and the click before it stays', () => {
+  const isle: Isle = { ...start, cashM: 200 }, wires = site(isle).pens.filter((p) => p.fence === 'wire'), done: Done[] = []
+  expect(wires.length).toBeGreaterThan(1)
+  let now = isle
+  const does = (act: AreaAct, same = false): void => { const out = areaAct(now, act); if (!out.ok) throw new Error(out.refusal.code); done.push({ act, before: now, ...(same ? { with: true as const } : {}) }); now = out.isle }
+  does({ do: 'site', area: 'landing', action: { type: 'rename', id: wires[0]!.id, name: 'Fern' } })
+  const named = now
+  for (const [i, p] of wires.entries()) does({ do: 'site', area: 'landing', action: { type: 'fence', id: p.id, fence: 'electric' } }, i > 0)
+  const stood: Stood = { tick: 5, clicks: done, isle: now }, i = lastStep(done)
+  expect(costOf(stood, i)).toBeCloseTo(named.cashM - now.cashM, 9)
+  const back = takenBack(done, i, 5)!
+  expect(back.done).toHaveLength(1)
+  expect(back.isle.cashM).toBeCloseTo(named.cashM, 9)
+  expect(site(back.isle).pens).toEqual(site(named).pens)
+  const later = goneOn(stood, { ...now, cashM: now.cashM + 3 }, 6)!, then = takenBack(later.clicks, lastStep(later.clicks), 6)!
+  expect(then.isle.cashM).toBeCloseTo(named.cashM + 3, 9)
+  expect(site(then.isle).pens).toEqual(site(named).pens)
+})

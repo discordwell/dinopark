@@ -48,7 +48,10 @@ import type { SightMark } from '../frontback/rideSight.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
+import { FB_BUILDING } from '../data/frontBack.ts'
+import { waysIn } from './layWay.ts'
 import { zooRound, type RoundOffer } from './wayPlates.ts'
+import { roundSides, type RoundSides } from '../frontback/ways.ts'
 import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
@@ -583,7 +586,7 @@ export interface AnimalView {
   /** The walk all the way round it, with the tunnel that needs (wayPlates.ts). */
   readonly round?: RoundOffer | null
   /** Or they can already. */
-  readonly allRound?: boolean
+  readonly allRound?: RoundSides
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
@@ -688,7 +691,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, ...(says.same ? { notes: [{ text: says.same, good: null }] } : {}), quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
-    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }), allRound: TUNNELS.offered && reading(run.park).pens.some((r) => r.pen.id === pen && r.allRound),
+    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }), ...(TUNNELS.offered && reading(run.park).pens.some((r) => r.pen.id === pen && r.allRound) ? { allRound: roundSides(run.park, p) } : {}),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
@@ -759,7 +762,10 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   if (held.kind === 'stake') return []
   const gain = Math.round(drawsOf(pr.after) - drawsOf(park)), costs = HAND_SAYS.costs(heldName(park, held), pr.priceM)
   const out: HandLine[] = [line('money', gain ? `${costs}, ${HAND_SAYS.brings(gain * A_GUEST_M)}` : costs, gain < 0)]
-  const id = held.kind === 'moving' ? held.id : park.nextId
+  const id = held.kind === 'moving' ? held.id : park.nextId, house = held.kind === 'part' && held.part.type === 'building' ? FB_BUILDING[held.part.kind].upkeepM : 0
+  // What of it is for its ways, and what it costs by the month, as on the island.
+  if (held.kind === 'part' && held.part.type === 'building') { const ways = waysIn(pr.laid); if (ways) out.push(line(null, ways)) }
+  if (house > 0) out.push(line(null, HAND_SAYS.monthly(house, gain ? gain * A_GUEST_M - house : null)))
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const each = (ids: readonly number[]): string[] => ids.map((x) => nameOf(pr.after, x)), names = (ids: readonly number[]): string => namesOf(each(ids))
   const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : hasKeepers(park) ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)

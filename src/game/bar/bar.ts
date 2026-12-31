@@ -275,7 +275,9 @@ function createPage(overlay: HTMLElement): BarPage {
     if (list && atStart && list.querySelector(TILES)) { atStart = false; list.scrollTo({ left: 0, behavior: 'instant' }) }
     const past = list ? list.scrollLeft : 0, ahead = list ? list.scrollWidth - list.clientWidth - past : 0
     more[0]!.hidden = past < 4
-    more[1]!.hidden = ahead < 4
+    // Not through a window that stands over the end of a tray which stays open with what he holds: the Threat window, and an animal's card opened from it.
+    const end = ahead < 4 ? null : list!.getBoundingClientRect(), covered = end !== null && [...document.querySelectorAll('.run-threatens,.run-animal')].some((w) => { const r = w.getBoundingClientRect(); return r.width > 0 && r.left < end.right && r.right > end.right - 40 && r.bottom > end.top })
+    more[1]!.hidden = end === null || covered
     // A tile of which only a part would be seen, or that lies under an arrow, is not shown till the list has come to it.
     const first = list?.querySelector(TILES) ?? null, is = `${past}|${ahead}|${list?.clientWidth}`
     if (list && (first !== halves.of || is !== halves.at)) {
@@ -519,7 +521,7 @@ function createPage(overlay: HTMLElement): BarPage {
     // Going for its fence and out are told apart at a glance: "Hugo and Otto are breaking out!" had one look for a loose animal, and find fences for sale (2026-12-30).
     if (who && who !== alarmedFor) play('alarm')
     alarmedFor = who
-    alarmed = a ? `${a.says}${v.threatOpen || a.out ? '' : ` ${CLICK}.`}` : null
+    alarmed = a && !a.waits ? `${a.says}${v.threatOpen || a.out ? '' : ` ${CLICK}.`}` : null
     alarm.classList.toggle('warns', !a?.out)
     // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
     alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)

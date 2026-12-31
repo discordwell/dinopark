@@ -5,7 +5,6 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { LOUD, PEN, RIDE, type HeartId } from '../data/areas.ts'
 import { ALL_ROUND, FB_SPECIES } from '../data/frontBack.ts'
-import type { Prefers } from '../frontback/serves.ts'
 import { costsOn, handServed } from './servedOn.ts'
 import { animalName } from '../view/fbWords.ts'
 import { soonM, type Purse } from '../view/noWords.ts'
@@ -16,11 +15,11 @@ import { LENT_M, lent } from './site.ts'
 import { wordShare } from '../running/sights.ts'
 import { bestRound, byStars, crowdOf, endsLack, lacksOf, type Loss, type PenLine, type PenLoss } from '../view/whyGuests.ts'
 import { fedSays, feedWay } from '../view/fedSays.ts'
-import { roundOffer, type RoundOffer } from '../view/wayPlates.ts'
+import { roundOffer, takesOf, type RoundOffer } from '../view/wayPlates.ts'
 import { FB_BUILDING } from '../data/frontBack.ts'
 import { resortPriceM } from './acts.ts'
 import { readIsle, type AreaReading, type IsleReading, type PenRow } from './reading.ts'
-import { inWords, nameOf, type Area, type Isle } from './state.ts'
+import { areaOf, inWords, nameOf, type Area, type Isle } from './state.ts'
 import { drawsStill, shownIn } from './variety.ts'
 
 export type IsleWhy = PenLoss | 'kinds' | 'animals' | 'room' | 'far' | 'loud' | 'beds' | 'empty' | 'seats' | 'road' | 'danger' | 'dull' | 'crossed'
@@ -46,8 +45,8 @@ interface Would { readonly species: SpeciesId; readonly area: Area; readonly gue
 interface Brings { readonly brings: number; readonly priceM: number; /** Keepers bring its food there: the hand offers no other place ("No tyrannosaurus yet +6", and in the hand "Keepers cannot feed a tyrannosaurus here."). */ readonly fed: boolean }
 /** The best place in a zone for a new animal of a kind, as the hand looks for it, with the ways it lays there, though not at so many. Null where it has no ground. */
 const LOOKS = 6, MORE = 2
-function moreOf(isle: Isle, { area, species }: Would, prefers: Prefers, looks = LOOKS): Brings | null {
-  const hand = handServed(isle, { part: { pen: species, genes: forSale(isle, species) }, ignore: -1, act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) }, prefers)
+function moreOf(isle: Isle, { area, species }: Would, looks = LOOKS): Brings | null {
+  const hand = handServed(isle, { part: { pen: species, genes: forSale(isle, species) }, ignore: -1, act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) })
   const steps = bestOf({ ...isle, cashM: LENT_M }, area.id, hand, looks, null, looks > LOOKS)
   for (;;) { const s = steps.next(); if (s.done) return s.value && { brings: s.value.way.tried.wanted, priceM: s.value.way.tried.priceM, fed: does(hand, s.value) } }
 }
@@ -66,15 +65,15 @@ function hotelIn(isle: Isle, id: HeartId): Pick<Brings, 'brings' | 'priceM'> | n
   }
   return out
 }
-const mores = new WeakMap<Isle['areas'], { readonly all: readonly Would[]; readonly prefers: Prefers; readonly at: Map<Would, Brings | null>; /** What is said of the one that is named, by its kind and its zone. */ readonly said: Map<string, Brings> }>()
+const mores = new WeakMap<Isle['areas'], { readonly all: readonly Would[]; readonly at: Map<Would, Brings | null>; /** What is said of the one that is named, by its kind and its zone. */ readonly said: Map<string, Brings> }>()
 /** One more animal, of the kind and in the zone where it would draw most and has ground to stand on, of those he can pay for within a month (soonM), or of the cheapest while there is none; where none has, land is what is missing. */
-function oneMore(isle: Isle, r: IsleReading, prefers: Prefers): Loss<IsleWhy> | null {
+function oneMore(isle: Isle, r: IsleReading): Loss<IsleWhy> | null {
   const shown = isle.areas.map((a) => shownIn(a, isle.bred.breeds)), soon = soonM(islePurse(isle)), [cheapest] = [...KINDS].sort((a, b) => animalPriceM(isle, a) - animalPriceM(isle, b))
   let known = mores.get(isle.areas)
-  if (known?.prefers !== prefers) mores.set(isle.areas, (known = { prefers, at: new Map(), said: new Map(), all: r.areas.flatMap((a, i) => KINDS.map((species) => ({
+  if (!known) mores.set(isle.areas, (known = { at: new Map(), said: new Map(), all: r.areas.flatMap((a, i) => KINDS.map((species) => ({
     species, area: a.area, guests: ((crowdOf(species, a.area.site.pens.filter((p) => p.species === species).length + 1) * (1 + ALL_ROUND.whole)) / PEN.per) * a.comfort * a.road * drawsStill(new Map([[species, shown.slice(0, i).filter((s) => s.has(species)).length]]), species),
   }))).sort((p, q) => q.guests - p.guests) }))
-  const { all, at, said } = known, there = (x: Would): Brings | null => { let b = at.get(x); if (b === undefined) at.set(x, (b = moreOf(isle, x, prefers))); return b }
+  const { all, at, said } = known, there = (x: Would): Brings | null => { let b = at.get(x); if (b === undefined) at.set(x, (b = moreOf(isle, x))); return b }
   // What its kind draws by itself is about the most it can bring: one that hunts frightens others away, and brought less than nothing where it had been named (2026-12-29); and it may make a dull zone a
   // thrill for all who are there, or a tower's three. So the next are asked till they are MORE short of the best. [tools/areas/nextAnimal.ts isles: with 0, five of 28 named were not the best]
   const best = (of: readonly Would[], purseM: number): (Would & Brings) | null => {
@@ -89,7 +88,7 @@ function oneMore(isle: Isle, r: IsleReading, prefers: Prefers): Loss<IsleWhy> | 
   const paid = all.filter((x) => animalPriceM(isle, x.species) <= soon), named = best(paid, soon) ?? best(all.filter((x) => x.species === cheapest), Infinity)
   // What is said of it is what its sign says where the hand is led to: that is looked for among as many places (places.ts LOOKS.best).
   const key = named ? `${named.species}:${named.area.id}` : ''
-  if (named && !said.has(key)) said.set(key, moreOf(isle, named, prefers, SOUGHT) ?? named)
+  if (named && !said.has(key)) said.set(key, moreOf(isle, named, SOUGHT) ?? named)
   const top = named && { ...named, ...said.get(key)! }
   if (top) return { why: shown.some((s) => s.has(top.species)) ? 'animals' : 'kinds', who: animalName(top.species).toLowerCase(), species: top.species, guests: top.brings, priceM: top.priceM, to: goesTo({ area: top.area.id, kind: 'zone', id: 0 }), tray: 'animals' }
   return all[0] && all.every((x) => !there(x)) ? { why: 'room', guests: all[0].guests, tray: 'land' } : null
@@ -102,7 +101,7 @@ export function lacksAt(a: AreaReading, pen: number): readonly { readonly why: E
   return [...(no ? [{ why: no.why, guests: no.whole === undefined ? g * no.share! : (no.whole / PEN.per) * k }] : []), ...(row.loud ? [{ why: 'loud' as const, guests: g * (1 / LOUD.penDraw - 1) }] : []), { why: 'far', guests: g * (1 / wordShare(row.walk) - 1) }]
 }
 /** `hurt`: people talk of somebody killed, and nobody is told then that a zone is too safe (isle-1, isle-3). */
-export function lossesOn(isle: Isle, hurt = false, prefers: Prefers = 'plain'): readonly Loss<IsleWhy>[] {
+export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
   const r = readIsle(isle), out: Loss<IsleWhy>[] = []
   if (r.heldBy !== 'wanted') {
     const roomy = Math.min(r.wanted, r.seats) - r.rooms, seated = Math.min(r.wanted, r.rooms) - r.seats
@@ -121,7 +120,7 @@ export function lossesOn(isle: Isle, hurt = false, prefers: Prefers = 'plain'): 
   // Of the zones that are far from hotels the one it costs most, by what one hotel on its best place there brings: it had said +10 for three zones, and the one in the hand brought 6 (tools/areas/threeRules.ts numbers).
   const [far] = [...r.areas].filter((a) => a.wanted * (1 / a.road - 1) >= 1).sort((a, b) => b.wanted / b.road - b.wanted - (a.wanted / a.road - a.wanted)), hotel = far ? hotelIn(isle, far.area.id) : null
   if (far && hotel) out.push({ why: 'road', guests: hotel.brings, who: inWords(nameOf(far.area)), to: goesTo({ area: far.area.id, kind: 'zone', id: 0 }), tray: 'houses', house: 'resort', priceM: hotel.priceM })
-  const more = oneMore(isle, r, prefers)
+  const more = oneMore(isle, r)
   if (more) out.push(more)
   const round = bestRound(pensOn(isle), (p) => { const g = goesFrom(p.to); return roundOn(isle, g.area, g.id) })
   if (round) out.push({ why: 'round', guests: round.offer.guests, who: round.pen.name, to: round.pen.to, priceM: round.offer.priceM })
@@ -134,7 +133,8 @@ export function roundOn(isle: Isle, area: HeartId, pen: number): RoundOffer | nu
   if (!of) rounds.set(isle.areas, (of = new Map()))
   const key = `${area}:${pen}`
   if (!of.has(key)) of.set(key, costsOn(isle, area, { do: 'site', area, action: { type: 'round', id: pen } }, pen))
-  return roundOffer(of.get(key)!, isle.cashM)
+  const costs = of.get(key)!
+  return roundOffer(costs, isle.cashM, () => takesOf(areaOf(isle, area)!.site, areaOf(costs!.tried.isle, area)!.site))
 }
 
 /** Every pen of his, of all his zones. */

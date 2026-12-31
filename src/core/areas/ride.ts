@@ -148,6 +148,8 @@ export interface RideReading {
   readonly cells: number
   readonly sights: readonly SightSeen[]
   readonly crossings: number
+  /** The squares of it that a path or a staff path crosses. */
+  readonly crossed: readonly number[]
   /** Riders a day who want it, and the most the saddled animals carry. */
   readonly wanted: number
   readonly saddles: number
@@ -177,11 +179,11 @@ export function saddlesOf(area: Area): { readonly pens: readonly number[]; reado
 /** A loop, or the line drawn so far, read. */
 export function readRide(area: Area, line: readonly number[]): RideReading {
   const sights = sightsOf(area, line)
-  const crossings = line.filter((c) => isPath(area.site.kind[c]!) || isLane(area.site.kind[c]!)).length
+  const crossed = line.filter((c) => isPath(area.site.kind[c]!) || isLane(area.site.kind[c]!)), crossings = crossed.length
   const n = Math.min(sights.length, RIDE.sightsMost)
   const long = Math.min(1, Math.max(0, (line.length - RIDE.least / 2) / (RIDE.full - RIDE.least / 2)))
   const wanted = line.length < RIDE.least ? 0 : (RIDE.base + RIDE.sight * n) * (0.4 + 0.6 * long) * Math.max(0.2, 1 - RIDE.crossing * crossings)
   const s = saddlesOf(area)
-  return { cells: line.length, sights, crossings, wanted, saddles: s.riders, saddled: s.pens, feeM: RIDE.feeM + RIDE.sightFeeM * n }
+  return { cells: line.length, sights, crossings, crossed, wanted, saddles: s.riders, saddled: s.pens, feeM: RIDE.feeM + RIDE.sightFeeM * n }
 }
 export const penSpan = (species: SpeciesId): number => sideOf(species)

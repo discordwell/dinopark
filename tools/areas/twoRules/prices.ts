@@ -24,7 +24,7 @@ export const purse = ({ page }: Asked, m: number): Promise<void> => page.evaluat
 /** What a goal paid that the last press met, as the offer to take it back says; 0 for none. */
 const goalIn = async (page: Asked['page']): Promise<number> => Number(/paying back the \$([\d.]+)M/.exec(await text(page, '.ar .just'))?.[1] ?? 0)
 /** As many pictures as he has in the second and a half in which he reads a list: what its things cost is worked out a few thousandths of a second in each. */
-async function reads({ page }: Asked): Promise<void> {
+export async function reads({ page }: Asked): Promise<void> {
   for (let k = 0; k < 9; k++) await page.evaluate(() => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let i = 0; i < 10; i++) g.step(0.017) })
 }
 /** The thing a tile of the island's lists is, as something to find the least for. */
@@ -43,7 +43,7 @@ function judge({ row }: Asked, kind: string, t: Priced, least: number, cashM: nu
 }
 
 /** Whatever can be pressed for money on the card that is open: pressed, and what went held against what it says. `reopen`: the card again after a press. */
-async function buttons(asked: Asked, kind: string, within: string, reopen: () => Promise<boolean>): Promise<void> {
+export async function buttons(asked: Asked, kind: string, within: string, reopen: () => Promise<boolean>): Promise<void> {
   const { page, step, row } = asked
   if (!(await reopen())) return
   const had = (await stateOf(page)).cashM
@@ -80,7 +80,7 @@ async function buttons(asked: Asked, kind: string, within: string, reopen: () =>
   await purse(asked, had)
 }
 /** What was just bought is offered back by a button, and one press gives all of it. */
-async function undone(asked: Asked, kind: string, what: string, before: Awaited<ReturnType<typeof stateOf>>): Promise<void> {
+export async function undone(asked: Asked, kind: string, what: string, before: Awaited<ReturnType<typeof stateOf>>): Promise<void> {
   const { page, step, row } = asked
   const BACK = '[data-a="takeBack"],[data-action="takeBack"],[data-action="back"],[data-do="takeBack"]', offered = (await text(page, BACK)) || null
   if (offered !== null) await press(asked, BACK)
@@ -90,8 +90,8 @@ async function undone(asked: Asked, kind: string, what: string, before: Awaited<
 }
 
 /** A cell of a zone on the page. */
-const spot = (asked: Asked, id: HeartId, c: number, half = 0.5): Promise<{ x: number; y: number }> => asked.page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + half) * M, areaSpec(id).z + (yOf(c) + half) * M])
-async function clickAt(asked: Asked, p: { x: number; y: number }, button: 'left' | 'right' = 'left'): Promise<void> {
+export const spot = (asked: Asked, id: HeartId, c: number, half = 0.5): Promise<{ x: number; y: number }> => asked.page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + half) * M, areaSpec(id).z + (yOf(c) + half) * M])
+export async function clickAt(asked: Asked, p: { x: number; y: number }, button: 'left' | 'right' = 'left'): Promise<void> {
   await asked.page.mouse.move(p.x - 5, p.y - 3); await asked.page.mouse.move(p.x, p.y); await asked.step(0.2)
   await asked.page.mouse.down({ button }); await asked.step(0.1); await asked.page.mouse.up({ button }); await asked.step(0.2)
 }
@@ -99,6 +99,12 @@ async function clickAt(asked: Asked, p: { x: number; y: number }, button: 'left'
 export const over = async (asked: Asked, id: HeartId, c: number, half = 170): Promise<void> => {
   await asked.page.evaluate(([i, v]) => { const g = (window as Hooked).__areas!; g.enter(i as HeartId); g.look(v as never) }, [id, { x: areaSpec(id).x + (xOf(c) + 0.5) * M, z: areaSpec(id).z + (yOf(c) + 0.5) * M, half }] as const)
   await asked.step(0.3)
+}
+
+/** Of the two ways the better one lies in the hand (core/frontback/serves.ts, 24 months): it may be the dearer one, but never for no more guests. */
+function twoWays(row: Asked['row'], what: string, ways: readonly { readonly on: boolean; readonly says: string }[]): void {
+  const guests = (w: { readonly says: string }): number => Number(/[+−-]\d+/.exec(w.says.replace(/\$[\d.]+M/, ''))?.[0].replace('−', '-') ?? 0), on = ways.find((w) => w.on)!, other = ways.find((w) => !w.on)!
+  row('hand, of two ways', what, sumIn(on.says)! > sumIn(other.says)! + 0.05 && guests(on) <= guests(other) ? 'dearer for nothing' : '', `holds "${on.says}" beside "${other.says}"`)
 }
 
 export async function islePrices(asked: Asked): Promise<void> {
@@ -137,12 +143,14 @@ export async function islePrices(asked: Asked): Promise<void> {
       if (!(await press(asked, `.ar .tools [data-a="hold"][data-v='${JSON.stringify(tool)}']`))) continue
       let found = ''
       for (let k = 0; k < 20 && !found; k++) { await step(0.4); found = await text(page, '.ar .just .room') }
-      if (await press(asked, '.ar .just [data-a="showRoom"]')) {
-        await step(1.4)
+      // Where the place is in sight the button builds at the first press, and else it leads there and the sign does: what stood on the one that built is the promise.
+      const here = await text(page, '.ar .just [data-a="buildBest"]')
+      if (here || (await press(asked, '.ar .just [data-a="showRoom"]'))) {
+        await step(here ? 0.2 : 1.4)
         const ways = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .just .ways button')].map((b) => ({ on: b.classList.contains('on'), says: b.innerText.replace(/\s+/g, ' ') })))
-        if (ways.length > 1) { const on = ways.find((w) => w.on)!, least = Math.min(...ways.map((w) => sumIn(w.says)!)); row('hand, of two ways', name, sumIn(on.says)! > least + 0.05 ? 'dearer first' : '', `holds "${on.says}" beside $${least}M`) }
-        const sign = await text(page, '.ar .chip.here.gold')
-        await press(asked, '.ar .chip.here[data-a="buildHere"]')
+        if (ways.length > 1) { twoWays(row, name, ways) }
+        const sign = here || (await text(page, '.ar .chip.here.gold'))
+        await press(asked, here ? '.ar .just [data-a="buildBest"]' : '.ar .chip.here[data-a="buildHere"]')
         await step(0.4)
         // A goal that is met by the same press pays at once: the offer to take it back says how much that was.
         const now = await stateOf(page), paid = before.cashM - now.cashM + (await goalIn(page))
@@ -378,7 +386,7 @@ export async function zooPrices(asked: Asked): Promise<void> {
       if (!p || p.x < 0 || p.y < 60 || p.x > 1280 || p.y > 700) { await clear(asked); continue }
       await page.mouse.move(p.x, p.y); await step(0.5)
       const says = await text(page, TIP), ways = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ways button')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => ({ on: b.classList.contains('on'), says: b.innerText.replace(/\s+/g, ' ') })))
-      if (ways.length > 1) { const on = ways.find((w) => w.on)!, least = Math.min(...ways.map((w) => sumIn(w.says)!)); row('hand, of two ways', species, sumIn(on.says)! > least + 0.05 ? 'dearer first' : '', `holds "${on.says}" beside $${least}M`) }
+      if (ways.length > 1) { twoWays(row, species, ways) }
       await clickAt(asked, p)
       const paid = before.cashM - (await stateOf(page)).cashM
       if (paid > 0.01) { row('hand, where it is held', species, sumIn(says) === null ? 'unsaid' : near(says, paid) ? '' : 'short', `"${says}", paid ${says$(paid)}`); await undone(asked, 'hand, had back', species, before) }

@@ -691,7 +691,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const rideRows = (a: AreaReading): string => {
     const r = a.ride!
     // How many the animals carry is said while it is they that hold the number down.
-    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="r"><button class="bad helps" data-a="hold" data-v='{"kind":"loop"}'>${SAY.crossed(r.crossings, Math.round(Math.min(0.8, RIDE.crossing * r.crossings) * 100))} &#9656;</button></div>` : ''}`
+    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="r"><button class="bad helps" data-a="hold" data-v='{"kind":"loop"}'>${SAY.fewRiders(r.crossings)} &#9656;</button></div>` : ''}`
   }
 
   const drawAcct = (m: UiModel): void => {
@@ -718,7 +718,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       hidden(just, false)
       just.classList.add('held')
       const r = m.room
-      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}${r.poor ? ' poor' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.lends === null ? '' : `<button data-a="borrow" data-m="${m.lends}">${BORROW(m.lends)}</button>`}${platesHtml(m.ways, 'data-a', KEY.way)}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
+      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}${r.poor ? ' poor' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.act ?? (r.good ? 'showRoom' : 'makeRoom')}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.lends === null ? '' : `<button data-a="borrow" data-m="${m.lends}">${BORROW(m.lends)}</button>`}${platesHtml(m.ways, 'data-a', KEY.way)}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
       just.style.top = px(tools.getBoundingClientRect().bottom + 8)
       return
     }

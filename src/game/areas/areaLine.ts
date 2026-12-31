@@ -69,6 +69,8 @@ export interface AreaLines {
   over(from: HeartId, to: HeartId): boolean
   /** The view has gone to another area: what the hand of the last one held is put down. */
   left(area: HeartId): void
+  /** Another area is in view while his hand waits: its card and its words are put out of sight, and nothing is put down. */
+  rests(area: HeartId): void
   /** This area is not his any more: its hand goes with it. */
   gone(area: HeartId): void
   /** Whether this area has one that stands, or somebody has begun to draw there. */
@@ -111,11 +113,11 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
         const p = host.isle().party, asked = p?.sets?.piece === 'ride' && !seenSo(host.isle(), p) ? standing(host.isle(), p.who[0]!) : null
         const past = p && asked?.area.id === id ? [row(null, `${ridePast(areaOf(t.isle, id)!, asked.pen.id, host.isle().day, true) ? PARTY_HAND.does(PARTY_FROM(p)) : PARTY_PAST(PARTY_FROM(p), asked.pen.name)}.`)] : []
         const over = (read: typeof t.after): number => read.areas.find((a) => a.area.id === id)?.ride?.crossings ?? 0, trail = over(t.after)
-        const says = [...past, ...(trail > over(t.before) ? [row(null, `${SAY.fewRiders(trail)}.`, true)] : []), ...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : [])]
+        const says = [...past, ...(trail > over(t.before) ? [row(null, `${SAY.trail}: ${SAY.fewRiders(trail)}.`, true)] : []), ...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : [])]
         const site = areaOf(host.isle(), id)!.site
         return { guests: g.guests, says, cuts: cutBy(site, areaOf(t.isle, id)!.site, t.laid), loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
       },
-      spoils(post) { const n = trailCrossed(park(), post); return n ? [{ icon: null, text: SAY.fewRiders(n), bad: true }] : [] },
+      spoils(post) { const n = trailCrossed(park(), post); return n ? [{ icon: null, text: `${SAY.trail}: ${SAY.fewRiders(n)}`, bad: true }] : [] },
       here(ride) {
         if (isFar(ride)) { const f = farStands(readIsle(host.isle()), ride); return { guests: f.guests, says: f.rooms ? SAY.ride.looks(f.rooms) : '' } }
         const r = rideById(areaOf(host.isle(), id)!.site, ride), h = r && rideStands(readIsle(host.isle()), id, ride, r.name)
@@ -146,6 +148,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       h.close()
       h.card(false, 0)
     },
+    rests(id) { hands.get(id)?.card(false, 0) },
     gone(id) { hands.get(id)?.dispose(); hands.delete(id) },
     has,
     frame(seconds, half, mpp, runs, tick, cabins = tick) {

@@ -9,15 +9,18 @@ import type { HeartId } from '../../../src/core/data/areas.ts'
 import type { AreasHooks } from '../../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../../src/game/running/runGame.ts'
 import { keepPointerInPage } from '../../proof/pagePointer.ts'
+import { noCard } from '../noCard.ts'
 
 export type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks; __blind?: boolean; __kept?: unknown }
 /** One place asked: which kind of place, which of them, and what is wrong there; '' for nothing. */
 export interface Row { readonly kind: string; readonly what: string; /** One word for how it is wrong; '' for right. */ readonly fault: string; readonly says: string }
 /** What a tool asks: of the islands and of the zoos, and into which parts a seed is cut, each on a page of its own, so that none takes much over a minute. */
-export interface Rule { readonly isles: (asked: Asked) => Promise<void>; readonly zoos: (asked: Asked) => Promise<void>; readonly parts: Readonly<Record<'isles' | 'zoos', readonly string[]>> }
-export interface Asked { readonly page: Page; readonly seed: number; readonly only: string; row(kind: string, what: string, fault: Row['fault'], says?: string): void; step(seconds?: number): Promise<void> }
+export interface Rule { /** In the zoo one may break out by itself: its line is asked for. */ readonly escapes?: true; readonly isles: (asked: Asked) => Promise<void>; readonly zoos: (asked: Asked) => Promise<void>; readonly parts: Readonly<Record<'isles' | 'zoos', readonly string[]>> }
+export interface Asked { readonly page: Page; readonly seed: number; readonly only: string; /** All there is to ask on each seed, and not a third of it, another for each. */ readonly every: boolean; row(kind: string, what: string, fault: Row['fault'], says?: string): void; step(seconds?: number): Promise<void> }
 
 export const AGE = [4, 8, 12, 18] as const, ZOO_AGE = [3, 6, 9, 12] as const, PURSE = [null, 14, 60, 600] as const
+/** What of a list this seed asks. */
+export const itsShare = <T>({ every, seed }: Pick<Asked, 'every' | 'seed'>, all: readonly T[]): readonly T[] => (every ? all : all.filter((_, i) => (i + seed) % 3 === 0))
 /** `file`: the tool, which is started anew for each part of a seed; `rules`: what it can be asked. */
 export async function runRules(file: string, rules: Readonly<Record<string, Rule>>): Promise<void> {
   const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
@@ -42,6 +45,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
       page.setDefaultTimeout(120_000)
       await page.addInitScript(keepPointerInPage)
+      if (args.includes('--no-card')) await page.addInitScript(noCard)
       await page.addInitScript(() => {
         for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer'] as const) {
           const does = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void
@@ -50,11 +54,11 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
         ;(window as Hooked).__blind = true
       })
       page.on('pageerror', (e) => rows.push({ kind: 'page', what: 'threw', fault: 'ground', says: e.message }))
-      const age = (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
+      const age = Number(flag('days', '')) || (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
       // `--kept=DIR`: a game that lies there is opened as it is, and one that does not is played, and put there: its months took two thirds of all the time (2026-12-31).
       const store = where === 'isles' ? 'dinopark.areas' : 'dinopark.testZoo', file = kept && join(kept, `${where}-${seed}-${age}.json`), lies = file !== '' && existsSync(file)
       if (lies) await page.addInitScript(([k, text]) => window.localStorage.setItem(k!, text!), [store, readFileSync(file, 'utf8')] as const)
-      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : '&day=run&played=careful&escape=none'}${kept ? '&kept=1' : ''}`)
+      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${rules[rule]!.escapes ? '' : '&escape=none'}`}${kept ? '&kept=1' : ''}`)
       await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined)
       if (file && !lies) { mkdirSync(kept, { recursive: true }); const text = await page.waitForFunction((k) => window.localStorage.getItem(k), store); writeFileSync(file, (await text.jsonValue())!) }
       const step = (s = 0.2): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.15) g.step(Math.min(0.15, left)) }, s)
@@ -64,7 +68,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       await step(0.4)
       if (purse !== null) await page.evaluate((m) => { const w = window as Hooked; if (w.__areas) { const r = w.__areas.run() as { isle: Isle }; r.isle = { ...r.isle, cashM: m } } else { const r = w.__run!.run() as { park: { cashM: number } }; r.park = { ...r.park, cashM: m } } }, purse)
       await step(0.2)
-      const asked: Asked = { page, seed, only, step, row: (kind, what, fault, says = '') => { rows.push({ kind, what, fault, says }) } }
+      const asked: Asked = { page, seed, only, every: args.includes('--every'), step, row: (kind, what, fault, says = '') => { rows.push({ kind, what, fault, says }) } }
       if (process.env.PROF) console.error(`PROF open after ${Math.round(performance.now())} ms`)
       await asks[where](asked)
       if (process.env.PROF) console.error(`PROF asked after ${Math.round(performance.now())} ms`)
@@ -82,7 +86,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
     const seeds = Array.from({ length: to! - from + 1 }, (_, i) => from + i), all: (Row & { readonly seed: number })[] = [], broke: string[] = []
     const parts = only ? [only] : asks.parts[where]
     const one = ([seed, part]: readonly [number, string]): Promise<void> => new Promise((done) => {
-      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`, ...(kept ? [`--kept=${kept}`] : [])], { stdio: ['ignore', 'pipe', 'pipe'] })
+      const child = spawn(process.execPath, [file, rule, where, String(seed), '--one', `--dist=${dist}`, `--only=${part}`, ...(kept ? [`--kept=${kept}`] : []), ...args.filter((a) => a === '--no-card' || a === '--every' || a.startsWith('--days='))], { stdio: ['ignore', 'pipe', 'pipe'] })
       let out = '', err = ''
       child.stdout.on('data', (d: Buffer) => (out += String(d)))
       child.stderr.on('data', (d: Buffer) => (err += String(d)))

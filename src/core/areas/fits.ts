@@ -5,19 +5,34 @@ import type { Genes } from '../data/genes.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { H, KIND, N, W, cellOf, endsOf, groundTakes, isSolid, ringOf, sideOf, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
 import { shadeOf } from './net.ts'
-import { gateCells } from './site.ts'
+import { lifted } from '../frontback/actions.ts'
+import { gateCells, lent } from './site.ts'
 import type { Area } from './state.ts'
 
 /** `genes`: the animal's own, whose pen may be smaller for it (R290). */
 export type Part = { readonly pen: SpeciesId; readonly genes?: Genes | undefined } | { readonly resort: true } | { readonly nursery: true } | { readonly building: true } | { readonly lookout: true }
 export const partSide = (p: Part): number => ('pen' in p ? sideOf({ species: p.pen, ...(p.genes ? { genes: p.genes } : {}) }) : 'resort' in p ? RESORT.side : 'nursery' in p ? NURSERY.side : 'lookout' in p ? NET.lookoutSide : BUILDING_SIDE)
 
+const bares = new WeakMap<Area['site'], Map<number, Pick<Area['site'], 'kind' | 'owner'>>>()
+/**
+ * The ground as it lies once a pen or a house that is moved has been taken up, with what hung on it alone, as the act has it (frontback/actions.ts `lifted`): of a pen with a walk all round it one place in six that the
+ * rules take lay dark, for its own old walk was in the way (tools/areas/hands.ts, 2026-12-31).
+ */
+function bareOf(area: Area, moved: number): Pick<Area['site'], 'kind' | 'owner'> {
+  const { site } = area
+  if (moved < 0 || !(site.pens.some((p) => p.id === moved) || site.buildings.some((b) => b.id === moved))) return site
+  let of = bares.get(site)
+  if (!of) bares.set(site, (of = new Map()))
+  let bare = of.get(moved)
+  if (!bare) of.set(moved, (bare = lifted(lent(area), moved)))
+  return bare
+}
 /** Whether a square takes the part, for itself alone; `shut`: the squares of the riding trail and the gates. */
 function takes(area: Area, part: Part, ignore: number): { readonly free: (c: number) => boolean; readonly shut: ReadonlySet<number> } {
-  const { site } = area, isPen = 'pen' in part, sky = 'resort' in part || 'nursery' in part || 'lookout' in part
+  const { site } = area, { kind, owner } = bareOf(area, ignore), isPen = 'pen' in part, sky = 'resort' in part || 'nursery' in part || 'lookout' in part
   const shade = sky && area.sky ? shadeOf(area) : null
   const shut = new Set([...(area.ride ?? []), ...gateCells(area)])
-  return { shut, free: (c) => !shut.has(c) && !shade?.[c] && (site.kind[c] === KIND.free || (ignore >= 0 && site.owner[c] === ignore)) && (sky ? site.terrain[c] === 'open' : groundTakes(site.terrain[c]!, isPen)) }
+  return { shut, free: (c) => !shut.has(c) && !shade?.[c] && (kind[c] === KIND.free || (ignore >= 0 && owner[c] === ignore)) && (sky ? site.terrain[c] === 'open' : groundTakes(site.terrain[c]!, isPen)) }
 }
 /** Every square under the part held at `corner` that does not take it: the one a refusal names is the first of them. */
 export const blockedUnder = (area: Area, part: Part, corner: number, ignore = -1): number[] => {
@@ -27,14 +42,14 @@ export const blockedUnder = (area: Area, part: Part, corner: number, ignore = -1
 
 /** The corners the part fits at, turned this way; `ignore` is the id of a thing being moved. */
 export function fitCorners(area: Area, part: Part, turn: Turn, ignore = -1): number[] {
-  const { site } = area
+  const { site } = area, { kind, owner } = bareOf(area, ignore)
   const side = partSide(part), isPen = 'pen' in part, { free, shut } = takes(area, part, ignore)
-  const end = (c: number, own: ReadonlySet<number>): boolean => c >= 0 && !own.has(c) && !shut.has(c) && site.terrain[c] !== 'ridge' && (!isSolid(site.kind[c]!) || (ignore >= 0 && site.owner[c] === ignore))
+  const end = (c: number, own: ReadonlySet<number>): boolean => c >= 0 && !own.has(c) && !shut.has(c) && site.terrain[c] !== 'ridge' && (!isSolid(kind[c]!) || (ignore >= 0 && owner[c] === ignore))
   const out: number[] = []
   for (let corner = 0; corner < N; corner++) {
     const cells = squareCells(corner, side)
     if (!cells || !cells.every(free)) continue
-    if (isPen && ringOf(corner, side).some((c) => site.kind[c] === KIND.pen && !(ignore >= 0 && site.owner[c] === ignore))) continue
+    if (isPen && ringOf(corner, side).some((c) => kind[c] === KIND.pen && !(ignore >= 0 && owner[c] === ignore))) continue
     // A lookout looks where it faces, and its stairs are behind it.
     const own = new Set(cells), ends = endsOf(corner, side, turn), front = 'lookout' in part ? ends.back : ends.front
     // A pen with its back shut in is served from below, by whoever can have tunnels.

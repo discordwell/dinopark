@@ -18,7 +18,8 @@ import { unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 
 const CSS = `
-.run-threatens.run-threatens{overflow:hidden!important;gap:0!important}
+/* Level with a tray, and over it: one stays open behind it now with what he holds, and in the zoo the garden's tile "Wall" lay on the name he pressed (2026-12-31). */
+.run-threatens.run-threatens{overflow:hidden!important;gap:0!important;z-index:6}
 .run-threatens .rows{flex:0 1 auto!important;min-height:0;overflow:hidden auto;scrollbar-width:thin;margin:0 -10px;padding:0 10px}
 .run-threatens .who{display:grid;grid-template-columns:34px minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b-rule)}
 .run-threatens .who>svg{width:34px;height:28px;grid-row:1/3}

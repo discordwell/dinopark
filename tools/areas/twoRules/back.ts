@@ -15,7 +15,7 @@ function changed(was: State, now: State, card: boolean, under: string): readonly
   const off = Math.hypot(now.view[0] - was.view[0], now.view[1] - was.view[1])
   return off > 6 || Math.abs(now.view[2] / was.view[2] - 1) > 0.05 ? ['view', `the view is ${off.toFixed(0)} m off, ${(now.view[2] / was.view[2]).toFixed(2)} times as high`] : ['', '']
 }
-interface Taken { readonly kind: string; readonly what: string; /** What has to be there before. */ readonly first: () => Promise<boolean>; /** Takes it up; false where it is not to be had. */ readonly take: () => Promise<boolean>; /** Something done with it that costs nothing yet; false where it did not come to that, and nothing is asked. */ readonly then?: () => Promise<boolean>; readonly card?: true }
+export interface Taken { readonly kind: string; readonly what: string; /** What has to be there before. */ readonly first: () => Promise<boolean>; /** Takes it up; false where it is not to be had. */ readonly take: () => Promise<boolean>; /** Something done with it that costs nothing yet; false where it did not come to that, and nothing is asked. */ readonly then?: () => Promise<boolean>; readonly card?: true }
 
 /** What he may do himself with a thing in his hand, before he puts it away (tools/areas/threeRules.ts moves). */
 export const OWN = {
@@ -70,7 +70,7 @@ async function each(asked: Asked, all: readonly Taken[]): Promise<void> {
 
 export async function isleBack(asked: Asked): Promise<void> { await each(asked, await isleTaken(asked)) }
 export async function isleMoved(asked: Asked): Promise<void> { await eachMoved(asked, await isleTaken(asked)) }
-async function isleTaken(asked: Asked): Promise<readonly Taken[]> {
+export async function isleTaken(asked: Asked): Promise<readonly Taken[]> {
   const { page, step, seed } = asked, isle = await isleOf(page), zones = isle.areas.filter((a) => a.site.pens.length), home = zones[seed % zones.length]!
   const press = (sel: string): Promise<boolean> => pressed(asked, sel)
   const spot = (id: HeartId, c: number): Promise<{ x: number; y: number }> => page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + (xOf(c) + 0.5) * M, areaSpec(id).z + (yOf(c) + 0.5) * M])
@@ -102,7 +102,7 @@ async function isleTaken(asked: Asked): Promise<readonly Taken[]> {
 
 export async function zooBack(asked: Asked): Promise<void> { await each(asked, await zooTaken(asked)) }
 export async function zooMoved(asked: Asked): Promise<void> { await eachMoved(asked, await zooTaken(asked)) }
-async function zooTaken(asked: Asked): Promise<readonly Taken[]> {
+export async function zooTaken(asked: Asked): Promise<readonly Taken[]> {
   const { page, step, seed } = asked, park = await parkOf(page)
   const press = (sel: string): Promise<boolean> => pressed(asked, sel)
   const click = async (c: number): Promise<void> => { const p = await page.evaluate((x) => (window as Hooked).__run!.screenAt(x), c); if (!p) return; await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.3) }

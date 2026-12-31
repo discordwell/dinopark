@@ -9,7 +9,6 @@ import type { AreaAct } from '../../core/areas/acts.ts'
 import { ownedOf, type Owned } from '../../core/areas/bred.ts'
 import { takenUp, type Goes } from '../../core/areas/newPairs.ts'
 import { handServed } from '../../core/areas/servedOn.ts'
-import { prefers } from '../bar/wayPrefers.ts'
 import { takersOf, type Takers } from '../../core/areas/takers.ts'
 import { areaName, areaOf, inWords, waysOn, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
@@ -27,7 +26,9 @@ import { LOSES, SAY, type RoomSays } from './areasWords.ts'
 export const CARRY_SAYS = {
   best: (zone: string, m: string): string => `Best place in ${zone} ${m}`,
   none: (zone: string): string => `No room in ${zone}`, another: 'another zone', alone: (mate: string): string => `No room beside ${mate}.`,
-  waits: (name: string): string => `${name} waits in a crate.`, sold: (name: string, m: string): string => `${name} sold: +${m}.`,
+  waits: (name: string): string => `${name} waits in a crate.`,
+  /** `to`: who bought it, as they are called where they ask for one. */
+  sold: (name: string, m: string, to?: string): string => `${name.charAt(0).toUpperCase()}${name.slice(1)} sold${to ? ` to ${to.charAt(0).toLowerCase()}${to.slice(1)}` : ''}: +${m}.`,
   fence: (m: string): string => `+${m} for its fence`,
 } as const
 export const CARRY_CSS = '.ar .tip .held{display:flex;align-items:center;gap:7px;font-size:17px}.ar .tip .held svg{width:42px;height:42px;flex:none}.ar .chips .chip.here.far{font-size:16px;padding:2px 9px}'
@@ -58,12 +59,12 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
   let of: { readonly areas: Isle['areas']; readonly key: string } | null = null, steps: ReturnType<typeof takersOf> | null = null, found: Takers | null = null
   return {
     look(isle, t, house = null) {
-      const goes = goesOf(isle, t), key = `${JSON.stringify(t)}:${prefers()}`
+      const goes = goesOf(isle, t), key = JSON.stringify(t)
       if (!t || (!goes && !house)) { of = steps = found = null; return null }
       if (of?.areas !== isle.areas || of.key !== key) {
         of = { areas: isle.areas, key }
         found = null
-        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => handServed(isle, takenUp(isle, goes, area)!.hand, prefers()), field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
+        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => handServed(isle, takenUp(isle, goes, area)!.hand), field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
       }
       for (const end = now() + MS; steps; ) {
         const s = steps.next()
