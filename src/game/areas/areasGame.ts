@@ -97,7 +97,7 @@ import { BACK_STUCK, MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
 import { NO_WHY } from '../../core/view/refusals.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { handNo, isleNo } from './isleNo.ts'
-import { handZone, keptIn, noneThere } from './handZone.ts'
+import { handZone, keptIn, noneThere, pricedIn } from './handZone.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks, meansIt } from '../running/dullClicks.ts'
@@ -318,8 +318,8 @@ export interface AreasHooks {
   enter(id: HeartId): void
   /** Checks only: stands the view, with no glide. */
   look(v: IslandView): void
-  /** Checks only: the zone in view, whose tray is open, and the one what is in his hand is for (handZone.ts), with what a click would do as it is shown now: the act, its price, $M (null: it is refused), and the ground it is drawn on, its first cell and how many squares across; and what he has done today. */
-  zones(): { readonly tray: HeartId; readonly hand: HeartId; readonly does: AreaAct | null; readonly priceM: number | null; readonly drawn: readonly [number, number, number?] | null }
+  /** Checks only: the zone in view, whose tray is open, and the one what is in his hand is for (handZone.ts); whether anything is in it, a ride's open card with it; with what a click would do as it is shown now: the act, its price, $M (null: it is refused), and the ground it is drawn on, its first cell and how many squares across; and what he has done today. */
+  zones(): { readonly tray: HeartId; readonly hand: HeartId; readonly full: boolean; readonly does: AreaAct | null; readonly priceM: number | null; readonly drawn: readonly [number, number, number?] | null }
   acts(): readonly AreaAct[]
   /** Checks only: this line said now, as his are; and the sign of each pen of the zone in view, where it is drawn on the page. */
   said(text: string): void
@@ -3749,7 +3749,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, back: f.back, age: f.age } }),
       alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, land: land.on(), ways, busy: planting !== null || ropes?.holding() === true || toWalk || land.on(), room: roomNow(), lends: tool?.kind === 'resort' && tool.moving === undefined && place?.best ? lendsM(r.isle, place.best.way.priceM) : null, herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), paid: looking ? null : paidNow(), signs: looking ? [] : ownDay.isOpen() && !whole ? ownDay.signs() : signsNow(),
-      toScreen: scene.toScreen, settled, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), least: (t, area = active) => least.of(isle, area, t), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
+      toScreen: scene.toScreen, settled, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), least: (t, area = pricedIn(t, tool, active, handOn)) => least.of(isle, area, t), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     wantsNow = model.wanted
     ui.draw(model)
@@ -3905,7 +3905,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     step,
     enter,
     look(v) { opened = true; glide = null; movedFor = -1; view = v },
-    zones: () => ({ tray: active, hand: handOn, does: hand?.act ?? null, priceM: hand?.tried?.ok ? hand.tried.priceM : null, drawn: hand?.ground ?? null }),
+    zones: () => ({ tray: active, hand: handOn, full: handFull(), does: hand?.act ?? null, priceM: hand?.tried?.ok ? hand.tried.priceM : null, drawn: hand?.ground ?? null }),
     acts: () => done?.clicks.map((d) => d.act) ?? [],
     said(text) { line$ = null; speak({ who: null, line: text, seconds: 600 }) },
     signs: () => scene.boards(active).flatMap(({ left, top, width, height }) => { const s = signUnder({ x: left + width / 2, y: top + height / 2 }); return s && !s.tower ? [{ pen: s.pen.id, left, top, width, height }] : [] }),
