@@ -211,6 +211,9 @@ function walkable(nav: NavGrid, door: number, p: Vec2): boolean {
   return !nav.blocked[k] && nav.region[k] === door
 }
 
+/** Whether he comes to a place on foot from inside his zone, and so away from it: by the walking grid, and not on the town's side of its great gate. */
+const cameTo = (level: BreachLevel, nav: NavGrid, door: number, p: Vec2): boolean => walkable(nav, door, p) && !townSide(level, p)
+
 /** The small door in the leaf of a pen's big gate, beside the chain of that, on the one side or the other. Null where something stands before both (the wall of an area's great gate, island 1's town road). `free`: nothing solid is there but the pen's own fence. */
 const ASIDE = 1.5
 function smallDoor({ at: middle, out }: { readonly at: Vec2; readonly out: Vec2 }, free: (p: Vec2) => boolean): PenNight['gate'] | null {
@@ -248,7 +251,7 @@ function fenceGate(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds, s
   const hung = (out: Vec2, at: Vec2): Place | null => {
     if (big.out.x === out.x && big.out.z === out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) return null
     const hatch = clampTo(add(at, scale(out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
-    const before = add(at, scale(out, KEEPER_GATE.stepMetres + 1)), reached = walkable(nav, door, before) && !townSide(level, before)
+    const before = add(at, scale(out, KEEPER_GATE.stepMetres + 1)), reached = cameTo(level, nav, door, before)
     return { at, out, bars: (struck.some((p) => distance(p, at) < m) ? 2000 : 0) + (reached ? 0 : 1000) + (clearOf(hatch, 2) && clearOf(add(at, scale(out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) }
   }
   // R445: where his lane comes to it by day, in the middle of that square's edge, as the day has it.
@@ -321,13 +324,14 @@ function netsOf(tunnels: readonly TunnelSquare[]): readonly (readonly TunnelSqua
   }
   return out
 }
-/** In the wall of a yard's own house, on its front, before the square his back area comes to it by; null where nothing of it stands there. */
-function inYard(level: BreachLevel, laid: LaidByDay, yard: DayHouse, m: number): DoorPlace | null {
+/** In the wall of a yard's own house, on its front, before the square his back area comes to it by; null where nothing of it stands there, or he does not come to it (`comes`). */
+function inYard(level: BreachLevel, laid: LaidByDay, yard: DayHouse, m: number, comes: (d: DoorPlace) => boolean): DoorPlace | null {
   const front = { x: Math.round(exact.sin(yard.facing)), z: Math.round(exact.cos(yard.facing)) }, into = { x: 0 - front.x, z: 0 - front.z }, his = new Set<number>([...laid.doors, ...laid.lane])
   const before = yard.cells.flatMap((c) => { const n = cellAt(cellX(c) + front.x, cellY(c) + front.z); return n === null || yard.cells.includes(n) ? [] : [n] }).sort((a, b) => Number(his.has(b)) - Number(his.has(a)) || a - b)
   for (const c of before) {
     const mid = cellCentreWorld(c, m), hit = Array.from({ length: Math.ceil((1.5 * m) / 0.25) }, (_, i) => add(mid, scale(into, i * 0.25))).find((p) => level.geometry.colliders.some((q) => q.blocksMove && signedDistance(q.shape, p).distance < 0.45))
-    if (hit !== undefined && distance(hit, mid) > 1) return { at: add(hit, scale(into, 0.35)), into, before: add(hit, scale(into, -0.6)) }
+    const d: DoorPlace | null = hit === undefined || distance(hit, mid) <= 1 ? null : { at: add(hit, scale(into, 0.35)), into, before: add(hit, scale(into, -0.6)) }
+    if (d !== null && comes(d)) return d
   }
   return null
 }
@@ -606,6 +610,8 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   // So whether a gate's outside is come to is asked with all of these standing; and from inside the great gate, for in an area he comes to by road nobody comes out of the night's door, which may lie behind that wall
   // (island 3's safari, 2026-12-28: no place along any fence was come to from there, and each gate went where it was nearest to the hall).
   const { gate } = given.way.town, gateNav = levelNav(solid), gateDoor = regionAt(gateNav, wall.length === 0 ? doorAt : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)))
+  // The same is asked of a hall's door above the ground: one stood ten metres outside its zone's own gate, and whoever came up by it was shut out of the zone (island 1097's stables on squares, 2026-12-31).
+  const comesTo = ({ before, into }: DoorPlace): boolean => cameTo(solid, gateNav, gateDoor, add(before, scale(into, -1)))
 
   // ---- what each pen holds
   const packAt = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
@@ -690,10 +696,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const atYard = near(tunnels.filter((s) => s.mouth === true), centreOf, mean), houses = [...yards].sort((a, b) => distance(a.at, mean) - distance(b.at, mean))
     // Clear of a hall that lies where it lies: its stair came up in the middle of the room (island 1004's high land with back areas alone, 2026-12-30).
     const wide = Math.max(...Object.values(halfFacing(plan, 0))), apart = STAIR + PASSAGE + wide, sidesOfIt = [away, scale(away, -1), { x: away.z, z: away.x }, { x: -away.z, z: -away.x }].map((into) => atMast(add(mast.at, scale(into, -apart)), into))
-    const stoodAt = (d: DoorPlace): boolean => [d.at, d.before].every((p) => solid.geometry.colliders.every((c) => !c.blocksMove || signedDistance(c.shape, p).distance > 1)), beside = (): DoorPlace => near(houses.flatMap((h) => { const d = inYard(standing, laid!, h, m); return d === null || distance(foot(d), mast.at) < wide * Math.SQRT2 + PASSAGE / 2 || distance(d.at, mast.at) > YARD_NEAR ? [] : [d] }), (d) => d.at, mast.at) ?? sidesOfIt.find(stoodAt) ?? sidesOfIt[0]!
-    // The stables' has its own way, the feed stall, and where he has back areas alone it was the only one: whoever was met there had no other, and was hurt 2.65 times a visit against 1.76 (2026-12-30). It has a door at the yard beside that one.
-    // The nest under the hatchery and the nets of the aviary stay the only way there.
-    const by: DoorPlace | null = fixed ? (tunnels.length > 0 || (mouth !== undefined && ownWay !== 'feed') ? null : beside()) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean, shut) : houses.map((h) => inYard(standing, laid!, h, m)).find((d) => d !== null && doorsTaken.every((p) => distance(p, d.at) > DOORS_APART)) ?? atMast(mast.at, away)
+    const stoodAt = (d: DoorPlace): boolean => [d.at, d.before].every((p) => solid.geometry.colliders.every((c) => !c.blocksMove || signedDistance(c.shape, p).distance > 1)), beside = (): DoorPlace | null => near(houses.flatMap((h) => { const d = inYard(standing, laid!, h, m, comesTo); return d === null || distance(foot(d), mast.at) < wide * Math.SQRT2 + PASSAGE / 2 || distance(d.at, mast.at) > YARD_NEAR ? [] : [d] }), (d) => d.at, mast.at) ?? sidesOfIt.find((d) => stoodAt(d) && comesTo(d)) ?? (cable ? sidesOfIt.find(stoodAt) ?? sidesOfIt[0]! : null)
+    // The stables' has its own way, the feed stall, and where he has back areas alone it was the only one: whoever was met there had no other, and was hurt 2.65 times a visit against 1.76 (2026-12-30). It has a second door: at a yard near its hall, else on a side of that; none where he comes to none of them.
+    // The nest under the hatchery and the nets of the aviary stay the only way there. The hall under the cable always has a door, for a night without a cable.
+    const by: DoorPlace | null = fixed ? (tunnels.length > 0 || (mouth !== undefined && ownWay !== 'feed') ? null : beside()) : atYard !== undefined ? inTunnel(laid!, atYard, m, mean, shut) : houses.map((h) => inYard(standing, laid!, h, m, comesTo)).find((d) => d !== null && doorsTaken.every((p) => distance(p, d.at) > DOORS_APART)) ?? atMast(mast.at, away)
     if (by !== null) doorsTaken.push(by.at)
     const heartDoor: DoorPlace | null = mouth === undefined ? null : ((s: HeartStall): DoorPlace => { const front = s.faces ?? scale(sub(s.gate, s.hatch), 1 / Math.max(1e-6, distance(s.gate, s.hatch))); return { at: s.hatch, into: scale(front, -1), before: add(s.hatch, scale(front, 1.3)) } })(stalls[0]!)
     const others = (at: Vec2, comes: (to: Vec2) => boolean = () => true): readonly DoorPlace[] => nets.filter((net) => fixed || !net.some((s) => s === atYard)).flatMap((net) => {
