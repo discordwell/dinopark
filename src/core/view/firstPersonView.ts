@@ -799,8 +799,6 @@ const PENNED_CLIPS: Readonly<Record<NonNullable<Actor['penned']>, readonly ClipN
   guards: ['guardHatch', 'sniff', 'idle'],
   runs: ['run', 'charge', 'walk'],
 }
-/** On the bars of an iron grate with him under it, its head is down to them. */
-const OVER_GRATE: readonly ClipName[] = ['sniff', 'eat', 'listen', 'idle'], overGrate = (a: Actor): boolean => a.above?.until !== undefined && a.above.left === undefined
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])
 
@@ -884,7 +882,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const stun = a.mode === 'stunned' ? stunPose(a.timer) : null
   if (stun && clipOf(asset, stun.clip)) [clip, clipTime] = [stun.clip, stun.clipTime]
   // home/rooms (R235): an animal of a zone's pen as its night has it: asleep, at its food, on its round, listening, or lying at a hatch.
-  if (a.penned !== undefined && !warning && !looking && !stun) [clip, clipTime] = [clipOf(asset, ...(overGrate(a) ? OVER_GRATE : PENNED_CLIPS[a.penned])), seconds + a.id * 0.37]
+  if (a.penned !== undefined && !warning && !looking && !stun) [clip, clipTime] = [clipOf(asset, ...PENNED_CLIPS[a.penned]), seconds + a.id * 0.37]
   if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
   // Actors round twenty (R182 (1), 08 section 10.1; the owner: "You will hear that before they're going to attack: you hear
   // them growl"): a hunter crouched on its growl (the rules' `toldAt`) turns to you and calls where it stands, in

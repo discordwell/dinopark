@@ -64,6 +64,11 @@ if (m !== undefined && free !== undefined && only.some((k) => ['film', 'head', '
 const [lx, , lz] = LAND_LOOK.grate.to
 /** Under a grate where its light falls, or so far along the tunnel from there. */
 const under = (g: LandGrate, metres: number): { readonly at: Vec2; readonly feet: number } | null => { for (const s of [metres, -metres]) { const at = { x: g.at.x - lx * 2 + (g.northSouth ? 0 : s), z: g.at.z - lz * 2 + (g.northSouth ? s : 0) }, feet = floorBelow(dug, at.x, at.z); if (feet !== undefined) return { at, feet } } return null }
+/** The same moment from the dark beside the grate: the light that falls through it is gone. */
+function fromBeside(act: BreachAct, g: LandGrate): void {
+  const d = under(g, 3.4)
+  if (d !== null) keeps('largeBeside', { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: d.at, feet: d.feet, yaw: yawTo(d.at, g.at), pitch: 0.05 } } }, 'the same, from the dark beside it')
+}
 for (const pair of [true, false]) {
   const name = pair ? 'light' : 'large'
   if (!only.includes(name) && !(pair && (only.includes('beside') || only.includes('eyes')))) continue
@@ -75,7 +80,7 @@ for (const pair of [true, false]) {
   const mine = (a: Actor): boolean => a.mode !== 'dead' && (pair ? a.pack === x.h.keeps!.pack : a.pack === null && a.pen === x.h.pen)
   for (let t = 0; t < 260 * TICK_HZ && only.includes(name); t++) {
     act = step(act)
-    if (act.breach.actors.some((a) => mine(a) && distance(a.at, g.at) < 0.7 && (pair ? a.prowl?.does === 'sniffs' : a.above?.until !== undefined))) { for (let k = 0; k < 20; k++) act = step(act); keeps(name, act, `after ${(t / TICK_HZ).toFixed(0)} s the pen's ${act.breach.actors.find(mine)!.kind} stands on the grate of ${g.cell}`); break }
+    if (act.breach.actors.some((a) => mine(a) && distance(a.at, g.at) < 0.7 && (pair ? a.prowl?.does === 'sniffs' : a.above?.until !== undefined))) { for (let k = 0; k < 20; k++) act = step(act); keeps(name, act, `after ${(t / TICK_HZ).toFixed(0)} s the pen's ${act.breach.actors.find(mine)!.kind} stands on the grate of ${g.cell}`); if (!pair) fromBeside(act, g); break }
   }
   if (!pair) continue
   const d = under(g, 3.4)

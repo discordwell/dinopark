@@ -8,6 +8,7 @@ import { IDLE_INPUT, type Actor, type BreachEvent, type BreachState } from '../.
 import type { BreachAct } from '../../contract/game.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { gaveGround } from './nightBody.ts'
 import { lineReach, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
@@ -73,4 +74,12 @@ describe('a round meets the body the picture shows', () => {
     expect(e.ends?.in).toMatch(/earth|water|stone|wood|metal/)
     expect(Math.hypot(e.ends!.at.x - open.x, e.ends!.at.z - open.z)).toBeLessThan(12)
   })
+})
+
+// 2026-12-31: a diplodocus that stood on an iron grate with him in the tunnel under it was drawn beside it, and the light fell in as if nothing were there.
+it('one that stands over him in a tunnel is drawn where it stands; one he stands in, on its own ground, gives him room', () => {
+  const e = { asset: 'animal.diplodocus', at: { x: 0, y: -2.1, z: 0 }, scale: 1 } as const, him = { x: 0.4, z: 1.5 }
+  expect(gaveGround(e, e.at, 0.3, { ...him, y: -2.1 - 0.9 })).toEqual(e.at)
+  const off = gaveGround(e, e.at, 0.3, { ...him, y: -2.1 + 1.65 })
+  expect(Math.hypot(off.x - him.x, off.z - him.z)).toBeGreaterThan(2)
 })
