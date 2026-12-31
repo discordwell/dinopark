@@ -48,6 +48,8 @@ import type { SightMark } from '../frontback/rideSight.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
+import { FB_BUILDING } from '../data/frontBack.ts'
+import { waysIn } from './layWay.ts'
 import { zooRound, type RoundOffer } from './wayPlates.ts'
 import { roundSides, type RoundSides } from '../frontback/ways.ts'
 import { reachOfHeld, yardSays } from './yardReach.ts'
@@ -766,7 +768,10 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   if (held.kind === 'stake') return []
   const gain = Math.round(drawsOf(pr.after) - drawsOf(park)), costs = HAND_SAYS.costs(heldName(park, held), pr.priceM)
   const out: HandLine[] = [line('money', gain ? `${costs}, ${HAND_SAYS.brings(gain * A_GUEST_M)}` : costs, gain < 0)]
-  const id = held.kind === 'moving' ? held.id : park.nextId
+  const id = held.kind === 'moving' ? held.id : park.nextId, house = held.kind === 'part' && held.part.type === 'building' ? FB_BUILDING[held.part.kind].upkeepM : 0
+  // What of it is for its ways, and what it costs by the month, as on the island.
+  if (held.kind === 'part' && held.part.type === 'building') { const ways = waysIn(pr.laid); if (ways) out.push(line(null, ways)) }
+  if (house > 0) out.push(line(null, HAND_SAYS.monthly(house, gain ? gain * A_GUEST_M - house : null)))
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const each = (ids: readonly number[]): string[] => ids.map((x) => nameOf(pr.after, x)), names = (ids: readonly number[]): string => namesOf(each(ids))
   const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : hasKeepers(park) ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)

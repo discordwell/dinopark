@@ -186,7 +186,7 @@ import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { About, Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
-import { BACK_INK, backBand, wayNamed } from '../../core/view/layWay.ts'
+import { BACK_INK, backBand, wayNamed, waysIn } from '../../core/view/layWay.ts'
 import { framed } from './framed.ts'
 import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
 import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PRINT_SAYS, givesOf } from '../../core/view/partyWords.ts'
@@ -2524,11 +2524,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null, ground: null }
 
   const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${esc(tool ? nameOfHeld(tool, r.isle) : '')} ${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
-  /** What of a price is for the ways that a house brings; null where it brings none. */
-  const waysIn = ({ pathM, laneM, tunnelM = 0, roundM = 0 }: Laid): string | null => {
-    const all = [[pathM + roundM, 'a path'], [laneM, 'a staff path'], [tunnelM, 'tunnels']].filter((x): x is [number, string] => (x[0] as number) >= 0.05)
-    return all.length ? HAND_SAYS.includes(all.reduce((m, x) => m + x[0], 0), all.map((x) => x[1]).join(' and ')) : null
-  }
   /** `costsM`: what it costs itself by the month, for a house whose card says so too. */
   const worth = (t: Extract<Tried, { ok: true }>, costsM = 0): string[] => {
     const out: string[] = []

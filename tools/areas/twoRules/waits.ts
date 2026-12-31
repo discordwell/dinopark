@@ -13,7 +13,7 @@ import { createRng } from '../../../src/core/rng.ts'
 import { AHEAD, isleSet, setFor, unrestFor } from '../goesSoon.ts'
 import { MONTH_TICKS } from '../../../src/core/data/breaks.ts'
 import { isleTaken, zooTaken, type Taken } from './back.ts'
-import type { Asked, Hooked } from './harness.ts'
+import { itsShare, type Asked, type Hooked } from './harness.ts'
 import { LISTS, TIP, again, clear, isleOf, keep, open, parkOf, press, stateOf, text } from './page.ts'
 import { over, purse, spot } from './prices.ts'
 
@@ -129,7 +129,7 @@ async function overLine(asked: Asked, all: readonly InHand[], sets: () => Promis
       const [fault, says] = lost(was, await handOf(asked, at), false)
       row(`line, and what he held`, h.what, fault, says)
       // And one of the animals in it: its card, and back.
-      await page.mouse.move(box!.x, box!.y); await step(0.1); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.5)
+      await page.mouse.move(box!.x, box!.y); await step(0.1); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(1.5)
       if (await press(asked, `${WINDOW} [data-action="open"]`)) {
         await step(1.2)
         const card = await isUp('.run-animal')
@@ -145,7 +145,7 @@ async function overLine(asked: Asked, all: readonly InHand[], sets: () => Promis
 
 /** Which of them this part asks: "alarm half", "line card". */
 const about = (asked: Asked): string => asked.only.split(' ').slice(1).join(' ')
-const parted = <T extends { readonly kind: string }>(asked: Asked, all: readonly T[]): readonly T[] => all.filter((h) => h.kind.startsWith(about(asked)))
+const parted = <T extends { readonly kind: string }>(asked: Asked, all: readonly T[]): readonly T[] => itsShare(asked, all.filter((h) => h.kind.startsWith(about(asked))))
 /** His islands start with nobody at a fence and money for anything. */
 async function isleHands(asked: Asked): Promise<readonly InHand[]> { await purse(asked, 900); await asked.step(0.2); await keep(asked.page); const isle = await isleOf(asked.page); const half = 'half laid'.startsWith(about(asked)); return parted(asked, [...(about(asked) === 'half' ? [] : (await isleTaken(asked)).map((t) => plain(asked, t))), ...(half ? halfLaid(asked, isle) : [])]) }
 async function zooHands(asked: Asked): Promise<readonly InHand[]> { await purse(asked, 900); await asked.step(0.2); await keep(asked.page); return parted(asked, about(asked) === 'half' ? zooHalf(asked, await parkOf(asked.page)) : (await zooTaken(asked)).map((t) => plain(asked, t))) }

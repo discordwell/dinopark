@@ -3,7 +3,7 @@ import { rideGates, rideHomeM, rideOn } from '../../../src/core/areas/ride.ts'
 import type { Area, Isle } from '../../../src/core/areas/state.ts'
 import type { HeartId } from '../../../src/core/data/areas.ts'
 import { N, cellOf, sideOf, xOf, yOf, type FbPark } from '../../../src/core/frontback/park.ts'
-import type { Asked, Hooked } from './harness.ts'
+import { itsShare, type Asked, type Hooked } from './harness.ts'
 import { LISTS, TIP, again, clear, differ, isleOf, keep, open, parkOf, press, says$, stateOf, text, type List } from './page.ts'
 import { over, purse, spot } from './prices.ts'
 
@@ -43,7 +43,7 @@ interface Pressed { readonly kind: string; readonly what: string; /** Up to the 
 async function each(asked: Asked, isle: boolean, all: readonly Pressed[]): Promise<void> {
   const { page, step } = asked
   await purse(asked, 900); await step(0.2); await keep(page)
-  for (const p of all) {
+  for (const p of itsShare(asked, all)) {
     await clear(asked)
     const at = await parkNow(asked, isle), state = await stateOf(page), says = await p.ready()
     if (says !== null && (await p.press())) { await step(0.4); await after(asked, isle, p.kind, p.what, says, { at, state }) }
@@ -111,7 +111,7 @@ export async function isleKnown(asked: Asked): Promise<void> {
     const keys = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-animal button')].filter((b) => b.getBoundingClientRect().width > 0 && b.getAttribute('aria-disabled') !== 'true' && !(b as HTMLButtonElement).disabled && /\$[\d.]+[MK]/.test(b.innerText) && !/sell|crate|from/i.test(`${b.dataset.action} ${b.innerText}`)).map((b) => ({ key: JSON.stringify({ ...b.dataset }), says: `${b.innerText.replace(/\s+/g, ' ').trim()} ${b.dataset.tip ?? ''}` })))
     for (const { key, says } of keys) all.push({ kind: 'card of an animal', what: `${p.name}: ${says}`, async ready() { await card(); const lit = await page.evaluate((k) => { const b = [...document.querySelectorAll<HTMLElement>('.run-animal button')].find((e) => JSON.stringify({ ...e.dataset }) === k), r = b?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, key); if (!lit) return null; await page.mouse.move(lit.x, lit.y); await step(0.4); return `${await saidOf(asked, says)} | ${await text(page, '.b-tip, .run-animal')}` }, press: () => press(asked, '.run-animal button', key) })
   }
-  if (!part || part === 'window') all.push(...await windows(asked, [['threat', '.b-shield', '.run-threatens'], ['guests', '.b-bar [data-b="book:guests"]', '.b-win'], ['inbox', '.b-bar [data-b="book:inbox"]', '.b-win']]))
+  if (!part || part === 'window') all.push(...await windows(asked, [['threat', '.b-shield', '.run-threatens'], ['guests', '.b-bar [data-b="book:guests"]', '.b-win'], ['inbox', '.b-bar [data-b="book:inbox"]', '.b-win'], ['line', '.b-none', '.b-news']]))
   await each(asked, true, all)
 }
 
