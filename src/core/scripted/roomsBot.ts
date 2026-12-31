@@ -45,6 +45,8 @@ export interface RoomsMind {
   readonly round?: { readonly yaw: number; readonly until: number }
   /** Where something solid stopped it, and since when. */
   readonly pressed?: { readonly at: Vec2; readonly since: number }
+  /** Till this tick he stays in the hall he fled into. Absent: he fled into none. */
+  readonly hides?: number
 }
 
 /** Stopped this far by something solid, in one place for so long, it goes round for `seconds` (compact seed 3: 33 minutes between a table and a lamp post). */
@@ -169,8 +171,8 @@ export interface RoomsStep {
   readonly shoots?: Actor
 }
 
-/** What is in a tunnel with him he minds from so near, along it, and shoots at from so near, metres. */
-const FOLLOWED = { metres: 26, shoots: 10 } as const
+/** What is in a tunnel with him he minds from so near, along it, and shoots at from so near, metres; and so many seconds he stays in the hall he fled into. */
+const FOLLOWED = { metres: 26, shoots: 10, hides: 15 } as const
 /**
  * One tick of a player in the night of rooms. `aim`: the job (zone) it makes for, or null when none is left; `threatened`: something
  * comes for it, which the breach bot answers unless it is a step from safety.
@@ -197,6 +199,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       if (terminalAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: !b.useHeld, yawDelta: turn(b.player.yaw, yawTo(b.player.at, casingAt(room))) } }
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
+    // Fled in here from what followed him, he waits till that has gone: up again at once he was heard at once, and in and out at one door for two minutes.
+    if (mind.hides !== undefined && tick < mind.hides) return { mind, input: IDLE_INPUT }
     // Up by the stair it came down, or the nearest.
     const w = [...room.ways].sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]!
     mind = { zone, by: -1, shunned: mind.shunned, leaving: true }
@@ -214,7 +218,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (aim !== null && w !== undefined) return { mind, input: distance(b.player.at, w.door.before) < 0.45 ? press(b, w.door.at) : at(w.door.before) }
     // Followed in here, the nearest door that is shut behind him, the hall's among them, or another end.
     const by = new Set((b.prowl ?? []).flatMap((m) => (m.inside === undefined ? [] : [m.inside.by]))), to = outBy(level, b, zone, by), n = archAt(level, b.player)
-    if (by.size > 0 && w !== undefined && (to === null || far(w) < to.metres)) return { mind, input: distance(b.player.at, w.door.before) < 0.45 ? press(b, w.door.at) : at(w.door.before) }
+    if (by.size > 0 && w !== undefined && (to === null || far(w) < to.metres)) return { mind: { ...mind, hides: tick + FOLLOWED.hides * TICK_HZ }, input: distance(b.player.at, w.door.before) < 0.45 ? press(b, w.door.at) : at(w.door.before) }
     if (to === null) return { mind, input: null }
     if (distance(b.player.at, to.at) > 0.45 && (to.on === undefined || distance(b.player.at, to.use) > 1.6)) return { mind, input: at(to.at) }
     if (to.on !== undefined) return { mind, input: toward(b, to.on) }
