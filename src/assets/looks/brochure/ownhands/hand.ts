@@ -19,7 +19,7 @@ export const HAND = {
   /** Hooked over a thick bar. */
   hook: { index: [0.05, 0.75, 0.85, 0.45], middle: [0, 0.78, 0.9, 0.5], ring: [-0.03, 0.8, 0.95, 0.5], little: [-0.08, 0.82, 0.95, 0.5], thumb: [0.9, 0.5, 0.35, 0.2, 0] },
   /** Shut round something thin: a rim, a rail. */
-  fist: { index: [0.02, 1.15, 1.5, 0.9], middle: [0, 1.2, 1.5, 0.9], ring: [-0.02, 1.25, 1.5, 0.9], little: [-0.05, 1.3, 1.45, 0.9], thumb: [0.5, 1.05, 0.6, 0.5, 0] },
+  fist: { index: [0.02, 1.32, 1.72, 1.05], middle: [0, 1.36, 1.72, 1.05], ring: [-0.02, 1.4, 1.7, 1.05], little: [-0.05, 1.42, 1.62, 1.0], thumb: [0.5, 1.05, 0.6, 0.5, 0] },
   /** One finger out. */
   point: { index: [0.05, 0.12, 0.16, 0.08], middle: [0, 1.0, 1.4, 0.8], ring: [-0.02, 1.15, 1.45, 0.85], little: [-0.05, 1.2, 1.4, 0.85], thumb: [0.55, 0.9, 0.6, 0.4, 0] },
   /** A palm held up with small things in it: a shallow cup. */

@@ -299,6 +299,8 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   const carton = createPieces(press, 1, cutCarton)
   const cake = createPieces(press, 1, cutTreat)
   const penned = createPieces(press, 1, cutPen), folded = createPieces(press, 1, cutFolded)
+  for (const [piece, name] of [[palmed, 'rounds in his palm'], [inFingers, 'round in his fingers'], [fired, 'fired cases'], [carton, 'carton'], [cake, 'treat'], [penned, 'pen'], [folded, 'folded map']] as const) piece.mesh.name = name
+  wrap.roll.name = 'roll'
   root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh, cake.mesh, penned.mesh, folded.mesh)
   const wires = handful(press)
   root.add(wires)

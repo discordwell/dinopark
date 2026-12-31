@@ -1,6 +1,5 @@
 // Run by hand.ts beside this, whose options these are.
 import { Group, Vector3 } from 'three'
-import { lookStock } from '../../src/assets/looks/brochure/index.ts'
 import type { Press } from '../../src/assets/looks/brochure/ink.ts'
 import type { HandPose } from '../../src/assets/looks/brochure/ownhands/bones.ts'
 import { HAND } from '../../src/assets/looks/brochure/ownhands/hand.ts'
@@ -11,7 +10,7 @@ const args = process.argv.slice(2), opt = (name: string, or: string): string => 
 const made = (await import(/* @vite-ignore */ `/src/assets/looks/brochure/ownhands/${opt('hand', 'nearHand')}.ts`)) as Record<string, unknown>
 type Make = (press: Press, side: 1 | -1) => HandMesh
 const createHand = (made.createHand ?? (Object.values(made).find((x) => typeof x === 'object' && x !== null && 'createHand' in x) as { createHand: Make }).createHand) as Make
-const hand = createHand(lookStock('breach'), args.includes('--left') ? -1 : 1), day = args.includes('--day')
+const hand = createHand({ night: true, stock: undefined } as unknown as Press, args.includes('--left') ? -1 : 1), day = args.includes('--day')
 console.log(`${hand.mesh.geometry.getAttribute('position').count / 3} triangles`)
 
 const W = Number(opt('width', '300')), only = opt('only', 'sides,poses,small').split(',')

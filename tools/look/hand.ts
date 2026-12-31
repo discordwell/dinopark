@@ -3,7 +3,7 @@
 // `--hand`: the file in src/assets/looks/brochure/ownhands/ that has a `createHand(press, side)`.
 import { createServer } from 'vite'
 
-const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } })
+const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } })
 try {
   await server.ssrLoadModule('/tools/look/hand-draw.ts')
 } finally {

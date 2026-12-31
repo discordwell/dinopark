@@ -3,7 +3,7 @@
 // The upper row is near (`--fov`: smaller is nearer), the lower one the eye's own: takes a round out of the palm; holds it by the rim; at the mouth of its chamber; the thumb pushes it home.
 import { createServer } from 'vite'
 
-const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } })
+const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } })
 try {
   await server.ssrLoadModule('/tools/look/grip-draw.ts')
 } finally {
