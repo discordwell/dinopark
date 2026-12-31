@@ -5,6 +5,7 @@
  * first and the rain hangs still. Loaded by the card itself, when a night has ended.
  */
 import type { CardView } from '../../contract/view.ts'
+import { NIGHT_TYPE, writesInDots } from '../horror/dotType.ts'
 import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 import { NIGHT_END_CSS, NIGHT_END_TIMES, nightEndPicture, type NightEndKind } from '../../assets/looks/brochure/ui/nightEnd.ts'
 
@@ -36,7 +37,8 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
 export function showNightEnd(host: HTMLElement, view: Ended, button: HTMLButtonElement): () => void {
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
   const style = make('style')
-  style.textContent = BASE_CSS + NIGHT_END_CSS
+  writesInDots()
+  style.textContent = `.night-end{--dots:${NIGHT_TYPE}}${BASE_CSS}${NIGHT_END_CSS}`
   const section = make('section', 'card night-end'), scene = make('canvas', 'scene'), words = make('div', 'words')
   section.dataset.card = 'ending'
   section.dataset.kind = kindOf(view)
