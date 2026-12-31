@@ -393,12 +393,17 @@ export interface Gait {
   readonly bounds: boolean
   readonly drops?: boolean
   readonly ways?: boolean
+  /** Its way to a place counts steps too that are walked the other way only, and may break off there (`spread`). */
+  readonly breaks?: boolean
 }
 /** A place asked for by a height a little off its floor's is still that floor. */
 const NEAR_FLOOR = 2 * HEIGHTS.step + 0.3
 
 export const HUNTER = (kind: Actor['kind'], ways = false): Gait => ({ fit: fitOf(kind), bounds: true, ...(ways ? { ways } : {}) })
 export const PERSON: Gait = { fit: 'person', bounds: false }
+export const BY_THE_WAYS: Gait = { ...PERSON, ways: true }
+/** A person's till 2026-12-31: by it a zone is laid again that a night was left in then (`Laying.laidBy`). */
+export const BY_BROKEN_WAYS: Gait = { ...BY_THE_WAYS, breaks: true }
 
 /** The node one step on from `n` in cell `m`, or -1: within a step of it; else, a hunter's bound or a person's drop between one ground and the other. */
 function stepTo(net: Net, g: Gait, n: number, m: number): number {
@@ -999,7 +1004,7 @@ const FIELDS_KEPT = 20
 function fieldTo(net: Net, g: Gait, goal: number): Field {
   let kept = fields.get(net)
   if (kept === undefined) fields.set(net, (kept = []))
-  const at = kept.findIndex((f) => f.goal === goal && f.g.fit === g.fit && f.g.ways === g.ways && f.g.bounds === g.bounds)
+  const at = kept.findIndex((f) => f.goal === goal && f.g.fit === g.fit && f.g.ways === g.ways && f.g.bounds === g.bounds && f.g.breaks === g.breaks)
   if (at >= 0) {
     const [f] = kept.splice(at, 1)
     kept.push(f!)
@@ -1060,14 +1065,13 @@ function popFrom(f: Field): number {
 
 /**
  * Settles `n`, and from it what is walked to it from. A few steps go one way only, as round the corner of a bridge's end: with those counted, places had a way that broke off on it, and the
- * large one stood in the open for as long as he sat in his hut (island 108's last road, 2026-12-30). A person's way by the ways still counts them: what he finds is laid along it
- * (journey/finds.ts, tide.ts), and asked so 72 landings of 400 had it elsewhere, those of nights kept too.
+ * large one stood in the open for as long as he sat in his hut (island 108's last road, 2026-12-30); and a person's broke off on 15 grounds of 87, with everything that is laid along it (journey/finds.ts, tide.ts).
  */
 function spread(net: Net, f: Field, n: number): void {
   f.settled[n] = 1
   around(net, f.g, n, (m, c) => {
     const cost = f.cost[n]! + c
-    if (cost >= f.cost[m]! || (f.g.ways !== true && !goesTo(net, f.g, m, n))) return
+    if (cost >= f.cost[m]! || (f.g.breaks !== true && !goesTo(net, f.g, m, n))) return
     f.cost[m] = cost
     pushTo(f, m, cost)
   })
@@ -1089,9 +1093,8 @@ function settle(net: Net, f: Field, node: number): boolean {
 }
 
 /** The metres a person walks from one place to another by the ways, Infinity where there is none; and the next place on it to walk straight to. */
-export function onwardTo(level: BreachLevel, from: Spot, to: Spot, ahead = 16): { readonly metres: number; readonly aim: Spot } | null {
+export function onwardTo(level: BreachLevel, from: Spot, to: Spot, ahead = 16, g: Gait = BY_THE_WAYS): { readonly metres: number; readonly aim: Spot } | null {
   const net = netOf(level)
-  const g: Gait = { ...PERSON, ways: true }
   const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return null
@@ -1126,8 +1129,6 @@ export function warmWay(level: BreachLevel, to: Spot, units: number, g: Gait = B
     if (f.settled[n] === 0) spread(net, f, n)
   }
 }
-
-const BY_THE_WAYS: Gait = { ...PERSON, ways: true }
 
 /** The way a person walks from `from` to `to` by the ways, or a body of another gait goes, a place every `every` metres or so with the metres walked to it, the last beside `to`; null while it is not worked out that far (`warmWay`), or there is none. */
 export function wayDown(level: BreachLevel, from: Spot, to: Spot, every = 4, g: Gait = BY_THE_WAYS): readonly { readonly at: Spot; readonly metres: number }[] | null {

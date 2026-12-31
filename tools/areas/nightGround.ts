@@ -9,7 +9,7 @@
  * - deck: a guests' feeding deck whose foot is more than a metre under the ground by day.
  * - cable: a high land with its kind's whole hall and no cable to it, though his paper marks one.
  * - shut: the entrance of a zone by a road, which he has not been to and the night still goes to.
- * `--prints`: each leg's ground as its print, to count between two commits how many are another. `--before`: each leg as one begun before 2026-12-29 is laid (Leg.laidBy): its prints are those of version 303. `--legs=1`: the first so many zones of a night alone.
+ * `--prints`: each leg's ground as its print, to count between two commits how many are another. `--before`: each zone as one is laid that a night of writing 6 was left in, each road as one begun before 2026-12-29 (keep/nightKeep.ts). `--legs=1`: the first so many zones of a night alone.
  * `--things`: in place of all that, of each zone every kind of thing the day draws and how the night has it (src/core/convert), his staff paths as tunnels, and the day's ground against the night's (thingsRun.ts): a line of JSON a
  * zone, which thingsTable.ts adds up. `--keepers=tunnel`: his player digs his keepers' ways and lays none over the ground (areas/play.ts). `--furnished`: every second island is one whose player builds everything there is (src/core/testing/furnishedIsle.ts).
  */
@@ -100,7 +100,7 @@ function* legsOf(isle: Isle): Generator<readonly [string, () => Found[], () => s
   // The journey as its first leg has it: that knows what is on his map.
   const first = layLeg(isle, startJourney(isle)), begun = first.journey!
   for (const [n, area] of begun.areas.slice(0, Number(arg('legs', '99'))).entries()) {
-    const seen = begun.areas.slice(0, n + 1), j: Journey = { ...begun, seen, done: begun.areas.slice(0, n), leg: { ...(n === 0 ? begun.leg : {}), kind: 'area', area, ...BEFORE } as Journey['leg'] }
+    const seen = begun.areas.slice(0, n + 1), j: Journey = { ...begun, seen, done: begun.areas.slice(0, n), leg: { ...(n === 0 ? begun.leg : {}), kind: 'area', area, ...('laidBy' in BEFORE ? { laidBy: 6 } : {}) } as Journey['leg'] }
     let act: BreachAct | undefined = n === 0 && !('laidBy' in BEFORE) ? first : undefined
     const lay = (): BreachAct => (act ??= layLeg(isle, j))
     yield [area, () => ofArea(isle, j, lay()), () => printsOf(lay())]

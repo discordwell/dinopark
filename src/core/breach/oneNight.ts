@@ -63,6 +63,7 @@ import { withFinds } from '../journey/finds.ts'
 import { withPassing } from '../journey/passing.ts'
 import { withPathLamps } from '../journey/pathLamps.ts'
 import { withTide } from '../journey/tide.ts'
+import { BY_BROKEN_WAYS, BY_THE_WAYS } from '../ground/ways.ts'
 
 /** A thing of the rooms' above ground as its picture has it (view/roomView.ts draws it only near you), on flat ground yet. */
 const standing = (asset: 'keeper.bed', at: Vec2, facing: number): EntityView => ({ key: `room:${asset}:${at.x},${at.z}`, asset, at: { x: at.x, y: 0, z: at.z }, facing, scale: 1, length: null, clip: null, clipTime: 0, tint: 'none' })
@@ -73,7 +74,8 @@ const OPENS = 6
 /** The map's night with its rooms over what he built, his things in `cleared` lying down: what the rest of the night is laid on. */
 const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying, struck: Opened['struck'] = NOTHING_OPENED.struck): BreachAct =>
   withWay({ ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }, 'map',
-    { rooms: true, struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, plan: how.plan, wears: how.wears, late: how.late, silence: how.silence }) })
+    // Come to by road he has no radio, and what else is laid by its place stays.
+    { rooms: true, leaves: how === undefined || (how.chair === true && how.laidBy === undefined), struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, plan: how.plan, wears: how.wears, late: how.late, silence: how.silence }) })
 
 /** No house at the airfield where he built none: its square is open ground. */
 const withoutShelter = (level: BreachLevel): BreachLevel => ({
@@ -176,9 +178,9 @@ export function cableUnder(cut: BreachAct, how: Laying): boolean {
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). `how`: as a leg of the journey (R339). */
 export function withOneNight(cut: BreachAct, { built, heart: given, how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
-  const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given
+  const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given, by = how?.laidBy === 6 ? BY_BROKEN_WAYS : BY_THE_WAYS
   // 354: only an area's gate on the journey has its lit name.
-  const { roomed, tall: laid } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? []))) }, tall = set(laid)
+  const { roomed, tall: laid } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? [], by)), by) }, tall = set(laid)
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
   const walked: BreachLevel = withHerds(withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park), act.park)
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: gateName('road') } : s)) } }
@@ -192,6 +194,6 @@ export function withOneNight(cut: BreachAct, { built, heart: given, how }: { rea
   let night = withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }), ...(glass === undefined ? {} : { glass }) } }, built)
   // R446: nobody was taken in the room; he who was before the door does not answer.
   if (night.level.opening.out !== undefined) night = { ...night, level: { ...night.level, rollCall: night.level.rollCall.map((l) => l.replace(/, taken in the command center\.$/, ', no answer.')) } }
-  const seen = how === undefined ? night :{ ...night, level: withPassing(withPathLamps(night.level), how.passing ?? []) }
+  const seen = how === undefined ? night :{ ...night, level: withPassing(withPathLamps(night.level, by), how.passing ?? [], by) }
   return { ...seen, ground: printOf(seen.level) }
 }

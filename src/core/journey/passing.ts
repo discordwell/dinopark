@@ -19,6 +19,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { metresOf, pointAlong } from './roadLine.ts'
+import type { Gait } from '../ground/ways.ts'
 import { walked } from './tide.ts'
 import { underGround } from '../breach/aloft.ts'
 
@@ -31,10 +32,10 @@ export function passingOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'seen' | 'l
 }
 
 /** The places for them, all along the ways he goes. */
-export function withPassing(level: BreachLevel, kinds: readonly PassingKind[]): BreachLevel {
+export function withPassing(level: BreachLevel, kinds: readonly PassingKind[], by?: Gait): BreachLevel {
   if (kinds.length === 0 || level.way === undefined) return level
   const P = PASSING, { road } = level, gate = level.way.town.at, rng = createRng(level.seed).fork('passing')
-  const lines = road !== undefined ? road.lines : (level.rooms ?? []).flatMap((r) => r.pens.map((h) => walked(level, onFoot(h).outside, gate)))
+  const lines = road !== undefined ? road.lines : (level.rooms ?? []).flatMap((r) => r.pens.map((h) => walked(level, onFoot(h).outside, gate, by)))
   const known: Vec2[] = [gate, ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)), ...(level.finds ?? []).map((f) => f.at), ...(road?.ends ?? []).map((e) => e.at)], places: PassingPlace[] = []
   for (const line of lines) for (let s = P.every / 2; s < metresOf(line); s += P.every / 3) {
     const { at, along: on } = pointAlong(line, s)
