@@ -275,7 +275,7 @@ function metacarpus(tri: Tri, fingers: ReturnType<typeof finger>[]) {
 
 // Cut and colour once. Each triangle keeps references to the moving points.
 // Only those points and the two flat attribute buffers change as the hand bends.
-function createHand(press: Press, side: 1 | -1): HandMesh {
+export function createHand(press: Press, side: 1 | -1): HandMesh {
   const cut = new Cut(press), corners: Vector3[] = []
   const digits = {} as Record<Digit, readonly [number, number]>
   const zero: V = [0, 0, 0]
@@ -295,7 +295,7 @@ function createHand(press: Press, side: 1 | -1): HandMesh {
   const position = mesh.geometry.getAttribute('position'), normal = mesh.geometry.getAttribute('normal')
   const e = new Vector3(), n = new Vector3()
   function write(pose: HandPose) {
-    for (let i = 0; i < fingers.length; i++) fingers[i]!.bend(pose[DIGITS[i]!])
+    for (let i = 0; i < fingers.length; i++) fingers[i]!.bend(pose[DIGITS[i]!].slice(0, 4) as unknown as Finger)
     bendPalm()
     for (let i = 0; i < corners.length; i += 3) {
       const a = corners[i]!, b = corners[i + 1]!, c = corners[i + 2]!
@@ -309,7 +309,7 @@ function createHand(press: Press, side: 1 | -1): HandMesh {
     position.needsUpdate = normal.needsUpdate = true
   }
   write(HAND.rest)
-  return { mesh, digits, write }
+  return { mesh, digits, balls: { index: [], middle: [], ring: [], little: [], thumb: [] }, write }
 }
 
 // The three fingers around the spare rounds stay put as the index
@@ -327,10 +327,10 @@ export const nearHand: Grip = {
     middle: [-0.03, 0.72, 0.89, 0.55],
     ring: [-0.04, 0.93, 1.18, 0.77],
     little: [-0.12, 0.88, 1.04, 0.74],
-    thumb: [0.96, 1.4, 0.81, 1.11],
+    thumb: [0.96, 1.4, 0.81, 1.11, 0],
   },
-  hold: { ...curled, index: [0.04, 0.364, 0.983, 0.733], thumb: [0.517, 1.083, 0.217, 0.13] },
-  press: { ...curled, index: [0.12, 0.32, 0.97, 0.64], thumb: [0.48, 1.16, 0.18, 0.06] },
+  hold: { ...curled, index: [0.04, 0.364, 0.983, 0.733], thumb: [0.517, 1.083, 0.217, 0.13, 0] },
+  press: { ...curled, index: [0.12, 0.32, 0.97, 0.64], thumb: [0.48, 1.16, 0.18, 0.06, 0] },
   rim: new Vector3(-0.0321, 0.12185, 0.0473),
   point: new Vector3(-0.037, 0.16, 1).normalize(),
   ball: new Vector3(-0.0373, 0.1138, 0.0629),

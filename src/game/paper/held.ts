@@ -639,7 +639,7 @@ const HAND = 1180
 function gripOf(side: 1 | -1): Group {
   const press = lookStock('breach')
   const { mesh, write } = createHand(press, side)
-  write({ index: [0.12, -0.1, 0.04, 0.02], middle: [0.02, -0.1, 0.04, 0.02], ring: [-0.08, -0.08, 0.05, 0.02], little: [-0.2, -0.04, 0.08, 0.04], thumb: [0.62, 0.86, 0.3, 0.12] })
+  write({ index: [0.12, -0.1, 0.04, 0.02], middle: [0.02, -0.1, 0.04, 0.02], ring: [-0.08, -0.08, 0.05, 0.02], little: [-0.2, -0.04, 0.08, 0.04], thumb: [0.62, 0.86, 0.3, 0.12, 0] })
   const wrist = new Vector3(side * 0.062, -0.03, -0.026)
   const along = new Vector3(-side * 0.93, 0.36, 0)
   const grip = new Group()
