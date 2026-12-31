@@ -20,10 +20,7 @@ export const CARERS = {
   mine: (animal: string): string => `I look after ${animal}.`,
 } as const
 
-/** That nothing is wrong with one that goes for its fence (R387): by whoever looks after it. */
-export const wellSays = (who: number | undefined, name: string): string => `${ROSTER[who ?? -1] ?? 'A keeper'}: “${name} is not hungry. Only a strong fence helps.”`
-
-/** What has happened to an animal that its keeper can tell, on its card: that it was out. Empty where it never was; null while nobody looks after it. */
+/** What has happened to an animal that its keeper can tell, pressed himself: that it was out; what came of it is on its card. Empty where it never was; null while nobody looks after it. */
 export function carerSays(pen: Pick<FbPen, 'name' | 'carer' | 'had'>): { readonly name: string; readonly text: string } | null {
   const name = ROSTER[pen.carer ?? -1], out = pen.had?.findLast((h) => h.what === 'out')
   return name === undefined ? null : { name, text: out ? `${pen.name} escaped in ${out.when}.` : '' }

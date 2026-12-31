@@ -9,17 +9,21 @@ import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import { penById } from '../frontback/park.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
-import { animalView, keeperIn, threatView } from '../view/runView.ts'
-import { threatRows } from '../view/threatRows.ts'
+import { animalView, threatView } from '../view/runView.ts'
+import { rowOf, threatRows, type GuardsAt } from '../view/threatRows.ts'
 import { nearInZoo } from '../view/nearView.ts'
 import { WILD } from '../data/control.ts'
+import { commander } from '../control/commanders.ts'
+import { playEscape } from '../control/escape.ts'
+import { resultOf } from '../control/result.ts'
+import { guardsIn } from '../control/soon.ts'
 import { playIsle } from '../areas/play.ts'
 import { comingOn, nextOn, nextOut } from '../areas/escapes.ts'
 import { actOn, startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { isleWith } from '../testing/isleWith.ts'
 import { DAY_TICKS } from './clock.ts'
-import { comingNow, dueEscape, goesIn, nextNow } from './escapes.ts'
+import { breakOut, caseNow, comingNow, dueEscape, endEscape, goesIn, nextNow } from './escapes.ts'
 import { playRunning } from './play.ts'
 import type { Run } from './state.ts'
 import { enter, tickRun } from './step.ts'
@@ -120,20 +124,19 @@ describe('who THREAT names', () => {
     expect(due!.pens).toEqual(t.pens)
   }, 60_000)
 
-  it('is well, says a keeper on THREAT and on its card, before and for a day after; not of one that is hungry', () => {
-    const run = zoo(101)
-    run.unrest = new Map([[threatView(run)!.pen!, 0.9]])
-    const t = threatView(run)!, { name } = penById(run.park, t.pen!)!, says = `A keeper: “${name} is not hungry. Only a strong fence helps.”`, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
-    const card = (): string => animalView(run, t.pen!, null, frame, 0, keeperIn(run, t.pen!))!.notes?.map((n) => n.text).join() ?? ''
-    expect(card()).toBe(says)
-    // Nor of one that has that fence.
-    const { park } = run
-    run.park = { ...park, pens: park.pens.map((p) => ({ ...p, fence: 'electric' as const })) }
-    expect(card()).toBe('')
-    run.park = park
-    // Once the first has been, and nobody is near the top, he has nothing to say of it.
-    Object.assign(run, { met: ['first'], lastOver: -1e6, unrest: new Map() })
-    expect(card()).toBe('')
+  it('has on its card why it may go and how soon guards would be there; and after it was out what came of that', () => {
+    const run = zoo(101), first = threatView(run)!.pen!, { name } = penById(run.park, first)!, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
+    run.unrest = new Map([[first, 0.9]])
+    let seconds: GuardsAt = () => null
+    const card = (): string => animalView(run, first, null, frame, 0, undefined, rowOf(run, first, seconds))!.notes?.map((n) => n.text).join(' ') ?? ''
+    expect(card()).toBe('May escape any time now: the first escape always comes.')
+    seconds = (pen, storm) => guardsIn(run.park, pen, undefined, storm).seconds
+    expect(card()).toMatch(/^May escape any time now: the first escape always comes\. Guards in \d+ s\.$/)
+    // The first is over, with nobody hurt: the month, the reason, and the bill.
+    breakOut(run, caseNow(run)!)
+    endEscape(run, { ...resultOf(playEscape(run.park, run.escape!.case, commander('good'))), killed: 0, menHurt: 0, billM: 0.1 })
+    expect(card()).toMatch(/escaped in \w+, year 1: the first escape always comes\. Nobody hurt, \$100K\.$/)
+    expect(card()).toContain(`${name} escaped`)
     // No keeper comes to it: that is why, and the line says so.
     const hungry = zoo(101)
     hungry.park = { ...hungry.park, buildings: hungry.park.buildings.filter((b) => b.kind !== 'yard') }

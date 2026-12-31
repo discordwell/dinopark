@@ -1,7 +1,8 @@
 /** How soon guards are at each animal of a zone (core/control/soon.ts), as it is built and with a station more or elsewhere. */
 import type { HeartId } from '../data/areas.ts'
 import { leadsOut } from '../control/cases.ts'
-import { guardsIn, guardsWith, isKnown, type Soon } from '../control/soon.ts'
+import { guardsFrom, guardsIn, guardsWith, roadOf, soonAt, worksOutAt, type Soon } from '../control/soon.ts'
+import { along, cellAtSpot, lengthOf } from '../control/ground.ts'
 import { othersRoad } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import { underNet } from './reading.ts'
@@ -10,17 +11,9 @@ import { areaOf, type Area, type Isle } from './state.ts'
 /** The pens of a zone something can get out of. */
 export const canLeave = (area: Area): readonly number[] => area.site.pens.filter((p) => !underNet(area, p) && leadsOut(fieldOf(area), p.id)).map((p) => p.id)
 /** Null while it is not worked out yet (`worksOut`). */
-export const soonIn = (isle: Isle, area: Area, pen: number, rain = false): Soon | null => (isKnown(fieldOf(area), pen, othersRoad(isle, area.id), rain) ? guardsIn(fieldOf(area), pen, othersRoad(isle, area.id), rain) : null)
-/** Works out the next of these that is not known yet, one at a call: a tenth of a second at the most. False once all of them are. */
-export function worksOut(isle: Isle, of: readonly { readonly area: HeartId; readonly pen: number; readonly rain?: boolean }[]): boolean {
-  for (const { area: id, pen, rain = false } of of) {
-    const area = areaOf(isle, id)
-    if (!area || soonIn(isle, area, pen, rain) || !area.site.pens.some((p) => p.id === pen) || !leadsOut(fieldOf(area), pen)) continue
-    guardsIn(fieldOf(area), pen, othersRoad(isle, id), rain)
-    return true
-  }
-  return false
-}
+export const soonIn = (isle: Isle, area: Area, pen: number, rain = false): Soon | null => soonAt(fieldOf(area), pen, othersRoad(isle, area.id), rain)
+/** Works out the first of these pens of a zone that is not known yet, one at a call. False once all of them are. */
+export const worksOut = (isle: Isle, id: HeartId, pens: readonly number[], rain = false): boolean => { const area = areaOf(isle, id); return area !== undefined && worksOutAt(fieldOf(area), pens, othersRoad(isle, id), rain) }
 
 /** Of an animal: seconds till guards are there now, and as they would be then. */
 export interface Changes { readonly pen: number; readonly now: number; readonly then: number }
@@ -43,3 +36,21 @@ export function savedBy(isle: Isle, id: HeartId, after: Area, station: number): 
     return n + (now - by) * (named.has(pen) ? NAMED : 1)
   }, 0)
 }
+
+/** Whom the truck of a house reaches, the soonest first: what its card says. Those of whom it is not known yet are left out. */
+export const reachedBy = (isle: Isle, id: HeartId, building: number): readonly { readonly pen: number; readonly seconds: number }[] => {
+  const area = areaOf(isle, id)!, road = othersRoad(isle, id)
+  return canLeave(area).filter((pen) => soonIn(isle, area, pen)).map((pen) => ({ pen, seconds: guardsFrom(fieldOf(area), pen, road, building) })).filter((x) => Number.isFinite(x.seconds)).sort((a, b) => a.seconds - b.seconds)
+}
+
+/** The squares over which the truck drives that is first at an animal, in a zone as it would be built: none while it is not known where the animal is found. */
+export function drivesOver(isle: Isle, id: HeartId, after: Area, pen: number): readonly number[] {
+  const area = areaOf(isle, id)!, field = fieldOf(area), then = fieldOf(after), road = othersRoad(isle, id)
+  if (!soonIn(isle, area, pen)) return []
+  const { building } = guardsWith(field, then, pen, road), way = building < 0 ? [] : roadOf(field, then, pen, road, building)
+  if (way.length < 2) return []
+  const [from, ...rest] = way, long = lengthOf(from!, rest)
+  return [...new Set(Array.from({ length: Math.ceil(long / STEP) + 1 }, (_, i) => cellAtSpot(along(from!, [...rest], Math.min(long, i * STEP)))))]
+}
+/** Metres from one look at its road to the next: less than a square. */
+const STEP = 8

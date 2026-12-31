@@ -2,19 +2,18 @@
  * The control screen's own furniture: along the bottom a card for each team, the switch between darts and live rounds, the button that
  * clears a part of the park; at the top who has died and what it has cost. All of it answers on the press, and has a key.
  */
-import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, COUNT_WORD, GUESTS_AWAY, LEAVE_REST, REACH_IN, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
-import { deathLines } from '../../core/view/deathLines.ts'
+import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CLEAR, LEAVE_REST, REACH_IN, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
+import { COUNT_WORD } from '../../core/view/outWords.ts'
 import { CLEAR as CLEARS, CONTROL_TICKS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
-import { weightOf } from '../../core/running/weight.ts'
-import { armed, loose, nobodyLeft, type Arms, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
-import { askMark } from '../bar/ask.ts'
+import { about, armed, loose, nobodyLeft, type Arms, type Escape, type Unit } from '../../core/control/state.ts'
 import { esc } from '../builder/panels.ts'
 import type { FigureName, Figures } from './figures.ts'
-import { GONE_PATH, LOOK, clockOf, saidIn, type Tint } from './look.ts'
+import { DEAD, ENDING_CSS, GUARD, fillEnding, svg } from './ending.ts'
+import { LOOK, clockOf, saidIn, type Tint } from './look.ts'
 
-export const CSS = `
+export const CSS = `${ENDING_CSS}
 .ctl{position:absolute;inset:0;overflow:hidden;background:${LOOK.glass};color:${LOOK.line};font:700 14px/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none;cursor:default}
 .ctl canvas{display:block}
 .ctl-map{position:absolute;inset:0;width:100%;height:100%}
@@ -58,6 +57,7 @@ export const CSS = `
 .ctl-clear b{display:block;margin-top:calc(6px*var(--u));font:600 calc(12px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
 .ctl-clear:hover{background:#12241b}
 .ctl-clear.waits{color:${LOOK.dim};border-color:${LOOK.panelLine}}
+.ctl-clear.no{animation:ctl-no .32s}@keyframes ctl-no{25%{translate:-5px}50%{translate:5px}75%{translate:-3px}}
 .ctl-clear u{position:absolute;left:0;bottom:0;height:calc(4px*var(--u));background:${LOOK.gate}}
 .ctl-room{flex:1 1 0;min-width:0;pointer-events:none}
 .ctl-call{position:absolute;left:0;bottom:calc(100% + 12px*var(--u));width:max(100%,calc(210px*var(--u)));box-sizing:border-box;padding:calc(8px*var(--u)) calc(11px*var(--u));background:#0f1618;border:1px solid ${LOOK.crew};color:${LOOK.crew};font:600 calc(15px*var(--u))/1.32 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;white-space:normal;pointer-events:none;z-index:3}
@@ -69,32 +69,14 @@ export const CSS = `
 .ctl-sum svg{height:calc(24px*var(--u));width:calc(24px*var(--u))}
 .ctl-sum .dead{color:${LOOK.people};font-size:calc(24px*var(--u))}
 .ctl-sum .hurt{color:${LOOK.crew}}
-.ctl-bill{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:max-content;max-width:94%;box-sizing:border-box;display:flex;flex-direction:column;gap:calc(16px*var(--u));align-items:center;padding:calc(24px*var(--u)) calc(38px*var(--u));background:rgba(7,10,11,.94);border:1px solid ${LOOK.panelLine};pointer-events:none}
-.ctl-bill div{display:flex;gap:calc(26px*var(--u));align-items:center;font-size:calc(22px*var(--u))}
-.ctl-bill div span{display:flex;gap:calc(8px*var(--u));align-items:center}
-.ctl-bill svg{height:calc(28px*var(--u));width:calc(28px*var(--u))}
-.ctl-bill canvas{width:calc(110px*var(--u));height:calc(88px*var(--u))}
-.ctl-bill .a{flex-direction:column;gap:calc(6px*var(--u));font-size:calc(15px*var(--u))}
-.ctl-bill .ctl-deaths{flex-direction:column;gap:calc(9px*var(--u))}
-.ctl-bill .ctl-deaths p{margin:0;font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.people}}
-.ctl-bill .b-ask.b-ask.b-ask{position:absolute;right:calc(6px*var(--u));top:calc(4px*var(--u));scale:var(--u);transform-origin:100% 0;color:${LOOK.line};pointer-events:auto}.ctl-bill .b-ask.b-ask.b-ask:hover{background:none;color:#fff}
-.ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line}}
-.ctl-bill strong.away{margin-top:calc(-6px*var(--u));font-size:calc(22px*var(--u));letter-spacing:0;text-transform:none;color:${LOOK.out}}
 `
 
-const svg = (body: string, box = '0 0 24 24'): string => `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
 export const ICON = {
-  /** Somebody who lies there. */
-  dead: svg('<circle cx="4.5" cy="16" r="2.5" fill="currentColor" stroke="none"/><path d="M8.5 17.5h12M10 13.5l5 4"/>'),
-  man: svg('<circle cx="12" cy="6" r="3" fill="currentColor" stroke="none"/><path d="M6 21v-5a6 6 0 0 1 12 0v5M9 15l6 3"/>'),
+  dead: DEAD, man: GUARD,
   clear: svg('<path d="M3 9v6h4l6 5V4L7 9H3z" fill="currentColor"/><path d="M17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14"/>'),
-  home: svg('<path d="M3 20V8M9 20V8M15 20V8M21 20V8M1 11h22M1 16h22"/>'),
-  lost: svg('<path d="M5 5l14 14M19 5L5 19"/>'),
-  gone: svg(`<path d="${GONE_PATH}"/>`),
   stun: svg('<path d="M2 8h9M24 8h-13" /><rect x="22" y="5" width="16" height="6" fill="currentColor"/><path d="M38 8h8M46 4v8l6-4z" fill="currentColor"/>', '0 0 54 16'),
   lethal: svg('<path d="M10 4h22c8 0 12 2 14 4-2 2-6 4-14 4H10z" fill="currentColor"/><path d="M5 4v8" stroke-width="3"/>', '0 0 54 16'),
 } as const
-const FATE_ICON: Readonly<Record<Fate, string>> = { home: ICON.home, carried: ICON.home, shot: ICON.home, dead: ICON.lost, gone: ICON.gone }
 /** One of a team, head and shoulders; and a clock with so many seconds to go, as beside the numbers on the map. */
 const MAN = '<svg viewBox="0 0 10 12"><circle cx="5" cy="3.2" r="2.6"/><path d="M.6 12V9.6a4.4 3.4 0 0 1 8.8 0V12z"/></svg>'
 const clock = (seconds: number): string => {
@@ -118,11 +100,6 @@ export function portrait(figures: Figures, name: FigureName, pose: string, tint:
 /** Faces the screen's right, a little toward the eye. */
 const SIDE = { x: 1, y: -1 }
 
-const money = (m: number): string => {
-  if (m < 0.005) return '$0'
-  return m < 0.995 ? '-$' + Math.round(m * 100) * 10 + 'K' : '-$' + m.toFixed(1) + 'M'
-}
-
 export interface Bar {
   readonly root: HTMLElement
   /** By the team's number among the units; the keepers have none. */
@@ -132,8 +109,10 @@ export interface Bar {
   /** There while nothing is loose. */
   readonly leave: HTMLElement
   /** `arms`: which of the two is lit. */
-  /** `near`: by whom those stand whom CLEAR would send away next. */
-  sync(e: Escape, chosen: number | null, arms: Arms, near: string | null): void
+  /** `near`: by whom those stand whom CLEAR would send away next; null: by none of them; 'nobody': there is no guest left to be sent. */
+  sync(e: Escape, chosen: number | null, arms: Arms, near: { readonly by: string } | 'nobody' | null): void
+  /** CLEAR was pressed and can do nothing now: why stands on it, and it shakes. */
+  refused(): void
   /** What is called over a team's card, by its number, or over the button that clears; null: nobody calls. */
   calls(says: { readonly over: number | 'clear'; readonly text: string } | null): void
   /** The whole of it in pictures, once it is over. */
@@ -207,35 +186,24 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       for (const a of ['stun', 'lethal'] as const) { arms[a].classList.toggle('on', fires === a); arms[a].setAttribute('aria-pressed', String(fires === a)) }
       two.classList.toggle('off', nobodyLeft(s))
       const wait = Math.max(0, s.callsAt - s.tick) / ticks(CLEARS.every)
-      clear.classList.toggle('waits', wait > 0)
-      const under = wait > 0 ? CLEAR.ready(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near) : CLEAR.small
+      clear.classList.toggle('waits', wait > 0 || near === 'nobody')
+      const under = near === 'nobody' ? (s.guests.some(about) ? CLEAR.leaving : CLEAR.nobody) : wait > 0 ? CLEAR.ready(Math.ceil(wait * CLEARS.every)) : near ? CLEAR.near(near.by) : CLEAR.small
       if (whom.textContent !== under) whom.textContent = under
       if (anew || Number(bar.closest<HTMLElement>('.ctl')?.style.getPropertyValue('--u')) !== of) fits()
       waits.style.width = `${Math.round((wait ? 1 - wait : 0) * 100)}%`
       const text = `${s.killed ? `<span class="dead">${ICON.dead}${s.killed} ${COUNT_WORD.dead}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt} ${COUNT_WORD.men(s.menHurt)}</span>` : ''}`
       if (text !== sumWas) { sum.innerHTML = sumWas = text; sum.style.visibility = text ? '' : 'hidden' }
     },
+    refused() { clear.classList.remove('no'); void clear.offsetWidth; clear.classList.add('no') },
     billRead() { bill.remove() },
     bill(r) {
       if (bill.style.display !== 'none') return
       bill.style.display = ''
       sum.style.visibility = 'hidden'
-      // Nothing is loose any more: what it all brings can be read, and the bill waits meanwhile.
-      bill.insertAdjacentHTML('beforeend', askMark('after-an-escape'))
-      const animals = make('')
-      r.animals.forEach((a, i) => {
-        const b = e.beasts[i]!, box = make('a', '', 'span'), lost = a.fate === 'dead' || a.fate === 'gone'
-        box.append(portrait(figures, b.species, a.fate === 'dead' ? 'dead' : a.fate === 'carried' ? 'sleep' : 'stand', lost ? 'home' : 'asleep', 110, 88, 104, SIDE, figures.of(b.pen)), make('', FATE_ICON[a.fate], 'span'))
-        box.lastElementChild!.append(a.name)
-        box.style.color = lost ? LOOK.out : LOOK.asleep
-        animals.append(box)
+      fillEnding(bill, r, {
+        face(i) { const a = r.animals[i]!, b = e.beasts[i]!; return portrait(figures, b.species, a.fate === 'dead' ? 'dead' : a.fate === 'carried' ? 'sleep' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : 'asleep', 110, 88, 104, SIDE, figures.of(b.pen)) },
+        team: (building) => ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === building)),
       })
-      const people = make('', `<span style="color:${r.killed ? LOOK.people : LOOK.dim}">${ICON.dead}${r.killed} ${COUNT_WORD.dead}</span>${r.menHurt ? `<span style="color:${LOOK.crew}">${ICON.man}${r.menHurt} ${COUNT_WORD.men(r.menHurt)}</span>` : ''}`)
-      // Whose fault each was; those that were alike in one line, with how many they were, for the lines are to add up to the number over them.
-      const says = deathLines(r.deaths ?? [], (pen) => r.animals.find((a) => a.pen === pen)?.name ?? '', (building) => ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === building)))
-      const lines = make('ctl-deaths'), weighs = weightOf((r.deaths ?? []).map((d) => d.fault))
-      for (const { text } of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
-      bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'), ...(r.killed ? [make('away', GUESTS_AWAY(weighs.share, weighs.months), 'strong')] : []))
     },
   }
 }

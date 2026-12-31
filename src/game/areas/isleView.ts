@@ -13,6 +13,7 @@ import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
+import { soonIn } from '../../core/areas/soonOn.ts'
 import { comingOn, nextOn, pensByFence, roadTo, stormOn, talkOf, wireEnough } from '../../core/areas/escapes.ts'
 import { wireDoes } from '../../core/running/unrest.ts'
 import { isStorming } from '../../core/running/storm.ts'
@@ -33,7 +34,7 @@ import { furnished } from '../../core/frontback/furnish.ts'
 import { buildingsOf, penById } from '../../core/frontback/park.ts'
 import { costsOn } from '../../core/areas/servedOn.ts'
 import { roundOffer, type RoundOffer } from '../../core/view/wayPlates.ts'
-import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
+import { FINE, animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { TALK_OF } from '../../core/view/runWords.ts'
@@ -143,7 +144,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   const n = nextOn(isle, r.tick), next = n?.area === area && n.pens.includes(pen), two = open && next && n.pens.length > 1 && n.pens.every((id) => penById(site, id)?.fence === 'wire')
   return threatRow(site!, p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
     key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null, bothCost: two ? costsOf(fencedAll(isle, area, n.pens)) : null } : null,
-    next, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen),
+    next, guards: soonIn(isle, areaOf(isle, area)!, pen, comingOn(isle, r.tick).some((g) => g.area === area && g.pen === pen && g.storm))?.seconds ?? null, enough: wireEnough(isle, area, pen), holds: wireDoes(site!, pen),
   })
 }
 
@@ -175,13 +176,6 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
   return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(out.wanted) } : null
 }
 
-/** What the keeper of an animal here has to say on its card (core/view/runView.ts keeperOn). */
-function keeperAt(r: IsleRun, area: HeartId, pen: number): string | null {
-  const { isle } = r, p = penById(areaOf(isle, area)!.site, pen)
-  const last = isle.outs && isle.lastOut?.area === area ? { tick: isle.lastOver, day: isleDate(isle, Math.floor(isle.lastOver / MONTH_TICKS)) } : null
-  return p && keeperOn(p, r.tick, threatOf(r)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellOf(areaOf(isle, area)!.site, [pen]) : null
-}
-
 /** One that runs loose on a range (R425), as the same card says it: where it is and who looks after it. It has no pen, and nothing is said of one. */
 export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | null {
   const at = areaOf(r.isle, area), l = at && looseBy(at, id), read = l && readIsle(r.isle).areas.find((a) => a.area.id === area)?.ranges.find((x) => x.range.id === l.range.id)
@@ -192,7 +186,7 @@ export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | nul
     does: '', stars: 0, guests: null, fed: null, where: LOOSE_SAYS.where(read.jeeps), held: { icon: null, text: LOOSE_SAYS.seen(Math.round(read.wanted), read.front >= 0) }, quote: null,
     broken: false, mendsIn: null, mend: null, fence: null, fenced: false, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: crateSellsM(who), furnish: null,
     notes: parents.length ? [{ good: null, text: LOOSE_SAYS.of(parents) }] : [],
-    ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
+    ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', of: here } } : {}),
   }
 }
 const rounds = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof costsOn>>>()
@@ -209,7 +203,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const run = walkOf(r, area), at = areaOf(r.isle, area)
   if (!run || !at) return null
   const site = run.park
-  const v = animalView({ ...run, flowM: r.isle.cashM }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), keeperAt(r, area, pen), carersHere(r.isle), threatRowOf(r, area, pen, false))
+  const v = animalView({ ...run, flowM: r.isle.cashM }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), carersHere(r.isle), threatRowOf(r, area, pen, false))
   if (!v) return null
   const read = readIsle(r.isle).areas.find((a) => a.area.id === area)!, row = read.pens.find((p) => p.pen === pen)
   const own = site.pens.find((p) => p.id === pen)!

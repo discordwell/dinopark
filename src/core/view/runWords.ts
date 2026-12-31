@@ -7,6 +7,7 @@ import { BRIDGE, FB_FENCE, NEAR_MISS, type Tag } from '../data/frontBack.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
+import { HURT } from './outWords.ts'
 import type { Brought } from '../areas/hunt.ts'
 import { broughtHome } from './crewWords.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -311,8 +312,6 @@ export const WOULD_BRING = (kind: string, gain: number): string => `Buy a ${kind
 /** "Fig", "Fig and Juno". */
 const both = (names: readonly string[]): string => names.join(' and ')
 
-/** The advisor as the siren goes. */
-export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
  * The advisor as the chair turns back: what became of each animal, who died and what it cost (three strangers looked
  * for a stun's price in the day's sum). A lost one's pen stands empty.
@@ -323,11 +322,12 @@ export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${na
 export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = [], zoo = false): string => {
   const down = r.animals.filter((a) => a.putDown).map((a) => a.name)
   if (down.length) return PUT_DOWN(both(down))
-  const named = new Set(by.flatMap((b) => b.animals))
+  // That nobody was hurt is what he wants to hear first, and stood nowhere once the card had gone (2026-12-30).
+  const named = new Set(by.flatMap((b) => b.animals)), whole = r.killed + r.menHurt === 0 ? { killed: 0, hurt: 0 } : null
   const home = r.animals.filter((a) => a.fate !== 'dead' && a.fate !== 'gone' && !named.has(a.name)).map((a) => a.name)
   return [
     ...broughtHome(by),
-    ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home.`] : []),
+    ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home${whole ? `: ${HURT(whole)}` : ''}.`] : []),
     ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'died' : zoo ? 'escaped for good' : 'is missing'}.`),
     ...(r.killed ? [`${count(r.killed, 'guest')} died: fewer guests for months.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'guard', 'guards')} hurt.`] : []),
@@ -344,10 +344,6 @@ export const THREAT_ALOUD = {
   /** Of two, whose names leave no room for the fence. */
   fence: (p: readonly string[]): string => `${both(p)} may escape soon. Click the shield ${p.length > 1 ? 'to stop them' : 'for a stronger fence'}.`,
 } as const
-/**
- * R387: what a keeper says of two that go for their fence together where nothing is wrong with them, and no more than that (R442). Of one alone: carerWords.ts `wellSays`.
- */
-export const WELL_BOTH = (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are not hungry. Only a strong fence helps.”`
 /** A storm that is told, aloud once (running/storm.ts); the island's names the zone (areasWords.ts STORM_WARNS). */
 export const STORM_ALOUD = 'Storm coming. Click the shield.'
 /** The shield in its own few words: the advisor's once, on the first day it stands there. */

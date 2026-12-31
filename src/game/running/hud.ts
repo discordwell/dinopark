@@ -31,6 +31,8 @@ export interface HudView {
   readonly outM: number
   /** Whom the Threat window names (core/view/threatRows.ts), the soonest first; null: there is no shield yet. */
   readonly coming: readonly string[] | null
+  /** None has been out here yet, and the first always comes. */
+  readonly noneYet?: boolean
   /** That window is open. */
   readonly threatOpen: boolean
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
@@ -61,8 +63,8 @@ export interface HudView {
   readonly rating: number | null
   /** The month runs to its end at once (HudHandlers.pass). */
   readonly passing: boolean
-  /** Who goes for its fence just now, with the place over its pen on the page. */
-  readonly alarm: { readonly names: readonly string[]; readonly at: { readonly x: number; readonly y: number } | null } | null
+  /** Who goes for its fence just now, or is `out`, with the place over it on the page, and what is said of it (core/view/outWords.ts). The first is amber, the second red, and a press on that brings the control screen. */
+  readonly alarm: { readonly names: readonly string[]; readonly says: string; readonly out?: true; readonly at: { readonly x: number; readonly y: number } | null } | null
 }
 
 export interface HudHandlers {

@@ -30,6 +30,10 @@ import { createPicture, tallOf, threatsOf, type Hand, type Picture, type Shown, 
 import { LOOK } from './look.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
+/** With this screen comes what the zoo's page knows of it before it is up: how soon guards are at whom, and the closing card. */
+export { soonAt, worksOutAt } from '../../core/control/soon.ts'
+export { createEnding } from './ending.ts'
+
 export interface ControlHost {
   readonly stage: Stage
   /** The page's own elements over the stage: they go into the picture the chair turns away from. */
@@ -60,8 +64,6 @@ export interface ControlView {
   dispose(): void
 }
 
-/** How long the bill stands before the chair turns, in seconds; and longer for each death, whose line is to be read. */
-const BILL = { stands: 2.9, aDeath: 2.2, most: 9 } as const
 /** Once nothing is loose: seconds before the rest is hurried, and how much. */
 const QUICK = { after: 1.5, rate: 3 } as const
 /** Pixels a team is taken from, a gate, and an animal, which does not stand still for the hand. */
@@ -70,6 +72,8 @@ const GRAB = 30, GRAB_GATE = 26, GRAB_BEAST = 40, GRAB_GUEST = 26
 const OVER_IT = 34
 /** Seconds from what a player sees to the click it brings. */
 const REACTS = 0.4
+/** Seconds for which what CLEAR has won stands beside the red number, and the least that is worth saying. */
+const WON = { shows: 7, least: 1.5 } as const
 /** No nearer than this, in pixels a metre at 720 high. */
 const NEAREST = 2.75
 
@@ -108,8 +112,10 @@ const HOSTS = 4
  * A little of the screen for a case, each frame from the moment something is out until the chair turns to it: taken all at once as it turned, the
  * animals' pictures alone stood still for two to three seconds, in the middle of the alarm (2026-12-24).
  */
+/** One case, whoever asked for it: worked out ahead of the alarm it is another object than the one it then begins with. */
+const same = (a: Case, b: Case): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
 export function readyControl(stage: Stage, park: FbPark, c: Case): void {
-  if (coming?.case !== c) coming = { case: c, park, frames: 0 }
+  if (!coming || !same(coming.case, c) || coming.park !== park) coming = { case: c, park, frames: 0 }
   if (++coming.frames <= HOSTS) return
   if (!coming.escape) coming.escape = startEscape(park, c)
   else if (!coming.map) {
@@ -128,7 +134,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   style.textContent = CSS + TURN_CSS
   document.head.append(style)
 
-  const ready = coming?.case === c ? coming : null
+  const ready = coming && same(coming.case, c) ? coming : null
   coming = null
   const e = left ? resumeEscape(park, c, left) : (ready?.park === park ? ready.escape : undefined) ?? startEscape(park, c)
   let beat: Beat = 'there'
@@ -297,12 +303,22 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** One press sends away those by the animal he has just clicked, or by the one that attacks first (core/control/clearing.ts); others he clicks on. The ring on the map, the button's words and what is called over it all ask here. */
   let next: { readonly key: string; readonly to: Clears | null } | null = null, meant: number | null = null
   const clearsNext = (): Clears | null => { const key = `${e.tick}|${meant}|${e.cleared.length}`; return (next?.key === key ? next : (next = { key, to: clearsFirst(e, meant) })).to }
+  /** What his last press on CLEAR has won: of which animal, its seconds then, and at which tick. */
+  let won: { readonly beast: number; readonly had: number; readonly tick: number } | null = null
+  /** So much later it attacks for that than it would have, for some seconds after the press: he had seen a number jump and could not say whether he had helped (2026-12-30). */
+  const wonNow = (): { readonly beast: number; readonly seconds: number } | null => {
+    if (!won || e.tick - won.tick > WON.shows * CONTROL_TICKS) return null
+    const now = threats.find((x) => x.beast.id === won!.beast)?.danger, seconds = now ? now.seconds - Math.max(0, won.had - (e.tick - won.tick) / CONTROL_TICKS) : 0
+    return seconds >= WON.least ? { beast: won.beast, seconds } : null
+  }
   /** Those he has sent the guests away from. */
   const cleared = new Set<number>()
   const clears = (): void => {
-    const to = clearsNext()
-    if (!to) return sound.play('ui.refuse', 0.6)
-    if (give({ kind: 'clear', at: to.at })) { if (to.beast !== null) cleared.add(to.beast); meant = null }
+    const to = clearsNext(), had = to && threats.find((x) => x.beast.id === to.beast)?.danger
+    if (!to) { bar.refused(); return sound.play('ui.refuse', 0.6) }
+    if (!give({ kind: 'clear', at: to.at })) return bar.refused()
+    if (to.beast !== null) { cleared.add(to.beast); won = had ? { beast: to.beast, had: had.seconds, tick: e.tick } : null }
+    meant = null
   }
   /** A click on guests, with no team chosen, clears the place about them. */
   const guestsAt = (p: { x: number; y: number }): Spot | null => {
@@ -467,8 +483,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     const to = beat === 'fight' && !big ? clearsNext() : null
-    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to?.at ?? null)
-    bar.sync(e, held ?? chosen(), armsNow(), to && to.beast !== null ? e.beasts[to.beast]!.name : null)
+    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to?.at ?? null, wonNow())
+    bar.sync(e, held ?? chosen(), armsNow(), to === null ? 'nobody' : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null)
     bar.calls(calls())
   }
   paint()
@@ -566,7 +582,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         paint()
         bar.bill(result!)
         if (read) bar.billRead()
-        if (read || t >= Math.min(BILL.most, BILL.stands + BILL.aDeath * (result!.deaths?.length ?? 0))) {
+        // It stands till he goes back: for three seconds of time run on it was never seen (two players, 2026-12-30).
+        if (read) {
           beat = 'back'
           t = 0
           waiting = true

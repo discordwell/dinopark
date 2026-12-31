@@ -41,7 +41,7 @@ export const stormsShape = (area: Maybe<HeartId>): Shape<Storms> => thing<Storms
 export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedOrder>({ tick: num, order })), tick: num })
 export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, killed: num, kind: caseKind, rain: bool, seconds: num, menHurt: num,
-  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num), killed: maybe(num), putDown: flag, why: maybe(cause) })),
+  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num), killed: maybe(num), putDown: flag, why: maybe(cause), species: maybe(species) })),
   deaths: maybe(list(thing<Death>({ pen: num, fault: namesOf<Fault>({ hard: 1, moderate: 1, little: 1 }), team: maybe(num), seconds: maybe(num), darts: flag, metres: maybe(num) }))),
   went: maybe(list(thing<Went>({ kind: oneOf('team', 'keepers'), building: num, road: flag, men: num, down: num, fired: num, took: list(num), brought: list(num) }))),
   // Until 2026-12-27 nobody died of one, and it counted those who were hurt.

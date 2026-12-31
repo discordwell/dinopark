@@ -247,7 +247,7 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   const isle: Isle = { ...poor, cashM: LENT_M }, area = areaOf(isle, id)
   if (!area) return { best: null, makes: null, elsewhere: null }
   // Where each animal of the zone would be found, one a step: the first of all is what a station's place is measured by.
-  if (hand.kind === 'station') for (const pens = canLeave(area).map((pen) => ({ area: id, pen })); worksOut(isle, pens); ) yield
+  if (hand.kind === 'station') for (const pens = canLeave(area); worksOut(isle, id, pens); ) yield
   const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
   const best = yield* bestOf(isle, id, hand, LOOKS.best, own, true)
   if (best && 'nursery' in hand.part && !breeds(best, id)) return { best: null, idle: true, makes: null, elsewhere: null }

@@ -6,6 +6,7 @@
  *   node tools/areas/alarm.ts all CACHE OUT [--isles=1-24] [--zoos=1-12] [--at=6]     plays an escape on each, on the dist/ that is built, and writes OUT/<game>-<seed>.json; every game a process, `at` at once
  *   node tools/areas/alarm.ts table OUT                                  the table, in Markdown; `table OUT texts` what was read, `table OUT seconds` the seconds promised against the seconds it took
  *   node tools/areas/alarm.ts one CACHE isle|zoo SEED [OUT]              one game
+ *   ... --shots=DIR                                                      `one` with pictures of each moment, drawn as a player has them (a minute more)
  * An escape of each cause by turns: a storm, wire that gives way, hunger, the first one, a ride too near; where a park has no animal for the cause of its turn, the next cause it has one for.
  * Nothing is drawn (`noCard`): the words of the control screen are read as they are written on its canvas.
  */
@@ -97,6 +98,9 @@ function make(cache: string, seed: number): void {
   writeFileSync(join(cache, `${seed}.json`), encodeIsle({ run }, 1))
 }
 
+/** Where its pictures go, with `--shots`. */
+const shots = flag('shots', '')
+if (shots) mkdirSync(shots, { recursive: true })
 // ---------------------------------------------------------------- one game on the page
 
 /** Milliseconds a frame: a tick of the control screen, and as much as the page takes for one at the most. */
@@ -154,18 +158,18 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     at = { x: (xOf(set.pen.corner) + k) * M, z: (yOf(set.pen.corner) + k) * M }
     house = b ? { x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M } : null
   }
-  let played: Played | null = null
+  let played: Played | null = null, pictures = 0
   const t0 = Date.now(), lap = (what: string): void => { if (process.env.LAPS) console.log(`${game} ${seed} ${what} ${((Date.now() - t0) / 1000).toFixed(1)} s`) }
-  await driveBuild(150, async (from, url) => {
-    const page = await from.context().browser()!.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 0.2 })
+  await driveBuild(shots ? 600 : 150, async (from, url) => {
+    const page = await from.context().browser()!.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: shots ? 1 : 0.2 })
     page.setDefaultTimeout(60_000)
     await page.addInitScript(installStepClock, FRAME)
-    await page.addInitScript(noCard)
+    if (!shots) await page.addInitScript(noCard)
     await page.addInitScript(inks)
     page.on('pageerror', (e) => errors.push(e.message))
     if (kept) await page.addInitScript((text) => { if (!localStorage.getItem('dinopark.areas')) localStorage.setItem('dinopark.areas', text) }, kept)
     await page.goto(url(game === 'isle' ? 'index.html?areas=1' : `index.html?day=1&played=careful&seed=${seed}&days=${days}&coasters=good`))
-    const frames = (n: number): Promise<void> => page.evaluate((k) => window.__handClock!.run(k, k - 1), n)
+    const frames = (n: number): Promise<void> => page.evaluate(([k, unseen]) => window.__handClock!.run(k, unseen), [n, shots ? n : n - 1] as const)
     for (let i = 0; i < 400 && !(await page.evaluate(() => ((window as Hooked).__areas ?? (window as Hooked).__run) !== undefined)); i++) {
       await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Continue')?.click())
       await frames(2)
@@ -184,6 +188,8 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     const tipOf = (q: string): Promise<string> => page.evaluate((s) => document.querySelector<HTMLElement>(s)?.dataset.tip ?? '', q)
     const click = (q: string): Promise<boolean> => page.evaluate((s) => { const e = [...document.querySelectorAll<HTMLElement>(s)].find((x) => x.getBoundingClientRect().width > 0); if (!e) return false; for (const k of ['pointerdown', 'pointerup'] as const) e.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, button: 0 })); e.click(); return true }, q)
     const read = (moment: Moment, place: Place, text: string): void => { reads.push({ moment, place, text }) }
+    /** What stands there now, for the sheet. */
+    const shot = async (name: string): Promise<void> => { if (shots) { await page.evaluate(() => window.__handClock!.run(1, 0)); await page.screenshot({ path: join(shots, `${game}-${seed}-${String(++pictures).padStart(2, '0')}-${name}.png`) }) } }
     const isOut = (): Promise<boolean> => page.evaluate(() => { const w = window as Hooked; return (w.__areas?.run().escape ?? w.__run?.run().escape ?? null) !== null })
     const isUp = (): Promise<boolean> => page.evaluate(() => (window as Hooked).__control !== undefined)
     const until = async (is: () => Promise<boolean>, most: number, by = 3): Promise<number> => { let n = 0; for (; n < most && !(await is()); n += by) await frames(by); return (n * FRAME) / 1000 }
@@ -208,12 +214,14 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
       read(moment, 'shield', await tipOf('.b-shield'))
       await click('.b-shield'); await frames(3)
       read(moment, 'window', await words('.run-threatens'))
+      await shot(`${moment}-window`)
       await click(`.run-threatens [data-action="open"]`); await frames(12)
       await shuts()
       await onGround(at)
       read(moment, 'card', await words('.run-animal'))
+      await shot(`${moment}-card`)
       await shuts()
-      if (house) { await onGround(house); read(moment, 'house', await words('.ar .card,.run-animal,.run-place,[data-win]')); await shuts() }
+      if (house) { await onGround(house); read(moment, 'house', await words('.ar .card,.run-animal,.run-place,[data-win]')); await shot(`${moment}-house`); await shuts() }
       await click('.b-purse'); await frames(3)
       read(moment, 'money', await words('.b-win'))
       await click('.b-key.post'); await frames(3)
@@ -234,6 +242,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     if (await isOut()) errors.push('it was out before it was warned of')
     // The clock stands while he reads, as a person has it.
     await click('[data-b="clock:0"]'); await frames(2)
+    await shot('warned')
     await readsAll('warned')
     lap('read')
     const readAt = await tickNow()
@@ -244,6 +253,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     await frames(1)
     read('out', 'line', await words('.b-news'))
     read('out', 'shield', await tipOf('.b-shield'))
+    await shot('out')
     // Every second game presses the line, the others wait.
     const presses = seed % 2 === 0
     if (presses) { const b = await page.evaluate(() => { const r = document.querySelector('.b-news')?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }); if (b) { await page.mouse.move(b.x, b.y); await page.mouse.down(); await page.mouse.up() } }
@@ -268,6 +278,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     // Cleared once: what it says of it.
     await click('.ctl-clear'); await frames(8)
     screen += ` || cleared: ${await inked()} ${await words('.ctl-clear')}`
+    await shot('cleared')
     read('screen', 'screen', screen)
     // Until the closing card, in one go on the page; once nothing is loose he goes back.
     const took = await page.evaluate(async (from) => {
@@ -284,6 +295,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     }, seconds.tick)
     await frames(2)
     read('home', 'screen', await words('.ctl-bill'))
+    await shot('closing')
     lap('fought')
     const billStands = await until(() => page.evaluate(() => (window as Hooked).__control?.beat() !== 'bill'), 120, 2)
     await page.mouse.click(640, 120); await frames(3)
@@ -293,9 +305,11 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     const line = await words('.b-news')
     const b = /-\$([\d.]+)([KM])/.exec(reads.find((x) => x.moment === 'home' && x.place === 'screen')?.text ?? ''), billM = b ? Number(b[1]) / (b[2] === 'K' ? 1000 : 1) : 0
     read('home', 'line', line)
+    await shot('home')
     // What a press on the line leads to is the line's.
     await click('.b-news button[data-b="news"]'); await frames(20)
-    const leads = await words('.run-animal,.b-win,[data-win]:not([hidden]),.alarm-end')
+    await shot('again')
+    const leads = await words('.ending:not([hidden]),.run-animal,.b-win,[data-win]:not([hidden])')
     reads[reads.length - 1] = { moment: 'home', place: 'line', text: `${line} ▸▸ ${leads}` }
     await page.keyboard.press('Escape'); await frames(3)
     lap('home')

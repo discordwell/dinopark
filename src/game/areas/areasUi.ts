@@ -42,6 +42,7 @@ import type { Holding } from '../../core/areas/eachBrings.ts'
 import { hurtBy } from '../../core/areas/whyLoses.ts'
 import type { ViewHelp } from '../../core/areas/viewHelps.ts'
 import { stationSays } from './stationSays.ts'
+import { reachedBy } from '../../core/areas/soonOn.ts'
 import { viewHelpsHtml } from './viewUi.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { BUTTON, PART_NAME, animalName } from '../../core/view/fbWords.ts'
@@ -167,8 +168,6 @@ export interface UiModel {
   readonly justSet: { readonly id: number; readonly backM: number; /** What it brought as it was set down (undo.ts paidWith), and goes back with it. */ readonly paidM: number; readonly turns: boolean; /** Which setting down it is, and of what. */ readonly key: string; readonly name: string } | null
   /** What he has paid for last, whatever it is: one press gives it all back. */
   readonly paid: Paid | null
-  /** Seconds men need by road to an area without a station of its own. */
-  readonly road: number
   /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
   readonly tip: { readonly held: Rect; readonly clear: readonly Rect[]; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
@@ -612,7 +611,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (ours.length || free.length) body += `<div class="sub">Find your animals</div><div class="crates">${zooPlaces(m.isle).map((o) => (o === null ? '<div class="tile gone"></div>' : finds(o.area, o.pen))).join('')}${free.map((l) => finds(l.area.id, l.who)).join('')}</div>`
     } else if (m.tab === 'build') {
       const ways = waysOf(m.garden)
-      body = (ways ? `<div class="gd">${shelfTiles(ways)}</div>` : '') + tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
+      body = (ways ? `<div class="gd">${shelfTiles(ways)}</div>` : '') + tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes))
       const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
       if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : SAY.planes}${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
       body += hostSwitch(m.isle)
@@ -937,8 +936,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {
           place(b.corner, 2)
+          const reaches = (id: number): string => { const all = reachedBy(m.isle, a.area.id, id).map((x) => ({ name: a.area.site.pens.find((p) => p.id === x.pen)!.name, seconds: x.seconds })); return all.length ? `<div>${esc(SAY.reaches(all))}</div>` : '' }
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals hall' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div>${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${esc(yardFeeds(a.area.site, b.id) ?? SAY.yardDoes)}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">${moves(m, { kind: 'move', id: i.id, from: m.active })}</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes}</div>${reaches(b.id)}${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${esc(yardFeeds(a.area.site, b.id) ?? SAY.yardDoes)}</div>` : b.kind === 'control' ? reaches(b.id) : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">${moves(m, { kind: 'move', id: i.id, from: m.active })}</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }

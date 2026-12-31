@@ -5,6 +5,7 @@
  */
 import { SHOW_TUNNELS } from '../../core/view/showTunnelsWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
+import { CLICK } from '../../core/view/outWords.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import type { AdvisorLine } from '../../contract/view.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
@@ -174,6 +175,7 @@ function createPage(overlay: HTMLElement): BarPage {
     told.hidden = his === null || !ownSeen()
     if (!told.hidden) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(his!)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px`; told.style.bottom = `${overTray()}px` }
     news.classList.toggle('alarm', alarmed !== null)
+    news.classList.toggle('warns', alarmed !== null && !view?.alarm?.out)
     // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own.
     // With a button beside it whose words they are is left to the pointer: both did not find room.
     const act = alarmed ? undefined : n?.act, face = alarmed || act ? undefined : n?.face, inPages = (text: string): readonly string[] => pagesHere(text, face !== undefined, act !== undefined), plain = alarmed ?? n?.text ?? ''
@@ -187,7 +189,7 @@ function createPage(overlay: HTMLElement): BarPage {
     for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
     const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!.replace(/ …$/, '')} …` : says)
     news.dataset.tip = !alarmed && (parts.length > 1 || (n?.who && !who)) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
-    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed ? (view?.threatOpen ? '' : 'goes') : n?.go ? 'goes' : ''}">${face === undefined ? '' : `<span class="face">${face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>${act ? `<button class="b-act b-key" data-b="news-act" ${act.no ?? ''}>${esc(act.says)}</button>` : ''}`)
+    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed ? (view?.threatOpen && !view.alarm?.out ? '' : 'goes') : n?.go ? 'goes' : ''}">${face === undefined ? '' : `<span class="face">${face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>${act ? `<button class="b-act b-key" data-b="news-act" ${act.no ?? ''}>${esc(act.says)}</button>` : ''}`)
   }
 
   // ---------------------------------------------------------------- the tray and the window
@@ -495,7 +497,7 @@ function createPage(overlay: HTMLElement): BarPage {
     rating.classList.toggle('none', r.rating === null)
     if (r.rating !== null) set(rating, `${ic(art.rating)}${r.rating}`)
     shield.classList.toggle('none', r.danger === null)
-    shield.dataset.tip = alarmed ?? r.dangerIs ?? THREAT_NAME
+    shield.dataset.tip = v.alarm?.says ?? r.dangerIs ?? THREAT_NAME
     if (r.danger !== null) { set(shield, ic(art.shield[r.danger - 1]!)); shield.classList.toggle('danger-1', r.danger === 1); shield.classList.toggle('danger-2', r.danger === 2); shield.classList.toggle('danger-3', r.danger === 3) }
     // With its window open it says nothing more: "Frank is breaking out! Click here." lay over that window's own words (2026-12-29).
     shield.classList.toggle('on', v.threatOpen)
@@ -508,10 +510,12 @@ function createPage(overlay: HTMLElement): BarPage {
   }
   const drawAlarm = (v: HudView): void => {
     const a = v.alarm
-    const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} breaking out!${v.threatOpen ? '' : ' Click here.'}` : null
+    const who = a?.names.join(' and ') ?? ''
+    // Going for its fence and out are told apart at a glance: "Hugo and Otto are breaking out!" had one look for a loose animal, and find fences for sale (2026-12-30).
     if (who && who !== alarmedFor) play('alarm')
     alarmedFor = who
-    alarmed = says
+    alarmed = a ? `${a.says}${v.threatOpen && !a.out ? '' : ` ${CLICK}`}` : null
+    alarm.classList.toggle('warns', !a?.out)
     // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
     alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)
     if (!a?.at) return

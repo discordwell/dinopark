@@ -60,7 +60,8 @@ import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
 import { guestsOf, type Next } from './whyGuests.ts'
 import { screenKind, type Screen } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
-import { carerSays, wellSays } from './carerWords.ts'
+import { carerSays } from './carerWords.ts'
+import { OUT_WAS } from './outWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
 import { yardToFeed } from './yardSpot.ts'
@@ -70,10 +71,10 @@ import { nearFit, nearSays } from './nearFit.ts'
 import { handNo } from './refusals.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
-import { fenceLater, isAbout, type ThreatRow } from './threatRows.ts'
+import { THREAT_WORDS, fenceLater, isAbout, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
-import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -550,30 +551,6 @@ export function threatView(run: Run): ThreatView | null {
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
   return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[fence ? 'fence' : 'hungry'](names) : null }
 }
-/**
- * The keeper's word for these, where neither hunger nor a ride is why they go (R387): that they are well, by whoever looks after the first. Not of one that has the
- * strong fence he speaks of already.
- */
-export function wellOf(park: FbPark, pens: readonly number[]): string | null {
-  if (pens.some((id) => restless(park, id) !== 'wire')) return null
-  const p = penById(park, pens[0]!)
-  if (pens.length !== 1 || !p) return WELL_BOTH(pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
-  return wellSays(p.carer, p.name)
-}
-/**
- * Whether the keeper has to say on this animal's card that it is well (R387): while the dial names it and it can go at any moment, and
- * for a month after it was out and home again.
- * `last`: the tick at which the last one was over, and its month as the calendar says it.
- */
-export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly day: string } | null): boolean =>
-  (last !== null && tick - last.tick < MONTH_TICKS && p.had?.some((h) => h.what === 'out' && h.when === last.day) === true) || soon.includes(p.id)
-/** The same in the zoo. */
-export function keeperIn(run: Run, pen: number): string | null {
-  const p = penById(run.park, pen), t = p && threatView(run)
-  return p && t && keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length ? { tick: run.lastOver, day: dateOf(monthsAt(run.lastOver)) } : null) ? wellOf(run.park, [pen]) : null
-}
-/** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
-
 // ---------------------------------------------------------------- an animal's card
 
 /** What an animal is about in its pen: src/game/running/life.ts draws it. */
@@ -628,9 +605,9 @@ export interface AnimalView {
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
   /** It has killed (R451): what it is called for it, and how dangerous it is, over everything else. */
   readonly tag?: { readonly says: string; readonly danger: string }
-  /** Which of the six looks after it, and what he says of it (R410). */
+  /** Which of the six looks after it (R410). */
   /** `who` null: nobody yet, and it can be said; `of`: whoever could. */
-  readonly carer?: { readonly who: number | null; readonly name: string; readonly text: string; readonly of: readonly number[] }
+  readonly carer?: { readonly who: number | null; readonly name: string; readonly of: readonly number[] }
   readonly crateM?: number
   /** On the island: it runs loose on a range (R425), and has no pen to be spoken of. */
   readonly loose?: true
@@ -695,8 +672,8 @@ function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   return { priceM, affordable: priceM <= cashM }
 }
 
-/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park; `well`: what its keeper has to say of it (keeperIn); `goes`: its row in the Threat window. */
-export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, well: string | null = null, here: readonly number[] = SIX, goes: ThreatRow | null = null): AnimalView | null {
+/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park; `goes`: its row in the Threat window. */
+export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, here: readonly number[] = SIX, goes: ThreatRow | null = null): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
   if (!p || !says) return null
   const cash = cashOf(run) + 1e-9
@@ -707,6 +684,8 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   // Of a pen that lacks something they say so; else what they see it do.
   const quote = first ? (doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : undefined) ?? guestSays(run, first).text : null
   const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null)
+  // That it may go, why, and how soon guards would be there; and what came of the last time it was out.
+  const out = p.had?.findLast((h) => h.what === 'out'), notes = [...(goes?.when ? [{ good: false, text: THREAT_WORDS.may(goes.when, goes.why, goes.guards ?? null) }] : []), ...(out ? [{ good: null, text: OUT_WAS([p.name], out.when, out.came) }] : [])]
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, quote,
@@ -715,12 +694,11 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
-    // One thing at a time: what he says of its fence stands in the notes already.
     // In the zoo from the morning on on which they asked; on the island from the first day.
-    ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', text: well || !by ? '' : by.text, of: here }))(carerSays(p)) } : {}),
+    ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(well ? { notes: [{ good: null, text: well }] } : {}),
+    ...(notes.length ? { notes } : {}),
   }
 }
 
