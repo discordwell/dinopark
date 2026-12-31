@@ -1,3 +1,4 @@
+// Run by feet.ts beside this.
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import * as T from 'three'
