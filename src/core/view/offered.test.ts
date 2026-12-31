@@ -5,6 +5,7 @@ import type { Area } from '../areas/state.ts'
 import { TUNNELS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { cellOf, endsOf, newFbPark, sideOf, type FbPark } from '../frontback/park.ts'
+import { SW, cornerSpot } from '../frontback/pieces.ts'
 import { waysOffered } from '../frontback/staffWay.ts'
 import { heldThere, type Held } from './fbView.ts'
 import { platesOf, roundOffer, zooRound } from './wayPlates.ts'
@@ -36,6 +37,19 @@ describe.each([false, true])('with tunnels offered: %s', (on) => {
     if (!out.ok) throw new Error('no pen')
     TUNNELS.offered = on
     expect(zooRound({ ...out.park }, out.park.pens.at(-1)!.id, 1e4) !== null).toBe(on)
+  })
+  // His flowers and a bench went for it, and the button had not said so (tools/areas/knownBefore.ts, 2026-12-31).
+  it('and says what of his planting goes for that walk', () => {
+    TUNNELS.offered = true
+    const out = act(meadow(), { type: 'pen', species: 'triceratops', corner: cellOf(8, 10), turn: 'south', fence: 'wire' })
+    if (!out.ok) throw new Error('no pen')
+    const pen = out.park.pens.at(-1)!, asked = act(out.park, { type: 'round', id: pen.id })
+    if (!asked.ok) throw new Error('no walk')
+    expect(zooRound(out.park, pen.id, 1e4)!.takes).toEqual([])
+    // In the middle of a square it goes over.
+    const planted = asked.laid.round!.map((c) => act(out.park, { type: 'decor', put: [{ kind: 'flowers', spot: cornerSpot(c) + SW + 1, turn: 'south', look: 0, ink: 0 }], take: [] })).find((o) => o.ok)
+    if (!planted?.ok) throw new Error('no ground for flowers')
+    expect(zooRound(planted.park, pen.id, 1e4)!.takes).toEqual(['Removes your flowers.'])
   })
   it('the ground is lit for the ways he can have', () => {
     TUNNELS.offered = on

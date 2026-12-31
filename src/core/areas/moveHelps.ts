@@ -19,6 +19,6 @@ export function* moveHelps(poor: Isle, area: HeartId, pen: number, spares: Spare
   const isle: Isle = { ...poor, cashM: LENT_M }, p = areaOf(isle, area)?.site.pens.find((x) => x.id === pen), who = p && ownedOf(isle, 0).find((o) => o.at.kind === 'pen' && o.at.area === area && o.at.pen === pen)
   const up = who && takenUp(isle, who, area)
   if (!p || !up) return false
-  const best = yield* bestOf(isle, area, handServed(isle, up.hand, 'plain'), LOOKS, p.corner)
+  const best = yield* bestOf(isle, area, handServed(isle, up.hand), LOOKS, p.corner)
   return best !== null && best.way.fed > 0 && !faultsOf(best.way.tried, area, pen).includes(spares) && best.way.tried.netM >= 0
 }

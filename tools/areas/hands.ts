@@ -928,9 +928,9 @@ await driveBuild(6000, async (page, url) => {
         // He knows a zoo's rules alone: where the island says no (a hotel stands there, or it is a resort of one plot), a player is told so as well.
         const room = (corner: number): number => cells.filter((c) => a.site.kind[c] === KIND.free && Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)) < 9).length
         const builds = [5, 6, 7].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' && tryAct(i, { do: 'site', area: id, action: laid }).ok ? [laid.station.corner] : [] }).filter((c, k, all) => all.indexOf(c) === k).sort((p, q) => room(q) - room(p))
-        // And after them two of the hand's own, as somebody finds one who tries here and there: of the builder's it takes one in twenty for a dead end, for it looks a short while only (coasterWay.ts comesHome; the stables of seed 2 on 330, the only one he thought of).
+        // And after them up to five of the hand's own (of two in the stables of seed 2 it took neither, 2026-12-31), as somebody finds one who tries here and there: of the builder's it takes one in twenty for a dead end, for it looks a short while only (coasterWay.ts comesHome; the stables of seed 2 on 330, the only one he thought of).
         const own_: number[] = [], rules = { ...lent(a), cashM: 900 }
-        for (const { post } of builds.length ? [...stationSpots(rules)].sort((p, q) => room(q.post.corner) - room(p.post.corner)) : []) if (own_.length < 2 && !builds.includes(post.corner) && !own_.includes(post.corner) && comesHome(rules, { corner: post.corner, turn: post.turn, door: post.door, flip: false })) own_.push(post.corner)
+        for (const { post } of builds.length ? [...stationSpots(rules)].sort((p, q) => room(q.post.corner) - room(p.post.corner)) : []) if (own_.length < 5 && !builds.includes(post.corner) && !own_.includes(post.corner) && comesHome(rules, { corner: post.corner, turn: post.turn, door: post.door, flip: false })) own_.push(post.corner)
         const places = [...builds, ...own_]
         if (!places.length) console.log(`      ${id}: a coaster: the rules know no place for one of a scripted builder's here`)
         // The island as it lies here, to be looked at afterwards.
@@ -942,8 +942,9 @@ await driveBuild(6000, async (page, url) => {
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
           let on = corner
           const refuses = async (): Promise<boolean> => { const said = await hand(); return said === '' || /no room|not ours|no train|does not go|cannot|in the way|needs flat|not your land|must be /i.test(said) }
+          // Of this zone's own ground alone: two squares on lay the woods next door, and the coaster was built there, as it should be (2026-12-31).
           // Up to three squares about it: the hand takes the nearest place for a station and its side by itself, and R turns only its train (310: in the resort of seed 2, with a pen, a yard and guards, eight places of a hundred squares).
-          const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
+          const about = [-3, -2, -1, 0, 1, 2, 3].flatMap((dx) => [-3, -2, -1, 0, 1, 2, 3].map((dy) => [dx, dy] as const)).filter(([dx, dy]) => xOf(corner) + dx >= 0 && xOf(corner) + dx < W && yOf(corner) + dy >= 0 && yOf(corner) + dy < H && areaUnder(i, { x: areaSpec(id).x + (xOf(corner) + dx + 0.5) * M, z: areaSpec(id).z + (yOf(corner) + dy + 0.5) * M })?.id === id).sort(([a, b], [c, d]) => Math.hypot(a - 0.5, b - 0.5) - Math.hypot(c - 0.5, d - 0.5))
           look: for (const [dx, dy] of about) for (let r = 0; r < 2; r++) {
             on = cellOf(xOf(corner) + dx, yOf(corner) + dy)
             if (r > 0) { await page.keyboard.press('KeyR'); await step(0.2) } else await over(id, on)
@@ -1100,17 +1101,21 @@ await driveBuild(6000, async (page, url) => {
         if (!(await chosen(under(was.corner, was.side), sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with a button to move it; clicked at ${opened.join('; ')}`) }
         const label = await button(sel)
         let heard = ''
+        const all: string[] = []
         for (const c of at) for (let r = 0; r < 4; r++) {
           if (r === 0) await pan(c); else { await page.keyboard.press('KeyR'); await step(0.2) }
           // The ways to it are paid for with it: what the hand says before the click is what he goes by, and not the button's round sum.
           await over(id, cellOf(xOf(c) + (was.side >> 1), yOf(c) + (was.side >> 1)))
           heard = await hand()
+          all.push(`${xOf(c)},${yOf(c)}: ${heard.slice(0, 50)}`)
           await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
           const is = find(await area(id)), paid = i.cashM - (await money())
           if (is && is.corner !== was.corner) return says(true, `${id}: ${what} ("${label}") from ${xOf(was.corner)},${yOf(was.corner)} to ${xOf(is.corner)},${yOf(is.corner)}, for $${paid.toFixed(2)}M; the hand had said: ${heard || 'nothing'}`)
         }
+        // The island as it lay, to be asked again: tools of its own can put it into another page.
+        writeFileSync(join(out, `fails-${kind}-${what.replace(/\W+/g, '-')}.json`), JSON.stringify(i, (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v)))
         await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
-        says(false, `${id}: ${what} ("${label}"); the hand said: ${heard || 'nothing'}`)
+        says(false, `${id}: ${what} ("${label}"); the hand said, at each place and each way round: ${all.join('; ')}`)
       }
       /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. */
       const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string): Promise<void> => {

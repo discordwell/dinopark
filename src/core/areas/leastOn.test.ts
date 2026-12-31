@@ -3,13 +3,13 @@ import { expect, it } from 'vitest'
 import { fitCorners } from './fits.ts'
 import { leastOf, ownM, type Sought } from './leastOn.ts'
 import { playIsle } from './play.ts'
-import { choiceOn } from './servedOn.ts'
+import { choiceOn, costsOn, servedSo } from './servedOn.ts'
 import { landingZoo } from './zoo.ts'
 import type { AreaAct } from './acts.ts'
 import type { Isle } from './state.ts'
 import { leastNow } from '../frontback/least.ts'
 import { TURNS } from '../frontback/park.ts'
-import { taken } from '../frontback/serves.ts'
+import { PAYS_IN, monthsOf, taken } from '../frontback/serves.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from '../data/areas.ts'
 import { FB_BUILDING } from '../data/frontBack.ts'
@@ -49,24 +49,24 @@ it('knows each house by its own price', () => {
   }
 })
 
-it('lies in the hand the plain way first, the one that costs less, and after that the way he chose last, whatever is usual', () => {
+it('lies in the hand the way that is the better by the months it takes to pay, and both are there wherever a pen can be fed both ways', () => {
   let two = 0, dug = 0
   for (const area of isle.areas) for (const turn of TURNS) for (const corner of fitCorners(area, { building: true }, turn).slice(0, 60)) {
     const c = choiceOn(isle, { do: 'site', area: area.id, action: { type: 'building', kind: 'yard', corner, turn } }, true)
     if (!c?.first || !c.back) continue
-    const plain = taken(c, undefined, 900, 'plain')!
-    expect(plain.costs.priceM).toBeCloseTo(Math.min(c.first.costs.priceM, c.back.costs.priceM), 6)
-    if (plain === c.first) dug++
+    if (taken(c, undefined, 900) === c.first) dug++
   }
   expect(dug).toBeGreaterThan(0)
   for (const area of isle.areas) for (const turn of TURNS) for (const corner of fitCorners(area, { pen: 'triceratops' }, turn).slice(0, 12)) {
     const c = choiceOn(isle, sought(area.id, 'triceratops').act(corner, turn), true)
+    // "No choice between road and tunnel was offered" where nobody could walk round it (a newcomer, 2026-12-31).
+    const by = (way: 'back' | 'tunnel') => costsOn(isle, area.id, servedSo(sought(area.id, 'triceratops').act(corner, turn), { way })!, area.site.nextId)?.fed
+    if (by('back') && by('tunnel')) { expect(c?.first).not.toBeNull(); expect(c?.back).not.toBeNull() }
     if (!c?.first || !c.back) continue
     two++
-    expect(taken(c, undefined, 900, 'back')).toBe(c.back)
-    expect(taken(c, undefined, 900, 'first')).toBe(c.first)
+    expect(taken(c, undefined, 900)).toBe(monthsOf(c.first.costs, c.back.costs) <= PAYS_IN ? c.first : c.back)
     // Where he has the money for the plain one alone it is that, unless he has just pressed for the other.
-    if (c.first.costs.priceM > c.back.costs.priceM + 0.1) { const purse = c.back.costs.priceM + 0.05; expect(taken(c, undefined, purse, 'first')).toBe(c.back); expect(taken(c, 'first', purse, 'back')).toBe(c.first) }
+    if (c.first.costs.priceM > c.back.costs.priceM + 0.1) { const purse = c.back.costs.priceM + 0.05; expect(taken(c, undefined, purse)).toBe(c.back); expect(taken(c, 'first', purse)).toBe(c.first) }
   }
   expect(two).toBeGreaterThan(5)
 })

@@ -31,6 +31,18 @@ beforeAll(() => {
 }, 120_000)
 
 describe('Z in the zoo', () => {
+  // "Fence all: $7.0M", and "Undo +$1.0M" beside it (seven newcomers, 2026-12-31).
+  it('takes back all that one press bought, and offers that sum', () => {
+    const wires = run.park.pens.filter((p) => p.fence === 'wire').slice(0, 3), was = ground(), had = cashOf(run)
+    expect(wires.length).toBeGreaterThan(1)
+    for (const [i, p] of wires.entries()) expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: p.id, fence: 'electric' }, ...(i ? { with: true as const } : {}) })).toBe(true)
+    expect(paidNow(run)).toMatchObject({ n: wires.length })
+    expect(paidNow(run)!.backM).toBeCloseTo(had - cashOf(run), 9)
+    expect(back()).toBe(true)
+    expect(ground()).toEqual(was)
+    expect(cashOf(run)).toBeCloseTo(had, 9)
+  })
+
   it('goes back over everything he laid, moved, took up and set down that month, with time between, and all its money', () => {
     const before = ground(), old = run.park.decor![0]!, flows = (): number => run.today.takenM - run.today.keptM - run.today.escapesM, start = cashOf(run) - flows()
     const steps: (() => void)[] = [

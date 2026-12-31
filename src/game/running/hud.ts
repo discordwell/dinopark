@@ -68,7 +68,7 @@ export interface HudView {
   /** The month runs to its end at once (HudHandlers.pass). */
   readonly passing: boolean
   /** Who goes for its fence just now, or is `out`, with the place over it on the page, and what is said of it (core/view/outWords.ts). The first is amber, the second red, and a press on that brings the control screen. */
-  readonly alarm: { readonly names: readonly string[]; readonly says: string; readonly out?: true; readonly at: { readonly x: number; readonly y: number } | null } | null
+  readonly alarm: { readonly names: readonly string[]; readonly says: string; /** What he has just done is said before it, for as long as that takes to read; the sign over the pen stands. */ readonly waits?: true; readonly out?: true; readonly at: { readonly x: number; readonly y: number } | null } | null
 }
 
 export interface HudHandlers {

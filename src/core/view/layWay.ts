@@ -2,7 +2,7 @@
  * The walk and the tunnel he lays himself (the owner, 2026-12-30): what a click or a pull of "Path" and "Tunnel" would lay, for what, and what it does; and what "Remove" would take up of them. The zoo and
  * the island share it (game/running/gardenHand.ts). A click lays the cheapest way to where he points, a tunnel to a pen he points at; a pull goes on from there square by square.
  */
-import { act, cachedField, type Action, type Outcome } from '../frontback/actions.ts'
+import { act, cachedField, type Action, type Laid, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { LAY } from '../data/frontBack.ts'
 import { SPOT } from '../data/scenery.ts'
@@ -132,4 +132,9 @@ export function backBand({ kind }: Pick<FbPark, 'kind'>): readonly number[] {
   })
   bands.set(kind, (out = spots))
   return out
+}
+/** What of the price of a house is for the ways that come with it; null where none do. */
+export function waysIn({ pathM, laneM, tunnelM = 0, roundM = 0 }: Laid): string | null {
+  const all = ([[pathM + roundM, 'a path'], [laneM, 'a staff path'], [tunnelM, 'tunnels']] as const).filter(([m]) => m >= 0.05)
+  return all.length ? HAND_SAYS.includes(all.reduce((m, x) => m + x[0], 0), all.map((x) => x[1]).join(' and ')) : null
 }

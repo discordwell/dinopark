@@ -36,7 +36,8 @@ it('names the tunnels that clear its view with their price, and they do, for tha
   expect(dug.ids.length).toBeGreaterThan(1)
   expect(worksSays(site, hugo.id, 50)).toMatchObject({ text: `Staff areas in view: lay ${dug.ids.length} tunnels, $${dug.priceM.toFixed(1)}M.`, digs: { affordable: true } })
   expect(worksSays(site, hugo.id, 1).digs!.affordable).toBe(false)
-  let then = isle, paidM = 0
+  // What is in the purse is not asked: which island is found is another with every rule.
+  let then = { ...isle, cashM: 1e3 }, paidM = 0
   for (const id of dug.ids) { const t = tryAct(then, { do: 'site', area: zone, action: { type: 'tunnel', id } }); if (!t.ok) throw new Error(t.refusal.code); then = t.isle; paidM += t.priceM }
   expect(paidM).toBeCloseTo(dug.priceM, 6)
   const pens = readIsle(then).areas.find((a) => a.area.id === zone)!.site.pens

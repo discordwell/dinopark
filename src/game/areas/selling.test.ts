@@ -5,6 +5,8 @@ import { areaAct, landIsle, sentM } from '../../core/areas/acts.ts'
 import { mayGo, orderPaysM } from '../../core/areas/orders.ts'
 import type { Order } from '../../core/areas/state.ts'
 import { BREED_CSS, ordersHtml } from './breedUi.ts'
+import { ORDER_FROM } from './breedWords.ts'
+import { CARRY_SAYS } from './carry.ts'
 import { givesAway, isMuchGiven } from './gives.ts'
 
 const order: Order = { key: 7, id: 'mask', whom: 'any', wants: [['marking', 'mask']] }
@@ -43,4 +45,10 @@ it('whatever sells one of his asks once: the page asks about it, or the row did 
   expect(src('./breedGame.ts')).toMatch(/sends\.pressed\([^\n]*\n[^\n]*on\.sell\(\{ do: 'send'/)
   expect(src('./breedGame.ts')).not.toMatch(/on\.act\(\{ do: 'send'/)
   expect(src('./areasGame.ts')).toMatch(/\bsell: \(a\) => asked_\(\(\) => doAct\(a\)\)/)
+})
+
+// "Archie was sold to the opera house, the buyer's card vanished, no line says 'sold' or for how much" (a newcomer, 2026-12-31).
+it('a sale has a word: who went, to whom, and for how much', () => {
+  expect(CARRY_SAYS.sold('Archie', '$7.2M', ORDER_FROM.mask)).toBe('Archie sold to the opera house: +$7.2M.')
+  expect(CARRY_SAYS.sold('the nursery', '$3.0M')).toBe('The nursery sold: +$3.0M.')
 })

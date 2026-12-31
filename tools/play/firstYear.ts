@@ -32,18 +32,23 @@ const row = (name: string, by: readonly (readonly number[])[], d = 1): void => c
 
 const met = ROUNDS.map(() => [] as number[]), missed = ROUNDS.map(() => 0), cash = Array.from({ length: MONTHS }, () => [] as number[]), guests = Array.from({ length: MONTHS }, () => [] as number[]), taken = Array.from({ length: MONTHS }, () => [] as number[])
 const zooYears: number[][] = [], isleYears: number[][] = []
+/** The least each game had in its purse in the year, $M, and whether it ever stood under nothing: whether whoever takes every way that pays can run out of money (2026-12-31). */
+const zooLeast: number[] = [], isleLeast: number[] = [], least = (name: string, all: readonly number[]): void => console.log(`  ${name}: the least in the purse in the year, $M: ${f(at(all, 0), 2)} at the worst, ${f(at(all, 0.1), 2)} a tenth, ${f(at(all, 0.5), 2)} half; under nothing ${all.filter((m) => m < 0).length} of ${all.length}`)
 const ends = { pens: [] as number[], tunnels: [] as number[], rounds: [] as number[], lanes: [] as number[], dug: [] as number[], promised: [] as number[] }
 for (let seed = 1; seed <= Number(zoos); seed++) for (const builder of ['follower', 'optimiser', 'careful'] as const) {
   let month = 0
   const its: number[] = []
+  let low = Infinity
   zooYears.push(its)
   const { run } = playRunning(seed, builder, { days: MONTHS, leaves: true, ...as, onTick: (r) => {
+    if (Math.floor(r.tick / MONTH_TICKS) < MONTHS) low = Math.min(low, cashOf(r))
     const m = Math.floor(r.tick / MONTH_TICKS)
     if (m <= month || m > MONTHS) return
     const last = r.past.at(-1)
     cash[m - 1]!.push(cashOf(r)); guests[m - 1]!.push(last?.guests ?? 0); taken[m - 1]!.push(last?.takenM ?? 0); its.push(last?.takenM ?? 0)
     month = m
   } })
+  zooLeast.push(low)
   ROUNDS.forEach((_, i) => { const is = run.park.record.find((r) => r.round === i && r.met); if (is) met[i]!.push(is.day); else missed[i]!++ })
   const { park } = run, read = reading(park)
   ends.pens.push(park.pens.length)
@@ -58,13 +63,16 @@ ROUNDS.forEach((r, i) => { if (met[i]!.length) console.log(`  ask ${r.guests} gu
 console.log(''.padEnd(30) + cash.map((_, i) => String(i + 1).padStart(7)).join(''))
 row('  cash at the end, $M', cash); row('  taken in the month, $M', taken); row('  guests in the month', guests, 0)
 console.log(`  taken in the year, $M: ${year(zooYears)}`)
+least('zoos', zooLeast)
 console.log(`  moved to the island before its end: ${zooYears.filter((g) => g.length < MONTHS).length}`)
 console.log(`  zoos by month: ${games(zooYears)}`)
 console.log(`  at the end: ${Object.entries(ends).map(([k, a]) => `${k} ${mean(a).toFixed(1)}`).join(', ')}\n`)
 
 const iCash = Array.from({ length: MONTHS }, () => [] as number[]), iIn = Array.from({ length: MONTHS }, () => [] as number[]), iGuests = Array.from({ length: MONTHS }, () => [] as number[]), iEnds = { pens: [] as number[], tunnels: [] as number[], areas: [] as number[], lanes: [] as number[], dug: [] as number[] }
 for (let seed = 1; seed <= Number(islands); seed++) for (const player of LAND_PLAYERS.slice(0, 2)) {
-  const game = playIsle(seed, landingZoo(seed), player, MONTHS, as)
+  let low = Infinity
+  const game = playIsle(seed, landingZoo(seed), player, MONTHS, { ...as, onTick: (r) => { low = Math.min(low, r.isle.cashM) } })
+  isleLeast.push(low)
   isleYears.push(game.rows.slice(0, MONTHS).map((r) => r.inM - r.outM))
   for (const [i, r] of game.rows.slice(0, MONTHS).entries()) { iCash[i]!.push(r.cashM); iIn[i]!.push(r.inM - r.outM); iGuests[i]!.push(r.guests) }
   const sites = game.isle.areas.map((a) => a.site)
@@ -78,5 +86,6 @@ console.log(`${Number(islands) * 2} islands, ${keepers}`)
 console.log(''.padEnd(30) + iCash.map((_, i) => String(i + 1).padStart(7)).join(''))
 row('  cash at the end, $M', iCash); row('  earned in the month, $M', iIn); row('  guests on the island', iGuests, 0)
 console.log(`  earned in the year, $M: ${year(isleYears)}`)
+least('islands', isleLeast)
 console.log(`  islands by month: ${games(isleYears)}`)
 console.log(`  at the end: ${Object.entries(iEnds).map(([k, a]) => `${k} ${mean(a).toFixed(1)}`).join(', ')}`)
