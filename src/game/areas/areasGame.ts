@@ -2536,7 +2536,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const washes: Wash[] = []
     const loud = loudCells(area)
     // Where planes or guns are heard: orange, for it may stand there, and red is where nothing may.
-    const loudWash = (m: Uint8Array | null): void => { if (m) washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ff7a1a', opacity: 0.2, size: 1 }) }
+    const loudWash = (m: Uint8Array | null, on?: ReadonlySet<number>): void => { if (m) washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c] && (on === undefined || on.has(c))), colour: '#ff7a1a', opacity: 0.2, size: 1 }) }
     const done = (h: Partial<HandNow>): void => {
       // Where the click would let somebody see what he has written for, the hand says so: played by hand, it was a guess (R378).
       const p = r.isle.party, does = p?.kind === 'sees' && h.tried?.ok && !seenSo(r.isle, p) && seenSo(h.tried.isle, p)
@@ -2622,7 +2622,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Light where it would be fed, dark where it fits and no keeper walks so far with its food; and on its way to its mate gold where the two breed, and nothing else.
     const byIt = matePlaces()
     washes.push(...(byIt ? [{ cells: fitCells([...new Set(byIt.map((s) => s.corner))], side), colour: '#ffc21a', opacity: 0.5 }] : [{ cells: fits.lit.near, colour: '#fff7c9', opacity: 0.36 }, { cells: fits.lit.far, colour: '#0c3f52', opacity: 0.24 }]))
-    if ('resort' in p.part || 'pen' in p.part) { loudWash(loud.strip); loudWash(loud.guns) }
+    // Only of the ground it fits on: over paths and pens too it said that a hotel may stand there (2026-12-31).
+    if ('resort' in p.part || 'pen' in p.part) { const on = new Set([...fits.lit.near, ...fits.lit.far]); loudWash(loud.strip, on); loudWash(loud.guns, on) }
     const nests = area.brood ? readIsle(r.isle).areas.find((q) => q.area.id === handOn)! : null
     const heldPen = (after: Area | null, cells: readonly number[]) => ('pen' in p.part ? { species: p.part.pen, id: p.ignore >= 0 ? p.ignore : after ? area.site.nextId : -1, cells } : null)
     // Its best place here, and where nothing is, what would make one: the thing to move, where to, and the ground it has then (R330).
@@ -2672,9 +2673,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (!t.ok && (t.refusal.code === 'front-blocked' || t.refusal.code === 'back-blocked')) { const { cell } = t.refusal; washes.push({ cells: [e.front, e.back].filter((c) => c >= 0 && (c === cell || isSolid(area.site.kind[c]!) || area.site.terrain[c] === 'ridge' || area.site.terrain[c] === 'water')), colour: '#b3261e', opacity: 0.95, size: 1 }) } }
     // What its rooms would look over.
     if ('resort' in p.part) {
-      const looks = lookedAt(after ?? area), over = viewCells({ corner, side, turn }), all = Array.from({ length: N }, (_, c) => c).filter((c) => looks(c).length > 0)
-      // And whatever a window counts, wherever it is: gold before these windows, a little gold elsewhere (day-3, D88: a fountain did not count, and nothing said so).
-      washes.push({ cells: over, colour: '#1fb6e0', opacity: 0.42, size: 1 }, { cells: all.filter((c) => !over.includes(c)), colour: '#ffb928', opacity: 0.22, size: 1 }, { cells: all.filter((c) => over.includes(c)), colour: '#ffb928', opacity: 0.8, size: 1 })
+      const looks = lookedAt(after ?? area), over = viewCells({ corner, side, turn })
+      // And of that what a window counts, in gold (day-3, D88: a fountain did not count, and nothing said so). A little gold lay over the same all over the zone till 2026-12-31: over pens and paths, where no hotel stands.
+      washes.push({ cells: over, colour: '#1fb6e0', opacity: 0.42, size: 1 }, { cells: over.filter((c) => looks(c).length > 0), colour: '#ffb928', opacity: 0.8, size: 1 })
     }
     const drawn = stood(corner, t.ok, way?.way === 'tunnel')
     let three: HandNow['three'] = null

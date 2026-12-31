@@ -14,7 +14,7 @@ import { over, purse } from './prices.ts'
 const M = 24, PLACES = 10
 /** Colours the ground says yes and no in, and that a thing would go hungry there. */
 const NO = ['#ed4034', '#b3261e'], HUNGRY = ['#0c3f52']
-interface Tried { readonly was: 'no' | 'dark' | 'yes' | ''; /** What the hand would build covers the place; else it stands beside the pointer, where it is seen. */ readonly on: boolean; /** A path or a staff path runs over that square. */ readonly way: boolean; readonly tip: string; readonly red: boolean; readonly stood: boolean; readonly off: boolean }
+interface Tried { readonly was: 'no' | 'dark' | 'yes' | ''; /** The colours that lay there. */ readonly inks: string; /** What the hand would build covers the place; else it stands beside the pointer, where it is seen. */ readonly on: boolean; /** A path or a staff path runs over that square. */ readonly way: boolean; readonly tip: string; readonly red: boolean; readonly stood: boolean; readonly off: boolean }
 
 /** Each place in turn, by the pointer, all of it in the page. `spots`: points of the ground, metres of the island or of the zoo. */
 const tries = ({ page }: Asked, points: readonly { readonly x: number; readonly z: number; readonly cell: number; readonly spot: number }[], tipSel: string, tile: readonly [box: string, key: string, zone: string]): Promise<readonly Tried[]> => page.evaluate(async ([all, sel, no, hungry, [box, key, zone]]) => {
@@ -22,8 +22,9 @@ const tries = ({ page }: Asked, points: readonly { readonly x: number; readonly 
   const move = (type: string, x: number, y: number, buttons = 0): void => { const to = document.elementFromPoint(x, y) ?? canvas; to.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons })) }
   const says = (): string => [...document.querySelectorAll<HTMLElement>(sel as string)].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0).map((e) => e.innerText.replace(/\s*\n\s*/g, ' / ')).join(' || ')
   const red = (): boolean => [...document.querySelectorAll<HTMLElement>(sel as string)].some((e) => !e.hidden && e.getBoundingClientRect().width > 0 && e.querySelector('.bad') !== null)
+  const inks = (cell: number, spot: number): string[] => (g.washes() as readonly { cells?: readonly number[]; cell?: number; spot?: number; metres?: number; colour: string | number; opacity?: number }[]).filter((x) => (x.cells ? x.cells.includes(x.metres ? spot : cell) : x.spot === undefined ? x.cell === cell : x.spot === spot)).map((x) => `${x.colour}${x.opacity === undefined ? '' : ` at ${x.opacity}`}`)
   const lies = (cell: number, spot: number): Tried['was'] => {
-    const on = (g.washes() as readonly { cells?: readonly number[]; cell?: number; spot?: number; metres?: number; colour: string | number }[]).filter((x) => (x.cells ? x.cells.includes(x.metres ? spot : cell) : x.spot === undefined ? x.cell === cell : x.spot === spot)).map((x) => String(x.colour))
+    const on = inks(cell, spot).map((x) => x.split(' ')[0]!)
     return on.some((c) => (no as string[]).includes(c)) ? 'no' : on.some((c) => (hungry as string[]).includes(c)) ? 'dark' : on.length ? 'yes' : ''
   }
   const held = (cell: number, spot: number): boolean => (g.washes() as readonly { cells?: readonly number[]; cell?: number; spot?: number; metres?: number; colour: string | number }[]).some((x) => ['#ffd23f', '#7bd389', '#ffb928'].includes(String(x.colour)) && (x.cells ? x.cells.includes(x.metres ? spot : cell) : x.spot === undefined ? x.cell === cell : x.spot === spot))
@@ -37,18 +38,19 @@ const tries = ({ page }: Asked, points: readonly { readonly x: number; readonly 
     if (w.__areas) w.__areas.look({ x: p.x, z: p.z, half: 130 }); else { w.__run!.look(p.x - mid.x, p.z - mid.z, 5); for (let k = 0; k < 10; k++) g.step(0.1) }
     takes(); g.step(0.05)
     const at = w.__areas ? w.__areas.pageOf(p.x, p.z) : w.__run!.screenAt(p.cell)
-    if (!at) { out.push({ was: '', on: false, way: false, tip: '', red: false, stood: false, off: true }); continue }
-    const side = at.x > 640 ? -260 : 260
-    move('pointermove', at.x + side, at.y); g.step(0.05); g.step(0.05)
-    const was = lies(p.cell, p.spot)
-    if (!(document.elementFromPoint(at.x, at.y) instanceof HTMLCanvasElement)) { out.push({ was, on: false, way: false, tip: '', red: false, stood: false, off: true }); continue }
+    if (!at) { out.push({ was: '', inks: '', on: false, way: false, tip: '', red: false, stood: false, off: true }); continue }
+    // Beside it over the same zone: next door the hand is for that one, and what is lit there is told in its squares (a field lit for a pool, 2026-12-31).
+    const sides = at.x > 640 ? [-260, 260] : [260, -260], over = (): boolean => !w.__areas || w.__areas.zones().hand === (zone as string)
+    for (const [dx, dy] of [[sides[0]!, 0], [sides[1]!, 0], [0, -200], [0, 200], [sides[0]! / 2, 0], [sides[1]! / 2, 0]] as const) { move('pointermove', at.x + dx, at.y + dy); g.step(0.05); g.step(0.05); if (over()) break }
+    const was = lies(p.cell, p.spot), ink = [`${p.cell % 30},${Math.floor(p.cell / 30)}`, ...new Set(inks(p.cell, p.spot))].join(' ')
+    if (!(document.elementFromPoint(at.x, at.y) instanceof HTMLCanvasElement)) { out.push({ was, inks: ink, on: false, way: false, tip: '', red: false, stood: false, off: true }); continue }
     move('pointermove', at.x - 3, at.y - 2); move('pointermove', at.x, at.y); g.step(0.05); g.step(0.05)
     const tip = says(), bad = red(), before = his(), on = held(p.cell, p.spot), kind = (w.__areas ? w.__areas.isle().areas.find((a) => a.id === (zone as string))!.site : w.__run!.run().park).kind[p.cell]!, way = kind > 0 && kind < 4
     move('pointerdown', at.x, at.y, 1); g.step(0.03); move('pointerup', at.x, at.y); g.step(0.03)
     const stood = his() !== before
     // Of a statue the hand waits to hear whose the next one is, and holds none.
     const said = tip || says()
-    out.push({ was, on, way, tip: said, red: bad, stood, off: !stood && said === '' && key.includes('statue') })
+    out.push({ was, inks: ink, on, way, tip: said, red: bad, stood, off: !stood && said === '' && key.includes('statue') })
     if (stood) { Object.assign(start, kept); g.step(0.03) }
     await new Promise((r) => setTimeout(r, 0))
   }
@@ -63,7 +65,7 @@ function tell({ row }: Asked, kind: string, what: string, all: readonly Tried[])
     // A price in red, or "Too far from a path": it may stand, and does nothing there; the ground need not be lit for that.
     const idle = t.red && t.stood, nameless = NAMELESS.test(t.tip) || (NO_PATH.test(t.tip) && !t.way)
     const fault = t.stood ? (t.was === 'no' ? 'red' : t.was === '' && t.on && !idle ? 'unseen' : '') : /you have/i.test(t.tip) ? '' : t.tip.trim() === '' ? 'mute' : nameless ? 'nameless' : t.was === 'yes' ? 'lit' : ''
-    row(`${kind}: ${what}`, what, fault, `the ground ${t.was || 'bare'}, "${t.tip.slice(0, 110)}", ${t.stood ? 'stands' : 'refused'}`)
+    row(`${kind}: ${what}`, what, fault, `the ground ${t.was || 'bare'}${t.inks && ` (${t.inks})`}, "${t.tip.slice(0, 110)}", ${t.stood ? 'stands' : 'refused'}`)
   }
 }
 
