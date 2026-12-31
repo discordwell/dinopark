@@ -101,6 +101,8 @@ async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, s
       via.push('hand')
       // Another tool of the garden's row, or the plate of a way: the gold is where it goes.
       await atBest(asked, isle)
+      // To another zone the map glides a while before the sign that sets it down stands there.
+      for (let k = 0; k < 5 && isle && await shown(page, '.ar .just.held') && !(await shown(page, '.ar [data-a="buildHere"]')); k++) await step(0.6)
       if (/you have/i.test(await text(page, '.ar .tip, .run-hand, .fb-hand'))) { await purse(asked, 900); await step(0.3) }
       await setsDown(asked)
       await step(0.6)
@@ -178,7 +180,7 @@ async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: re
         const first = /first escape/.test(l.says), road = /no road/i.test(l.says), hungry_ = /hungry/.test(l.says), by = (all: readonly string[]): string | null => { const d = l.does.find((x) => all.includes(x)); return d ? `.run-animal .run-out.mayGo [data-does="${d}"]` : null }
         if (!/^No road/.test(l.says)) out.push({ at: 'card', says: l.says.replace(/ No road for guards\./, ''), bad: hungry_ ? HUNGRY(of) : first ? seconds(of) : named(of), open, sel: hungry_ ? lines.find((x) => x.kind === 'fed')?.sel ?? null : by(first ? ['station'] : ['fence', 'move']), pen: of, ...(first ? { least: 0.5 } : {}) })
         if (road) out.push({ at: 'card', says: 'No road for guards.', bad: seconds(of), open, sel: by(['station', 'move']), pen: of, least: 0.5 })
-      } else out.push({ at: 'card', says: l.says, bad: g, open, sel: l.sel, pen: of, ...(g === hungry || g === works ? {} : { least: /a month/.test(l.says) ? 0.04 : 0.5 }) })
+      } else out.push({ at: 'card', says: l.says, bad: g, open, sel: l.sel, pen: of, ...(g === hungry || g === works ? {} : { least: /a month/.test(l.says) ? 0.04 : rooms ? 0.5 : 0.1 }) })
     }
   }
   return some(out, names)

@@ -102,7 +102,7 @@ export function roomsHtml(isle: Isle, a: AreaReading, r: ResortReading): string 
   const out: string[] = [], name = a.area.site.pens.find((p) => p.id === r.bellows)?.name
   if (!r.joined) out.push(`<div class="bad">${SAY_ROOMS.path}</div>`)
   // What empties rooms for its place is ended by another: the line takes the house up, where it can be.
-  const placed = (says: string): string => (r.resort.given ? `<div class="bad">${esc(says)}</div>` : `<div class="r"><button class="bad helps" data-a="moveResort" data-id="${r.resort.id}">${esc(`${says}. ${SAY_ROOMS.move}`)}</button></div>`)
+  const placed = (says: string): string => (r.resort.given ? `<div class="bad">${esc(says)}</div>` : `<div class="r"><button class="bad helps" data-a="moveResort" data-id="${r.resort.id}">${esc(`${says}. ${SAY_ROOMS.move}`)} &#9656;</button></div>`)
   if (r.loud) out.push(placed(r.loud === 'strip' ? SAY_ROOMS.strip(r.emptied.noise) : SAY_ROOMS.guns(r.emptied.noise)))
   if (r.spotters) out.push(`<div class="good">${esc(SAY_ROOMS.spotters)}</div>`)
   if (r.loud === 'strip' || r.spotters) {

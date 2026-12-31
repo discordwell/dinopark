@@ -869,7 +869,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   /** Whose card it is: another's opens at its top. */
   let cardOf = ''
   /** Why a hotel or a field loses money, and at a press what helps: sold, or larger planes, or more to see in the field; and for rooms that stand empty for want of guests, why not more of them come (2026-12-31: it was said, and nothing there could be pressed). */
-  const losesHtml = (l: LosesNow, id: number): string => { const does = l.helps?.how === 'sell' ? 'pullDown' : l.helps?.how === 'planes' || l.why === 'seats' ? 'planes' : l.why === 'rooms' ? 'guests' : l.why === 'few' || l.why === 'bare' ? 'herd' : null; return does ? `<div class="r"><button class="bad helps" data-a="${does}" data-id="${id}">${esc(l.says)}</button></div>` : `<div class="bad">${esc(l.says)}</div>` }
+  const losesHtml = (l: LosesNow, id: number): string => { const does = l.helps?.how === 'sell' ? 'pullDown' : l.helps?.how === 'planes' || l.why === 'seats' ? 'planes' : l.why === 'rooms' ? 'guests' : l.why === 'few' || l.why === 'bare' ? 'herd' : null; return does ? `<div class="r"><button class="bad helps" data-a="${does}" data-id="${id}">${esc(l.says)} &#9656;</button></div>` : `<div class="bad">${esc(l.says)}</div>` }
   /** What a house costs to move at the least, with the ways it has there: by "$1M" he had paid $3.2M. */
   const moves = (m: UiModel, t: Tool): string => `Move ${LAND.from(money(m.least(t) ?? MOVE.priceM))}`
   const drawCard = (m: UiModel): void => {

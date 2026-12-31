@@ -11,7 +11,7 @@ export interface Pressed { readonly action: 'feeds' | 'hides' | 'digs' | 'fence'
  * The way out of a trouble as a button of its own beside it: what it does, its name and its price; `from`: the least that can be, for what goes into the hand first. One shape wherever a trouble is named (2026-12-31:
  * seven newcomers read that something was wrong, and what they could press there did not help, or there was nothing to press).
  */
-export interface Way extends Pressed { readonly says: string; readonly priceM: number; readonly from?: true }
+export interface Way extends Pressed { readonly says: string; readonly priceM: number; readonly from?: true; /** What it does, where its name does not say it. */ readonly brings?: string }
 export const wayOut = (action: Pressed['action'], says: string, priceM: number, cashM: number, data: Pressed['data'] = {}, from?: true): Way => ({ action, data, says, priceM, ...(from ? { from } : {}), ...(priceM > cashM + 1e-9 ? { needsM: priceM } : {}) })
 export interface Reason { readonly text: string; readonly press: Pressed | null }
 type Of = Pick<AnimalView, 'fed' | 'held' | 'broken' | 'mendsIn' | 'lacks'>

@@ -19,7 +19,7 @@ import { wayOut, type Way } from './penReason.ts'
 import { feedWay, fedSays, moveWay } from './fedSays.ts'
 import type { Doing } from './runView.ts'
 import { AFTER_GOAL } from './lineWords.ts'
-import { CAUSE_IS, GUARDS_IN, asHead } from './outWords.ts'
+import { CAUSE_IS, GUARDS_NEED, asHead } from './outWords.ts'
 import { DOING_SAYS, whenSays } from './runWords.ts'
 
 /**
@@ -94,24 +94,29 @@ export const THREAT_WORDS = {
   closeDoes: 'No guests, no takings during the storm',
   fence: 'Fence',
   all: 'Fence all',
+  /** While one stands among them that no fence helps: the loudest button in the window was for everybody but the one that comes next (three readers, 2026-12-31). */
+  others: 'Fence the others',
+  toRoad: 'Move to a road',
   /** Of two that go together, whose row is one (the coordinating session, 2026-12-29). */
   both: 'Fence both',
   and: 'and',
   /** Nobody may go within two months. Before the first of all, which always comes, it is not said that the fences hold (a stranger of 2026-12-30 read both, and could not say whether his animals were safe). */
   calm: (first: boolean): string => `${asHead(CALM(first))}.`,
   /** In place of a list of ticks, once there is nothing left to do. */
-  done: (guards: number | null): string => `All done${guards === null ? '' : `: ${GUARDS_IN(guards)}`}.`,
+  done: (guards: number | null): string => `All done${guards === null ? '' : `: ${GUARDS_NEED(guards)}`}.`,
   /** Under that, of each pen: its fence. `enough`: a strong one would do no more; but wire holds none that is hungry. */
   stands: ({ fenced, enough, lacks }: Pick<ThreatRow, 'fenced' | 'enough' | 'lacks'>): string => (fenced ? 'Electric fence' : enough && !lacks ? 'Wire holds it' : 'Wire fence'),
   /** Beside the one that goes next. */
   next: 'Next',
   fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
   /** Under the rows, while the first is among them: what no fence does, and what helps. */
-  first: 'No fence stops the first escape. Guards nearby help, and nobody around its pen.',
+  first: 'No fence stops the first escape. Guards nearby help, and no guests at its pen.',
   /** On its card, to be read without a pointer. */
-  may: (when: string, why: string | null, guards: number | null): string => `May escape ${when}${why ? `: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : ''}.${guards === null ? '' : ` ${asHead(GUARDS_IN(guards))}.`}`,
+  may: (when: string, why: string | null, guards: number | null): string => `May escape ${when}${why ? `: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : ''}.${guards === null ? '' : ` ${asHead(GUARDS_NEED(guards))}.`}`,
 } as const
 
+/** Taken up for want of a road, it is told to where. */
+const toRoad = (way: Way | null): Way | null => way && { ...way, says: THREAT_WORDS.toRoad }
 /**
  * What the window says of an animal, and what can be done: `goes` is null for one that stays. That it is hungry stands there for as long as it is so, whatever its fence (2026-12-29: after "Fence all" the word
  * was gone, and nobody heard any more that she was not fed).
@@ -119,7 +124,7 @@ export const THREAT_WORDS = {
 export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'next' | 'enough' | 'holds' | 'guards'>, ways: WaysOut): ThreatRow => {
   const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why, lacks = why === undefined ? null : ENDS[why]
   return {
-    ...own, lacks, way: lacks && ways(lacks), ...(own.guards === Infinity ? { road: ways('station') ?? ways('move') } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
+    ...own, lacks, way: lacks && ways(lacks), ...(own.guards === Infinity ? { road: ways('station') ?? toRoad(ways('move')) } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
     when: goes && (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)), soon: goes !== null && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
     why: why === undefined || why === 'strong' || (goes?.storm && why !== 'hungry') ? null : asHead(CAUSE_IS[why]),
   }
@@ -142,7 +147,7 @@ export function stormIn(run: Run): StormRow | null {
 /** Seconds till guards are at the animal of a pen, in a storm or not (control/soon.ts, which the page fetches with the control screen); null while nobody knows. */
 export type GuardsAt = (pen: number, storm: boolean) => number | null
 /** The name and the least price of a security station, for the button that puts one into the hand for an animal. */
-export const stationWay = (cashM: number): Way => wayOut('station', PART_NAME.station, FB_BUILDING.station.priceM, cashM, {}, true)
+export const stationWay = (cashM: number): Way => ({ ...wayOut('station', PART_NAME.station, FB_BUILDING.station.priceM, cashM, {}, true), brings: 'guards sooner' })
 /** In the zoo; `sooner`: whether a station has guards at it a good deal sooner (guardSpot.ts). */
 const zooWays = (run: Run, p: FbPen, sooner: boolean): WaysOut => (by) => {
   const cashM = cashOf(run), read = by === 'feed' ? reading(run.park).pens.find((x) => x.pen.id === p.id) : undefined

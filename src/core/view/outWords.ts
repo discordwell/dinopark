@@ -26,6 +26,8 @@ export const SOONER_SAYS = {
   at: (who: string, now: number, then: number): string => `Guards at ${who}: ${SOONER_SAYS.nowThen(now, then)}`,
   none: 'Guards nowhere sooner',
 } as const
+/** The same while nothing is out yet: "Guards in 52 s" was read as if they drove already (two of three who saw the window alone, 2026-12-31). */
+export const GUARDS_NEED = (seconds: number): string => (Number.isFinite(seconds) ? `guards need ${wholeSeconds(seconds)} s` : GUARDS_IN(seconds))
 /** One reason for all of them, or none is said. */
 export const whyAll = (whys: readonly Cause[] | undefined): Cause | null => (whys?.length && whys.every((w) => w === whys[0]) ? whys[0]! : null)
 const because = (why: Cause | null): string => (why ? `: ${CAUSE_IS[why]}` : '')

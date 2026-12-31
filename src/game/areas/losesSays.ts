@@ -62,11 +62,13 @@ export interface LosesNow {
   readonly helps: Helps | null
   /** It helps in another zone than its own. */
   readonly away: boolean
+  /** All that could help has been looked at: till then its card says nothing of it, for the line and what a press on it does would be others a moment later. */
+  readonly known: boolean
 }
 /** Its animal's card with it: on the line for what holds it back, and a press on that is a press on the button that helps. What feeds it stands over that line already, and what hides the staff areas on it. */
 export function withLoses(v: AnimalView | null, l: LosesNow | null): AnimalView | null {
   // Where nothing helps, its card has nothing of it: no trouble is named without the way out.
-  if (!v || !l || v.broken || (!l.helps && l.why !== 'beds' && l.why !== 'seats') || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
+  if (!v || !l || v.broken || !l.known || (!l.helps && l.why !== 'beds' && l.why !== 'seats') || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
   // Every one that names a way out does it at a press: "Sell Nell: +$0.3M a month" and "Not enough hotel rooms" had none (2026-12-31).
   const does = l.helps ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : l.why === 'beds' ? { does: 'rooms' as const } : l.why === 'seats' ? { does: 'planes' as const } : {}
   return { ...v, lacks: v.held, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: `${l.says}.`, ...does } }
@@ -109,7 +111,7 @@ export function createLosesSeek(now: () => number = () => performance.now()): Lo
         left -= now() - from
       }
       const why = reasonSays(isle, t, k.why), helps = k.helps
-      return why === null && !helps ? null : { why: k.why?.why ?? null, says: [...(why ? [why] : []), ...(helps ? [helpSays(isle, t, helps)] : [])].join('. '), helps, away: helps?.to !== undefined && helps.to !== t.area }
+      return why === null && !helps ? null : { why: k.why?.why ?? null, says: [...(why ? [why] : []), ...(helps ? [helpSays(isle, t, helps)] : [])].join('. '), helps, away: helps?.to !== undefined && helps.to !== t.area, known: k.steps === null }
     },
   }
 }

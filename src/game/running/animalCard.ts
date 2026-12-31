@@ -176,6 +176,8 @@ function walkSwatches(piece: WalkPiece, species: SpeciesId, look: PenLook): read
   return [{ n: null, ink: pens }, { n: 0, ink: comes }, ...Array.from({ length: WALK_CHOICES[piece] }, (_, i) => ({ n: i + 1, ink: piece === 'paving' ? stone(i + 1) : GARDEN_INKS[i]! }))]
 }
 
+/** Behind a line that can be pressed, as in the bar: in red it was taken for an error (a reader of 2026-12-31). */
+const GOES = ' &#9656;'
 /** A line that does something, as attributes of what it stands on. */
 const pressHtml = (p: Pressed | null): string => (p === null ? '' : `data-action="${p.action}" ${Object.entries(p.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${p.needsM === undefined ? '' : unpaid(p.needsM)}`)
 
@@ -370,7 +372,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       set(glass, `${about ? `<i>${esc(about)}</i>` : ''}${stars}`)
       // Whether it is fed stands first on every card, always; who comes for it beside that; and under it the one thing that keeps more away, with its sign.
       const wait = v.fed?.waits ? ' waits' : ''
-      const row = (holds: Reason | null): string => `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : hungry?.press ? `<button class="no${wait}" ${pressHtml(hungry.press)}>${esc(v.fed.text)}${restless}</button>` : `<span class="no${wait}">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture((holds === lacks ? v.lacks ?? v.held : v.held).icon)}</i>${holds.press ? `<button class="run-hides" ${pressHtml(holds.press)}>${esc(holds.text)}</button>` : `<p>${esc(holds.text)}</p>`}` : ''}</div>`
+      const row = (holds: Reason | null): string => `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : hungry?.press ? `<button class="no${wait}" ${pressHtml(hungry.press)}>${esc(v.fed.text)}${GOES}${restless}</button>` : `<span class="no${wait}">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture((holds === lacks ? v.lacks ?? v.held : v.held).icon)}</i>${holds.press ? `<button class="run-hides" ${pressHtml(holds.press)}>${esc(holds.text)}${GOES}</button>` : `<p>${esc(holds.text)}</p>`}` : ''}</div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN
