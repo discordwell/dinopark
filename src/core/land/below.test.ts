@@ -88,8 +88,8 @@ describe('his tunnels by night', () => {
     expect(doors).toBeGreaterThan(5)
   }, 600_000)
 
-  it('are nothing to whoever goes over them: he stands on the ground there, and neither sees in nor is seen', () => {
-    let over = 0
+  it('are nothing to whoever goes over them: he stands on the ground there, and neither sees in nor is seen but through the opening of an iron grate', () => {
+    let over = 0, seen = 0
     for (const { id, level, dug } of zones) for (const t of dug.tunnels.filter((q) => q.id.endsWith(':middle'))) {
       const p = mid(t.a, t.b, 0.5), floor = floorOfPiece(t, p.x, p.z), up = groundAt(level, p), w = worldOf(level)
       if (up < floor + LAND.tunnel.high) continue
@@ -99,12 +99,17 @@ describe('his tunnels by night', () => {
       expect(floorAt(w, p, floor), id).toBeCloseTo(floor, 6)
       expect(fitsAt(w, p, floor, 0.35, HEIGHTS.you.stand), `${id} ${t.id} is high enough`).toBe(true)
       for (const [dx, dz] of [[0, 0], [0.3, 0], [3, 1], [6, -5]] as const) {
-        expect(clear(level, { x: p.x, z: p.z, y: floor + 1.6 }, { x: p.x + dx, z: p.z + dz, y: up + 1 + Math.abs(dx) }), `${id} ${t.id} up through its ceiling`).toBe(false)
-        expect(clear(level, { x: p.x + dx, z: p.z + dz, y: up + 1 + Math.abs(dx) }, { x: p.x, z: p.z, y: floor + 1.6 }), `${id} ${t.id} down through it`).toBe(false)
+        // By where the line goes through the ground and through the ceiling: both in the opening of one grate, or it goes nowhere.
+        const [low, high] = [{ x: p.x, z: p.z, y: floor + 1.6 }, { x: p.x + dx, z: p.z + dz, y: up + 1 + Math.abs(dx) }], at = (y: number): { x: number; z: number } => { const k = (y - low.y) / (high.y - low.y); return { x: low.x + dx * k, z: low.z + dz * k } }
+        const opens = dug.grates.some((g) => { const h = halfOfGrate(g); return [g.top, g.floor + LAND.tunnel.high].every((y) => { const q = at(y); return Math.abs(q.x - g.at.x) <= h.x && Math.abs(q.z - g.at.z) <= h.z }) })
+        if (opens) seen++
+        expect(clear(level, low, high), `${id} ${t.id} up through its ceiling`).toBe(opens)
+        expect(clear(level, high, low), `${id} ${t.id} down through it`).toBe(opens)
       }
       expect(feetOf(level, { at: { x: p.x, z: p.z } }), id).toBe(up)
     }
     expect(over).toBeGreaterThan(20)
+    expect(seen).toBeGreaterThan(5)
   })
 
   it('have an iron grate where one lies by day, with the tunnel under it and the ground it lies in over that', () => {
