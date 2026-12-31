@@ -70,8 +70,8 @@ const HOUSES: Readonly<Record<HighHouse, House>> = {
   silo: (m, { x, z, w }) => { m.drum('#f4f1ff', x, z, w * 0.32, 34); m.dome('#ffb928', x, z, w * 0.32, 34, w * 0.26) },
   nestHouse: (m, { x, z, w, d }) => { m.block('#f4ecff', x, z, w * 0.86, d * 0.8, 10); m.roof('#7a4be0', x, z, w * 0.96, d * 0.94, 10, 12) },
   lampHouse: (m, { x, z, w, d }) => { m.block('#f4ecff', x, z, w * 0.8, d * 0.7, 10); m.roof('#7a4be0', x, z, w * 0.92, d * 0.86, 10, 13) },
-  gate: (m, { x, z, w, d }) => { m.block('#ffffff', x, z, w * 0.62, d * 0.5, 9); m.block('#ffb928', x, z, w * 0.8, d * 0.66, 4, 9) },
-  yard: (m, { x, z, w, d }) => { m.block('#d8cfb8', x, z, w * 0.6, d * 0.6, 8, 0, '#b9b4a6') },
+  gate: (m, { x, z, w, d }) => { m.block('#ffffff', x, z, w * 0.5, d * 0.42, 8); m.block('#ffe08a', x, z, w * 0.62, d * 0.54, 3, 8) },
+  yard: (m, { x, z, w, d }) => { m.block('#e4dcc6', x, z, w * 0.44, d * 0.44, 6, 0, '#cfc6b0') },
   station: (m, { x, z, w, d }) => { m.block('#e9eef2', x, z, w * 0.66, d * 0.66, 12, 0, NAVY); m.block('#ffb928', x, z, w * 0.2, d * 0.2, 8, 12) },
   control: (m, { x, z, w }) => { m.drum('#e9eef2', x, z, w * 0.42, 10); m.dome('#2aa7c4', x, z, w * 0.4, 10, w * 0.24) },
   shelter: (m, { x, z, w, d }) => { m.block('#d9dee2', x, z, w * 0.62, d * 0.62, 8, 0, NAVY) },
@@ -80,23 +80,25 @@ function egg(m: HighCut, x: number, z: number, high: number, up: number): void {
   const line = Array.from({ length: 14 }, (_, i): P => { const a = (2 * Math.PI * i) / 14, c = Math.cos(a); return [high * 0.37 * Math.sin(a) * (1 - 0.18 * c), up + high * (0.5 + 0.5 * c)] })
   m.stands(INK, wider(line, high * 0.06), x, z, 1); m.stands('#fff8e4', line, x, z, 1.6)
 }
+const HOTELS_: ReadonlySet<HighHouse> = new Set(['hotel', 'resort'])
 /** How much larger a house is from the highest: the small ones most, or they are gone. */
-const houseBy = (w: number, d: number): number => (Math.max(w, d) <= 48 ? 1.7 : Math.max(w, d) <= 72 ? 1.45 : 1.25)
+const houseBy = (what: HighHouse, w: number, d: number): number => (what === 'yard' ? 1 : what === 'gate' ? 1.2 : Math.max(w, d) <= 48 ? 1.7 : Math.max(w, d) <= 72 ? 1.5 : 1.25)
 
 // ---------------------------------------------------------------- the zone
 
 export function zoneFromHigh(m: HighCut, p: HighPlan): void {
   const { wide, cell, kind } = p, plate = PLATE[kind], ground = outlines(p.ground, wide, cell)
+  // Each a card of its own with a dark gap round it: two zoos side by side are two, and no walk is taken for the line between them.
   for (const s of ground) {
-    m.shades(0.3, () => m.flat(INK, round(wider(s.line, 3).map(([x, z]): P => [x + 5, z + 5]), 12), 0.2))
-    m.flat(EDGE, round(wider(s.line, -1), 10), Y.edge)
-    m.flat(plate, round(wider(s.line, -8), 9), Y.plate)
+    m.shades(0.4, () => m.flat(INK, round(wider(s.line, 1).map(([x, z]): P => [x + 3, z + 3]), 14), 0.2))
+    m.flat(EDGE, round(wider(s.line, -6), 14), Y.edge)
+    m.flat(plate, round(wider(s.line, -13), 10), Y.plate)
   }
   for (const f of p.fields) for (const s of soft(f.cells, wide, cell, 14, -3)) { m.flat(FENCE, s.line, Y.field - 0.1); m.flat(mixed(plate, '#fff1b0', 0.55), round(wider(s.line, -3.4), 6), Y.field, s.holes) }
   for (const s of soft(p.water, wide, cell, 15, 3)) m.flat(SHALLOW, s.line, Y.water - 0.1, s.holes)
   for (const s of soft(p.water, wide, cell, 13, -2)) m.flat(WATER, s.line, Y.water, s.holes)
-  for (const [a, b] of p.walks) m.line(mixed(plate, INK, 0.2), [a, b], 13, Y.walk - 0.1)
-  for (const [a, b] of p.walks) m.line(WALK, [a, b], 9, Y.walk)
+  const walk = mixed(plate, WALK, 0.72)
+  for (const [a, b] of p.walks) m.line(walk, [a, b], 8, Y.walk)
   if (p.ride.length) m.line('#a8582c', p.ride, 7, Y.walk - 0.05)
   for (const f of p.floors) FLOORS[f.what](m, f)
   for (const q of p.pens) {
@@ -108,7 +110,7 @@ export function zoneFromHigh(m: HighCut, p: HighPlan): void {
   for (const f of p.fields) herd(m, f, wide, cell)
   clumps(m, p.woods, wide, cell, 1.25)
   for (const c of p.rocks) { const x = ((c % wide) + 0.5) * cell, z = (Math.floor(c / wide) + 0.5) * cell; m.grows(x, z, 1.15, () => rock(m, x, z, cell * 0.5)) }
-  for (const h of p.houses) m.grows(h.x, h.z, houseBy(h.w, h.d), () => {
+  for (const h of p.houses) m.grows(h.x, h.z, houseBy(h.what, h.w, h.d) * (kind === 'resort' && HOTELS_.has(h.what) ? 1.25 : 1), () => {
     m.shades(0.26, () => m.flat(INK, [[h.x - h.w * 0.4, h.z - h.d * 0.4], [h.x + h.w * 0.62, h.z - h.d * 0.4], [h.x + h.w * 0.62, h.z + h.d * 0.5], [h.x - h.w * 0.4, h.z + h.d * 0.5]], Y.soft))
     HOUSES[h.what](m, h)
   })

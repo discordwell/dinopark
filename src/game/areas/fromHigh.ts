@@ -31,7 +31,7 @@ import { DEEP, WIDE, type IsleGround } from '../../core/squares/ground.ts'
 
 const M = SQUARE_M / SQUARE_CELLS
 /** Half the view's height, metres: where it begins to come, where it is all there, and where what stands in it is as large as it gets. */
-const COMES = { from: 330, all: 450, top: 1000 } as const
+const COMES = { from: 320, all: 420, top: 1000 } as const
 /** Seconds it takes at the least from nothing to all of it: one notch of the wheel is a third of the way in height, and would be a jump. */
 const TAKES = 0.3
 

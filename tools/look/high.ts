@@ -81,9 +81,10 @@ async function pictures(page: Page, build: string, isle: string): Promise<void> 
     await page.evaluate(() => { const g = (window as unknown as Hooked).__areas, r = g.run() as unknown as { isle: { cashM: number } }; r.isle = { ...r.isle, cashM: 400 } })
     const pen = await page.evaluate(() => { const g = (window as unknown as Hooked).__areas, a = g.isle().areas[0]!, p = a.site.pens.at(-1)!; g.look({ x: ((p.corner % 30) + 1.5) * 24, z: 720 + (Math.floor(p.corner / 30) + 1.5) * 24, half: 130 }); g.step(1 / 30); return g.pageOf(((p.corner % 30) + 1.5) * 24, 720 + (Math.floor(p.corner / 30) + 1.5) * 24) })
     await point(pen.x, pen.y); await page.mouse.down(); await step(page, 1 / 30); await page.mouse.up(); await step(page, 1 / 10, 10)
-    const took = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('.run-animal [data-action="crate"]') ?? document.querySelector<HTMLElement>('.run-animal [data-action="move"]'); b?.click(); return b?.dataset.action ?? null })
+    const took = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('.run-animal [data-action="crate"]') ?? document.querySelector<HTMLElement>('.run-animal [data-action="move"]'); b?.scrollIntoView({ block: 'nearest' }); const r = b?.getBoundingClientRect(); return r ? { what: b!.dataset.action, x: r.x + r.width / 2, y: r.y + r.height / 2 } : null })
+    if (took) { await page.mouse.move(took.x - 4, took.y); await page.mouse.click(took.x, took.y) }
     await step(page, 1 / 10, 14); await look('whole'); await point(width * 0.62, height * 0.55); await step(page, 1 / 10, 6)
-    console.log(`${build} ${isle}: in the hand by ${took}: ${await page.evaluate(() => JSON.stringify((window as unknown as Hooked).__areas.zones()))}`)
+    console.log(`${build} ${isle}: in the hand by ${took?.what}: ${await page.evaluate(() => JSON.stringify((window as unknown as Hooked).__areas.zones()))}`)
     await shot('whole-hand')
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await step(page, 1 / 10, 6)
   }
@@ -93,8 +94,9 @@ async function pictures(page: Page, build: string, isle: string): Promise<void> 
 async function stateOf(page: Page, build: string, isle: string, state: 'alarm' | 'out' | 'evening' | ''): Promise<void> {
   await page.mouse.move(width - 8, 60)
   const all = await whole(page)
-  if (state !== 'evening') await page.evaluate((n) => (window as unknown as Hooked).__areas.skip(n), state === 'alarm' ? AHEAD - 60 : AHEAD - 5)
-  if (state === 'out') await page.evaluate(() => { const g = (window as unknown as Hooked).__areas; (window as unknown as Hooked).__blind = true; for (let i = 0; i < 60 && !g.run().escape; i++) g.step(0.1) })
+  // On till the page says that it goes at any moment.
+  if (state !== 'evening') await page.evaluate((n) => { const w = window as unknown as Hooked; w.__blind = true; w.__areas.skip(n); for (let i = 0; i < 90 && !w.__areas.run().escape && !document.querySelector('.chip.gold,.b-news.alarm,.b-news.warns'); i++) { w.__areas.skip(4); w.__areas.step(0.05) } }, AHEAD - 90)
+  if (state === 'out') await page.evaluate(() => { const g = (window as unknown as Hooked).__areas; (window as unknown as Hooked).__blind = true; for (let i = 0; i < 200 && !g.run().escape; i++) { g.skip(3); g.step(0.05) } })
   for (const h of at.filter((h) => h === 'whole' || (h === 'low' && state === 'evening'))) { await page.evaluate((v) => (window as unknown as Hooked).__areas.look(v), h === 'whole' ? all : between(all, HEIGHTS[h]!)); await step(page, 1 / 5, 3); await page.screenshot({ path: join(out, `${build}-${isle}-${h}-${state}.jpg`), type: 'jpeg', quality: 90 }) }
 }
 
