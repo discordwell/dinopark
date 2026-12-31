@@ -2,6 +2,10 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-31T01:21Z.** Live: candidate 324. **Under a grate.** In the tunnels by night cold light falls through each iron grate and lies in bars on the floor, rain comes down with it, and whoever goes over it throws its outline there. Steps overhead are dull through the earth and clear by a grate, and iron rings under a foot. **The stables' keepers' hall** has a second door in the yard's house where a park has ordinary staff paths alone: its nights there hurt less than half as often.
+
+**From home, 2026-12-31T00:42Z.** Live: candidate 323. Nothing to see: some 1,700 lines go that have shown nothing since 322 (the hatches the horror level once had in its pens), and two tests are put right.
+
 **From home, 2026-12-30T21:55Z.** Live: candidate 322. **The staff ways by night are the ones that were built.** Each tunnel lies under the ground where it was laid, with its arch at the yard, its iron grates and its round door in the pen; whatever stands over it stands over it by night too. Ordinary staff paths lie level with their fence and gate; there are no open trenches any more. A yard's arch is shut and is wound up from inside. Kept games of 305 and later go on on the ground they were laid on.
 
 **From home, 2026-12-30T21:01Z.** Live: candidate 321. **What one animal gets no longer takes from another.** Buying land, laying a walk or a tunnel, or selling an animal could take up paths that others were fed or visited by. Now what is in use stays. **Nobody pays for a way that feeds nobody**, and "Walk all round" shows what it lays before the press, and is not offered where it would cost guests. **Moving:** the zones that take the animal are lit and named at once; Escape leads back to the card and the view. A bridge over a staff path is named in the price.
