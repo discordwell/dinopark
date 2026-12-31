@@ -8,6 +8,7 @@ import type { SpeciesId, PackSpecies } from '../../contract/park.ts'
  * - `earth`: the seconds from the first earth that trickles to its coming down; `groans`: how long after the first earth the iron groans, once.
  * - `foot`: the seconds its foot is in the hole; `back`: then it draws back so many metres from its middle, at that pace; and none comes nearer to a hole than `rim`.
  * - `heap`: the earth under it, against a wall of the tunnel: half its length along that, and how far out from the wall; it leaves him `gap` metres at the least. Where no wall is, at a crossing, it lies in the middle, so far to every side.
+ * - `before`: on so many of the islands one is broken in before the night begins, no farther than so many metres along the tunnel from one of the two arches nearest to where he begins.
  * - `reach`: his hand's, to climb by it, from the edge of the earth below or of the hole above; he comes up `off` metres from its edge.
  */
 export const BREAKS_IN = {
@@ -19,4 +20,5 @@ export const BREAKS_IN = {
   foot: 0.9, back: { metres: 5.2, pace: 2.6 }, rim: 2.7,
   heap: { along: 1.35, out: 1.5, gap: 1.05, middle: 0.7, high: 1.25 },
   reach: 0.95, off: 0.6,
+  before: { share: 0.5, metres: 110 },
 } as const

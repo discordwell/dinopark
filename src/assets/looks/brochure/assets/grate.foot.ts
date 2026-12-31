@@ -1,7 +1,7 @@
 import { Cut, define, instance, tile } from '../kit.ts'
 import { TOP } from '../caveIn.ts'
 
-// The leg of a heavy one that goes in through the grate it stands on, down to the knee, and is drawn out again: 0 a stegosaurus', 1 a triceratops', 2 a diplodocus', as pillars with blunt nails; 3 a tyrannosaur's, three toes and their claws. Its foot at 0 when it is drawn out as far as the ground over the tunnel.
+// The leg of a heavy one that goes in through the grate it stands on, down to the knee, and is drawn out again: 0 a stegosaurus', 1 a triceratops', 2 a diplodocus', as pillars with blunt nails; 3 a tyrannosaur's, three toes and their claws. Its foot at 0, on the tunnel's floor.
 // `on`: seconds since it came down; it is in for BREAKS_IN.foot of them.
 const HIDE = [['#5d6a4c', '#4e5a41'], ['#6e6152', '#5d5246'], ['#66706f', '#566060'], ['#5a4638', '#4b3a2f']] as const
 export default define('grate.foot', (press, variant) => {
@@ -21,7 +21,7 @@ export default define('grate.foot', (press, variant) => {
   const leg = m.finish(false), root = new Cut(press).finish()
   root.add(leg)
   return instance(root, { on: 1e9 }, (_clip, t) => {
-    const into = Math.min(1, t / 0.13) ** 0.6, out = Math.max(0, Math.min(1, (t - 0.55) / 0.45)), y = TOP - 1.95 * (into - out * out)
+    const out = Math.max(0, Math.min(1, (t - 0.55) / 0.45)), y = TOP * out * out
     leg.visible = t < 1.05
     leg.position.set(0.05 * Math.sin(t * 17) * (1 - out), y, 0)
     leg.rotation.set(0.06 * Math.sin(t * 9), 0, 0.05 * Math.sin(t * 13))

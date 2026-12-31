@@ -14,6 +14,6 @@ export default define('grate.trickle', (press) => {
     return { mesh, x: thread.x + (next() - 0.5) * 0.16, z: thread.z + (next() - 0.5) * 0.16, from: thread.from + (clod ? 1.2 : 0), at: next(), every: clod ? 1.15 : 0.72 }
   })
   return instance(root, { on: 1e9 }, (_clip, t) => {
-    for (const p of parts) { const s = t - p.from - p.at * p.every, f = s < 0 ? -1 : s % p.every, y = TOP - 0.1 - 5.2 * f * f; p.mesh.visible = f >= 0 && y > 0.02; p.mesh.position.set(p.x, y, p.z) }
+    for (const p of parts) { const s = t - p.from - p.at * p.every, f = s < 0 ? -1 : s % p.every, y = TOP - 0.1 - 5.2 * f * f; p.mesh.visible = f >= 0 && y > 0.02; p.mesh.position.set(p.x, p.mesh.visible ? y : 0.1, p.z) }
   })
 })

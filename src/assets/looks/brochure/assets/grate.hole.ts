@@ -27,5 +27,8 @@ export default define('grate.hole', (press) => {
   m.beam(IRON, [-ACROSS, TOP - 0.02, 0.18], [-0.72, TOP - 0.86, 0.02], 0.05)
   m.beam(IRON, [0.55, TOP - 0.05, -ALONG], [0.47, TOP - 0.62, -ALONG + 0.5], 0.06)
   for (let k = 0; k < 9; k++) { const [x, z, ox, oz] = side(k / 9 + 0.03), long = 0.3 + 0.45 * next(); m.beam(SOIL[2], [x - ox * 0.08, TOP - 0.14, z - oz * 0.08], [x - ox * (0.14 + 0.1 * next()), TOP - 0.14 - long, z - oz * 0.12], 0.02) }
+  // And what of its edge lies about below.
+  m.surface = tile.outcrop
+  for (let k = 0; k < 9; k++) { const [x, z] = side(next()), r = 0.04 + 0.06 * next(); m.at([x * 0.85, 0, z * 0.85], next() * 6, () => m.lathe(SOIL[k % 4]!, [[0, r, r * 0.8], [0.6 * r, r * 0.8, r], [r * 1.2, 0.02, 0.02]], 5)) }
   return instance(m.finish(false))
 })

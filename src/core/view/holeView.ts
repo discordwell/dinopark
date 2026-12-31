@@ -46,7 +46,7 @@ export function grateThings(level: BreachLevel, b: Pick<BreachState, 'player' | 
     put('hole', g.at, g.floor)
     put('earth', at, at.y, { variant: wall === null ? 3 : 2, facing: wall === null ? facing : exact.atan2(-wall.z, wall.x), clip: 'on', clipTime: since })
     if (since < 1.1 && s.by !== undefined) put('foot', g.at, g.floor, { variant: LEGS[kindOf(level, b, s.by)] ?? 0, facing: s.facing ?? 0, clip: 'on', clipTime: since })
-    if (lamp !== null) put('lamp', lamp.at, lampsBelow(dug)[lamp.n]!.y)
+    if (lamp !== null) put('lamp', lamp.at, lampsBelow(dug)[lamp.n]!.y - 1)
   }
   return out
 }

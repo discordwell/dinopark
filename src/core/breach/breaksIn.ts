@@ -17,9 +17,10 @@ import * as exact from '../geom/exactMath.ts'
 import { distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { tunnelMetres } from '../ground/tunnelNet.ts'
 import { feetOf, groundAt, moveBody, worldOf } from '../ground/world.ts'
+import { tickOf } from '../ids.ts'
 import { halfOfGrate, lampsBelow } from '../land/place/below.ts'
 import { inATunnel } from './aloft.ts'
-import { holesIn, roundHoles } from './holes.ts'
+import { holesIn, rimOf, roundHoles } from './holes.ts'
 
 /** One that the iron feels, where it is now. */
 interface Body { readonly who: Heavy; readonly tonnes: number; readonly at: Vec2; readonly facing: number }
@@ -45,6 +46,21 @@ const lets = (b: BreachState, who: Heavy, g: LandGrate): BreachState => (who ===
 
 const seconds = (b: Pick<BreachState, 'tick'>, since: number): number => ((b.tick as number) - since) / TICK_HZ
 const withGrate = (rooms: RoomsNight, to: GrateNight): RoomsNight => ({ ...rooms, grates: rooms.grates?.some((g) => g.cell === to.cell) === true ? rooms.grates.map((g) => (g.cell === to.cell ? to : g)) : [...(rooms.grates ?? []), to] })
+
+/**
+ * One of them is a hole already as the night begins, on some islands: by one of the two arches that are nearest to where he comes from, where he sees it down there through the bars, or comes by it, before anything breaks in on him. `start`: where he begins, or comes in.
+ */
+export function brokenBefore(level: BreachLevel, start: Vec2): readonly GrateNight[] | undefined {
+  const dug = level.land?.below, W = B.before
+  if (dug === undefined || dug.mouths.length === 0 || dug.grates.length === 0) return undefined
+  const mouths = [...dug.mouths].sort((a, b) => distance(a.at, start) - distance(b.at, start)).slice(0, 2)
+  if (((level.seed >>> 0) * 0.618034 + (mouths[0]!.cell as number) * 0.414214) % 1 >= W.share) return undefined
+  const near = mouths.flatMap((m) => {
+    const inside = { x: m.at.x - m.out.x, z: m.at.z - m.out.z }
+    return dug.grates.map((g) => ({ g, off: distance(g.at, m.at) < W.metres ? tunnelMetres(level, inside, g.at) : Infinity })).filter((x) => x.off <= W.metres).sort((a, b) => a.off - b.off || a.g.cell - b.g.cell).slice(0, 1)
+  }).find((x) => rimOf(level, x.g).length > 0)
+  return near === undefined ? undefined : [{ cell: near.g.cell, is: 'broken', at: tickOf(0) }]
+}
 
 /** One tick of all of it, after everything up there has stepped; `before`: where that stood then. */
 export function stepGrates(level: BreachLevel, before: Pick<BreachState, 'actors' | 'headline'>, given: BreachState, events: GameEvent[]): BreachState {
@@ -82,7 +98,8 @@ function one(level: BreachLevel, given: BreachState, g: LandGrate, s: GrateNight
   if (s.by === undefined) return { b, s }
   // It stands with a foot in it, then draws back and lets it be.
   const { by, from, facing, ...done } = s, its = up.find((h) => h.who === by), t = seconds(b, s.at as number)
-  if (its === undefined || from === undefined || facing === undefined || t > B.foot + B.back.metres / B.back.pace + 0.5) return { b: lets(b, by, g), s: done }
+  // Done; or it is somewhere else, for the night has begun again.
+  if (its === undefined || from === undefined || facing === undefined || distance(its.at, from) > 3 || t > B.foot + B.back.metres / B.back.pace + 0.5) return { b: lets(b, by, g), s: done }
   const body = by === 'headline' ? b.headline : b.actors.find((a) => a.id === by)!, left = B.back.metres - distance(from, g.at)
   if (t <= B.foot || left <= 0) return { b: put(level, b, by, from, facing, false), s }
   const { radius, tall } = HEIGHTS.fits.big, step = scale(backFrom(g, from, facing), Math.min(B.back.pace * TICK_SECONDS, left)), { at } = moveBody(worldOf(level), from, feetOf(level, body), step, radius, tall, TICK_SECONDS, false)

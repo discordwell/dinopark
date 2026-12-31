@@ -37,7 +37,7 @@ export default define('grate.earth', (press, variant) => {
   return instance(root, { idle: 1, on: 1e9 }, (clip, t) => {
     const s = clip === 'on' ? t : 9, grown = Math.min(1, s / 0.5)
     heap.scale.set(1, Math.max(0.02, grown ** 0.7), 1)
-    for (const p of parts) { const f = s - p.after, y = TOP - 4.9 * f * f; p.mesh.visible = f > 0 && y > 0.1; p.mesh.position.set(p.x, y, p.z); p.mesh.rotation.set(f * p.spin, 0, f * p.spin * 0.7) }
+    for (const p of parts) { const f = s - p.after, y = TOP - 4.9 * f * f; p.mesh.visible = f > 0 && y > 0.1; p.mesh.position.set(p.x, p.mesh.visible ? y : 0.2, p.z); p.mesh.rotation.set(f * p.spin, 0, f * p.spin * 0.7) }
   })
 })
 const k = (a: number): number => (a > 0 ? 0 : 1)
