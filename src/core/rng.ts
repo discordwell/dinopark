@@ -11,17 +11,18 @@ export interface Rng {
    * drawing from the child does not change this stream.
    */
   fork(label: string): Rng
+  /** The same stream from where it stands: what the one draws the other does not see. */
+  copy(): Rng
 }
 
 /** sfc32 (Chris Doty-Humphrey's Small Fast Counting generator), seeded through splitmix32. */
 export function createRng(seed: number): Rng {
   const key = seed >>> 0
   const seedWord = splitmix32(key)
-  let a = seedWord()
-  let b = seedWord()
-  let c = seedWord()
-  let d = seedWord()
+  return stream(key, seedWord(), seedWord(), seedWord(), seedWord())
+}
 
+function stream(key: number, a: number, b: number, c: number, d: number): Rng {
   const next = (): number => {
     const t = (((a + b) | 0) + d) | 0
     d = (d + 1) | 0
@@ -38,6 +39,7 @@ export function createRng(seed: number): Rng {
     int,
     pick: <T>(items: readonly [T, ...T[]]): T => items[int(items.length)] as T,
     fork: (label) => createRng(hashLabel(key, label)),
+    copy: () => stream(key, a, b, c, d),
   }
 }
 

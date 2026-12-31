@@ -47,7 +47,7 @@ export const WILD: Readonly<Record<SpeciesId, Wild>> = {
 export const HUNT = {
   /** Seconds it stands at its open gate before it goes. */
   wakes: 2.5,
-  /** Metres from whom it is after at which it runs. */
+  /** Metres from whom it is after at which it runs. How hard the screen is goes by it: since CLEAR clears and guards drive to where they meet it (2026-12-31) a beginner who uses both loses one guest where he lost four; with 130 it is about as many as before (301 escapes: 497, 295, 77 and 123 dead with nobody there, a first-timer, a good one and a newcomer, 474, 265, 55 and 113 before). */
   runsM: 45,
   /** How near one who runs counts to it beside one who walks, and one who stands stock still or hides. */
   runner: 0.8,
@@ -82,6 +82,8 @@ export const QUIET = {
   amongM: 14,
   /** People within so many metres press it, from so many on; pressed by twice as many it bears it for so many seconds, by more or fewer in proportion. */
   pressM: 17,
+  /** Within so many they are drawn as if they touched it, for it is drawn larger than it is; they stand in the way of its charge, and are counted and sent away. With the ring at `pressM` "nobody is near" stood under six who did (two players of 2026-12-31). */
+  nearM: 26,
   pressed: 3,
   bears: 24,
   /** Seconds in which it grows calm again with nobody by it. */
@@ -138,6 +140,9 @@ export const TEAM = {
   aboard: 1,
   /** They stop and get down within this share of their reach, so that it is not out of it again at its next step. */
   stops: 0.8,
+  /** They drive to where what hunts will be, so much of the way it has to go till they are there; at the most so many metres on. (Till 2026-12-31 to where it was: with nobody left for it to stand over it walked on before them, "reach Otto in 186 s".) */
+  leads: 1,
+  leadsM: 60,
   /** And short of a quiet one by so many metres: from there they walk. */
   shortM: 60,
 } as const
@@ -148,8 +153,8 @@ export const KEEPERS = { men: 2, cart: 10, leads: 3.4, waitsM: 34, feedM: 30, fo
 export const GUESTS = {
   about: 26,
   walk: 1,
-  /** Cleared out of a part they go so fast; and run, from what they see. */
-  leaves: 3.4,
+  /** Told to get away they go so fast, and so fast from what they see. (3.4 until 2026-12-31: "the guests went slowly".) */
+  leaves: 4.2,
   runs: 4.2,
   /** They see what hunts so far off, and one that bolts at them. */
   sees: 44,
@@ -182,15 +187,28 @@ export const GATES = {
   holds: 10,
 } as const
 
-/** Clearing a part of the park: a ring of ground about the place he points at. */
+/** A call to get away: to whoever is within a ring of ground, by the way that leads away from what is out. */
 export const CLEAR = {
   metres: 40,
-  /** Seconds from one call to the next. */
+  /** Within so many metres of whom it is after: the ring that is drawn. Its number is of those of them who may still be had: who have not gone so many metres yet, or have it nearer than that behind them (it runs from HUNT.runsM on; of those farther off who were on their way one in fifty died, 2026-12-31). */
+  ringM: 25,
+  goneM: 8,
+  closeM: 60,
+  /** Seconds from one call to the next; and for which its ring is drawn at the most, and nobody comes up to a quiet one again. */
   every: 6,
-  /** Metres round what hunts that nobody is sent through. */
+  holds: 12,
+  /** Metres that what hunts has to run to them, and from a quiet one, at which they are far enough: with 110 the nearest corner was, and it came after them (a player of 2026-12-31); and what a metre nearer to it counts beside a metre of way: more than one, so that nobody goes past it to be sooner away. */
+  farM: 240,
+  quietM: 80,
+  nearer: 1.5,
+  /** A step by which it has less far to run to them costs so many times as much: in a corner they had walked back past it (a player of 2026-12-31). */
+  back: 4,
+  /** Metres round what hunts through which nobody goes who can help it, and how many times as long a metre is close by it. */
   shunM: 45,
-  /** They go so much farther for a house than for its edge. */
+  shuns: 9,
+  /** They go so much farther for a house than for its edge, and a metre nearer to it counts only so much there: behind a door he is safe. */
   houseM: 35,
+  house: 0.5,
 } as const
 
 /** $M. */

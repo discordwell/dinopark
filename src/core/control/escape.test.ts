@@ -13,7 +13,7 @@ import { caseNow } from '../running/escapes.ts'
 import { startRun } from '../running/step.ts'
 import { clearsFirst } from './clearing.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
-import { inRing, isCleared } from './crowd.ts'
+import { inRing, isCleared, ringOf } from './crowd.ts'
 import { giveOrder, playEscape, resumeEscape, startEscape, stepEscape, takes } from './escape.ts'
 import { arrives, dangerOf, stopOf } from './forecast.ts'
 import { gatesOf } from './gates.ts'
@@ -258,16 +258,19 @@ describe('clearing a part of the park', () => {
     for (const { park, c } of all) {
       const e = startEscape(park, c)
       until(e, () => e.tick >= after)
-      const [b] = e.beasts.filter(loose), prey = dangerOf(e, b!)?.guests[0], crowded = inRing(e, b!.at) > 0, { at, beast } = clearsFirst(e)!
+      const [b] = e.beasts.filter(loose), prey = dangerOf(e, b!)?.guests[0], crowded = b!.wild.nature === 'grazer' && ringOf(e, b!) !== null, to = clearsFirst(e)
+      // Nobody is in danger who has not been told.
+      if (!to) { expect(ringOf(e, b!)?.told ?? true).toBe(true); continue }
+      const { at, beast } = to
       if (prey !== undefined || crowded) expect(beast).toBe(b!.id)
       expect(giveOrder(e, { kind: 'clear', at })).toBe(true)
       if (c.kind === 'first') { if (crowded) expect(at).toEqual(b!.at) } else if (prey !== undefined) expect(isCleared(e, e.guests[prey]!.at)).toBe(true)
-      // Pressed again at once it is refused, though the screen shows the next place already; and later it is another.
+      // Pressed again at once it is refused, though the screen shows the next place already; and later it moves somebody who is not on his way.
       const soon = clearsFirst(e)
       if (soon) expect(takes(e, { kind: 'clear', at: soon.at })).toBe(false)
       until(e, () => e.tick >= e.callsAt)
       const next = clearsFirst(e)?.at
-      if (next) expect(far(next, at)).toBeGreaterThanOrEqual(CLEAR.metres / 2)
+      if (next) expect(inRing(e, next)).toBeGreaterThan(0)
     }
     const pressed = (kind: CaseKind): number => mean(each([kind], PARKS, [1, 2]).map(({ park, c }) => resultOf(playEscape(park, c, (e) => { const at = e.tick >= after && e.tick % 5 === 0 ? clearsFirst(e)?.at : null; return at ? [{ kind: 'clear', at }] : [] }))), killed)
     const nobody = (kind: CaseKind): number => mean(played('idle', [kind], PARKS, [1, 2]), killed)

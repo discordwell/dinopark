@@ -26,6 +26,8 @@ export interface Case {
   readonly seed: number
   /** On the island: seconds the truck that always comes is off by the road; 0 where the command center stands in the zone itself. Absent in the zoo. */
   readonly road?: number
+  /** And the square of this zone it comes in by, where that is one of his paths from the zone next door and not the halt (areas/escapes.ts `roadFor`). */
+  readonly enters?: number
   /** He had closed the zone for the storm: there is nobody in it. */
   readonly empty?: true
   /** Why each of them got out, pen by pen; absent in one begun before 2026-12-31. No rule of the break reads it. */
@@ -141,11 +143,13 @@ export interface Unit {
   comesAt: number
   moved: number
   used: boolean
+  /** The tick at which it first could fire at the animal it was sent at, or was at the place it was sent to; -1 till then. The screen's number runs to it (ahead.ts); no rule reads it. */
+  had: number
   /** Volleys it has fired: told afterwards by who was in it (R412); no rule reads them. */
   fired: number
 }
 
-/** `go`: walking out of a place that is cleared. `clear`: getting away by himself. `safe`: indoors, or out of the park. */
+/** `go`: getting away, for he was told to. `clear`: getting away by himself. `safe`: indoors, or out of the park. */
 /** One death, as it is told afterwards (fault.ts). */
 export interface Death {
   /** The pen of the animal it was. */
@@ -171,6 +175,9 @@ export interface Guest {
   screamAt: number
   /** How near what is out was when he last did something about it, metres; Infinity: he has not heard of it. */
   knew: number
+  /** The tick he was last told to get away at, or -1: he goes on till he is far enough or indoors, and goes up to no quiet one any more; and where he stood then. */
+  told: number
+  from: Spot | null
   /** He came for the Maneater and nothing else (R451): he shouts, he stays till it is nearly on him, and is the last to leave. */
   readonly thrill?: true
 }
@@ -193,6 +200,8 @@ export type Happening =
 /** A gate as it stands. `moves`: the tick it is there; `broken`: something went through it, and it shuts no more. */
 export interface GateNow { shut: boolean; moves: number; broken: boolean }
 
+export interface Call { readonly at: Spot; readonly tick: number; readonly beast: number | null }
+
 export interface Escape {
   readonly park: FbPark
   readonly case: Case
@@ -206,9 +215,11 @@ export interface Escape {
   readonly guests: Guest[]
   readonly gates: readonly Gate[]
   readonly gatesNow: readonly GateNow[]
-  /** The places that have been cleared, each a ring of ground that is to be empty, with the tick it was called at; and from when the next can be. */
-  readonly cleared: { readonly at: Spot; readonly tick: number }[]
+  /** The last place that was called, a ring of ground that is to be empty: round a quiet animal it goes with it. And from when the next can be. */
+  cleared: Call | null
   callsAt: number
+  /** The way out from everywhere, as those who were told go, and the tick it was worked out at: what is out moves on. */
+  waysOut: { readonly tick: number; readonly closed: Ground; readonly next: Int32Array } | null
   /** Where people are safe: the way in, and every house. */
   readonly doors: readonly Spot[]
   /** The way in, which is the way out for one that runs. */

@@ -20,7 +20,7 @@ import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter, toldAfter } from './weight.ts'
-import { STEP_TICKS, lastStep, breakOf, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
 import { STORM } from '../data/storm.ts'
 import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormShut, stormsOn, withStorm } from './storm.ts'
 import { eveningAhead } from './evening.ts'
@@ -98,7 +98,7 @@ export function closesForStorm(run: Run, shut: boolean): boolean {
 /** The break this zoo would have now, by its pens, its fences and how they are fed alone. */
 export function caseNow(run: Run): Case | null {
   const next = nextNow(run)
-  return next && { ...breakOf(run.park, next.pens, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648), next.storm, causesOf(next)), ...(isClosed(run.storms?.now, run.tick) ? { empty: true as const } : {}) }
+  return next && { ...breakOf(run.park, next.pens, caseSeed(run.seed, run.met.length), next.storm, causesOf(next)), ...(isClosed(run.storms?.now, run.tick) ? { empty: true as const } : {}) }
 }
 /** Seconds of the clock's first speed until the next one is out, to the tick; null where nobody is about to, and while it only waits for people to come. */
 export function outIn(run: Run): number | null {

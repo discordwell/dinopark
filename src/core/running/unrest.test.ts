@@ -130,7 +130,7 @@ describe('who THREAT names', () => {
     let seconds: GuardsAt = () => null
     const card = (): string => ((v) => [v.mayGo, v.wasOut].filter(Boolean).join(' '))(animalView(run, first, null, frame, 0, undefined, rowOf(run, first, seconds))!)
     expect(card()).toBe('May escape any time now: the first escape always comes.')
-    seconds = (pen, storm) => guardsIn(run.park, pen, undefined, storm).seconds
+    seconds = (pen, storm) => guardsIn(run.park, pen, { seed: 1, rain: storm }).seconds
     expect(card()).toMatch(/^May escape any time now: the first escape always comes\. Guards in \d+ s\.$/)
     // The first is over, with nobody hurt: the month, the reason, and the bill.
     breakOut(run, caseNow(run)!)

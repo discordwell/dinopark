@@ -21,7 +21,7 @@ describe('the control screen\'s words', () => {
   it('say of every number of seconds over an animal what comes when it is over, in three words at most', () => {
     const over: Record<Danger['kind'] | Arms, string> = WORDS.WILL
     expect(Object.values(over).filter((w) => !/ in$/.test(w) || w.split(' ').length > 3)).toEqual([])
-    expect([0, 1, 2].map(WORDS.STILL_IN)).toEqual(['0 guests', '1 guest', '2 guests'])
+    expect([WORDS.STILL_IN(1), WORDS.STILL_IN(2, true)]).toEqual(['1 in danger', '2 leaving'])
   })
   // "4 dead, $0": the bill read as cheap, while guests stayed away for months (2026-12-28).
   it('say on the bill what the dead cost besides money', () => {

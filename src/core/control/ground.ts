@@ -315,8 +315,10 @@ export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, sh
   if (!found) return []
   const squares: number[] = []
   for (let i = goal; i !== -1; i = cameFrom[i]!) squares.push(i)
-  squares.reverse()
-  // Pulled straight where the line between two of its points is no worse ground than the way itself.
+  return pulled(g, who, from, start0, squares.reverse(), end, own, shun)
+}
+/** A way over these squares, pulled straight where the line between two of its points is no worse ground than the way itself. */
+function pulled(g: Ground, who: Walker, from: Spot, start0: Spot, squares: readonly number[], end: Spot, own: number, shun: readonly Shun[]): Spot[] {
   const points = squares.map(middleOf)
   points[points.length - 1] = end
   const out: Spot[] = []
@@ -335,6 +337,38 @@ export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, sh
     at = next
   }
   return out.length ? out : [end]
+}
+
+/** Where one may go to, and what it counts beside a metre of way: the least first. */
+export interface Haven { readonly square: number; readonly counts: number }
+/** From every square the next one of the way that costs least, over it and what the haven at its end counts; itself where he is best off already, -1 where no way leads out. `shun`: a metre nearer than `metres` to one of these costs up to `more` times as much, the nearer the more. `from`: how far what they flee has to run to every square; a step to where that is less costs `back` times as much. */
+export function waysToAny(g: Ground, who: Walker, havens: readonly Haven[], shun: readonly Shun[], from?: Float32Array, back = 1): Int32Array {
+  const next = new Int32Array(FW * FH).fill(-1), costs = new Float32Array(FW * FH).fill(Infinity), done = new Uint8Array(FW * FH)
+  heapSize = 0
+  for (const h of havens) if (h.counts < costs[h.square]!) { costs[h.square] = h.counts; next[h.square] = h.square; push(h.square, h.counts) }
+  while (heapSize > 0) {
+    const i = pop()
+    if (done[i]) continue
+    done[i] = 1
+    const x = i % FW, y = Math.floor(i / FW), at = middleOf(i)
+    let c = costOf(g, who, i) * FINE
+    for (const z of shun) c *= 1 + (z.more - 1) * Math.max(0, 1 - far(z.at, at) / z.metres)
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy, n = ny * FW + nx
+      if ((dx === 0 && dy === 0) || nx < 0 || ny < 0 || nx >= FW || ny >= FH || done[n] || !goes(g, who, n)) continue
+      if (dx !== 0 && dy !== 0 && (!goes(g, who, y * FW + nx) || !goes(g, who, ny * FW + x))) continue
+      const all = costs[i]! + c * (dx !== 0 && dy !== 0 ? 1.4142 : 1) * (from && from[i]! < from[n]! ? back : 1)
+      if (all < costs[n]!) { costs[n] = all; next[n] = i; push(n, all) }
+    }
+  }
+  return next
+}
+/** The way of one of them from where he stands; empty where he is best off, null where none leads out. */
+export function wayBy(g: Ground, who: Walker, next: Int32Array, from: Spot, shun: readonly Shun[]): Spot[] | null {
+  const start0 = footing(g, who, from), squares = [squareAt(start0)]
+  if (next[squares[0]!] === -1) return null
+  for (let i = squares[0]!; next[i] !== i; ) squares.push((i = next[i]!))
+  return squares.length < 2 ? [] : pulled(g, who, from, start0, squares, middleOf(squares.at(-1)!), -1, shun)
 }
 
 /** Seconds `who` needs from every square to a place at so many metres a second, by the quickest way: near enough to a truck's road (`wayTo` keeps to roads) to choose places by, and all of them at once. Infinity where none leads there. */
@@ -357,6 +391,13 @@ export function secondsToAll(g: Ground, who: Walker, to: Spot, speed: number): F
     }
   }
   return out
+}
+
+/** Seconds `who` is on a way from `from` at so many metres a second, by the ground it runs over. */
+export function secondsOn(g: Ground, who: Walker, from: Spot, way: readonly Spot[], speed: number): number {
+  let seconds = 0, at = from
+  for (const to of way) { const d = far(at, to), steps = Math.max(1, Math.ceil(d / 8)); for (let i = 1; i <= steps; i++) seconds += d / steps / (speed * paceOn(g, who, toward(at, to, (d * (i - 0.5)) / steps))); at = to }
+  return seconds
 }
 
 export const lengthOf = (from: Spot, way: readonly Spot[]): number => {

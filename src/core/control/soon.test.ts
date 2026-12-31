@@ -1,25 +1,31 @@
 /** 2026-12-30: a player paid $10.7M for a security station, and guards took 32 seconds where they had taken 27: with the first station the truck that had always come stayed away. */
 import { describe, expect, it } from 'vitest'
 import { areaAct } from '../areas/acts.ts'
-import { othersRoad } from '../areas/escapes.ts'
+import { roadFor, roadTo } from '../areas/escapes.ts'
 import { fieldOf } from '../areas/night.ts'
 import { placeFor, type InHand } from '../areas/places.ts'
-import { canLeave } from '../areas/soonOn.ts'
+import { canLeave, comesOf } from '../areas/soonOn.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { LENT_M } from '../areas/site.ts'
 import type { HeartId } from '../data/areas.ts'
 import { N, TURNS, buildingsOf, cheb, penEnds, type Turn } from '../frontback/park.ts'
-import { breakOf } from '../running/unrest.ts'
-import { isleWith } from '../testing/isleWith.ts'
+import { breakOf, caseSeed } from '../running/unrest.ts'
+import { firstWith, isleWith } from '../testing/isleWith.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { ticks } from '../data/control.ts'
+import { cellMiddle, far } from './ground.ts'
 import { startEscape } from './escape.ts'
-import { arrives } from './forecast.ts'
+import { ifSent } from './ahead.ts'
 import { guardsIn } from './soon.ts'
 
+/** The first island that has one, for the time it saves. */
+const NEXT_DOOR = 21
 const build = (corner: number, turn: Turn, area: HeartId) => ({ do: 'site' as const, area, action: { type: 'building' as const, kind: 'station' as const, corner, turn } })
 const isle: Isle = { ...isleWith((i) => canLeave(areaOf(i, 'landing')!).length > 3 && !buildingsOf(areaOf(i, 'landing')!.site, 'station').length, 6, 3), cashM: LENT_M }
 /** What the control screen says of whoever is there first, as it opens. */
-const screenSays = (of: Isle, area: HeartId, pen: number): number => { const f = fieldOf(areaOf(of, area)!), e = startEscape(f, { ...breakOf(f, [pen], 7), road: othersRoad(of, area) }); return Math.min(...e.units.filter((u) => u.kind === 'team').map((u) => arrives(e, u, e.beasts[0]!))) }
-const pens = canLeave(areaOf(isle, 'landing')!), said = (of: Isle, pen: number): number => guardsIn(fieldOf(areaOf(of, 'landing')!), pen, othersRoad(of, 'landing')).seconds
+const screenSays = (of: Isle, area: HeartId, pen: number): number => { const f = fieldOf(areaOf(of, area)!), e = startEscape(f, { ...breakOf(f, [pen], caseSeed(of.seed, of.outs)), ...roadFor(of, area, pen) }); return Math.min(...e.units.filter((u) => u.kind === 'team').map((u) => ifSent(e, u, e.beasts[0]!))) }
+const pens = canLeave(areaOf(isle, 'landing')!), said = (of: Isle, pen: number): number => guardsIn(fieldOf(areaOf(of, 'landing')!), pen, comesOf(of, 'landing', pen)).seconds
 
 describe('how soon guards are there', () => {
   it('is by day what the control screen opens with', () => { for (const pen of pens) expect(said(isle, pen)).toBeCloseTo(screenSays(isle, 'landing', pen), 6) })
@@ -33,8 +39,21 @@ describe('how soon guards are there', () => {
   it('the best place for one brings them sooner, and to nobody later', () => {
     const hand: InHand = { part: { building: true }, ignore: -1, kind: 'station', act: (area, corner, turn) => build(corner, turn, area) }, best = placeFor(isle, 'landing', hand).best!, out = areaAct(isle, build(best.corner, best.turn, 'landing'))
     if (!out.ok) throw new Error('refused')
-    const saved = pens.map((pen) => said(isle, pen) - said(out.isle, pen))
+    // One that runs may be gone before any truck is there, with it and without.
+    const saved = pens.filter((pen) => Number.isFinite(said(isle, pen))).map((pen) => said(isle, pen) - said(out.isle, pen))
     expect(Math.max(...saved)).toBeGreaterThan(5)
     expect(Math.min(...saved)).toBeGreaterThan(-1.5)
+  })
+  // 2026-12-31: a security station next door stood almost beside the pen, and "Guards in 85 s": its truck drove round by the halt, though his own path runs straight over.
+  it('are as soon as his path from the zone next door lets them, where that is sooner than round by the halt', () => {
+    const { on, id, pen } = firstWith(NEXT_DOOR, (n) => {
+      const { isle: on } = playIsle(n, landingZoo(n), 'squares', 11, { keepers: 'back' })
+      return on.areas.flatMap((a) => canLeave(a).filter((pen) => roadFor(on, a.id, pen).enters !== undefined && roadTo(on, a.id) > 0).map((pen) => ({ on, id: a.id, pen })))[0] ?? null
+    })
+    const field = fieldOf(areaOf(on, id)!), comes = comesOf(on, id, pen), { enters: _, ...halt } = { ...comes, road: roadTo(on, id) }
+    expect(guardsIn(field, pen, comes).seconds).toBeLessThan(guardsIn(field, pen, halt).seconds)
+    const truck = startEscape(field, { ...breakOf(field, [pen], comes.seed), ...comes }).units.at(-1)!
+    expect(truck.comesAt).toBe(ticks(comes.road!))
+    expect(far(truck.at, cellMiddle(comes.enters!))).toBeLessThan(30)
   })
 }, 60_000)
