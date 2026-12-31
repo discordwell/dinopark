@@ -1870,6 +1870,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     screen.draw(drawnLast, seconds)
     // The boards of the pens stand where they are, and every other sign gives way to them.
     for (const b of screen.signs()) signs.fixed(boardBox(b))
+    for (const p of run.park.pens) signs.animal(bodyOf(p.id))
     hisView()
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     // Over what he holds as well: it waits behind the Threat window and what is opened from it (`behind`).

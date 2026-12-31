@@ -10,6 +10,7 @@ import { LOOK_A } from './lookA.ts'
 import { LOOK_B } from './lookB.ts'
 import { WINDOW_CSS } from './window.ts'
 import { ASK_CSS } from './ask.ts'
+import { ENDS_CSS } from './wholeLines.ts'
 
 /** The six signs to build with, in their order. */
 export const SIGNS = ['land', 'animals', 'houses', 'rides', 'garden', 'evenings'] as const
@@ -41,8 +42,10 @@ export interface LookValues {
   readonly goal: string; readonly unread: string; readonly 'unread-ink': string; readonly face: string
   /** What the pointer says. */
   readonly tip: string; readonly 'tip-ink': string
+  /** What stands on the ground: a name, a price, a place. Its plate, its letters, its gold and its type. */
+  readonly sign: string; readonly 'sign-ink': string; readonly 'sign-gold': string; readonly 'sign-type': string
   readonly type: string; readonly size: string; readonly large: string; readonly small: string; readonly title: string; readonly figure: string
-  readonly round: string; readonly 'round-key': string; readonly 'round-tile': string; readonly shade: string
+  readonly round: string; readonly 'round-key': string; readonly 'round-tile': string; readonly shade: string; /** That of a small box near the ground. */ readonly 'shade-near': string
   /** How a thing comes, how it goes, how a key answers. */
   readonly comes: string; readonly goes: string; readonly answers: string
 }
@@ -67,5 +70,5 @@ export const lookCss = (): string => `
 .with-bar{${Object.entries(now.values).map(([k, v]) => `--b-${k}:${v}`).join(';')}}
 ${SIGNS.map((s) => `.with-bar[data-sign="${s}"],.b [data-sign="${s}"]{--hue:${now.hues[s]}}`).join('\n')}
 .b [data-sign="walk"],.b [data-sign="tunnels"]{--hue:var(--b-ink)}
-${WINDOW_CSS}${ASK_CSS}
+${WINDOW_CSS}${ASK_CSS}${ENDS_CSS}
 ${now.css}`

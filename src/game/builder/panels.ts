@@ -46,9 +46,9 @@ export const staffCard = (staff: StaffView): string =>
 export const PANEL_CSS = `
 .dp-panel,.dp-tip,.dp-labels,.dp-turn,.dp-pen{--stock:#fff5d5;--ink:#123849;--sea:#136372;--gold:#ffb928;--alert:#ed4034;--leaf:#148363;--orange:#ff793a;--paving:#ffe2ad;--rule:rgba(18,56,73,.16);--dim:rgba(18,56,73,.62)}
 .dp-panel[hidden]{display:none!important}
-.dp-panel{position:absolute;pointer-events:auto;background:var(--stock);color:var(--ink);font:13px/1.35 system-ui,sans-serif;border-radius:10px;box-sizing:border-box;border:2px solid var(--ink);box-shadow:3px 4px 0 rgba(6,60,68,.34)}
-.dp-panel h3{margin:10px 0 4px;font-size:12px;font-weight:800;color:var(--sea)}
-.dp-panel button,.dp-panel select{font:inherit;color:var(--ink);background:#fffaea;border:1.5px solid var(--rule);border-radius:6px;cursor:pointer}
+.dp-panel{position:absolute;pointer-events:auto;background:var(--stock);color:var(--ink);font:13px/1.35 var(--b-type);border-radius:var(--b-round-key);box-sizing:border-box;border:2px solid var(--ink);box-shadow:3px 4px 0 rgba(6,60,68,.34)}
+.dp-panel h3{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--sea)}
+.dp-panel button,.dp-panel select{font:inherit;color:var(--ink);background:var(--b-paper);border:1.5px solid var(--rule);border-radius:var(--b-round-key);cursor:pointer}
 .dp-panel button{padding:4px 8px;font-weight:700}
 .dp-panel button:hover:not(:disabled){border-color:var(--gold)}
 .dp-panel button:disabled{opacity:.45;cursor:default}
@@ -67,9 +67,9 @@ export const PANEL_CSS = `
 .dp-panel table{border-collapse:collapse;width:100%}
 .dp-panel td{padding:1px 4px;vertical-align:top}
 .dp-panel td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.dp-panel details>summary{cursor:pointer;color:var(--sea);font-size:12px;font-weight:800;margin:10px 0 4px;list-style-position:inside}
+.dp-panel details>summary{cursor:pointer;color:var(--sea);font-size:12px;font-weight:700;margin:10px 0 4px;list-style-position:inside}
 .dp-head{display:flex;align-items:center;gap:6px;padding:8px 10px 0;cursor:pointer}
-.dp-head b{flex:1;font-size:16px;font-weight:800}
+.dp-head b{flex:1;font-size:16px;font-weight:700}
 .dp-head button.fold{padding:0 8px;line-height:22px;background:none;border-color:transparent;color:var(--dim)}
 .dp-body{padding:2px 10px 10px;overflow:auto}
 .dp-panel.folded .dp-body{display:none}
@@ -79,7 +79,7 @@ export const PANEL_CSS = `
 
 .dp-top{top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 560px);padding:8px 14px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .dp-top .row{display:flex;gap:6px 14px;align-items:center;justify-content:center;flex-wrap:wrap}
-.dp-top .round{font-weight:900;font-style:italic;font-size:22px;line-height:1.05;color:var(--sea)}
+.dp-top .round{font-weight:700;font-style:italic;font-size:22px;line-height:1.05;color:var(--sea)}
 .dp-top .purpose{color:var(--dim)}
 .dp-top .money b{font-size:14px}
 .dp-top .fig{white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
@@ -88,13 +88,13 @@ export const PANEL_CSS = `
 .dp-top .fig b.m{display:inline-block;min-width:7.2ch;text-align:right}
 /* What moved a number hangs under it, so the bar never changes width and its button never moves under the pointer (first-timer, 2026-12-17). */
 .dp-top .fig{position:relative}
-.dp-top .fig small{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;background:var(--stock);border:1.5px solid var(--ink);border-radius:8px;padding:0 6px;box-shadow:1px 2px 0 rgba(6,60,68,.34)}
+.dp-top .fig small{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;background:var(--stock);border:1.5px solid var(--ink);border-radius:var(--b-round-key);padding:0 6px;box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-top .fig small.up{color:var(--leaf)}
 .dp-top .fig small.down{color:var(--alert)}
 .dp-panel button.ghost{background:none;border-color:transparent;color:var(--dim)}
 .dp-tool button{display:block;width:100%;margin-top:4px;text-align:left}
 .dp-top .todo{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:640px}
-.dp-top .todo span{background:var(--paving);color:var(--ink);border-radius:10px;padding:1px 8px;font-size:12px}
+.dp-top .todo span{background:var(--paving);color:var(--ink);border-radius:var(--b-round-key);padding:1px 8px;font-size:12px}
 .dp-top .todo span.ready{background:#d6efc0;color:var(--leaf)}
 .dp-top button.go{padding:6px 14px}
 
@@ -105,7 +105,7 @@ export const PANEL_CSS = `
 .dp-group>button.gh span{flex:1}
 .dp-group>button.gh .ic{width:24px;height:24px;flex:none}
 .dp-group>button.gh i{font-style:normal;font-weight:400;font-size:13px;color:var(--dim)}
-.dp-group.hint>button.gh{background:rgba(255,185,40,.3);border-radius:6px;animation:dp-hint 1.6s ease-in-out infinite}
+.dp-group.hint>button.gh{background:rgba(255,185,40,.3);border-radius:var(--b-round-key);animation:dp-hint 1.6s ease-in-out infinite}
 .dp-group.hint>button.gh span::after{content:" \\25CF";color:var(--orange)}
 @keyframes dp-hint{50%{background:rgba(255,185,40,.62)}}
 .dp-console{padding:10px;width:250px}
@@ -131,16 +131,16 @@ export const PANEL_CSS = `
 .dp-tile.poor .pr{color:var(--alert)}
 .dp-tile:disabled .pr{color:var(--dim)}
 .dp-tool{margin-top:8px;border-top:1.5px solid var(--rule);padding-top:8px}
-.dp-tool .t{font-weight:800;font-size:16px}
+.dp-tool .t{font-weight:700;font-size:16px}
 .dp-tool p{margin:4px 0;color:var(--dim)}
 .dp-tool select{width:100%;margin:4px 0;padding:3px}
-.dp-gauge{height:8px;background:var(--rule);border-radius:4px;overflow:hidden;margin:4px 0}
+.dp-gauge{height:8px;background:var(--rule);border-radius:var(--b-round-key);overflow:hidden;margin:4px 0}
 .dp-gauge>div{height:100%;background:var(--orange)}
 .dp-gauge.ok>div{background:var(--leaf)}
-.dp-big{font-size:22px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.dp-big{font-size:22px;font-weight:700;font-style:italic;font-variant-numeric:tabular-nums}
 .dp-chips{display:flex;gap:4px;margin:6px 0}
 .dp-body button.more{display:block;margin:2px 0 0 auto;min-width:9.5em;text-align:right;background:none;border-color:transparent;color:var(--dim);text-decoration:underline;padding:2px 0}
-.dp-chips>div{flex:1;background:#fffaea;border:1px solid var(--rule);border-radius:6px;padding:4px 6px}
+.dp-chips>div{flex:1;background:var(--b-paper);border:1px solid var(--rule);border-radius:var(--b-round-key);padding:4px 6px}
 .dp-chips small{display:block;color:var(--dim);font-size:11px;font-weight:700}
 .dp-chips b{font-size:14px;font-variant-numeric:tabular-nums}
 .dp-cause{display:flex;gap:8px;margin:4px 0}
@@ -148,9 +148,9 @@ export const PANEL_CSS = `
 .dp-cause b{white-space:nowrap;color:var(--leaf);font-variant-numeric:tabular-nums}
 .dp-stops td button{padding:0 6px;line-height:18px}
 .dp-stops td.tags{font-size:11px;color:var(--dim);max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dp-bar{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;width:160px}
+.dp-bar{height:6px;background:var(--rule);border-radius:var(--b-round-key);overflow:hidden;width:160px}
 .dp-bar>div{height:100%;background:var(--gold)}
-.dp-tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--stock);color:var(--ink);font:13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:5px 9px;border-radius:7px;max-width:260px;border:2px solid var(--ink);border-left:6px solid var(--gold);box-shadow:2px 3px 0 rgba(6,60,68,.34)}
+.dp-tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--stock);color:var(--ink);font:13px/1.35 var(--b-type);font-variant-numeric:tabular-nums;padding:5px 9px;border-radius:var(--b-round-key);max-width:260px;border:2px solid var(--ink);border-left:6px solid var(--gold);box-shadow:2px 3px 0 rgba(6,60,68,.34)}
 .dp-tip.bad{border-left-color:var(--alert)}
 .dp-tip .bad{color:var(--alert)}
 .dp-tip .dim{color:var(--dim)}
@@ -158,7 +158,7 @@ export const PANEL_CSS = `
 .dp-tip .down{color:var(--alert)}
 .dp-nw{white-space:nowrap}
 .dp-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.dp-label{position:absolute;left:0;top:0;white-space:nowrap;font:700 12px system-ui,sans-serif;border-radius:9px;padding:1px 7px}
+.dp-label{position:absolute;left:0;top:0;white-space:nowrap;font:700 12px var(--b-type);border-radius:var(--b-round-key);padding:1px 7px}
 .dp-label.stop,.dp-label.day{background:var(--gold);color:var(--ink);border:1.5px solid var(--ink);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-label.stop small{font-weight:600;opacity:.8}
 .dp-label.pen{background:var(--stock);color:var(--ink);border:2px solid var(--ink);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
@@ -197,17 +197,17 @@ export const PANEL_CSS = `
 .dp-staff{position:absolute;left:0;top:0;width:264px;height:116px;color:var(--ink);filter:drop-shadow(3px 4px 0 rgba(18,56,73,.35));pointer-events:auto;--stock:#fff5d5;--ink:#123849}
 .dp-staff>svg{position:absolute;inset:0}
 .dp-staff .dp-face{position:absolute;left:10px;top:10px;width:96px;height:96px}
-.dp-staff strong{position:absolute;left:110px;right:10px;top:62px;text-align:center;font:850 22px/32px system-ui,sans-serif}
+.dp-staff strong{position:absolute;left:110px;right:10px;top:62px;text-align:center;font:700 22px/32px var(--b-type)}
 .dp-staff::before{content:'';position:absolute;right:100%;top:70px;border:12px solid transparent;border-right:18px solid var(--ink)}
 .dp-beat .dp-staff,.dp-beat .dp-pen{opacity:0}
 .dp-tip .warn{color:#c0461b}
 /* A pen's card, opened by a click on the pen with nothing in hand: its animal, number, wonder and fear, and hunger. */
-.dp-pen{display:flex;gap:10px;align-items:center;background:var(--stock);color:var(--ink);font:14px/1.35 system-ui,sans-serif;border:2px solid var(--ink);border-left-width:7px;border-radius:9px;padding:8px 12px 8px 8px;white-space:nowrap;box-shadow:3px 4px 0 rgba(6,60,68,.34);pointer-events:auto;cursor:pointer}
+.dp-pen{display:flex;gap:10px;align-items:center;background:var(--stock);color:var(--ink);font:14px/1.35 var(--b-type);border:2px solid var(--ink);border-left-width:7px;border-radius:var(--b-round-key);padding:8px 12px 8px 8px;white-space:nowrap;box-shadow:3px 4px 0 rgba(6,60,68,.34);pointer-events:auto;cursor:pointer}
 .dp-pen .ic{width:48px;height:48px;flex:none}
 .dp-pen .warn{display:block;margin-top:4px;color:#c0461b;font-size:13px}
 .dp-pen .mt{display:flex;gap:5px;margin-top:5px}
-.dp-pen .mt i{display:block;width:52px;height:5px;border-radius:3px;background:var(--rule)}
-.dp-pen .mt i>b{display:block;height:100%;border-radius:3px}
+.dp-pen .mt i{display:block;width:52px;height:5px;border-radius:var(--b-round-key);background:var(--rule)}
+.dp-pen .mt i>b{display:block;height:100%;border-radius:var(--b-round-key)}
 .dp-pen .mt small{display:block;font-size:10px;color:var(--dim);line-height:1.3}
 .dp-ring{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .dp-esc{display:flex;align-items:center;gap:2px;font-size:12px;margin-top:3px}
@@ -227,10 +227,10 @@ export const PANEL_CSS = `
 .dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0}
 .dp-unmarked{-webkit-user-select:none;user-select:none}.dp-unmarked input{-webkit-user-select:text;user-select:text}
 .dp-beat .dp-advisor{opacity:0;transition:opacity .3s}
-.dp-full{position:fixed;z-index:9;background:#123849;color:#fff5d5;border-radius:7px;padding:4px 9px;font:600 12.5px/1.3 system-ui,sans-serif;pointer-events:none}.dp-full[hidden]{display:none}
+.dp-full{position:fixed;z-index:9;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);padding:4px 9px;font:600 12.5px/1.3 var(--b-type);pointer-events:none}.dp-full[hidden]{display:none}
 .dp-turn{display:none}
 @container page (orientation:portrait) and (max-width:600px){
-  .dp-turn{display:flex;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;background:var(--ink);color:var(--stock);font:700 18px/1.4 system-ui,sans-serif;pointer-events:auto}
+  .dp-turn{display:flex;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;background:var(--ink);color:var(--stock);font:700 18px/1.4 var(--b-type);pointer-events:auto}
 }
 @media (pointer:coarse){
   .dp-panel button,.dp-panel select{min-height:40px}

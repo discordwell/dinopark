@@ -261,8 +261,8 @@ const CSS = `
 /* A name is never cut: a long one takes a second line. */
 .fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:normal;line-height:1.15}
 .fb-pal .dp-tile .ic{width:36px;height:36px}
-.fb-pal .dp-tile .no-room{font:600 12px/1.15 system-ui,sans-serif;color:#b3261e}.fb-pal .dp-tile .no-room.none{color:#45616a}
-.fb-pal .none-fits{font:600 12.5px/1.25 system-ui,sans-serif;color:#b3261e;padding:1px 3px 3px}
+.fb-pal .dp-tile .no-room{font:600 12px/1.15 var(--b-type);color:#b3261e}.fb-pal .dp-tile .no-room.none{color:#45616a}
+.fb-pal .none-fits{font:600 12.5px/1.25 var(--b-type);color:#b3261e;padding:1px 3px 3px}
 .fb-pal .dp-tile.roomless{background:#efe8d3;color:#5b7078}.fb-pal .dp-tile.roomless svg{filter:grayscale(.75);opacity:.7}
 .fb-pal.many .dp-tile .nm{flex-wrap:wrap}.fb-pal.many .dp-tile .no-room{flex-basis:100%}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
@@ -270,7 +270,7 @@ const CSS = `
 .fb-pal .dp-tile.on{background:var(--gold);border-color:var(--ink)}
 /* Stranger I (007, 270): the advisor's card was filled gold like a card in hand, and a click on the land did
    nothing. The card he names is ringed and pulses; only a card in hand is filled. */
-.fb-pal .dp-tile.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
+.fb-pal .dp-tile.wanted{background:var(--b-paper);box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
 @keyframes fb-want{50%{box-shadow:inset 0 0 0 3px var(--gold),0 0 0 4px rgba(255,185,40,.55)}}
 .fb-pal .turn{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;font-size:15px}
 .fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
@@ -286,19 +286,19 @@ const CSS = `
 .fb-pal.many .turn{margin-top:4px;padding:3px 8px}
 .fb-pal.many .turn .pic{width:34px;height:34px}
 .fb-pal.many .turn svg{width:32px;height:32px}
-.fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
+.fb-pal .turn kbd{font:700 12px var(--b-type);border:1.5px solid var(--ink);border-radius:var(--b-round-key);padding:0 5px;margin-left:auto}
 ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-marks.hand .fb-name{pointer-events:none}
 /* While he speaks of viewing platforms: each stands under its pen's board, which hid the light on it. */
-.fb-marks.platforms .fb-name{outline:3px solid #ffb928;outline-offset:3px;border-radius:4px}
-.fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-marks.platforms .fb-name{outline:3px solid #ffb928;outline-offset:3px;border-radius:var(--b-round-key)}
+.fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:var(--b-round-key)}
 .fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
-.fb-sale b.asks{white-space:normal;width:190px;padding:6px 9px 7px;font:600 14px/1.3 system-ui,sans-serif;text-align:left}.fb-sale b.asks i{display:block;margin-top:5px;padding:4px 8px;border:2px solid #123849;border-radius:6px;background:#ffb928;font:800 14px system-ui,sans-serif;text-align:center}.fb-sale b.asks i:hover{background:#ffd057}
 .fb-sale:hover{
-outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
-.fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);padding:1px 6px;border:2px solid #123849;border-radius:4px;background:#fff8e0;color:#123849;font:800 14px Arial,sans-serif;white-space:nowrap;box-shadow:1px 2px 0 #03263355}
-.fb-sale.no b{background:#ed4034;border-color:#7a1410;color:#fff}
+outline:2px dashed #ffb928;outline-offset:1px;border-radius:var(--b-round-key)}
+.fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);height:24px;box-sizing:border-box;padding:3px 9px 0;border-top:3px solid var(--b-sign-gold);white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}
+.fb-sale.no b{border-top-color:#ed4034}
+.fb-sale b.asks{height:auto;white-space:normal;width:190px;border:0;padding:8px 11px 10px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);font:600 var(--b-size)/1.3 var(--b-type);letter-spacing:0;text-transform:none;text-align:left}.fb-sale b.asks i{display:block;margin-top:7px;padding:6px 8px;background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);font:600 var(--b-size)/1.2 var(--b-type);text-align:center}.fb-sale b.asks i:hover{filter:brightness(1.12)}
 .fb-card{padding:8px 10px;display:flex;flex-direction:column;gap:6px;width:200px}
 .fb-card .row{display:flex;align-items:center;gap:8px}
 .fb-card .ic{width:34px;height:34px;flex:none}
@@ -306,14 +306,14 @@ outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-card button.sure{background:var(--gold);border-color:var(--ink)}
 .fb-card .lost{font-size:14px;line-height:1.3}
 /* R137: the lost, on a sign the size of a gate board at the building they fell at, at every zoom. */
-.fb-lost{position:absolute;display:flex;align-items:center;gap:.25em;padding:.12em .4em .12em .2em;border:2px solid #fff5d5;border-radius:4px;background:#231d32;color:#fff5d5;font:800 12px Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:1px 3px 0 #03263355;transform:translate(-50%,-100%)}
+.fb-lost{position:absolute;display:flex;align-items:center;gap:.25em;padding:.12em .4em .12em .2em;border:2px solid #fff5d5;border-radius:var(--b-round-key);background:#231d32;color:#fff5d5;font:700 12px var(--b-type);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:1px 3px 0 #03263355;transform:translate(-50%,-100%)}
 .fb-lost[hidden]{display:none}
 /* Core nine's open ground: its board at the gate, named, with its head. */
-.fb-lost.herd{background:#fff5d5;color:#123849;border-color:#123849;cursor:default}
+.fb-lost.herd{background:var(--b-paper);color:#123849;border-color:#123849;cursor:default}
 .fb-lost.herd b{color:#ffca28;-webkit-text-stroke:1px #123849;letter-spacing:1px}
 .fb-lost.herd svg.broken{width:1.5em;height:1.5em}
 /* R136: the days until a broken pen's turn to mend, on its board's hammer. */
-.fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:900 12px Arial,sans-serif;line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
+.fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:700 12px var(--b-type);line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
 .fb-days[hidden]{display:none}
 /* Round twenty-one: a spot that opens a tower, off screen: the tower's mark at the window's edge, its point towards it. */
 .fb-brush{position:absolute;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}

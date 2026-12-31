@@ -37,6 +37,12 @@ describe('the signs over the ground', () => {
     const moved = { ...sign, x: 418 }, [then] = setApart([moved], [box(458 + 14, 290, 90, 30)], ROOM, [by])
     expect({ x: then!.x - moved.x, y: then!.y - moved.y }).toEqual(by)
   })
+  it('rather goes a little aside than onto an animal, and onto it where all else is taken', () => {
+    const sign: Wanted = { x: 400, y: 300, w: 120, h: 24 }, animal = box(420, 280, 90, 60)
+    const [at] = setApart([sign], [], ROOM, [], [animal])
+    expect(over(lies(sign, at!), animal)).toBe(false)
+    expect(setApart([sign], [], { left: 390, top: 290, right: 530, bottom: 330 }, [], [animal])).toEqual([{ x: 400, y: 300 }])
+  })
   it('shows none that has no room near what it marks', () => {
     expect(setApart([{ x: 100, y: 100, w: 60, h: 20, within: 40 }], [box(0, 0, 400, 400)], ROOM)).toEqual([null])
   })

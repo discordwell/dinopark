@@ -56,7 +56,7 @@ import type { Part } from '../../core/areas/fits.ts'
 import { isleNo } from './isleNo.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
-import { besideHand, type Rect } from '../builder/boxPlace.ts'
+import { besideHand, overlaps, type Rect } from '../builder/boxPlace.ts'
 import { bodyBox } from '../builder/onPage.ts'
 import { RANK, type Signs } from '../builder/signs.ts'
 import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
@@ -247,10 +247,10 @@ export interface UiHandlers {
 }
 
 const CSS = `
-.ar{position:fixed;inset:0;pointer-events:none;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;--bad:#b3261e;--good:#007b4f}
+.ar{position:fixed;inset:0;pointer-events:none;color:#123849;font:14px/1.35 var(--b-type);user-select:none;-webkit-user-select:none;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;--bad:#b3261e;--good:#007b4f}
 .ar [hidden]{display:none!important}
-.ar .p{position:absolute;pointer-events:auto;background:var(--stock);border:2px solid var(--ink);border-radius:9px;box-shadow:2px 3px 0 #0326334d}
-.ar button{font:inherit;color:var(--ink);background:#fffaea;border:1.5px solid #12384933;border-radius:7px;cursor:pointer;padding:3px 8px;font-weight:700}
+.ar .p{position:absolute;pointer-events:auto;background:var(--stock);border:2px solid var(--ink);border-radius:var(--b-round-key);box-shadow:2px 3px 0 #0326334d}
+.ar button{font:inherit;color:var(--ink);background:var(--b-paper);border:1.5px solid #12384933;border-radius:var(--b-round-key);cursor:pointer;padding:3px 8px;font-weight:700}
 .ar button:hover:not(:disabled){border-color:var(--gold);background:#fff}
 .ar button:disabled{opacity:.42;cursor:default}
 /* What is chosen is seen to be with the pointer still on it, too. */
@@ -282,7 +282,7 @@ const CSS = `
 .ar .tabs button.wanted,.ar .tile.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
 .ar .rd{display:flex;flex-direction:column;gap:5px}.ar .rd .dp-tile{display:flex;align-items:center;gap:8px;text-align:left;padding:3px 7px 3px 4px;min-height:40px}.ar .rd .dp-tile.on{background:var(--gold);border-color:var(--ink)}.ar .rd .dp-tile svg{width:32px;height:32px;flex:none}.ar .rd .nm{flex:1}.ar .rd .nm b{display:block}.ar .rd .pr{font-size:12.5px;font-weight:600;color:#123849a6}
 .ar .gd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.ar .gd>i{grid-column:1/-1;font:700 12px system-ui;color:#136372;margin-top:2px}
+.ar .gd>i{grid-column:1/-1;font:700 12px var(--b-type);color:#136372;margin-top:2px}
 .ar .gd .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .ar .gd .dp-tile.on{background:var(--gold);border-color:var(--ink)}
 .ar .gd .dp-tile svg{width:30px;height:28px}
@@ -290,16 +290,16 @@ const CSS = `
 .ar .gd .dp-tile .pr{display:block;font-size:10.5px;letter-spacing:-.045em;white-space:nowrap;font-weight:600;color:#123849a6}
 .ar .crates{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .ar .crates .tile{padding-right:3px;font-size:13px;gap:5px;overflow:hidden}
-.ar .crates .tile.gone{border:1.5px dashed #12384926;border-radius:7px;box-sizing:border-box}
+.ar .crates .tile.gone{border:1.5px dashed #12384926;border-radius:var(--b-round-key);box-sizing:border-box}
 .ar .crates .tile .ic{width:26px;height:26px}
 .ar .crates .tile span{overflow:hidden;text-overflow:ellipsis}
 .ar .crates .tile .ic{position:relative}.ar .crates .ic .bowl{position:absolute;right:-7px;bottom:-1px;width:19px;height:19px;box-sizing:border-box;padding:2px;border-radius:50%;background:var(--b-low,#b3261e);color:#fff}.ar .crates .ic .bowl svg{display:block;width:100%!important;height:100%!important}
-.ar .sub{font-size:12px;font-weight:800;color:#136372;margin:3px 2px 0}.ar .sub small{font-weight:600;color:#123849a0;margin-left:4px}.ar .tile small.step{display:inline-block;font-weight:700;color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin-top:1px}
+.ar .sub{font-size:12px;font-weight:700;color:#136372;margin:3px 2px 0}.ar .sub small{font-weight:600;color:#123849a0;margin-left:4px}.ar .tile small.step{display:inline-block;font-weight:700;color:#7a4a00;background:#ffe7a8;border-radius:var(--b-round-key);padding:0 6px;margin-top:1px}
 .ar .tools .tile small .leads{display:block;width:max-content;max-width:100%;box-sizing:border-box;margin:3px auto 0;padding:1px 7px 2px;border-radius:var(--b-round-key,5px);background:var(--b-act,#fffaea);color:var(--b-act-ink,inherit);box-shadow:var(--b-act-edge,0 0 0 1.5px #12384933);font-weight:700}
-.ar kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
+.ar kbd{font:700 11px var(--b-type);border:1.5px solid var(--ink);border-radius:var(--b-round-key);padding:0 5px;margin-left:auto}
 /* What is missing has the whole width of the row under it: beside the sum it had been ten lines of a word each (looked at, 2026-12-27). */
 .ar .ours{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:232px;pointer-events:auto}
-.ar .ours button{display:flex;align-items:center;gap:2px;height:24px;font-size:12px;padding:1px 2px;background:#fff5d5;border:1.5px solid var(--ink);border-radius:6px;box-shadow:none}
+.ar .ours button{display:flex;align-items:center;gap:2px;height:24px;font-size:13px;padding:1px 3px;background:var(--b-paper);color:var(--b-ink);border:0;border-radius:var(--b-round-key);box-shadow:var(--b-shade-near)}
 .ar .ours button svg{width:20px;height:20px}
 .isle-foot{display:flex;flex-direction:column;gap:5px;padding-top:2px}
 .isle-foot .bills{display:flex;justify-content:space-between;font-size:12.5px;color:#45616a}.isle-foot .bills.bad{color:#b3261e}
@@ -307,7 +307,7 @@ const CSS = `
 .isle-foot .loan{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;font-size:12.5px}.isle-foot .loan span{flex:1 0 100%}.isle-foot .loan button{flex:1;padding:3px 6px;font-weight:700}.isle-foot .loan small{display:block;font-weight:500}
 /* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
 .ar .card{transform:none}
-.ar .card .calf{flex-wrap:nowrap}.ar .card .calf .ic{width:24px;height:24px;flex:none}.ar .card .calf input{width:88px;box-sizing:border-box;font:700 14px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .calf input::placeholder{text-transform:none;font-weight:600;color:#123849a0}
+.ar .card .calf{flex-wrap:nowrap}.ar .card .calf .ic{width:24px;height:24px;flex:none}.ar .card .calf input{width:88px;box-sizing:border-box;font:700 14px var(--b-type);padding:2px 6px;border:1.5px solid var(--ink);border-radius:var(--b-round-key);background:var(--b-paper);color:var(--ink);text-transform:uppercase}.ar .card .calf input::placeholder{text-transform:none;font-weight:600;color:#123849a0}
 .ar .card .crates{display:flex;flex-wrap:wrap}.ar .card .crates .tile{width:auto;min-height:30px;padding:2px 7px 2px 3px}.ar .card .crates .tile .ic{width:22px;height:22px}
 .ar .card .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ar .card .r>span{flex:1}
@@ -316,37 +316,39 @@ const CSS = `
 .ar .card .coat{width:20px;height:20px;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .ar .card .coat.on{outline:3px solid var(--gold)}
 /* Its edge is red for a no and for nothing else: what is only advice looked like a refusal (2026-12-29). */
-.ar .tip{position:absolute;pointer-events:none;background:var(--stock);border:2px solid var(--ink);border-left:6px solid var(--ink);border-radius:7px;padding:4px 9px;font-weight:600;width:max-content;max-width:330px;line-height:1.25;box-shadow:2px 3px 0 #0326334d;z-index:5}
+.ar .tip{position:absolute;pointer-events:none;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);border-left:5px solid var(--b-ink);padding:6px 11px 7px;font:600 var(--b-size)/1.3 var(--b-type);font-variant-numeric:tabular-nums;width:max-content;max-width:330px;z-index:5}
 .ar .tip div+div{margin-top:2px}
-.ar .tip.no{border-left-color:#ed4034}
-.ar .tip div:first-child{font-weight:800}
+.ar .tip.no{border-left-color:var(--b-low)}
+.ar .tip div:first-child{font-weight:700}
 .ar .chips{position:absolute;inset:0}
-.ar .chip{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;background:var(--stock);border:2px solid var(--ink);border-radius:6px;padding:1px 7px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:1px 2px 0 #0326334d;pointer-events:auto;cursor:pointer}
+.ar .chip{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;height:26px;box-sizing:border-box;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);padding:0 10px;font:600 var(--b-size)/1.3 var(--b-type);white-space:nowrap;pointer-events:auto;cursor:pointer}
 /* While something is in hand a sign over the ground is read and not clicked: a click on one threw a half-drawn loop away (breeds-1). */
-.ar .chips.busy .chip{pointer-events:none;opacity:.62}
+.ar .chips.busy .chip{pointer-events:none}
 /* And the asks at the side give the ground they lie over back to whoever builds there. */
-.ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}.ar .chips .chip.here.does{pointer-events:auto;cursor:pointer}.ar .chips .chip.here.soon{background:#fffdf5;color:#17643a;border:2px solid #17643a;font-weight:700}.ar .chips .chip.here.soon.later{color:#b3261e;border-color:#b3261e}
-.ar .chips .chip.here.new{flex-direction:column;gap:0;transform:translate(-50%,-100%);background:var(--stock);border-radius:8px;padding:3px 14px 5px;font:700 20px/1.2 Georgia,serif}.ar .chip.new small{font:600 14px/1.3 system-ui}
-.ar .chip.empty{border-style:dashed}
+.ar .chips .chip.here{pointer-events:none;opacity:1;transform:translate(-50%,-50%);height:24px;padding:3px 9px 0;border-top:3px solid #6fb7e6;box-shadow:none;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}.ar .chips .chip.here.gold{background:var(--b-sign-gold);color:var(--b-ink);border-top-color:var(--b-ink)}.ar .chips .chip.here.does{pointer-events:auto;cursor:pointer}.ar .chips .chip.here.does:hover{outline:2px solid var(--b-paper)}.ar .chips .chip.here.soon{border-top-color:#57c98a}.ar .chips .chip.here.soon.later{border-top-color:#ed4034}
+.ar .chips .chip.here.new{flex-direction:column;gap:0;transform:translate(-50%,-100%);height:auto;padding:4px 15px 6px;font-size:20px;line-height:1.25}.ar .chip.new small{font:600 var(--b-size)/1.3 var(--b-type);letter-spacing:0;text-transform:none}
+.ar .chip.empty{color:var(--b-dim)}
+/* On the plate of a zone's name, light enough to be read there. */
+.ar .area .nm .good{color:#8fe3b0}.ar .area .nm .bad{color:#ffa595}.ar .area .nm .dim{color:#c4d0d2}
 /* It is seen as it comes: "clicked before I read", and $9.7M back stood there for him (day-4, D137). */
 @keyframes ar-just{0%{transform:translateX(-24px)}55%{transform:translateX(7px)}100%{transform:none}}
-.ar .just{background:#ffe2ad;animation:ar-just .55s ease-out;left:8px;width:214px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ar .just small{flex:1 0 100%;font-weight:700;color:#45616a}.ar .just button{padding:3px 8px;font-size:13px;min-height:0}.ar .just.held{background:var(--stock);animation:none}.ar .just .room{flex:1 0 100%;box-sizing:border-box}.ar .just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
-.ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
-.ar .chip .ic{width:20px;height:20px}
-.ar .chip.eggs{font-size:14px;padding:3px 9px}
-.ar .chip.rider{font-size:11px;padding:0 6px 0 3px;gap:2px;border-width:1.5px;border-radius:9px}.ar .chip.rider .ic{width:15px;height:15px}
-.ar .chip.named{padding:0 7px;text-transform:uppercase;letter-spacing:.2px}
-.ar .chip.warn{border-color:var(--bad);color:var(--bad)}
+.ar .just{background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);animation:ar-just .55s ease-out;left:8px;width:auto;min-width:214px;max-width:300px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:600 var(--b-size)/1.3 var(--b-type);border:0}.ar .just small{flex:1 0 100%;font-weight:600;font-size:13px;color:var(--b-dim)}.ar .just button{min-height:32px;padding:4px 12px;border:0;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font:600 var(--b-size)/1.2 var(--b-type)}.ar .just button:hover{background:var(--b-act-over)}.ar .just button small{flex:none;display:block;color:inherit;opacity:.8}.ar .just.held{animation:none}.ar .just .room{flex:1 0 100%;box-sizing:border-box}.ar .just kbd{font:600 12px/1 var(--b-type);border:1px solid var(--b-edge);border-radius:0;padding:2px 5px;margin-left:5px}
+.ar .chip.lost{height:34px;padding:0 11px 0 4px;color:var(--b-low)}.ar .chip.lost .ic{width:30px;height:30px}
+.ar .chip .ic{width:20px;height:20px;margin-left:-3px}
+.ar .chip.eggs{height:30px}
+.ar .chip.rider{height:20px;font-size:13px;padding:0 7px 0 4px;gap:3px}.ar .chip.rider .ic{width:15px;height:15px}
+.ar .chip.named{height:20px;padding:0 7px;border-top:0;box-shadow:none;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase;font-size:13px}
+.ar .chip.warn{color:var(--b-low)}
 .ar .area{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;cursor:pointer;text-align:center}
-.ar .area .nm{background:var(--stock);border:2px solid var(--ink);border-radius:8px;padding:2px 11px 3px;font:700 16px Georgia,serif;box-shadow:2px 3px 0 #0326334d}
-.ar .area .nm small{display:block;font:700 13px system-ui;line-height:1.25}.ar .area .nm small.dim{max-width:290px}
-.ar .area.wild .nm{background:#ffffffb8;border-color:#12384966;color:#123849b0;font-size:13px;padding:0 8px;box-shadow:none}
-.ar .area:hover .nm{border-color:var(--gold)}
+.ar .area .nm{border-top:3px solid var(--b-sign-gold);padding:3px 12px 4px;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase;font-size:17px}
+.ar .area .nm small{display:block;font:600 13px/1.3 var(--b-type);letter-spacing:0;text-transform:none}.ar .area .nm small.dim{max-width:290px}
+.ar .area.wild .nm{border-top-color:#8fa3a8;background:#13272fb8;font-size:14px;padding:2px 9px 3px}
+.ar .area:hover .nm{outline:2px solid var(--b-sign-gold)}
 /* The name of one of ours keeps its place however many live there: with a second row of them it had gone up, and a press where it had been was an animal's (day-6, D348). */
 .ar .area.mine{transform:translate(-50%,-24px);padding-top:3px}.ar .area.mine>.nm{position:absolute;bottom:calc(100% - 3px);left:50%;translate:-50% 0;width:max-content;max-width:300px;box-sizing:border-box}
-.ar .area button{background:var(--gold);border:2px solid var(--ink);box-shadow:1px 2px 0 #0326334d;font-size:15px}
-.ar .float{position:absolute;transform:translate(-50%,-50%);font:900 18px system-ui;color:#fff;background:var(--bad);border-radius:7px;padding:1px 9px;white-space:nowrap}
-.ar .float.good{background:var(--good)}
+.ar .area button{background:var(--b-act-on);color:var(--b-act-on-ink);border:0;border-radius:var(--b-round-key);box-shadow:var(--b-act-on-edge);font-size:15px;padding:6px 12px}
+.ar .float{position:absolute;transform:translate(-50%,-50%);height:24px;box-sizing:border-box;padding:3px 9px 0;border-top:3px solid #ed4034;white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}
+.ar .float.good{border-top-color:#57c98a}
 .ar .card .men{display:flex;align-items:center;gap:5px;margin:5px 0}.ar .card .men .face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--ink);background:#d6edb0}.ar .card .men .face svg{width:100%;height:100%;display:block}
 ${CARRY_CSS}
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
@@ -988,7 +990,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (tip.className !== cls) tip.className = cls
         set(tip, m.tip.lines.map((l) => `<div>${l}</div>`).join(''))
         // Off the signs that have their place as well; the others give way to it ("Best place" stood half under the box).
-        const w = wide(tip), h = tall(tip), to = besideHand(w, h, m.tip.held, [...m.tip.clear, ...m.apart.stands], { w: innerWidth, h: innerHeight }, tipSide)
+        const w = wide(tip), h = tall(tip), to = besideHand(w, h, m.tip.held, [...m.tip.clear, ...m.apart.stands, ...m.apart.animals.filter((b) => !overlaps(b, m.tip!.held))], { w: innerWidth, h: innerHeight }, tipSide)
         m.apart.fixed({ left: to.x, top: to.y, right: to.x + w, bottom: to.y + h })
         tipSide = to.side
         tip.style.left = px(Math.round(to.x))

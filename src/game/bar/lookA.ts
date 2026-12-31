@@ -4,6 +4,7 @@
  * Two things are B's, by the coordinating session: the clock's key that is on is plainly lit, and the news has a red ground while an animal is at its fence.
  */
 import type { Look } from './look.ts'
+import { FONT } from '../paper/fonts/faces.ts'
 
 const INK = '#13272f', PAPER = '#fdfcf7', RED = '#d92b1c', ORANGE = '#f08a1f', GOLD = '#f6c22b'
 const HUES = { land: '#2c8a4b', animals: '#d9482a', houses: '#a9700f', rides: '#1c78bd', garden: '#c4397c', evenings: '#5a4bb3' }
@@ -27,8 +28,9 @@ export const LOOK_A: Look = {
     alarm: RED, 'alarm-ink': '#ffffff', beat: '#ffd9d3', restless: '#a9700f',
     goal: `linear-gradient(${RED} 0 2px,${ORANGE} 2px 4px,${GOLD} 4px)`, unread: RED, 'unread-ink': '#ffffff', face: GOLD,
     tip: INK, 'tip-ink': PAPER,
+    sign: INK, 'sign-ink': PAPER, 'sign-gold': GOLD, 'sign-type': '600 15px/18px "Barlow Semi Condensed",Barlow,system-ui,sans-serif',
     type: 'Barlow,system-ui,sans-serif', size: '14.5px', large: '17px', small: '13px', title: '19px', figure: '30px',
-    round: '0px', 'round-key': '0px', 'round-tile': '0px', shade: '0 0 0 1px #13272f57,0 5px 0 #0c242842',
+    round: '0px', 'round-key': '0px', 'round-tile': '0px', shade: '0 0 0 1px #13272f57,0 5px 0 #0c242842', 'shade-near': '0 0 0 1px #13272f73,0 3px 0 #0c242842',
     comes: '.17s cubic-bezier(.2,.85,.25,1)', goes: '.1s ease-in', answers: '.12s',
   },
   hues: HUES,
@@ -36,6 +38,7 @@ export const LOOK_A: Look = {
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(./type/barlow-500.woff2)}
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(./type/barlow-600.woff2)}
 @font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(./type/barlow-700.woff2)}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(${FONT.url('BarlowSemiCondensed-SemiBold')})}
 .b-key{background:none;transition:background var(--b-answers)}
 .b-key:hover{background:var(--b-sunk)}
 .b-key.on{background:var(--b-on);color:var(--b-on-ink)}

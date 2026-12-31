@@ -41,7 +41,7 @@ const plain = (asked: Asked, t: Taken): InHand => ({
   },
 })
 /** The first two pieces of a coaster by what the page lights: a place for its station, and one of the rings its track can go on to; where it rests then, or null where nothing is lit. */
-export async function twoLit(asked: Asked, on: (c: number) => Promise<{ x: number; y: number } | null>): Promise<{ x: number; y: number } | null> {
+async function twoLit(asked: Asked, on: (c: number) => Promise<{ x: number; y: number } | null>): Promise<{ x: number; y: number } | null> {
   const { page, step, seed } = asked
   let at: { x: number; y: number } | null = null
   for (const which of ['station', 'piece'] as const) {

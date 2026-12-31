@@ -13,18 +13,18 @@ import { GAMES_WORDS as W } from './titleWords.ts'
 
 const CSS = `
 .gm-back{position:absolute;inset:0;background:rgb(6 40 48 / .5);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;pointer-events:auto}
-.gm{--ink:#123849;display:flex;flex-direction:column;width:min(860px,100%);max-height:100%;box-sizing:border-box;background:#fff5d5;color:var(--ink);border:2.5px solid var(--ink);border-radius:14px;box-shadow:3px 6px 0 rgb(3 38 51 / .4);font:15px/1.35 system-ui,sans-serif;overflow:hidden}
+.gm{--ink:#123849;display:flex;flex-direction:column;width:min(860px,100%);max-height:100%;box-sizing:border-box;background:var(--b-paper,#fdfcf7);color:var(--ink);border:2.5px solid var(--ink);border-radius:var(--b-round-key,0);box-shadow:3px 6px 0 rgb(3 38 51 / .4);font:15px/1.35 var(--b-type,Barlow,system-ui,sans-serif);overflow:hidden}
 .gm header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#136372;color:#fff5d5;border-bottom:2.5px solid var(--ink)}
-.gm h1{flex:1;margin:0;font:700 24px Georgia,serif}
+.gm h1{flex:1;margin:0;font:700 24px var(--b-type,Barlow,system-ui,sans-serif)}
 .gm .in{overflow:auto;padding:16px 18px 18px}
 .gm ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.gm li{display:flex;flex-direction:column;gap:7px;background:#fffaea;border:2px solid rgb(18 56 73 / .3);border-radius:10px;padding:9px}
+.gm li{display:flex;flex-direction:column;gap:7px;background:var(--b-paper,#fdfcf7);border:2px solid rgb(18 56 73 / .3);border-radius:var(--b-round-key,0);padding:9px}
 .gm li.on{border-color:var(--ink);box-shadow:0 0 0 3px #ffb928}
-.gm .pic{aspect-ratio:1.6;border-radius:6px;background:#8fbf78 center/cover;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;color:#f7ffe9;font-weight:700;text-align:center}
+.gm .pic{aspect-ratio:1.6;border-radius:var(--b-round-key,0);background:#8fbf78 center/cover;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;color:#f7ffe9;font-weight:700;text-align:center}
 .gm .pic.none{background:repeating-linear-gradient(45deg,#e9dfbd 0 10px,#efe6c6 10px 20px);color:#6b6150;border-style:dashed}
-.gm b{font:700 16px/1.25 Georgia,serif;min-height:2.5em}
+.gm b{font:700 16px/1.25 var(--b-type,Barlow,system-ui,sans-serif);min-height:2.5em}
 .gm small{color:#45616a}
-.gm button,.gm label.file{font:700 14px/1.25 system-ui,sans-serif;color:var(--ink);background:#fff5d5;border:2px solid rgb(18 56 73 / .35);border-radius:8px;padding:6px 8px;cursor:pointer;text-align:center}
+.gm button,.gm label.file{font:700 14px/1.25 var(--b-type,Barlow,system-ui,sans-serif);color:var(--ink);background:var(--b-paper,#fdfcf7);border:2px solid rgb(18 56 73 / .35);border-radius:var(--b-round-key,0);padding:6px 8px;cursor:pointer;text-align:center}
 .gm button:hover,.gm label.file:hover{border-color:var(--ink)}
 .gm button.go,.gm header button{background:#ffb928;border-color:var(--ink)}
 .gm button.bad{color:#a4370f}

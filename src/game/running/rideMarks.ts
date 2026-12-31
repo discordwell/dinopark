@@ -41,22 +41,22 @@ export interface RideMarks {
 
 const CSS = `
 .line-marks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.line-mark{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;font:800 12px system-ui,sans-serif;color:#0b6b3a;background:#fff8e0;border:2px solid #123849;border-radius:10px;padding:0 6px 0 2px;box-shadow:1px 2px 0 #03263355;font-variant-numeric:tabular-nums}
-.line-mark.bad{color:#c0341f;background:#ffe9e2}
-.line-mark.paw{color:#8a3a00;background:#ffe7b8}
+.line-mark{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;font:600 13px/20px var(--b-type);background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);color:var(--b-good);padding:0 7px 0 2px;font-variant-numeric:tabular-nums}
+.line-mark.bad{color:var(--b-low)}
+.line-mark.paw{color:var(--b-restless)}
 .line-mark svg{width:17px;height:17px}
-.line-mark button{pointer-events:auto;cursor:pointer;font:800 12px/1 system-ui,sans-serif;color:#123849;background:#ffb928;border:1.5px solid #123849;border-radius:7px;padding:3px 7px;margin:2px -4px 2px 2px;white-space:nowrap}
-.line-mark button:hover{background:#ffd36b}
+.line-mark button{pointer-events:auto;cursor:pointer;font:600 13px/1 var(--b-type);color:var(--b-act-on-ink);background:var(--b-act-on);border:0;border-radius:var(--b-round-key);padding:4px 8px;margin:2px -5px 2px 3px;white-space:nowrap}
+.line-mark button:hover{filter:brightness(1.12)}
 .line-mark span{white-space:nowrap;padding-left:3px}
 .line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
-.line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;font:800 12px system-ui,sans-serif;color:#fff5d5;background:#136372;border:2px solid #123849;border-radius:5px;padding:1px 3px 1px 7px;box-shadow:1px 2px 0 #03263355,inset 0 0 0 1px #fff5d555;white-space:nowrap}
-.line-board b{background:#fff5d5;color:#123849;border-radius:3px;padding:0 5px;font-variant-numeric:tabular-nums}
-.line-board.plan{color:#123849;background:#d9effa;border-style:dashed;font-size:14px;padding:3px 4px 3px 9px}.line-board.plan b{padding:1px 6px}
-.line-board:hover{outline:2px solid #ffb928}
+.line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:8px;height:24px;box-sizing:border-box;padding:3px 9px 0;border:0;border-top:3px solid #6fb7e6;border-radius:0;white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}
+.line-board b{font-weight:600;color:var(--b-sign-gold);font-variant-numeric:tabular-nums}
+.line-board.plan{border-top-color:var(--b-sign-gold)}
+.line-board:hover{outline:2px solid var(--b-sign-gold)}
 @keyframes line-mark{from{scale:.3}to{scale:1}}
 `
 /** Pixels from its place within which a mark is still read as that place's. */
-const MARK_WITHIN = 110
+const MARK_WITHIN = 80
 const PICTURES = { eye: EYE, crossed: CROSSED, paw: PAW }
 
 export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered' | 'signs'>, open: (id: RideBoard['id']) => void): RideMarks {

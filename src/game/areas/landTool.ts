@@ -51,15 +51,15 @@ export const LAND_CARD_PX = 292
 
 const CSS = `
 /* Down to the bar and the news on it, and over the tray it was opened from: with large words in a small window that one lay over half of its rows (2026-12-29). */
-.land-card{--foot:44px;--top:clamp(8px,calc(100cqh - 640px),64px);position:absolute;left:12px;top:var(--top);width:266px;box-sizing:border-box;padding:12px;background:#fff6dd;border:2px solid #123849;border-radius:12px;color:#123849;font:600 14px/1.35 system-ui;pointer-events:auto;z-index:8;max-height:calc(100cqh - var(--top) - var(--foot) - 8px);overflow:auto;scrollbar-width:thin}
+.land-card{--foot:44px;--top:clamp(8px,calc(100cqh - 640px),64px);position:absolute;left:12px;top:var(--top);width:266px;box-sizing:border-box;padding:12px;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);color:var(--b-ink);font:600 14px/1.35 var(--b-type);pointer-events:auto;z-index:8;max-height:calc(100cqh - var(--top) - var(--foot) - 8px);overflow:auto;scrollbar-width:thin}
 @container page (max-width:1180px){.land-card{--foot:86px}}
 .land-card[hidden]{display:none}
-.land-card .top{display:flex;align-items:center;justify-content:space-between;font:700 19px Georgia,serif}.land-card .top button{border:0;background:none;padding:2px 6px}
-.land-card .what{margin:6px 0 8px;min-height:19px}.land-card .bad{color:#b3261e}
-.land-card .use{display:grid;grid-template-columns:30px 1fr auto;gap:1px 8px;align-items:center;width:100%;text-align:left;margin:0 0 5px;padding:5px 8px}.land-card .use svg{width:28px;height:28px;grid-row:1/3}.land-card .use b{font:700 14.5px Georgia,serif}.land-card .use small{grid-column:2/4;font-weight:500;color:#45616a}.land-card .use small.bad{color:#b3261e}.land-card button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:6px 11px;cursor:pointer}.land-card button:hover:not(:disabled){border-color:#ffb928;background:#fff}.land-card button.on{background:#ffe7a8;border-color:#123849}.land-card button:disabled{opacity:.55;cursor:default}
-.land-card input{width:100%;box-sizing:border-box;margin:4px 0 8px;font:700 16px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:5px 8px}
+.land-card .top{display:flex;align-items:center;justify-content:space-between;font:700 19px var(--b-type)}.land-card .top button{border:0;background:none;padding:2px 6px}
+.land-card .what{margin:6px 0 8px;min-height:19px}.land-card .bad{color:var(--b-low)}
+.land-card .use{display:grid;grid-template-columns:30px 1fr auto;gap:1px 8px;align-items:center;width:100%;text-align:left;margin:0 0 5px;padding:5px 8px}.land-card .use svg{width:28px;height:28px;grid-row:1/3}.land-card .use b{font:700 14.5px var(--b-type)}.land-card .use small{grid-column:2/4;font-weight:500;color:var(--b-dim)}.land-card .use small.bad{color:var(--b-low)}.land-card button{font:700 14px var(--b-type);color:var(--b-ink);background:var(--b-sunk);border:0;border-radius:var(--b-round-key);padding:6px 11px;cursor:pointer}.land-card button:hover:not(:disabled){border-color:#ffb928;background:#fff}.land-card button.on{background:#ffe7a8;border-color:#123849}.land-card button:disabled{opacity:.55;cursor:default}
+.land-card input{width:100%;box-sizing:border-box;margin:4px 0 8px;font:700 16px var(--b-type);color:var(--b-ink);background:var(--b-sunk);border:0;border-radius:var(--b-round-key);padding:5px 8px}
 /* It stays at the foot, and what is over it goes along under it: in the largest words only the wheel had brought it up (2026-12-29). The shadow is the card's own paper, down to its edge. */
-.land-card .buy{width:100%;background:#ffb928;border-color:#123849;position:sticky;bottom:0;box-shadow:0 0 0 6px #fff6dd,0 12px 0 6px #fff6dd}
+.land-card .buy{width:100%;background:var(--b-act-on);color:var(--b-act-on-ink);position:sticky;bottom:0;box-shadow:0 0 0 6px var(--b-paper),0 12px 0 6px var(--b-paper)}
 `
 
 /** What he has drawn or pressed, and the kind he has picked for it. */

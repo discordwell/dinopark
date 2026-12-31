@@ -4,7 +4,7 @@ import { cellOf, sideOf } from '../../../src/core/frontback/park.ts'
 import { type Asked, type Hooked } from './harness.ts'
 import { LISTS, clear, isleOf, open, parkOf, press, text, type List } from './page.ts'
 import { over, purse, spot } from './prices.ts'
-import { isleGoes, twoLit, zooGoes } from './waits.ts'
+import { isleGoes, zooGoes } from './waits.ts'
 
 interface Seen { readonly kind: string; readonly says: string; readonly fault: string; readonly on: string }
 /** Each sign on the page now, and what is wrong with where it stands. A sign that is all the same wrong in two ways is counted by the first of them. */
@@ -55,14 +55,25 @@ async function handOver(asked: Asked, list: List, tiles: string, there: () => Pr
     for (const [x, y] of PLACES) { await rest(asked, { x, y }); await look(asked, `${name} in the hand`) }
   }
 }
-/** A coaster from its station to the question whether to build it, and put away as a plan. */
+/** A coaster from its station to the question whether to build it, and put away as a plan: the station on a lit place, then piece after piece where the pointer finds one. */
 async function coaster(asked: Asked, on: (c: number) => Promise<{ x: number; y: number } | null>): Promise<void> {
-  const { page, step } = asked, at = await twoLit(asked, on)
+  const { page, step, seed } = asked, click = async (p: { x: number; y: number }): Promise<void> => { await rest(asked, p); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.5) }
+  const lit = await page.evaluate(() => { const w = window as Hooked; return ((w.__areas ?? w.__run)!.washes() as readonly { cells?: readonly number[]; cell?: number }[]).flatMap((x) => x.cells ?? (x.cell === undefined ? [] : [x.cell])) }), track = (): Promise<number> => page.evaluate(() => { const w = window as Hooked; return (w.__areas ?? w.__run)!.onPage().track.length })
+  let at: { x: number; y: number } | null = null
+  for (let k = 0; k < 14 && !at && lit.length; k++) {
+    const p = await on(lit[(seed * 7 + k * 11) % lit.length]!)
+    if (!p || p.x < 340 || p.x > 1000 || p.y < 130 || p.y > 520) continue
+    await click(p)
+    if (await track()) at = p
+  }
   if (!at) return
-  await look(asked, 'coaster, two pieces')
-  for (const [dx, dy] of [[60, 30], [-70, 40], [20, -60]] as const) { await rest(asked, { x: at.x + dx, y: at.y + dy }); await look(asked, 'coaster, the next piece') }
-  if (await press(asked, '[data-action="co-home"], .fb-pal [data-action="co-home"]')) { await step(1.2); await look(asked, 'coaster, asked to build it') }
-  await page.keyboard.press('Escape'); await step(0.6); await look(asked, 'coaster, put away')
+  await look(asked, 'coaster, its station')
+  for (const [dx, dy] of [[90, 40], [190, 60], [120, -50], [-90, 50]] as const) { const p = { x: at.x + dx, y: at.y + dy }; await rest(asked, p); await look(asked, 'coaster, the next piece'); await click(p) }
+  await look(asked, 'coaster, some pieces')
+  const home = await page.evaluate(() => { const b = [...document.querySelectorAll<HTMLElement>('.fb-pal button, .ar .tools button')].find((e) => /finish the track/i.test(e.innerText)); b?.click(); return b !== undefined })
+  if (home) { await step(1.4); await look(asked, 'coaster, asked to build it') }
+  await page.keyboard.press('Escape'); await step(0.8); await look(asked, 'coaster, put away')
+  await page.keyboard.press('Escape'); await step(0.8); await look(asked, 'coaster, a plan')
 }
 const TILES = '.ar .tools .tile, .ar .tools .dp-tile, .fb-pal .dp-tile'
 
@@ -96,7 +107,7 @@ export async function zooSigns(asked: Asked): Promise<void> {
   if (!only || only === 'view') for (const step_ of [150, 100, 60]) for (const [e, s] of [[0, 0], [150, -60], [-150, 60]] as const) { await page.evaluate(([x, z, n]) => (window as Hooked).__run!.look(x!, z!, n!), [e, s, step_]); await step(1.6); await look(asked, `the zoo at ${step_} m`) }
   await purse(asked, 900)
   if (!only || only === 'hand') for (const list of [LISTS.animals, LISTS.build, LISTS.garden]) await handOver(asked, list, TILES, async () => { await page.evaluate(() => (window as Hooked).__run!.look(0, 0, 120)); await step(1.2) })
-  if (!only || only === 'half') { await clear(asked); await page.evaluate(() => (window as Hooked).__run!.look(60, 40, 130)); await step(1.4); await open(asked, LISTS.rides); if (await press(asked, '.fb-pal [data-id="coaster:lay"]')) await coaster(asked, (c) => on(c)) }
+  if (!only || only === 'half') { await clear(asked); await page.evaluate(() => (window as Hooked).__run!.look(60, 40, 130)); await step(1.4); await open(asked, LISTS.rides); if (await press(asked, '.fb-pal [data-id="coaster:lay"]')) await coaster(asked, on) }
   if (!only || only === 'card') for (const p of park.pens.filter((_, i) => (i + seed) % 2 === 0)) { await clear(asked); const at = await on(p.corner, sideOf(p) / 2); if (!at || at.y > 600) continue; await rest(asked, at); await look(asked, 'a pen pointed at'); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(1); await look(asked, 'a pen opened') }
   if (!only || only === 'alarm') {
     const run = await page.evaluate(() => (window as Hooked).__run!.run().seed), set = setFor(run, park, park)

@@ -30,11 +30,11 @@ html.run-still .corner{opacity:0}
 .run-print{position:absolute;left:50%;top:46%;width:min(600px,52vw);box-sizing:border-box;padding:12px 12px 14px;background:#fffdf4;color:#123849;border-radius:3px;box-shadow:0 2px 3px #0325,0 18px 50px #0218;pointer-events:none;z-index:6;transform:translate(-50%,-50%) rotate(-1.6deg);animation:run-print 1.1s cubic-bezier(.2,.8,.3,1) both;transition:opacity .9s,translate .9s}
 .run-print.goes{opacity:0;translate:0 14px}
 .run-print img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover}
-.run-print p{margin:10px 4px 0;font:italic 600 16px/1.35 Georgia,serif}
+.run-print p{margin:10px 4px 0;font:600 16px/1.35 var(--b-type)}
 @keyframes run-print{from{opacity:0;transform:translate(-50%,-34%) rotate(2.5deg) scale(.86)}to{opacity:1;transform:translate(-50%,-50%) rotate(-1.6deg)}}
-.run-walk b{font:700 15px Georgia,serif;margin-right:6px}
+.run-walk b{font:700 15px var(--b-type);margin-right:6px}
 .run-walk button{padding:3px 10px;min-height:29px;font-size:13.5px}
-.run-walk button.name{text-transform:uppercase;font-weight:800}
+.run-walk button.name{text-transform:uppercase;font-weight:700}
 .run-walk button.in{opacity:.5}
 .run-walk button.on{background:var(--gold);border-color:var(--ink)}
 .run-walk button.last{margin-left:14px}

@@ -124,7 +124,7 @@ function write(v: CoasterCardView, sure: boolean): string {
 const CSS = `
 .run-ride .run-photo{margin:2px auto 0;padding:5px 5px 1px;background:#fffdf4;border:1px solid #c9c2a6;box-shadow:2px 3px 0 #03263333;transform:rotate(-1.4deg);width:198px}
 .run-ride .run-photo img{display:block;width:100%;height:auto}
-.run-ride .run-photo figcaption{font:italic 600 12px/1.5 Georgia,serif;text-align:center;color:#123849}
+.run-ride .run-photo figcaption{font:600 12px/1.5 var(--b-type);text-align:center;color:#123849}
 .run-ride .inks button:not(.ink){padding:2px 10px;font-size:13px}
 .run-ride button[data-action="lift"] + b{min-width:44px;text-align:center}
 /* That it is open is said, and is no button: two looked for the word and did not find it (d 35, d 90 of the fourth jobs, 2026-12-30). */

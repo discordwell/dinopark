@@ -3888,7 +3888,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     wantsNow = model.wanted
     // The boards of the pens stand where they are, and every other sign gives way to them.
-    if (!whole && !looking) for (const b of scene.boards(active)) signs.fixed(boardBox(b))
+    if (!whole && !looking) { for (const b of scene.boards(active)) signs.fixed(boardBox(b)); for (const p of areaOf(isle, active)?.site.pens ?? []) signs.animal(bodyOnPage(p.id)) }
     ui.draw(model)
     tickets.frame(whole || looking || control ? [] : hand?.tickets ?? [])
     if (tool?.kind !== 'loop' || !now.act) sumStood = null; else if (sumStood?.of !== now.key) sumStood = { of: now.key, since: clock }

@@ -122,7 +122,7 @@ html.seated.rides canvas{cursor:none}
 .run-seat{position:absolute;inset:0;pointer-events:none;z-index:9;visibility:visible}
 .run-seat .dark,.run-seat .light{position:absolute;inset:0;background:#06141a;opacity:0}
 .run-seat .light{background:#fffdf2}
-.run-seat q{position:absolute;translate:-50% -100%;width:max-content;max-width:270px;text-align:center;font:italic 600 17px/1.3 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 10px #0a2027,0 0 3px #0a2027;opacity:0;transition:opacity .3s}
+.run-seat q{position:absolute;translate:-50% -100%;width:max-content;max-width:270px;text-align:center;font:600 17px/1.3 var(--b-type);color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 10px #0a2027,0 0 3px #0a2027;opacity:0;transition:opacity .3s}
 .run-seat q.on{opacity:1}
 `
 

@@ -57,16 +57,16 @@ const ORDER_ICON = '<svg viewBox="0 0 32 24"><path d="M2 2h28v20H2z" fill="#fff5
 
 export const NURSE_CSS = `
 .nursecard{left:50%;transform:translateX(-50%);width:560px}
-.nursecard .q{margin:2px 14px 8px;font:italic 600 14.5px/1.4 var(--b-type);color:var(--b-dim)}
+.nursecard .q{margin:2px 14px 8px;font:600 14.5px/1.4 var(--b-type);color:var(--b-dim)}
 .nursecard .how{display:flex;gap:8px;padding:0 14px 8px}.nursecard .how button{flex:1;padding:7px 8px;font-size:15px}
 .nursecard .in{padding:2px 14px 4px;display:flex;flex-direction:column;gap:0}.nursecard .in.off{opacity:.55}
-.nursecard .ln{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1.5px solid #1238491c}.nursecard .ln>b{font:700 15px Georgia,serif}
+.nursecard .ln{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1.5px solid #1238491c}.nursecard .ln>b{font:700 15px var(--b-type)}
 .nursecard .opts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.nursecard .opts button{display:inline-flex;align-items:center;gap:6px;padding:3px 10px}.nursecard .opts img{height:34px;margin:-4px 0}.nursecard .opts svg{width:24px;height:24px}
 /* What an egg may have, each as its picture, with a tick on those he looks for. */
 .nursecard .picks{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:7px 0 10px;border-top:1.5px solid #1238491c}
 .nursecard .picks button{position:relative;display:flex;align-items:center;justify-content:center;min-width:48px;height:48px;padding:2px 5px;box-sizing:border-box}
 .nursecard .picks svg{width:36px;height:36px}.nursecard .picks .sz svg{width:100%;height:auto;display:block}.nursecard .picks img{height:42px}.nursecard .picks .tin{min-width:0;width:34px;height:34px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}
-.nursecard .picks button.on::after{content:'\\2713';position:absolute;right:-6px;bottom:-6px;width:19px;height:19px;border-radius:50%;background:#1fae5d;color:#fff;font:900 13px/19px system-ui;text-align:center;border:1.5px solid #fff5d5}
+.nursecard .picks button.on::after{content:'\\2713';position:absolute;right:-6px;bottom:-6px;width:19px;height:19px;border-radius:50%;background:#1fae5d;color:#fff;font:700 13px/19px var(--b-type);text-align:center;border:1.5px solid #fff5d5}
 .nursecard .in:last-child{padding-bottom:12px}
 .lampcard .ft{display:flex;gap:12px;align-items:center}.lampcard .ft span{flex:1}.lampcard .ft button{flex:none;font-size:13px}
 `

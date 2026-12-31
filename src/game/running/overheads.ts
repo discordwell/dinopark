@@ -22,28 +22,28 @@ const CSS = `
 .run-thought{position:absolute;left:0;top:0;width:30px;height:34px;margin:-38px 0 0 -15px;filter:drop-shadow(1px 2px 0 #03263355);animation:run-pop .25s cubic-bezier(.3,1.7,.5,1) both}
 .run-thought svg{display:block;width:100%;height:100%}
 @keyframes run-pop{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
-.run-float{position:absolute;left:0;top:0;font:800 14px Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 0 #fff8e0,0 -1px 0 #fff8e0,1px 0 0 #fff8e0,-1px 0 0 #fff8e0}
+.run-float{position:absolute;left:0;top:0;font:600 17px/1 "Barlow Semi Condensed",var(--b-type);white-space:nowrap;text-shadow:0 1px 0 var(--b-paper),0 -1px 0 var(--b-paper),1px 0 0 var(--b-paper),-1px 0 0 var(--b-paper)}
 .run-float.in{color:#0b6b3a}.run-float.out{color:#c0341f}
-.run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;pointer-events:none;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
+.run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);padding:7px 12px;pointer-events:none;font:600 var(--b-size)/1.3 var(--b-type)}
 .run-said.long{max-width:350px}
 .run-said[hidden]{display:none}
 .run-said svg{width:28px;height:28px;flex:none}.run-said i svg{display:block;width:44px;height:44px}
-.run-said::after{content:'';position:absolute;left:var(--at,50%);bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
-.run-said.under::after{bottom:auto;top:-9px;border-width:0 7px 7px;border-top-color:transparent;border-bottom-color:#123849}
-.run-count{font-size:12px;color:#45616a}
-.run-hand{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;gap:2px;background:#fff5d5f2;color:#123849;border:2px solid #123849;border-radius:9px;padding:5px 9px 6px;font:700 13px/1.25 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.run-said::after{content:'';position:absolute;left:var(--at,50%);bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:var(--b-paper)}
+.run-said.under::after{bottom:auto;top:-7px;border-width:0 7px 7px;border-top-color:transparent;border-bottom-color:var(--b-paper)}
+.run-count{font-size:13px;color:var(--b-dim)}
+.run-hand{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;gap:2px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade-near);padding:6px 11px 7px;font:600 var(--b-size)/1.3 var(--b-type);font-variant-numeric:tabular-nums;pointer-events:none}
 .run-hand[hidden]{display:none}
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand div>span+svg,.run-hand div>span+span{margin-left:8px}
 .run-hand div.own{white-space:normal;max-width:min(400px,60vw)}
 .run-hand .left{opacity:.85;width:16px;height:16px}
-.run-hand .bad{color:#c0341f}
+.run-hand .bad{color:var(--b-low)}
 .run-hand .asks{gap:7px;margin-top:5px}
-.run-hand button{pointer-events:auto;cursor:pointer;font:800 13px/1.2 system-ui,sans-serif;color:#123849;background:#fffaf0;border:2px solid #123849;border-radius:9px;padding:6px 11px}
-.run-hand button.main{background:#ffb928;font-size:14.5px;box-shadow:0 2px 0 #123849}
+.run-hand button{pointer-events:auto;cursor:pointer;font:600 var(--b-size)/1.2 var(--b-type);color:var(--b-act-ink);background:var(--b-act);border:0;border-radius:var(--b-round-key);box-shadow:var(--b-act-edge);min-height:32px;padding:4px 12px}
+.run-hand button.main{background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge)}
 .run-hand button:hover{filter:brightness(1.06)}
 .run-hand svg{width:19px;height:19px;flex:none}
-.run-tip{position:absolute;left:0;top:0;z-index:7;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.run-tip{position:absolute;left:0;top:0;z-index:7;max-width:300px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);padding:4px 9px 5px;font:600 var(--b-size)/1.25 var(--b-type);pointer-events:none}
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
 .run-spat{position:absolute;left:0;top:0;width:0;height:0}
@@ -279,7 +279,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       // Off the middle of the window as well: that is the ground he is looking at. Where he works at a track it is the track that counts.
       const eye = { left: innerWidth * MIDDLE.x, right: innerWidth * (1 - MIDDLE.x), top: innerHeight * MIDDLE.y0, bottom: innerHeight * MIDDLE.y1 }
       const still = [...boxesOf(`${TOP}, ${RIGHT}, .fb-pal, .ways-at, .ar .tools, ${OPEN_WINDOWS}`), ...signs.stands], room = { left: 8, top: 8, right: innerWidth - 8, bottom: foot_ }
-      const beside = (all: readonly Rect[], within?: number): Spot | null => setApart([{ ...own, w, h, about: all, ...(within === undefined ? {} : { within }) }], still, room, [lay])[0] ?? null
+      const beside = (all: readonly Rect[], within?: number): Spot | null => setApart([{ ...own, w, h, about: all, ...(within === undefined ? {} : { within }) }], still, room, [lay], signs.animals)[0] ?? null
       const to = (works.length || asks.length ? null : beside([...keeps, eye], innerWidth)) ?? beside(keeps, innerWidth) ?? beside([])!
       lay = { x: to.x - own.x, y: to.y - own.y }
       handEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
@@ -297,7 +297,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const w = wide(tipEl), h = tall(tipEl), own = { x: x + 16, y: y + 18 }
       // Beside the pointer and what it points at, never over a window the pointer is not in; with room nowhere it is not said.
       const wins = boxesOf(OPEN_WINDOWS).filter((b) => x < b.left || x > b.right || y < b.top || y > b.bottom)
-      const to = setApart([{ ...own, w, h, about: [{ left: x - 4, right: x + 12, top: y - 4, bottom: y + 14 }, ...(about ? [about] : [])], within: innerWidth / 2 }], [...wins, ...boxesOf(RIGHT), ...signs.stands], { left: 8, top: 8, right: innerWidth - 8, bottom: innerHeight - 1.6 * (ADVISOR * words()) }, [tipLay])[0]
+      const to = setApart([{ ...own, w, h, about: [{ left: x - 4, right: x + 12, top: y - 4, bottom: y + 14 }, ...(about ? [about] : [])], within: innerWidth / 2 }], [...wins, ...boxesOf(RIGHT), ...signs.stands], { left: 8, top: 8, right: innerWidth - 8, bottom: innerHeight - 1.6 * (ADVISOR * words()) }, [tipLay], signs.animals)[0]
         // On the bar and its tray there is no other room than theirs.
         ?? (y > innerHeight - 1.6 * (ADVISOR * words()) && !wins.length ? { x: Math.min(innerWidth - w - 8, own.x), y: y - h - 12 } : null)
       tipEl.hidden = !to

@@ -3,6 +3,7 @@
  * a tray over the sign that was pressed; one window at a time over the reading it is of. Nothing opens by itself. It takes the hud's place (running/hud.ts) and the
  * assistant's (builder/advisor.ts) for the zoo and the island alike, and is given the same as they are. Where things are is style.ts's, how they look look.ts's.
  */
+import { createWholeLines } from './wholeLines.ts'
 import { SHOW_TUNNELS } from '../../core/view/showTunnelsWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { CLICK } from '../../core/view/outWords.ts'
@@ -268,7 +269,9 @@ function createPage(overlay: HTMLElement): BarPage {
     if (now?.tiles) rewrite(tray, now.tiles.map((t) => `<button class="b-key b-tile${twice.asks(`tile:${t.id}`) ? ' on' : ''}" data-b="tile:${esc(t.id)}" ${t.no ? `${t.no} aria-disabled="true"` : ''}><i>${t.icon}</i><b>${esc(t.name)}</b><span${t.low ? ' class="low"' : ''}>${esc(twice.asks(`tile:${t.id}`) && t.sure ? t.sure : t.price)}</span></button>`).join('') + (now.says ? `<p class="b-beside">${esc(now.says)}</p>` : ''))
   }
 
-  const TILES = '.tile,.dp-tile,.b-tile,.brood'
+  const TILES = '.tile,.dp-tile,.b-tile,.brood,.turn,.under>*,.beneath>*,.foot>*,.crated>*', HEADS = '.dp-tiles>i,.gd>i,.rd>i,.tools>.sub'
+  /** A heading takes no room of its own: how far its words go. */
+  const wordsOf = (e: Element): DOMRect => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   let halves: { of: Element | null; at: string } = { of: null, at: '' }
   const drawMore = (): void => {
     const list = sign ? listNow() : null
@@ -284,6 +287,7 @@ function createPage(overlay: HTMLElement): BarPage {
       halves = { of: first, at: is }
       const { left, right } = list.getBoundingClientRect(), k = words(), from = left + (past < 4 ? -1 : more[1]!.offsetWidth * k), to = right - (ahead < 4 ? -1 : more[1]!.offsetWidth * k)
       for (const t of list.querySelectorAll<HTMLElement>(TILES)) { const b = t.getBoundingClientRect(); t.classList.toggle('half', b.left < from - 1 || b.right > to + 1) }
+      for (const h of list.querySelectorAll<HTMLElement>(HEADS)) { const b = wordsOf(h); h.classList.toggle('half', b.left < from - 1 || b.right > to + 1) }
     }
     if (list && !more[1]!.hidden) { const at = `${list.offsetLeft + list.offsetWidth - more[1]!.offsetWidth}px`; if (more[1]!.style.left !== at) more[1]!.style.left = at }
   }
@@ -537,12 +541,14 @@ function createPage(overlay: HTMLElement): BarPage {
   right.style.cssText = 'position:absolute;right:0;top:0;width:0;height:0'
   overlay.append(top, right)
 
+  const wholeLines = createWholeLines(overlay)
   const hud: Hud = {
     panels: [top, root.querySelector<HTMLElement>('.b-bar')!, tray, win],
     overWhom: () => (alarm.hidden || !view?.alarm?.at ? null : { el: alarm, at: view.alarm.at }),
     right: [right],
     frame(v, seconds) {
       time += seconds
+      wholeLines.frame(seconds)
       own.frame(seconds, ownSeen())
       view = v
       box.stands([...closingLetter(v), ...v.letters], v.day)

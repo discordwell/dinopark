@@ -24,13 +24,13 @@ const CSS = `
 .own-day .head{display:flex;align-items:center;gap:8px;font:700 16px var(--b-type);margin-bottom:7px}
 .own-day .head span{flex:1}
 .own-day .head button{padding:0 8px;height:26px}
-.own-day .bill{position:relative;padding:13px 12px 11px;margin-bottom:9px;border:2px solid #123849;border-radius:9px;color:#fff3d0;text-align:center;background:radial-gradient(circle at 50% 34%,#7d3b63 0,#4a2a5e 46%,#1d2a4d 100%)}
+.own-day .bill{position:relative;padding:13px 12px 11px;margin-bottom:9px;border:2px solid #123849;border-radius:var(--b-round-key);color:#fff3d0;text-align:center;background:radial-gradient(circle at 50% 34%,#7d3b63 0,#4a2a5e 46%,#1d2a4d 100%)}
 .own-day .bill .beast{height:64px;display:grid;place-items:center;filter:drop-shadow(0 0 14px #ffcf5a99)}
 .own-day .bill .beast svg{width:86px;height:64px}
 .own-day .bill input{width:100%;box-sizing:border-box;border:0;border-bottom:1.5px dashed #ffffff55;background:none;color:inherit;text-align:center;padding:3px 2px;margin:0}
-.own-day .bill input:focus{outline:2px solid #ffcf5a;border-radius:5px}
+.own-day .bill input:focus{outline:2px solid #ffcf5a;border-radius:var(--b-round-key)}
 .own-day .bill input.name{font:800 21px/1.1 var(--b-type);text-transform:uppercase}
-.own-day .bill input.words{font:italic 600 13.5px/1.2 var(--b-type);margin-top:5px}
+.own-day .bill input.words{font:600 13.5px/1.2 var(--b-type);margin-top:5px}
 .own-day .bill input::placeholder{color:#fff3d099}
 .own-day .bill select{font:600 12.5px var(--b-type);color:#fff3d0;background:#0000;border:0;max-width:100%}
 .own-day .bill select option{color:#123849}

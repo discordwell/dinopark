@@ -23,11 +23,11 @@ const HEAD = '<svg class="who" viewBox="0 0 12 16" aria-hidden="true"><circle cx
 
 export const TICKETS_CSS = `
 .ground-signs{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.ground-sign{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;height:24px;box-sizing:border-box;padding:3px 9px 0;background:var(--sign);color:var(--sign-ink);border-top:3px solid var(--tone);font:var(--sign-type);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ground-sign.path{--tone:#ffecbf}.ground-sign.lane{--tone:#c2764f}.ground-sign.gain{--tone:var(--sign-gold)}.ground-sign.no{--tone:#ed4034}
-.ground-sign svg{height:14px;flex:none;fill:currentColor}.ground-sign .stars{width:44px;fill:var(--sign-gold)}.ground-sign .none{fill:#5b7480}.ground-sign .who{width:10px;margin-right:-2px}
+.ground-sign{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;height:24px;box-sizing:border-box;padding:3px 9px 0;background:var(--b-sign);color:var(--b-sign-ink);border-top:3px solid var(--tone);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ground-sign.path{--tone:#ffecbf}.ground-sign.lane{--tone:#c2764f}.ground-sign.gain{--tone:var(--b-sign-gold)}.ground-sign.no{--tone:#ed4034}
+.ground-sign svg{height:14px;flex:none;fill:currentColor}.ground-sign .stars{width:44px;fill:var(--b-sign-gold)}.ground-sign .none{fill:#5b7480}.ground-sign .who{width:10px;margin-right:-2px}
 /* The point under it, while it stands over its place. */
-.ground-sign:not([data-stem^="--"])::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-bottom-width:0;border-top-color:var(--sign)}
+.ground-sign:not([data-stem^="--"])::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-bottom-width:0;border-top-color:var(--b-sign)}
 `
 export interface Tickets { frame(list: readonly GroundTicket[]): void }
 export function createTickets(overlay: HTMLElement, signs: Signs, rank: number, toScreen: (p: Spot) => { readonly x: number; readonly y: number } | null): Tickets {

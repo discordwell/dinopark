@@ -7,9 +7,9 @@ export interface SeatSays {
 
 const CSS = `
 .seat-says{position:absolute;inset:0;pointer-events:none}
-.seat-says b{position:absolute;left:50%;bottom:20%;translate:-50% 0;font:600 19px/1.3 system-ui,sans-serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 10px #0a2027;opacity:0;transition:opacity .25s}
+.seat-says b{position:absolute;left:50%;bottom:20%;translate:-50% 0;font:600 19px/1.3 var(--b-type);color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 10px #0a2027;opacity:0;transition:opacity .25s}
 .seat-says b.on{opacity:1}
-.seat-says small{position:absolute;right:18px;bottom:14px;font:600 14px/1.3 system-ui,sans-serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 8px #0a2027;opacity:0;transition:opacity .6s}
+.seat-says small{position:absolute;right:18px;bottom:14px;font:600 14px/1.3 var(--b-type);color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 8px #0a2027;opacity:0;transition:opacity .6s}
 .seat-says small.on{opacity:.92}
 `
 

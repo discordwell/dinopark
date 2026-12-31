@@ -73,20 +73,20 @@ export const CARD_CSS = `
 .run-animal .run-by svg{display:block;width:26px;height:26px;flex:none}
 .run-animal .run-by.six{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.run-animal .run-by.six i{grid-column:1/-1}
 .run-animal .run-by.six button{flex-direction:column;gap:1px;padding:4px 2px 3px;min-width:0}
-.run-animal .run-by p{margin:1px 0 0;flex:1 1 100%;font-style:italic}
-.run-animal .quote{min-height:20px;font-style:italic;color:var(--b-dim)}
+.run-animal .run-by p{margin:1px 0 0;flex:1 1 100%}
+.run-animal .quote{min-height:20px;color:var(--b-dim)}
 .run-animal .coats{gap:5px}
 .run-animal button.coat{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none;cursor:pointer}
 .run-animal button.coat.own{font:700 16px/18px var(--b-type);background:var(--stock)}
 .run-animal button.coat.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
 .run-animal .look{gap:5px;margin:1px 0}
 .run-animal .look i{width:64px;font-style:normal;color:var(--b-dim)}
-.run-animal .look button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:6px;border:2px solid var(--ink);opacity:1}
+.run-animal .look button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:var(--b-round-key);border:2px solid var(--ink);opacity:1}
 .run-animal .look button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
 .run-animal .pieces{gap:4px}
 .run-animal .pieces .piece{flex:1;min-width:0;min-height:0;padding:3px 2px 2px;font-size:var(--b-small);display:grid;justify-items:center;gap:2px}
 .run-animal .pieces .piece.on{box-shadow:inset 0 0 0 2px var(--gold)}
-.run-animal .pieces .piece i{width:22px;height:13px;border:1.5px solid var(--ink);border-radius:4px}
+.run-animal .pieces .piece i{width:22px;height:13px;border:1.5px solid var(--ink);border-radius:var(--b-round-key)}
 .run-animal .by{gap:4px}.run-animal .by button.pens{border-radius:50%;margin-right:4px}
 .run-animal .do .gone{min-height:30px}
 .run-animal .do small{display:block;font-weight:500;font-size:var(--b-small)}.run-animal .do small.warn{color:var(--bad);opacity:1;font-weight:600}.run-animal .do small.good{color:var(--good);opacity:1}

@@ -20,6 +20,8 @@ export interface Spot { readonly x: number; readonly y: number }
 
 /** Pixels between two signs, and between one and what it speaks of. */
 const GAP = 4
+/** How far one goes for an animal's sake that is not what it speaks of. */
+const RATHER = 150
 /** One that has gone aside comes back only where there is so much more room: it does not hop to and fro on an edge. */
 const BACK = 6
 
@@ -28,21 +30,20 @@ const real = (r: Rect): boolean => r.right > r.left && r.bottom > r.top
 
 /**
  * Where each goes, the first of them first: at its own place where that is free, else as far aside as it stood before (`was`), else at the nearest place that is free. `still`: what does not give way,
- * panels and signs that have their place already. Null for one that has no room `within` its reach.
+ * panels and signs that have their place already; `rather`: what one rather does not lie on, an animal, where there is other room not far off. Null for one that has no room `within` its reach.
  */
-export function setApart(signs: readonly Wanted[], still: readonly Rect[], room: Rect, was: readonly (Spot | null | undefined)[] = []): readonly (Spot | null)[] {
-  const lies: Rect[] = still.filter(real)
-  return signs.map((s, i) => {
-    const near = [...lies, ...(s.about ?? []).filter(real)]
+export function setApart(signs: readonly Wanted[], still: readonly Rect[], room: Rect, was: readonly (Spot | null | undefined)[] = [], rather: readonly Rect[] = []): readonly (Spot | null)[] {
+  const lies: Rect[] = still.filter(real), soft = rather.filter(real)
+  const placed = (s: Wanted, last: Spot | null | undefined, more: readonly Rect[]): Spot | null => {
+    const near = [...lies, ...more, ...(s.about ?? []).filter(real)]
     const at = (x: number, y: number): Rect => ({ left: x, top: y, right: x + s.w, bottom: y + s.h })
     const inRoom = (x: number, y: number): boolean => x >= room.left && y >= room.top && x + s.w <= room.right && y + s.h <= room.bottom
     const free = (x: number, y: number, gap = GAP): boolean => { const box = at(x, y); return inRoom(x, y) && !near.some((r) => meets(box, r, gap - 0.01)) }
     // Within the window first: what it speaks of is in sight, and half a word at the edge says nothing.
-    const x0 = Math.max(room.left, Math.min(room.right - s.w, s.x)), y0 = Math.max(room.top, Math.min(room.bottom - s.h, s.y)), last = was[i], aside = last && Math.hypot(last.x, last.y) > 0.5
-    const take = (p: Spot): Spot => { lies.push(at(p.x, p.y)); return p }
-    if (free(x0, y0, aside ? GAP + BACK : GAP)) return take({ x: x0, y: y0 })
-    if (aside && free(s.x + last.x, s.y + last.y)) return take({ x: s.x + last.x, y: s.y + last.y })
-    if (aside && free(x0, y0)) return take({ x: x0, y: y0 })
+    const x0 = Math.max(room.left, Math.min(room.right - s.w, s.x)), y0 = Math.max(room.top, Math.min(room.bottom - s.h, s.y)), aside = last && Math.hypot(last.x, last.y) > 0.5
+    if (free(x0, y0, aside ? GAP + BACK : GAP)) return { x: x0, y: y0 }
+    if (aside && free(s.x + last.x, s.y + last.y)) return { x: s.x + last.x, y: s.y + last.y }
+    if (aside && free(x0, y0)) return { x: x0, y: y0 }
     // The nearest free place touches something on one side, or stands level with where it wanted to be.
     const reach = s.within ?? Infinity
     const xs = [x0, room.left, room.right - s.w], ys = [y0, room.top, room.bottom - s.h]
@@ -53,8 +54,12 @@ export function setApart(signs: readonly Wanted[], still: readonly Rect[], room:
       if (dx >= least) continue
       for (const y of ys) { const d = Math.hypot(dx, y - s.y); if (d < least && free(x, y)) { least = d; best = { x, y } } }
     }
-    if (best) return take(best)
-    return s.within === undefined ? take({ x: x0, y: y0 }) : null
+    return best ?? (s.within === undefined ? { x: x0, y: y0 } : null)
+  }
+  return signs.map((s, i) => {
+    const to = (soft.length ? placed({ ...s, within: Math.min(RATHER, s.within ?? RATHER) }, was[i], soft) : null) ?? placed(s, was[i], [])
+    if (to) lies.push({ left: to.x, top: to.y, right: to.x + s.w, bottom: to.y + s.h })
+    return to
   })
 }
 
@@ -75,10 +80,13 @@ export interface Signs {
   add(el: HTMLElement, sign: Sign): void
   /** One that has its place already: the others give way to it. */
   fixed(box: Rect | null): void
+  /** Where an animal is in this picture: none lies on it where there is other room. */
+  animal(box: Rect | null): void
   /** All of them, set apart. */
   set(panels: readonly Rect[]): void
   /** Those of this picture that have their place already, for whoever still looks for one; and where all of them lay in the last picture, for whatever comes and goes among them. */
   readonly stands: readonly Rect[]
+  readonly animals: readonly Rect[]
   readonly lie: readonly Rect[]
   readonly px: typeof px
 }
@@ -86,15 +94,16 @@ export interface Signs {
 /** Pixels kept from the window's edge. */
 const EDGE = 6
 export function createSigns(): Signs {
-  let added: { readonly el: HTMLElement; readonly sign: Sign }[] = [], stands: Rect[] = [], lie: readonly Rect[] = []
+  let added: { readonly el: HTMLElement; readonly sign: Sign }[] = [], stands: Rect[] = [], animals: Rect[] = [], lie: readonly Rect[] = []
   const asides = new WeakMap<HTMLElement, Spot>()
   return {
     add(el, sign) { added.push({ el, sign }) },
     fixed(box) { if (box) stands.push(box) },
+    animal(box) { if (box) animals.push(box) },
     set(panels) {
       const all = added.map((a, i) => ({ ...a, i })).sort((a, b) => a.sign.rank - b.sign.rank || a.i - b.i)
       const wants = all.map(({ el, sign: { at, by = { x: 0.5, y: 1 }, about, within } }): Wanted => { const w = wide(el), h = tall(el); return { x: at.x - by.x * w, y: at.y - by.y * h, w, h, ...(about ? { about } : {}), ...(within === undefined ? {} : { within }) } })
-      const to = setApart(wants, [...panels, ...stands], { left: EDGE, top: EDGE, right: innerWidth - EDGE, bottom: innerHeight - EDGE }, all.map(({ el }) => asides.get(el)))
+      const to = setApart(wants, [...panels, ...stands], { left: EDGE, top: EDGE, right: innerWidth - EDGE, bottom: innerHeight - EDGE }, all.map(({ el }) => asides.get(el)), animals)
       const now: Rect[] = [...stands]
       for (const [i, { el, sign }] of all.entries()) {
         const p = to[i]!, want = wants[i]!, away = p === null
@@ -107,9 +116,10 @@ export function createSigns(): Signs {
         now.push({ left: p.x, top: p.y, right: p.x + want.w, bottom: p.y + want.h })
       }
       lie = now
-      added = []; stands = []
+      added = []; stands = []; animals = []
     },
     get stands() { return stands },
+    get animals() { return animals },
     get lie() { return lie },
     px,
   }
@@ -124,7 +134,6 @@ function stemOf(el: HTMLElement, at: Spot, box: Rect): void {
   for (const pair of says.split(';').filter(Boolean)) { const [name, value] = pair.split(':') as [string, string]; el.style.setProperty(name, value) }
 }
 export const SIGNS_CSS = `
-.overlay{--sign:#13272f;--sign-ink:#fdfcf7;--sign-gold:#f6c22b;--sign-type:600 15px/18px "Barlow Semi Condensed",Barlow,system-ui,sans-serif}
 [data-away]{visibility:hidden!important}
-[data-stem^="--"]::before{content:"";position:absolute;left:var(--stem-x);top:var(--stem-y);width:var(--stem);height:2px;margin-top:-1px;background:var(--b-ink,#13272f);transform-origin:0 50%;transform:rotate(var(--stem-turn));pointer-events:none}
+[data-stem^="--"]::before{content:"";position:absolute;left:var(--stem-x);top:var(--stem-y);width:var(--stem);height:2px;margin-top:-1px;background:var(--b-sign);transform-origin:0 50%;transform:rotate(var(--stem-turn));pointer-events:none}
 `
