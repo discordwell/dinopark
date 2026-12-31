@@ -212,6 +212,10 @@ it('offers beside each name what ends its danger, and no fence where none does',
   const press = (data: Record<string, string>): void => { const target = { dataset: data, closest: () => target }; for (const f of el.heard.get('click') ?? []) f({ target }) }
   press({ action: 'all' })
   expect(fenced).toEqual(['Toby', 'Nell'])
+  // They are fenced, and two that no fence helps are not: that all fences hold is not said.
+  for (const i of [2, 3]) rows[i] = row(rows[i]!.key, { fence: null, fenced: true, when: null, soon: false })
+  draw()
+  expect(el.innerHTML).not.toContain('All fences hold')
   press({ action: 'helps', key: 'Daisy', does: 'station' })
   expect(helped).toEqual(['Daisy:station'])
   expect(w.rows()).toEqual(['Bruno'])
