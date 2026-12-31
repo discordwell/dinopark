@@ -4,7 +4,7 @@
  * is looked at. Here is only what an area's screen has to answer it.
  */
 import type { SoundName } from '../../contract/view.ts'
-import { tryAct } from '../../core/areas/acts.ts'
+import { lendsM, tryAct } from '../../core/areas/acts.ts'
 import { seenSo, standing } from '../../core/areas/parties.ts'
 import { ridePast } from '../../core/areas/setBy.ts'
 import { PARTY_FROM, PARTY_HAND, PARTY_PAST } from '../../core/view/partyWords.ts'
@@ -30,6 +30,8 @@ import { SAY } from './areasWords.ts'
 import { isleNo } from './isleNo.ts'
 
 export interface AreaLineHost {
+  /** So much of the bank. */
+  borrow(m: number): void
   /** He may sit in his rides himself (R405), and does. */
   seat(): boolean
   sits(ride: number): void
@@ -95,7 +97,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     }
     const here = (): boolean => host.on() === id
     return createRideHand({
-      overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
+      overlay, park, cashM: () => host.isle().cashM, lendsM: (priceM) => lendsM(host.isle(), priceM), borrow: host.borrow, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(id, x, z, y) : null), pageOf: (x, z) => host.pageOf(id, x, z), point: () => (here() ? host.point(id) : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
       coasters: () => true, look: (x, z) => host.look(id, x, z), seat: host.seat, sits: host.sits,
       riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: (cells, card) => host.aside(id, cells, card), clears: (end) => host.clears(id, end), opened: host.opened, covered: host.covered,

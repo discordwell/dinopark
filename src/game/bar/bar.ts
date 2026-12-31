@@ -548,6 +548,7 @@ function createPage(overlay: HTMLElement): BarPage {
     },
     post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
+    reads: () => (own.text() !== null ? (ownSeen() ? own.text()! : '') : isStopped() ? '' : alarmed ?? newsNow()?.text ?? ''),
     toMoney() { openBook('money') },
     putAway() { away = { book, sign, page, month, top: win.querySelector('.in')?.scrollTop ?? 0 }; openBook(null) },
     putBack() {

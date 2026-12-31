@@ -12,14 +12,20 @@ import { dueM, settled } from '../running/rounds.ts'
 import { drawsOf } from '../running/sights.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { firstWith } from '../testing/isleWith.ts'
-import { FB_IDLE, fbFrame, screenAdvice } from './fbView.ts'
+import { FB_IDLE, fbFrame, heldThere, screenAdvice } from './fbView.ts'
 import { animalName } from './fbWords.ts'
+import type { Prefers } from '../frontback/serves.ts'
 import { goodSpot } from './goodSpot.ts'
 import { purseOf, soonM } from './noWords.ts'
 import { guestsOf, nextAnimal, pensZoo, shortZoo } from './whyGuests.ts'
 
 const early = playRunning(5, 'follower', { days: 3 }).run
 const rich = (park: FbPark): FbPark => ({ ...park, cashM: 1e6 })
+/** What the hand's sign says of an animal on its best place, with the ways it lays there; 0 where he cannot pay for it. */
+function inHand(park: FbPark, species: SpeciesId, prefers: Prefers): number {
+  const at = goodSpot(park, species), there = at && heldThere(park, { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers }, at.corner, at.turn).preview, pr = there && !there.ok && there.refusal.code === 'cash' && park.cashM < 20 ? heldThere(rich(park), { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers }, at.corner, at.turn).preview : there
+  return pr?.ok ? Math.round(drawsOf(pr.after) - drawsOf(park)) : 0
+}
 
 describe('why not more guests come to the zoo', () => {
   it('counts for one animal more what the hand promises for it where it would stand, and not what its kind could draw anywhere', () => {
@@ -30,9 +36,8 @@ describe('why not more guests come to the zoo', () => {
     expect(row.guests).toBeGreaterThan(0)
     expect(Math.min(...gains.map((g) => Math.abs(g - row.guests)))).toBeLessThan(1)
     expect(row.guests).toBeGreaterThan(Math.max(...gains) * 0.7)
-    // On the gold the hand shows for it, its sign says the same.
-    const gold = goodSpot(park, row.species!)!, stood = act(rich(park), { type: 'pen', species: row.species!, corner: gold.corner, turn: gold.turn, fence: 'wire' })
-    expect(stood.ok && Math.round(drawsOf(stood.park) - drawsOf(park))).toBe(row.guests)
+    // On its best place the hand's sign says the same, and as many come of the click, whichever way he had last: "No diplodocus yet +113" was the bare pen's, and in the hand it said +196 (player a, 2026-12-30).
+    for (const prefers of ['plain', 'first', 'back'] as const) expect(shortZoo(early, prefers).find((s) => s.species)!.guests).toBe(inHand(park, shortZoo(early, prefers).find((s) => s.species)!.species!, prefers))
   })
 
   it('names one he can pay for within a month, while there is any', () => {
@@ -55,7 +60,7 @@ describe('why not more guests come to the zoo', () => {
     expect(park.pens.map((p) => p.species)).not.toContain(row.species)
     // Bought with the money that is on its way, no other brings more.
     const soon: FbPark = { ...park, cashM: cashOf(run) + dueM(run) }
-    const gain = (species: SpeciesId): number => { const at = goodSpot(park, species), out = at && act(soon, { type: 'pen', species, corner: at.corner, turn: at.turn, fence: 'wire' }); return out?.ok ? Math.round(drawsOf(out.park) - drawsOf(park)) : 0 }
+    const gain = (species: SpeciesId): number => inHand(soon, species, 'plain')
     expect(gain(row.species!)).toBe(row.guests)
     expect(Math.max(...(Object.keys(FB_SPECIES) as SpeciesId[]).map(gain))).toBe(row.guests)
   })

@@ -422,6 +422,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'seat': if (typeof card === 'number') host.sits?.(card); return
         case 'dressing': dressing = !dressing; return
         case 'build': if (whole) build(whole); return
+        case 'borrow': host.borrow?.(Number(data.m)); return
         case 'mark': { const n = s && notesOf(s.on.park, s.reading)[Number(data.i)], p = n && placeOf(s!, n); if (n?.piece !== undefined) picked = n.piece; if (p) host.look(p.x, p.z); return }
         case 'lift': return lift(Number(data.by))
         case 'brakes': return brakes(null)
@@ -480,7 +481,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, ...(c && host.seat?.() ? { seat: SEAT_WORDS.train } : {}), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
-      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
+      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, lendsM: host.lendsM?.(priceM) ?? null, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,

@@ -4,10 +4,10 @@
  * for all over. Here what the zoo has of it; the island's own is core/areas/whyFew.ts.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_FENCE, FB_SPECIES, NOVELTY, STAR_SHARE } from '../data/frontBack.ts'
+import { ALL_ROUND, FB_FENCE, FB_SPECIES, NOVELTY, STAR_SHARE } from '../data/frontBack.ts'
 import { reading } from '../frontback/hand.ts'
 import { animalPriceM, openTo, type FbPark } from '../frontback/park.ts'
-import { act } from '../frontback/actions.ts'
+import type { Prefers } from '../frontback/serves.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type Lack, type ParkReading } from '../frontback/rules.ts'
 import { WORTH } from '../running/advice.ts'
@@ -16,7 +16,8 @@ import { fameOf, pull, staysOn } from '../running/guests.ts'
 import { askOf, dueM } from '../running/rounds.ts'
 import { drawsOf, sightsOf, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type Run } from '../running/state.ts'
-import { saleSign } from './fbView.ts'
+import { richOf } from './bestTurn.ts'
+import { heldThere, saleSign } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { goodSpot } from './goodSpot.ts'
 import { purseOf, soonM } from './noWords.ts'
@@ -58,21 +59,25 @@ const penTo = (id: number): string => `${id}`
 interface More { readonly guests: number; readonly priceM: number }
 /** What he can buy: a goal that is met opens the next one's kinds before its letter is read (a diplodocus stood in the tray at $16.0M, and the row said "One more triceratops"). */
 const forSale = (park: FbPark): readonly SpeciesId[] => unlockedSpecies({ ...park, round: openTo(park) })
-const nexts = new WeakMap<FbPark, Map<SpeciesId, More | null>>()
-/** One more of a kind on the gold the hand would show for it: the guests its sign says there. Null where it has no ground. */
-function moreOf(park: FbPark, species: SpeciesId): More | null {
+const nexts = new WeakMap<FbPark, Map<`${SpeciesId}:${Prefers}`, More | null>>()
+/**
+ * One more of a kind on its best place, with the ways the hand would lay there (`prefers`): the guests its sign says there. By the bare pen it was "No diplodocus yet +113", and in the hand the same one said +196 (player a,
+ * 2026-12-30). Null where it has no ground.
+ */
+function moreOf(park: FbPark, species: SpeciesId, prefers: Prefers): More | null {
   let of = nexts.get(park)
   if (!of) nexts.set(park, (of = new Map()))
-  let out = of.get(species)
+  const key = `${species}:${prefers}` as const
+  let out = of.get(key)
   if (out === undefined) {
-    const at = goodSpot(park, species), stood = at && act({ ...park, cashM: 1e6 }, { type: 'pen', species, corner: at.corner, turn: at.turn, fence: 'wire' })
-    of.set(species, (out = stood?.ok ? { guests: drawsOf(stood.park) - drawsOf(park), priceM: stood.priceM } : null))
+    const at = goodSpot(park, species), held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers } as const, now = at && heldThere(park, held, at.corner, at.turn).preview, stood = at && (now!.ok ? now! : heldThere(richOf(park), held, at.corner, at.turn).preview)
+    of.set(key, (out = stood?.ok ? { guests: drawsOf(stood.after) - drawsOf(park), priceM: stood.priceM } : null))
   }
   return out
 }
 const hadOf = (park: FbPark, s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
 /** What one more of a kind could draw at the most. */
-const mostOf = (park: FbPark, s: SpeciesId): number => crowdOf(s, hadOf(park, s) + 1) * STAR_SHARE[mostStars(park)]
+const mostOf = (park: FbPark, s: SpeciesId): number => crowdOf(s, hadOf(park, s) + 1) * STAR_SHARE[mostStars(park)] * (hasKeepers(park) ? 1 + ALL_ROUND.whole : 1)
 /** The animal that is named, by the row here and by the line of the bar: they had said two (player a, 2026-12-30). */
 export interface Next extends More { readonly species: SpeciesId }
 /** While a goal asks for more kinds the best of those he has not got is named, if it brings this share of what the best of all does. A second of a kind draws half at the most (NOVELTY), so only poor ground keeps a new one under it. */
@@ -81,7 +86,7 @@ const ABOUT = 0.75
  * One more animal: of the kinds for sale that he can pay for within a month (soonM) the one that brings most, or the cheapest while there is none. Of those he had the money for that very day it was "One more
  * gallimimus +46" the day a goal was met, beside a party that asked for a third kind, with $28M half a month off (player a, 2026-12-30).
  */
-export function nextAnimal(run: Run): Next | null {
+export function nextAnimal(run: Run, prefers: Prefers = 'plain'): Next | null {
   const { park } = run, soon = soonM(purseOf(run), dueM(run))
   // Those that could bring most first, so that the places of a few answer for all of them.
   const kinds = forSale(park).map((s) => ({ s, most: mostOf(park, s) })).sort((a, b) => b.most - a.most)
@@ -89,7 +94,7 @@ export function nextAnimal(run: Run): Next | null {
     let top: Next | null = null
     for (const { s, most } of all) {
       if (top && top.guests >= most) break
-      const m = animalPriceM(park, s) <= purseM ? moreOf(park, s) : null
+      const m = animalPriceM(park, s) <= purseM ? moreOf(park, s, prefers) : null
       if (m && m.guests > (top?.guests ?? 0) && m.priceM <= purseM) top = { ...m, species: s }
     }
     return top
@@ -99,19 +104,19 @@ export function nextAnimal(run: Run): Next | null {
   return top && fresh && fresh.guests >= ABOUT * top.guests ? fresh : top
 }
 /** The same for the bar while the advisor has nothing else to ask for and the pens fall short of the goal ("Buy a ...: +196 guests"): once there is the money for it, and where it is worth a word. */
-export function buyNow(run: Run): Next | null {
-  const ask = askOf(run), next = ask !== null && drawsOf(run.park) < ask ? nextAnimal(run) : null
+export function buyNow(run: Run, prefers: Prefers = 'plain'): Next | null {
+  const ask = askOf(run), next = ask !== null && drawsOf(run.park) < ask ? nextAnimal(run, prefers) : null
   return next && next.guests >= WORTH && next.priceM <= cashOf(run) ? next : null
 }
 /** The same as a row; where none of them has ground, land is what is missing. */
-function oneMore(run: Run): Loss<'kinds' | 'animals' | 'room'> | null {
-  const { park } = run, next = nextAnimal(run)
+function oneMore(run: Run, prefers: Prefers): Loss<'kinds' | 'animals' | 'room'> | null {
+  const { park } = run, next = nextAnimal(run, prefers)
   if (next) return { why: hadOf(park, next.species) ? 'animals' : 'kinds', who: animalName(next.species).toLowerCase(), guests: next.guests, tray: 'animals', species: next.species }
   const kinds = forSale(park)
-  return kinds.some((s) => moreOf(park, s)) ? null : { why: 'room', guests: Math.max(...kinds.map((s) => mostOf(park, s))), ...(saleSign(park) ? { tray: 'land' as const } : {}) }
+  return kinds.some((s) => moreOf(park, s, prefers)) ? null : { why: 'room', guests: Math.max(...kinds.map((s) => mostOf(park, s))), ...(saleSign(park) ? { tray: 'land' as const } : {}) }
 }
 
-export function shortZoo(run: Run): readonly Short[] {
+export function shortZoo(run: Run, prefers: Prefers = 'plain'): readonly Short[] {
   const { park } = run, most = mostStars(park), all: Loss<keyof typeof WHY_FEW>[] = []
   for (const p of reading(park).pens) {
     const { id, name } = p.pen, it = (why: keyof typeof WHY_FEW, guests: number): void => { all.push({ why, guests, who: name, to: penTo(id) }) }
@@ -124,7 +129,7 @@ export function shortZoo(run: Run): readonly Short[] {
     // Word of it is still getting round: they come by themselves.
     if (d) it('news', s.guests * wordShare(word) * pull(run) * fameOf(run, id) - d.now)
   }
-  const next = run.stage === 'closing' ? null : oneMore(run), stays = staysOn(run)
+  const next = run.stage === 'closing' ? null : oneMore(run, prefers), stays = staysOn(run)
   if (next) all.push(next)
   if (stays < 1) all.push({ why: 'leaving', guests: drawsOf(park) * (1 - stays) })
   return largest(all, WHY_FEW)

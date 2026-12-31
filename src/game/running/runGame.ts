@@ -34,7 +34,7 @@ import { NO_ROOM, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
-import { goodSpot, judged } from '../../core/view/goodSpot.ts'
+import { bringsMore, goodSpot, judged } from '../../core/view/goodSpot.ts'
 import { placesOf } from '../../core/view/leastZoo.ts'
 import { createLeastKept } from '../builder/leastKept.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
@@ -69,7 +69,7 @@ import { yardForHand, yardToFeed, type YardSpot } from '../../core/view/yardSpot
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
-import { FIRST_LINE, LETTER, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
+import { FIRST_LINE, LETTER, PART_NAME, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -797,7 +797,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const slides = createSlides({ known: knowsToSlide, learnt: nowKnowsToSlide })
 
   /** What would hide the works is ringed while guests see them and he has laid no hedge yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
-  const hedgeWanted = (park: FbPark): Screen | null => (park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null)
+  const hedgeWanted = (park: FbPark): Screen | null => { const kind = park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null; return kind && names(kind) ? kind : null }
+  /** The line that can be read names it. */
+  const names = (what: string): boolean => hud.reads().toLowerCase().includes(what.toLowerCase())
 
   const filmFlash = createFilmFlash((x, z) => screen.screenOf(x, z) !== null, (x, z) => over_.flash(x, z))
   const firsts = createFirstThoughts((x, z) => screen.screenOf(x, z) !== null)
@@ -824,7 +826,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     // Its tray is open with it: what he holds has its name there.
     hides: (pen, kind) => takesUp(() => { inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.hides(kind, pen)) }),
-    feeds: (pen, by) => takesUp(() => { if (by === 'animal') { const next = nextAnimal(run); if (next) { page.turns('animals'); takes({ type: 'pen', species: next.species, fence: 'wire' }) } return } if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.digsTo(pen), WAY_VIEW) }),
+    feeds: (pen, by) => takesUp(() => { if (by === 'animal') { const next = nextAnimal(run, prefers()); if (next) { page.turns('animals'); takes({ type: 'pen', species: next.species, fence: 'wire' }) } return } if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.digsTo(pen), WAY_VIEW) }),
     digs(to) { if (to.map((id) => doAct({ type: 'tunnel', id })).includes(true)) sound?.play('ui.place') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
@@ -1649,11 +1651,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const hover = builtUnder === null ? at : null
     const park = parkNow()
     if (free && held && hover !== null && turnsItself()) turn = itsTurn(park, held, hover)
-    const base = fbFrame(park, { held: free ? held : null, turn, hover, next: () => nextAnimal(run)?.species })
+    const base = fbFrame(park, { held: free ? held : null, turn, hover, next: () => nextAnimal(run, prefers())?.species })
     // While something still fits nobody needs more land: the sign by the field says that it is for sale.
     const need: Need = base.need.kind === 'land' && roomLeft(park) ? { kind: 'open' } : base.need
     spoken = spokenNext(spoken, need, run.park.day, seconds, free && !held && inspecting === null && screen.reacting() === null && !screen.speaks(), need.kind === 'eye' ? screenKind(park, need.pen) : null)
-    const more = need.kind === 'open' ? buyNow(run) : null
+    const more = need.kind === 'open' ? buyNow(run, prefers()) : null
     const meant = free && screen.speaksOf() === 'tower' ? towerMeant(park) : null
     // The best place for the animal in hand, in gold, whatever the purse holds; and none where keepers could feed it nowhere.
     const kind = held?.kind === 'part' && held.part.type === 'pen' ? held.part.species : null
@@ -1688,11 +1690,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       need,
       towerMove: spoken.quiet ? null : base.towerMove,
       palette: base.palette.map((p) => {
-        // What goes for half its price keeps its frame: that is DinoTopia's, and not his advice.
-        const hinted = p.part.type === 'pen' ? (golden && (p.hinted || more?.species === p.part.species)) || p.fullM !== null || meant?.species === p.part.species : p.hinted || (unfed && p.part.kind === 'yard')
+        // Beside an animal that nothing feeds here its hint speaks of the yard.
+        const hinted = p.part.type === 'pen' ? names(animalName(p.part.species)) && ((golden && (p.hinted || more?.species === p.part.species)) || p.fullM !== null || meant?.species === p.part.species) : (p.hinted && names(PART_NAME[p.part.kind])) || (unfed && p.part.kind === 'yard')
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
-      ...(kind ? { suggested: golden && gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : fedFrom ? { suggested: squareCells(fedFrom.corner, BUILDING_SIDE) ?? [] } : {}),
+      ...(kind ? { suggested: golden && gold?.fed && bringsMore(park, kind, gold) ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : fedFrom ? { suggested: squareCells(fedFrom.corner, BUILDING_SIDE) ?? [] } : {}),
       line: words,
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
@@ -1832,7 +1834,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       tunnels: hasTunnels(run.park) ? { on: tunnelView.on() } : null,
       alarm: goesNow(), passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), coming: park.pens.length ? comingNow(run).flatMap((g) => penById(run.park, g.pen)?.name ?? []) : null, threatOpen: threatens.isOpen(),
       comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, since: 0, why: whyToday(run), counted: run.came,
-      cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], short: () => shortZoo(run), pens: () => pensZoo(run).map((p) => ({ ...p, why: p.stars < 3 ? whyLess(p.pen) : null, icon: glyph({ tool: 'pen', species: p.species }) ?? '' })), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, day: run.park.day + 1, speed: paused ? -1 : speed,
+      cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], short: () => shortZoo(run, prefers()), pens: () => pensZoo(run).map((p) => ({ ...p, why: p.stars < 3 ? whyLess(p.pen) : null, icon: glyph({ tool: 'pen', species: p.species }) ?? '' })), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, day: run.park.day + 1, speed: paused ? -1 : speed,
       closing, came: sums[0] ?? null,
     }, seconds)
     leaving.frame(closing?.canMove && free ? { ...closing, day: unheld() } : null, closing ? landsWith(closing.early) : '')

@@ -258,6 +258,12 @@ export function loanMostM(isle: Isle): number {
   return LOAN.mostM[Math.min(LOAN.mostM.length - 1, Math.max(isle.letter.decided.filter((d) => d.how !== 'missed').length, LOAN.guests.filter((n) => most >= n).length))]!
 }
 
+/** What the bank would lend for a price that is more than he has, $M, by its own steps; null where he can pay it, or it does not lend so much. */
+export function lendsM(isle: Isle, priceM: number): number | null {
+  const m = Math.ceil((priceM - isle.cashM) / LOAN.stepM - 1e-9) * LOAN.stepM
+  return m > 0 && isle.loanM + m <= loanMostM(isle) ? m : null
+}
+
 /** What a lot costs: the egg's price a head. */
 export const lotPriceM = (kind: PreyKind | HunterKind): number => LOTS.find((l) => l.kind === kind)!.heads * (isHunterKind(kind) ? HUNTER[kind].eggM : PREY[kind].eggM)
 

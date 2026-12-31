@@ -7,7 +7,7 @@ import { withLanesToCome, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { chalkGround } from '../frontback/coasterWay.ts'
-import { sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
+import { TURNS, cellOf, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers } from '../frontback/rules.ts'
 import { FAR_WALK, drawsOf, walkTo } from '../running/sights.ts'
@@ -68,6 +68,22 @@ export function goodSpot(park: FbPark, species: SpeciesId): GoodSpot | null {
   }
   of.set(species, top)
   return top
+}
+
+const more = new WeakMap<GoodSpot, boolean>()
+/**
+ * Whether that place brings more than the ground beside it: only then is it gold. On the first day every place in the field brought the same +49, nine squares of it were gold, and the hint said there what it said
+ * beside them (2026-12-30). Asked are the places that touch it, each the best way round.
+ */
+export function bringsMore(park: FbPark, species: SpeciesId, spot: GoodSpot): boolean {
+  let is = more.get(spot)
+  if (is === undefined) {
+    const rich = richOf(park), side = sideOf(species), brings = (corner: number, turns: readonly Turn[]): number => Math.max(-Infinity, ...turns.map((turn) => { const pr = preview(rich, { type: 'pen', species, corner, turn, fence: 'wire' }); return pr.ok && (!spot.fed || !hasKeepers(rich) || pr.reading.pens.find((p) => p.pen.id === rich.nextId)!.kept) ? Math.round(drawsOf(pr.after) - drawsOf(rich)) : -Infinity }))
+    const its = brings(spot.corner, [spot.turn]), x = xOf(spot.corner), y = yOf(spot.corner), round: number[] = []
+    for (let k = -side; k <= side; k++) round.push(cellOf(x + k, y - side), cellOf(x + k, y + side), cellOf(x - side, y + k), cellOf(x + side, y + k))
+    more.set(spot, (is = [...new Set(round)].every((c) => c < 0 || brings(c, TURNS) < its)))
+  }
+  return is
 }
 
 /** How he set an animal down (R407): on the gold, or elsewhere and no worse off for it, or elsewhere and worse off. Null where there was no gold for it. */

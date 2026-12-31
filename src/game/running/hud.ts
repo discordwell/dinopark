@@ -103,6 +103,8 @@ export interface Hud {
   /** An alarm: its open window goes, and is there again after it. */
   putAway(): void
   putBack(): void
+  /** The line that can be read just now, his or the bar's; '' while none is up. What it names may be ringed, and nothing else (2026-12-30: a red frame round one of the first three animals, and nobody had spoken of it). */
+  reads(): string
   /** The money's window: a line that names it leads there. */
   toMoney(): void
   dispose(): void

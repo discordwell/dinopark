@@ -36,6 +36,8 @@ import { forSale, kinOf, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
+import { picture } from '../running/overheads.ts'
+import { BORROW } from '../../core/view/noWords.ts'
 import { emptyOf, emptyPens } from '../../core/areas/empty.ts'
 import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
 import type { Holding } from '../../core/areas/eachBrings.ts'
@@ -157,6 +159,8 @@ export interface UiModel {
   readonly line: { readonly who: Speaker | null; readonly text: string; readonly by?: WishId; /** Somebody else of that heart's than who runs it. */ readonly as?: string; /** A click on it leads somewhere. */ readonly goes?: boolean; /** The button beside it. */ readonly act?: { readonly says: string; readonly no?: string } } | null
   /** Under what is in hand: its best place here, or the one thing that would make one (areasWords.ts ROOM_SAYS); null while that is being looked for. */
   readonly room: RoomSays | null
+  /** What the bank would lend for the hotel in his hand, $M; null where he can pay it, or it would not. */
+  readonly lends: number | null
   /** How keepers would come to what is in hand (bar/wayPlates.ts). */
   readonly ways: readonly WayPlate[]
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
@@ -286,6 +290,7 @@ const CSS = `
 .ar .crates .tile.gone{border:1.5px dashed #12384926;border-radius:7px;box-sizing:border-box}
 .ar .crates .tile .ic{width:26px;height:26px}
 .ar .crates .tile span{overflow:hidden;text-overflow:ellipsis}
+.ar .crates .tile .ic{position:relative}.ar .crates .ic .bowl{position:absolute;right:-7px;bottom:-1px;width:19px;height:19px;box-sizing:border-box;padding:2px;border-radius:50%;background:var(--b-low,#b3261e);color:#fff}.ar .crates .ic .bowl svg{display:block;width:100%!important;height:100%!important}
 .ar .sub{font-size:12px;font-weight:800;color:#136372;margin:3px 2px 0}.ar .sub small{font-weight:600;color:#123849a0;margin-left:4px}.ar .tile small.step{display:inline-block;font-weight:700;color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin-top:1px}
 .ar .tools .tile small .leads{display:block;width:max-content;max-width:100%;box-sizing:border-box;margin:3px auto 0;padding:1px 7px 2px;border-radius:var(--b-round-key,5px);background:var(--b-act,#fffaea);color:var(--b-act-ink,inherit);box-shadow:var(--b-act-edge,0 0 0 1.5px #12384933);font-weight:700}
 .ar kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
@@ -407,6 +412,7 @@ export interface AreasUi {
 }
 
 /** Every animal that came over from the zoo and is out of its crate, in a pen or loose on a range (R425), wherever it is. */
+interface Found { readonly area: HeartId; readonly pen: Pick<FbPen, 'id' | 'species' | 'coat' | 'genes' | 'name'>; readonly hungry?: boolean }
 export const zooPens = (isle: Isle): { readonly area: HeartId; readonly pen: Living }[] => isle.areas.flatMap((a) => livingIn(a).filter((p) => p.zoo).map((pen) => ({ area: a.id, pen })))
 
 /**
@@ -576,11 +582,15 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     slots = placesKept(slots, isle.crates.map((c) => c.key))
     return [...slots, ...(slots.length % 2 ? [null] : [])].map((k) => isle.crates.find((c) => c.key === k) ?? null)
   }
-  /** Those who came over from the zoo, in the places they have had since the day began: each by its area and its pen. */
-  let zooSlots: readonly (number | null)[] = [], zooSlotsOf = -1
-  const zooPlaces = (isle: Isle): (ReturnType<typeof zooPens>[number] | null)[] => {
-    if (zooSlotsOf !== isle.day) { zooSlotsOf = isle.day; if (!over(tools)) zooSlots = [] }
-    const all = new Map(zooPens(isle).map((o) => [areaOrder(o.area) * 1000 + o.pen.id, o]))
+  /**
+   * Those who are hungry, wherever they came from, and after them those who came over from the zoo, in the places they have had since the day began or another went hungry: each by its area and its pen. Two of five looked for a list
+   * of who is hungry, and this one had heads and names (2026-12-30).
+   */
+  let zooSlots: readonly (number | null)[] = [], zooSlotsOf = ''
+  const zooPlaces = (isle: Isle, reading: IsleReading): (Found | null)[] => {
+    const hungry = reading.areas.flatMap((a) => a.site.pens.flatMap((p): Found[] => (p.kept ? [] : [{ area: a.area.id, pen: p.pen, hungry: true }]))), at = (o: Found): number => areaOrder(o.area) * 1000 + o.pen.id, first = new Set(hungry.map(at)), of = `${isle.day}|${[...first].join()}`
+    if (zooSlotsOf !== of && !over(tools)) { zooSlotsOf = of; zooSlots = [] }
+    const all = new Map([...hungry, ...zooPens(isle).filter((o) => !first.has(at(o)))].map((o) => [at(o), o]))
     zooSlots = placesKept(zooSlots, [...all.keys()])
     return zooSlots.map((k) => (k === null ? null : all.get(k)!))
   }
@@ -612,8 +622,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
       // Of those that never were in the zoo a pen has a board to be found by; one that runs loose has this (R425).
       const free = m.isle.areas.flatMap((q) => looseIn(q)).filter((l) => !l.who.zoo)
-      const finds = (area: HeartId, who: Pick<FbPen, 'id' | 'species' | 'coat' | 'genes' | 'name'>): string => `<button class="tile" data-a="find" data-area="${area}" data-id="${who.id}" title="${esc(`${names(who.species)}${area === m.active ? '' : `, at ${inWords(areaName(m.isle, area))}`}`)}"><div class="ic">${head(who.species, who.coat, who.genes)}</div><span>${esc(who.name)}</span></button>`
-      if (ours.length || free.length) body += `<div class="sub">Find your animals</div><div class="crates">${zooPlaces(m.isle).map((o) => (o === null ? '<div class="tile gone"></div>' : finds(o.area, o.pen))).join('')}${free.map((l) => finds(l.area.id, l.who)).join('')}</div>`
+      const finds = (area: HeartId, who: Pick<FbPen, 'id' | 'species' | 'coat' | 'genes' | 'name'>, hungry = false): string => `<button class="tile" data-a="find" data-area="${area}" data-id="${who.id}" title="${esc(`${names(who.species)}${area === m.active ? '' : `, at ${inWords(areaName(m.isle, area))}`}${hungry ? ', hungry' : ''}`)}"><div class="ic">${head(who.species, who.coat, who.genes)}${hungry ? `<i class="bowl">${picture('bowl')}</i>` : ''}</div><span>${esc(who.name)}</span></button>`
+      if (ours.length || free.length || m.reading.areas.some((q) => q.site.pens.some((p) => !p.kept))) body += `<div class="sub">Find your animals</div><div class="crates">${zooPlaces(m.isle, m.reading).map((o) => (o === null ? '<div class="tile gone"></div>' : finds(o.area, o.pen, o.hungry))).join('')}${free.map((l) => finds(l.area.id, l.who)).join('')}</div>`
     } else if (m.tab === 'build') {
       const ways = waysOf(m.garden)
       body = (ways ? `<div class="gd">${shelfTiles(ways)}</div>` : '') + tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
@@ -709,7 +719,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       hidden(just, false)
       just.classList.add('held')
       const r = m.room
-      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}${r.poor ? ' poor' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${platesHtml(m.ways, 'data-a', KEY.way)}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
+      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}${r.poor ? ' poor' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.lends === null ? '' : `<button data-a="borrow" data-m="${m.lends}">${BORROW(m.lends)}</button>`}${platesHtml(m.ways, 'data-a', KEY.way)}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
       just.style.top = px(tools.getBoundingClientRect().bottom + 8)
       return
     }

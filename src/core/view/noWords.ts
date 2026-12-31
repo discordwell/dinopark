@@ -42,6 +42,8 @@ export const UNDO = (m: string): string => `Undo ${m}`
 export const FROM = (m: string): string => `from ${m}`
 /** Beside or under a price that is more than he has. */
 export const HAS = (m: string): string => `you have ${m}`
+/** Beside a price he cannot pay, where the bank would lend what is wanting: land, a hotel, a coaster's plan, and nowhere else. Two of ten knew what it cost and what they had, and not how to get the rest (2026-12-30). */
+export const BORROW = (m: number): string => `Borrow $${m}M`
 /** What is missing for a price, by itself: beside the price on a button that cannot be paid yet. */
 export const SHORT = (priceM: number, cashM: number): string => `${sum(priceM - cashM)} short`
 /** And how fast it comes. */
