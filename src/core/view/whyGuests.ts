@@ -56,7 +56,7 @@ export function lacksOf(p: PenRead, most: 1 | 2 | 3): { readonly why: PenLoss; r
 }
 
 const penTo = (id: number): string => `${id}`
-interface More { readonly guests: number; readonly priceM: number }
+interface More { readonly guests: number; readonly priceM: number; /** Keepers bring its food there, or none come yet: the hand marks no other place. */ readonly fed: boolean }
 /** What he can buy: a goal that is met opens the next one's kinds before its letter is read (a diplodocus stood in the tray at $16.0M, and the row said "One more triceratops"). */
 const forSale = (park: FbPark): readonly SpeciesId[] => unlockedSpecies({ ...park, round: openTo(park) })
 const nexts = new WeakMap<FbPark, Map<`${SpeciesId}:${Prefers}`, More | null>>()
@@ -73,7 +73,7 @@ function moreOf(park: FbPark, species: SpeciesId, prefers: Prefers): More | null
     const at = goodSpot(park, species), held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, prefers } as const
     // Turned as the hand turns it by itself with the pointer there, and not as it was looked for.
     const turn = at && bestTurn(park, held, at.corner + (sideOf(species) >> 1) * (W + 1), at.turn, (was, is) => drawsOf(is) - drawsOf(was)), now = at && heldThere(park, held, at.corner, turn!).preview, stood = at && (now!.ok ? now! : heldThere(richOf(park), held, at.corner, turn!).preview)
-    of.set(key, (out = stood?.ok ? { guests: drawsOf(stood.after) - drawsOf(park), priceM: stood.priceM } : null))
+    of.set(key, (out = stood?.ok ? { guests: drawsOf(stood.after) - drawsOf(park), priceM: stood.priceM, fed: at!.fed } : null))
   }
   return out
 }
@@ -97,7 +97,7 @@ export function nextAnimal(run: Run, prefers: Prefers = 'plain'): Next | null {
     for (const { s, most } of all) {
       if (top && top.guests >= most) break
       const m = animalPriceM(park, s) <= purseM ? moreOf(park, s, prefers) : null
-      if (m && m.guests > (top?.guests ?? 0) && m.priceM <= purseM) top = { ...m, species: s }
+      if (m?.fed && m.guests > (top?.guests ?? 0) && m.priceM <= purseM) top = { ...m, species: s }
     }
     return top
   }

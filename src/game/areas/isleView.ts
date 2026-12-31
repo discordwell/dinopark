@@ -33,7 +33,8 @@ import { furnished } from '../../core/frontback/furnish.ts'
 import { buildingsOf, penById } from '../../core/frontback/park.ts'
 import { costsOn } from '../../core/areas/servedOn.ts'
 import { roundOffer, type RoundOffer } from '../../core/view/wayPlates.ts'
-import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
+import { withBrought } from '../../core/areas/brought.ts'
+import { FINE, animalView, keeperOn, wellOf, worksSays, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { TALK_OF } from '../../core/view/runWords.ts'
@@ -215,11 +216,14 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const own = site.pens.find((p) => p.id === pen)!
   const tower = v.tower.offer ? towerAt(r.isle, area, pen) : null
   const theirs = partyOn(r.isle), safety = v.fence && fencedAll(r.isle, area, [pen])
+  // What came along from the zoo's garden costs nothing here: "put 3 hedges between, $150K", and nothing was paid.
+  const ours = <H extends typeof v.held>(h: H): H | typeof v.held => (h.hides ? worksSays(withBrought(r.isle, site), pen, r.isle.cashM) : h)
   return {
     ...v, ...(row ? { guests: guestsAt(readIsle(r.isle), read, row) } : {}), fence: v.fence && { ...v.fence, enough: wireEnough(r.isle, area, pen), safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null },
     held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS } : row?.loud && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
       // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
-      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : v.held,
+      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : ours(v.held),
+    ...(v.lacks ? { lacks: ours(v.lacks) } : {}),
     tower: v.tower.offer && !tower ? { sees: null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0, priceM: 0, affordable: true },
     notes: [

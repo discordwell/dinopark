@@ -11,7 +11,7 @@ import { animalName } from '../view/fbWords.ts'
 import { soonM, type Purse } from '../view/noWords.ts'
 import { animalPriceM } from './acts.ts'
 import { forSale } from './bred.ts'
-import { SOUGHT, bestOf } from './places.ts'
+import { SOUGHT, bestOf, does } from './places.ts'
 import { LENT_M } from './site.ts'
 import { wordShare } from '../running/sights.ts'
 import { byStars, crowdOf, lacksOf, type Loss, type PenLine, type PenLoss } from '../view/whyGuests.ts'
@@ -39,13 +39,13 @@ const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, monthM: n ? n.inM - n.outM : null } }
 /** A kind in a zone, by the most it could draw there. */
 interface Would { readonly species: SpeciesId; readonly area: Area; readonly guests: number }
-interface Brings { readonly brings: number; readonly priceM: number }
+interface Brings { readonly brings: number; readonly priceM: number; /** Keepers bring its food there: the hand offers no other place ("No tyrannosaurus yet +6", and in the hand "Keepers cannot feed a tyrannosaurus here."). */ readonly fed: boolean }
 /** The best place in a zone for a new animal of a kind, as the hand looks for it, with the ways it lays there, though not at so many. Null where it has no ground. */
 const LOOKS = 6, MORE = 2
 function moreOf(isle: Isle, { area, species }: Would, prefers: Prefers, looks = LOOKS): Brings | null {
   const hand = handServed(isle, { part: { pen: species, genes: forSale(isle, species) }, ignore: -1, act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) }, prefers)
   const steps = bestOf({ ...isle, cashM: LENT_M }, area.id, hand, looks, null, looks > LOOKS)
-  for (;;) { const s = steps.next(); if (s.done) return s.value && { brings: s.value.way.tried.wanted, priceM: s.value.way.tried.priceM } }
+  for (;;) { const s = steps.next(); if (s.done) return s.value && { brings: s.value.way.tried.wanted, priceM: s.value.way.tried.priceM, fed: does(hand, s.value) } }
 }
 const mores = new WeakMap<Isle['areas'], { readonly all: readonly Would[]; readonly prefers: Prefers; readonly at: Map<Would, Brings | null>; /** What is said of the one that is named, by its kind and its zone. */ readonly said: Map<string, Brings> }>()
 /** One more animal, of the kind and in the zone where it would draw most and has ground to stand on, of those he can pay for within a month (soonM), or of the cheapest while there is none; where none has, land is what is missing. */
@@ -63,7 +63,7 @@ function oneMore(isle: Isle, r: IsleReading, prefers: Prefers): Loss<IsleWhy> | 
     for (const x of of) {
       if (top && top.brings >= x.guests + MORE) break
       const b = there(x)
-      if (b && b.brings > (top?.brings ?? 0) && b.priceM <= purseM) top = { ...x, ...b }
+      if (b?.fed && b.brings > (top?.brings ?? 0) && b.priceM <= purseM) top = { ...x, ...b }
     }
     return top
   }

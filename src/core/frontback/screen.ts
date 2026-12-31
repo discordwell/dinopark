@@ -4,6 +4,7 @@
  */
 import { LOOKS, SCENERY, SPOT, type SceneryKind } from '../data/scenery.ts'
 import { act, type Action, type Put } from './actions.ts'
+import { likeIt } from './brought.ts'
 import { reading } from './hand.ts'
 import { eyesAt, hides, lookedAt, meets, type Body, type Point3 } from './hides.ts'
 import { W, H, penEnds, xOf, yOf, type FbPark } from './park.ts'
@@ -28,9 +29,11 @@ export interface Between { readonly kind: Screen; readonly n: number; readonly p
 export function betweenFor(park: FbPark, id: number): Between | null {
   const row = screenFor(park, id)
   if (!row) return null
+  const { brought: _, ...bought } = park, n = row.put.length
   let priceM = prices.get(row)
-  if (priceM === undefined) { const out = act({ ...park, cashM: 1e6 }, row); prices.set(row, (priceM = out.ok ? out.priceM : 0)) }
-  return { kind: row.put[0]!.kind as Screen, n: row.put.length, priceM, row }
+  if (priceM === undefined) { const out = act({ ...bought, cashM: 1e6 }, row); prices.set(row, (priceM = out.ok ? out.priceM : 0)) }
+  // Those that came along from the zoo are laid first, and cost nothing.
+  return { kind: row.put[0]!.kind as Screen, n, priceM: (priceM * Math.max(0, n - (likeIt(park.brought, row.put[0]!)?.n ?? 0))) / n, row }
 }
 
 /** What that row is of: a hedge, or where a hedge is too low, a wall or trees. */

@@ -2,6 +2,7 @@
  * What the page says of a thing that loses money (core/areas/whyLoses.ts): the largest reason, and what helps with what it brings a month; under the pointer on its row of the money's table, and on its
  * card, where a press does it. What helps is looked for while the page draws, a few thousandths of a second a frame.
  */
+import { withBrought } from '../../core/areas/brought.ts'
 import { bringsOf, losesMoney, type Holding } from '../../core/areas/eachBrings.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
@@ -38,7 +39,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     case 'road': return ANIMAL_NOTE.walk(1 - a.road)
     case 'far': return ANIMAL_NOTE.walk(1 - row!.walk)
     case 'loud': return ANIMAL_NOTE.loud(row!.loud!)
-    case 'works': return worksSays(a.area.site, t.id, 0, false).text.replace(/\.$/, '')
+    case 'works': return worksSays(withBrought(isle, a.area.site), t.id, 0, false).text.replace(/\.$/, '')
     case 'beds': return SAY.noRooms
     case 'seats': return SAY.noSeats
     case 'rooms': return ROOMS_EMPTY(r.heldBy, Math.round(r.wanted), r.rooms)
