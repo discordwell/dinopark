@@ -49,6 +49,7 @@ import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { zooRound, type RoundOffer } from './wayPlates.ts'
+import { roundSides, type RoundSides } from '../frontback/ways.ts'
 import { reachOfHeld, yardSays } from './yardReach.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
@@ -594,7 +595,7 @@ export interface AnimalView {
   /** The walk all the way round it, with the tunnel that needs (wayPlates.ts). */
   readonly round?: RoundOffer | null
   /** Or they can already. */
-  readonly allRound?: boolean
+  readonly allRound?: RoundSides
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
@@ -694,7 +695,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
-    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }), allRound: TUNNELS.offered && reading(run.park).pens.some((r) => r.pen.id === pen && r.allRound),
+    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }), ...(TUNNELS.offered && reading(run.park).pens.some((r) => r.pen.id === pen && r.allRound) ? { allRound: roundSides(run.park, p) } : {}),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,

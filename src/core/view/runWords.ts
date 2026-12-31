@@ -161,6 +161,8 @@ export const FIRST_STAR_IS = (pen: string): string => `${pen}’s first star. Mo
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
 /** How keepers come to a pen, and the walk round it: on the plates by the hand (their pictures say it, this is for who rests on one) and on the button of a pen that stands. */
 export const WAY_NAMES = { tunnel: 'Tunnel', back: 'Staff path', round: 'Walk all round' } as const
+/** The walk round a pen by how far it goes (core/frontback/ways.ts roundSides), before he pays and after it. */
+export const ROUND_SAYS = (sides: number | 'all' = 'all'): string => (sides === 'all' ? WAY_NAMES.round : `Walk on ${sides} sides`)
 export const CARD_WORDS = {
   closer: 'Closer',
   unpaint: 'Original color',
@@ -207,6 +209,10 @@ export const HAND_SAYS = {
   costs: (name: string, m: number): string => `${name} $${m.toFixed(1)}M`,
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2). In words: of "$200K, +$90K a day" nobody could say whether it cost or brought (day-5, D179).
   brings: (m: number): string => (m < 0 ? `you earn ${sum(-m)} less a month` : `earns ${sum(m)} a month`),
+  /** Of a price, what of it is not for the thing itself: "from $6.0M", and $9.0M at its best place, and no word for what the rest was (a newcomer, 2026-12-31). */
+  includes: (m: number, what: string): string => `Includes ${sum(m)} for ${what}`,
+  /** What it costs by the month, and what the month then comes to in all, where that is another sum: "-$0.1M a month" in the hand, "$0.5M a month" on its card (the same). */
+  monthly: (costsM: number, inAllM: number | null): string => `Costs ${sum(costsM)} a month${inAllM === null ? '' : `, ${inAllM < 0 ? '−' : '+'}${sum(Math.abs(inAllM))} in all`}`,
   /** The same while the purse is short of it. */
   would: (m: number): string => (m < 0 ? `You would earn ${sum(-m)} less a month here.` : `Would earn ${sum(m)} a month here.`),
   /** With the first animal in the hand, before it is paid for. */

@@ -137,12 +137,14 @@ export async function islePrices(asked: Asked): Promise<void> {
       if (!(await press(asked, `.ar .tools [data-a="hold"][data-v='${JSON.stringify(tool)}']`))) continue
       let found = ''
       for (let k = 0; k < 20 && !found; k++) { await step(0.4); found = await text(page, '.ar .just .room') }
-      if (await press(asked, '.ar .just [data-a="showRoom"]')) {
-        await step(1.4)
+      // Where the place is in sight the button builds at the first press, and else it leads there and the sign does: what stood on the one that built is the promise.
+      const here = await text(page, '.ar .just [data-a="buildBest"]')
+      if (here || (await press(asked, '.ar .just [data-a="showRoom"]'))) {
+        await step(here ? 0.2 : 1.4)
         const ways = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .just .ways button')].map((b) => ({ on: b.classList.contains('on'), says: b.innerText.replace(/\s+/g, ' ') })))
         if (ways.length > 1) { const on = ways.find((w) => w.on)!, least = Math.min(...ways.map((w) => sumIn(w.says)!)); row('hand, of two ways', name, sumIn(on.says)! > least + 0.05 ? 'dearer first' : '', `holds "${on.says}" beside $${least}M`) }
-        const sign = await text(page, '.ar .chip.here.gold')
-        await press(asked, '.ar .chip.here[data-a="buildHere"]')
+        const sign = here || (await text(page, '.ar .chip.here.gold'))
+        await press(asked, here ? '.ar .just [data-a="buildBest"]' : '.ar .chip.here[data-a="buildHere"]')
         await step(0.4)
         // A goal that is met by the same press pays at once: the offer to take it back says how much that was.
         const now = await stateOf(page), paid = before.cashM - now.cashM + (await goalIn(page))

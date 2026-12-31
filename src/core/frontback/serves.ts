@@ -10,6 +10,7 @@ import { drawsOf } from '../running/sights.ts'
 import { reading } from './hand.ts'
 import { doorOf, isLane, penEnds, type FbPark } from './park.ts'
 import { hasKeepers } from './rules.ts'
+import { roundSides, type RoundSides } from './ways.ts'
 
 /** Months in which the dearer way has to have paid for itself to be the one that is taken by itself. */
 export const PAYS_IN = 24
@@ -22,8 +23,11 @@ export interface Costs {
   /** Guests a month more, and $M a month. */
   readonly guests: number
   readonly netM: number
-  /** Guests can walk all the way round the pen it is about. */
+  /** Guests can walk all the way round the pen it is about; and how far that is (ways.ts). */
   readonly allRound: boolean
+  readonly sides?: RoundSides
+  /** The stars of that pen; absent for a house. */
+  readonly stars?: number
   /** That one is fed. */
   readonly fed: boolean
 }
@@ -31,7 +35,7 @@ export interface Way<C extends Costs = Costs> extends Served { readonly costs: C
 export interface Choice<C extends Costs = Costs> {
   /** All the way round, or the tunnel alone; null where there is nothing in either. */
   readonly first: Way<C> | null
-  /** The staff path; null where it cannot be laid, or would not feed it and the other does. Where neither does it is a pen with no way laid to it at all. For the hand (`plain`) it is, where no staff path feeds it, the tunnel without the walk round. */
+  /** For the hand (`plain`) the first is there wherever a pen can be fed both ways, also where nobody can walk round it: "No choice between road and tunnel was offered" (a newcomer, 2026-12-31). The staff path; null where it cannot be laid, or would not feed it and the other does. Where neither does it is a pen with no way laid to it at all. For the hand (`plain`) it is, where no staff path feeds it, the tunnel without the walk round. */
   readonly back: Way<C> | null
   readonly usual: 'first' | 'back'
 }
@@ -47,18 +51,14 @@ export function choiceOf<C extends Costs>(isPen: boolean, tried: (s: Served) => 
   const all = { back: way({ way: 'back' }), ring: isPen ? way({ way: 'tunnel', round: true }) : null }, single = all.ring?.costs.allRound && !(plain && !all.back?.costs.fed) ? null : way({ way: 'tunnel' }), feeds = (w: Way<C> | null): Way<C> | null => (isPen && !w?.costs.fed ? null : w)
   const back = feeds(all.back), ring = feeds(all.ring), alone = feeds(single)
   if (isPen && !back && !ring && !alone) return { first: null, back: way(UNLED) ?? all.back, usual: 'back' }
-  if (plain && ring?.costs.allRound && !back && alone) return { first: ring, back: alone, usual: 'back' }
-  const first = ring?.costs.allRound ? ring : alone && (!back || alone.costs.priceM < back.costs.priceM - 1e-9 || alone.costs.netM > back.costs.netM + 1e-9) ? alone : null
+  if (plain && ring?.costs.allRound && !back && alone) return { first: ring, back: alone, usual: monthsOf(ring.costs, alone.costs) <= PAYS_IN ? 'first' : 'back' }
+  const first = ring?.costs.allRound ? ring : alone && ((plain && isPen) || !back || alone.costs.priceM < back.costs.priceM - 1e-9 || alone.costs.netM > back.costs.netM + 1e-9) ? alone : null
   return { first, back, usual: first && (!back || monthsOf(first.costs, back.costs) <= PAYS_IN) ? 'first' : 'back' }
 }
 
-/** Which of the two he has, before he chooses: the hand on the page holds the plain one, and after that the one he chose last (the fifth jobs, 2026-12-30: "Stegosaurus $19.9M" lay in the hand, and the plain one for $11.4M was a small picture below). */
-export type Prefers = 'first' | 'back' | 'plain'
-/** Of the two the plain one is the one that costs less, which for a house far from the staff paths is the tunnel. */
-const plainOf = ({ first, back }: Pick<Choice, 'first' | 'back'>): 'first' | 'back' => (first && back && first.costs.priceM < back.costs.priceM - 1e-9 ? 'first' : 'back')
-/** The way it goes down: as he has chosen himself (`said`), else as he does (`prefers`), a scripted player as is usual; and at the back where the purse is short of the other. Null: neither can be done there. */
-export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: 'first' | 'back' | undefined, cashM: number, prefers: Prefers = usual): Way<C> | null {
-  const way = (said ?? (prefers === 'plain' ? plainOf({ first, back }) : prefers)) === 'first' ? first ?? back : back ?? first, dear = (w: Way): boolean => w.costs.priceM > cashM + 1e-9
+/** The way it goes down: as he has chosen himself (`said`), else the usual one, which is the better by `PAYS_IN`, for the hand on the page as for a scripted player (the owner, 2026-12-30: "an option to place tunnels automatically"); and at the back where the purse is short of the other. Null: neither can be done there. */
+export function taken<C extends Costs>({ first, back, usual }: Choice<C>, said: 'first' | 'back' | undefined, cashM: number): Way<C> | null {
+  const way = (said ?? usual) === 'first' ? first ?? back : back ?? first, dear = (w: Way): boolean => w.costs.priceM > cashM + 1e-9
   return !said && way === first && first && back && dear(first) && !dear(back) ? back : way
 }
 /** Whether what goes down is the first of the two. */
@@ -66,12 +66,14 @@ export const isFirst = ({ first }: Choice, as: Served | { readonly kind: 'stake'
 /** What of that an act says. */
 export const servedBy = servedAs
 
+/** Of a pen as it stands then, for its plate. */
+export const penCosts = (park: FbPark, its: ReturnType<typeof reading>['pens'][number] | undefined): Pick<Costs, 'allRound' | 'sides' | 'stars' | 'fed'> => ({ allRound: its?.allRound === true, fed: its?.kept === true, ...(its ? { stars: its.stars, ...(its.allRound ? { sides: roundSides(park, its.pen) } : {}) } : {}) })
 /** What a click does to a zoo, whatever the purse holds; `pen`: the one it is about. */
 export function costsIn(park: FbPark, a: Action, pen: number): (Costs & { readonly after: FbPark }) | null {
   const out = act({ ...park, cashM: 1e6 }, a)
   if (!out.ok) return null
   const guests = drawsOf(out.park) - drawsOf(park), its = reading(out.park).pens.find((p) => p.pen.id === pen)
-  return { priceM: out.priceM, guests, netM: guests * GUEST_M, allRound: its?.allRound === true, fed: its?.kept === true, after: out.park }
+  return { priceM: out.priceM, guests, netM: guests * GUEST_M, ...penCosts(out.park, its), after: out.park }
 }
 
 // ---------------------------------------------------------------- a scripted player
@@ -91,7 +93,7 @@ export function tunnelFeeds(park: FbPark, pen: number): boolean {
 }
 const hidesFor = new WeakMap<FbPark, Map<number, TunnelsHide | null>>()
 /** To which pens and houses tunnels go, one after the other, and what they cost together. */
-export interface TunnelsHide { readonly ids: readonly number[]; readonly priceM: number }
+export interface TunnelsHide { readonly ids: readonly number[]; readonly priceM: number; /** Guests a month more, or fewer. */ readonly guests: number }
 /**
  * The tunnels after which a pen's guests see no staff areas any more, whatever he has in hand for them: to everything whose staff path runs over a square they see, for as long as one of them has it the
  * path lies there. Null where they look at a yard, the lab or a station, which no tunnel hides. "Staff areas in view: move the pen." was all that was said, and every place she could go to lost $0.6M a
@@ -106,8 +108,24 @@ export function tunnelsHide(park: FbPark, pen: number): TunnelsHide | null {
   return out
 }
 function dugOut(park: FbPark, pen: number): TunnelsHide | null {
-  const pens = reading(park).pens, seen = new Set(pens.find((p) => p.pen.id === pen)?.spoiledBy), fed = (p: FbPark): number => reading(p).pens.filter((x) => x.kept).length
+  const seen = new Set(reading(park).pens.find((p) => p.pen.id === pen)?.spoiledBy)
   if (!seen.size || [...seen].some((c) => !isLane(park.kind[c]!))) return null
+  const dug = digsUnder(park, seen)
+  return dug && reading(dug.then).pens.find((p) => p.pen.id === pen)?.lack === null ? { ids: dug.ids, priceM: dug.priceM, guests: dug.guests } : null
+}
+const lanesFor = new WeakMap<FbPark, Map<number, TunnelsHide | null>>()
+/** What puts the staff path on a square underground, all of it, from the yard to each gate it leads to over that square; null for any other square, and where somebody would go hungry for it. One click with the tile "Tunnel" on it had put a part of it under and left a stub at the gate, and the next cost $400K more (a newcomer, 2026-12-31). */
+export function laneDug(park: FbPark, cell: number): TunnelsHide | null {
+  if (!TUNNELS.offered || !hasKeepers(park) || cell < 0 || !isLane(park.kind[cell]!)) return null
+  let of = lanesFor.get(park)
+  if (!of) lanesFor.set(park, (of = new Map()))
+  let out = of.get(cell)
+  if (out === undefined) { const dug = digsUnder(park, new Set([cell])); of.set(cell, (out = dug && !isLane(dug.then.kind[cell]!) ? { ids: dug.ids, priceM: dug.priceM, guests: dug.guests } : null)) }
+  return out
+}
+/** Tunnels, one after the other, to everything whose staff path runs over these squares; null where there is none to dig, or fewer would be fed. */
+function digsUnder(park: FbPark, seen: ReadonlySet<number>): (TunnelsHide & { readonly then: FbPark }) | null {
+  const fed = (p: FbPark): number => reading(p).pens.filter((x) => x.kept).length
   const over = (from: number): boolean => { for (let c = from; c >= 0; c = park.laneParent[c]!) if (seen.has(c)) return true; return false }
   const theirs = [...park.pens.filter((p) => !p.tunnel && over(penEnds(p).back)), ...park.buildings.filter((b) => !b.tunnel && over(doorOf(b)))].map((x) => x.id)
   let then: FbPark = { ...park, cashM: 1e6 }, priceM = 0
@@ -120,7 +138,7 @@ function dugOut(park: FbPark, pen: number): TunnelsHide | null {
     priceM += dug.priceM
     ids.push(id)
   }
-  return ids.length && reading(then).pens.find((p) => p.pen.id === pen)?.lack === null && fed(then) >= fed(park) ? { ids, priceM } : null
+  return ids.length && fed(then) >= fed(park) ? { ids, priceM, guests: drawsOf(then) - drawsOf(park), then } : null
 }
 /** The same click, served as is usual there, where he has the money for it. Till keepers come nothing is laid for them, and it is as it was. */
 export function servedBest(park: FbPark, a: Action): Action {

@@ -21,7 +21,7 @@ import type { Action } from '../../core/frontback/actions.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import type { FbPark, PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
-import { CARD_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
+import { CARD_WORDS, ROUND_SAYS } from '../../core/view/runWords.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
@@ -375,8 +375,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
 : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : ''
-      const round = v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
-          : v.allRound ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : ''
+      const round = v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(ROUND_SAYS(v.round.sides))}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
+          : v.allRound ? `<button class="${wide}" disabled>${esc(ROUND_SAYS(v.allRound))}${price('&#10003;')}</button>` : ''
       const furnish = v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish')
       const tower = !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`
       // Whoever wanted to move one found it below the card's edge, after two others had looked for it on the tab "Pen", which had colours alone (player e, 2026-12-30): what one does with it stands before what one paints, on both leaves.

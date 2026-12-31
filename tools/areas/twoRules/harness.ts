@@ -15,7 +15,7 @@ export type Hooked = Window & { __areas?: AreasHooks; __run?: RunHooks; __blind?
 /** One place asked: which kind of place, which of them, and what is wrong there; '' for nothing. */
 export interface Row { readonly kind: string; readonly what: string; /** One word for how it is wrong; '' for right. */ readonly fault: string; readonly says: string }
 /** What a tool asks: of the islands and of the zoos, and into which parts a seed is cut, each on a page of its own, so that none takes much over a minute. */
-export interface Rule { readonly isles: (asked: Asked) => Promise<void>; readonly zoos: (asked: Asked) => Promise<void>; readonly parts: Readonly<Record<'isles' | 'zoos', readonly string[]>> }
+export interface Rule { /** In the zoo one may break out by itself: its line is asked for. */ readonly escapes?: true; readonly isles: (asked: Asked) => Promise<void>; readonly zoos: (asked: Asked) => Promise<void>; readonly parts: Readonly<Record<'isles' | 'zoos', readonly string[]>> }
 export interface Asked { readonly page: Page; readonly seed: number; readonly only: string; row(kind: string, what: string, fault: Row['fault'], says?: string): void; step(seconds?: number): Promise<void> }
 
 export const AGE = [4, 8, 12, 18] as const, ZOO_AGE = [3, 6, 9, 12] as const, PURSE = [null, 14, 60, 600] as const
@@ -53,7 +53,7 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
       })
       page.on('pageerror', (e) => rows.push({ kind: 'page', what: 'threw', fault: 'ground', says: e.message }))
       const age = (where === 'isles' ? AGE : ZOO_AGE)[(seed - 1) % 4]!, purse = PURSE[Math.floor((seed - 1) / 4 + seed) % 4]!
-      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : '&day=run&played=careful&escape=none'}`)
+      await page.goto(`http://127.0.0.1:${port}/?headless=1&seed=${seed}&days=${age}${where === 'isles' ? '&areas=1' : `&day=run&played=careful${rules[rule]!.escapes ? '' : '&escape=none'}`}`)
       await page.waitForFunction(() => (window as Hooked).__areas !== undefined || (window as Hooked).__run !== undefined)
       const step = (s = 0.2): Promise<void> => page.evaluate((n) => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let left = n; left > 0.001; left -= 0.15) g.step(Math.min(0.15, left)) }, s)
       await step(0.8)

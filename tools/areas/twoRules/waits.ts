@@ -128,6 +128,16 @@ async function overLine(asked: Asked, all: readonly InHand[], sets: () => Promis
       await page.keyboard.press('Escape'); await step(0.8)
       const [fault, says] = lost(was, await handOf(asked, at), false)
       row(`line, and what he held`, h.what, fault, says)
+      // And one of the animals in it: its card, and back.
+      await page.mouse.move(box!.x, box!.y); await step(0.1); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.5)
+      if (await press(asked, `${WINDOW} [data-action="open"]`)) {
+        await step(1.2)
+        const card = await isUp('.run-animal')
+        row('line, an animal in its window', h.what, card ? '' : 'no card', '')
+        await page.keyboard.press('Escape'); await step(1.4)
+        const [then, how] = lost(was, await handOf(asked, at), false)
+        if (card) row('line, an animal, and what he held', h.what, then, how)
+      }
     }
     await clear(asked); await again(page); await step(0.2)
   }
@@ -138,7 +148,36 @@ const about = (asked: Asked): string => asked.only.split(' ').slice(1).join(' ')
 const parted = <T extends { readonly kind: string }>(asked: Asked, all: readonly T[]): readonly T[] => all.filter((h) => h.kind.startsWith(about(asked)))
 /** His islands start with nobody at a fence and money for anything. */
 async function isleHands(asked: Asked): Promise<readonly InHand[]> { await purse(asked, 900); await asked.step(0.2); await keep(asked.page); const isle = await isleOf(asked.page); const half = 'half laid'.startsWith(about(asked)); return parted(asked, [...(about(asked) === 'half' ? [] : (await isleTaken(asked)).map((t) => plain(asked, t))), ...(half ? halfLaid(asked, isle) : [])]) }
-async function zooHands(asked: Asked): Promise<readonly InHand[]> { await purse(asked, 900); await asked.step(0.2); await keep(asked.page); return parted(asked, (await zooTaken(asked)).map((t) => plain(asked, t))) }
+async function zooHands(asked: Asked): Promise<readonly InHand[]> { await purse(asked, 900); await asked.step(0.2); await keep(asked.page); return parted(asked, about(asked) === 'half' ? zooHalf(asked, await parkOf(asked.page)) : (await zooTaken(asked)).map((t) => plain(asked, t))) }
+/** The same of the zoo by the gate: a path and a hedge pulled with the button down, a coaster with its station and a piece. */
+function zooHalf(asked: Asked, park: FbPark): readonly InHand[] {
+  const { page, step, seed } = asked, at = (c: number): Promise<{ x: number; y: number } | null> => page.evaluate((x) => (window as Hooked).__run!.screenAt(x), c), free = (c: number): boolean => park.kind[c] === KIND.free && park.terrain[c] === 'open'
+  // On the window clear of the trays at its foot.
+  const seen = async (cells: readonly number[]): Promise<readonly { x: number; y: number }[] | null> => { const on = await Promise.all(cells.map(at)); return on.every((p) => p !== null && p.x > 240 && p.x < 1100 && p.y > 80 && p.y < 620) ? (on as { x: number; y: number }[]) : null }
+  const pulled = (id: string, what: string, starts: (c: number) => boolean): InHand => ({ kind: 'half laid', what, pulls: true, async take() {
+    await clear(asked); await open(asked, ['garden', 'garden'])
+    if (!(await press(asked, `.fb-pal [data-id="${id}"]`))) return null
+    for (let c = 0; c < N; c++) {
+      if (xOf(c) > 25 || !starts(c) || ![1, 2, 3].every((k) => free(c + k))) continue
+      const on = await seen([c, c + 3])
+      if (!on) continue
+      const [from, to] = on as readonly [{ x: number; y: number }, { x: number; y: number }]
+      await page.mouse.move(from.x, from.y); await step(0.2); await page.mouse.down()
+      for (let k = 1; k <= 4; k++) { await page.mouse.move(from.x + ((to.x - from.x) * k) / 4, from.y + ((to.y - from.y) * k) / 4); await step(0.1) }
+      return to
+    }
+    return null
+  } })
+  return [pulled('path', 'a path', (c) => isPath(park.kind[c]!)), pulled('hedge', 'a hedge', free), { kind: 'half laid', what: 'a coaster', async take() {
+    const x = goodCoaster({ ...park, cashM: 900 }, createRng(seed), 30, 60)
+    if (x?.type !== 'coaster' || x.do !== 'lay' || !x.track[1]) return null
+    await clear(asked); await open(asked, ['rides', 'rides'])
+    const on = await seen([x.station.corner, x.track[1].cell])
+    if (!on || !(await press(asked, '.fb-pal [data-id="coaster:lay"]'))) return null
+    for (const p of on) { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.8) }
+    return on[1]!
+  } }]
+}
 
 export async function isleWaits(asked: Asked): Promise<void> {
   const { page, only } = asked, all = await isleHands(asked)

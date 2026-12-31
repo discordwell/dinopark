@@ -1,8 +1,8 @@
 /** On the island: how a thing is served, by what an act does to the month's money there (frontback/serves.ts); for the hand on the page and for the scripted players. */
 import { reading } from '../frontback/hand.ts'
-import { betterServed, choiceOf, servedBy, taken, type Choice, type Costs, type Prefers } from '../frontback/serves.ts'
+import { betterServed, choiceOf, laneDug, penCosts, servedBy, taken, type Choice, type Costs } from '../frontback/serves.ts'
 import type { Served } from '../frontback/actions.ts'
-import { LENT_M } from './site.ts'
+import { LENT_M, lent } from './site.ts'
 import { tryAct, type AreaAct, type Tried } from './acts.ts'
 import { areaOf, type Isle } from './state.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -13,7 +13,7 @@ export type IsleCosts = Costs & { readonly tried: Extract<Tried, { readonly ok: 
 /** What an act does to the island, whatever its purse holds; `pen`: the one in that zone it is about. */
 export function costsOn(isle: Isle, area: HeartId, a: AreaAct, pen: number): IsleCosts | null {
   const t = tryAct({ ...isle, cashM: LENT_M }, a), site = t.ok ? areaOf(t.isle, area)?.site : undefined, its = site && reading(site).pens.find((p) => p.pen.id === pen)
-  return t.ok && site ? { priceM: t.priceM, guests: t.wanted, netM: t.netM, allRound: its?.allRound === true, fed: its?.kept === true, tried: t } : null
+  return t.ok && site ? { priceM: t.priceM, guests: t.wanted, netM: t.netM, ...penCosts(site, its), tried: t } : null
 }
 /** An act that stands something, served so; null for one that stands nothing keepers go to. */
 export function servedSo(a: AreaAct, s: Served): AreaAct | null {
@@ -30,16 +30,25 @@ export function choiceOn(isle: Isle, a: AreaAct, plain = false): Choice<IsleCost
   return choiceOf(isPen, (s) => costsOn(isle, area, servedSo(a, s)!, id), plain)
 }
 
-/** The same click of a scripted player, served as is usual there, where he has the money for it; or of the hand on the page, as he does (`prefers`). */
-export function servedOn(isle: Isle, a: AreaAct, prefers?: Prefers): AreaAct {
-  const c = choiceOn(isle, a, prefers !== undefined)
-  const way = c && taken(c, undefined, isle.cashM, prefers)
+/** The same click of a scripted player, served as is usual there, where he has the money for it; or of the hand on the page (`plain`), as he has chosen himself (`said`). */
+export function servedOn(isle: Isle, a: AreaAct, plain = false, said?: 'first' | 'back'): AreaAct {
+  const c = choiceOn(isle, a, plain)
+  const way = c && taken(c, said, isle.cashM)
   return way ? servedSo(a, servedBy(way))! : a
 }
 /** What is in the hand while tunnels are offered, looked for a place as it goes down there from this purse: all round, from below, or over a staff path. So its price is that of the click. */
-export const handServed = (isle: Isle, hand: InHand, prefers?: Prefers): InHand => {
+export const handServed = (isle: Isle, hand: InHand, said?: 'first' | 'back'): InHand => {
   if (!TUNNELS.offered || !('pen' in hand.part || hand.kind)) return hand
-  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(isle, hand.act(area, corner, turn), prefers) }
+  return { ...hand, ...('pen' in hand.part ? { way: 'tunnel' as const } : {}), act: (area, corner, turn) => servedOn(isle, hand.act(area, corner, turn), true, said) }
+}
+/** All of the staff path on a square put underground: the acts for it, what they cost together and what they bring; null where that cannot be (serves.ts laneDug). */
+export function laneDugOn(isle: Isle, area: HeartId, cell: number): { readonly acts: readonly AreaAct[]; readonly priceM: number; readonly guests: number } | null {
+  const at = areaOf(isle, area), dug = at && laneDug(lent(at), cell)
+  if (!dug) return null
+  let now: Isle = { ...isle, cashM: LENT_M }, priceM = 0, guests = 0
+  const acts = dug.ids.map((id): AreaAct => ({ do: 'site', area, action: { type: 'tunnel', id } }))
+  for (const a of acts) { const t = tryAct(now, a); if (!t.ok) return null; now = t.isle; priceM += t.priceM; guests += t.wanted }
+  return { acts, priceM, guests }
 }
 /** What he does for a pen that stands, over all his zones: he spends no more on it at once than a third of what he has. */
 export function betterIsle(isle: Isle): AreaAct | null {

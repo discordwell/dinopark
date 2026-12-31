@@ -1,6 +1,6 @@
 /** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
 import type { Says } from '../app/gameSave.ts'
-import { BEST_PLACE, CARD_WORDS } from '../../core/view/runWords.ts'
+import { BEST_PLACE, CARD_WORDS, HAND_SAYS } from '../../core/view/runWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
@@ -146,6 +146,8 @@ export const WISH_SHORT_NOW = (wish: WishId, at: Where, zone: string): string =>
 export const WISH_HAS = (wish: WishId, have: number, need: number | null, trail: Pick<RideReading, 'sights' | 'crossings'> | null): string =>
   need === null ? '' : wish === 'loopClear' && trail ? `: ${Math.min(need, trail.sights.length)} of ${need} sights, ${SAY.crossings(trail.crossings)}` : `: ${Math.floor(have)} of ${need}${wish === 'calls' ? ' kinds' : ''}`
 /** The tools' shelves, as their tabs say. */
+/** The percent of its riders that a trail loses by so many crossings (core/areas/ride.ts). */
+export const fewerBy = (crossings: number): number => Math.round(Math.min(0.8, RIDE.crossing * crossings) * 100)
 export const SHELF_NAME: Readonly<Record<Shelf | 'garden' | 'rides', string>> = { animals: 'Animals', build: 'Buildings', range: 'Fields', loop: 'Trail', net: 'Net', young: 'Babies', garden: 'Garden', rides: 'Rides' }
 /** What is in hand is the one that makes the tower asked for: whose ground the gold is. */
 export const FOR_TOWER = (at: Extract<Where, { on: 'tower' }>, area: Area): string => {
@@ -216,7 +218,7 @@ const UNFED_HERE = (it: string): string => `Keepers cannot feed ${it} here.`
 /** Of whom a sale hurts most. */
 export const HURTS = (name: string, share: number): string => `${name} ${Math.round(share * 100)}% fewer guests`
 export const LOSES = (netM: number): string => `: ${moneyDelta(netM)} a month`
-export interface RoomSays { readonly text: string; readonly button: string | null; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
+export interface RoomSays { readonly text: string; readonly button: string | null; /** What the button does, where that is not to lead there. */ readonly act?: 'buildBest'; readonly good: boolean; /** The place costs more a month than it brings, as every other does: the button says so, and is as plain as any (H 1, 2026-12-29). */ readonly poor?: boolean }
 /**
  * Under what is in hand, for as long as it is there (R330): its best place, or the one click that would make it one. `it`: who or what is in hand; `area`: the ground looked over;
  * `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. `whom`: the hungry one a keeper yard is for, by name.
@@ -326,7 +328,7 @@ export const SAY = {
   givenStands: 'Cannot be moved or sold.',
   crosses: (riders: number): string => `Crosses the riding trail: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
-  stationDoes: `Guards catch escaped animals for ${money(HOLD.station)} a month.`,
+  stationDoes: `Guards catch escaped animals. ${HAND_SAYS.monthly(HOLD.station, null)}.`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `+${more} guests${rooms ? ', then all rooms are full' : ''}` : rooms ? 'no use yet, all rooms are full' : 'no use yet, planes are not full'}`,
   fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small ${feeds === 1 ? 'plant-eater' : 'plant-eaters'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M per square of fence`,
@@ -384,8 +386,10 @@ export const SAY = {
   riders: (n: number): string => `${n} ${n === 1 ? 'rider' : 'riders'}`,
   yardDoes: YARD_DOES,
   crossings: (n: number): string => `${n} path ${n === 1 ? 'crossing' : 'crossings'}`,
+  /** Beside a new trail in his hand from its first square, where one runs there: it was gone, and no word had said so, before or after; and "Finished: $1.7M" had become "$0.5M" (a newcomer, 2026-12-31). */
+  replaces: 'Replaces the old trail; its squares are free',
   /** What they cost, in the trail's window. They are counted by the squares crossed, and one path may cross it three times: not "6 paths cross it". */
-  crossed: (n: number, percent: number): string => `${n === 1 ? 'A path crosses it' : `Paths cross it ${n} times`}: ${percent}% fewer riders`,
+  crossed: (n: number): string => `${n === 1 ? 'A path crosses it' : `Paths cross it ${n} times`}: ${fewerBy(n)}% fewer riders`,
   /** On its sign: from four on they keep away half of all riders. */
   fewRiders: (n: number): string => `${n < 4 ? 'Fewer' : 'Few'} riders: ${n === 1 ? 'a path crosses the trail' : `paths cross the trail ${n} times`}`,
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
