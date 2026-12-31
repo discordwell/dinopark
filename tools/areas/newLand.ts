@@ -96,7 +96,8 @@ await driveBuild(3000, async (page, url) => {
   /** To the best place with what he holds, and set down there: what the sign on it says. */
   const builds = async (): Promise<string> => {
     await press('.ar .just [data-a="showRoom"]')
-    for (let n = 0; n < 40 && !(await shown('.chip.does')); n++) await step(0.4)
+    // The sign on the place itself: that of a zone, seen from over the island, is another, and gone by then.
+    for (let n = 0; n < 40 && !/Build here/.test(await words('.chip.does')); n++) await step(0.4)
     await step(1.6)
     const says_ = await words('.chip.does')
     await press('.chip.does')

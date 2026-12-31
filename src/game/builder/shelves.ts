@@ -76,10 +76,13 @@ export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWante
 const NAME_FITS = 9
 /** A name is broken between its words only: one long word is set smaller, and past that it ends in dots ("KEVMAGEDDO N", 09:05Z). */
 const nameOn = (name: string): string => { const long = Math.max(...name.split(' ').map((w) => w.length)); return `<b${long > NAME_FITS ? ` style="font-size:${Math.max(9.5, (13 * NAME_FITS) / long).toFixed(1)}px"` : ''}>${esc(name)}</b>` }
-export const shelfTiles = (shelf: Shelf): string =>
+/** Path and tunnel out of the garden's shelf, to stand first among the houses too: of three who had to lay a path all three looked elsewhere first, two of them under the house, whose picture has one (2026-12-30). */
+export const waysOf = (garden: Shelf | null | undefined): Shelf | null => { const tiles = garden?.tiles.filter((t) => t.id === 'path' || t.id === 'tunnel').map(({ under: _, ...t }) => t) ?? []; return tiles.length ? { tab: 'garden', tiles, small: true } : null }
+/** `sort`: of which page of the bar's tray they are, where one list holds two. */
+export const shelfTiles = (shelf: Shelf, sort?: 'house'): string =>
   shelf.tiles.map((t) => {
     const fills = t.shut !== undefined && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
-    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut === undefined ? '' : unpaid(t.shut)} ${t.tip ? `data-tip="${esc(t.tip)}"` : `title="${esc(t.title ?? t.name)}"`}>${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm">${shelf.small ? `<b>${esc(t.name)}</b>` : nameOn(t.name)}<span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
+    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${sort ? `data-sort="${sort}" ` : ''}${t.shut === undefined ? '' : unpaid(t.shut)} ${t.tip ? `data-tip="${esc(t.tip)}"` : `title="${esc(t.title ?? t.name)}"`}>${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm">${shelf.small ? `<b>${esc(t.name)}</b>` : nameOn(t.name)}<span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
   }).join('')
 
 export const SHELF_CSS = `

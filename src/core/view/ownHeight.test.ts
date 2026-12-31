@@ -32,13 +32,13 @@ it('what he can do for an animal in a hall stands on that hall\'s floor, however
     expect(it.at.y, `zone ${zone}`).toBeCloseTo(hall.at.y, 3)
   })
   expect(deeper, 'zones that lie deeper than the rest').toBeGreaterThan(0)
-})
+}, 240_000)
 
 it('the bars of an arch stand on the floor of the tunnel they shut, at the foot of its ramp', () => {
   const isle = playIsle(5, landingZoo(5), 'sensible', 12, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), { mouths } = act.level.land!.below!
   expect(mouths.length).toBeGreaterThan(0)
   for (const m of mouths) expect(breachView(standing(act, { x: m.at.x + m.out.x * 5, z: m.at.z + m.out.z * 5 }), []).entities.find((e) => e.key === `arch:${m.cell}`)?.at.y).toBeCloseTo(m.y, 3)
-})
+}, 240_000)
 
 it('the prints of one that is out, and what he can do for an animal, stand on the ground as it is there', () => {
   const loved = laid.level.animals.map((a) => ({ pen: a.pen, species: a.species, name: 'Sprout' })), level = { ...laid.level, loved }

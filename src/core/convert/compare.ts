@@ -105,6 +105,12 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
         if (Math.min(off(t.at, (w) => w.kind === 'drive'), planks(t.at, /^drive/)) > SQUARE) say(t, 'missing')
         break
       }
+      case 'bridge': {
+        // Planks where the day has them, and the staff path under them.
+        if (planks(t.at, /^walk/) > LAND.bridgeStrays + SAME) say(t, 'missing')
+        else if (off(t.at, (w) => w.kind === 'drive') > SAME) say(t, 'missing', 'road')
+        break
+      }
       case 'keepersDoor': at(t, hatches.find((h) => h.pen === t.is.pen)?.gate.at); break
       case 'pen': {
         const { pen: p } = t.is, its = level.animals.find((a) => (a.pen as number) === p.id)

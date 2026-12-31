@@ -5,6 +5,7 @@ import type { GrateView, LampView } from '../../contract/view.ts'
 import type { LandGrate } from '../../contract/land.ts'
 import { LAND, LAND_LOOK } from '../data/land.ts'
 import { ROOM_LOOK } from '../data/room.ts'
+import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
 import { inATunnel } from '../breach/aloft.ts'
 import { halfOfGrate, lampsBelow } from '../land/place/below.ts'
@@ -28,12 +29,12 @@ export function tunnelLamps(level: BreachLevel, b: Pick<BreachState, 'player'>):
 export interface Lies { readonly at: { readonly x: number; readonly y: number; readonly z: number }; readonly facing: number; readonly half: readonly [across: number, along: number] }
 /** How much of a grate what stands on it or over it shuts, 0 to 1: by the places of it that lie under a body, a long round one. */
 export function shutBy(g: LandGrate, bodies: readonly Lies[]): number {
-  const h = halfOfGrate(g), on = bodies.filter((b) => Math.abs(b.at.y - g.top) < 1 && Math.hypot(b.at.x - g.at.x, b.at.z - g.at.z) < b.half[1] + h.x + h.z)
+  const h = halfOfGrate(g), on = bodies.filter((b) => Math.abs(b.at.y - g.top) < 1 && distance(b.at, g.at) < b.half[1] + h.x + h.z)
   if (on.length === 0) return 0
   let under = 0
   for (let i = 0; i < SHUTS.x; i++) for (let k = 0; k < SHUTS.z; k++) {
     const x = g.at.x + h.x * ((2 * i + 1) / SHUTS.x - 1), z = g.at.z + h.z * ((2 * k + 1) / SHUTS.z - 1)
-    if (on.some((b) => { const [dx, dz, s, c] = [x - b.at.x, z - b.at.z, Math.sin(b.facing), Math.cos(b.facing)]; return ((dx * c - dz * s) / b.half[0]) ** 2 + ((dx * s + dz * c) / b.half[1]) ** 2 < 1 })) under++
+    if (on.some((b) => { const [dx, dz, s, c] = [x - b.at.x, z - b.at.z, exact.sin(b.facing), exact.cos(b.facing)]; return exact.square((dx * c - dz * s) / b.half[0]) + exact.square((dx * s + dz * c) / b.half[1]) < 1 })) under++
   }
   return under / (SHUTS.x * SHUTS.z)
 }

@@ -27,7 +27,7 @@ export function roomLeft(park: FbPark): boolean {
 /** Places tried for each animal. */
 const TRIES = 36
 /** Fewer guests than this are not worth naming. */
-const WORTH = 12
+export const WORTH = 12
 
 const kept = new WeakMap<FbPark, More | null>()
 /** The animal and the place that would bring most for the money the park has, or null when none brings enough. */

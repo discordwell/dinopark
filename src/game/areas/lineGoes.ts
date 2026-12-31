@@ -6,10 +6,11 @@ import { livingIn } from '../../core/areas/roamers.ts'
 import { inWords, nameOf, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { emptyPens } from '../../core/frontback/left.ts'
-import { firstNamed, nameAt } from '../../core/view/nameAt.ts'
+import { firstNamed, nameAt, toBuild, trayNamed, type Asked } from '../../core/view/nameAt.ts'
 
 export type LineGoes =
-  | { readonly to: 'pen' | 'flyer' | 'empty'; readonly area: HeartId; readonly id: number }
+  | { readonly to: 'pen'; readonly area: HeartId; readonly id: number; /** What it tells him to build for that one. */ readonly asks?: Asked }
+  | { readonly to: 'flyer' | 'empty'; readonly area: HeartId; readonly id: number }
   | { readonly to: 'young'; readonly area: HeartId; readonly id: number }
   | { readonly to: 'crate'; readonly id: number }
   | { readonly to: 'zone'; readonly area: HeartId }
@@ -18,7 +19,7 @@ export type LineGoes =
 
 /** A tray or a window that a line names; and what one builds. */
 const PLACES: readonly (readonly [RegExp, LineGoes])[] = [
-  [/\bClick the shield\b/, { to: 'threat' }], [/\b(under|[Ss]ee) Rides\b/, { to: 'tab', tab: 'rides' }], [/\bunder Garden\b/, { to: 'tab', tab: 'garden' }], [/\bunder Money\b/, { to: 'money' }],
+  [/\bClick the shield\b/, { to: 'threat' }], [/\bunder Money\b/, { to: 'money' }],
   [/^Build an? /, { to: 'tab', tab: 'build' }],
 ]
 const BUILDS = /\bbuild (a|another) (hotel|keeper yard|security station|nursery)\b/i
@@ -27,6 +28,8 @@ const BUILDS = /\bbuild (a|another) (hotel|keeper yard|security station|nursery)
 export function lineGoes(isle: Isle, text: string): LineGoes | null {
   const place = PLACES.find(([says]) => says.test(text))
   if (place) return place[1]
+  const tray = trayNamed(text)
+  if (tray) return { to: 'tab', tab: tray }
   const named: readonly (readonly [string, LineGoes])[] = [
     ...isle.areas.flatMap((a) => [
       ...livingIn(a).map((p) => [p.name, { to: 'pen', area: a.id, id: p.id }] as const), ...(a.brood?.young ?? []).map((y) => [y.name, { to: 'young', area: a.id, id: y.key }] as const),
@@ -35,7 +38,8 @@ export function lineGoes(isle: Isle, text: string): LineGoes | null {
     ...isle.crates.map((c) => [c.name, { to: 'crate', id: c.key }] as const),
   ]
   const first = firstNamed(text, named, ([name]) => name)
-  if (first) return first[1]
+  const asks = first?.[1].to === 'pen' ? toBuild(text) : null
+  if (first) return asks ? { ...first[1], asks } as LineGoes : first[1]
   if (BUILDS.test(text)) return { to: 'tab', tab: 'build' }
   // The longest name first: "Resort 2" is not "Resort".
   const zone = [...isle.areas].sort((p, q) => nameOf(q).length - nameOf(p).length).find((a) => nameAt(text, nameOf(a)) >= 0 || nameAt(text, inWords(nameOf(a))) >= 0)

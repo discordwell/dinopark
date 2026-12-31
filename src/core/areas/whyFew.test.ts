@@ -2,12 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import { FB_FENCE } from '../data/frontBack.ts'
 import { screenFor } from '../frontback/screen.ts'
-import { largest } from '../view/whyGuests.ts'
+import { firstWith } from '../testing/isleWith.ts'
+import { largest, type Loss } from '../view/whyGuests.ts'
 import { areaAct, tryAct } from './acts.ts'
 import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
 import { areaOf, type Isle } from './state.ts'
-import { goesFrom, goesTo, lossesOn, pensOn } from './whyFew.ts'
+import { goesFrom, goesTo, islePurse, lossesOn, pensOn } from './whyFew.ts'
 import { landingZoo } from './zoo.ts'
 
 const isle = playIsle(7, landingZoo(7), 'squares', 20).isle, rich: Isle = { ...isle, cashM: 1e6 }
@@ -32,6 +33,16 @@ describe('why not more guests come to the island', () => {
     expect(r.heldBy).toBe('beds')
     expect(all.every((l) => ['beds', 'empty', 'seats'].includes(l.why))).toBe(true)
     expect(all.filter((l) => l.why !== 'seats').reduce((n, l) => n + l.guests, 0)).toBeCloseTo(Math.min(r.wanted, r.seats) - r.rooms, 6)
+  })
+
+  // As in the zoo (player a, 2026-12-30): by the purse of that very day it named one that brought less than what he could have at the month's end.
+  it('names the animal he can have by the end of the month', () => {
+    const { row, then } = firstWith(7, (n) => {
+      const it = n === 7 ? isle : playIsle(n, landingZoo(n), 'squares', 12).isle, { monthM } = islePurse(it), of = (cashM: number, nights = it.nights): Loss | undefined => lossesOn({ ...it, cashM, nights }).find((l) => l.species)
+      const row = of(8), today = of(8, []), then = of(8 + (monthM ?? 0), [])
+      return monthM !== null && row && today && then && today.guests < then.guests ? { row, then } : null
+    })
+    expect(row).toEqual(then)
   })
 
   // isle-1 and isle-3: "11 guests keep away: the landing is too safe to be a thrill" stood for a week after two were carried off there.

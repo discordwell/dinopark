@@ -64,6 +64,8 @@ const record = (run: Run, met: boolean, counted: number): RoundRecord => ({
 
 /** What the party of the round pays, all of it or the share a bridge or a miss left (RUN_ROUNDS). */
 const paysM = (park: Pick<FbPark, 'round' | 'grantShare'>): number => RUN_ROUNDS[park.round]!.grantM * park.grantShare
+/** What the next post brings, $M: a goal's money is under way from the day it is met, and waits where the party is asked to come and look first (R406). */
+export const dueM = (run: Run): number => (run.letterAt === null || run.tick <= RUN_LETTERS.firstTicks || run.further?.goes ? 0 : paysM(run.park))
 
 /**
  * The post a stamp was waiting for: what the last party owes, once, and the next letter, which lies there unopened (R308).

@@ -38,6 +38,7 @@ import type { HandLine } from '../../core/view/runView.ts'
 import { BEST_PLACE } from '../../core/view/runWords.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
+import { bridgesIn } from '../builder/walkBridge.ts'
 import { createPanel, esc, lettersOf, roomFor } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
@@ -488,7 +489,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const laysNow = (p: LayPlan | null, colour: string): GardenNow => {
     const park = host.park(), after = p?.out.ok ? p.out.park : park, lifts = held === 'take' && p?.action.type === 'dig', works = (p?.cells ?? []).map(middleOfCell), xs = works.map((m) => m.x), zs = works.map((m) => m.z), half = (SPOT.metres * SPOT.aCell) / 2
     return {
-      ghost: [], marks: held === 'tunnel' && p?.out.ok ? [] : (p?.cells ?? []).map((cell): CellMark => ({ cell: cell as never, colour: p!.out.ok ? colour : '#ed4034', opacity: p!.out.ok ? 0.85 : 0.55, ...(held === 'tunnel' || lifts ? { through: true as const } : {}) })),
+      // The bridge it would have stands there while it is in the hand.
+      ghost: held === 'path' && p?.out.ok ? bridgesIn(after, p.cells) : [], marks: held === 'tunnel' && p?.out.ok ? [] : (p?.cells ?? []).map((cell): CellMark => ({ cell: cell as never, colour: p!.out.ok ? colour : '#ed4034', opacity: p!.out.ok ? 0.85 : 0.55, ...(held === 'tunnel' || lifts ? { through: true as const } : {}) })),
       ...(lifts ? { digs: park } : held === 'tunnel' ? { digs: after } : {}),
       after, crossed: [], lines: p?.lines ?? [], foot: works.length ? { x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half } : null, works,
     }

@@ -8,7 +8,6 @@ import type { Refusal } from '../frontback/actions.ts'
 import { KIND, TURNS, cheb, groundTakes, isSolid, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { litFor, richOf } from './bestTurn.ts'
 import { cornerAt, fitCorners, sideOfHeld, type Held } from './fbView.ts'
-import { goodSpot } from './goodSpot.ts'
 import { NEAR_FIT } from './runWords.ts'
 
 export interface NearFit { readonly cells: readonly number[]; /** Squares from where it is held now, on the larger axis. */ readonly off: number; readonly fed: boolean }
@@ -41,10 +40,5 @@ export function struck(park: FbPark, fault: Refusal): number[] {
   const { cell } = fault, owner = park.owner[cell]!
   return isSolid(park.kind[cell]!) && owner >= 0 ? [...park.owner.keys()].filter((c) => park.owner[c] === owner && park.kind[c] === park.kind[cell]) : [cell]
 }
-/** Whether the nearest is the best there is as well, which is gold already. */
-export function isGold(park: FbPark, held: Held, near: NearFit): boolean {
-  const species = held.kind === 'part' && held.part.type === 'pen' ? held.part.species : null, gold = species ? goodSpot(park, species) : null
-  return gold?.fed === true && gold.corner === near.cells[0]
-}
 /** Under a refusal: the nearest ground that would do, or that there is none. */
-export const nearSays = (park: FbPark, held: Held, near: NearFit | null, golden = true): string => (near ? NEAR_FIT.at(near.off, golden && isGold(park, held, near) ? 'gold' : 'white') : NEAR_FIT.none)
+export const nearSays = (near: NearFit | null): string => (near ? NEAR_FIT.at(near.off) : NEAR_FIT.none)

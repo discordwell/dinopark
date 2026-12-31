@@ -31,6 +31,20 @@ export function feeds(park: FbPark): Map<number, number[]> {
   return new Map([...out].map(([yard, list]) => [yard, list.sort((a, b) => a.steps - b.steps || a.pen - b.pen).map((p) => p.pen)]))
 }
 
+type Food = ReadonlyMap<number, readonly number[]>
+const goes = new WeakMap<FbPark, { readonly back: Food; readonly below: Food }>()
+/** For every square of the back areas, and for every one of the tunnels, the pens whose food comes that way: both may lie on one square, one over the other. */
+export function foodOver(park: FbPark): { readonly back: Food; readonly below: Food } {
+  let out = goes.get(park)
+  if (out) return out
+  const back = new Map<number, number[]>(), below = new Map<number, number[]>()
+  for (const [yard, pens] of feeds(park)) for (const id of pens) {
+    const door = doorOf(park.buildings.find((b) => b.id === yard)!), pen = penById(park, id)!, by = pen.tunnel ? below : back
+    for (const c of [door, ...way(park, door, keepersAt(pen))]) by.set(c, [...(by.get(c) ?? []), id])
+  }
+  goes.set(park, (out = { back, below }))
+  return out
+}
 /** The lane cells from a door to a pen's back gate, for whoever walks there of his own accord (R410). */
 export const laneTo = (park: FbPark, from: number, to: number): readonly number[] => way(park, from, to)
 /** The cells from `from` to `to`, `from` left out, over the lanes or through the tunnels; empty when neither joins them. */

@@ -5,6 +5,8 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { canvasBox } from '../../gfx/canvasBox.ts'
 import type { Stage } from '../../gfx/stage.ts'
 
+/** How wide the badge for what a pen lacks is at the right end of its board, in heights of the board. */
+export const BADGE = 0.82
 export interface DrawnBoard {
   /** The board's asset: a gate's board, the land for sale's (R148), or a tower, whose roof badge it is. */
   readonly asset: string
