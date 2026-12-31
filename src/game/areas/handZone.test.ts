@@ -7,11 +7,12 @@ import { lastStep, takenBack } from '../../core/areas/undo.ts'
 import { areaSpec, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { SCENERY } from '../../core/data/scenery.ts'
 import { colOf, rowOf } from '../../core/data/squares.ts'
-import { TURNS, cellOf } from '../../core/frontback/park.ts'
+import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
 import { SH, SW } from '../../core/frontback/pieces.ts'
 import { AT, LAND, ZONES } from '../../core/testing/zonesThere.ts'
 import type { Tool } from './areasUi.ts'
-import { handZone, keptIn, noneThere } from './handZone.ts'
+import { handZone, keptIn, noneThere, pricedIn } from './handZone.ts'
+import { createLeastSeek } from './leastSeek.ts'
 
 const middle = (q: number): { readonly x: number; readonly z: number } => ({ x: (colOf(q) + 0.5) * SQUARE_M, z: (rowOf(q) + 0.5) * SQUARE_M })
 const rich: Isle = { ...LAND, cashM: 900 }
@@ -41,6 +42,18 @@ describe('the zone he points at', () => {
     expect(handZone(LAND, middle(a!.squares[0]!), a!.id, a!.id)).toEqual({ on: a!.id, out: false })
     expect(handZone(LAND, middle(wild), a!.id, a!.id)).toEqual({ on: a!.id, out: false })
   })
+})
+
+// Seen on the page (island 5, 330): the safari's tray said "Keeper yard from $6.9M" while the hand asked $6.1M over the breeding zone beside it.
+it('has the tile of what he holds say the least of the zone he points at, and every other tile that of the zone in view', () => {
+  const YARD: Tool = { kind: 'building', what: 'yard' }, STATION: Tool = { kind: 'building', what: 'station' }, least = createLeastSeek()
+  const says = (t: Tool, on: HeartId): number => { least.of(rich, on, t); for (let i = 0; i < 400; i++) least.step(); return least.of(rich, on, t)! }
+  const asks = (on: HeartId): number => Math.min(...TURNS.flatMap((turn) => Array.from({ length: N }, (_, corner) => tryAct(rich, { do: 'site', area: on, action: { type: 'building', kind: 'yard', corner, turn } })).flatMap((o) => (o.ok ? [o.priceM] : []))))
+  const all = ZONES.map(({ id }) => ({ id, m: says(YARD, id) })).sort((a, b) => b.m - a.m), tray = all[0]!, on = all.at(-1)!
+  expect(tray.m, 'two zones where a yard costs differently at the least').toBeGreaterThan(on.m + 0.05)
+  expect(says(YARD, pricedIn(YARD, YARD, tray.id, on.id))).toBeLessThanOrEqual(asks(on.id) + 1e-6)
+  expect(pricedIn(STATION, YARD, tray.id, on.id)).toBe(tray.id)
+  expect(pricedIn(YARD, null, tray.id, tray.id)).toBe(tray.id)
 })
 
 const NEW: readonly Tool[] = [{ kind: 'crate', key: 1 }, { kind: 'pen', species: 'gallimimus' }, { kind: 'building', what: 'yard' }, { kind: 'building', what: 'station' }, { kind: 'resort' }, { kind: 'nursery' }, { kind: 'range', id: null, give: false }, { kind: 'loop' }, { kind: 'mast' }, { kind: 'lookout' }]
