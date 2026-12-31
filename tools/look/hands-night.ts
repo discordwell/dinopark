@@ -9,6 +9,8 @@ import type { Chamber } from '../../src/contract/ownHands.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import type { Vec2 } from '../../src/core/geom/vec2.ts'
+import { withNoScreen } from '../../src/core/breach/ownHands.ts'
+import { withWay } from '../../src/core/breach/mapNight.ts'
 import { nightAtTheDoor } from '../play/night.ts'
 import { driveBuild, root } from '../drive.ts'
 
@@ -26,7 +28,14 @@ const gun = (live: number): object => ({ rounds: live, hands: { ...b.hands!, loo
 const RIFLE = { rounds: 7, mapNight: { ...b.mapNight!, gun: 'rifle' as const, holstered: { gun: 'pistol' as const, rounds: 6 } } }
 /** Him there in that night with nothing about that could mind him: it is his hands that are looked at. */
 const stands = (at: Vec2, yaw: number, pitch: number, more: object = {}): object => ({ ...night, breach: { ...b, ...gun(6), ...(b.map === null ? {} : { map: { ...b.map, heldOnce: true as const } }), actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: a.at.x + 500, z: a.at.z } })), player: { ...b.player, at, yaw, pitch }, ...more } })
-const relay = night.level.relays.find((r) => !b.relaysOn[r.id])!, f = relay.facing ?? 0, atBar: Vec2 = { x: relay.box.x + 1.12 * Math.sin(f) + 0.12 * Math.cos(f), z: relay.box.z + 1.12 * Math.cos(f) - 0.12 * Math.sin(f) }
+/** A night whose levers stand out in the park, not in its halls: him before the first of them. */
+const levers = ((): object => {
+  let s: GameState = withNoScreen(withWay(nightAtTheDoor('compact').act, 'map'))
+  while (s.act === 'breach' && s.breach.opening !== null) s = step(s)
+  if (s.act !== 'breach') throw new Error('left the breach')
+  const n = s, relay = n.level.relays.find((r) => r.zone === undefined && !n.breach.relaysOn[r.id])!, f = relay.facing ?? 0, at: Vec2 = { x: relay.box.x + 1.2 * Math.sin(f) + 0.1 * Math.cos(f), z: relay.box.z + 1.2 * Math.cos(f) - 0.1 * Math.sin(f) }
+  return { ...n, breach: { ...n.breach, armed: true, actors: n.breach.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: a.at.x + 500, z: a.at.z } })), player: { ...n.breach.player, at, yaw: f, pitch: -0.12 } } }
+})
 
 /** What he does: keys held from a second on, seconds after the start; a key pressed; and when a picture is taken. */
 interface Scene { /** The page needs its own time for it, seconds. */ readonly waits?: number; readonly state: object; readonly keys?: readonly (readonly [number, object])[]; readonly at: readonly number[] }
@@ -41,7 +50,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   magazine: { state: stands(HERE, 0, -0.1, RIFLE), keys: [[0.4, { hold: { open: true } }]], at: [0.85, 1.6] },
   // The print is made beside the page and laid on the sheet bit by bit, in the page's own time.
   map: { waits: 16, state: stands(HERE, 0, -0.1), keys: [[0.4, { hold: { map: true } }]], at: [6] },
-  bar: { state: stands(atBar, f, -0.05), keys: [[0.9, { hold: { use: true } }]], at: [0.8, 1.5, 2.6] },
+  bar: { state: levers(), keys: [[0.9, { hold: { use: true } }]], at: [0.8, 1.5, 2.6] },
   lamp: { state: stands(HERE, 0, -0.08, { hands: { ...b.hands!, lamp: { on: true, at: b.tick - 200, told: true } } }), at: [0.8] },
   binds: { state: stands(HERE, 0.4, -0.12, { hurt: { at: b.tick - 900, by: 'fall' }, hands: { ...b.hands!, roll: true } }), keys: [[0.5, { hold: { use: true } }]], at: [0.45, 1.3, 2.2, 3.4] },
 }

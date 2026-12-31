@@ -521,7 +521,7 @@ export function createHands(press: Press, make: (press: Press, side: 1 | -1) => 
         const comes = between(h.hammer, 0, 0.12), leaves = between(h.hammer, 0.9, 1), on = h.trigger > 0 ? 0 : comes * (1 - leaves), over = h.trigger > 0 ? 0 : Math.sin(PI * comes) + Math.sin(PI * leaves)
         const [o, a, b, c, roll] = blend(blend(G.pose, hold('laid').pose, lets), through(h.hammer, hold('spur').pose, hold('halfCocked').pose, hold('cocked').pose), on).thumb
         // Out of the guard it goes by its side.
-        grip = { ...G.pose, index: [finger[0], finger[1] - 0.3 * out, finger[2] - 0.4 * out, finger[3]], thumb: [o - 0.12 * over, a, b - 0.35 * over, c - 0.25 * over, roll] }
+        grip = { ...G.pose, index: [finger[0], finger[1] - 0.3 * out, finger[2] - 0.4 * out, finger[3]], thumb: [o - 0.12 * over, a, b - 0.42 * over, c - 0.3 * over, roll] }
       }
       const rightHand: Wrist = { ...wristAt(G, gunTo), pose: grip }
       // R340: both of them on a jeep's wheel; the gun is in the coat.
