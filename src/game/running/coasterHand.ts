@@ -383,13 +383,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!s) return []
     const notes = notesOf(s.on.park, s.reading), rough = new Set(notes.flatMap((n) => (n.kind === 'rough' && n.piece !== undefined ? [n.piece] : [])))
     const out = notes.flatMap((n): RideMark[] => {
-      if (n.kind === 'dull' || n.kind === 'thrill' || (test && test.till === null && n.at > test.s)) return []
+      if (n.kind === 'thrill' || (test && test.till === null && n.at > test.s)) return []
       // Of two such curves on end the first has the mark: they lay over each other, and its brake slows the train for the next.
       if (n.kind === 'rough' && rough.has((n.piece ?? 0) - 1)) return []
       // While it is laid only the animals that answer and what is wrong are said on the ground: the rest is on the strip.
-      if (inHand && n.kind === 'sight') return []
+      if (inHand && (n.kind === 'sight' || n.kind === 'dull')) return []
       const p = placeOf(s, n)
-      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, says: n.says,
+      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.kind === 'dull' ? n.at : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' || n.kind === 'dull' ? 'crossed' : null, worth: n.worth, says: n.says,
         // By how much, and what would hold it, there: on what is laid, and not on what only hangs from the pointer.
         ...(n.kind === 'rough' ? { text: n.pops, ...(n.piece !== undefined && (!inHand || n.piece < hold.before.length) ? { does: [{ name: COASTER_BRAKE.set, title: COASTER_BRAKE.does, go: () => brakes(n.piece!) }] } : {}) } : {}) }] : []
     })
@@ -828,7 +828,6 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
             const notes = notesOf(s!.on.park, s!.reading)
             for (; test.seen < notes.length && notes[test.seen]!.at <= test.s; test.seen++) {
               const n = notes[test.seen]!
-              if (n.kind === 'dull') continue
               cardEl.pop(n.pops, n.worth, inWindow(placeOf(s!, n)), HEARD[n.kind])
               host.play(n.worth >= 0 ? 'line.sight' : 'line.spoil', 0.8, { count: notes.slice(0, test.seen).filter((x) => x.worth > 0).length })
             }

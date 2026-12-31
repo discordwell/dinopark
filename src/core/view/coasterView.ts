@@ -408,10 +408,11 @@ function thrillNote(park: FbPark, r: CoasterReading, t: ThrillAt): RideNote {
 }
 /** Everything the strip shows, in the order the train comes to it. */
 export function rideNotes(park: FbPark, r: CoasterReading): readonly RideNote[] {
-  const shown = r.marks.flatMap((m): RideNote[] => {
+  // What the last sight counts more for being the last stands with it: so the signs on the track come to the View on the card.
+  const last = r.marks.find((m) => m.mark === 'finale'), shown = r.marks.flatMap((m): RideNote[] => {
     if (m.mark === 'finale') return []
-    const says = markSays(park, m), at = { at: m.at, worth: m.worth, thrill: false, says, mark: m }
-    return m.mark === 'sight' ? [{ ...at, from: m.at, to: m.at, kind: 'sight', pops: sightName(park, m) }] : [{ ...at, from: m.from, to: m.to, kind: m.mark, pops: m.mark === 'works' ? WORKS_CALLED[m.what] : '' }]
+    const says = markSays(park, m), at = { at: m.at, worth: m.worth + (last && m.mark === 'sight' && last.at === m.at ? last.worth : 0), thrill: false, says, mark: m }
+    return m.mark === 'sight' ? [{ ...at, from: m.at, to: m.at, kind: 'sight', pops: sightName(park, m) }] : [{ ...at, from: m.from, to: m.to, kind: m.mark, pops: m.mark === 'works' ? WORKS_CALLED[m.what] : LINE_HAND.dull }]
   })
   // The tenth of a flock counts next to nothing: it is seen, not told.
   return [...shown, ...r.thrills.filter((t) => Math.abs(t.worth) >= 0.05).map((t) => thrillNote(park, r, t))].sort((a, b) => a.at - b.at)
