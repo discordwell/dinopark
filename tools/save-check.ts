@@ -238,7 +238,7 @@ await driveBuild(3000, async (page, url) => {
     check(was.tick > 24 * 30 - 5, `left ${(was.tick / 30).toFixed(0)} seconds into it`)
     console.log(`  a night's save is ${Math.round(left.night.length / 1000)} kB beside ${Math.round(left.isle.length / 1000)} of the island`)
     same(now, { tick: was.tick, at: was.player.at, yaw: was.player.yaw, rounds: was.rounds, actors: was.actors.map((a) => [a.at.x, a.at.z]) }, 'you, your rounds and every animal where they were, waiting for a click')
-    check(/Click to (look around|continue)/.test(await page.locator('.lock').innerText()), 'and the sign says so')
+    check(/Click to (look around|continue)/i.test(await page.locator('.lock').innerText()), 'and the sign says so')
   }
 
   if (wanted('morning')) {
