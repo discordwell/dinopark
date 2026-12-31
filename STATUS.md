@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-31T11:11Z.** Live: candidate 334. The mouse test tells the truth again: `OUT=shots node tools/areas/hands.ts all --at=3` asks every thing that can be done by hand in every kind of zone, some 820 questions in a quarter of an hour (parts of it never ended before). Seven of its eight old reds were its own; the eighth, a gondola that took nobody, did not come again in 15 runs and has no proven cause. One fault of the page came out: the tile of what you hold says the least price of the zone you point at (it said "Keeper yard from $6.9M" where the hand asked $6.1M next door).
+
 **From home, 2026-12-31T10:45Z.** Live: candidate 333. **What you moved stays where it is.** Escape takes back only what the page has moved, never a zoom or a pull of your own; after an alarm the windows are as they were. **One thing has one number:** what a window promises is what the hand says at its place. **Where a thing may stand is seen on the ground,** and what is in the way has its name. "Put 3 hedges between, $150K" lays all three at one press. On an animal's card walk, move and sell come first. The first animal's card says when keepers come and offers the second. A coaster comes home the cheapest way: $20.7M where it was $32.3M. Where money is short for land, a hotel or a coaster, the bank's button stands beside it.
 
 **From home, 2026-12-31T10:14Z.** Live: candidate 332. **By night every zone can be come to.** Of 300 islands two had a zone that could not be laid: the night broke off before it. Both are laid now, 8,954 zones and roads of them all. Should one ever fail again, it lies locked for that night and one goes on past it.
