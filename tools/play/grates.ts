@@ -36,6 +36,7 @@ const BESIDE = 2.5, PACES = 2
 
 const WAYS = ['walks', 'stands', 'paces'] as const
 type Way = (typeof WAYS)[number]
+const ASKED = WAYS.filter((w) => (flags.get('ways') ?? 'walks,stands,paces').split(',').includes(w))
 interface Row { readonly seed: number; readonly way: Way; readonly stands: number; readonly his: Readonly<Record<string, number>>; readonly any: Readonly<Record<string, number>>; readonly hurts: number }
 
 function isleOf(seed: number): Isle {
@@ -68,7 +69,7 @@ function areaOf(seed: number, n: number): Row[] {
   /** From the first by the nearest he has not been at, and round again. */
   const tour: Vec2[] = at.slice(0, 1).map((s) => s.at), left = dug.grates.flatMap((g) => { const s = beside(laid, g); return s === null || (at[0] !== undefined && distance(s.at, at[0].at) < 0.1) ? [] : [s.at] })
   while (tour.length > 0 && left.length > 0) { const from = tour.at(-1)!, far = left.map((p) => tunnelMetres(level, from, p)), k = far.indexOf(Math.min(...far)); if (far[k] === Infinity) break; tour.push(...left.splice(k, 1)) }
-  return WAYS.filter((w) => (flags.get('ways') ?? 'walks,stands,paces').split(',').includes(w)).map((way): Row => {
+  return ASKED.map((way): Row => {
     const his: Record<string, number> = {}, any: Record<string, number> = {}
     let hurts = 0
     for (const s of way === 'walks' ? at.slice(0, 1) : at) {
@@ -121,7 +122,7 @@ if (process.send !== undefined) {
   for (const h of hands) h.kill()
   const sum = (of: readonly Readonly<Record<string, number>>[]): Record<string, number> => of.reduce<Record<string, number>>((t, r) => { for (const [k, v] of Object.entries(r)) t[k] = (t[k] ?? 0) + v; return t }, {})
   const told = (of: Readonly<Record<string, number>>): string => ['pair', 'pen', 'big'].map((k) => String(of[k] ?? 0).padStart(5)).join('')
-  for (const way of WAYS) {
+  for (const way of ASKED) {
     const isles = seeds.map((seed) => { const its = rows.filter((r) => r.seed === seed && r.way === way); return { seed, stands: its.reduce((t, r) => t + r.stands, 0), his: sum(its.map((r) => r.his)), any: sum(its.map((r) => r.any)), hurts: its.reduce((t, r) => t + r.hurts, 0) } })
     const on = (k?: string): number => isles.filter((r) => (k === undefined ? Object.keys(r.his).length > 0 : (r.his[k] ?? 0) > 0)).length
     console.log(`\nhe ${way}\nisland stands   his: pair  pen  big    any: pair  pen  big   hurts`)

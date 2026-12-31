@@ -7,7 +7,7 @@ import type { LandGrate } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Above, MadeSound, PairMind } from '../../../contract/prowl.ts'
 import type { PenNight } from '../../../contract/room.ts'
-import type { ActorId, Tick } from '../../../contract/ids.ts'
+import type { ActorId, PenId, Tick } from '../../../contract/ids.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
@@ -17,6 +17,7 @@ import { groundAt } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { inATunnel, underGrate } from '../aloft.ts'
 import { penGround, within } from '../roomPlace.ts'
+import { onOwnSide } from '../tunnels.ts'
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 const after = (t: Tick, seconds: number): Tick => tickOf((t as number) + ticks(seconds))
@@ -33,6 +34,16 @@ export function atGrate(level: BreachLevel, player: PlayerState, sounds: readonl
   return lit === null && loud === null ? null : { grate, lit: lit !== null, loud }
 }
 
+const inPens = new WeakMap<BreachLevel, Map<PenId, readonly LandGrate[]>>()
+/** The grates in the ground of a pen, on its animals' side of the glass where a tunnel of glass goes through it. */
+export function gratesIn(level: BreachLevel, pen: PenId): readonly LandGrate[] {
+  if (level.land?.below === undefined) return []
+  let by = inPens.get(level)
+  if (by === undefined) inPens.set(level, (by = new Map()))
+  let all = by.get(pen)
+  if (all === undefined) { const cells = level.animals.find((a) => a.pen === pen)?.cells ?? []; by.set(pen, (all = level.land.below.grates.filter((g) => cells.includes(g.cell) && distance(onOwnSide(level, pen, g.at), g.at) < 0.1))) }
+  return all
+}
 /** The grate of a square. */
 export const grateOf = (level: BreachLevel, a: Pick<Above, 'cell'>): LandGrate | undefined => level.land?.below?.grates.find((g) => g.cell === a.cell)
 /** Whether one has him in its eyes through the bars. */

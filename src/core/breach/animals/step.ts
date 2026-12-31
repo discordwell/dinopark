@@ -11,7 +11,8 @@ import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { inATunnel, jawsReach, underGround, offTheGround } from '../aloft.ts'
-import { atGrate, overHim, type AtGrate } from './atGrates.ts'
+import { atGrate, gratesIn, overHim, type AtGrate } from './atGrates.ts'
+import { AT_GRATE } from '../../data/atGrates.ts'
 import { goesOut, insideOn, inThereWithHim, openedBelow } from './comesIn.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
@@ -1162,6 +1163,9 @@ function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (cells.length === 0) return walkTo(t, a, home, LARGE.wanderSpeed)
   const leg = Math.floor(t.input.tick / (LARGE.wanderLegSeconds * TICK_HZ))
+  // Now and then to an iron grate in its pen: who is under that sees and hears something go over it.
+  const iron = a.pen === null ? [] : gratesIn(t.level, a.pen), W = AT_GRATE.wanders, rolls = iron.length === 0 ? null : createRng(t.level.seed).fork(`grate:${a.id}:${Math.floor(t.input.tick / (W.seconds * TICK_HZ))}`)
+  if (rolls !== null && rolls.next() < W.share) { const { at } = iron[rolls.int(iron.length)]!; return distance(a.at, at) <= ARRIVED ? a : walkTo(t, a, at, LARGE.wanderSpeed) }
   const pick = cells[createRng(t.level.seed).fork(`wander:${a.id}:${leg}`).int(cells.length)] as SiteCell
   return walkTo(t, a, a.pen === null ? cellCentreWorld(pick, t.level.cellWorldMetres) : onOwnSide(t.level, a.pen, cellCentreWorld(pick, t.level.cellWorldMetres)), LARGE.wanderSpeed)
 }

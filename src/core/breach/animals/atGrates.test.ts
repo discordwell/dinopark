@@ -20,10 +20,10 @@ import { inATunnel, underGrate } from '../aloft.ts'
 import { penGround, pensIn, within, type PenAt } from '../roomPlace.ts'
 
 interface Under { readonly act: BreachAct; readonly g: LandGrate; readonly x: PenAt }
-/** Of an island's areas the pens with a grate their own animals come round over. */
+/** Of an island's areas the pens with a grate their own animals come round over, and lie asleep or eat till they are woken. */
 const overIn = (acts: readonly BreachAct[], pair: boolean): Under | null => acts.flatMap((act) => pensIn(act.level).flatMap((x) => {
   const { keeps } = x.h, k = keeps?.over?.[0], g = k === undefined ? undefined : act.level.land!.below!.grates.find((q) => distance(q.at, keeps!.ring[k]!) < 0.01)
-  return g === undefined || (keeps!.pack !== null) !== pair || beside(act, g, 3) === null ? [] : [{ act, g, x }]
+  return g === undefined || x.h.hold === 'held' || (keeps!.pack !== null) !== pair || beside(act, g, 3) === null ? [] : [{ act, g, x }]
 }))[0] ?? null
 /** So far along the tunnel from under a grate, in the middle of where its light falls at 0. */
 function beside({ level }: BreachAct, g: LandGrate, metres: number): { readonly at: Vec2; readonly feet: number } | null {
@@ -111,4 +111,14 @@ it('a large one that hears him go by under its grate comes to it, and quiet feet
   expect(mine(large, loud.act)[0]!.above).toBeDefined()
   expect(loud.over).toBeGreaterThan(2)
   expect(mine(large, quiet.act)[0]!.above).toBeUndefined()
+}, 120_000)
+
+it('a sleeper of a pair hears him go by upright under its grate, sighs, and is up; in a crouch he goes by', () => {
+  const { act, g, x } = pair, at = beside(act, g, 4.6)!, from = put(pair, at), b = from.breach, zone = act.level.rooms!.findIndex((r) => r.pens.includes(x.h)), n = act.level.rooms![zone]!.pens.indexOf(x.h)
+  // Asleep, and one of them no farther from the grate than ten metres.
+  const asleep: BreachAct = { ...from, breach: { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((z) => ({ ...z, risen: z.risen.map(() => null) })) }, actors: b.actors.map((a) => (a.pack === x.h.keeps!.pack ? { ...a, at: { x: g.at.x + 8, z: g.at.z }, feet: groundAt(act.level, { x: g.at.x + 8, z: g.at.z }) } : a)) } }
+  const paces = (crouch: boolean) => (t: number): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, crouch, yawDelta: t === 0 ? (g.northSouth ? 0 : Math.PI / 2) : t % 20 === 0 ? Math.PI : 0 })
+  const up = (a: BreachAct): boolean => a.breach.rooms!.zones[zone]!.risen[n] !== null
+  expect(up(goes(pair, asleep, 6, paces(false)).act)).toBe(true)
+  expect(up(goes(pair, asleep, 6, paces(true)).act)).toBe(false)
 }, 120_000)
