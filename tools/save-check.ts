@@ -194,7 +194,7 @@ await driveBuild(3000, async (page, url) => {
     await page.locator('.mv .back').click()
     await page.waitForFunction(() => (window as Win).__run?.run().stage === 'closing')
     check(!(await page.locator('.mv').count()), 'back from the last card, the zoo goes on')
-    await goOn(/The zoo in its last year, \w+, year/)
+    await goOn(/Closing zoo, \w+, year/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await page.waitForTimeout(2000)
     check((await stage()) === 'closing' && !(await page.locator('.mv').count()), 'and is the zoo still after a reload')
