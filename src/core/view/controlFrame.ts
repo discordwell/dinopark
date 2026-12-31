@@ -3,6 +3,8 @@
  * when an animal comes to its edge. The view cannot be moved by hand, and nobody can be sent where it does not show.
  */
 import { SITE_X, SITE_Y, far, type Spot } from '../control/ground.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { sideOf, xOf, yOf } from '../frontback/park.ts'
 import type { Escape } from '../control/state.ts'
 
 /** Half the root of two: the ground is seen from its corner, by the builder's angle. */
@@ -48,24 +50,34 @@ export function lensOf(e: Escape, box: Box, most: number): Lens {
   let lens = lensFor(spots, box, most)
   for (const s of near) { const next = lensFor([...spots, ...s], box, most); if (next.k >= most * 0.78) { spots.push(...s); lens = next } }
   for (const g of e.guests) { const next = lensFor([...spots, g.at], box, most); if (next.k >= most * 0.74) { spots.push(g.at); lens = next } }
-  return slid(lens, spots, e.units.map((x) => about(x.post, TRUCK)), box)
+  const square = (corner: number, side: number): Spot[] => [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => ({ x: (xOf(corner) + x! * side) * CELL_WORLD_METRES, y: (yOf(corner) + y! * side) * CELL_WORLD_METRES }))
+  return slid(lens, spots, [
+    ...e.units.map((x): Thing => ({ corners: about(x.post, TRUCK), whole: 0.12, cut: 0.2 })), ...e.park.buildings.map((b): Thing => ({ corners: square(b.corner, 2), whole: 0.06, cut: 0.1 })),
+    ...e.park.pens.map((p): Thing => ({ corners: square(p.corner, sideOf(p)), whole: 0.03, cut: 0.02 })),
+  ], box)
 }
 
+/** What is better seen whole than cut by the edge, and what the one is worth and the other costs, against a frame that is all ground. */
+interface Thing { readonly corners: readonly Spot[]; readonly whole: number; readonly cut: number }
 /** Steps each way in which the room about what must be seen is tried, and places in the frame that are asked for ground. */
 const TRIES = 8, ASKS = { x: 16, y: 9 } as const
+/** Of the frame's width and height, what stays free at its edges beside what must be seen. */
+const CLEAR = { x: 0.05, y: 0.1 } as const
 /** The frame had its middle over the middle of what must be seen: on one side a truck and a pen were cut by the edge, on the other lay empty black (2026-12-31). */
-function slid(v: Lens, spots: readonly Spot[], trucks: readonly (readonly Spot[])[], box: Box): Lens {
+function slid(v: Lens, spots: readonly Spot[], things: readonly Thing[], box: Box): Lens {
   const at = spots.map((s) => onScreen(v, s)), xs = at.map((p) => p.x), ys = at.map((p) => p.y)
-  const [left, right] = [box.x + box.w - Math.max(...xs), box.x - Math.min(...xs)], [up, down] = [box.y + box.h - Math.max(...ys), box.y - Math.min(...ys)]
+  /** From where to where it may be moved along one side: what must be seen stays clear of the edges as far as there is room for that. */
+  const room = (from: number, long: number, at_: readonly number[], keeps: number): readonly [number, number] => { const least = from - Math.min(...at_), most = from + long - Math.max(...at_), clear = Math.min(keeps * long, Math.max(0, (most - least) / 2)); return [least + clear, most - clear] }
+  const [x0, x1] = room(box.x, box.w, xs, CLEAR.x), [y0, y1] = room(box.y, box.h, ys, CLEAR.y)
   const inside = (p: { x: number; y: number }): boolean => p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h
   const worth = (l: Lens): number => {
     let ground = 0
     for (let i = 0; i < ASKS.x; i++) for (let j = 0; j < ASKS.y; j++) { const s = onGround(l, { x: box.x + (box.w * (i + 0.5)) / ASKS.x, y: box.y + (box.h * (j + 0.5)) / ASKS.y }); if (s.x >= 0 && s.y >= 0 && s.x <= SITE_X && s.y <= SITE_Y) ground++ }
-    return trucks.reduce((n, corners) => { const seen = corners.filter((s) => inside(onScreen(l, s))).length; return n + (seen === corners.length ? 0.12 : seen ? -0.2 : 0) }, ground / (ASKS.x * ASKS.y)) - 0.03 * (Math.abs(l.x - v.x) / box.w + Math.abs(l.y - v.y) / box.h)
+    return things.reduce((n, { corners, whole, cut }) => { const seen = corners.filter((s) => inside(onScreen(l, s))).length; return n + (seen === corners.length ? whole : seen ? -cut : 0) }, ground / (ASKS.x * ASKS.y)) - 0.03 * (Math.abs(l.x - v.x) / box.w + Math.abs(l.y - v.y) / box.h)
   }
   let best = v, most = worth(v)
   for (let i = 0; i <= TRIES; i++) for (let j = 0; j <= TRIES; j++) {
-    const l = { k: v.k, x: v.x + right + ((left - right) * i) / TRIES, y: v.y + down + ((up - down) * j) / TRIES }, w = worth(l)
+    const l = { k: v.k, x: v.x + x0 + ((x1 - x0) * i) / TRIES, y: v.y + y0 + ((y1 - y0) * j) / TRIES }, w = worth(l)
     if (w > most + 1e-9) { best = l; most = w }
   }
   return best

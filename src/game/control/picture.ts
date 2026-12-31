@@ -114,6 +114,12 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     c.beginPath()
     spots.forEach((s, i) => { const p = onScreen(v, s); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y) })
   }
+  /** Strokes what is laid, a dark edge under it: it is read on a road as on the ground. */
+  const cased = (c: Ctx, wide: number, ui: number): void => {
+    const { strokeStyle, lineWidth } = c, dash = c.getLineDash()
+    c.setLineDash([]); c.strokeStyle = 'rgba(5,8,10,.6)'; c.lineWidth = lineWidth + wide * ui; c.stroke()
+    c.setLineDash(dash); c.strokeStyle = strokeStyle; c.lineWidth = lineWidth; c.stroke()
+  }
   const stamp = (c: Ctx, f: Figure, p: Point, px: number): { x: number; y: number; w: number } => {
     const w = f.metres * px
     c.drawImage(f.sheet, f.x, f.y, f.side, f.side, p.x - w / 2, p.y - w * f.foot, w, w)
@@ -223,12 +229,22 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       let gateSays: (() => void) | null = null
       e.gates.forEach((g, n) => {
         const is = e.gatesNow[n]!, shut = shutBy(is, e.tick + k), on = hand.gate === n, colour = is.broken ? LOOK.dim : LOOK.gate
-        const [a, b] = g.posts, end = { x: a.x + (b.x - a.x) * shut, y: a.y + (b.y - a.y) * shut }
+        const [a, b] = g.posts, long = far(a, b), to = { x: (b.x - a.x) / long, y: (b.y - a.y) / long }, turn = (shut * Math.PI) / 2
         c.strokeStyle = rgba(colour, on || shut ? 1 : 0.85)
         c.lineCap = 'round'
-        for (const s of [a, b]) { const p = onScreen(v, s), q = onScreen(v, s, is.broken ? 4 : 9); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x + (is.broken ? 4 * ui : 0), q.y); c.lineWidth = (on ? 6 : 4.4) * ui; c.stroke() }
-        if (shut > 0) for (const up of [2, 4.6, 7.2]) { const p = onScreen(v, a, up), q = onScreen(v, end, up); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.lineWidth = 2.6 * ui; c.stroke() }
-        else if (!is.broken) { c.setLineDash([2 * ui, 6 * ui]); line(c, v, [a, b]); c.lineWidth = 1.4 * ui; c.strokeStyle = rgba(colour, on ? 0.9 : 0.4); c.stroke(); c.setLineDash([]) }
+        for (const s of [a, b]) { const p = onScreen(v, s), q = onScreen(v, s, is.broken ? 4 : 9); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x + (is.broken ? 4 * ui : 0), q.y); c.lineWidth = (on ? 5 : 3.6) * ui; c.stroke() }
+        // Two leaves, each on its post: they stand open along the path, and swing to. Two green strokes alone nobody took for a gate (2026-12-31).
+        if (!is.broken) {
+          c.strokeStyle = rgba(colour, on || shut ? 1 : 0.6)
+          for (const [post, way] of [[a, 1], [b, -1]] as const) {
+            const end = { x: post.x + (long / 2) * (to.x * way * Math.sin(turn) - to.y * Math.cos(turn)), y: post.y + (long / 2) * (to.y * way * Math.sin(turn) + to.x * Math.cos(turn)) }
+            c.beginPath()
+            for (const up of [1.6, 4.4, 7.2]) { const p = onScreen(v, post, up), q = onScreen(v, end, up); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y) }
+            const p = onScreen(v, end, 1.6), q = onScreen(v, end, 7.2); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y)
+            c.lineWidth = (shut ? 2.4 : 1.6) * ui
+            c.stroke()
+          }
+        }
         c.lineCap = 'butt'
         if (on) { const p = onScreen(v, g.at); gateSays = () => says('gate', plate(c, is.broken ? GATE_IS.broken : is.shut ? GATE_IS.shut : GATE_IS.open, ui, LOOK.gate), boxAt(p, { half: 12 * ui, high: 24 * ui }), { likes: 'under' }) }
       })
@@ -256,7 +272,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         c.lineWidth = (late ? 3.4 : 2.2) * ui
         c.setLineDash([9 * ui, 7 * ui])
         c.lineDashOffset = -now * (24 + 60 * near)
-        c.stroke()
+        cased(c, 4, ui)
         c.setLineDash([])
         for (const s of had) {
           const p = onScreen(v, s), r = shuts * v.k
@@ -293,11 +309,11 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (u.aim && armed(u) && (u.mode === 'ride' || u.mode === 'board' || u.mode === 'walk')) {
           const to = 'spot' in u.aim ? u.aim.spot : atOf(e.beasts[u.aim.beast]!)
           line(c, v, [from, ...u.way, ...(u.way.length ? [] : [to])])
-          c.strokeStyle = rgba(LOOK.crew, 0.6)
+          c.strokeStyle = rgba(LOOK.crew, 0.75)
           c.lineWidth = 2 * ui
           c.setLineDash([7 * ui, 6 * ui])
           c.lineDashOffset = -now * 26
-          c.stroke()
+          cased(c, 3, ui)
           c.setLineDash([])
           if ('spot' in u.aim) { ring(c, v, to, 5); c.lineWidth = 1.6 * ui; c.stroke() }
         }
