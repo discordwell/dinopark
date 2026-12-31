@@ -44,8 +44,9 @@ five seconds before each of 426 deaths, was 0.1 s off in the middle, and in four
 
 **What he commands.** Mouse, or the key. No menu.
 - **A click on the animal** sends the team that can fire at it soonest; another click the next. Before the click the road is drawn, with its seconds.
-  A team can be chosen first [1 to 4, its card, itself], and sent to a place. One team from each station of that area, four at most; the
-  lab's men before there is one; on the island, where none stands, men from the next area, over the road.
+  A team can be chosen first [1 to 4, its card, itself], and sent to a place. One team from each station of that area, four at most, and the
+  truck that comes without any station: the command center's, by road where that is in another area (the nearest area's that has men), in the zoo the lab's.
+  Until 2026-12-31 the first station sent that one away, and guards were later for it.
 - **Darts or live rounds** [S, L], for the chosen team, or for all. It takes a second and a half. (One key changed between them until 2026-12-29: pressed to confirm the one, it chose the other.)
 - **Gates.** One stands wherever a path runs between two solid things no more than 36 m apart and the way round is long: up to six, always the same
   ones, nobody builds them. A click shuts it in two seconds, a click opens it. It stops small animals and people; a tyrannosaur

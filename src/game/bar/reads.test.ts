@@ -53,13 +53,15 @@ describe('what the bar reads', () => {
   it('is red only while somebody goes for its fence', () => {
     expect(readsOf(view()).danger).toBeNull()
     expect([[], ['Basil'], ['Basil', 'Otto', 'Nell']].map((coming) => readsOf(view({ coming })).danger)).toEqual([1, 2, 2])
-    expect(readsOf(view({ coming: ['Basil'], alarm: { names: ['Basil'], at: null } })).danger).toBe(3)
+    expect(readsOf(view({ coming: ['Basil'], alarm: { names: ['Basil'], says: 'Basil breaks out in 9 s.', at: null } })).danger).toBe(3)
   })
 })
 
 it('says on the shield who may escape, or how many of them, or that all fences hold', () => {
   const says = (over: Partial<HudView>): string | null => readsOf(view(over)).dangerIs
   expect(says({ coming: [] })).toBe('Threat: all fences hold')
+  // Not before the first of all, which always comes: "All fences hold." stood beside that, and a player could not say whether his animals were safe (2026-12-30).
+  expect(says({ coming: [], noneYet: true })).toBe('Threat: the first escape is still to come')
   expect(says({ coming: ['Rosie', 'Otto'] })).toBe('Threat: Rosie and Otto may escape')
   expect(says({ coming: ['Rosie'] })).toBe('Threat: Rosie may escape')
   expect(says({ coming: ['Rosie', 'Otto', 'Nell'] })).toBe('Threat: 3 animals may escape')

@@ -66,9 +66,21 @@ export function startEscape(park: FbPark, c: Case): Escape {
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
   // Measured from between those that are out; from the gate of one where that is ground nobody can walk from (six out at once, a house in their midst).
   const placesFrom = (o: Spot) => strollPlaces(e).map((s) => ({ s, d: lengthOf(o, wayTo(ground, 'foot', o, s)), n: Math.min(...beasts.map((b) => far(b.at, s))) })).filter((p) => p.d > 0).sort((p, q) => p.d - q.d)
-  const places = [from, ...beasts.map((b) => b.out)].reduce<ReturnType<typeof placesFrom>>((found, o) => (found.length ? found : placesFrom(o)), [])
   const wanted = beasts.some((b) => b.wild.nature === 'grazer') ? 165 : 115
-  const crowd = (places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1))?.s ?? exit
+  // With nobody in the park only where they would be is asked, by the page as well for each pen (soon.ts): the nearest such place by the way there, and none is nearer by the way than it is in a straight line.
+  const nearest = (): Spot | undefined => {
+    let best: { readonly s: Spot; readonly d: number } | undefined
+    for (const p of strollPlaces(e).map((s) => ({ s, line: far(from, s) })).sort((a, b) => a.line - b.line)) {
+      if (best && p.line >= best.d) break
+      if (beasts.some((b) => far(b.at, p.s) <= 75)) continue
+      const d = lengthOf(from, wayTo(ground, 'foot', from, p.s))
+      if (d >= wanted && d < (best?.d ?? Infinity)) best = { s: p.s, d }
+    }
+    return best?.s
+  }
+  const quick = c.empty ? nearest() : undefined
+  const places = quick ? [] : [from, ...beasts.map((b) => b.out)].reduce<ReturnType<typeof placesFrom>>((found, o) => (found.length ? found : placesFrom(o)), [])
+  const crowd = quick ?? (places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1))?.s ?? exit
   ;(e as { crowd: Spot }).crowd = crowd
   for (const b of beasts) {
     // A quiet one is not missed at once: it is well on its way to them when the alarm goes.
@@ -79,7 +91,9 @@ export function startEscape(park: FbPark, c: Case): Escape {
     // One that runs has been running: it is a good way from the gate out, wherever its pen stands.
     if (b.wild.nature === 'runner') {
       const [least, most] = RUNNER.fromGate, now = lengthOf(b.out, wayTo(ground, 'small', b.out, exit))
-      const at = now >= least && now <= most ? undefined : places.map((p) => ({ s: p.s, out: lengthOf(p.s, wayTo(ground, 'small', p.s, exit)), d: far(p.s, b.out) })).filter((p) => p.out > least && p.out < most).sort((p, q) => p.d - q.d)[0]
+      // The nearest to its gate from which the way out is so long; of two as near the one people have the shorter way to.
+      const known = new Map(places.map((p) => [p.s, p.d])), wayOf = (at: Spot): number => { let d = known.get(at); if (d === undefined) known.set(at, (d = lengthOf(from, wayTo(ground, 'foot', from, at)))); return d }
+      const at = now >= least && now <= most ? undefined : (quick ? strollPlaces(e) : places.map((p) => p.s)).map((at) => ({ s: at, d: far(at, b.out) })).sort((p, q) => p.d - q.d || wayOf(p.s) - wayOf(q.s)).find((p) => { const out = lengthOf(p.s, wayTo(ground, 'small', p.s, exit)); return out > least && out < most && wayOf(p.s) > 0 })
       if (at) b.at = at.s
     }
   }
@@ -101,9 +115,11 @@ export function startEscape(park: FbPark, c: Case): Escape {
 }
 
 /**
- * Who answers: a team from every station, the nearest first, or the lab's men; and the keepers of the nearest yard, who come by themselves. On the
- * island, where no station stands: the command center's guards, or a team from the next area, which is at the halt only once it has driven there (areas/escapes.ts `roadTo`).
+ * Who answers: the truck that comes whether or not a station stands here, and one more from every station, the nearest first; and the keepers of the nearest yard, who come by themselves. That truck is the lab's in the
+ * zoo; on the island the command center's, or, where that is in another zone, the one from the nearest zone that has men, which is at the halt only once it has driven there (areas/escapes.ts `othersRoad`). With the
+ * first station that truck had stayed away: 32 seconds after $10.7M, where it had been 27 (a player of 2026-12-30).
  */
+export const answeredBy = (park: FbPark, from: Spot, c: Case): Unit[] => unitsFor(park, groundOf(park), from, c)
 function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Unit[] {
   const units: Unit[] = []
   const add = (kind: UnitKind, building: number): void => {
@@ -118,12 +134,11 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Uni
   }
   const byDist = (kind: 'yard' | 'lab' | 'station' | 'control' | 'visitorCenter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)
   add('keepers', byDist('yard')[0] ?? byDist('lab')[0]!)
-  const stations = byDist('station').slice(0, TEAM.most)
-  if (stations.length || road === undefined) for (const s of stations.length ? stations : byDist('lab').slice(0, 1)) add('team', s)
-  else {
-    add('team', road === 0 ? byDist('control')[0]! : byDist('visitorCenter')[0]!)
-    if (road > 0) units.at(-1)!.comesAt = ticks(road)
-  }
+  for (const id of byDist('station').slice(0, TEAM.most)) add('team', id)
+  // One kept from before 2026-12-31, in the middle of an escape in a zone with a station and no command center, has no road of others written down: it goes on with the men it had.
+  const base = road === undefined ? byDist('lab')[0] : road === 0 ? byDist('control')[0] : byDist('visitorCenter')[0]
+  if (base !== undefined) add('team', base)
+  if (road && base !== undefined) units.at(-1)!.comesAt = ticks(road)
   return units
 }
 

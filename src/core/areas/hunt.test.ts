@@ -5,7 +5,7 @@ import { playEscape, type Commander } from '../control/escape.ts'
 import { resultOf, type EscapeResult, type Went } from '../control/result.ts'
 import type { Case } from '../control/state.ts'
 import { CREW } from '../data/areas.ts'
-import { TURNS, W } from '../frontback/park.ts'
+import { TURNS, W, cheb, penEnds } from '../frontback/park.ts'
 import { TODAY } from '../keep/shape.ts'
 import { isleShape } from '../keep/isleShape.ts'
 import { MONTH_TICKS, months } from '../running/clock.ts'
@@ -26,7 +26,9 @@ const FOUR = ['Reyes', 'Dana', 'Marsh', 'Abara']
 const stationed = ((): Isle => {
   // One whose next to get out lives on the landing, by the station, where one that hunts lives too.
   const isle = { ...isleWith((i) => nextOut(i, i.day * MONTH_TICKS)?.area === 'landing' && areaOf(i, 'landing')!.site.pens.some((p) => p.species === 'dilophosaurus' || p.species === 'velociraptor'), 8, 3), cashM: LENT_M }
-  for (let corner = 0; corner < 20 * W; corner++) for (const turn of TURNS) { const out = areaAct(isle, { do: 'site', area: 'landing', action: { type: 'building', kind: 'station', corner, turn } }); if (out.ok) return withCrew(out.isle, { men: FOUR, lost: [{ name: 'Okafor', how: 'fell' }] }) }
+  // As near as it stands to that one's gate: the command center's truck goes as well, and is there first from anywhere farther off.
+  const gate = penEnds(areaOf(isle, 'landing')!.site.pens.find((p) => p.species === 'dilophosaurus' || p.species === 'velociraptor')!).back
+  for (const corner of [...Array(20 * W).keys()].sort((a, b) => cheb(a, gate) - cheb(b, gate))) for (const turn of TURNS) { const out = areaAct(isle, { do: 'site', area: 'landing', action: { type: 'building', kind: 'station', corner, turn } }); if (out.ok) return withCrew(out.isle, { men: FOUR, lost: [{ name: 'Okafor', how: 'fell' }] }) }
   throw new Error('no ground for a station')
 })()
 const STATION = areaOf(stationed, 'landing')!.site.buildings.find((b) => b.kind === 'station')!.id
@@ -41,12 +43,12 @@ function hunted(desk: Commander, isle: Isle = stationed, seed = SEED): { readonl
   expect(enterIsle(r, { tick: r.tick, kind: 'result', result })).toBe(true)
   return { r, result }
 }
-/** A break in which the station's darts take it: in some it goes home by itself, everybody indoors. */
-const SEED = Array.from({ length: 30 }, (_, i) => i + 1).find((seed) => { const { result } = hunted(commander('first-timer', { arms: 'stun' }), stationed, seed); return result.animals[0]!.fate === 'carried' })!
+/** A break in which the station's darts take it: in some it goes home by itself, everybody indoors, and in some the command center's guards are there first. */
+const SEED = Array.from({ length: 30 }, (_, i) => i + 1).find((seed) => { const { result } = hunted(commander('first-timer', { arms: 'stun' }), stationed, seed); return result.animals[0]!.fate === 'carried' && result.went!.some((w) => w.building === STATION && w.took.length > 0) })!
 
 describe('who brought it home', () => {
   it('is said by name where the four work at the station that went, and nobody else is named', () => {
-    const { r, result } = hunted(commander('first-timer', { arms: 'stun' })), hunt = huntToday(r.isle)!, went = result.went!.find((w) => w.kind === 'team')!
+    const { r, result } = hunted(commander('first-timer', { arms: 'stun' })), hunt = huntToday(r.isle)!, went = result.went!.find((w) => w.building === STATION)!
     expect(menAt(r.isle, 'landing', STATION)).toEqual(FOUR)
     expect(went.building).toBe(STATION)
     expect([...hunt.trucks.find((t) => t.kind === 'team')!.men].sort()).toEqual([...FOUR].sort())

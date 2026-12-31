@@ -407,7 +407,7 @@ export function castIs(pen: Pick<FbPen, 'had'>, of: Cast): { readonly look: numb
   const cast = typeof of === 'number' ? of : of.cast, plate = typeof of === 'number' ? {} : { plate: of.plate }
   const had = pen.had?.[Math.floor(cast / SCENERY.statue.looks) - 1], look = cast % SCENERY.statue.looks
   if (!had) return { look, ...plate }
-  const { on: _on, at: _at, ...moment } = had
+  const { on: _on, at: _at, came: _came, ...moment } = had
   return { look, moment, ...plate }
 }
 

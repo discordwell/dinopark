@@ -337,6 +337,28 @@ export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, sh
   return out.length ? out : [end]
 }
 
+/** Seconds `who` needs from every square to a place at so many metres a second, by the quickest way: near enough to a truck's road (`wayTo` keeps to roads) to choose places by, and all of them at once. Infinity where none leads there. */
+export function secondsToAll(g: Ground, who: Walker, to: Spot, speed: number): Float32Array {
+  const out = new Float32Array(FW * FH).fill(Infinity), done = new Uint8Array(FW * FH), start = squareAt(footing(g, who, to))
+  heapSize = 0
+  out[start] = 0
+  push(start, 0)
+  while (heapSize > 0) {
+    const i = pop()
+    if (done[i]) continue
+    done[i] = 1
+    const x = i % FW, y = Math.floor(i / FW), slow = FINE / (speed * PACE[who][g.kind[i]!]!)
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy, n = ny * FW + nx
+      if ((dx === 0 && dy === 0) || nx < 0 || ny < 0 || nx >= FW || ny >= FH || done[n] || !goes(g, who, n)) continue
+      if (dx !== 0 && dy !== 0 && (!goes(g, who, y * FW + nx) || !goes(g, who, ny * FW + x))) continue
+      const all = out[i]! + slow * (dx !== 0 && dy !== 0 ? 1.4142 : 1)
+      if (all < out[n]!) { out[n] = all; push(n, all) }
+    }
+  }
+  return out
+}
+
 export const lengthOf = (from: Spot, way: readonly Spot[]): number => {
   let n = 0, at = from
   for (const p of way) { n += far(at, p); at = p }

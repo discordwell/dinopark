@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { RUN_CLOCK } from '../data/running.ts'
 import { DAY_TICKS } from '../running/clock.ts'
-import { dueEscape } from '../running/escapes.ts'
+import { dueEscape, outIn } from '../running/escapes.ts'
 import { playRunning } from '../running/play.ts'
 import { enter, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
@@ -31,6 +32,16 @@ describe('who is about to try its fence', () => {
       expect(before.length).toBeGreaterThan(20)
       for (const [, who] of before) expect(who).toEqual(pens)
       expect([...said].filter(([t]) => t < tick - NEAR_TICKS - NIGHT).every(([, who]) => who.length === 0)).toBe(true)
+    }
+  }, 60_000)
+
+  // A player of 2026-12-31: "the bar still said 1 s through about 1.5 s of play. I stopped believing the number."
+  it('is said with the seconds that are left, to the tick', () => {
+    for (const seed of [101, 103]) {
+      const run = zoo(seed), said: (readonly [tick: number, seconds: number])[] = []
+      while (!dueEscape(run)) { const s = nearInZoo(run).length ? outIn(run) : null; if (s !== null) said.push([run.tick, s]); tickRun(run) }
+      expect(said.length).toBeGreaterThan(20)
+      for (const [tick, seconds] of said) expect(seconds).toBeCloseTo((run.tick - tick) / RUN_CLOCK.ticksASecond, 6)
     }
   }, 60_000)
 

@@ -5,6 +5,7 @@
  */
 import { ISLE_ESCAPE, areaSpec, type HeartId } from '../data/areas.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
+import { RUN_CLOCK } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import type { EscapeResult } from '../control/result.ts'
 import { leadsOut } from '../control/cases.ts'
@@ -12,8 +13,8 @@ import type { Case, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, breakOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
-import { canGo, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
+import { STEP_TICKS, lastStep, breakOf, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
@@ -40,7 +41,7 @@ export const withUnrest = (isle: Isle, area: HeartId, unrest: Unrest, named = na
 /** An area's animals: nothing gets out from under the cliffs' net (R275). It is asked of the ground a break is played on: a house of the heart's can shut a pen's gate off from everybody. */
 function herdIn(isle: Isle, a: Area, tick: number): Herd {
   const shut = new Set(isle.shut.filter((s) => s.area === a.id && s.until > tick).map((s) => s.pen)), field = fieldOf(a)
-  return { park: a.site, unrest: unrestIn(isle, a.id), named: new Map([...namedIn(isle, a.id)].map(([pen, since]) => [pen, (tick - since) / MONTH_TICKS])), only: false, owed: null, shut: (pen) => shut.has(pen) || underNet(a, penById(a.site, pen)!) || !leadsOut(field, pen) }
+  return { park: a.site, unrest: unrestIn(isle, a.id), named: new Map([...namedIn(isle, a.id)].map(([pen, since]) => [pen, (lastStep(tick) - since) / MONTH_TICKS])), only: false, owed: null, shut: (pen) => shut.has(pen) || underNet(a, penById(a.site, pen)!) || !leadsOut(field, pen) }
 }
 /**
  * All the areas'. Whoever has met none by the third month meets one, a quiet animal or a runner where there is one, so that nobody comes to
@@ -114,7 +115,7 @@ export const comingOn = (isle: Isle, tick: number): readonly GoesOut[] => comesO
 /** The break the island would have now, by its pens, its fences and how they are fed. */
 export function nextOut(isle: Isle, tick: number): { readonly area: HeartId; readonly case: Case } | null {
   const next = nextOn(isle, tick)
-  return next && { area: next.area, case: { ...breakOf(areaOf(isle, next.area)!.site, next.pens, createRng(isle.seed).fork(`case:${isle.outs}`).int(2147483648), next.storm), road: roadTo(isle, next.area), ...(closedFor(isle, next.area, tick) ? { empty: true as const } : {}) } }
+  return next && { area: next.area, case: { ...breakOf(areaOf(isle, next.area)!.site, next.pens, createRng(isle.seed).fork(`case:${isle.outs}`).int(2147483648), next.storm, causesOf(next)), road: othersRoad(isle, next.area), ...(closedFor(isle, next.area, tick) ? { empty: true as const } : {}) } }
 }
 /** Each step of the clock: every animal of the island grows more restless, or less. In the month of a day of his own none does. */
 export function unrestOn(r: IsleRun): void {
@@ -123,6 +124,12 @@ export function unrestOn(r: IsleRun): void {
   r.isle = herds.reduce((isle, { area, herd }) => { const unrest = steppedOn(herd); return withUnrest(isle, area, unrest, namedOn({ ...herd, unrest }, namedIn(isle, area), r.tick)) }, r.isle)
   if (!r.isle.first && owed) r.isle = { ...r.isle, first: { area: owed.area, pen: owed.herd.owed! } }
   r.isle = stormsIn(r.isle, r.tick, herds)
+}
+/** Seconds of the clock's first speed until the next one is out, to the tick; null while it only waits for people to come to its zone. */
+export function outIn(r: IsleRun): number | null {
+  const { isle, tick } = r, next = nextOn(isle, tick)
+  if (!next || (!next.storm && !walkOf(r, next.area)?.parties.length)) return null
+  return (goesOnTick(next, stormOn(isle), moment(isle.seed, isle.outs), isle.outs > 0 ? tick - isle.lastOver : null, tick) - tick) / RUN_CLOCK.ticksASecond
 }
 /** Ticks until the next one goes, as the island stands; Infinity where nobody ever does. */
 export function goesIn(r: Pick<IsleRun, 'isle' | 'tick' | 'escape' | 'cut'>): number {
@@ -137,16 +144,16 @@ export function dueOut(r: IsleRun): { readonly area: HeartId; readonly case: Cas
 /** Whether he is to meet a small one yet before the great one comes: none has been out on the island, and one is owed, or will be in the third month. */
 export const owesOne = (isle: Isle, tick: number): boolean => isle.outs === 0 && (tick < UNREST.islandFirst * MONTH_TICKS ? isle.areas.some((a) => a.site.pens.length > 0) : comesOn(isle, tick).owed)
 
-/**
- * Seconds before men are at an area's halt, where no station of its own stands: from the nearest area that has one, or from
- * the command center's guards. 0 where men stand in it.
- */
-export function roadTo(isle: Isle, area: HeartId): number {
-  const staffed = (id: HeartId): boolean => { const a = areaOf(isle, id)!; return buildingsOf(a.site, 'station').length > 0 || buildingsOf(a.site, 'control').length > 0 }
-  if (staffed(area)) return 0
-  const hops = Math.min(...isle.areas.filter((a) => a.id !== area && staffed(a.id)).map((a) => waysOn(isle).steps(a.id, area)))
+const mans = (isle: Isle, id: HeartId, kind: 'station' | 'control'): boolean => buildingsOf(areaOf(isle, id)!.site, kind).length > 0
+/** Seconds before the men of the nearest other zone that has any are at an area's halt. */
+const fromNext = (isle: Isle, area: HeartId): number => {
+  const hops = Math.min(...isle.areas.filter((a) => a.id !== area && (mans(isle, a.id, 'station') || mans(isle, a.id, 'control'))).map((a) => waysOn(isle).steps(a.id, area)))
   return (Number.isFinite(hops) ? hops : 2) * ISLE_ESCAPE.roadSeconds
 }
+/** Seconds before men are at an area's halt, where no station of its own stands: from the nearest area that has one, or from the command center's guards. 0 where men stand in it. */
+export const roadTo = (isle: Isle, area: HeartId): number => (mans(isle, area, 'station') || mans(isle, area, 'control') ? 0 : fromNext(isle, area))
+/** The same of the truck that comes whether or not the area has a station of its own (control/escape.ts `unitsFor`). */
+export const othersRoad = (isle: Isle, area: HeartId): number => (mans(isle, area, 'control') ? 0 : fromNext(isle, area))
 
 /** It is out: people near its pen run, and the clock has a moment left (run.ts isleRuns). */
 export function isOut(r: IsleRun, area: HeartId, c: Case): boolean {
@@ -174,7 +181,7 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   const brood = before.brood && { ...before.brood, courting: before.brood.courting.filter((c) => !ids.includes(c.a) && !ids.includes(c.b)) }
   const area = left.reduce((a, p) => leftEmpty(a, p, r.isle.day), { ...before, site: { ...run.park, cashM: 0 }, ...(brood ? { brood } : {}) })
   r.isle = {
-    ...parted(r.isle, gotAway(withArea(r.isle, area), before, gone)), talk: run.talk, lastOver: r.tick,
+    ...parted(r.isle, gotAway(withArea(r.isle, area), before, gone)), talk: run.talk, lastOver: r.tick, ended: run.ended,
     shut: [...r.isle.shut.filter((s) => s.area !== escape.area), ...[...run.shut].map(([pen, until]) => ({ area: escape.area, pen, until }))],
   }
   r.isle = r.isle.areas.reduce((isle, a) => withUnrest(isle, a.id, quieted(unrestIn(isle, a.id), a.id === escape.area ? result.animals.map((x) => x.pen) : [])), r.isle)

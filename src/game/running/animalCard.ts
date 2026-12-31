@@ -57,6 +57,7 @@ export const CARD_CSS = `
 .run-animal .does{font-weight:700}
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .paper>.b-stars{align-self:flex-start}
+.run-animal .run-out{padding:4px 0;color:var(--b-dim)}.run-animal .run-out.mayGo{color:var(--b-low);font-weight:600}
 .run-animal .eater{display:flex;justify-content:space-between;align-items:center;margin:-8px -10px 2px;padding:5px 10px;background:var(--b-alarm);color:var(--b-alarm-ink);font-weight:600}
 .run-animal .eater b{font-weight:700;font-size:var(--b-large)}
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines, whether it is fed and who comes, and what holds it back. */
@@ -220,6 +221,12 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let hadSet = false
   /** The six stand there to choose from (R410). */
   let shares = false
+  /** What it has said of its escapes since this card opened: a line that goes keeps its place, or the button under the pointer would be another (he buys the fence, and "May escape" is no more). */
+  let said: { mayGo?: string; wasOut?: string } = {}
+  const outs = (v: Pick<AnimalView, 'mayGo' | 'wasOut'>): string => {
+    said = { ...said, ...(v.mayGo ? { mayGo: v.mayGo } : {}), ...(v.wasOut ? { wasOut: v.wasOut } : {}) }
+    return (['mayGo', 'wasOut'] as const).map((k) => (said[k] ? `<div class="run-out ${k}"${v[k] ? '' : ' style="visibility:hidden"'}>${esc(v[k] ?? said[k]!)}</div>` : '')).join('')
+  }
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null || !isArmed(action, from, pointer)) return
     if (!twice.pressed(action, action === 'sell' || action === 'unfence', action === 'sell' ? paper.querySelector('[data-action="sell"]')?.getBoundingClientRect() : undefined)) return
@@ -304,6 +311,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         from = { ...pointer }
         twice.letGo()
         shares = false
+        said = {}
         hadSet = false
         named = false
         // Each opens at the animal itself: at its pen's colours, as the last one was left, the fence was not to be found (day-3: "how to buy it took a minute").
@@ -367,12 +375,12 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : ''),
         !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
       ].join('')
-      // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.
+      // Which of the six looks after it, his name pressed, the six to choose from.
       const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`
-        : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>“${esc(v.carer.text)}”</p>` : ''}</div>`
+        : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}</div>`
       // While its pen is being dressed the card is about nothing else than that and what it lacks, which four of ten looked for here.
       if (opened) set(paper, `${row(lacks)}<div class="do">${pens}</div>`)
-      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${outs(v)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       if (tops) { paper.scrollTop = 0; tops = false }
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)

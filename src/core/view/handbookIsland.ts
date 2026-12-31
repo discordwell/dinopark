@@ -132,7 +132,7 @@ export const ISLAND_STAGE: Stage = {
     goals: lines(`On the island a goal counts the guests there now. Short by less than ${percent(LATE.near)}, you have ${months(LATE.days)} more, and it pays ${percent(LATE.share)}.`),
     'keepers-and-hunger': lines(`On the island food comes from keeper yards only, and the vet costs ${millions(HOLD.vetM)}. Security stations and the command center are staff areas too.`),
     'when-animals-escape': lines('On the island too the first escape comes in any case, and nothing escapes in the month of a parade.'),
-    'when-an-animal-is-loose': lines(`On the island guards come from the ${TEAM.most} nearest security stations.`),
+    'when-an-animal-is-loose': lines('On the island one truck always comes: from the command center or, by road, from the nearest zone with guards.', `Each security station in the zone sends one more, ${inWords(TEAM.most)} at most. With a station in hand you see how soon guards reach each pen.`),
     'after-an-escape': lines(`On the island a missing animal is seen after ${LOST.seenAfter.join(' or ')} months; once caught it goes back to its pen, or into a crate.`),
   },
 }

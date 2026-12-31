@@ -8,8 +8,8 @@ import { BUTTON } from './fbWords.ts'
 
 /** On every team's card, whichever house it answers from; two of them are told apart by a numeral. */
 export const TEAM_WORD = 'Guards'
-/** Under the cart of those who fetch an animal once it is quiet or asleep, and are sent by nobody; in capitals, as the names on the map are. */
-export const KEEPERS = 'KEEPERS'
+/** Under the cart of those who fetch an animal once it is quiet or asleep: whom they go to, by themselves. As a name alone, in capitals, it was pressed like the guards' (2026-12-30). */
+export const KEEPERS_GO = (to: string): string => `Keepers go to ${to}`
 /** Over a number of seconds, with a clock beside it: what happens when they are over. The first four by what an animal is about to do (core/control/forecast.ts), then how it is stopped, and when those he would send could fire. */
 export const WILL = { has: 'Attacks in', bolts: 'Charges in', men: 'Attacks guards in', out: 'Gone in', stun: 'Asleep in', lethal: 'Dead in', guards: 'Guards in' } as const
 /** Under a ring he clears: who is still in it. */
@@ -21,7 +21,7 @@ export const ARMS_SMALL = { stun: 'it sleeps', lethal: 'it dies' } as const
 /** The key of each, over its own button (the owner's, 2026-12-27, of darts and live rounds: "you'd better switch to lethal fast"). One key stood over both and changed between them: pressed to confirm Stun, it sent the guards to kill (2026-12-29). */
 export const ARMS_KEY = { stun: 'S', lethal: 'L' } as const
 /** Under it whom it sends away now, by the animal they stand near; while it fills, when it can be pressed again; and what it is for where nobody is left. */
-export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away', near: (it: string): string => `guests near ${it}`, ready: (seconds: number): string => `ready in ${seconds} s` } as const
+export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away', near: (it: string): string => `guests near ${it}`, ready: (seconds: number): string => `ready in ${seconds} s`, nobody: 'no guests here', leaving: 'already leaving' } as const
 /** `it`: what is out. */
 export const CALLS = {
   /** The first time anybody sits here, over a team's card until one has been sent. */
@@ -45,9 +45,8 @@ export const DEATH_SAYS = (d: Death, name: string, team: string, n = 1): string 
 
 /** A distance as he builds in it. */
 const squares = (metres: number): string => { const n = Math.max(1, Math.round(metres / CELL_WORLD_METRES)); return n === 1 ? '1 square' : `${n} squares` }
-/** Beside the counts, at the top and on the bill. */
-export const COUNT_WORD = { dead: 'dead', men: (n: number): string => (n === 1 ? 'guard hurt' : 'guards hurt') } as const
 /** On the bill, under the money, where somebody died: what that costs besides (running/weight.ts). "4 dead, $0" read as cheap (2026-12-28). */
-export const GUESTS_AWAY = (share: number, months: number): string => `−${Math.round(share * 100)}% guests for ${months === 1 ? '1 month' : `${months} months`}`
+/** `share`: less than nothing where a good end brings more. */
+export const GUESTS_AWAY = (share: number, months: number): string => `${share < 0 ? '+' : '−'}${Math.round(Math.abs(share) * 100)}% guests for ${months === 1 ? '1 month' : `${months} months`}`
 /** Once nothing is loose any more (day-3, D96: "25 seconds of only looking at people walking"). */
 export const LEAVE_REST = 'Go back'

@@ -179,6 +179,10 @@ await driveBuild(3000, async (page, url) => {
     await goOn(/^Zoo, \w+, year/)
     await throughAnEscape(zooOn, /^Zoo, \w+, year/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
     await zooOn(150)
+    // The closing card stands till he goes back.
+    check(await page.evaluate(() => (window as Win).__control?.beat() === 'bill'), 'its closing card waits for him')
+    await page.keyboard.press('Enter')
+    await zooOn(5)
     check(await page.evaluate(() => { const r = (window as Win).__run!; return r.run().escape === null && r.control() === null }), 'and the chair turns back to the zoo')
   }
 

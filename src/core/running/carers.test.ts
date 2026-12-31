@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../data/risk.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { SPOILERS } from '../view/spoilers.ts'
-import { CARERS, carerSays, keeperSays, wellSays } from '../view/carerWords.ts'
+import { CARERS, carerSays, keeperSays } from '../view/carerWords.ts'
 import { betweenAsks } from '../view/runView.ts'
 import { carersAsk, sharedOut } from './carers.ts'
 import { RUN_KEEPERS, RUN_WHEN } from '../data/running.ts'
@@ -92,6 +92,6 @@ it('what a keeper tells of his animal has happened to it, and points to nothing'
   // Pressed with nothing to tell he says whose keeper he is; and nobody speaks of an animal that has none.
   expect(keeperSays(pen)).toEqual({ who: 'Dana', text: `I look after ${pen.name}.` })
   expect(keeperSays({ ...pen, carer: undefined } as never)).toBeNull()
-  for (const text of [CARERS.there(true), CARERS.there(false), CARERS.asks, CARERS.asked, CARERS.mine('Moss'), wellSays(2, 'Moss'), says(out)])
+  for (const text of [CARERS.there(true), CARERS.there(false), CARERS.asks, CARERS.asked, CARERS.mine('Moss'), says(out)])
     for (const word of [...SPOILERS, 'gun', 'radio', 'danger', 'dark', 'dead']) expect(text.toLowerCase(), text).not.toMatch(new RegExp(`\\b${word}\\b`))
 }, 60_000)

@@ -162,7 +162,21 @@ it('fences all of them with one button, whose price is theirs together, and says
   const w = opened(['Frank', 'Otto', 'Nell'])
   w.press(all(w)!)
   expect([...w.wired]).toEqual(['Frank', 'Otto', 'Nell'])
-  expect(all(w)!.live).toBe(false)
+  // Then it is said how it stands, in place of a list of ticks (2026-12-30: he pressed on the ticks).
+  expect(all(w)).toBeUndefined()
+  expect(w.el.innerHTML).toContain('All fences hold.')
+})
+
+it('says that all is done for a storm once there is a station, the zone is closed and everybody has a fence, and how soon guards are there', () => {
+  const w = opened(['Frank']), told: StormRow = { where: 'Stables', month: 'May', station: true, shut: false }
+  w.storms(told)
+  expect(w.el.innerHTML).toContain('Close it')
+  w.press(w.buttons().find((b) => b.data.action === 'fence')!)
+  w.press(w.buttons().find((b) => b.data.action === 'closes')!)
+  expect(w.el.innerHTML).toContain('All done.')
+  expect(w.buttons().filter((b) => !b.live).map((b) => b.text)).not.toContain('Security station ✓')
+  // He can open it again.
+  expect(w.buttons().find((b) => b.data.action === 'closes')!.live).toBe(true)
 })
 
 // The fifth jobs, 2026-12-30 (a 53): "All fences hold.", and beside each animal "Fence $1.0M"; three were bought, for $3.0M, and nothing changed.

@@ -1,4 +1,5 @@
 /** The shapes (shape.ts) of a park as it is kept: the zoo's, and each area's site on the island. How to change one: keep.ts. */
+import type { Cause } from '../data/breaks.ts'
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
 import { ANSWERS, COASTER_LOOKS } from '../data/coaster.ts'
 import { ATTENTION, FB_BUILDING, FB_FENCE, FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
@@ -32,7 +33,8 @@ export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num,
 export const attention: Shape<Attention> = thing<Attention>({ named: num, painted: num, moved: num, looked: num, tower: num } satisfies Record<keyof typeof ATTENTION, Shape<number>>)
 
 const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters', 'night', 'day'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
-export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str }, momentDated)
+const came = thing<NonNullable<Had['came']>>({ why: maybe(namesOf<Cause>({ storm: 1, hungry: 1, stirred: 1, cabins: 1, maneater: 1, wire: 1, first: 1 })), killed: num, hurt: num, billM: num })
+export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str, came: maybe(came) }, momentDated)
 const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
 /** A statue on its way: a number, or with its plate. */
 export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on) => (typeof raw === 'number' ? num.read(raw, on) : plated.read(raw, on)), write: (v) => (typeof v === 'number' ? v : plated.write(v)) }

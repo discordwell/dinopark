@@ -171,7 +171,7 @@ it('gives back what land cost that was bought in the last days before the zoo is
 it('says after an escape who is home, who died, and of one that got away whether it can be found', () => {
   const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, killed: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
   const gone = { ...home, animals: [{ ...home.animals[0], fate: 'gone' }] } as const
-  expect(BACK_HOME(home)).toBe('Moss is home.')
+  expect(BACK_HOME(home)).toBe('Moss is home: nobody hurt.')
   expect(BACK_HOME(gone, [], true)).toBe('Moss escaped for good.')
   expect(BACK_HOME(gone)).toBe('Moss is missing.')
   expect(BACK_HOME({ ...home, killed: 1 })).toBe('Moss is home. 1 guest died: fewer guests for months.')
