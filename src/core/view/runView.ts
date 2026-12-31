@@ -374,7 +374,7 @@ export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { read
 }
 
 /** `hides`: what would hide the works from its guests. `does`: which of its card's own buttons a press on the line stands for, where one of them is what helps; `planes`: larger planes, under Buildings. */
-export type HeldBack = Says & { /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
+export type HeldBack = Says & { /** What put between hides them, laid whole by a press. */ readonly hides?: Pick<Screens, 'kind' | 'n' | 'priceM'> & { readonly affordable: boolean }; /** The tunnels that take them out of sight, laid by a press: to which pens and houses. */ readonly digs?: TunnelsHide & { readonly affordable: boolean }; /** `sees`: nothing takes the staff areas out of its guests' sight, and a press shows which they are. */ readonly does?: 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'rooms' | 'tower' | 'sees'; /** It is told to move, which `plain` leaves out where a move would not spare it that (areas/moveHelps.ts). */ readonly moves?: { readonly spares: 'works' | 'loud' | 'walk'; readonly plain: string } }
 export interface PenSaysView {
   /** Guests a month who come for it: the number the handbook has for its kind at so many stars. */
   readonly guests: number
@@ -383,6 +383,8 @@ export interface PenSaysView {
   readonly held: HeldBack
   /** Another of its kind stands here already: so it is, nothing is wrong with this pen, and nobody can do anything about it there. */
   readonly same?: string
+  /** What keeps some of them away where nothing is to be done about it there. */
+  readonly note?: string
 }
 
 /** Nothing keeps anybody away. */
@@ -391,11 +393,11 @@ export const FINE: Says = { icon: null, text: '' }
 /** Of a pen whose guests see staff areas: that, and what helps: a row of hedge, else tunnels and their price; other ground for it only where neither can be. */
 export function worksSays(park: FbPark, pen: number, cashM: number, moves = true): HeldBack {
   const by = betweenFor(park, pen), digs = by ? null : tunnelsHide(park, pen)
-  return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}), ...(!by && !digs && moves ? { does: 'move' as const, moves: { spares: 'works' as const, plain: PEN_SAYS.eye(null, null, false) } } : {}) }
+  return { icon: 'eye', text: PEN_SAYS.eye(by && { says: SCREENS_OF(by.kind, by.n), priceM: by.priceM }, digs, moves), ...(by ? { hides: { kind: by.kind, n: by.n, priceM: by.priceM, affordable: by.priceM <= cashM + 1e-9 } } : {}), ...(digs ? { digs: { ...digs, affordable: digs.priceM <= cashM + 1e-9 } } : {}), ...(by || digs ? {} : moves ? { does: 'move' as const, moves: { spares: 'works' as const, plain: PEN_SAYS.eye(null, null, false) } } : { does: 'sees' as const }) }
 }
 /** An animal's card, told to move only where that helps. Where it does not, few that come for the place it stands at are a note on it, and no trouble: nothing is to be done about them there. Staff areas in view stay, for they are why a star is missing. */
 export function movedIf(v: AnimalView, helps: (spares: NonNullable<HeldBack['moves']>['spares']) => boolean): AnimalView {
-  const { held, lacks } = v, stays = (h: HeldBack): boolean => !h.moves || helps(h.moves.spares), plain = ({ moves, does: _does, ...h }: HeldBack): HeldBack => (moves!.spares === 'works' ? { ...h, text: moves!.plain } : FINE)
+  const { held, lacks } = v, stays = (h: HeldBack): boolean => !h.moves || helps(h.moves.spares), plain = ({ moves, does: _does, ...h }: HeldBack): HeldBack => (moves!.spares === 'works' ? { ...h, text: moves!.plain, does: 'sees' as const } : FINE)
   const note = !stays(held) && held.moves!.spares !== 'works' ? [{ text: `${held.moves!.plain}.`, good: null }] : []
   return { ...v, held: stays(held) ? held : plain(held), ...(lacks ? { lacks: stays(lacks) ? lacks : plain(lacks) } : {}), ...(note.length ? { notes: [...note, ...(v.notes ?? [])] } : {}) }
 }
@@ -415,7 +417,11 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   if (r.lack === 'path' || !s) return { ...count, held: { icon: 'path', text: PEN_SAYS.path, does: 'move' } }
   if (s.lack === 'eye') return { ...count, held: worksSays(park, pen, cashOf(run), run.offers !== null || moveSpot(park, pen) !== null) }
   const worst = now ? worstOf(now.gaveUp) : null
-  if (worst && now && worst.n * 10 > now.looked) return { ...count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' '), ...(worst.why === 'full' && roomHelps(park, pen) ? { does: 'tower' as const } : {}) } }
+  if (worst && now && worst.n * 10 > now.looked) {
+    // With what helps it is the line of its card, and a press on that; where nothing does there it is a note (2026-12-31: "3 guests gave up: too crowded." stood in red with nothing to press).
+    const room = worst.why === 'full' ? roomHelps(park, pen) : '', does = room ? 'tower' as const : worst.why === 'far' && moveSpot(park, pen) !== null ? 'move' as const : null, text = HELD_BY[worst.why](worst.n)
+    return does ? { ...count, held: { icon: worst.why, text: [text, room].filter(Boolean).join(' '), does } } : { ...count, held: FINE, note: text }
+  }
   // What a star more wants is said once it can be had, and till then when that is (a52, a56: "The third star needs a view without staff areas", and it could not be had yet).
   return { ...count, held: r.kept && park.round < STAR_ROUND.unspoilt ? { icon: null, text: PEN_SAYS.starLater } : FINE }
 }
@@ -540,7 +546,7 @@ export function threatView(run: Run): ThreatView | null {
   if (!next) return { pen: null, pens: [], soon: false, warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = run.park.round >= STAR_ROUND.kept
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
-  return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[fence ? 'fence' : 'hungry'](names) : null }
+  return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[!fence ? 'hungry' : next.why === 'first' || next.storm ? 'soon' : 'fence'](names) : null }
 }
 // ---------------------------------------------------------------- an animal's card
 
@@ -686,7 +692,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const out = p.had?.findLast((h) => h.what === 'out')
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
-    guests: says.guests, fed: says.fed, held: says.held, ...(says.same ? { notes: [{ text: says.same, good: null }] } : {}), quote,
+    guests: says.guests, fed: says.fed, held: says.held, ...(says.same || says.note ? { notes: [says.note, says.same].flatMap((text) => (text ? [{ text, good: null }] : [])) } : {}), quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p), ...(run.offers ? {} : { round: zooRound(run.park, pen, cash) }), allRound: TUNNELS.offered && reading(run.park).pens.some((r) => r.pen.id === pen && r.allRound),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),

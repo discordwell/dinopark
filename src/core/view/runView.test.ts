@@ -16,7 +16,9 @@ import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
 import { startRun, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
-import { animalView, crossedOut, handSays, offerUnread, penSays, thoughtSays, threatView } from './runView.ts'
+import { firstWith } from '../testing/isleWith.ts'
+import { whyHeld } from './penReason.ts'
+import { animalView, crossedOut, handSays, offerUnread, penSays, thoughtSays, threatView, worksSays } from './runView.ts'
 import { POINTED, ROOM_HELPS } from './runWords.ts'
 import { towerCard, type HandFrame } from './fbView.ts'
 
@@ -124,6 +126,29 @@ it('has the animal that goes next in the Threat window, with its fence or what e
   expect(row.name).toBe(run.park.pens.find((p) => p.id === t.pen)!.name)
   expect(row.fence !== null || row.lacks !== null).toBe(true)
 })
+
+// 2026-12-31: "Daisy may escape soon. Click the shield for a stronger fence." stood in the bar, and in the shield's window "No fence stops the first escape."
+it('promises a stronger fence in the bar only where one stops it', () => {
+  const said = new Set<string>()
+  for (const seed of [1, 2, 5]) playRunning(seed, 'careful', { days: 9, onTick(run) {
+    if (run.tick % 97) return
+    const t = threatView(run), row = t?.warns ? threatRows(run).find((r) => r.key === String(t.pen)) : undefined
+    if (!row) return
+    const none = row.first === true || row.when === null
+    said.add(none ? 'none' : 'some')
+    if (none) expect(t!.warns, `${row.name}, ${row.why}`).not.toMatch(/stronger fence|stop them/)
+  } })
+  expect([...said]).toContain('none')
+}, 120_000)
+
+// 2026-12-31: "Staff areas in view." stood on a card with nothing to press, where neither a hedge, a tunnel nor a move takes them out of sight.
+it('shows which staff areas its guests see where nothing hides them', () => {
+  const says = firstWith(8, (n) => {
+    const { park } = playRunning(n, 'careful', { days: 12 }).run
+    return reading(park).pens.filter((p) => p.lack === 'eye').map((p) => worksSays(park, p.pen.id, 1e3, false)).find((h) => !h.hides && !h.digs) ?? null
+  })
+  expect(whyHeld({ held: says, broken: false, mendsIn: null })).toEqual({ text: 'Staff areas in view.', press: { action: 'sees', data: {} } })
+}, 120_000)
 
 // a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal went hungry for months, its card had no word of food, and only the handbook said why.
 it('says first of every animal whether it is fed, and of one that is not what would feed it', () => {

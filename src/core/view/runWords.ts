@@ -350,6 +350,8 @@ export const THREAT_ALOUD = {
   hungry: (p: readonly string[]): string => `${both(p)} ${p.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard${p.length > 1 ? '' : ' nearby'}.`,
   /** Of two, whose names leave no room for the fence. */
   fence: (p: readonly string[]): string => `${both(p)} may escape soon. Click the shield ${p.length > 1 ? 'to stop them' : 'for a stronger fence'}.`,
+  /** Of the first of all, and in a storm: no fence stops them, and the shield's window says what does. */
+  soon: (p: readonly string[]): string => `${both(p)} may escape soon.`,
 } as const
 /** A storm that is told, aloud once (running/storm.ts); the island's names the zone (areasWords.ts STORM_WARNS). */
 export const STORM_ALOUD = 'Storm coming. Click the shield.'

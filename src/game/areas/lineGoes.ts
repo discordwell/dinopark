@@ -6,7 +6,7 @@ import { livingIn } from '../../core/areas/roamers.ts'
 import { inWords, nameOf, type Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import { emptyPens } from '../../core/frontback/left.ts'
-import { firstNamed, nameAt, toBuild, trayNamed, type Asked } from '../../core/view/nameAt.ts'
+import { firstNamed, nameAt, toBuild, toShield, trayNamed, type Asked } from '../../core/view/nameAt.ts'
 
 export type LineGoes =
   | { readonly to: 'pen'; readonly area: HeartId; readonly id: number; /** What it tells him to build for that one. */ readonly asks?: Asked }
@@ -19,13 +19,14 @@ export type LineGoes =
 
 /** A tray or a window that a line names; and what one builds. */
 const PLACES: readonly (readonly [RegExp, LineGoes])[] = [
-  [/\bClick the shield\b/, { to: 'threat' }], [/\bunder Money\b/, { to: 'money' }],
+  [/\bunder Money\b/, { to: 'money' }],
   [/^Build an? /, { to: 'tab', tab: 'build' }],
 ]
 const BUILDS = /\bbuild (a|another) (hotel|keeper yard|security station|nursery)\b/i
 
 /** Null for a line that names nothing of his. */
 export function lineGoes(isle: Isle, text: string): LineGoes | null {
+  if (toShield(text)) return { to: 'threat' }
   const place = PLACES.find(([says]) => says.test(text))
   if (place) return place[1]
   const tray = trayNamed(text)

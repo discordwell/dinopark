@@ -558,6 +558,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let bought: { readonly id: HeartId; readonly washes: readonly Wash[]; readonly till: number } | null = null
   const boughtNow = (): typeof bought => (bought && clock < bought.till && areaOf(r.isle, bought.id) ? bought : null)
   const boughtLit = (): readonly Wash[] => { const b = boughtNow(); return b?.id === active ? b.washes : [] }
+  /** The staff areas that an animal's guests see, as its card was asked for them, lit till then. */
+  let works: { readonly id: HeartId; readonly cells: readonly number[]; readonly till: number } | null = null
+  const worksLit = (): readonly Wash[] => (works && clock < works.till && works.id === active ? [{ cells: works.cells, colour: '#ed4034', opacity: 0.5, size: 1 }] : [])
   /** The plots he had drawn over as another window took the page. */
   let landLeft: LandDrawn | undefined
   /** The young one of the yard it goes along with, for as long as its card is open. */
@@ -2084,6 +2087,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Of the island's no one waits for keepers: they came along from the zoo.
     feeds: (id) => takesUp(() => houseFor('yard', active, id)),
     station: (id) => takesUp(() => houseFor('station', active, id)),
+    sees(id) {
+      const cells = readIsle(r.isle).areas.find((a) => a.area.id === active)?.site.pens.find((p) => p.pen.id === id)?.spoiledBy ?? []
+      works = { id: active, cells, till: clock + NEW_LAND_SECONDS }
+      leadsTo(active, cells.map(mid), 190)
+      sound('ui.click')
+    },
     rooms: () => takesUp(() => { inspect = null; tab = 'build'; opensNear(tab); hold({ kind: 'resort' }) }),
     // The one it has already is no refusal.
     carer: (id, who) => { if (livingBy(areaOf(r.isle, active)!, id)?.carer !== who && site$({ type: 'carer', id, who })) sound('ui.click') },
@@ -3473,7 +3482,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     marks.show((washed = whole ? [] : ropes?.holding() || drags ? handOut ? [] : washesOf(ropes?.marks() ?? []) : planting?.washes ?? now.washes))
     backLit(whole ? [] : isle.areas)
-    sideMarks.show(whole || ropes?.holding() || drags || planting ? [] : [...sidesNow(), ...boughtLit(), ...(asTried(isle) === isle ? [] : [{ cells: tried!.lays, ...LAID }])])
+    sideMarks.show(whole || ropes?.holding() || drags || planting ? [] : [...sidesNow(), ...boughtLit(), ...worksLit(), ...(asTried(isle) === isle ? [] : [{ cells: tried!.lays, ...LAID }])])
     const read = readIsle(asTried(isle)), run = walkOf(r, active), light_ = lightOn(r, owed)
     const frac = paused ? 0 : Math.min(1, owed), soon = threatOf(r)?.soon ?? [], at_ = areaSpec(active)
     // Where he stands among them on his feet, or is on his way to; and what his eyes see from there.

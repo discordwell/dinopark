@@ -31,8 +31,11 @@ import { again, clear, differ, isleOf, keep, parkOf, press, stateOf, sumIn, text
 import { atBest, setsDown } from './numbers.ts'
 import { purse } from './prices.ts'
 import { betweenFor } from '../../../src/core/frontback/screen.ts'
+import { STAR_ROUND } from '../../../src/core/frontback/rules.ts'
+import { moveSpot } from '../../../src/core/view/goodSpot.ts'
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
 import type { SpeciesId } from '../../../src/contract/park.ts'
+import { THREAT_ALOUD } from '../../../src/core/view/runWords.ts'
 import { LACK_FIRST, LANES_LAID, SEES_STAFF, animalName } from '../../../src/core/view/fbWords.ts'
 import { HEDGE_FIRST } from '../../../src/core/view/gardenWords.ts'
 
@@ -128,7 +131,12 @@ async function does(asked: Asked, isle: boolean, was: string, lifted: boolean, s
     // What helps is worked out while the page draws, a few thousandths of a second a picture: as long as it takes to read a card.
     let on = ''
     for (let wait = 0; wait < 6 && !on; wait++) { if (wait) await frames(page, 45); for (const s of NEXT) if (!on && await shown(page, s)) on = s }
-    if (!on) return { how: 'leads', via: via.join(' > ') || (await stateOf(page)).card || 'nothing' }
+    // In the window of the shield the row of the one it is about has what helps it; with money enough, for a dear one waits there unpaid.
+    if (!on && await shown(page, '.run-threatens .rows .who')) {
+      await purse(asked, 900); await step(0.3)
+      on = await page.evaluate((t) => { const row = [...document.querySelectorAll<HTMLElement>('.run-threatens .rows .who')].find((r) => r.getBoundingClientRect().width > 0 && [...r.querySelectorAll<HTMLElement>('.name')].some((n) => t.includes(n.innerText.trim()))), e = row?.querySelector<HTMLElement>('.pay:not([disabled])'); return e ? `.run-threatens [data-action="${e.dataset.action}"][data-key="${e.dataset.key}"]` : '' }, says)
+    }
+    if (!on) return { how: 'leads', via: via.join(' > ') || (await stateOf(page)).card || (await text(page, '.run-threatens')).replace(/\s+/g, ' ').slice(0, 160) || 'nothing' }
     // Of more than one, the line that says what was pressed.
     if (await page.evaluate(([q, t]) => { for (const e of document.querySelectorAll('[data-meant]')) e.removeAttribute('data-meant'); const e = [...document.querySelectorAll<HTMLElement>(q!)].find((x) => x.getBoundingClientRect().width > 0 && t!.includes(x.innerText.trim().slice(0, 24))); e?.setAttribute('data-meant', '1'); return e !== undefined }, [NEXT.join(), says] as const)) on = '[data-meant]'
     via.push(`card: ${(await text(page, on)).slice(0, 40)}`)
@@ -149,6 +157,13 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   await clear(asked); await again(page); await step(0.1)
   const before = await timed('ground', () => groundOf(asked, isle)), bad = await timed('measure', async () => t.bad(before))
   if (bad <= 0 && t.least === undefined) return tell('', 'nothing is wrong by the count')
+  // Nothing takes them out of sight, and a press shows which they are: lit, on the ground.
+  if (t.sel && /^Staff areas in view\.( |$)/.test(t.says)) {
+    await t.open()
+    for (let wait = 0; wait < 6 && !(await shown(page, t.sel)); wait++) await frames(page, 45)
+    const pressed = await press(asked, t.sel); await step(0.6)
+    return tell(pressed ? '' : 'mute', pressed ? 'shows which they are' : 'no press')
+  }
   // Nothing on the ground has guards there sooner: it says how soon they are, and there is no more to be done.
   if (!t.sel && t.least === 0.5 && t.pen && /first escape/.test(t.says) && !stationWould(before, t.pen)) return tell('', `guards in ${bad.toFixed(0)} s, and no station would be sooner`)
   if (!t.sel && t.later) return tell('', `nothing to be had yet, and it says when: ${t.later}`)
@@ -161,8 +176,10 @@ async function ask(asked: Asked, isle: boolean, t: Trouble, names: readonly stri
   if (dear) { await purse(asked, 900); await step(0.3) }
   const lifted = await lifts(page, t.sel)
   if (!(await press(asked, t.sel))) return tell('mute', 'the press is not there any more')
+  // The card that asks whether he goes to the island: that is where a zoo that closes leads.
+  if (await shown(page, '.run-leave')) return tell('', 'asks whether he goes to the island')
   const { how, via } = await timed('does', () => does(asked, isle, was.ground, lifted, t.says)), now = await stateOf(page), paid = (dear ? 900 : was.cashM) - now.cashM
-  if (how !== 'done') return tell(how, via)
+  if (how !== 'done') return /Staff areas in view\. ▸/.test(via) ? tell('', 'its card shows which they are') : tell(how, via)
   const after = await groundOf(asked, isle), left = t.bad(after), better = bad - left
   const much = `${bad.toFixed(1)} -> ${left.toFixed(1)}${t.said === undefined ? '' : `, said ${t.said}`}; ${via || 'at once'}`
   if (better <= (t.least ?? 0.001)) return tell('same', much)
@@ -229,8 +246,9 @@ async function lines(asked: Asked, isle: boolean, pens: readonly (Of & { readonl
   const { page, step } = asked, g = await groundOf(asked, isle), are = (bad: (of: Of) => Bad): (Of & { readonly name: string })[] => pens.filter((p) => bad(p)(g) > 0), fed = pens.find((p) => HUNGRY(p)(g) === 0)
   const all: { readonly says: string; readonly of: Of; readonly bad: Bad }[] = [
     ...are(HUNGRY).slice(0, 2).flatMap((p) => [LANES_LAID(fed ? [fed.name] : [], [p.name]), LACK_FIRST.bowl(p.name)].map((says) => ({ says, of: p, bad: HUNGRY(p) }))),
-    ...are(WORKS).slice(0, 2).flatMap((p) => { const by = betweenFor(g.park(p.area), p.pen); return [by ? HEDGE_FIRST(p.name, by.kind, by.n) : SEES_STAFF(p.name)].map((says) => ({ says, of: p, bad: WORKS(p) })) }),
-    ...are((p) => (x) => (seconds(p)(x) === 600 ? 1 : 0)).slice(0, 1).map((p) => ({ says: `${p.name} may escape soon.`, of: p, bad: seconds(p) })),
+    ...are(WORKS).slice(0, 2).flatMap((p) => { const by = betweenFor(g.park(p.area), p.pen); return [by ? HEDGE_FIRST(p.name, by.kind, by.n) : SEES_STAFF(p.name, isle || moveSpot(g.park(p.area), p.pen) !== null)].map((says) => ({ says, of: p, bad: WORKS(p) })) }),
+    // The page's own words of who may go, whole: they name the shield, and a press opens its window. (Till 2026-12-31 a shorter line was asked that no page says, of whoever no road leads to.)
+    ...are(named).slice(0, 2).flatMap((p) => { const hungry = HUNGRY(p)(g) > 0, wire = g.park(p.area).pens.find((x) => x.id === p.pen)?.fence === 'wire' && (isle || g.park(null).round >= STAR_ROUND.kept); return hungry ? [{ says: THREAT_ALOUD.hungry([p.name]), of: p, bad: HUNGRY(p) }] : wire ? [{ says: THREAT_ALOUD.fence([p.name]), of: p, bad: named(p) }] : [] }),
   ]
   for (const { says, of, bad } of all) {
     const open = async (): Promise<void> => { await page.evaluate((t) => { const w = window as Hooked; (w.__areas ?? w.__run)!.said(t) }, says); await step(0.4) }
