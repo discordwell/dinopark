@@ -27,7 +27,7 @@ After five people who had never seen it (2026-12-29):
 After five more (2026-12-29):
 
 - **The map stays where he has it.** The whole island stands beside the place of the land's card from the first, so that turning to the land moves nothing. The zoo's view follows his land and not what he builds. At the window's edge it moves (in the zoo alone) once the pointer has rested there for a third of a second, on the map and not on a bar, a tray or a window. What leads to a place (`leadsTo`) moves the map only where that is not in sight.
-- **"Best place"** sets what is in his hand down on that place to be looked at: "Build here" on the sign, or a click on it, pays. A click elsewhere takes it up again and costs nothing (`onPlace`).
+- **"Best place"** has one rule in every tray and card (2026-12-31; of two labels alike one had led there, the other had built at once for $9.0M). Where the place is in sight, "Build here" with its price stands over it and on the button, and the first press builds. Where it is not, the button says "Best place", and the press brings it into view with the thing set down on it; "Build here", or a click on it, pays. A click elsewhere takes it up again and costs nothing (`onPlace`, `bestNow`).
 - **Gold squares** are all that are wanted, counted, and the same ones till they are filled (`goldRows.ts`).
 - **What he would lose is said before he pays**: a station whose path runs over the riding trail says so, and a place without that is taken first.
 - **No hint lies over a window**, and red is for a no only.
@@ -72,7 +72,9 @@ Home/all-round, 2026-12-30 (R460, R462):
 
 - Keepers reach a pen over a staff path at its back, $0.1M a square, or by a tunnel, $0.3M a square. A tunnel takes up no ground: anything may stand on it, and it goes under anything but water, rock and the cliffs' gorge.
 - **Guests who can walk all the way round a pen bring 30 % more.** A further side a walk merely passes brings 3 %. With a staff path behind it nobody gets round. One number for the zoo and the island: two would be a rule nobody can see or guess (the coordinating session).
-- In the hand there are two plates, with price and guests: all round, tunnel and walk at once, and at the back. The first is taken by itself where it has paid within 24 months. A pen that stands has one offer in its window.
+- In the hand there are two plates, with price, guests and stars: all round, tunnel and walk at once, and at the back. **Both are there wherever a pen can be fed both ways**, also where nobody can walk round it: the first is the tunnel alone then (2026-12-31: "No choice between road and tunnel was offered"). The better one is taken by itself, the first where it has paid within 24 months and he can pay it; a press on the other is for the thing he holds. The plain one had lain in the hand first for a day (327), and the one he chose last after that; both are gone. A pen that stands has one offer in its window.
+- **A press on a staff path that lies** says whom it feeds and offers "Tunnel" for all of it, from the yard to each gate it leads to over that square, at one price, and one Undo takes it back (`laneDug`). Where somebody would go hungry for it nothing is offered.
+- **A walk says how far it goes**: "Walk all round" where nothing is in its way, else "Walk on 3 sides", before he pays and after it (`roundSides`). What it brings is the same.
 - **He lays both himself, too** (the owner, 2026-12-30: "you should be able to build a path over a tunnel"; "an option to place tunnels automatically"). A way that something needs lays itself: a pen's as it is set down, and a yard digs to every animal served from below that goes hungry within its reach. Beside that "Path" and "Tunnel" stand first on the garden's tray, in one hand: a click lays the cheapest way to where he points, a tunnel to the pen he points at; a pull goes on square by square and back again. "Remove" takes up for half, and says before whom it would leave unfed. What he laid stays when a pen beside it goes. By the hint he knows, before the last square, that the way round a pen closes and what that brings.
 - **Nobody pays for a way that feeds nobody** (jobs-4, 2026-12-30: a staff path of $1M to $3M to a pen out of the keepers' reach). A way that would not feed the animal is not offered; where none would, the pen stands with its door and nothing led to it, and the first yard near enough digs to it. What the line on a hungry animal's card says is what a press on it does, for that animal: wherever a tunnel feeds it that is laid at the one press, for the price that stands in the line; else a yard comes into the hand, with the gold where it does. Counted by `tools/areas/fed.ts`: fed every time.
 - **What is in use stays** (2026-12-30: a walk round one animal, and another in the same zone went hungry). A way goes when nothing hangs on it, but not the squares somebody is fed over, nor the walk that closes the way round a pen, whoever they were laid for; and the old way to a gate stays as a walk when land is bought beside it. "Walk all round" is offered where the animal is fed after it and no guest is lost: it can cost some, for it crosses the riding trail or takes the wood, the hedge or the bench it goes over. Counted by `tools/areas/rounds.ts`.
@@ -90,6 +92,19 @@ Home/all-round, 2026-12-30 (R460, R462):
 | on the island before the year is out | 13 of 72 (311: 1) | |
 
 - Taken as it is, nothing is balanced out for it (the coordinating session, 2026-12-30, of 22 %, 24 % and 11 of 72, before a yard dug to whoever went hungry): these players take every tunnel that pays, and a new player is far slower than they are.
+
+## Known before the click, and nothing lost
+
+Built 2026-12-31, after seven newcomers on version 333. Asked by machine: `tools/areas/knownBefore.ts`.
+
+- **What goes for it is named before it**: a new trail over an old one says so from its first square, and that the old one's squares are free, which is why its price falls. Its crossings say what they cost in riders, and the squares are red, on the ground too with its card open.
+- **What a price includes**: a house's hint says how much of it is for its paths and tunnels, as a coaster's does.
+- **By the month** a house says what it costs, and what the month comes to in all where that is another sum. The first is the number on its card.
+- **One press, one Undo**, whatever it buys: "Fence all", the tunnels that clear a view, a staff path put underground (`with`, `pressOf`).
+- **His hand waits.** What else takes the page empties nothing: an alarm, or the Threat window that its line opens. Neither is drawn over, and no press is its own; then he has it again as it was, half laid or not. A pull that an alarm broke into goes on with the button up, and ends with his next press.
+- **The line does what it says whatever he holds.** The first press beside the window, or Escape, shuts the window and nothing else.
+- **What he sold is said at once**, to whom and for how much, before whatever else was being said, the amber line of one at its fence among it: that comes back when he has had time to read it, and the sign over the pen stands all the while (`answers`, `waits`).
+- **What goes for the walk round a pen** stands on its button: "Removes your flowers."
 
 ## The alarm
 

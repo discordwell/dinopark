@@ -5,7 +5,7 @@
  */
 import type { HeartId } from '../data/areas.ts'
 import { TURNS, type Turn } from '../frontback/park.ts'
-import { carried, nextBack, type Did } from '../frontback/since.ts'
+import { carried, nextBack, pressOf, type Did } from '../frontback/since.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { wishesMet } from './day.ts'
 import { parted } from './names.ts'
@@ -66,13 +66,13 @@ function step(isle: Isle, act: AreaAct, tick: number): Isle | null {
   return out.ok ? wishesMet(parted(isle, out.isle), tick).isle : null
 }
 /** These clicks done one after another on an island; null where one of them is refused now. */
-function again(isle: Isle, before: readonly Done[], acts: readonly AreaAct[], tick: number): Undone | null {
+function again(isle: Isle, before: readonly Done[], acts: readonly Pick<Done, 'act' | 'with'>[], tick: number): Undone | null {
   const done = [...before]
   let now = isle
-  for (const act of acts) {
-    const next = step(now, act, tick)
+  for (const one of acts) {
+    const next = step(now, one.act, tick)
     if (!next) return null
-    done.push({ act, before: now })
+    done.push({ ...one, before: now })
     now = next
   }
   return { isle: now, done }
@@ -87,26 +87,30 @@ export function numbered(isle: Isle, as: Isle): Isle {
   return out
 }
 
-/** What came in with click `i` besides its own price, $M: for a wish it met, or from somebody who had written. It goes back with the click, and is said there (day-7, D393: "Take it back, −$1.6M", of an animal of his own). */
-export function paidWith({ clicks, isle }: Stood, i: number): number {
-  const d = clicks[i]!, out = areaAct(d.before, d.act)
-  return out.ok ? Math.max(0, (clicks[i + 1]?.before ?? isle).cashM - out.isle.cashM) : 0
+const paidBy = ({ clicks, isle }: Stood, i: number): number => { const d = clicks[i]!, out = areaAct(d.before, d.act); return out.ok ? Math.max(0, (clicks[i + 1]?.before ?? isle).cashM - out.isle.cashM) : 0 }
+/** What came in with the press of click `i` besides its own price, $M: for a wish it met, or from somebody who had written. It goes back with the click, and is said there (day-7, D393: "Take it back, −$1.6M", of an animal of his own). */
+export function paidWith(s: Stood, i: number): number {
+  const { from, to } = pressOf(s.clicks, i)
+  let m = 0
+  for (let k = from; k <= to; k++) m += paidBy(s, k)
+  return m
 }
 
-/** What click `i` cost him, $M, whatever came in with it: a trail for $3.6M that met a goal of $6.0M left more in the purse than before. Less than nothing where it brought something itself. */
-export const costOf = (s: Stood, i: number): number => s.clicks[i]!.before.cashM - (s.clicks[i + 1]?.before ?? s.isle).cashM + paidWith(s, i)
+/** What the press of click `i` cost him, $M, whatever came in with it: a trail for $3.6M that met a goal of $6.0M left more in the purse than before. Less than nothing where it brought something itself. */
+export const costOf = (s: Stood, i: number): number => s.clicks[pressOf(s.clicks, i).from]!.before.cashM - (s.clicks[pressOf(s.clicks, i).to + 1]?.before ?? s.isle).cashM + paidWith(s, i)
 
-/** The island without click `i`, whole: its money back, what was in a crate in its crate again. `tick`: now. */
+/** The island without the press of click `i`, whole: its money back, what was in a crate in its crate again. `tick`: now. */
 export function takenBack(done: readonly Done[], i: number, tick: number): Undone | null {
-  const d = done[i]!, s = setBy(d), after = step(d.before, d.act, tick), later = done.slice(i + 1).map((x) => x.act).filter((act) => !s || !isAbout(act, s))
-  return after && again(later.length ? numbered(d.before, after) : d.before, done.slice(0, i), later, tick)
+  const { from, to } = pressOf(done, i), { before } = done[from]!, press = done.slice(from, to + 1), sets = press.flatMap((d) => setBy(d) ?? [])
+  const after = press.reduce<Isle | null>((isle, d) => isle && step(isle, d.act, tick), before), later = done.slice(to + 1).filter(({ act }) => !sets.some((s) => isAbout(act, s)))
+  return after && again(later.length ? numbered(before, after) : before, done.slice(0, from), later, tick)
 }
 /** The island with click `i` made another way round: the next way it can stand after the one it has. */
 export function turnedRound(done: readonly Done[], i: number, tick: number): Undone | null {
-  const d = done[i]!, now = setBy(d)?.turn, later = done.slice(i + 1).map((x) => x.act)
+  const d = done[i]!, now = setBy(d)?.turn, later = done.slice(i + 1)
   if (now === undefined) return null
   for (let k = 1; k < TURNS.length; k++) {
-    const out = again(d.before, done.slice(0, i), [turnedTo(d.act, TURNS[(TURNS.indexOf(now) + k) % TURNS.length]!), ...later], tick)
+    const out = again(d.before, done.slice(0, i), [{ ...d, act: turnedTo(d.act, TURNS[(TURNS.indexOf(now) + k) % TURNS.length]!) }, ...later], tick)
     if (out) return out
   }
   return null

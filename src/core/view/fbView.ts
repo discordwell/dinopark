@@ -13,7 +13,7 @@ import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel,
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { choiceOf, costsIn, servedBy, taken, type Choice, type Prefers } from '../frontback/serves.ts'
+import { choiceOf, costsIn, servedBy, taken, type Choice } from '../frontback/serves.ts'
 import { breachesOf, hasKeepers, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { NO_WHY } from './refusals.ts'
@@ -21,7 +21,7 @@ import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LIN
 import * as exact from '../geom/exactMath.ts'
 
 /** `said`: which of the two plates he has chosen himself (serves.ts Choice). How it goes down is found out for each place it is held over (heldThere). */
-interface HeldServed extends Served { readonly said?: 'first' | 'back'; /** The page's hand: which it has till he says (serves.ts). Absent: a scripted player's. */ readonly prefers?: Prefers }
+interface HeldServed extends Served { readonly said?: 'first' | 'back'; /** The page's hand (serves.ts `plain`). Absent: a scripted player's. */ readonly hand?: true }
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
   | ({ readonly kind: 'part'; readonly part: Part } & HeldServed)
@@ -159,8 +159,8 @@ export function heldThere(park: FbPark, held: Held, corner: number, turn: Turn):
   if (!isServed(park, held)) return plain(held, null)
   const key = `${JSON.stringify(held)}:${corner}:${turn}`, had = theres.get(park)
   if (had?.key === key) return had.there
-  const id = held.kind === 'moving' ? held.id : park.nextId, choice = choiceOf(held.kind === 'moving' ? penById(park, id) !== undefined : held.part.type === 'pen', (s) => costsIn(park, heldAction({ ...held, ...s }, corner, turn), id), held.prefers !== undefined)
-  const there = plain({ ...held, ...servedBy(taken(choice, held.said, park.cashM, held.prefers) ?? { way: 'back' }) }, choice)
+  const id = held.kind === 'moving' ? held.id : park.nextId, choice = choiceOf(held.kind === 'moving' ? penById(park, id) !== undefined : held.part.type === 'pen', (s) => costsIn(park, heldAction({ ...held, ...s }, corner, turn), id), held.hand === true)
+  const there = plain({ ...held, ...servedBy(taken(choice, held.said, park.cashM) ?? { way: 'back' }) }, choice)
   theres.set(park, { key, there })
   return there
 }
