@@ -263,6 +263,10 @@ export class Cut {
     const [a, b, c, d] = corners
     for (const [at, along, off] of [a!, b!, c!, a!, c!, d!]) this.point(at, n, foot * 1024, 1024 * (1 - (along + 2 * Math.round(101 + 100 * off))))
   }
+  /** One corner of a reed (tile.sedge), growing at height `foot`; `says`, below 2 and never 1: which way it is broad and on which side of it the corner stands (land.ts `reeds`). */
+  reed(color: string, foot: number, at: V, says: number) {
+    this.point(at, parseInt(color.slice(1), 16), foot * 1024, 1024 * (1 - says))
+  }
   label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false, bothSides = false) {
     const prev = this.surface
     const first = this.c.length

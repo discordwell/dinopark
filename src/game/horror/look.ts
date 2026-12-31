@@ -62,7 +62,7 @@ export interface HorrorLook {
   /** Everything is placed and lit; the last word before the frame is drawn. */
   frame(frame: HorrorFrame): void
   /** The last pass's own word on the picture (GLSL): `vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres)`, before it is stepped to the print's levels. */
-  readonly grade?: { readonly glsl: string; readonly uniforms: Readonly<Record<string, { value: unknown }>> }
+  readonly grade?: { readonly glsl: string; /** What the pass works out once a frame, for all of the picture: GLSL with `void corner()`, called at each of its corners. */ readonly corner?: string; readonly uniforms: Readonly<Record<string, { value: unknown }>> }
   dispose(): void
 }
 

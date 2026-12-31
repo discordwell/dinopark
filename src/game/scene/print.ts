@@ -49,7 +49,8 @@ export function createNightPrint(renderer: T.WebGLRenderer, grade?: HorrorLook['
     depthTest: false,
     depthWrite: false,
     uniforms: { frame: { value: frame.texture }, depth: { value: frame.depthTexture }, size: { value: viewport }, near: clip.near, far: clip.far, ...grade?.uniforms },
-    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
+    vertexShader: `${grade?.corner ?? ''}
+      void main(){ ${grade?.corner === undefined ? '' : 'corner();'} gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `
       uniform sampler2D frame, depth;
       uniform vec2 size;

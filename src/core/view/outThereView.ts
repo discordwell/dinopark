@@ -4,6 +4,7 @@
  * and he is gone; it noses what he dropped, lifts its head, listens, and goes. His lamp lies there burning for the rest of the night. Pure: a frame is a function of the
  * breach's state.
  */
+import { NIGHT_PRINT } from '../data/look.ts'
 import type { AssetName, ClipName } from '../../contract/asset-names.ts'
 import type { BreachState, OpeningState } from '../../contract/breach.ts'
 import type { OpeningOut, OutNight } from '../../contract/openingNight.ts'
@@ -11,7 +12,6 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { eaterAt, manAt, sinceHad, sinceOver, REACHES } from '../breach/outThere.ts'
 import { EATS, OUT_THERE as O } from '../data/openingNight.ts'
-import { LAND } from '../data/land.ts'
 import { SPECIES } from '../data/species.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -177,12 +177,12 @@ export function outEntities(level: BreachLevel, b: BreachState, o: OpeningState)
   return list
 }
 
-const HIS = { colour: 0xffe2b0, power: 7 } as const
-const burning = (at: Vec3, power: number): LampView => ({ key: 'lamp:his', at, lightY: at.y + 0.35, colour: HIS.colour, on: true, far: true, light: { power, pool: 'exit' } })
+const HIS = { colour: 0xffe2b0, power: 5 } as const
+const burning = (at: Vec3, power: number): LampView => ({ key: 'lamp:his', at, lightY: at.y + 0.35, colour: HIS.colour, on: true, far: true, light: { power, pool: 'sodium' } })
 export function outLamps(level: BreachLevel, o: OpeningState): LampView[] {
   const { out } = level.opening
   if (out === undefined || o.out === undefined) return []
-  const y = groundAt(level, out.lamp.at) + LAND.lamp.head, power = O.lamp * (1 - smooth(sinceOver(o.out) / O.over_.goes))
+  const y = groundAt(level, out.lamp.at) + NIGHT_PRINT.lampHeight + 0.2, power = O.lamp * (1 - smooth(sinceOver(o.out) / O.over_.goes))
   return [burning(lampAt(level, out, o.out).at, HIS.power), ...(power > 0 ? [{ key: 'lamp:over', at: { ...out.lamp.at, y }, lightY: y - 0.2, colour: 0xffd7a0, on: true, far: true as const, light: { power } }] : [])]
 }
 

@@ -8,6 +8,7 @@ import type { DinoHooks } from '../../contract/hooks.ts'
 import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { FirstPersonView, SceneryView, ScreenUi, ScreenView, SoundCue, Vec3 } from '../../contract/view.ts'
+import { NIGHT_TYPE, writesInDots } from '../horror/dotType.ts'
 import { PLAYER, WAKE } from '../../core/data/breach.ts'
 import { SEAT_NIGHT } from '../../core/data/seat.ts'
 import { looksFrom } from '../../core/view/seatView.ts'
@@ -199,17 +200,19 @@ const SAVES_EVERY = 10
 
 /** The sign over the view and what stands on it. It comes with the night, so that the page names nothing of one. */
 const SIGN_CSS = `
-/* The sign over the view (src/game/app/hooks.ts). Clicks pass through to the view. */
+/* The sign over the view (src/game/app/hooks.ts), in the night's own lettering (horror/dotType.ts): whole dots, so its sizes are tens. Clicks pass through to the view. */
 .lock { position: fixed; left: 50%; top: 58%; translate: -50% 0; scale: var(--words, 1); z-index: 5; pointer-events: none;
-  background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 600 18px system-ui, sans-serif; padding: 8px 16px; border-radius: 6px; }
+  background: #05090b; color: #d5dfda; font: 400 20px/30px ${NIGHT_TYPE}; text-transform: uppercase; text-align: center; padding: 14px 22px; border: 2px solid #2f4047; }
 .lock[hidden] { display: none; }
 /* With its keys it is tall: whole in the middle, by its own height and no number of ours, which the list had outgrown (fault 670: its Settings ran out of a window 540 high). */
 .lock:has(.keys:not([hidden])) { top: 8px; bottom: 8px; height: fit-content; max-height: calc((100vh - 16px) / var(--words, 1)); margin-block: auto; box-sizing: border-box; overflow-y: auto; }
-.lock button { display: block; margin: 8px auto 2px; pointer-events: auto; cursor: pointer; background: #ffb928; color: #123849; border: 2px solid #123849; border-radius: 8px; padding: 4px 14px; font: 700 14px system-ui, sans-serif; }
-.lock .keys { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 3px 14px; margin: 10px 0; font: 14px system-ui, sans-serif; text-align: left; }
+.lock button { display: block; margin: 12px auto 2px; pointer-events: auto; cursor: pointer; background: #131d22; color: #d5dfda; border: 2px solid #53666c; padding: 6px 18px; font: inherit; text-transform: inherit; }
+.lock button:hover, .lock button:focus-visible { background: #d5dfda; color: #0a1013; outline: none; }
+.lock .keys { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 2px 26px; margin: 14px 0; font: inherit; text-align: left; }
 .lock .keys[hidden] { display: none; }
-.lock .keys dt { font-weight: 600; text-align: right; }
+.lock .keys dt { text-align: right; color: #8fa3a4; }
 .lock .keys dd { margin: 0; }
+@media (max-height: 600px) { .lock:has(.keys:not([hidden])) { line-height: 24px; padding-block: 8px; } .lock .keys { margin: 6px 0; } }
 `
 
 /** A move between two ticks longer than this is a jump (a reload at a station), drawn at once. */
@@ -353,6 +356,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   // leaving the window) gives the mouse back, the first-person half also waits for that click, as
   // it does when the page opens on it (a continued breach), so the night never runs unwatched.
   const signStyle = document.createElement('style')
+  writesInDots()
   signStyle.textContent = SIGN_CSS
   document.head.append(signStyle)
   const sign = document.createElement('div')

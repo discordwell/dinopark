@@ -11,7 +11,7 @@ import { FOLK_LIGHTS } from '../data/ownFolk.ts'
 import { AT_LIGHTS, BY_HAND, FINDS } from '../data/journey.ts'
 import { sinceDone } from '../journey/byHand.ts'
 import { LAND } from '../data/land.ts'
-import { WARNING } from '../data/look.ts'
+import { WARNING, NIGHT_PRINT } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -124,7 +124,7 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
     if (isStill(f.kind) || f.kind === 'brood') return [lamp('glass', LEFT_LAMP.at, 0.35, 1.3), lamp('over', LEFT_LAMP.over, LEFT_LAMP.high, LEFT_LAMP.power, 'hall')].map((l) => ({ ...l, on: true }))
     if (f.kind !== 'balloon') return []
     const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)
-    return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + LAND.lamp.head, colour: 0xffd7a0, on: true }]
+    return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + NIGHT_PRINT.lampHeight, colour: 0xffd7a0, on: true }]
   })
 }
 
