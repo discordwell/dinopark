@@ -7,7 +7,6 @@
 import { spawn } from 'node:child_process'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
-import { act } from '../../src/core/frontback/actions.ts'
 import { openTo, type FbPark } from '../../src/core/frontback/park.ts'
 import { roomLeft } from '../../src/core/running/advice.ts'
 import { MONTH_TICKS, ofMonth } from '../../src/core/running/clock.ts'

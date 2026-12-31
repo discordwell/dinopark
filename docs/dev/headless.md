@@ -38,6 +38,7 @@ The tech demo keeps its own handle at `window.__tech` (`src/techdemo/main.ts`, `
 - `node tools/play/running.ts` plays the zoo, `node tools/areas/table.ts` the island and `node tools/play/one-night.ts` the night, in Node, by scripted players and with no browser. See [tools/play/README.md](../../tools/play/README.md).
 - `node tools/areas/host.ts` plays the same islands twice, the beds and the seats counted by hand and seen to by the hotel manager (R422): presses, guests and money by day.
 - `node tools/areas/twoRules.ts prices|back isles|zoos 1-12` asks the built page, by its own buttons and pointer, whether the price said first is the price paid, and whether Escape is one step back that costs nothing; build first.
+- `node tools/areas/threeRules.ts moves|numbers|stands isles|zoos 1-12` asks it three more things: whether the view, a list or a card moves back that the player has moved himself; whether a promised number is the one at its place and the one that comes of it; and whether the ground shows where a thing may stand, and a refusal names what is in the way.
 - `node tools/play/runningShots.ts` plays a scripted player's zoo again on the built page, entry by entry at its own ticks, and photographs its moments.
 - `node tools/save-check.ts` (`pnpm check:save`) leaves the built game in the middle of each part by a reload and goes on from there.
 - `node tools/proof/hand.ts <url> --step` lets an agent play the page tick by tick ([docs/play/HOW.md](../play/HOW.md)).

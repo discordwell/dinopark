@@ -5,7 +5,7 @@ import { landingZoo } from '../areas/zoo.ts'
 import { act } from '../frontback/actions.ts'
 import { drawingsLeft, setDown, stationCells, stood } from '../frontback/coasterAct.ts'
 import { readCoaster, readCoasters } from '../frontback/coasterRead.ts'
-import { comesHome, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
+import { comesHome, goalOf, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
 import { W, plotOnOffer, xOf, yOf, type CoasterStation, type TrackNode } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
@@ -159,6 +159,8 @@ describe('one thing has one number', () => {
       const half = halfOf(hold, on), price = (w: readonly TrackNode[] | null): number => (w ? laidPriceM(park, hold, on, wholeOf(half, w) ?? w) : Infinity), its = price(cheapestHome(park, hold, on))
       for (const at of [1, 2, 3, 4, 5, 6, 8]) expect(price(wayHome(on.park, half, [at], undefined, false))).toBeGreaterThanOrEqual(its - 1e-6)
       if (its < price(wayHome(on.park, half)) - 0.05) cheaper++
+      // With the pointer on the station or beside it, at whatever height is in the hand, it is that one.
+      for (const wish of [2, 8]) for (const cell of [...stationCells(station), goalOf(half).cell]) { const aim = aimCoaster(park, { ...hold, wish }, middle({ cell })); if (aim?.closes) expect(price(aim.add)).toBeLessThanOrEqual(its + 1e-6) }
     }
     expect(cheaper).toBeGreaterThan(0)
   })

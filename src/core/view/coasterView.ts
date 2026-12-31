@@ -185,7 +185,12 @@ function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; read
   const head = headOf(half)
   if (away(head) > 1.6 && away(head) <= FAR) {
     const way = wayTo(on.park, half, under, hold.wish)
-    if (way?.length) { const closes = sameEnd(way.at(-1)!, goal) && builds(on.park, half, way); return closes || goesOn(on.park, { ...half, before: [...half.before, ...way] }) ? { station: null, add: way, closes, fault: null } : deadEnd(way) }
+    if (way?.length) {
+      const closes = sameEnd(way.at(-1)!, goal) && builds(on.park, half, way)
+      // Pointed at the square beside the station it comes home as well, and not at the height that is in the hand: that had made a loop with a chain lift of its own.
+      if (closes) return { station: null, add: cheapestHome(park, hold, on) ?? way, closes, fault: null }
+      return goesOn(on.park, { ...half, before: [...half.before, ...way] }) ? { station: null, add: way, closes, fault: null } : deadEnd(way)
+    }
   }
   return { station: null, add: [best.n!.to], closes: best.n!.closes, fault: null }
 }

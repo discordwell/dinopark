@@ -178,6 +178,8 @@ export const BAR_CSS = `
 .with-bar :is(.fb-pal .dp-tile,.ar .tools .dp-tile,.ar .tools .tile):is([data-dear],[data-needs]):not([data-small]) :is(.ic,svg){height:30px}
 /* What one should know of a thing that can be had all the same. It stands on one line over the price: on two it pushed the picture out at the top. */
 .with-bar .ar .tools .tile:has(small.says),.with-bar .ar .tools .tile[data-a=flyer]{max-width:210px}
+/* Where to go, its price there and what he has: three lines more, for which the picture gives way. */
+.with-bar .ar .tools .tile[data-in] .ic{height:32px}.with-bar .ar .tools .tile[data-in][data-dear] .ic{height:18px}
 .with-bar .ar .tools .tile small.says{display:block;white-space:pre-line;font:500 11.5px/12px var(--b-type)}
 /* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"). */
 .with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr{display:none!important}
