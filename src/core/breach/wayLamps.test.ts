@@ -3,7 +3,7 @@
  * a lamp the view draws burning is in view as the night starts (wayLamps.ts: the cut leaves walk lamps burning all night on
  * no job's power where none is), and the bearings close at full speed only under a lamp that burns. Found at 26ca799e: the
  * bearings took every job's lamp cell for lit from the first second (sight.ts litAt, today's hunters' rule: "lit all
- * night"), while the view drew those lamps dead until their job was on. The built parks: vagueNeverWrong.built1/2.test.ts.
+ * night"), while the view drew those lamps dead until their job was on. The built parks were asked till 2026-12-31.
  */
 import { describe, expect, it } from 'vitest'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'

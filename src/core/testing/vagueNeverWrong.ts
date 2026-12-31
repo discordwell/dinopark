@@ -13,8 +13,9 @@ import { advanceGame } from '../game.ts'
 import { drawnBearings, placeCell } from '../breach/mapNight.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { cellX, cellY } from '../ids.ts'
+import { cellOfWorld, cellX, cellY } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
+import { hallMarks } from '../paper/hallMarks.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../scripted/breachBot.ts'
 import { mapOf } from '../view/firstPersonView.ts'
 import { atTheDoor } from './cut.ts'
@@ -45,13 +46,16 @@ export function readTheNight(park: WayPark, seconds: number, toTheAirfield: bool
   const lies: string[] = []
   const placed = new Map<string, string>()
   let paper: string | null = null
-  let state: GameState = atTheDoor(park.act)
+  // Come to by road he has it with him, and there is no opening.
+  let state: GameState = park.act.breach.opening === null ? park.act : atTheDoor(park.act)
   let mind: BotMind = FRESH_MIND
   let armedTicks = 0
   let moved = false
   const trueCell = (r: MapNight['rings'][number]): number => {
     if (r.kind === 'airfield' || r.kind === 'town') return placeCell(level, way, r.kind)
-    return level.relays.find((x) => x.id === r.job)?.cell ?? -1
+    const relay = level.relays.find((x) => x.id === r.job), room = relay?.zone === undefined ? undefined : level.rooms?.[relay.zone]
+    // A hall is ringed where one goes down to it.
+    return (room === undefined ? relay?.cell : cellOfWorld(hallMarks(level, room).stair, m)) ?? -1
   }
   for (let i = 0; state.act === 'breach' && armedTicks < seconds * TICK_HZ; i++) {
     if (i > (seconds + 120) * TICK_HZ) throw new Error(`${park.name}: the map was not taken`)
