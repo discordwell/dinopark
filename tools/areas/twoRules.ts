@@ -15,6 +15,7 @@ import type { Isle } from '../../src/core/areas/state.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { islePrices, zooPrices } from './twoRules/prices.ts'
 import { isleBack, zooBack } from './twoRules/back.ts'
 
@@ -45,6 +46,7 @@ async function ask(seed: number): Promise<Row[]> {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
     page.setDefaultTimeout(120_000)
+    await page.addInitScript(keepPointerInPage)
     await page.addInitScript(() => {
       for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer'] as const) {
         const does = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void
