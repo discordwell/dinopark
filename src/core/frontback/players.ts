@@ -17,7 +17,7 @@ import {
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
 import { STAR_ROUND, breachesOf, hasKeepers, keeperSteps, mendPriceM, mendTurns, pensOf, readPark, scenesOver, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
-import { stepsFrom } from './ways.ts'
+import { routeTo, stepsFrom, type Field } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround, standFault } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -467,6 +467,11 @@ interface Spot {
   readonly clear: boolean
 }
 
+/** The squares a staff path would be laid on to one, and the first there is that it comes from; -1 where none can. */
+function offLane(lanes: Field, kind: Uint8Array, to: number): { readonly route: readonly number[]; readonly from: number } {
+  const way = routeTo(lanes, to), all = way ? [...way.cells, way.root] : [], at = all.findIndex((c) => isLane(kind[c]!))
+  return { route: at < 0 ? all : all.slice(0, at), from: at < 0 ? -1 : all[at]! }
+}
 /** Every corner and turn a square of `side` could stand at, by the laying fields; estimates, the hand decides. */
 /** `keep` false: the ground the player keeps for the Ice Age counts as free (04 9's judge of a sensible click). */
 function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep = true): Spot[] {
@@ -502,10 +507,8 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep 
         if (!laneF || !keeper) { out.push({ corner, turn, front, back, layM: pathM, steps: -1, clear: false }); continue }
         const laneM = laneF.dist[back]!
         if (laneM === Infinity) continue
-        let n = 0, c = back
-        const route: number[] = []
-        while (c >= 0 && !isLane(kind[c]!)) { route.push(c); n++; c = laneF.prev[c]! }
-        const steps = c >= 0 && keeper[c]! >= 0 ? keeper[c]! + n : -1
+        const { route, from } = offLane(laneF, kind, back)
+        const steps = from >= 0 && keeper[from]! >= 0 ? keeper[from]! + route.length : -1
         let clear = works !== null && !route.some((z) => cheb(z, front) <= r)
         for (let yy = yOf(front) - r; yy <= yOf(front) + r && clear; yy++) {
           for (let xx = xOf(front) - r; xx <= xOf(front) + r && clear; xx++) {
@@ -787,9 +790,8 @@ export function feedPen(park: FbPark, penId: number, style: Style): Action | nul
     if (fromBack) {
       // The lane steps the yard's door would be from this back, by the lane it would lay.
       const laneF = cachedField(park, 'lane')
-      let n = 0, c = s.front
-      while (c >= 0 && !isLane(park.kind[c]!)) { n++; c = laneF.prev[c]! }
-      const steps = c >= 0 && fromBack[c]! >= 0 ? fromBack[c]! + n : 99
+      const { route, from } = offLane(laneF, park.kind, s.front)
+      const steps = from >= 0 && fromBack[from]! >= 0 ? fromBack[from]! + route.length : 99
       if (steps > FB_SPECIES[pen.species].reach) return Infinity
       return style === 'follower' ? d : steps
     }

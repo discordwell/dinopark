@@ -23,7 +23,7 @@ import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
 import { gateCell } from '../builder/backGate.ts'
 import { belowViews, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
-import { bridgesOf } from '../../core/frontback/meadow.ts'
+import { bridgesOf } from '../../core/frontback/bridge.ts'
 import { headroom, onBoards } from '../builder/walkBridge.ts'
 
 const [OKAFOR, , DANA, , ABARA, LINDQVIST] = [0, 1, 2, 3, 4, 5] as const

@@ -29,7 +29,7 @@ function nestsSay(a: AreaReading, id: number): string {
 /** The reason in words; null for what has none that anybody could do something about. */
 function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
   const r = readIsle(isle), a = r.areas.find((x) => x.area.id === t.area)!, row = a.pens.find((p) => p.pen === t.id)
-  if (t.kind === 'station') return STATION_SAYS.safety(a.rating)
+  if (t.kind === 'station') return STATION_SAYS.safety(a.rating).replace(/\.$/, '')
   switch (l?.why) {
     case 'kind': return LOSES_SAYS.kind(NAMED(isle, l.whom!))
     case 'danger': return LOSES_SAYS.danger(a.rating)
@@ -38,7 +38,7 @@ function reasonSays(isle: Isle, t: Holding, l: Loses | null): string | null {
     case 'road': return ANIMAL_NOTE.walk(1 - a.road)
     case 'far': return ANIMAL_NOTE.walk(1 - row!.walk)
     case 'loud': return ANIMAL_NOTE.loud(row!.loud!)
-    case 'works': return worksSays(a.area.site, t.id, 0, false).text.replace(/\.$/, '')
+    case 'works': return worksSays(lent(a.area), t.id, 0, false).text.replace(/\.$/, '')
     case 'beds': return SAY.noRooms
     case 'seats': return SAY.noSeats
     case 'rooms': return ROOMS_EMPTY(r.heldBy, Math.round(r.wanted), r.rooms)

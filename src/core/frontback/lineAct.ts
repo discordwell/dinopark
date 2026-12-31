@@ -4,14 +4,15 @@
  * said: where a post can stand (`postFault`), how far the next can be (`reaches`), what the cable clears (`cableFault`).
  */
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_NAME_MAX, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
-import type { Tag } from '../data/frontBack.ts'
+import { FOOTBRIDGE, type Tag } from '../data/frontBack.ts'
 import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, elsewhere, goesOut, headM, lineById, onRidge, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, openTo, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type GoneOn, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
+import { bridgesOf } from './bridge.ts'
 import { OVER_GLASS, cabinsAt, floorsOf, glassUp, passedOf, trackOver, wayDownOver } from './overhead.ts'
-import { prune } from './ways.ts'
+import { prune, routeTo } from './ways.ts'
 import { COASTER_CLEAR } from '../data/coaster.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { plantedOn, setOut } from './pieces.ts'
@@ -86,8 +87,10 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
   if (p.what === 'station') {
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
     if (!doorsOfStation(p.corner, p.turn).includes(door) || !inParcel(park, door) || park.terrain[door] === 'ridge' || (isSolid(k) && !(own >= 0 && park.owner[door] === own)) || taken.has(door)) return { code: 'door-blocked', cell: door }
-    // The path to it lays itself, as to a pen's front.
-    if (cachedField(park, 'path').dist[door] === Infinity) return { code: 'no-path', cell: door }
+    // The path to it lays itself, as to a pen's front, and round the station: one was offered in a nook that it shut itself (2026-12-31).
+    const way = routeTo(cachedField(park, 'path'), door), stood = way?.cells.some((c) => cells.includes(c)) ? draftOf(park) : null
+    if (stood) for (const c of cells) stood.kind[c] = KIND.building
+    if (!way || (stood && !lay(stood, park, 'path', door, cells))) return { code: 'no-path', cell: door }
   }
   return null
 }
@@ -108,9 +111,8 @@ export const doorPathM = (park: FbPark, p: LinePost): number => (elsewhere(p) ? 
 export function trailCrossed(park: FbPark, p: LinePost): number {
   const loop = park.about?.loop?.cells
   if (!loop || p.what !== 'station' || p.door < 0) return 0
-  const { dist, prev } = cachedField(park, 'path'), mine = postCells(p)
-  let way: number[] = []
-  for (let c = p.door; c >= 0 && dist[c]! > 0 && dist[c]! < Infinity; c = prev[c]!) way.push(c)
+  const mine = postCells(p)
+  let way = routeTo(cachedField(park, 'path'), p.door)?.cells ?? []
   // Where the shortest way runs over the station itself, as the act lays it round that.
   if (way.some((c) => mine.includes(c))) {
     const stood = draftOf(park)
@@ -167,6 +169,7 @@ function groundFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
     const stands = Math.max(park.about?.high.get(c) ?? 0, park.terrain[c] === 'ridge' ? LINE.ridgeM : 0), house = park.kind[c] === KIND.building ? buildingById(park, park.owner[c]!) : undefined
     if (h < stands + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(stands + CABIN_CLEAR.spare + LINE.hangM) }
     if (house && h < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
+    if (h < FOOTBRIDGE.clear.cabin && bridgesOf(park).has(c)) return { code: 'low', cell: c, needM: FOOTBRIDGE.clear.cabin + LINE.hangM }
   }
   // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
   if (down) for (const { cell: c, h } of floorsOf(park, a, b)) {

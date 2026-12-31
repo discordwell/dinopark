@@ -47,6 +47,8 @@ export interface DrawnTrack {
   readonly ends: readonly number[]
   /** Which way the track points at each of them: a ring said where a piece ends and not where the next one goes (d 78 of the fourth jobs, 2026-12-30). */
   readonly heads: readonly Pick<TrackNode, 'cell' | 'way'>[]
+  /** Those of them from which no way home was found. */
+  readonly lost: readonly Pick<TrackNode, 'cell' | 'way'>[]
   readonly goal: number | null
   /** A drawing about to be set down, whole, and which of its pieces do not fit there. */
   readonly paper?: { readonly track: readonly TrackNode[]; readonly wrong: readonly number[] }
@@ -307,8 +309,8 @@ export function createCoasterScene(): CoasterScene {
           props(q, d.park, d.id, d.station, points, spots, d.look, ink)
           layFrames(q, d.park, glassWays(points), framesOf(ink))
         }), CHALK.share))
-        const now = d.add.at(-1)?.cell ?? -1
-        put('ends', d.ends.length || d.goal !== null || now >= 0 ? `${d.ends.join()}:${d.heads.map((h) => `${h.cell}/${h.way}`).join()}:${now}/${d.add.at(-1)?.way}:${d.goal}:${d.bad}` : null, () => cut((q) => {
+        const now = d.add.at(-1)?.cell ?? -1, isLost = (h: Pick<TrackNode, 'cell' | 'way'>): boolean => d.lost.some((l) => l.cell === h.cell && l.way === h.way)
+        put('ends', d.ends.length || d.goal !== null || now >= 0 ? `${d.lost.map((h) => `${h.cell}/${h.way}`).join()}:${d.ends.join()}:${d.heads.map((h) => `${h.cell}/${h.way}`).join()}:${now}/${d.add.at(-1)?.way}:${d.goal}:${d.bad}` : null, () => cut((q) => {
           const ring = (cell: number, ink: string, r: number, hole: number): void => {
             const x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M, y = (ink === '#123849' ? 1 : 1.6) + (d.park.terrain[cell] === 'ridge' ? LINE.ridgeM : 0)
             const at = (i: number, by: number): V => [x + Math.sin((i * Math.PI) / 8) * by, y, z + Math.cos((i * Math.PI) / 8) * by]
@@ -320,8 +322,10 @@ export function createCoasterScene(): CoasterScene {
             q.tri('#123849', p(0, from, -4.6), p(0, from, 4.6), p(0, from + 7.4, 0))
             q.tri(ink, p(0.4, from + 0.6, -3.3), p(0.4, from + 0.6, 3.3), p(0.4, from + 6, 0))
           }
-          for (const c of d.ends) if (c !== now && c !== d.goal) { ring(c, '#123849', 5.6, 2.8); ring(c, '#fff8e0', 5.1, 2.8) }
-          for (const h of d.heads) if (h.cell !== now && h.cell !== d.goal) points(h, 5.6, '#fff8e0')
+          // Red where every piece that ends there leads to nowhere.
+          const leads = (c: number): boolean => { const of = d.heads.filter((h) => h.cell === c); return !of.length || of.some((h) => !isLost(h)) }
+          for (const c of d.ends) if (c !== now && c !== d.goal) { ring(c, '#123849', 5.6, 2.8); ring(c, leads(c) ? '#fff8e0' : '#ed4034', 5.1, 2.8) }
+          for (const h of d.heads) if (h.cell !== now && h.cell !== d.goal) points(h, 5.6, isLost(h) ? '#ed4034' : '#fff8e0')
           if (d.goal !== null) { ring(d.goal, '#123849', 9.4, 5.4); ring(d.goal, '#ffb928', 8.8, 5.4) }
           if (now >= 0) { ring(now, '#123849', 8.6, 0); ring(now, d.bad ? '#ed4034' : '#fff8e0', 8, 0); if (!closed) points(d.add.at(-1)!, 8.6, d.bad ? '#ed4034' : '#fff8e0') }
         }))

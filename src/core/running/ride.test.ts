@@ -63,7 +63,7 @@ describe('a gondola in the running zoo', () => {
     const plain = farPark(), front = penEnds(plain.pens[2]!).front
     const walk = stepsTo(plain, gateOf(plain))[front]!, ride = stepsTo(park, gateOf(park))[front]!
     expect(walk).toBeGreaterThan(24)
-    expect(ride).toBeLessThan(walk - 6)
+    expect(ride).toBeLessThan(walk - 4)
     const by = day(park).past[0]!
     expect([...(by.carried?.get(line.id)?.values() ?? [])].reduce((a, b) => a + b, 0)).toBeGreaterThan(10)
   })

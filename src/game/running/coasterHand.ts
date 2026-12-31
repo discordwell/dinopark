@@ -9,10 +9,10 @@ import { COASTER, COASTER_CROWDS, COASTER_TASTE } from '../../core/data/coaster.
 import { LINE_DRAW, type LineTune } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
-import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
+import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, sameEnd, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
-import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
+import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf, type Half } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type CoasterStation, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
@@ -111,6 +111,18 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let aside: { hold: CoasterHold; whole: readonly TrackNode[] | null } | null = null
   let inHand = false, homing = false
   const homeSeek = createHomeSeek()
+  /** The rings from which no way home is found: looked for one after the other, the nearest to the pointer first, in what the piece he points at leaves of each frame. */
+  let lost: readonly TrackNode[] = NONE
+  const ringsOf = (park: FbPark, half: Half, comes: boolean | null, busy: boolean): readonly TrackNode[] => {
+    if (comes === null) return NONE
+    const all = headsFor(host.park(), hold)
+    // With no way home from what lies there is none from anything laid on it.
+    if (!comes) return all
+    const goal = goalOf(half), on = all.filter((n) => !sameEnd(n, goal)), p = at(), far = (n: TrackNode): number => (p ? Math.hypot(xOf(n.cell) + 0.5 - p.x, yOf(n.cell) + 0.5 - p.y) : 0)
+    const next = busy ? undefined : on.filter((n) => homeSeek.knows(park, half, [n]) === null).sort((a, b) => far(a) - far(b))[0]
+    if (next) homeSeek.look(park, half, [next])
+    return on.filter((n) => homeSeek.knows(park, half, [n]) === false)
+  }
   /** What the track in hand will cost brought home from where it is, $M, as it was found last; null till one is known. */
   let wholeM: number | null = null
   /** He has had one in hand since the zoo was opened. */
@@ -764,6 +776,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const now = on && track ? read(on, track) : null, was = on && held.before.length ? read(on, held.before) : null
       // No way home from what lies: what undoes it is said as well. Else of the piece he points at, before it lies there. And with a way home there is a price for the whole.
       const seeks = on && hold.station && !homing && !hold.glass && !a.closes ? halfOf(held, on) : null, comes = seeks && homeSeek.look(on!.park, seeks, []), next = seeks && !a.fault ? comes && homeSeek.look(on!.park, seeks, a.add) : null
+      lost = seeks && !a.back && a.stuck === undefined ? ringsOf(on!.park, seeks, comes, comes === null || (!a.fault && next === null)) : NONE
       if (!hold.station || comes === false) wholeM = null
       for (const add of seeks ? [a.fault ? NONE : a.add, NONE] : []) {
         const way = homeSeek.way(on!.park, seeks!, add), track = way && wholeOf(seeks!, [...add, ...way])
@@ -808,10 +821,10 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const a = aimNow(), on = groundOf(park, hold)
       let drawn: DrawnTrack | null = null
       if (hold.station && on) {
-        drawn = { park: on.park, id: on.id, station: hold.station, before: whole ?? laidOn(a).before, add: inHand && a && !a.station ? a.add : [], after: whole ? [] : hold.after, look: hold.of?.look ?? hold.paper?.look ?? 'timber', ink: hold.of?.ink ?? hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: a?.fault != null, ...(inHand || hold.of ? {} : { plan: true }), ends: inHand && !homing ? litForCoaster(park, hold, at()) : [], heads: inHand && !homing ? headsFor(park, hold) : [], goal: inHand && (hold.before.length > 1 || hold.after.length > 0) ? goalOf(halfOf(hold, on)).cell : null }
+        drawn = { park: on.park, id: on.id, station: hold.station, before: whole ?? laidOn(a).before, add: inHand && a && !a.station ? a.add : [], after: whole ? [] : hold.after, look: hold.of?.look ?? hold.paper?.look ?? 'timber', ink: hold.of?.ink ?? hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: a?.fault != null, ...(inHand || hold.of ? {} : { plan: true }), ends: inHand && !homing ? litForCoaster(park, hold, at()) : [], heads: inHand && !homing ? headsFor(park, hold) : [], lost: inHand && !homing ? lost : [], goal: inHand && (hold.before.length > 1 || hold.after.length > 0) ? goalOf(halfOf(hold, on)).cell : null }
       } else if (inHand && a?.station) {
         const s = stood(park, a.station), ok = !('code' in s) && !a.fault
-        drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: a.laid?.before ?? NONE, after: a.laid?.after ?? NONE, look: hold.paper?.look ?? 'timber', ink: hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok, ends: [], heads: [], goal: null, ...(a.laid ? { paper: a.laid } : {}) }
+        drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: a.laid?.before ?? NONE, after: a.laid?.after ?? NONE, look: hold.paper?.look ?? 'timber', ink: hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok, ends: [], heads: [], lost: [], goal: null, ...(a.laid ? { paper: a.laid } : {}) }
       }
       rings = drawn?.ends ?? NO_RINGS
       // The empty train goes round, or over the piece just laid; each thing it passes counts as it passes.

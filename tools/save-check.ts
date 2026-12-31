@@ -147,7 +147,7 @@ await driveBuild(3000, async (page, url) => {
     await page.goto(url('index.html'))
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     const line = await page.locator('#status').innerText()
-    check(/older Dinopark/.test(line) && !line.includes('\n'), `one line: ${line}`)
+    check(/^Your old save is kept/.test(line) && !line.includes('\n'), `one line: ${line}`)
     check((await page.locator('.plate, .card.first').count()) === 0, 'and no question')
     same(await page.evaluate(() => [localStorage.getItem('dinopark.builder'), localStorage.getItem('dinopark.run')]), ['{"format":2}', '{"format":5}'], 'the older save is as it was')
   }
@@ -198,7 +198,7 @@ await driveBuild(3000, async (page, url) => {
     await page.locator('.mv .back').click()
     await page.waitForFunction(() => (window as Win).__run?.run().stage === 'closing')
     check(!(await page.locator('.mv').count()), 'back from the last card, the zoo goes on')
-    await goOn(/The zoo in its last year, \w+, year/)
+    await goOn(/Closing zoo, \w+, year/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await page.waitForTimeout(2000)
     check((await stage()) === 'closing' && !(await page.locator('.mv').count()), 'and is the zoo still after a reload')
@@ -322,7 +322,7 @@ await driveBuild(3000, async (page, url) => {
     check(built, 'something is built in it')
     const there = (): Promise<(string | null)[]> => page.evaluate(() => ['dinopark.game', 'dinopark.game.2', 'dinopark.game.3'].map((k) => (JSON.parse(localStorage.getItem(k) ?? 'null') as { says?: { where: string } } | null)?.says?.where ?? (localStorage.getItem(k) ? 'a game' : null)))
     const two = await there()
-    check(two[0] !== null && /, year 1, with 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
+    check(two[0] !== null && /, year 1, 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
     await page.goto(url('index.html'))
     await page.locator('.plate [data-c=games]').click()
     await page.locator('.gm li').first().waitFor()
@@ -360,7 +360,7 @@ await driveBuild(3000, async (page, url) => {
     const [, parts] = oldGames().find(([, p]) => Object.entries(p).some(([k, { save }]) => k.startsWith('island') && isBefore(save)))!, was = Object.entries(parts).find(([k, { save }]) => k.startsWith('island') && isBefore(save))![1]
     await lay({ [KEY]: was.save, 'dinopark.last': '1' })
     const alone = await told('before-alone')
-    check(/begin with a new one/.test(alone), `he is told: ${alone.split('\n').filter(Boolean).join(' / ')}`)
+    check(/how land is sold/.test(alone), `he is told: ${alone.split('\n').filter(Boolean).join(' / ')}`)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     check((await page.evaluate(() => (window as Win).__run!.run().park.pens.length)) === 0 && (await page.locator('.plate').count()) === 0, 'a new zoo begins, with nothing asked')
     check(await page.evaluate(() => (localStorage.getItem('dinopark.game.aside') ?? '').length > 1000), 'and the island is still in this browser')
@@ -369,7 +369,7 @@ await driveBuild(3000, async (page, url) => {
     await lay({ [KEY]: was.save, 'dinopark.game.2': encodeGame(zooAt(12), Date.now()), 'dinopark.last': '1' })
     // Until 2026-12-28 it said that he begins with a new zoo, and then this one opened.
     const beside = await told('before-with-a-zoo')
-    check(/other zoo goes on/.test(beside) && !/begin/i.test(beside), `with a zoo of his in another place: ${beside.split('\n').filter(Boolean).join(' / ')}`)
+    check(/Open your zoo/.test(beside) && !/begin/i.test(beside), `with a zoo of his in another place: ${beside.split('\n').filter(Boolean).join(' / ')}`)
     await page.locator('.plate').waitFor()
     check(/zoo/i.test(await page.locator('.plate p').innerText()), `then the title says "${(await page.locator('.plate p').innerText()).split('\n').filter(Boolean).join(', ')}"`)
   }

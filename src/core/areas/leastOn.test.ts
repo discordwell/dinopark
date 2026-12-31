@@ -13,9 +13,15 @@ import { taken } from '../frontback/serves.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from '../data/areas.ts'
 import { FB_BUILDING } from '../data/frontBack.ts'
+import { firstWith } from '../testing/isleWith.ts'
 
-const isle: Isle = { ...playIsle(1, landingZoo(1), 'squares', 4, { breeds: 'none' }).isle, cashM: 900 }
 const sought = (area: HeartId, species: SpeciesId): Sought => ({ part: { pen: species }, ignore: -1, act: (corner, turn): AreaAct => ({ do: 'site', area, action: { type: 'pen', species, corner, turn, fence: 'wire' } }) })
+/** An island with places enough in its first two zones where a triceratops is fed, one way or the other. */
+const isle: Isle = firstWith(2, (n) => {
+  const on = { ...playIsle(n, landingZoo(n), 'squares', 4, { breeds: 'none' }).isle, cashM: 900 }
+  const fed = on.areas.slice(0, 2).flatMap(({ id, ...a }) => TURNS.flatMap((t) => fitCorners({ id, ...a }, { pen: 'triceratops' }, t).filter((c) => { const w = choiceOn(on, sought(id, 'triceratops').act(c, t), true); return w?.first?.costs.fed && w.back?.costs.fed })))
+  return fed.length > 15 ? on : null
+})
 
 it('is found at no place of the zone for less, is found at one, and is more than the animal alone where a way has to be laid', () => {
   let dearer = 0, asked = 0

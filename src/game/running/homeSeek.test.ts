@@ -1,6 +1,6 @@
 /** 2026-12-29: a coaster laid piece by piece came to a point from which no way home was left; the hand lit rings on, and said so only as he pressed "Finish the track". */
 import { expect, it } from 'vitest'
-import { homeward, wayHome } from '../../core/frontback/coasterWay.ts'
+import { comesHome, homeward, wayHome } from '../../core/frontback/coasterWay.ts'
 import { stationSpots } from '../../core/frontback/lineAct.ts'
 import type { CoasterStation, TrackNode } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
@@ -39,7 +39,7 @@ it('knows of every piece whether the track comes home from it, as "Finish the tr
       if (!live.length) break
       const add: readonly TrackNode[] = [live[rng.int(live.length)]!.to]
       let is = seek.look(on.park, half, add)
-      for (let n = 0; is === null && n < 400; n++) { said.frames++; is = seek.look(on.park, half, add) }
+      for (let n = 0; is === null && n < 4000; n++) { said.frames++; is = seek.look(on.park, half, add) }
       const all = { ...half, before: [...half.before, ...add] }
       expect(is, `track ${k}, piece ${i}`).toBe(wayHome(on.park, all) !== null)
       // Known at once from then on, and of the piece laid as of the piece pointed at.
@@ -51,3 +51,25 @@ it('knows of every piece whether the track comes home from it, as "Finish the tr
   }
   expect(Math.min(said.home, said.lost, said.frames), JSON.stringify(said)).toBeGreaterThan(2)
 }, 240_000)
+
+it('goes on where it was when another ring was asked about between, and keeps what it knows till the ground is another', () => {
+  const park = { ...playRunning(5, 'careful', { days: 8, answers: 'closed' }).run.park, cashM: 1000 }
+  const { on, half, rings } = stationSpots(park).flatMap(({ post }) => {
+    if (post.what !== 'station') return []
+    const hold: CoasterHold = { ...NO_COASTER, station: { corner: post.corner, turn: post.turn, door: post.door, flip: false } }, on = groundOf(park, hold)
+    return on && comesHome(park, hold.station!) ? [{ on, half: halfOf(hold, on), rings: nextFor(hold, on).live.filter((n) => !n.closes).map((n) => n.to) }] : []
+  }).find((s) => s.rings.length > 3)!
+  let t = 0
+  const alone = rings.map((n) => { const seek = createHomeSeek(() => (t += 10)); let frames = 1; while (seek.look(on.park, half, [n]) === null) frames++; return frames })
+  // One after the other in turn takes no more frames than each by itself.
+  const seek = createHomeSeek(() => (t += 10))
+  let frames = 0
+  for (let open = rings; open.length; ) open = open.filter((n) => { frames++; return seek.look(on.park, half, [n]) === null })
+  expect(frames).toBe(alone.reduce((a, b) => a + b, 0))
+  // Another day is the same ground; a square built on is not.
+  const known = rings.map((n) => seek.knows(on.park, half, [n])), kind = on.park.kind.slice()
+  expect(rings.map((n) => seek.look({ ...on.park, day: on.park.day + 1, kind }, half, [n]))).toEqual(known)
+  const other = kind.slice()
+  other[other.indexOf(0)] = 1
+  expect(rings.map((n) => seek.knows({ ...on.park, kind: other }, half, [n]))).toEqual(rings.map(() => null))
+}, 60_000)

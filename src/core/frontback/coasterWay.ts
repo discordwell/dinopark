@@ -168,7 +168,12 @@ interface Any { readonly ends: ReadonlyMap<number, readonly TrackNode[]>; readon
  * The plainest way from where the track ends to `to`: a square, or an end with its way and height. `cruise`: the height it
  * goes at between. Null where there is none.
  */
-function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode; readonly any?: Any }, cruise: number, wish: number, most = 9000): TrackNode[] | null {
+function searched(...of: Parameters<typeof searching>): TrackNode[] | null {
+  for (const steps = searching(...of); ; ) { const s = steps.next(); if (s.done) return s.value }
+}
+/** Places looked at in one go of a search that is made a piece at a time: about a millisecond. */
+const GO = 200
+function* searching(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode; readonly any?: Any }, cruise: number, wish: number, most = 9000): Generator<void, TrackNode[] | null> {
   const own = h.of ?? -1, crossed = crossedIn(park, h), start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station))
   const best = new Map<number, Step>(), heap: Step[] = []
   const push = (s: Step): void => {
@@ -188,6 +193,7 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
   const heur = (c: number): number => { const dx = Math.abs(xOf(c) - xOf(to.cell)), dy = Math.abs(yOf(c) - yOf(to.cell)); return to.any ? Math.max(0, Math.max(dx, dy) - to.any.wide) : Math.max(dx, dy) }
   push({ at: start, cost: heur(start.cell), bare: 0, was: null, done: false })
   for (let guard = 0; guard < most; guard++) {
+    if (guard % GO === GO - 1) yield
     const s = pop()
     if (!s) return null
     if (s.done) continue
@@ -290,12 +296,12 @@ const ANY = { most: 60, steps: 1500 }
 export function wayHome(park: FbPark, h: Half, cruises?: readonly number[], most?: number, round?: boolean): readonly TrackNode[] | null {
   for (const steps = seekHome(park, h, cruises, most, round); ; ) { const s = steps.next(); if (s.done) return s.value }
 }
-/** The same a search at a time, a few to some fifty milliseconds each: so the hand can ask it of the piece he points at while the page draws. */
+/** The same a millisecond or so at a time: so the hand can ask it of every piece he could lay while the page draws. */
 export function* seekHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number, round = true): Generator<void, readonly TrackNode[] | null> {
   const end = goalOf(h)
   let short = false
   for (const cruise of cruises) {
-    const way = searched(park, h, { cell: end.cell, end }, cruise, end.up, most)
+    const way = yield* searching(park, h, { cell: end.cell, end }, cruise, end.up, most)
     yield
     if (!way || !stands(park, h, way)) continue
     if (builds(park, h, way)) return way
@@ -309,7 +315,7 @@ function* further(park: FbPark, h: Half, most?: number, pieces = 2): Generator<v
   for (const { to } of on) {
     const next = { ...h, before: [...h.before, to] }
     for (const cruise of [2, 5]) {
-      const end = goalOf(h), way = searched(park, next, { cell: end.cell, end }, cruise, end.up, most)
+      const end = goalOf(h), way = yield* searching(park, next, { cell: end.cell, end }, cruise, end.up, most)
       yield
       if (way && stands(park, next, way) && builds(park, next, way)) return [to, ...way]
     }

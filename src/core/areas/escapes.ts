@@ -101,7 +101,7 @@ function comesOn(isle: Isle, tick: number): Comes {
   const firstOf = (all: typeof herds): NextOut | undefined => all.flatMap(({ area, herd }): NextOut[] => { const n = nextOf(herd); return n ? [{ ...n, area }] : [] }).sort(soonest)[0]
   const late = moment(isle.seed, isle.outs), since = isle.outs > 0 ? tick - isle.lastOver : null, now_ = firstOf(herds), then = now_ && reckoned(now_, late, since, tick)
   // Who it is then, and who goes with it (unrest.ts foretold); when it can be, as it stands.
-  const first = now_ && { ...(firstOf(herds.map((x) => ({ ...x, herd: foretold(x.herd, then!) }))) ?? now_), months: now_.months, near: now_.near }
+  const first = now_ && { ...(firstOf(herds.map((x) => ({ ...x, herd: foretold(x.herd, then!, (tick % STEP_TICKS) / MONTH_TICKS) }))) ?? now_), months: now_.months, near: now_.near }
   const storm = stormOn(isle), all = herds.flatMap(({ area, herd }) => comingOf(herd).map((g): GoesOut => ({ ...g, area }))).sort(soonest).map(rested)
   const { next, ticks } = soonerOf(first ? rested(first) : null, storm, tick, late, since, (_, n): NextOut => ({ ...n, area: storm!.area }))
   const now: Comes = { tick, next, ticks, all: withStorm(all, storm, tick, (g) => g.area === storm!.area && g.pen === storm!.pen, (_, g): GoesOut => ({ ...g, area: storm!.area })), owed: herds.some(({ herd }) => herd.owed !== null) }

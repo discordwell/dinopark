@@ -110,7 +110,7 @@ const bridgeSquares = (site: Site): ReadonlySet<number> => new Set((site.day.bri
 /** Metres a bridge's planks lie over the back area under them; so far from the middle of its square the ground is up at them, and the planks end; half its ramp. */
 const BRIDGE = { high: LAND.cutMetres, planks: 5.4, half: 2 } as const
 /**
- * The bridges by which his walk goes over a back area, as by day (frontback/meadow.ts bridgesOf): the road runs on under it on the level, and the walk comes up on earth from the edge of the square to planks over the road. Their ways
+ * The bridges by which his walk goes over a back area, as by day (frontback/bridge.ts bridgesOf): the road runs on under it on the level, and the walk comes up on earth from the edge of the square to planks over the road. Their ways
  * have their own heights: they go in after `rolled`. (Till 2026-12-30 the walk lay across the gravel, and the road ended before it and began again behind it.)
  */
 export function layBridges(site: Site): Paths {

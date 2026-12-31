@@ -44,7 +44,7 @@ function nextIn(run: Run): { readonly next: Next | null; readonly ticks: number 
   if (!h) return { next: null, ticks: Infinity }
   const late = moment(run.seed, run.met.length), since = run.met.length ? run.tick - run.lastOver : null
   // Who it is then, and who goes with it (unrest.ts foretold); when it can be, as it stands.
-  const next = first && { ...(nextOf(foretold(h, reckoned(first, late, since, run.tick))) ?? first), months: first.months, near: first.near }
+  const next = first && { ...(nextOf(foretold(h, reckoned(first, late, since, run.tick), (run.tick % STEP_TICKS) / MONTH_TICKS)) ?? first), months: first.months, near: first.near }
   return soonerOf(next, run.storms?.now, run.tick, late, since, (_, of) => of)
 }
 /** Who is next as the zoo stands, and in how many months; null where nobody can go. */

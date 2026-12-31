@@ -16,13 +16,17 @@ import { KIND, penById, penEnds, type FbPen } from '../frontback/park.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { givenComes, livesNow } from '../view/givenWords.ts'
 import { DAY_TICKS } from './clock.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { answerOffer } from './offers.ts'
 import { playRunning } from './play.ts'
 import { enter, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
 let base: Run
-beforeAll(() => { base = playRunning(5, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good' }).run }, 200_000)
+beforeAll(() => {
+  // One that is open some months yet: another leaves the day after.
+  base = firstWith(5, (n) => { const { run } = playRunning(n, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good' }), then = structuredClone(run); till(then, GONE.after + 2); return then.stage === 'closing' ? run : null })
+}, 400_000)
 /** The zoo late in its last year; its first animal has a name of his own, the second is as it was bought. */
 function zoo(): { run: Run; dear: FbPen; stock: FbPen } {
   const run = structuredClone(base), [a, b] = run.park.pens as [FbPen, FbPen]

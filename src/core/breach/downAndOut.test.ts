@@ -94,7 +94,7 @@ describe('where his keepers go below', () => {
   it('each hall below has a pen he can go into, and an empty one stands open', () => {
     const { isle } = playIsle(1, landingZoo(1), 'zoos', 18, { desk: 'good', keepers: 'tunnel' }), j = startJourney(isle), all = [...zones, ...j.areas.map((area, n) => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }))]
     // Its tunnels go from yard to yard and to no pen: there the hall has its door above the ground.
-    all.push(firstWith(17, (seed) => {
+    all.push(firstWith(65, (seed) => {
       const plain = playIsle(seed, landingZoo(seed), 'sensible', 20, { desk: 'good', keepers: 'tunnel' }).isle, k = startJourney(plain), n = k.areas.findIndex((id) => { const { tunnels, penDoors } = laidByDay(areaOf(plain, id)!.site); return tunnels!.length > 0 && penDoors!.every((d) => d.lies !== 'in the pen') })
       return n === -1 ? null : layLeg(plain, { ...k, seen: k.areas.slice(0, n + 1), done: k.areas.slice(0, n), leg: { kind: 'area', area: k.areas[n]! } })
     }))
