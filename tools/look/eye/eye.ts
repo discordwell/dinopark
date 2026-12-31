@@ -61,6 +61,8 @@ let film: { name: string; every: number; ff: ChildProcess; from: number; n: numb
 const heardAll: any[] = []
 /** The browser gives a picture only with a new frame of its own; where the page stands still it waits for ever, so it is nudged till the picture is there. */
 const picture = async (): Promise<Buffer> => {
+  // The arrow this tool draws is not there where the page shows none.
+  await page.evaluate(([x, y]) => { const el = document.getElementById('__cursor'), on = document.elementFromPoint(x, y); if (el) el.style.visibility = on && getComputedStyle(on).cursor === 'none' ? 'hidden' : '' }, at)
   let there = false
   const got = cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true }).then((r) => { there = true; return Buffer.from(r.data, 'base64') })
   for (let i = 0; !there; i++) { await Promise.race([got, page.evaluate((k) => { let c = document.getElementById('__nudge'); if (!c) { c = document.createElement('div'); c.id = '__nudge'; c.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;z-index:2147483647;pointer-events:none'; document.documentElement.append(c) } c.style.background = k % 2 ? '#101010' : '#121212' }, i)]); if (!there) await Promise.race([got, new Promise((r) => setTimeout(r, 60))]) }
