@@ -32,7 +32,7 @@ import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
 import { buildingsOf, penById } from '../../core/frontback/park.ts'
 import { costsOn } from '../../core/areas/servedOn.ts'
-import { roundOffer, type RoundOffer } from '../../core/view/wayPlates.ts'
+import { roundOffer, takesOf, type RoundOffer } from '../../core/view/wayPlates.ts'
 import { withBrought } from '../../core/areas/brought.ts'
 import { FINE, animalView, worksSays, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
@@ -196,7 +196,8 @@ function roundOn(isle: Isle, area: HeartId, pen: number): RoundOffer | null {
   if (!of) rounds.set(isle.areas, (of = new Map()))
   const key = `${area}:${pen}`
   if (!of.has(key)) of.set(key, costsOn(isle, area, { do: 'site', area, action: { type: 'round', id: pen } }, pen))
-  return roundOffer(of.get(key)!, isle.cashM)
+  const costs = of.get(key)!
+  return roundOffer(costs, isle.cashM, () => takesOf(areaOf(isle, area)!.site, areaOf(costs!.tried.isle, area)!.site))
 }
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
 export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null): AnimalView | null {
