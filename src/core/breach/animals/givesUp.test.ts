@@ -13,7 +13,7 @@ import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { clear } from '../../ground/sight.ts'
 import { onwardInTunnel, tunnelMetres, tunnelNet } from '../../ground/tunnelNet.ts'
-import { HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
+import { HUNTER, netOf, openNear, stepsTo, wayBetween } from '../../ground/ways.ts'
 import { feetOf, groundAt } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { startJourney } from '../../journey/areas.ts'
@@ -122,4 +122,17 @@ it('no way of a hunter goes over the side of a ramp, and one goes up it', () => 
   const foot = on(1.3, 0), top = on(1.3, 4.5), way = wayBetween(level, HUNTER('velociraptor'), { ...foot, y: groundAt(level, foot) }, { ...top, y: groundAt(level, top) }, 80)
   expect(floorBelow(level.land!.below, foot.x, foot.z)).toBeUndefined()
   if (way?.there === true) expect(way.metres).toBeGreaterThan(m.long)
+})
+
+// 2026-12-31, island 5: by its head, where the side is a knee high, the way went out over it and the body did not: up the ramp, down again, and up.
+it('nor out over its side by its head, where that is higher than a raptor sets its foot in passing', () => {
+  const { level } = cases.arch.laid, net = netOf(level), at = (k: number): number => net.ramp[k]!
+  let sides = 0
+  for (let k = 0; k < net.cols * net.rows; k++) for (const by of [1, net.cols, net.cols + 1, net.cols - 1]) {
+    const m = k + by
+    if (m >= net.cols * net.rows || at(k) === at(m) || Math.abs(net.y[k]! - net.y[m]!) < 0.3) continue
+    sides++
+    expect(stepsTo(net, HUNTER('velociraptor'), k, m) || stepsTo(net, HUNTER('velociraptor'), m, k)).toBe(false)
+  }
+  expect(sides).toBeGreaterThan(20)
 })

@@ -19,6 +19,8 @@ import { firstWith } from '../../testing/isleWith.ts'
 import { stepNight } from '../../testing/oneNight.ts'
 import { inATunnel, underGrate } from '../aloft.ts'
 import { penGround, pensIn, within, type PenAt } from '../roomPlace.ts'
+import { frameOf } from '../../view/firstPersonView.ts'
+import { gratesIn } from './atGrates.ts'
 
 interface Under { readonly act: BreachAct; readonly g: LandGrate; readonly x: PenAt }
 /** Of an island's areas the pens with a grate their own animals come round over, and lie asleep or eat till they are woken. */
@@ -88,6 +90,28 @@ describe.each([['a pair', pair], ['a large one', large]] as const)('%s of a pen,
     expect(inATunnel(level, lit.act.breach.player)).toBe(true)
   }, 120_000)
 })
+
+// 2026-12-31, two who played a night by hand: "what kept ringing on the iron grates all night, I never found out". One of a flock stood on the bars, was drawn walking there, and they rang at every step of it.
+it('what wanders in its pen and has come to a grate stands on it, and does not walk on the spot', () => {
+  const { act, id, g } = firstWith(4, (n) => {
+    const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, there = layLeg(isle, startJourney(isle))
+    return there.breach.actors.flatMap((a) => { const iron = a.pen === null || a.pack !== null || a.kind !== 'gallimimus' ? undefined : gratesIn(there.level, a.pen)[0]; return iron === undefined ? [] : [{ act: there, id: a.id, g: iron }] })[0] ?? null
+  })
+  // He stands under it, in the dark beside its light.
+  const { at, feet } = beside(act, g, 4)!
+  let now: BreachAct = { ...act, breach: { ...act.breach, opening: null, phase: 'crossing', armed: true, tick: tickOf(3000), headline: { ...act.breach.headline, phase: 'away' }, actors: act.breach.actors.map((a) => (a.id === id ? a : { ...a, mode: 'dead' as const })), player: { ...act.breach.player, at, feet, yaw: 0, pitch: 0, underground: null, inside: null } } }
+  let stood = 0, trod = 0
+  for (let t = 0; t < 420 * TICK_HZ; t++) {
+    const was = now.breach.actors[id]!.at
+    now = stepNight(now, IDLE_INPUT).act
+    const a = now.breach.actors[id]!
+    if (distance(a.at, was) > 1e-3 || !gratesIn(act.level, a.pen!).some((q) => distance(q.at, a.at) < 1)) continue
+    stood++
+    if (stood % TICK_HZ === 0 && frameOf(now, []).entities.find((e) => e.key === `actor:${id}`)?.clip === 'walk') trod++
+  }
+  expect(stood).toBeGreaterThan(3 * TICK_HZ)
+  expect(trod).toBe(0)
+}, 240_000)
 
 describe('a look through an iron grate', () => {
   const { act, g, x } = large, { level } = act, kind = act.breach.actors.find((a) => a.pack === null && a.pen === x.h.pen)!.kind

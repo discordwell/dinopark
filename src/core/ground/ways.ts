@@ -409,6 +409,8 @@ export const BY_THE_WAYS: Gait = { ...PERSON, ways: true }
 /** A person's till 2026-12-31: by it a zone is laid again that a night was left in then (`Laying.laidBy`). */
 export const BY_BROKEN_WAYS: Gait = { ...BY_THE_WAYS, breaks: true }
 
+/** So high a side of a ramp is walked over by its head, metres. */
+const RAMP_SIDE = 0.25
 /** The node one step on from `n` in cell `m`, or -1: within a step of it; else, a hunter's bound or a person's drop between one ground and the other. */
 function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const bit = BIT[g.fit]
@@ -417,6 +419,8 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   // A zoo's wall holds what is in it, and what is kept in it keeps others out; a walk goes over it.
   if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1) && !(net.aloft.has(n) && net.aloft.has(found))) return -1
   const near = found !== -1 && g.fit === 'person' && g.ways === true && Math.abs(net.y[found]! - net.y[n]!) > HEIGHTS.netStep ? -1 : found
+  // Nor over its side by its head, where that is a knee high: the way went out there, and the body did not (2026-12-31: up the ramp, and down again, and up).
+  if (near !== -1 && g.bounds && net.ramp[net.cell[n]!] !== net.ramp[m] && Math.abs(net.y[near]! - net.y[n]!) > RAMP_SIDE) return -1
   if (near !== -1 || (!g.bounds && g.drops !== true)) return near
   const cells = net.cols * net.rows
   if ((net.open[m]! & bit) === 0) return -1
@@ -481,7 +485,7 @@ function goesFrom(net: Net, s: Steps, g: Gait, n: number, corners: boolean): num
   const want = corners ? KNOWN | CORNERS : KNOWN
   let bits = s.bits[n]!
   if ((bits & want) === want) return bits
-  const { cols, rows, open, next, y, pen } = net
+  const { cols, rows, open, next, y, pen, ramp } = net
   const k = net.cell[n]!, i = k % cols, j = (k - i) / cols, bit = BIT[g.fit], person = g.fit === 'person', here = y[n]!, level = levelFor(g)
   for (let d = (bits & KNOWN) === 0 ? 0 : 4; d < (corners ? 8 : 4); d++) {
     const di = DI[d]!, dj = DJ[d]!
@@ -490,7 +494,7 @@ function goesFrom(net: Net, s: Steps, g: Gait, n: number, corners: boolean): num
     // Most cells are their own ground and nothing over it: shut, or level with this one.
     if (next[c] === -1) {
       if ((open[c]! & bit) === 0) continue
-      if (Math.abs(y[c]! - here) <= level && (person || pen[c] === pen[k])) { bits |= 1 << d; continue }
+      if (Math.abs(y[c]! - here) <= level && (person || pen[c] === pen[k]) && (!g.bounds || ramp[c] === ramp[k])) { bits |= 1 << d; continue }
     }
     const m = stepTo(net, g, n, c)
     if (m === -1) continue
