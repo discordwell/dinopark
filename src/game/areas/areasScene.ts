@@ -35,6 +35,7 @@ import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { byFields } from '../../gfx/form/bySize.ts'
 import { canvasBox } from '../../gfx/canvasBox.ts'
 import { createSight, type Spot } from '../../gfx/sight.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
@@ -51,6 +52,8 @@ import type { FarScene } from './farScene.ts'
 export const SITE_M = { w: W * M, d: H * M }
 /** Metres of picture kept round a site for what stands up off its far edge. */
 const PICTURE_ROOM = 0.09
+/** Metres on a side of the fields the island's woods are drawn by. */
+const WOODS = 60
 /** Metres a zone's things may stand or hang out over the edge of its squares. */
 const OVER_EDGE = 30
 /** How many times its own size round what a window shows can be seen in that window. */
@@ -230,6 +233,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     island.position.set(0, 0, 0)
     const shade = shadowPass([growth.root, roadside.root])
     island.position.copy(at)
+    // Of a whole island's woods a few fields are in the picture.
+    growth.root.traverse((o) => { if (o instanceof Mesh) byFields(o, WOODS) })
     island.add(shade.mesh)
     made = { key, shade, dispose() { for (const o of [laid, growth]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
     trips.clear()

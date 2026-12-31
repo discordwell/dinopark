@@ -4,6 +4,7 @@
  * always looks, so that nothing of the pen has to be lowered.
  */
 import type { Mesh } from 'three'
+import { byFields } from '../../gfx/form/bySize.ts'
 import { Cut, lookStock, tile, type V } from '../../assets/looks/brochure/index.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { squareOf, type Relief } from '../../core/view/dayRelief.ts'
@@ -75,6 +76,7 @@ export function* reliefCut(r: Relief, painted = true): Generator<undefined, Mesh
   }
   const mesh = m.finish(false)
   mesh.name = 'the banks'
+  byFields(mesh, 40)
   mesh.position.y = 0.05
   return mesh
 }

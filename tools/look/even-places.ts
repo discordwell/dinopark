@@ -20,6 +20,8 @@ export interface EvenPlace { readonly name: string; readonly says: string; reado
 
 const PARK = 'day=run&seed=5&played=careful&days=12&escape=none&coasters=good&lines=good'
 export const NIGHT = { file: process.env.EVEN_NIGHT ?? '.audit/night.json', at: 'even-night.json' } as const
+/** A moment of a night that stands still: any state the page can open. tools/look/below-frames.ts --only=grate leaves one in dist/look-states, under a pen's grate with an animal over it. */
+export const STILL = { file: process.env.EVEN_STILL ?? '.audit/still.json', at: 'even-still.json', /** So many ticks go by first: whoever is about has gone on by then. */ ticks: Number(process.env.EVEN_STILL_TICKS ?? 24) } as const
 /** The islands of round 15's first measuring of a crossing: the fullest landing, and a ride of 374 m over land that is nobody's. */
 const FULL = { seed: 39, days: 34 }
 const OVER = { seed: 21, days: 34 }
@@ -161,6 +163,23 @@ export const PLACES: readonly EvenPlace[] = [
     },
   },
   { name: 'evening', says: "the zoo's evening from above", query: `${PARK}&headless=1`, stand: (page) => zoo(page, true) },
+  {
+    name: 'still', says: 'a moment of a night, and no time goes by', query: `headless=1&seed=1&state=${STILL.at}`,
+    async stand(page) {
+      if (!existsSync(STILL.file)) throw new Error(`first a state in ${STILL.file} (EVEN_STILL)`)
+      await page.waitForFunction(() => window.__dino?.ready === true)
+      return page.evaluate((ticks) => {
+        const w = window as unknown as Hooked
+        // Its lamps and what is built bit by bit come up first, as below-frames.ts has it.
+        for (let i = 0; i < ticks; i++) window.__dino!.step(1 / 30)
+        for (let i = 0; i < 24; i++) window.__dino!.step(0)
+        w.__hand = () => {}
+        w.__step = () => window.__dino!.step(0)
+        const q = window.__dino!.state().game
+        return q.act === 'breach' ? `at ${q.breach.player.at.x.toFixed(1)}, ${q.breach.player.at.z.toFixed(1)}, feet ${(q.breach.player.feet ?? 0).toFixed(2)}` : q.act
+      }, STILL.ticks)
+    },
+  },
   {
     name: 'night', says: "the night's level, on the run", query: `headless=1&seed=1&state=${NIGHT.at}`,
     async stand(page) {

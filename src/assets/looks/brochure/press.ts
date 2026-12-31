@@ -9,6 +9,7 @@ import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls, SAYS }
 import { FAR_FRONT as front, FAR_GROUND, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
+import { drawnPlain } from '../../../gfx/form/bySize.ts'
 import { HOLDS, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import { ROW } from './places.ts'
@@ -931,6 +932,9 @@ function printShop(night: boolean) {
   })
   // Every other cut has no hide of its own and is not given one.
   Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
+  // From far off a cut in these is drawn in a simpler form (src/gfx/form): they are one ink all over, and nothing is printed on them by its place on the cut. An animal's hide and teeth are not among
+  // them: of an animal nothing is ever given up (R464).
+  if (!night) drawnPlain(stock, [tile.enamel, tile.cap, tile.enamelRed, tile.skin, tile.leaflet, tile.brush])
   /** The same for things drawn together, each where a picture of places says it is (joined-movers.ts). */
   const stockAt = night ? undefined : (places: T.Texture): T.ShaderMaterial => {
     const m = stock.clone()
@@ -986,7 +990,10 @@ function printShop(night: boolean) {
         fragmentShader: `
           void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
       })
-  const shadow = night ? undefined : cast(), shadowAt = night ? undefined : (places: T.Texture) => cast(places)
+  const shadow = night ? undefined : cast()
+  // Its corners are laid on the ground by this very way (`fall` in the shader).
+  if (shadow) drawnPlain(shadow, [0], () => { const k = 0.49 / Math.max(0.26, sun.y); return [sun.x * k, 1, sun.z * k] })
+  const shadowAt = night ? undefined : (places: T.Texture) => cast(places)
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {
     if (state.sun) sun.set(...state.sun).normalize()

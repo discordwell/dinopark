@@ -34,6 +34,21 @@ describe('a crowd', () => {
     expect(new Set(drawn(root))).toEqual(new Set([0, 10, 20]))
     crowd.dispose()
   })
+  it('has nobody in its lists who cannot be seen, and leaves everyone his own skin as others come and go', () => {
+    const root = new Group(), crowd = createCrowd(root, 'person.guest', 12, 50), people = walks(9), at = new Matrix4()
+    /** Of every part, where each copy of it is and in which skin. */
+    const skins = (): ReadonlyMap<string, string> => new Map(parts(root).flatMap((m, k) => Array.from({ length: m.count }, (_, i) => { m.getMatrixAt(i, at); return [`${k} ${Math.round(at.elements[12]! / 10)} ${at.elements[13]!.toFixed(2)} ${at.elements[12]!.toFixed(3)}`, m.instanceColor ? [...m.instanceColor.array.slice(i * 3, i * 3 + 3)].map((v) => v.toFixed(3)).join() : ''] as const })))
+    crowd.draw(people, 1, 1)
+    const all = skins(), many = parts(root).reduce((n, m) => n + m.count, 0)
+    for (const sees of [(x: number) => x > 45, (x: number) => x % 20 === 0, (x: number) => x < 30, () => false, (x: number) => x === 70, () => true]) {
+      crowd.draw(people, 1, 1, sees)
+      const there = people.filter((p) => sees(p.x)).length
+      expect(parts(root).reduce((n, m) => n + m.count, 0)).toBe((many / people.length) * there)
+      for (const [where, skin] of skins()) expect(all.get(where), where).toBe(skin)
+    }
+    expect(skins().size).toBe(all.size)
+    crowd.dispose()
+  })
   it('lets those far off take a step in every third picture, each in his turn, and nobody be left where he was', () => {
     const root = new Group(), crowd = createCrowd(root, 'person.guest', 12, 50), far = (x: number): number => (x % 1000 < 25 ? 1 : 3)
     crowd.draw(walks(6), 1, 1, () => true, far)
