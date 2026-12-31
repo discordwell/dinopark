@@ -216,7 +216,8 @@ export function tunnelTo(park: Laying, target: number, most = Infinity): Way | n
 
 /**
  * The squares round a pen that guests can come to along its fence from its front, in the order one walks them: not water or rock, not off his land, and nothing solid on them. A riding trail is walked over, and a staff path that comes
- * across; where one runs along the fence the walk ends before it, as before a wall. A walk on all of them goes all the way round.
+ * across. Where one runs along the fence the walk leaves that, and those squares are not among these: it comes back to the fence behind them; but where too little of the fence would be left for guests to go round, it lies along on top of the
+ * staff path all the same. A walk on all of them goes all the way round.
  */
 export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about' | 'pens'> & ParcelOf, pen: FbPen): readonly number[] {
   const n = sideOf(pen) + 1, x = xOf(pen.corner) - 1, y = yOf(pen.corner) - 1, side = Array.from({ length: n }, (_, i) => i)
@@ -225,23 +226,30 @@ export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about' | 'pens
   const can = (c: number): boolean => c >= 0 && inParcel(park, c) && !isSolid(park.kind[c]!) && park.terrain[c] !== 'ridge' && (park.about?.undug ? !park.about.undug.has(c) : park.terrain[c] !== 'water')
   const from = all.indexOf(penEnds(pen).front)
   if (from < 0 || !can(all[from]!)) return []
-  const at = (i: number): number => all[(((from + i) % all.length) + all.length) % all.length]!, out = [all[from]!]
-  const lane = (i: number): boolean => park.kind[at(i)] === KIND.lane, beside = (i: number): number => joinMask(at(i), (c) => c === at(i - 1) || c === at(i + 1))
-  /** How many squares it goes on from there, one way round: over all of a staff path that comes across, or none of one that runs along. */
-  const goes = (i: number, by: 1 | -1): number => {
-    if (!can(at(i))) return 0
-    let wide = 0
-    while (wide < all.length && lane(i + by * wide)) wide++
-    if (wide < 2) return 1
-    for (let k = 0; k < wide; k++) if (wide > WIDEST || !can(at(i + by * k)) || (laneMask(park, at(i + by * k)) & ~beside(i + by * k)) === 0) return 0
-    return wide
+  const at = (i: number): number => all[(((from + i) % all.length) + all.length) % all.length]!
+  const across = (i: number): boolean => (laneMask(park, at(i)) & ~joinMask(at(i), (c) => c === at(i - 1) || c === at(i + 1))) !== 0
+  /** The squares one way round until something stands there; `along`: over the top of whatever staff path there is. */
+  const goes = (by: 1 | -1, along: boolean): { readonly cells: readonly number[]; readonly whole: boolean } => {
+    const cells: number[] = []
+    let k = 1
+    while (k < all.length && can(at(by * k))) {
+      // A staff path as wide as it lies there: gone over where it comes across, and round where it runs along.
+      let wide = 0
+      while (k + wide < all.length && park.kind[at(by * (k + wide))] === KIND.lane && can(at(by * (k + wide)))) wide++
+      const run = Array.from({ length: Math.max(1, wide) }, (_, i) => by * (k + i))
+      if (along || wide < 2 || (wide <= WIDEST && run.every(across))) cells.push(...run.map(at))
+      k += run.length
+    }
+    return { cells, whole: k >= all.length }
   }
-  // One way round until something stands there, and the other way as far.
-  let on = 1, back = 1
-  for (let k = goes(on, 1); k > 0 && on < all.length; k = goes(on, 1)) while (k-- > 0 && on < all.length) out.push(at(on++))
-  if (on < all.length) for (let k = goes(-back, -1); k > 0; k = goes(-back, -1)) while (k-- > 0) out.unshift(at(-back++))
-  return out
+  const ring = (along: boolean): readonly number[] => { const on = goes(1, along); return on.whole ? [all[from]!, ...on.cells] : [...[...goes(-1, along).cells].reverse(), all[from]!, ...on.cells] }
+  const beside = ring(false)
+  if (isRound(pen, beside)) return beside
+  const over = ring(true)
+  return isRound(pen, over) ? over : beside
 }
+/** Whether that is enough of the fence to go all the way round: at least half of three of its sides. */
+const isRound = (pen: FbPen, way: readonly number[]): boolean => { const on = new Set(way); return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => on.has(c)).length >= cells.length }).length >= 3 }
 
 /**
  * Whether guests can walk all the way round a pen: a walk on every square beside it that they could come to along its fence, on at least three of its sides. With a staff path at its back they never
@@ -249,9 +257,8 @@ export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about' | 'pens
  */
 export function goesRound(park: Parameters<typeof roundWay>[0], pen: FbPen, walked: Int16Array): boolean {
   if (!pen.tunnel) return false
-  const way = new Set(roundWay(park, pen))
-  for (const c of way) if (walked[c]! < 0) return false
-  return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => way.has(c)).length >= cells.length }).length >= 3
+  const way = roundWay(park, pen)
+  return way.every((c) => walked[c]! >= 0) && isRound(pen, way)
 }
 
 /** The squares a way goes straight over from one to the other, neither with them; none where the two lie side by side. */

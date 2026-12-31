@@ -4,7 +4,7 @@
  * Each zoo and island young, with room on it (6 months and 4 days), and old, as it is left (a zoo) or after 11 days.
  * `stand`: of the parks as they were played, the squares that are walk and staff path both, how many of them have a bridge (frontback/bridge.ts), and why the others have none: something stands there (a pen's platform, a door's step), a ride goes low
  * over it, the walk goes on along the staff path, or one of the two only ends there; and what all their walks and staff paths cost.
- * `lay`: on the same parks one thing more, tried at every fifth place: a pen served from behind, one served from below with its walk all round, a walk round each pen that stands, a yard, a hotel. How many can be laid, what their ways cost, and
+ * `lay`: on the same parks one thing more, tried at every fifth place: a pen served from behind, one served from below with its walk all round, a walk round each pen that stands, a yard, a hotel. How many can be laid, how many pens guests can walk all the way round then, what their ways cost, and
  * the same squares among those that were laid. DIR keeps the parks, and takes them from there the next time: so two versions of the rules are asked of the same ones.
  */
 import { spawn } from 'node:child_process'
@@ -18,6 +18,7 @@ import { LAY } from '../../src/core/data/frontBack.ts'
 import { act, type Action } from '../../src/core/frontback/actions.ts'
 import { bridgeRoom, bridgesOf, countSides, laneMask, pathMasks } from '../../src/core/frontback/bridge.ts'
 import { lowForBridge } from '../../src/core/frontback/overhead.ts'
+import { reading } from '../../src/core/frontback/hand.ts'
 import { KIND, N, TURNS, isLane, isPath, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
 import { playRunning } from '../../src/core/running/play.ts'
 import { readPark } from '../play/readPark.ts'
@@ -26,8 +27,8 @@ const arg = (name: string, or: string): string => process.argv.find((a) => a.sta
 const dir = arg('dir', ''), every = Number(arg('every', '5')), list = process.argv.includes('--list')
 
 const WHY = ['stands', 'ride', 'along', 'ends'] as const
-type Row = Record<'asked' | 'laid' | 'costM' | 'both' | 'bridges' | (typeof WHY)[number], number>
-const row = (): Row => ({ asked: 0, laid: 0, costM: 0, both: 0, bridges: 0, stands: 0, ride: 0, along: 0, ends: 0 })
+type Row = Record<'asked' | 'laid' | 'whole' | 'costM' | 'both' | 'bridges' | (typeof WHY)[number], number>
+const row = (): Row => ({ asked: 0, laid: 0, whole: 0, costM: 0, both: 0, bridges: 0, stands: 0, ride: 0, along: 0, ends: 0 })
 /** The squares of both among `cells`, and what has become of each. */
 function count(park: FbPark, cells: readonly number[], into: Row, name = ''): void {
   const over = cells.filter((c) => park.kind[c] === KIND.under)
@@ -45,15 +46,15 @@ const waysM = (p: FbPark): number => ALL.reduce((m, c) => { const k = p.kind[c]!
 
 type Rows = Record<string, Row>
 const into = (rows: Rows, name: string): Row => (rows[name] ??= row())
-function tried(rows: Rows, name: string, was: FbPark, out: { readonly ok: true; readonly park: FbPark; readonly waysM: number } | null, where: string): void {
+function tried(rows: Rows, name: string, was: FbPark, out: { readonly ok: true; readonly park: FbPark; readonly waysM: number; readonly whole?: boolean } | null, where: string): void {
   const r = into(rows, name)
   r.asked++
   if (!out) return
-  r.laid++; r.costM += out.waysM
+  r.laid++; r.costM += out.waysM; r.whole += out.whole ? 1 : 0
   count(out.park, ALL.filter((c) => was.kind[c] !== KIND.under), r, `${name} ${where}`)
 }
 function askOf(park: FbPark, rows: Rows, where: string): void {
-  const rich = { ...park, cashM: 1e4 }, go = (name: string, a: Action, at: string): void => { const out = act(rich, a); tried(rows, name, rich, out.ok ? { ok: true, park: out.park, waysM: out.laid.pathM + out.laid.laneM + (out.laid.roundM ?? 0) + (out.laid.tunnelM ?? 0) } : null, `${where} ${at}`) }
+  const rich = { ...park, cashM: 1e4 }, go = (name: string, a: Action, at: string): void => { const out = act(rich, a); tried(rows, name, rich, out.ok ? { ok: true, park: out.park, waysM: out.laid.pathM + out.laid.laneM + (out.laid.roundM ?? 0) + (out.laid.tunnelM ?? 0), whole: (a.type === 'pen' || a.type === 'round') && reading(out.park).pens.find((p) => p.pen.id === (a.type === 'round' ? a.id : rich.nextId))?.allRound === true } : null, `${where} ${at}`) }
   for (let n = 0; n < N; n += every) for (const turn of TURNS) {
     const at = `${xOf(n)},${yOf(n)} ${turn}`
     go('a pen, served from behind', { type: 'pen', species: 'stegosaurus', corner: n, turn, fence: 'wire', way: 'back' }, at)
@@ -97,5 +98,5 @@ if (single) {
       for (const [name, r] of Object.entries(JSON.parse(said.slice(5)) as Rows)) { const sum = into(all, name); for (const k of Object.keys(r) as (keyof Row)[]) sum[k] += r[k] }
     }
   }))
-  for (const [name, r] of Object.entries(all).sort(([a], [b]) => a.localeCompare(b))) console.log(`${name.padEnd(36)} laid ${r.laid} of ${r.asked}, ways $${(r.costM / Math.max(1, r.laid)).toFixed(3)}M each | walk over staff path ${r.both}: bridges ${r.bridges}, something stands there ${r.stands}, low ride ${r.ride}, along ${r.along}, one ends ${r.ends}`)
+  for (const [name, r] of Object.entries(all).sort(([a], [b]) => a.localeCompare(b))) console.log(`${name.padEnd(36)} laid ${r.laid} of ${r.asked}, all round ${r.whole}, ways $${(r.costM / Math.max(1, r.laid)).toFixed(3)}M each | walk over staff path ${r.both}: bridges ${r.bridges}, something stands there ${r.stands}, low ride ${r.ride}, along ${r.along}, one ends ${r.ends}`)
 }

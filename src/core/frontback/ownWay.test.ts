@@ -59,6 +59,19 @@ it('the walk all round a pen ends before a staff path that runs along its fence,
   expect(reading(round.park).pens.find((p) => p.pen.id === its.id)!.allRound).toBe(true)
   expect(round.laid.roundM).toBeCloseTo(ringOf(its.corner, sideOf(its)).filter((c) => isPath(round.park.kind[c]!) && !isPath(out.park.kind[c]!)).length * 0.2, 9)
 })
+// Seen on a picture (island 1, Ruby): the staff path lay along her north, rock at her south, and her whole east side had no walk any more.
+it('and is joined to the walks again behind it, where it can be come to another way', () => {
+  const park = lies(flat(), 'lane', row(8, 3, 25)), rock: FbPark = { ...park, terrain: park.terrain.map((t, c) => (c === cellOf(13, 13) ? 'ridge' as const : t)), sightlines: true }
+  const out = act(rock, { type: 'pen', species: 'triceratops', corner: cellOf(10, 9), turn: 'south', fence: 'wire', way: 'tunnel', round: true })
+  if (!out.ok) throw new Error(out.refusal.code)
+  expect(both(out.park)).toEqual([])
+  expect([9, 10, 11, 12].map((y) => isPath(out.park.kind[cellOf(14, y)]!))).toEqual([true, true, true, true])
+  expect(reading(out.park).pens.at(-1)!.allRound).toBe(true)
+  // The way that joins it goes with the pen, as the rest does.
+  const sold = act(out.park, { type: 'sell', id: out.park.pens.at(-1)!.id })
+  if (!sold.ok) throw new Error(sold.refusal.code)
+  expect([...sold.park.kind.keys()].filter((c) => isPath(sold.park.kind[c]!))).toEqual([...rock.kind.keys()].filter((c) => isPath(rock.kind[c]!)))
+})
 it('and goes over one that comes to its fence', () => {
   const out = act(lies(flat(), 'lane', [...[1, 2, 3, 4, 5, 6, 7, 8].map((y) => cellOf(12, y))]), { type: 'pen', species: 'triceratops', corner: cellOf(10, 9), turn: 'south', fence: 'wire', way: 'tunnel', round: true })
   if (!out.ok) throw new Error(out.refusal.code)

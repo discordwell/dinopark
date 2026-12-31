@@ -416,22 +416,41 @@ const leftOf = (draft: Draft, was: FbPark): Settled => (draft.decor?.length && a
 
 /** What laying a walk on a square costs that is free. */
 const walkM = (park: Pick<FbPark, 'terrain'>, c: number): number => (park.terrain[c] === 'water' ? LAY.path.water : park.terrain[c] === 'forest' ? LAY.path.forest : LAY.path.open)
-/** Lays the walk all the way round a pen served from below, wherever guests can come along its fence (ways.ts roundWay); over a staff path at a bridge's price. */
+/**
+ * Lays the walk all the way round a pen served from below, wherever guests can come along its fence (ways.ts roundWay); over a staff path at a bridge's price. Where one runs along the fence, what lies behind that is joined to the walks there are
+ * by the cheapest way, as any place is.
+ */
 function layRound(draft: Draft, pen: FbPen): { readonly cells: readonly number[]; readonly priceM: number } {
-  const ring = roundWay(draft, pen), its = new Set(ring), cells: number[] = [], at = ring.filter((c) => isPath(draft.kind[c]!))
+  const ring = roundWay(draft, pen), its = new Set(ring), at = ring.filter((c) => isPath(draft.kind[c]!)), own: number[] = [], joins = new Map<number, readonly number[]>()
   let priceM = 0
-  for (let i = 0; i < at.length; i++) for (let s = 4 * at[i]!, end = s + 4; s < end; s++) {
-    const n = BESIDE[s]!
-    if (!its.has(n) || isPath(draft.kind[n]!)) continue
-    priceM += isLane(draft.kind[n]!) ? LAY.underpass : walkM(draft, n)
-    draft.kind[n] = isLane(draft.kind[n]!) ? KIND.under : KIND.path
-    draft.pathParent[n] = at[i]!
-    cells.push(n)
-    at.push(n)
+  const along = (): void => {
+    for (let i = 0; i < at.length; i++) for (let s = 4 * at[i]!, end = s + 4; s < end; s++) {
+      const n = BESIDE[s]!
+      if (!its.has(n) || isPath(draft.kind[n]!)) continue
+      priceM += isLane(draft.kind[n]!) ? LAY.underpass : walkM(draft, n)
+      draft.kind[n] = isLane(draft.kind[n]!) ? KIND.under : KIND.path
+      draft.pathParent[n] = at[i]!
+      own.push(n)
+      at.push(n)
+    }
   }
-  if (cells.length) draft.walks = [...(draft.walks ?? []), ...cells]
+  along()
+  for (let left = ring.filter((c) => !isPath(draft.kind[c]!)); left.length; left = ring.filter((c) => !isPath(draft.kind[c]!))) {
+    const field = fieldOf(draft, 'path'), to = left.reduce((a, c) => (field.dist[c]! < field.dist[a]! - 1e-9 ? c : a)), way = routeTo(field, to)
+    if (!way) break
+    layRoute(draft, 'path', way)
+    priceM += way.priceM
+    const [, ...on] = way.cells
+    joins.set(to, on.filter((c) => !its.has(c)).reverse())
+    const mine = way.cells.filter((c) => its.has(c))
+    own.push(...mine)
+    at.push(...mine)
+    along()
+  }
+  // What joins them hangs on them, and goes with them.
+  if (own.length) draft.walks = [...(draft.walks ?? []), ...own]
   // As one goes round it, for whoever draws the line of it.
-  return { cells: cells.sort((a, b) => ring.indexOf(a) - ring.indexOf(b)), priceM }
+  return { cells: own.sort((a, b) => ring.indexOf(a) - ring.indexOf(b)).flatMap((c) => [...(joins.get(c) ?? []), c]), priceM }
 }
 /** The first square beside this one that is so. */
 const beside = (c: number, is: (n: number) => boolean): number | undefined => [0, 1, 2, 3].map((s) => BESIDE[4 * c + s]!).find((n) => n >= 0 && is(n))
