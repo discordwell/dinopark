@@ -82,6 +82,8 @@ export const QUIET = {
   amongM: 14,
   /** People within so many metres press it, from so many on; pressed by twice as many it bears it for so many seconds, by more or fewer in proportion. */
   pressM: 17,
+  /** Within so many they are drawn as if they touched it, for it is drawn larger than it is; they stand in the way of its charge, and are counted and sent away. With the ring at `pressM` "nobody is near" stood under six who did (two players of 2026-12-31). */
+  nearM: 26,
   pressed: 3,
   bears: 24,
   /** Seconds in which it grows calm again with nobody by it. */
@@ -192,8 +194,8 @@ export const CLEAR = {
   /** Seconds from one call to the next; and for which its ring is drawn at the most, and nobody comes up to a quiet one again. */
   every: 6,
   holds: 12,
-  /** Metres from what hunts, and from a quiet one, at which they are far enough; and what a metre nearer to it counts beside a metre of way: more than one, so that nobody goes past it to be sooner away. */
-  farM: 110,
+  /** Metres that what hunts has to run to them, and from a quiet one, at which they are far enough: with 110 the nearest corner was, and it came after them (a player of 2026-12-31). 60 gives the deaths there were before; and what a metre nearer to it counts beside a metre of way: more than one, so that nobody goes past it to be sooner away. */
+  farM: 240,
   quietM: 80,
   nearer: 1.5,
   /** A step by which it has less far to run to them costs so many times as much: in a corner they had walked back past it (a player of 2026-12-31). */

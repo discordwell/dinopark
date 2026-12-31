@@ -12,9 +12,6 @@ import { about, loose, type Beast, type Escape } from './state.ts'
 
 /** Of the whole ring, how far from its middle he may stand for whose sake it is called. */
 const WELL_IN = 0.75
-/** Metres from an animal within which guests are near it; one that it is after is wherever he is. The next press had been for whoever was within twice the ring, and the button was lit for one man at the far end (a player of 2026-12-31). */
-const NEAR = CLEAR.closeM
-
 /** A place, and the animal it is cleared for. */
 export interface Clears { readonly at: Spot; readonly beast: number }
 /** The place to be cleared next, whether or not the last call was a moment ago; null: nobody is in danger who has not been told. `meant`: the animal he means. */
@@ -24,12 +21,11 @@ export function clearsFirst(e: Escape, meant: number | null = null): Clears | nu
   const round = (him: Spot): Spot | null => guests.filter((g) => far(g.at, him) < CLEAR.ringM * WELL_IN && clearable(e, g.at)).map((g) => ({ at: g.at, n: inRing(e, g.at) })).sort((p, q) => q.n - p.n || far(p.at, him) - far(q.at, him))[0]?.at ?? null
   // One that runs hurts nobody.
   const out = e.beasts.filter((b) => loose(b) && b.wild.nature !== 'runner').map((b) => ({ b, d: dangerOf(e, b) })).sort((p, q) => Number(q.b.id === meant) - Number(p.b.id === meant) || (p.d?.seconds ?? 999) - (q.d?.seconds ?? 999))
-  const nearest = (b: Beast) => [...guests].sort((p, q) => far(p.at, b.at) - far(q.at, b.at))
-  for (const { b, d } of out) {
-    // A quiet one is dangerous to whoever crowds about it, and one that hunts to him it is after.
-    if (b.wild.nature === 'grazer') { if (ringOf(e, b)?.told === false && clearable(e, b.at)) return { at: b.at, beast: b.id }; continue }
-    const who = d?.guests[0], near = [...(who === undefined ? [] : [e.guests[who]!]), ...nearest(b).filter((g) => far(g.at, b.at) <= NEAR)].map((g) => round(g.at)).find((at) => at !== null)
-    if (near) return { at: near, beast: b.id }
+  for (const { b } of out) {
+    // Only where somebody is in danger who has not been told: there the ring is dashed and has its number. The button had been lit for one man at the far end, and then with no number at all (two players of 2026-12-31).
+    if (ringOf(e, b)?.told !== false) continue
+    const at = b.wild.nature === 'grazer' ? (clearable(e, b.at) ? b.at : null) : round(e.guests[b.prey]!.at)
+    if (at) return { at, beast: b.id }
   }
   return null
 }

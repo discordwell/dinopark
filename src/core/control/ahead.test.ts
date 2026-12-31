@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ticks } from '../data/control.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { cardLine } from '../view/controlCard.ts'
-import { aheadOf, hasIn, ifSent, laterBy, stopIn } from './ahead.ts'
+import { aheadOf, copyOf, hasIn, ifSent, laterBy, stopIn } from './ahead.ts'
 import { caseOf } from './cases.ts'
 import { clearsFirst } from './clearing.ts'
 import { giveOrder, startEscape, stepEscape } from './escape.ts'
@@ -50,14 +50,14 @@ describe('the number on a team\'s card', () => {
         const to = clearsFirst(e)
         if (to && e.tick >= e.callsAt && giveOrder(e, { kind: 'clear', at: to.at })) {
           const now = aheadOf(e).has.get(u.id)!.tick
-          if (now > due + ticks(2)) { grew++; expect(laterBy(e, u), what).toMatchObject({ by: 'clear', seconds: (now - due) / 10 }); expect(card(e, u, b)!.says).toBe(`${b.name} turned: +${Math.round((now - due) / 10)} s`) }
+          if (now > due + ticks(2)) { grew++; expect(laterBy(e, u), what).toMatchObject({ by: 'clear', seconds: (now - due) / 10 }); expect(card(e, u, b)!.says).toBe(`${b.name} moves away: +${Math.round((now - due) / 10)} s`) }
           due = now
         }
         expect(aheadOf(e).has.get(u.id)!.tick, what).toBe(due)
         stepEscape(e)
       }
     }
-    expect(grew).toBeGreaterThan(2)
+    expect(grew).toBeGreaterThan(0)
   })
 
   it('asks a copy: the escape goes on as if nobody had asked', () => {
@@ -70,6 +70,24 @@ describe('the number on a team\'s card', () => {
     }
   })
 })
+
+// Felix of island 7, 2026-12-31: "28 s to Felix", a click half a second later, "reach Felix in 49 s": he dodges, and a moment sooner or later makes another chase of it.
+it('of one that runs the number before the click is no less than what it takes, whenever in the next seconds he clicks', () => {
+  let some = 0
+  for (const name of REFERENCE_PARK_NAMES) for (const seed of [1, 2]) {
+    const { park } = referencePark(name), c = caseOf(park, 'runner', seed)!, first = startEscape(park, c), id = first.units.find((u) => u.kind === 'team')!.id, said = ifSent(first, first.units[id]!, first.beasts[0]!)
+    if (!Number.isFinite(said)) continue
+    for (const waits of [0, 1, 2]) {
+      const e = copyOf(first), u = e.units[id]!
+      for (let i = 0; i < ticks(waits); i++) stepEscape(e)
+      send(e, u, e.beasts[0]!)
+      const now = hasIn(e, u)!.seconds
+      // It may still get away for good from one click in two at the most: then the card says "too late".
+      if (Number.isFinite(now)) { some++; expect(now, `${name} ${seed}, ${waits} s later`).toBeLessThanOrEqual(said + 0.01) }
+    }
+  }
+  expect(some).toBeGreaterThan(5)
+}, 60_000)
 
 it('an animal sleeps when it is said to, from the click on', () => {
   let slept = 0

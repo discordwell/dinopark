@@ -13,7 +13,8 @@ export const KEEPERS_GO = (to: string): string => `Keepers go to ${to}`
 /** Over a number of seconds, with a clock beside it: what happens when they are over. The first four by what an animal is about to do (core/control/forecast.ts), then how it is stopped, and when those he would send could fire. */
 export const WILL = { has: 'Attacks in', bolts: 'Charges in', men: 'Attacks guards in', out: 'Gone in', stun: 'Asleep in', lethal: 'Dead in', guards: 'Guards in' } as const
 /** Under the one ring there is: how many stand too near the animal. "8 guests" and two rings of "13 guests": sent away, in danger, or something to click? (two players, 2026-12-31). */
-export const STILL_IN = (guests: number): string => `${guests} in danger`
+/** `told`: they are on their way, and he can do no more for them. "13 in danger" beside a button that said "already leaving" was the worst moment of two games. */
+export const STILL_IN = (guests: number, told = false): string => `${guests} ${told ? 'leaving' : 'in danger'}`
 /** The owner's, 2026-12-17: "you can pick between stun gun vs lethals". The day's own two words for them. */
 export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 /** Under each of the two: what becomes of the animal. */
@@ -34,7 +35,7 @@ export const REACH_IN = (name?: string): string => (name ? `reach ${name} in` : 
 /** The same of a team that is not sent yet, after the same number: as "reach in", and as "61 s to Millie", it was read as if they drove already (three players, 2026-12-31). */
 export const FAR_TO = (name: string): string => `if sent to ${name}`
 /** In place of it, for some seconds after the number has grown: why. It grows for nothing else. */
-export const LATER = { turned: (name: string, seconds: number): string => `${name} turned: +${seconds} s`, guns: 'changing guns', runsOn: (name: string): string => `${name} runs on` } as const
+export const LATER = { turned: (name: string, seconds: number): string => `${name} moves away: +${seconds} s`, guns: 'changing guns', runsOn: (name: string): string => `${name} moves away` } as const
 /** Once they have had it in reach there is no number any more, but what they are doing. */
 export const DOES = { fires: (name: string): string => `firing at ${name}`, waits: (name: string): string => `${name} is falling asleep`, follows: (name: string): string => `following ${name}` } as const
 /** On a team's card while it is on the road, or at it; `late`: what they would go for is out of the park before that. Whoever is hurt is there again at the next alarm (core/control/escape.ts); `gone`: in the great one, where they fall one after another. */

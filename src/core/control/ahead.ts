@@ -79,8 +79,7 @@ export function aheadOf(e: Escape): Ahead {
 
 const left = (e: Escape, tick: number): number => Math.max(0, tick - e.tick) / CONTROL_TICKS
 
-/** A team sent at an animal now: seconds until it can fire at it; Infinity where it never can. Played on a piece at each step, for whoever has a frame to draw. */
-export function* asksIfSent(e: Escape, u: Unit, b: Beast): Generator<void, number> {
+function* sentNow(e: Escape, u: Unit, b: Beast): Generator<void, number> {
   const on = copyOf(e), it = on.beasts[b.id]!, he = on.units[u.id]!
   if (!giveOrder(on, { kind: 'send', unit: u.id, aim: { beast: b.id } })) return Infinity
   for (let i = 1; !on.over && armed(he); i++) {
@@ -90,6 +89,22 @@ export function* asksIfSent(e: Escape, u: Unit, b: Beast): Generator<void, numbe
     if (i % 10 === 0) yield
   }
   return Infinity
+}
+/** Seconds within which his click may come, for the number of one that runs. */
+const CLICKS = 3
+/**
+ * A team sent at an animal now: seconds until it can fire at it; Infinity where it never can. Played on a piece at each step, for whoever has a frame to draw. One that runs dodges the truck, and a second sooner or later
+ * makes another chase of it: "28 s" before the click was "49 s" after it. So of that one it is the most that it takes in whichever of the next seconds he clicks, and never where it gets away from most of them.
+ */
+export function* asksIfSent(e: Escape, u: Unit, b: Beast): Generator<void, number> {
+  if (b.wild.nature !== 'runner') return yield* sentNow(e, u, b)
+  const on = copyOf(e), all: number[] = []
+  for (let s = 0; s <= CLICKS && loose(on.beasts[b.id]!); s++) {
+    all.push(yield* sentNow(on, on.units[u.id]!, on.beasts[b.id]!))
+    for (let i = 0; i < ticks(1); i++) stepEscape(on)
+  }
+  const has = all.filter(Number.isFinite)
+  return has.length * 2 >= all.length && has.length ? Math.max(...has) : Infinity
 }
 /** The same at once. */
 export function ifSent(e: Escape, u: Unit, b: Beast): number {

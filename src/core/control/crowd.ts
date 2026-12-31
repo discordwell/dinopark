@@ -33,12 +33,12 @@ const goes = (g: Guest): boolean => g.mood === 'go' || (g.mood === 'run' && g.to
 /** A ring on the ground, and how many are in danger in it. `told`: all of them are on their way, and a press does nothing for them. */
 export interface Ring { readonly at: Spot; readonly metres: number; readonly left: number; readonly told: boolean }
 /**
- * The one about an animal; null while nobody is in danger of it. Round a quiet one it is as wide as it bears people (`QUIET.pressM`): that keeps the keepers off and makes it bolt. Of one that hunts it is round whom it is
+ * The one about an animal; null while nobody is in danger of it. Round a quiet one it holds all who are seen to stand by it (`QUIET.nearM`). Of one that hunts it is round whom it is
  * after, and goes with him. It had been wherever the next press would clear: "1 in danger" lay on somebody far off with the crowd about to be attacked (a player of 2026-12-31).
  */
 export function ringOf(e: Escape, b: Beast): Ring | null {
   if (!loose(b) || b.wild.nature === 'runner' || b.mood === 'over') return null
-  const quiet = b.wild.nature === 'grazer', him = b.prey >= 0 ? e.guests[b.prey] : undefined, at = quiet ? b.at : him && about(him) ? him.at : null, metres = quiet ? QUIET.pressM : CLEAR.ringM
+  const quiet = b.wild.nature === 'grazer', him = b.prey >= 0 ? e.guests[b.prey] : undefined, at = quiet ? b.at : him && about(him) ? him.at : null, metres = quiet ? QUIET.nearM : CLEAR.ringM
   if (!at) return null
   const gone = (g: Guest): boolean => goes(g) && g.from !== null && far(g.at, g.from) >= CLEAR.goneM && far(g.at, b.at) >= CLEAR.closeM
   const all = e.guests.filter((g) => about(g) && far(g.at, at) < metres && (quiet || !gone(g)))
@@ -211,6 +211,8 @@ function panic(e: Escape, g: Guest, from: Spot, share = 1): void {
 }
 /** Into the nearest house that is not behind it, else away from it to where he can get on. */
 function flee(e: Escape, g: Guest, from: Spot): void {
+  // Who was told where to go keeps to it, faster.
+  if (g.told >= 0) { const way = wayOut(e, g); if (way?.length) { g.way = way; return } }
   const d = Math.max(1, far(from, g.at)), back = { x: (g.at.x - from.x) / d, y: (g.at.y - from.y) / d }
   const house = e.doors.filter((s) => far(s, g.at) < GUESTS.houseM && far(s, from) > far(s, g.at)).sort((p, q) => far(p, g.at) - far(q, g.at))[0]
   if (house) {

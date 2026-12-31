@@ -70,6 +70,8 @@ export interface Picture {
   unitAt(e: Escape, u: Unit, k: number): Point
   beastAt(e: Escape, b: Beast, k: number): Point
   gateAt(e: Escape, n: number): Point
+  /** Whether a point is on the words under the ring, while a press would do something for them: they look like the button's, and are clicked like it. */
+  onLabel(p: Point): boolean
 }
 
 /** Seconds for which its name says why it is out, as the screen comes up. */
@@ -88,6 +90,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
   const strideOf = new Map<string, number>(), parked = new Map<number, Spot>()
   let lastNow = 0
   const GONE = new Path2D(GONE_PATH)
+  let labelled: Point | null = null
   const ring = (c: Ctx, v: Lens, s: Spot, metres: number): void => {
     const p = onScreen(v, s)
     c.beginPath()
@@ -116,6 +119,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     unitAt: (_e, u, k) => onScreen(lens(), lerp(`u${u.id}`, u.at, k)),
     beastAt: (_e, b, k) => onScreen(lens(), lerp(`b${b.id}`, b.at, k)),
     gateAt: (e, n) => onScreen(lens(), e.gates[n]!.at, 4),
+    onLabel: (p) => { const { u: ui } = size(); return labelled !== null && Math.abs(p.x - labelled.x) < 78 * ui && p.y > labelled.y - 30 * ui && p.y < labelled.y + 4 * ui },
     draw(c, e, k, now, hand, threats, shown, clears, won = null) {
       const v = lens(), { w, h, u: ui } = size(), map = base()
       const lerpRing = (r: Ring, share: number): Spot => { const b = e.beasts.find((x) => x.at === r.at), g = b ? undefined : e.guests.find((x) => x.at === r.at); return b ? lerp(`b${b.id}`, b.at, share) : g ? lerp(`g${g.id}`, g.at, share) : r.at }
@@ -127,20 +131,28 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       c.drawImage(map.canvas, 0, 0, w, h)
       flashes = flashes.filter((f) => now - f.born < 2)
 
-      // ---- one ring, about whom it is after or about a quiet one, with how many are in danger in it: dashed while a press on CLEAR would send them away, whole once they are on their way. Each press had left another, with
-      // its own number (2026-12-31). Under the pointer it is the place he would clear.
+      // ---- one ring, about whom it is after or about a quiet one, with how many are in danger in it: green and dashed while a press on CLEAR would send them away, white and whole once they are on their way. Each press had
+      // left another, with its own number (2026-12-31). Under the pointer it is the place he would clear.
       const round = hand.clears ?? clears
+      labelled = null
       if (round) {
-        const at = lerpRing(round, k), p = onScreen(v, at)
+        const at = lerpRing(round, k), p = onScreen(v, at), colour = round.told && !hand.clears ? LOOK.people : LOOK.gate
         ring(c, v, at, round.metres)
-        c.fillStyle = rgba(LOOK.gate, hand.clears ? 0.2 : round.told ? 0.15 + 0.06 * Math.sin(now * 5) : 0.04)
+        c.fillStyle = rgba(colour, hand.clears ? 0.2 : round.told ? 0.06 : 0.08 + 0.04 * Math.sin(now * 5))
         c.fill()
-        c.strokeStyle = rgba(LOOK.gate, round.told || hand.clears ? 0.95 : 0.85)
+        c.strokeStyle = rgba(colour, round.told && !hand.clears ? 0.6 : 0.95)
         c.lineWidth = (hand.clears ? 3 : 2.2) * ui
         if (!round.told && !hand.clears) c.setLineDash([3 * ui, 6 * ui])
         c.stroke()
         c.setLineDash([])
-        if (round.left > 0) last.push(() => plate(c, STILL_IN(round.left), { x: p.x, y: Math.min(h - 104 * ui, p.y + round.metres * v.k * 0.5 + 20 * ui) }, 1.5 * ui, LOOK.gate, 1))
+        if (round.left > 0) {
+          // Clear of what stands under an animal, and of the bar.
+          let y = p.y + round.metres * v.k * 0.5 + 20 * ui
+          for (const { beast: b } of threats) { const q = onScreen(v, atOf(b)); if (Math.abs(q.x - p.x) < 130 * ui && y > q.y + 6 * ui && y < q.y + 52 * ui) y = q.y + 54 * ui }
+          const to = { x: p.x, y: Math.min(h - 104 * ui, y) }
+          if (!round.told) labelled = to
+          last.push(() => plate(c, STILL_IN(round.left, round.told), to, 1.5 * ui, colour, 1))
+        }
       }
 
       // ---- the gates.

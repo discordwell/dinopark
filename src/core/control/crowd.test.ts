@@ -6,7 +6,7 @@ import { caseOf } from './cases.ts'
 import { clearsFirst } from './clearing.ts'
 import { ringOf } from './crowd.ts'
 import { giveOrder, startEscape, stepEscape } from './escape.ts'
-import { far } from './ground.ts'
+import { far, secondsToAll, squareAt } from './ground.ts'
 import { about, loose, type Escape, type Guest } from './state.ts'
 
 const awake = (e: Escape): Escape['beasts'] => e.beasts.filter((b) => loose(b))
@@ -60,17 +60,18 @@ it('whoever is told to get away goes away from it at once; the ring is about who
     if (kind === 'hunter') expect(ring.at).toEqual(e.guests[b.prey]!.at)
     of.at[0]! += ring.left
     giveOrder(e, { kind: 'clear', at: to.at })
-    for (let t = 0; t < ticks(5); t++) {
-      const was = e.guests.map((g) => far(g.at, b.at)), from = b.at
-      stepEscape(e)
-      e.guests.forEach((g, n) => { if (g.mood !== 'go') return; of.steps++; if (far(g.at, from) < was[n]! - 0.15) of.toward++ })
+    // Second by second, by how far it would have to run to each of them.
+    for (let t = 0; t < 5; t++) {
+      const runs = secondsToAll(e.closed, 'small', b.at, 1), was = e.guests.map((g) => runs[squareAt(g.at)]!)
+      for (let i = 0; i < ticks(1); i++) stepEscape(e)
+      e.guests.forEach((g, n) => { if (g.mood !== 'go') return; of.steps++; if (runs[squareAt(g.at)]! < was[n]! - 1) of.toward++ })
     }
     of.at[1]! += ringOf(e, b)?.left ?? 0
   }
   for (const [kind, n] of Object.entries(by)) {
     expect(n.at[0], kind).toBeGreaterThan(10)
     expect(n.at[1]! / n.at[0]!, kind).toBeLessThan(0.35)
-    // Some make for a door that lies a few steps that way.
-    expect(n.toward / n.steps, kind).toBeLessThan(0.1)
+    // Some make for a door a few steps that way, or round a house to open ground; on the islands it is one step in fifty.
+    expect(n.toward / n.steps, kind).toBeLessThan(0.2)
   }
 }, 60_000)

@@ -389,6 +389,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       return
     }
     if (inBar(ev.target)) return
+    if (ev.button === 0 && picture.onLabel(p)) return clears()
     ordered_ = here
     const unit = unitNear(p), beast = beastNear(p), gate = gateNear(p), id = choice.now(), guests = id === null && ev.button === 0 ? guestsAt(p) : null
     if (ev.button === 2) { if (id !== null) { sendTo(id, p); choice.sent() } return }
@@ -499,7 +500,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
     const can = inside() && beat !== 'bill' && !big, to = can ? clearsNext() : null, out_ = e.beasts.filter(loose), harmless = out_.every((b) => b.wild.nature === 'runner') ? out_[0] : undefined
     picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), can ? ringNow() : null, wonNow())
-    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (!can ? null : harmless ? { by: harmless.name, harmless: true } : 'nobody') : { by: e.beasts[to.beast]!.name }, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])))
+    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (!can || out_.some((b) => b.mood === 'wake') ? null : harmless ? { by: harmless.name, harmless: true } : ringNow()?.told ? 'leaving' : 'nobody') : { by: e.beasts[to.beast]!.name }, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])))
     bar.calls(calls())
   }
   paint()
