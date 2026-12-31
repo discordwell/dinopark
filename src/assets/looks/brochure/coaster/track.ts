@@ -118,6 +118,24 @@ function strut(m: Cut, color: string, a: V, b: V, along: V, width: number, count
   for (let i = 0; i < count; i++) m.quad(color, corner(a, i), corner(a, i + 1), corner(b, i + 1), corner(b, i))
 }
 
+/** A girder of panels some six metres long: deep where it rests on its bents and slender between them, and never lower than half as high as the rails lie. */
+export const girder: CoasterHand['girder'] = (m, style, spots, ground, { posts, rails }) => {
+  const last = spots.length - 1, joints = Array.from({ length: Math.max(1, Math.round(last / 2)) + 1 }, (_, i, all = Math.max(1, Math.round(last / 2))) => Math.round((i * last) / all))
+  const deep = Math.max(2, Math.min(6.4, last * 0.28)), wide = style === 'steel' ? 0.42 : 0.56
+  const chord = (i: number, s: number): readonly [top: V, foot: V] => {
+    const spot = spots[i]!, t = (2 * i) / last - 1, top = across(spot, s * 1.85, -1.05), down = Math.max(0.5, Math.min(1.5 + deep * t * t, (spot.at[1] - ground) * 0.5))
+    return [top, [top[0], top[1] - down, top[2]]]
+  }
+  for (const s of sides) for (let k = 1; k < joints.length; k++) {
+    const [a, b] = chord(joints[k - 1]!, s), [c, d] = chord(joints[k]!, s)
+    m.beam(rails, b, d, wide)
+    m.beam(posts, c, d, wide * 0.8)
+    if (k % 2) m.beam(posts, b, c, wide * 0.7)
+    else m.beam(posts, a, d, wide * 0.7)
+  }
+  for (const k of joints) m.beam(posts, chord(k, -1)[1], chord(k, 1)[1], wide * 0.8)
+}
+
 export const bent: CoasterHand['bent'] = (m, style, spot, ground, { posts, rails }) => {
   const { ahead, at } = spot, h = at[1] - ground
   // On the ground itself, or just over a ridge, it lies on that: a post's foot would stand up through it.

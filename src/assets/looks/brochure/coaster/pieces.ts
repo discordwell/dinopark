@@ -3,6 +3,6 @@
 import { car, nose, seat, seats } from './car.ts'
 import type { CoasterHand } from './seam.ts'
 import { station } from './station.ts'
-import { band, bent, brake, chain, track } from './track.ts'
+import { band, bent, brake, chain, girder, track } from './track.ts'
 
-export const coaster: CoasterHand = { station, track, band, chain, brake, bent, car, seat, seats, nose }
+export const coaster: CoasterHand = { station, track, band, chain, brake, bent, girder, car, seat, seats, nose }

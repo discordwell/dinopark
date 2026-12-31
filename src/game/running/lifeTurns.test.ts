@@ -27,3 +27,8 @@ it('the nose of no animal goes round faster than it trots, as it is drawn, and o
   }
   expect(turned.size).toBeGreaterThan(0)
 })
+
+it('they are seen from the side as the park opens, and not all of them from the front', () => {
+  const poses = createLife().frame(run, 0.05), AT_THE_EYE = Math.PI / 4
+  for (const p of run.park.pens) expect(Math.abs(Math.sin(poses.get(`pen:${p.id}:animal`)!.facing - AT_THE_EYE)), p.species).toBeGreaterThan(0.7)
+})
