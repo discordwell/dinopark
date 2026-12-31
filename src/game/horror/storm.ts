@@ -328,6 +328,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         float y = dot(lit, vec3(.28,.60,.12));
         // Bare earth in the light you carry is brown, and is not a lamp: it stays cold.
         float amber = smoothstep(.075,.21,lit.r-lit.b);
+        // Within walls a warm light is warm where it is weak too: told by its strength alone it turned blue at a leaf of the shutter that stood a little off it, a hard edge from top to foot (outside look at 336, row 10).
+        if (indoors) amber = max(amber,smoothstep(.10,.46,(lit.r-lit.b)/max(lit.r,.03))*smoothstep(.012,.05,lit.r-lit.b));
         vec3 cold = vec3(.61,.92,1.09);
         vec3 sodium = vec3(1.39,1.,.62);
         // R381: in the beam of a hand lamp things have the colour they have by day.
@@ -346,6 +348,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             c*=.96+.4*smoothstep(5.,11.,r);
             c+=vec3(.04,.078,.09)*smoothstep(6.,14.,r);
           }
+          // Where nothing is drawn the night is, and what stands in a gap stands before it: the hole in the shutter was one flat black shape (outside look at 336, row 10).
+          if (!passage && metres>far*.985) c += laid(.8*skyFrom(normalize(vec3(ray.x,.3*ray.y,ray.z)),ray.xz/max(length(ray.xz),.0001)));
           c *= (.72+.26*smoothstep(.65,1.23,y))*(1.-.55*edge);
         } else {
           c *= 1.-.19*edge;
