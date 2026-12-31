@@ -365,7 +365,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c = mix(c, lit, max(0.,1.-over)*smoothstep(.43,.54,(lit.r-lit.g)/max(lit.r,.05))*smoothstep(.05,.15,lit.r)*step(${(NIGHT_PRINT.far * 0.88).toFixed(1)},r));
           vec3 pos=origin+metres*ray;
           vec3 here=lie(pos.xz);
-          Under under=Under(1.,0.,0.,0.,0.);
+          Under under=Under(1.,0.,0.,0.);
           vec3 up=rise(pos.xz);
           float down=-dot(normalize(ray),up);
           // The ground itself, however it lies: wet under the open sky, and dry earth where a roof keeps the sky off it (a floor there is the floor's own).

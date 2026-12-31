@@ -1,106 +1,179 @@
 /**
- * What lies under his feet by night (outside look at 336, row 3: "road, bank and grass have the same streaks, so that the road reads as a river and banks as waves"): asphalt, gravel, trodden earth and grass, each with
- * marks of its own, of the size they have beside a boot. The last pass (storm.ts) reads it once for every point of the ground; the lamps' light and the sky's (dark.ts) are laid on what it says.
+ * What lies under his feet by night (outside look at 336, row 3: "the ground is one stretched smear"): asphalt with its cracks, wheel marks and puddles, gravel, trodden earth with its ruts and stones, and grass that stands. The
+ * last pass (storm.ts, dark.ts) reads it once for every point of the ground. By the design model's hand (gpt-6.3-astra), chosen by the picture over two others.
  *
- * Two pictures hold it, a kind to two of their numbers. Whatever is smaller than a point of the picture is its own mean there (mipmaps, by how the ground lies to the look), so nothing swarms as he walks;
- * no picture is laid by itself: a second one, turned and of another size, takes its place in patches, so that none is seen twice. On a slope they are laid from the side. Grass stands: the look goes through it.
+ * The drawings use metres, with a power-of-two wrap at the edges.
  */
 import * as T from 'three'
 import { random } from '../../assets/looks/brochure/ink.ts'
 
-/** Texels a side of a picture; metres it covers for each kind. */
-const N = 512
-export const LIES = { asphalt: 4.1, gravel: 2.3, earth: 3.7 } as const
+const N = 1024
+const span = 8
+const scale = N / span
+const f = (n: number): string => n.toFixed(4)
+const clamp = (v: number): number => Math.max(0, Math.min(1, v))
+const index = (x: number, y: number): number => (y & (N - 1)) * N + (x & (N - 1))
+
+/** Add a band of variation to a repeating field. The last interval goes back to the first knot. */
+function grain(next: () => number, field: Float32Array, cells: number, amount: number): void {
+  const knots = Float32Array.from({ length: cells * cells }, () => (next() - 0.5) * amount)
+  const weight = (x: number): number => x * x * (3 - 2 * x)
+  const line = new Float32Array(cells + 1)
+  for (let y = 0; y < N; ++y) {
+    const v = y * cells / N, j = Math.floor(v), t = weight(v - j)
+    for (let i = 0; i < cells; ++i) line[i] = knots[j * cells + i]! * (1 - t) + knots[((j + 1) % cells) * cells + i]! * t
+    line[cells] = line[0]!
+    for (let x = 0; x < N; ++x) {
+      const u = x * cells / N, i = Math.floor(u), s = weight(u - i)
+      field[y * N + x]! += line[i]! * (1 - s) + line[i + 1]! * s
+    }
+  }
+}
+
+/** Follow a fracture. The thin branches start at kinks, taper and break up into the aggregate. */
+function fractures(next: () => number, tar: Float32Array, chips: Float32Array): void {
+  const cut = (x: number, y: number, heading: number, length: number, width: number, forks: number): void => {
+    let course = heading
+    for (let left = length; left > 0;) {
+      const step = 0.025 + 0.091 * next(), angle = course + (next() - 0.5) * 1.35
+      const dx = Math.cos(angle) * step * scale, dy = Math.sin(angle) * step * scale
+      const r = width * scale * (0.32 + 0.39 * next()) * Math.min(1, left / (0.26 * length))
+      const reach = r * 3 + 2
+      for (let j = Math.floor(y + Math.min(0, dy) - reach); j <= y + Math.max(0, dy) + reach; j++) {
+        for (let i = Math.floor(x + Math.min(0, dx) - reach); i <= x + Math.max(0, dx) + reach; i++) {
+          const t = clamp(((i - x) * dx + (j - y) * dy) / (dx * dx + dy * dy))
+          const a = i - x - dx * t, b = j - y - dy * t, k = index(i, j)
+          const d = Math.sqrt(a * a + b * b) - r + 2.8 * chips[k]!
+          if (d < 0.6) tar[k] = Math.min(tar[k]!, 0.025 + Math.max(0, d) * 0.29)
+          else if (d < 1.9 && b + a * 0.5 < 0 && tar[k]! > 0.28) tar[k] = Math.max(tar[k]!, 0.77 + chips[k]!)
+          else if (d < r + 1.5) tar[k] = Math.min(tar[k]!, 0.26 + 0.08 * d + chips[k]!)
+        }
+      }
+      x += dx
+      y += dy
+      left -= step
+      course += (next() - 0.5) * 0.72 + 0.16 * (heading - course)
+      if (forks && next() < 0.092) cut(x, y, angle + (next() < 0.5 ? -1 : 1) * 1.15, 0.12 + next() * length * 0.42, width * 0.65, forks - 1)
+    }
+  }
+  for (let n = 0; n < 39; n++) {
+    cut(N * next(), N * next(), next() * 6.28, 0.6 + next() * 2.7, 0.024 + next() * 0.025, 2)
+  }
+}
+
+/** Chipped pebbles, each with a split face, a pale shoulder and the dark print it makes in the mud. */
+function stones(next: () => number, bed: Float32Array, count: number, min: number, max: number): void {
+  for (let n = 0; n < count; n++) {
+    const x = next() * N, y = next() * N, a = next() * Math.PI, c = Math.cos(a), s = Math.sin(a)
+    const r = (min + (max - min) * next() ** 2) * 0.5 * scale, narrow = 1 + next() * 0.9
+    const cut = 0.94 + next() * 0.55, face = next() - 0.5, grey = 0.30 + next() * 0.56
+    for (let j = Math.floor(y - r * 1.4); j <= y + r * 1.7; j++) {
+      for (let i = Math.floor(x - r * 1.4); i <= x + r * 1.6; i++) {
+        const dx = (i - x) / r, dy = (j - y) / r, k = index(i, j)
+        const u = dx * c + dy * s, v = (dy * c - dx * s) * narrow
+        const d = Math.max(Math.abs(u), Math.abs(v), Math.abs(u + v) / cut, Math.abs(u - v) * 0.72)
+        const light = -dy * 0.78 - dx * 0.43
+        if (d < 0.94) {
+          bed[k] = grey * ((light > face + u * 0.35 ? 1.16 : 0.64) + 0.44 * light) + (d > 0.62 && light > 0.36 ? 0.29 : 0)
+        } else if (d + 0.28 * light < 1.14) bed[k]! *= 0.26
+      }
+    }
+  }
+}
+
+/** A run of rain cuts away one lip and leaves lighter grit on the other. Read vertically on the bank. */
+function gullies(next: () => number, cut: Float32Array, chips: Float32Array): void {
+  for (let n = 0; n < 178; ++n) {
+    const y = Math.floor(next() * N), length = scale * (0.34 + next() * 2.4)
+    let x = next() * N, drift = 0
+    const width = scale * (0.018 + 0.055 * next()), side = next() < 0.5 ? -1 : 1
+    for (let j = 0; j < length; ++j) {
+      drift = drift * 0.94 + (next() - 0.5) * 0.14
+      x += drift
+      const strength = Math.min(1, j * 7 / length, (1 - j / length) * 5)
+      for (let i = Math.floor(x - width * 3); i < x + width * 3; ++i) {
+        const k = index(i, y + j), d = (side * (i - x) / width + chips[k]!) / (0.5 + strength * 0.5)
+        cut[k]! += strength * (0.37 * clamp(1 - Math.abs(d - 1.21) * 1.85) - 0.52 * clamp(1.18 - Math.abs(d)))
+      }
+    }
+  }
+}
+
 /**
  * The grass stands in rows, seen from the side: upright sheets of blades, `apart` metres from one to the next both ways of the land, so that whichever way he looks he looks at some of them. `long`: metres of a row its picture
  * holds; `rows`: so many different ones over each other in it; `high`: metres of a row's height, of which the longest blades take the most. Far off only every second row is looked at, then every fourth, each going out slowly.
  * `from`, `by`: metres by which it is only its own colour.
  */
 const GRASS = { apart: 0.13, long: 2.6, rows: 8, high: 0.36, most: 14, from: 17, by: 27 } as const
-
-const wrap = (v: number): number => ((v % N) + N) % N
-/** The pictures: `ways`: asphalt's tone and how high it lies, gravel's the same; `wild`: earth's, and the rows of grass from the side, their tone and where a blade is. 128 is the mean of a tone. */
-export function painted(): { readonly size: number; readonly ways: Uint8Array; readonly wild: Uint8Array } {
-  const next = random(33607)
-  /** Smooth noise that repeats, `cells` bumps a side. */
-  const lumps = (cells: number): Float32Array => {
-    const knots = Float32Array.from({ length: cells * cells }, () => next()), out = new Float32Array(N * N)
-    for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k++) {
-      const u = (x / N) * cells, v = (y / N) * cells, i = Math.floor(u), j = Math.floor(v), s = (u - i) ** 2 * (3 - 2 * (u - i)), t = (v - j) ** 2 * (3 - 2 * (v - j))
-      const at = (a: number, b: number): number => knots[(b % cells) * cells + (a % cells)]!
-      out[k] = (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t
-    }
-    return out
-  }
-  /** Stones that lie close, `cells` a side: how far each texel is from the edge between two, 0 to about 0.5 of a cell, and which stone it is, 0 to 1. `bend`: texels their edges wander by. */
-  const stones = (cells: number, bend?: { readonly by: Float32Array; readonly texels: number }): { readonly edge: Float32Array; readonly one: Float32Array } => {
-    const px = Float32Array.from({ length: cells * cells }, () => next()), pz = Float32Array.from({ length: cells * cells }, () => next()), of = Float32Array.from({ length: cells * cells }, () => next())
-    const edge = new Float32Array(N * N), one = new Float32Array(N * N)
-    for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k++) {
-      const off = bend === undefined ? 0 : (bend.by[k]! - 0.5) * bend.texels, off2 = bend === undefined ? 0 : (bend.by[wrap(y + 171) * N + wrap(x + 67)]! - 0.5) * bend.texels
-      const u = ((x + off) / N) * cells, v = ((y + off2) / N) * cells, i = Math.floor(u), j = Math.floor(v)
-      let a = 9, b = 9, who = 0
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const c = ((((j + dj) % cells) + cells) % cells) * cells + ((((i + di) % cells) + cells) % cells), d = Math.hypot(i + di + px[c]! - u, j + dj + pz[c]! - v)
-        if (d < a) { b = a; a = d; who = c } else if (d < b) b = d
-      }
-      edge[k] = (b - a) / 2
-      one[k] = of[who]!
-    }
-    return { edge, one }
-  }
-  const step = (a: number, b: number, v: number): number => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
-  const byte = (v: number): number => Math.max(0, Math.min(255, Math.round(v)))
-  const [broad, middle, small, fine] = [lumps(4), lumps(11), lumps(37), lumps(170)]
-  const ways = new Uint8Array(N * N * 4), wild = new Uint8Array(N * N * 4)
-
-  // ---- asphalt: old, its stones worn bare, cracked across in slabs, and in places broken small as a crocodile's back.
-  const slabs = stones(5, { by: small, texels: 26 }), scales = stones(26, { by: fine, texels: 7 }), cell = N / 5
-  // ---- gravel: pebbles of a thumb's width, each its own grey, dark between.
-  const pebbles = stones(46), grit = stones(97)
-  for (let k = 0; k < N * N; k++) {
-    const crack = 1 - step(1.5, 4.2, slabs.edge[k]! * cell - 3.4 * (small[k]! - 0.45)), gone = step(0.62, 0.7, broad[k]! * 0.7 + middle[k]! * 0.3), web = gone * (1 - step(0.03, 0.12, scales.edge[k]!))
-    const lies = 0.55 * broad[k]! + 0.33 * middle[k]! + 0.12 * small[k]!
-    ways[k * 4] = byte(128 * (0.86 + 0.34 * (fine[k]! - 0.5) + 0.3 * (middle[k]! - 0.5) + (next() > 0.93 ? 0.42 : 0)) * (1 - 0.86 * crack) * (1 - 0.72 * web) * (1 - 0.16 * gone) + 14)
-    ways[k * 4 + 1] = byte(255 * Math.max(0, lies - 0.25 * crack - 0.2 * web))
-    const big = pebbles.one[k]! > 0.42, e = big ? pebbles.edge[k]! : grit.edge[k]! * 0.8, who = big ? pebbles.one[k]! : grit.one[k]!, round = step(0.02, 0.26, e)
-    ways[k * 4 + 2] = byte(128 * (0.22 + round * (0.62 + 0.95 * ((who * 7.3) % 1))) * (0.8 + 0.4 * middle[k]!))
-    ways[k * 4 + 3] = byte(255 * (0.55 * round * (big ? 1 : 0.6) + 0.45 * broad[k]!))
-  }
-
-  // ---- earth: clods, and stones pressed into it, lit from one side with the dark under them.
-  const tone = Float32Array.from({ length: N * N }, (_, k) => 0.72 + 0.62 * (small[k]! - 0.5) + 0.5 * (middle[k]! - 0.5) + 0.5 * (fine[k]! - 0.5)), high = Float32Array.from({ length: N * N }, (_, k) => 0.5 * broad[k]! + 0.3 * middle[k]! + 0.2 * small[k]!)
-  for (let n = 0; n < 330; n++) {
-    const cx = next() * N, cy = next() * N, r = n < 26 ? 9 + next() * 9 : n < 120 ? 4 + next() * 4 : 1.6 + next() * 2, long = 0.62 + next() * 0.38, a = next() * Math.PI, grey = 0.9 + next() * 0.75, sides = 5 + Math.floor(next() * 3), lean = next()
-    for (let y = Math.floor(cy - r - 3); y <= cy + r + 3; y++) for (let x = Math.floor(cx - r - 3); x <= cx + r + 3; x++) {
-      const dx = x - cx, dy = y - cy, u = (dx * Math.cos(a) + dy * Math.sin(a)) / r, v = (dy * Math.cos(a) - dx * Math.sin(a)) / (r * long), k = wrap(y) * N + wrap(x)
-      // Broken stone: a few straight sides.
-      const turn = Math.atan2(v, u), side = Math.PI / sides, d = Math.hypot(u, v) * Math.cos(((((turn + lean * 6) % (2 * side)) + 2 * side) % (2 * side)) - side)
-      if (d < 0.86) { tone[k] = grey * (0.86 + 0.5 * ((-dx * 0.7 - dy * 0.7) / r) + 0.3 * (fine[k]! - 0.5)); high[k] = 0.62 + 0.38 * (1 - d) } else if (d < 1.28 && (dx + dy) / r > -0.35) tone[k] = Math.min(tone[k]!, 0.26 + 0.4 * (d - 0.86))
-    }
-  }
-  // ---- grass, from the side: a row over a row, each with its foot at its lower edge; short stuff close together, and tufts of long blades that bow over.
-  const covers = new Float32Array(N * N), shade = new Float32Array(N * N).fill(0.55), tall = N / GRASS.rows, texels = N / GRASS.long
+/** A row over a row, each with its foot at its lower edge: short stuff close together, and tufts of long blades that bow over. Blue is a blade's light, 128 the mean; alpha where a blade is. */
+function grasses(next: () => number, wild: Uint8Array): void {
+  const tall = N / GRASS.rows, texels = N / GRASS.long, size = N / 512
+  for (let k = 0; k < N * N; ++k) wild[k * 4 + 2] = 70
   const blade = (row: number, x: number, high: number, lean: number, wide: number, lit: number): void => {
     // Up, and over the more the higher it is.
-    for (let i = 0; i < high; i++) {
+    for (let i = 0; i < high; ++i) {
       const t = i / high, mid = x + lean * high * t * t, half = Math.max(0.5, (wide / 2) * (1 - t ** 1.6))
-      for (let u = Math.ceil(mid - half - 0.5); u <= mid + half; u++) { const k = (row * tall + i) * N + wrap(u); covers[k] = 1; shade[k] = lit * (0.34 + 0.95 * t) * (u > mid ? 1.12 : 0.88) }
+      for (let u = Math.ceil(mid - half - 0.5); u <= mid + half; ++u) {
+        const k = 4 * index(u, row * tall + i)
+        wild[k + 2] = Math.min(255, Math.round(128 * lit * (0.34 + 0.95 * t) * (u > mid ? 1.12 : 0.88)))
+        wild[k + 3] = 255
+      }
     }
   }
-  for (let row = 0; row < GRASS.rows; row++) {
-    for (let n = 0; n < 190; n++) blade(row, next() * N, tall * (0.1 + 0.2 * next()), (next() - 0.5) * 1.5, 2.2, 0.55 + 0.35 * next())
-    for (let n = 0; n < 11; n++) {
+  for (let row = 0; row < GRASS.rows; ++row) {
+    for (let n = 0; n < 190; ++n) blade(row, next() * N, tall * (0.1 + 0.2 * next()), (next() - 0.5) * 1.5, 2.2 * size, 0.55 + 0.35 * next())
+    for (let n = 0; n < 11; ++n) {
       const cx = next() * N, own = 0.8 + 0.5 * next(), up = 0.42 + 0.46 * next()
-      for (let b = 5 + Math.floor(next() * 7); b > 0; b--) { const off = (next() - 0.5) * 2; blade(row, cx + off * 0.028 * texels, tall * up * (1 - 0.4 * Math.abs(off)) * (0.75 + 0.25 * next()), off * 0.62 + (next() - 0.5) * 0.3, 2.6 + next() * 1.6, own * (0.8 + 0.45 * next())) }
+      for (let b = 5 + Math.floor(next() * 7); b > 0; --b) {
+        const off = (next() - 0.5) * 2
+        blade(row, cx + off * 0.028 * texels, tall * up * (1 - 0.4 * Math.abs(off)) * (0.75 + 0.25 * next()), off * 0.62 + (next() - 0.5) * 0.3, (2.6 + next() * 1.6) * size, own * (0.8 + 0.45 * next()))
+      }
     }
   }
-  for (let k = 0; k < N * N; k++) {
-    wild[k * 4] = byte(128 * tone[k]!)
-    wild[k * 4 + 1] = byte(255 * high[k]!)
-    wild[k * 4 + 2] = byte(128 * shade[k]!)
-    wild[k * 4 + 3] = byte(255 * covers[k]!)
+}
+
+/** RGBA channels of ways hold tar, standing water, gravel and grit.
+ * Wild holds stony soil, runoff relief, light on the blades and blade coverage. */
+export function painted(): { readonly size: number; readonly ways: Uint8Array; readonly wild: Uint8Array } {
+  const next = random(44471)
+  const ways = new Uint8Array(N * N * 4), wild = new Uint8Array(N * N * 4)
+  const field = (): Float32Array => new Float32Array(N * N)
+  const tar = field(), dips = field(), gravel = field(), chips = field(), earth = field(), runs = field()
+  grain(next, dips, 7, 0.61)
+  grain(next, dips, 15, 0.34)
+  grain(next, dips, 36, 0.23)
+  grain(next, dips, 86, 0.12)
+  grain(next, chips, 53, 0.36)
+  grain(next, chips, 118, 0.47)
+  grain(next, chips, 248, 0.47)
+  grain(next, earth, 17, 0.23)
+  grain(next, earth, 65, 0.20)
+  for (let i = 0; i < N * N; ++i) {
+    const grit = next() - 0.5
+    tar[i] = 0.48 + 0.43 * chips[i]! + 0.48 * grit + (next() < 0.082 ? 0.4 : 0)
+    gravel[i] = 0.21 + 0.38 * grit
+    earth[i]! += 0.44 + 0.39 * chips[i]! + 0.21 * grit
   }
+  fractures(next, tar, chips)
+  stones(next, gravel, 62000, 0.019, 0.071)
+  stones(next, gravel, 2900, 0.068, 0.114)
+  stones(next, earth, 3800, 0.014, 0.062)
+  stones(next, earth, 745, 0.086, 0.162)
+  gullies(next, runs, chips)
+  for (let i = 0; i < N * N; ++i) {
+    // Bake both sides of the waterline before filtering. A black wet lip is
+    // followed by a narrow skip of light where the aggregate just breaks through.
+    const level = dips[i]! + 0.09 * chips[i]! - 0.192
+    const pool = clamp(0.5 + 34 * level)
+    const lip = 0.42 * clamp(1 - Math.abs(level + 0.052) * 36) - 0.34 * clamp(1 - Math.abs(level + 0.014) * 48)
+    ways[4 * i] = Math.round(255 * clamp(tar[i]! + lip))
+    ways[4 * i + 1] = Math.round(255 * pool)
+    ways[4 * i + 2] = Math.round(255 * clamp(gravel[i]!))
+    ways[4 * i + 3] = Math.round(255 * clamp(0.5 + chips[i]!))
+    wild[4 * i] = Math.round(255 * clamp(earth[i]!))
+    wild[4 * i + 1] = Math.round(255 * clamp(0.5 + runs[i]!))
+  }
+  grasses(random(448), wild)
   return { size: N, ways, wild }
 }
 
@@ -122,112 +195,183 @@ export function underfoot(): { readonly uniforms: { readonly wayMap: { readonly 
   return { uniforms: { wayMap: { value: wayMap }, wildMap: { value: wildMap } }, dispose: () => (wayMap.dispose(), wildMap.dispose()) }
 }
 
-const f = (n: number): string => n.toFixed(4)
-/**
- * `underAt`: what lies at a place of the ground. It reads `layAt` (dark.ts) for how far the nearest way is, and `madeOf` for what that way is laid with.
- * `tone`: how much of a light it gives back, 1 in the middle; `film`: how smooth and wet it is, 0 dull to 1 a mirror; `pool`: water stands on it, 0 to 1; `tuft`: how much of it is grass that stands, for whoever lights it.
- */
-export const underfootGLSL = `
-      /*under:*/
-      uniform sampler2D wayMap, wildMap;
-      float soft(vec2 p){ vec2 i=floor(p), w=fract(p); w=w*w*(3.-2.*w);
-        vec4 n=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
-        return mix(mix(n.x,n.y,w.x),mix(n.z,n.w,w.x),w.y); }
-      // A picture laid every \`every\` metres, and in patches another of it, turned: \`gx\`, \`gy\`: metres a point of the picture covers there, across the look and along it.
-      vec4 twice(sampler2D map, vec2 p, vec2 gx, vec2 gy, float every, float which){
-        const mat2 turned=mat2(.796,.605,-.605,.796);
-        vec4 one=textureGrad(map,p/every,gx/every,gy/every), two=textureGrad(map,turned*p/(every*1.27)+.37,turned*gx/(every*1.27),turned*gy/(every*1.27));
-        return mix(one,two,which);
-      }
-      Under underAt(vec3 at, vec3 ray, float r, vec3 up, float pointy){
-        Under u=Under(1.,0.,0.,0.,0.);
-        vec4 made=madeOf(at.xz);
-        float way=layAt(at.xz).x, down=max(.03,-dot(ray,up)), step_=pointy*r;
-        // What a point of the picture covers on the ground, across the look and along it.
-        vec2 ahead=normalize(ray.xz+vec2(1e-5,0.)), gx=vec2(-ahead.y,ahead.x)*step_, gy=ahead*step_/down;
-        float patch_=smoothstep(.40,.60,soft(at.xz/2.7)*.62+soft(at.xz/1.1+9.)*.38), large=soft(at.xz/9.7+3.)*.6+soft(at.xz/23.+17.)*.4;
-        // A trodden edge is ragged.
-        float edge=way+.34*(soft(at.xz*1.6)-.5)+.16*(soft(at.xz*5.3+4.)-.5);
-        float on=1.-smoothstep(-.05,.05,edge), laid=clamp(made.r+made.g+made.b,0.,1.);
-        // And what no way lays: the floor of a yard or a pen, dug out and told by how rough it is (earth.ts ROUGH), gravel or mud; and the bed of a stream.
-        vec3 lies=lie(at.xz); float water=layAt(at.xz).y, dug=smoothstep(1.6,2.6,way)*(1.-smoothstep(.84,.95,lies.z)), wash=(1.-smoothstep(.5,1.2,water+.5*(soft(at.xz*2.3+8.)-.5)))*(1.-on);
-        if(max(dug,wash)>0.){ float bare_=max(dug,wash); made.rgb=mix(made.rgb,dug>wash && lies.z<.68 ? vec3(0.,1.,0.) : vec3(0.,0.,1.),bare_); on=max(on,bare_); laid=max(laid,bare_); }
-        float steep=1.-smoothstep(.83,.925,up.y+.09*(soft(at.xz*.9+31.)-.5));
+export const underfootGLSL = `/*under:*/
+uniform sampler2D wayMap, wildMap;
 
-        // ---- grass: the look comes in over it, through one row after another, till what it has met lets nothing more through.
-        float thin=1.-smoothstep(${f(GRASS.from)},${f(GRASS.by)},r), had=0., lit=0.;
-        // So fast it nears the ground, however that lies.
-        float falls=max(.03,-ray.y-dot(up.xz,ray.xz)/max(.3,up.y)), goes=${f(GRASS.high)}/falls;
-        vec2 way2=abs(ray.xz);
-        if(thin>0.){
-          vec3 eye=at-ray*r;
-          float x=max(0.,log2(goes/${f(GRASS.apart * 4.5)})), many=floor(x), gone=x-many, every=${f(GRASS.apart)}*exp2(many), t=max(.35,r-goes);
-          vec2 turn=sign(ray.xz), line=(floor((eye.xz+ray.xz*t)/every*turn)+1.)*turn, dt=every/max(way2,vec2(1e-4)), to=(line*every-eye.xz)/(ray.xz+turn*1e-5);
-          for(int i=0;i<${GRASS.most};i++){
-            bool one=to.x<to.y;
-            t=one ? to.x : to.y;
-            if(t>=r || had>.96) break;
-            float index=one ? line.x : line.y, side=one ? way2.x : way2.y;
-            if(one){ to.x+=dt.x; line.x+=turn.x; } else { to.y+=dt.y; line.y+=turn.y; }
-            vec2 q=eye.xz+ray.xz*t;
-            vec3 by=layAt(q);
-            float grown=min(by.x,by.y-.9)+.34*(soft(q*1.6)-.5);
-            if(grown<0. || by.x>2.2 && lie(q).z<.9) continue;
-            float key=fract(sin((index*every+(one ? 0. : 517.3))*12.9898)*43758.5453), high=(.50+.75*soft(q/1.7+5.))*smoothstep(-.05,.5,grown), v=(r-t)*falls/${f(GRASS.high)}/max(.05,high);
-            if(v>.97) continue;
-            float px=pointy*t;
-            vec4 g=textureGrad(wildMap,vec2((one ? q.y : q.x)/${f(GRASS.long)}+key*7.,(floor(key*${GRASS.rows}.)+v)/${GRASS.rows}.),vec2(px/${f(GRASS.long)}/max(.3,side),0.),vec2(0.,px/${f(GRASS.high * GRASS.rows)}));
-            // Near by a blade has an edge; far off it is a share of a point of the picture.
-            float sharp=1.-smoothstep(.006,.022,px), a=mix(g.a,smoothstep(.30,.62,g.a),sharp)*smoothstep(.12,.42,side);
-            if(mod(index,2.)>.5) a*=1.-gone;
-            lit+=(1.-had)*a*g.b*2.; had+=(1.-had)*a;
-          }
-        }
-        // Under and between them the wet mat, dark; from afar the mean of both.
-        float mat_=.50+.30*soft(at.xz*3.1), blade=mix(1.,(lit+(1.-had)*mat_)*1.12,thin), over=had*thin;
+// Each vertex of a triangular grid supplies a different piece of the drawing.
+// Keep the translations out of the gradients, including across the triangle edges.
+vec2 groundKey(vec2 cell) {
+  vec3 q = fract(cell.xyx * vec3(.1031, .1030, .0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.xx + q.yz) * q.zy);
+}
+struct Pieces { vec2 a, b, c; vec3 weight; };
+Pieces pieces(vec2 p) {
+  vec2 t = mat2(1., 0., -.57735, 1.1547) * p / 3.7;
+  vec2 cell = floor(t), f = fract(t);
+  float upper = step(1., f.x + f.y);
+  vec3 w = vec3(abs(1. - f.x - f.y), mix(f, 1. - f.yx, upper));
+  w *= w * w;
+  return Pieces(groundKey(cell + upper), groundKey(cell + vec2(1,0)),
+                groundKey(cell + vec2(0,1)), w / dot(w, vec3(1)));
+}
+vec4 tileOf(sampler2D picture, Pieces tile, vec2 p, vec2 dx, vec2 dy) {
+  const float unit = 1. / ${span}.;
+  return textureGrad(picture, p * unit + tile.a, dx * unit, dy * unit) * tile.weight.x
+       + textureGrad(picture, p * unit + tile.b, dx * unit, dy * unit) * tile.weight.y
+       + textureGrad(picture, p * unit + tile.c, dx * unit, dy * unit) * tile.weight.z;
+}
 
-        // ---- what lies flat.
-        vec4 w=twice(wayMap,at.xz,gx,gy,${f(LIES.asphalt)},patch_), p=twice(wayMap,at.xz,gx,gy,${f(LIES.gravel)},patch_);
-        // On a bank from its two sides, by how it faces.
-        vec3 face=abs(up); face/=face.x+face.y+face.z;
-        vec4 e=twice(wildMap,at.xz,gx,gy,${f(LIES.earth)},patch_);
-        if(steep>0.){
-          vec2 gs=vec2(step_,0.), gt=vec2(0.,step_);
-          vec4 a=textureGrad(wildMap,vec2(at.z,at.y*1.2)/${f(LIES.earth)},gs/${f(LIES.earth)},gt/${f(LIES.earth)}), b=textureGrad(wildMap,vec2(at.x,at.y*1.2)/${f(LIES.earth)},gs/${f(LIES.earth)},gt/${f(LIES.earth)});
-          e=mix(e,mix(a,b,smoothstep(.35,.65,face.z/(face.x+face.z+1e-4))),steep*smoothstep(.12,.3,1.-up.y));
-        }
-        float middle_=max(0.,way+made.a), track=1.-smoothstep(.12,.42,abs(middle_-.78));
-        float hollow=1.-smoothstep(.30,.52,large*.55+.45*soft(at.xz/1.7+6.));
+// Project earth on an inclined plane. U follows the contour, V climbs the bank.
+// The two neighbouring bearings share the stone and runoff drawings.
+void hillside(vec3 p, vec3 dx, vec3 dy, float angle, out vec4 way, out vec2 soil) {
+  vec2 out_ = vec2(cos(angle), sin(angle));
+  vec3 u = vec3(-out_.y, 0., out_.x);
+  vec3 v = vec3(-out_.x * .64279, .76604, -out_.y * .64279);
+  vec2 st = vec2(dot(p,u), dot(p,v));
+  Pieces tile = pieces(st);
+  vec2 ds = vec2(dot(dx,u), dot(dx,v)), dt = vec2(dot(dy,u), dot(dy,v));
+  way = tileOf(wayMap, tile, st, ds, dt);
+  soil = tileOf(wildMap, tile, st, ds, dt).rg;
+}
 
-        // The road: water in its two wheel tracks and in its dips, dull where it is broken; and here and there a square of it laid anew, blacker and smoother, a seam of tar about it.
-        float dips=smoothstep(.56,.40,w.g+.32*(large-.5)-.10*track);
-        vec2 plot=at.xz/5.3, own=floor(plot), in_=(fract(plot)-.5)*5.3;
-        vec3 luck=fract(sin(vec3(dot(own,vec2(41.3,289.1)),dot(own,vec2(113.7,71.9)),dot(own,vec2(17.1,163.3))))*43758.5453);
-        vec2 half_=vec2(.7,.45)+luck.yz*vec2(.9,1.0), rim=abs(in_+(luck.zx-.5)*1.2)-half_;
-        float seam=max(rim.x,rim.y), mended=luck.x<.42 ? 1.-smoothstep(-step_,step_,seam) : 0., tar=luck.x<.42 ? 1.-smoothstep(.02,.05+step_/down*.5,abs(seam)) : 0.;
-        Under road=Under(mix(w.r*2.*(.86+.3*large),.62+.16*w.r*2.,mended)*(1.-.12*track)*(1.-.62*tar),mix(.52+.30*dips,.80,mended),smoothstep(.60,.72,dips*(.55+.6*hollow+.25*track))*(1.-.7*mended),0.,1.);
-        // Its edge is broken off and lies in the grit beside it.
-        Under stony=Under(p.b*2.*(.8+.4*large),.20,smoothstep(.70,.82,hollow*(1.2-p.a)),0.,1.);
-        float brim=smoothstep(-.42,-.12,edge+.3*(w.g-.5));
-        road.tone=mix(road.tone,stony.tone*.8,brim); road.film=mix(road.film,.2,brim); road.pool*=1.-brim;
-        // Trodden earth: two ruts that hold the rain.
-        float rut=track*smoothstep(.2,.55,soft(at.xz/2.3+12.)+.25);
-        Under trod=Under(e.r*2.*(.82+.36*large)*(1.-.38*rut),.34+.30*rut,rut*smoothstep(.52,.42,e.g+.3*(large-.5)),0.,1.);
-        // A bank: the same earth, the rain's runs down it, dark at its foot; and what grass holds on hangs over its upper edge.
-        float runs=soft(vec2((abs(up.x)>abs(up.z)?at.z:at.x)*3.1,at.y*.55));
-        Under bank=Under(e.r*2.*(.62+.62*runs),.10,0.,0.,0.), lawn=Under(blade*(.78+.44*large),0.,0.,1.,0.);
-        float held=smoothstep(.52,.64,soft(at.xz*1.15+vec2(at.y*.8,2.))*.6+large*.4);
-        float bare=steep*(1.-.8*held)*(1.-.85*over*held);
+float soft(vec2 p) {
+  vec2 i = floor(p), w = fract(p);
+  w = w * w * (3. - 2. * w);
+  return mix(mix(groundKey(i).x, groundKey(i + vec2(1., 0.)).x, w.x), mix(groundKey(i + vec2(0., 1.)).x, groundKey(i + 1.).x, w.x), w.y);
+}
+// Grass: the look comes in over it, through one row after another, till what it has met lets nothing more through. How much light it met, and how much of the look it stopped.
+vec2 grassAt(vec3 at, vec3 ray, float r, vec3 up, float pointy, float thin) {
+  // So fast the look nears the ground, however that lies.
+  float falls = max(.03, -ray.y - dot(up.xz, ray.xz) / max(.3, up.y)), goes = ${f(GRASS.high)} / falls, had = 0., lit = 0.;
+  if (thin <= 0. || layAt(at.xz).x < -.6 - goes) return vec2(0.);
+  vec3 eye = at - ray * r;
+  float x = max(0., log2(goes / ${f(GRASS.apart * 4.5)})), many = floor(x), gone = x - many, every = ${f(GRASS.apart)} * exp2(many), t = max(.35, r - goes);
+  vec2 way = abs(ray.xz), turn = mix(vec2(-1.), vec2(1.), step(vec2(0.), ray.xz)), line = (floor((eye.xz + ray.xz * t) / every * turn) + 1.) * turn;
+  vec2 dt = every / max(way, vec2(1e-4)), to = (line * every - eye.xz) / (ray.xz + turn * 1e-5);
+  for (int i = 0; i < ${GRASS.most}; i++) {
+    bool one = to.x < to.y;
+    t = one ? to.x : to.y;
+    if (t >= r || had > .96) break;
+    float index = one ? line.x : line.y, side = one ? way.x : way.y;
+    if (one) { to.x += dt.x; line.x += turn.x; } else { to.y += dt.y; line.y += turn.y; }
+    vec2 q = eye.xz + ray.xz * t;
+    vec3 by = layAt(q);
+    float grown = min(by.x, by.y - .9) + .34 * (soft(q * 1.6) - .5);
+    if (grown < 0. || by.x > 2.2 && lie(q).z < .9) continue;
+    float key = groundKey(vec2(index * every * 7.7, one ? 21. : 89.)).x, high = (.50 + .75 * soft(q / 1.7 + 5.)) * smoothstep(-.05, .5, grown), v = (r - t) * falls / ${f(GRASS.high)} / max(.05, high);
+    if (v > .97) continue;
+    float px = pointy * t;
+    vec4 g = textureGrad(wildMap, vec2((one ? q.y : q.x) / ${f(GRASS.long)} + key * 7., (floor(key * ${GRASS.rows}.) + v) / ${GRASS.rows}.), vec2(px / ${f(GRASS.long)} / max(.3, side), 0.), vec2(0., px / ${f(GRASS.high * GRASS.rows)}));
+    // Near by a blade has an edge; far off it is a share of a point of the picture.
+    float a = mix(g.a, smoothstep(.30, .62, g.a), 1. - smoothstep(.006, .022, px)) * smoothstep(.12, .42, side);
+    if (mod(index, 2.) > .5) a *= 1. - gone;
+    lit += (1. - had) * a * g.b * 2.;
+    had += (1. - had) * a;
+  }
+  return vec2(lit, had);
+}
 
-        float sum=max(.001,made.r+made.g+made.b);
-        Under flat_=Under((road.tone*made.r+stony.tone*made.g+trod.tone*made.b)/sum,(road.film*made.r+stony.film*made.g+trod.film*made.b)/sum,(road.pool*made.r+stony.pool*made.g+trod.pool*made.b)/sum,0.,1.);
-        // What stands at a way's edge stands before it.
-        float ground=on*laid*(1.-over);
-        u.tone=mix(mix(lawn.tone,bank.tone,bare),flat_.tone,ground);
-        u.film=mix(mix(0.,bank.film,bare),flat_.film,ground);
-        u.pool=flat_.pool*ground*smoothstep(.985,.997,up.y);
-        u.tuft=(1.-bare)*(1.-ground);
-        u.laid=ground;
-        return u;
-      }
-      /*:under*/`
+// Box-filter the two edges of a wheel mark independently so a thin line loses
+// contrast, not width, when seen obliquely.
+float stripOf(float x, float radius, float pixel) {
+  return clamp(.5 + (radius - x) / pixel, 0., 1.) - clamp(.5 + (-radius - x) / pixel, 0., 1.);
+}
+
+// At most 30 reads. Six for the path and its cross-section, six per projection
+// (one on the flat, three on banks) and one per grass intersection.
+Under underAt(vec3 at, vec3 ray, float r, vec3 up, float pointy) {
+  vec2 p = at.xz;
+  vec4 made = madeOf(p);
+  vec3 lay = layAt(p);
+  // What no way lays and no grass covers: the floor of a yard or a pen, dug out, gravel or mud by how rough it is (earth.ts ROUGH), and the bed of a stream.
+  float rough = lie(p).z, dug = smoothstep(1.6, 2.6, lay.x) * (1. - smoothstep(.84, .95, rough)), wash = 1. - smoothstep(.5, 1.2, lay.y), bare = max(dug, wash);
+  if (bare > 0.) {
+    made = mix(made, dug > wash && rough < .68 ? vec4(0., 1., 0., 3.) : vec4(0., 0., 1., 3.), bare);
+    lay.x = mix(lay.x, -1.5, bare);
+  }
+  float pixel = pointy * r, facing = max(.03, -dot(up, ray));
+  // Principal axes of a pixel projected onto this surface, in metres.
+  vec3 crossRay = cross(up, ray);
+  vec3 side = normalize(dot(crossRay, crossRay) > 1e-7 ? crossRay : cross(up, vec3(0.,0.,1.)));
+  vec3 dx = pixel * side, dy = (pixel / facing) * cross(side, up);
+  Pieces tile = pieces(p);
+  // The road's marks go over into their mean sooner than their size asks for: sharp to the last dot, all of it glittered as he walked.
+  float eased = mix(1., 2., smoothstep(2.5, 9., r));
+  vec4 way = tileOf(wayMap, tile, p, dx.xz * eased, dy.xz * eased);
+  vec2 soil = tileOf(wildMap, tile, p, dx.xz, dy.xz).rg;
+  float slope = 1. - smoothstep(.825, .966, up.y);
+  if (slope > 0.) {
+    const float turn = .78539816;
+    float sector = atan(up.z, up.x) / turn;
+    float a = floor(sector) * turn;
+    vec4 wayA, wayB;
+    vec2 soilA, soilB;
+    hillside(at, dx, dy, a, wayA, soilA);
+    hillside(at, dx, dy, a + turn, wayB, soilB);
+    float blend = smoothstep(.08, .92, fract(sector));
+    way = mix(way, mix(wayA, wayB, blend), slope);
+    soil = mix(soil, mix(soilA, soilB, blend), slope);
+  }
+  float grit = way.a - .5;
+  float low = dot(tile.weight, vec3(tile.a.x, tile.b.x, tile.c.x));
+  float basin = .37 * (way.g - .15) + .13 * (low - .5);
+  float edge = lay.x + .47 * grit + .41 * basin;
+  float coverage = clamp(made.r + made.g + made.b, 0., 1.);
+  float halfWay = made.a;
+  // The signed distance field turns both wheel marks around corners.
+  // The map is bilinear at metre intervals. Either side of a narrow path is
+  // more reliable than the rounded bottom of its distance field.
+  vec2 delta = .5 * vec2(layAt(p+vec2(1.45,0)).x - layAt(p-vec2(1.45,0)).x,
+                         layAt(p+vec2(0,1.45)).x - layAt(p-vec2(0,1.45)).x);
+  vec2 across = delta / max(.38, length(delta));
+  vec2 footprints = vec2(dot(dx.xz,across),dot(dy.xz,across));
+  float cut = max(pixel, length(footprints));
+  // Feet scuff a little loose earth onto the margin of the track.
+  float verge = edge - .15 * made.b;
+  float road = coverage * (1. - smoothstep(-.04 - cut * .5, .12 + cut * .5, verge));
+  float centre = halfWay + lay.x;
+  float narrow = 1. - smoothstep(.84, 1.32, halfWay);
+  centre = mix(centre, max(abs(delta.x),abs(delta.y)), narrow);
+  float offset = centre - min(.86, halfWay * .54) + .117 * basin + .051 * grit;
+  float worn = clamp(.85 - .64 * basin + .55 * grit, .41, 1.);
+  float wheel = stripOf(offset, .144, cut + .052) * worn;
+  float lip = stripOf(offset - .173, .026, cut + .045) + stripOf(offset + .173, .026, cut + .045);
+  float streak = stripOf(offset + .045, .019, cut + .02);
+  float levelGround = smoothstep(.975, .998, up.y);
+
+  // The edge breaks up into loose chips. Through the polished rubber marks the
+  // tar stays dark, with a bright wet line on either side and water in the dips.
+  float chip = max(.06, 1.16 + 4.45 * (way.b - .33) + .86 * grit + .46 * basin);
+  float rim = smoothstep(-.46, -.13, edge + .45 * (way.r - .47));
+  float tar = max(.04, 1.17 + 3.95 * (way.r - .47) + .58 * grit);
+  float seal = clamp(.65 + .35 * basin + 2.24 * (way.r - .47) - .58 * wheel + .40 * lip + .44 * streak, 0., 1.);
+  float pool = way.g * levelGround;
+  vec3 asphalt = vec3(tar * (1. - .54 * wheel + .17 * lip + .29 * streak), seal, pool);
+  vec3 gravel = vec3(chip * (1. - .39 * wheel + .13 * lip), clamp(.32 + 1.35 * (way.b - .33) - .14 * wheel, .04, .82), .22 * pool);
+  asphalt = mix(asphalt, gravel * vec3(.79,.65,0.), rim);
+
+  // Softer soil has a darker, narrower rut with a broken ridge of wet mud.
+  float clod = max(.065, 1.42 + 3.91 * (soil.r - .428));
+  float rut = stripOf(offset + .089 * grit, .102, cut + .093) * (.49 + .62 * worn);
+  vec3 track = vec3(clod * (.99 - .025 * narrow - .56 * rut + .39 * lip),
+                    clamp(.628 - .116 * narrow + 2.02 * (soil.r - .42) - .31 * rut + .50 * lip, .04, .92),
+                    rut * (.20 + .80 * way.g) * levelGround);
+  vec3 path = (made.r * asphalt + made.g * gravel + made.b * track) / max(.001, coverage);
+  // In a jeep's beam the whole of it was a mottle.
+  path.xy = mix(vec2(1.05, .5), path.xy, vec2(.78, .75));
+
+  // Where the roots have washed out, expose the runs in the bank.
+  float bank = max(.05, clod * (.582 + slope * .95 * (soil.g - .43)));
+  // Damp, sheltered hollows under the banks reflect less diffuse light.
+  float hollow = smoothstep(.16, .77, lay.z);
+  // Under and between the blades the wet mat, dark; from afar the mean of both. A bank shows its earth where no grass holds on.
+  float thin = 1. - smoothstep(${f(GRASS.from)}, ${f(GRASS.by)}, r), large = soft(p / 9.7 + 3.) * .6 + soft(p / 23. + 17.) * .4;
+  vec2 leaf = grassAt(at, ray, r, up, pointy, thin);
+  float mat_ = .50 + .30 * soft(p * 3.1), over = leaf.y * thin, held = smoothstep(.36, .58, soft(p * .83 + vec2(at.y * .8, 2.)) * .6 + large * .4);
+  float grass = mix(1.12, (leaf.x * 1.16 + (1. - leaf.y) * mat_) * 1.24, thin) * (.80 + .42 * large);
+  float lawn = mix(grass, bank, slope * (1. - held) * (1. - over)) * (1. - .25 * hollow);
+  float laid_ = road * (1. - over);
+  return Under(mix(lawn, path.x, laid_), mix(.16 * slope * (1. - held), path.y, laid_), path.z * laid_, laid_);
+}
+/*:under*/`

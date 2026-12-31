@@ -100,8 +100,8 @@ export const darkHeadGLSL = `
       uniform vec3 moonAt; // R424: where the middle of the moon's light lies, and how far the cloud is open, 0 to 1
       uniform vec3 moonTo; // the way to the moon
       uniform float calm; // R444: a calm night, visited (calm.ts), 1; else 0
-      // What lies there (underfoot.ts): how much of a light it gives back, 1 in the middle; how smooth and wet it is, 0 to 1; whether water stands on it; how much of it is grass that stands, and how much a way.
-      struct Under { float tone; float film; float pool; float tuft; float laid; };
+      // What lies there (underfoot.ts): how much of a light it gives back, 1 in the middle; how smooth and wet it is, 0 to 1; whether water stands on it; and how much of it is a way.
+      struct Under { float tone; float film; float pool; float laid; };
       struct Here {
         vec3 at;      // where it is, metres
         vec3 ray;     // the way there, of length 1
