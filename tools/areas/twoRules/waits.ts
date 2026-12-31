@@ -2,14 +2,11 @@
 import { breakOf } from '../../../src/core/running/unrest.ts'
 import { fieldOf } from '../../../src/core/areas/night.ts'
 import { rideGates, rideOn } from '../../../src/core/areas/ride.ts'
-import { lent } from '../../../src/core/areas/site.ts'
 import type { Isle } from '../../../src/core/areas/state.ts'
 import { leadsOut } from '../../../src/core/control/cases.ts'
 import type { Case } from '../../../src/core/control/state.ts'
 import { areaSpec, type HeartId } from '../../../src/core/data/areas.ts'
 import { KIND, N, cellOf, isPath, sideOf, xOf, yOf, type FbPark } from '../../../src/core/frontback/park.ts'
-import { goodCoaster } from '../../../src/core/running/coasterBuilders.ts'
-import { createRng } from '../../../src/core/rng.ts'
 import { AHEAD, isleSet, setFor, unrestFor } from '../goesSoon.ts'
 import { MONTH_TICKS } from '../../../src/core/data/breaks.ts'
 import { isleTaken, zooTaken, type Taken } from './back.ts'
@@ -43,6 +40,26 @@ const plain = (asked: Asked, t: Taken): InHand => ({
     return (await stateOf(asked.page)).held ? REST : null
   },
 })
+/** The first two pieces of a coaster by what the page lights: a place for its station, and one of the rings its track can go on to; where it rests then, or null where nothing is lit. */
+async function twoLit(asked: Asked, on: (c: number) => Promise<{ x: number; y: number } | null>): Promise<{ x: number; y: number } | null> {
+  const { page, step, seed } = asked
+  let at: { x: number; y: number } | null = null
+  for (const which of ['station', 'piece'] as const) {
+    await step(0.6)
+    const lit = await page.evaluate(() => { const w = window as Hooked; return ((w.__areas ?? w.__run)!.washes() as readonly { cells?: readonly number[]; cell?: number }[]).flatMap((x) => x.cells ?? (x.cell === undefined ? [] : [x.cell])) }), was = await stateOf(page)
+    let laid = false
+    // Of a station not every lit place is taken, so a few are tried.
+    for (let k = 0; k < 8 && !laid && lit.length; k++) {
+      const p = await on(lit[(seed * 7 + k * 11) % lit.length]!)
+      if (!p || p.x < 240 || p.x > 1200 || p.y < 70 || p.y > 610) continue
+      await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.5)
+      laid = which === 'station' ? /Keep editing|Finished|Cannot finish/i.test(`${await text(page, '.ar .tools .dp-tile.on, .fb-pal .dp-tile.on')} ${await text(page, TIP)}`) : (await stateOf(page)).ground !== was.ground
+      if (laid) at = p
+    }
+    if (!laid) return null
+  }
+  return at
+}
 /** Those half laid: a trail, a coaster's track, a path and a hedge pulled with the button down, a field with one corner. */
 function halfLaid(asked: Asked, isle: Isle): readonly InHand[] {
   const { page, step, seed } = asked, press_ = (sel: string): Promise<boolean> => press(asked, `.ar ${sel}`)
@@ -63,18 +80,14 @@ function halfLaid(asked: Asked, isle: Isle): readonly InHand[] {
     },
   }])
   const stables = isle.areas.find((a) => rideGates(a)), gate = stables && rideGates(stables)!.out, via = gate === undefined ? undefined : Array.from({ length: N }, (_, k) => (k * 137 + 61 + seed) % N).find((c) => { const one = rideOn(stables!, [gate], c); return one !== null && one.length > 5 && one.length < 12 })
-  // A builder looks for a good one for some seconds: in the first zones alone, and not where he finds one.
-  const planned = (): { readonly id: HeartId; readonly corner: number; readonly next: number } | null => { for (const a of isle.areas.slice(0, 3)) { const x = goodCoaster({ ...lent(a), cashM: 900 }, createRng(seed), 30, 60); if (x?.type === 'coaster' && x.do === 'lay' && x.track[1]) return { id: a.id, corner: x.station.corner, next: x.track[1].cell } } return null }, track = planned()
   return [
     ...(stables && via !== undefined ? [{ kind: 'half laid', what: 'a trail', async take() { await clear(asked); await over(asked, stables.id, via, 230); await open(asked, LISTS.rides); if (!(await press_(`.tools [data-v='{"kind":"loop"}']`))) return null; await step(1.2); await over(asked, stables.id, via, 230); const p = await spot(asked, stables.id, via); await click(p); return p } } satisfies InHand] : []),
-    ...(track ? [{ kind: 'half laid', what: 'a coaster', async take() {
-      await clear(asked); await over(asked, track.id, track.corner, 230); await open(asked, LISTS.rides)
+    { kind: 'half laid', what: 'a coaster', async take() {
+      const zone = isle.areas.find((a) => a.site.pens.length > 1) ?? isle.areas[0]!
+      await clear(asked); await over(asked, zone.id, cellOf(14, 9), 200); await open(asked, LISTS.rides)
       if (!(await press_('.tools [data-action="shelf"][data-id="coaster:lay"]'))) return null
-      await step(0.2); await click(await spot(asked, track.id, track.corner)); await step(0.8)
-      const q = await spot(asked, track.id, track.next)
-      await click(q); await step(1.5)
-      return q
-    } } satisfies InHand] : []),
+      return twoLit(asked, (c) => spot(asked, zone.id, c))
+    } },
     ...pulled('path', 'a path', row(4, (c, a) => isPath(a.site.kind[c]!))), ...pulled('hedge', 'a hedge', row(4, (c, a) => a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open')),
   ]
 }
@@ -169,13 +182,8 @@ function zooHalf(asked: Asked, park: FbPark): readonly InHand[] {
     return null
   } })
   return [pulled('path', 'a path', (c) => isPath(park.kind[c]!)), pulled('hedge', 'a hedge', free), { kind: 'half laid', what: 'a coaster', async take() {
-    const x = goodCoaster({ ...park, cashM: 900 }, createRng(seed), 30, 60)
-    if (x?.type !== 'coaster' || x.do !== 'lay' || !x.track[1]) return null
     await clear(asked); await open(asked, ['rides', 'rides'])
-    const on = await seen([x.station.corner, x.track[1].cell])
-    if (!on || !(await press(asked, '.fb-pal [data-id="coaster:lay"]'))) return null
-    for (const p of on) { await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.8) }
-    return on[1]!
+    return (await press(asked, '.fb-pal [data-id="coaster:lay"]')) ? twoLit(asked, at) : null
   } }]
 }
 
