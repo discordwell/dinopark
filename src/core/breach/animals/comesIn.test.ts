@@ -23,10 +23,10 @@ import { openWays } from './comesIn.ts'
 
 /** Turned about by so much, the short way. */
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
-/** The landing of the first island with two arches, a pair of raptors that walks free, and behind the first arch a tunnel that goes on straight for fourteen metres and more, so that who stands in it is seen from its foot, with a door to go out by that is shut behind him. */
+/** The landing of the first island with two arches, a pair of raptors that walks free, both of them there, and behind the first arch a tunnel that goes on straight for fourteen metres and more, so that who stands in it is seen from its foot, with a door to go out by that is shut behind him. */
 const { act: laid, pack } = firstWith(6, (n) => {
   const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), { level, breach: b } = act, m = level.land?.below?.mouths[0]
-  const free = level.prowl?.rounds.find((r) => r.pen === undefined && b.actors.some((a) => a.pack === r.pack && a.kind === 'velociraptor'))
+  const free = level.prowl?.rounds.find((r) => r.pen === undefined && b.actors.filter((a) => a.pack === r.pack && a.kind === 'velociraptor').length === 2)
   if (free === undefined || m === undefined || level.land!.below!.mouths.length < 2) return null
   const [foot, in14] = [-1.6, -15.6].map((off) => { const p = add(m.at, scale(m.out, off)), y = floorBelow(level.land!.below, p.x, p.z); return y === undefined ? null : { ...p, y: y + 1.2 } })
   const door = level.rooms![0]!.ways.some((w) => foot != null && tunnelMetres(level, foot, w.door.before) < Infinity)
@@ -113,12 +113,15 @@ describe('a pair is after him, and he is in under an arch', () => {
 })
 
 it('down there it goes where there is a floor, and never through a wall', () => {
-  let act = chased(1)
+  let act = chased(1), came = 0
   for (let k = 0; k < 16 * TICK_HZ; k++) {
-    act = stepNight(act, IDLE_INPUT).act
+    const next = stepNight(act, IDLE_INPUT)
+    act = next.act
+    // In the tunnel, or at him from the sill of it.
+    came += below(act).length + next.events.filter((e) => e.kind === 'hurt').length
     for (const a of its(act)) if ((a.feet ?? 0) < groundAt(level, a.at) - 1) expect(walls(a.at), `${k}`).toBeDefined()
   }
-  expect(below(act).length + (act.breach.hurt === undefined ? 0 : 1)).toBeGreaterThan(0)
+  expect(came).toBeGreaterThan(0)
 }, 120_000)
 
 // 2026-12-31: on the sill it was moved off him by a hand's breadth, was in the tunnel no more, and growled ten times a second.

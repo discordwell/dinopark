@@ -99,6 +99,13 @@ export function moves(r: IsleRun, m: number): void {
 
 /** This month's money by its lines, all over the island. */
 export const booksOf = (r: Pick<IsleRun, 'by' | 'walks'>): Books | undefined => together([r.by, ...[...r.walks.values()].map(({ run }) => run.today.by)])
+/** A month of the island as its window shows it: which, by `Isle.day` as that is over, the guests, and what came in and went out. */
+export interface MonthOf { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number; readonly by?: Books | undefined }
+/** The last so many months, the running one at the end. On its very last tick it is in the books already (`written`), and the next begins with the tick after: whoever paused just there had it twice (2026-12-31). */
+export function monthsOf(r: Pick<IsleRun, 'isle' | 'inM' | 'outM' | 'by' | 'walks'>, back: number): readonly MonthOf[] {
+  const day = r.isle.day + 1
+  return [...r.isle.nights.filter((n) => n.day !== day), { day, beds: r.isle.guests, inM: r.inM, outM: r.outM, by: booksOf(r) }].slice(-back)
+}
 
 /** Every area's walkers given what it offers now; one bought since has its own. */
 function walked(r: IsleRun): void {

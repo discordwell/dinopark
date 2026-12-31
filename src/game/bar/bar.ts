@@ -45,6 +45,16 @@ const BOOK_NAME: Readonly<Record<Book, string>> = { inbox: 'Inbox', money: 'Mone
 const LEAVES: ReadonlySet<string> = new Set(PAGES.map(([id]) => id))
 /** The one letter whose answers are the hud's own (HudHandlers). */
 const CLOSING = 'closing'
+/** A thing in a list: by what it goes, and how far it stands under the list's upper edge. */
+export interface Mark { readonly b: string; readonly down: number }
+/** Where he has scrolled a list to: by what stands in view there, for what lies over it comes and goes. */
+interface Place { readonly top: number; readonly seen: readonly Mark[] }
+/** So far a list has to go on for the first thing he saw that is there still to stand where it stood. By its pixels alone the inbox left what he read with every letter that came or went, and stood at its top after an alarm (11 times in 22 changes on five islands, 2026-12-31). */
+export const goesOn = (seen: readonly Mark[], now: readonly Mark[]): number => { for (const { b, down } of seen) { const is = now.find((m) => m.b === b); if (is) return is.down - down } return 0 }
+const marksIn = (page: HTMLElement): readonly (Mark & { readonly high: number })[] => { const at = page.getBoundingClientRect(), k = at.height / page.offsetHeight || 1; return [...page.querySelectorAll<HTMLElement>('[data-b]')].filter((e) => e.offsetHeight > 0).map((e) => ({ b: e.dataset.b!, down: (e.getBoundingClientRect().top - at.top) / k, high: e.offsetHeight })) }
+const placeOf = (page: HTMLElement): Place => ({ top: page.scrollTop, seen: marksIn(page).filter((m) => m.down + m.high > 0 && m.down < page.clientHeight) })
+/** The same again. At its top it stays there, and new ones are seen. */
+const putAt = (page: HTMLElement, { top, seen }: Place): void => { page.scrollTop = top; if (top > 0) page.scrollTop += goesOn(seen, marksIn(page)) }
 /** Seconds a line of news stands at the least. */
 const STANDS = 8
 
@@ -137,12 +147,13 @@ function createPage(overlay: HTMLElement): BarPage {
     e.innerHTML = html
     return true
   }
-  /** Keeps what has the keyboard where it is, when what it stands in is written anew. */
+  /** Keeps what has the keyboard where it is, and what he looks at in its list, when what they stand in is written anew. */
   const rewrite = (e: HTMLElement, html: string): void => {
-    const on = document.activeElement instanceof HTMLElement && e.contains(document.activeElement) ? document.activeElement.dataset.b : undefined, from = e.querySelector('.in')?.scrollTop ?? 0
+    if (written.get(e) === html) return
+    const on = document.activeElement instanceof HTMLElement && e.contains(document.activeElement) ? document.activeElement.dataset.b : undefined, page = e.querySelector<HTMLElement>('.in'), at = page && placeOf(page)
     if (!set(e, html)) return
-    const into = e.querySelector('.in')
-    if (into) into.scrollTop = from
+    const into = e.querySelector<HTMLElement>('.in')
+    if (into && at) putAt(into, at)
     if (on) e.querySelector<HTMLElement>(`[data-b="${CSS.escape(on)}"]`)?.focus({ preventScroll: true })
   }
 
@@ -221,6 +232,7 @@ function createPage(overlay: HTMLElement): BarPage {
     if (book === 'inbox' && b !== 'inbox') box.looks(false)
     if (b) { host?.clears(); openSign(null) }
     book = b
+    backTo = null
     awaits = null
     month = null
     if (b) over = b
@@ -237,9 +249,9 @@ function createPage(overlay: HTMLElement): BarPage {
   /** The letter that is to lie open as soon as it is there: the one that was pressed was only its cover. */
   let awaits: string | null = null
   /** The window and the tray that stood open as somebody else took the page. */
-  let away: { readonly book: Book | null; readonly sign: Sign | null; readonly page: string; readonly month: number | null; readonly top: number } | null = null
+  let away: { readonly book: Book | null; readonly sign: Sign | null; readonly page: string; readonly month: number | null; readonly at: Place | null } | null = null
   /** Scrolled so far as it comes back. */
-  let backTo: number | null = null
+  let backTo: Place | null = null
   const opensLetter = (key: string): void => { openBook('inbox'); bringsUp = time + 0.4; if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
@@ -321,10 +333,12 @@ function createPage(overlay: HTMLElement): BarPage {
     if (by > 1) page.scrollTop += by / words()
   }
   const drawBook = (): void => {
+    // Nothing hidden can be scrolled, and what is written anew meanwhile stands at its top: where he was is kept till it is seen again.
+    if (waits && !win.hidden && backTo === null) backTo = ((page) => page && placeOf(page))(win.querySelector<HTMLElement>('.in'))
     win.hidden = book === null || view === null || waits
     if (!book || !view) return
     rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div>${host && LEAVES.has(book) ? askMark(host.articles[book as BookPage]) : ''}<button class="b-key" data-b="book:" aria-label="Close">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
-    if (backTo !== null) { const page = win.querySelector('.in'); if (page) page.scrollTop = backTo; backTo = null }
+    if (backTo !== null && !win.hidden) { const page = win.querySelector<HTMLElement>('.in'); if (page) putAt(page, backTo); backTo = null }
     if (time < bringsUp) bringUp()
     if (taken) return
     const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
@@ -412,7 +426,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
-      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to), s.key); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); play('opens'); break }
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to), s.key); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); if (s?.house) on.builds?.(s.house); if (s?.moves) on.move(); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }
@@ -569,9 +583,9 @@ function createPage(overlay: HTMLElement): BarPage {
     reads: () => (own.text() !== null ? (ownSeen() ? own.text()! : '') : isStopped() ? '' : alarmed ?? newsNow()?.text ?? ''),
     toMoney() { openBook('money') },
     toBook(page) { openBook(page) },
-    putAway() { away = { book, sign, page, month, top: win.querySelector('.in')?.scrollTop ?? 0 }; openBook(null) },
+    putAway() { away = { book, sign, page, month, at: ((list) => list && placeOf(list))(win.querySelector<HTMLElement>('.in')) }; openBook(null) },
     putBack() {
-      if (away?.book) { openBook(away.book); ({ month } = away); backTo = away.top }
+      if (away?.book) { openBook(away.book); ({ month } = away); backTo = away.at }
       // As it was, and nothing in the hand is put down for it (`opens`).
       else if (away?.sign && !sign && host?.pages(away.sign).some((p) => p.id === away!.page)) ({ sign, page } = away)
       away = null

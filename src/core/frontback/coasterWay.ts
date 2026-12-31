@@ -334,6 +334,9 @@ function* further(park: FbPark, h: Half, most?: number, pieces = 2): Generator<v
 /** Steps up at which the hand lays its first piece. */
 export const FIRST_UP = 6
 const homes = new WeakMap<FbPark, Map<string, boolean>>()
+const homeKey = (station: CoasterStation): string => `${station.corner},${station.turn},${station.door},${station.flip}`
+/** The same where it has been asked already; undefined: nobody has yet. */
+export const knownHome = (park: FbPark, station: CoasterStation): boolean | undefined => homes.get(park)?.get(homeKey(station))
 /**
  * Whether a train that leaves a station could come home to it at all: a fence too high to come down over shuts some places in, a quarter of
  * them. Asked before it is set, as the pointer moves: a short search, which says no to two in a hundred where a longer one finds a way. And whether a piece can be laid from it that something can follow:
@@ -342,7 +345,7 @@ const homes = new WeakMap<FbPark, Map<string, boolean>>()
 export function comesHome(park: FbPark, station: CoasterStation): boolean {
   let of = homes.get(park)
   if (!of) homes.set(park, (of = new Map()))
-  const key = `${station.corner},${station.turn},${station.door},${station.flip}`
+  const key = homeKey(station)
   let out = of.get(key)
   if (out === undefined) {
     const on = stood(park, station)

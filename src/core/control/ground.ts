@@ -112,7 +112,8 @@ export function groundOf(park: FbPark): Ground {
   for (const p of park.pens) {
     const ends = penEnds(p)
     stub(ends.front, p.corner, sideOf(p), true)
-    stub(ends.back, p.corner, sideOf(p), false)
+    // One that is fed by a tunnel has no way at its back: the bit of road there lay alone, the truck made for it, and the page said no road led to it (2026-12-31).
+    if (!p.tunnel) stub(ends.back, p.corner, sideOf(p), false)
   }
   for (const b of park.buildings) stub(doorOf(b), b.corner, 2, b.kind === 'visitorCenter' || b.kind === 'shelter')
   // Clumps of trees on open ground with nothing built on it, by the map's seed: never on the way of anything laid.
@@ -256,6 +257,41 @@ export function footing(g: Ground, who: Walker, s: Spot, own = -1): Spot {
   return best < 0 ? s : middleOf(best)
 }
 
+const joined = new WeakMap<Ground, Int32Array>()
+/** Which squares a truck comes from one to another by (`wayTo`'s own steps): one number for all that hang together, the most of them first; -1 where none stands. */
+function partsOf(g: Ground): Int32Array {
+  const known = joined.get(g)
+  if (known) return known
+  const part = new Int32Array(FW * FH).fill(-1), many: number[] = []
+  for (let s = 0; s < FW * FH; s++) {
+    if (part[s] !== -1 || !goes(g, 'truck', s)) continue
+    const left = [s]
+    part[s] = many.length
+    for (const i of left) {
+      const x = i % FW, y = Math.floor(i / FW)
+      // A step aslant wants both squares beside it, and so leads nowhere that these four do not.
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) { const n = ny * FW + nx; if (nx >= 0 && ny >= 0 && nx < FW && ny < FH && part[n] === -1 && goes(g, 'truck', n)) { part[n] = many.length; left.push(n) } }
+    }
+    many.push(left.length)
+  }
+  const order = many.map((_, i) => i).sort((p, q) => many[q]! - many[p]! || p - q), nth = order.map((_, i) => order.indexOf(i))
+  for (let i = 0; i < part.length; i++) if (part[i]! >= 0) part[i] = nth[part[i]!]!
+  joined.set(g, part)
+  return part
+}
+/**
+ * The nearest square to `to` that a truck comes to from `from`; without one, that it comes to from most of the site. An animal stood on a bit of ground between woods and a fence, the truck was sent to that very square, no way led
+ * there, and it never went (2026-12-31).
+ */
+export function truckTo(g: Ground, to: Spot, from?: Spot): Spot {
+  const part = partsOf(g), its = from === undefined ? 0 : part[squareAt(footing(g, 'truck', from))]!
+  if (its < 0) return footing(g, 'truck', to)
+  if (part[squareAt(to)] === its) return to
+  let best = -1, bestD = Infinity
+  for (let i = 0; i < part.length; i++) if (part[i] === its) { const d = far(to, middleOf(i)); if (d < bestD) { bestD = d; best = i } }
+  return best < 0 ? to : middleOf(best)
+}
+
 /** Whether `who` can go straight from `a` to `b` at no more than `most` a metre of its own costs. */
 function straight(g: Ground, who: Walker, a: Spot, b: Spot, own: number, most: number, shun: readonly Shun[]): boolean {
   const d = far(a, b)
@@ -373,7 +409,7 @@ export function wayBy(g: Ground, who: Walker, next: Int32Array, from: Spot, shun
 
 /** Seconds `who` needs from every square to a place at so many metres a second, by the quickest way: near enough to a truck's road (`wayTo` keeps to roads) to choose places by, and all of them at once. Infinity where none leads there. */
 export function secondsToAll(g: Ground, who: Walker, to: Spot, speed: number): Float32Array {
-  const out = new Float32Array(FW * FH).fill(Infinity), done = new Uint8Array(FW * FH), start = squareAt(footing(g, who, to))
+  const out = new Float32Array(FW * FH).fill(Infinity), done = new Uint8Array(FW * FH), start = squareAt(who === 'truck' ? truckTo(g, to) : footing(g, who, to))
   heapSize = 0
   out[start] = 0
   push(start, 0)

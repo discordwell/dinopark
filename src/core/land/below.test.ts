@@ -21,19 +21,21 @@ import { shutBy } from './place/site.ts'
 import { fromSegment } from './place/route.ts'
 import { netOf, nodeNear } from '../ground/ways.ts'
 
-interface Zone { readonly id: string; readonly level: BreachLevel; readonly dug: LandBelow; readonly squares: readonly number[] }
+interface Zone { readonly id: string; readonly level: BreachLevel; readonly dug: LandBelow; readonly squares: readonly number[]; readonly fourWays: number }
 const zones: Zone[] = []
 /** The grates a trodden way goes by, and the pieces of tunnel under a gate of a zone: what lay amiss till 2026-12-31. */
 const besideATrack = ({ level, dug }: Zone): number => dug.grates.filter((g) => level.land!.ways.some((w) => w.kind === 'track' && w.at.some((p, i) => i > 0 && fromSegment(w.at[i - 1]!, p, g.at) < 3))).length
 const underAGate = ({ level, dug }: Zone): number => dug.tunnels.filter((t) => t.id.includes(':to:') && level.geometry.colliders.some((c) => c.id.startsWith('way:gate:') && signedDistance(c.shape, mid(t.a, t.b, 0.5)).distance < 3)).length
+/** The yards' squares whose tunnels go on by all four sides: they had no arch till 2026-12-31, and nobody got out of the tunnels of that yard but by a pen (island 6's landing). */
+const onByAllFour = ({ fourWays }: Zone): number => fourWays
 const all = (of: (z: Zone) => number): number => zones.reduce((n, z) => n + of(z), 0)
 beforeAll(() => {
   // Island after island till there is enough to ask, and both of those among it.
-  for (let seed = 5; seed < 29 && !(zones.length > 9 && all((z) => z.dug.doors.length) > 15 && all((z) => z.dug.grates.length) > 15 && all(besideATrack) > 0 && all(underAGate) > 0); seed++) {
+  for (let seed = 5; seed < 29 && !(zones.length > 9 && all((z) => z.dug.doors.length) > 15 && all((z) => z.dug.grates.length) > 15 && all(besideATrack) > 0 && all(underAGate) > 0 && all(onByAllFour) > 0); seed++) {
     const isle = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle)
     for (const [n, area] of j.areas.entries()) {
       const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }), dug = level.land?.below
-      if (dug !== undefined) zones.push({ id: `${seed} ${area}`, level, dug, squares: park.laid!.tunnels!.map((t) => t.cell) })
+      if (dug !== undefined) zones.push({ id: `${seed} ${area}`, level, dug, squares: park.laid!.tunnels!.map((t) => t.cell), fourWays: park.laid!.tunnels!.filter((t) => t.mouth === true && t.joins === 15).length })
     }
   }
 }, 600_000)
@@ -60,6 +62,7 @@ describe('his tunnels by night', () => {
 
   it('are walked from every yard to every door on foot, a step at a time, and out at the door into the pen', () => {
     let doors = 0
+    expect(all(onByAllFour), "yards' squares with a tunnel on every side").toBeGreaterThan(0)
     for (const { id, level, dug } of zones) {
       const w = worldOf(level), key = (p: Vec2): string => `${Math.round(p.x * 2)},${Math.round(p.z * 2)}`, seen = new Set<string>(), left: { at: Vec2; feet: number }[] = []
       for (const m of dug.mouths) {
@@ -159,12 +162,14 @@ describe('his tunnels by night', () => {
   it('come up at a side that is free, and never against the end of the land', () => {
     // By day the arch beside a yard to its west looks south, and this one lies in the last row.
     const [x, y] = [10, SITE.height - 1], cell = cellAt(x, y)!, yard = yardHouse({ id: 1, corner: cellAt(x - 2, y - 1)!, turn: 'east' }), shut = shutBy({ pens: [], laid: { houses: [yard] } as unknown as LaidByDay }), mid = cellCentreWorld(cell, M)
-    const comes = (joins: number): Vec2 => rampOf({ houses: [yard] }, { cell, joins, over: 'staff', mouth: true }, shut)!, ahead = (o: Vec2): Vec2 => add(mid, scale(o, M / 2 + 1))
+    const comes = (joins: number): Vec2 => rampOf({ houses: [yard] }, { cell, joins, over: 'staff', mouth: true }, shut).out, ahead = (o: Vec2): Vec2 => add(mid, scale(o, M / 2 + 1))
     expect(shut(ahead({ x: 0, z: 1 })), 'the end of the land').toBe(true)
     expect(shut(ahead(comes(0)))).toBe(false)
     // Its tunnels go on north: east is left. And north and east: then before the yard itself.
     expect(comes(1)).toMatchObject({ x: 1, z: 0 })
     expect(comes(1 | 2)).toMatchObject({ x: -1, z: 0 })
+    // A tunnel on every side: it goes off from one of them.
+    expect(rampOf({ houses: [yard] }, { cell, joins: 15, over: 'staff', mouth: true }, shut)).toMatchObject({ on: expect.anything(), free: true })
   })
 
   // Till 2026-12-30 whoever came off a bank on to the turf over a stair fell through it, and stood walled in on the pen's ground beneath.

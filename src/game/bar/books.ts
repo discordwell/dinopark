@@ -57,7 +57,7 @@ export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: num
 }
 
 /** Why not more of them come: a key for each reason, with how many more there would be without it, and what that costs, in red where it is more than he has; one that leads nowhere is a line. */
-const shortHtml = (all: readonly Short[]): string => all.map((s) => { const row = `<span>${esc(s.says)}</span>${s.guests > 0 ? bringsHtml(s.guests) : ''}${s.priceM === undefined ? '' : `<b class="pr${s.dear ? ' low' : ''}">${s.from ? CARD_WORDS.from(money(s.priceM)) : money(s.priceM)}</b>`}`; return s.to || s.tray ? `<button class="b-short b-key" data-b="short:${esc(s.key)}">${row}</button>` : `<div class="b-short">${row}</div>` }).join('')
+const shortHtml = (all: readonly Short[]): string => all.map((s) => { const row = `<span>${esc(s.says)}</span>${s.guests > 0 ? bringsHtml(s.guests) : ''}${s.priceM === undefined ? '' : `<b class="pr${s.dear ? ' low' : ''}">${s.from ? CARD_WORDS.from(money(s.priceM)) : money(s.priceM)}</b>`}`; return s.to || s.tray || s.moves ? `<button class="b-short b-key" data-b="short:${esc(s.key)}">${row}</button>` : `<div class="b-short">${row}</div>` }).join('')
 /** His pens, fewest stars first: name, stars, guests, and the sign for what is missing. */
 const pensHtml = (all: readonly PenView[]): string => (!all.length ? '' : `<div class="b-pens">${all.map((p) => `<button class="b-pen b-key" data-b="to:${esc(p.to)}"${p.why && p.stars < 3 ? ` data-tip="${esc(p.why.text)}"` : ''}><i>${p.icon}</i><span>${esc(p.name)}</span>${starsHtml(p.stars)}<b>${count(p.guests)}</b><i>${picture(p.lack)}</i></button>`).join('')}</div>`)
 

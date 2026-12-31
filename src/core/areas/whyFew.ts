@@ -3,7 +3,7 @@
  * would find none; else what each thing that is wrong costs. The words are the screen's (game/areas/areasWords.ts WHY_FEWER), the rows view/whyGuests.ts's.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { LOUD, PEN, RIDE, type HeartId } from '../data/areas.ts'
+import { LOUD, PEN, PLANES, RIDE, type HeartId } from '../data/areas.ts'
 import { ALL_ROUND, FB_SPECIES } from '../data/frontBack.ts'
 import { costsOn, handServed } from './servedOn.ts'
 import { animalName } from '../view/fbWords.ts'
@@ -108,7 +108,7 @@ export function lossesOn(isle: Isle, hurt = false): readonly Loss<IsleWhy>[] {
     // Rooms nobody takes come before new ones: which house, and what it is, is on its card. Not of the one that came with the land, which can stand nowhere else.
     const empty = r.areas.flatMap((a) => a.resorts.flatMap((h) => (h.resort.given ? [] : [{ area: a.area.id, id: h.resort.id, n: h.beds - h.rooms }]))).sort((p, q) => q.n - p.n)[0]
     if (empty && empty.n > 0) out.push({ why: 'empty', guests: Math.min(roomy, empty.n), to: goesTo({ area: empty.area, kind: 'resort', id: empty.id }) })
-    out.push({ why: 'beds', guests: roomy - (empty ? Math.max(0, empty.n) : 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, tray: 'houses' })
+    out.push({ why: 'beds', guests: roomy - (empty ? Math.max(0, empty.n) : 0), tray: 'houses', house: 'resort', priceM: resortPriceM(isle), from: true }, { why: 'seats', guests: seated, ...((next) => (next ? { tray: 'houses' as const, house: 'planes' as const, priceM: next.priceM } : {}))(PLANES.bigger[isle.planes]) })
     return out
   }
   r.areas.forEach((a) => {
