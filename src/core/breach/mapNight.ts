@@ -85,7 +85,7 @@ function clearOfWire({ park, level }: Pick<BreachAct, 'park' | 'level'>, wreck: 
  * The map's night's things, from the park at the cut: the checkpoint where the tunnel comes out, the pad with its wrecks,
  * the radio, the town with its locked gate, and the named things that settle the circle.
  */
-export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
+export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>, /** Whether leaves hide the radio (radioPlace.ts). */ leaves = true): WayLevel {
   const { park, level } = act
   const m = level.cellWorldMetres
   // The checkpoint: its booth beside the tunnel's door, its +Z the tunnel's way out (the accepted art's placement).
@@ -107,11 +107,11 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const townAt = cellCentreWorld(door.outside, m)
   const gate = { at: townAt, yaw: yawTo(inside, townAt) }
   const town = { cell: door.outside, at: add(townAt, scale(forward(gate.yaw), WAY_BODIES.gateFrontMetres)), gate }
-  // There, or where he can come to it (radioPlace.ts).
-  const radio = radioPlace(act, step, byStep, gate, wayColliders({ checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio: byStep }, town }))
+  // There, or where he can come to it and see it (radioPlace.ts).
+  const stands = radioPlace(act, step, byStep, gate, wayColliders({ checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio: byStep }, town }), leaves), { radio } = stands
   // R194 (A): the airfield's sign on the apron's middle line, facing the way you come, where nothing stops a walk round
   // it (the wrecks' bodies counted); the town's name on its gate.
-  const things = { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio, ...(park.aviary ? { met: true as const } : {}) }, town }
+  const things = { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, ...stands, ...(park.aviary ? { met: true as const } : {}) }, town }
   // R212 (ruling S): placed on the park's layout, as without the night's bodies: a walk lamp's post on the straight walk
   // from the radio moved optimiser 1's sign 3 m and its ring's reading under its floor; what has a body gives way to the
   // sign's words instead (WORDS_CLEAR).
@@ -189,13 +189,14 @@ export function startMapNight(tick: Tick, seed: number): MapNight {
  * level's things. The plain address never calls it. Called on a night at its cut or at the door (the opening not yet
  * over); `way` absent leaves the act as it is.
  */
-export function withWay(given: BreachAct, way: Way | undefined, more: ZonesAsked & { /** With keepers' rooms in place of the sensors, and how they are laid. */ readonly rooms?: boolean } = {}): BreachAct {
+export function withWay(given: BreachAct, way: Way | undefined, more: ZonesAsked & { /** With keepers' rooms in place of the sensors, and how they are laid. */ readonly rooms?: boolean; /** False: the radio stands where no leaves were asked. */ readonly leaves?: boolean } = {}): BreachAct {
   if (way === undefined) return given
   const act = withBigOne(given)
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
   // Addendum 30 (2): no place the night sends you to is reached only round the back (wayApproach.ts).
   // R199 (F): the booth, the wrecks and the town's gate stop a walk, laid before anything below walks the level.
-  const things = wayLevelOf(act)
+  // On a night without rooms nothing grows.
+  const things = wayLevelOf(act, more.rooms === true && more.leaves !== false)
   const reach = [...act.level.relays.map((r) => r.box), ...act.level.stations.map((s) => rackPoint(act.level, s.cell)), things.airfield.radio]
   const geometry = { ...act.level.geometry, colliders: [...act.level.geometry.colliders, ...wayColliders(things, reach)] }
   // R214: and no viewing platform in the town gate's way (gateWay.ts).

@@ -14,7 +14,7 @@ import * as exact from '../geom/exactMath.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { openBetween } from '../ground/sight.ts'
-import { fitOf, footingOf, onwardTo, openNear } from '../ground/ways.ts'
+import { BY_THE_WAYS, fitOf, footingOf, onwardTo, openNear, type Gait } from '../ground/ways.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -55,11 +55,11 @@ function trails(level: BreachLevel, kinds: readonly Kind[], at: Vec2, on: Vec2, 
 }
 
 /** The way a person walks from `from` to `to`, a point every few metres; empty where there is none. */
-export function walked(level: BreachLevel, from: Vec2, to: Vec2): Vec2[] {
+export function walked(level: BreachLevel, from: Vec2, to: Vec2, by: Gait = BY_THE_WAYS): Vec2[] {
   const spot = (p: Vec2): { x: number; z: number; y: number } => ({ x: p.x, z: p.z, y: groundAt(level, p) })
   const out: Vec2[] = [], goal = spot(to)
   for (let p = spot(from), k = 0; k < 260; k++) {
-    const on = onwardTo(level, p, goal, 10)
+    const on = onwardTo(level, p, goal, 10, by)
     if (on === null) return []
     if (on.metres < 3 || distance(on.aim, p) < 0.5) break
     out.push({ x: on.aim.x, z: on.aim.z })
@@ -123,12 +123,12 @@ function without(level: BreachLevel, clears: ReadonlySet<string>): BreachLevel {
 }
 
 /** What the last area has of it: for a level whose sensor is the last (`nobody`), once its ways are laid. */
-export function withTide(given: BreachLevel): BreachLevel {
+export function withTide(given: BreachLevel, by: Gait = BY_THE_WAYS): BreachLevel {
   const { way, rooms } = given, room = rooms?.find((r) => r.silence === 'nobody')
   if (way === undefined || room === undefined || given.land === undefined) return given
   const gate = way.town.gate.at, kinds = kindsOf(given), rng = createRng(given.seed).fork('tide'), T = TIDE.trails
   // From outside the keeper's gate of each pen; what lies within it is that pen's own.
-  const ways = room.pens.map((h) => { const out = walked(given, onFoot(h).outside, way.town.at); return out.length > 1 ? out : walked(given, h.gate.inside, way.town.at) })
+  const ways = room.pens.map((h) => { const out = walked(given, onFoot(h).outside, way.town.at, by); return out.length > 1 ? out : walked(given, h.gate.inside, way.town.at, by) })
   const { found, clears } = byTheGate(given, kinds, ways.filter((w) => w.length > 1)), level = without(given, clears), at: { readonly at: Vec2; readonly on: Vec2; readonly left: number }[] = []
   const put = (line: readonly Vec2[], s: number): void => {
     const q = pointAlong(line, s)

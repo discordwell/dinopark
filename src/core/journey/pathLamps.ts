@@ -16,10 +16,11 @@ import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { groundMade, groundPart } from '../land/ground.ts'
+import type { Gait } from '../ground/ways.ts'
 import { walked } from './tide.ts'
 import { metresOf, pointAlong } from './roadLine.ts'
 
-export function withPathLamps(level: BreachLevel): BreachLevel {
+export function withPathLamps(level: BreachLevel, by?: Gait): BreachLevel {
   const { land, rooms, way } = level, shut = darkKiosks(level), P = PATH_LAMPS
   if (land === undefined || rooms === undefined || way === undefined || shut.size === 0) return level
   const over = (p: Vec2, high: number): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) + high }), kiosks = land.things.filter((t) => t.asset === 'prop.ices')
@@ -33,7 +34,7 @@ export function withPathLamps(level: BreachLevel): BreachLevel {
   // The places on his ways from which none is seen, each once.
   let dark: Spot[] = []
   for (const h of rooms.flatMap((r) => r.pens)) {
-    const line = walked(level, onFoot(h).outside, way.town.at), long = metresOf(line)
+    const line = walked(level, onFoot(h).outside, way.town.at, by), long = metresOf(line)
     for (let s = 0; s < long; s += P.every) {
       const p = pointAlong(line, s).at
       if (dark.some((q) => distance(p, q) < P.every * 0.6)) continue
