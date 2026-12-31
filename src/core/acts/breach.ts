@@ -78,7 +78,7 @@ import { dinnerInput, dinnerStep, roundDinner, stepDinner } from '../breach/dinn
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, nothingAfterHim, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
-import { stepsInto, stepThrough, through, wentThrough } from '../journey/gates.ts'
+import { lockedBehind, stepsInto, stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { stoodBefore } from '../journey/stood.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
@@ -551,6 +551,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepFinds(level, b, events)
   b = stepPassing(level, b, events)
   if (act.journey !== undefined) b = stepCrates(level, b)
+  events.push(...lockedBehind(act, b.tick))
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   // R377: after the last sensor none of it is here any more.
   b = stepTide(level, b, events)

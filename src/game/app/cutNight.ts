@@ -104,10 +104,10 @@ export const layIsleAhead = (isle: Cuttable, on: HeartId | Journey, left?: strin
 
 /** A night left on an island in this browser (`encodeNight`'s text), on the area or the leg it was laid on, as it stood (R313, R337); null where this build can make nothing of it. `journey`: the one written with it (nightKeep.ts `journeyIn`). */
 export const layIsleLeft = (left: string, isle: Cuttable, on: HeartId | Journey): Promise<BreachAct | null> =>
-  offThePage(asked(isle, on, left), async () => (await import('../../core/keep/nightKeep.ts')).openNight(left, await here(isle, on)))
+  offThePage(asked(isle, on, left), async () => (await import('../../core/keep/nightKeep.ts')).openNight(left, await here(isle, on, true)))
 
-async function here(isle: Cuttable, on: HeartId | Journey): Promise<BreachAct> {
-  if (typeof on !== 'string') return (await import('../../core/journey/legs.ts')).layLeg(isle, on)
+async function here(isle: Cuttable, on: HeartId | Journey, left = false): Promise<BreachAct> {
+  if (typeof on !== 'string') return (await import('../../core/journey/layAnyway.ts')).layAnyway(isle, on, left)
   const [{ withOneNight }, { cutArea }] = await Promise.all([import('../../core/breach/oneNight.ts'), import('../../core/areas/night.ts')])
   const { act, park } = cutArea(isle, on)!
   return withOneNight(act, { built: park })

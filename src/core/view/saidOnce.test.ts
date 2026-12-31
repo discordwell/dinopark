@@ -9,7 +9,7 @@ import { AT, ZONES } from '../testing/zonesThere.ts'
 import { spoken } from './speech.ts'
 
 const night = oneNight('compact')
-const after = (done: readonly HeartId[]): BreachAct => ({ ...night, journey: { areas: ['landing', AT.stables, AT.aviary], done, zones: ZONES } as unknown as Journey })
+const after = (done: readonly HeartId[], leg: object = { kind: 'area', area: AT.aviary }): BreachAct => ({ ...night, journey: { areas: ['landing', AT.stables, AT.aviary], done, zones: ZONES, leg } as unknown as Journey })
 const says = (act: BreachAct, ...events: GameEvent[]) => spoken(act, events, []).filter((c) => c.sound === 'voice.say')
 const told: GameEvent = { kind: 'lockdown', at: 'airfield' }, stands: GameEvent = { kind: 'gateStill', at: { x: 0, z: 0 } }
 
@@ -28,4 +28,8 @@ it('at that gate itself he says no more than what he has his hand on, and in eve
     expect(says(act, stands)).toEqual([])
     expect(says(act, told)).toEqual([])
   }
+})
+it('but of a zone he could not be let into, on the road past it, that it is locked (journey/layAnyway.ts)', () => {
+  expect(says(after(['landing', AT.stables], { kind: 'road', locked: AT.stables }), stands).map((c) => c.line)).toEqual(['you.shut'])
+  expect(says(after(['landing', AT.stables], { kind: 'road' }), stands)).toEqual([])
 })

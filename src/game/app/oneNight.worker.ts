@@ -2,7 +2,8 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { MapSource } from '../../contract/paper.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
-import { layingOf, layLeg } from '../../core/journey/legs.ts'
+import { layAnyway } from '../../core/journey/layAnyway.ts'
+import { layingOf } from '../../core/journey/legs.ts'
 import { postsOf } from '../../core/breach/posts.ts'
 import { breachScenery, warmAllLeads } from '../../core/view/firstPersonView.ts'
 import type { SceneryView } from '../../contract/view.ts'
@@ -40,7 +41,7 @@ function laidFrom(ask: LayAsk): { readonly of: unknown; readonly lay: () => Brea
   if ('area' in ask) return { of: [act, built, left], lay: () => withOneNight(act, { built }) }
   // The first area of the journey stands as its own cut does, with those of the island's hunters that come (R427); of any other leg the whole island is read.
   const { journey } = ask
-  return { of: [act, built, left, journey, journey.leg.kind === 'area' && journey.seen.length === 1 ? (layingOf(isle, journey).his ?? null) : isle], lay: () => layLeg(isle, journey) }
+  return { of: [act, built, left, journey, journey.leg.kind === 'area' && journey.seen.length === 1 ? (layingOf(isle, journey).his ?? null) : isle], lay: () => layAnyway(isle, journey, left !== undefined) }
 }
 
 let kept: { readonly print: string | null; readonly laid: Laid } | null = null

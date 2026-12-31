@@ -156,6 +156,10 @@ export const stepsInTheDark = (ticks: number, was: PlayerState, now: PlayerState
 export const stepsInto = (act: Pick<BreachAct, 'journey'>, tick: number, was: PlayerState, now: PlayerState): boolean =>
   act.journey !== undefined && (act.journey.before as number) !== 0 && tick <= LEG_GATE.steps.into * TICK_HZ && stepsInTheDark(tick, was, now)
 
+/** He could not be let into the zone he was headed for (layAnyway.ts) and is on the road past it: as soon as it is light its gate is heard on its lock behind him, and he says so (view/speech.ts). */
+export const lockedBehind = ({ journey: j, level }: Pick<BreachAct, 'journey' | 'level'>, tick: number): readonly GameEvent[] =>
+  j?.leg.kind === 'road' && j.leg.locked !== undefined && level.road !== undefined && tick === Math.round(LEG_GATE.clears[1] * TICK_HZ) ? [{ kind: 'gateStill', at: level.road.ends[0]!.at }] : []
+
 /** Whether he has the visitor center before his eyes, the one house that stands past an area's gate: its lit dome, and rooms behind glass. */
 function looksInto({ level, park }: Pick<BreachAct, 'level' | 'park'>, { at, yaw }: PlayerState): boolean {
   if (level.road !== undefined || park.visitorCenter === null) return false
