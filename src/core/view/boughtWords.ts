@@ -26,3 +26,5 @@ export function boughtName(a: Action, park: FbPark): string | null {
     default: return null
   }
 }
+/** And how many of them went at that press. */
+export const severalOf = (name: string | null, n: number): string | null => (name && n > 1 ? `${n} × ${name}` : name)

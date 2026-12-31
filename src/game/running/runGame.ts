@@ -395,9 +395,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** Why the rules do not take it now, whatever the page's own hand has asked before. */
   const refused = (action: Action): Refusal => { const out = act({ ...run.park, cashM: cashOf(run) }, action); return out.ok ? { code: 'out' } : out.refusal }
   /** `why`: what is said of a refusal, where the page knows more of it than the rules; 'inHand': the click of what is held over the ground, beside which its words stand already (runView.ts handSays). */
-  const doAct = (action: Action, why: 'inHand' | ((r: Refusal) => string) = (r) => noSays(run.park, action, r, purseOf(run))): boolean => {
+  const doAct = (action: Action, why: 'inHand' | ((r: Refusal) => string) = (r) => noSays(run.park, action, r, purseOf(run)), same = false): boolean => {
     const before = run.park, had = cashOf(run)
-    if (!take({ tick: run.tick, kind: 'act', action })) {
+    if (!take({ tick: run.tick, kind: 'act', action, ...(same ? { with: true as const } : {}) })) {
       if (why === 'inHand') sound?.play('ui.refuse')
       else no.say(why(refused(action)))
       return false
@@ -425,6 +425,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (boxed && action.type !== 'decor') voice.say(CRATED.did(boxed.names, boxed.n), FB_VIEW.reactSeconds)
     return true
   }
+  /** All that one press buys: one step for Undo, as well (core/running/back.ts). */
+  const atOnce = (all: readonly Action[]): boolean => all.reduce((did, a) => doAct(a, undefined, did) || did, false)
   const look = (id: number | null): void => {
     // Kept for the night's order of who was cared for (R150); a park that takes no acts any more refuses it, and nobody need hear that.
     if (id !== null && run.park.pens.some((p) => p.id === id)) take({ tick: run.tick, kind: 'act', action: { type: 'look', id } })
@@ -834,7 +836,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // All of them that it takes, at one press: "put a hedge between" needed five, laid one by one (player e, 2026-12-30).
     hides(pen) { const row = betweenFor(parkNow(), pen)?.row; if (row && doAct(row)) sound?.play('ui.place') },
     feeds: (pen, by) => takesUp(() => { if (by === 'animal') { const next = nextAnimal(run, prefers()); if (next) { page.turns('animals'); takes({ type: 'pen', species: next.species, fence: 'wire' }) } return } if (by === 'yard') return takesYard(pen); inspecting = null; tab = 'garden'; page.turns(tab); leadsTo(garden.digsTo(pen), WAY_VIEW) }),
-    digs(to) { if (to.map((id) => doAct({ type: 'tunnel', id })).includes(true)) sound?.play('ui.place') },
+    digs(to) { if (atOnce(to.map((id) => ({ type: 'tunnel', id })))) sound?.play('ui.place') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
@@ -1022,7 +1024,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const leaving = createLeaveCard(overlay, (id) => { if (doAct({ type: 'coaster', do: 'ship', id })) sound?.play('ui.cash') }, () => void take({ tick: run.tick, kind: 'move' }))
   /** The Threat window: everybody that may escape, and a fence for each. */
   const threatens = createThreatCard(overlay, {
-    fence: (keys) => { if (keys.map((key) => doAct({ type: 'fence', id: Number(key), fence: 'electric' })).includes(true)) sound?.play('ui.place') },
+    fence: (keys) => { if (atOnce(keys.map((key) => ({ type: 'fence', id: Number(key), fence: 'electric' })))) sound?.play('ui.place') },
     open(key) { rides.close(); inspecting = Number(key); look(inspecting) },
     helps(key, how) {
       rides.close()

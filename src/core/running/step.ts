@@ -67,7 +67,8 @@ export function tickRun(run: Run): void {
 
 /** What the player did, at the tick it was done. Pausing and the speeds are not rules and are not kept. */
 export type Entry = { readonly tick: number } & (
-  | { readonly kind: 'act'; readonly action: Action }
+  /** `with`: done at the same press as the act before: they are taken back together (back.ts). */
+  | { readonly kind: 'act'; readonly action: Action; readonly with?: true }
   /** The last thing he did today taken back (back.ts, D319). */
   | { readonly kind: 'back' }
   /** An animal got out (escapes.ts dueEscape: when it does is asked in the player's own seconds, so it is kept here). */
@@ -113,7 +114,7 @@ export interface RunLog {
 /** Takes one entry at the run's tick; false when the rules refuse it. */
 export function enter(run: Run, e: Entry): boolean {
   switch (e.kind) {
-    case 'act': return actNow(run, e.action).ok
+    case 'act': return actNow(run, e.action, e.with).ok
     case 'back': return takeBack(run)
     case 'out': return breakOut(run, e.case)
     case 'held': return true

@@ -9,7 +9,15 @@ import type { FbPark } from './park.ts'
 import { cellOfSpot } from './pieces.ts'
 
 /** A click of today, and the state before it. */
-export interface Did<S, A> { readonly act: A; readonly before: S }
+export interface Did<S, A> { readonly act: A; readonly before: S; /** Done at the same press as the one before it: they go back together. */ readonly with?: true }
+
+/** The clicks of the press that click `i` belongs to, from the first of them to the last. "Fence all: $7.0M" was seven fences, and "Undo +$1.0M" beside it gave back one (2026-12-31). */
+export function pressOf(clicks: readonly Pick<Did<unknown, unknown>, 'with'>[], i: number): { readonly from: number; readonly to: number } {
+  let from = i, to = i
+  while (from > 0 && clicks[from]!.with) from--
+  while (clicks[to + 1]?.with) to++
+  return { from, to }
+}
 
 /**
  * Both change it. Money goes in and out on the clock as well, and of the wishes that are done some were met by a click and some by themselves (`wishes`: how many of each heart's): he has
@@ -96,7 +104,9 @@ export function carried<S extends object, A>(clicks: readonly Did<S, A>[], then:
   for (let i = clicks.length - 1; i >= 0; i--) {
     const before = since(clicks[i]!.before, then, now)
     if (!before) break
-    out.unshift({ act: clicks[i]!.act, before })
+    out.unshift({ ...clicks[i]!, before })
   }
-  return out
+  // Of a press whose beginning has no way back the rest has none.
+  const whole = out.findIndex((c) => !c.with)
+  return out.length === clicks.length ? out : whole < 0 ? [] : out.slice(whole)
 }

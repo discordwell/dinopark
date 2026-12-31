@@ -322,7 +322,7 @@ export function datesTick(run: Run): void {
 // ---------------------------------------------------------------- the player's acts
 
 /** One click as the rules take it, at this tick, with the clock's money. */
-export function actNow(run: Run, action: Action): Outcome {
+export function actNow(run: Run, action: Action, same = false): Outcome {
   const before = run.park.sale, was = run.park, from = settled(run)
   const out = act(from, action)
   if (!out.ok) return out
@@ -338,7 +338,7 @@ export function actNow(run: Run, action: Action): Outcome {
     setPark(run, { ...run.park, shed: [...run.park.shed!, piece] })
     tell(run, { kind: 'shed', piece })
   }
-  didNow(run, action, from)
+  didNow(run, action, from, same)
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

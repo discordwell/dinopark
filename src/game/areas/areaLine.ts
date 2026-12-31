@@ -69,6 +69,8 @@ export interface AreaLines {
   over(from: HeartId, to: HeartId): boolean
   /** The view has gone to another area: what the hand of the last one held is put down. */
   left(area: HeartId): void
+  /** Another area is in view while his hand waits: its card and its words are put out of sight, and nothing is put down. */
+  rests(area: HeartId): void
   /** This area is not his any more: its hand goes with it. */
   gone(area: HeartId): void
   /** Whether this area has one that stands, or somebody has begun to draw there. */
@@ -146,6 +148,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       h.close()
       h.card(false, 0)
     },
+    rests(id) { hands.get(id)?.card(false, 0) },
     gone(id) { hands.get(id)?.dispose(); hands.delete(id) },
     has,
     frame(seconds, half, mpp, runs, tick, cabins = tick) {
