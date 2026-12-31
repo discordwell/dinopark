@@ -26,7 +26,7 @@ import type { Run } from '../../core/running/state.ts'
 import type { HandRow, Hold } from '../../core/view/lineView.ts'
 import { createRideHand, type AllRides } from '../running/rideHand.ts'
 import { createFarScene, type FarScene } from './farScene.ts'
-import { SAY } from './areasWords.ts'
+import { THING, SAY } from './areasWords.ts'
 import { isleNo } from './isleNo.ts'
 
 export interface AreaLineHost {
@@ -92,7 +92,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       const isle = host.isle(), { day } = isle, area = areaOf(isle, id)!
       // What a gondola from zone to zone shows turns on the other zones as well.
       const areas = isle.far?.length ? isle.areas : null
-      if (kept?.area !== area || kept.day !== day || kept.drawings !== isle.drawings || kept.far !== isle.far || kept.back !== isle.farBack || kept.areas !== areas) kept = { area, day, areas, far: isle.far, back: isle.farBack, park: rideGround(host.isle, id, { ...amongOthers(isle, area.id, lent(area, day), SAY.inside(areaName(isle, area.id))), ...(isle.drawings ? { drawings: isle.drawings } : {}) }), drawings: isle.drawings }
+      if (kept?.area !== area || kept.day !== day || kept.drawings !== isle.drawings || kept.far !== isle.far || kept.back !== isle.farBack || kept.areas !== areas) kept = { area, day, areas, far: isle.far, back: isle.farBack, park: rideGround(host.isle, id, { ...amongOthers(isle, area.id, lent(area, day), SAY.inside(areaName(isle, area.id)), (owner) => THING(area, owner)), ...(isle.drawings ? { drawings: isle.drawings } : {}) }), drawings: isle.drawings }
       return kept.park
     }
     const here = (): boolean => host.on() === id

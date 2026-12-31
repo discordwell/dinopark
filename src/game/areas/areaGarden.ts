@@ -10,7 +10,7 @@ import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../..
 import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { amongOthers } from '../../core/areas/others.ts'
 import { lent } from '../../core/areas/site.ts'
-import { SAY } from './areasWords.ts'
+import { SAY, THING } from './areasWords.ts'
 import { likenessOf, setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
 import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
@@ -116,7 +116,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const area = areaOf(isle, at)!
     const brought = isle.brought ? broughtLeft(isle) : undefined
     const same = kept?.isle.stone === isle.stone && kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day && kept.park.brought === brought
-    const now = same ? kept!.park : withAsked(isle, withStone(isle, withBrought(isle, amongOthers(isle, area.id, lent(area, isle.day, isle.cashM), SAY.inside(areaName(isle, area.id))))))
+    const now = same ? kept!.park : withAsked(isle, withStone(isle, withBrought(isle, amongOthers(isle, area.id, lent(area, isle.day, isle.cashM), SAY.inside(areaName(isle, area.id)), (id) => THING(area, id)))))
     parks.set(at, { isle, site: area.site, ride: area.ride, park: now })
     return now
   }

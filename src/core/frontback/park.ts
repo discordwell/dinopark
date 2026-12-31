@@ -179,6 +179,8 @@ export interface About {
   readonly net?: { readonly cells: readonly number[]; readonly flyers: readonly string[] }
   /** How many of the zoo's guests one here stands for: a ride's seats take so many times as many of them (R358). */
   readonly per: number
+  /** What the island calls a thing that stands here and no rule of a zoo knows, by its owner's number: a hotel, a stable, the riding yard. */
+  readonly called?: (owner: number) => string | null
   /** What the island answers of a cable that leaves this ground, for the hand that draws it (areas/farLine.ts); absent where nobody may leave it. */
   readonly beyond?: Beyond
 }

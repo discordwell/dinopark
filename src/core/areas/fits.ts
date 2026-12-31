@@ -56,7 +56,8 @@ export function cornerUnder(corners: readonly number[], side: number, cell: numb
   const want = { x: xOf(cell) - ((side - 1) >> 1), y: yOf(cell) - ((side - 1) >> 1) }
   let corner = asCorner(side, cell)
   if (corners.includes(corner)) return corner
-  let top = SNAP
+  // Any square the thing would cover takes it, however wide it is: all of those are light.
+  let top = Math.max(SNAP, side - ((side - 1) >> 1) - 0.8)
   for (const c of corners) { const d = Math.max(Math.abs(xOf(c) - want.x), Math.abs(yOf(c) - want.y)) + 0.01 * (Math.abs(xOf(c) - want.x) + Math.abs(yOf(c) - want.y)); if (d < top) { top = d; corner = c } }
   return corner
 }

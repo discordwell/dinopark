@@ -2489,7 +2489,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     hand?.three?.dispose()
     const washes: Wash[] = []
     const loud = loudCells(area)
-    const loudWash = (m: Uint8Array | null): void => { if (m) washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ed4034', opacity: 0.16, size: 1 }) }
+    // Where planes or guns are heard: orange, for it may stand there, and red is where nothing may.
+    const loudWash = (m: Uint8Array | null): void => { if (m) washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ff7a1a', opacity: 0.2, size: 1 }) }
     const done = (h: Partial<HandNow>): void => {
       // Where the click would let somebody see what he has written for, the hand says so: played by hand, it was a guess (R378).
       const p = r.isle.party, does = p?.kind === 'sees' && h.tried?.ok && !seenSo(r.isle, p) && seenSo(h.tried.isle, p)
