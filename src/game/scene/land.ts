@@ -607,12 +607,16 @@ function reeds(m: Cut, g: Ground, s: LandStand, r: () => number): void {
     const [wx, wz] = [Math.cos(turn) * w, Math.sin(turn) * w]
     const ink = ['#1d5a3a', '#35703a', '#5c8a3f', '#7d8f45'][i % 4]!
     const at = (t: number, side: number): V => [x + lx * t * t + side * wx, y + tall * t, z + lz * t * t + side * wz]
-    const base: [number, number, number, number] = [y * 1024, 0, 0, 0]
+    // Each corner says which way its blade is broad and on which side of it it stands (press.ts, tile.sedge): from afar a blade is never narrower than a dot of the picture. Narrower, it was a row of dashes over the ground.
+    const blade = (colour: string, a: V, b: V, c: V, d: V): void => {
+      const says = (side: 1 | -1): number => (Math.floor((turn / Math.PI) * 32) % 32 + 0.5 + side * 0.25) / 16
+      for (const [p, side] of [[a, -1], [b, 1], [c, 1], [a, -1], [c, 1], [d, -1]] as const) m.reed(colour, y, p, says(side))
+    }
     for (let k = 0; k + 1 < BLADE.length; k++) {
       const [[t0, b0], [t1, b1]] = [BLADE[k]!, BLADE[k + 1]!]
-      m.quad(ink, at(t0, -b0), at(t0, b0), at(t1, b1), at(t1, -b1), base)
+      blade(ink, at(t0, -b0), at(t0, b0), at(t1, b1), at(t1, -b1))
     }
-    if (i % 7 === 0) m.quad('#3a2a1c', at(0.84, -1.3), at(0.84, 1.3), at(0.98, 1.1), at(0.98, -1.1), base)
+    if (i % 7 === 0) blade('#3a2a1c', at(0.84, -1.3), at(0.84, 1.3), at(0.98, 1.1), at(0.98, -1.1))
   }
 }
 

@@ -186,6 +186,13 @@ function printShop(night: boolean) {
               float bends=1.-smoothstep(.45,1.7,away);
               world.y-=height*.42*bends;
               world.xz+=offset/max(.05,away)*min(1.,height*1.6)*max(.34*bends,.62-away);
+              if(uv.y<2. && abs(uv.y-1.)>.001) {
+                // A reed's blade: half a dot of the picture to each side at the least, square to the look.
+                float says=uv.y*16., turn=floor(says)*${f(Math.PI / 32)}, side=fract(says)>.5 ? 1. : -1.;
+                vec2 right=vec2(-offset.y,offset.x)/max(.05,away);
+                side*=dot(vec2(cos(turn),sin(turn)),right)<0. ? -1. : 1.;
+                world.xz+=right*side*max(0.,.58*away*2./(projectionMatrix[1][1]*viewport.y)-.008);
+              }
             } else {
             float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
             float height=world.y-transform[3].y;
