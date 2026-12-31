@@ -31,11 +31,11 @@ import { again, clear, differ, isleOf, keep, parkOf, press, stateOf, sumIn, text
 import { atBest, setsDown } from './numbers.ts'
 import { purse } from './prices.ts'
 import { betweenFor } from '../../../src/core/frontback/screen.ts'
-import { STAR_ROUND } from '../../../src/core/frontback/rules.ts'
 import { moveSpot } from '../../../src/core/view/goodSpot.ts'
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
 import type { SpeciesId } from '../../../src/contract/park.ts'
 import { THREAT_ALOUD } from '../../../src/core/view/runWords.ts'
+import { threatView } from '../../../src/core/view/runView.ts'
 import { LACK_FIRST, LANES_LAID, SEES_STAFF, animalName } from '../../../src/core/view/fbWords.ts'
 import { HEDGE_FIRST } from '../../../src/core/view/gardenWords.ts'
 
@@ -247,8 +247,9 @@ async function lines(asked: Asked, isle: boolean, pens: readonly (Of & { readonl
   const all: { readonly says: string; readonly of: Of; readonly bad: Bad }[] = [
     ...are(HUNGRY).slice(0, 2).flatMap((p) => [LANES_LAID(fed ? [fed.name] : [], [p.name]), LACK_FIRST.bowl(p.name)].map((says) => ({ says, of: p, bad: HUNGRY(p) }))),
     ...are(WORKS).slice(0, 2).flatMap((p) => { const by = betweenFor(g.park(p.area), p.pen); return [by ? HEDGE_FIRST(p.name, by.kind, by.n) : SEES_STAFF(p.name, isle || moveSpot(g.park(p.area), p.pen) !== null)].map((says) => ({ says, of: p, bad: WORKS(p) })) }),
-    // The page's own words of who may go, whole: they name the shield, and a press opens its window. (Till 2026-12-31 a shorter line was asked that no page says, of whoever no road leads to.)
-    ...are(named).slice(0, 2).flatMap((p) => { const hungry = HUNGRY(p)(g) > 0, wire = g.park(p.area).pens.find((x) => x.id === p.pen)?.fence === 'wire' && (isle || g.park(null).round >= STAR_ROUND.kept); return hungry ? [{ says: THREAT_ALOUD.hungry([p.name]), of: p, bad: HUNGRY(p) }] : wire ? [{ says: THREAT_ALOUD.fence([p.name]), of: p, bad: named(p) }] : [] }),
+    // The page's own words of who may go, whole: in the zoo as it says them now, on the island of whoever stands behind wire. (Till 2026-12-31 a shorter line was asked, of whoever no road leads to.)
+    ...(g.run ? [threatView(g.run)].flatMap((v) => (v?.warns && v.pen !== null ? [{ says: v.warns, of: { area: null, pen: v.pen }, bad: /hungry/.test(v.warns) ? HUNGRY({ area: null, pen: v.pen }) : named({ area: null, pen: v.pen }) }] : []))
+      : are(named).slice(0, 2).flatMap((p) => (HUNGRY(p)(g) > 0 ? [{ says: THREAT_ALOUD.hungry([p.name]), of: p, bad: HUNGRY(p) }] : g.park(p.area).pens.find((x) => x.id === p.pen)?.fence === 'wire' ? [{ says: THREAT_ALOUD.fence([p.name]), of: p, bad: named(p) }] : []))),
   ]
   for (const { says, of, bad } of all) {
     const open = async (): Promise<void> => { await page.evaluate((t) => { const w = window as Hooked; (w.__areas ?? w.__run)!.said(t) }, says); await step(0.4) }
