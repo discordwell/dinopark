@@ -68,8 +68,10 @@ export function brassPoints(entities: readonly EntityView[], eye: { readonly x: 
   })
 }
 
+/** Nearer than this its own glass is seen, metres: over it the point stood as a hard white cross on the post and on the ground (outside look at 336, row 14). */
+const POINT_FROM = 24
 /** R294: the lamps that hang over the mist and are in view from beyond the drawn frame. */
-export const lampPoints = (lamps: readonly LampView[]): FarLight[] => lamps.flatMap((l): FarLight[] => (l.far === true && l.on ? [[l.at.x, l.lightY ?? l.at.y, l.at.z, l.warm === true ? 'warm' : 'lamp']] : []))
+export const lampPoints = (lamps: readonly LampView[], eye: { readonly x: number; readonly z: number }): FarLight[] => lamps.flatMap((l): FarLight[] => (l.far === true && l.on && Math.hypot(l.at.x - eye.x, l.at.z - eye.z) > POINT_FROM ? [[l.at.x, l.lightY ?? l.at.y, l.at.z, l.warm === true ? 'warm' : 'lamp']] : []))
 
 export interface FarPoints {
   /** Added to the print's `over` scene. */
