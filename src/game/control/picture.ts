@@ -3,9 +3,10 @@
  * drive, the figures, and the three numbers of seconds (core/control/forecast.ts), each with a clock, in the colour of whose it is, and over an animal with
  * what happens when they are over. The red one is the largest thing on the screen and lies over everything else.
  */
-import { CLEAR, CONTROL_TICKS, GUNS, TEAM } from '../../core/data/control.ts'
-import { inRing } from '../../core/control/crowd.ts'
-import { arrives, dangerOf, stopOf, type Danger } from '../../core/control/forecast.ts'
+import { CONTROL_TICKS, GUNS, TEAM } from '../../core/data/control.ts'
+import { hasIn, stopIn } from '../../core/control/ahead.ts'
+import { ringNow, type Ring } from '../../core/control/crowd.ts'
+import { dangerOf, type Danger } from '../../core/control/forecast.ts'
 import { shutBy } from '../../core/control/gateWork.ts'
 import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/ground.ts'
 import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
@@ -37,9 +38,11 @@ export interface Hand {
   readonly unit: number | null
   readonly at: Spot | null
   readonly beast: number | null
+  /** Seconds till that team could fire at that animal. */
+  readonly seconds: number | null
   readonly gate: number | null
-  /** He is about to clear the place at the pointer. */
-  readonly clears: boolean
+  /** The ring he is about to clear. */
+  readonly clears: Ring | null
   /** The team whose card, or whose figure, the pointer is over. */
   readonly over: number | null
 }
@@ -47,9 +50,9 @@ export interface Hand {
 interface Flash { readonly born: number; readonly h: Happening }
 
 /** What an animal is about to do, and when those who are after it have stopped it: worked out once a tick for the picture, the sound and the bar. */
-export interface Threat { readonly beast: Beast; readonly danger: Danger | null; readonly stop: ReturnType<typeof stopOf>; /** It has somebody before it is stopped, or nobody is after it at all: as it stands he dies. */ readonly late: boolean }
+export interface Threat { readonly beast: Beast; readonly danger: Danger | null; readonly stop: ReturnType<typeof stopIn>; /** It has somebody before it is stopped, or nobody is after it at all: as it stands he dies. */ readonly late: boolean }
 export const threatsOf = (e: Escape): readonly Threat[] => e.beasts.map((beast) => {
-  const danger = dangerOf(e, beast), stop = stopOf(e, beast)
+  const danger = dangerOf(e, beast), stop = stopIn(e, beast)
   return { beast, danger, stop, late: danger !== null && danger.kind !== 'out' && danger.guests.length > 0 && danger.seconds < (stop?.seconds ?? Infinity) }
 })
 
@@ -61,7 +64,7 @@ export interface Picture {
   take(events: readonly Happening[], now: number): void
   /** Where everything stood before the tick that is being drawn towards. */
   before(e: Escape): void
-  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand, threats: readonly Threat[], shown: Shown | null, clears: Spot | null, won?: { readonly beast: number; readonly seconds: number } | null): void
+  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand, threats: readonly Threat[], shown: Shown | null, clears: Ring | null, won?: { readonly beast: number; readonly seconds: number } | null): void
   /** Where a team's figure is drawn now, for the pointer. */
   unitAt(e: Escape, u: Unit, k: number): Point
   beastAt(e: Escape, b: Beast, k: number): Point
@@ -114,6 +117,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
     gateAt: (e, n) => onScreen(lens(), e.gates[n]!.at, 4),
     draw(c, e, k, now, hand, threats, shown, clears, won = null) {
       const v = lens(), { w, h, u: ui } = size(), map = base()
+      const lerpRing = (r: Ring, share: number): Spot => { const b = e.beasts.find((x) => x.at === r.at); return b ? lerp(`b${b.id}`, b.at, share) : r.at }
       const atOf = (b: Beast): Spot => lerp(`b${b.id}`, b.at, k), unitSpot = (u: Unit): Spot => lerp(`u${u.id}`, u.at, k)
       /** What is written last, over everything. */
       const last: (() => void)[] = []
@@ -122,23 +126,21 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       c.drawImage(map.canvas, 0, 0, w, h)
       flashes = flashes.filter((f) => now - f.born < 2)
 
-      // ---- the places that are cleared, each with how many are still in it; and the one he would clear.
-      const clearing = (at: Spot, on: boolean, since: number): void => {
-        const left = inRing(e, at), p = onScreen(v, at), done = !on && left === 0
-        ring(c, v, at, CLEAR.metres * (on ? 1 : Math.min(1, 0.2 + since * 1.6)))
-        c.fillStyle = rgba(LOOK.gate, on ? 0.2 : done ? 0.05 : 0.15 + 0.06 * Math.sin(now * 5))
+      // ---- one ring, with how many are in danger in it: of the place he has cleared, till nobody is left there; else of the one a press would clear, before he goes near the button ("Clear the guests around Archie"
+      // stood over one that cleared round Nell, 2026-12-29). Each press had left another, with its own number (2026-12-31).
+      const called = hand.clears ? null : ringNow(e), round = called ?? hand.clears ?? clears
+      if (round && round.left > 0) {
+        const at = lerpRing(round, k), p = onScreen(v, at)
+        ring(c, v, at, round.metres * (called ? Math.min(1, 0.2 + ((e.tick - e.cleared!.tick) / CONTROL_TICKS) * 1.6) : 1))
+        c.fillStyle = rgba(LOOK.gate, hand.clears ? 0.2 : called ? 0.15 + 0.06 * Math.sin(now * 5) : 0.04)
         c.fill()
-        c.strokeStyle = rgba(LOOK.gate, done ? 0.4 : 0.95)
-        c.lineWidth = (on ? 3 : 2.2) * ui
-        if (done) c.setLineDash([5 * ui, 7 * ui])
+        c.strokeStyle = rgba(LOOK.gate, called || hand.clears ? 0.95 : 0.85)
+        c.lineWidth = (hand.clears ? 3 : 2.2) * ui
+        if (!called && !hand.clears) c.setLineDash([3 * ui, 6 * ui])
         c.stroke()
         c.setLineDash([])
-        if (!done) last.push(() => plate(c, STILL_IN(left), { x: p.x, y: p.y + CLEAR.metres * v.k * 0.5 + 12 * ui }, 1.5 * ui, LOOK.gate, 1))
+        last.push(() => plate(c, STILL_IN(round.left), { x: p.x, y: p.y + round.metres * v.k * 0.5 + 20 * ui }, 1.5 * ui, LOOK.gate, 1))
       }
-      if (e.cleared) clearing(e.cleared.at, false, (e.tick - e.cleared.tick) / CONTROL_TICKS)
-      if (hand.clears && hand.at) clearing(hand.at, true, 0)
-      // What the button would clear, before he goes near it: "Clear the guests around Archie" stood over one that cleared round Nell (2026-12-29).
-      else if (clears) { ring(c, v, clears, CLEAR.metres); c.setLineDash([3 * ui, 6 * ui]); c.strokeStyle = rgba(LOOK.gate, 0.85); c.lineWidth = 2 * ui; c.stroke(); c.setLineDash([]) }
 
       // ---- the gates.
       e.gates.forEach((g, n) => {
@@ -223,7 +225,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // ---- the hand: which team would go, by which road, and when it could fire.
       if (hand.unit !== null && hand.at && !hand.clears) {
         const u = e.units[hand.unit]!, beast = hand.beast === null ? null : e.beasts[hand.beast]!, from = unitSpot(u)
-        const to = beast ? atOf(beast) : footing(e.ground, 'truck', hand.at), way = wayTo(e.ground, 'truck', from, to), seconds = beast ? arrives(e, u, beast) : lengthOf(from, way) / TEAM.truck + TEAM.down
+        const to = beast ? atOf(beast) : footing(e.ground, 'truck', hand.at), way = wayTo(e.ground, 'truck', from, to), seconds = beast ? hand.seconds ?? Infinity : lengthOf(from, way) / TEAM.truck + TEAM.down
         line(c, v, [from, ...way])
         c.strokeStyle = LOOK.crew
         c.lineWidth = 2.6 * ui
@@ -344,7 +346,8 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const b = e.beasts[u.aim.beast]!, p = onScreen(v, unitSpot(u)), q = onScreen(v, atOf(b))
         // Beside the animal already: the number is on its card, and here it would lie under the animal's own.
         if (Math.hypot(p.x - q.x, p.y - q.y) < 100 * ui) continue
-        countdown(c, arrives(e, u, b), { x: p.x, y: p.y - 24 * ui }, 19 * ui, ui, LOOK.crew, { mid: true })
+        const has = hasIn(e, u)
+        if (has && Number.isFinite(has.seconds)) countdown(c, has.seconds, { x: p.x, y: p.y - 24 * ui }, 19 * ui, ui, LOOK.crew, { mid: true })
       }
       // And over each animal its name, when it has them, and beside that when it is stopped. Those of two that stand together lie one over the other, each with a line down to its own (2026-12-31: nobody could read either).
       const lie: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }[] = []

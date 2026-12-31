@@ -3,7 +3,9 @@ import { expect, it } from 'vitest'
 import { GUESTS, ticks } from '../data/control.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { caseOf } from './cases.ts'
-import { startEscape, stepEscape } from './escape.ts'
+import { clearsFirst } from './clearing.ts'
+import { ringAt } from './crowd.ts'
+import { giveOrder, startEscape, stepEscape } from './escape.ts'
 import { far } from './ground.ts'
 import { about, loose, type Escape, type Guest } from './state.ts'
 
@@ -44,4 +46,28 @@ it('they stroll on once it is home', () => {
   for (const b of e.beasts) b.fate = 'home'
   for (let t = 0; t < ticks(1); t++) stepEscape(e)
   expect(afraid()).toEqual([])
+}, 60_000)
+
+// Two players of 2026-12-31 pressed CLEAR five and eight times: "the guests went slowly, in a clump, and stayed close to her". Of those near what hunts 27 of 100 had gone toward it.
+it('whoever is told to get away goes away from it at once, and most are out of the ring in eight seconds', () => {
+  const by: Record<string, { in: number; out: number; toward: number }> = {}
+  for (const name of REFERENCE_PARK_NAMES) for (const kind of ['first', 'hunter'] as const) for (const seed of [1, 2, 3, 4]) {
+    const { park } = referencePark(name), e = startEscape(park, caseOf(park, kind, seed)!), b = e.beasts[0]!, of = (by[kind] ??= { in: 0, out: 0, toward: 0 })
+    let to = null as ReturnType<typeof clearsFirst>
+    for (let t = 0; t < ticks(20) && !to; t++) { stepEscape(e); if (t > ticks(4)) to = clearsFirst(e) }
+    if (!to) continue
+    const from = b.at, ring = ringAt(e, to.at, to.beast), ids = e.guests.filter((g) => about(g) && far(g.at, ring.at) < ring.metres).map((g) => ({ g, was: far(g.at, from) }))
+    expect(ring.left).toBe(ids.length)
+    giveOrder(e, { kind: 'clear', at: to.at })
+    for (let t = 0; t < ticks(8); t++) stepEscape(e)
+    of.in += ids.length
+    of.out += ids.filter(({ g }) => !about(g) || far(g.at, kind === 'first' ? b.at : to!.at) >= ring.metres).length
+    of.toward += ids.filter(({ g, was }) => about(g) && far(g.at, from) < was - 5).length
+  }
+  for (const [kind, n] of Object.entries(by)) {
+    expect(n.in, kind).toBeGreaterThan(10)
+    expect(n.out / n.in, kind).toBeGreaterThan(0.7)
+    // Some make for a door that lies a few steps that way: behind it they are safe.
+    expect(n.toward / n.in, kind).toBeLessThan(0.15)
+  }
 }, 60_000)

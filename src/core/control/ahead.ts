@@ -41,9 +41,10 @@ function played(e: Escape, was: Ahead | undefined): Ahead {
   // Till every team has whom it is after and each of those is stopped: what comes then nobody asks.
   const open = (): boolean => teams.some((u) => armed(u) && u.aim !== null && !got.has(u.id)) || on.beasts.some((b) => loose(b) && teams.some((u) => aimOf(u) === b.id)) || teams.some((u) => u.comesAt > on.tick)
   for (sees(); !on.over && on.clearAt < 0 && open(); sees()) {
+    const at = teams.map(aimOf)
     stepEscape(on)
-    // Too late for whom they were sent at: when they would have been where it was stopped.
-    for (const u of teams) { const b = aimOf(u), it = b === null ? null : on.beasts[b]!; if (it && !loose(it) && u.had < 0 && !got.has(u.id)) got.set(u.id, { tick: on.tick + ticks(standing(on, u, it)), beast: b }) }
+    // Too late for whom they were sent at, the keepers or others have it: when they would have been where it was stopped.
+    teams.forEach((u, i) => { const it = at[i] === null ? null : on.beasts[at[i]!]!; if (it && !loose(it) && u.had < 0 && !got.has(u.id)) got.set(u.id, { tick: on.tick + ticks(standing(on, u, it)), beast: it.id }) })
   }
   const later = new Map<number, Later>(), by = e.orders.at(-1)?.order.kind
   for (const [id, now] of got) {
@@ -74,7 +75,7 @@ export function* asksIfSent(e: Escape, u: Unit, b: Beast): Generator<void, numbe
   if (!giveOrder(on, { kind: 'send', unit: u.id, aim: { beast: b.id } })) return Infinity
   for (let i = 1; !on.over && armed(he); i++) {
     if (he.had >= 0) return left(e, he.had)
-    if (!loose(it)) return left(e, on.tick) + standing(on, he, it)
+    if (!loose(it)) return left(e, on.tick + ticks(standing(on, he, it)))
     stepEscape(on)
     if (i % 10 === 0) yield
   }
@@ -98,7 +99,7 @@ export function meets(e: Escape, u: Unit, b: Beast, track: Track): number {
   send(on, he, { beast: b.id })
   for (const { at, mood } of track) {
     Object.assign(it, { at, mood })
-    if (!loose(it)) return left(e, on.tick) + standing(on, he, it)
+    if (!loose(it)) return left(e, on.tick + ticks(standing(on, he, it)))
     crew(on, he)
     has(on, he)
     if (he.had >= 0) return left(e, he.had)

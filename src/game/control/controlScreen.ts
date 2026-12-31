@@ -9,7 +9,9 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { arrives } from '../../core/control/forecast.ts'
+import { aheadOf, hasIn } from '../../core/control/ahead.ts'
+import { quietBy, ringAt } from '../../core/control/crowd.ts'
+import { isWaiting, nextFor, type Waits } from '../../core/view/controlCard.ts'
 import { CALLS } from '../../core/view/controlWords.ts'
 import { clearsFirst, type Clears } from '../../core/control/clearing.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, takes, type Fight } from '../../core/control/escape.ts'
@@ -18,7 +20,7 @@ import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import type { Talk } from '../../core/running/state.ts'
 import { toldAfter } from '../../core/running/weight.ts'
-import { about, armed, loose, nobodyLeft, type Arms, type Beast, type Case, type Escape, type Order } from '../../core/control/state.ts'
+import { about, armed, loose, nobodyLeft, type Arms, type Beast, type Case, type Escape, type Order, type Unit } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
@@ -28,6 +30,7 @@ import { createControlSound } from './hear.ts'
 import { lensOf, meantOn, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
 import { drawMap, type Standing } from './map.ts'
 import { createChoice } from './choice.ts'
+import { createScout } from './scout.ts'
 import { createPicture, tallOf, threatsOf, type Hand, type Picture, type Shown, type Threat } from './picture.ts'
 import { LOOK } from './look.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
@@ -96,7 +99,7 @@ export interface ControlOptions {
 }
 
 /** Milliseconds of a frame that may go to what this screen will need: while its host still plays, and once it is up. */
-const AHEAD = { host: 5, here: 4 } as const
+const AHEAD = { host: 5, here: 4, scout: 3 } as const
 const figuresFor = (stage: Stage, park: FbPark, e: Escape): Figures => createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3)
 /** The window as this screen has it: its glass, the room the ground has on it, and what a pixel of 720 high is there. Its own glass is drawn to the window, and its words with it as large as the player asks for. */
 function paneNow(): { readonly width: number; readonly height: number; readonly u: number; readonly box: Box } {
@@ -108,7 +111,7 @@ type Map = ReturnType<typeof drawMap>
 const mapKey = (lens: Lens, width: number, height: number, ratio: number): string => [lens.k, lens.x, lens.y, width, height, ratio].join()
 
 /** What is out, and what of the screen for it is worked out before the chair turns, a piece a frame: the escape itself, the room, the ground as it will first be seen, the figures. */
-interface Coming { readonly case: Case; readonly park: FbPark; frames: number; escape?: Escape; map?: { readonly key: string; readonly map: Map }; figures?: Figures }
+interface Coming { readonly case: Case; readonly park: FbPark; frames: number; escape?: Escape; /** What comes of it with nobody at the screen: its first numbers. */ played?: true; map?: { readonly key: string; readonly map: Map }; figures?: Figures }
 let coming: Coming | null = null
 /** Frames after something is out that are the host's alone: it has the animals that run to make. */
 const HOSTS = 4
@@ -122,6 +125,7 @@ export function readyControl(stage: Stage, park: FbPark, c: Case): void {
   if (!coming || !same(coming.case, c) || coming.park !== park) coming = { case: c, park, frames: 0 }
   if (++coming.frames <= HOSTS) return
   if (!coming.escape) coming.escape = startEscape(park, c)
+  else if (!coming.played) { aheadOf(coming.escape); coming.played = true }
   else if (!coming.map) {
     const { width, height, u, box } = paneNow(), lens = lensOf(coming.escape, box, NEAREST * u), ratio = ratioNow()
     coming.map = { key: mapKey(lens, width, height, ratio), map: drawMap(park, lens, width, height, ratio, new Set(c.pens)) }
@@ -268,10 +272,14 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const q = e.gates.map((_, id) => ({ id, at: picture.gateAt(e, id) })).map((x) => ({ id: x.id, d: Math.hypot(x.at.x - p.x, x.at.y - p.y) })).sort((m, n) => m.d - n.d)[0]
     return q && q.d < GRAB_GATE * u ? q.id : null
   }
+  /** What the cards of those who wait say, and what stands over the animal under the pointer. */
+  const scout = createScout(e), unsent = (): readonly (readonly [Unit, Beast])[] => { const b = nextFor(e, meant); return b ? mine.filter((x) => isWaiting(e, x)).map((x) => [x, b] as const) : [] }
+  /** Seconds until this one could fire at that animal. */
+  const soonFor = (x: Unit, b: Beast): number => { const has = hasIn(e, x); return has?.beast === b.id ? has.seconds : x.had >= 0 && x.aim && 'beast' in x.aim && x.aim.beast === b.id ? 0 : scout.of(x, b).seconds }
   /** Who goes to an animal that is clicked with no team chosen: whoever can fire at it soonest and is not after it already. */
   const soonest = (b: Beast): number | null => {
     const free = mine.filter((x) => usable(x.id)), fresh = free.filter((x) => !(x.aim && 'beast' in x.aim && x.aim.beast === b.id))
-    return (fresh.length ? fresh : free).map((x) => ({ id: x.id, s: arrives(e, x, b) })).sort((p, q) => p.s - q.s)[0]?.id ?? null
+    return (fresh.length ? fresh : free).map((x) => ({ id: x.id, s: soonFor(x, b) })).sort((p, q) => p.s - q.s)[0]?.id ?? null
   }
   /** This screen has the glass, or is coming up in it: a click counts from here on, where it looks to be. */
   const inside = (): boolean => beat === 'fight' || (beat === 'there' && t >= BEATS.into[0])
@@ -315,11 +323,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const now = threats.find((x) => x.beast.id === won!.beast)?.danger, seconds = now ? now.seconds - Math.max(0, won.had - (e.tick - won.tick) / CONTROL_TICKS) : 0
     return seconds >= WON.least ? { beast: won.beast, seconds } : null
   }
+  /** He pressed it a moment before it was ready: it goes as soon as it is. A refusing sound had been all there was, and he pressed again (2026-12-31). */
+  let queued = false
   /** Those he has sent the guests away from. */
   const cleared = new Set<number>()
   const clears = (): void => {
     const to = clearsNext(), had = to && threats.find((x) => x.beast.id === to.beast)?.danger
+    queued = false
     if (!to) { bar.refused(); return sound.play('ui.refuse', 0.6) }
+    if (inside() && e.tick < e.callsAt) { queued = true; return sound.play('ui.pick', 0.6) }
     if (!give({ kind: 'clear', at: to.at })) return bar.refused()
     if (to.beast !== null) { cleared.add(to.beast); won = had ? { beast: to.beast, had: had.seconds, tick: e.tick } : null }
     meant = null
@@ -421,12 +433,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     else if (ev.key === 'Escape') { held = null; choice.letGo() }
   }
   for (const el of buttons) el.addEventListener('click', () => { clicked(el); el.blur() })
-  /** He goes back to his desk: what is left of it is worked out at once, to the end it would have had. */
-  bar.leave.addEventListener('click', () => {
-    if (beat !== 'fight' || big || e.beasts.some(loose)) return
-    while (!e.over) stepEscape(e)
-    sound.play('ui.pick', 0.6)
-  })
   window.addEventListener('pointerdown', onDown)
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
@@ -451,11 +457,10 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const p = point && !overBar && moved && beat === 'fight' && again ? point : null
     const beast = p ? beastNear(p) : null, gate = p && held === null && beast === null ? gateNear(p) : null, id = held ?? choice.now()
     // The ring that a press on the button would clear, or a click on those under the pointer.
-    const ring = beat !== 'fight' ? null : overClear ? clearsNext()?.at ?? null : p && id === null && beast === null && gate === null && over === null ? guestsAt(p) : null
-    if (ring) return { unit: null, at: ring, beast: null, gate: null, clears: true, over }
-    return {
-      unit: id ?? (beast !== null ? soonest(e.beasts[beast]!) : null), at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, gate, clears: false, over,
-    }
+    const next_ = overClear ? clearsNext() : null, ring = beat !== 'fight' ? null : next_ ? ringAt(e, next_.at, next_.beast) : p && id === null && beast === null && gate === null && over === null ? ((at) => at && ringAt(e, at, quietBy(e, at)))(guestsAt(p)) : null
+    if (ring) return { unit: null, at: ring.at, beast: null, seconds: null, gate: null, clears: ring, over }
+    const unit = id ?? (beast !== null ? soonest(e.beasts[beast]!) : null)
+    return { unit, at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, seconds: unit !== null && beast !== null ? soonFor(e.units[unit]!, e.beasts[beast]!) : null, gate, clears: null, over }
   }
   /** On a park's first break, until he has done it: what a hand does here (his, 2026-12-19: tutorials only as they are needed; no words). For one that hunts the click on it; for a quiet one the button that clears. */
   const teaches = park.breakouts.length === 0 || c.kind === 'first'
@@ -488,8 +493,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
     const can = inside() && beat !== 'bill' && !big, to = can ? clearsNext() : null
-    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to?.at ?? null, wonNow())
-    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (can ? 'nobody' : null) : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null)
+    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to && ringAt(e, to.at, to.beast), wonNow())
+    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (can ? 'nobody' : null) : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])))
     bar.calls(calls())
   }
   paint()
@@ -540,6 +545,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       clock += seconds
       t += seconds
       figures.more(AHEAD.here)
+      if (beat !== 'bill' && beat !== 'back') scout.more(AHEAD.scout, unsent())
       if (beat === 'there') {
         paint()
         if (inside()) lain.push(glassNow())
@@ -561,6 +567,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         while (acc >= 1 / CONTROL_TICKS && !e.over) {
           picture.before(e)
           stepEscape(e)
+          if (queued && e.tick >= e.callsAt) clears()
           picture.take(e.events, clock)
           sound.happenings(e, e.events)
           threats = threatsOf(e)
@@ -578,7 +585,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           result = resultOf(e)
           sound.play('island.coin')
         }
-        bar.leave.hidden = !!big || e.over || e.beasts.some(loose)
         const wide = held === null ? widened(e, lens, box, NEAREST * u) : null
         if (wide) show(wide)
         paint()

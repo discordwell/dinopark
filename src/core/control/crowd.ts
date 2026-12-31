@@ -39,10 +39,11 @@ export function ringAt(e: Escape, at: Spot, beast: number | null): Ring {
 /** That of his last call, till nobody is left in it. */
 export const ringNow = (e: Escape): Ring | null => { const r = e.cleared && !isOld(e) && ringAt(e, e.cleared!.at, e.cleared!.beast); return r && r.left > 0 ? r : null }
 
+/** The quiet animal a call at this place is for: its ring is then round that. */
+export const quietBy = (e: Escape, at: Spot): number | null => e.beasts.filter((b) => loose(b) && b.wild.nature === 'grazer' && far(b.at, at) < CLEAR.metres).sort((p, q) => far(p.at, at) - far(q.at, at))[0]?.id ?? null
 /** Whoever is about this place gets away, at once: he does not finish what he was at, and waits for nobody. One who came for a Maneater is the last to go. */
 export function call(e: Escape, at: Spot): void {
-  const quiet = e.beasts.filter((b) => loose(b) && b.wild.nature === 'grazer' && far(b.at, at) < CLEAR.metres).sort((p, q) => far(p.at, at) - far(q.at, at))[0]
-  e.cleared = { at, tick: e.tick, beast: quiet?.id ?? null }
+  e.cleared = { at, tick: e.tick, beast: quietBy(e, at) }
   e.waysOut = null
   for (const g of e.guests) {
     if (!about(g) || far(g.at, at) >= CLEAR.metres || goes(g)) continue
