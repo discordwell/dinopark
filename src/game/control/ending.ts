@@ -5,7 +5,7 @@
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import type { EscapeResult, Ended } from '../../core/control/result.ts'
 import type { Fate } from '../../core/control/state.ts'
-import { WILD } from '../../core/data/control.ts'
+import { BILL, WILD } from '../../core/data/control.ts'
 import { weightOf } from '../../core/running/weight.ts'
 import { GUESTS_AWAY, LEAVE_REST, TEAM_WORD } from '../../core/view/controlWords.ts'
 import { deathLines } from '../../core/view/deathLines.ts'
@@ -22,25 +22,40 @@ const HOME = svg('<path d="M3 20V8M9 20V8M15 20V8M21 20V8M1 11h22M1 16h22"/>'), 
 const FATE_ICON: Readonly<Record<Fate, string>> = { home: HOME, carried: HOME, shot: HOME, dead: LOST, gone: svg(`<path d="${GONE_PATH}"/>`) }
 
 export const ENDING_CSS = `
-.ctl-bill{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:max-content;max-width:94%;box-sizing:border-box;display:flex;flex-direction:column;gap:calc(16px*var(--u));align-items:center;padding:calc(24px*var(--u)) calc(38px*var(--u));background:rgba(7,10,11,.94);border:1px solid ${LOOK.panelLine};pointer-events:none}
-.ctl-bill div{display:flex;gap:calc(26px*var(--u));align-items:center;font-size:calc(22px*var(--u))}
+.ctl-bill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;min-width:calc(430px*var(--u));max-width:94%;box-sizing:border-box;display:flex;flex-direction:column;gap:calc(15px*var(--u));align-items:stretch;padding:calc(20px*var(--u)) calc(30px*var(--u)) calc(24px*var(--u));background:${LOOK.panel};border:1px solid ${LOOK.edge};border-top:calc(4px*var(--u)) solid ${LOOK.asleep};box-shadow:0 calc(18px*var(--u)) calc(60px*var(--u)) rgba(0,0,0,.7);pointer-events:none}
+.ctl-bill.lost{border-top-color:${LOOK.out}}
+.ctl-bill div{display:flex;gap:calc(26px*var(--u));align-items:center;justify-content:center;font-size:calc(22px*var(--u))}
 .ctl-bill div span{display:flex;gap:calc(8px*var(--u));align-items:center}
 .ctl-bill svg{height:calc(28px*var(--u));width:calc(28px*var(--u))}
-.ctl-bill canvas,.ctl-bill .drawn svg{width:calc(110px*var(--u));height:calc(88px*var(--u))}
-.ctl-bill .a{flex-direction:column;gap:calc(6px*var(--u));font-size:calc(15px*var(--u))}
-.ctl-bill .why{margin-top:calc(-8px*var(--u));font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.line}}
+.ctl-bill canvas{width:calc(230px*var(--u));height:calc(132px*var(--u))}
+.ctl-bill .drawn svg{width:calc(170px*var(--u));height:calc(124px*var(--u))}
+.ctl-bill .a{flex-direction:column;gap:calc(4px*var(--u));font-size:calc(19px*var(--u))}
+.ctl-bill .why{margin-top:calc(-7px*var(--u));font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.line}}
+.ctl-bill .cut{border-top:1px solid ${LOOK.panelLine};padding-top:calc(15px*var(--u))}
 .ctl-bill .ctl-deaths{flex-direction:column;gap:calc(9px*var(--u))}
 .ctl-bill .ctl-deaths p{margin:0;font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.people}}
+.ctl-bill .paid{display:grid;grid-template-columns:auto auto;gap:calc(6px*var(--u)) calc(34px*var(--u));align-items:baseline;font:600 calc(17px*var(--u))/1.2 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.line};font-variant-numeric:tabular-nums}
+.ctl-bill .paid span{display:block}.ctl-bill .paid span:nth-of-type(2n){justify-self:end}.ctl-bill .paid .only{grid-column:1/3;justify-self:center}
+.ctl-bill .paid strong{grid-column:1/3;margin-top:calc(4px*var(--u))}
 .ctl-bill .b-ask.b-ask.b-ask{position:absolute;right:calc(6px*var(--u));top:calc(4px*var(--u));scale:var(--u);transform-origin:100% 0;color:${LOOK.line};pointer-events:auto}.ctl-bill .b-ask.b-ask.b-ask:hover{background:none;color:#fff}
-.ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line}}
+.ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line};text-align:center}
 .ctl-bill strong.away{margin-top:calc(-6px*var(--u));font-size:calc(22px*var(--u));letter-spacing:0;text-transform:none;color:${LOOK.out}}.ctl-bill strong.away.good{color:${LOOK.gate}}
-.ctl-bill .back{pointer-events:auto;padding:calc(11px*var(--u)) calc(18px*var(--u));border:0;background:${LOOK.asleep};color:#0b1012;font:700 calc(16px*var(--u))/1.1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.ctl-bill .back{align-self:center;pointer-events:auto;padding:calc(12px*var(--u)) calc(26px*var(--u));border:0;background:${LOOK.asleep};color:${LOOK.panel};font:700 calc(16px*var(--u))/1.1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.ctl-shade{position:absolute;inset:0;background:rgba(4,6,7,.76);pointer-events:none}
 .ending{position:absolute;inset:0;z-index:30;background:rgba(4,7,8,.42);color:${LOOK.line};font:700 14px/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;user-select:none;-webkit-user-select:none}
 .ending[hidden]{display:none}
 `
 
-const money = (m: number): string => (m < 0.005 ? '$0' : m < 0.995 ? '-$' + Math.round(m * 100) * 10 + 'K' : '-$' + m.toFixed(1) + 'M')
+const money = (m: number): string => (m < 0.005 ? '$0' : m < 0.995 ? '−$' + Math.round(m * 100) * 10 + 'K' : '−$' + m.toFixed(1) + 'M')
 const make = (tag: string, cls: string, html = ''): HTMLElement => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el }
+/** What the bill is made of, each with its share, as it was reckoned (core/control/result.ts `resultOf`, crew.ts). */
+export function sharesOf(r: Pick<EscapeResult, 'went' | 'menHurt' | 'animals'>): readonly (readonly [what: string, m: number])[] {
+  const went = (kind: 'team' | 'keepers'): number => r.went?.filter((w) => w.kind === kind).length ?? 0
+  return ([
+    ['Guards', went('team') * BILL.team], ['Keepers', went('keepers') * BILL.keepers], ['Hospital', r.menHurt * BILL.manHurt],
+    ['Vet', r.animals.reduce((n, a) => n + (a.hurt && a.fate !== 'gone' && a.species ? WILD[a.species].vetM : 0), 0)], ['Fine', r.animals.filter((a) => a.fate === 'gone').length * BILL.away],
+  ] as const).filter(([, m]) => m > 0)
+}
 export interface EndingBy {
   /** An animal's picture, by its place in the result. */
   face(i: number): HTMLElement
@@ -61,10 +76,14 @@ export function fillEnding(card: HTMLElement, r: EscapeResult, by: EndingBy, tol
   // Whose fault each was; those that were alike in one line, with how many they were, for the lines are to add up to the number over them.
   const says = deathLines(r.deaths ?? [], (pen) => r.animals.find((a) => a.pen === pen)?.name ?? '', by.team), lines = make('div', 'ctl-deaths'), weighs = weightOf((r.deaths ?? []).map((d) => d.fault))
   for (const { text } of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
-  // What the bill is made of: "-$100K" alone, and neither of two players could say for what (2026-12-31).
-  const sent = (kind: 'team' | 'keepers'): boolean => r.went?.some((w) => w.kind === kind) === true, paid = [sent('team') && 'Guards', sent('keepers') && 'Keepers', r.menHurt > 0 && 'Hospital', r.animals.some((a) => a.hurt && a.fate !== 'gone' && a.species && WILD[a.species].vetM > 0) && 'Vet', r.animals.some((a) => a.fate === 'gone') && 'Fine'].filter((x) => x !== false)
+  const paid = sharesOf(r)
   card.innerHTML = askMark('after-an-escape')
-  card.append(animals, ...(whys.length ? [make('div', 'why', whys.map((w) => esc(asHead(CAUSE_IS[w]))).join(', '))] : []), people, ...(says.length ? [lines] : []), make('strong', '', money(r.billM)), ...(paid.length ? [make('div', 'why', paid.join(', '))] : []), ...(r.killed ? [make('strong', 'away', GUESTS_AWAY(weighs.share, weighs.months))] : told ? [make('strong', 'away good', GUESTS_AWAY(-told.share, told.months))] : []), make('button', 'back', LEAVE_REST))
+  people.classList.add('cut')
+  // What the bill is made of, each with its own share: "-$100K" alone, and neither of two players could say for what; and over "Guards, Keepers" it was one sum for both (2026-12-31).
+  const costs = make('div', 'paid', (paid.length > 1 ? paid : []).map(([what, m]) => `<span>${what}</span><span>${money(m)}</span>`).join('') + `${paid.length === 1 ? `<span class="only">${paid[0]![0]}</span>` : ''}<strong>${money(r.billM)}</strong>`)
+  costs.classList.add('cut')
+  card.classList.toggle('lost', r.killed > 0 || r.animals.some((a) => a.fate === 'dead' || a.fate === 'gone'))
+  card.append(animals, ...(whys.length ? [make('div', 'why', whys.map((w) => esc(asHead(CAUSE_IS[w]))).join(', '))] : []), people, ...(says.length ? [lines] : []), costs, ...(r.killed ? [make('strong', 'away', GUESTS_AWAY(weighs.share, weighs.months))] : told ? [make('strong', 'away good', GUESTS_AWAY(-told.share, told.months))] : []), make('button', 'back', LEAVE_REST))
 }
 
 export interface EndingCard {

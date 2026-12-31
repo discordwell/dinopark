@@ -130,6 +130,19 @@ export function ifSent(e: Escape, u: Unit, b: Beast): number {
   for (const asks = asksIfSent(e, u, b); ; ) { const step = asks.next(); if (step.done) return step.value }
 }
 
+/** Seconds until an animal is stopped if he gave these orders now: asleep or dead by whichever gun they leave the teams with; Infinity where it never is. A piece at each step. */
+export function* asksIfOrdered(e: Escape, b: Beast, orders: readonly Order[]): Generator<void, number> {
+  const on = copyOf(e), it = on.beasts[b.id]!
+  for (const o of orders) giveOrder(on, o)
+  for (let i = 1; !on.over; i++) {
+    if (it.mood === 'asleep' || it.fate === 'dead') return left(e, on.tick)
+    if (!loose(it)) return Infinity
+    stepEscape(on)
+    if (i % 10 === 0) yield
+  }
+  return Infinity
+}
+
 /** Where an animal goes with nobody sent after it, tick by tick from now on. */
 export type Track = readonly Pick<Beast, 'at' | 'mood'>[]
 export function trackOf(e: Escape, b: Beast): Track {
