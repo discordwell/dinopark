@@ -29,7 +29,7 @@ export const stateOf = (page: Page): Promise<State> => page.evaluate(() => {
   const v = w.__areas ? w.__areas.view() : w.__run!.viewNow(), run = w.__run?.run()
   return {
     ground: JSON.stringify(w.__areas ? w.__areas.isle() : run!.park, flat), cashM: w.__areas ? w.__areas.isle().cashM : run!.park.cashM + run!.flowM, view: [v.x, v.z, v.half], card: title,
-    held: ['.ar .just.held', '.fb-pal .turn', '.fb-line-next', '.ways-at', '.ar .tools .on:not(.tabs *)', '.fb-pal .dp-tile.on'].filter(seen).join(),
+    held: ['.ar .just.held', '.fb-pal .turn', '.fb-line-next', '.ways-at', '.ar .tools .tile.on', '.ar .tools .dp-tile.on', '.fb-pal .dp-tile.on'].filter(seen).join(),
   }
 })
 

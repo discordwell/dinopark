@@ -7,10 +7,10 @@ import { over } from './prices.ts'
 
 const M = 24
 /** What is another than it was; '' for nothing. */
-function changed(was: State, now: State, card: boolean): readonly [Row['fault'], string] {
+function changed(was: State, now: State, card: boolean, under: string): readonly [Row['fault'], string] {
   if (now.ground !== was.ground) return ['ground', differ(was.ground, now.ground)]
   if (Math.abs(now.cashM - was.cashM) > 0.004) return ['money', `${says$(was.cashM - now.cashM)} gone`]
-  if (now.held !== was.held) return ['hand', `held ${now.held}, before ${was.held}`]
+  if (now.held !== was.held) return ['hand', `held ${now.held}, before ${was.held}; under the pointer ${under}`]
   if (card && now.card !== was.card) return ['card', `the card was "${was.card}" and is "${now.card}"`]
   const off = Math.hypot(now.view[0] - was.view[0], now.view[1] - was.view[1])
   return off > 6 || Math.abs(now.view[2] / was.view[2] - 1) > 0.05 ? ['view', `the view is ${off.toFixed(0)} m off, ${(now.view[2] / was.view[2]).toFixed(2)} times as high`] : ['', '']
@@ -28,11 +28,12 @@ async function each(asked: Asked, all: readonly Taken[]): Promise<void> {
     await step(1.2)
     await page.mouse.move(700, 420); await step(0.2)
     if (t.then) { await t.then(); await step(0.3) }
+    const lies = await page.evaluate(() => { const e = document.elementFromPoint(700, 420); return `${e?.tagName.toLowerCase()}.${e?.className} in ${e?.parentElement?.className}`.slice(0, 90) })
     if (by === 'Escape') await page.keyboard.press('Escape')
     // Of a ride that is begun it takes back the last thing drawn, and then the ride.
     else for (let k = t.kind.includes('begun') ? 2 : 1; k > 0; k--) { await page.mouse.down({ button: 'right' }); await step(0.1); await page.mouse.up({ button: 'right' }); await step(0.2) }
     await step(1.6)
-    const [fault, says] = changed(was, await stateOf(page), t.card === true)
+    const [fault, says] = changed(was, await stateOf(page), t.card === true, lies)
     row(t.kind, `${t.what}, ${by}`, fault, says)
   }
   await clear(asked)

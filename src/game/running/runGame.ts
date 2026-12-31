@@ -705,6 +705,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       turned = held
     },
     back: () => !control && rides.back(),
+    full: () => !control && handFull(),
     // The viewing tower, for a pen's platform (core/view/towerHand.ts).
     tower: () => takesUp(() => {
       rides.putDown()

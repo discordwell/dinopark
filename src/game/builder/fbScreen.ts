@@ -171,6 +171,8 @@ export interface FbHandlers {
   closeCard(): void
   /** Right click on the land; true when it was dealt with, else everything in hand is put down. */
   back?(): boolean
+  /** Whether something is in his hand: then the right button is a step back wherever it falls. */
+  full?(): boolean
   /** The viewing tower's tile was pressed. */
   tower?(): void
   /** Whether a press on the plan now draws (a hedge in hand, a gondola's post taken up) instead of moving the view, and that it moved or was let go. */
@@ -469,6 +471,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (!on.back?.()) on.putDown()
   }
   canvas.addEventListener('contextmenu', onContext)
+  overlay.addEventListener('contextmenu', (e) => { if (on.full?.() && !(e.target instanceof HTMLInputElement)) onContext(e) })
   wheelThrough(overlay, canvas)
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return

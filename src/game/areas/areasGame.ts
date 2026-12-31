@@ -3123,6 +3123,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   canvas.addEventListener('wheel', onWheel, { passive: false })
   wheelThrough(overlay, canvas)
   canvas.addEventListener('contextmenu', onContext)
+  // With something in his hand it is a step back wherever it falls: on a sign or a plate over the ground nobody had heard it.
+  const onContextOver = (e: MouseEvent): void => { if (handFull() && !(e.target instanceof HTMLInputElement)) onContext(e) }
+  overlay.addEventListener('contextmenu', onContextOver)
   window.addEventListener('keydown', onKey)
   const stopDulling = dullClicks(() => r.escape !== null && !control && !start.headless, () => sound('ui.refuse', 0.35))
   window.addEventListener('keyup', onKeyUp)
