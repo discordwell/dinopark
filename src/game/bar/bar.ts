@@ -275,8 +275,9 @@ function createPage(overlay: HTMLElement): BarPage {
     if (list && atStart && list.querySelector(TILES)) { atStart = false; list.scrollTo({ left: 0, behavior: 'instant' }) }
     const past = list ? list.scrollLeft : 0, ahead = list ? list.scrollWidth - list.clientWidth - past : 0
     more[0]!.hidden = past < 4
-    // Not through the Threat window, which can stand over the end of a tray that stays open with what he holds.
-    more[1]!.hidden = ahead < 4 || (view?.threatOpen === true && (document.querySelector('.run-threatens')?.getBoundingClientRect().left ?? Infinity) < (list?.getBoundingClientRect().right ?? 0))
+    // Not through a window that stands over the end of a tray which stays open with what he holds: the Threat window, and an animal's card opened from it.
+    const end = ahead < 4 ? null : list!.getBoundingClientRect(), covered = end !== null && [...document.querySelectorAll('.run-threatens,.run-animal')].some((w) => { const r = w.getBoundingClientRect(); return r.width > 0 && r.left < end.right && r.right > end.right - 40 && r.bottom > end.top })
+    more[1]!.hidden = end === null || covered
     // A tile of which only a part would be seen, or that lies under an arrow, is not shown till the list has come to it.
     const first = list?.querySelector(TILES) ?? null, is = `${past}|${ahead}|${list?.clientWidth}`
     if (list && (first !== halves.of || is !== halves.at)) {

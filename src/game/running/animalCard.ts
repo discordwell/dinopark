@@ -38,6 +38,8 @@ import { isPressed } from '../builder/press.ts'
 import { picture } from './overheads.ts'
 
 export const CARD_CSS = `
+/* Over a tray that stays open behind it with what he holds, as the Threat window it is opened from (threatCard.ts): "Move" and "Sell" lay under it (2026-12-31). */
+.run-animal.run-animal{z-index:6}
 .run-animal{isolation:isolate;background:none!important}
 .run-animal .run-count.good{color:var(--good)}.run-animal .run-count.bad{color:var(--bad)}
 .run-animal .live{flex:none;position:relative;height:118px;cursor:zoom-in;box-shadow:0 0 0 900px var(--stock);z-index:-1}
