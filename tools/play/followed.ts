@@ -1,6 +1,6 @@
 // He flees into one of his tunnels by a way that stands open, a pair of raptors nine metres behind its head: what comes of it, on many islands, by what he does down there.
 //
-//   node tools/play/followed.ts [--islands=1-36] [--days=14] [--jobs=6] [--ways=2] [--seconds=50] [--how=player,walks,runs,stands] [--keep=DIR]
+//   node tools/play/followed.ts [--islands=1-36] [--days=14] [--jobs=6] [--ways=2] [--seconds=90] [--how=player,walks,runs,stands] [--keep=DIR]
 //
 // The scripted players of whole nights (nights.ts) seldom go into a tunnel with something after them, and so their nights say little of breach/animals/comesIn.ts. Here he is just in under an arch whose bars are up, or behind the round door of an empty pen (`--ways` an area at the most), and
 //   player: goes on as the careful scripted player of the whole nights does: on to the hall or out, running from what he hears, shooting what he sees near;  walks: on along the tunnel as far as it goes, and stands there;  runs: the same, running while he can;  stands: stays where he is.
@@ -29,12 +29,12 @@ import { layLeg } from '../../src/core/journey/legs.ts'
 import { seedsOf } from './one-night.ts'
 import { player } from './ways.ts'
 
-const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k!, v ?? ''] as const })), number = (k: string, or: number): number => Number(flags.get(k) ?? or), days = number('days', 14), seconds = number('seconds', 50)
+const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k!, v ?? ''] as const })), number = (k: string, or: number): number => Number(flags.get(k) ?? or), days = number('days', 14), seconds = number('seconds', 90)
 const ALL = ['player', 'walks', 'runs', 'stands'] as const
 type How = (typeof ALL)[number]
 /** `player` alone takes longer than the other three together. */
 const HOW = ALL.filter((h) => (flags.get('how') ?? ALL.join()).split(',').includes(h))
-interface Row { readonly where: string; readonly how: How; readonly door: boolean; readonly inAt: number | null; readonly bitAt: number | null; readonly growled: number | null; readonly shot: boolean; readonly gone: boolean; readonly left: boolean; readonly died: boolean }
+interface Row { readonly where: string; readonly how: How; readonly door: boolean; readonly inAt: number | null; readonly bitAt: number | null; readonly growled: number | null; readonly shot: boolean; /** How he left the tunnel first: into the hall, by a pen's round door, or back by an open way; and whether he was bitten after that. */ readonly by: 'hall' | 'door' | 'open way' | null; readonly bitOut: boolean; readonly gone: boolean; readonly left: boolean; readonly died: boolean }
 
 function isleOf(seed: number): Isle {
   const dir = flags.get('keep'), file = dir === undefined ? null : join(dir, `grates-${seed}-${days}.v8`)
@@ -62,7 +62,7 @@ function flees(laid: BreachAct, w: OpenWay, how: How, pack: Actor['pack'], arche
   let k = 0, act: BreachAct = { ...laid, breach: { ...b, opening: null, map: b.map ?? pickUpMap(level, b.tick), phase: 'crossing', armed: true, tick: tickOf(3000), headline: { ...b.headline, phase: 'away' }, rooms: { ...b.rooms!, arches },
     actors: b.actors.map((a) => (a.pack === pack ? { ...a, kind: 'velociraptor' as const, at: { x: at.x + k++ * 1.2, z: at.z }, feet: at.y, mode: 'stalk' as const } : { ...a, mode: 'dead' as const })),
     prowl: b.prowl!.map((x) => (x.pack === pack ? { ...x, knows: 'coming' as const, since: tickOf(2900), hadYou: tickOf(2999), sure: 1, sensed: { ...w.at, y: w.inside.y } } : x)), player: { ...b.player, at: { x: w.inside.x, z: w.inside.z }, feet: w.inside.y, yaw: Math.atan2(out.x, out.z), pitch: 0, underground: null, inside: null, sprintLeft: 6 } } }
-  let inAt: number | null = null, bitAt: number | null = null, growl: number | null = null, growled: number | null = null, shot = false, died = false
+  let inAt: number | null = null, bitAt: number | null = null, growl: number | null = null, growled: number | null = null, shot = false, died = false, by_: Row['by'] = null, bitOut = false
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const p = act.breach.player, to = inATunnel(level, p) ? onwardInTunnel(level, p.at, deep, 1.5) : deep, moves = distance(p.at, deep) > 1.2
     const input: FirstPersonInput = hand !== null ? hand(act) : how === 'stands' || !moves ? IDLE_INPUT : { ...IDLE_INPUT, moveZ: 1, sprint: how === 'runs', yawDelta: turn(Math.atan2(p.at.x - to.x, p.at.z - to.z) - p.yaw) }
@@ -74,9 +74,11 @@ function flees(laid: BreachAct, w: OpenWay, how: How, pack: Actor['pack'], arche
     if (inAt === null && below(act)) inAt = now
     if (next.events.some((e) => e.kind === 'tell')) growl = now
     if (next.events.some((e) => e.kind === 'shot' && e.hit !== null)) shot = true
+    if (by_ === null && !inATunnel(level, act.breach.player)) by_ = act.breach.player.underground !== null ? 'hall' : act.breach.rooms?.move !== undefined ? 'door' : 'open way'
+    if (by_ !== null && next.events.some((e) => e.kind === 'hurt')) bitOut = true
     if (bitAt === null && next.events.some((e) => e.kind === 'hurt') && inATunnel(level, p)) { bitAt = now; growled = growl === null ? null : now - growl }
   }
-  return { how, door: w.key.includes(':door:'), inAt, bitAt, growled, shot, gone: !inATunnel(level, act.breach.player), left: below(act), died }
+  return { how, door: w.key.includes(':door:'), inAt, bitAt, growled, shot, by: by_, bitOut, gone: !inATunnel(level, act.breach.player), left: below(act), died }
 }
 
 type Unit = readonly [seed: number, area: number | null]
@@ -96,6 +98,8 @@ else {
     const of = rows.filter((r) => r.how === how), came = of.filter((r) => r.inAt !== null), bit = of.filter((r) => r.bitAt !== null), told = bit.flatMap((r) => (r.growled === null ? [] : [r.growled]))
     console.log(`${how.padEnd(9)} ${String(of.length).padStart(4)} ${String(came.length).padStart(13)} ${middle(came.map((r) => r.inAt!)).padStart(8)} ${String(bit.length).padStart(8)} ${middle(bit.map((r) => r.bitAt!)).padStart(8)} ${(told.length === 0 ? '-' : Math.min(...told).toFixed(1)).padStart(27)} ${String(bit.length - told.length).padStart(15)} ${String(of.filter((r) => r.shot).length).padStart(12)} ${String(of.filter((r) => r.gone).length).padStart(19)} ${String(of.filter((r) => r.left).length).padStart(16)} ${String(of.filter((r) => r.died).length).padStart(6)}`)
   }
+  console.log('\nhow he left the tunnel first, and in how many of those he was bitten after:')
+  for (const how of HOW) { const of = rows.filter((r) => r.how === how), said = (['hall', 'door', 'open way'] as const).map((x) => { const its = of.filter((r) => r.by === x); return `${x} ${its.length} (${its.filter((r) => r.bitOut).length} bitten, one came in after him in ${its.filter((r) => r.inAt !== null).length})` }); console.log(`${how.padEnd(9)} ${said.join('; ')}; stayed ${of.filter((r) => r.by === null).length}`) }
   const odd = rows.filter((r) => r.left || (r.bitAt !== null && r.growled === null) || r.inAt === null)
   if (odd.length > 0) console.log(`\nto look at:\n${odd.slice(0, 24).map((r) => `${r.where} ${r.how}: ${r.left ? 'one is still in there' : r.inAt === null ? 'nobody came in' : 'a bite without a growl'}`).join('\n')}`)
 }
