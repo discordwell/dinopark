@@ -100,7 +100,7 @@ function newcomer(e: Escape): { readonly e: Escape; readonly row: Omit<Row, 'nam
     if (Number.isFinite(n)) {
       if (low !== undefined && n > low + 2) {
         const why = e.tick - order < 12 ? 'his order' : was.get(key) !== state ? 'it turned, or they did' : 'crept up'
-        grew.push({ what, by: n - low, why, told: what === 'reach' && sent !== undefined && !!ahead?.laterBy(e, sent) })
+        grew.push({ what, by: n - low, why, told: (what === 'reach' && sent !== undefined && !!ahead?.laterBy(e, sent)) || (what === 'stops' && !!ahead?.stopsLaterBy(e, b)) })
         least.set(key, n)
       } else least.set(key, Math.min(low ?? Infinity, n))
     }

@@ -47,7 +47,7 @@ export const WILD: Readonly<Record<SpeciesId, Wild>> = {
 export const HUNT = {
   /** Seconds it stands at its open gate before it goes. */
   wakes: 2.5,
-  /** Metres from whom it is after at which it runs. */
+  /** Metres from whom it is after at which it runs. How hard the screen is goes by it: since CLEAR clears and guards drive to where they meet it (2026-12-31) a beginner who uses both loses one guest where he lost four; with 130 it is about as many as before (301 escapes: 497, 295, 77 and 123 dead with nobody there, a first-timer, a good one and a newcomer, 474, 265, 55 and 113 before). */
   runsM: 45,
   /** How near one who runs counts to it beside one who walks, and one who stands stock still or hides. */
   runner: 0.8,
@@ -197,7 +197,7 @@ export const CLEAR = {
   /** Seconds from one call to the next; and for which its ring is drawn at the most, and nobody comes up to a quiet one again. */
   every: 6,
   holds: 12,
-  /** Metres that what hunts has to run to them, and from a quiet one, at which they are far enough: with 110 the nearest corner was, and it came after them (a player of 2026-12-31). 60 gives the deaths there were before; and what a metre nearer to it counts beside a metre of way: more than one, so that nobody goes past it to be sooner away. */
+  /** Metres that what hunts has to run to them, and from a quiet one, at which they are far enough: with 110 the nearest corner was, and it came after them (a player of 2026-12-31); and what a metre nearer to it counts beside a metre of way: more than one, so that nobody goes past it to be sooner away. */
   farM: 240,
   quietM: 80,
   nearer: 1.5,
