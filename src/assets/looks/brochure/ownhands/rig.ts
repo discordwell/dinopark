@@ -74,7 +74,7 @@ const COMES_TO_IT = 0.3
 /** The hammer cocked draws the trigger so far with it. */
 const COCKS = 0.45
 /** His own side of the arm he binds, eye space; and how far round from there he takes the roll before he lets it go behind, radians. */
-const HIS_SIDE = v(-0.6, -0.25, 0.75), PASSES = 1.35
+const HIS_SIDE = v(-0.5, -0.62, 0.5), PASSES = 1.3
 /** The thumb is on the latch till the cylinder is out so far of its way. */
 const LATCH = 0.12
 /** The most his free hand goes from one thing to another, metres a second. */
@@ -141,16 +141,23 @@ export function sleeve(press: Press): Mesh {
  * so far, `PUSHED`: where he was bitten, and under the cloth he winds.
  */
 const PUSHED = 0.124
+/** Light runs round it as it does round his hand: at every place one way for all the facets that meet there. */
+function roundedOff(mesh: Mesh): Mesh {
+  const at = mesh.geometry.getAttribute('position'), normal = mesh.geometry.getAttribute('normal'), sums = new Map<string, Vector3>(), key = (i: number): string => `${at.getX(i).toFixed(5)},${at.getY(i).toFixed(5)},${at.getZ(i).toFixed(5)}`
+  for (let i = 0; i < at.count; i++) { const k = key(i), sum = sums.get(k) ?? v(0, 0, 0); sums.set(k, sum.add(v(normal.getX(i), normal.getY(i), normal.getZ(i)))) }
+  for (let i = 0; i < at.count; i++) { const n = sums.get(key(i))!.clone().normalize(); normal.setXYZ(i, n.x, n.y, n.z) }
+  return mesh
+}
 function forearm(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
-  m.lathe((i, j) => (i === 4 || i === 5 ? SKIN.light : j === 1 ? SKIN.joint : SKIN.skin), [[0.012, 0.0255, 0.0178], [0.03, 0.0262, 0.0195], [0.055, 0.0272, 0.0225], [0.09, 0.029, 0.026], [0.14, 0.0315, 0.0285], [0.2, 0.034, 0.031]], 9)
-  // Teeth: two rows of them, across it.
+  m.lathe(SKIN.skin, [[0.012, 0.0255, 0.0178], [0.03, 0.0262, 0.0195], [0.055, 0.0272, 0.0225], [0.09, 0.029, 0.026], [0.14, 0.0315, 0.0285], [0.2, 0.034, 0.031]], 12)
+  // Teeth: two rows of them, across it, on the side he sees as he holds it before him.
   m.surface = tile.enamelRed
-  for (const [y, a] of [[0.056, 2.5], [0.066, 2.9], [0.062, 3.3], [0.088, 2.6], [0.096, 3.05], [0.09, 3.5]] as const) m.at([Math.sin(a) * 0.0288, y, Math.cos(a) * 0.0256], a, () => m.tri('#7c100b', [-0.004, 0.006, 0.0008], [0.004, 0.007, 0.0008], [0.001, -0.011, 0.0008]))
+  for (const [y, a] of [[0.056, 5.19], [0.066, 5.59], [0.062, 5.99], [0.088, 5.29], [0.096, 5.74], [0.09, 6.19]] as const) m.at([Math.sin(a) * 0.0288, y, Math.cos(a) * 0.0256], a, () => m.tri('#7c100b', [-0.004, 0.006, 0.0008], [0.004, 0.007, 0.0008], [0.001, -0.011, 0.0008]))
   const mesh = m.finish(false)
   mesh.frustumCulled = false
-  return mesh
+  return roundedOff(mesh)
 }
 
 /** Blood on the back of a hand (`skin`, as it lies open) and on a cuff, once you are hurt. */
@@ -189,7 +196,7 @@ function smears(press: Press, skin: Mesh): { hand: Mesh; cuff: Mesh } {
  */
 const WRAP = { turns: 4, sides: 10, from: 0.052, to: 0.122, wide: 0.03 } as const
 const wrapAt = (share: number, over = 0): V => {
-  const a = 0.6 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0305 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
+  const a = 4.43 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0305 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
   return [Math.sin(a) * r, y, Math.cos(a) * r * 0.93]
 }
 function dressing(press: Press): { strip: Mesh; roll: Mesh } {

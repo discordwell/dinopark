@@ -51,7 +51,7 @@ export function onHisArm(r: Reach, right: Wrist | null, s: number, low: number):
   const presses = r.done !== null
   // Across before him to the right arm's wrist, over the top of it, all of the hand in the frame: it is the sign that E does something. The arm itself hangs below the frame.
   // Beside the gun, which that arm holds: laid farther over, his fingers were in its cylinder (2026-12-27); and `low`, with the gun laid over to the left, farther from it.
-  const at = v(-0.045, -0.1 - (presses ? 0.012 : 0) + 0.002 * Math.sin(s * 5), -0.36).add(right === null ? v(0, 0, 0) : v(0, Math.min(0, right.at.y + 0.2) * 0.3, 0)).add(v(-0.085, -0.02, 0.035).multiplyScalar(right === null ? 0 : low)), out = held(at, v(0.9, -0.3, -0.3), v(-0.2, -0.86, -0.46), presses ? HAND.hook : HAND.open), k = clamp(r.share)
+  const at = v(-0.045, -0.075 - (presses ? 0.012 : 0) + 0.002 * Math.sin(s * 5), -0.36).add(right === null ? v(0, 0, 0) : v(0, Math.min(0, right.at.y + 0.2) * 0.3, 0)).add(v(-0.085, -0.02, 0.035).multiplyScalar(right === null ? 0 : low)), out = held(at, v(0.9, -0.3, -0.3), v(-0.2, -0.86, -0.46), presses ? HAND.hook : HAND.open), k = clamp(r.share)
   return { at: DOWN.at.clone().lerp(out.at, k), turn: DOWN.turn.clone().slerp(out.turn, k), pose: blend(HAND.rest, out.pose, k) }
 }
 
@@ -74,11 +74,10 @@ export function reaching(r: Reach, s: number, hurt: boolean): Reaches {
   const up = upOf(r), far = at.length(), dir = at.clone().normalize(), line = r.across === undefined ? v(1, 0, 0) : v(r.across.x, r.across.y, r.across.z)
   /** Whether it is shut round what is there: then it is exactly there. */
   let shut = false
-  /** Round a bar: shut on it, or open before it, so far off on the side his arm is. */
+  /** Round a bar: shut on it; or, while it only waits, before it with the palm held up and out to it, so that it is seen to be a hand. */
   const bar = (on: Vector3, way: Vector3, half: number, from: Vector3, goes = false): Wrist => {
-    const w = roundBar(on, way, half, from, -1, goes), off = from.clone().normalize().multiplyScalar(0.075).add(v(-0.01, 0.022, 0))
     shut = working
-    return working ? w : { at: w.at.add(off), turn: w.turn, pose: blend(w.pose, HAND.open, 0.85) }
+    return working ? roundBar(on, way, half, from, -1, goes) : held(on.clone().add(v(-0.035, -0.09, 0.13)), v(dir.x * 0.4 + 0.2, 0.75, -0.8), v(0.1, -0.75, -0.75), HAND.open)
   }
   let out: Wrist
   switch (r.grip) {
@@ -90,11 +89,11 @@ export function reaching(r: Reach, s: number, hurt: boolean): Reaches {
       out = bar(at, line, r.half ?? 0.028, Math.abs(line.dot(up)) > 0.8 * line.length() ? at.clone().negate() : Math.abs(line.z) > 0.75 * line.length() ? v(-0.85, -0.5, 0.1) : toHim(line, up))
       break
     case 'wheel': {
-      // Its rim taken at two o'clock and brought round, a new hold every sixth of a turn.
+      // Its rim taken a little to the right of its top and brought round, a new hold every sixth of a turn.
       // By himself (445) he has it, draws it round as far as it comes, and slides off it down and toward him, his fingers opening.
       const f = r.done === null ? 0 : (r.done * 6) % 1, back = clamp((f - HOLDS_FOR) / (1 - HOLDS_FOR)), rim = r.rim ?? 0.175
       // Round with it as long as he has it; then off it, and back to where he takes it anew.
-      const a = 0.9 - (f < HOLDS_FOR ? f : HOLDS_FOR * (1 - smooth((back - 0.36) / 0.4))) * (tau / 6) - 0.5 * (T?.pull ?? 0)
+      const a = 0.28 - (f < HOLDS_FOR ? f : HOLDS_FOR * (1 - smooth((back - 0.36) / 0.4))) * (tau / 6) - 0.5 * (T?.pull ?? 0)
       const over = line.clone().multiplyScalar(Math.sin(a)).addScaledVector(up, Math.cos(a)), way = line.clone().multiplyScalar(Math.cos(a)).addScaledVector(up, -Math.sin(a))
       out = bar(at.clone().addScaledVector(over, rim), way, r.half ?? 0.0245, toHim(line, up), true)
       // Letting go to take it anew: off it toward him, open, and back.

@@ -605,6 +605,10 @@ function printShop(night: boolean) {
             float cut=texture2D(patina,face/.94).r;
             dirt*=1.+(cut-.80)*(1.-smoothstep(.9,2.3,distanceToEye));
           }
+          #ifdef LOOK_HELD
+          // The seams and rivets of a painted wall, fast to the world, went over his hands and his guns as he walked (2026-12-31).
+          dirt=.8;
+          #endif
           bool pavingStone=kind==3;
           bool earth=kind==2||kind==${tile.paddock}||kind==${tile.land};
           bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat}||kind==${tile.brook};

@@ -148,10 +148,13 @@ const HAND_FRAGMENT = `
   void main() {
     vec3 n = normalize(vN);
     float lit = dot(n, normalize(vec3(-.35, .6, .7)));
-    vec3 colour = nightly(vPaint, .3 + .62 * max(0., lit)) * uDim;
+    float much = .3 + .62 * max(0., lit);
+    // His skin keeps its own colour, as it does on the gun (brochure/press.ts): in the paper's cold light his hands were stone.
+    float own = smoothstep(.08, .2, vPaint.r - vPaint.b);
+    vec3 colour = mix(nightly(vPaint, much), vPaint * vec3(1.08, .96, .87) * dot(nightly(vec3(1.), much), vec3(.33)), own) * uDim;
     // Wet: the sky along what turns away, a lamp in the round of a knuckle.
     float side = 1. - max(0., n.z);
-    colour += vec3(.52, .70, .80) * (.2 * side * side * (.3 + max(0., n.y)) + .07 * max(0., n.y));
+    colour += vec3(.52, .70, .80) * (.2 * side * side * (.3 + max(0., n.y)) + .07 * max(0., n.y)) * (1. - .8 * own);
     colour += uLamp * pow(max(0., dot(n, normalize(vec3(-.3, .7, .6)))), 14.) * .5;
     gl_FragColor = vec4(colour, 1.);
   }`
