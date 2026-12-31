@@ -573,6 +573,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     frame(passed) {
       const seconds = isStopped() ? 0 : passed
       if (closed) return 'closed'
+      // While the chair turns there is nothing to click, and no arrow over the wall and the coat.
+      holder.style.cursor = inside() || beat === 'fetch' || beat === 'bill' ? '' : 'none'
       clock += seconds
       t += seconds
       figures.more(AHEAD.here)
