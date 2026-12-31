@@ -200,7 +200,7 @@ it('one that is in there with him bites him at the winch of another arch within 
   expect(last.after).toBeGreaterThan(well.after + 0.8)
 }, 120_000)
 
-// 2026-12-31: whatever was in a tunnel with nothing to hunt was sent out of it. Compies get in by themselves, and where every way was shut they stood there like posts in a hunter's pose, and he shot at them (96 nights: forty rounds more, and the roads after them the worse for it).
+// 2026-12-31: whatever was in a tunnel with nothing to hunt was sent out of it. Compies get in by themselves, and where every way was shut they stood there like posts in a hunter's pose, metres before him.
 it('a compy that is in a tunnel goes about it as anywhere, and is made no hunter of', () => {
   const { act, compy } = firstWith(5, (n) => {
     const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle)

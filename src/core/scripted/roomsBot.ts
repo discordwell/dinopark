@@ -205,8 +205,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
 
   // ---- in his tunnels: to the hall's door, or out by an arch or a round door
   if (inTunnelNow(level, spotOf(level, b.player)) !== null) {
-    // One of them is in here with him: what he sees of it near he shoots at, and else he runs for where he was going, a door or the other end.
-    const after = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && inATunnel(level, a) && tunnelMetres(level, a.at, b.player.at) < FOLLOWED.metres).sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
+    // A hunter is in here with him: what he sees of it near he shoots at, and else he runs for where he was going, a door or the other end. The compies that run about down here he lets be, as he does anywhere.
+    const after = b.actors.filter((a) => a.mode !== 'dead' && b.prowl?.some((m) => m.pack === a.pack) === true && inATunnel(level, a) && tunnelMetres(level, a.at, b.player.at) < FOLLOWED.metres).sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
     if (after !== undefined && b.rounds > 0 && distance(after.at, b.player.at) <= FOLLOWED.shoots && youSee(level, b.player, after)) return { mind, input: null, shoots: after }
     // Heard at the way he came in by, it is run from already.
     const runs = after !== undefined || b.prowl?.some((m) => m.inside?.nosed !== undefined) === true
