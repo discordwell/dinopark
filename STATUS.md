@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-31T05:56Z.** Live: candidate 329. **By night.** The radio at the airfield stands where it can be seen, never in a thicket. A keepers' hall has its door only where one can come to it and away from it: one stood behind a zone's shut gate, one in a pen. What lies along a way through a zone lies along the whole of it; the way broke off at some corners.
+
 **From home, 2026-12-31T04:26Z.** Live: candidate 328. **A slow graphics card.** When pictures come late because of the card, the page first draws what is far off with fewer corners, which nobody sees, and gives up sharpness only after that. On a card made slow for the test a street corner went from 32 pictures a second to 59. Where all is at 60 nothing of it runs, and where the page itself is what is slow, sharpness is no longer given up for nothing.
 
 **From home, 2026-12-31T02:53Z.** Live: candidate 327. **The price said first is the price paid.** Every tile, button and hint says what the whole thing costs at the least, with its paths and its food, and what one has where that is not enough. The plain pen lies in the hand first, "Walk all round" beside it with what it brings. A coaster says "Finished: $30.4M" from its first piece on; a plan that is not paid is drawn as a plan, and a press on its plate builds it. **Escape is one step back and costs nothing**, from every card and list; what was just bought can be had back once for its price. The loan says what a press borrows, how much is left and what it costs a month. Where wire holds a fed animal no electric fence is offered.
