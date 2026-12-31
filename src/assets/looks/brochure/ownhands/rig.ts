@@ -128,10 +128,13 @@ export function sleeve(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
   // Wrist at y 0, elbow at 0.36 and the arm on past it, out of the frame however far you lean: a turned-back cuff, wet folds.
-  m.lathe((i, j) => (j === 1 ? JACKET.edge : j === 2 ? JACKET.cuff : (i + j) % 3 === 0 ? JACKET.fold : JACKET.cloth), [
-    [0.013, 0.0275, 0.0215], [0.0145, 0.0325, 0.0275], [0.021, 0.0345, 0.0295], [0.047, 0.035, 0.031], [0.051, 0.0315, 0.028], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049], [SLEEVE, 0.06, 0.057],
-  ], 9)
-  const mesh = m.finish(false)
+  // Heavy wet cloth: it lies in folds across the arm, deep at the elbow, each a little askew; dark in the furrows.
+  const folds = [[0.052, 0.0325, 0.0285], [0.066, 0.0365, 0.0325], [0.082, 0.033, 0.0295], [0.1, 0.0378, 0.034], [0.114, 0.0345, 0.0315], [0.14, 0.0405, 0.0365], [0.158, 0.0375, 0.0345], [0.19, 0.0435, 0.04], [0.21, 0.0405, 0.038], [0.27, 0.0475, 0.0445], [0.36, 0.0525, 0.0495], [SLEEVE, 0.06, 0.057]] as const
+  m.lathe((i, j) => (j === 1 ? JACKET.edge : j < 4 ? JACKET.cuff : (j + (i % 5 === 0 ? 1 : 0)) % 2 === 0 ? JACKET.fold : JACKET.cloth), [
+    [-0.007, 0.0285, 0.0225], [-0.0055, 0.0335, 0.0275], [0.001, 0.0355, 0.0295], [0.03, 0.036, 0.031], [0.034, 0.0322, 0.028],
+    ...folds.map(([y, x, z], k): [number, number, number, number, number] => [y, x, z, 0.0016 * Math.sin(k * 2.4), 0.0014 * Math.cos(k * 1.7)]),
+  ], 11)
+  const mesh = roundedOff(m.finish(false), 0.55)
   mesh.frustumCulled = false
   return mesh
 }
@@ -141,11 +144,11 @@ export function sleeve(press: Press): Mesh {
  * so far, `PUSHED`: where he was bitten, and under the cloth he winds.
  */
 const PUSHED = 0.124
-/** Light runs round it as it does round his hand: at every place one way for all the facets that meet there. */
-function roundedOff(mesh: Mesh): Mesh {
+/** Light runs round it as it does round his hand: at every place one way for all the facets that meet there, `soft` of it. */
+function roundedOff(mesh: Mesh, soft = 1): Mesh {
   const at = mesh.geometry.getAttribute('position'), normal = mesh.geometry.getAttribute('normal'), sums = new Map<string, Vector3>(), key = (i: number): string => `${at.getX(i).toFixed(5)},${at.getY(i).toFixed(5)},${at.getZ(i).toFixed(5)}`
   for (let i = 0; i < at.count; i++) { const k = key(i), sum = sums.get(k) ?? v(0, 0, 0); sums.set(k, sum.add(v(normal.getX(i), normal.getY(i), normal.getZ(i)))) }
-  for (let i = 0; i < at.count; i++) { const n = sums.get(key(i))!.clone().normalize(); normal.setXYZ(i, n.x, n.y, n.z) }
+  for (let i = 0; i < at.count; i++) { const n = v(normal.getX(i), normal.getY(i), normal.getZ(i)).lerp(sums.get(key(i))!.clone().normalize(), soft).normalize(); normal.setXYZ(i, n.x, n.y, n.z) }
   return mesh
 }
 function forearm(press: Press): Mesh {
@@ -196,8 +199,9 @@ function smears(press: Press, skin: Mesh): { hand: Mesh; cuff: Mesh } {
  */
 const WRAP = { turns: 4, sides: 14, from: 0.052, to: 0.122, wide: 0.03 } as const
 const wrapAt = (share: number, over = 0): V => {
-  const a = 4.43 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0305 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
-  return [Math.sin(a) * r, y, Math.cos(a) * r * 0.93]
+  const a = 4.43 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, on = Math.max(0, Math.min(1, (y - 0.03) / 0.08)), lies = 0.0014 + 0.0018 * share + over
+  // As thick as his arm is there, wider than deep, and a little more with every turn.
+  return [Math.sin(a) * (0.0262 + 0.0036 * on + lies), y + 0.0012 * Math.sin(a * 1.6 + 2), Math.cos(a) * (0.0195 + 0.0063 * on + lies)]
 }
 function dressing(press: Press): { strip: Mesh; roll: Mesh } {
   const m = new Cut(press)

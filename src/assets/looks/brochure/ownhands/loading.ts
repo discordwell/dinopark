@@ -34,8 +34,10 @@ export const held = (at: Vector3, along: Vector3, palm: Vector3, pose: HandPose)
 export const mixed = (a: Wrist, b: Wrist, k: number): Wrist => (k <= 0 ? a : k >= 1 ? b : { at: a.at.clone().lerp(b.at, k), turn: a.turn.clone().slerp(b.turn, k), pose: blend(a.pose, b.pose, k) })
 const ONE = v(1, 1, 1), AXIS = v(0, 0, 1)
 
-/** How the gun is held with its cylinder out: its turn, and where the middle of the cylinder's back comes to, eye space. Muzzle down for the rounds, muzzle up for the rod. */
-const DOWNWARD = { turn: turnOf(-0.9, 0.38, 0.36), back: v(-0.012, -0.052, -0.228) } as const
+/**
+ * Not nearer to his eye than so: at 16 cm his forearm was cut off by the edge of what is drawn, and his hands hid what they did (fresh lookers, 2026-12-31). 
+ * How the gun is held with its cylinder out: its turn, and where the middle of the cylinder's back comes to, eye space. Muzzle down for the rounds, muzzle up for the rod. */
+const DOWNWARD = { turn: turnOf(-0.9, 0.38, 0.36), back: v(-0.014, -0.058, -0.288) } as const
 const UPWARD = { turn: turnOf(1.12, 0.28, 0.08), back: v(-0.048, -0.082, -0.3) } as const
 
 /** Shares of LOOK_IN.casesSeconds: the muzzle up, the palm over the rod, on it (`strikes`, the rules' own moment), off it, the muzzle down, the hand gone to the coat and back with a palm of rounds. */
@@ -122,8 +124,8 @@ function outOfPalm(i: number, k: number): Matrix4 {
 
 /** By the coat, out of the frame; with the rounds before his eyes; beside the cylinder with the next one coming. Eye space. */
 export const DOWN = held(v(-0.24, -0.42, -0.2), v(0.25, 0.55, -0.8), v(0.8, 0.1, 0.3), HAND.rest)
-const SHOWS = held(v(-0.168, -0.128, -0.272), v(0.52, 0.3, -0.7), v(0.26, 0.8, 0.62), HAND.cup)
-const BESIDE = held(v(-0.198, -0.098, -0.25), v(0.86, 0.3, -0.36), v(0.3, 0.05, 0.95), KEEPS)
+const SHOWS = held(v(-0.178, -0.138, -0.33), v(0.52, 0.3, -0.7), v(0.26, 0.8, 0.62), HAND.cup)
+const BESIDE = held(v(-0.208, -0.106, -0.31), v(0.86, 0.3, -0.36), v(0.3, 0.05, 0.95), KEEPS)
 
 /** Coming to the cylinder and going from it his hand keeps so far behind its back and out to the left, the gun's frame. */
 const AWAY_FROM = v(-0.036, 0.004, 0.024)

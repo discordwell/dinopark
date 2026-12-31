@@ -125,12 +125,14 @@ export const HOLDS: Readonly<Record<string, HoldToFind>> = {
   },
   rifle: {
     side: 1, thing: ({ press }) => createRifle(press).gun, // His finger lies along the wood over the guard, as one does who is not about to shoot.
-    wrist: [0.046, 0.004, 0.142], turn: turn([-0.25, 0.02, -1], [-1, 0.1, 0.25]), pose: { ...HAND.grip, index: [0.1, 0.05, 0.2, 0.1], thumb: [0.5, 0.9, 0.3, 0.3, 0.3] },
-    balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, near: { thumb: [-0.018, 0.045, 0.045, 22], index: [0.024, 0.03, -0.03, 18] }, stiff: 3, palm: true, wraps: true, indexAlone: true, eye: [-0.2, 0.25, 0.4],
+    wrist: [0.046, 0.004, 0.142], turn: turn([-0.25, 0.02, -1], [-1, 0.1, 0.25]), pose: { ...HAND.grip, index: [0.1, 0.05, 0.2, 0.1], thumb: [0.35, 0.25, 0.2, 0.1, 0] },
+    balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, // His thumb along its right shoulder, out of the way of his eye.
+    near: { thumb: [0.02, 0.052, 0.03, 16], index: [0.024, 0.03, -0.03, 18] }, stiff: 3, palm: true, wraps: true, indexAlone: true, eye: [-0.2, 0.25, 0.4],
   },
   fore: {
-    side: -1, thing: ({ press }) => createRifle(press).gun, wrist: [-0.05, -0.02, -0.21], turn: new Quaternion(-0.6418, -0.2967, -0.2997, 0.6404).normalize(), pose: { index: [0.05, 0.35, 0.7667, 0.4], middle: [0, 0.4, 0.9, 0.5], ring: [-0.03, 0.5, 0.95, 0.5], little: [-0.08, 0.6, 0.9, 0.4], thumb: [0.65, 0.3, 0.2333, 0.2615, 0.2] },
-    balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, near: { thumb: [-0.024, 0.055, -0.27, 40] }, palm: true, wraps: true, eye: [-0.3, 0.1, 0.1],
+    side: -1, thing: ({ press }) => createRifle(press).gun, // The wood lies across his palm: the fingers come up its right side from under it, the thumb up its left, where he sees it.
+    wrist: [-0.062, -0.035, -0.225], turn: turn([0.8, 0.12, -0.58], [-0.05, 0.98, 0.14]), pose: { index: [0.05, 0.7, 0.8, 0.45], middle: [0, 0.75, 0.9, 0.5], ring: [-0.03, 0.8, 0.95, 0.5], little: [-0.08, 0.85, 0.9, 0.5], thumb: [0.6, 0.75, 0.2, 0.15, 0.3] },
+    balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, near: { thumb: [-0.027, 0.055, -0.29, 16], index: [0.026, 0.055, -0.3, 18], ring: [0.027, 0.05, -0.25, 20] }, palm: true, wraps: true, eye: [-0.3, 0.1, 0.1],
   },
   magazine: {
     // In its well: he has it by what stands out of the gun.
@@ -185,8 +187,8 @@ export const HOLDS: Readonly<Record<string, HoldToFind>> = {
   bar13: bar(round(0.013), 0.013), bar22: bar(square(0.045), 0.0225), bar28: bar(square(0.056), 0.028), bar37: bar(square(0.075), 0.0375), bar39: bar(round(0.039, 0.118, 9), 0.039), bar46: bar(round(0.046, 0.4, 6), 0.046), bar54: bar(round(0.054), 0.054), bar79: bar(round(0.079, 0.5, 8), 0.079),
   /** A jeep's wheel and the tunnel door's. */
   rimJeep: bar(rim(0.1985, 0.037, 0.03, 48), 0.017), rimDoor: bar(rim(0.3065, 0.061, 0.049, 48), 0.028),
-  /** The relay's bar, too thick to close on: his weight on its upper edge. */
-  relay: { side: -1, thing: square(0.249, 0.197, 0.6), wrist: [0, 0.158, 0.13], turn: turn([0, -0.12, -1], [0, -1, 0.12]), pose: { ...HAND.flat, thumb: [0.8, 0.2, 0.15, 0.1, 0] }, balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, palm: true, eye: [-0.2, 0.45, 0.4] },
+  /** The relay's bar, too thick to close on: his palm on its face, his fingers hooked over its upper edge. */
+  relay: { side: -1, thing: square(0.249, 0.197, 0.6), wrist: [0, 0.03, 0.128], turn: turn([0.12, 1, -0.05], [0, -0.05, -1]), pose: { index: [0.03, 1.25, 0.35, 0.15], middle: [0, 1.25, 0.35, 0.15], ring: [-0.03, 1.25, 0.35, 0.15], little: [-0.08, 1.2, 0.35, 0.15], thumb: [0.9, 0.05, 0.1, 0.05, 0] }, balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, palm: true, eye: [-0.2, 0.45, 0.4] },
   /** Flat against a plate at z 0, the fingers up. */
   plate: { side: -1, thing: ({ press }) => cutOf(press, 'plate', (m) => m.box('#808080', 0, 0, -0.02, 0.34, 0.5, 0.04)), wrist: [0, -0.1, 0.024], turn: turn([0.12, 1, 0.02], [0, 0.02, -1]), pose: HAND.open, balls: { index: '', middle: '', ring: '', little: '', thumb: '' }, palm: true, eye: [0.35, 0.1, 0.25] },
 }
