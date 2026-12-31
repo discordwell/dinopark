@@ -47,6 +47,7 @@ const OF_SITE: Sources<FbPark> = {
       ...laid.walk.map((c, i) => thing('walk', c, centre(c), { joins: laid.joins[i]!, ...wearsOf(wears.get(c)) }, { covers: CELL })),
       ...(laid.tunnels ?? []).map(({ cell, ...is }) => thing('staff', staffId(cell, 'tunnel'), centre(cell), { way: 'tunnel', ...is }, { covers: CELL })),
       ...laid.lane.map((c) => thing('staff', staffId(c, 'back'), centre(c), { way: 'back', ...(doors.has(c) ? { door: true as const } : {}) }, { covers: CELL })),
+      ...(laid.bridges ?? []).map(({ cell, ...is }) => thing('bridge', cell, centre(cell), is, { covers: CELL })),
       ...laid.lamps.map((l) => thing('lamp', l.cell, l.at, {}, { facing: l.facing })),
       ...laid.beside.map(({ at, facing, ...is }) => thing('beside', is.key, at, is, { facing })),
     ]

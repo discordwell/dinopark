@@ -23,6 +23,7 @@ export { groundFields, isleFields } from './fields.ts'
 export { penDisplay, deckPlace, OPEN_DECK } from './day-pen.ts'
 export { exhibitPieces, penPlaque } from './exhibits.ts'
 export { serviceApproaches, servicePad } from './approach.ts'
+export { BRIDGE, boardsAt, bridgeOf, bridgeVariant, type BridgeShape } from './bridge.ts'
 export { DAY_PLATFORM, penEnds, lanePiece, lanePieces, yardPieces } from './front-back.ts'
 export { commandGlow, commandReach, stationReach } from './command.ts'
 export * from './gaze.ts'
@@ -56,5 +57,4 @@ export { createBlood, bloodMend, bloodPeriod, type BloodFrame } from './blood.ts
 export { backAwayMetres } from './night-reads.ts'
 export { keyRing } from './key-ring.ts'
 export { flankDarts, dartAdvance } from './keeper-poses.ts'
-export { hatchSight } from './porthole.ts'
 // Your own hands are the night's: ./ownHands.ts, asked for by itself, or they came with the zoo's first load.

@@ -44,7 +44,7 @@ import { createAround } from './around.ts'
 import type { Beside } from './beside.ts'
 import { groundSeen } from './newLand.ts'
 import type { Light as Light_ } from '../running/dusk.ts'
-import { cratesAt } from '../../core/areas/night.ts'
+import { cratesAt, levelIn } from '../../core/areas/night.ts'
 import { createAreaStage, type About, type Also, type AreaStage, type Held, type Place, type Thin } from './areaStage.ts'
 import { evenly } from '../../gfx/even/evenly.ts'
 import type { FarScene } from './farScene.ts'
@@ -256,7 +256,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   /** An area's stage. Only the one in view hangs in the scene: one merely unseen has every object of it placed again each frame, 3 ms of 17 with eight areas. */
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
-    if (!s) { s = createAreaStage(id, (a) => grounds.of(id, groundShape(a.area), () => ({ seed, area: a.area }), holding(id)), () => beyondOf(his, id)); stages.set(id, s) }
+    if (!s) { s = createAreaStage(id, (a) => grounds.of(id, groundShape(a.area), () => ({ seed, area: a.area }), holding(id), () => ({ site: a.area.site, level: levelIn(a.area) })), () => beyondOf(his, id)); stages.set(id, s) }
     return s
   }
   /** The area as it stands, by the camera's own angle, on a clear ground. */

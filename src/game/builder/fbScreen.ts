@@ -43,6 +43,8 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
+import { yardFeeds } from '../../core/view/layWay.ts'
+import { BADGE } from './boards.ts'
 import { createQuiet, type Hangs } from '../bar/boards.ts'
 import { TOWER_ICON } from './towerIcon.ts'
 import { TOWER_HAND } from '../../core/view/towerHand.ts'
@@ -59,7 +61,7 @@ import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Spot, type Ticket } from './ticketAt.ts'
-import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
+import { SHELF_CSS, shelfTiles, tabOpen, tabRow, waysOf, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { tunnelsOf, tunnelsWith } from './underground.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
@@ -127,6 +129,8 @@ export interface RunningPart {
   /** The hand turns what it holds by itself (R312): the ground is lit for every way round. */
   readonly anyWay?: boolean
   /** Where what the assistant asks for is done: these squares, and `there` as the view sets out for them. */
+  /** Why a pen has fewer stars than three, as its card says it. */
+  why?(pen: number): string | null
   readonly asked?: { readonly cells: readonly number[]; there(): void; /** The line is not of what the zoo lacks: no picture of that beside it. */ readonly bare?: true } | null
   /** Each animal where its own day has it (src/game/running/life.ts). */
   readonly poses: ReadonlyMap<string, AnimalPose>
@@ -156,7 +160,8 @@ export interface FbHandlers {
   ask?(): void
   putDown(): void
   /** A click on a gate sign's name: its pen's card opens with the name ready to type over (R111). */
-  nameSign(pen: number): void
+  /** `badge`: on the sign for what it lacks, at the board's right end. */
+  nameSign(pen: number, badge: boolean): void
   move(id: number): void
   /** s.11: certify a station as the armoury, with the weapons the Act wants. */
   certify(id: number): void
@@ -412,7 +417,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   towerMoveArrow.setAttribute('aria-hidden', 'true')
   onLand.append(towerMoveArrow)
   let towerEdgeKey = ''
-  const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
+  const meant = (cell: number): number => onStar()?.cell ?? cell
+  const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(meant(cell)), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
   const advisor = barPage(overlay).advisor()
   let askedAt: NonNullable<RunningPart['asked']> | null = null
 
@@ -433,6 +439,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     if (action === 'tab') return on.tab?.(data.tab as PaletteTab)
     if (openTab !== 'animals') on.shelf?.(openTab, action, data)
+    else if (action === 'shelf') on.shelf?.('garden', action, data)
   })
   /** The palette's tab as last drawn: whose click it is. */
   let openTab: PaletteTab = 'animals'
@@ -578,6 +585,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    */
   /** What the best place for the animal in hand costs with the way to it. */
   const bestM = ({ park, held }: FbModel): string | null => { const spot = held?.kind === 'part' && held.part.type === 'pen' ? goodSpot(park, held.part.species) : null; return spot && money(spot.priceM) }
+  /** The place the star is for, and where the star stands if that is over the place itself; at the window's edge it is a button (edgeMark.ts). On the star he means the place: at the edge no pen was to be seen while he pointed at it (player a of 2026-12-30). */
+  let star: { readonly cell: number; readonly over: { readonly x: number; readonly y: number } | null } | null = null
+  const mouse = { x: -1, y: -1 }, onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY }
+  for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onMouse, { capture: true })
+  const onStar = (): typeof star => (star && (star.over ? Math.hypot(mouse.x - star.over.x, mouse.y - star.over.y) < STAR_PX : towerEdge.pointed()) ? star : null)
   const drawEdge = (spots: readonly { corner: number; colour: string; icon: string; says?: string }[], side: number): void => {
     const margin = FB_VIEW.towerEdgePixels
     const middles = spots.map((t) => {
@@ -589,8 +601,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (far) edgeAt = squareCells(far.corner, side) ?? []
     // On the window and seen from afar it is a few pixels of gold among as many colours ("looking for the gold square took me 6 tries", day-6): its mark stands over it.
     const near = to ? undefined : byNearness[0], small = near && (side * M) / scene.metresPerPixel() < FB_VIEW.goldSmallPixels
+    const marked = far || (small ? near : undefined)
+    star = marked ? { cell: cellOf(xOf(marked.corner) + (side >> 1), yOf(marked.corner) + (side >> 1)), over: far ? null : { x: marked.at.x, y: marked.at.y - FB_VIEW.goldMarkUp } } : null
     towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon, ...(far.says ? { says: far.says } : {}) } : near && small ? { at: { x: near.at.x, y: near.at.y - FB_VIEW.goldMarkUp }, colour: near.colour, icon: near.icon, over: 'through' } : null, margin, (p) => covered(p.x, p.y, margin / 2))
   }
+  /** Pixels round the middle of a star that are the star's. */
+  const STAR_PX = 16
   const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z'
   let towerMoveKey = ''
   /**
@@ -787,7 +803,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
     const up = m.running.tower, tower = up ? `<button class="dp-tile${up.on ? ' on' : ''}" data-action="tower" data-sort="house" title="${esc(BUTTON.tower)}">${TOWER_ICON}<span class="nm"><b>${esc(BUTTON.tower)}</b><span class="sub">${esc(TOWER_HAND.wants)} <span class="pr">${money(up.priceM)}</span></span></span></button>` : ''
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
-    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${tower}${stake}</div>${turn}${ask}`)
+    const ways = waysOf(shelves.find((s) => s.tab === 'garden'))
+    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${ways ? shelfTiles(ways, 'house') : ''}${tiles}${tower}${stake}</div>${turn}${ask}`)
   }
 
   /** The card's move: once pressed it turns gold and says Move; the second press lifts (moveSure). */
@@ -802,10 +819,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const name = PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
     const armoury = b.kind === 'station' && m.park.round >= SECTIONS.s11.round
     const price = (b.armoury ? 0 : ARMOURY.certifyM) + Math.max(0, weaponsNeeded(m.park) - weaponsHeld(m.park)) * ARMOURY.weaponM
-    const key = `b:${b.id}:${b.armoury}:${b.weapons}:${price}:${armoury}:${moveSure === b.id}:${certifySure === b.id}`
+    const feeds = yardFeeds(m.park, b.id) ?? YARD_DOES
+    const key = `b:${b.id}:${b.kind === 'yard' ? feeds : ''}:${b.armoury}:${b.weapons}:${price}:${armoury}:${moveSure === b.id}:${certifySure === b.id}`
     if (card.el.dataset.key !== key) {
       card.el.dataset.key = key
-      card.set(`<div class="row">${b.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: b.kind === 'control' ? 'bunker' : b.kind === 'shelter' ? 'strongpoint' : b.kind === 'yard' ? 'yard' : 'lab' }) ?? ''}<b>${esc(name)}${b.armoury ? ` · ${esc(ARMOURY_WORD)}${b.weapons > 0 ? ` ${b.weapons}` : ''}` : ''}</b><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>${b.kind === 'yard' ? `<div>${esc(YARD_DOES)}</div>` : ''}` +
+      card.set(`<div class="row">${b.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: b.kind === 'control' ? 'bunker' : b.kind === 'shelter' ? 'strongpoint' : b.kind === 'yard' ? 'yard' : 'lab' }) ?? ''}<b>${esc(name)}${b.armoury ? ` · ${esc(ARMOURY_WORD)}${b.weapons > 0 ? ` ${b.weapons}` : ''}` : ''}</b><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>${b.kind === 'yard' ? `<div>${esc(feeds)}</div>` : ''}` +
         `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}" class="${certifySure === b.id ? 'sure' : ''}">${esc(certifySure === b.id ? BUTTON.certifySure : BUTTON.certify)} ${money(price)}</button>` : ''}${moveButton(b.id)}</div>`)
     }
     const at = scene.toScreen((xOf(b.corner) + 2) * M, yOf(b.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
@@ -858,7 +876,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // A sign explains itself on hover: its name, and its plate's rule (stranger N: "Hovering the eye explained nothing").
       const sign = m.frame.signs.find((x) => String(x.pen) === pen)
       const down = sign !== undefined && m.park.broken.includes(sign.pen)
-      const title = !sign ? '' : down ? HAMMER_SAYS(sign.name, m.frame.mends.find((r) => r.pen === sign.pen)?.days ?? null, reading(m.park).pens.find((p) => p.pen.id === sign.pen)?.seen === true) : sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name
+      const title = !sign ? '' : down ? HAMMER_SAYS(sign.name, m.frame.mends.find((r) => r.pen === sign.pen)?.days ?? null, reading(m.park).pens.find((p) => p.pen.id === sign.pen)?.seen === true) : (sign.stars < 3 ? m.running.why?.(sign.pen) : null) ?? (sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name)
       if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
         el.title = title
@@ -1020,7 +1038,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       else if (sale.asks && (e.target as Element).closest('[data-yes]')) { sale = { ...sale, asks: false }; on.buy() }
       else sale = { ...sale, asks: !sale.asks }
     }
-    if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen))
+    if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen), t.dataset.lack !== '' && e.clientX > t.getBoundingClientRect().right - (1 + BADGE) * t.getBoundingClientRect().height)
     if (t instanceof HTMLButtonElement && t.dataset.action === 'lost' && t.dataset.id) {
       on.closeCard()
       lostShown = Number(t.dataset.id)
@@ -1441,7 +1459,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         extra: m.running.rings ? m.running.rings : m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
     },
-    hover: () => scene.hover() as number | null,
+    hover() { const at = scene.hover() as number | null; return onStar()?.cell ?? at },
     pointer: () => scene.pointer(),
     screenOf: (x, z, y) => scene.toScreen(x, z, y),
     pageOf: (x, z) => scene.pageAt(x, z),
@@ -1489,6 +1507,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       crossedShown?.dispose()
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKey)
+      for (const kind of ['pointermove', 'pointerdown'] as const) window.removeEventListener(kind, onMouse, { capture: true })
       overlay.removeEventListener('click', onName)
       window.removeEventListener('pointerdown', onElsewhere, { capture: true })
       onLand.remove()

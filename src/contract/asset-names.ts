@@ -126,6 +126,7 @@ export const ASSETS = [
   { name: 'staff.bore', size: [CELL + 1, 4.2, CELL + 1], pivot: 'centre', clips: [], what: 'A square of a keepers’ tunnel as it lies below, by the sides it goes on to: seen with “Show tunnels” alone.' },
   { name: 'staff.stairs', size: [CELL, 4.6, CELL], pivot: 'centre', clips: [], what: 'The way up from below to a pen’s door, and the ramp up to a yard’s arch: seen with “Show tunnels” alone.' },
   { name: 'staff.cart', size: [3, 3, 6], pivot: 'base', clips: ['idle'], what: 'What a keeper goes with below: seen with “Show tunnels” alone.' },
+  { name: 'walk.bridge', size: [CELL, 5.4, CELL], pivot: 'tile', clips: [], what: 'The guests’ footbridge of planks over a staff path, or boards over water; its variant names its sides (looks/brochure/bridge.ts).' },
   { name: 'walk.lookout', size: [CELL, 2.5, CELL], pivot: 'tile', clips: [], what: 'Paving and a rail between a walk and the side of a pen it runs along, a flower bed at either end.' },
   { name: 'ground.moat', size: [8, 2.5, 3], pivot: 'span', clips: [], what: 'The moat ditch inside a tier-3 wall bay.' },
   { name: 'plant.sea-almond', size: [8.5, 7.5, 8.5], pivot: 'base', clips: [], what: 'Sea almond tree in forest cells and habitat pens.' },
@@ -222,7 +223,6 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Zone control. Keep the feed gate and the old tunnel cage separate.
-  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping hatch, a handle sunk in its lid (R447): turn 0 to 1 it comes up and goes a quarter round. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex, 5 outside with its well open.' },
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'gate.round', size: [2.3, 2.3, .33], pivot: 'base', clips: ['closed', 'open', 'bent'], what: "The leaf of a round door in a pen (R465), the keepers' paw on it; bent, it stands wide." },
   { name: 'gate.bars', size: [3, 2.2, .3], pivot: 'base', clips: ['open'], what: "The bars in a yard's arch (R465), let down by the alarm; its time is how far up they are wound." },

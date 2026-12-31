@@ -56,7 +56,8 @@ import { isPressed } from '../builder/press.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
-import { shelfTiles, type Shelf } from '../builder/shelves.ts'
+import { yardFeeds } from '../../core/view/layWay.ts'
+import { shelfTiles, waysOf, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
 import { platesHtml } from '../bar/wayPlates.ts'
 import type { WayPlate } from '../../core/view/wayPlates.ts'
@@ -603,7 +604,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const finds = (area: HeartId, who: Pick<FbPen, 'id' | 'species' | 'coat' | 'genes' | 'name'>): string => `<button class="tile" data-a="find" data-area="${area}" data-id="${who.id}" title="${esc(`${names(who.species)}${area === m.active ? '' : `, at ${inWords(areaName(m.isle, area))}`}`)}"><div class="ic">${head(who.species, who.coat, who.genes)}</div><span>${esc(who.name)}</span></button>`
       if (ours.length || free.length) body += `<div class="sub">Find your animals</div><div class="crates">${zooPlaces(m.isle).map((o) => (o === null ? '<div class="tile gone"></div>' : finds(o.area, o.pen))).join('')}${free.map((l) => finds(l.area.id, l.who)).join('')}</div>`
     } else if (m.tab === 'build') {
-      body = tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
+      const ways = waysOf(m.garden)
+      body = (ways ? `<div class="gd">${shelfTiles(ways)}</div>` : '') + tile({ kind: 'resort' }, ...FACE.resort, resortPriceM(m.isle), m) + tile({ kind: 'nursery' }, ...FACE.nursery, NURSERY.priceM, m) + tile({ kind: 'tower' }, ...FACE.tower, TOWER.priceM[0], m, '', `<small class="says">${esc(TOWER_HAND.wants)}</small>`) + tile({ kind: 'building', what: 'yard' }, ...FACE.yard, FB_BUILDING.yard.priceM, m, '', about(SAY.yardDoes)) + tile({ kind: 'building', what: 'station' }, ...FACE.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(a.area.site.buildings.some((b) => b.kind === 'station') ? 0 : m.road)))
       const next = hostSees(m.isle) ? undefined : PLANES.bigger[m.isle.planes]
       if (next) body += `<button class="tile${twice.asks('planes') ? ' on' : ''}" data-a="planes" data-asks="planes" data-much="${next.priceM}" ${next.priceM > m.isle.cashM ? unpaid(next.priceM) : ''}><div class="ic">${buildIcon('runway')}</div><span>${twice.asks('planes') ? SAY.buyFor(next.priceM) : SAY.planes}${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
       body += hostSwitch(m.isle)
@@ -926,7 +928,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (b) {
           place(b.corner, 2)
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals hall' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div>${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${SAY.yardDoes}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div>${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${esc(yardFeeds(a.area.site, b.id) ?? SAY.yardDoes)}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }

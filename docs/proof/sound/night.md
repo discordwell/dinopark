@@ -100,7 +100,6 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `hatch.handle:1` | It is nearly round | wheel, share 1 | at your hand | 4 | 1.04 | -12.3 | -32.2 | -28.8 | -25.4 | -25.5 | 500 | 654 | 20 | `still.stops` 2.4 + 2.9 | [png](night/hatch.handle_1.png) |
 | `door.plate` | The door takes your hand | doorPlate | at your hand | 4 | 1.22 | -11.0 | -27.2 | -24.6 | -20.8 | -26.5 | 125 | 191 | 5 | `animal.shoulders` 3.1 + 2.7 | [png](night/door.plate.png) |
 | `hatch.ratchet` | The staff door is dogged home | opening (its wheel), a sling wound down (unaskedView.ts) | at your hand | 4 | 0.91 | -14.7 | -35.1 | -28.8 | -25.9 | -26.1 | 2000 | 1799 | 0 | `animal.step:scatter` 6.2 + 3.8 | [png](night/hatch.ratchet.png) |
-| `hatch.ajar` | It is open a crack | hatchAjar | at your hand | 3 | 1.35 | -14.2 | -34.7 | -29.0 | -23.8 | -25.9 | 16000 | 3006 | 15 | `member.rifle` 7.6 + 4.0 | [png](night/hatch.ajar.png) |
 | `hatch.open` | It is open: a way down | hatchDown, hatchUp (before the ladder) | at your hand | 3 | 2.36 | -7.8 | -23.9 | -19.7 | -15.1 | -27.2 | 125 | 133 | 987 | `town.door` 4.0 + 6.4 | [png](night/hatch.open.png) |
 | `ladder.climb` | Climbing | hatchDown, hatchUp (after the lid, ROOM_SOUND.open.clangAt) | you | 5 | 2.60 | -12.8 | -34.2 | -30.9 | -28.1 | -28.2 | 500 | 700 | 431 | `member.die` 3.4 + 11.6 | [png](night/ladder.climb.png) |
 | `room.hum` | Inside, with power | the scene: below.inRoom (held; this row is six seconds of it) | the room | 5 | 6.55 | -16.9 | -23.5 | -23.0 | -22.4 | -33.2 | 63 | 80 | 621 | `hall.warm` 2.8 + 0.5 | [png](night/room.hum.png) |
@@ -171,11 +170,6 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `behind.drop` | And now it does not rain | something stands over the shaft | the hall | 4 | 1.14 | -4.8 | -24.7 | -22.1 | -17.9 | -18.0 | 1000 | 710 | 25 | `animal.call:velociraptor` 3.1 + 5.9 | [png](night/behind.drop.png) |
 | `behind.leans` | Something leans on the tree | the old woods' terminal, as he pulls | the hall | 4 | 2.88 | -2.4 | -20.7 | -16.1 | -12.8 | -14.3 | 250 | 514 | 862 | `animal.growl:velociraptor@9m-ahead-left` 6.3 + 3.2 | [png](night/behind.leans.png) |
 | `behind.stamps` | It is the end of the shift | the town road's terminal, as he pulls, once for each who lives | the hall | 3 | 1.41 | -2.7 | -22.2 | -18.1 | -14.2 | -15.4 | 2000 | 631 | 55 | `field.latch` 5.6 + 2.9 | [png](night/behind.stamps.png) |
-| `lid.trot` | Something small is coming | from under a lid (R418), each step of it | to some 15 m | 4 | 0.89 | -12.6 | -33.9 | -31.0 | -28.4 | -33.1 | 125 | 195 | 5 | `bottle.down` 3.3 + 5.3 | [png](night/lid.trot.png) |
-| `lid.sniffs` | Its nose is in the gap | from under a lid | at his face | 4 | 1.65 | -12.6 | -32.0 | -25.3 | -22.5 | -23.0 | 2000 | 2846 | 40 | `still.gramophone` 1.2 + 7.7 | [png](night/lid.sniffs.png) |
-| `lid.sneezes` | It meant no harm | from under a lid | at his face | 3 | 0.89 | -5.4 | -26.1 | -18.3 | -17.3 | -18.0 | 4000 | 2632 | 120 | `jeep.grips` 4.3 + 3.3 | [png](night/lid.sneezes.png) |
-| `lid.rolls` | Something comes, with no feet | from under a lid | to some 10 m | 4 | 5.89 | -10.8 | -29.2 | -24.9 | -22.6 | -24.0 | 2000 | 697 | 55 | `animal.growl:velociraptor@9m-ahead` 1.8 + 7.7 | [png](night/lid.rolls.png) |
-| `lid.touches` | It has come to him | the ball at the lid | at his face | 3 | 0.90 | -7.7 | -26.1 | -23.2 | -20.5 | -22.1 | 250 | 248 | 5 | `bottle.butts` 3.5 + 1.8 | [png](night/lid.touches.png) |
 | `over.answer` | They have heard it stop | the third terminal, once the wires are out | all over the island | 4 | 3.45 | -0.6 | -14.0 | -10.6 | -8.1 | -9.6 | 125 | 257 | 401 | `big.call:tyrannosaurus:20s` 1.4 + 5.0 | [png](night/over.answer.png) |
 | `far.call` | They are all over there, and going | after the last terminal | all over the last area and the last road | 4 | 2.90 | -7.4 | -22.1 | -18.2 | -15.1 | -16.3 | 500 | 357 | 391 | `gate.leans` 2.2 + 2.3 | [png](night/far.call.png) |
 | `over.roof` | And it is here | the last of the answers | right over him | 5 | 6.02 | 0.0 | -15.7 | -13.8 | -10.7 | -12.0 | 63 | 189 | 5 | `way.out@120m` 3.9 + 5.1 | [png](night/over.roof.png) |
@@ -326,11 +320,9 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.stumble:velociraptor` | The dart took it: it is going down | a darted animal (rule 5; not in the room lane yet) | where it stands | 3 | 2.17 | -14.0 | -31.1 | -27.4 | -25.1 | -26.4 | 500 | 331 | 5 | `player.mend.station` 4.0 + 3.7 | [png](night/animal.stumble_velociraptor.png) |
 | `animal.slur:velociraptor` | It is drugged | a darted animal (rule 5; not in the room lane yet) | where it stands | 3 | 1.56 | -9.2 | -30.2 | -26.0 | -22.3 | -22.4 | 1000 | 891 | 296 | `animal.call:velociraptor` 0.7 + 6.5 | [png](night/animal.slur_velociraptor.png) |
 | `animal.overhead:velociraptor` | Something walks up there, over you | the scene: below, an animal moving within ROOM_SOUND.overhead.metres | within 14 m | 4 | 1.09 | -11.7 | -33.2 | -31.5 | -27.2 | -29.8 | 125 | 200 | 5 | `lift.lets` 2.3 + 1.9 | [png](night/animal.overhead_velociraptor.png) |
-| `hatch.rumble:velociraptor` | Something is waiting on the other side | the scene: below at a hatch, an animal standing over it (held; this row is five seconds of it) | within 4 m of the hatch | 2 | 5.01 | -10.3 | -31.0 | -29.9 | -23.9 | -31.1 | 63 | 120 | 1173 | `animal.rise:triceratops` 4.0 + 6.5 | [png](night/hatch.rumble_velociraptor.png) |
 | `animal.stumble:triceratops` | The dart took it: it is going down | a darted animal (rule 5; not in the room lane yet) | where it stands | 3 | 2.05 | -5.7 | -22.8 | -20.5 | -16.8 | -18.4 | 250 | 176 | 175 | `animal.fall:triceratops` 0.9 + 6.6 | [png](night/animal.stumble_triceratops.png) |
 | `animal.slur:triceratops` | It is drugged | a darted animal (rule 5; not in the room lane yet) | where it stands | 3 | 3.02 | -13.6 | -30.3 | -26.4 | -24.5 | -24.7 | 500 | 431 | 466 | `over.answer` 3.8 + 3.6 | [png](night/animal.slur_triceratops.png) |
 | `animal.overhead:triceratops` | Something walks up there, over you | the scene: below, an animal moving within ROOM_SOUND.overhead.metres | within 14 m | 4 | 1.29 | -6.3 | -22.3 | -20.4 | -16.1 | -17.6 | 250 | 174 | 5 | `animal.step:triceratops` 2.3 + 0.4 | [png](night/animal.overhead_triceratops.png) |
-| `hatch.rumble:triceratops` | Something is waiting on the other side | the scene: below at a hatch, an animal standing over it (held; this row is five seconds of it) | within 4 m of the hatch | 2 | 5.22 | -9.0 | -30.3 | -30.3 | -23.5 | -32.3 | 63 | 140 | 1148 | `animal.charge:triceratops` 3.0 + 8.4 | [png](night/hatch.rumble_triceratops.png) |
 | `animal.growl:velociraptor@9m-behind` | It is behind you and will bite in two seconds | the rules' growl (tell, R182 (1)), out of your view | from where it stands, to its bite | 1 | 2.78 | -4.4 | -20.3 | -17.4 | -13.6 | -17.1 | 63 | 208 | 441 | `animal.growl:velociraptor@9m-behind-left` 2.1 + 1.4 | [png](night/animal.growl_velociraptor@9m-behind.png) |
 | `animal.growl:velociraptor@9m-ahead` | It is in front of you and will bite in two seconds | the rules' growl (tell), ahead: the mirror of the one behind | from where it stands, to its bite | 1 | 3.03 | -3.2 | -21.4 | -16.4 | -13.5 | -14.3 | 2000 | 726 | 436 | `animal.growl:velociraptor@9m-ahead-left` 0.7 + 0.2 | [png](night/animal.growl_velociraptor@9m-ahead.png) |
 | `animal.growl:velociraptor@9m-behind-left` | It is behind you on your left | the rules' growl, behind and to the left (45 degrees) | from where it stands, to its bite | 1 | 2.78 | -2.0 | -21.0 | -17.2 | -14.1 | -15.2 | 125 | 306 | 441 | `animal.growl:velociraptor@9m-behind` 2.1 + 1.4 | [png](night/animal.growl_velociraptor@9m-behind-left.png) |
@@ -435,7 +427,6 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `find.dies` and `still.again`: colour 2.1 dB, shape 3.2 dB apart
 - `mast.dies` and `shutter.blow`: colour 2.4 dB, shape 2.9 dB apart
 - `animal.growl:velociraptor@9m-behind` and `breath.spent+growl`: colour 0.4 dB, shape 4.9 dB apart
-- `lid.touches` and `bottle.butts`: colour 3.5 dB, shape 1.8 dB apart
 - `pack.flee` and `bottle.taken`: colour 0.9 dB, shape 4.5 dB apart
 - `jeep.idles` and `cable.starts`: colour 0.5 dB, shape 4.9 dB apart
 - `fountain.falls` and `train.rush`: colour 3.7 dB, shape 1.7 dB apart
@@ -448,7 +439,6 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `mast.dies` and `cable.dies`: colour 1.1 dB, shape 4.5 dB apart
 - `room.hum` and `hall.dims`: colour 2.9 dB, shape 2.8 dB apart
 - `door.plate` and `animal.shoulders`: colour 3.1 dB, shape 2.7 dB apart
-- `lid.touches` and `lift.lets`: colour 3.5 dB, shape 2.2 dB apart
 - `relay.already` and `gate.slam`: colour 3.1 dB, shape 2.7 dB apart
 - `hall.dims` and `relay.hold`: colour 3.0 dB, shape 2.9 dB apart
 - `bottle.butts` and `cable.clunk`: colour 2.8 dB, shape 3.0 dB apart
@@ -507,7 +497,6 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `member.boot` and `lift.knock`: colour 2.7 dB, shape 4.3 dB apart
 - `wire.feels` and `jeep.bites`: colour 2.2 dB, shape 4.8 dB apart
 - `hatch.handle:0` and `lift.lets`: colour 2.6 dB, shape 4.4 dB apart
-- `lid.touches` and `bottle.down`: colour 3.7 dB, shape 3.3 dB apart
 - `sting.ending` and `field.doves`: colour 2.9 dB, shape 4.1 dB apart
 - `cable.clunk` and `lift.lands`: colour 2.7 dB, shape 4.4 dB apart
 - `jeep.catches` and `jeep.idles`: colour 3.1 dB, shape 4.0 dB apart
@@ -686,7 +675,6 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `hatch.handle:1` is 21.1 LU over `field.balloon` (and 26 more)
 - `door.plate` is 25.7 LU over `field.balloon` (and 69 more)
 - `hatch.ratchet` is 20.6 LU over `field.balloon` (and 24 more)
-- `hatch.ajar` is 20.0 LU over `field.skiff` (and 9 more)
 - `hatch.open` is 28.7 LU over `field.skiff` (and 54 more)
 - `ladder.climb` is 18.4 LU over `field.balloon` (and 21 more)
 - `room.hum` is 24.1 LU over `field.balloon` (and 77 more)
@@ -746,11 +734,6 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `behind.drop` is 28.5 LU over `field.balloon` (and 109 more)
 - `behind.leans` is 33.7 LU over `field.balloon` (and 168 more)
 - `behind.stamps` is 29.6 LU over `field.skiff` (and 59 more)
-- `lid.trot` is 18.1 LU over `field.balloon` (and 19 more)
-- `lid.sniffs` is 24.0 LU over `field.balloon` (and 48 more)
-- `lid.sneezes` is 26.5 LU over `field.skiff` (and 38 more)
-- `lid.rolls` is 23.9 LU over `field.balloon` (and 45 more)
-- `lid.touches` is 23.3 LU over `field.skiff` (and 23 more)
 - `over.answer` is 38.4 LU over `field.balloon` (and 215 more)
 - `far.call` is 31.4 LU over `field.balloon` (and 149 more)
 - `over.roof` is 35.8 LU over `field.balloon` (and 288 more)
@@ -884,11 +867,9 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `animal.stumble:velociraptor` is 18.7 LU over `field.skiff` (and 7 more)
 - `animal.slur:velociraptor` is 21.5 LU over `field.skiff` (and 14 more)
 - `animal.overhead:velociraptor` is 19.3 LU over `field.balloon` (and 24 more)
-- `hatch.rumble:velociraptor` is 4.7 LU over `way.straw` (and 0 more)
 - `animal.stumble:triceratops` is 27.0 LU over `field.skiff` (and 42 more)
 - `animal.slur:triceratops` is 19.3 LU over `field.skiff` (and 9 more)
 - `animal.overhead:triceratops` is 30.4 LU over `field.balloon` (and 135 more)
-- `hatch.rumble:triceratops` is 5.0 LU over `way.straw` (and 0 more)
 - `animal.prowl:velociraptor@10m` is 4.1 LU over `way.straw` (and 0 more)
 - `breath.short` is 22.5 LU over `field.balloon` (and 34 more)
 - `breath.spent` is 25.0 LU over `field.skiff` (and 29 more)

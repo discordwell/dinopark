@@ -5,7 +5,6 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import {
   flankDarts,
-  hatchSight,
   keyRing,
   lookStock,
   shadowPass,
@@ -114,7 +113,7 @@ function photograph(name: string) {
     camera.position.set(x, y, z)
     camera.lookAt(...target)
   }
-  const interior = ['glass', 'room', 'close'].includes(name)
+  const interior = ['room', 'close'].includes(name)
   air.rain.visible = !interior
   let pose: (i: number) => void
   if (!interior) add('ground.park', 0, 0, 0, 0, -0.03)
@@ -180,12 +179,6 @@ function photograph(name: string) {
         }
       }
     }
-  } else if (name === 'glass') {
-    const caps = [1, 2, 3, 4].map((v) => add('zone.hatch', 0, 0, v))
-    camera.position.set(...hatchSight.eye)
-    camera.up.set(...hatchSight.up)
-    camera.lookAt(...hatchSight.target)
-    pose = (i) => caps.forEach((a, j) => (a.root.visible = j === i))
   } else if (name === 'room' || name === 'close') {
     add('zone.floor')
     for (const sign of [-1, 1]) {
@@ -251,7 +244,6 @@ function photograph(name: string) {
       gate.setPose(['closed', 'open', 'bent'][back ? i : Math.floor(i / 3)]!, 1)
     }
   } else {
-    const hatch = add('zone.hatch')
     for (let i = -4; i <= 4; i++) {
       add('fence.wire', i * 8, -4)
       if (i) add('plant.sea-almond', i * 6.4, -6, i + 5)
@@ -276,10 +268,7 @@ function photograph(name: string) {
       pose = (i) => {
         if (name === 'keys' && i >= 3) eye(-3, 6, [-4, 1.62, -2])
         else if (name === 'rain') eye(0, [30, 12, 6][i]!, [0, 0.91, 0])
-        else eye(0.14, 1.85, [0, 0.72, 0.19], name === 'wheel' && i === 5 ? 1 : 1.65)
-        if (name === 'wheel' && i === 3) eye(1.82, 1.07, [0, 0.61, 0.19], 1)
-        if (name === 'wheel')
-          hatch.setPose(i === 3 || i === 4 ? 'open' : 'turn', [0, 0.5, 1, hatchSight.listen, 1, 0][i]!)
+        else eye(0.14, 1.85, [0, 0.72, 0.19])
       }
   }
   for (let i = 0; i < cols * rows; i++) {

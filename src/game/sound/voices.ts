@@ -20,7 +20,7 @@ import { TOWN_VOICE } from './townVoices.ts'
 import { HALL_VOICE } from './hallVoices.ts'
 import { SHUTTER_VOICE } from './shutterVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
+import { TUNNEL_SOUND, BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1594,6 +1594,23 @@ const bump: Voice = (s) => {
 }
 
 /** Sound fourteen: a held pen's shut gate walked into: the bump, then the mesh shivering, the latch knocking, the chain (BUMP.gate). */
+/** An animal's foot on an iron grate (TUNNEL_SOUND.iron): lower and longer the heavier it is, and the grate falls back into its seat after it. */
+const ironStep: Voice = (s, kind) => {
+  const v = TUNNEL_SOUND.iron, size = KINDS[kind ?? 'velociraptor'].size, big = Math.min(1, Math.max(0, (size - 0.45) / 0.5)), low = (1.1 - 0.42 * big) * (0.96 + 0.08 * s.rng()), out = into(s, v.level * (0.55 + 0.6 * big)), long = v.ringSeconds * (0.7 + 1.1 * big)
+  for (const [at, share] of [[0, 1], [v.seatAt, v.seat]] as const) {
+    const t = s.t + at
+    tick({ ...out, t }, v.clickHz * low, 0.014, v.click * share, 3)
+    const knock = osc(out, 'sine', v.knockHz * low, t, 0.12), ke = envelope(s.ctx)
+    strike(ke.gain, t, v.knock * share, 0.002, 0.12)
+    knock.connect(ke).connect(out.out)
+    v.ringHz.forEach((hz, i) => {
+      const o = osc(out, 'triangle', hz * low * (at > 0 ? 1.03 : 1), t, long), e = envelope(s.ctx)
+      strike(e.gain, t, v.ring[i]! * 0.3 * share, 0.002, long / (1 + 0.45 * i))
+      o.connect(e).connect(out.out)
+    })
+  }
+}
+
 const gateBump: Voice = (s) => {
   const v = BUMP.gate
   bump(s, null)
@@ -1998,29 +2015,6 @@ export function overheadOf(s: Strike, kind: AnimalKind): void {
   footfallOf({ ...s, out: low }, kind)
 }
 
-/** From below, at a hatch: an animal standing over it heard through the steel, for `seconds`: breath and weight, under all. Its sources. */
-export function rumbleOf(s: Strike, kind: AnimalKind, seconds: number): AudioScheduledSourceNode[] {
-  const v = ROOM_SOUND.rumble
-  const size = sizeOf(kind)
-  const low = filter(s.ctx, 'lowpass', v.lowpassHz * (1.3 - size * 0.5), 1)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 1, v.inSeconds, seconds, v.outSeconds)
-  low.connect(e).connect(s.out)
-  const breath = noise(s, s.t, seconds)
-  const breathing = tremolo(s, v.breathHz * (1.4 - size * 0.6), 0.85, seconds)
-  breath.connect(breathing).connect(gain(s.ctx, v.breath)).connect(low)
-  breathing.connect(filter(s.ctx, 'bandpass', v.throatHz * (1.3 - size * 0.5), v.throatQ)).connect(gain(s.ctx, v.throat)).connect(e)
-  const sources: AudioScheduledSourceNode[] = [breath]
-  for (let t = s.t + between(s.rng, v.shiftEverySeconds) * 0.5; t < s.t + seconds - v.shiftSeconds; t += between(s.rng, v.shiftEverySeconds)) {
-    const o = osc(s, 'sine', v.shiftHz * (1.2 - size * 0.4), t, v.shiftSeconds)
-    const se = envelope(s.ctx)
-    strike(se.gain, t, v.shift, 0.03, v.shiftSeconds)
-    o.connect(se).connect(low)
-    sources.push(o)
-  }
-  return sources
-}
-
 /** Every cue's voice. The animal ones read the kind; the rest ignore it. */
 export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...OWN_VOICE,
@@ -2117,6 +2111,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.turn': animalTurn,
   'step.bump': (s) => bump(into(s, BUMP.level), null),
   'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
+  'grate.step': ironStep,
   'step.bump.gate': (s) => gateBump(into(s, BUMP.gate.level), null),
   'step.bump.fence': bumpAs('fence'),
   'step.bump.wall': bumpAs('wall'),
@@ -2141,7 +2136,6 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.stumble': (s, kind) => stumble(into(s, ROOM_SOUND.stumble.level), kind),
   'animal.slur': (s, kind) => slur(into(s, ROOM_SOUND.slur.level), kind),
   'animal.overhead': (s, kind) => overheadOf(into(s, ROOM_SOUND.overhead.volume), kind ?? 'triceratops'),
-  'hatch.rumble': (s, kind) => void rumbleOf(into(s, ROOM_SOUND.rumble.level), kind ?? 'velociraptor', ROOM_SOUND.rumble.rowSeconds),
   'build.pen': (s, kind) => {
     DAY_VOICE['build.pen'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.pen.callAt }, DAY_VOICES.pen.call * DAY_VOICES.pen.level), kind)

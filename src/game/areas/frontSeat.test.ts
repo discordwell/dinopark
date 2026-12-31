@@ -5,8 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Object3D, Vector3, type OrthographicCamera } from 'three'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { lookStock } from '../../assets/looks/brochure/index.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEAT } from '../../core/areas/frontSeat.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
@@ -14,14 +13,12 @@ import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 import { seatRow } from '../running/rideCard.ts'
 import type { CarNow } from '../running/rideHand.ts'
-import type { PenWays } from '../../core/areas/hatches.ts'
 import { SORT, worldMaker, type DrawnWorld } from '../../core/geom/drawnWorld.ts'
 import { createIsoCamera } from '../../gfx/rigs/iso.ts'
 import { fakePage } from '../../testing/fakePage.ts'
 import type { IslandView } from './areasScene.ts'
 import { FOV, createFrontSeat, type FrontSeat, type SeatFrame } from './frontSeat.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
-import { underLid } from './underLid.ts'
 
 /** The plan's own camera over a view of the island, in the metres of the area whose corner this is (areasScene.ts `place`). */
 function applyIsoAt(camera: OrthographicCamera, view: IslandView, corner: { readonly x: number; readonly z: number }): void {
@@ -40,19 +37,14 @@ describe('before the night', () => {
     const files = (readdirSync(join(ROOT, 'src'), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')), says: string[] = [], asks: string[] = []
     for (const f of [...files.map((f) => join('src', f)), 'index.html']) {
       const text = readFileSync(join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '').replace(/(^|\s)\/\/.*$/gm, '')
-      if (/front seat|cabin yourself|down here since|gets you up|from its hatch|shuts the lid|hatch is by the fence|back to building|where you want to stand/i.test(text)) says.push(f)
+      if (/front seat|cabin yourself|down here since|gets you up|back to building|where you want to stand/i.test(text)) says.push(f)
       for (const line of text.split('\n')) {
         if (/SEAT_WORDS\.(train|cabin)/.test(line)) asks.push(/host\.seat\?\.\(\) \? \{ seat: SEAT_WORDS/.test(line) ? 'asks' : `${f} does not ask`)
-        if (/SEAT_WORDS\.lid/.test(line)) asks.push(/ && hatchOf\(shownPen\.id\) \? \{ \.\.\.clicked, hatch: SEAT_WORDS/.test(line) ? 'asks' : `${f} does not ask`)
       }
     }
     expect(says).toEqual([join('src', 'core', 'view', 'seatWords.ts')])
-    expect(asks).toEqual(['asks', 'asks', 'asks'])
-    // Where the hatches are nobody works out before it, for a pen that stands or for one in his hand.
+    expect(asks).toEqual(['asks', 'asks'])
     const page = readFileSync(join(ROOT, 'src/game/areas/areasGame.ts'), 'utf8')
-    expect(page.match(/hatches\.(standing|held)\(/g)).toHaveLength(2)
-    expect(page).toMatch(/const area = hasSeat\(r\) \? areaOf\(r\.isle, active\) : undefined; return \(area && hatches\.standing\(/)
-    expect(page).toMatch(/const after = hasSeat\(r\) && [^;]*; return after && hatches\.held\(/)
     // Nor is there a sign to walk, nor any going down by it (R444).
     expect(page).toMatch(/const mayWalk = \(\): boolean => hasSeat\(r\) && /)
     expect(page).toMatch(/walk: mayWalk\(\) \? \{ sign: SEAT_WORDS\.walk/)
@@ -173,58 +165,6 @@ describe('while he sits', () => {
     frame = false
     seat.key(space)
     expect(seat.snaps()).toBe(false)
-  })
-})
-
-describe('under the lid of a pen (R429)', () => {
-  const FIRST = RUN_CLOCK.ticksASecond, had = { x: 500, z: 400, half: 210 }, WAYS: PenWays = { pen: 3, hatch: { x: 209, z: 235 }, gate: { x: 216, z: 235 }, out: { x: 1, z: 0 }, bed: { x: 206, z: 243 } }
-  // The look's inks are mixed once, and without a page to draw on: before there is as much of one as the seat needs.
-  beforeAll(() => void lookStock('builder'))
-  const stand = () => {
-    const ups: unknown[] = [], heard: string[] = [], in3 = new Object3D()
-    let firsts = 0
-    const seat = createFrontSeat({
-      ...fakePage(), headless: true, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => firsts++ === 0, down() {}, hangs: () => true, up: (v) => ups.push(v),
-      rides: () => { throw new Error('it is no ride') }, lid: (pen) => (pen === 3 ? underLid(WAYS, in3, FOV, () => 0.2, () => ({ x: 209, z: 200 })) : null),
-    })
-    return { seat, ups, heard, in3, on: (seconds: number) => { let f = null; for (let i = 0; i < Math.round(seconds * 30); i++) f = seat.frame(1 / 30); return f }, firsts: () => firsts }
-  }
-
-  it('puts his eyes half a metre over the pen\'s ground, toward its animal, the island at a person\'s pace, till he lets the lid down', () => {
-    const { seat, ups, heard, in3, on, firsts } = stand()
-    seat.lift(9)
-    expect(seat.on(), 'a pen that has no hatch').toBe(false)
-    seat.lift(3)
-    const f = on(4)!
-    expect(seat.rides()).toBe(true)
-    expect(f.lens!.position.x).toBeCloseTo(209, 1)
-    expect(f.lens!.position.y).toBeCloseTo(0.7, 1)
-    expect(f.lens!.getWorldDirection(new Vector3()).z).toBeLessThan(-0.95)
-    expect(f.under?.pen).toBe(3)
-    expect(seat.pace()).toBeCloseTo(FIRST * SEAT.pace, 6)
-    expect(in3.children).toHaveLength(1)
-    // He looks up an animal's leg, and no farther down than the rim.
-    seat.look(0, -5000)
-    expect(on(0.1)!.lens!.getWorldDirection(new Vector3()).y).toBeCloseTo(Math.sin(0.5), 2)
-    seat.look(0, 5000)
-    expect(on(0.1)!.lens!.getWorldDirection(new Vector3()).y).toBeGreaterThan(-0.2)
-    // It stays open for as long as he likes.
-    on(120)
-    expect(seat.on()).toBe(true)
-    seat.key({ code: 'Escape' } as KeyboardEvent)
-    on(1)
-    expect([seat.on(), ups, in3.children.length]).toEqual([false, [had], 0])
-    expect(heard).toEqual(['ui.click', 'hatch.ajar', 'hatch.ajar'])
-    // The first ride of his is still to come, and what is said of it.
-    expect(firsts()).toBe(0)
-  })
-
-  it('takes a picture there, as from a ride', () => {
-    const { seat, on } = stand()
-    seat.lift(3)
-    on(3)
-    seat.key({ code: 'Space', preventDefault() {} } as KeyboardEvent)
-    expect(seat.snaps()).toBe(true)
   })
 })
 

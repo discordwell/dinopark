@@ -86,7 +86,8 @@ const BEFORE_A_PEN = 1.2
  * toward a house, a pen's front and the foot of a ride's stairs. Nothing is searched for: what stands on it by night stood on it by day, or is an entry of the list (core/convert). Over what is dug and over the river it goes on planks.
  */
 export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly LandWay[]): Paths {
-  const lies = (c: number): boolean => !['pen', 'building', 'kept'].includes(site.use[c]!), paved = new Set<number>(site.day.walk.filter(lies)), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m)
+  // To the edge of a square on which it goes over his back area: the bridge there is `layBridges`'.
+  const over = bridgeSquares(site), lies = (c: number): boolean => !['pen', 'building', 'kept'].includes(site.use[c]!) && !over.has(c), paved = new Set<number>(site.day.walk.filter(lies)), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m)
   const out: Paths = { ways: [], crossings: [] }, walk = { kind: 'walk', half: LAND.half.walk, verge: LAND.verge.walk } as const
   new Net(paved, () => true).chains(() => false).forEach((chain, i) => { const line = chain.map(middle); lay(out, cuts, streams, { id: `walk:${i}`, ...walk }, line, line) })
   site.day.walk.forEach((c, i) => {
@@ -105,9 +106,32 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
   return out
 }
 
+const bridgeSquares = (site: Site): ReadonlySet<number> => new Set((site.day.bridges ?? []).flatMap(({ cell }) => (site.use[cell] === 'walk' ? [cell] : [])))
+/** Metres a bridge's planks lie over the back area under them; so far from the middle of its square the ground is up at them, and the planks end; half its ramp. */
+const BRIDGE = { high: LAND.cutMetres, planks: 5.4, half: 2 } as const
+/**
+ * The bridges by which his walk goes over a back area, as by day (frontback/meadow.ts bridgesOf): the road runs on under it on the level, and the walk comes up on earth from the edge of the square to planks over the road. Their ways
+ * have their own heights: they go in after `rolled`. (Till 2026-12-30 the walk lay across the gravel, and the road ended before it and began again behind it.)
+ */
+export function layBridges(site: Site): Paths {
+  const out: Paths = { ways: [], crossings: [] }, over = bridgeSquares(site), joins = new Map<number, number>(site.day.walk.map((c, i) => [c, site.day.joins[i] ?? 0]))
+  const add = (cell: number, name: string, a: Vec2, b: Vec2): void => void out.crossings.push({ id: `walk:over:${cell}:${name}`, a, b, half: 1.75, upper: BRIDGE.high, lower: 0 })
+  for (const { cell, on } of site.day.bridges ?? []) {
+    if (!over.has(cell)) continue
+    const mid = cellCentreWorld(cell, site.m), at = (o: Vec2, d: number): Vec2 => ({ x: mid.x + o.x * d, z: mid.z + o.z * d })
+    const arms = SIDES.flatMap(({ side, out: o }, k) => ((joins.get(cell)! & JOINS[k]!) === 0 ? [] : [{ side, o, stays: (on & JOINS[k]!) !== 0 }])), far = (a: { readonly stays: boolean }): number => (a.stays ? site.m / 2 : BRIDGE.planks)
+    for (const { side, o, stays } of arms) if (!stays) out.ways.push({ id: `walk:over:${cell}/${side}`, kind: 'walk', half: BRIDGE.half, at: [point(at(o, site.m / 2), 0), point(at(o, BRIDGE.planks + 0.4), BRIDGE.high), point(at(o, BRIDGE.planks), BRIDGE.high)] })
+    const [a, b] = arms
+    // Straight over it is one bridge; round a corner two, each on over the corner by its half.
+    if (arms.length === 2 && a!.o.x + b!.o.x === 0 && a!.o.z + b!.o.z === 0) add(cell, 'whole', at(a!.o, far(a!)), at(b!.o, far(b!)))
+    else for (const arm of arms) add(cell, arm.side, at(arm.o, -1.75), at(arm.o, far(arm)))
+  }
+  return out
+}
+
 /** His back areas (R465): gravel on the level, from the middle of each of his squares to the middle of every other beside it, as by day. */
 export function layBackAreas(site: Site, cuts: Cuts, streams: readonly LandWay[]): Paths {
-  const out: Paths = { ways: [], crossings: [] }, lies = new Set<number>(site.day.lane.filter((c) => !['pen', 'building', 'kept', 'walk'].includes(site.use[c]!))), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m), way = { kind: 'drive', half: LAND.half.drive } as const
+  const out: Paths = { ways: [], crossings: [] }, over = bridgeSquares(site), lies = new Set<number>(site.day.lane.filter((c) => !['pen', 'building', 'kept', 'walk'].includes(site.use[c]!) || over.has(c))), middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m), way = { kind: 'drive', half: LAND.half.drive } as const
   new Net(lies, () => true).chains(() => false).forEach((chain, i) => { const line = chain.map(middle); if (line.length > 1) lay(out, cuts, streams, { id: `drive:${i}`, ...way }, line, line) })
   // To the edge toward his walk, a yard's door or a pen's gate; and one square alone from edge to edge.
   for (const c of lies) {
@@ -325,7 +349,7 @@ export function layTracks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonl
  * they meet a cut, the river, a building or a place guests stand.
  */
 export function rolled(site: Site, cuts: Cuts, streams: readonly LandWay[], crossings: readonly LandCrossing[], ways: readonly LandWay[], tiles: Tiles): LandWay[] {
-  const R = LAND.roll
+  const R = LAND.roll, over = bridgeSquares(site)
   const flat = (p: Vec2): number => {
     let d = outOfCuts(cuts, p)
     for (const s of site.spots) d = min(d, distance(s.at, p) - s.radius)
@@ -334,6 +358,7 @@ export function rolled(site: Site, cuts: Cuts, streams: readonly LandWay[], cros
     for (const c of crossings) d = min(d, fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) - 1.5)
     const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))
     if (c !== null && site.use[c] === 'square') d = min(d, 0)
+    for (const b of over) { const { min: a, max: z } = cellBox(b, site.m); d = min(d, max(a.x - p.x, p.x - z.x, a.z - p.z, p.z - z.z)) }
     return min(d, min(tiles.clear[tiles.at(p)]! * 1.2, 14))
   }
   return ways.map((w) => {

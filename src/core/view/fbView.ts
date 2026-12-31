@@ -34,6 +34,8 @@ export interface FbUi {
   readonly turn: Turn
   /** The cell under the pointer. */
   readonly hover: number | null
+  /** The animal the Guests window names (whyGuests.ts nextAnimal): the line that says an animal would bring more guests names that one too, and not the one it has fewest of. */
+  readonly next?: () => SpeciesId | undefined
 }
 
 export const FB_IDLE: FbUi = { held: null, turn: 'south', hover: null }
@@ -389,7 +391,8 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   // was what counted, against the stamp's "Tomorrow 396 will do").
   const asked = topBar(park)
   const bar = park.late ? { ...asked, demand: nearMissNeeds(asked.demand) } : asked
-  const a = screenAdvice(park)
+  const says = screenAdvice(park), next = says.need.kind === 'animal' && !says.need.scene ? ui.next?.() : undefined
+  const a: Omit<Advice, 'project'> = next ? { need: { kind: 'animal', species: next }, click: null } : says
   const signs = gateSigns(park)
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!

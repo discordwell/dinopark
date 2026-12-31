@@ -163,6 +163,8 @@ export type SoundName =
   // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
   | 'rack.full'
   | 'night.siren' | 'big.call'
+  // 2026-12-30: an animal's foot on the iron grate over a keepers' tunnel, heard on the ground and under it.
+  | 'grate.step'
   | 'step.walk' | 'step.sprint' | 'step.crouch' | 'step.down' | 'step.up' | 'step.land' | 'step.over' | 'animal.bounds'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.thrown' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
@@ -247,8 +249,6 @@ export type SoundName =
   | 'behind.tooth' | 'behind.bears' | 'behind.off' | 'behind.rain' | 'behind.drop' | 'behind.leans' | 'behind.stamps'
   // R433: a feeding bottle off its shelf among others, and put down on stone; one that sucks at it, and pushes against the hand that holds it; and nothing left in it.
   | 'bottle.taken' | 'bottle.down' | 'bottle.sucks' | 'bottle.butts' | 'bottle.empty'
-  // R418: from under a lid: a small one's feet in the wet grass, its nose at the gap, its sneeze; a ball that rolls through grass, and touches steel.
-  | 'lid.trot' | 'lid.sniffs' | 'lid.sneezes' | 'lid.rolls' | 'lid.touches'
   // R377: after the last sensor, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
   | 'far.call'
   // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
@@ -272,15 +272,15 @@ export type SoundName =
   // and an animal awake to you prowling near, heard where it is.
   | 'animal.growl' | 'animal.prowl'
   // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events) and prototype 2's second screen.
-  // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
-  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum'
-  | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
+  // From below, an animal's feet overhead are the engine's own (scene `below`).
+  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.open' | 'ladder.climb' | 'room.hum'
+  | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead'
   // home/rooms, 2026-12-22 (R235, R236): a pen's sleeper: its breath, and its sigh as it stirs.
   | 'animal.sleep' | 'animal.sigh'
   // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
   | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
-  // 2026-12-23: rain on a hatch's steel lid; stones your boots send over an edge.
-  | 'hatch.rain' | 'edge.stones'
+  // 2026-12-23: stones your boots send over an edge.
+  | 'edge.stones'
   // 2026-12-24: a round going in where it ends (RoundEnds, breach.ts): earth, water, stone, wood, tin, and the leaves it goes through.
   | 'round.earth' | 'round.water' | 'round.stone' | 'round.wood' | 'round.metal' | 'round.leaves'
   // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.
@@ -617,6 +617,20 @@ export interface Breathing {
   readonly clock: number
 }
 
+/** An iron grate over a keepers' tunnel (LandGrate) as he has it near him. */
+export interface GrateView {
+  readonly at: Vec2
+  readonly northSouth: boolean
+  /** How high its bars lie, the ceiling its shaft comes out of, and the floor under it. */
+  readonly top: number
+  readonly roof: number
+  readonly floor: number
+  /** How much of it is shut by what stands on it, 0 to 1. */
+  readonly shut: number
+  /** It rains through it. */
+  readonly rain: boolean
+}
+
 export interface FirstPersonView {
   readonly camera: CameraView
   /** R224: absent while your breath is easy. */
@@ -645,6 +659,8 @@ export interface FirstPersonView {
   readonly roofed?: true
   /** You are in one of the keepers' tunnels (R465): under a closed ceiling, where its own lamps are all the light there is beside yours. Absent: not. */
   readonly covered?: true
+  /** The iron grates near him, the nearest first: where a tunnel and the open lie on either side of the same bars. Absent: none. */
+  readonly grates?: readonly GrateView[]
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
   /** R402: how bright lightning stands over the land now, 0 to 1: the ground lies in its light as far as `over` goes, and whoever walks on it is dark against that. Absent: none does. */

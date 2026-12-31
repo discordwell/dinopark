@@ -7,7 +7,10 @@ import { isleWith, withKind } from '../testing/isleWith.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { groundOf, liesBy, surfaceAt } from './ground.ts'
+import { footingAt, groundOf, liesBy, surfaceAt, surfaceKind } from './ground.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import type { Area, Isle } from '../areas/state.ts'
+import { bridgesOf } from '../frontback/meadow.ts'
 import { landOf } from './lay.ts'
 import { bends } from './place/paths.ts'
 import { fromSegment } from './place/route.ts'
@@ -28,6 +31,21 @@ it('lie on the level, gravel on every square he laid, and nothing is dug under t
     expect(surfaceAt(g, at.x, at.z), `the ground of ${c}`).toBeGreaterThan(-0.3)
   }
   expect(park.laid!.lane.length).toBeGreaterThan(12)
+}, 180_000)
+
+// By day a bridge of planks stands where his walk goes over a back area (player c, 2026-12-30); by night the walk lay across the gravel there, and the road ended before it and began again behind it.
+it('go on under the bridges of his walk: planks over them, up and down on foot, and room to walk under', () => {
+  const first = (i: Isle): Area => i.areas.find((a) => a.id === startJourney(i).areas[0])!, isle = isleWith((i) => [...bridgesOf(first(i).site).values()].some((b) => b.on === 0)), j = startJourney(isle), { id, site } = first(isle)
+  const { level } = layLeg(isle, { ...j, seen: [id], leg: { kind: 'area', area: id } }), land = level.land!, g = groundOf(land)
+  for (const [c, { walk, lane, on }] of bridgesOf(site)) {
+    if (on !== 0 || (walk !== 5 && walk !== 10) || lane !== 15 - walk) continue
+    const mid = middleOf(c), along = (over: boolean, d: number): { readonly x: number; readonly z: number } => ((walk === 5) === over ? { x: mid.x, z: mid.z + d } : { x: mid.x + d, z: mid.z })
+    expect(surfaceKind(g, mid, LAND.cutMetres), `planks on ${c}`).toBe('planks')
+    let feet = surfaceAt(g, along(true, -12).x, along(true, -12).z)
+    for (let d = -12; d <= 12; d += 0.25) { const y = footingAt(g, along(true, d), feet); expect(Math.abs(y - feet), `a step at ${d} over ${c}`).toBeLessThan(LAND.stepUp); feet = y }
+    expect(footingAt(g, mid, LAND.cutMetres) - LAND.deckThick).toBeGreaterThan(HEIGHTS.you.stand)
+    for (let d = -12; d <= 12; d += 1) { const p = along(false, d); expect(Math.abs(footingAt(g, p, 0)), `the road at ${d} under ${c}`).toBeLessThan(0.3); expect(liesBy(land, 'drive', p), `gravel at ${d} under ${c}`).toBe(true) }
+  }
 }, 180_000)
 
 /** A bare stables of his on the calm night, and the middles of open ground there with nothing for two squares about them, no two of them within five squares. */

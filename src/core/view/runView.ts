@@ -29,7 +29,6 @@ import { MONTH_TICKS, dateOf, months, monthsAt, ofMonth } from '../running/clock
 import { eveningNow } from '../running/evening.ts'
 import { LAST_DAY_WORDS } from './lastDayView.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
-import type { More } from '../running/advice.ts'
 import { nextNow, wireEnough } from '../running/escapes.ts'
 import { restless } from '../running/unrest.ts'
 import { leftOf } from '../running/weight.ts'
@@ -58,7 +57,7 @@ import { isPatient } from '../running/offers.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type PenReading } from '../frontback/rules.ts'
-import { guestsOf } from './whyGuests.ts'
+import { guestsOf, type Next } from './whyGuests.ts'
 import { screenKind, type Screen } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays, wellSays } from './carerWords.ts'
@@ -246,7 +245,7 @@ export function whyToday(run: Run): Why {
 }
 
 /** The advisor's line when the stars promise the ask and the walk keeps it from coming: null when it comes. */
-export function shortOf(run: Run, more: More | null): string | null {
+export function shortOf(run: Run, more: Next | null): string | null {
   const ask = askOf(run)
   const draws = Math.round(drawsOf(run.park))
   if (ask === null) return null
@@ -257,7 +256,7 @@ export function shortOf(run: Run, more: More | null): string | null {
     if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_COMES(TALK_OF(run.talk, 1 - talkNow(run)))
     return settledDraw(run) && by < ask ? SHORT_COMES(holdsBack(why.kind) ? why.text : '') : null
   }
-  if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
+  if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.guests)))
   const far = sightsOf(run.park).map((s) => ({ s, lost: s.guests * (1 - wordShare(walkTo(run.park, s.pen))) })).sort((a, b) => b.lost - a.lost)[0]
   return SHORT_DRAW(draws, ask, far && far.lost >= 5 ? WHY_LINE.far(nameOf(run.park, far.s.pen)) : '')
 }
@@ -601,6 +600,8 @@ export interface AnimalView {
   readonly fed: Fed | null
   readonly where?: string
   readonly held: HeldBack
+  /** What the pen itself lacks, where `held` says why it loses money (areas/losesSays.ts): its stars and its tab speak of that. */
+  readonly lacks?: HeldBack
   /** What one of those at its rail says now. */
   readonly quote: string | null
   readonly broken: boolean
@@ -633,8 +634,6 @@ export interface AnimalView {
   readonly crateM?: number
   /** On the island: it runs loose on a range (R425), and has no pen to be spoken of. */
   readonly loose?: true
-  /** The words of one more button of its pen, on the island alone (areas/areasGame.ts). */
-  readonly hatch?: string
   /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */
   readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string; /** Why it costs something to take it back. */ readonly why?: string }
   /** What its electric fence brings back, taken down: on the island what it cost, in the zoo nothing but its cost a day. */
@@ -758,10 +757,9 @@ function couldBe(rich: FbPark, held: Held, corner: number, turn: Turn): Preview 
 
 /**
  * The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the
- * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it. `golden`: the gold square is
- * on the plan, and can be spoken of (R407). `yard`: where another keepers' yard would feed it just here (yardSpot.ts), marked in blue.
+ * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it. `yard`: where another keepers' yard would feed it just here (yardSpot.ts), marked in blue.
  */
-export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false, golden = true, yard: { readonly priceM: number } | null = null): HandLine[] {
+export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false, yard: { readonly priceM: number } | null = null): HandLine[] {
   const { preview: pr, held } = hand
   const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
   if (!pr.ok) {
@@ -771,7 +769,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, r.cashM), true)
       if (!could.ok || held.kind === 'stake') return [dear]
       const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
-      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, golden, yard).slice(1)]
+      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay, yard).slice(1)]
     }
     const why = handNo(r.code, anyWay)
     if (!why) return [line(null, noSays(park, heldAction(held, hand.corner, hand.turn), r, purseOf(run)), true)]
@@ -779,7 +777,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
     const kin = held.kind === 'part' && held.part.type === 'pen' ? penById(park, park.owner[middleCell(hand)] ?? -1) : undefined, own = kin && held.kind === 'part' && held.part.type === 'pen' && kin.species === held.part.species ? ONE_A_PEN : null
     // On land that is for sale what it would lack there is said before the land is paid for (day-7, D314).
-    return [line(null, own ?? why, true), ...(yard && r.code === 'parcel-closed' ? [line('bowl', HAND_SAYS.yardThere(yard.priceM), true)] : []), ...(off || held.kind === 'stake' ? [] : [line(null, !near && !anyWay && nearFit(park, held, middleCell(hand), TURNS) ? FITS_TURNED() : nearSays(park, held, near, golden))]
+    return [line(null, own ?? why, true), ...(yard && r.code === 'parcel-closed' ? [line('bowl', HAND_SAYS.yardThere(yard.priceM), true)] : []), ...(off || held.kind === 'stake' ? [] : [line(null, !near && !anyWay && nearFit(park, held, middleCell(hand), TURNS) ? FITS_TURNED() : nearSays(near))]
 )]
   }
   if (held.kind === 'stake') return []

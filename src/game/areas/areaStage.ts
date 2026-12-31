@@ -34,7 +34,7 @@ import type { PlayNow } from '../builder/playParts.ts'
 import { between, livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
-import { clearInside, roundLid } from '../builder/rideRoom.ts'
+import { clearInside } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
 import { apart } from '../builder/underground.ts'
 import { glassOf } from '../builder/tunnelScene.ts'
@@ -92,14 +92,12 @@ export interface About {
   readonly more?: readonly EntityView[]
   /** An evening of his own, or its rehearsal (ownDayShow.ts). */
   readonly walking?: Walking | null
-  /** He is among them, under a hatch's lid (R429) or on his feet (R444): every animal is as large as life (1), and not as the plan has them to be seen from above (0, or absent); between the two on his way down. */
+  /** He is among them on his feet (R444): every animal is as large as life (1), and not as the plan has them to be seen from above (0, or absent); between the two on his way down. */
   readonly lifeSize?: number
   /** Where he stands on his feet, or will: the sunk pens lie as deep as they are (builder/sunkPens.ts), and are not painted so. */
   readonly afoot?: { readonly x: number; readonly z: number } | false
   /** Something carries him: he stands at no fence. */
   readonly carried?: boolean
-  /** He looks out from a hatch here: nothing grows before his eyes. */
-  readonly under?: { readonly x: number; readonly z: number } | undefined
 }
 
 export interface Place { readonly x: number; readonly z: number }
@@ -347,7 +345,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const fences = site.grounds, round = beyond(), arched = [...round.joins].join()
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip || entityFor.arched !== arched) {
         // Its paving goes on under an arch into the next zone's.
-        const entities = areaEntities(a.area, skip).map((e) => { const side = e.asset === 'ground.path' && e.key.startsWith('walk:') ? round.joins.get(Number(e.key.slice(5))) : undefined; return side === undefined ? e : { ...e, key: `${e.key}>`, variant: (e.variant ?? 0) | side } })
+        const entities = areaEntities(a.area, skip).map((e) => { const side = (e.asset === 'ground.path' && e.key.startsWith('walk:')) || e.asset === 'walk.bridge' ? round.joins.get(Number(e.key.split(':')[1])) : undefined; return side === undefined ? e : { ...e, key: `${e.key}>`, variant: (e.variant ?? 0) | side } })
         const stands = withEmpty(site)
         entityFor = { site, ride, ranges: fences, skip, arched, entities, plans: fbPenPlans(stands), stands, exhibits: fbExhibits(stands) }
         coats = new Map(stands.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
@@ -399,7 +397,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const foot = Boolean(about?.afoot)
       const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds)).map((p) => (foot && p.name === 'jeepYard' ? { ...p, variant: { ...p.variant, empty: true } } : p))
       const cliffKey = cliffs?.still(a.area, stillRoot, foot, round.walks) ?? ''
-      const standing = `${foot ? 'afoot' : ''}${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
+      const standing = `${foot ? 'afoot' : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
       const banked = groundOf(a), ground_ = level ? null : banked
       // From high up its ways are many and small, and on foot there are several zones round him: they are joined into one mesh, on the ground they lie on now.
       const waysKey = far || foot ? day.key : ''
@@ -410,7 +408,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
       const rode = fbMeadow(stands).inside ?? null
-      clearInside(laidRoot, about?.under ? roundLid(rode, about.under) : rode)
+      clearInside(laidRoot, rode)
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
       const planted = all.filter(isGarden)

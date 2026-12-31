@@ -1,12 +1,15 @@
 /** Down to a hall and out again (R465): in at a pen's front, across it to the round door, by his own tunnel to the hall's one door, and out by the arch, whose bars are wound up from inside; and in a zone of back areas alone by the door in the yard's house. */
+import { firstWith } from '../testing/isleWith.ts'
 import { describe, expect, it } from 'vitest'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import { stepNight } from '../testing/oneNight.ts'
 import { playIsle } from '../areas/play.ts'
+import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { ARCH } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { laidByDay } from '../frontback/meadow.ts'
 import { add, distance, dot, scale, sub } from '../geom/vec2.ts'
 import { below, feetOf, groundAt, spotOf } from '../ground/world.ts'
 import { tunnelMetres } from '../ground/tunnelNet.ts'
@@ -14,6 +17,7 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { roomsStep, type RoomsMind } from '../scripted/roomsBot.ts'
 import { floorBelow } from '../land/place/below.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { jawsReach, offTheGround, underGround } from './aloft.ts'
 import { inPen } from './animals/holders.ts'
 import { soundsOf } from './animals/prowl.ts'
@@ -41,7 +45,11 @@ function goes(from: BreachAct, aim: number | null, seconds: number, done: (a: Br
 }
 
 describe('where his keepers go below', () => {
-  const zones = zonesOf(5, 'tunnel').filter((a) => (a.level.land?.below?.mouths.length ?? 0) > 0 && a.level.rooms !== undefined)
+  /** Of the first island with several such zones, in three of which at the least the hall has a pen with a small door to go in by. */
+  const zones = firstWith(7, (n) => {
+    const its = zonesOf(n, 'tunnel').filter((a) => (a.level.land?.below?.mouths.length ?? 0) > 0 && a.level.rooms !== undefined)
+    return its.length > 3 && its.filter((a) => a.level.rooms![0]!.pens.some((x) => x.front !== undefined)).length > 2 ? its : null
+  })
 
   it('every hall has a door, in the wall of his tunnel at a yard, and every pen its own', () => {
     expect(zones.length).toBeGreaterThan(3)
@@ -87,8 +95,11 @@ describe('where his keepers go below', () => {
   it('each hall below has a pen he can go into, and an empty one stands open', () => {
     const { isle } = playIsle(1, landingZoo(1), 'zoos', 18, { desk: 'good', keepers: 'tunnel' }), j = startJourney(isle), all = [...zones, ...j.areas.map((area, n) => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }))]
     // Its tunnels go from yard to yard and to no pen: there the hall has its door above the ground.
-    const plain = playIsle(1015, landingZoo(1015), 'sensible', 24, { desk: 'good', keepers: 'tunnel' }).isle, k = startJourney(plain), n = k.areas.findIndex((a) => String(a) === 'safari1@1,0')
-    all.push(layLeg(plain, { ...k, seen: k.areas.slice(0, n + 1), done: k.areas.slice(0, n), leg: { kind: 'area', area: k.areas[n]! } }))
+    all.push(firstWith(17, (seed) => {
+      const plain = playIsle(seed, landingZoo(seed), 'sensible', 20, { desk: 'good', keepers: 'tunnel' }).isle, k = startJourney(plain), n = k.areas.findIndex((id) => { const { tunnels, penDoors } = laidByDay(areaOf(plain, id)!.site); return tunnels!.length > 0 && penDoors!.every((d) => d.lies !== 'in the pen') })
+      return n === -1 ? null : layLeg(plain, { ...k, seen: k.areas.slice(0, n + 1), done: k.areas.slice(0, n), leg: { kind: 'area', area: k.areas[n]! } })
+    }))
+    expect(all.at(-1)!.level.land!.below!.mouths.length).toBeGreaterThan(0)
     expect(all.at(-1)!.level.land!.below!.doors).toEqual([])
     let empty = 0
     for (const act of all) {
@@ -179,6 +190,16 @@ describe('where he has back areas alone', () => {
     }
     expect(yards).toBeGreaterThan(1)
     expect(atHouses, 'in a yard’s own house wherever he has one').toBe(yards)
+  }, 600_000)
+
+  // It had the feed stall alone, and whoever was met there had no other way (2026-12-30: 2.65 hurts a visit, against 1.76 where he has tunnels).
+  it('the hall of the stables has a door like that beside its feed stall, and he comes down by it', () => {
+    const act = firstWith(5, (n) => zonesOf(n, 'back').find((a) => a.level.rooms?.[0]?.ways.some((w) => w.own === 'feed')) ?? null), { room, ways } = act.level.rooms![0]!, yard = ways.filter((w) => w.own === undefined)
+    expect([ways.length, yard.length]).toEqual([2, 1])
+    expect(within(yard[0]!.at, { min: sub(room.at, room.half), max: add(room.at, room.half) })).toBe(false)
+    const down = goes(alone(act, yard[0]!.door.before), 0, 60, (a) => a.breach.player.underground !== null && a.breach.rooms!.move === undefined)
+    expect(down.seconds).toBeLessThan(60)
+    expect(down.act.breach.player.underground).toBe(yard[0]!.id)
   }, 600_000)
 
   // Under the cable of the high land the hall lies where it lies: its door stood over the middle of it, and he came down inside the shaft (island 1004, 2026-12-30).

@@ -1,4 +1,4 @@
-/** A place of his to look from, once his night has been: a car of a ride of his (rideSeat.ts, R405), or under the lid of a pen's hatch (underLid.ts, R429). Who sees to the rest of it is frontSeat.ts. */
+/** A place of his to look from once his night has been: a car of a ride of his (rideSeat.ts, R405). Who sees to the rest of it is frontSeat.ts. */
 import type { Quaternion, Vector3 } from 'three'
 import type { SoundCue } from '../../contract/view.ts'
 

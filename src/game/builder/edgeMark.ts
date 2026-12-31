@@ -29,13 +29,14 @@ export const pointsOff = (page: ParentNode): boolean => page.querySelector('.dp-
 export const GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7L-3.5 1.2L-7.8 -2.4L-2.2 -2.8Z'
 
 /** The mark itself, its point towards what is off the window; a click on it goes there and builds nothing where it stands. */
-export function createEdgeButton(parent: HTMLElement, go: () => void): { show(mark: { readonly at: Point; readonly colour: string; readonly icon: string; /** Beside it, on the side of the window's middle: what lies there. */ readonly says?: string; /** It stands over the place itself, on the window, and points down at it; 'through': and a click there is for the ground under it. */ readonly over?: boolean | 'through' } | null, margin: number, covered: (at: Point) => boolean): void } {
+export function createEdgeButton(parent: HTMLElement, go: () => void): { show(mark: { readonly at: Point; readonly colour: string; readonly icon: string; /** Beside it, on the side of the window's middle: what lies there. */ readonly says?: string; /** It stands over the place itself, on the window, and points down at it; 'through': and a click there is for the ground under it. */ readonly over?: boolean | 'through' } | null, margin: number, covered: (at: Point) => boolean): void; /** The pointer is on it, where it takes the pointer at all. */ pointed(): boolean } {
   const el = Object.assign(document.createElement('button'), { className: 'dp-edge', hidden: true, ariaLabel: 'Show me' }), style = document.createElement('style')
   style.textContent = CSS
   el.addEventListener('click', go)
   parent.append(style, el)
   let drawn = ''
   return {
+    pointed: () => !el.hidden && el.matches(':hover'),
     show(mark, margin, covered) {
       el.hidden = mark === null
       if (!mark) return

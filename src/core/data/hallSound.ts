@@ -116,14 +116,6 @@ export const HALL_SOUND = {
     leans: { level: 1.5, hz: [64, 47], bandHz: 310, seconds: 2.3, crackHz: 520, cracks: 5, earthHz: 2300, earth: 0.16, earthSeconds: 1.9 },
     stamps: { level: 1.1, leverHz: 340, thudHz: 128, clackHz: 1750, bellAt: 0.16, bellHz: [1568, 3136, 4230], rings: 1.3 },
   },
-  /** R418: from under a lid: two small feet in wet grass; three short breaths in and one out; a sneeze and its shake; a ball through grass, slower and slower; and it against the steel. */
-  lid: {
-    trot: { level: 0.7, hz: 2100, padHz: 190, apart: 0.13 },
-    sniffs: { level: 0.75, hz: 2600, outHz: 1500, at: [0, 0.22, 0.4], long: 0.13 },
-    sneezes: { level: 1.1, inHz: 1900, hz: [2700, 950], seconds: 0.16, shakes: 5 },
-    rolls: { level: 0.8, hz: 1250, seconds: 5.9, bumps: 13, bumpHz: 92 },
-    touches: { level: 0.8, hz: [226, 171], ringHz: 905, seconds: 0.6 },
-  },
   /** R377: one of them calling far off over open ground: a raptor, one of the crested ones, a heavy one, the tyrannosaurus. */
   far: { level: 0.3, lowpassHz: 1500, voices: [{ hz: [330, 396, 190], rasp: 0, seconds: 1.5 }, { hz: [205, 262, 128], rasp: 0, seconds: 2.1 }, { hz: [104, 146, 78], rasp: 19, seconds: 2.4 }, { hz: [66, 98, 45], rasp: 14, seconds: 3 }] },
   /** R371: an area's largest hunter felt: a tread through the ground, and all that is loose about him rattling after it; one long breath in, and out. */

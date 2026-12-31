@@ -77,8 +77,8 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
       const o = rampOf(site.day, s, site.shut)
       if (o !== null) {
         // Under a walk it goes on to that one's edge, and comes up the steeper.
-        // Where every side of the square is shut past its edge it ends short of that: he steps out to either side of its head.
-        const from = s.over === 'walk' ? LAND.half.walk + 0.4 : T.half, to = min(edge - (headFree(at, o, site.shut) ? 0.2 : 1.5), from + -y / T.ramp), put = (u: number, v: number): Vec2 => ({ x: at.x + o.x * u - o.z * v, z: at.z + o.z * u + o.x * v }), [p, q] = [put(from, -T.half), put(to, T.half)], id = `mouth:${s.cell}`
+        // Where every side of the square is shut past its edge it ends short of that, by as much ground as it is wide: he comes up on to it, and sees along the fence to either side (a metre and a half till 2026-12-30: he had the fence before his face).
+        const from = s.over === 'walk' ? LAND.half.walk + 0.4 : T.half, to = min(edge - (headFree(at, o, site.shut) ? 0.2 : 2 * T.half), from + -y / T.ramp), put = (u: number, v: number): Vec2 => ({ x: at.x + o.x * u - o.z * v, z: at.z + o.z * u + o.x * v }), [p, q] = [put(from, -T.half), put(to, T.half)], id = `mouth:${s.cell}`
         piece(o, 'to:arch', T.half, [T.half, 0, y], [from + CROWN, 0, y])
         pits.push({ id, arch: true, box: { min: { x: min(p.x, q.x), z: min(p.z, q.z) }, max: { x: max(p.x, q.x), z: max(p.z, q.z) } }, y, round: 0 })
         const [head, foot] = [put(to, 0), put(from, 0)]
@@ -101,7 +101,8 @@ export function tunnelsBelow(site: Site, floorOf: FloorOf): Dug | null {
 
 /**
  * The side of a yard's square its ramp comes down from: the one the arch looks to by day, else the yard's own, else any that no tunnel goes on by; and of those
- * the first at whose head nothing shuts him in (island 1007's landing had a pen's fence there, 2026-12-30). Null where one goes on by all four.
+ * the first at whose head nothing shuts him in (island 1007's landing had a pen's fence there, 2026-12-30). Where something does on each of them it is the yard's own: he comes up before its doors, and not against a pen or the
+ * end of the land. Null where one goes on by all four.
  */
 export function rampOf(laid: Pick<LaidByDay, 'houses'>, s: TunnelSquare, shut: Site['shut']): Side | null {
   const at = cellCentreWorld(s.cell, M), joins = SIDES.filter((o) => (s.joins & o.bit) !== 0), yard = laid.houses.find((h) => h.what === 'yard' && SIDES.some((o) => h.cells.includes(cellAt(cellX(s.cell) + o.x, cellY(s.cell) + o.z) as SiteCell)))
@@ -109,7 +110,7 @@ export function rampOf(laid: Pick<LaidByDay, 'houses'>, s: TunnelSquare, shut: S
   // By day it looks to the south or to the east, whichever its yard is not behind (game/builder/staffway.ts `mouthEntity`).
   const looks = its === undefined ? undefined : its.x !== 0 ? (its.x > 0 ? SIDES[1] : SIDES[2]) : its.z > 0 ? SIDES[2] : SIDES[1]
   const may = [looks, its, ...SIDES].filter((o): o is Side => o !== undefined && !joins.includes(o))
-  return may.find((o) => headFree(at, o, shut)) ?? may[0] ?? null
+  return may.find((o) => headFree(at, o, shut)) ?? may.find((o) => o === its) ?? may[0] ?? null
 }
 /** Whether he comes up a ramp that goes down on that side of a square's middle to its very edge, and on from there. */
 const headFree = (at: Vec2, o: Side, shut: Site['shut']): boolean => [3, 6, 9, M / 2 + 0.4, M / 2 + 1.2].every((u) => !shut({ x: at.x + o.x * u, z: at.z + o.z * u }))

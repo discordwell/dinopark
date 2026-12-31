@@ -15,14 +15,14 @@ import { areaEntities, areaPieces } from './areaEntities.ts'
 const WHOSE: readonly (readonly [RegExp, readonly Kind[] | null])[] = [
   [/^ground\d* |^person\.| (person|animal)\./, null],
   [/^terrain:.* ground\.water$/, ['river']], [/^terrain:.* ground\.ridge$/, ['ridge', 'crag', 'mast']], [/^terrain:/, ['tree', 'pen', 'emptyPen']], [/^growth:/, ['clump']],
-  [/^range:/, ['range']], [/ (fence\.(wire|electric|heavy)|gate\.(pen|keeper)|platform\.|walk\.lookout|prop\.sign\.gate|ground\.pen)/, ['pen', 'emptyPen']],
-  [/^walk:\d+:lamp/, ['lamp']], [/^walk:/, ['walk']], [/ (ground\.service-road|fence\.service)/, ['staff']], [/^yard:/, ['yard']], [/ station\.security$/, ['station']], [/ (building\.bunker|station\.checkpoint)$/, ['control']], [/ building\.strongpoint$/, ['shelter']], [/^arrivals /, ['visitorCenter']],
+  [/^range:/, ['range']], [/ (fence\.(wire|electric|heavy)|gate\.(pen|keeper)|platform\.|walk\.lookout|prop\.(sign\.gate|repair|trample)|ground\.pen)/, ['pen', 'emptyPen']],
+  [/^walk:\d+:lamp/, ['lamp']], [/^walk:/, ['walk']], [/^bridge:/, ['bridge', 'walk']], [/ (ground\.service-road|fence\.service)/, ['staff']], [/^yard:/, ['yard']], [/ station\.security$/, ['station']], [/ (building\.bunker|station\.checkpoint)$/, ['control']], [/ building\.strongpoint$/, ['shelter']], [/^arrivals /, ['visitorCenter']],
 ]
 /** And of the houses, by their names in the art. */
 const HOUSE = (name: string): readonly Kind[] => [`heart.${name}` as Kind, ...(name === 'lampHouse' ? ['nursery' as const] : name === 'halt' ? ['halt' as const] : name === 'rideGate' || name === 'jeepGate' ? ['arch' as const] : name === 'resort' || name === 'crate' ? [name as Kind] : [])]
 
 /** Kinds that are drawn at the very place they have. */
-const POINTS: ReadonlySet<Kind> = new Set<Kind>(['tree', 'clump', 'lamp', 'walk', 'staff', 'river', 'ridge', 'yard', 'halt', 'arch', 'station', 'control', 'shelter', 'resort', 'nursery', 'keepersDoor', 'crate'])
+const POINTS: ReadonlySet<Kind> = new Set<Kind>(['tree', 'clump', 'lamp', 'walk', 'staff', 'bridge', 'river', 'ridge', 'yard', 'halt', 'arch', 'station', 'control', 'shelter', 'resort', 'nursery', 'keepersDoor', 'crate'])
 
 describe('every thing the day draws', () => {
   const isle = furnish(playIsle(3, landingZoo(3), 'breeder', 18, { desk: 'good' }).isle)

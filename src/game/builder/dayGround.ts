@@ -6,7 +6,7 @@
 import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
-import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
+import { levelled, onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
 import { reliefCut, reliefMesh } from './dayRelief.ts'
 import { oldCable } from './oldCable.ts'
 import { underArches } from '../../core/frontback/staffWay.ts'
@@ -58,8 +58,9 @@ export interface DayGrounds {
   /**
    * The ground of the place `id` to draw now: the last one laid, null for level. `shape` says what stands there, for as long as that is so; called each frame. `holds`: he stands there and looks at it, and
    * a hill that has been worked out meanwhile does not spring up before him: it waits till he does not.
+   * `stands`: what lies level there now; till the new ground has come the old one gives way to it.
    */
-  of(id: string, shape: string, asked: () => GroundOf, holds?: boolean): DayGround | null
+  of(id: string, shape: string, asked: () => GroundOf, holds?: boolean, stands?: () => { readonly site: FbPark; readonly level: readonly number[] }): DayGround | null
   dispose(): void
 }
 
@@ -82,17 +83,26 @@ export const groundOnce = (of: GroundOf): Promise<Made | null> => new Promise((d
 export function createDayGrounds(): DayGrounds {
   const worker = newWorker()
   /** `comes`: what has been worked out and is not drawn yet. */
-  const places = new Map<string, { shape: string; since: number; asked: string; turn: number; ground: Made | null; comes?: GroundAnswer['relief'] }>()
+  const places = new Map<string, { shape: string; since: number; asked: string | null; turn: number; ground: Made | null; comes?: GroundAnswer['relief'] }>()
   worker.onmessage = ({ data }: MessageEvent<GroundAnswer>) => {
     const at = places.get(data.id)
     if (at?.turn === data.turn) at.comes = data.relief
   }
   return {
-    of(id, shape, asked, holds = false) {
+    of(id, shape, asked, holds = false, stands) {
       const now = performance.now() / 1000
       let at = places.get(id)
-      if (!at) places.set(id, (at = { shape, since: -Infinity, asked: '', turn: 0, ground: null }))
-      if (at.shape !== shape) { at.shape = shape; at.since = now }
+      if (!at) places.set(id, (at = { shape, since: -Infinity, asked: null, turn: 0, ground: null }))
+      if (at.shape !== shape) {
+        at.shape = shape
+        at.since = now
+        // An answer that is on its way yet is about the ground before this.
+        at.turn++
+        at.asked = null
+        delete at.comes
+        // What is new is seen at once: a trail under the old banks was gone for some seconds after it was paid for.
+        if (at.ground && !holds && stands) { const { site, level } = stands(), was = at.ground; at.ground = made(levelled(was.relief, site, level)); was.dispose() }
+      }
       if (at.asked !== shape && now - at.since >= SETTLED) {
         at.asked = shape
         worker.postMessage({ id, turn: ++at.turn, of: asked() } satisfies GroundAsk)

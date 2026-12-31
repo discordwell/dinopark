@@ -26,8 +26,8 @@ export function fromAfar(e: EntityView, half: number): EntityView {
 }
 /** What is held or tried of the garden, whole: with the seats that hang on it. */
 export const heldFromAfar = (e: EntityView, half: number): EntityView[] => { if (!isGarden(e)) return [e]; const one = fromAfar(e, half); return [one, ...partsOf(one)] }
-/** Seconds a piece takes to spring up where it was laid. */
-const SPROUT = 0.32
+/** Seconds a piece takes to settle where it was laid, and how much larger it is at first: never smaller than it was in the hand. It grew from a third of its size, and a row just pulled was four rings with no hedge in them (player d of 2026-12-30). */
+const SPROUT = 0.32, POPS = 0.14
 
 export interface GardenLayer {
   /** The garden as it stands, `seconds` on, for a view `half` metres half-high. `play`: what its children have set going (R439); left out, it all hangs still. */
@@ -62,7 +62,7 @@ export function createGardenLayer(parent: Group): GardenLayer {
         grown.set(key, age)
         if (age >= SPROUT) { still.push(e); continue }
         const t = age / SPROUT
-        young.push({ ...e, key: `young:${e.key}`, scale: e.scale * (0.35 + 0.65 * (1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2)) })
+        young.push({ ...e, key: `young:${e.key}`, scale: e.scale * (1 + POPS * (1 - t) ** 2) })
       }
       for (const key of grown.keys()) if (!here.has(key)) grown.delete(key)
       seen = true

@@ -129,7 +129,7 @@ function zoo(seed: number): void {
     const redAt = (corner: number, turn: Turn): string[] | null => {
       const held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' } } as const, pr = preview(rich, { type: 'pen', species, corner, turn, fence: 'wire' })
       // That another of its kind brings fewer is so wherever it stands.
-      return pr.ok ? handSays(run, rich, { corner, side: sideOf(species), turn, held, preview: pr }, true, true).filter((l) => l.bad && l.icon !== 'same').map((l) => l.icon ?? l.text) : null
+      return pr.ok ? handSays(run, rich, { corner, side: sideOf(species), turn, held, preview: pr }, true).filter((l) => l.bad && l.icon !== 'same').map((l) => l.icon ?? l.text) : null
     }
     const faults = redAt(gold.corner, gold.turn) ?? ['refused']
     for (const f of faults) s.faults[f] = (s.faults[f] ?? 0) + 1

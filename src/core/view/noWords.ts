@@ -21,6 +21,8 @@ import { NO_WHY, partNo } from './refusals.ts'
 /** What there is to spend, and what the last whole month brought, its costs taken off; null while none is over. */
 export interface Purse { readonly cashM: number; readonly monthM: number | null }
 export const purseOf = (run: Run): Purse => { const d = run.past.at(-1); return { cashM: cashOf(run), monthM: d ? d.takenM - d.keptM - d.escapesM : null } }
+/** What he can have in his hand within a month: what he has, what the last month left him, and what the post brings (running/rounds.ts dueM). The hand says of a price how far off it is by the same month. */
+export const soonM = ({ cashM, monthM }: Purse, postM = 0): number => cashM + Math.max(0, monthM ?? 0) + postM
 
 /** Where money is not what is asked about. */
 export const NO_PURSE: Purse = { cashM: 0, monthM: null }

@@ -28,6 +28,9 @@ it('leads from every ask to where it is done, and the rules take it there', () =
         expect(at).not.toBeNull()
         if (at!.pen !== null) expect(penById(park, at!.pen)).toBeDefined()
         expect(at!.cells.length > 0 || at!.tab !== null).toBe(true)
+        // What it names comes into the hand: "A triceratops would bring more guests." picked a tray that stayed shut (player a of 2026-12-30, pressed three times).
+        if (need.kind === 'animal') expect(at!.species).toBe(need.species)
+        if (need.kind === 'bowl') expect(at!.yardFor).toBe(need.pen)
       },
     })
   }
