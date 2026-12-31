@@ -64,12 +64,12 @@ const neighbours4 = (c: number): number[] => {
  * their cells from the visitor center's door, out along each branch and back. The night has no
  * lane yet, and a station or yard the lane reaches across the river must stay reachable there, so
  * the lane is walked like the path. Where the lane does not touch the path, the shortest run of
- * free dry cells joins them.
+ * free dry cells joins them, round what is a wall by night (`walls`): over a rock of the cliffs it was no way at all, and the room the night begins in stood behind it (island 257's aviary, which could not be cut, 2026-12-31).
  */
-function tourOf(park: FbPark, root: number, spots: ReadonlyMap<number, number>): number[] {
+function tourOf(park: FbPark, root: number, spots: ReadonlyMap<number, number>, walls: ReadonlySet<number>): number[] {
   const on = new Uint8Array(N)
   for (let c = 0; c < N; c++) if (isPath(park.kind[c]!) || isLane(park.kind[c]!)) on[c] = 1
-  const joinable = (c: number): boolean => park.kind[c] === KIND.free && park.terrain[c] !== 'water'
+  const joinable = (c: number): boolean => park.kind[c] === KIND.free && park.terrain[c] !== 'water' && !walls.has(c)
   // Join every part of the network to the visitor center's: grow from what is reached over free dry cells.
   for (;;) {
     const seen = new Int32Array(N).fill(-2)
@@ -166,8 +166,8 @@ const hisOf = (built: FbPark): Pick<ParkState, 'own' | 'coasters' | 'corners'> =
   return { ...(own === undefined ? {} : { own }), ...(coasters === undefined ? {} : { coasters }), ...(corners === undefined ? {} : { corners }) }
 }
 
-/** The FbPark as the old core's ParkState, before the cut supplies anything. `his`: of the ground as he left it, for a ride's stations go below, and its squares are his by night too. */
-export function parkStateOf(built: FbPark, his: ReturnType<typeof hisOf> = hisOf(built)): ParkState {
+/** The FbPark as the old core's ParkState, before the cut supplies anything. `his`: of the ground as he left it, for a ride's stations go below, and its squares are his by night too. `walls`: the squares free by day on which something solid stands by night. */
+export function parkStateOf(built: FbPark, his: ReturnType<typeof hisOf> = hisOf(built), walls: ReadonlySet<number> = new Set()): ParkState {
   const park = withoutRides(built)
   const leader = leaderOf(park)
   const vc = buildingsOf(park, 'visitorCenter')[0]!
@@ -183,7 +183,7 @@ export function parkStateOf(built: FbPark, his: ReturnType<typeof hisOf> = hisOf
   }
   const spots = new Map<number, number>()
   for (const v of views) spots.set(v.cells[0]!, (spots.get(v.cells[0]!) ?? 0) + 1)
-  const walk = tourOf(park, doorOf(vc), spots).map(cell)
+  const walk = tourOf(park, doorOf(vc), spots, walls).map(cell)
   // The stops in the order the tour first reaches each view.
   const firstAt = (v: ViewState): number => walk.indexOf(v.cells[0]!)
   const stops = [...views].sort((a, b) => firstAt(a) - firstAt(b)).map((v) => v.id)

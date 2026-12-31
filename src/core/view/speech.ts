@@ -76,7 +76,8 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
       case 'gateStill':
         // 475: the whole of it is said once a night. At the landing's own gate, who was told at the airfield says what he has his hand on; in the areas after it he knows, and its chain rattles and that is all.
         if (act.journey === undefined) out.push(say('you.locked', SPEECH.heldAfter))
-        else if (act.journey.done.length === 0) out.push(say('you.shut', SPEECH.heldAfter))
+        // And of a zone's that he could not be let into (journey/layAnyway.ts).
+        else if (act.journey.done.length === 0 || (act.journey.leg.kind === 'road' && act.journey.leg.locked !== undefined)) out.push(say('you.shut', SPEECH.heldAfter))
         break
       case 'hurt':
         if (e.first === true) out.push(say('you.hurt', SPEECH.hurtAfter))

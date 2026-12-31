@@ -179,7 +179,7 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
   const day = zoneDay(area, park, isle.crates), zone = converted(day), { stands, laid: lies, ...his } = handedOver(zone, day.own?.cells ?? [])
-  const all = parkStateOf(park, his), strip = all.noShelter === true ? besideStrip(area) : undefined
+  const all = parkStateOf(park, his, new Set((stands ?? []).flatMap((s) => (s.walls === 'solid' || s.walls === 'rooms' ? s.cells : [])))), strip = all.noShelter === true ? besideStrip(area) : undefined
   // With no pen here it is led by what hunts on its range, or, where nothing does, by what hunts on the island. (Till 2026-12-28 such a zone was lent a pen he had never built.)
   const led = park.pens.length > 0 ? undefined : [...huntersOf(area), ...isle.areas.flatMap(huntersOf)][0] ?? 'velociraptor'
   const state: ParkState = { ...all, ...(led === undefined ? {} : { led }), laid: lies, ...(strip === undefined ? {} : { strongpoint: strip }) }
