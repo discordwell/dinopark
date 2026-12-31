@@ -28,7 +28,7 @@ const CSS = `
 .run-threatens .who .next{padding:0 6px;border-radius:3px;background:var(--b-low);color:#fff;font-size:.86em}
 .run-threatens .who .is{grid-column:2;display:flex;flex-wrap:wrap;column-gap:5px;color:var(--b-dim);min-height:1.3em}
 .run-threatens .who .is .zone{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.run-threatens .who .is :is(.when,.eater){white-space:nowrap}
+.run-threatens .who .is .when{white-space:nowrap}
 .run-threatens .who .is :is(.soon,.eater){color:var(--b-low);font-weight:600}
 .run-threatens .who .pay{grid-column:3;grid-row:1/3;min-width:92px}
 .run-threatens .who .pay small{display:block;opacity:.85}

@@ -2871,7 +2871,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // A piece of the garden before a sign that is only there because he points into its pen, and with the garden's tray open before all else: a click on a rack was the animal's, twice (2026-12-29).
     if (thing?.is.kind === 'piece' && (furnishes() || signGives(signUnder(pointer!)?.pen.id))) return opensPiece(thing.on, thing.is.id)
     // A sign is its animal's, whatever ground, guest or post of an open ride lies behind it (day-3, D191: two clicks on Tiger's did nothing).
-    const signed = pointer && !tool && view.half <= WHOLE_FROM && !looking && garden.hand.holding() === null && !lining() ? signUnder(pointer) : null
+    const signed = pointer && !tool && !looking && garden.hand.holding() === null && !lining() ? signUnder(pointer) : null
+    // From far off too it is that one's card, and not the way into its zone (2026-12-31: "a click on DAISY only brought the map nearer").
+    if (signed && view.half > WHOLE_FROM) return find(signed.on, signed.pen.id)
     if (signed && signed.on !== active) setActive(signed.on)
     if (signed) { staying = watch = null; inspect = { kind: 'pen', id: signed.pen.id }; asked = null; look(signed.pen.id); if (lines.has(active)) lines.now().close(); sound('ui.card', 0.7); return }
     // One of the ten looks up; for whom nothing is built yet, his window says what might be (R443).

@@ -244,7 +244,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     said = { ...said, ...(v.mayGo ? { mayGo: v.mayGo } : {}), ...(v.wasOut ? { wasOut: v.wasOut } : {}) }
     const hid = (is: unknown): string => (is ? '' : ' style="visibility:hidden"'), { mayGo, wasOut } = said
     // What it may do and why, with the button that ends it right under it: "May escape any time now: hungry." had stood there with nothing to press (2026-12-31).
-    const goes = !mayGo ? '' : `<div class="run-out mayGo"${hid(v.mayGo)}><span>${esc(mayGo.text)}</span>${mayGo.ways.map((w) => `<button data-action="helps" ${wayHtml(w)}</button>`).join('')}</div>`
+    const goes = !mayGo ? '' : `${mayGo.map(({ text, way }) => `<div class="run-out mayGo"${hid(v.mayGo)}><span>${esc(text)}</span>${way ? `<button data-action="helps" ${wayHtml(way)}</button>` : ''}</div>`).join('')}`
     return `${goes}${wasOut ? `<div class="run-out wasOut"${hid(v.wasOut)}>${esc(wasOut)}</div>` : ''}`
   }
   const panel = createPanel(overlay, 'run-animal', (action, data) => {

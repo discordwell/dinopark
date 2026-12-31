@@ -176,7 +176,7 @@ async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: re
       if (l.kind === 'goes') {
         // Each of the things it names, by its own button; hunger has its line over this one.
         const first = /first escape/.test(l.says), road = /no road/i.test(l.says), hungry_ = /hungry/.test(l.says), by = (all: readonly string[]): string | null => { const d = l.does.find((x) => all.includes(x)); return d ? `.run-animal .run-out.mayGo [data-does="${d}"]` : null }
-        out.push({ at: 'card', says: l.says.replace(/ No road for guards\./, ''), bad: hungry_ ? HUNGRY(of) : first ? seconds(of) : named(of), open, sel: hungry_ ? lines.find((x) => x.kind === 'fed')?.sel ?? null : by(first ? ['station'] : ['fence', 'move']), pen: of, ...(first ? { least: 0.5 } : {}) })
+        if (!/^No road/.test(l.says)) out.push({ at: 'card', says: l.says.replace(/ No road for guards\./, ''), bad: hungry_ ? HUNGRY(of) : first ? seconds(of) : named(of), open, sel: hungry_ ? lines.find((x) => x.kind === 'fed')?.sel ?? null : by(first ? ['station'] : ['fence', 'move']), pen: of, ...(first ? { least: 0.5 } : {}) })
         if (road) out.push({ at: 'card', says: 'No road for guards.', bad: seconds(of), open, sel: by(['station', 'move']), pen: of, least: 0.5 })
       } else out.push({ at: 'card', says: l.says, bad: g, open, sel: l.sel, pen: of, ...(g === hungry || g === works ? {} : { least: /a month/.test(l.says) ? 0.04 : 0.5 }) })
     }

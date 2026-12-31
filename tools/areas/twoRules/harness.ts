@@ -90,6 +90,8 @@ export async function runRules(file: string, rules: Readonly<Record<string, Rule
         const line = out.split('\n').find((l) => l.startsWith('@@'))
         if (line) all.push(...(JSON.parse(line.slice(2)) as Row[]).filter((r, i, rows) => r.kind !== 'page' || rows.findIndex((x) => x.says === r.says) === i).map((r) => ({ ...r, seed })))
         else broke.push(`${seed} ${part}: ${err.split('\n').slice(0, 6).join(' / ').slice(0, 600)}`)
+        // What is known so far, for whoever looks while it runs.
+        if (flag('json', '')) writeFileSync(flag('json', ''), JSON.stringify(all))
         done()
       })
     })

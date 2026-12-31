@@ -61,7 +61,7 @@ import { guestsOf, type Next } from './whyGuests.ts'
 import { betweenFor, screenKind, type Between as Screens } from '../frontback/screen.ts'
 import { SIX, carerOf } from '../running/carers.ts'
 import { carerSays } from './carerWords.ts'
-import { OUT_WAS } from './outWords.ts'
+import { GUARDS_IN, OUT_WAS, asHead } from './outWords.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
@@ -593,7 +593,7 @@ export interface AnimalView {
   readonly moveM: number
   readonly sellM: number
   /** That it may escape, when, why, and how soon guards would be at it, with what helps; and what came of the last time it was out. */
-  readonly mayGo?: { readonly text: string; readonly ways: readonly Way[] }
+  readonly mayGo?: readonly { readonly text: string; readonly way: Way | null }[]
   readonly wasOut?: string
   /** On the island what else is true of it there; and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
@@ -658,8 +658,11 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
   return p.fence === 'wire' && !fenceLater(run.park, p) ? { priceM, affordable: priceM <= cashOf(run) + 1e-9, enough: wireEnough(run, p.id) } : null
 }
 
-/** What ends that it may escape, and what brings guards where no road leads: as its row in the Threat window has it. Hunger has its line over this one, and is pressed there. */
-const waysOf = (goes: ThreatRow, cashM: number): readonly Way[] => [goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null, goes.road ?? null].flatMap((w, i, [first]) => (w && !(i && first?.action === w.action) ? [w] : []))
+/** That it may escape with what ends that, and that no road leads to it with what brings guards there: each line with its own button, as its row in the Threat window has them. Hunger has its line over these, and is pressed there. */
+const mayGo = (goes: ThreatRow, when: string, cashM: number): NonNullable<AnimalView['mayGo']> => {
+  const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
+  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends }, ...(road ? [] : [{ text: `${asHead(GUARDS_IN(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
+}
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   const { front } = penEnds(p)
@@ -693,7 +696,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(goes?.when ? { mayGo: { text: THREAT_WORDS.may(goes.when, goes.why, goes.guards ?? null), ways: waysOf(goes, cash) } } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
+    ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
 }
 
