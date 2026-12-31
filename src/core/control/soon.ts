@@ -6,7 +6,8 @@ import type { FbPark } from '../frontback/park.ts'
 import { leadsOut } from './cases.ts'
 import { secondsTo } from './crew.ts'
 import { answeredBy, startEscape } from './escape.ts'
-import { groundOf, footing, wayTo, type Spot } from './ground.ts'
+import { TEAM } from '../data/control.ts'
+import { groundOf, footing, secondsToAll, wayTo, type Spot } from './ground.ts'
 import type { Escape } from './state.ts'
 
 /** Whose truck is there first, in how many seconds; Infinity where none can come. */
@@ -52,6 +53,14 @@ export function guardsWith(field: FbPark, after: FbPark, pen: number, road: numb
   const e = alarmOf(field, pen, road, false), then: Escape = { ...e, park: after, ground: groundOf(after), units: answeredBy(after, e.beasts[0]!.out, e.case) }
   return then.units.filter((u) => u.kind === 'team' && (only === undefined || u.building === only)).map((u): Soon => ({ building: u.building, seconds: secondsTo(then, u, e.beasts[0]!) })).sort((a, b) => a.seconds - b.seconds)[0] ?? NONE
 }
+/** Seconds of road from every square of the ground to where an animal is found (ground.ts `secondsToAll`): to choose places for a station by, before one of them is worked out whole. */
+export function roadsTo(field: FbPark, pen: number, road: number | undefined): Float32Array {
+  const e = alarmOf(field, pen, road, false)
+  let of = roads.get(e)
+  if (!of) roads.set(e, (of = secondsToAll(e.ground, 'truck', e.beasts[0]!.at, TEAM.truck)))
+  return of
+}
+const roads = new WeakMap<Escape, Float32Array>()
 /** The road a house's truck takes to an animal that is found as on `field`, on the ground as it is built on `after`: metres of the ground, the house's door first. */
 export function roadOf(field: FbPark, after: FbPark, pen: number, road: number | undefined, building: number): readonly Spot[] {
   const e = alarmOf(field, pen, road, false), u = answeredBy(after, e.beasts[0]!.out, e.case).find((x) => x.kind === 'team' && x.building === building), ground = groundOf(after)

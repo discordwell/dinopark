@@ -1,8 +1,8 @@
 /** How soon guards are at each animal of a zone (core/control/soon.ts), as it is built and with a station more or elsewhere. */
 import type { HeartId } from '../data/areas.ts'
 import { leadsOut } from '../control/cases.ts'
-import { guardsFrom, guardsIn, guardsWith, roadOf, soonAt, worksOutAt, type Soon } from '../control/soon.ts'
-import type { Spot } from '../control/ground.ts'
+import { guardsFrom, guardsIn, guardsWith, roadOf, roadsTo, soonAt, worksOutAt, type Soon } from '../control/soon.ts'
+import { cellMiddle, squareAt, type Spot } from '../control/ground.ts'
 import { othersRoad } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import { underNet } from './reading.ts'
@@ -35,14 +35,20 @@ function nextOf(isle: Isle, id: HeartId): number | null {
   const first = (isle.unrest ?? []).filter((u) => u.since !== undefined).sort((a, b) => b.at - a.at)[0]
   return first?.area === id ? first.pen : null
 }
-/** What a station in a zone is good for: the seconds it saves over all its animals, those the Threat window names three times and the next one eight. `moved`: it is one that stands there already, whose place was as good as this comes to. */
+/** How much a second counts at each animal of a zone: at those the Threat window names three times, at the next one eight. */
+function weighed(isle: Isle, id: HeartId): readonly { readonly pen: number; readonly now: number; readonly by: number }[] {
+  const area = areaOf(isle, id)!, field = fieldOf(area), road = othersRoad(isle, id), named = new Set((isle.unrest ?? []).flatMap((u) => (u.area === id && u.since !== undefined ? [u.pen] : []))), next = nextOf(isle, id)
+  return canLeave(area).map((pen) => ({ pen, now: Math.min(NONE, guardsIn(field, pen, road).seconds), by: pen === next ? NEXT : named.has(pen) ? NAMED : 1 }))
+}
+/** What a station in a zone is good for: the seconds it saves over all its animals, so weighed. Of one that is moved: against where it stands now. */
 export function savedBy(isle: Isle, id: HeartId, after: Area, station: number): number {
-  const area = areaOf(isle, id)!, field = fieldOf(area), then = fieldOf(after), road = othersRoad(isle, id), named = new Set((isle.unrest ?? []).flatMap((u) => (u.area === id && u.since !== undefined ? [u.pen] : [])))
-  const next = nextOf(isle, id)
-  return canLeave(area).reduce((n, pen) => {
-    const now = Math.min(NONE, guardsIn(field, pen, road).seconds), by = Math.min(now, guardsWith(field, then, pen, road, station).seconds)
-    return n + (now - by) * (pen === next ? NEXT : named.has(pen) ? NAMED : 1)
-  }, 0)
+  const field = fieldOf(areaOf(isle, id)!), then = fieldOf(after), road = othersRoad(isle, id)
+  return weighed(isle, id).reduce((n, { pen, now, by }) => n + (now - Math.min(now, guardsWith(field, then, pen, road, station).seconds)) * by, 0)
+}
+/** The same guessed for a door on any square of the site, by the roads as they lie: the likeliest places are looked at first, and only those whole. */
+export function savedNear(isle: Isle, id: HeartId): (door: number) => number {
+  const field = fieldOf(areaOf(isle, id)!), road = othersRoad(isle, id), all = weighed(isle, id).map((w) => ({ ...w, from: roadsTo(field, w.pen, road) }))
+  return (door) => { const at = squareAt(cellMiddle(door)); return all.reduce((n, { now, by, from }) => n + Math.max(0, now - Math.min(NONE, from[at]!)) * by, 0) }
 }
 
 /** Whom the truck of a house reaches, the soonest first: what its card says. Those of whom it is not known yet are left out. */

@@ -19,7 +19,7 @@ import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
 import { loudCells, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { screens, sees } from './sight.ts'
-import { canLeave, savedBy, worksOut } from './soonOn.ts'
+import { canLeave, savedBy, savedNear, worksOut } from './soonOn.ts'
 import { LENT_M, dropGround, fromDraft, lent, siteDraft } from './site.ts'
 import { areaOf, withArea, inOrder, type Area, type Isle } from './state.ts'
 
@@ -73,7 +73,7 @@ const within = (n: number, species: SpeciesId): boolean => n >= 0 && n <= FB_SPE
 export const fedIn = (area: Area, pen: FbPen, species: SpeciesId): boolean => within(carriedTo(lent(area), pen), species)
 
 /** Places looked at whole in an area as it stands, and in one with a thing moved; and places tried for the thing that moves. */
-const LOOKS = { best: 60, then: 6, moves: 14 } as const
+const LOOKS = { best: 60, then: 6, moves: 14, station: 16 } as const
 
 interface Spot { readonly corner: number; readonly turn: Turn; readonly guess: number; /** Keepers would bring its food there, as far as their steps go. */ readonly near: boolean; /** They might: a door of theirs is near enough. */ readonly could: boolean }
 /** Every place it fits at, the likeliest to be good first: by the ways it needs, the works before it, and how far its food is carried. Nothing is laid for it. */
@@ -84,8 +84,8 @@ function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
   const steps = pen && by === 'back' ? keeperSteps(park) : null, doors = steps ? [...steps.keys()].filter((c) => steps[c] === 0) : []
   const works = pen ? worksMask(park) : null, loud = pen || 'resort' in hand.part ? loudCells(area) : null
   const hears = (c: number): boolean => c >= 0 && !!(loud?.strip?.[c] || loud?.guns?.[c])
-  // Where a station's men would have to go: to the gates its animals get out by.
-  const calls = hand.kind === 'station' ? area.site.pens.map((p) => ((e) => (e.back >= 0 ? e.back : e.front))(penEnds(p))).filter((c) => c >= 0) : []
+  // What a station would save with its door there.
+  const saves = hand.kind === 'station' ? savedNear(isle, area.id) : null
   const asked = hand.asks && new Set(hand.asks(isle, area).map((s) => `${s.corner}:${s.turn}`))
   const hungry = hand.kind === 'yard' ? area.site.pens.filter((p) => !within(carriedTo(park, p), p.species)) : []
   return TURNS.flatMap((turn) => fitCorners(area, hand.part, turn, hand.ignore).filter((corner) => !asked || asked.has(`${corner}:${turn}`)).filter((corner) => !hand.drawn?.size || !squareCells(corner, side)!.some((c) => hand.drawn!.has(c))).map((corner): Spot => {
@@ -97,15 +97,13 @@ function spots(isle: Isle, area: Area, hand: InHand): Spot[] {
     if (works) for (let y = -STARS.unspoiltCells; y <= STARS.unspoiltCells; y++) for (let x = -STARS.unspoiltCells; x <= STARS.unspoiltCells; x++) if (works[front + y * 30 + x]) guess -= 3
     if ('resort' in hand.part) guess += 9 * new Set(viewCells({ corner, side, turn }).map((c) => (area.site.terrain[c] === 'water' ? 'water' : area.site.pens.find((p) => p.id === area.site.owner[c])?.species)).filter((v) => v)).size
     if (loud && (pen ? hears(front) : squareCells(corner, side)!.some(hears))) guess -= 25
-    if (calls.length) guess -= 2 * callsOf(calls, corner)
+    if (saves) guess = (front < 0 ? 0 : saves(front)) - Math.min(60, ways * 4) / 10
     if (hungry.length) guess -= 3 * Math.min(...hungry.map((p) => Math.max(0, cheb(keepersAt(p), front) - FB_SPECIES[p.species].reach / 2)))
     return { corner, turn, guess, near, could }
   })).filter((s) => s.guess > -Infinity).sort((a, b) => b.guess - a.guess || a.corner - b.corner)
 }
 /** Whether there is ground for an animal in a zone where keepers would bring its food, whatever a way there costs. */
 export const fitsFed = (isle: Isle, area: Area, hand: InHand): boolean => spots(isle, area, hand).some((s) => s.near)
-/** How far a station at a corner is from those it is called to, in the middle. */
-const callsOf = (calls: readonly number[], corner: number): number => calls.reduce((n, c) => n + cheb(c, corner), 0) / calls.length
 /** The first so many of these, no more than two from one small piece of ground, so that they are not all one place. */
 function spread(all: readonly Spot[], n: number): Spot[] {
   const taken = new Map<number, number>(), out: Spot[] = []
@@ -119,15 +117,18 @@ function spread(all: readonly Spot[], n: number): Spot[] {
   return out
 }
 
-/** What a place comes to for what is in hand: a station's by the seconds its men are sooner at the animals of the zone (soonOn.ts `savedBy`). It went by how far they were from the way in and from what hunts, in a straight line, and stood next to the command center, where guards come from already (2026-12-30). */
+/** What a place comes to for what is in hand; of a station not yet what it is good for (`worthOf`). */
 function wayAt(isle: Isle, id: HeartId, hand: InHand, s: Pick<Spot, 'corner' | 'turn'>): Place | null {
   const area = areaOf(isle, id)!, own = hand.ignore >= 0 ? hand.ignore : area.site.nextId
   const [way] = waysAt(isle, id, own, (turn) => hand.act(id, s.corner, turn), [s.turn], hand.whom)
   if (!way) return null
   // Set down to breed, it is no use where it does not.
-  if (hand.kind !== 'station') return { corner: s.corner, turn: s.turn, way: 'pen' in hand.part && area.brood ? { ...way, mate: roomForTwo(way, id, own, hand), faults: (way.faults ?? 0) + Number(hand.lays === true && (way.nests ?? 0) <= 0) } : way }
-  return { corner: s.corner, turn: s.turn, way: { ...way, fed: Math.round(savedBy(isle, id, areaOf(way.tried.isle, id)!, own)) } }
+  return { corner: s.corner, turn: s.turn, way: 'pen' in hand.part && area.brood ? { ...way, mate: roomForTwo(way, id, own, hand), faults: (way.faults ?? 0) + Number(hand.lays === true && (way.nests ?? 0) <= 0) } : way }
 }
+/** What a station's place comes to: the seconds its men are sooner at the animals of the zone (soonOn.ts `savedBy`). It went by how far they were from the way in and from what hunts, in a straight line, and stood next to the command center, where guards come from already (2026-12-30). */
+const worthOf = (isle: Isle, id: HeartId, hand: InHand, p: Place): Place => ({ ...p, way: { ...p.way, fed: Math.round(savedBy(isle, id, areaOf(p.way.tried.isle, id)!, hand.ignore >= 0 ? hand.ignore : areaOf(isle, id)!.site.nextId)) } })
+/** Which of two there is less to say against, before it is asked what they are good for: below nothing for the first. */
+const against = (a: Place, b: Place): number => Number(a.way.idle === true) - Number(b.way.idle === true) || (a.way.faults ?? 0) - (b.way.faults ?? 0)
 /** Whether one that stands there with nobody of its kind in sight has room for one: a pen as large, fed, that the two see each other from: 1; 2 where it has its mate already, 0 where there is no such ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) */
 function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): number {
   const after = way.tried.after.areas.find((a) => a.area.id === id)!, me = after.brood?.parents.find((p) => p.pen === own), pen = after.area.site.pens.find((p) => p.id === own)
@@ -150,14 +151,22 @@ const breeds = (p: Place, id: HeartId): boolean => laying(p.way.tried.after, id)
  * best while another has nothing.
  */
 export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null, sure = false): Generator<void, Place | null> {
-  let top: Place | null = null
+  let top: Place | null = null, whole = 0
   const all = spots(isle, areaOf(isle, id)!, hand).filter((x) => x.corner !== not), first = new Set(spread(all, n))
   yield
   for (const some of [first, new Set(sure ? all : [])]) {
     if (some !== first && does(hand, top) && top.way.faults === 0) break
     for (const s of some) {
       if (some !== first && first.has(s)) continue
-      const p = wayAt(isle, id, hand, s)
+      let p = wayAt(isle, id, hand, s)
+      // A station's seconds take ten times as long as its place: they are worked out at the likeliest so many of those there is least to say against.
+      if (p && hand.kind === 'station') {
+        const more: number = top ? against(p, top) : -1
+        if (more < 0) whole = 0
+        p = more > 0 || whole >= LOOKS.station ? null : worthOf(isle, id, hand, p)
+        if (p) whole++
+        else if (top && whole >= LOOKS.station && !top.way.idle && !top.way.faults) return top
+      }
       if (p && (!top || better(p.way, top.way) > 0)) top = p
       yield
     }
@@ -201,7 +210,7 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand, leaves = false): Gene
     yield
     if (isPen && !all[0]?.near) return
     let then: Place | null = null
-    for (const s of spread(all, LOOKS.then)) { const p = wayAt(out.isle, id, hand, s); yield; if (does(hand, p) && (!then || better(p.way, then.way) > 0)) then = p }
+    for (const s of spread(all, LOOKS.then)) { const at = wayAt(out.isle, id, hand, s), p = at && hand.kind === 'station' ? worthOf(out.isle, id, hand, at) : at; yield; if (does(hand, p) && (!then || better(p.way, then.way) > 0)) then = p }
     if (then && hand.lays && laying(then.way.tried.after, id) < laying(readIsle(isle), id)) return
     if (then &&(!top || out.priceM < top.priceM)) top = { act, what, id: of, to, priceM: out.priceM, then, brings: then.way.tried.after.wanted - readIsle(isle).wanted }
   }
@@ -249,7 +258,7 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   // Where each animal of the zone would be found, one a step: the first of all is what a station's place is measured by.
   if (hand.kind === 'station') for (const pens = canLeave(area); worksOut(isle, id, pens); ) yield
   const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
-  const best = yield* bestOf(isle, id, hand, LOOKS.best, own, true)
+  const best = yield* bestOf(isle, id, hand, hand.kind === 'station' ? LOOKS.station : LOOKS.best, own, true)
   if (best && 'nursery' in hand.part && !breeds(best, id)) return { best: null, idle: true, makes: null, elsewhere: null }
   if (does(hand, best)) return { best, makes: null, elsewhere: null }
   let makes = yield* makesRoom(isle, id, hand)
