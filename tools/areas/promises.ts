@@ -107,13 +107,29 @@ const typed = (_: string, v: { readonly $?: string; readonly cells?: number[] } 
 /** One of each: names, sums and places left out of a button's own word. */
 const alike = (t: string): string => t.replace(/[a-z]+\d@\d+,\d+/gi, 'zone').replace(/\d+(\.\d+)?/g, '#').replace(/"(name|key)":"[^"]*"/g, '')
 
+/** A line that tells him to build, buy or put something. */
+const ASKS = /\b(build|buy|put|plant) (a|an|the|trees|another|more)\b|would bring more/i
+
 async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void> {
   const { step, press, bare, looks, boxOf, over } = on, done = new Set<string>()
   const goes = (): Promise<{ readonly says: string; readonly goes: boolean }> => page.evaluate(() => { const b = document.querySelector<HTMLElement>('.b-news button[data-b="news"]'); return { says: b?.innerText.trim().replace(/\s+/g, ' ') ?? '', goes: b?.classList.contains('goes') === true } })
+  // Whoever is breaking out has the line to himself: on every island of month 11 the tool had pressed that one 38 times, and none of the others. They get their fence, and else are waited for.
+  const quiet = async (): Promise<void> => {
+    for (let n = 0; n < 30 && /breaking out/.test((await goes()).says); n++) {
+      await page.evaluate((first) => {
+        const g = (window as Hooked).__areas
+        if (!g) return (window as Hooked).__run!.skip(100)
+        if (g.run().escape) g.answer()
+        else if (first) for (const a of g.isle().areas) for (const p of a.site.pens) { if (p.fence !== 'electric') g.act({ do: 'site', area: a.id, action: { type: 'fence', id: p.id, fence: 'electric' } }) }
+        else g.skip(100)
+      }, n === 0)
+      await step(0.1)
+    }
+  }
   /** The line that is up now, pressed with nothing open and with the inbox open. */
   const line = async (from: string, again: () => Promise<void>): Promise<void> => {
     for (const open of ['nothing', 'the inbox'] as const) {
-      await bare(); await again()
+      await bare(); await quiet(); await again()
       if (open === 'the inbox') { await press('.b-bar [data-b="book:inbox"]'); await again() }
       const { says, goes: arrow } = await goes()
       if (!says) return
@@ -127,7 +143,9 @@ async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void
       await step(1.2)
       // The inbox shut, and nothing else, is no answer.
       await page.evaluate(() => document.querySelector<HTMLElement>('.b-bar [data-b="book:inbox"].on')?.click()); await step(0.1)
-      const is = await looks()
+      const is = await looks(), asks = says.match(ASKS)
+      // The map may have stood there already, or moved with its tray still shut: whoever is told to build a thing wants it before him. A tower's button is on the animal's card.
+      if (asks) tell('line that asks for a thing', `with ${open} open`, await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].some((e) => e.getBoundingClientRect().width > 0), /viewing tower/.test(says) ? '.run-animal' : '.b-tray,.fb-pal,.ar .tools'), says)
       if (open === 'the inbox') { await bare(); await again() }
       tell(`line, ${from}`, `with ${open} open`, is !== was && !(open === 'the inbox' && is === (await looks())), says)
     }
@@ -398,9 +416,10 @@ function table(out: string): void {
   const files = readdirSync(out).filter((f) => /^(press|why|laid)-/.test(f)), text = files.map((f) => readFileSync(join(out, f), 'utf8')), rows = text.flatMap((t) => t.split('\n').filter((l) => l.startsWith('ROW ')).map((l) => JSON.parse(l.slice(4)) as Row)), broke = files.filter((_, i) => /page error|timed out|Error:/.test(text[i]!))
   const say = (...c: (string | number)[]): void => console.log(`| ${c.join(' | ')} |`), head = (...c: string[]): void => { say(...c); say(...c.map(() => '---')) }, group = <T>(of: readonly T[], by: (t: T) => string): Map<string, T[]> => { const m = new Map<string, T[]>(); for (const x of of) m.set(by(x), [...(m.get(by(x)) ?? []), x]); return m }
   console.log(`${files.length} games${broke.length ? `, of which broke: ${broke.join(', ')}` : ''}\n`)
-  const press = rows.filter((r) => r.ask === 'press'), arrows = press.filter((r) => r.at !== 'no arrow')
+  const press = rows.filter((r) => r.ask === 'press'), asking = press.filter((r) => r.what === 'line that asks for a thing'), arrows = press.filter((r) => r.at !== 'no arrow' && !asking.includes(r))
   console.log('## A press that changes nothing\n'); head('where', 'pressed', 'nothing changed', 'which')
   for (const [k, of] of group(arrows, (r) => (r.what.startsWith('line') ? 'a line with an arrow' : r.what))) { const bad = of.filter((r) => !r.ok); say(k, of.length, bad.length, [...new Set(bad.map((r) => (r.what.startsWith('line') ? `"${r.says}" ${r.at}` : `${r.says} \`${r.at}\``)))].slice(0, 6).join('; ')) }
+  if (asking.length) { const shut = asking.filter((r) => !r.ok); console.log(`\nLines that tell him to build, buy or put something: ${asking.length} pressed, ${shut.length} with neither its tray nor its card open${shut.length ? `: ${[...new Set(shut.map((r) => `"${r.says}"`))].slice(0, 8).join('; ')}` : ''}`) }
   console.log(`\nLines with no arrow: ${new Set(press.filter((r) => r.at === 'no arrow').map((r) => r.says)).size}\n`)
   console.log('## A sign at which no reason stands\n'); head('what is less than it could be', 'sign', 'asked', 'no reason there', 'one of them')
   for (const [k, of] of [...group(rows.filter((r) => r.ask === 'why'), (r) => `${r.what} | ${r.at}`)].sort(([a], [b]) => a.localeCompare(b))) { const bad = of.filter((r) => !r.ok); say(k, of.length, bad.length, bad[0]?.says.slice(0, 80) ?? '') }

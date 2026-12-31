@@ -4,6 +4,10 @@ export const nameAt = (text: string, name: string): number => (name === '' ? -1 
 /** A tray that a line names, by its page: "New under Rides: a coaster." was one more line in the zoo that led nowhere (2026-12-30). */
 const TRAYS = [[/\b(under|[Ss]ee) Rides\b/, 'rides'], [/\bunder Garden\b/, 'garden']] as const
 export const trayNamed = (text: string): 'rides' | 'garden' | null => TRAYS.find(([says]) => says.test(text))?.[1] ?? null
+/** What a line that names one of his tells him to build for it: the same as its card's own line puts in the hand. "Bruno is hungry and may escape: build a keeper yard nearby." went to Bruno, and the yard was his to find (2026-12-30). */
+const BUILDS = [[/\bbuild a keeper yard\b/, 'yard'], [/\bput a hedge between\b/, 'hedge'], [/\bput a wall between\b/, 'wall'], [/\bput trees between\b/, 'trees'], [/\bput a gondola station\b/, 'station']] as const
+export type Asked = (typeof BUILDS)[number][1]
+export const toBuild = (text: string): Asked | null => BUILDS.find(([says]) => says.test(text))?.[1] ?? null
 /** Of these whoever is named first; undefined where nobody is. */
 export const firstNamed = <T>(text: string, all: readonly T[], called: (x: T) => string): T | undefined =>
   all.map((x) => ({ x, on: nameAt(text, called(x)) })).filter((n) => n.on >= 0).sort((a, b) => a.on - b.on)[0]?.x

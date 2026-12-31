@@ -72,7 +72,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { Group, type Object3D } from 'three'
 import type { Stage } from '../../gfx/stage.ts'
 import { eachFrame } from '../tech/frames.ts'
-import { firstNamed, trayNamed } from '../../core/view/nameAt.ts'
+import { firstNamed, toBuild, trayNamed } from '../../core/view/nameAt.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
 import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
@@ -1188,7 +1188,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     names(text) {
       // Not to one that has nothing in it yet.
       const named = control || !building() ? null : trayNamed(text), tray = named && barDoes.pages(named).length ? named : null, p = tray || control || !building() ? undefined : firstNamed(text, run.park.pens, (x) => x.name)
-      return tray ? () => { barDoes.clears(); page.turns(tray) } : p ? () => hudDoes.why(String(p.id)) : null
+      if (tray) return () => { barDoes.clears(); page.turns(tray) }
+      if (!p) return null
+      const asks = toBuild(text)
+      // Its ground is gold while that is said.
+      if (asks === 'station') return () => { const gold = farStation(); barDoes.clears(); page.turns('rides'); if (gold.length) leadsTo(gold.map(cellCentre), WAY_VIEW) }
+      return asks === 'yard' ? () => cardDoes.feeds(p.id, 'yard') : asks ? () => cardDoes.hides(p.id, asks) : () => hudDoes.why(String(p.id))
     },
     inbox: { kept: options.inbox ?? null, keep: (text) => options.onInbox?.(text) },
   }

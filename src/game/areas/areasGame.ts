@@ -637,7 +637,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const goThere = (to: LineGoes): void => {
     switch (to.to) {
-      case 'pen': return find(to.area, to.id)
+      case 'pen': {
+        const { asks } = to
+        if (!asks) return find(to.area, to.id)
+        if (to.area !== active) enter(to.area)
+        return asks === 'station' ? opensTray('rides') : asks === 'yard' ? cardDoes.feeds(to.id, 'yard') : cardDoes.hides(to.id, asks)
+      }
       case 'young': return findYoung(to.area, to.id)
       case 'crate': tab = 'animals'; opensNear(tab); return hold({ kind: 'crate', key: to.id })
       case 'flyer': return toThing({ area: to.area, kind: 'net', id: 0 })
