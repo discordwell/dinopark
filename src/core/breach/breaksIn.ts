@@ -50,7 +50,7 @@ const withGrate = (rooms: RoomsNight, to: GrateNight): RoomsNight => ({ ...rooms
 /**
  * One of them is a hole already as the night begins, on some islands: by one of the two arches that are nearest to where he comes from, where he sees it down there through the bars, or comes by it, before anything breaks in on him. `start`: where he begins, or comes in.
  */
-export function brokenBefore(level: BreachLevel, start: Vec2): readonly GrateNight[] | undefined {
+function brokenBefore(level: BreachLevel, start: Vec2): readonly GrateNight[] | undefined {
   const dug = level.land?.below, W = B.before
   if (dug === undefined || dug.mouths.length === 0 || dug.grates.length === 0) return undefined
   const mouths = [...dug.mouths].sort((a, b) => distance(a.at, start) - distance(b.at, start)).slice(0, 2)
@@ -60,6 +60,18 @@ export function brokenBefore(level: BreachLevel, start: Vec2): readonly GrateNig
     return dug.grates.map((g) => ({ g, off: distance(g.at, m.at) < W.metres ? tunnelMetres(level, inside, g.at) : Infinity })).filter((x) => x.off <= W.metres).sort((a, b) => a.off - b.off || a.g.cell - b.g.cell).slice(0, 1)
   }).find((x) => rimOf(level, x.g).length > 0)
   return near === undefined ? undefined : [{ cell: near.g.cell, is: 'broken', at: tickOf(0) }]
+}
+
+/**
+ * The iron grates as the night begins: those on the round of a pen's heavy one have borne its treads by day already, and show it, asleep though it may lie now: so much of all they can. With `brokenBefore`; undefined: none of either.
+ */
+export function gratesAtDusk(level: BreachLevel, start: Vec2): readonly GrateNight[] | undefined {
+  const broken = brokenBefore(level, start) ?? [], worn = (level.rooms ?? []).flatMap((r) => r.pens).flatMap((h): GrateNight[] => {
+    const kind = level.animals.find((a) => a.pen === h.pen)?.species
+    if (h.keeps === undefined || h.keeps.pack !== null || h.hold === 'out' || kind === undefined || weighs(kind) < B.from) return []
+    return (h.keeps.over ?? []).flatMap((k) => { const g = level.land?.below?.grates.find((q) => distance(q.at, h.keeps!.ring[k]!) < 0.1); return g === undefined || broken.some((x) => x.cell === g.cell) ? [] : [{ cell: g.cell, is: 'bears' as const, borne: B.worn }] })
+  })
+  return broken.length + worn.length === 0 ? undefined : [...broken, ...worn]
 }
 
 /** One tick of all of it, after everything up there has stepped; `before`: where that stood then. */

@@ -46,7 +46,7 @@ function night(at: Vec2, more: Partial<BreachState>, yaw = 0): BreachAct {
 }
 const mine = (a: Actor): boolean => a.pack === null && a.pen === x.h.pen, gone = (a: Actor): Actor => ({ ...a, mode: 'dead' })
 /** Its large one on the bars, and nothing else about; the grate has borne so much. */
-const under = (borne: number): Partial<BreachState> => ({ actors: laid.breach.actors.map((a) => (mine(a) ? { ...a, at: { x: g.at.x + 0.3, z: g.at.z + 0.2 }, feet: g.top, mode: 'home', timer: 0 } : gone(a))), rooms: { ...laid.breach.rooms!, zones: laid.breach.rooms!.zones.map((z) => ({ ...z, risen: z.risen.map(() => tickOf(1)) })), ...(borne > 0 ? { grates: [{ cell: g.cell, is: 'bears', borne }] } : {}) } })
+const under = (borne: number): Partial<BreachState> => ({ actors: laid.breach.actors.map((a) => (mine(a) ? { ...a, at: { x: g.at.x + 0.3, z: g.at.z + 0.2 }, feet: g.top, mode: 'home', timer: 0 } : gone(a))), rooms: { ...laid.breach.rooms!, zones: laid.breach.rooms!.zones.map((z) => ({ ...z, risen: z.risen.map(() => tickOf(1)) })), grates: borne > 0 ? [{ cell: g.cell, is: 'bears', borne }] : [] } })
 const broken = (q: LandGrate): readonly GrateNight[] => [{ cell: q.cell, is: 'broken', at: tickOf(0) }]
 interface Told { readonly act: BreachAct; readonly events: readonly { readonly t: number; readonly e: GameEvent }[]; readonly all: readonly BreachAct[] }
 function goes(from: BreachAct, seconds: number, input: (act: BreachAct, t: number) => FirstPersonInput = () => IDLE_INPUT, till: (act: BreachAct) => boolean = () => false): Told {

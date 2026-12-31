@@ -16,7 +16,7 @@ import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf, openUnder } from '../land/lay.ts'
 import { roundsOverGrates } from './overGrates.ts'
-import { brokenBefore } from './breaksIn.ts'
+import { gratesAtDusk } from './breaksIn.ts'
 import { printOf } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
@@ -197,6 +197,6 @@ export function withOneNight(cut: BreachAct, { built, heart: given, how }: { rea
   // R446: nobody was taken in the room; he who was before the door does not answer.
   if (night.level.opening.out !== undefined) night = { ...night, level: { ...night.level, rollCall: night.level.rollCall.map((l) => l.replace(/, taken in the command center\.$/, ', no answer.')) } }
   const seen = how === undefined ? night :{ ...night, level: withPassing(withPathLamps(night.level, by), how.passing ?? [], by) }
-  const { rooms, player } = seen.breach, grates = rooms === undefined ? undefined : brokenBefore(seen.level, seen.level.byRoad === true && seen.level.way !== undefined ? seen.level.way.town.gate.at : player.at)
+  const { rooms, player } = seen.breach, grates = rooms === undefined ? undefined : gratesAtDusk(seen.level, seen.level.byRoad === true && seen.level.way !== undefined ? seen.level.way.town.gate.at : player.at)
   return { ...seen, ...(grates === undefined ? {} : { breach: { ...seen.breach, rooms: { ...rooms!, grates } } }), ground: printOf(seen.level) }
 }
