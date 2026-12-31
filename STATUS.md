@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-31T08:12Z.** Live: candidate 331. **Ways and rides keep out of each other's way.** No ride goes through a footbridge any more. The park's own walks cross a staff path once, straight, on a bridge, as the pulled ones do; a walk all round a pen costs $5.1M on the average where it was $6.3M. A coaster's ring from which no way home is found is red. Where a pull lays nothing the hand says why. A drawing's tile has the price of all of it: one said $9.8M and cost $16.6M.
+
 **From home, 2026-12-31T07:19Z.** Live: candidate 330. **The alarm.** With a security station in the hand each pen says how soon guards are there, now and then: "25 → 7 s", and pointed at a pen one sees the road their truck takes. A station never makes guards slower any more: the truck that always came still comes. Amber says who breaks out in how many seconds and why, red says who is out, and a press brings the control screen at once. Its closing card stays till one goes back, with the reason, the dead and the bill; the animal's card, the Threat window and the money window keep the last escape. CLEAR shows the seconds it gains.
 
 **From home, 2026-12-31T05:56Z.** Live: candidate 329. **By night.** The radio at the airfield stands where it can be seen, never in a thicket. A keepers' hall has its door only where one can come to it and away from it: one stood behind a zone's shut gate, one in a pen. What lies along a way through a zone lies along the whole of it; the way broke off at some corners.
