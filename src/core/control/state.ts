@@ -26,6 +26,8 @@ export interface Case {
   readonly seed: number
   /** On the island: seconds the truck that always comes is off by the road; 0 where the command center stands in the zone itself. Absent in the zoo. */
   readonly road?: number
+  /** And the square of this zone it comes in by, where that is one of his paths from the zone next door and not the halt (areas/escapes.ts `roadFor`). */
+  readonly enters?: number
   /** He had closed the zone for the storm: there is nobody in it. */
   readonly empty?: true
   /** Why each of them got out, pen by pen; absent in one begun before 2026-12-31. No rule of the break reads it. */

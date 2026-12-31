@@ -43,7 +43,7 @@ const { hasIt } = await from<typeof Crew>('control/crew.ts'), crowd = await from
 const forecast = await from<typeof Forecast>('control/forecast.ts'), { far } = await from<typeof Ground>('control/ground.ts'), { about, armed, loose } = await from<typeof State>('control/state.ts'), { CLEAR, QUIET, ticks } = await from<typeof Data>('data/control.ts')
 const sets = args.filter((a) => a.startsWith('--set=')), numbers = (await from<typeof Data>('data/control.ts')) as unknown as Record<string, Record<string, number>>
 for (const set of sets) { const [, of, key, value] = /^--set=(\w+)\.(\w+)=([\d.]+)$/.exec(set)!; numbers[of!]![key!] = Number(value) }
-const { fieldOf } = await from<typeof Night>('areas/night.ts'), { othersRoad } = await from<typeof IsleEscapes>('areas/escapes.ts'), { canLeave } = await from<typeof Soon>('areas/soonOn.ts'), { openIsle } = await from<typeof Keep>('keep/isleKeep.ts'), { playRunning } = await from<typeof Play>('running/play.ts'), { breakOf } = await from<typeof Unrest>('running/unrest.ts')
+const { fieldOf } = await from<typeof Night>('areas/night.ts'), roads = await from<typeof IsleEscapes>('areas/escapes.ts'), { canLeave } = await from<typeof Soon>('areas/soonOn.ts'), { openIsle } = await from<typeof Keep>('keep/isleKeep.ts'), { playRunning } = await from<typeof Play>('running/play.ts'), { breakOf } = await from<typeof Unrest>('running/unrest.ts')
 
 /** Absent in a checkout from before it. */
 const ahead = existsSync(join(ROOT, 'src/core/control/ahead.ts')) ? await from<typeof Ahead>('control/ahead.ts') : null
@@ -140,27 +140,27 @@ function newcomer(e: Escape): { readonly e: Escape; readonly row: Omit<Row, 'nam
   } }
 }
 
-function play(name: string, park: FbPark, pens: readonly number[], road: number | undefined, seed: number, rain: boolean): Row {
-  const c: State.Case = { ...breakOf(park, pens, seed, rain), ...(road === undefined ? {} : { road }) }
+function play(name: string, park: FbPark, pens: readonly number[], road: Pick<State.Case, 'road' | 'enters'>, seed: number, rain: boolean): Row {
+  const c: State.Case = { ...breakOf(park, pens, seed, rain), ...road }
   const first = startEscape(park, c), begin = (): Escape => (ahead ? ahead.copyOf(first) : startEscape(park, c))
   const ends = HANDS.map((hand) => { if (hand !== 'newcomer') { const e = begin(), orders = commander(hand); while (!e.over) { for (const o of orders(e)) giveOrder(e, o); stepEscape(e) } return { hand, e, row: null } } return { hand, ...newcomer(begin()) } })
   const of = (f: (e: Escape) => number): Record<Hand, number> => Object.fromEntries(ends.map(({ hand, e }) => [hand, f(e)])) as Record<Hand, number>
-  return { name, nature: ends[0]!.e.beasts[0]!.wild.nature, rain, road: road ?? null, pair: pens.length > 1, killed: of((e) => e.killed), lost: of((e) => e.beasts.filter((b) => b.fate === 'dead' || b.fate === 'gone').length), ...ends.at(-1)!.row!, alone: short ? [NaN, NaN, NaN] : sender(begin()) }
+  return { name, nature: ends[0]!.e.beasts[0]!.wild.nature, rain, road: road.road ?? null, pair: pens.length > 1, killed: of((e) => e.killed), lost: of((e) => e.beasts.filter((b) => b.fate === 'dead' || b.fate === 'gone').length), ...ends.at(-1)!.row!, alone: short ? [NaN, NaN, NaN] : sender(begin()) }
 }
 
 function ofGame(cache: string, game: string, seed: number): Row[] {
-  const rows: Row[] = [], all = (name: string, park: FbPark, pens: readonly number[], road: number | undefined): void => pens.forEach((pen, i) => {
+  const rows: Row[] = [], all = (name: string, park: FbPark, pens: readonly number[], road: (pen: number) => Pick<State.Case, 'road' | 'enters'>): void => pens.forEach((pen, i) => {
     if ((i + seed) % Number(flag('every', '2'))) return
     // Every fifth in a storm; of every sixth another goes with it.
     const other = i % 6 === 5 ? pens[(i + 1) % pens.length] : undefined
-    rows.push(play(`${name}:${pen}`, park, other === undefined || other === pen ? [pen] : [pen, other], road, seed * 1000 + pen, i % 5 === 4))
+    rows.push(play(`${name}:${pen}`, park, other === undefined || other === pen ? [pen] : [pen, other], road(pen), seed * 1000 + pen, i % 5 === 4))
   })
-  if (game === 'isle') { const { isle } = openIsle(readFileSync(join(cache, `${seed}.json`), 'utf8'))!.run; for (const a of isle.areas) all(`isle ${seed} ${a.id}`, fieldOf(a), canLeave(a), othersRoad(isle, a.id)) } else {
+  if (game === 'isle') { const { isle } = openIsle(readFileSync(join(cache, `${seed}.json`), 'utf8'))!.run; for (const a of isle.areas) all(`isle ${seed} ${a.id}`, fieldOf(a), canLeave(a), (pen) => ('roadFor' in roads ? roads.roadFor(isle, a.id, pen) : { road: (roads as unknown as { othersRoad(i: typeof isle, id: typeof a.id): number }).othersRoad(isle, a.id) })) } else {
     // Kept as well: twenty seconds to make, and the same ground for before and after, for escapes are played while it is made.
     const at = join(cache, `zoo-${seed}.bin`)
     if (!existsSync(at)) writeFileSync(at, serialize(playRunning(seed, seed % 2 ? 'careful' : 'optimiser', { days: 6 + (seed % 6), leaves: true, coasters: 'good' }).run.park))
     const park = deserialize(readFileSync(at)) as FbPark
-    all(`zoo ${seed}`, park, park.pens.map((p) => p.id).filter((pen) => leadsOut(park, pen)), undefined)
+    all(`zoo ${seed}`, park, park.pens.map((p) => p.id).filter((pen) => leadsOut(park, pen)), () => ({}))
   }
   return rows
 }

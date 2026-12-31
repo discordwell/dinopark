@@ -9,6 +9,7 @@ import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING } from '../../core/data/running.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
+import type { Comes } from '../../core/control/soon.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
 import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, openTo, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
@@ -107,7 +108,7 @@ import { KNOCKS } from './atGlass.ts'
 import { createEveningCard } from './eveningCard.ts'
 import { createNo } from '../builder/no.ts'
 import { createThreatCard, lastSays } from './threatCard.ts'
-import { causesOf } from '../../core/running/unrest.ts'
+import { caseSeed, causesOf } from '../../core/running/unrest.ts'
 import { talkShare } from '../../core/running/weight.ts'
 import { BREAKS_OUT, IS_OUT, whyAll } from '../../core/view/outWords.ts'
 import { looseAt } from '../builder/loose.ts'
@@ -1037,7 +1038,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The closing card of the last escape, over the page: it comes with the control screen, as the seconds do (`controls`). */
   let ending: EndingCard | null = null
   const endsAgain = (): void => { if (run.ended && building() && controls) { ending ??= controls.createEnding(overlay, () => sound?.play('ui.click', 0.6)); ending.open(run.ended); sound?.play('ui.card', 0.7) } }
-  const guardsAt: GuardsAt = (pen, storm) => controls?.soonAt(run.park, pen, undefined, storm)?.seconds ?? null
+  /** The next alarm, whoever it is (core/control/soon.ts). */
+  const comesHere = (rain: boolean): Comes => ({ seed: caseSeed(run.seed, run.met.length), rain, ...(rain && run.storms?.now?.shut ? { empty: true as const } : {}) })
+  const guardsAt: GuardsAt = (pen, storm) => controls?.soonAt(run.park, pen, comesHere(storm))?.seconds ?? null
   /** A house or an animal in the hand, for whatever a window has asked for one. */
   const takes = (part: Part): void => {
     rides.putDown()
@@ -1461,8 +1464,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const { escape } = run, out = escape && !control ? escape.case : null, pens = (out?.pens ?? goesAt.pens).flatMap((id) => penById(run.park, id) ?? []), first = pens[0]
     if (!first || control) return null
-    const rain = out ? out.rain : nextNow(run)?.storm === true, soon = guardsAt(first.id, rain), names = pens.map((p) => p.name)
-    if (soon === null) controls?.worksOutAt(run.park, [first.id], undefined, rain)
+    const rain = out ? out.rain : nextNow(run)?.storm === true, comes = out && controls ? controls.comesAs(out) : comesHere(rain), soon = controls?.soonAt(run.park, first.id, comes)?.seconds ?? null, names = pens.map((p) => p.name)
+    if (soon === null) controls?.worksOutAt(run.park, [first.id], () => comes)
     if (out) return { names, says: IS_OUT(names, whyAll(out.whys), soon), out: true, at: outAt()[0] ?? null }
     const sign = screen.signs().find((s) => s.pen === first.id), middle = sign ? { x: sign.left + sign.width / 2, y: sign.top + sign.height } : screen.pageOf((xOf(first.corner) + sideOf(first) / 2) * M, (yOf(first.corner) + sideOf(first) / 2) * M)
     const next = nextNow(run)!
@@ -1851,7 +1854,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (inspecting !== null || rides.showing() || evening.isOpen()) threatens.close()
     if (free) {
       const all = comingNow(run), of = threatens.isOpen() ? (all.length ? all : park.pens.map((p) => ({ pen: p.id }))).map((g) => g.pen) : inspecting !== null ? [inspecting] : []
-      of.some((pen) => controls?.worksOutAt(park, [pen], undefined, all.some((g) => g.pen === pen && g.storm)))
+      of.some((pen) => controls?.worksOutAt(park, [pen], () => comesHere(all.some((g) => g.pen === pen && g.storm))))
     }
     threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run, guardsAt) : [], pens: () => fenceRows(run), of: (key) => rowOf(run, Number(key), guardsAt), cashM: cashOf(run), storm: ((s) => s && { ...s, guards: guardsAt(run.storms!.now!.pen, true) })(stormIn(run)), noneYet: run.met.length === 0, last: lastSays(run.ended) } : null, seconds)
     const closing = closingShown ? closingView(run) : null

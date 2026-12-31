@@ -23,7 +23,7 @@ const thought = namesOf<Thought>({ lovely: 1, hungry: 1, works: 1, same: 1, far:
 
 export const cause = namesOf<Cause>({ storm: 1, hungry: 1, stirred: 1, cabins: 1, maneater: 1, wire: 1, first: 1 })
 export const caseKind = namesOf<CaseKind>({ first: 1, hunter: 1, runner: 1, pair: 1, large: 1, rain: 1, two: 1 })
-export const caseShape: Shape<Case> = thing<Case>({ kind: caseKind, pens: whole(num), rain: bool, seed: num, road: maybe(num), empty: flag, whys: maybe(list(cause)) })
+export const caseShape: Shape<Case> = thing<Case>({ kind: caseKind, pens: whole(num), rain: bool, seed: num, road: maybe(num), enters: maybe(num), empty: flag, whys: maybe(list(cause)) })
 const spot = thing<{ readonly x: number; readonly y: number }>({ x: num, y: num })
 const aim: Shape<Aim> = {
   is: 'animal or spot',

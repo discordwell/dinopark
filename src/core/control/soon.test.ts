@@ -1,25 +1,25 @@
 /** 2026-12-30: a player paid $10.7M for a security station, and guards took 32 seconds where they had taken 27: with the first station the truck that had always come stayed away. */
 import { describe, expect, it } from 'vitest'
 import { areaAct } from '../areas/acts.ts'
-import { othersRoad } from '../areas/escapes.ts'
+import { roadFor } from '../areas/escapes.ts'
 import { fieldOf } from '../areas/night.ts'
 import { placeFor, type InHand } from '../areas/places.ts'
-import { canLeave } from '../areas/soonOn.ts'
+import { canLeave, comesOf } from '../areas/soonOn.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { LENT_M } from '../areas/site.ts'
 import type { HeartId } from '../data/areas.ts'
 import { N, TURNS, buildingsOf, cheb, penEnds, type Turn } from '../frontback/park.ts'
-import { breakOf } from '../running/unrest.ts'
+import { breakOf, caseSeed } from '../running/unrest.ts'
 import { isleWith } from '../testing/isleWith.ts'
 import { startEscape } from './escape.ts'
-import { arrives } from './forecast.ts'
+import { ifSent } from './ahead.ts'
 import { guardsIn } from './soon.ts'
 
 const build = (corner: number, turn: Turn, area: HeartId) => ({ do: 'site' as const, area, action: { type: 'building' as const, kind: 'station' as const, corner, turn } })
 const isle: Isle = { ...isleWith((i) => canLeave(areaOf(i, 'landing')!).length > 3 && !buildingsOf(areaOf(i, 'landing')!.site, 'station').length, 6, 3), cashM: LENT_M }
 /** What the control screen says of whoever is there first, as it opens. */
-const screenSays = (of: Isle, area: HeartId, pen: number): number => { const f = fieldOf(areaOf(of, area)!), e = startEscape(f, { ...breakOf(f, [pen], 7), road: othersRoad(of, area) }); return Math.min(...e.units.filter((u) => u.kind === 'team').map((u) => arrives(e, u, e.beasts[0]!))) }
-const pens = canLeave(areaOf(isle, 'landing')!), said = (of: Isle, pen: number): number => guardsIn(fieldOf(areaOf(of, 'landing')!), pen, othersRoad(of, 'landing')).seconds
+const screenSays = (of: Isle, area: HeartId, pen: number): number => { const f = fieldOf(areaOf(of, area)!), e = startEscape(f, { ...breakOf(f, [pen], caseSeed(of.seed, of.outs)), ...roadFor(of, area, pen) }); return Math.min(...e.units.filter((u) => u.kind === 'team').map((u) => ifSent(e, u, e.beasts[0]!))) }
+const pens = canLeave(areaOf(isle, 'landing')!), said = (of: Isle, pen: number): number => guardsIn(fieldOf(areaOf(of, 'landing')!), pen, comesOf(of, 'landing', pen)).seconds
 
 describe('how soon guards are there', () => {
   it('is by day what the control screen opens with', () => { for (const pen of pens) expect(said(isle, pen)).toBeCloseTo(screenSays(isle, 'landing', pen), 6) })

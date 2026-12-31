@@ -393,6 +393,13 @@ export function secondsToAll(g: Ground, who: Walker, to: Spot, speed: number): F
   return out
 }
 
+/** Seconds `who` is on a way from `from` at so many metres a second, by the ground it runs over. */
+export function secondsOn(g: Ground, who: Walker, from: Spot, way: readonly Spot[], speed: number): number {
+  let seconds = 0, at = from
+  for (const to of way) { const d = far(at, to), steps = Math.max(1, Math.ceil(d / 8)); for (let i = 1; i <= steps; i++) seconds += d / steps / (speed * paceOn(g, who, toward(at, to, (d * (i - 0.5)) / steps))); at = to }
+  return seconds
+}
+
 export const lengthOf = (from: Spot, way: readonly Spot[]): number => {
   let n = 0, at = from
   for (const p of way) { n += far(at, p); at = p }

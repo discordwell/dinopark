@@ -116,11 +116,11 @@ export function startEscape(park: FbPark, c: Case): Escape {
 
 /**
  * Who answers: the truck that comes whether or not a station stands here, and one more from every station, the nearest first; and the keepers of the nearest yard, who come by themselves. That truck is the lab's in the
- * zoo; on the island the command center's, or, where that is in another zone, the one from the nearest zone that has men, which is at the halt only once it has driven there (areas/escapes.ts `othersRoad`). With the
+ * zoo; on the island the command center's, or, where that is in another zone, the one from the nearest zone that has men, which is there only once it has driven there, by the halt or straight over by one of his paths (areas/escapes.ts `roadFor`). With the
  * first station that truck had stayed away: 32 seconds after $10.7M, where it had been 27 (a player of 2026-12-30).
  */
 export const answeredBy = (park: FbPark, from: Spot, c: Case): Unit[] => unitsFor(park, groundOf(park), from, c)
-function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Unit[] {
+function unitsFor(park: FbPark, ground: Ground, from: Spot, { road, enters }: Case): Unit[] {
   const units: Unit[] = []
   const add = (kind: UnitKind, building: number): void => {
     const b = park.buildings.find((x) => x.id === building)!
@@ -138,7 +138,11 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Uni
   // One kept from before 2026-12-31, in the middle of an escape in a zone with a station and no command center, has no road of others written down: it goes on with the men it had.
   const base = road === undefined ? byDist('lab')[0] : road === 0 ? byDist('control')[0] : byDist('visitorCenter')[0]
   if (base !== undefined) add('team', base)
-  if (road && base !== undefined) units.at(-1)!.comesAt = ticks(road)
+  if (road && base !== undefined) {
+    const last = units.at(-1)!
+    last.comesAt = ticks(road)
+    if (enters !== undefined) { const at = footing(ground, 'truck', cellMiddle(enters)); units[units.length - 1] = { ...last, post: at, at, truck: at } }
+  }
   return units
 }
 

@@ -167,6 +167,8 @@ export const ticksTo = (next: Pick<Next, 'months'>, late: number, since: number 
 
 /** Why each of those that go next does: in a storm it is that, whatever else there is; behind a strong fence nothing but a storm lets one out that lacks nothing. */
 export const causesOf = (next: Pick<Next, 'pens' | 'whys' | 'storm'>): readonly Cause[] => next.pens.map((_, i) => { const why = next.whys[i]; return next.storm || why === undefined || why === 'strong' ? 'storm' : why })
+/** The number the next escape is played by, of so many there have been: known beforehand, so that how soon guards are there is as well (control/soon.ts). */
+export const caseSeed = (seed: number, outs: number): number => createRng(seed).fork(`case:${outs}`).int(2147483648)
 /** The break that these pens give (control/cases.ts); `rain`: it is a storm's (storm.ts), and there is no other rain by day; `whys`: why each of them goes. */
 export function breakOf(park: FbPark, pens: readonly number[], seed: number, rain = false, whys?: readonly Cause[]): Case {
   const natures = pens.map((id) => WILD[penById(park, id)!.species].nature), hunters = natures.filter((n) => n === 'hunter').length

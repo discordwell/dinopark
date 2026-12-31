@@ -33,7 +33,7 @@ import { LOOK } from './look.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
 /** With this screen comes what the zoo's page knows of it before it is up: how soon guards are at whom, and the closing card. */
-export { soonAt, worksOutAt } from '../../core/control/soon.ts'
+export { comesAs, soonAt, worksOutAt } from '../../core/control/soon.ts'
 export { createEnding } from './ending.ts'
 
 export interface ControlHost {

@@ -17,7 +17,7 @@ export const ANY_TIME = 'any time now'
 /** Whole seconds, as the control screen counts them (look.ts `saidIn`): the promise and what it shows are one number. */
 export const wholeSeconds = (seconds: number): number => Math.ceil(seconds - 1e-9)
 /** `seconds`: till the first of them can fire at it, by its number on the control screen; Infinity: no road leads there. */
-export const GUARDS_IN = (seconds: number): string => (Number.isFinite(seconds) ? `guards in ${wholeSeconds(seconds)} s` : 'no road for guards')
+export const GUARDS_IN = (seconds: number): string => (Number.isFinite(seconds) ? `guards in ${wholeSeconds(seconds)} s` : 'guards cannot reach it')
 /** One reason for all of them, or none is said. */
 export const whyAll = (whys: readonly Cause[] | undefined): Cause | null => (whys?.length && whys.every((w) => w === whys[0]) ? whys[0]! : null)
 const because = (why: Cause | null): string => (why ? `: ${CAUSE_IS[why]}` : '')

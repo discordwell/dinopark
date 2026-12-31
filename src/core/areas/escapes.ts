@@ -10,11 +10,14 @@ import { createRng } from '../rng.ts'
 import type { EscapeResult } from '../control/result.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case, Fate } from '../control/state.ts'
-import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
+import { cellMiddle, gateOf, groundOf, secondsOn, wayTo, type Ground, type Spot } from '../control/ground.ts'
+import { TEAM } from '../data/control.ts'
+import { buildingsOf, doorOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, lastStep, breakOf, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { STEP_TICKS, lastStep, breakOf, caseSeed, causesOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
 import { canGo, goesOnTick, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
+import { crossingsOn } from './crossings.ts'
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
@@ -115,7 +118,7 @@ export const comingOn = (isle: Isle, tick: number): readonly GoesOut[] => comesO
 /** The break the island would have now, by its pens, its fences and how they are fed. */
 export function nextOut(isle: Isle, tick: number): { readonly area: HeartId; readonly case: Case } | null {
   const next = nextOn(isle, tick)
-  return next && { area: next.area, case: { ...breakOf(areaOf(isle, next.area)!.site, next.pens, createRng(isle.seed).fork(`case:${isle.outs}`).int(2147483648), next.storm, causesOf(next)), road: othersRoad(isle, next.area), ...(closedFor(isle, next.area, tick) ? { empty: true as const } : {}) } }
+  return next && { area: next.area, case: { ...breakOf(areaOf(isle, next.area)!.site, next.pens, caseSeed(isle.seed, isle.outs), next.storm, causesOf(next)), ...roadFor(isle, next.area, next.pens[0]!), ...(closedFor(isle, next.area, tick) ? { empty: true as const } : {}) } }
 }
 /** Each step of the clock: every animal of the island grows more restless, or less. In the month of a day of his own none does. */
 export function unrestOn(r: IsleRun): void {
@@ -152,8 +155,33 @@ const fromNext = (isle: Isle, area: HeartId): number => {
 }
 /** Seconds before men are at an area's halt, where no station of its own stands: from the nearest area that has one, or from the command center's guards. 0 where men stand in it. */
 export const roadTo = (isle: Isle, area: HeartId): number => (mans(isle, area, 'station') || mans(isle, area, 'control') ? 0 : fromNext(isle, area))
-/** The same of the truck that comes whether or not the area has a station of its own (control/escape.ts `unitsFor`). */
-export const othersRoad = (isle: Isle, area: HeartId): number => (mans(isle, area, 'control') ? 0 : fromNext(isle, area))
+/** How the truck that always comes gets into a zone that has no command center (control/escape.ts `unitsFor`): so many seconds till it is at the halt, or at the square one of his paths comes in by from the zone next door. */
+export type RoadIn = Pick<Case, 'road' | 'enters'>
+const roads = new WeakMap<Isle['areas'], Map<string, RoadIn>>()
+/**
+ * Whichever way has it at this animal sooner. It had always come by the halt: a station of the zone next door stood almost beside the pen, his path ran straight over, and "Guards in 85 s" (a player of 2026-12-31). Of 474 pens
+ * on 24 islands 75 with no men of their own have some within 400 m next door.
+ */
+export function roadFor(isle: Isle, id: HeartId, pen: number): RoadIn {
+  if (mans(isle, id, 'control')) return { road: 0 }
+  let of = roads.get(isle.areas)
+  if (!of) roads.set(isle.areas, (of = new Map()))
+  const known = of.get(`${id}:${pen}`)
+  if (known) return known
+  const field = fieldOf(areaOf(isle, id)!), ground = groundOf(field), { out } = gateOf(field, pen)
+  const drive = (g: Ground, from: Spot, to: Spot): number => { const way = wayTo(g, 'truck', from, to); return way.length ? secondsOn(g, 'truck', from, way, TEAM.truck) : Infinity }
+  let best: RoadIn = { road: fromNext(isle, id) }, least = best.road! + drive(ground, cellMiddle(doorOf(buildingsOf(field, 'visitorCenter')[0]!)), out)
+  for (const { a, b } of crossingsOn(isle)) for (const [here, there] of [[a, b], [b, a]] as const) {
+    if (here.id !== id) continue
+    const next = fieldOf(areaOf(isle, there.id)!), last = drive(ground, cellMiddle(here.cell), out)
+    for (const house of [...buildingsOf(next, 'station'), ...buildingsOf(next, 'control')]) {
+      const road = drive(groundOf(next), cellMiddle(doorOf(house)), cellMiddle(there.cell))
+      if (road + last < least) { least = road + last; best = { road: Math.max(0.1, Math.round(road * 10) / 10), enters: here.cell } }
+    }
+  }
+  of.set(`${id}:${pen}`, best)
+  return best
+}
 
 /** It is out: people near its pen run, and the clock has a moment left (run.ts isleRuns). */
 export function isOut(r: IsleRun, area: HeartId, c: Case): boolean {

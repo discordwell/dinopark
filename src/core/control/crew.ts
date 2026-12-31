@@ -162,7 +162,7 @@ export function firesAt(e: Escape, u: Unit): Beast | null {
 }
 
 /** From when it can: his animal in reach and in line, their guns ready; or they are at the place he showed them. */
-function has(e: Escape, u: Unit): void {
+export function has(e: Escape, u: Unit): void {
   if (u.had >= 0 || !u.aim || !armed(u)) return
   if ('spot' in u.aim ? u.mode === 'stand' : e.tick >= u.readyAt && (u.mode === 'stand' || u.mode === 'walk') && e.beasts[u.aim.beast]!.mood !== 'wake' && loose(e.beasts[u.aim.beast]!) && hasIt(e, u, e.beasts[u.aim.beast]!, u.arms)) u.had = e.tick
 }
