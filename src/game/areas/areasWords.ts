@@ -318,7 +318,7 @@ export const SAY = {
   /** On a station's card, what sends its men away. */
   guardsGo: 'Sell',
   /** Of a price that leaves less than a month takes. */
-  billsTake: 'This leaves money for less than a month',
+  billsTake: 'Leaves money for less than a month',
   /** Once, as a month has brought so much that the lease has its share (day-4, D145, D150: $17M gone on an afternoon, "do not know where"). "Lease" is the owner's word. */
   leaseFirst: (over: number, share: number): string => `The lease now takes ${Math.round(share * 100)}% of income over $${over}M a month.`,
   givenStands: 'Cannot be moved or sold.',

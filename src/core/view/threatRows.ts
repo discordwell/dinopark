@@ -110,7 +110,7 @@ export const THREAT_WORDS = {
   next: 'Next',
   fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
   /** Under the rows, while the first is among them: what no fence does, and what helps. */
-  first: 'No fence stops the first escape. Guards nearby help, and no guests at its pen.',
+  first: 'No fence stops the first escape. Guards nearby help.',
   /** On its card, to be read without a pointer. */
   may: (when: string, why: string | null, guards: number | null): string => `May escape ${when}${why ? `: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : ''}.${guards === null ? '' : ` ${asHead(GUARDS_NEED(guards))}.`}`,
 } as const
