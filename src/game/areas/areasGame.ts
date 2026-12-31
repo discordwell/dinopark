@@ -551,7 +551,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
    * emptied meanwhile, it waits: nothing of it is drawn, and no press is its own. Once he is back (`comesBack`) he has it as it was, half laid or not: a coaster half laid, a path half pulled and a bench he carried
    * were gone after an alarm in another zone, and the line's window shut in the picture in which it opened (seven newcomers, 2026-12-31).
    */
-  let left: { readonly out: boolean; readonly active: HeartId; readonly handOn: HeartId; readonly view: IslandView; readonly tab: Tab; readonly inspect: Inspect | null; readonly pull: typeof press; readonly land: LandDrawn | null; readonly threat: boolean; /** How far the table of money was scrolled; null: it was not open. */ readonly table: number | null } | null = null
+  let left: { readonly out: boolean; /** He has moved the map himself since: it stays there. */ readonly moved?: true; readonly active: HeartId; readonly handOn: HeartId; readonly view: IslandView; readonly tab: Tab; readonly inspect: Inspect | null; readonly pull: typeof press; readonly land: LandDrawn | null; readonly threat: boolean; /** How far the table of money was scrolled; null: it was not open. */ readonly table: number | null } | null = null
   /** The animal the view stays with, as it moves. */
   let staying: number | null = null
   /** The viewing sides somebody's goal is about, marked for a while since it was clicked, whatever is in the hand meanwhile (partyView.ts viewingSides). */
@@ -998,7 +998,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else {
       if (active !== had.active) lines.rests(active)
       ;({ active, handOn, tab } = had)
-      if (Math.hypot(view.x - had.view.x, view.z - had.view.z) > 1 || Math.abs(view.half - had.view.half) > 1) glideTo(had.view, 0.7)
+      if (!had.moved && (Math.hypot(view.x - had.view.x, view.z - had.view.z) > 1 || Math.abs(view.half - had.view.half) > 1)) glideTo(had.view, 0.7)
     }
     // Whoever he had taken up may be gone since.
     if (tool && (tool.kind === 'move' ? !areaOf(r.isle, tool.from)?.site.owner.includes(tool.id) : tool.kind === 'crate' && !r.isle.crates.some((c) => c.key === (tool as { key: number }).key))) putDown()
@@ -1632,7 +1632,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     cameFrom = { ...(full && cameFrom && cameFrom.tool === had.tool && cameFrom.piece === had.piece ? cameFrom : was), tool, piece }
   }
   /** He has moved the view himself. */
-  const movesView = (): void => { if (cameFrom) cameFrom = { ...cameFrom, view, moved: true } }
+  const movesView = (): void => { if (left && !left.out) left = { ...left, moved: true }; if (cameFrom) cameFrom = { ...cameFrom, view, moved: true } }
   /** To be asked before the hand is emptied. */
   const wayBack = (): (() => void) => {
     const c = handFull() && cameFrom && cameFrom.tool === tool && cameFrom.piece === garden.hand.holding() ? cameFrom : null
