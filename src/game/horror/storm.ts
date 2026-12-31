@@ -74,7 +74,7 @@ const seenGLSL = `
       }`
 /** The light in the wet air round each lamp that is in sight, along the look as far as it goes: the press's own (illumination.ts `vapour`), laid here on the print's steps without rings. */
 const haloGLSL = `
-      uniform float halo;
+      uniform float halo, glassy[16];
       flat varying vec4 seen[4];
       vec3 halos(vec3 eye, float limit){
         vec3 sum=vec3(0.);
@@ -82,7 +82,7 @@ const haloGLSL = `
           vec3 delta=lamps[i].xyz-origin;
           float along=dot(delta,eye), core=1.-max(0.,dot(delta,delta)-along*along)*falloff[i].w;
           if(core<=0. || along<0. || along>limit+.56) continue;
-          sum+=tint[i].rgb*(halo*min(4.,abs(lamps[i].w))*seen[i/4][i%4]*smoothstep(0.,.37,along)*(1.-smoothstep(.05,.56,along-limit))*core*core*(1.-smoothstep(6.,23.,along)));
+          sum+=tint[i].rgb*(halo*glassy[i]*min(4.,abs(lamps[i].w))*seen[i/4][i%4]*smoothstep(0.,.37,along)*(1.-smoothstep(.05,.56,along-limit))*core*core*(1.-smoothstep(6.,23.,along)));
         }
         return sum;
       }`
@@ -121,6 +121,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const count = { value: 0 }
   /** How far his hand lamp burns (lampOf). */
   const lantern = { value: 0 }
+  /** 1 for each lamp that has a glass of its own; 0 for light that only falls there, a jeep's beam on the road before it, a room's through its door (pool `hall`): those stood in the air as discs. */
+  const glassy = { value: new Float32Array(16) }
   /** How strong the light in the air round a lamp is. */
   const halo = { value: 0 }
   /** 1 for each lamp whose glass a player gave a colour (Light, the last of it). */
@@ -158,6 +160,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       }
       const near = n === lights.length ? lights : lights.slice(0, n)
       for (let i = 0; i < dyed.value.length; i++) dyed.value[i] = near[i]?.[6] === undefined ? 0 : 1
+      for (let i = 0; i < glassy.value.length; i++) glassy.value[i] = near[i]?.[5] === 'hall' ? 0 : 1
       // The light a man brings to save you is on his own body (SAVE_LIGHT): in this dark a third of it is him, and all of it a bonfire.
       return near.map((l) => (l.length === 4 && l[3] === SAVE_LIGHT.power ? [l[0], l[1], l[2], l[3] * 0.22] : l))
     },
@@ -264,6 +267,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         dyed,
         lantern,
         halo,
+        glassy,
       },
       corner: seenGLSL,
       glsl: `
