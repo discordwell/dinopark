@@ -27,7 +27,7 @@ import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/is
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { animalPriceM, areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
 import { bigNow, lightOn } from '../../core/areas/bigOne.ts'
-import { comingOn, dueOut, goesIn, nextOn, nextOut } from '../../core/areas/escapes.ts'
+import { comingOn, dueOut, nextOn, nextOut, outIn, talkOf } from '../../core/areas/escapes.ts'
 import { rideAct } from '../../core/areas/farWay.ts'
 import { crateStands, fieldOf } from '../../core/areas/night.ts'
 import { bestWay, waysAt, type IsleWay } from '../../core/areas/facing.ts'
@@ -65,7 +65,7 @@ import { KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath, p
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
 import { gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, HAND_SAYS, PEN_SAYS, RUN_FIRST, SOLD, TOWER_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
+import { BACK_HOME, HAND_SAYS, PEN_SAYS, RUN_FIRST, SOLD, TOLD_OF, TOWER_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
 import { ticketAt, type Ticket } from '../builder/ticketAt.ts'
 import { HEDGE_FIRST, LAYS_NAME } from '../../core/view/gardenWords.ts'
 import { cellOfSpot, middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
@@ -110,6 +110,7 @@ import { createThreatCard, lastSays } from '../running/threatCard.ts'
 import { createEnding } from '../control/ending.ts'
 import { canLeave, changedBy, firstRoad, soonIn, worksOut, type Changes } from '../../core/areas/soonOn.ts'
 import { causesOf } from '../../core/running/unrest.ts'
+import { GUESTS_LIKE } from './stationSays.ts'
 import { BREAKS_OUT, IS_OUT, whyAll } from '../../core/view/outWords.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold } from '../../core/frontback/sold.ts'
@@ -994,7 +995,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
     if (!r.escape || start.headless) return
-    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep, first: r.isle.met.length <= 1 || r.isle.outs <= 1 })
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep, first: r.isle.met.length <= 1 || r.isle.outs <= 1, talk: { now: r.isle.talk, tick: r.tick } })
     unfinished = undefined
   }
 
@@ -1930,6 +1931,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const hud = page.hud(hudDoes, barDoes)
   /** On the page with a bar: who is about to go for its fence, and the clock back at its first speed as it begins (R442; running/runGame.ts goesNow). */
   let goesAt: { readonly tick: number; readonly of: Isle; readonly who: ReturnType<typeof nearOnIsle> } = { tick: -1, of: r.isle, who: null }
+  /** Those seconds at the speed he has chosen. */
+  const atSpeed = (seconds: number | null): number | null => seconds && seconds / RUN_CLOCK.speeds[Math.max(0, speed)]!
   /** Where on the page those are that are out. */
   const outAt = (): readonly { x: number; y: number }[] => { const e = r.escape, a = e && areaOf(r.isle, e.area), s = e && areaSpec(e.area); return !a || !s ? [] : e.case.pens.flatMap((id) => { const at = looseAt(a.site, id); return at ? [scene.toScreen(s.x + at.x, s.z + at.z, 4)] : [] }) }
   const goesNow = (): HudView['alarm'] => {
@@ -1947,7 +1950,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!soon) worksOut(r.isle, who.area, who.pens.slice(0, 1), rain)
     if (out) return { names, says: IS_OUT(names, whyAll(out.case.whys), soon?.seconds ?? null), out: true, at: outAt()[0] ?? null }
     const middle = middleOf(who.area, who.pens[0]!)
-    return { names, says: BREAKS_OUT(names, goesIn(r) / (RUN_CLOCK.ticksASecond * RUN_CLOCK.speeds[Math.max(0, speed)]!), next && whyAll(causesOf(next))), at: middle && scene.toScreen(middle.x, middle.z, 14) }
+    return { names, says: BREAKS_OUT(names, atSpeed(outIn(r)), next && whyAll(causesOf(next))), at: middle && scene.toScreen(middle.x, middle.z, 14) }
   }
   const breed = createBreedGame(overlay, {
     wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),
@@ -2709,7 +2712,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (tool.kind === 'building' && tool.what === 'station') {
           const was = readIsle(r.isle).areas.find((q) => q.area.id === handOn)!
           // What makes a place too safe to be a thrill is red before it is paid for (day-3, D93). The guests stand above: the house costs some for its ground too, and safety had been blamed for all of them.
-          lines.push(`<span class="n${read.comfort < was.comfort ? ' bad' : read.comfort > was.comfort ? ' good' : ''}">${SAFER(was.rating, read.rating)}</span>`)
+          const over_ = read.comfort < was.comfort && (read.rating > 7 || read.rating < 3)
+          lines.push(`<span class="n${over_ ? ' bad' : read.comfort > was.comfort ? ' good' : ''}">${SAFER(was.rating, read.rating)}${over_ ? `: ${GUESTS_LIKE}` : ''}</span>`)
         }
       }
     }
@@ -2723,7 +2727,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // What he builds it for, first of all: how soon guards are there now and then. Two players had paid $10.7M and $9.2M, and nobody had said a word of seconds (2026-12-30).
     const soon = guards && t.ok ? changedBy(r.isle, handOn, after!) : undefined
     if (guards && leaves_.length) {
-      const best = soon?.find((c) => c.then < c.now), on = hover !== null && area.site.kind[hover] === KIND.pen ? area.site.owner[hover]! : -1, at = leaves_.includes(on) ? on : null, now = at === null ? null : soonIn(r.isle, area, at)
+      // The one that goes next comes first, where it helps that one.
+      const next = nextOn(r.isle, r.tick), sooner = soon?.filter((c) => c.then < c.now) ?? [], best = sooner.find((c) => next?.area === handOn && next.pens.includes(c.pen)) ?? sooner[0], on = hover !== null && area.site.kind[hover] === KIND.pen ? area.site.owner[hover]! : -1, at = leaves_.includes(on) ? on : null, now = at === null ? null : soonIn(r.isle, area, at)
       if (soon) lines.splice(short ? 1 : 0, 0, best ? `<span class="n good">${esc(SAY.sooner(nameOf(handOn, best.pen), best.now, best.then))}</span>` : `<span class="bad">${esc(SAY.noSooner)}</span>`)
       // Over a pen it cannot stand, and he asks how they come to that one now.
       else if (now) lines.unshift(`<span class="n">${esc(SAY.reaches([{ name: nameOf(handOn, at!), seconds: now.seconds }]))}</span>`)
@@ -3691,7 +3696,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     if (!whole && inspect?.kind === 'nursery') breed.saw(active)
     hud.frame({
-      alarm: goesNow(), noneYet: isle.outs === 0, ended: isle.ended ? { n: Math.floor(isle.lastOver / MONTH_TICKS) + 1, says: lastSays(isle.ended)! } : null, passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), coming: threat && threat.all.flatMap((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? []), threatOpen: threatens.isOpen(),
+      alarm: goesNow(), told: isle.talk?.name ? TOLD_OF(isle.talk.name, talkOf(isle, r.tick) - 1) : null, noneYet: isle.outs === 0, ended: isle.ended ? { n: Math.floor(isle.lastOver / MONTH_TICKS) + 1, says: lastSays(isle.ended)! } : null, passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), coming: threat && threat.all.flatMap((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? []), threatOpen: threatens.isOpen(),
       tunnels: anyTunnel() ? { on: tunnelView.on() } : null,
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       waits: alone ? null : eggNews(isle, breed.seen, toEggs),
@@ -3768,7 +3773,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // How soon guards would be there, of whoever is spoken of: one of them a frame, till all are known.
     if (!control && !r.escape) {
       const of = inspect, rain = (g: { readonly area: HeartId; readonly pen: number }): boolean => comingOn(isle, r.tick).some((x) => x.area === g.area && x.pen === g.pen && x.storm)
-      if (threatens.isOpen()) (threat?.all.length ? threat.all : []).some((g) => worksOut(isle, g.area, [g.pen], rain(g)))
+      // With nobody named it lists them all.
+      if (threatens.isOpen()) (threat?.all.length ? threat.all : isle.areas.flatMap((a) => canLeave(a).map((pen) => ({ area: a.id, pen })))).some((g) => worksOut(isle, g.area, [g.pen], rain(g)))
       else if (of?.kind === 'pen') worksOut(isle, active, [of.id], rain({ area: active, pen: of.id }))
       else if (of?.kind === 'building') worksOut(isle, active, canLeave(areaOf(isle, active)!))
     }

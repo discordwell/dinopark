@@ -47,7 +47,7 @@ export interface EscapeResult {
 }
 
 /** The last escape as it ended, for its closing card to be opened again: on which ground, the zoo or an area by its name, and in which month. */
-export interface Ended { readonly on: string; readonly when: string; readonly result: EscapeResult }
+export interface Ended { readonly on: string; readonly when: string; readonly result: EscapeResult; /** What it brought of guests, ended well (running/weight.ts `toldAfter`). */ readonly told?: { readonly share: number; readonly months: number } | undefined }
 
 /** The owner, 2026-12-27: "If it kills a guest in two separate escapes, you're forced to put it down." However the second ended; one that died of a live round, or got away, needs none. */
 const putDown = (b: Beast): boolean => b.had > 0 && b.before.breaks + 1 >= MANEATER.putDownAfter && b.fate !== 'dead' && b.fate !== 'gone'

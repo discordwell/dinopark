@@ -7,7 +7,7 @@ import { BRIDGE, FB_FENCE, NEAR_MISS, type Tag } from '../data/frontBack.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
-import { HURT } from './outWords.ts'
+import { ANY_TIME, HURT } from './outWords.ts'
 import type { Brought } from '../areas/hunt.ts'
 import { broughtHome } from './crewWords.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -40,6 +40,8 @@ export const MANEATER_DANGER = 'Danger: very high'
 /** What keeps them away, as one thing with a name and a size (weight.ts): who killed how many, and the share that stays at home for it today; or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
 export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }, away?: number): string =>
   t.night ? `Guests fear ${t.name} since that night` : t.hurt ? `${t.name} killed ${t.hurt === 1 ? '1 guest' : `${t.hurt} guests`}${away !== undefined && away >= 0.01 ? `: ${Math.round(away * 100)}% stay at home` : ''}` : WHY_LINE.hurt(t.name)
+/** What a good end of an escape brings, for as long as it does (weight.ts): looked for in the guests' window by a player who had got both back with nobody hurt (2026-12-31). `more`: the share it is now. */
+export const TOLD_OF = (name: string, more: number): string | null => (more >= 0.005 ? `They talk about ${name}: +${Math.round(more * 100)}% guests` : null)
 /** Only what keeps people away: what brings more of them stands nowhere as a reason ("Daisy is new" was read as why not more come, a54 of the fifteen jobs, 2026-12-29). */
 export const WHY_LINE: Readonly<Record<HoldsBack, (pen: string) => string>> = {
   hungry: (p) => `${p} is hungry`,
@@ -335,7 +337,7 @@ export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = [], zoo = fa
 }
 
 /** In how many months, as THREAT says it. */
-export const whenSays = (months: number): string => (months < 0.75 ? 'any time now' : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'in over a year')
+export const whenSays = (months: number): string => (months < 0.75 ? ANY_TIME : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'in over a year')
 /** The owner's own words, 2026-12-27: "we had to put <dinosaur name> down". The adviser's, and he says nothing beside it. */
 const PUT_DOWN = (who: string): string => `We had to put ${who} down.`
 /** The same to be said aloud once, in the two rows of the bar: who, why where it is hunger, and what holds it. */

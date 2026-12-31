@@ -346,18 +346,26 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (Math.hypot(p.x - q.x, p.y - q.y) < 100 * ui) continue
         countdown(c, arrives(e, u, b), { x: p.x, y: p.y - 24 * ui }, 19 * ui, ui, LOOK.crew, { mid: true })
       }
-      // And over each animal its name, when it has them, and beside that when it is stopped.
-      for (const { beast: b, danger: d, stop, late } of threats) {
+      // And over each animal its name, when it has them, and beside that when it is stopped. Those of two that stand together lie one over the other, each with a line down to its own (2026-12-31: nobody could read either).
+      const lie: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }[] = []
+      for (const { beast: b, danger: d, stop, late } of [...threats].sort((m, n) => onScreen(v, atOf(n.beast)).y - onScreen(v, atOf(m.beast)).y)) {
         if (b.fate === 'gone' || b.fate === 'home' || b.fate === 'carried') continue
-        const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, ate = b.before.people + b.had, why = e.tick < WHY_FOR * CONTROL_TICKS ? e.case.whys?.[b.id] : undefined, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : why ? `: ${CAUSE_IS[why]}` : ''}`.toUpperCase()
+        const p = onScreen(v, atOf(b)), ate = b.before.people + b.had, why = e.tick < WHY_FOR * CONTROL_TICKS ? e.case.whys?.[b.id] : undefined, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : why ? `: ${CAUSE_IS[why]}` : ''}`.toUpperCase()
+        const soon = d !== null && d.seconds < 15, big = (late && soon ? 44 + 4 * Math.sin(now * 9) * COMFORT.shake : late || soon ? 38 : 30) * ui, own = p.y - tallOf(b) * ui
+        const x0 = p.x - 60 * ui, x1 = p.x + 175 * ui, high = 24 * ui + (loose(b) ? 46 * 1.5 * ui : 0)
+        let y = own
+        for (const o of lie) if (x0 < o.x1 && o.x0 < x1 && y - high < o.y1 && o.y0 < y) y = o.y0 - 5 * ui
+        lie.push({ x0, x1, y0: y - high, y1: y })
+        const apart = y < own - 1
+        if (apart) { c.beginPath(); c.moveTo(p.x, y); c.lineTo(p.x, own + 14 * ui); c.strokeStyle = rgba(loose(b) ? LOOK.out : LOOK.asleep, 0.8); c.lineWidth = 1.6 * ui; c.stroke() }
         if (b.fate === 'dead') { plate(c, name, { x: p.x, y }, ui, LOOK.dim, 0.9); continue }
         if (!loose(b)) { plate(c, name, { x: p.x, y }, ui, LOOK.asleep, 1); if (b.mood in BEAST_IS) plate(c, BEAST_IS[b.mood as keyof typeof BEAST_IS], { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95); continue }
         plate(c, name, { x: p.x, y }, ui, LOOK.out, 1)
-        const top = y - 21 * ui, left = p.x - 46 * ui, soon = d !== null && d.seconds < 15, big = (late && soon ? 44 + 4 * Math.sin(now * 9) * COMFORT.shake : late || soon ? 38 : 30) * ui
+        const top = y - 21 * ui, left = p.x - 46 * ui
         const wide = d && d.seconds < SHOWN ? countdown(c, d.seconds, { x: left, y: top }, big, ui, LOOK.out, { word: WILL[d.kind], solid: late }) + 4 * ui : 0
-        if (won?.beast === b.id && wide) plate(c, `+${Math.round(won.seconds)} s`, { x: left + wide / 2, y: top - big * 1.55 }, 1.5 * ui, LOOK.gate, 1)
+        if (won?.beast === b.id && wide) plate(c, `+${Math.round(won.seconds)} s`, apart ? { x: left - 34 * ui, y: top } : { x: left + wide / 2, y: top - big * 1.55 }, 1.5 * ui, LOOK.gate, 1)
         if (stop) countdown(c, stop.seconds, { x: left + wide, y: top }, 30 * ui, ui, stop.arms === 'lethal' ? LOOK.round : LOOK.asleep, { word: WILL[stop.arms] })
-        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
+        if (b.wild.darts > 1 && b.downAt < 0 && (b.darts > 0 || stop?.arms === 'stun')) plate(c, NEEDS_DARTS(b.wild.darts), apart ? { x: p.x + 105 * ui, y } : { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95)
       }
 
       if (shown) {

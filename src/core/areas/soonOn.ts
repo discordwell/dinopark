@@ -26,14 +26,22 @@ export function changedBy(isle: Isle, id: HeartId, after: Area): readonly Change
   }).filter((c) => Math.round(c.now) !== Math.round(c.then)).sort((a, b) => (b.now - b.then) - (a.now - a.then))
 }
 
-/** How much more a second saved is worth at one that may go within two months, and at the most so many seconds for one that no truck reaches now. */
-const NAMED = 3, NONE = 60
-/** What a station in a zone is good for: the seconds it saves over all its animals, those the Threat window names three times. `moved`: it is one that stands there already, whose place was as good as this comes to. */
+/** How much more a second saved is worth at the one that goes next, and at one that may go within two months; and at the most so many seconds for one that no truck reaches now. The next one had counted like any other that is named, and in a storm the best place was beside somebody else (a player of 2026-12-31). */
+const NEXT = 8, NAMED = 3, NONE = 60
+/** Who goes next, if it is of this zone: whom a storm that is told lets out, else whoever of those named is the most restless. */
+function nextOf(isle: Isle, id: HeartId): number | null {
+  const storm = isle.storms?.now
+  if (storm && !storm.went) return storm.area === id ? storm.pen : null
+  const first = (isle.unrest ?? []).filter((u) => u.since !== undefined).sort((a, b) => b.at - a.at)[0]
+  return first?.area === id ? first.pen : null
+}
+/** What a station in a zone is good for: the seconds it saves over all its animals, those the Threat window names three times and the next one eight. `moved`: it is one that stands there already, whose place was as good as this comes to. */
 export function savedBy(isle: Isle, id: HeartId, after: Area, station: number): number {
   const area = areaOf(isle, id)!, field = fieldOf(area), then = fieldOf(after), road = othersRoad(isle, id), named = new Set((isle.unrest ?? []).flatMap((u) => (u.area === id && u.since !== undefined ? [u.pen] : [])))
+  const next = nextOf(isle, id)
   return canLeave(area).reduce((n, pen) => {
     const now = Math.min(NONE, guardsIn(field, pen, road).seconds), by = Math.min(now, guardsWith(field, then, pen, road, station).seconds)
-    return n + (now - by) * (named.has(pen) ? NAMED : 1)
+    return n + (now - by) * (pen === next ? NEXT : named.has(pen) ? NAMED : 1)
   }, 0)
 }
 

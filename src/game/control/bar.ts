@@ -7,6 +7,7 @@ import { COUNT_WORD } from '../../core/view/outWords.ts'
 import { CLEAR as CLEARS, CONTROL_TICKS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
+import type { Told } from '../../core/running/weight.ts'
 import { about, armed, loose, nobodyLeft, type Arms, type Escape, type Unit } from '../../core/control/state.ts'
 import { esc } from '../builder/panels.ts'
 import type { FigureName, Figures } from './figures.ts'
@@ -116,7 +117,7 @@ export interface Bar {
   /** What is called over a team's card, by its number, or over the button that clears; null: nobody calls. */
   calls(says: { readonly over: number | 'clear'; readonly text: string } | null): void
   /** The whole of it in pictures, once it is over. */
-  bill(r: EscapeResult): void
+  bill(r: EscapeResult, told: Told | null): void
   /** The bill put away: the player has read it. */
   billRead(): void
 }
@@ -196,14 +197,14 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     },
     refused() { clear.classList.remove('no'); void clear.offsetWidth; clear.classList.add('no') },
     billRead() { bill.remove() },
-    bill(r) {
+    bill(r, told) {
       if (bill.style.display !== 'none') return
       bill.style.display = ''
       sum.style.visibility = 'hidden'
       fillEnding(bill, r, {
         face(i) { const a = r.animals[i]!, b = e.beasts[i]!; return portrait(figures, b.species, a.fate === 'dead' ? 'dead' : a.fate === 'carried' ? 'sleep' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : 'asleep', 110, 88, 104, SIDE, figures.of(b.pen)) },
         team: (building) => ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === building)),
-      })
+      }, told)
     },
   }
 }

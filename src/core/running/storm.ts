@@ -7,7 +7,7 @@ import { MONTH_TICKS } from '../data/breaks.ts'
 import { STORM } from '../data/storm.ts'
 import { penById } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { owedOf, stirsOf, ticksTo, type Goes, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, owedOf, reckoned, stirsOf, ticksTo, type Goes, type Herd, type Next } from './unrest.ts'
 
 /** Where the current fails, and who gets out there. */
 export interface Fails { readonly pen: number; /** Its zone; absent in the zoo. */ readonly area?: HeartId | undefined }
@@ -97,6 +97,9 @@ export function soonerOf<N extends Next>(natural: N | null, s: Storm | undefined
   const by = natural ? ticksTo(natural, late, since) : Infinity, on = waits(s) ? Math.max(0, goesAt(s) - tick) : Infinity
   return on < by || (waits(s) && on === by) ? { next: storm(s!, { pens: [s!.pen], months: (goesAt(s!) - tick) / MONTH_TICKS, near: 1, why: null, whys: [], storm: true }), ticks: on } : { next: natural, ticks: by }
 }
+/** The very tick at which it goes, as things stand: whether one does is asked only as unrest is reckoned, so that "in 1 s" had stood for three (2026-12-31). `natural`: as `soonerOf` has it, unrested. */
+export const goesOnTick = (next: Next, s: Storm | undefined, late: number, since: number | null, tick: number): number =>
+  next.storm && s ? Math.max(tick, Math.ceil(goesAt(s) / STEP_TICKS) * STEP_TICKS) : Math.floor(tick / STEP_TICKS) * STEP_TICKS + Math.round(reckoned(next, late, since, tick) * MONTH_TICKS)
 /** Whom the window names, with the one that goes in the storm at their head. */
 export function withStorm<G extends Goes>(all: readonly G[], s: Storm | undefined, tick: number, is: (g: G) => boolean, goes: (s: Storm, g: Goes) => G): readonly G[] {
   if (!waits(s)) return all

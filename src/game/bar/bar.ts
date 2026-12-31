@@ -294,7 +294,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows foot">${v.foot}</div>` : '', v.ended ?? null)
       case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null,
         `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by the end of ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
-        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.kind === 'hurt' ? `<p class="low">${esc(v.why.text)}</p>` : ''}${r.rating === null ? '' : row('Park rating', `${r.rating}%`)}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`, v.short(), v.pens())
+        `${v.told ? `<p class="up">${esc(v.told)}</p>` : ''}${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.kind === 'hurt' ? `<p class="low">${esc(v.why.text)}</p>` : ''}${r.rating === null ? '' : row('Park rating', `${r.rating}%`)}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`, v.short(), v.pens())
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Headphones<span>${settings().ears === 'headphones' ? 'on' : 'off'}</span></button></div>`
     }
@@ -514,7 +514,7 @@ function createPage(overlay: HTMLElement): BarPage {
     // Going for its fence and out are told apart at a glance: "Hugo and Otto are breaking out!" had one look for a loose animal, and find fences for sale (2026-12-30).
     if (who && who !== alarmedFor) play('alarm')
     alarmedFor = who
-    alarmed = a ? `${a.says}${v.threatOpen && !a.out ? '' : ` ${CLICK}`}` : null
+    alarmed = a ? `${a.says}${v.threatOpen || a.out ? '' : ` ${CLICK}.`}` : null
     alarm.classList.toggle('warns', !a?.out)
     // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
     alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)

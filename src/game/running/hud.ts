@@ -33,6 +33,8 @@ export interface HudView {
   readonly coming: readonly string[] | null
   /** The last escape in a line, and the month it was over, from 1. */
   readonly ended?: { readonly n: number; readonly says: string } | null
+  /** What the good end of the last escape brings, in a line; null while nothing. */
+  readonly told?: string | null
   /** None has been out here yet, and the first always comes. */
   readonly noneYet?: boolean
   /** That window is open. */

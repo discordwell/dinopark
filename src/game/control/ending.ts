@@ -5,6 +5,7 @@
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import type { EscapeResult, Ended } from '../../core/control/result.ts'
 import type { Fate } from '../../core/control/state.ts'
+import { WILD } from '../../core/data/control.ts'
 import { weightOf } from '../../core/running/weight.ts'
 import { GUESTS_AWAY, LEAVE_REST, TEAM_WORD } from '../../core/view/controlWords.ts'
 import { deathLines } from '../../core/view/deathLines.ts'
@@ -32,7 +33,7 @@ export const ENDING_CSS = `
 .ctl-bill .ctl-deaths p{margin:0;font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.people}}
 .ctl-bill .b-ask.b-ask.b-ask{position:absolute;right:calc(6px*var(--u));top:calc(4px*var(--u));scale:var(--u);transform-origin:100% 0;color:${LOOK.line};pointer-events:auto}.ctl-bill .b-ask.b-ask.b-ask:hover{background:none;color:#fff}
 .ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line}}
-.ctl-bill strong.away{margin-top:calc(-6px*var(--u));font-size:calc(22px*var(--u));letter-spacing:0;text-transform:none;color:${LOOK.out}}
+.ctl-bill strong.away{margin-top:calc(-6px*var(--u));font-size:calc(22px*var(--u));letter-spacing:0;text-transform:none;color:${LOOK.out}}.ctl-bill strong.away.good{color:${LOOK.gate}}
 .ctl-bill .back{pointer-events:auto;padding:calc(11px*var(--u)) calc(18px*var(--u));border:0;background:${LOOK.asleep};color:#0b1012;font:700 calc(16px*var(--u))/1.1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .ending{position:absolute;inset:0;z-index:30;background:rgba(4,7,8,.42);color:${LOOK.line};font:700 14px/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;user-select:none;-webkit-user-select:none}
 .ending[hidden]{display:none}
@@ -47,7 +48,7 @@ export interface EndingBy {
   team(building: number | undefined): string
 }
 /** What the card says, put into it. */
-export function fillEnding(card: HTMLElement, r: EscapeResult, by: EndingBy): void {
+export function fillEnding(card: HTMLElement, r: EscapeResult, by: EndingBy, told: Ended['told'] | null): void {
   const animals = make('div', ''), whys = [...new Set(r.animals.flatMap((a) => a.why ?? []))]
   r.animals.forEach((a, i) => {
     const box = make('span', 'a'), lost = a.fate === 'dead' || a.fate === 'gone', name = make('span', '', FATE_ICON[a.fate])
@@ -60,8 +61,10 @@ export function fillEnding(card: HTMLElement, r: EscapeResult, by: EndingBy): vo
   // Whose fault each was; those that were alike in one line, with how many they were, for the lines are to add up to the number over them.
   const says = deathLines(r.deaths ?? [], (pen) => r.animals.find((a) => a.pen === pen)?.name ?? '', by.team), lines = make('div', 'ctl-deaths'), weighs = weightOf((r.deaths ?? []).map((d) => d.fault))
   for (const { text } of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
+  // What the bill is made of: "-$100K" alone, and neither of two players could say for what (2026-12-31).
+  const sent = (kind: 'team' | 'keepers'): boolean => r.went?.some((w) => w.kind === kind) === true, paid = [sent('team') && 'Guards', sent('keepers') && 'Keepers', r.menHurt > 0 && 'Hospital', r.animals.some((a) => a.hurt && a.fate !== 'gone' && a.species && WILD[a.species].vetM > 0) && 'Vet', r.animals.some((a) => a.fate === 'gone') && 'Fine'].filter((x) => x !== false)
   card.innerHTML = askMark('after-an-escape')
-  card.append(animals, ...(whys.length ? [make('div', 'why', whys.map((w) => esc(asHead(CAUSE_IS[w]))).join(', '))] : []), people, ...(says.length ? [lines] : []), make('strong', '', money(r.billM)), ...(r.killed ? [make('strong', 'away', GUESTS_AWAY(weighs.share, weighs.months))] : []), make('button', 'back', LEAVE_REST))
+  card.append(animals, ...(whys.length ? [make('div', 'why', whys.map((w) => esc(asHead(CAUSE_IS[w]))).join(', '))] : []), people, ...(says.length ? [lines] : []), make('strong', '', money(r.billM)), ...(paid.length ? [make('div', 'why', paid.join(', '))] : []), ...(r.killed ? [make('strong', 'away', GUESTS_AWAY(weighs.share, weighs.months))] : told ? [make('strong', 'away good', GUESTS_AWAY(-told.share, told.months))] : []), make('button', 'back', LEAVE_REST))
 }
 
 export interface EndingCard {
@@ -83,9 +86,9 @@ export function createEnding(overlay: HTMLElement, shut: () => void = () => {}):
   page.addEventListener('pointerdown', onDown)
   window.addEventListener('keydown', onKey, { capture: true })
   return {
-    open({ result }) {
+    open({ result, told }) {
       page.style.setProperty('--u', String(Math.max(0.6, Math.min(innerWidth / 1280, innerHeight / 760)) * words()))
-      fillEnding(card, result, { face: (i) => make('div', 'drawn', (result.animals[i]?.species && glyph({ tool: 'pen', species: result.animals[i].species })) || ''), team: () => TEAM_WORD })
+      fillEnding(card, result, { face: (i) => make('div', 'drawn', (result.animals[i]?.species && glyph({ tool: 'pen', species: result.animals[i].species })) || ''), team: () => TEAM_WORD }, told)
       page.hidden = false
     },
     close, isOpen: () => !page.hidden,

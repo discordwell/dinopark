@@ -16,6 +16,8 @@ import { giveOrder, resumeEscape, startEscape, stepEscape, takes, type Fight } f
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
+import type { Talk } from '../../core/running/state.ts'
+import { toldAfter } from '../../core/running/weight.ts'
 import { about, armed, loose, nobodyLeft, type Arms, type Beast, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -87,6 +89,8 @@ export interface ControlOptions {
   readonly left?: Fight | undefined
   /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. On the island once more: other guards come there, by the road (jobs-3, b 47: he was told nothing, for only the command center's were spoken of). */
   readonly first?: boolean | undefined
+  /** What people say already as it begins, and the tick: what a good end brings is said on the closing card only where it brings it. */
+  readonly talk?: { readonly now: Talk | null; readonly tick: number } | undefined
   /** Called after each order taken, for the save. */
   readonly ordered?: (() => void) | undefined
 }
@@ -127,7 +131,7 @@ export function readyControl(stage: Stage, park: FbPark, c: Case): void {
   } else coming.figures.more(AHEAD.host)
 }
 
-export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, first = false, ordered }: ControlOptions = {}): ControlView {
+export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, first = false, talk, ordered }: ControlOptions = {}): ControlView {
   const { stage } = host
   const canvas = stage.renderer.domElement
   const style = document.createElement('style')
@@ -181,9 +185,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   mapEl.className = 'ctl-map'
   const glass = document.createElement('div')
   glass.className = 'ctl-glass'
-  // Two stations' teams are told apart by a numeral, from the left of the screen.
+  // Teams are told apart by a numeral: those that are here first, from the left of the screen, and then whoever comes by the road.
   const numbers = new Map<number, string>()
-  const teams = e.units.filter((x) => x.kind === 'team').sort((p, q) => p.post.x - p.post.y - (q.post.x - q.post.y))
+  const teams = e.units.filter((x) => x.kind === 'team').sort((p, q) => p.comesAt - q.comesAt || p.post.x - p.post.y - (q.post.x - q.post.y))
   if (teams.length > 1) teams.forEach((x, i) => numbers.set(x.id, String(i + 1)))
   const bar: Bar = createBar(e, figures, numbers, !!big)
   root.append(mapEl, bar.root, glass)
@@ -468,7 +472,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   /** What is called: the first time, until it is done; and of a quiet one whenever the button would send away its people, and till it has. */
   const calls = (): { readonly over: number | 'clear'; readonly text: string } | null => {
-    if (beat !== 'fight' || big) return null
+    if (!inside() || big) return null
     const calm = quietOne()
     if (calm && !cleared.has(calm.id) && e.tick >= e.callsAt && clearsNext()?.beast === calm.id) return { over: 'clear', text: CALLS.quiet(calm.name) }
     const it = e.beasts.find((b) => loose(b) && b !== calm)
@@ -482,9 +486,10 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const k = mapEl.getContext('2d')!
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
-    const to = beat === 'fight' && !big ? clearsNext() : null
+    // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
+    const can = inside() && beat !== 'bill' && !big, to = can ? clearsNext() : null
     picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to?.at ?? null, wonNow())
-    bar.sync(e, held ?? chosen(), armsNow(), to === null ? 'nobody' : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null)
+    bar.sync(e, held ?? chosen(), armsNow(), to === null ? (can ? 'nobody' : null) : to.beast !== null ? { by: e.beasts[to.beast]!.name } : null)
     bar.calls(calls())
   }
   paint()
@@ -580,7 +585,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       } else if (beat === 'bill') {
         acc = 1
         paint()
-        bar.bill(result!)
+        bar.bill(result!, talk ? toldAfter(talk.now, talk.tick, result!) : null)
         if (read) bar.billRead()
         // It stands till he goes back: for three seconds of time run on it was never seen (two players, 2026-12-30).
         if (read) {

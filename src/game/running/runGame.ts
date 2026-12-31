@@ -18,7 +18,7 @@ import { STAR_ROUND, hasKeepers, weaponsHeld, weaponsNeeded } from '../../core/f
 import { palette, type Part } from '../../core/frontback/view.ts'
 import { MONTH_TICKS, dateOf, ofMonth } from '../../core/running/clock.ts'
 import { roomLeft } from '../../core/running/advice.ts'
-import { caseNow, comingNow, dueEscape, goesIn, nextNow } from '../../core/running/escapes.ts'
+import { caseNow, comingNow, dueEscape, nextNow, outIn } from '../../core/running/escapes.ts'
 import { UNREST } from '../../core/data/breaks.ts'
 import { fenceRows, rowOf, stormIn, threatRows, type GuardsAt } from '../../core/view/threatRows.ts'
 import type { EndingCard } from '../control/ending.ts'
@@ -31,7 +31,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, closingView, crossedOut, gateSays, guestSays, handSays, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, LAB_CLICKED, LANES_COME, LOBBY_SAYS, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_SAYS, TOWER_WORDS, SOLD, THREAT_IS, STORM_ALOUD, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, TOLD_OF, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, LAB_CLICKED, LANES_COME, LOBBY_SAYS, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_SAYS, TOWER_WORDS, SOLD, THREAT_IS, STORM_ALOUD, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -108,6 +108,7 @@ import { createEveningCard } from './eveningCard.ts'
 import { createNo } from '../builder/no.ts'
 import { createThreatCard, lastSays } from './threatCard.ts'
 import { causesOf } from '../../core/running/unrest.ts'
+import { talkShare } from '../../core/running/weight.ts'
 import { BREAKS_OUT, IS_OUT, whyAll } from '../../core/view/outWords.ts'
 import { looseAt } from '../builder/loose.ts'
 import { createSoldCard } from './soldCard.ts'
@@ -1452,7 +1453,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (out) return { names, says: IS_OUT(names, whyAll(out.whys), soon), out: true, at: outAt()[0] ?? null }
     const sign = screen.signs().find((s) => s.pen === first.id), middle = sign ? { x: sign.left + sign.width / 2, y: sign.top + sign.height } : screen.pageOf((xOf(first.corner) + sideOf(first) / 2) * M, (yOf(first.corner) + sideOf(first) / 2) * M)
     const next = nextNow(run)!
-    return { names, says: BREAKS_OUT(names, goesIn(run) / (RUN_CLOCK.ticksASecond * RUN_CLOCK.speeds[Math.max(0, speed)]!), whyAll(causesOf(next))), at: middle }
+    return { names, says: BREAKS_OUT(names, ((s) => s && s / RUN_CLOCK.speeds[Math.max(0, speed)]!)(outIn(run)), whyAll(causesOf(next))), at: middle }
   }
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => ((run.tick - run.lastOver) / RUN_CLOCK.ticksASecond < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
@@ -1476,7 +1477,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (comes_ && !control) controls?.readyControl(stage, run.park, comes_)
     if (!run.escape) hurried = false
     if (!run.escape || control || (runs(run) && !hurried) || !controls) return
-    control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep, first: run.met.length <= 1 })
+    control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep, first: run.met.length <= 1, talk: { now: run.talk, tick: run.tick } })
 
     left = undefined
   }
@@ -1835,7 +1836,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (free) sold.frame(gone, () => gone?.priceM ?? 0, seconds)
     if (inspecting !== null || rides.showing() || evening.isOpen()) threatens.close()
     if (free) {
-      const all = comingNow(run), of = threatens.isOpen() ? all.map((g) => g.pen) : inspecting !== null ? [inspecting] : []
+      const all = comingNow(run), of = threatens.isOpen() ? (all.length ? all : park.pens.map((p) => ({ pen: p.id }))).map((g) => g.pen) : inspecting !== null ? [inspecting] : []
       of.some((pen) => controls?.worksOutAt(park, [pen], undefined, all.some((g) => g.pen === pen && g.storm)))
     }
     threatens.frame(free && park.pens.length ? { rows: threatens.isOpen() ? threatRows(run, guardsAt) : [], pens: () => fenceRows(run), of: (key) => rowOf(run, Number(key), guardsAt), cashM: cashOf(run), storm: ((s) => s && { ...s, guards: guardsAt(run.storms!.now!.pen, true) })(stormIn(run)), noneYet: run.met.length === 0, last: lastSays(run.ended) } : null, seconds)
@@ -1849,7 +1850,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.frame({
       // Who goes for its fence is asked first: that ends the pass.
       tunnels: hasTunnels(run.park) ? { on: tunnelView.on() } : null,
-      alarm: goesNow(), noneYet: run.met.length === 0, ended: run.ended ? { n: Math.floor(run.lastOver / MONTH_TICKS) + 1, says: lastSays(run.ended)! } : null, passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), coming: park.pens.length ? comingNow(run).flatMap((g) => penById(run.park, g.pen)?.name ?? []) : null, threatOpen: threatens.isOpen(),
+      alarm: goesNow(), told: run.talk?.name ? TOLD_OF(run.talk.name, talkShare(run.talk, run.tick) - 1) : null, noneYet: run.met.length === 0, ended: run.ended ? { n: Math.floor(run.lastOver / MONTH_TICKS) + 1, says: lastSays(run.ended)! } : null, passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), coming: park.pens.length ? comingNow(run).flatMap((g) => penById(run.park, g.pen)?.name ?? []) : null, threatOpen: threatens.isOpen(),
       comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, since: 0, why: whyToday(run), counted: run.came,
       cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], short: () => shortZoo(run), pens: () => pensZoo(run).map((p) => ({ ...p, why: p.stars < 3 ? whyLess(p.pen) : null, icon: glyph({ tool: 'pen', species: p.species }) ?? '' })), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, day: run.park.day + 1, speed: paused ? -1 : speed,
       closing, came: sums[0] ?? null,

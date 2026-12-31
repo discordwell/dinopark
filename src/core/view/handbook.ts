@@ -11,6 +11,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { MANEATER, TOLD, UNREST, WEIGHT } from '../data/breaks.ts'
 import { COASTER_ANSWER, COASTER_ANSWERS, COASTER_DRAW, COASTER_THRILL } from '../data/coaster.ts'
 import { GUNS, HUNT, LASTS, TYRANT, WILD } from '../data/control.ts'
+import { STORM } from '../data/storm.ts'
 import { ALL_ROUND, BRIDGE, FB_BUILDING, FB_FENCE, FB_SPECIES, NEAR_MISS, NOVELTY, ROUNDS, SCENE_SPECIES, STARS, STAR_SHARE, TAGS, TOWER, TUNNELS, type Tag } from '../data/frontBack.ts'
 import { LINE_CARRIES, LINE_DRAW, RIDE_SEES, RIDE_THRILL } from '../data/gondola.ts'
 import { RUN_DRAW, RUN_GUESTS, RUN_KEEPERS, RUN_MENDS, RUN_MISSED, RUN_MONEY, RUN_ROUNDS } from '../data/running.ts'
@@ -139,7 +140,7 @@ const BEASTS = [
     table(['Animal', 'Fed', 'Hungry', 'Disturbed by a ride'], heldRow('gallimimus', 'triceratops'), heldRow('stegosaurus'), heldRow('diplodocus'), heldRow('dilophosaurus'), heldRow('velociraptor'), heldRow('tyrannosaurus')),
     points(
       `An electric fence holds a fed animal for good, and any other ${times(UNREST.height.electric / UNREST.height.wire)} as long.`,
-      'In a storm the power fails, and no fence holds the most restless animal. *Threat* says it half a month before. Close for it, and no guest is there.',
+      `In a storm the power fails in one place, about every ${inWords(STORM.every)} months, and no fence holds the most restless animal there. *Threat* says it half a month before. Close for it, and no guest is there.`,
       '[Coasters](#coasters) disturb most animals that react to them, glass tunnels those inside. A tunnel is as strong as the fence.',
       `Nothing escapes in the ${inWords(UNREST.rests)} months after an escape.`)),
 
@@ -158,6 +159,8 @@ const BEASTS = [
     table(['Animal', 'With nobody in reach', 'After killing'], [kinds('velociraptor', 'dilophosaurus'), `${HUNT.bores} seconds`, `${HUNT.enough} people`], [kinds('tyrannosaurus'), `${HUNT.bores} seconds`, `${TYRANT.enough} people`])),
 
   article('after-an-escape', 'After an escape',
+    table(['Why it got out', 'What helps'], ['Only a wire fence', 'an electric fence'], ['Hungry', 'a keeper yard in reach'], ['Near a coaster or gondola', 'moving the pen or the ride'], ['Storm', 'guards nearby, and closing for it; no fence does'], ['The first escape', 'guards nearby; it always comes']),
+    'The bill is for guards and keepers sent, for guards hurt, the vet, and a fine for an animal that is missing.',
     table(['Nobody hurt, every animal back', 'Guests', 'Gone after'], ['Led home by the keepers', change(TOLD.led.share), months(TOLD.led.months)], ['In any other way', change(TOLD.clean.share), months(TOLD.clean.months)]),
     `Each guest killed keeps others away, at most ${percent(WEIGHT.most)}:`,
     table(['', 'First', 'Each further', 'Gone after'],

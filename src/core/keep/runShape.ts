@@ -46,7 +46,7 @@ export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   went: maybe(list(thing<Went>({ kind: oneOf('team', 'keepers'), building: num, road: flag, men: num, down: num, fired: num, took: list(num), brought: list(num) }))),
   // Until 2026-12-27 nobody died of one, and it counted those who were hurt.
 }, (raw) => ('killed' in raw ? raw : { ...raw, killed: raw.hurt }))
-export const ended = maybe(thing<Ended>({ on: str, when: str, result: resultShape }))
+export const ended = maybe(thing<Ended>({ on: str, when: str, result: resultShape, told: maybe(thing<NonNullable<Ended['told']>>({ share: num, months: num })) }))
 
 const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })
 const party = thing<Party>({

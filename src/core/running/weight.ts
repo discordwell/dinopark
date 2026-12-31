@@ -35,6 +35,11 @@ export function talkAfter(was: Talk | null, tick: number, r: EscapeResult): Talk
   return { share: told.share, from: tick, ticks: Math.round(told.months * MONTH_TICKS), pen: r.pen, name: r.animals[0]!.name, ...(told === TOLD.led ? { led: true as const } : {}) }
 }
 
+/** What a good end brings of guests, and for how many months. */
+export interface Told { readonly share: number; readonly months: number }
+/** The same of this one; null where it brings none, the dead of an earlier one weighing on them yet. */
+export const toldAfter = (was: Talk | null, tick: number, r: EscapeResult): Told | null => { const t = talkAfter(was, tick, r); return t && t !== was && t.share > 0 ? { share: t.share, months: Math.round(t.ticks / MONTH_TICKS) } : null }
+
 /** Those of a park that have killed, in their pens. */
 export const maneatersOf = (park: Pick<FbPark, 'pens' | 'broken'>): readonly number[] => park.pens.filter((p) => isManeater(p) && !park.broken.includes(p.id)).map((p) => p.id)
 /** The share more that comes for `n` of them and for nothing else, whatever weighs on the rest: each further one brings half of the one before. */

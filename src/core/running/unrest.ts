@@ -60,6 +60,8 @@ function stirsAt(park: FbPark, pen: FbPen, hungry: boolean): Stirs {
 export type Unrest = ReadonlyMap<number, number>
 /** Ticks from one reckoning to the next. */
 export const STEP_TICKS = Math.round(MONTH_TICKS / UNREST.steps)
+/** The tick unrest was last reckoned at: how long somebody has been named is counted to there as well, or between two of them the one ran ahead of the other. */
+export const lastStep = (tick: number): number => tick - (tick % STEP_TICKS)
 
 /** One ground's animals, and what holds for all of them. */
 export interface Herd {

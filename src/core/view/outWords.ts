@@ -12,6 +12,8 @@ export const CAUSE_IS: Readonly<Record<Cause, string>> = {
 export const COUNT_WORD = { dead: 'dead', men: (n: number): string => (n === 1 ? 'guard hurt' : 'guards hurt') } as const
 export const asHead = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 const both = (names: readonly string[]): string => names.join(' and ')
+/** As the Threat window has it of whoever goes at some moment now. */
+export const ANY_TIME = 'any time now'
 /** Whole seconds, as the control screen counts them (look.ts `saidIn`): the promise and what it shows are one number. */
 export const wholeSeconds = (seconds: number): number => Math.ceil(seconds - 1e-9)
 /** `seconds`: till the first of them can fire at it, by its number on the control screen; Infinity: no road leads there. */
@@ -20,11 +22,11 @@ export const GUARDS_IN = (seconds: number): string => (Number.isFinite(seconds) 
 export const whyAll = (whys: readonly Cause[] | undefined): Cause | null => (whys?.length && whys.every((w) => w === whys[0]) ? whys[0]! : null)
 const because = (why: Cause | null): string => (why ? `: ${CAUSE_IS[why]}` : '')
 /** While it goes for its fence and is in its pen yet: in amber. "Hugo and Otto are breaking out!" had one look for a loose animal, and find fences for sale. */
-export const BREAKS_OUT = (names: readonly string[], seconds: number, why: Cause | null): string => `${both(names)} ${names.length > 1 ? 'break' : 'breaks'} out in ${Math.max(1, wholeSeconds(seconds))} s${because(why)}.`
-/** Once it is out: in red. `guards`: null while it is not worked out. */
-export const IS_OUT = (names: readonly string[], why: Cause | null = null, guards: number | null = null): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out${because(why)}.${guards === null ? '' : ` ${asHead(GUARDS_IN(guards))}.`}`
-/** Behind both of them, for as long as a press leads somewhere. */
-export const CLICK = 'Click here.'
+export const BREAKS_OUT = (names: readonly string[], seconds: number | null, why: Cause | null): string => `${both(names)} ${names.length > 1 ? 'break' : 'breaks'} out ${seconds === null ? ANY_TIME : `in ${Math.max(1, wholeSeconds(seconds))} s`}${because(why)}.`
+/** Once it is out: in red. `guards`: null while it is not worked out. They wait for his click: "Guards in 35 s. Click here." was read as if they drove already (a player of 2026-12-31). */
+export const IS_OUT = (names: readonly string[], why: Cause | null = null, guards: number | null = null): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out${because(why)}. ${CLICK}${guards === null ? '' : `: ${GUARDS_IN(guards)}`}.`
+/** Where a press leads somewhere. */
+export const CLICK = 'Click here'
 
 /** $M under a million in thousands, as the control screen's bill has it. */
 const sum = (m: number): string => (m < 0.005 ? '$0' : m < 0.995 ? `$${Math.round(m * 100) * 10}K` : `$${m.toFixed(1)}M`)
