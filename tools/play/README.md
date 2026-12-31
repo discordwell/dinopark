@@ -209,6 +209,18 @@ node tools/play/tunnelNight.ts out.json --seed=4 [--from=mouth --mouth=0]       
 What a change does to the hurts and the minutes: the same islands before it and after it. The same number is always the same island, so rows of two checkouts can be compared. Eight nights take four minutes on eight cores, 96 some 45. The error
 of 96 is 0.2 to 0.25 hurts of some 3 a night: a tenth more shows only just.
 
+## The night by somebody who has never seen it
+
+```sh
+pnpm vite build
+node tools/play/newcomer.ts open DIR 4891 'areas=1&seed=10&days=18&player=sensible&tunnels=1&cut=landing&journey=1'
+node tools/play/newcomer.ts play DIR 4891 --pictures=70 --minutes=90
+```
+
+A whole night across an island on the built page, from the control room on, whose clock stands between two moves. The player is a fresh helper with two tools and nothing else: one moves his hands and gives back a picture and,
+in words, what he heard; the other is his notebook. After so many pictures the next one goes on from his notes. Where he truly was, every sound by its name and the state at every picture lie beside it, for whoever looks for the places
+where he was lost; `at DIR N OUT.json` makes a `?state=` of picture N. It says nothing of how hard it is to be quick or to aim: he has all the time he wants. Four nights at once run on eight cores without a graphics card.
+
 ## The held map's circle and fan
 
 ```sh
