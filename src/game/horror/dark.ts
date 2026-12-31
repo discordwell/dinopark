@@ -145,6 +145,11 @@ export const darkGLSL = `
         strip=mix(strip,dot(strip,vec3(.3,.59,.11))*vec3(1.50,.98,.55),.8*smoothstep(.16,.66,burns)*(1.-smoothstep(.03,.21,altitude)));
         return strip+vec3(1.32,.86,.46)*.115*burns*exp(-altitude*mix(13.,7.,tear))*(.7+.5*tear);
       }
+      // How high the land ends against the sky on a bearing, as the sine over the eye's level: far hills and what grows on them, the same wherever he stands. It ended at one ruled line (outside look at 336, row 4).
+      float ridgeAt(vec2 b){
+        float hills=.062*heaps(b*2.3+3.1)-.020, wood=smoothstep(.40,.62,bumps(b*3.4+20.7)), crowns=.62*bumps(b*41.+5.)+.38*bumps(b*93.+2.);
+        return hills+(.004+.020*wood)*crowns;
+      }
       // What the night's own air was over a thing this far off: a lamp's light is seen through it still.
       vec3 airBefore(Here h, float feet){
         float gone=smoothstep(8.,26.,h.r), veil=gone*smoothstep(17.5,26.,h.r), mist=exp(-max(0.,h.at.y-feet-.53)*1.35)*smoothstep(5.,16.,h.r);
@@ -231,7 +236,8 @@ export const darkGLSL = `
         bool beyond=own.a<${((SAYS.lost + SAYS.lives) / 2).toFixed(4)}, lives=!beyond && own.a<${((SAYS.lives + 1) / 2 + 0.01).toFixed(3)};
         float feet=lie(origin.xz).r;
         // Under the horizon the land goes on, and is darker than the strip it ends at.
-        vec3 end=light*(h.ray.y<0.?mix(.42,.74,smoothstep(.055,.004,-h.ray.y)):1.);
+        float under=ridgeAt(bearing)-h.ray.y;
+        vec3 end=light*mix(1.,mix(.40,.60,smoothstep(.085,.004,under)),smoothstep(-.0016,.0016,under));
         if(h.sky){
           vec3 sky=laid(end);
           return c+(1.-h.lamp)*mix(sky,max(sky,airBefore(h,feet)),bolt);
