@@ -1190,7 +1190,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const named = control || !building() ? null : trayNamed(text), tray = named && barDoes.pages(named).length ? named : null, p = tray || control || !building() ? undefined : firstNamed(text, run.park.pens, (x) => x.name)
       if (tray) return () => { barDoes.clears(); page.turns(tray) }
       if (!p) return null
-      const asks = toBuild(text)
+      const says = toBuild(text), asks = says === 'yard' && !barDoes.pages('houses').length ? null : says
       // Its ground is gold while that is said.
       if (asks === 'station') return () => { const gold = farStation(); barDoes.clears(); page.turns('rides'); if (gold.length) leadsTo(gold.map(cellCentre), WAY_VIEW) }
       return asks === 'yard' ? () => cardDoes.feeds(p.id, 'yard') : asks ? () => cardDoes.hides(p.id, asks) : () => hudDoes.why(String(p.id))

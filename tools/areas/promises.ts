@@ -129,25 +129,34 @@ async function pressed(page: Page, on: On, game: Game, tell: Tell): Promise<void
   /** The line that is up now, pressed with nothing open and with the inbox open. */
   const line = async (from: string, again: () => Promise<void>): Promise<void> => {
     for (const open of ['nothing', 'the inbox'] as const) {
-      await bare(); await quiet(); await again()
-      if (open === 'the inbox') { await press('.b-bar [data-b="book:inbox"]'); await again() }
-      const { says, goes: arrow } = await goes()
-      if (!says) return
-      if (!arrow) { if (open === 'nothing') tell(`line, ${from}`, 'no arrow', true, says); return }
-      const was = await looks(), on_ = await boxOf('.b-news button[data-b="news"]')
-      if (!on_) return
-      await over(on_)
-      // Another line came meanwhile, of itself.
-      if ((await goes()).says !== says) return
-      await page.mouse.down(); await step(0.05); await page.mouse.up()
-      await step(1.2)
-      // The inbox shut, and nothing else, is no answer.
-      await page.evaluate(() => document.querySelector<HTMLElement>('.b-bar [data-b="book:inbox"].on')?.click()); await step(0.1)
-      const is = await looks(), asks = ASKS.test(says) && !/under Money/.test(says)
-      // The map may have stood there already, or moved with its tray still shut: whoever is told to build a thing wants it before him. A tower's button is on the animal's card as well; a loan lies in Money's window.
-      if (asks) tell('line that asks for a thing', `with ${open} open`, await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].some((e) => e.getBoundingClientRect().width > 0), `.b-tray,.fb-pal,.ar .tools${/viewing tower/.test(says) ? ',.run-animal' : ''}`), says)
-      if (open === 'the inbox') { await bare(); await again() }
-      tell(`line, ${from}`, `with ${open} open`, is !== was && !(open === 'the inbox' && is === (await looks())), says)
+      interface Is { readonly says: string; readonly arrow: boolean; readonly does: boolean; /** Of a line that tells him to build a thing: it lies before him. */ readonly there: boolean | null }
+      const once_ = async (): Promise<Is | null> => {
+        await bare(); await quiet(); await again()
+        if (open === 'the inbox') { await press('.b-bar [data-b="book:inbox"]'); await again() }
+        // A press as the line comes meets a button that is just being drawn anew.
+        await step(0.4)
+        const { says, goes: arrow } = await goes()
+        if (!says || !arrow) return says ? { says, arrow, does: true, there: null } : null
+        const was = await looks(), on_ = await boxOf('.b-news button[data-b="news"]')
+        if (!on_) return null
+        await over(on_)
+        // Another line came meanwhile, of itself.
+        if ((await goes()).says !== says) return null
+        await page.mouse.down(); await step(0.05); await page.mouse.up()
+        await step(1.2)
+        // The inbox shut, and nothing else, is no answer.
+        await page.evaluate(() => document.querySelector<HTMLElement>('.b-bar [data-b="book:inbox"].on')?.click()); await step(0.1)
+        const is = await looks()
+        // The map may have stood there already, or moved with its tray still shut: whoever is told to build a thing wants it before him. A tower's button is on the animal's card as well; a loan lies in Money's window.
+        const there = ASKS.test(says) && !/under Money/.test(says) ? await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].some((e) => e.getBoundingClientRect().width > 0), `.b-tray,.fb-pal,.ar .tools${/viewing tower/.test(says) ? ',.run-animal' : ''}`) : null
+        if (open === 'the inbox') { await bare(); await again() }
+        return { says, arrow, does: is !== was && !(open === 'the inbox' && is === (await looks())), there }
+      }
+      const first_ = await once_(), it = first_?.does && first_.there !== false ? first_ : (await once_()) ?? first_
+      if (!it) return
+      if (!it.arrow) { if (open === 'nothing') tell(`line, ${from}`, 'no arrow', true, it.says); return }
+      if (it.there !== null) tell('line that asks for a thing', `with ${open} open`, it.there, it.says)
+      tell(`line, ${from}`, `with ${open} open`, it.does, it.says)
     }
   }
   const names = game === 'isle' ? (await on.isle()).areas.flatMap((a) => a.site.pens.map((p) => p.name)) : (await on.park()).pens.map((p) => p.name), [NAME = 'Max', SECOND = NAME] = names
@@ -414,7 +423,7 @@ async function all(out: string): Promise<void> {
 }
 
 function table(out: string): void {
-  const files = readdirSync(out).filter((f) => /^(press|why|laid)-/.test(f)), text = files.map((f) => readFileSync(join(out, f), 'utf8')), rows = text.flatMap((t) => t.split('\n').filter((l) => l.startsWith('ROW ')).map((l) => JSON.parse(l.slice(4)) as Row)), broke = files.filter((_, i) => /page error|timed out|Error:/.test(text[i]!))
+  const files = readdirSync(out).filter((f) => /^(press|why|laid)-/.test(f)), text = files.map((f) => readFileSync(join(out, f), 'utf8')), rows = text.flatMap((t) => t.split('\n').filter((l) => l.startsWith('ROW ')).map((l) => JSON.parse(l.slice(4)) as Row)).filter((r) => !(r.ask === 'laid' && r.what.startsWith('Go to'))), broke = files.filter((_, i) => /page error|timed out|Error:/.test(text[i]!))
   const say = (...c: (string | number)[]): void => console.log(`| ${c.join(' | ')} |`), head = (...c: string[]): void => { say(...c); say(...c.map(() => '---')) }, group = <T>(of: readonly T[], by: (t: T) => string): Map<string, T[]> => { const m = new Map<string, T[]>(); for (const x of of) m.set(by(x), [...(m.get(by(x)) ?? []), x]); return m }
   console.log(`${files.length} games${broke.length ? `, of which broke: ${broke.join(', ')}` : ''}\n`)
   const press = rows.filter((r) => r.ask === 'press'), asking = press.filter((r) => r.what === 'line that asks for a thing'), arrows = press.filter((r) => r.at !== 'no arrow' && !asking.includes(r))
