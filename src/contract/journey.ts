@@ -29,7 +29,7 @@ export type ZoneNames = Readonly<Partial<Record<HeartId, string>>>
 
 /** One leg of the night. */
 export type Leg =
-  | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters }
+  | { readonly kind: 'area'; readonly area: HeartId; /** R427: what the night had had of his hunters as this leg was laid: laid again it is the same. Absent: a night from before that. */ readonly had?: HadHunters; /** It was laid before 2026-12-31, and its rounds are as they were (Laying.rounds). */ readonly rounds?: 'beside' }
   | { readonly kind: 'road'; readonly road: RoadSpec }
 
 /** R427: where one of his hunters lives by day: a pen or a range of an area, by its number there; one with a name that runs on a range (R425) by its own; one that is for sale (R431) by its kind's (data/journey.ts `FOR_SALE`). */
@@ -196,6 +196,8 @@ export interface Laying {
   readonly his?: HisHunters
   /** R446: it begins with the shutters and the man outside. Absent: a night from before that, whose ground is laid as it was. */
   readonly opens?: 'shutters'
+  /** Its pens' rounds go by the iron grates in them as they did before 2026-12-31: a night begun before that, on the ground it was left on. Absent: they go over them (breach/overGrates.ts). */
+  readonly rounds?: 'beside'
 }
 /** R402: the cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). 630: not its name, which is that line's own, where it hangs. */
 export type LiftLook = Partial<Pick<OwnLine, 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }

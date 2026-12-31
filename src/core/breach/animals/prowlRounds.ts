@@ -320,14 +320,15 @@ function penned(level: BreachLevel): ProwlRound[] {
     if (keeps === undefined || keeps.pack === null) return []
     // Round what stands in the pen: its own hatch lies on the line between two corners as often as not, and held a pair a minute at a time.
     const kind = level.packs.find((p) => p.id === keeps.pack)!.species
-    const corners = keeps.ring.map((p): Spot => openNear(level, fitOf(kind), { ...p, y: groundAt(level, p) }, 4) ?? { ...p, y: groundAt(level, p) })
+    const corners = keeps.ring.map((p, k): Spot => (keeps.over?.includes(k) === true ? null : openNear(level, fitOf(kind), { ...p, y: groundAt(level, p) }, 4)) ?? { ...p, y: groundAt(level, p) })
     const way = joined(level, HUNTER(kind), corners)
     const ring = way?.ring ?? corners
     let straight = 0
-    const places = corners.map((at, k): ProwlPlace => {
+    // It stops at its corners, and not on a grate.
+    const places = corners.flatMap((at, k): ProwlPlace[] => {
       const place: ProwlPlace = { at, faces: yawOf(way?.came[k] ?? corners[(k + corners.length - 1) % corners.length]!, at), seconds: PEN_WAYS.pair.stopSeconds, along: way?.along[k] ?? straight, why: 'fence' }
       straight += distance(at, corners[(k + 1) % corners.length]!)
-      return place
+      return keeps.over?.includes(k) === true ? [] : [place]
     })
     return [{
       pack: keeps.pack, habit: h.hold === 'asleep' ? 'sleeps' : h.hold === 'feeding' ? 'feeds' : 'rounds', home: { ...keeps.at, y: groundAt(level, keeps.at) },

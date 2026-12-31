@@ -15,6 +15,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf, openUnder } from '../land/lay.ts'
+import { roundsOverGrates } from './overGrates.ts'
 import { printOf } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
@@ -178,7 +179,7 @@ export function cableUnder(cut: BreachAct, how: Laying): boolean {
 export function withOneNight(cut: BreachAct, { built, heart: given, how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
   const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given
   // 354: only an area's gate on the journey has its lit name.
-  const { roomed, tall: laid } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? []))) }, tall = set(laid)
+  const { roomed, tall: laid } = laidOut(act, heart, how), set = (of: BreachLevel): BreachLevel => { const over = how?.his === undefined || how.area === undefined ? of : whoWalks(of, how.his, how.area); return withTide(withBuilt(withFinds(how === undefined ? over : withStiles(over), how?.finds ?? []))) }, tall = how?.rounds === 'beside' ? set(laid) : roundsOverGrates(set(laid))
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
   const walked: BreachLevel = withHerds(withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park), act.park)
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: gateName('road') } : s)) } }

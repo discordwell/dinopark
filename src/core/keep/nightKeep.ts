@@ -42,8 +42,13 @@ import { KEPT } from './keep.ts'
  * 4, the same day: no hut of a road stands where its land ends; a road that one of 3 was left on is marked.
  * 5, 2026-12-30: the guests' walk lies square by square as by day (land/place/paths.ts `layWalks`), and the town's wall stands across no
  * other gate of its road, and a road that one of 4 was left on is marked. (Live: 303 and 304 wrote 2, 305 wrote 3, 306 to 308 wrote 4.)
+ * 6, 2026-12-31: `OVER_GRATES`.
  */
-const WRITTEN = 5
+const WRITTEN = 6
+/** The first writing whose roads are laid as today's: one left on a road of an older one goes on on that road. */
+const ROADS_NOW = 5
+/** The first writing whose pens' rounds go over the iron grates of the tunnels under them (breach/overGrates.ts): an area that one of before was left on is marked, and laid with the rounds it had. */
+const OVER_GRATES = 6
 export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: WRITTEN, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
 
 /** The journey a night was left on (R339), with what one of an older version had not from one begun today on the same island; null: it was on the landing alone. */
@@ -55,9 +60,9 @@ export function journeyIn(text: string, isle: Isle): Journey | null {
     // R446: one left in the first scene as it was before the shutters begins again (`onOtherGround`), and so with them.
     const begun: Journey = breach?.phase === 'bunker' && kept.opens === undefined ? { ...kept, opens: 'shutters' } : kept
     // A zone is laid as every other is, whenever it was begun: since 2026-12-30 nothing of the ground before has a rule any more, and he goes on in it on today's (`onOtherGround`). A road goes on as it was laid.
-    if (begun.leg.kind === 'area') { const { laidBy: _, ...leg } = begun.leg as typeof begun.leg & { readonly laidBy?: number }; return { ...begun, leg } }
+    if (begun.leg.kind === 'area') { const { laidBy: _, ...leg } = begun.leg as typeof begun.leg & { readonly laidBy?: number }; return { ...begun, leg: (night ?? 1) < OVER_GRATES ? { ...leg, rounds: 'beside' } : leg } }
     const was = begun as Journey & { readonly leg: Extract<Journey['leg'], { kind: 'road' }> }
-    if ((night ?? 1) >= WRITTEN) return was
+    if ((night ?? 1) >= ROADS_NOW) return was
     // It may have an older one's mark already: it was left on that leg by the version before.
     if (night === 3 || night === 4) return { ...was, leg: { ...was.leg, road: { laidBy: night, ...was.leg.road } } }
     return { ...was, leg: { ...was.leg, road: { ...was.leg.road, laidBy: 2, ...((night ?? 1) < 2 ? { byChance: true as const } : {}) } } }
