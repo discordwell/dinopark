@@ -4,6 +4,8 @@
  * rule. The panels hold the edges of the window; the park is the picture.
  */
 import { px } from '../front/words.ts'
+import { small } from '../../core/view/gardenView.ts'
+import { UNDO } from '../../core/view/noWords.ts'
 import { isPressed, whenFree } from './press.ts'
 import { takesNames } from './typedNames.ts'
 import type { StaffView } from '../../contract/view.ts'
@@ -18,6 +20,8 @@ export const money = (m: number): string => `${m < 0 ? '-' : ''}$${Math.abs(m).t
 
 /** A signed change in millions: +$4.2M, -$1.0M. */
 export const moneyDelta = (m: number): string => `${m < 0 ? '-' : '+'}$${Math.abs(m).toFixed(1)}M`
+/** On the button that takes back what was just paid: the same sum as stood beside it before. "Undo +$0.1M" it said of a hedge for $50K (player e, 2026-12-30). */
+export const undoes = (m: number): string => (Math.abs(m) < 5e-4 ? 'Undo' : UNDO(`${m < 0 ? '-' : '+'}${small(Math.abs(m))}`))
 
 /**
  * One stylesheet for both screens. Wide windows dock the panels at the edges; a short or narrow

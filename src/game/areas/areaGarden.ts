@@ -10,7 +10,7 @@ import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../..
 import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { amongOthers } from '../../core/areas/others.ts'
 import { lent } from '../../core/areas/site.ts'
-import { SAY } from './areasWords.ts'
+import { SAY, THING } from './areasWords.ts'
 import { likenessOf, setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
 import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
@@ -36,7 +36,6 @@ import type { StatueOf } from '../../core/frontback/pieces.ts'
 import type { Digs } from '../builder/underground.ts'
 import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
-import { nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
 import { sxOf, syOf, worthM } from '../../core/frontback/pieces.ts'
 import { ON_THE_VIOLET, gapSays, screenedSays } from './broodWords.ts'
@@ -117,7 +116,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const area = areaOf(isle, at)!
     const brought = isle.brought ? broughtLeft(isle) : undefined
     const same = kept?.isle.stone === isle.stone && kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day && kept.park.brought === brought
-    const now = same ? kept!.park : withAsked(isle, withStone(isle, withBrought(isle, amongOthers(isle, area.id, lent(area, isle.day, isle.cashM), SAY.inside(areaName(isle, area.id))))))
+    const now = same ? kept!.park : withAsked(isle, withStone(isle, withBrought(isle, amongOthers(isle, area.id, lent(area, isle.day, isle.cashM), SAY.inside(areaName(isle, area.id)), (id) => THING(area, id)))))
     parks.set(at, { isle, site: area.site, ride: area.ride, park: now })
     return now
   }
@@ -154,15 +153,15 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     return [...by.values()].map(({ spots, ...w }) => (spots ? { ...w, metres: SPOT.metres } : w))
   }
 
-  /** What the piece in hand is to those who would lay (R310): who would be out of a hunter's sight, or of each other's; and the ground the hunters see, in red, with its shadow in it. */
-  let nests: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
+  /** What the piece in hand is to those who would lay (R310): who would be out of a hunter's sight, or of each other's. The ground the hunters see lay red as well, and red is where nothing may stand (player d, 2026-12-30). */
+  let nests: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[] } | null = null
   const nestsBy = (after: FbPark): NonNullable<typeof nests> => {
     const isle = host.isle(), area = areaOf(isle, here())!
     if (nests?.area === area && nests.decor === after.decor) return nests
     const kind = hand.piece(), { pens } = area.site
-    if (!kind || kind === 'take' || SCENERY[kind].body?.from !== 0 || !pens.some((p, i) => pens.slice(i + 1).some((q) => q.species === p.species && mayPair(area, p, q)))) return (nests = { area, decor: after.decor, lines: [], washes: [] })
+    if (!kind || kind === 'take' || SCENERY[kind].body?.from !== 0 || !pens.some((p, i) => pens.slice(i + 1).some((q) => q.species === p.species && mayPair(area, p, q)))) return (nests = { area, decor: after.decor, lines: [] })
     const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }
-    return (nests = { area, decor: after.decor, lines: screenedSays(area, screened(area, next)).map(tipHtml), washes: nestWashes(readIsle(isle).areas.find((a) => a.area.id === area.id)!, next, null) })
+    return (nests = { area, decor: after.decor, lines: screenedSays(area, screened(area, next)).map(tipHtml) })
   }
   /**
    * What a thing for a pen is to the rooms (R383): where one before a window would be a second thing to look at, in gold, and what that is worth a night.
@@ -246,7 +245,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
       return {
         ...(now.digs ? { digs: { from: park(), after: now.digs, of: -1 } } : {}),
         held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
-        washes: [...(post?.washes ?? []), ...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
+        washes: [...(post?.washes ?? []), ...windows.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
         lines: [...(post?.lines ?? []), ...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
         gold: now.marks.flatMap((m) => (m.through && m.spot !== undefined ? [{ x: (sxOf(m.spot) + 0.5) * SPOT.metres, z: (syOf(m.spot) + 0.5) * SPOT.metres }] : [])),
       }

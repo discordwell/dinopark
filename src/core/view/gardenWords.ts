@@ -103,8 +103,10 @@ export const PIECE_SAYS = {
 } as const
 
 export const SCREENS: Readonly<Record<Screen, string>> = { hedge: 'a hedge', wall: 'a wall', trees: 'trees' }
+/** So many of them as it takes: "put a hedge between" needed five (player e, 2026-12-30). */
+export const SCREENS_OF = (by: Screen, n: number): string => (n === 1 ? (by === 'trees' ? 'a tree' : SCREENS[by]) : `${n} ${by === 'trees' ? by : `${by}s`}`)
 /** The assistant, once: the first time guests see the works, with what would hide them ringed on the palette: he said a hedge, and with one in hand it was too low and the gold wanted trees. */
-export const HEDGE_FIRST = (pen: string, by: Screen): string => `${pen}’s guests see staff areas: put ${SCREENS[by]} between.`
+export const HEDGE_FIRST = (pen: string, by: Screen, n: number): string => `${pen}’s guests see staff areas: put ${SCREENS_OF(by, n)} between.`
 /** His need while a view is spoilt, after that. */
 export const HEDGE_NEED = HEDGE_FIRST
 

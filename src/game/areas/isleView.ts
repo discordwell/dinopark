@@ -3,12 +3,11 @@
  * one line under it, the THREAT needle over every area, and an animal's card. The words are areasWords.ts's.
  */
 import type { HeartId } from '../../core/data/areas.ts'
-import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
+import { LETTERS, MOVE_IN } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import { bornCoat, type Genes } from '../../core/data/genes.ts'
 import { livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, penSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
@@ -26,15 +25,16 @@ import { PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
 import { partyMark } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { guestsAt } from '../../core/areas/whyFew.ts'
-import { MONTH_TICKS, monthNamed } from '../../core/running/clock.ts'
-import { areaName, areaOf, isleDate, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
+import { monthNamed } from '../../core/running/clock.ts'
+import { areaName, areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
 import { buildingsOf, penById } from '../../core/frontback/park.ts'
 import { costsOn } from '../../core/areas/servedOn.ts'
 import { roundOffer, type RoundOffer } from '../../core/view/wayPlates.ts'
-import { FINE, animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
+import { withBrought } from '../../core/areas/brought.ts'
+import { FINE, animalView, worksSays, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { TALK_OF } from '../../core/view/runWords.ts'
@@ -209,11 +209,14 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const own = site.pens.find((p) => p.id === pen)!
   const tower = v.tower.offer ? towerAt(r.isle, area, pen) : null
   const theirs = partyOn(r.isle), safety = v.fence && fencedAll(r.isle, area, [pen])
+  // What came along from the zoo's garden costs nothing here: "put 3 hedges between, $150K", and nothing was paid.
+  const ours = <H extends typeof v.held>(h: H): H | typeof v.held => (h.hides ? worksSays(withBrought(r.isle, site), pen, r.isle.cashM) : h)
   return {
     ...v, ...(row ? { guests: guestsAt(readIsle(r.isle), read, row) } : {}), fence: v.fence && { ...v.fence, enough: wireEnough(r.isle, area, pen), safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null },
     held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS } : row?.loud && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.text === '' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
       // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
-      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : v.held,
+      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : ours(v.held),
+    ...(v.lacks ? { lacks: ours(v.lacks) } : {}),
     tower: v.tower.offer && !tower ? { sees: null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0, priceM: 0, affordable: true },
     notes: [

@@ -124,8 +124,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 export const PEN_SAYS = {
   /** First on the card of every animal, always. */
   fed: 'Fed',
-  /** `now`: guests in the last month. */
-  notYet: (guests: number, now: number): string => `Not fed: keepers come after ${guests} guests (${now} now).`,
+  /** `now`: guests in the last month; `add`: those he has draw fewer than that. It is no fault of his, and what helps stands with it: three first players lost five to nine clicks looking for a way to feed it (2026-12-30). */
+  notYet: (guests: number, now: number, add: boolean): string => `Not fed yet: keepers come at ${guests} guests (${now} now).${add ? ' Add an animal.' : ''}`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: build a keeper yard.'),
   dig: 'Not fed: lay a tunnel.',
   shutIn: 'Not fed: no room near it for a keeper yard.',
@@ -136,8 +136,8 @@ export const PEN_SAYS = {
   down: 'Keepers will repair its fence.',
   downHungry: 'Fence not repaired: keepers cannot reach it.',
   downUnseen: 'Fence not repaired: no path to its front.',
-  /** `by`: what would hide them there, or null where nothing would; `digs`: the tunnels that take them out of sight. Moving is the advice only where neither can be (jobs-4, 2026-12-30), and where a move helps (`moves`): else nothing is. */
-  eye: (by: string | null, digs: { readonly ids: readonly number[]; readonly priceM: number } | null, moves = true): string => !by && !digs && !moves ? 'Staff areas in view.' : `Staff areas in view: ${by ? `put ${by} between` : digs ? `lay ${digs.ids.length === 1 ? 'a tunnel' : `${digs.ids.length} tunnels`}, $${digs.priceM.toFixed(1)}M` : 'move the pen'}.`,
+  /** `by`: what would hide them there with its price, or null where nothing would; `digs`: the tunnels that take them out of sight. Moving is the advice only where neither can be (jobs-4, 2026-12-30), and where a move helps (`moves`): else nothing is. */
+  eye: (by: { readonly says: string; readonly priceM: number } | null, digs: { readonly ids: readonly number[]; readonly priceM: number } | null, moves = true): string => !by && !digs && !moves ? 'Staff areas in view.' : `Staff areas in view: ${by ? `put ${by.says} between, ${by.priceM < 5e-4 ? 'free' : sum(by.priceM)}` : digs ? `lay ${digs.ids.length === 1 ? 'a tunnel' : `${digs.ids.length} tunnels`}, $${digs.priceM.toFixed(1)}M` : 'move the pen'}.`,
   same: (kind: string, share: number): string => `Another ${kind}: ${Math.round(share * 100)}% as many guests.`,
   starLater: '★★★ after the second goal',
 } as const
@@ -209,6 +209,8 @@ export const HAND_SAYS = {
   brings: (m: number): string => (m < 0 ? `you earn ${sum(-m)} less a month` : `earns ${sum(m)} a month`),
   /** The same while the purse is short of it. */
   would: (m: number): string => (m < 0 ? `You would earn ${sum(-m)} less a month here.` : `Would earn ${sum(m)} a month here.`),
+  /** With the first animal in the hand, before it is paid for. */
+  first: (guests: number): string => `Keepers come at ${guests} guests.`,
   /** What is wrong, and by that what mends it: the light ground is what the keepers reach. Word for word from jobs-4, J 5, 2026-12-30. */
   hungry: 'Hungry here: too far from a keeper yard.',
   /** Where a yard would have to stand for it to be fed just here (yardSpot.ts, D314): marked in blue. */

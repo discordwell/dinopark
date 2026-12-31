@@ -111,7 +111,8 @@ function waysOn(park: Paved, c: number): { readonly taken: number; readonly walk
     if (front === c) { taken |= turn ? ALL & ~WHOLE_SIDE[turn] : ALL; walk = 0 }
     if (back === c) taken |= turn ? ALL & ~WHOLE_SIDE[across(turn)] : ALL
   }
-  for (const p of park.pens) { const { front, back } = penEnds(p); gate(front, back, p.turn) }
+  // Whoever is fed from below has no gate at its back: free grass there was "too close to the path" (player d, 2026-12-30).
+  for (const p of park.pens) { const { front, back } = penEnds(p); gate(front, p.tunnel ? -1 : back, p.turn) }
   if (park.herd) gate(park.herd.front, park.herd.back, null)
   for (const g of park.grounds) gate(g.front, g.back, g.empty?.pen.turn ?? null)
   return { taken, walk }

@@ -25,7 +25,7 @@ it('leads to the animal, the young one or the crate a message names, the first o
   ]) expect(lineGoes(isle, text), text).toEqual(pen)
   // What it tells him to build for that one comes into the hand (2026-12-30).
   expect(lineGoes(isle, THREAT_WARNS([one!.name], 'feed'))).toEqual({ ...pen, asks: 'yard' })
-  for (const by of ['hedge', 'wall', 'trees'] as const) expect(lineGoes(isle, HEDGE_FIRST(one!.name, by))).toEqual({ ...pen, asks: by })
+  for (const by of ['hedge', 'wall', 'trees'] as const) for (const n of [1, 5]) expect(lineGoes(isle, HEDGE_FIRST(one!.name, by, n))).toEqual({ ...pen, asks: by })
   const nursery = isle.areas.find((a) => a.brood)!, young = { key: 91, name: 'Molly' }, grown: Isle = { ...isle, areas: isle.areas.map((a) => (a === nursery ? { ...a, brood: { ...a.brood!, young: [young as never] } } : a)) }
   for (const text of [SAY_BROOD.grown('Molly'), SAY_ORDER.fits('Molly', 'The opera house'), SAY_BREED.nearest('Molly')]) expect(lineGoes(grown, text), text).toEqual({ to: 'young', area: nursery.id, id: 91 })
   const crated: Isle = { ...isle, crates: [{ key: 5, name: 'Pip' } as never] }

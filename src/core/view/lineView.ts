@@ -14,7 +14,7 @@ import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { endsFault, stationsTaken, towersToward, type StationTaken } from '../frontback/lineWay.ts'
 import { emptyOf } from '../frontback/left.ts'
-import { H, W, buildingById, cellOf, herdName, inParcel, isLane, isPath, penById, xOf, yOf, type Beyond, type FbLine, type FbPark, type GoneOn, type LinePost } from '../frontback/park.ts'
+import { H, W, buildingById, cellOf, herdName, inParcel, isLane, isPath, isSolid, penById, xOf, yOf, type Beyond, type FbLine, type FbPark, type GoneOn, type LinePost } from '../frontback/park.ts'
 import { middleOf, plantedOn, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
 import { BROUGHT_TO, HUNT_SAYS, LINE_CARD, LINE_HAND, LINE_STUCK, LINE_THRILL, MARK_SAYS, REACTS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, TOO_FAR, WORKS_CALLED } from './lineWords.ts'
@@ -271,8 +271,8 @@ export function thingAt(park: FbPark, cell: number): string | null {
   const house = buildingById(park, owner), ride = ridesOf(park).find((r) => r.id === owner)
   if (house) return WORKS_CALLED[house.kind]
   if (ride) return ride.name
-  const ground = park.terrain[cell]
-  return ground === 'ridge' ? 'the rocks' : ground === 'water' ? 'the water' : null
+  const ground = park.terrain[cell], other = isSolid(k) ? park.about?.called?.(owner) : null
+  return other ? other : ground === 'ridge' ? 'the rocks' : ground === 'water' ? 'the water' : null
 }
 
 /**

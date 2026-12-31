@@ -9,7 +9,7 @@ import type { Action, Refusal } from '../frontback/actions.ts'
 import { coasterById } from '../frontback/coasterRead.ts'
 import { runFor, trainsMost } from '../frontback/coaster.ts'
 import { cabinsMost, lineById, ropeOf } from '../frontback/line.ts'
-import { cheb, isLane, penById, penEnds, type FbPark } from '../frontback/park.ts'
+import { cheb, isLane, isPath, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import type { EveningRefused } from '../running/evening.ts'
 import type { LastDayRefused } from '../running/lastDay.ts'
 import { cashOf, type Run } from '../running/state.ts'
@@ -42,6 +42,8 @@ export const UNDO = (m: string): string => `Undo ${m}`
 export const FROM = (m: string): string => `from ${m}`
 /** Beside or under a price that is more than he has. */
 export const HAS = (m: string): string => `you have ${m}`
+/** Beside a price he cannot pay, where the bank would lend what is wanting: land, a hotel, a coaster's plan, and nowhere else. Two of ten knew what it cost and what they had, and not how to get the rest (2026-12-30). */
+export const BORROW = (m: number): string => `Borrow $${m}M`
 /** What is missing for a price, by itself: beside the price on a button that cannot be paid yet. */
 export const SHORT = (priceM: number, cashM: number): string => `${sum(priceM - cashM)} short`
 /** And how fast it comes. */
@@ -85,8 +87,8 @@ type By<C extends Refusal['code']> = (r: Extract<Refusal, { readonly code: C }>,
 const taken = (park: FbPark, cell: number): string => { const thing = thingAt(park, cell); return thing ? NO_WHY.inTheWay(thing) : NO_WHY.taken }
 /** Where nothing may be planted for those who pass: in a pen that is before a gate, or where a ride's glass runs. */
 export const nearWay = (park: FbPark, cell: number): string => {
-  const pen = penById(park, park.owner[cell]!), ends = pen && penEnds(pen)
-  return NO_WHY.near(isLane(park.kind[cell]!) ? 'the staff path' : !ends ? 'the path' : [ends.front, ends.back].some((e) => e >= 0 && cheb(e, cell) <= 1) ? 'the gate' : 'the glass tunnel')
+  const pen = penById(park, park.owner[cell]!), ends = pen && penEnds(pen), whose = pen || isPath(park.kind[cell]!) || isLane(park.kind[cell]!) ? undefined : park.pens.find((p) => { const { front, back } = penEnds(p); return front === cell || (back === cell && !p.tunnel) })
+  return NO_WHY.near(whose ? `${whose.name}’s gate` : isLane(park.kind[cell]!) ? 'the staff path' : !ends ? 'the path' : [ends.front, ends.back].some((e) => e >= 0 && cheb(e, cell) <= 1) ? 'the gate' : 'the glass tunnel')
 }
 
 const NO: { readonly [C in Refusal['code']]: By<C> } = {

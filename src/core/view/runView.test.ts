@@ -1,4 +1,5 @@
 /** What the running zoo says of itself (R259, R268 to R270). */
+import { SCREENS_OF } from './gardenWords.ts'
 import { PEN_SAYS } from './runWords.ts'
 import { describe, expect, it } from 'vitest'
 import { MOVE } from '../data/frontBack.ts'
@@ -131,10 +132,10 @@ it('says first of every animal whether it is fed, and of one that is not what wo
     for (const p of reading(run.park).pens) {
       const { fed } = penSays(run, p.pen.id)!
       expect(fed.is, p.pen.name).toBe(p.kept)
-      expect(fed.text).toMatch(p.kept ? /^Fed$/ : hasKeepers(run.park) ? /^Not fed: / : /^Not fed: keepers come after 100 guests \(\d+ now\)\.$/)
+      expect(fed.text).toMatch(p.kept ? /^Fed$/ : hasKeepers(run.park) ? /^Not fed: / : /^Not fed yet: keepers come at 100 guests \(\d+ now\)\.( Add an animal\.)?$/)
       said.add(fed.text)
       // The sentence that tells him what to build is a button that takes just that into the hand, and no other is (three of five pressed it in vain, 2026-12-29; "build a keeper yard" laid a tunnel, 2026-12-30).
-      expect(fed.cure, fed.text).toBe(/build /i.test(fed.text) ? 'yard' : /tunnel/.test(fed.text) ? 'tunnel' : undefined)
+      expect(fed.cure, fed.text).toBe(/build /i.test(fed.text) ? 'yard' : /tunnel/.test(fed.text) ? 'tunnel' : /Add an animal/.test(fed.text) ? 'animal' : undefined)
     }
   } })
   expect(said.size).toBeGreaterThan(1)
@@ -173,7 +174,7 @@ it('says with a crossed eye whose guests they are', () => {
 
 // day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds three lines of some thirty letters (.run-held, animalCard.ts).
 it('what a card says of a pen fits the row it stands in', () => {
-  const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5)] as const)
+  const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : key === 'eye' ? PEN_SAYS.eye({ says: SCREENS_OF('hedge', 12), priceM: 0.6 }, null) : key === 'notYet' ? PEN_SAYS.notYet(100, 99, true) : (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5)] as const)
   expect(said.length).toBeGreaterThan(10)
   expect(said.filter(([, text]) => text.length > 88).map(([key, text]) => `${key}: ${text.length}`)).toEqual([])
 })

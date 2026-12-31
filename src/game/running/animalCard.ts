@@ -22,7 +22,6 @@ import { atItsRail } from '../../core/frontback/furnish.ts'
 import type { FbPark, PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS, WAY_NAMES } from '../../core/view/runWords.ts'
-import type { Screen } from '../../core/frontback/screen.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
@@ -54,6 +53,8 @@ export const CARD_CSS = `
 .run-animal .leaves button.on{background:var(--stock);color:var(--b-ink);box-shadow:inset 0 3px 0 var(--b-act-on)}
 .run-animal .paper{position:relative;flex:0 1 auto;min-height:0;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .run-animal .paper>*{flex-shrink:0}
+/* A row of its own under the paper, and over none of its buttons. */
+.run-animal .onward{flex:none;height:20px;padding:0;display:grid;place-items:center;border:0;border-top:1px solid var(--b-rule);border-radius:0 0 var(--b-round) var(--b-round);background:var(--stock);box-shadow:none;color:var(--b-ink);cursor:pointer}.run-animal .onward[hidden]{display:none}.run-animal .onward.end svg{visibility:hidden}.run-animal .onward svg{width:16px;height:9px}
 .run-animal .does{font-weight:700}
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .paper>.b-stars{align-self:flex-start}
@@ -62,7 +63,7 @@ export const CARD_CSS = `
 .run-animal .eater b{font-weight:700;font-size:var(--b-large)}
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines, whether it is fed and who comes, and what holds it back. */
 .run-animal .run-word{color:var(--b-dim);margin-bottom:-3px}.run-animal .run-fed{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:2px 7px;min-height:42px;align-content:start}.run-animal .run-fed svg{display:block;width:20px;height:20px}
-.run-animal .run-fed b{font-weight:700}.run-animal .run-fed em{font:inherit;font-weight:600;color:var(--b-low);margin-left:6px;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}.run-animal .run-fed .no{font-weight:600;color:var(--b-low)}.run-animal .run-fed>i:first-child{align-self:start}.run-animal .run-fed .no+.brings,.run-animal .run-fed b+.brings{align-self:start;font-weight:600}.run-animal .run-fed .brings svg{width:100%;height:100%}.run-animal .run-fed p,.run-animal .run-fed .run-hides{grid-column:2/4;margin:0}.run-animal .run-fed .run-hides,.run-animal .run-fed button.no{text-align:left}.run-animal .run-fed i.off{filter:grayscale(1);opacity:.55}
+.run-animal .run-fed b{font-weight:700}.run-animal .run-fed em{font:inherit;font-weight:600;color:var(--b-low);margin-left:6px;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}.run-animal .run-fed .no{font-weight:600;color:var(--b-low)}.run-animal .run-fed .no.waits{color:inherit}.run-animal .run-fed>i:first-child{align-self:start}.run-animal .run-fed .no+.brings,.run-animal .run-fed b+.brings{align-self:start;font-weight:600}.run-animal .run-fed .brings svg{width:100%;height:100%}.run-animal .run-fed p,.run-animal .run-fed .run-hides{grid-column:2/4;margin:0}.run-animal .run-fed .run-hides,.run-animal .run-fed button.no{text-align:left}.run-animal .run-fed i.off{filter:grayscale(1);opacity:.55}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font-style:normal;color:var(--b-dim);flex:1 1 100%}
 .run-animal .run-by button{display:flex;align-items:center;gap:7px}
 .run-animal .run-by svg{display:block;width:26px;height:26px;flex:none}
@@ -108,8 +109,8 @@ export interface AnimalCardHandlers {
   crate?(pen: number): void
   /** And one that runs on a range fetched home, into the hand (R425). */
   home?(pen: number): void
-  /** What would hide the works from its guests, into the hand, over the place where it does. */
-  hides(pen: number, kind: Screen): void
+  /** What would hide the works from its guests, laid between, all of it. */
+  hides(pen: number): void
   /** What its line says would feed it goes into the hand, for this animal (three of five pressed the sentence that told them to build a yard, 2026-12-29). */
   feeds(pen: number, by: Cure): void
   /** The tunnels that take the staff areas out of its guests' sight, to these pens and houses. */
@@ -136,6 +137,8 @@ export interface AnimalCard {
   readonly el: HTMLElement
   /** The pen's own look laid open as the next card comes. */
   dressing(): void
+  /** Somebody else takes the page: as this one's card comes next it is on the leaf and at the line it is at now. */
+  keeps(): void
   /** Its pen's look lies open. */
   isDressing(): boolean
   /** What a button that is pointed at would do, seen before the click; null: as it is. */
@@ -169,15 +172,15 @@ function walkSwatches(piece: WalkPiece, species: SpeciesId, look: PenLook): read
 /** A line that does something, as attributes of what it stands on. */
 const pressHtml = (p: Pressed | null): string => (p === null ? '' : `data-action="${p.action}" ${Object.entries(p.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${p.needsM === undefined ? '' : unpaid(p.needsM)}`)
 
-/** What puts something into his hand, or digs. */
+/** What puts something into his hand, or lays it. */
 function does(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, { action, data }: { readonly action: Pressed['action']; readonly data: { readonly [k: string]: string | undefined } }): void {
-  if (action === 'hides') on.hides(pen, data.kind as Screen)
+  if (action === 'hides') on.hides(pen)
   else if (action === 'feeds') on.feeds(pen, data.cure as Cure)
   else if (action === 'digs') on.digs(data.of!.split(',').map(Number))
 }
 /** The line of a pen pressed at a sign of it that is not its card. What goes into the hand is there at once; what costs money at one press is asked for on the card, where the line stands. False: that is to be opened. */
 export function mendsAt(on: Pick<AnimalCardHandlers, 'hides' | 'feeds' | 'digs'>, pen: number, why: Reason | null): boolean {
-  if (why?.press?.action !== 'hides' && why?.press?.action !== 'feeds') return false
+  if (why?.press?.action !== 'feeds') return false
   does(on, pen, why.press)
   return true
 }
@@ -210,6 +213,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let opened = false
   /** The next card opens at its pen's look; and this one is another's than the last. */
   let dresses = false, tops = false
+  let left: { readonly pen: number; readonly opened: boolean; readonly top: number } | null = null
   let look: PenLook = PLAIN
   /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
   let piece: WalkPiece = 'roof', walks = false
@@ -266,7 +270,11 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   const glass = Object.assign(document.createElement('button'), { className: 'glass', ariaLabel: CARD_WORDS.closer })
   glass.dataset.action = 'closer'
   const leaves = Object.assign(document.createElement('div'), { className: 'leaves' }), paper = Object.assign(document.createElement('div'), { className: 'paper' })
-  el.append(top, live, glass, leaves, paper)
+  /** While there is more of it under its edge: that it goes on, and a press goes on. "Move to another zone" lay there, and nothing showed it (player e, 2026-12-30). */
+  const onward = Object.assign(document.createElement('button'), { className: 'onward', ariaLabel: 'Further', innerHTML: '<svg viewBox="0 0 14 8" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M2 1.5 7 6.5 12 1.5"/></svg>' })
+  onward.type = 'button'
+  onward.addEventListener('click', () => paper.scrollBy({ top: paper.clientHeight * 0.8, behavior: 'smooth' }))
+  el.append(top, live, glass, leaves, paper, onward)
   marksWhole(el)
   el.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement && pen !== null) on.rename(pen, e.target.value)
@@ -299,6 +307,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   return {
     el,
     dressing() { dresses = true },
+    keeps() { left = pen === null || el.hidden ? null : { pen, opened, top: paper.scrollTop } },
     isDressing: () => pen !== null && opened && !el.hidden,
     tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, does: 'dress', look: { ...look, walk: { day: 0 } } } : (['furnish', 'round'] as const).flatMap((does) => (paper.querySelector(`[data-action="${does}"]:not([data-needs]):hover`) ? [{ pen: pen!, does }] : []))[0] ?? null),
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
@@ -315,7 +324,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         hadSet = false
         named = false
         // Each opens at the animal itself: at its pen's colours, as the last one was left, the fence was not to be found (day-3: "how to buy it took a minute").
-        opened = false
+        opened = left?.pen === pen && left.opened
         piece = 'roof'
         brought = false
         offered.clear()
@@ -341,7 +350,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const about = v.doesWhy ? '' : v.does, restless = v.doesWhy ? ` <em data-tip="${esc(v.doesWhy)}">${esc(v.does)}</em>` : ''
       set(glass, `${about ? `<i>${esc(about)}</i>` : ''}${stars}`)
       // Whether it is fed stands first on every card, always; who comes for it beside that; and under it the one thing that keeps more away, with its sign.
-      const row = (holds: Reason | null): string => `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : hungry?.press ? `<button class="no" ${pressHtml(hungry.press)}>${esc(v.fed.text)}${restless}</button>` : `<span class="no">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture((holds === lacks ? v.lacks ?? v.held : v.held).icon)}</i>${holds.press ? `<button class="run-hides" ${pressHtml(holds.press)}>${esc(holds.text)}</button>` : `<p>${esc(holds.text)}</p>`}` : ''}</div>`
+      const wait = v.fed?.waits ? ' waits' : ''
+      const row = (holds: Reason | null): string => `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : hungry?.press ? `<button class="no${wait}" ${pressHtml(hungry.press)}>${esc(v.fed.text)}${restless}</button>` : `<span class="no${wait}">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture((holds === lacks ? v.lacks ?? v.held : v.held).icon)}</i>${holds.press ? `<button class="run-hides" ${pressHtml(holds.press)}>${esc(holds.text)}</button>` : `<p>${esc(holds.text)}</p>`}` : ''}</div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN
@@ -360,28 +370,28 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const sells = (about = ''): string => `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}" ${about}>${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)}${price(`+${money(v.sellM)}`)}</button>`
       // One that runs in a field is sold from there as from a pen (2026-12-29: its card had "Move" alone, and no word why).
-      const does = v.loose ? `<button data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>${born?.buyer ?? ''}${sells()}` : [
-        v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)}${price(money(v.mend.priceM))}</button>` : spent('mend'),
-        v.fenceLater ? `<button class="${wide}" disabled><span>${esc(CARD_WORDS.fence)}<small>${esc(v.fenceLater)}</small></span></button>` : v.fence ? `<button class="${wide}" data-action="fence" ${v.fence.enough ? '' : tip(CARD_WORDS.fenceDoes)} ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}><span>${esc(CARD_WORDS.fence)}${v.fence.enough ? `<small>${esc(CARD_WORDS.wireDoes(animalName(v.species).toLowerCase()))}</small>` : v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</span>${price(money(v.fence.priceM))}</button>`
+      const mend = v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)}${price(money(v.mend.priceM))}</button>` : spent('mend')
+      const fence = v.fenceLater ? `<button class="${wide}" disabled><span>${esc(CARD_WORDS.fence)}<small>${esc(v.fenceLater)}</small></span></button>` : v.fence ? `<button class="${wide}" data-action="fence" ${v.fence.enough ? '' : tip(CARD_WORDS.fenceDoes)} ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}><span>${esc(CARD_WORDS.fence)}${v.fence.enough ? `<small>${esc(CARD_WORDS.wireDoes(animalName(v.species).toLowerCase()))}</small>` : v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</span>${price(money(v.fence.priceM))}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
-            : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : '',
-        v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
-          : v.allRound ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : '',
-        v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish'),
-        v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(CARD_WORDS.crate)}${price(CARD_WORDS.from(money(v.crateM)))}</button>`,
-        v.justSet ? '' : born?.buyer ?? '',
-        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(CARD_WORDS.from(money(v.moveM)))}</button>`]),
-        v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : ''),
-        !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
-      ].join('')
+: v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : ''
+      const round = v.round ? `<button class="${wide}" data-action="round" ${v.round.affordable ? '' : unpaid(v.round.priceM)}><span>${esc(WAY_NAMES.round)}${v.round.guests > 0 ? bringsHtml(v.round.guests) : ''}</span>${price(money(v.round.priceM))}</button>`
+          : v.allRound ? `<button class="${wide}" disabled>${esc(WAY_NAMES.round)}${price('&#10003;')}</button>` : ''
+      const furnish = v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish')
+      const tower = !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`
+      // Whoever wanted to move one found it below the card's edge, after two others had looked for it on the tab "Pen", which had colours alone (player e, 2026-12-30): what one does with it stands before what one paints, on both leaves.
+      const goes = [round, v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(CARD_WORDS.crate)}${price(CARD_WORDS.from(money(v.crateM)))}</button>`, v.justSet ? '' : born?.buyer ?? '', ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(CARD_WORDS.from(money(v.moveM)))}</button>`]), v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : '')].join('')
+      const does = v.loose ? `<button data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>${born?.buyer ?? ''}${sells()}` : [mend, goes, fence, furnish, tower].join('')
       // Which of the six looks after it, his name pressed, the six to choose from.
       const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`
         : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}</div>`
       // While its pen is being dressed the card is about nothing else than that and what it lacks, which four of ten looked for here.
-      if (opened) set(paper, `${row(lacks)}<div class="do">${pens}</div>`)
-      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${outs(v)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
-      if (tops) { paper.scrollTop = 0; tops = false }
+      if (opened) set(paper, `${row(lacks)}<div class="do">${goes}</div><div class="do">${pens}</div>`)
+      else set(paper, `${near && about ? `<div class="does">${esc(about)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${row(v.lacks ? whyHeld(v) : lacks)}${outs(v)}${born?.mate ? `<div class="do">${born.mate}</div>` : ''}<div class="do">${does}${born?.mates ?? ''}</div>${coats}${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      if (tops) { paper.scrollTop = left?.pen === pen ? left.top : 0; tops = false; left = null }
+      // By the room there is without it, or it would come and go; at the end its row stays, and nothing over it moves.
+      onward.hidden = paper.scrollHeight - paper.clientHeight - (onward.hidden ? 0 : onward.offsetHeight) < 8
+      onward.classList.toggle('end', paper.scrollHeight - paper.clientHeight - paper.scrollTop < 8)
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false
