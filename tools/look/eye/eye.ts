@@ -85,6 +85,7 @@ const ease = (u: number): number => u * u * (3 - 2 * u)
 const e = {
   run, said, picture,
   get tick() { return tick },
+  get filming() { return film !== null },
   async move(x: number, y: number, n = Math.max(3, Math.round(Math.hypot(x - at[0], y - at[1]) / 60))) {
     const [x0, y0] = at
     for (let i = 1; i <= n; i++) { const u = ease(i / n); await page.mouse.move(x0 + (x - x0) * u, y0 + (y - y0) * u); await page.evaluate(([a, b]) => (window as any).__cursorAt(a, b), [x0 + (x - x0) * u, y0 + (y - y0) * u] as const); if (film) await run(1) }
