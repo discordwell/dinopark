@@ -1,5 +1,5 @@
 /**
- * Whether other ground in its zone spares an animal the staff areas its guests see, and does not lose him money: only then is he told to move the pen (the owner, 2026-12-30). Of 258 animals that saw some 20
+ * Whether other ground in its zone spares an animal the staff areas its guests see, and does not lose him money: only then is he told to move the pen (the fifth jobs, 2026-12-30). Of 258 animals that saw some 20
  * were told so where every move loses money or has no place (tools/areas/views.ts). In small steps, for a page that draws meanwhile.
  */
 import type { HeartId } from '../data/areas.ts'

@@ -1,4 +1,4 @@
-/** What he has just paid for, by the name it goes by already, over the button that gives it back for its price (the owner, 2026-12-30: "$33.1M became $26.7M, no sum during the pull, no undo after it"). */
+/** What he has just paid for, by the name it goes by already, over the button that gives it back for its price (the fifth jobs, 2026-12-30: "$33.1M became $26.7M, no sum during the pull, no undo after it"). */
 import type { Action } from '../frontback/actions.ts'
 import { penById, type FbPark } from '../frontback/park.ts'
 import { BUTTON, PART_NAME, animalName } from './fbWords.ts'

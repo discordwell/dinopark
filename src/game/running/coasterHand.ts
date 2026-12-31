@@ -307,7 +307,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!whole) return takeUp()
     if (card !== 'drawn') { putAway(); card = 'drawn'; bring = true; host.opened(); host.play('ui.click', 0.7) }
   }
-  /** Its plate, with its price on it, pressed: it is built, or he is told what is missing (the owner, 2026-12-30). */
+  /** Its plate, with its price on it, pressed: it is built, or he is told what is missing (the fifth jobs, 2026-12-30). */
   const planPressed = (): void => {
     const on = whole && groundOf(host.park(), hold), priceM = on ? laidPriceM(host.park(), hold, on, whole!) : 0, no = whole && (stuck(whole)?.says ?? would(whole).no)
     if (whole && !no && priceM <= host.cashM() + 1e-9 && build(whole)) return

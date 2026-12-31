@@ -772,7 +772,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // (39 s at the fastest speed with every button grey, play-run-2). It is taken in hand all the same: what it would bring is seen before it is paid for (day-3).
     if (!pal.el.matches(':hover')) for (const t of f.palette) noRoom.set(t.id, roomOf(m.park, t.part))
     rooms.step()
-    // What each costs with its ways, at the least (the owner, 2026-12-30: "Stegosaurus $8.0M", and at its place $13.0M).
+    // What each costs with its ways, at the least (the fifth jobs, 2026-12-30: "Stegosaurus $8.0M", and at its place $13.0M).
     const leastOf = new Map(f.palette.map((t) => [t.id, noRoom.get(t.id) ? null : least.of(t.id, [m.park.kind, m.park.pens, m.park.buildings, m.park.plots, m.park.decor], t.priceM, () => placesOf(m.park, t.id))]))
     least.step()
     // Where none of the animals fits it is said once, over them, and their rows are only grey.

@@ -1,4 +1,4 @@
-/** What he has paid for last in the zoo, and one button that gives it back for its price (the owner, 2026-12-30), over the list till he presses anything else. The island has the same (areas/paidFor.ts). */
+/** What he has paid for last in the zoo, and one button that gives it back for its price (the fifth jobs, 2026-12-30), over the list till he presses anything else. The island has the same (areas/paidFor.ts). */
 import { boughtName } from '../../core/view/boughtWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { UNDO } from '../../core/view/noWords.ts'

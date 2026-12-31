@@ -52,7 +52,7 @@ export function choiceOf<C extends Costs>(isPen: boolean, tried: (s: Served) => 
   return { first, back, usual: first && (!back || monthsOf(first.costs, back.costs) <= PAYS_IN) ? 'first' : 'back' }
 }
 
-/** Which of the two he has, before he chooses: the hand on the page holds the plain one, and after that the one he chose last (the owner, 2026-12-30: "Stegosaurus $19.9M" lay in the hand, and the plain one for $11.4M was a small picture below). */
+/** Which of the two he has, before he chooses: the hand on the page holds the plain one, and after that the one he chose last (the fifth jobs, 2026-12-30: "Stegosaurus $19.9M" lay in the hand, and the plain one for $11.4M was a small picture below). */
 export type Prefers = 'first' | 'back' | 'plain'
 /** Of the two the plain one is the one that costs less, which for a house far from the staff paths is the tunnel. */
 const plainOf = ({ first, back }: Pick<Choice, 'first' | 'back'>): 'first' | 'back' => (first && back && first.costs.priceM < back.costs.priceM - 1e-9 ? 'first' : 'back')

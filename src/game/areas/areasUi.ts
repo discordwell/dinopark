@@ -550,7 +550,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     }
     return roomless.get(key)!
   }
-  /** `ownM`: its price by itself. With ways to be laid to it the tile says the least that all of it costs here, and that it can be more (the owner, 2026-12-30: "Stegosaurus $16M", and "Best place $19.6M"). */
+  /** `ownM`: its price by itself. With ways to be laid to it the tile says the least that all of it costs here, and that it can be more (the fifth jobs, 2026-12-30: "Stegosaurus $16M", and "Best place $19.6M"). */
   const tile = (t: Tool, icon: string, name: string, ownM: number | null, m: UiModel, cls = '', about = ''): string => {
     const no = noRoomOn(t, m), least = ownM === null || no.html.includes('bad') || no.in || no.land ? null : t.kind === 'loop' ? ownM : m.least(t), priceM = least ?? ownM, poor = priceM !== null && priceM > m.isle.cashM && !no.in && !no.land
     return `<button class="tile ${cls}${rung(m, tileOf(t))}${sameTool(m.tool, t) ? ' on' : ''}${poor ? ' poor' : ''}" ${poor ? dear(priceM, m.isle.cashM) : ''} ${no.land ? `data-a="land" data-v="${no.land}"` : `data-a="hold" data-v='${JSON.stringify(t)}'`}${no.in ? ` data-in="${no.in}"` : ''}${no.no ? ` ${cannot(no.no)}` : ''} title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}${no.html}</span>${priceM === null || no.land ? '' : `<span class="pr n">${least === null ? `$${priceM.toFixed(0)}M` : LAND.from(money(least))}</span>`}</button>`
@@ -708,7 +708,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       return
     }
     just.classList.remove('held')
-    // What he paid for after it is spoken of before what he set down (the owner, 2026-12-30: no undo after a path of $6.4M).
+    // What he paid for after it is spoken of before what he set down (the fifth jobs, 2026-12-30: no undo after a path of $6.4M).
     const set_ = m.justSet, later = m.paid && m.paid.key !== set_?.key ? m.paid : null, s = later ?? set_, own = !later && m.inspect && 'id' in m.inspect && m.inspect.id === set_?.id
     setNow = s?.key ?? null
     hidden(just, !s || s.key === leftAlone || m.tool !== null || (m.whole && !later) || m.looking !== null || own === true)

@@ -1,5 +1,5 @@
 /**
- * What a thing costs him at the least on his ground as it is, its ways with it (the owner, 2026-12-30: the price said first is the price paid): a tile said $8.0M, and at every place it was $11M and more, for
+ * What a thing costs him at the least on his ground as it is, its ways with it (the fifth jobs, 2026-12-30: the price said first is the price paid): a tile said $8.0M, and at every place it was $11M and more, for
  * the way to it. Every place is looked at by what the ways there cost as the ground lies, which is never more than what is then laid, and the cheapest are tried whole till none that is left can be cheaper.
  * In small steps, so that the page can ask while it draws.
  */

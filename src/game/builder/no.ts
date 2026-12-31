@@ -15,7 +15,7 @@ import { esc, money } from './panels.ts'
 /** On a button that can do nothing now: why. */
 export const cannot = (why: string): string => `aria-disabled="true" data-no="${esc(why)}"`
 /**
- * On one there is no money for yet: how much is missing is worked out as it is read, and what he has stands on it, under its price (the owner, 2026-12-30: "The same everywhere", as the land's list has it:
+ * On one there is no money for yet: how much is missing is worked out as it is read, and what he has stands on it, under its price (the fifth jobs, 2026-12-30: "The same everywhere", as the land's list has it:
  * "Plots $25M, you have $11.1M"). "Walk all round +1 $10.8M" was gray with $0.1M in hand, and nothing said why. `small`: a sign of one letter, whose price stands beside it.
  */
 export const unpaid = (priceM: number, small = false): string => `aria-disabled="true" data-needs="${priceM}"${small ? ' data-small' : ''}`

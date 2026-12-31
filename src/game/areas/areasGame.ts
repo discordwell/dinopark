@@ -1565,7 +1565,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
   }
   /**
-   * What is in the hand put away by himself: it is where it was, and nothing is paid (the owner, 2026-12-30: "Escape leaves her in her pen, unpaid"; one that was to go to another zone had gone into a crate, for $1M).
+   * What is in the hand put away by himself: it is where it was, and nothing is paid (the fifth jobs, 2026-12-30: "Escape leaves her in her pen, unpaid"; one that was to go to another zone had gone into a crate, for $1M).
    * One that waits in a crate waits on, and that is said; the line leads to the zones that take it, and not into the one he had looked at before.
    */
   const putAway = (): void => {
@@ -2498,7 +2498,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         `Sights: ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'none yet'}`,
         ...loopFor(whole),
         ...ridersSay(ride),
-        // From the first square on: what it costs brought home from there (the owner, 2026-12-30: nothing is paid without a sum having stood there).
+        // From the first square on: what it costs brought home from there (the fifth jobs, 2026-12-30: nothing is paid without a sum having stood there).
         ...(home ? [] : ((m, least) => [`<span class="n${(m ?? least) > r.isle.cashM ? ' bad' : ''}">${m === null ? COASTER_HAND.least(least, r.isle.cashM) : COASTER_HAND.finished(m, r.isle.cashM)}</span>`])(rideHomeM(area, whole), Math.max(RIDE.least * RIDE.cellM, rideM(area, whole)))),
         ...(line.at(-1) === g.home ? [COASTER_HAND.builds] : []),
         // That it is too short the count says, in red.
