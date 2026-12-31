@@ -23,7 +23,7 @@ export function handZone(isle: Pick<Isle, 'areas'>, at: { readonly x: number; re
   return stays !== null ? { on: stays, out: !!under && under !== stays } : { on: under || was, out: false }
 }
 
-/** The zone whose least price stands on a tile of the tray: that of the zone in view, and for what is in his hand of the one it is for. (Over the landing the tray of the aviary said "Gallimimus from $21.6M", and the hand asked $21.0M.) */
+/** The zone whose least price stands on a tile of the tray: that of the zone in view, and for what is in his hand of the one it is for. (Over the breeding zone the safari's tray said "Keeper yard from $6.9M", and the hand asked $6.1M: island 5, 330.) */
 export const pricedIn = (t: Tool, held: Tool | null, tray: HeartId, on: HeartId): HeartId => (sameTool(t, held) ? on : tray)
 
 /** The zone a tool cannot leave: a house, a field or a trail that is there already is moved, enlarged and drawn where it is. An animal goes by road (`rehouse`). `begun`: the corner of a field is set, or a stretch of trail. */

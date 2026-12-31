@@ -44,7 +44,7 @@ describe('the zone he points at', () => {
   })
 })
 
-// Seen by tools/areas/hands.ts (330): the tray of the aviary said "Gallimimus from $24.9M" while the hand asked $21.9M in the zone beside it.
+// Seen on the page (island 5, 330): the safari's tray said "Keeper yard from $6.9M" while the hand asked $6.1M over the breeding zone beside it.
 it('has the tile of what he holds say the least of the zone he points at, and every other tile that of the zone in view', () => {
   const YARD: Tool = { kind: 'building', what: 'yard' }, STATION: Tool = { kind: 'building', what: 'station' }, least = createLeastSeek()
   const says = (t: Tool, on: HeartId): number => { least.of(rich, on, t); for (let i = 0; i < 400; i++) least.step(); return least.of(rich, on, t)! }

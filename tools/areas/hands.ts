@@ -284,7 +284,7 @@ await driveBuild(6000, async (page, url) => {
         const offered = await told()
         if (!offered.includes('get on')) return `no cabin offers itself in ten minutes: he stands ${await at()}, told "${offered}"`
         await page.keyboard.press('KeyE')
-        // "Get off" is said only as long as the cabin still stands there, and that may be over before he sits: then it has him all the same, and he goes with no key down.
+        // "Get off" is said some 1.75 s after it, for as long as the cabin stands there; it was looked for once, at 2 s. And where the cabin has gone off with him he moves with no key down.
         let was = await where()
         for (let k = 0; k < 40; k++) {
           await step(0.25)
