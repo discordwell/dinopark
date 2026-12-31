@@ -370,7 +370,11 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           float down=-dot(normalize(ray),up);
           // The ground itself, however it lies: wet under the open sky, and dry earth where a roof keeps the sky off it (a floor there is the floor's own).
           float open = here.g<pos.y+.4 ? 1. : 0.;
-          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5){
+          // Or what lies as flat within half a metre of it: along a bank's creases the triangles lie a hand off the map, and were taken for things that stand there, thin pale lines across the slope.
+          vec3 face=faceAt(uv,pos);
+          float off=abs(pos.y-here.r);
+          bool lies=(off<.16+.012*r || off<.5 && abs(face.y)>.55) && down>.03 && open+here.b>.5;
+          if(lies){
             // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
             // R350: and where a corner of his lies, or under a lamp of his with a colour of its own, the ground keeps its colour: he knows whose corner he is in.
             float warm = .5*beam, his = keeps(pos.xz);
@@ -419,7 +423,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           // The wet air in it.
           c += aim*vec3(.026,.025,.021)*smoothstep(1.5,9.,r);
           bool sky = metres>far*.985;
-          c = dark(c,Here(pos,normalize(ray),r,sky,!sky && abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5,up,here,layAt(pos.xz),faceAt(uv,pos),uv,spot,smoothstep(.16,.34,y),clock,under));
+          c = dark(c,Here(pos,normalize(ray),r,sky,!sky && lies,up,here,layAt(pos.xz),face,uv,spot,smoothstep(.16,.34,y),clock,under));
         }
         // R439, 651: his eye at a telescope: a round picture in the dark, dimmer toward its edge, a thin light along it where the tube's wall is wet, and the rain's drops on the glass before it, that run down when they are heavy.
         if (glass>0.) {

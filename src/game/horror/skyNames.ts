@@ -111,7 +111,7 @@ export function lettered(text: string, own?: { readonly dot: number; readonly le
   const leg = own === undefined ? 0.62 * width / 2 : 0.8 * width / 2, foot = own === undefined ? -0.95 : -own.legs - 0.4, thick = Math.max(0.1, 0.42 * dot)
   for (const s of [-1, 1]) {
     quad(s * leg - thick, foot, s * leg + thick, y0, 0, of.iron)
-    if (own === undefined) quad(s * leg - 0.3, -FAR_LEGS, s * leg + 0.3, y0, 0, of.leg)
+    if (own === undefined) quad(s * leg - 0.42, -FAR_LEGS, s * leg + 0.42, y0, 0, of.leg)
   }
   return { position: new Float32Array(position), lit: new Float32Array(lit), width, dot }
 }
@@ -155,7 +155,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>, height: (x:
           vec3 c=letter ? mix(tube*(.12+.88*burns),bare,back) : lamp ? mix(tube*1.1,bare,back) : face ? vec3(.013,.017,.018)+tube*(1.-back)*(.022+.085*falls) : frame ? vec3(.050,.058,.060) : bare;
           // The farther, the more of the night's air is before it; the iron is gone first, the board with its letters. What is dark stays darker than the air behind it till it is gone.
           bool lit=(letter || lamp) && back<.5, sign_=letter || lamp || face || frame;
-          float haze=lit ? smoothstep(${N.whole.toFixed(1)}*.4,reach,far)*dims : leg ? .30+.70*smoothstep(${N.whole.toFixed(1)},reach,far) : sign_ ? .62*smoothstep(${N.whole.toFixed(1)}*.6,reach,far) : smoothstep(${N.whole.toFixed(1)}*.4,${N.whole.toFixed(1)}*1.5,far);
+          float haze=lit ? smoothstep(${N.whole.toFixed(1)}*.4,reach,far)*dims : leg ? .08+.80*smoothstep(${N.whole.toFixed(1)},reach,far) : sign_ ? .62*smoothstep(${N.whole.toFixed(1)}*.6,reach,far) : smoothstep(${N.whole.toFixed(1)}*.4,${N.whole.toFixed(1)}*1.5,far);
           // It says so to the last pass, which then lays no air on it, and how far it gives way to another (dark.ts).
           gl_FragColor=vec4(screen(mix(c,air,sign_ ? haze : max(haze,hid)),.5),sign_ ? mix(${SAYS.shines.toFixed(2)},${SAYS.gone.toFixed(2)},hid) : 1.);
         }`,

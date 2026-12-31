@@ -240,6 +240,7 @@ float soft(vec2 p) {
   w = w * w * (3. - 2. * w);
   return mix(mix(groundKey(i).x, groundKey(i + vec2(1., 0.)).x, w.x), mix(groundKey(i + vec2(0., 1.)).x, groundKey(i + 1.).x, w.x), w.y);
 }
+float straysAt(vec2 p) { return .44 * (soft(p * 1.3) - .5) + .56 * (soft(p * .41 + 9.) - .5); }
 // Grass: the look comes in over it, through one row after another, till what it has met lets nothing more through. How much light it met, and how much of the look it stopped.
 vec2 grassAt(vec3 at, vec3 ray, float r, vec3 up, float pointy, float thin) {
   // So fast the look nears the ground, however that lies.
@@ -257,7 +258,7 @@ vec2 grassAt(vec3 at, vec3 ray, float r, vec3 up, float pointy, float thin) {
     if (one) { to.x += dt.x; line.x += turn.x; } else { to.y += dt.y; line.y += turn.y; }
     vec2 q = eye.xz + ray.xz * t;
     vec3 by = layAt(q);
-    float grown = min(by.x, by.y - .9) + .34 * (soft(q * 1.6) - .5);
+    float grown = min(by.x + straysAt(q), by.y - .9);
     if (grown < 0. || by.x > 2.2 && lie(q).z < .9) continue;
     float key = groundKey(vec2(index * every * 7.7, one ? 21. : 89.)).x, high = (.50 + .75 * soft(q / 1.7 + 5.)) * smoothstep(-.05, .5, grown), v = (r - t) * falls / ${f(GRASS.high)} / max(.05, high);
     if (v > .97) continue;
@@ -316,7 +317,8 @@ Under underAt(vec3 at, vec3 ray, float r, vec3 up, float pointy) {
   float grit = way.a - .5;
   float low = dot(tile.weight, vec3(tile.a.x, tile.b.x, tile.c.x));
   float basin = .37 * (way.g - .15) + .13 * (low - .5);
-  float edge = lay.x + .47 * grit + .41 * basin;
+  // No way was ever laid with a ruler: its edge wanders by a boot's length, and the grass with it.
+  float strays = straysAt(p), edge = lay.x + strays + .47 * grit + .41 * basin;
   float coverage = clamp(made.r + made.g + made.b, 0., 1.);
   float halfWay = made.a;
   // The signed distance field turns both wheel marks around corners.

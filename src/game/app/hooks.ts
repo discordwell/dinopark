@@ -202,7 +202,7 @@ const SAVES_EVERY = 10
 const SIGN_CSS = `
 /* The sign over the view (src/game/app/hooks.ts), in the night's own lettering (horror/dotType.ts): whole dots, so its sizes are tens. Clicks pass through to the view. */
 .lock { position: fixed; left: 50%; top: 58%; translate: -50% 0; scale: var(--words, 1); z-index: 5; pointer-events: none;
-  background: rgb(4 8 10 / 0.9); color: #d5dfda; font: 400 20px/30px ${NIGHT_TYPE}; text-transform: uppercase; text-align: center; padding: 14px 22px; border: 2px solid #2f4047; }
+  background: #05090b; color: #d5dfda; font: 400 20px/30px ${NIGHT_TYPE}; text-transform: uppercase; text-align: center; padding: 14px 22px; border: 2px solid #2f4047; }
 .lock[hidden] { display: none; }
 /* With its keys it is tall: whole in the middle, by its own height and no number of ours, which the list had outgrown (fault 670: its Settings ran out of a window 540 high). */
 .lock:has(.keys:not([hidden])) { top: 8px; bottom: 8px; height: fit-content; max-height: calc((100vh - 16px) / var(--words, 1)); margin-block: auto; box-sizing: border-box; overflow-y: auto; }

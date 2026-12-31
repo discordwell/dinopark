@@ -587,8 +587,10 @@ function thicket(m: Cut, g: Ground, s: LandStand, r: () => number): void {
   }
 }
 
-/** How far up a reed's blade each joint is and how broad it is there: narrow in the mud, broadest at the knee, drawn out to a point. */
-const BLADE = [[0, 0.5], [0.34, 1], [0.72, 0.62], [1, 0.08]] as const
+/** How far up a reed's blade each joint is and how broad it is there: dark and firm in the mud, broadest at the knee, drawn out to a point. (Narrow and as pale as the lit ground at its foot, a stalk ended over the ground: outside look at 336, row 11.) */
+const BLADE = [[0, 0.9], [0.34, 1], [0.72, 0.62], [1, 0.08]] as const
+
+const FOOT_INK = '#12201a'
 
 /** Reeds over your head: blades and a few dark heads out of the mud, lower toward the bed's edge, that lean away round whoever pushes in (tile.sedge). */
 function reeds(m: Cut, g: Ground, s: LandStand, r: () => number): void {
@@ -614,7 +616,7 @@ function reeds(m: Cut, g: Ground, s: LandStand, r: () => number): void {
     }
     for (let k = 0; k + 1 < BLADE.length; k++) {
       const [[t0, b0], [t1, b1]] = [BLADE[k]!, BLADE[k + 1]!]
-      blade(ink, at(t0, -b0), at(t0, b0), at(t1, b1), at(t1, -b1))
+      blade(k === 0 ? FOOT_INK : ink, at(t0, -b0), at(t0, b0), at(t1, b1), at(t1, -b1))
     }
     if (i % 7 === 0) blade('#3a2a1c', at(0.84, -1.3), at(0.84, 1.3), at(0.98, 1.1), at(0.98, -1.1))
   }

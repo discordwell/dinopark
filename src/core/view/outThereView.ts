@@ -178,7 +178,7 @@ export function outEntities(level: BreachLevel, b: BreachState, o: OpeningState)
 }
 
 const HIS = { colour: 0xffe2b0, power: 5 } as const
-const burning = (at: Vec3, power: number): LampView => ({ key: 'lamp:his', at, lightY: at.y + 0.35, colour: HIS.colour, on: true, far: true, light: { power, pool: 'exit' } })
+const burning = (at: Vec3, power: number): LampView => ({ key: 'lamp:his', at, lightY: at.y + 0.35, colour: HIS.colour, on: true, far: true, light: { power, pool: 'sodium' } })
 export function outLamps(level: BreachLevel, o: OpeningState): LampView[] {
   const { out } = level.opening
   if (out === undefined || o.out === undefined) return []
