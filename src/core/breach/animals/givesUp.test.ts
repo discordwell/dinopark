@@ -101,6 +101,22 @@ describe.each([['the ramp of an arch, and he round a corner, still', cases.arch,
   })
 })
 
+// The landing of island 5, 2026-12-31: at two of its four arches one came out through the side of the ramp.
+it('by whichever arch of a landing it came in, and whether it had him or not, neither body is ever higher or lower from one tick to the next than a bound has it, and both are off', () => {
+  const { laid, pack } = cases.arch, { level, breach: b } = laid, { mouths } = level.land!.below!
+  const asked = mouths.flatMap((_, i): Case[] => {
+    const rooms = { ...b.rooms!, grates: [], arches: mouths.map((_m, k) => (k === i ? 1 : 0)) }, way = openWays(level, rooms).find((w) => w.key === `below:bars:${mouths[i]!.cell}`)!, stands = tunnelNet(level)!.at.find((p) => Math.abs(tunnelMetres(level, p, way.inside) - 14) < 0.6)
+    return stands === undefined || before({ laid, way }) === null ? [] : [{ laid, pack, way, rooms, stands }]
+  })
+  expect(asked.length).toBeGreaterThan(1)
+  for (const c of asked) {
+    const told = goes(c, 45)
+    expect(told.highest, c.way.key).toBeLessThanOrEqual(0.4)
+    expect(told.turned, c.way.key).toBeLessThan(4 * Math.PI)
+    for (const a of two(c, told.act)) expect(inATunnel(level, a), c.way.key).toBe(false)
+  }
+})
+
 it('no way of a hunter goes over the side of a ramp, and one goes up it', () => {
   const { level } = cases.arch.laid, m = level.land!.below!.mouths.find((q) => cases.arch.way.key.endsWith(`:${q.cell}`))!, on = (u: number, v: number): Vec2 => ({ x: m.at.x + m.out.x * u - m.out.z * v, z: m.at.z + m.out.z * u + m.out.x * v })
   const foot = on(1.3, 0), top = on(1.3, 4.5), way = wayBetween(level, HUNTER('velociraptor'), { ...foot, y: groundAt(level, foot) }, { ...top, y: groundAt(level, top) }, 80)
