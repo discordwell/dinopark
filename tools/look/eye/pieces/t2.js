@@ -1,0 +1,2 @@
+await page.addInitScript(() => { const was = window.setTimeout; window.setTimeout = (fn, ms, ...a) => was(fn, ms === 4000 ? 90000 : ms, ...a) }); const r=[];
+await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForLoadState('networkidle'); await e.run(2); for (const n of [8,30,40]) { await e.run(n); await e.shot('name-'+n); r.push(await e.state('JSON.stringify([!!document.querySelector(".name"),document.querySelector(".name")?.className])')) } return r.join('\n')

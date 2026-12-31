@@ -55,6 +55,17 @@ it('says that one is hungry for as long as it is so, whatever its fence and whet
   expect(says()).toMatchObject({ lacks: null, why: null })
 })
 
+// "May escape in the storm." had "Electric fence $1.0M" beside it, and in a storm the fences are without power (2026-12-31).
+it('offers no fence to one that a storm lets out', () => {
+  const isle = landIsle(3, { cashM: 900, met: ['first'], crates: [{ species: 'velociraptor', name: 'Fennel' }] }), r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
+  expect(actOn(r, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(12, 4), turn: 'west' }).ok).toBe(true)
+  const pen = areaOf(r.isle, 'landing')!.site.pens[0]!.id, row = (): ReturnType<typeof threatRowOf> => threatRowOf(r, 'landing', pen)
+  r.isle = { ...r.isle, outs: 1, lastOver: -5000, unrest: [{ area: 'landing', pen, at: 1 }] }
+  expect(row()).toMatchObject({ lacks: null })
+  r.isle = { ...r.isle, storms: { n: 0, since: 0, now: { area: 'landing', pen, on: r.tick + 200, told: r.tick } } }
+  expect(row()).toMatchObject({ when: 'in the storm', lacks: 'station' })
+})
+
 const RICH = { cashM: 900, crates: [] } as const
 /** An island with a zone of this kind on six squares, rich, its land open. */
 function owning(kind: 'hatchery' | 'aviary'): ZoneThere {

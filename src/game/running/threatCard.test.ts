@@ -33,7 +33,7 @@ function fakePage(): HTMLElement {
 }
 afterEach(() => { vi.unstubAllGlobals(); made = []; over = false; page.clear() })
 
-const row = (key: string, more: Partial<ThreatRow> = {}): ThreatRow => ({ key, name: key, species: 'velociraptor', where: 'Zoo', when: 'any time now', soon: true, lacks: null, why: null, fence: { priceM: 1, affordable: true }, fenced: false, ...more })
+const row = (key: string, more: Partial<ThreatRow> = {}): ThreatRow => ({ key, name: key, species: 'velociraptor', where: 'Zoo', when: 'any time now', soon: true, lacks: null, way: null, why: null, fence: { priceM: 1, affordable: true }, fenced: false, ...more })
 /** The window over a ground whose animals can be fenced, and what there is to press on it. */
 function opened(names: string[], cashM = 60, quiet: readonly string[] = [], next: readonly string[] = []) {
   const wired = new Set<string>(), helped: string[] = [], overlay = fakePage()
@@ -193,4 +193,30 @@ it('offers no fence for one that wire holds, and "Fence all" does not count it',
   expect(fences()).toEqual(['Otto', 'Nell', 'Ada'])
   expect(el.innerHTML).toContain('$3.0M')
   expect(el.innerHTML).not.toContain('$4.0M')
+})
+
+// Three of seven newcomers bought fences for Daisy, beside "The first escape always comes" (2026-12-31): "It looks as if the money did nothing."
+it('offers beside each name what ends its danger, and no fence where none does', () => {
+  const w = opened(['Bruno']), helped: string[] = [], overlay = fakePage()
+  const ways = { station: { action: 'station', data: {}, says: 'Security station', priceM: 8, from: true }, digs: { action: 'digs', data: { of: '7' }, says: 'Tunnel', priceM: 1.6 }, move: { action: 'move', data: {}, says: 'Move', priceM: 1, from: true } } as const
+  const rows = [row('Daisy', { lacks: 'station', way: ways.station, why: 'The first escape always comes', first: true, guards: 27 }), row('Otto', { lacks: 'feed', way: ways.digs, why: 'Hungry' }), row('Toby', { why: 'Only a wire fence', guards: Infinity, road: ways.move }), row('Nell', { why: 'Only a wire fence' })]
+  const fenced: string[] = [], card = createThreatCard(overlay, { fence: (keys) => void fenced.push(...keys), open() {}, helps: (key, { action }) => void helped.push(`${key}:${action}`), closes() {}, station() {} })
+  card.toggle()
+  const draw = (): void => card.frame({ rows, pens: () => [], of: (key) => rows.find((r) => r.key === key) ?? null, cashM: 60, storm: null }, 0.1)
+  draw()
+  const el = card.el as unknown as Fake, keys = (name: string): string[] => [...el.innerHTML.matchAll(/<button([^>]*)>/g)].map(([, says]) => says!).filter((says) => says.includes(`data-key="${name}"`) && !says.includes('"open"')).map((says) => /data-does="(\w+)"/.exec(says)?.[1] ?? /data-action="(\w+)"/.exec(says)![1]!)
+  expect([keys('Daisy'), keys('Otto'), keys('Toby'), keys('Nell')]).toEqual([['station'], ['digs'], ['fence', 'move'], ['fence']])
+  expect(el.innerHTML).toContain('No fence stops the first escape.')
+  // And the button for all of them is for those whom a fence holds.
+  expect(el.innerHTML).toMatch(/Fence the others: \$2\.0M/)
+  const press = (data: Record<string, string>): void => { const target = { dataset: data, closest: () => target }; for (const f of el.heard.get('click') ?? []) f({ target }) }
+  press({ action: 'all' })
+  expect(fenced).toEqual(['Toby', 'Nell'])
+  // They are fenced, and two that no fence helps are not: that all fences hold is not said.
+  for (const i of [2, 3]) rows[i] = row(rows[i]!.key, { fence: null, fenced: true, when: null, soon: false })
+  draw()
+  expect(el.innerHTML).not.toContain('All fences hold')
+  press({ action: 'helps', key: 'Daisy', does: 'station' })
+  expect(helped).toEqual(['Daisy:station'])
+  expect(w.rows()).toEqual(['Bruno'])
 })

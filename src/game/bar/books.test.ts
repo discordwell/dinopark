@@ -43,8 +43,8 @@ describe('the guests', () => {
     const html = guestsHtml([{ n: 1, guests: 300 }, { n: 2, guests: 500 }], null, 1000, '', '', short, [{ to: '7', pen: 7, name: 'Bruno', species: 'gallimimus', stars: 1, guests: 48, lack: 'bowl', icon: '', why: { text: 'Not fed: build a keeper yard.', press: { action: 'feeds', data: { cure: 'yard' } } } }])
     expect(html).toContain('<em style=')
     expect(words(html)).toMatch(/Bruno is hungry \+51 The zoo is closing soon \+40 Bruno 48$/)
-    // What nothing can be done about is no key; a pen that lacks something says it in the words of its card, and its sign does what they say.
-    expect(html.match(/data-b="(short|to|mends):[^"]*"/g)).toEqual(['data-b="short:hungry"', 'data-b="to:7"', 'data-b="mends:7"'])
+    // What nothing can be done about is no key; a pen that lacks something says it in the words of its card, and a press on any of its row opens that.
+    expect(html.match(/data-b="(short|to|mends):[^"]*"/g)).toEqual(['data-b="short:hungry"', 'data-b="to:7"'])
     expect(html).toContain('data-tip="Not fed: build a keeper yard."')
     expect(guestsHtml([{ n: 1, guests: 300 }], null, null, '', '', [], [])).not.toContain('<em')
   })

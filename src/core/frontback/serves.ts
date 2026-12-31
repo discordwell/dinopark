@@ -79,16 +79,17 @@ export function costsIn(park: FbPark, a: Action, pen: number): (Costs & { readon
 /** 'tunnel': he takes a tunnel wherever it is the usual choice. 'back': he knows nothing of them, nor of a walk round a pen. */
 export type Keeping = 'tunnel' | 'back'
 
-const digsFor = new WeakMap<FbPark, Map<number, boolean>>()
-/** Whether a pen that goes hungry would be fed by a tunnel dug to it, whatever he has in hand for it; asked of a window in every picture. */
-export function tunnelFeeds(park: FbPark, pen: number): boolean {
-  if (!TUNNELS.offered) return false
+const digsFor = new WeakMap<FbPark, Map<number, number | null>>()
+/** What a tunnel costs that feeds a pen that goes hungry, whatever he has in hand for it; null where none does. Asked of a window in every picture. */
+export function feedingTunnelM(park: FbPark, pen: number): number | null {
+  if (!TUNNELS.offered) return null
   let of = digsFor.get(park)
   if (!of) digsFor.set(park, (of = new Map()))
   let feeds = of.get(pen)
-  if (feeds === undefined) { const out = act({ ...park, cashM: 1e6 }, { type: 'tunnel', id: pen }); of.set(pen, (feeds = out.ok && (reading(out.park).pens.find((p) => p.pen.id === pen)?.kept ?? false))) }
+  if (feeds === undefined) { const out = act({ ...park, cashM: 1e6 }, { type: 'tunnel', id: pen }); of.set(pen, (feeds = out.ok && reading(out.park).pens.find((p) => p.pen.id === pen)?.kept ? out.priceM : null)) }
   return feeds
 }
+export const tunnelFeeds = (park: FbPark, pen: number): boolean => feedingTunnelM(park, pen) !== null
 const hidesFor = new WeakMap<FbPark, Map<number, TunnelsHide | null>>()
 /** To which pens and houses tunnels go, one after the other, and what they cost together. */
 export interface TunnelsHide { readonly ids: readonly number[]; readonly priceM: number }

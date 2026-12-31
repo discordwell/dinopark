@@ -2,17 +2,20 @@
 //   node tools/areas/threeRules.ts moves isles 1-12 | zoos 1-12     whatever can be taken up is taken up, he zooms or slides, and puts it away: the view is where he left it. And lists, windows and cards he has scrolled, over a week and over an alarm
 //   node tools/areas/threeRules.ts numbers isles 1-12 | zoos 1-12   every promise with a number, pressed: the number at its place, and what came of it
 //   node tools/areas/threeRules.ts stands isles 1-12 | zoos 1-12    every piece of the garden and every house at ten places of a game, 240 of twelve zoos and twelve islands: what the ground shows from beside it, what the hand says, what the click does
+//   node tools/areas/threeRules.ts helps isles 1-24 | zoos 1-12     every trouble the page names, its press pressed and what it offers done with money enough: is it gone, or smaller by what was said? (twoRules/helps.ts says how it can be wrong)
 //   The same flags as tools/areas/twoRules.ts. The page is the built one.
 import { isleMoved, zooMoved } from './twoRules/back.ts'
 import { runRules, type Asked } from './twoRules/harness.ts'
+import { isleHelps, zooHelps } from './twoRules/helps.ts'
 import { isleLists, zooLists } from './twoRules/lists.ts'
 import { isleNumbers, zooNumbers } from './twoRules/numbers.ts'
 import { isleStands, zooStands } from './twoRules/stands.ts'
 
 const both = (a: (x: Asked) => Promise<void>, b: (x: Asked) => Promise<void>) => async (x: Asked): Promise<void> => { if (!['list', 'alarm'].includes(x.only)) await a(x); if (!x.only || ['list', 'alarm'].includes(x.only)) await b(x) }
-const MOVES = ['tray', 'card', 'list', 'alarm'], NUMBERS = ['guests', 'card', 'money'], STANDS = ['garden 1', 'garden 2', 'house']
+const MOVES = ['tray', 'card', 'list', 'alarm'], NUMBERS = ['guests', 'card', 'money'], STANDS = ['garden 1', 'garden 2', 'house'], HELPS = ['card', 'threat+guests+sign']
 await runRules(import.meta.filename, {
   moves: { isles: both(isleMoved, isleLists), zoos: both(zooMoved, zooLists), parts: { isles: MOVES, zoos: MOVES } },
   numbers: { isles: isleNumbers, zoos: zooNumbers, parts: { isles: NUMBERS, zoos: NUMBERS } },
+  helps: { isles: isleHelps, zoos: zooHelps, parts: { isles: [...HELPS, 'line+house', 'best'], zoos: [...HELPS, 'line'] } },
   stands: { isles: isleStands, zoos: zooStands, parts: { isles: STANDS, zoos: STANDS } },
 })

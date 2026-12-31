@@ -1,0 +1,3 @@
+// The closing card with all its words, which come by the browser's own timers: waited for in real time.
+const r=[]; await bare(); for (let i=0;i<30;i++) { const w=await walk(120); if (/^over/.test(w)) { r.push(w+' '+i); break } } await e.run(60);
+for (let i=0;i<30;i++) { await new Promise((q)=>setTimeout(q,1000)); await e.run(4); if (i===9||i===19||i===29) await e.shot('card-'+(i+1)) } r.push(await e.state('JSON.stringify([...document.querySelectorAll(".night-end *")].filter(x=>x.children.length===0&&x.textContent.trim()).map(x=>[x.textContent.trim().slice(0,40),getComputedStyle(x).opacity,x.className]))')); return r.join('\n')

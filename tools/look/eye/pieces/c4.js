@@ -1,0 +1,8 @@
+// The control screen's points, measured on the page: where the buttons stand as orders are given, how large its letters are, what the closing card is made of, where the animal is at the end.
+const r=[]; for (let i=0;i<120;i++){ if (await e.state('!!window.__control')) break; await e.run(6) }
+const box=async()=>e.state('JSON.stringify([...document.querySelectorAll(".ctl-card,.ctl-arms button,.ctl-clear")].map(b=>{const q=b.getBoundingClientRect();return Math.round(q.left)+"+"+Math.round(q.width)}).join(" "))+" bar "+Math.round(document.querySelector(".ctl-bar")?.getBoundingClientRect().height??0)');
+P.probe=box; r.push('screen at '+e.tick); let last=''; const n0=e.tick;
+r.push(await defend(async (n)=>{ r.push(n+' '+e.tick+' '+await box()+' cursor '+await e.state('getComputedStyle(document.elementFromPoint(640,300)).cursor')) ;
+ if (n==='beat-fight') { r.push(await e.state('JSON.stringify([...new Set([...document.querySelectorAll(".ctl *")].filter(x=>x.children.length===0&&x.textContent.trim()&&x.getBoundingClientRect().width).map(x=>{const s=getComputedStyle(x);return x.textContent.trim().slice(0,26)+": "+s.fontSize+" "+s.fontWeight+" "+s.fontFamily.slice(0,24)+" "+s.color}))])')) }
+ if (n==='bill') { r.push(await e.state('JSON.stringify([getComputedStyle(document.querySelector(".ctl-bill")).backgroundColor,document.querySelector(".ctl-bill").getBoundingClientRect(),document.querySelector(".ctl-bill").innerText])')); r.push(await e.state('JSON.stringify(__control.escape().beasts.map(b=>({at:b.at,home:b.home,mood:b.mood})))')); await e.shot('bill') } }));
+r.push('day '+e.tick+' '+await words()); return r.join('\n')

@@ -1,5 +1,6 @@
 /** What the handbook has from the day he is on the island (handbookSays.ts Stage): its own articles, breeding, and to the zoo's articles what is another way there. */
 import { DEARER, HOLD, LATE, LOST, LOUD, NET, PEN, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, SETS, VOICE } from '../data/areas.ts'
+import { LIKED } from '../areas/whyFew.ts'
 import { BOARD, BREED, EGGS, LAB, MARKET, NURSERY } from '../data/breeding.ts'
 import { COASTER_ANSWERS } from '../data/coaster.ts'
 import { TEAM } from '../data/control.ts'
@@ -15,7 +16,9 @@ import { LEAST_SIDE } from '../frontback/park.ts'
 import { ANIMALS, andHalf, article, change, inWords, kinds, lines, millions, months, percent, points, r1, share, signed, table, type Stage } from './handbookSays.ts'
 
 /** What guests think of each Safety, those beside each other that are the same as one. */
-const comfort = RATING.comfort.reduce<{ from: number; to: number; is: number }[]>((all, is, i) => { const was = all.at(-1); if (was?.is === is) was.to = i; else all.push({ from: i, to: i, is }); return all }, [])
+/** Safety by what it does to the guests; the band they like is one of them, as every hint has it. */
+const liked = (i: number): boolean => i >= LIKED[0] && i <= LIKED[1]
+export const HANDBOOK_ISLAND_SAFETY = RATING.comfort.reduce<{ from: number; to: number; is: number; most: number }[]>((all, is, i) => { const was = all.at(-1); if (was && (was.is === is || (liked(i) && liked(was.from)))) { was.to = i; was.is = Math.min(was.is, is); was.most = Math.max(was.most, is) } else all.push({ from: i, to: i, is, most: is }); return all }, [])
 const meat = (s: 'velociraptor' | 'dilophosaurus' | 'tyrannosaurus'): string => millions(r1(HUNTER[s].killM * RANGE.killShare * 100) / 100)
 const red = statsOf('triceratops', { brood: ['red', 'red'] }, false)
 /** What one copy brings of what two do. */
@@ -78,7 +81,7 @@ const ISLAND = [
       ['First security station, second', RATING.station.map(signed).join(', ')], ['Command center', signed(RATING.control)],
       ['Each predator behind a wire fence', `${signed(RATING.wireHunter)}, at most ${signed(RATING.wireHunterMost)}`],
       ['Predators in a [field](#fields)', `${signed(RATING.loose)}, more than ${RATING.many}: ${signed(RATING.loose + RATING.manyLoose)}`]),
-    table(['Safety', ...comfort.map(({ from, to }) => (from === to ? String(from) : `${from} to ${to}`))], ['Guests', ...comfort.map(({ is }) => percent(is))])),
+    table(['Safety', ...HANDBOOK_ISLAND_SAFETY.map(({ from, to }) => (from === to ? String(from) : `${from} to ${to}`))], ['Guests', ...HANDBOOK_ISLAND_SAFETY.map(({ is, most }) => (is === most ? percent(is) : `${percent(is).replace('%', '')} to ${percent(most)}`))])),
 
   article('hotels', 'Hotels',
     `A room costs ${millions(RESORT.roomM)}, and $${RESORT.viewM.toFixed(2)}M more for each different view, up to ${inWords(RESORT.viewsMost)}: water, a kind of animal, a herd or a ride within ${RESORT.viewCells} squares in front.`,

@@ -3,13 +3,14 @@
  * move's last card and the island after it; `&played=<builder>&days=<n>`, the zoo as a scripted builder has it on the morning
  * after so many days, to go on from (`&lines=good|careless`: he lays gondolas too; `&coasters=good|careless`: a coaster, the day after it can be had; `&gardens=none`: he lays no scenery; `&keepers=tunnel`: his keepers come from below where that is the usual choice;
  * `&tunnel=<nth pen>|line<nth pen>`: then a coaster, or a gondola, with glass through that pen, from 0; `&cash=<$M>`: what is in the purse);
+ * `&kept=1`: the zoo kept under KEPT_ZOO goes on as it is, and where there is none the one asked for is kept there as it opens;
  * `&escape=<kind>`, one escape of that kind after another in any of them, or `none`. A test park on the clock is app/testParks.ts's.
  */
 import { cornered } from '../../core/testing/ownZoo.ts'
 import { ORDER } from '../../core/control/cases.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { playRunning, type Builder } from '../../core/running/play.ts'
-import { zooOf, type ZooAsLeft } from '../../core/keep/zooKeep.ts'
+import { keepZoo, openZoo, zooOf, type ZooAsLeft, type ZooKept } from '../../core/keep/zooKeep.ts'
 import { createRng } from '../../core/rng.ts'
 import { actNow, setPark, settled } from '../../core/running/rounds.ts'
 import { tunnelCoaster, tunnelLine } from '../../core/running/tunnelBuilders.ts'
@@ -18,6 +19,8 @@ import type { Stage } from '../../gfx/stage.ts'
 import { playZoo, toIsland, ZOO_ENDS_AT } from './runDay.ts'
 import type { RunGameOptions } from './runGame.ts'
 
+/** For a tool that asks the same zoo twice: its months are played once (tools/areas/twoRules/harness.ts). */
+export const KEPT_ZOO = 'dinopark.testZoo'
 /** The one kind of escape an address asks for. */
 export const escapeAsked = (params: URLSearchParams): RunGameOptions['escape'] => (params.get('escape') === 'none' ? 'none' : ORDER.find((k) => k === params.get('escape')))
 
@@ -39,7 +42,13 @@ export function openTestDay(stage: Stage, params: URLSearchParams, seed: number,
   const goOn = (left?: ZooAsLeft): void => {
     const game = playZoo(stage, { start, ...(left ? { left } : {}), headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game, goOn) })
   }
-  const play = (log?: RunLog): void => goOn(log && asked(zooOf(log, start)))
+  const keeps = params.get('kept') === '1', kept = keeps ? window.localStorage.getItem(KEPT_ZOO) : null, again = kept === null ? null : openZoo(JSON.parse(kept) as ZooKept)
+  if (again) return goOn(again)
+  const play = (log?: RunLog): void => {
+    const left = log && asked(zooOf(log, start))
+    if (keeps && left) window.localStorage.setItem(KEPT_ZOO, JSON.stringify(keepZoo(left)))
+    goOn(left)
+  }
   const from = ({ entries, run }: ReturnType<typeof playRunning>): void => play({ ...start, entries, tick: run.tick })
   if (params.get('at') === 'move') return from(playRunning(seed, 'careful', { leaves: true }))
   if (builder === null) return play()
