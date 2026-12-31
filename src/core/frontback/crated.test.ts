@@ -45,9 +45,10 @@ describe('a statue something is built over', () => {
   })
 
   it('stands where it stood once the ride over it is taken back', () => {
-    const [a, b] = [...stationSpots(bare)].filter((s) => squareCells(s.post.corner, 2)!.every((c) => bare.kind[c] === KIND.free)).slice(0, 1).flatMap((s) => stationSpots(bare).filter((t) => Math.abs((t.post.corner % W) - (s.post.corner % W)) === 6 && Math.floor(t.post.corner / W) === Math.floor(s.post.corner / W)).slice(0, 1).map((t) => [s.post, t.post] as const)).flat()
-    const with_ = does(bare, { type: 'decor', take: [], put: [{ kind: 'statue', spot: cornerSpot(a!.corner), turn: 'south', look: 1, ink: 0, of: pen!.id }] })
-    const laid = does(with_, { type: 'line', do: 'lay', id: null, posts: [a!, b!], ring: false })
+    const spots = stationSpots(bare).map((s) => s.post).filter((p) => squareCells(p.corner, 2)!.every((c) => bare.kind[c] === KIND.free)), apart = (p: number, q: number): number => Math.hypot((p % W) - (q % W), Math.floor(p / W) - Math.floor(q / W))
+    const [a, b] = spots.flatMap((s) => spots.filter((t) => apart(s.corner, t.corner) > 4 && apart(s.corner, t.corner) < 8).map((t) => [s, t] as const)).find((posts) => act(bare, { type: 'line', do: 'lay', id: null, posts, ring: false }).ok)!
+    const with_ = does(bare, { type: 'decor', take: [], put: [{ kind: 'statue', spot: cornerSpot(a.corner), turn: 'south', look: 1, ink: 0, of: pen!.id }] })
+    const laid = does(with_, { type: 'line', do: 'lay', id: null, posts: [a, b], ring: false })
     expect(laid.crated).toHaveLength(1)
     const back = does(laid, { type: 'line', do: 'back' })
     expect(back.decor).toEqual(with_.decor)

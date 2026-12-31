@@ -4,6 +4,7 @@
  * known before the click because the hand runs the same function on a copy.
  */
 import { DIG, FB_SPECIES, LAY } from '../data/frontBack.ts'
+import { WIDEST, joinMask, laneMask, meetsOf } from './bridge.ts'
 import { cellOfSpot, laidOn } from './pieces.ts'
 import { H, KIND, N, TURNS, W, cellOf, doorOf, doorSquare, inParcel, isLane, isPath, isSolid, keepersAt, linesHere, maxXOf, onSquares, penEnds, ringOf, sideOf, sideSquares, xOf, yOf, type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type ParcelOf } from './park.ts'
 
@@ -13,7 +14,7 @@ export type Mode = 'path' | 'lane' | 'tunnel'
 export interface Field {
   /** $M to lay a route from the set to each cell (0 on the set, Infinity where none can go). */
   readonly dist: Float64Array
-  /** The cell each cell's cheapest route comes from, -1 on the set. */
+  /** The cell each cell's cheapest route comes from, -1 on the set: the one beside it, or, straight over a way of the other kind, the one before that (`between`). */
   readonly prev: Int32Array
 }
 
@@ -95,13 +96,18 @@ export function gardened(decor: FbPark['decor']): Uint8Array | null {
   return out
 }
 
-type Laying = Pick<FbPark, 'kind' | 'decor'> & Dug & ParcelOf
+/**
+ * A walk goes over a staff path straight, on a bridge, and a staff path so under a walk (bridge.ts), as the path does that he pulls himself (pulledWay.ts). Where it would lie along the other, or turn on it, or cross where no bridge has room, it
+ * counts as so much dearer a square, though it is not: it goes round, and where there is no way round it is laid all the same. (2026-12-31: of 79 squares of both on ten islands 51 were flat walk along the staff path, a gate "STAFF ONLY" at its end.)
+ */
+const FLAT_M = 1
+type Laying = FbPark
 /** Squares a route goes round as if each cost `m` more (laneOff.ts). */
 export interface Shy { readonly cells: Uint8Array; readonly m: number }
-/** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). */
-export function fieldOf(park: Laying, mode: Mode): Field {
+/** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). `byPrice`: the least each costs whatever it goes through and along, which no way that is laid comes under. */
+export function fieldOf(park: Laying, mode: Mode, byPrice = false): Field {
   const field = { dist: new Float64Array(N), prev: new Int32Array(N) }
-  search(park, mode, null, -1, field, new Float64Array(N))
+  search(park, mode, null, -1, field, new Float64Array(N), undefined, byPrice)
   return field
 }
 const scratch = { dist: new Float64Array(N), prev: new Int32Array(N) }, scratchRank = new Float64Array(N)
@@ -112,11 +118,12 @@ export function wayTo(park: Laying, mode: Mode, target: number, shy: Shy | null 
   return routeTo(scratch, target)
 }
 /** Fills a field; with `only`, as far as that one cell. */
-function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist, prev }: Field, ranks: Float64Array, costs = enterCosts(park, mode)): void {
+function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist, prev }: Field, ranks: Float64Array, costs = enterCosts(park, mode), byPrice = false): void {
   dist.fill(Infinity)
   prev.fill(-1)
   // What a route is chosen by: its price, and what it would tear up. The same as `dist` where nothing is laid.
-  const garden = mode === 'tunnel' ? null : gardened(park.decor), rank = garden || shy ? ranks.fill(Infinity) : dist
+  const garden = mode === 'tunnel' || byPrice ? null : gardened(park.decor), other = mode === 'tunnel' || byPrice ? -1 : mode === 'path' ? KIND.lane : KIND.path, meets = other >= 0 && park.kind.includes(other) ? meetsOf(park, mode as 'path' | 'lane') : null
+  const rank = garden || shy || meets ? ranks.fill(Infinity) : dist
   const roundM = GOES_ROUND_M[mode], shyCells = shy?.cells, shyM = shy?.m ?? 0
   // The nearest first, in a heap. Of two as near the heap says which comes first, and so by which of two ways as cheap a route goes: it is written out here, for the
   // assistant looks for hundreds of ways for one word (D217), and is not to be put in another order.
@@ -140,26 +147,35 @@ function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist,
     if (d > rank[i]!) continue
     // Nothing further off changes the way to a cell that has been come to.
     if (i === only) break
-    const far = dist[i]!
-    for (let s = 4 * i, end = s + 4; s < end; s++) {
-      const j = BESIDE[s]!
-      if (j < 0) continue
-      const cost = costs[j]!
-      let nd = d + cost
-      if (garden !== null && garden[j] !== 0) nd += roundM
-      if (shyCells !== undefined && shyCells[j] !== 0) nd += shyM
-      if (nd < rank[j]! - 1e-9) {
-        rank[j] = nd; dist[j] = far + cost; prev[j] = i
-        let q = n++
-        while (q > 0) {
-          const up = (q - 1) >> 1, upD = heapD[up]!
-          if (upD <= nd) break
-          heapD[q] = upD; heapI[q] = heapI[up]!
-          q = up
-        }
-        heapD[q] = nd; heapI[q] = j
+    const far = dist[i]!, on = kind[i] === other
+    for (let side = 0; side < 4; side++) {
+      let j = BESIDE[4 * i + side]!, from = d, m = far
+      // On over what lies across its way, one square after the other, to the first beyond it.
+      for (let over = 0; j >= 0; over++) {
+        const cost = costs[j]!
+        let nd = from + cost
+        if (garden !== null && garden[j] !== 0) nd += roundM
+        if (shyCells !== undefined && shyCells[j] !== 0) nd += shyM
+        const across = meets !== null && kind[j] === other
+        // What lies across is come to from beside it alone, as the end of a way: of the squares farther on over it that is asked again from beside each.
+        if (over === 0 || !across) reach(j, over === 0 && on ? nd + FLAT_M : nd, m + cost, i)
+        if (!across || on || over === WIDEST || !meets.bridges(j, side)) break
+        from = nd; m += cost
+        j = BESIDE[4 * j + side]!
       }
     }
+  }
+  function reach(j: number, nd: number, m: number, from: number): void {
+    if (!(nd < rank[j]! - 1e-9)) return
+    rank[j] = nd; dist[j] = m; prev[j] = from
+    let q = n++
+    while (q > 0) {
+      const up = (q - 1) >> 1, upD = heapD[up]!
+      if (upD <= nd) break
+      heapD[q] = upD; heapI[q] = heapI[up]!
+      q = up
+    }
+    heapD[q] = nd; heapI[q] = j
   }
 }
 /** The cells beside each: to the east, the west, the south and the north, -1 where the site ends. */
@@ -199,21 +215,31 @@ export function tunnelTo(park: Laying, target: number, most = Infinity): Way | n
 }
 
 /**
- * The squares round a pen that guests can come to along its fence from its front, in the order one walks them: not water or rock, not off his land, and nothing solid on them; a staff path or a
- * riding trail is walked over. A walk on all of them goes all the way round.
+ * The squares round a pen that guests can come to along its fence from its front, in the order one walks them: not water or rock, not off his land, and nothing solid on them. A riding trail is walked over, and a staff path that comes
+ * across; where one runs along the fence the walk ends before it, as before a wall. A walk on all of them goes all the way round.
  */
-export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about'> & ParcelOf, pen: FbPen): readonly number[] {
+export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about' | 'pens'> & ParcelOf, pen: FbPen): readonly number[] {
   const n = sideOf(pen) + 1, x = xOf(pen.corner) - 1, y = yOf(pen.corner) - 1, side = Array.from({ length: n }, (_, i) => i)
   const all = [...side.map((i) => cellOf(x + i, y)), ...side.map((i) => cellOf(x + n, y + i)), ...side.map((i) => cellOf(x + n - i, y + n)), ...side.map((i) => cellOf(x, y + n - i))]
   // What is lent as rock is a gate that nothing may shut.
   const can = (c: number): boolean => c >= 0 && inParcel(park, c) && !isSolid(park.kind[c]!) && park.terrain[c] !== 'ridge' && (park.about?.undug ? !park.about.undug.has(c) : park.terrain[c] !== 'water')
   const from = all.indexOf(penEnds(pen).front)
   if (from < 0 || !can(all[from]!)) return []
-  // One way round until something stands there, and the other way as far.
   const at = (i: number): number => all[(((from + i) % all.length) + all.length) % all.length]!, out = [all[from]!]
+  const lane = (i: number): boolean => park.kind[at(i)] === KIND.lane, beside = (i: number): number => joinMask(at(i), (c) => c === at(i - 1) || c === at(i + 1))
+  /** How many squares it goes on from there, one way round: over all of a staff path that comes across, or none of one that runs along. */
+  const goes = (i: number, by: 1 | -1): number => {
+    if (!can(at(i))) return 0
+    let wide = 0
+    while (wide < all.length && lane(i + by * wide)) wide++
+    if (wide < 2) return 1
+    for (let k = 0; k < wide; k++) if (wide > WIDEST || !can(at(i + by * k)) || (laneMask(park, at(i + by * k)) & ~beside(i + by * k)) === 0) return 0
+    return wide
+  }
+  // One way round until something stands there, and the other way as far.
   let on = 1, back = 1
-  while (on < all.length && can(at(on))) out.push(at(on++))
-  if (on < all.length) while (can(at(-back))) out.unshift(at(-back++))
+  for (let k = goes(on, 1); k > 0 && on < all.length; k = goes(on, 1)) while (k-- > 0 && on < all.length) out.push(at(on++))
+  if (on < all.length) for (let k = goes(-back, -1); k > 0; k = goes(-back, -1)) while (k-- > 0) out.unshift(at(-back++))
   return out
 }
 
@@ -228,6 +254,12 @@ export function goesRound(park: Parameters<typeof roundWay>[0], pen: FbPen, walk
   return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => way.has(c)).length >= cells.length }).length >= 3
 }
 
+/** The squares a way goes straight over from one to the other, neither with them; none where the two lie side by side. */
+const between = (from: number, to: number): readonly number[] => {
+  const by = to - from, step = by % W === 0 ? Math.sign(by) * W : Math.sign(by), out: number[] = []
+  for (let c = from + step; c !== to; c += step) out.push(c)
+  return out
+}
 /** The new cells a route would lay, its target first; the cell of the set it comes from, and the price. */
 export interface Way { readonly cells: number[]; readonly root: number; readonly priceM: number }
 /** The route to `target`; null when none can reach it. */
@@ -235,7 +267,7 @@ export function routeTo({ dist, prev }: Field, target: number): Way | null {
   if (target < 0 || dist[target] === Infinity) return null
   const cells: number[] = []
   let c = target
-  for (; prev[c]! >= 0; c = prev[c]!) cells.push(c)
+  for (; prev[c]! >= 0; c = prev[c]!) cells.push(c, ...between(c, prev[c]!))
   return { cells, root: c, priceM: dist[target]! }
 }
 

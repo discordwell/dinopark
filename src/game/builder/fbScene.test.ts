@@ -6,6 +6,8 @@ import { towerVariant } from '../../assets/looks/brochure/tower.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { N, W, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { zonePlan } from '../../core/frontback/players.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { checkpointsOf } from '../../core/frontback/checkpoint.ts'
 import { FB_SPECIES, ICE_AGE, LAND } from '../../core/data/frontBack.ts'
@@ -301,8 +303,8 @@ describe('an open ground on a test park (core round nine; coordinator 02:26Z)', 
 })
 
 describe('the mammoths landed, as art/mammoth draws them', () => {
-  // The open park of seed 1 (iceAge.test's R142 park), every part staked where it first fits, run to the landing.
-  let p = parkAtRound(1, 'optimiser', ICE_AGE.round)
+  // An open park with room for all of their ground (iceAge.test's R142 park), every part staked where it first fits, run to the landing.
+  let p = firstWith(2, (n) => { const q = parkAtRound(n, 'optimiser', ICE_AGE.round); return zonePlan(q).length === ICE_AGE.parts.length ? q : null })
   for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
   p = { ...morningAfter(p, { ending: 'contain', broken: [], fallen: [] }), cashM: 100 }
   while (nextPart(p) !== null) p = ok(p, { type: 'stake', corner: stakeCorners(p)[0]! })

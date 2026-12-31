@@ -7,6 +7,7 @@ import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
 import { KIND, N, W, cellOf, doorOf, isLane, isPath, landNamed, maxXOf, newFbPark, parcelFull, penEnds, plotOnOffer, xOf, type FbPark, type FbPen } from './park.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { parkAtRound, playGame } from './play.ts'
 import { advice, landPlan } from './players.ts'
 import { playRunning } from '../running/play.ts'
@@ -514,15 +515,16 @@ describe('the scripted players', () => {
   })
 
   it('the advisor names the pen to sell when nothing fits, and the follower places the animal on its ground for more guests (step 5)', () => {
-    const named: { before: FbPark; after?: FbPark }[] = []
-    // Seed 9 (seed 2 until core round thirteen, whose follower now buys the plot and never runs out of room).
-    playGame(9, 'follower', (before, a, after) => {
-      const last = named.at(-1)
-      if (last && !last.after) { expect(a).toEqual(advice(last.before).then); last.after = after }
-      const need = advice(before).need
-      if (a.type === 'sell' && need.kind === 'no-room' && need.sell === a.id) named.push({ before })
+    const named = firstWith(3, (n) => {
+      const out: { before: FbPark; after?: FbPark }[] = []
+      playGame(n, 'follower', (before, a, after) => {
+        const last = out.at(-1)
+        if (last && !last.after) { expect(a).toEqual(advice(last.before).then); last.after = after }
+        const need = advice(before).need
+        if (a.type === 'sell' && need.kind === 'no-room' && need.sell === a.id) out.push({ before })
+      })
+      return out.length ? out : null
     })
-    expect(named.length).toBeGreaterThan(0)
     for (const { before, after } of named) expect(readPark(after!).guests).toBeGreaterThan(readPark(before).guests)
   })
 

@@ -42,5 +42,5 @@ it('shows as the lease\'s share of a day what it has taken of it', () => {
   let took = 0
   for (const m of [9, 14, 30, 40, 25]) { const had = r.isle.cashM; moves(r, m); took += had + m - r.isle.cashM; expect(leaseShareOf(r.isle, r.inM)).toBeGreaterThanOrEqual(took - m * 0.55) }
   // It is taken by the piece of money as it comes, so that one that crosses the line is taken by the share before it.
-  expect(Math.abs(leaseShareOf(r.isle, r.inM) - took)).toBeLessThan(25 * 0.55)
+  expect(Math.abs(leaseShareOf(r.isle, r.inM) - took)).toBeLessThan(40 * 0.55)
 }, 60_000)

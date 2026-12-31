@@ -7,10 +7,10 @@ import { drawingsLeft, setDown, stationCells, stood } from '../frontback/coaster
 import { readCoasters } from '../frontback/coasterRead.ts'
 import { comesHome, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
-import { W, plotOnOffer, xOf, yOf, type CoasterStation, type TrackNode } from '../frontback/park.ts'
+import { W, plotOnOffer, xOf, yOf, type CoasterStation, type TrackNode, type LinePost } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { playRunning } from '../running/play.ts'
-import { NO_COASTER, aimCoaster, coasterSays, coasterSentence, groundOf, litForCoaster, misfitsOf, type CoasterHold } from './coasterView.ts'
+import { headsFor, NO_COASTER, aimCoaster, coasterSays, coasterSentence, groundOf, litForCoaster, misfitsOf, type CoasterHold } from './coasterView.ts'
 import { stretchesOf } from '../frontback/coaster.ts'
 
 const middle = (n: Pick<TrackNode, 'cell'>): { x: number; y: number } => ({ x: xOf(n.cell) + 0.5, y: yOf(n.cell) + 0.5 })
@@ -58,13 +58,15 @@ it('offers no station from which no track goes on', () => {
 // day-7, 2026-12-27 (D333): it wanted its track home through the strip beside its own, which was for sale: no ring there and no word why.
 it('says over land that is not ours that it is not, before anything else, and whether it can be bought', () => {
   const whole = playRunning(5, 'careful', { days: 8, leaves: true, answers: 'closed' }).run.park, park = { ...whole, round: 2, bought: 0, cashM: 1000 }, sale = plotOnOffer(park)!
-  const post = stationSpots(park).find((s) => s.post.what === 'station' && s.wayM < 0.5)!.post as Extract<ReturnType<typeof stationSpots>[number]['post'], { what: 'station' }>
-  const hold: CoasterHold = { ...NO_COASTER, station: { corner: post.corner, turn: post.turn, door: post.door, flip: false } }
+  // One from which there is a way on, so that his own land beside the edge says nothing of the land beyond.
+  const holdOf = (post: LinePost): CoasterHold => { const { corner, turn, door } = post as Extract<LinePost, { what: 'station' }>; return { ...NO_COASTER, station: { corner, turn, door, flip: false } } }
+  const post = stationSpots(park).find((s) => s.post.what === 'station' && s.wayM < 0.5 && headsFor(park, holdOf(s.post)).length > 4)!.post, hold = holdOf(post)
   const says = (h: CoasterHold, x: number): string[] => { const at = { x: x + 0.5, y: 9.5 }, aim = aimCoaster(park, h, at)!; return coasterSays(park, h, aim, groundOf(park, h), null, null, { guests: 0, loses: [] }, 1000).map((r) => r.text) }
   for (const h of [NO_COASTER, hold]) {
     expect(says(h, sale.x)[0]).toBe('Not your land. Click its sign to buy it.')
     if (sale.x + sale.columns < W) expect(says(h, sale.x + sale.columns)[0]).toBe('This land is not for sale yet.')
-    expect(says(h, sale.x - 1).join(' ')).not.toMatch(/[Nn]ot your land/)
+    // Some squares from the edge: a piece that ends at it may lean out over it.
+    expect(says(h, sale.x - 4).join(' ')).not.toMatch(/[Nn]ot your land/)
   }
 }, 60_000)
 it('names the works its riders look at, though a dull stretch be worse', () => {

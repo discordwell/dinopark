@@ -12,7 +12,7 @@ import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
 import { bridgesOf } from './bridge.ts'
 import { OVER_GLASS, cabinsAt, floorsOf, glassUp, passedOf, trackOver, wayDownOver } from './overhead.ts'
-import { prune } from './ways.ts'
+import { prune, routeTo } from './ways.ts'
 import { COASTER_CLEAR } from '../data/coaster.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { plantedOn, setOut } from './pieces.ts'
@@ -87,8 +87,10 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
   if (p.what === 'station') {
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
     if (!doorsOfStation(p.corner, p.turn).includes(door) || !inParcel(park, door) || park.terrain[door] === 'ridge' || (isSolid(k) && !(own >= 0 && park.owner[door] === own)) || taken.has(door)) return { code: 'door-blocked', cell: door }
-    // The path to it lays itself, as to a pen's front.
-    if (cachedField(park, 'path').dist[door] === Infinity) return { code: 'no-path', cell: door }
+    // The path to it lays itself, as to a pen's front, and round the station: one was offered in a nook that it shut itself (2026-12-31).
+    const way = routeTo(cachedField(park, 'path'), door), stood = way?.cells.some((c) => cells.includes(c)) ? draftOf(park) : null
+    if (stood) for (const c of cells) stood.kind[c] = KIND.building
+    if (!way || (stood && !lay(stood, park, 'path', door, cells))) return { code: 'no-path', cell: door }
   }
   return null
 }
@@ -109,9 +111,8 @@ export const doorPathM = (park: FbPark, p: LinePost): number => (elsewhere(p) ? 
 export function trailCrossed(park: FbPark, p: LinePost): number {
   const loop = park.about?.loop?.cells
   if (!loop || p.what !== 'station' || p.door < 0) return 0
-  const { dist, prev } = cachedField(park, 'path'), mine = postCells(p)
-  let way: number[] = []
-  for (let c = p.door; c >= 0 && dist[c]! > 0 && dist[c]! < Infinity; c = prev[c]!) way.push(c)
+  const mine = postCells(p)
+  let way = routeTo(cachedField(park, 'path'), p.door)?.cells ?? []
   // Where the shortest way runs over the station itself, as the act lays it round that.
   if (way.some((c) => mine.includes(c))) {
     const stood = draftOf(park)

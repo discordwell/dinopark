@@ -50,7 +50,7 @@ export function bridgeRoom(park: FbPark): (c: number) => boolean {
   return (c) => !stood.has(c) && park.terrain[c] !== 'water' && park.terrain[c] !== 'ridge' && !low.has(c)
 }
 /** Where a staff path goes on from a square: to the squares of it beside, and in at a pen's gate. */
-export function laneMask(park: FbPark, c: number): number {
+export function laneMask(park: Pick<FbPark, 'kind' | 'pens'>, c: number): number {
   return park.pens.reduce((mask, p) => (!p.tunnel && penEnds(p).back === c ? mask | JOIN[p.turn] : mask), joinMask(c, (n) => isLane(park.kind[n]!)))
 }
 const bridged = new WeakMap<FbPark, ReadonlyMap<number, Bridge>>()

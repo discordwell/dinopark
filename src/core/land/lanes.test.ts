@@ -28,7 +28,8 @@ it('lie on the level, gravel on every square he laid, and nothing is dug under t
   for (const c of park.laid!.lane) {
     const at = { x: ((c % SITE.width) + 0.5) * M, z: (Math.floor(c / SITE.width) + 0.5) * M }
     if (!walked.has(c)) expect(liesBy(land, 'drive', at), `gravel on ${c}`).toBe(true)
-    expect(surfaceAt(g, at.x, at.z), `the ground of ${c}`).toBeGreaterThan(-0.3)
+    // Over the river it goes on planks.
+    if (!land.crossings.some((x) => fromSegment([x.a.x, x.a.z], [x.b.x, x.b.z], at) < x.half)) expect(surfaceAt(g, at.x, at.z), `the ground of ${c}`).toBeGreaterThan(-0.3)
   }
   expect(park.laid!.lane.length).toBeGreaterThan(12)
 }, 180_000)

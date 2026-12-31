@@ -17,7 +17,8 @@ const stands = (isle: Isle): number => isle.areas.flatMap((a) => towerPlaces(len
 
 it('names the animal and the place that give a platform its third kind: fed there, at no loss, and one of his own before one that is for sale', () => {
   let named = 0, his = 0
-  for (const seed of [7, 8, 10, 12, 14]) {
+  // On as many islands as it takes to have two such, one with an animal of his own.
+  for (let seed = 1; seed <= 24 && (named < 2 || his < 1); seed++) {
     const isle: Isle = { ...playIsle(seed, landingZoo(seed), 'squares', 11, { breeds: 'none' }).isle, cashM: 1e5 }
     if (stands(isle) > 0) continue
     const way = wayTo(isle)

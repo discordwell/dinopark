@@ -244,9 +244,9 @@ function workedOf(park: FbPark): Worked {
 }
 export const cachedField = (park: FbPark, mode: Mode): Field => (workedOf(park)[mode] ??= fieldOf(park, mode))
 const viewsOf = (park: FbPark): Omit<Before, 'laid'> => (workedOf(park).views ??= { from: lookoutOf(park), leastM: leastField(park, 'lane').dist })
-/** The least a way costs to each square, his gardens gone through, which a way goes round at a price. */
+/** The least a way costs to each square, whatever it goes through and along: his gardens and the staff paths, which a way goes round at a price. */
 const leastField = (park: FbPark, mode: Mode): Field =>
-  (park.decor?.length && mode !== 'tunnel' ? (workedOf(park)[mode === 'path' ? 'leastPath' : 'leastLane'] ??= fieldOf({ ...park, decor: undefined }, mode)) : cachedField(park, mode))
+  (mode === 'tunnel' ? cachedField(park, mode) : workedOf(park)[mode === 'path' ? 'leastPath' : 'leastLane'] ??= fieldOf(park, mode, true))
 /** Whether every piece of his scenery has its ground, as it has in a park that an act has left. */
 const allFits = (park: FbPark): boolean => (workedOf(park).fits ??= settled(park).decor === park.decor)
 
