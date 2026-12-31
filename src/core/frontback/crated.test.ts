@@ -10,15 +10,17 @@ import { packingOf } from './packing.ts'
 import { stationSpots } from './lineAct.ts'
 import { KIND, N, W, squareCells, type FbPark } from './park.ts'
 import { castIs, cornerSpot, refusedAt } from './pieces.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { areaAct, landIsle } from '../areas/acts.ts'
 import { zooLeft } from '../areas/zoo.ts'
 
 const PLATE = 'He only wanted a ride'
 const does = (park: FbPark, action: Action): FbPark => { const out = act(park, action); if (!out.ok) throw new Error(`${action.type}: ${out.refusal.code}`); return out.park }
 // The builder has built over one of his own already.
-const bare = ((): FbPark => { const { crated: _, ...park } = settled(playRunning(5, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' }).run); return { ...park, cashM: 400 } })()
+const places = (park: FbPark): readonly number[] => Array.from({ length: N }, (_, c) => c).filter((c) => c % W < W - 6 && act(park, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' }).ok)
+const bare = firstWith(5, (n): FbPark | null => { const { crated: _, ...park } = settled(playRunning(n, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' }).run), rich = { ...park, cashM: 400 }; return places(rich).length > 2 ? rich : null })
 /** The zoo with a statue that has a plate on it, on ground a pen could take. */
-const [pen] = bare.pens, spare = Array.from({ length: N }, (_, c) => c).filter((c) => c % W < W - 6 && act(bare, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' }).ok)
+const [pen] = bare.pens, spare = places(bare)
 const corner = spare[Math.floor(spare.length / 2)]!, spot = cornerSpot(corner + 1 + W)
 const zoo = ((): FbPark => {
   const set = does(bare, { type: 'decor', take: [], put: [{ kind: 'statue', spot, turn: 'south', look: 1, ink: 0, of: pen!.id }] })
