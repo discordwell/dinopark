@@ -22,11 +22,11 @@ import { openWays } from './comesIn.ts'
 
 /** Turned about by so much, the short way. */
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
-/** The landing of the first island with an arch, a pair of raptors that walks free, and room to go on in the tunnel behind that arch. */
+/** The landing of the first island with two arches, a pair of raptors that walks free, and room to go on in the tunnel behind that arch. */
 const { act: laid, pack } = firstWith(5, (n) => {
   const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, act = layLeg(isle, startJourney(isle)), { level, breach: b } = act
   const free = level.prowl?.rounds.find((r) => r.pen === undefined && b.actors.some((a) => a.pack === r.pack && a.kind === 'velociraptor'))
-  return free === undefined || (level.land?.below?.mouths.length ?? 0) === 0 ? null : { act, pack: free.pack }
+  return free === undefined || (level.land?.below?.mouths.length ?? 0) < 2 ? null : { act, pack: free.pack }
 })
 const { level } = laid, dug = level.land!.below!, m = dug.mouths[0]!, foot = add(m.at, scale(m.out, -1.6))
 /** As far in as it goes. */
@@ -173,4 +173,29 @@ it('a pair that hears him in there by an open arch and looks for him goes in to 
   const looks = (bars: number): Told => { const c = chased(bars), b = c.breach; return goes({ ...c, breach: { ...b, actors: b.actors.map((a) => (a.pack === pack ? { ...a, mode: 'prowl' as const } : a)), prowl: b.prowl!.map((x) => { if (x.pack !== pack) return x; const { hadYou: _h, ...rest } = x; return { ...rest, knows: 'searching' as const, since: tickOf(2990), sure: 0.3, until: tickOf(3600), sensed: { ...foot, y: b.player.feet! } } }) } }, 16, 3) }
   expect(looks(1).inFor).toBeGreaterThan(1)
   expect(looks(0).inFor).toBe(0)
+}, 120_000)
+
+/**
+ * new-1 had two behind him at his work for four and a half seconds, far-1 one for five: "I felt it had been told to wait". It comes on and bites there, after its growl; and where that bite would be the end of him it warns him as ever. The work was a hatch's
+ * wheel once, and is the winch of an arch now; till one could come in behind him there was nobody to do it.
+ */
+it('one that is in there with him bites him at the winch of another arch within some seconds, its growl first; not so soon where it would be his death', () => {
+  const other = dug.mouths[1]!, him = add(other.at, scale(other.out, -1.1)), way = openWays(level, { arches: dug.mouths.map((_, i) => (i === 0 ? 1 : 0)) })[0]!, its_ = tunnelNet(level)!.at.reduce((p, q) => (Math.abs(tunnelMetres(level, q, him) - 9) < Math.abs(tunnelMetres(level, p, him) - 9) ? q : p))
+  const bitten = (more: Partial<BreachAct['breach']>): { readonly after: number; readonly growled: number } => {
+    const c = chased(1), who = its(c)[0]!.id, t = c.breach.tick
+    let act: BreachAct = { ...c, breach: { ...c.breach, ...more, rooms: { ...c.breach.rooms!, arches: dug.mouths.map((_, i) => (i === 0 ? 1 : 0)) }, player: { ...c.breach.player, at: him, feet: floorBelow(dug, him.x, him.z)!, yaw: Math.atan2(-other.out.x, -other.out.z) },
+      actors: c.breach.actors.map((a) => (a.id === who ? { ...a, at: { x: its_.x, z: its_.z }, feet: its_.y } : a)), prowl: c.breach.prowl!.map((x) => (x.pack === pack ? { ...x, inside: { by: way.key, who, since: t, sets: t, nosed: t, went: t } } : x)) } }
+    let growled = -1
+    for (let i = 0; i < 12 * TICK_HZ; i++) {
+      const next = stepNight(act, { ...IDLE_INPUT, use: true })
+      act = next.act
+      if (growled < 0 && next.events.some((e) => e.kind === 'tell')) growled = i
+      if (next.events.some((e) => e.kind === 'hurt' || e.kind === 'guardSaves' || (e.kind === 'hit' && e.hit.takenBy === 'player'))) return { after: i / TICK_HZ, growled: (i - growled) / TICK_HZ }
+    }
+    return { after: Infinity, growled: Infinity }
+  }
+  const well = bitten({}), last = bitten({ hurt: { at: tickOf(2000) } as never, withYou: [] })
+  expect(well.after).toBeLessThan(4.5)
+  expect(well.growled).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds)
+  expect(last.after).toBeGreaterThan(well.after + 0.8)
 }, 120_000)
