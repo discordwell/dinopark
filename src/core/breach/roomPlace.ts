@@ -110,10 +110,10 @@ export function onRound(h: PenNight, i: number, tick: number): { readonly at: Ve
     if (t < side / pace) return { at: alongRing(keeps.ring, along + t * pace - i * HOLDER.gapMetres), listens: false }
     t -= side / pace
     along += side
-    // Over a grate it goes on.
-    if (keeps.over?.includes((k + 1) % n) === true) continue
-    if (t < W.stopSeconds) return { at: alongRing(keeps.ring, along - i * HOLDER.gapMetres), listens: true }
-    t -= W.stopSeconds
+    // Over a grate a pair goes on, and a large one halts for a moment.
+    const stops = keeps.over?.includes((k + 1) % n) !== true ? W.stopSeconds : keeps.pack === null ? PEN_WAYS.large.gratesSeconds : 0
+    if (t < stops) return { at: alongRing(keeps.ring, along - i * HOLDER.gapMetres), listens: true }
+    t -= stops
   }
   return { at: alongRing(keeps.ring, along - i * HOLDER.gapMetres), listens: true }
 }

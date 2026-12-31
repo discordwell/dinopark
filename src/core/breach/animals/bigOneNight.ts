@@ -39,9 +39,11 @@ import { ALONGSIDE } from '../../data/ownNight.ts'
 import { rumblesOf } from '../train.ts'
 import { bigAnswers } from './alongside.ts'
 import { comesToIt, placeAhead, stepsAside, stepsOff, type Shown } from './bigShown.ts'
-import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
+import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigStands, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 import { underGround } from '../aloft.ts'
+import { atGrate, bigGrowls, bigHearsUnder, grateOf, hadEnough, seesUnder } from './atGrates.ts'
+import { AT_GRATE } from '../../data/atGrates.ts'
 
 /** Whether this night's big one goes by the rules here: the map's night with a big one out, and not the one-room prototype. */
 export const huntsTheNight = (level: BreachLevel): level is BreachLevel & { readonly way: WayLevel } =>
@@ -64,7 +66,7 @@ export function bigOneSetsOut(h: HeadlineState, tick: number): boolean {
 /** It stands there once this near its goal, metres. */
 const ARRIVED = 1.5
 /** The errands on which it is not hunting: it passes by, and sees you only `passingSightMetres` off. */
-export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses', 'train', 'home', 'dines']
+export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses', 'train', 'home', 'dines', 'grate']
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 /** A way over the grid is about this much longer than the straight line, as the errands' times are judged. */
@@ -217,7 +219,7 @@ function leavesFor(level: BreachLevel & { readonly way: WayLevel }): Vec2 {
 }
 
 /** What an errand keeps of the last. */
-const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes' | 'heard' | 'shows'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.shows === true ? { shows: true as const } : {}), ...(hunt.passes === undefined ? {} : { passes: hunt.passes }), ...(hunt.heard === undefined ? {} : { heard: hunt.heard }) })
+const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes' | 'heard' | 'shows' | 'above'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.above === undefined ? {} : { above: hunt.above }), ...(hunt.shows === true ? { shows: true as const } : {}), ...(hunt.passes === undefined ? {} : { passes: hunt.passes }), ...(hunt.heard === undefined ? {} : { heard: hunt.heard }) })
 
 /** One tick of its errands, after the animals and the jobs have stepped. Any other night's state is as given. */
 export function stepBigOne(level: BreachLevel, given: BreachState, events: BreachEvent[]): BreachState {
@@ -228,6 +230,8 @@ export function stepBigOne(level: BreachLevel, given: BreachState, events: Breac
   if (h.phase === 'striking' || h.phase === 'contain') return b
   const dines = toDinner(level, b, h)
   if (dines !== null) return { ...b, headline: dines }
+  const over = toTheGrate(level, b, h, events)
+  if (over !== null) return { ...b, headline: over }
   const done = socketsDone(level, b.relaysOn)
   if (h.phase === 'away') {
     // Turned, fed or stunned, the errand is over; a night begun again at the door sets it about afresh.
@@ -297,6 +301,19 @@ function toDinner(level: BreachLevel, b: BreachState, h: HeadlineState): Headlin
   return on
 }
 
+/** On these errands it turns aside for what it hears under an iron grate: it is after him, or about nothing. */
+const TURNS_ASIDE: readonly HuntLeg[] = ['about', 'waits', 'looks', 'stands', 'comes', 'cuts']
+/** It has heard him by an iron grate over his tunnel, one that it gets to: it goes and stands over him. Null: it has not, or it stood on one lately. */
+function toTheGrate(level: BreachLevel, b: BreachState, h: HeadlineState, events: readonly BreachEvent[]): HeadlineState | null {
+  if (level.land?.below === undefined || h.phase !== 'called' || h.hunt === undefined || !TURNS_ASIDE.includes(h.hunt.leg) || h.hunt.over !== undefined || h.stunned === true || hadEnough(h.hunt.above, b.tick, AT_GRATE.large.again)) return null
+  const steps = events.flatMap((e): readonly { readonly kind: 'step' | 'run'; readonly at: Vec2; readonly metres: number }[] => (e.kind === 'footstep' && e.stance !== 'crouch' ? [{ kind: e.stance === 'sprint' ? 'run' : 'step', at: b.player.at, metres: 0 }] : [])), at = steps.length === 0 ? null : atGrate(level, b.player, steps)
+  if (!bigHearsUnder(at, h)) return null
+  const { grate } = at!, stands = bigStands(level, grate.at, 1)
+  // One in a sunk pen it does not get to. It has thought of it, and does not again at his next step.
+  if (stands === null || !bigGets(level, h.at, grate.at)) return { ...h, hunt: { ...h.hunt, above: { cell: grate.cell, since: b.tick, left: b.tick } } }
+  return errand(h, b, 'grate', { x: stands.x, z: stands.z }, { ...kept(h.hunt), above: { cell: grate.cell, since: b.tick } })
+}
+
 /** Your step taken upright, or your shot, is heard where you are; a crouch is quiet (`footstep`, src/core/acts/breach.ts). */
 function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEvent[]): BreachState {
   const h = b.headline
@@ -324,6 +341,15 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
     if (distance(h.at, stands) <= ARRIVED) return { ...h, facing, hunt: { ...hunt, until: tickOf(tick + ticks(DINNER.her.eats - (d.ate ?? 0))) } }
     // She has no way there after all.
     return hunt.by !== undefined && tick >= (hunt.by as number) + ticks(20) ? { ...h, at: stands, facing } : h
+  }
+  if (hunt.leg === 'grate') {
+    const L = AT_GRATE.large, g = hunt.above === undefined ? undefined : grateOf(level, hunt.above), leaves = (): HeadlineState => errand(h, b, 'about', h.at, { ...kept(hunt), ...(hunt.above === undefined ? {} : { above: { ...hunt.above, left: b.tick } }) })
+    if (g === undefined || (hunt.until === undefined && tick - (hunt.since as number) > ticks(L.way * 2)) || (hunt.until !== undefined && tick >= hunt.until)) return leaves()
+    // As near as its body gets to the middle of it: it is as long as three of them.
+    if (hunt.until === undefined) return distance(h.at, h.goal ?? g.at) <= ARRIVED * 1.5 ? { ...h, hunt: { ...hunt, since: b.tick, until: tickOf(tick + ticks(L.stands)) } } : h
+    const at = atGrate(level, b.player, undefined), sees = seesUnder(level, { at: h.at, ...(h.feet === undefined ? {} : { feet: h.feet }), kind: level.bigOne!.species }, b.player, at), growls = bigGrowls(hunt.above!, sees, b.tick)
+    if (growls) events.push({ kind: 'growlsDown', by: 'headline', at: h.at })
+    return sees ? { ...h, facing: yawTo(h.at, you), hunt: { ...hunt, until: tickOf(Math.min((hunt.since as number) + ticks(L.most), Math.max(hunt.until as number, tick + ticks(L.sees)))), above: { ...hunt.above!, ...(growls ? { growls: b.tick } : {}) } } } : h
   }
   // On the last road (R339) every siren has sounded; in an area whose gate leads to a road it is about till he is gone.
   const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))

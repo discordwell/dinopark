@@ -16,7 +16,7 @@ const ON = 0.5, WINDS = 1.4
 /** An animal keeps up with its round that goes so much faster than that. */
 const KEEPS_UP = 1.15
 
-/** A round led over places in the pen, each put in where it costs the fewest metres; it goes on over them and does not stop. `most`: its animal walks no faster. */
+/** A round led over places in the pen, each put in where it costs the fewest metres; a pair goes on over them, a large one halts there for a moment. `most`: its animal walks no faster. */
 export function ringOver(keeps: PenKept, places: readonly Vec2[], most = Infinity): PenKept {
   if (places.length === 0) return keeps
   const stops = keeps.ring.map((at) => ({ at, stops: true })), ring = [...stops]
@@ -25,7 +25,7 @@ export function ringOver(keeps: PenKept, places: readonly Vec2[], most = Infinit
     ring.splice(more.indexOf(Math.min(...more)) + 1, 0, { at: p, stops: false })
   }
   const at = ring.map((r) => r.at), W = keeps.pack === null ? PEN_WAYS.large : PEN_WAYS.pair, pace = Math.min(W.pace, most / KEEPS_UP)
-  return { ...keeps, ring: at, over: ring.flatMap((r, i) => (r.stops ? [] : [i])), ...(pace < W.pace ? { pace } : {}), roundSeconds: ringLength(at) / pace + stops.length * W.stopSeconds }
+  return { ...keeps, ring: at, over: ring.flatMap((r, i) => (r.stops ? [] : [i])), ...(pace < W.pace ? { pace } : {}), roundSeconds: ringLength(at) / pace + stops.length * W.stopSeconds + (keeps.pack === null ? places.length * PEN_WAYS.large.gratesSeconds : 0) }
 }
 
 /** The level with every pen's round over what grates of its own its animals get to. */

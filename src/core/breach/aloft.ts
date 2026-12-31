@@ -9,6 +9,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { ALOFT } from '../data/ownNight.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
+import type { LandGrate } from '../../contract/land.ts'
+import { inItsLight } from '../ground/throughGrate.ts'
 import { below, feetOf, groundAt, spotOf } from '../ground/world.ts'
 
 type You = Pick<PlayerState, 'at' | 'feet' | 'underground'>
@@ -25,8 +27,9 @@ export const aloft = (level: BreachLevel, you: You): boolean => overTheGround(le
  * meets him, and whatever he is near. The hall itself, a ground of its own, is `underground`.
  */
 export const underGround = (level: Pick<BreachLevel, 'land'>, you: You): boolean => you.underground !== null || inATunnel(level, you)
-/** Whether that is one of the tunnels. */
 export const inATunnel = (level: Pick<BreachLevel, 'land'>, you: You): boolean => level.land?.below !== undefined && you.underground === null && you.feet !== undefined && below(level as BreachLevel, spotOf(level as BreachLevel, you)) !== null
+/** The iron grate in whose light he stands in a tunnel: from over it he is seen there, and nobody comes at him by it. Null: he is in none, or not in a tunnel. */
+export const underGrate = (level: Pick<BreachLevel, 'land'>, you: You & Pick<PlayerState, 'stance'>): LandGrate | null => (inATunnel(level, you) ? inItsLight(level, you, you.feet!) : null)
 /** Off the ground and out of what is done on it, up or down. */
 export const offTheGround = (level: BreachLevel, you: You): boolean => aloft(level, you) || inATunnel(level, you)
 

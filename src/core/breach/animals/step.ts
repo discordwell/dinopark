@@ -11,6 +11,7 @@ import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { jawsReach, underGround, offTheGround } from '../aloft.ts'
+import { atGrate, overHim, type AtGrate } from './atGrates.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, MEANS_IT, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -48,7 +49,7 @@ import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderHome, holderOf, inHeldPen, keptPenOf, nearestOnSegment, onFoot, within } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen, isUp, keptPenOf, nearestOnSegment, onFoot, within } from '../roomPlace.ts'
 import { trainPlace } from './alongside.ts'
 import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
@@ -107,6 +108,8 @@ interface Tick {
   /** R351: which of his tunnels' glass you are in; and the blows on it this tick. */
   readonly glass: number | null
   readonly blows: GlassBlow[]
+  /** By which iron grate he is known of from over a tunnel, if by any (atGrates.ts). */
+  readonly under: AtGrate | null
 }
 
 /** R43: the truce's resting state. */
@@ -140,6 +143,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     prowl,
     glass: inWhichGlass(level, input),
     blows: [],
+    under: atGrate(level, player, input.sounds),
     attention,
     heard,
     scatter,
@@ -1295,6 +1299,8 @@ function stepKept(t: Tick, a: Actor): Actor {
     return hit.held ?? { ...moved, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds }
   }
   if (att.state === 'warning' && minds) return { ...bare, mode: 'home', facing: yawTo(a.at, t.player.at) }
+  const over = isUp(t.input.rooms, keptPenOf(t.level, a)!) ? overHim(t.level, t.input, t.under, bare, pen, { walk: (x, to, speed) => walkTo(t, x, to, speed), pace: speedOf(a.kind), faces: (x, to) => yawTo(x.at, to) }, t.events) : null
+  if (over !== null) return over
   if (a.searchAt !== undefined) {
     const { searchAt: to, ...rest } = bare
     const searchAt = to ?? a.searchAt
