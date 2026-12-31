@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-31T07:19Z.** Live: candidate 330. **The alarm.** With a security station in the hand each pen says how soon guards are there, now and then: "25 → 7 s", and pointed at a pen one sees the road their truck takes. A station never makes guards slower any more: the truck that always came still comes. Amber says who breaks out in how many seconds and why, red says who is out, and a press brings the control screen at once. Its closing card stays till one goes back, with the reason, the dead and the bill; the animal's card, the Threat window and the money window keep the last escape. CLEAR shows the seconds it gains.
+
 **From home, 2026-12-31T05:56Z.** Live: candidate 329. **By night.** The radio at the airfield stands where it can be seen, never in a thicket. A keepers' hall has its door only where one can come to it and away from it: one stood behind a zone's shut gate, one in a pen. What lies along a way through a zone lies along the whole of it; the way broke off at some corners.
 
 **From home, 2026-12-31T04:26Z.** Live: candidate 328. **A slow graphics card.** When pictures come late because of the card, the page first draws what is far off with fewer corners, which nobody sees, and gives up sharpness only after that. On a card made slow for the test a street corner went from 32 pictures a second to 59. Where all is at 60 nothing of it runs, and where the page itself is what is slow, sharpness is no longer given up for nothing.
