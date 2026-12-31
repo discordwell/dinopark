@@ -3,8 +3,9 @@
  */
 import { expect, it } from 'vitest'
 import { MONTH_TICKS } from '../data/breaks.ts'
+import { BUILDING_SIDE, DAY } from '../data/frontBack.ts'
 import type { HeartId } from '../data/areas.ts'
-import { TURNS, cellOf } from '../frontback/park.ts'
+import { TURNS, buildingsOf, cellOf, sideOf, squareGap } from '../frontback/park.ts'
 import { STEP_TICKS } from '../running/unrest.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { comingOn, unrestIn } from './escapes.ts'
@@ -53,10 +54,12 @@ it('is as restless after a move to another zone as before it, by the van and by 
 
 it('stands in the Threat list as it did, where the new pen makes nothing better', () => {
   const lies = (i: Isle, area: HeartId, pen: number) => comingOn(i, TICK).find((g) => g.area === area && g.pen === pen)
+  /** The command center close by makes it better: its people see it at the fence. The scripted players put one of island 7's there from 338 on. */
+  const watched = (i: Isle, area: HeartId, pen: number): boolean => { const { site } = areaOf(i, area)!, p = site.pens.find((q) => q.id === pen)!; return buildingsOf(site, 'control').some((b) => squareGap(b.corner, BUILDING_SIDE, p.corner, sideOf(p)) <= DAY.controlWatchCells) }
   let same = 0
   for (const isle of [6, 7].map(restless)) for (const from of isle.areas) for (const pen of from.site.pens) for (const to of isle.areas.filter((a) => a !== from)) {
     const was = lies(isle, from.id, pen.id), by = was && somewhere(isle, (corner, turn) => ({ do: 'rehouse', area: to.id, from: from.id, pen: pen.id, corner, turn })), now = by && lies(by, to.id, newest(by, to.id))
-    if (!was || !now || now.why !== was.why) continue
+    if (!was || !now || now.why !== was.why || watched(by, to.id, newest(by, to.id)) !== watched(isle, from.id, pen.id)) continue
     same++
     expect(now.months).toBeCloseTo(was.months, 6)
   }
