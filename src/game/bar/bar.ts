@@ -34,6 +34,7 @@ import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { createOwnLine } from './ownLine.ts'
 import { ASIDE, BAR_CSS, BAR_HIGH, NARROW, NEWS_ACT, NEWS_WIDE, TRAY_HIGH, newsText } from './style.ts'
+import { createHold } from './window.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | BookPage | 'menu'
@@ -219,6 +220,8 @@ function createPage(overlay: HTMLElement): BarPage {
     if (b) over = b
     taken = false
     win.style.top = win.style.bottom = ''
+    hold.letGo()
+    heldAt = null
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
@@ -317,8 +320,21 @@ function createPage(overlay: HTMLElement): BarPage {
     if (ASIDE.wide > 0 && parseFloat(left) < ASIDE.wide + 8) return openBook(null)
     const nib = win.querySelector<HTMLElement>('.nib')!, at = `${Math.round(Math.max(6, Math.min(win.offsetWidth - 24, mid - parseFloat(left) - 9)))}px`
     if (nib.style.left !== at) nib.style.left = at
+    // Its head stays under the pointer whatever its leaves have to say; the nib is of the foot, and goes while that hangs over the bar.
+    const b = win.getBoundingClientRect(), foot = heldAt === null ? b.bottom : heldFoot, head = hold.at(mouse, b, foot)
+    if (head === null) { if (heldAt !== null) { win.style.top = win.style.bottom = ''; nib.hidden = false } heldAt = null; return }
+    if (heldAt === null) heldFoot = b.bottom
+    heldAt = head
+    win.style.top = `${head / k}px`
+    win.style.bottom = 'auto'
+    nib.hidden = head + b.height < heldFoot - 2
   }
 
+  const hold = createHold(), mouse = { x: -1, y: -1 }
+  /** Where its head is kept, and how far down it reached. */
+  let heldAt: number | null = null, heldFoot = 0
+  const onMouse = (e: PointerEvent): void => { mouse.x = e.clientX; mouse.y = e.clientY }
+  for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onMouse, { capture: true })
   /** Its head was taken hold of, and it stands where he has put it until it is shut. */
   let taken = false
   win.addEventListener('pointerdown', (e) => {
@@ -381,6 +397,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
+      case 'mends': openBook(null); on.mends(of); play('press'); break
       case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to)); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
@@ -540,6 +557,7 @@ function createPage(overlay: HTMLElement): BarPage {
       window.removeEventListener('keydown', onKey, { capture: true })
       document.removeEventListener('click', onAsk, { capture: true })
       window.removeEventListener('pointerdown', onDown, { capture: true })
+      for (const kind of ['pointermove', 'pointerdown'] as const) window.removeEventListener(kind, onMouse, { capture: true })
       window.removeEventListener('pointerdown', heard, { capture: true })
       window.removeEventListener('keydown', heard, { capture: true })
       window.removeEventListener('pointerup', onUp, { capture: true })
@@ -570,7 +588,8 @@ function createPage(overlay: HTMLElement): BarPage {
     instruct(line: AdvisorLine & { readonly go?: (() => void) | null; readonly close?: () => void; readonly waits?: boolean }, act_) {
       own.tell(line.close && line.text ? { text: line.text, waits: line.waits === true, close: line.close } : null)
       if (own.text() !== null) return
-      const go = act_ ?? line.go ?? undefined, was = next?.news.text === line.text
+      // What it names, where it does not say itself what it leads to.
+      const go = act_ ?? line.go ?? host?.names?.(line.text) ?? undefined, was = next?.news.text === line.text
       next = { news: { text: line.text, face: faces.neutral, ...(go ? { go } : {}) }, since: was ? next!.since : time }
     },
     react(text, seconds, delay = 0) { answer = text === '' ? null : { text, from: time + delay, till: time + delay + seconds } },

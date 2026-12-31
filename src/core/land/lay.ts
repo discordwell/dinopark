@@ -27,7 +27,7 @@ import { dig, outOfCuts, penY, type Cuts } from './place/cuts.ts'
 import { furnish, grown, zoneAt } from './place/dress.ts'
 import { escaped } from './place/escape.ts'
 import { bridgeDown, bridgeHarm, marksOf, overWalks, penHarm, walksBroken } from './place/harm.ts'
-import { layBackAreas, layDoors, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
+import { layBackAreas, layBridges, layDoors, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
 import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
 import { LAND_ENDS } from '../data/wild.ts'
@@ -111,12 +111,12 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   // What an animal has done is an area's: a park made by hand has none.
   const gate = level.way?.town.at ?? cellCentreWorld(level.door, site.m), seed = level.seed as number, harmed = park.stands !== undefined && park.laid !== undefined
   const down = harmed && !mended ? bridgeDown(site, cuts, walks.ways, walks.crossings, gate, seed) : undefined
-  const crossings = [...walks.crossings, ...tracks.crossings].filter((c) => c !== down)
+  const over = layBridges(site), crossings = [...walks.crossings, ...tracks.crossings, ...over.crossings].filter((c) => c !== down)
   const lines = rolled(site, cuts, streams, crossings, [...(down === undefined ? walks.ways : walksBroken(walks.ways, down)), ...tracks.ways], tiles)
-  const lain: LandWay[] = [...lines, ...cuts.ways, ...streams]
+  const lain: LandWay[] = [...lines, ...over.ways, ...cuts.ways, ...streams]
   const makes = charactersOf(site)
   const zones: LandZone[] = site.zones.map((z, i) => ({ character: makes[i]!, box: z.box, pens: z.pens.map((p) => p.id), yard: z.mast }))
-  const furniture = furnish(site, cuts, [...lines, ...streams, ...cuts.ways], crossings, solids)
+  const furniture = furnish(site, cuts, [...lines, ...over.ways, ...streams, ...cuts.ways], crossings, solids)
   const { min, max } = site.bounds
   // What a heart digs in its own ground (`HousesLevel.pits`), beside the rule's own cuts.
   const own = level.houses?.pits ?? []

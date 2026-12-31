@@ -34,6 +34,24 @@ export function boxOf(points: readonly { readonly x: number; readonly y: number 
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y)
   return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys) - over, bottom: Math.max(...ys) }
 }
+interface Spot { readonly x: number; readonly y: number }
+const inside = (p: Spot, b: Rect): boolean => p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom
+/**
+ * A window that stands on the bar keeps its head where it is while the pointer is over it, and over the ground it has just left: the Threat window grew shorter as the last fence was bought, its head came down
+ * after it, and the press on its "?" was the land's (player a of 2026-12-30). `at`: where its head stands now, or null: as the bar has it. `foot`: how far down it may reach.
+ */
+export function createHold(): { at(pointer: Spot, box: Rect, foot: number): number | null; letGo(): void } {
+  let had: Rect | null = null
+  return {
+    at(pointer, box, foot) {
+      if (!inside(pointer, box) && !(had && inside(pointer, had))) return (had = null)
+      const top = Math.min(had?.top ?? box.top, foot - (box.bottom - box.top))
+      had = { left: box.left, right: box.right, top, bottom: Math.max(had?.bottom ?? 0, top + box.bottom - box.top) }
+      return top
+    },
+    letGo() { had = null },
+  }
+}
 export interface WindowPlace {
   /**
    * Each frame it is open. `key`: what it is about; another key is another window. `of`: the thing's box on the page, or null where only the click that opened it says where
@@ -51,6 +69,7 @@ export interface WindowPlace {
  */
 export function windowPlace(el: HTMLElement, head: string, whole = false, article: ArticleId | (() => ArticleId | null) | null = null): WindowPlace {
   el.dataset.win = whole ? 'whole' : ''
+  const hold = createHold()
   let key: string | null = null, age = 0, taken = false, x = 0, y = 0, from: Rect | null = null, rested = { x: -1, y: -1 }
   const pointer = { x: -1, y: -1 }
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
@@ -78,6 +97,7 @@ export function windowPlace(el: HTMLElement, head: string, whole = false, articl
     at(now, of, seconds, over = false) {
       if (key !== now) {
         key = now
+        hold.letGo()
         age = 0
         taken = false
         rested = { ...pointer }
@@ -87,7 +107,8 @@ export function windowPlace(el: HTMLElement, head: string, whole = false, articl
       const b = el.getBoundingClientRect(), under = Math.hypot(pointer.x - rested.x, pointer.y - rested.y) > 3 && pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
       if (!taken && over && of) {
         x = Math.max(EDGE, Math.min(innerWidth - EDGE - b.width, (of.left + of.right - b.width) / 2))
-        y = innerHeight - footHigh() - 11 * words() - b.height
+        const foot = innerHeight - footHigh() - 11 * words(), moved = Math.hypot(pointer.x - rested.x, pointer.y - rested.y) > 3
+        y = (moved ? hold.at(pointer, b, foot) : null) ?? foot - b.height
       } else if (!taken && (age === 0 || (age < SETTLES && !under))) {
         const k = words(), page = { left: EDGE + ASIDE.wide * k, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - footHigh() - EDGE * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
         // With room for all of its height, however much it says now: it grows downward and never has to move.

@@ -21,6 +21,16 @@ const CONTENT_TYPES: Record<string, string> = {
 }
 
 /**
+ * For `addInitScript`: nothing is drawn while the page's `__still` is set. A machine without a graphics card takes up to a second for a picture of the island, and whoever only reads the page needs none: ten times
+ * as fast (2026-12-30).
+ */
+export function stillPage(still: boolean): void {
+  const w = window as unknown as { __still: boolean }, gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => void>
+  w.__still = still
+  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const draws = gl[k]!; gl[k] = function (...a) { if (!w.__still) draws.apply(this, a) } }
+}
+
+/**
  * Builds dist/, serves it under a subpath and runs `task` on one headless page at 960x540.
  * Sets a non-zero exit code on a page error, a console error, a thrown error or the timeout.
  */
@@ -50,6 +60,8 @@ export async function driveBuild(
     page.setDefaultTimeout(300_000)
     // Before anything that wraps these calls: a real lock would move the pointer of whoever is at this Mac.
     await page.addInitScript(keepPointerInPage)
+    // DRIVE_STILL=1: a check of the words and the clicks alone; the pictures it takes show no ground.
+    if (process.env.DRIVE_STILL === '1') await page.addInitScript(stillPage, true)
     let failed: (error: Error) => void = () => {}
     const pageFailure = new Promise<never>((_, reject) => (failed = reject))
     page.on('pageerror', (error) => failed(new Error(`page error: ${error.message}`)))

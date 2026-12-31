@@ -107,11 +107,11 @@ describe('the front-and-back plan', () => {
     expect(readGate(fbEntities(seed).find((e) => e.key === `pen:${sign!.pen}:sign`)!.variant!).pennant).toBe(false)
   })
 
-  it('lays a path tile on every path cell and a lane piece on every lane cell', () => {
+  it('lays a path tile, or the boards of a bridge, on every path cell and a lane piece on every lane cell', () => {
     for (let c = 0; c < N; c++) {
       const k = park.kind[c]!
       const at = centre(c)
-      if (k === 1 || k === 3) expect(entities.some((e) => e.asset === 'ground.path' && e.at.x === at.x && e.at.z === at.z), `path ${c}`).toBe(true)
+      if (k === 1 || k === 3) expect(entities.some((e) => (e.asset === 'ground.path' || e.asset === 'walk.bridge') && e.at.x === at.x && e.at.z === at.z), `path ${c}`).toBe(true)
       if (k === 2 || k === 3) expect(entities.some((e) => e.asset === 'ground.service-road' && e.at.x === at.x && e.at.z === at.z), `lane ${c}`).toBe(true)
     }
   })

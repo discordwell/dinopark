@@ -23,6 +23,7 @@ import { PACKS } from '../data/species.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { YAW, laidByDay, yardHouse } from '../frontback/meadow.ts'
 import { gatesByDay, parkStateOf } from '../frontback/night.ts'
+import { underArches } from '../frontback/staffWay.ts'
 import { ownCoastersOf, ownCornersOf, ownParkOf } from '../frontback/ownPark.ts'
 import { isSolid, H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { newRisk } from '../park/newPark.ts'
@@ -116,6 +117,11 @@ export function fieldOf(area: Area): FbPark {
   return field
 }
 const fields = new WeakMap<Area, FbPark>()
+/** The squares about the command center: a band of light lies on them, and the banks had cut pieces out of it (D291, "a purple band with square holes", named three times). */
+export const roundTheDome = ({ site }: Pick<Area, 'site'>): readonly number[] =>
+  buildingsOf(site, 'control').flatMap(({ corner }) => [-1, 0, 1, 2].flatMap((dy) => [-1, 0, 1, 2].map((dx) => cellOf(xOf(corner) + dx, yOf(corner) + dy)))).filter((c) => c >= 0)
+/** The squares of an area that lie level by day whatever the land does round them, besides what its site says (view/dayRelief.ts). */
+export const levelIn = (area: Area): readonly number[] => [...fieldOf(area).stands!.flatMap((s) => s.cells), ...(area.ride ?? []), ...roundTheDome(area), ...underArches(area.site)]
 
 /** A number no pen has, for one that is out and whose pen is not on this ground. */
 const STRAY_PEN = 900

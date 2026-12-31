@@ -49,7 +49,7 @@ describe('an animal held where nobody feeds it', () => {
       const { preview: yard } = heldThere(pen.after, { kind: 'part', part: { type: 'building', kind: 'yard' } }, spot.corner, spot.turn)
       expect(yard.ok && yard.priceM).toBeCloseTo(spot.priceM, 6)
       expect(yard.ok && reading(yard.after).pens.find((p) => p.pen.id === rich.nextId)?.kept).toBe(true)
-      expect(handSays(run, rich, handAt(rich, at), true, false, spot).map((l) => l.text).join(' ')).toMatch(/A keeper yard on the blue squares feeds it here: \$\d/)
+      expect(handSays(run, rich, handAt(rich, at), true, spot).map((l) => l.text).join(' ')).toMatch(/A keeper yard on the blue squares feeds it here: \$\d/)
     }
     expect(found).toBeGreaterThan(0)
   })
@@ -61,7 +61,7 @@ describe('an animal held where nobody feeds it', () => {
     expect(hands.length).toBeGreaterThan(0)
     const one = hands.map(({ hand }) => ({ hand, spot: yardForHand(run.park, hand) })).find((x) => x.spot)
     expect(one).toBeDefined()
-    const says = handSays(run, run.park, one!.hand, true, false, one!.spot).map((l) => l.text)
+    const says = handSays(run, run.park, one!.hand, true, one!.spot).map((l) => l.text)
     expect(says[0]).toBe('Not your land yet.')
     expect(says[1]).toMatch(/^Needs a keeper yard on the blue squares: \$[\d.]+M\.$/)
     // The sign that sells it names those nobody could feed anywhere on it, and no others.

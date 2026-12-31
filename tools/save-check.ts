@@ -374,8 +374,8 @@ await driveBuild(3000, async (page, url) => {
       for (const [part, { save, facts }] of Object.entries(parts) as [string, { save: string; facts: { animals?: string[]; tick: number; rounds?: number } }][]) {
         console.log(`${f} ${part}`)
         await lay({ [KEY]: save })
-        if (isTooOld(save)) { check(/too old/.test(await told('versions')), 'is a log that today\'s rules refuse, and he is told'); continue }
-        if (isBefore(save)) { check(/before the squares/.test(await told('versions')), 'is from before the squares, and he is told'); continue }
+        if (isTooOld(save)) { check(/cannot read any more/.test(await told('versions')), 'is a log that today\'s rules refuse, and he is told'); continue }
+        if (isBefore(save)) { check(/how land is sold/.test(await told('versions')), 'is from before the squares, and he is told'); continue }
         await goOn(part === 'night' ? /The island at night, \w+, year/ : part.startsWith('island') ? /The island, \w+, year/ : /^(Zoo|Closing zoo), \w+, year/)
         if (part === 'night') {
           await page.waitForFunction(() => (window as Win).__dino?.ready === true)

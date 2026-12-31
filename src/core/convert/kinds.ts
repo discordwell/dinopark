@@ -63,6 +63,8 @@ export type DayKinds =
     readonly keepersDoor: KeepersDoor
     readonly walk: WalkSquare
     readonly staff: StaffSquare
+    /** His walk over a staff path, on the square that is both. */
+    readonly bridge: Unplaced<NonNullable<LaidByDay['bridges']>[number], 'cell'>
     readonly trail: object
     readonly range: Range
     readonly line: Unplaced<OwnLine, 'posts'>

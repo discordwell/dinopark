@@ -82,7 +82,7 @@ export interface Site {
   /** Where his last steps go, out between the leaves of the gate he leaves by: a parasol of the walk stood in them. */
   readonly leaves: Bounds | undefined
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
-  readonly day: Pick<LaidByDay, 'walk' | 'joins' | 'lane' | 'doors' | 'tunnels' | 'penDoors' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
+  readonly day: Pick<LaidByDay, 'walk' | 'joins' | 'lane' | 'doors' | 'bridges' | 'tunnels' | 'penDoors' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
   /** The squares of water a way of his goes over. */
   readonly wet: ReadonlySet<number>
   /** The squares whose walk lamp burns tonight. */

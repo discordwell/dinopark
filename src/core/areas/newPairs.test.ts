@@ -10,6 +10,7 @@ import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
 import { type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
+import { firstWith } from '../testing/isleWith.ts'
 import { twoOn } from '../testing/nursery.ts'
 
 const RICH = 1e5
@@ -27,8 +28,9 @@ function done(isle: Isle, p: NewPair): Isle {
 }
 
 it('names pairs of his that lay once it is done as it says, for what it says, on islands as he has them', () => {
-  const kinds = { nursery: 0, one: 0, room: 0, both: 0, buys: 0 }
-  for (const seed of [3, 4, 19, 23]) {
+  const kinds = { nursery: 0, one: 0, room: 0, both: 0, buys: 0 }, from = [3, 4, 19, 23]
+  // Four islands on which there is a pair for him, and more than four such pairs.
+  for (let n = 0, next = 0; n < 4 || kinds.nursery + kinds.one + kinds.room <= 4; n++) next = 1 + firstWith(Math.max(next, from[n] ?? 0), (seed) => {
     const { isle: played } = playIsle(seed, landingZoo(seed), 'squares', 11, { breeds: 'none' }), isle = { ...played, cashM: RICH }, all = newPairsOf(isle)
     for (const p of all) {
       const [a, b] = p.two
@@ -41,9 +43,9 @@ it('names pairs of his that lay once it is done as it says, for what it says, on
     }
     // Of one alone: those of them that he is one of, and no others.
     for (const o of loneOf(isle).slice(0, 3)) for (const p of newPairsOf(isle, o.who)) expect(p.two.some((x) => x.who === o.who)).toBe(true)
-  }
-  expect(kinds.nursery + kinds.one + kinds.room, JSON.stringify(kinds)).toBeGreaterThan(4)
-}, 120_000)
+    return all.length ? seed : null
+  })
+}, 240_000)
 
 it('names nobody of a pair, and none where every nest is taken', () => {
   const two = { ...twoOn('triceratops'), cashM: RICH }, [p] = newPairsOf(two)

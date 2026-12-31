@@ -40,12 +40,12 @@ describe('the money', () => {
 describe('the guests', () => {
   it('have what is asked for as a line across their months, why not more of them come, and his pens, each a key to what it is about', () => {
     const short = [{ key: 'hungry', says: 'Bruno is hungry', guests: 51, to: ['7'] }, { key: 'leaving', says: 'The zoo is closing soon', guests: 40 }]
-    const html = guestsHtml([{ n: 1, guests: 300 }, { n: 2, guests: 500 }], null, 1000, '', '', short, [{ to: '7', pen: 7, name: 'Bruno', species: 'gallimimus', stars: 1, guests: 48, lack: 'bowl', icon: '' }])
+    const html = guestsHtml([{ n: 1, guests: 300 }, { n: 2, guests: 500 }], null, 1000, '', '', short, [{ to: '7', pen: 7, name: 'Bruno', species: 'gallimimus', stars: 1, guests: 48, lack: 'bowl', icon: '', why: { text: 'Not fed: build a keeper yard.', press: { action: 'feeds', data: { cure: 'yard' } } } }])
     expect(html).toContain('<em style=')
     expect(words(html)).toMatch(/Bruno is hungry \+51 The zoo is closing soon \+40 Bruno 48$/)
-    // What nothing can be done about is no key; the sign for what a pen lacks says what it is.
-    expect(html.match(/data-b="(short|to):[^"]*"/g)).toEqual(['data-b="short:hungry"', 'data-b="to:7"'])
-    expect(html).toContain('data-tip="Not fed"')
+    // What nothing can be done about is no key; a pen that lacks something says it in the words of its card, and its sign does what they say.
+    expect(html.match(/data-b="(short|to|mends):[^"]*"/g)).toEqual(['data-b="short:hungry"', 'data-b="to:7"', 'data-b="mends:7"'])
+    expect(html).toContain('data-tip="Not fed: build a keeper yard."')
     expect(guestsHtml([{ n: 1, guests: 300 }], null, null, '', '', [], [])).not.toContain('<em')
   })
 })
