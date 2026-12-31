@@ -303,8 +303,9 @@ export const darkGLSL = `
         } else {
           // Rain runs in long dark streaks down stone; only what turns up gives a little of the strip back.
           float upright=1.-smoothstep(.02,.17,abs(h.face.y)), run=bumps(vec2(h.at.x*.94+h.at.z*1.31,h.at.y*.38));
-          float glint=(.026+.126*run)*(.75+.25*dot(h.face.xz,vec2(.6,-.8)))*upright+.124*smoothstep(.65,.98,h.face.y);
-          bounce=lives ? vec3(0.) : pearl*smoothstep(1.25,1.82,r)*glint*(.64+.25*channel+.19*(1.-smoothstep(.1,1.2,h.lay.x)))*(1.-smoothstep(10.,18.,r));
+          // The strip is not as bright on every side: a box shows its corner, and its wet lid (outside look at 336, row 11: "flat black cut-outs").
+          float glint=(.040+.122*run)*(.60+.52*dot(h.face.xz,vec2(.6,-.8)))*upright+.185*smoothstep(.65,.98,h.face.y);
+          bounce=lives ? vec3(0.) : pearl*smoothstep(1.25,1.82,r)*glint*(.64+.25*channel+.19*(1.-smoothstep(.1,1.2,h.lay.x)))*(1.-smoothstep(13.,25.,r));
           base*=1.-.11*upright*channel;
           if(h.ground) bounce*=smoothstep(3.8,5.,r);
         }
