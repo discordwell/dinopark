@@ -24,7 +24,7 @@ export const purse = ({ page }: Asked, m: number): Promise<void> => page.evaluat
 /** What a goal paid that the last press met, as the offer to take it back says; 0 for none. */
 const goalIn = async (page: Asked['page']): Promise<number> => Number(/paying back the \$([\d.]+)M/.exec(await text(page, '.ar .just'))?.[1] ?? 0)
 /** As many pictures as he has in the second and a half in which he reads a list: what its things cost is worked out a few thousandths of a second in each. */
-async function reads({ page }: Asked): Promise<void> {
+export async function reads({ page }: Asked): Promise<void> {
   for (let k = 0; k < 9; k++) await page.evaluate(() => { const w = window as Hooked, g = (w.__areas ?? w.__run)!; for (let i = 0; i < 10; i++) g.step(0.017) })
 }
 /** The thing a tile of the island's lists is, as something to find the least for. */

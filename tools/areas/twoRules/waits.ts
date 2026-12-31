@@ -12,7 +12,7 @@ import { MONTH_TICKS } from '../../../src/core/data/breaks.ts'
 import { isleTaken, zooTaken, type Taken } from './back.ts'
 import { itsShare, type Asked, type Hooked } from './harness.ts'
 import { LISTS, TIP, again, clear, isleOf, keep, open, parkOf, press, stateOf, text } from './page.ts'
-import { over, purse, spot } from './prices.ts'
+import { over, purse, reads, spot } from './prices.ts'
 
 /** What is in his hand, by the page alone: the tray, the tile that is pressed in it, the box beside it, and of a thing half laid what stands beside it with the pointer where it was. */
 interface Hand { readonly tray: string; readonly tile: string; readonly held: string; readonly laid: string }
@@ -146,7 +146,9 @@ async function overLine(asked: Asked, all: readonly InHand[], sets: () => Promis
       const [fault, says] = lost(was, await handOf(asked, at), false)
       row(`line, and what he held`, h.what, fault, says)
       // And one of the animals in it: its card, and back.
-      await page.mouse.move(box!.x, box!.y); await step(0.1); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(1.5)
+      await page.mouse.move(box!.x, box!.y); await step(0.1); await page.mouse.down(); await step(0.1); await page.mouse.up(); await step(0.3)
+      // Its rows stand still once it knows how soon guards are where: one animal a picture.
+      await reads(asked)
       if (await press(asked, `${WINDOW} [data-action="open"]`)) {
         await step(1.2)
         const card = await isUp('.run-animal')
