@@ -57,6 +57,8 @@ function flees(laid: BreachAct, w: OpenWay, how: How, pack: Actor['pack'], arche
   const { level, breach: b } = laid, out = scale(sub(w.outside, w.inside), 1 / Math.max(1e-6, distance(w.outside, w.inside))), by = add(w.head, scale(out, 8)), at = openNear(level, 'small', { ...by, y: groundAt(level, by) }, 7), net = tunnelNet(level)
   if (at === null || net === null) return null
   const deep = net.at.filter((p) => tunnelMetres(level, p, w.inside) < 60).reduce((p, q) => (tunnelMetres(level, q, w.inside) > tunnelMetres(level, p, w.inside) ? q : p)), hand = how === 'player' ? player('sneak') : null
+  /** By their numbers: one he has hurt is of no pair any more. */
+  const two = new Set(b.actors.filter((a) => a.pack === pack).map((a) => a.id)), below = (now: BreachAct): boolean => now.breach.actors.some((a) => a.mode !== 'dead' && two.has(a.id) && inATunnel(level, a))
   let k = 0, act: BreachAct = { ...laid, breach: { ...b, opening: null, map: b.map ?? pickUpMap(level, b.tick), phase: 'crossing', armed: true, tick: tickOf(3000), headline: { ...b.headline, phase: 'away' }, rooms: { ...b.rooms!, arches },
     actors: b.actors.map((a) => (a.pack === pack ? { ...a, kind: 'velociraptor' as const, at: { x: at.x + k++ * 1.2, z: at.z }, feet: at.y, mode: 'stalk' as const } : { ...a, mode: 'dead' as const })),
     prowl: b.prowl!.map((x) => (x.pack === pack ? { ...x, knows: 'coming' as const, since: tickOf(2900), hadYou: tickOf(2999), sure: 1, sensed: { ...w.at, y: w.inside.y } } : x)), player: { ...b.player, at: { x: w.inside.x, z: w.inside.z }, feet: w.inside.y, yaw: Math.atan2(out.x, out.z), pitch: 0, underground: null, inside: null, sprintLeft: 6 } } }
@@ -69,12 +71,12 @@ function flees(laid: BreachAct, w: OpenWay, how: How, pack: Actor['pack'], arche
     if (next.events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')) { died = true; break }
     act = next.state
     const now = t / TICK_HZ
-    if (inAt === null && act.breach.actors.some((a) => a.mode !== 'dead' && a.pack === pack && inATunnel(level, a))) inAt = now
+    if (inAt === null && below(act)) inAt = now
     if (next.events.some((e) => e.kind === 'tell')) growl = now
     if (next.events.some((e) => e.kind === 'shot' && e.hit !== null)) shot = true
     if (bitAt === null && next.events.some((e) => e.kind === 'hurt') && inATunnel(level, p)) { bitAt = now; growled = growl === null ? null : now - growl }
   }
-  return { how, door: w.key.includes(':door:'), inAt, bitAt, growled, shot, gone: !inATunnel(level, act.breach.player), left: act.breach.actors.some((a) => a.mode !== 'dead' && a.pack === pack && inATunnel(level, a)), died }
+  return { how, door: w.key.includes(':door:'), inAt, bitAt, growled, shot, gone: !inATunnel(level, act.breach.player), left: below(act), died }
 }
 
 type Unit = readonly [seed: number, area: number | null]
