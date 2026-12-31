@@ -19,6 +19,8 @@ import { usableOf } from '../breach/usable.ts'
 import { archAt, casingAt, gateAt, isUp, keptPenOf, nearestOnSegment, onFoot, onRound, penGround, stairAt, terminalAt, wayOf, within } from '../breach/roomPlace.ts'
 import { floorBelow } from '../land/place/below.ts'
 import { below as inTunnelNow, spotOf } from '../ground/world.ts'
+import { youSee } from '../ground/sight.ts'
+import { inATunnel } from '../breach/aloft.ts'
 import { onwardInTunnel, tunnelMetres } from '../ground/tunnelNet.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
@@ -166,6 +168,8 @@ export interface RoomsStep {
   readonly shoots?: Actor
 }
 
+/** What is in a tunnel with him he minds from so near, along it, and shoots at from so near, metres. */
+const FOLLOWED = { metres: 26, shoots: 10 } as const
 /**
  * One tick of a player in the night of rooms. `aim`: the job (zone) it makes for, or null when none is left; `threatened`: something
  * comes for it, which the breach bot answers unless it is a step from safety.
@@ -200,7 +204,12 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
 
   // ---- in his tunnels: to the hall's door, or out by an arch or a round door
   if (inTunnelNow(level, spotOf(level, b.player)) !== null) {
-    const at = (p: Vec2): FirstPersonInput => toward(b, onwardInTunnel(level, b.player.at, p)), zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), far = (x: HallWay): number => tunnelMetres(level, b.player.at, x.door.before), w = level.rooms![zone]!.ways.filter((x) => far(x) < Infinity).sort((x, y) => far(x) - far(y))[0]
+    // One of them is in here with him: what he sees of it near he shoots at, and else he runs for where he was going, a door or the other end.
+    const after = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && inATunnel(level, a) && tunnelMetres(level, a.at, b.player.at) < FOLLOWED.metres).sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
+    if (after !== undefined && b.rounds > 0 && distance(after.at, b.player.at) <= FOLLOWED.shoots && youSee(level, b.player, after)) return { mind, input: null, shoots: after }
+    // Heard at the way he came in by, it is run from already.
+    const runs = after !== undefined || b.prowl?.some((m) => m.inside?.nosed !== undefined) === true
+    const at = (p: Vec2): FirstPersonInput => ({ ...toward(b, onwardInTunnel(level, b.player.at, p)), ...(runs ? { sprint: true, crouch: false } : {}) }), zone = aim ?? (mind.zone >= 0 ? mind.zone : 0), far = (x: HallWay): number => tunnelMetres(level, b.player.at, x.door.before), w = level.rooms![zone]!.ways.filter((x) => far(x) < Infinity).sort((x, y) => far(x) - far(y))[0]
     if (aim !== null && w !== undefined) return { mind, input: distance(b.player.at, w.door.before) < 0.45 ? press(b, w.door.at) : at(w.door.before) }
     const to = outBy(level, b, zone), n = archAt(level, b.player)
     if (to === null) return { mind, input: null }

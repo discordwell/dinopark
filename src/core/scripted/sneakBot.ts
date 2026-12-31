@@ -11,6 +11,7 @@ import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type P
 import type { BreachAct } from '../../contract/game.ts'
 import { PROWLERS } from '../data/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { inATunnel } from '../breach/aloft.ts'
 import { reachOf, shareAt } from '../breach/animals/prowl.ts'
 import { paceOf, roundOf, slotOf, yawOf } from '../breach/animals/prowlRounds.ts'
 import { eyeOf, eyeOver, seenShare, topOfYou, yourEye } from '../ground/sight.ts'
@@ -164,6 +165,8 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind, wa
   const stood = mind.stoodAt !== null && distance(mind.stoodAt, b.player.at) < SNEAK.gotOnMetres ? { stoodAt: mind.stoodAt, stoodSince: mind.stoodSince } : { stoodAt: b.player.at, stoodSince: tick }
   const plain = (input: FirstPersonInput): { input: FirstPersonInput; mind: SneakMind } => ({ input, mind: { bot: base.mind, input, at: tick, ...stood, heading: null } })
   if (b.prowl === undefined || b.opening !== null || b.player.inside !== null || b.player.underground !== null) return plain(base.input)
+  // Followed into a tunnel there is no cover to run for, but its other end or a door: roomsBot.ts has the way.
+  if (b.prowl.some((m) => m.inside !== undefined) && inATunnel(level, b.player)) return plain(base.input)
   if (hunted(b)) {
     const away = breaks(act, mind)
     return away === null ? plain(base.input) : { input: away.input, mind: { bot: base.mind, input: away.input, at: tick, ...stood, heading: away.heading } }

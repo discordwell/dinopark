@@ -33,6 +33,7 @@ import { coveredByWater } from '../ownScenery.ts'
 import { underGround, offTheGround, inATunnel } from '../aloft.ts'
 import { atGrate, hadEnough, looksDown, placeAbove, staysAbove, type AtGrate } from './atGrates.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
+import { followsIn, staysInside } from './comesIn.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
@@ -361,6 +362,15 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
   if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick, sensed: here }
 
+  // Down in his tunnel after him; he up again by a way it can come out at, it looks for him there.
+  if (m.inside !== undefined) {
+    const on = staysInside(level, input, m, pair, (a, what) => say(events, m, a, what))
+    if (on !== 'gone') return on
+    const { inside: _i, ...out } = m
+    return !underGround(level, player) && player.inside === null ? searching(tick, out, here, pair, events) : { ...calmed(m), knows: 'givingUp', since: tick }
+  }
+  if ((m.knows === 'coming' || m.knows === 'searching') && pen === null) { const after_ = followsIn(level, input, m, pair); if (after_ !== null) return after_ }
+
   // R423: alone, and a round of his in it once.
   const careful = pair.every((a) => a.grazed !== undefined)
   // ---- its eyes
@@ -611,7 +621,7 @@ function upNow(m: PairMind): PairMind {
 
 /** A mind with what it was after gone. */
 export function calmed(m: PairMind): PairMind {
-  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, leads: _k, glass: _l, ...rest } = m
+  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, leads: _k, glass: _l, inside: _m, ...rest } = m
   return { ...rest, sure: 0 }
 }
 

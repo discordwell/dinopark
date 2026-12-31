@@ -46,6 +46,7 @@ import { inATunnel } from '../../core/breach/aloft.ts'
 import { onIron } from '../../core/view/staffTunnelView.ts'
 import { LAND } from '../../core/data/land.ts'
 import { tunnelAt } from '../../core/land/place/below.ts'
+import type { LandBelow } from '../../contract/land.ts'
 
 /** An animal the night can hear, where it stands. */
 export interface HeardAnimal {
@@ -425,6 +426,12 @@ function wayOutOf(shelter: Vec2, view: ScreenView | null): Flight {
 /** Whether what goes on at a place over him comes down to him by a grate. */
 const nearGrate = (tunnel: Under, at: Vec2): boolean => tunnel.within.some((w) => distance(w, at) < 0.1) || tunnel.grates.some((g) => distance(g.at, at) < LAND.tunnel.heard.grate)
 
+/** Whether somebody is before an end of a tunnel that is open to the ear: on the ramp of an arch, whose bars stop no sound, and at its head, or before a round door that stands open. What goes on there comes in to him by that end, and not through the earth. */
+export function atAnEnd(dug: LandBelow, p: Vec2): boolean {
+  const before = (at: Vec2, out: Vec2, far: number, wide: number): boolean => { const x = p.x - at.x, z = p.z - at.z, along = x * out.x + z * out.z; return along > -1 && along < far && Math.abs(x * out.z - z * out.x) < wide }
+  return dug.mouths.some((m) => before(m.at, m.out, m.long + 2.5, m.half + 1.2)) || dug.doors.some((d) => d.open === true && before(d.at, d.out, 4, 2))
+}
+
 /** His place in a tunnel as the sound needs it: the frame's grates, and the nearest opening of all, a grate or an arch. */
 function tunnelOf(level: BreachLevel, b: BreachState, view: ScreenView | null): Under | undefined {
   const dug = level.land?.below, you = b.player
@@ -433,7 +440,7 @@ function tunnelOf(level: BreachLevel, b: BreachState, view: ScreenView | null): 
   const over = tunnelAt(dug, you.at.x, you.at.z, feetOf(level, you))?.tunnel.over
   return {
     grates: near.map(({ at, shut }) => ({ at, shut })), rain: near.some((g) => g.rain), open: Math.max(0, 1 - opening / TUNNEL_SOUND.bed.metres), thick: over === 'walk' || over === 'house',
-    within: b.actors.filter((a) => a.mode !== 'dead' && tunnelAt(dug, a.at.x, a.at.z, feetOf(level, a)) !== null).map((a) => a.at),
+    within: b.actors.filter((a) => a.mode !== 'dead' && (tunnelAt(dug, a.at.x, a.at.z, feetOf(level, a)) !== null || atAnEnd(dug, a.at))).map((a) => a.at),
   }
 }
 

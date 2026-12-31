@@ -10,8 +10,9 @@ import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt,
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import type { GlassBlow } from '../../../contract/ownPark.ts'
-import { jawsReach, underGround, offTheGround } from '../aloft.ts'
+import { inATunnel, jawsReach, underGround, offTheGround } from '../aloft.ts'
 import { atGrate, overHim, type AtGrate } from './atGrates.ts'
+import { goesOut, insideOn, inThereWithHim, openedBelow } from './comesIn.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, MEANS_IT, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -170,7 +171,9 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
       t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
     }
   }
-  const went = input.actors.map((a) => input.out?.has(a.id) === true ? a : wild(t, a, unframed(t, stepActor(t, framing(t, held(t, a)), alerted))))
+  // From one that is down in a tunnel with him he is not safe, though from all others.
+  const beside = level.land?.below === undefined || prowl === null ? undefined : inThereWithHim(level, player, prowl.minds), with_: Tick = beside === undefined || beside.size === 0 ? t : { ...t, safe: false, packSafe: false }
+  const went = input.actors.map((a) => { const u = beside?.has(a.id) === true ? with_ : t; return input.out?.has(a.id) === true ? a : wild(u, a, unframed(u, stepActor(u, framing(u, held(u, a)), alerted))) })
   const fell = prowl === undefined || prowl === null ? undefined : went.find((a, k) => a.mode === 'dead' && input.actors[k]!.mode !== 'dead' && a.pack !== null)?.pack
     // R423: it hears that one scream as it would hear it fall.
     ?? went.find((a, k) => a.grazed?.away !== undefined && input.actors[k]!.grazed?.away === undefined)?.grazed!.away!.pack
@@ -623,6 +626,11 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   if (given.busy !== undefined) return busyWith(t, given, given.busy)
   // R231, R232: one of a prowling pair, until its pair is sure of you; then it turns on you, barking, and hunts as below.
   const mind = given.pack === null ? undefined : t.prowl?.byPack.get(given.pack)
+  if (mind?.inside !== undefined && given.mode !== 'leap') return insideOn(t.level, t.input, given, mind, {
+    down: (x, way, pace) => down(t.level, x, way, pace, PROWLERS.turn.quick, t.input.tick), growls: (x) => told(t, x.id, x), growling: (x) => fresh(t, x), waits: t.resting || committedElse(t, given.id), ready: (x) => warned(t, x),
+  }, t.events)
+  const out = given.mode === 'leap' || t.level.land?.below === undefined ? null : goesOut(t.level, t.input, given)
+  if (out !== null) return out
   if (mind !== undefined && given.mode !== 'leap') {
     if (mind.knows !== 'coming') return prowlOn(t.level, given, mind, t.input.actors.filter((x) => x.pack === given.pack && x.mode !== 'dead' && x.id < given.id).length, t.input.tick, t.events)
     if (given.mode === 'prowl' || given.mode === 'feeding') {
@@ -1933,8 +1941,8 @@ function walledOff(t: Tick, a: Actor, from: Vec2): boolean {
   if (t.level.heights === undefined) return false
   const you = t.player.at, gap = distance(from, you), jaws = Math.max(feetOf(t.level, a), feetOf(t.level, t.player)) + JAWS
   if (gap < 0.5) return false
-  const gone = goneOf(t.input.glass)
-  const near = collidersIn(worldOf(t.level).set, { min: { x: Math.min(from.x, you.x), z: Math.min(from.z, you.z) }, max: { x: Math.max(from.x, you.x), z: Math.max(from.z, you.z) } }, (c) => c.blocksMove && !gone.has(c.id) && (c.band === undefined || (c.band.to > jaws && c.band.from < jaws)))
+  const under = inATunnel(t.level, t.player), gone = under ? openedBelow(t.level, t.input.rooms) : goneOf(t.input.glass)
+  const near = collidersIn(worldOf(t.level).set, { min: { x: Math.min(from.x, you.x), z: Math.min(from.z, you.z) }, max: { x: Math.max(from.x, you.x), z: Math.max(from.z, you.z) } }, (c) => c.blocksMove && !gone.has(c.id) && (!under || c.id.startsWith('below:')) && (c.band === undefined || (c.band.to > jaws && c.band.from < jaws)))
   return near.some((c) => {
     for (let m = 0.1; m < gap - 0.1; m += 0.1) if (signedDistance(c.shape, { x: from.x + ((you.x - from.x) * m) / gap, z: from.z + ((you.z - from.z) * m) / gap }).distance < 0.06) return true
     return false
@@ -1970,7 +1978,7 @@ function clearOf(t: Tick, spot: Vec2): Vec2 {
 /** Where a leap's tick through the air takes it: over the ground as ever; on a night with heights along what it leapt from, and up or down an edge. */
 function leapt(t: Tick, a: Actor, delta: Vec2): Vec2 {
   if (t.level.heights === undefined) return moveCircle(levelColliders(t.level), a.at, delta, t.level.geometry.agentRadius).position
-  return moveBody(worldOf(t.level), a.at, feetOf(t.level, a), delta, HEIGHTS.fits.small.radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true).at
+  return moveBody(worldOf(t.level), a.at, feetOf(t.level, a), delta, HEIGHTS.fits.small.radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true, inATunnel(t.level, t.player) ? openedBelow(t.level, t.input.rooms) : undefined).at
 }
 
 /** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */

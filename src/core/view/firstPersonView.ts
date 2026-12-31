@@ -940,7 +940,8 @@ const TREADS: ReadonlySet<string> = new Set(['walks', 'goes', 'runs'])
 function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number, treads: boolean): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
   const facing = facingOfYaw(a.facing)
   const since = (t: number): number => Math.max(0, seconds - t / TICK_HZ)
-  if (mind.knows === 'coming') {
+  // On its way down into his tunnel after him, and on the scent there, it goes as one that looks for him.
+  if (mind.knows === 'coming' && !(mind.inside !== undefined && a.mode === 'prowl')) {
     // It rises onto you with its bark, then comes at a run, and near you as a hunter that stalks.
     if (a.mode === 'alert') return { facing, clip: clipOf(asset, 'turnCall') ?? clipOf(asset, 'warn'), clipTime: since(mind.since as number) }
     return null
@@ -976,7 +977,7 @@ function mindOf(b: Pick<BreachState, 'prowl'>, a: Actor): PairMind | undefined {
 /** What one of a prowling pair does; none for any other, for the dead and for one a man's scene holds. */
 function doesOf(b: BreachState, a: Actor): NightDoes | undefined {
   const mind = a.mode === 'dead' ? undefined : mindOf(b, a)
-  return mind === undefined ? undefined : mind.knows === 'coming' ? 'comes' : (a.prowl?.does ?? 'walks')
+  return mind === undefined ? undefined : mind.knows === 'coming' && !(mind.inside !== undefined && a.mode === 'prowl') ? 'comes' : (a.prowl?.does ?? 'walks')
 }
 
 /** R232: the feet of the pairs that walk, look for you or run at you, farther off than a raptor's own (PROWL_LOOK), and those asleep breathing. */
@@ -998,7 +999,7 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
       const k = Math.floor(t / every)
       if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `${key}:actor:${a.id}:${k}`, cue: { sound, at: on(a.at, feetOf(level, a)), volume: volume * far } })
     }
-    if (mind.knows === 'coming') {
+    if (mind.knows === 'coming' && !(mind.inside !== undefined && a.mode === 'prowl')) {
       // At the wire with no way to him it walks from place to place, and stands: its breath is heard there, and no feet.
       if (a.wire !== undefined && a.mode === 'stalk') atItsPlace(a, a.wire) || !getsOn(b, a) ? beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath) : beat(PROWL_LOOK.stepMetres.walks / PROWLERS.hunt.wire.pace, 'step', 'animal.step', V.step.goes)
       else if (a.mode === 'stalk' && metres <= S.goes + 8 && getsOn(b, a)) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)

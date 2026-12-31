@@ -210,6 +210,11 @@ export interface PairMind {
   readonly lay?: Tick
   /** R430, 'atGlass': where each of the two goes now, the first alive first (null: it is at the car, and moved there by journey/atTheGlass.ts), and how fast. */
   readonly glass?: { readonly to: readonly (Spot | null)[]; readonly pace: number }
+  /**
+   * 'coming', into one of his tunnels (animals/comesIn.ts): by which way that stands open, which of the two goes in, since when he is in there, the tick it sets foot in there, since when it stands at the head of the way and noses (`nosed`), since when it is down there with him (`went`), and since when it
+   * has nothing of him down there (`lost`). Absent: he is not in one, or none of it can follow.
+   */
+  readonly inside?: { readonly by: string; readonly who: ActorId; readonly since: Tick; readonly sets: Tick; readonly nosed?: Tick; readonly went?: Tick; readonly lost?: Tick }
   /** 'above': at which grate; kept a while after. Absent: at none yet. */
   readonly above?: Above
   /** It has looked in through a car's glass and found nobody: it does not look there for long a second time. */

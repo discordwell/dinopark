@@ -27,7 +27,8 @@ export const aloft = (level: BreachLevel, you: You): boolean => overTheGround(le
  * meets him, and whatever he is near. The hall itself, a ground of its own, is `underground`.
  */
 export const underGround = (level: Pick<BreachLevel, 'land'>, you: You): boolean => you.underground !== null || inATunnel(level, you)
-export const inATunnel = (level: Pick<BreachLevel, 'land'>, you: You): boolean => level.land?.below !== undefined && you.underground === null && you.feet !== undefined && below(level as BreachLevel, spotOf(level as BreachLevel, you)) !== null
+/** Whether that is one of the tunnels; asked of an animal too. */
+export const inATunnel = (level: Pick<BreachLevel, 'land'>, you: Pick<You, 'at' | 'feet'> & Partial<Pick<You, 'underground'>>): boolean => level.land?.below !== undefined && (you.underground ?? null) === null && you.feet !== undefined && below(level as BreachLevel, spotOf(level as BreachLevel, you)) !== null
 /** The iron grate in whose light he stands in a tunnel: from over it he is seen there, and nobody comes at him by it. Null: he is in none, or not in a tunnel. */
 export const underGrate = (level: Pick<BreachLevel, 'land'>, you: You & Pick<PlayerState, 'stance'>): LandGrate | null => (inATunnel(level, you) ? inItsLight(level, you, you.feet!) : null)
 /** Off the ground and out of what is done on it, up or down. */
