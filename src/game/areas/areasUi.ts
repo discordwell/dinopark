@@ -691,7 +691,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const rideRows = (a: AreaReading): string => {
     const r = a.ride!
     // How many the animals carry is said while it is they that hold the number down.
-    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="bad">${SAY.crossed(r.crossings)}</div>` : ''}`
+    return `<div>${SAY.riders(ridersOf(a, r))} a month</div>${r.saddles < r.wanted - 1 ? `<div class="bad">${Math.round(r.wanted)} want to ride, ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div>` : ''}<div class="dim">${r.sights.length ? `Sights: ${r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ')}` : `Nothing to see in ${esc(inWords(nameOf(a.area)))}`}</div>${r.crossings ? `<div class="bad">${SAY.fewRiders(r.crossings)}</div>` : ''}`
   }
 
   const drawAcct = (m: UiModel): void => {

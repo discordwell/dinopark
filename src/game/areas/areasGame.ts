@@ -193,7 +193,7 @@ import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST
 import { ASHORE, atTheRail, partyLacks, partyNames, partyOffer, printOf, partyRow, shipGone, stoneOffer, tailOf, viewingSides } from './partyView.ts'
 import { faceOf, footOf, footSmall, hasHouseFor, mountAreasUi, nameOfHeld, ridersOf, sameTool, tabOfShelf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
-import { trailNo, ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS, LOSES, fewerBy } from './areasWords.ts'
+import { trailNo, ANIMAL_NOTE, ANIMAL_PLURAL, COME, FENCE_BUYS, WHY_FEWER, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WISH_RULE, WISH_SAYS, LOSES } from './areasWords.ts'
 import { LOST_SAYS, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { createViewsOf } from './viewUi.ts'
@@ -2641,7 +2641,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const t = act && tryAct(r.isle, act)
       washes.push({ cells: ride.sights.map((s) => s.cell), colour: '#ffb928', opacity: 0.6 }, { cells: ride.crossed, colour: '#ed4034', opacity: 0.8 })
       const shuts = shutsHome(area, whole), own = aim !== null && !stretch && inOwnWay(area, line, aim), not = aim === null || stretch ? null : own ? SAY.ownWay : trailNo(area, aim), lines = not !== null ? [`<span class="bad">${esc(not)}</span>`, ...(own ? [`<span class="dim">${SAY.loop}</span>`] : [])] : [
-        `<span class="n${home && ride.cells < RIDE.least ? ' bad' : ''}">${SAY.trailCount(whole.length > 1 ? ride.cells : 0)}${ride.crossings ? `, <span class="bad">${SAY.crossings(ride.crossings)}: ${fewerBy(ride.crossings)}% fewer riders</span>` : ''}</span>`,
+        `<span class="n${home && ride.cells < RIDE.least ? ' bad' : ''}">${SAY.trailCount(whole.length > 1 ? ride.cells : 0)}${ride.crossings ? `, <span class="bad">${SAY.fewRiders(ride.crossings)}</span>` : ''}</span>`,
         ...(area.ride ? [`<span class="warn">${SAY.replaces}</span>`] : []),
         ...(shuts ? [`<span class="bad">${SAY.noHome}</span>`, `<span class="dim">${SAY.loop}</span>`] : []),
         `Sights: ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'none yet'}`,

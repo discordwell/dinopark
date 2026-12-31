@@ -147,7 +147,7 @@ export const WISH_HAS = (wish: WishId, have: number, need: number | null, trail:
   need === null ? '' : wish === 'loopClear' && trail ? `: ${Math.min(need, trail.sights.length)} of ${need} sights, ${SAY.crossings(trail.crossings)}` : `: ${Math.floor(have)} of ${need}${wish === 'calls' ? ' kinds' : ''}`
 /** The tools' shelves, as their tabs say. */
 /** The percent of its riders that a trail loses by so many crossings (core/areas/ride.ts). */
-export const fewerBy = (crossings: number): number => Math.round(Math.min(0.8, RIDE.crossing * crossings) * 100)
+const fewerBy = (crossings: number): number => Math.round(Math.min(0.8, RIDE.crossing * crossings) * 100)
 export const SHELF_NAME: Readonly<Record<Shelf | 'garden' | 'rides', string>> = { animals: 'Animals', build: 'Buildings', range: 'Fields', loop: 'Trail', net: 'Net', young: 'Babies', garden: 'Garden', rides: 'Rides' }
 /** What is in hand is the one that makes the tower asked for: whose ground the gold is. */
 export const FOR_TOWER = (at: Extract<Where, { on: 'tower' }>, area: Area): string => {
@@ -388,10 +388,8 @@ export const SAY = {
   crossings: (n: number): string => `${n} path ${n === 1 ? 'crossing' : 'crossings'}`,
   /** Beside a new trail in his hand from its first square, where one runs there: it was gone, and no word had said so, before or after; and "Finished: $1.7M" had become "$0.5M" (a newcomer, 2026-12-31). */
   replaces: 'Replaces the old trail; its squares are free',
-  /** What they cost, in the trail's window. They are counted by the squares crossed, and one path may cross it three times: not "6 paths cross it". */
-  crossed: (n: number): string => `${n === 1 ? 'A path crosses it' : `Paths cross it ${n} times`}: ${fewerBy(n)}% fewer riders`,
-  /** On its sign: from four on they keep away half of all riders. */
-  fewRiders: (n: number): string => `${n < 4 ? 'Fewer' : 'Few'} riders: ${n === 1 ? 'a path crosses the trail' : `paths cross the trail ${n} times`}`,
+  /** What they cost, in one wording on its sign, in its window, as it is drawn and where a ride would cross it. They are counted by the squares crossed, and one path may cross it three times: not "6 paths cross it". */
+  fewRiders: (n: number): string => `${SAY.crossings(n)}: ${fewerBy(n)}% fewer riders`,
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
   onLoop: 'Out on the riding trail',
   /** Over what was just set down, while the clock stands (R359). */

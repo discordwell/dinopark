@@ -27,7 +27,7 @@ test('counts say what they count', () => {
   expect(WISH_HAS('loopClear', 0, 4, null)).toBe(': 0 of 4')
   expect(WISH_HAS('calls', 1, 2, null)).toBe(': 1 of 2 kinds')
   expect(WISH_HAS('pair', 0, null, null)).toBe('')
-  expect([SAY.crossed(1), SAY.crossed(6)]).toEqual(['A path crosses it: 12% fewer riders', 'Paths cross it 6 times: 72% fewer riders'])
+  expect([SAY.fewRiders(1), SAY.fewRiders(6)]).toEqual(['1 path crossing: 12% fewer riders', '6 path crossings: 72% fewer riders'])
   expect([0, 1, 13].map((keep) => HUNT_SAYS(true, { names: 'raptors', keep }, 1.4).split(',')[0])).toEqual(['Hunters shoot all raptors', 'Hunters shoot all but 1 raptor', 'Hunters shoot all but 13 raptors'])
 })
 
