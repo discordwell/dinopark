@@ -88,6 +88,16 @@ export function domeOnGate(gate: SiteCell, door: Door): boolean {
 }
 
 /**
+ * Whether one walks from a square to the guests' walk, round what stands there and by a hut, as a service road goes. That road is reckoned without an area's own houses and may lie through one: on island 1109 a resort's
+ * ran from the yard through a pocket and into the hotel, the door of the room the night begins in opened on it, and the night could not be cut (2026-12-31).
+ */
+function leadsToWalk(park: ParkState, walls: ReadonlySet<SiteCell>, taken: ReturnType<typeof occupancy>): (from: SiteCell) => boolean {
+  const seen = new Set(park.walk.filter((c) => !walls.has(c))), queue = [...seen]
+  for (const at of queue) for (const n of neighbours(at)) if (!seen.has(n) && !walls.has(n) && (!taken.has(n) || taken.get(n) === 'station') && park.terrain[n] !== 'water') { seen.add(n); queue.push(n) }
+  return (from) => seen.has(from)
+}
+
+/**
  * Section 4 step 3: a building is blocked except its door cell. The door faces the walk or service
  * road the building joins (r38); with none beside it, the first dry free cell, then any dry cell
  * (lowest cell index first). R95(e): the strongpoint's door faces the public walk where the walk passes
@@ -110,11 +120,13 @@ export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCe
     }
   }
   ring.sort((a, b) => a.outside - b.outside || a.inside - b.inside)
-  const huts = new Set<SiteCell>(kind === 'visitorCenter' ? park.stations : []), open = ring.filter((d) => !huts.has(d.outside))
+  const huts = new Set<SiteCell>(kind === 'visitorCenter' ? park.stations : [])
   const walk = new Set(kind === 'strongpoint' ? park.walk : [])
   const first = (of: readonly Door[]): Door | undefined => of.find((d) => walk.has(d.outside)) ?? of.find((d) => net.has(d.outside)) ?? of.find((d) => !taken.has(d.outside))
   const gate = kind === 'bunker' && corner === park.bunker && park.visitorCenter !== null ? buildingDoor(park, 'visitorCenter', park.visitorCenter).outside : null
-  const door = (gate === null ? undefined : first(ring.filter((d) => !domeOnGate(gate, d)))) ?? first(open) ?? first(ring) ?? ring[0]
+  const among = (of: readonly Door[]): Door | undefined => (gate === null ? undefined : first(of.filter((d) => !domeOnGate(gate, d)))) ?? first(of.filter((d) => !huts.has(d.outside))) ?? first(of)
+  // Of those that lead to the walk, while there is such a one.
+  const leads = leadsToWalk(park, new Set([...own, ...houses]), taken), door = among(ring.filter((d) => leads(d.outside))) ?? among(ring) ?? ring[0]
   if (!door) throw new Error(`level: the ${kind} at cell ${corner} has no dry cell beside it`)
   return door
 }
