@@ -17,7 +17,7 @@ const ON = 0.5, WINDS = 1.4
 const KEEPS_UP = 1.15
 
 /** A round led over places in the pen, each put in where it costs the fewest metres; a pair goes on over them, a large one halts there for a moment. `most`: its animal walks no faster. */
-export function ringOver(keeps: PenKept, places: readonly Vec2[], most = Infinity): PenKept {
+function ringOver(keeps: PenKept, places: readonly Vec2[], most = Infinity): PenKept {
   if (places.length === 0) return keeps
   const stops = keeps.ring.map((at) => ({ at, stops: true })), ring = [...stops]
   for (const p of places) {

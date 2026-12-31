@@ -58,7 +58,7 @@ const growls = (a: Above, sees: boolean, tick: Tick): boolean => sees && (a.grow
 
 /** So near its middle a large one stands on it. */
 const ON = 0.6
-export interface LargeSteps { walk(a: Actor, to: Vec2, speed: number): Actor; readonly pace: number; faces(a: Actor, to: Vec2): number }
+interface LargeSteps { walk(a: Actor, to: Vec2, speed: number): Actor; readonly pace: number; faces(a: Actor, to: Vec2): number }
 /**
  * One tick of a large animal of a pen that is up and has nothing else to do with him: at a grate of its own ground, or on its way there. Null: it goes on with its round.
  */

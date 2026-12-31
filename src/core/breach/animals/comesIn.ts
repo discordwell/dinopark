@@ -100,7 +100,7 @@ export function staysInside(level: BreachLevel, input: Input, m: PairMind, pair:
 // ---------------------------------------------------------------- one of them, down there
 
 /** What step.ts does for one down there: its growl, whether that stands, and whether it has had its seconds. */
-export interface InsideSteps {
+interface InsideSteps {
   down(a: Actor, way: readonly Spot[], pace: number): { readonly a: Actor; readonly way: readonly Spot[] }
   growls(a: Actor): Actor
   growling(a: Actor): boolean
@@ -110,7 +110,7 @@ export interface InsideSteps {
 }
 
 /** A step along the floor of a tunnel, over the sill of a way that stands open too; its body stops at the walls. */
-export function stepsInside(level: BreachLevel, rooms: Input['rooms'], a: Actor, to: Vec2, pace: number): Actor {
+function stepsInside(level: BreachLevel, rooms: Input['rooms'], a: Actor, to: Vec2, pace: number): Actor {
   const gap = distance(a.at, to), { radius, tall } = HEIGHTS.fits.small
   if (gap < 1e-6) return a
   const { at, feet } = moveBody(worldOf(level), a.at, feetOf(level, a), scale(sub(to, a.at), Math.min(1, (pace * TICK_SECONDS) / gap)), radius, tall, TICK_SECONDS, true, openedBelow(level, rooms))
