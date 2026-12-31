@@ -6,9 +6,11 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { areaAct } from '../areas/acts.ts'
 import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
-import { HEART, kindOf, type Kind } from '../data/areas.ts'
+import { HEART, kindOf, type HeartId, type Kind } from '../data/areas.ts'
 import { HEART_PLANS } from '../data/heartPlans.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
 import { SPECIES } from '../data/species.ts'
@@ -22,6 +24,7 @@ import { lostRounds } from '../testing/roundsFound.ts'
 import { fromCheckpoint } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { inArea, placed, planOf } from '../../level/built.ts'
+import { areaOf, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { heartOf } from './houses.ts'
 import { withWay } from './mapNight.ts'
@@ -111,17 +114,23 @@ describe('a heart by night', () => {
   })
 
   it('and where he has but one of them in a zone, it is that one, and not out as the night\'s big one', () => {
-    // 2026-12-28: a stables of three squares has often one. On 30 nights of 36 it was out, and straw lay in the stall.
-    let one = 0
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    // 2026-12-28: a stables of three squares has often one. On 30 nights of 36 it was out, and straw lay in the stall. A zone that has more of them is asked as well with all but one sold: to find two with one alone eight islands were
+    // played, four minutes and more beside other work (2026-12-31).
+    let one = 0, asked = 0
+    const isLarge = (p: { readonly species: SpeciesId }): boolean => { const { role } = SPECIES[p.species].breach; return role.kind === 'large' && role.attack !== 'hunt' }, largeIn = (isle: Isle, id: HeartId) => areaOf(isle, id)!.site.pens.filter(isLarge)
+    for (let seed = 1; seed <= 8 && (one < 3 || asked < 6); seed++) {
       const { isle } = playIsle(seed, landingZoo(seed), 'squares', 16)
-      for (const a of isle.areas.filter((x) => kindOf(x.id) === 'stables' || kindOf(x.id) === 'hatchery')) {
-        const large = a.site.pens.filter((p) => { const { role } = SPECIES[p.species].breach; return role.kind === 'large' && role.attack !== 'hunt' })
+      for (const { id } of isle.areas.filter((x) => kindOf(x.id) === 'stables' || kindOf(x.id) === 'hatchery')) {
+        const large = largeIn(isle, id)
         if (large.length === 0) continue
-        const { level } = withOneNight(atTheDoor(cutArea(isle, a.id)!.act)), stall = level.rooms![0]!.pens.find((x) => x.stall !== undefined)!
-        expect(stall.hold, `${a.id}, island ${seed}: ${large.map((p) => p.name).join(', ')}`).toBe('asleep')
-        expect(level.bigOne?.pen).not.toBe(stall.pen)
-        if (large.length === 1) one++
+        const alone = large.slice(1).reduce((on, p) => { const out = areaAct(on, { do: 'site', area: id, action: { type: 'sell', id: p.id } }); if (!out.ok) throw new Error(`${p.name} is not sold`); return out.isle }, isle)
+        for (const on of alone === isle ? [isle] : [isle, alone]) {
+          const { level } = withOneNight(atTheDoor(cutArea(on, id)!.act)), stall = level.rooms![0]!.pens.find((x) => x.stall !== undefined)!, his = largeIn(on, id)
+          expect(stall.hold, `${id}, island ${seed}: ${his.map((p) => p.name).join(', ')}`).toBe('asleep')
+          expect(level.bigOne?.pen).not.toBe(stall.pen)
+          asked++
+          if (his.length === 1) one++
+        }
       }
     }
     expect(one).toBeGreaterThan(1)
