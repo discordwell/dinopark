@@ -2,22 +2,26 @@
  * What the HAND on the page does, with the mouse and the keys, on an island of squares as a player has it. The scripted players lay by the rules alone and never through the page's hand: from 2026-12-27 to 28
  * no riding loop could be laid by hand, and no test and no table said so.
  * Before a version that touches the trays, the cards or the hand:
- *   OUT=shots node tools/areas/hands.ts tools stands --fresh --days=0 --seed=2      builds the page first; with DRIVE_NO_BUILD=1 it takes the dist/ that is there. On a rented machine, 4 GB; 40 to 60 minutes for each kind of zone, so give each kind a run of its own (--kinds=landing, then stables, safari, aviary, hatchery, high, townroad, woods), four or more at once. It ends with 1 if anything FAILS, if it breaks off or runs out of time (what it had not reached is then not asked, and no green). Every FAILS is to be looked at with its picture (OUT/fails-...jpg) before it is believed: the tool has been wrong more often than the game
- *   and the same with --kinds=high,townroad for the two zoos an island seldom has; `loop jeep` with --days=14 for the rides that need one that is played
+ *   OUT=shots node tools/areas/hands.ts all [--at=3]      every part of it, each a process of its own and so many beside one another (2 GB each), its words in OUT/NAME.txt and its pictures in OUT/NAME/: twenty minutes on eight cores.
+ *          It ends with every line that FAILS. --parts=over,cross: those alone
+ *   OUT=shots node tools/areas/hands.ts tools stands --fresh --days=0 --seed=2 --kinds=stables      one part, two to four minutes. Both build the page first; with DRIVE_NO_BUILD=1 they take the dist/ that is there
+ *          It ends with 1 if anything FAILS, if it breaks off or runs out of time (what it had not reached is then not asked, and no green). Every FAILS is to be looked at with its picture (OUT/fails-...jpg) before it is believed: the tool has been wrong
+ *          more often than the game, and says so itself where it can (THE TOOL points at ...)
  *          (--tunnels: with tunnels offered, as `?tunnels=1` does)
  *   tools  every tool of every tray in one zone of each kind he has (--kinds=safari,aviary: of those alone, bought if he has none; --only=gondola,coaster: those tools), money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
  *   stands what stands there: moved, taken back, sold or taken down by its card's own buttons, and whether what comes back is what the button said; every piece of the garden's shelf set down, moved and taken up
  *   over   every tool that two of his zones beside one another both have, out of the tray of the one and set down in the other, with the map as it lies: that it stands there and not here, was paid once, and goes back whole with Z; a pen and a bench moved over; and what does not go over says why. A run of its own as well (over --fresh --days=0 --seed=2), a zone of each kind that has another beside it, or --kinds
- *   answers every house and every pen clicked, with the view on its own zone and on the one beside it: each opens a window. Two minutes
+ *   answers every house and every pen clicked, with the view on its own zone and on the one beside it: each opens a window
  *   --fresh is a new island with one zone of each use bought; without it the scripted player's as it stands after --days months, where much is full
  *   signs  each sign of the bar pressed from over the whole island: its tray is there at once, and stays as he goes out again; and an animal taken up from its card: Escape leads back to the card and the view, and
- *          "Move to another zone" goes out till the zones are lit and named, where a press on a name goes there with it in the hand (jobs-4, 2026-12-30). Three minutes
+ *          "Move to another zone" goes out till the zones are lit and named, where a press on a name goes there with it in the hand (jobs-4, 2026-12-30)
  *   loop   his stables, the loop taken from its tray and drawn from his gate and home, and riders on it
  *   jeep   a safari's range fenced over the jeeps' gate, and a jeep of the yard that takes him round and home
  *   far    a gondola drawn with the mouse from one zone over land that is not his into another, two zoos bought for it (--at=3.2,4.2/7.2,8.2: their squares by column and row): moved, undone, opened from its other end, taken down
  *   cross  by day on his feet (only when it is named): down by the sign and a click, through an arch into the next zone, up again there; by E into a cabin of a gondola from zone to zone and off at its other end; and up by Escape in the middle of its way, over land that is nobody's
  * A line for each: `ok` or `FAILS` with what the page said.
  */
+import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { areaAct, tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
@@ -28,6 +32,8 @@ import { atJeepGate } from '../../src/core/areas/range.ts'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
 import { groundOf, lent } from '../../src/core/areas/site.ts'
+import { comesHome } from '../../src/core/frontback/coasterWay.ts'
+import { stationSpots } from '../../src/core/frontback/lineAct.ts'
 import { parted } from '../../src/core/areas/names.ts'
 import { farBetween } from '../../src/core/areas/farPlayers.ts'
 import { areaUnder, zonesOn, type Area, type FarLine, type FarPost, type Isle } from '../../src/core/areas/state.ts'
@@ -49,13 +55,15 @@ import { archWays } from '../../src/core/testing/archWays.ts'
 import { zonesRound } from '../../src/game/areas/nearby.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { Tool } from '../../src/game/areas/areasUi.ts'
-import { driveBuild, stillPage } from '../drive.ts'
+import { build } from 'vite'
+import { driveBuild, root, stillPage } from '../drive.ts'
 import { openList, type List } from '../onBar.ts'
 
 type Hooked = Window & { __areas?: AreasHooks; __still?: boolean }
 const args = process.argv.slice(2), flag = (n: string, or: string): string => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? or
 const things = args.filter((a) => !a.startsWith('--')), wants = (t: string): boolean => things.length === 0 || things.includes(t), out = process.env.OUT ?? 'shots', M = 24
 mkdirSync(out, { recursive: true })
+if (things[0] === 'all') { await everyPart(); process.exit() }
 let failed = 0
 const says = (ok: boolean, what: string): void => { if (!ok) failed++; console.log(`${ok ? 'ok   ' : 'FAILS'} ${what}`) }
 
@@ -517,8 +525,8 @@ await driveBuild(6000, async (page, url) => {
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); if (b) { b.scrollIntoView({ block: 'nearest' }); b.click() } return b !== null }, sel)
     const hold = (t: Tool): Promise<boolean> => page.evaluate((v) => { const b = [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="hold"]')].find((x) => x.dataset.v === v); b?.click(); return b !== undefined }, JSON.stringify(t))
     const hand = (): Promise<string> => words('.ar .tip, .run-hand')
-    /** What is in the hand put down; with nothing in it Escape would open the menu over everything. */
-    const drop = async (): Promise<void> => { for (let i = 0; i < 3 && (await words('.ar .tools .tile.on, .ar .tools [data-action="shelf"].on, .ar .tip, .run-hand')) !== ''; i++) { await page.keyboard.press('Escape'); await step(0.3) } }
+    /** What is in the hand put down; with nothing in it Escape would shut the tray, or open the menu over everything. (The hint is no sign of it: since 326 it names a staff path under an empty hand as well.) */
+    const drop = async (): Promise<void> => { for (let i = 0; i < 4 && (await page.evaluate(() => (window as Hooked).__areas!.zones().full)); i++) { await page.keyboard.press('Escape'); await step(0.3) } }
     /** The zone beside this one that he comes from with something in his hand: the most of its squares touch it. */
     const besides = (id: HeartId): HeartId | null => {
       const all = zonesOn(first), its = all.find((z) => z.id === id)!.squares, n = (o: readonly number[]): number => o.reduce((k, q) => k + its.filter((p) => Math.abs(colOf(p) - colOf(q)) + Math.abs(rowOf(p) - rowOf(q)) === 1).length, 0)
@@ -800,6 +808,8 @@ await driveBuild(6000, async (page, url) => {
         if (JSON.stringify(holds(await area(id))) === JSON.stringify(holds(a))) { await press(lot); await step(0.3) }
         await tells('a herd on it', a, '', await words(lot))
       }
+      /** The card of a ride he has built, put away: from then on it is open for guests, which is an act of its own and none of what he does next. */
+      const shutsRide = async (): Promise<void> => { await step(1.2); await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-ride [data-action="x"]')) if (b.getBoundingClientRect().width > 0) b.click() }); await step(0.6) }
       /** With a ride begun he moves the map by its keys till the next zone lies in the middle, and back: it is in his hand still. */
       const looksOver = async (what: string, by: number): Promise<void> => {
         const at = (): Promise<{ readonly x: number; readonly z: number; readonly half: number }> => page.evaluate(() => (window as Hooked).__areas!.view()), from = await at(), i = await isle(), mine = cellOf(Math.min(W - 1, xOf(by) + 4), Math.min(H - 1, yOf(by) + 1))
@@ -847,6 +857,7 @@ await driveBuild(6000, async (page, url) => {
           if (seen) await press('.run-ride [data-action="build"]'); else says(false, `${id}: a gondola's plan is whole and its card does not show`)
           await step(0.5)
           await tells(`a gondola of ${line.posts.length} posts`, a, '', heard)
+          await shutsRide()
         }
       }
       // A coaster: its station, some track with the pointer led round before it, and home by itself.
@@ -856,12 +867,16 @@ await driveBuild(6000, async (page, url) => {
         // Where a scripted builder would, a few times over, the station with the most open ground about it first: in the stables of seed 2 the first he thought of lay in a corner from which no track came home (far-faults 702).
         // He knows a zoo's rules alone: where the island says no (a hotel stands there, or it is a resort of one plot), a player is told so as well.
         const room = (corner: number): number => cells.filter((c) => a.site.kind[c] === KIND.free && Math.hypot(xOf(c) - xOf(corner), yOf(c) - yOf(corner)) < 9).length
-        const places = [5, 6, 7, 8, 9, 10].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' && tryAct(i, { do: 'site', area: id, action: laid }).ok ? [laid.station] : [] }).filter((s, i, all) => all.findIndex((o) => o.corner === s.corner) === i).sort((p, q) => room(q.corner) - room(p.corner))
+        const builds = [5, 6, 7, 8, 9, 10].flatMap((n) => { const laid = goodCoaster({ ...lent(a), cashM: 900 }, createRng(n), 90, 60); return laid?.type === 'coaster' && laid.do === 'lay' && tryAct(i, { do: 'site', area: id, action: laid }).ok ? [laid.station.corner] : [] }).filter((c, k, all) => all.indexOf(c) === k).sort((p, q) => room(q) - room(p))
+        // And after them two of the hand's own, as somebody finds one who tries here and there: of the builder's it takes one in twenty for a dead end, for it looks a short while only (coasterWay.ts comesHome; the stables of seed 2 on 330, the only one he thought of).
+        const own_: number[] = [], rules = { ...lent(a), cashM: 900 }
+        for (const { post } of builds.length ? [...stationSpots(rules)].sort((p, q) => room(q.post.corner) - room(p.post.corner)) : []) if (own_.length < 2 && !builds.includes(post.corner) && !own_.includes(post.corner) && comesHome(rules, { corner: post.corner, turn: post.turn, door: post.door, flip: false })) own_.push(post.corner)
+        const places = [...builds, ...own_]
         if (!places.length) console.log(`      ${id}: a coaster: the rules know no place for one of a scripted builder's here`)
         // The island as it lies here, to be looked at afterwards.
         writeFileSync(join(out, `isle-${kind}.json`), JSON.stringify(i, (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v)))
         let heard = ''
-        for (const { corner, turn } of places) {
+        for (const corner of places) {
           await home(); await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="coaster:lay"]'); await step(0.3)
           if (from) await see(corner); else await pan(corner)
           // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
@@ -896,7 +911,7 @@ await driveBuild(6000, async (page, url) => {
           await press('[data-action="co-yes"]'); await step(0.6)
           await tells('a coaster', a, '', heard)
           // The card of what he has built moves the map aside; shut again he has his own zone's trays, and not the next one's.
-          await step(1.2); await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-ride [data-action="x"]')) if (b.getBoundingClientRect().width > 0) b.click() }); await step(0.6)
+          await shutsRide()
           await tray('rides')
           const shelf = await words('.ar .tools [data-action="shelf"]'), rides = (await area(id)).site.coasters?.map((c) => c.name) ?? []
           says(rides.some((n) => n !== undefined && shelf.includes(n)), `${id}: a coaster built and its card shut: on the shelf of his trays lies ${shelf.slice(0, 120) || 'nothing'}`)
@@ -1209,3 +1224,32 @@ await driveBuild(6000, async (page, url) => {
 const broke = process.exitCode === 1
 console.log(`${broke ? 'BROKE OFF: what comes after the last line was not asked' : failed === 0 ? 'all of it can be done by hand' : `${failed} FAIL`}; ${Math.round(performance.now() / 60_000)} minutes`)
 process.exitCode = broke || failed > 0 ? 1 : 0
+
+/** Each part a run of its own, so many beside one another; the longest first. */
+async function everyPart(): Promise<void> {
+  const fresh = (what: string, kinds: string): string => `${what} --fresh --days=0 --seed=2 --kinds=${kinds}`, asked = flag('parts', '').split(',').filter(Boolean)
+  const parts = [
+    ...[['landing', 'stables', 'safari'], ['aviary', 'hatchery', 'high'], ['woods', 'townroad', 'resort']].map((kinds, i) => [`over-${i + 1}`, fresh('over', kinds.join())] as const),
+    ...KINDS.map((k) => [k, fresh('tools stands', k)] as const),
+    ['answers', 'answers --days=14 --seed=5'], ['cross', 'cross --seed=2 --days=22'], ...['signs', 'loop', 'jeep', 'far'].map((p) => [p, `${p} --days=14 --seed=2`] as const),
+  ].filter(([name]) => asked.length === 0 || asked.some((p) => name!.startsWith(p))) as (readonly [string, string])[]
+  if (process.env.DRIVE_NO_BUILD !== '1') await build({ root, logLevel: 'warn' })
+  const reds: string[] = []
+  let next = 0
+  await Promise.all(Array.from({ length: Number(flag('at', '3')) }, async () => {
+    for (let part = parts[next++]; part; part = parts[next++]) {
+      const [name, line] = part, from = performance.now()
+      const { code, text } = await new Promise<{ readonly code: number | null; readonly text: string }>((done) => {
+        const p = spawn(process.execPath, [import.meta.filename, ...line.split(' '), ...args.filter((a) => /^--(tunnels|tell|garden)$/.test(a))], { env: { ...process.env, OUT: join(out, name), DRIVE_NO_BUILD: '1' } })
+        let said = ''
+        for (const o of [p.stdout, p.stderr]) o.on('data', (d) => { said += d; writeFileSync(join(out, `${name}.txt`), said) })
+        p.on('close', (code) => done({ code, text: said }))
+      })
+      const bad = text.split('\n').filter((l) => /^FAILS|^BROKE|THE TOOL|timed out/.test(l))
+      reds.push(...bad.map((l) => `${name}: ${l}`))
+      console.log(`${code === 0 ? 'ok   ' : 'FAILS'} ${name}: ${text.split('\n').filter((l) => l.startsWith('ok')).length} asked and well, ${text.split('\n').filter((l) => l.startsWith('FAILS')).length} not, ${((performance.now() - from) / 60_000).toFixed(1)} minutes`)
+      if (code !== 0) process.exitCode = 1
+    }
+  }))
+  console.log(reds.length ? `\n${reds.join('\n')}` : 'all of it can be done by hand')
+}

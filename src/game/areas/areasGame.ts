@@ -317,8 +317,8 @@ export interface AreasHooks {
   enter(id: HeartId): void
   /** Checks only: stands the view, with no glide. */
   look(v: IslandView): void
-  /** Checks only: the zone in view, whose tray is open, and the one what is in his hand is for (handZone.ts), with what a click would do as it is shown now: the act, its price, $M (null: it is refused), and the ground it is drawn on, its first cell and how many squares across; and what he has done today. */
-  zones(): { readonly tray: HeartId; readonly hand: HeartId; readonly does: AreaAct | null; readonly priceM: number | null; readonly drawn: readonly [number, number, number?] | null }
+  /** Checks only: the zone in view, whose tray is open, and the one what is in his hand is for (handZone.ts); whether anything is in it, a ride's open card with it; with what a click would do as it is shown now: the act, its price, $M (null: it is refused), and the ground it is drawn on, its first cell and how many squares across; and what he has done today. */
+  zones(): { readonly tray: HeartId; readonly hand: HeartId; readonly full: boolean; readonly does: AreaAct | null; readonly priceM: number | null; readonly drawn: readonly [number, number, number?] | null }
   acts(): readonly AreaAct[]
   /** Checks only: this line said now, as his are; and the sign of each pen of the zone in view, where it is drawn on the page. */
   said(text: string): void
@@ -3875,7 +3875,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     step,
     enter,
     look(v) { opened = true; glide = null; movedFor = -1; view = v },
-    zones: () => ({ tray: active, hand: handOn, does: hand?.act ?? null, priceM: hand?.tried?.ok ? hand.tried.priceM : null, drawn: hand?.ground ?? null }),
+    zones: () => ({ tray: active, hand: handOn, full: handFull(), does: hand?.act ?? null, priceM: hand?.tried?.ok ? hand.tried.priceM : null, drawn: hand?.ground ?? null }),
     acts: () => done?.clicks.map((d) => d.act) ?? [],
     said(text) { line$ = null; speak({ who: null, line: text, seconds: 600 }) },
     signs: () => scene.boards(active).flatMap(({ left, top, width, height }) => { const s = signUnder({ x: left + width / 2, y: top + height / 2 }); return s && !s.tower ? [{ pen: s.pen.id, left, top, width, height }] : [] }),
