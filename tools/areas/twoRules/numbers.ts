@@ -126,7 +126,8 @@ async function cards(asked: Asked, isle: boolean): Promise<void> {
         row('card, hedges between, the price', p.name, sumIn(line) === null ? 'unsaid' : '', `"${line}"`)
       } else {
         const paid = before.cashM - now.cashM
-        row('card, hedges between, the price', p.name, sumIn(line) !== null && Math.abs(sumIn(line)! - paid) < 0.06 ? '' : 'other', `"${line}", paid $${paid.toFixed(2)}M`)
+        const said = /, free\b/.test(line) ? 0 : sumIn(line)
+        row('card, hedges between, the price', p.name, said !== null && Math.abs(said - paid) < 0.006 ? '' : 'other', `"${line}", paid $${paid.toFixed(2)}M`)
         const still = await reopen() && /between/.test(await text(page, '.run-animal .run-fed'))
         row('card, hedges between', p.name, still ? 'other' : '', still ? 'and staff areas are in view still' : `"${line}"`)
       }
