@@ -2,7 +2,7 @@
  * What the HAND on the page does, with the mouse and the keys, on an island of squares as a player has it. The scripted players lay by the rules alone and never through the page's hand: from 2026-12-27 to 28
  * no riding loop could be laid by hand, and no test and no table said so.
  * Before a version that touches the trays, the cards or the hand:
- *   OUT=shots node tools/areas/hands.ts all [--at=3]      every part of it, each a process of its own and so many beside one another (2 GB each), its words in OUT/NAME.txt and its pictures in OUT/NAME/: twenty minutes on eight cores.
+ *   OUT=shots node tools/areas/hands.ts all [--at=3]      every part of it, each a process of its own and so many beside one another (2 GB each), its words in OUT/NAME.txt and its pictures in OUT/NAME/: a quarter of an hour on eight cores.
  *          It ends with every line that FAILS. --parts=over,cross: those alone
  *   OUT=shots node tools/areas/hands.ts tools stands --fresh --days=0 --seed=2 --kinds=stables      one part, two to four minutes. Both build the page first; with DRIVE_NO_BUILD=1 they take the dist/ that is there
  *          It ends with 1 if anything FAILS, if it breaks off or runs out of time (what it had not reached is then not asked, and no green). Every FAILS is to be looked at with its picture (OUT/fails-...jpg) before it is believed: the tool has been wrong
