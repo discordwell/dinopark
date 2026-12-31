@@ -122,7 +122,7 @@ function stepsInside(level: BreachLevel, rooms: Input['rooms'], a: Actor, to: Ve
 
 /** In by a hole, or out: one leap from its rim to beside the earth under it, or back up; nothing is in its way there. Up over the edge first, and then down; or up from the floor, and over it. */
 function leaps(a: Actor, from: Spot, to: Spot): Actor {
-  const long = Math.max(0.1, distance(from, to)), left = Math.max(0, Math.min(long, distance(a.at, to)) - C.drops * TICK_SECONDS), share = 1 - left / long, high = to.y < from.y ? share ** 1.5 : 1 - (1 - share) ** 1.5
+  const long = Math.max(0.1, distance(from, to)), left = Math.max(0, Math.min(long, distance(a.at, to)) - C.drops * TICK_SECONDS), share = 1 - left / long, high = to.y < from.y ? share * Math.sqrt(share) : 1 - (1 - share) * Math.sqrt(1 - share)
   // Its feet no quicker than any bound has them, and to the end though the rest of it is there already.
   const was = a.feet ?? from.y, by = HEIGHTS.bound.speed * TICK_SECONDS, feet = Math.max(was - by, Math.min(was + by, from.y + (to.y - from.y) * high))
   return { ...a, at: add(to, scale(sub(from, to), left / long)), feet, facing: yawOf(from, to) }
