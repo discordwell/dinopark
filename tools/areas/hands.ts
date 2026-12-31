@@ -1201,8 +1201,8 @@ await driveBuild(6000, async (page, url) => {
         for (; k < at.length && !laid; k++) { await clicks(at[k]!); laid = await fresh() }
         if (!laid) { const heard = await hand(); await shot(`fails-${kind}-${piece}`); says(false, `${id}: ${what}; the hand said: ${heard || 'nothing'}`); continue }
         const paid = i.cashM - (await money())
-        // From high up the plate of an animal may lie over it and take the click: he goes nearer.
-        const opens = async (s: Placed): Promise<void> => { for (const half of [200, 90, 45]) { await drop(); await clicks(s, half); if ((await words('.run-piece [data-action="take"]')) !== '') return } }
+        // From high up the plate of an animal may lie over it and take the click: he goes nearer. And one that stands close by takes it as well, till the garden's tray is open (a rack beside Tilly's head, island 3).
+        const opens = async (s: Placed): Promise<void> => { for (const half of [200, 90, 45, 0]) { await drop(); if (half === 0) await tray('garden'); await clicks(s, half || 90); if ((await words('.run-piece [data-action="take"]')) !== '') return } }
         await opens(laid)
         const label = await button('.run-piece [data-action="move"]')
         // Set down again it is a piece with a new number.
@@ -1225,11 +1225,11 @@ const broke = process.exitCode === 1
 console.log(`${broke ? 'BROKE OFF: what comes after the last line was not asked' : failed === 0 ? 'all of it can be done by hand' : `${failed} FAIL`}; ${Math.round(performance.now() / 60_000)} minutes`)
 process.exitCode = broke || failed > 0 ? 1 : 0
 
-/** Each part a run of its own, so many beside one another; the longest first. */
+/** Each part a run of its own, so many beside one another. */
 async function everyPart(): Promise<void> {
   const fresh = (what: string, kinds: string): string => `${what} --fresh --days=0 --seed=2 --kinds=${kinds}`, asked = flag('parts', '').split(',').filter(Boolean)
   const parts = [
-    ...[['landing', 'stables', 'safari'], ['aviary', 'hatchery', 'high'], ['woods', 'townroad', 'resort']].map((kinds, i) => [`over-${i + 1}`, fresh('over', kinds.join())] as const),
+    ...KINDS.map((k) => [`over-${k}`, fresh('over', k)] as const),
     ...KINDS.map((k) => [k, fresh('tools stands', k)] as const),
     ['answers', 'answers --days=14 --seed=5'], ['cross', 'cross --seed=2 --days=22'], ...['signs', 'loop', 'jeep', 'far'].map((p) => [p, `${p} --days=14 --seed=2`] as const),
   ].filter(([name]) => asked.length === 0 || asked.some((p) => name!.startsWith(p))) as (readonly [string, string])[]
