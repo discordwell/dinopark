@@ -1,4 +1,4 @@
-// What his two hands do elsewhere in the night (src/lookspage/own-hands/states.ts), a picture each, drawn in Node with no browser: run by vite's loader as grip.ts and loading.ts are.
+// What his two hands do elsewhere in the night (src/lookspage/own-hands/states.ts), a picture each, drawn in Node with no browser: run by vite's loader as loading.ts is.
 //   node tools/look/hand-states.mjs <out.png> [--only hip,eye,...] [--columns 6] [--width 240]
 import { Group } from 'three'
 import { lookStock } from '../../src/assets/looks/brochure/index.ts'

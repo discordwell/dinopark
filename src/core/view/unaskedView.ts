@@ -32,8 +32,8 @@ export function unaskedReach(level: BreachLevel, b: BreachState): WorldReach {
   const u = level.unasked!, share = b.unasked?.share ?? 0, y = floorOf(level, u) + u.high, done = b.useHeld ? share : null
   if (u.what === 'sling') {
     // Round with the winch's handle, a turn for each tenth of it.
-    const a = -2 * Math.PI * 9 * share, right = { x: ahead(u.facing).z, z: -ahead(u.facing).x }
-    return { grip: 'wheel', at: v3(u.at.x + right.x * 0.16 * exact.sin(a), y + 0.16 * exact.cos(a), u.at.z + right.z * 0.16 * exact.sin(a)), done, strain: b.useHeld ? 0.35 : 0 }
+    const a = 2 * Math.PI * 9 * share, way = ahead(u.facing), right = { x: ahead(u.facing).z, z: -ahead(u.facing).x }
+    return { grip: 'crank', across: v3(way.x, 0, way.z), half: 0.0225, at: v3(u.at.x + right.x * 0.16 * exact.sin(a), y + 0.16 * exact.cos(a), u.at.z + right.z * 0.16 * exact.sin(a)), done, strain: b.useHeld ? 0.35 : 0 }
   }
   return { grip: 'lever', at: v3(u.at.x, y, u.at.z), done, strain: b.useHeld ? 0.8 : 0 }
 }

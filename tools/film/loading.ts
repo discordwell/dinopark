@@ -1,6 +1,6 @@
 // The loading of the revolver filmed in the built game by night, as a player sees it: R held from the first second on.
 //
-//   node tools/film/loading.ts <out dir> [--from empty|two|one] [--loose 6] [--seconds 8.4] [--let 3.2] [--fire 3.2] [--pitch -0.1]
+//   node tools/film/loading.ts <out dir> [--from empty|two|one|rifle] [--loose 6] [--seconds 8.4] [--let 3.2] [--fire 3.2] [--pitch -0.1]
 //
 // loading.mp4 is the film; sheet.png sixteen of its frames, evenly from the press of R on, 320 wide each. `--let`: R let go of so many seconds after the press; `--fire`: a shot wanted then.
 // It writes a take and has tools/film/film.ts shoot it (FILM_GL=swiftshader on a machine without a GPU). DRIVE_NO_BUILD=1 films the dist/ that is there.
@@ -21,7 +21,8 @@ const out = resolve(args[0] ?? '.audit/loading-film')
 mkdirSync(out, { recursive: true })
 // The film tool's own encoder is a Mac's.
 if (process.platform !== 'darwin') process.env.FILM_CODEC ??= 'libx264'
-const live = { empty: 0, one: 1, two: 2 }[opt('from', 'empty')] ?? 0
+/** `rifle`: that in his hands, five in its magazine, and R looks at it. */
+const rifle = opt('from', 'empty') === 'rifle', live = { empty: 0, one: 1, two: 2 }[opt('from', 'empty')] ?? 0
 const ticks = (seconds: string): number => Math.round(Number(seconds) * TICK_HZ)
 /** Ticks before R goes down: the night has come up by then. */
 const BEFORE = 45, all = ticks(opt('seconds', '8.4'))
@@ -33,7 +34,7 @@ for (let i = 0; i < 2 * TICK_HZ; i++) state = step(state)
 if (state.act !== 'breach') throw new Error('left the breach')
 const b = state.breach, by = state.level.loose!.find((r) => r.what === 'rounds')!.at
 const act: BreachAct = { ...state, breach: {
-  ...b, rounds: live, player: { ...b.player, at: { x: by.x + 0.6, z: by.z + 5 }, yaw: 0, pitch: Number(opt('pitch', '-0.1')) },
+  ...b, rounds: rifle ? 5 : live, ...(rifle ? { mapNight: { ...b.mapNight!, gun: 'rifle' as const, holstered: { gun: 'pistol' as const, rounds: live } } } : {}), player: { ...b.player, at: { x: by.x + 0.6, z: by.z + 5 }, yaw: 0, pitch: Number(opt('pitch', '-0.1')) },
   // He has had the map up before: nothing tells him of its key.
   ...(b.map === null ? {} : { map: { ...b.map, heldOnce: true as const } }),
   // Nothing comes: it is his hands that are filmed.

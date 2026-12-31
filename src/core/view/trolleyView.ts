@@ -124,13 +124,13 @@ export function ridesOn(level: BreachLevel, b: BreachState): FirstPersonView['ri
 }
 
 /** Where his two hands are on its bar. */
-export function barHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false } | null {
+export function barHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false; readonly half: number } | null {
   const t = ridden(b), room = zoneBelow(level, b.player)
   if (t === undefined || room === undefined) return null
   const h = wayOf(level, t.pen)!.at, { at, dir } = railAt(h, t.metres + t.way * BODY.bar.x), f = { x: dir.x * t.way, z: dir.z * t.way }, y = FLOOR_Y - depthUnder(level, room) + BODY.bar.y
   // To the right as he goes.
   const on = (side: number): Vec3 => v3(at.x - f.z * side, y, at.z + f.x * side)
-  return { left: on(-0.24), right: on(0.24), share: Math.max(0, Math.min(1, (ago(b, b.rooms!.ride!.since) + 0.1) / T.onSeconds)), key: false }
+  return { left: on(-0.24), right: on(0.24), share: Math.max(0, Math.min(1, (ago(b, b.rooms!.ride!.since) + 0.1) / T.onSeconds)), key: false, half: 0.046 }
 }
 
 /** His eye on the board: as much higher as the board is, and what the joints of the rails give it. */

@@ -1,17 +1,18 @@
 import { Euler, Group, type Mesh, Matrix4, type Object3D, Quaternion, type Vector3 } from 'three'
-import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
+import type { OwnHands } from '../../../../contract/ownHands.ts'
 import { BINDING, LAMP, OWN_ROLL, PEN_OUT, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
-import { GRIP, ROUND_SIZE, type Grip } from './grip.ts'
+import { createHand as drawnHand } from './drawnHand.ts'
 import { blend, HAND, SKIN, type HandMesh, type HandPose } from './hand.ts'
-import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, ROUND, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
+import { hold, inHand, opened, turnedSo, wristAt } from './hold.ts'
+import { between, clamp, DOWN, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, palmed as palmedRounds, rodAt, ROUND, ROUND_SIZE, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
 import { createRevolver, CYLINDER, HAMMER, MUZZLE, OPENS, ROD, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { atPaper, cutFolded, cutPen, penShare } from './pen.ts'
+import { onHisArm, onWheel, reaching } from './reaching.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
-import { COMES_TO_IT, FORE_HOLD, MAGAZINE_HOLD, wristOn } from './rifleHold.ts'
 import { BOTTLE, cutBottle } from './bottle.ts'
-import { cutLamp, LAMP_HELD } from './lamp.ts'
+import { cutLamp, STRAP } from './lamp.ts'
 
 /**
  * lane/no-screen, 2026-12-22 (R237, R238): your own two hands and the gun in them, posed each frame from shares (`OwnHands`): nothing is a
@@ -34,12 +35,15 @@ export interface OwnHandsRig {
   dispose(): void
 }
 
+/** `k` of the way from the first through the second to the third. */
+const through = (k: number, a: HandPose, b: HandPose, c: HandPose): HandPose => (k < 0.5 ? blend(a, b, 2 * k) : blend(b, c, 2 * k - 1))
 const mix = (a: Hang, b: Hang, k: number): Hang => ({ at: a.at.clone().lerp(b.at, k), turn: a.turn.clone().slerp(b.turn, k) })
 
 /** The sights' line on the middle of the view, the rear sight this far from the eye. */
 const EYE = { pistol: 0.4, rifle: 0.29 } as const
-const HIP: Hang = { at: v(0.212, -0.192, -0.385), turn: turnOf(0.07, 0.37, 0.07) }
-const HIP_RIFLE: Hang = { at: v(0.19, -0.215, -0.33), turn: turnOf(0.03, 0.42, -0.06) }
+/** High and far enough out that the hand on it is in the frame with it. */
+const HIP: Hang = { at: v(0.196, -0.158, -0.43), turn: turnOf(0.07, 0.37, 0.07) }
+const HIP_RIFLE: Hang = { at: v(0.185, -0.168, -0.43), turn: turnOf(0.03, 0.42, -0.06) }
 /** The rifle put down to the right, and its magazine held up before the eye, its slot to it. */
 /**
  * Crouched: how far the gun comes in, down and over, on top of where it hangs. The revolver goes over to the right, its cylinder, its guard and his hand on it still to be seen: laid over to the left it showed its rib alone, and
@@ -55,16 +59,22 @@ const CROUCHED: Readonly<Record<'pistol' | 'rifle', { readonly at: readonly [num
  */
 const DRAWN_IN: Readonly<Record<'pistol' | 'rifle', Hang & { readonly from: readonly [hip: number, eye: number]; readonly by: number }>> = {
   pistol: { at: v(0.178, -0.158, -0.272), turn: turnOf(1.27, 0.24, 0.1), from: [0.92, 0.76], by: 0.42 },
-  rifle: { at: v(0.185, -0.2, -0.225), turn: turnOf(1.3, 0.2, 0.12), from: [1.36, 1.12], by: 0.62 },
+  rifle: { at: v(0.235, -0.24, -0.24), turn: turnOf(1.3, 0.2, 0.12), from: [1.36, 1.12], by: 0.62 },
 }
 /** Across him: from where his hand goes to, metres to his right, to where the gun is wholly out of its way. */
 const ACROSS = { from: -0.12, to: 0.1 } as const
 /** And with his hand gone out to what is on his right, a jeep's door or a rack, the gun goes down beside him, its muzzle to the ground: up by his shoulder it stood before the very hand that tells him of E (2026-12-27). */
 const TO_RIGHT = { from: 0.05, to: 0.17 } as const
 const LOWERED: Readonly<Record<'pistol' | 'rifle', Hang>> = { pistol: { at: v(0.3, -0.42, -0.3), turn: turnOf(-0.75, 0.3, 0.1) }, rifle: { at: v(0.33, -0.5, -0.32), turn: turnOf(-0.6, 0.35, 0.1) } }
-const TIPPED: Hang = { at: v(0.27, -0.27, -0.36), turn: turnOf(0.1, 0.5, -0.5) }
+const TIPPED: Hang = { at: v(0.215, -0.185, -0.45), turn: turnOf(0.1, 0.5, -0.5) }
 const MAGAZINE = { at: v(-0.035, -0.022, -0.29), turn: turnOf(0.12, 0.16, -0.16) } as const
 
+/** His hand is at the rifle's magazine by so much of the way out, and only then it leaves its well. */
+const COMES_TO_IT = 0.3
+/** The hammer cocked draws the trigger so far with it. */
+const COCKS = 0.45
+/** His own side of the arm he binds, eye space; and how far round from there he takes the roll before he lets it go behind, radians. */
+const HIS_SIDE = v(-0.5, -0.62, 0.5), PASSES = 1.3
 /** The thumb is on the latch till the cylinder is out so far of its way. */
 const LATCH = 0.12
 /** The most his free hand goes from one thing to another, metres a second. */
@@ -84,22 +94,31 @@ const ARM = 0.52
 /** Where the right hand comes from without a gun in it. */
 const AWAY = held(v(0.24, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest)
 
-const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4f57' } as const
+const JACKET = { cloth: '#17242b', fold: '#121d23', cuff: '#24363e', edge: '#3b4f57' } as const
 
-/** R381: the hand lamp by its strap in his left hand, its glass ahead; and held up as he has just found it. */
-const LAMP_OUT = held(v(-0.215, -0.082, -0.41), v(0.3, 0.02, -0.95), v(0.2, -0.97, -0.05), HAND.fist)
-const LAMP_FOUND = held(v(-0.075, 0, -0.38), v(0.34, 0.04, -0.94), v(0.2, -0.97, -0.05), HAND.fist)
+/** R381: the hand lamp by its strap in his left hand, its glass ahead; and held up as he has just found it: where the middle of its strap is. It hangs as it is heavy, and the hand is where that has it. */
+const LAMP_OUT = v(-0.205, -0.112, -0.485), LAMP_FOUND = v(-0.075, -0.03, -0.455)
+/** His hand by the strap of a lamp that hangs there, turned so. */
+const byStrap = (strap: Vector3, turn: Quaternion): Wrist => wristAt(hold('lamp'), new Matrix4().compose(strap.clone().sub(v(0, STRAP, 0).applyQuaternion(turn)), turn, ONE))
+const ONE = v(1, 1, 1)
 
-/** R433: a feeding bottle in his left hand: as he carries it; where its middle lies in the hand, its neck past the thumb; and with its teat at a place and pointing a way (eye space), the hand under it. */
-const BOTTLE_CARRIED = held(v(-0.255, -0.225, -0.43), v(0.42, 0.1, -0.9), v(0.9, 0, 0.42), HAND.bottle)
-const IN_HAND = { at: v(0, 0.062, 0.078), turn: new Quaternion().setFromUnitVectors(v(0, 1, 0), v(-1, 0, 0)) } as const
-function bottleOut(at: { readonly x: number; readonly y: number; readonly z: number }, way: { readonly x: number; readonly y: number; readonly z: number }): Wrist {
-  const to = v(way.x, way.y, way.z).normalize(), palm = v(0, 1, 0).addScaledVector(to, -to.y).normalize()
-  // The thumb lies along it: across the palm from the fingers.
-  const along = to.clone().cross(palm), turn = frameOf(along, palm)
-  const middle = v(at.x, at.y, at.z).addScaledVector(to, BOTTLE.grip - BOTTLE.high)
-  return { at: middle.sub(IN_HAND.at.clone().applyQuaternion(turn)), turn, pose: HAND.bottle }
+/** His hand round a feeding bottle (R433) that lies along `to`, its middle there, his wrist on the side of `from`. */
+const roundBottle = (middle: Vector3, to: Vector3, from: Vector3): Wrist => {
+  const h = hold('bottle'), turn = turnedSo(v(0, 1, 0), v(h.at.x, 0, h.at.z), to, from)
+  return wristAt(h, new Matrix4().compose(middle.clone().sub(v(0, BOTTLE.grip, 0).applyQuaternion(turn)), turn, ONE))
 }
+/** As he carries it; and with its teat at a place and pointing a way (eye space), the hand under it. */
+const BOTTLE_CARRIED = roundBottle(v(-0.15, -0.15, -0.47), v(0.08, 1, 0.06), v(-0.95, -0.1, 0.45))
+function bottleOut(at: { readonly x: number; readonly y: number; readonly z: number }, way: { readonly x: number; readonly y: number; readonly z: number }): Wrist {
+  const to = v(way.x, way.y, way.z).normalize()
+  return roundBottle(v(at.x, at.y, at.z).addScaledVector(to, BOTTLE.grip - BOTTLE.high), to, v(-0.3, -1, 0.5))
+}
+/** What lies in his open hand, or in his fist: its own frame in the hand's. */
+const IN_HAND = { lamp: inHand(hold('lamp')), bottle: inHand(hold('bottle')), carton: inHand(hold('carton')), roll: inHand(hold('roll')), treat: inHand(hold('treat')), wires: inHand(hold('bar13')) } as const
+/** The dressing in his open hand is drawn so much larger than it is wound: it is to be known for what it is. */
+const ROLL_SHOWN = 1.41
+/** What he has taken, before his eyes, his palm up. */
+const SHOWN = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
 
 /** How long a sleeve is cut, metres. */
 const SLEEVE = 0.62
@@ -109,12 +128,14 @@ export function sleeve(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
   // Wrist at y 0, elbow at 0.36 and the arm on past it, out of the frame however far you lean: a turned-back cuff, wet folds.
-  m.lathe((i, j) => (j === 1 ? JACKET.edge : j === 2 ? JACKET.cuff : (i + j) % 3 === 0 ? JACKET.fold : JACKET.cloth), [
-    [0.004, 0.026, 0.023], [0.006, 0.0325, 0.03], [0.014, 0.0345, 0.032], [0.044, 0.035, 0.0325], [0.048, 0.031, 0.029], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049], [SLEEVE, 0.06, 0.057],
-  ], 9)
-  // The wrist in it, round: with the arm bent hard, as he looks into the cylinder, the hand's own end stood out beside the cuff like a sawn log (2026-12-31).
-  m.lathe(SKIN.skin, [[-0.0205, 0.004, 0.004], [-0.0165, 0.0135, 0.0125], [-0.006, 0.0215, 0.02], [0.006, 0.0225, 0.021], [0.016, 0.021, 0.0195]], 9)
-  const mesh = m.finish(false)
+  // Heavy wet cloth: it lies in folds across the arm, deep at the elbow, each a little askew; dark in the furrows, but not all the way round.
+  const dice = random(23)
+  const folds = [[0.052, 0.0325, 0.0285], [0.066, 0.0365, 0.0325], [0.082, 0.033, 0.0295], [0.1, 0.0378, 0.034], [0.114, 0.0345, 0.0315], [0.14, 0.0405, 0.0365], [0.158, 0.0375, 0.0345], [0.19, 0.0435, 0.04], [0.21, 0.0405, 0.038], [0.27, 0.0475, 0.0445], [0.36, 0.0525, 0.0495], [SLEEVE, 0.06, 0.057]] as const
+  m.lathe((i, j) => (j === 1 ? JACKET.edge : j < 4 ? JACKET.cuff : j % 2 === 0 && dice() > 0.3 ? JACKET.fold : JACKET.cloth), [
+    [-0.007, 0.0285, 0.0225], [-0.0055, 0.0335, 0.0275], [0.001, 0.0355, 0.0295], [0.03, 0.036, 0.031], [0.034, 0.0322, 0.028],
+    ...folds.map(([y, x, z], k): [number, number, number, number, number] => [y, x, z, 0.0016 * Math.sin(k * 2.4), 0.0014 * Math.cos(k * 1.7)]),
+  ], 11)
+  const mesh = roundedOff(m.finish(false), 0.55)
   mesh.frustumCulled = false
   return mesh
 }
@@ -124,25 +145,49 @@ export function sleeve(press: Press): Mesh {
  * so far, `PUSHED`: where he was bitten, and under the cloth he winds.
  */
 const PUSHED = 0.124
+/** Light runs round it as it does round his hand: at every place one way for all the facets that meet there, `soft` of it. */
+function roundedOff(mesh: Mesh, soft = 1): Mesh {
+  const at = mesh.geometry.getAttribute('position'), normal = mesh.geometry.getAttribute('normal'), sums = new Map<string, Vector3>(), key = (i: number): string => `${at.getX(i).toFixed(5)},${at.getY(i).toFixed(5)},${at.getZ(i).toFixed(5)}`
+  for (let i = 0; i < at.count; i++) { const k = key(i), sum = sums.get(k) ?? v(0, 0, 0); sums.set(k, sum.add(v(normal.getX(i), normal.getY(i), normal.getZ(i)))) }
+  for (let i = 0; i < at.count; i++) { const n = v(normal.getX(i), normal.getY(i), normal.getZ(i)).lerp(sums.get(key(i))!.clone().normalize(), soft).normalize(); normal.setXYZ(i, n.x, n.y, n.z) }
+  return mesh
+}
 function forearm(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
-  m.lathe((i, j) => (i === 4 || i === 5 ? SKIN.light : j === 1 ? SKIN.joint : SKIN.skin), [[-0.004, 0.021, 0.018], [0.012, 0.0245, 0.0205], [0.045, 0.0265, 0.023], [0.09, 0.029, 0.026], [0.14, 0.0315, 0.0285], [0.2, 0.034, 0.031]], 9)
-  // Teeth: two rows of them, across it.
+  m.lathe(SKIN.skin, [[0.012, 0.0255, 0.0178], [0.03, 0.0262, 0.0195], [0.055, 0.0272, 0.0225], [0.09, 0.029, 0.026], [0.14, 0.0305, 0.0265], [0.16, 0.0285, 0.0245]], 12)
+  // Teeth: two rows of them, across it, on the side he sees as he holds it before him.
   m.surface = tile.enamelRed
-  for (const [y, a] of [[0.056, 2.5], [0.066, 2.9], [0.062, 3.3], [0.088, 2.6], [0.096, 3.05], [0.09, 3.5]] as const) m.at([Math.sin(a) * 0.0288, y, Math.cos(a) * 0.0256], a, () => m.tri('#7c100b', [-0.004, 0.006, 0.0008], [0.004, 0.007, 0.0008], [0.001, -0.011, 0.0008]))
+  for (const [y, a] of [[0.056, 5.19], [0.066, 5.59], [0.062, 5.99], [0.088, 5.29], [0.096, 5.74], [0.09, 6.19]] as const) m.at([Math.sin(a) * 0.0288, y, Math.cos(a) * 0.0256], a, () => m.tri('#7c100b', [-0.004, 0.006, 0.0008], [0.004, 0.007, 0.0008], [0.001, -0.011, 0.0008]))
   const mesh = m.finish(false)
   mesh.frustumCulled = false
-  return mesh
+  return roundedOff(mesh)
 }
 
-/** Blood on a hand, a cuff and a grip, once you are hurt. */
-function smears(press: Press): { hand: Mesh; cuff: Mesh } {
+/** Blood on the back of a hand (`skin`, as it lies open) and on a cuff, once you are hurt. */
+function smears(press: Press, skin: Mesh): { hand: Mesh; cuff: Mesh } {
+  const at = skin.geometry.getAttribute('position')
+  /** On the skin of its back over that place of it. */
+  const on = (x: number, y: number): V => {
+    let z = 0
+    for (let i = 0; i < at.count; i += 3) {
+      const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap((k) => [at.getX(i + k), at.getY(i + k)]) as [number, number, number, number, number, number], whole = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+      const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / whole, w = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / whole
+      if (u >= 0 && w >= 0 && u + w <= 1) z = Math.min(z, at.getZ(i) * u + at.getZ(i + 1) * w + at.getZ(i + 2) * (1 - u - w))
+    }
+    return [x, y, z - 0.0005]
+  }
   const h = new Cut(press)
   h.surface = tile.enamelRed
   const splash = (m: Cut, points: readonly V[], colour: string) => { for (let i = 1; i < points.length - 1; i++) m.tri(colour, points[0]!, points[i]!, points[i + 1]!) }
-  splash(h, [[0.01, 0.05, -0.0205], [0.026, 0.085, -0.0175], [0.004, 0.092, -0.0172], [-0.02, 0.07, -0.0195], [-0.012, 0.03, -0.0212]], '#a01710')
-  splash(h, [[-0.024, 0.03, -0.0205], [-0.03, 0.06, -0.0185], [-0.038, 0.028, -0.0165]], '#7c100b')
+  // Run down between the long bones from the knuckles, as it dried.
+  for (const [x, y, w, long, ink] of [[0.019, 0.074, 0.007, 0.046, '#a01710'], [0.006, 0.066, 0.005, 0.03, '#8c130d'], [-0.013, 0.07, 0.0065, 0.05, '#7c100b']] as const) {
+    const across = [-1, 0, 1].map((k) => k * w), down = [0, 0.3, 0.65, 1]
+    for (let r = 1; r < down.length; r++) for (let c = 1; c < 3; c++) {
+      const p = (i: number, j: number): V => on(x + across[j]! * (1 - 0.55 * down[i]!) + 0.003 * Math.sin(5 * down[i]! + x * 400), y - long * down[i]!)
+      splash(h, [p(r - 1, c - 1), p(r - 1, c), p(r, c), p(r, c - 1)], ink)
+    }
+  }
   const c = new Cut(press)
   c.surface = tile.enamelRed
   for (const [y, a, w] of [[0.03, 2.6, 0.02], [0.05, 3.3, 0.026], [0.085, 2.9, 0.018]] as const) c.at([Math.sin(a) * 0.041, y, Math.cos(a) * 0.038], a, () => splash(c, [[-w / 2, -0.012, 0.001], [w / 2, -0.008, 0.001], [w / 3, 0.02, 0.001], [-w / 3, 0.013, 0.001]], '#8f140d'))
@@ -153,10 +198,11 @@ function smears(press: Press): { hand: Mesh; cuff: Mesh } {
  * R333: a dressing round the right forearm (537: on his skin, the sleeve pushed up), where the blood is (R372: it was the left), one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
  * drawn as far as it has been wound (BINDING, src/core/data/ownHands.ts).
  */
-const WRAP = { turns: 4, sides: 10, from: 0.036, to: 0.114, wide: 0.03 } as const
+const WRAP = { turns: 4, sides: 14, from: 0.052, to: 0.122, wide: 0.03 } as const
 const wrapAt = (share: number, over = 0): V => {
-  const a = 0.6 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0305 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
-  return [Math.sin(a) * r, y, Math.cos(a) * r * 0.93]
+  const a = 4.43 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, on = Math.max(0, Math.min(1, (y - 0.03) / 0.08)), lies = 0.0014 + 0.0018 * share + over
+  // As thick as his arm is there, wider than deep, and a little more with every turn.
+  return [Math.sin(a) * (0.0262 + 0.0036 * on + lies), y + 0.0012 * Math.sin(a * 1.6 + 2), Math.cos(a) * (0.0195 + 0.0063 * on + lies)]
 }
 function dressing(press: Press): { strip: Mesh; roll: Mesh } {
   const m = new Cut(press)
@@ -167,17 +213,17 @@ function dressing(press: Press): { strip: Mesh; roll: Mesh } {
     const at = (p: V, up: number): V => [p[0], p[1] + up, p[2]]
     // Each turn's edge toward the wrist lies in shadow over the last; and what comes through the second and the third.
     const [turn, side] = [Math.floor(i / WRAP.sides), i % WRAP.sides]
-    const soaked = turn === 1 && side === 2 ? '#8f3a2e' : (turn === 1 && (side === 1 || side === 3)) || (turn === 2 && side === 2) ? '#b9806c' : null
+    const soaked = turn === 1 && (side === 2 || side === 3) ? '#8f3a2e' : (turn === 1 && (side === 1 || side === 4)) || (turn === 2 && (side === 2 || side === 3)) ? '#b9806c' : null
     m.quad('#5f5b4e', at(a, -half), at(b, -half), at(b, -half * 0.74), at(a, -half * 0.74))
     m.quad(soaked ?? (i % 3 ? '#d6d0bb' : '#c8c1a9'), at(a, -half * 0.74), at(b, -half * 0.74), at(b, half), at(a, half))
   }
-  const strip = m.finish(false)
+  const strip = roundedOff(m.finish(false))
   strip.frustumCulled = false
   const c = new Cut(press)
   c.surface = tile.enamel
   // White and with its red cross on it, on whichever side he holds it: by the night's light it had been a grey stone in his hand (2026-12-26).
   // 594 (day-6, 2026-12-27: "a red hole in my palm"): larger, its turns to be seen at its ends, its last length hanging loose, and the cross small on it.
-  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0241, 0.001, 0.001], [-0.024, 0.027, 0.027], [0.024, 0.027, 0.027], [0.0241, 0.001, 0.001]], 9, false)
+  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0241, 0.001, 0.001], [-0.024, 0.027, 0.027], [0.024, 0.027, 0.027], [0.0241, 0.001, 0.001]], 12, false)
   for (const end of [-1, 1]) for (const [r, ink] of [[0.021, '#a79f86'], [0.0165, '#efe9d6'], [0.011, '#a79f86'], [0.0065, '#efe9d6']] as const) c.at([0, end * (0.0243 + 0.0002 * (0.021 - r) * 100), 0], 0, () => c.disc(ink, 0, 0, 0, r, r, 9), 1, 0, end === 1 ? 0 : PI)
   c.box('#f7f1de', 0.03, 0, -0.0262, 0.066, 0.045, 0.0022)
   c.at([0.062, 0, -0.0262], 0, () => c.box('#e6dfc8', 0.012, 0, 0.007, 0.0022, 0.045, 0.016))
@@ -230,16 +276,14 @@ function smoke(press: Press) {
   })
 }
 
-/** Where each of up to six rounds lies in the palm, in the hand's own frame: two rows across the fingers' roots. */
-const PALMED = [[0.0215, 0.079], [0.0045, 0.083], [-0.0125, 0.079], [0.0215, 0.041], [0.0045, 0.043], [-0.0125, 0.04]] as const
-
-/** R447: a fistful of wires, lying across the palm and out of it on both sides, their ends bright where they tore. */
+/** R447: a fistful of wires: along x through the fist (hold.ts `bar13`), and out of it on both sides every way, their ends bright where they tore. */
 function handful(press: Press): Mesh {
   const m = new Cut(press), rand = random(19), inks = ['#c33b2c', '#d9b13a', '#3f7fa8', '#d8d2bb', '#4f8a4e', '#20272b', '#c33b2c', '#8a8f86']
   for (let i = 0; i < 15; i++) {
-    const s = i % 2 ? 1 : -1, y = 0.058 + 0.026 * (rand() - 0.5), z = 0.03 + 0.024 * (rand() - 0.5), long = 0.07 + 0.11 * rand(), ink = inks[i % inks.length]!
-    const a: V = [-0.03 * s, y, z], b: V = [s * (0.05 + 0.4 * long), y + 0.05 * (rand() - 0.4), z + 0.05 * (rand() - 0.5)], c: V = [s * (0.05 + long), b[1] + 0.09 * (rand() - 0.65), b[2] + 0.09 * (rand() - 0.3)]
-    m.beam(ink, a, b, 0.0062)
+    const s = i % 2 ? 1 : -1, turned = tau * rand(), off = 0.0085 * Math.sqrt(rand()), y = Math.sin(turned) * off, z = Math.cos(turned) * off, long = 0.07 + 0.11 * rand(), ink = inks[i % inks.length]!
+    const a: V = [-0.044 * s, y, z], e: V = [s * 0.044, y * 0.8, z * 0.8], b: V = [s * (0.062 + 0.4 * long), 0.05 * (rand() - 0.4), 0.05 * (rand() - 0.5)], c: V = [s * (0.05 + long), b[1] + 0.09 * (rand() - 0.65), b[2] + 0.09 * (rand() - 0.3)]
+    m.beam(ink, a, e, 0.0052)
+    m.beam(ink, e, b, 0.0058)
     m.beam(ink, b, c, 0.0058)
     m.surface = tile.interlock
     m.beam('#f0a060', c, [c[0] + s * 0.013, c[1] - 0.006 + 0.012 * rand(), c[2] + 0.004], 0.0034)
@@ -253,7 +297,8 @@ function handful(press: Press): Mesh {
 /** When they have been looked at, when his fingers open, and when the hand has gone back down, seconds since they came out. */
 const TORN = { up: 0.34, lets: 1.55, gone: 2.5, falls: 4.4 } as const
 
-export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
+/** `make`: another drawing of a hand on the same bones, for whoever compares them. */
+export function createHands(press: Press, make: (press: Press, side: 1 | -1) => HandMesh = drawnHand): OwnHandsRig {
   const root = new Group()
   root.name = 'own hands'
   // All that points where the gun points turns about the eye in this.
@@ -275,7 +320,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   haze.mesh.name = 'smoke'
   root.add(haze.mesh)
 
-  const right = loads.createHand(press, 1), left = loads.createHand(press, -1)
+  const right = make(press, 1), left = make(press, -1)
   right.mesh.name = 'right hand'
   left.mesh.name = 'left hand'
   // 537: his right arm is bare to the elbow while it is dressed, and stays so: the coat's sleeve is pushed up over it.
@@ -285,7 +330,8 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   coat.name = 'right sleeve'
   bare.name = 'right forearm'
   cuffs[1].name = 'left sleeve'
-  const blood = smears(press)
+  right.write(HAND.flat)
+  const blood = smears(press, right.mesh)
   right.mesh.add(blood.hand)
   coat.add(blood.cuff)
   const wrap = dressing(press)
@@ -299,6 +345,8 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   const carton = createPieces(press, 1, cutCarton)
   const cake = createPieces(press, 1, cutTreat)
   const penned = createPieces(press, 1, cutPen), folded = createPieces(press, 1, cutFolded)
+  for (const [piece, name] of [[palmed, 'rounds in his palm'], [inFingers, 'round in his fingers'], [fired, 'fired cases'], [carton, 'carton'], [cake, 'treat'], [penned, 'pen'], [folded, 'folded map']] as const) piece.mesh.name = name
+  wrap.roll.name = 'roll'
   root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh, cake.mesh, penned.mesh, folded.mesh)
   const wires = handful(press)
   root.add(wires)
@@ -322,10 +370,11 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
     return mesh
   })
 
-  /** The left hand as it was, and the gun's swing, from frame to frame. */
-  let leftWas: Wrist | null = null, rightWas: Wrist | null = null, lampWas = false
-  /** At the open cylinder: what he was at, and how far the hand was from where that has it as it began, which goes to nothing in a moment. So it is exactly where it has to be, and never jumps. */
-  let atWas: AtCylinder['at'] | null = null, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest, since_ = 0, loaded = false, upWas = 0, nerves = 0, inWas = 0, downWas = 0
+  /** The gun's swing and what goes with it, from frame to frame. */
+  let upWas = 0, nerves = 0, inWas = 0, downWas = 0, loaded = false
+  /** Each hand as it goes from one thing it is at to the next: exactly where that has it, but for how far off it was as it began, which goes to nothing in a moment. So it is on what it holds, and never jumps. */
+  const moves = { left: createGoing(), right: createGoing() }
+  let lampWas = false, shutNow = 0, inHandWas = 0
   /** The rounds he had in his hand as he left the cylinder: they go to the coat with it. */
   let took_: { readonly n: number; readonly fingers: Matrix4 | null } = { n: 0, fingers: null }
   const lag = v(0, 0, 0)
@@ -334,28 +383,17 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
     mesh.position.copy(w.at)
     mesh.quaternion.copy(w.turn)
   }
-  /** A sleeve from its wrist toward the elbow, out of the frame below on its side. */
-  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0, out = 0, from: Vector3 | null = null): void => {
-    const back = v(0, -1, 0).applyQuaternion(w.turn)
-    // Gone out to something (`out`), the arm comes up from lower and farther to its side, so that it leaves the frame by its foot soon and does not lie
-    // across the picture like a pipe (two-3, 1028, 1144, 1380).
-    const shoulder = (from ?? v(side * (0.3 + 0.12 * out), -0.5 - 0.42 * out, 0.12 - 0.12 * out)).clone().sub(w.at)
-    const metres = shoulder.length()
-    const elbow = shoulder.normalize()
-    // Mostly on in the line of the hand, for a wrist only bends so far (`bent`: as far as it goes). Reached out past a bent arm's length
-    // (a hatch's wheel, the all-clear's), the arm is straight and goes to the shoulder, all the way: its cut end is never in the frame.
-    const straight = smooth((metres - 0.52) / 0.2)
-    const dir = back.multiplyScalar((0.62 - 0.42 * bent) * (1 - straight)).add(elbow.multiplyScalar(0.75 + 0.2 * bent)).normalize()
-    mesh.position.copy(w.at).addScaledVector(dir, -0.006)
-    mesh.quaternion.setFromUnitVectors(v(0, 1, 0), dir)
-    mesh.scale.y = Math.max(1, (metres + 0.05) / SLEEVE)
+  /** Bends a hand at its wrist to where its arm comes from, and lays the sleeve on that; `strains`: how the arm shakes. */
+  const wear = (hand: HandMesh, coat: Object3D, w: Wrist, side: 1 | -1, from: Vector3 | null = null, strains = 0): void => {
+    const s = seconds_, arm = armOf(w, side, from).add(v(Math.sin(s * 41) + Math.sin(s * 27 + 2), Math.sin(s * 47 + 1) + Math.sin(s * 23), 0).multiplyScalar(strains * 1.6)).normalize(), own = arm.clone().applyQuaternion(w.turn.clone().invert())
+    hand.write(w.pose, own)
+    place(hand.mesh, w)
+    coat.position.copy(w.at)
+    // As flat as the wrist is, and the same way.
+    coat.quaternion.copy(w.turn).multiply(new Quaternion().setFromUnitVectors(v(0, -1, 0), own)).multiply(HALF_ROUND)
+    coat.scale.y = Math.max(1, ((from ?? shoulderOf(side)).distanceTo(w.at) + 0.05) / SLEEVE)
   }
-
-  /** The right hand round the revolver's grip, or the rifle's, in the gun's frame. */
-  const RIGHT = {
-    pistol: { at: v(0.0245, -0.0405, 0.0925), along: v(-0.06, -0.12, -1), palm: v(-1, 0.02, 0.1) },
-    rifle: { at: v(0.0265, -0.055, 0.115), along: v(-0.05, 0.1, -1), palm: v(-1, 0.05, 0.05) },
-  } as const
+  let seconds_ = 0
 
   const starred = Array.from({ length: 6 }, () => new Matrix4())
 
@@ -372,6 +410,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       const open = smooth(pistol ? h.open : 0)
       const mag = pistol || h.magazine === null ? 0 : smooth(h.magazine.out)
       const s = h.seconds
+      seconds_ = s
 
       // ---- the walk under it
       const { metres, pace } = h.walk
@@ -454,7 +493,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       if (pistol) {
         // The hammer falls as the shot goes: with none under way it is down.
         revolver.hammer.rotation.x = HAMMER.falls * lift
-        revolver.trigger.rotation.x = TRIGGER.draws * Math.max(h.trigger, h.hammer * 0.45)
+        revolver.trigger.rotation.x = TRIGGER.draws * Math.max(h.trigger, h.hammer * COCKS)
         revolver.cylinder.rotation.z = (tau / 6) * h.turn
         revolver.crane.rotation.z = OPENS * between(h.open, LATCH, 0.62)
         revolver.rod.position.z = -CYLINDER.half
@@ -478,175 +517,157 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       }
 
       // ---- the right hand, on the gun
-      const R = pistol ? RIGHT.pistol : RIGHT.rifle
-      const finger = HAND.grip.index
-      const squeeze = pistol ? Math.max(h.trigger, h.shot !== null && h.shot < 0.12 ? 1 : 0) : h.shot !== null && h.shot < 0.12 ? 1 : 0
-      const [thumbOut, thumbOver, ...thumbRest] = HAND.grip.thumb
-      // The thumb goes up to the spur and draws it back.
-      const thumbing = pistol ? Math.sin(PI * clamp(h.hammer)) * (h.trigger > 0 ? 0 : 1) : 0
-      const grip: HandPose = {
-        ...HAND.grip,
-        index: [finger[0], finger[1] - 0.12 * open, finger[2] + 0.26 * squeeze - 0.5 * open, finger[3] + 0.1 * squeeze],
-        thumb: [thumbOut - 0.16 * thumbing, thumbOver - 0.42 * thumbing, ...thumbRest] as unknown as HandPose['thumb'],
+      const G = hold(pistol ? 'revolver' : 'rifle'), squeeze = pistol ? Math.max(h.trigger, h.shot !== null && h.shot < 0.12 ? 1 : 0) : 0
+      let grip: HandPose = G.pose
+      if (pistol) {
+        // His finger draws the trigger, and lies along the frame while the cylinder is out; his thumb goes up to the spur, draws it back and comes down again.
+        const lets = between(h.open, 0, 0.3), finger = blend(through(Math.max(squeeze, h.hammer * COCKS), G.pose, hold('halfDrawn').pose, hold('drawn').pose), hold('laid').pose, lets).index, out = Math.sin(PI * lets)
+        // On to the spur and off it from over it.
+        const comes = between(h.hammer, 0, 0.12), leaves = between(h.hammer, 0.9, 1), on = h.trigger > 0 ? 0 : comes * (1 - leaves), over = h.trigger > 0 ? 0 : Math.sin(PI * comes) + Math.sin(PI * leaves)
+        const [o, a, b, c, roll] = blend(blend(G.pose, hold('laid').pose, lets), through(h.hammer, hold('spur').pose, hold('halfCocked').pose, hold('cocked').pose), on).thumb
+        // Out of the guard it goes by its side.
+        grip = { ...G.pose, index: [finger[0], finger[1] - 0.3 * out, finger[2] - 0.4 * out, finger[3]], thumb: [o - 0.12 * over, a, b - 0.42 * over, c - 0.3 * over, roll] }
       }
-      const wrist = R.at.clone().applyMatrix4(gunTo)
-      const rightHand: Wrist = { at: wrist, turn: frameOf(R.along, R.palm).premultiply(gunTurn), pose: grip }
+      const rightHand: Wrist = { ...wristAt(G, gunTo), pose: grip }
       // R340: both of them on a jeep's wheel; the gun is in the coat.
       const W = h.wheel !== undefined && h.wheel.share > 0 ? h.wheel : null
       right.mesh.visible = cuffs[0].visible = gunned || W !== null
       if (W !== null) {
-        const on = onWheel(W.right, 1, W.key, s, h.hurt), k = clamp(W.share), f = seconds <= 0 || rightWas === null ? 1 : 1 - Math.exp(-seconds / 0.09)
-        const to: Wrist = { at: AWAY.at.clone().lerp(on.at, k), turn: AWAY.turn.clone().slerp(on.turn, k), pose: blend(HAND.rest, on.pose, k) }
-        const from = rightWas ?? to, hold: Wrist = { at: from.at.clone().lerp(to.at, f), turn: from.turn.clone().slerp(to.turn, f), pose: blend(from.pose, to.pose, f) }
-        rightWas = hold
-        right.write(hold.pose)
-        place(right.mesh, hold)
-        dress(cuffs[0], hold, 1, 0, k)
-      } else rightWas = null
-      if (gunned && W === null) {
-        right.write(rightHand.pose)
-        place(right.mesh, rightHand)
-        dress(cuffs[0], rightHand, 1, open)
-      }
+        const on = onWheel(W, 1, s, h.hurt), k = smooth(W.share)
+        wear(right, cuffs[0], moves.right(W.key ? 'key' : 'wheel', { at: AWAY.at.clone().lerp(on.at, k), turn: AWAY.turn.clone().slerp(on.turn, k), pose: blend(HAND.rest, on.pose, k) }, seconds), 1)
+      } else if (gunned) wear(right, cuffs[0], moves.right('gun', rightHand, 0), 1)
       // ---- a dressing (R372): the right forearm, which bleeds, held up across him, its hand shut on the pain; the left goes round it with the roll, and pulls its end tight
-      let winds: { readonly roll: Wrist; readonly at: Vector3; readonly here: number } | null = null
+      let winds: { readonly roll: Wrist; /** The roll in his hand. */ readonly its: Matrix4; /** It has dropped behind his arm. */ readonly behind: boolean; readonly here: number } | null = null
       if (h.binding !== null && h.drawn < 0.05) {
         const t = h.binding, wound = Math.min(between(t, BINDING.from, BINDING.to), 0.999), comes = between(t, 0, 0.1) * (1 - between(t, 0.93, 1))
-        const low = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest), across = held(v(-0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(-0.66, 0.42, -0.3), v(0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(t, 0.74, 0.84)))
+        const low = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest), across = held(v(-0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(-0.66, 0.42, -0.3), v(0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.82 + 0.18 * between(t, 0.74, 0.84))), elbow = v(0.31, -0.34, -0.12)
         const arm: Wrist = { at: low.at.lerp(across.at, comes), turn: low.turn.slerp(across.turn, comes), pose: blend(HAND.rest, across.pose, comes) }
-        rightWas = arm
         right.mesh.visible = cuffs[0].visible = true
-        right.write(arm.pose)
-        place(right.mesh, arm)
-        dress(cuffs[0], arm, 1)
+        wear(right, cuffs[0], moves.right('dressed', arm, 0), 1, elbow)
         cuffs[0].updateMatrix()
-        const roll = v(...wrapAt(wound, 0.02)).applyMatrix4(cuffs[0].matrix), pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1)), here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
-        const grips = held(roll.clone().add(v(-0.078 - 0.06 * pulled, -0.034 + 0.05 * pulled, 0.045)), v(0.72, 0.5, -0.42), v(0.35, -0.75, -0.3), pulled > 0 ? blend(HAND.pinch, HAND.fist, pulled) : HAND.pinch)
-        winds = { at: roll, here, roll: { at: DOWN.at.clone().lerp(grips.at, here), turn: DOWN.turn.clone().slerp(grips.turn, here), pose: blend(HAND.rest, grips.pose, here) } }
+        const roll = v(...wrapAt(wound, 0.0245)).applyMatrix4(cuffs[0].matrix), pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1)), here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
+        // The hand goes round his arm with the roll, always from outside; and at the last it has the end, and pulls.
+        const [H, L] = wound < 0.5 ? [hold('winds'), hold('windsHalf')] : [hold('windsHalf'), hold('windsLast')], half = wound < 0.5 ? 2 * wound : 2 * wound - 1, found = { at: H.at.clone().lerp(L.at, half), turn: H.turn.clone().slerp(L.turn, half), pose: blend(H.pose, L.pose, half) }
+        const middle = v(0, wrapAt(wound)[1], 0).applyMatrix4(cuffs[0].matrix), axis = v(0, 1, 0).applyQuaternion(cuffs[0].quaternion)
+        // How far round from his own side of it the roll is, a turn from -PI to PI. Over the top he lets it drop behind, and takes it again from under his arm; meanwhile the hand goes back before it, open.
+        const near = HIS_SIDE.clone().addScaledVector(axis, -HIS_SIDE.dot(axis)).normalize(), out = roll.clone().sub(middle).normalize(), round = Math.atan2(near.clone().cross(out).dot(axis), near.dot(out))
+        const lets = clamp((Math.abs(round) - PASSES) / (PI - PASSES)), behind = Math.abs(round) <= PASSES ? 0 : round > 0 ? lets / 2 : 1 - lets / 2, opens = smooth(Math.min(behind, 1 - behind) / 0.1)
+        const turned = behind === 0 ? round : PASSES * Math.cos(PI * behind), side = near.applyAxisAngle(axis, turned), its = middle.clone().addScaledVector(side, roll.distanceTo(middle) + 0.035 * opens)
+        const w_ = wristAt(found, new Matrix4().compose(its, turnedSo(v(0, 1, 0), v(0, 0, 1), axis, side), ONE)), on = { ...w_, pose: blend(w_.pose, opened(w_.pose), opens) }
+        // Its end in his fist, a hand's breadth off the arm to the left, where he sees it, and drawn away from it.
+        const fist = middle.clone().add(v(-0.095 - 0.045 * pulled, 0.0, 0.045)), up_ = v(0.3, 0.72, -0.6).normalize(), pulls = held(fist.addScaledVector(up_, -0.085), up_, v(0.85, -0.3, 0.2), hold('bar13').pose), away = Math.sin(PI * pulled), grips: Wrist = { at: on.at.lerp(pulls.at, pulled).add(v(-0.07, -0.03, 0.05).multiplyScalar(away)), turn: on.turn.slerp(pulls.turn, pulled), pose: blend(blend(on.pose, pulls.pose, pulled), HAND.open, away) }
+        winds = { its: inHand(found), here, roll: { at: DOWN.at.clone().lerp(grips.at, here), turn: DOWN.turn.clone().slerp(grips.turn, here), pose: grips.pose }, behind: behind > 0 }
       }
       blood.hand.visible = blood.cuff.visible = h.hurt
 
       // ---- the left hand: where it is wanted most
       const inGun = (p: Vector3): Vector3 => p.applyMatrix4(gunTo)
       const gunWay = (d: Vector3): Vector3 => d.applyQuaternion(gunTurn)
-      const underFore = (): Wrist => ({ at: inGun(FORE_HOLD.at.clone()), turn: gunTurn.clone().multiply(FORE_HOLD.turn), pose: FORE_HOLD.pose })
       let want: Wrist | null = null
-      let near = 0.075, inHand: Pick<AtCylinder, 'shut' | 'fingers'> & { readonly n: number } | null = null
+      /** What it is at: with another it goes over, in so many seconds or as far as it is. */
+      let is = 'nothing', quick = 0.24, strains = 0, by: Vector3 | undefined, inHand_: Pick<AtCylinder, 'shut' | 'fingers'> & { readonly n: number } | null = null
       let palmful = 0, rolled = false, lamped = false, writes: ReturnType<typeof atPaper> | null = null
       if (winds !== null) {
         want = winds.roll
-        near = 0.03
+        is = 'winds'
       } else if (h.torn !== undefined && h.torn.seconds < TORN.gone) {
         // R447: jerked out from behind the terminal with all of it in his fist, held before his eyes, and let fall.
         const t = h.torn.seconds, k = between(t, 0, TORN.up), show = tornShown(s), away = between(t, TORN.lets + 0.1, TORN.gone), from = v(h.torn.at.x, h.torn.at.y, h.torn.at.z)
         const at = from.lerp(show.at, k).add(v(0, 0.05 * Math.sin(PI * k), 0.03 * Math.sin(PI * k)))
-        want = { at: at.lerp(DOWN.at, away), turn: show.turn.clone().slerp(DOWN.turn, away), pose: blend(HAND.fist, HAND.open, between(t, TORN.lets - 0.06, TORN.lets + 0.12)) }
-        near = 0.02
+        want = { at: at.lerp(DOWN.at, away), turn: show.turn.clone().slerp(DOWN.turn, away), pose: blend(hold('bar13').pose, HAND.open, between(t, TORN.lets - 0.06, TORN.lets + 0.12)) }
+        is = 'torn'
+        quick = 0.08
       } else if (h.bottle !== undefined) {
         // R433: carried upright before him on the left; held out, from under it, its teat where the mouth is.
         const swing = v(lag.x * 0.5, breath * 1.2 - 0.03 * low, 0), k = smooth(h.bottle.held?.share ?? 0), taken = between(h.bottle.took, 0, 0.45)
         const out = h.bottle.held === undefined ? BOTTLE_CARRIED : bottleOut(h.bottle.held.at, h.bottle.held.way)
-        want = { at: DOWN.at.clone().lerp(BOTTLE_CARRIED.at, taken).add(swing).lerp(out.at, k), turn: BOTTLE_CARRIED.turn.clone().slerp(out.turn, k), pose: HAND.bottle }
-        near = k > 0.95 ? 0.02 : 0.06
+        want = { at: DOWN.at.clone().lerp(BOTTLE_CARRIED.at, taken).add(swing).lerp(out.at, k), turn: BOTTLE_CARRIED.turn.clone().slerp(out.turn, k), pose: BOTTLE_CARRIED.pose }
+        is = 'bottle'
       } else if (h.took !== null && h.took.what === 'lamp' && h.took.seconds < 1.05 * tookFor('lamp')) {
         // Held up by its strap, burning; then down to where he carries it.
-        const away = between(h.took.seconds / tookFor('lamp'), 0.6, 1), to = gunned && pistol && h.lamp?.on === true ? LAMP_OUT : DOWN
-        want = { at: LAMP_FOUND.at.clone().lerp(to.at, away), turn: LAMP_FOUND.turn.clone().slerp(to.turn, away), pose: HAND.fist }
+        const t = h.took.seconds / tookFor('lamp'), away = between(t, 0.6, 1), to = gunned && pistol && h.lamp?.on === true ? LAMP_OUT : v(-0.24, -0.5, -0.25)
+        // Just found, its glass is half toward him, and he turns it from him.
+        want = byStrap(LAMP_FOUND.clone().lerp(to, away), turnOf(-0.05, 0.06 + 0.9 * (1 - between(t, 0.22, 0.52)), 0))
+        is = 'lamp'
         lamped = true
-        near = 0.06
       } else if (h.took?.what === 'pen' && h.took.seconds < PEN_OUT.seconds) {
         // R445: out of his coat with the pen, to and fro over the folded map, and away.
         writes = atPaper(h.took.seconds / PEN_OUT.seconds)
         const k = penShare(h.took.seconds / PEN_OUT.seconds), { wrist } = writes
-        want = { at: DOWN.at.clone().lerp(wrist.at, k), turn: DOWN.turn.clone().slerp(wrist.turn, Math.min(1, 2 * k)), pose: wrist.pose }
-        near = 0.02
+        want = { at: DOWN.at.clone().lerp(wrist.at, k).add(v(-0.05, 0.09, 0.03).multiplyScalar(Math.sin(PI * k))), turn: DOWN.turn.clone().slerp(wrist.turn, Math.min(1, 2 * k)), pose: wrist.pose }
+        is = 'pen'
       } else if (h.took?.own === true && h.took.seconds < tookFor(h.took.what, true)) {
         // 430: into his coat, and up out of it with the dressing he carries, looked at, and back.
-        const t = h.took.seconds / tookFor(h.took.what, true), show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
-        const up = between(t, OWN_ROLL.in, OWN_ROLL.up) * (1 - between(t, OWN_ROLL.down, 1))
-        want = { at: DOWN.at.clone().lerp(show.at, up), turn: DOWN.turn.clone().slerp(show.turn, up), pose: blend(HAND.fist, HAND.cup, up) }
+        const t = h.took.seconds / tookFor(h.took.what, true), up = between(t, OWN_ROLL.in, OWN_ROLL.up) * (1 - between(t, OWN_ROLL.down, 1))
         rolled = h.took.what === 'roll' && t > OWN_ROLL.in && t < 0.97
-        near = 0.05
+        // Shut on it all the way out of his coat and back.
+        want = { at: DOWN.at.clone().lerp(SHOWN.at, up), turn: DOWN.turn.clone().slerp(SHOWN.turn, up), pose: h.took.what === 'roll' ? hold('roll').pose : blend(HAND.fist, HAND.cup, up) }
+        is = 'own'
       } else if (h.took !== null && h.took.own !== true && h.took.seconds < 1.05 * tookFor(h.took.what)) {
-        // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
-        const t = h.took.seconds / tookFor(h.took.what)
-        const show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
-        const away = between(t, 0.62, 1.0)
-        want = { at: show.at.clone().lerp(DOWN.at, away), turn: show.turn.clone().slerp(DOWN.turn, away), pose: blend(HAND.cup, HAND.fist, away) }
-        palmful = h.took.what === 'box' ? -1 : Math.min(6, h.took.rounds)
-        rolled = h.took.what === 'roll' && away < 0.95
-        near = 0.06
+        // Brought up before the eye with what it took lying in it, looked at, and away into the coat: shut on it as it lies.
+        const { what } = h.took, away = between(h.took.seconds / tookFor(what), 0.62, 1), lies = what === 'box' ? hold('carton').pose : what === 'roll' ? hold('roll').pose : what === 'treats' ? hold('treat').pose : HAND.cup
+        want = { at: SHOWN.at.clone().lerp(DOWN.at, away), turn: SHOWN.turn.clone().slerp(DOWN.turn, away), pose: lies }
+        palmful = what === 'box' ? -1 : Math.min(6, h.took.rounds)
+        rolled = what === 'roll' && away < 0.95
+        is = `took ${what}`
       } else if (pistol && open > 0.02) {
-        const c = leftAtCylinder(h, gunTo, gunTurn, revolver.crane.rotation.z, loaded, loads)
+        const c = leftAtCylinder(h, gunTo, gunTurn, revolver.crane.rotation.z, loaded)
         loaded = h.loading?.of === 'round' || (loaded && h.turn !== 0)
-        if (c.at !== atWas) {
-          const was = leftWas ?? DOWN
-          offAt = was.at.clone().sub(c.wrist.at)
-          offTurn = was.turn.clone().multiply(c.wrist.turn.clone().invert())
-          poseWas = was.pose
-          since_ = 0
-          atWas = c.at
-        }
-        since_ += seconds
-        const off = seconds <= 0 ? 0 : 1 - smooth(since_ / (h.shuts === true ? 0.13 : 0.2))
-        want = { at: c.wrist.at.clone().addScaledVector(offAt, off), turn: new Quaternion().slerp(offTurn, off).multiply(c.wrist.turn), pose: blend(c.wrist.pose, poseWas, off) }
-        // Its own as well, till the round is at its chamber.
+        want = c.wrist
+        is = `cylinder ${c.at}`
+        // A round is between his fingers at a quarter of its time; and off the cylinder to the rod he goes from where he is.
+        quick = h.shuts === true ? 0.13 : c.at === 'round' ? 0.1 : c.at === 'cases' ? 0.02 : 0.2
+        by = gunWay(is === 'cylinder drum' ? v(-0.18, -0.06, 0) : v(-0.05, -0.01, 0.03))
+        // Its own nerves as well, till the round is at its chamber.
         const { loading } = h, free = h.shuts === true || (loading === null && h.turn !== 0) ? 0 : loading?.of === 'round' ? 1 - between(loading.share, 0.2, ROUND.over) : 1
         want.at.add(shaking(s, 2.1).multiplyScalar(0.0009 * nerves * free))
-        near = 0
-        inHand = { n: c.palm, shut: c.shut, fingers: c.fingers }
+        // What lies in his palm rolls to its place as his hand opens, and no quicker.
+        shutNow = seconds <= 0 || inHandWas === 0 ? c.shut : shutNow + clamp(c.shut - shutNow, -6 * seconds, 16 * seconds)
+        inHand_ = { n: c.palm, shut: shutNow, fingers: c.fingers }
       } else if (mag > 0.02) {
         // Off the fore-end, opened and under it, to the magazine while that is in its well; and from then on the two are one.
-        const { at, turn } = magazineTo(mag), on = wristOn(at, turn), comes = between(mag, 0.02, COMES_TO_IT), away = Math.sin(PI * comes), cradles = underFore()
-        want = { at: cradles.at.clone().lerp(on.at, comes).add(gunWay(v(-0.035 * away, -0.05 * away, 0))), turn: cradles.turn.clone().slerp(on.turn, comes), pose: blend(blend(cradles.pose, MAGAZINE_HOLD.pose, comes), HAND.open, 0.8 * away) }
-        near = 0
+        // His fingers straighten first, then he goes, back along them and out to the left; and shuts them on the magazine when he is there.
+        const { at, turn } = magazineTo(mag), M = hold('magazine'), on = wristAt(M, new Matrix4().compose(at, turn, ONE)), comes = between(mag, 0.02, COMES_TO_IT), goes_ = smooth((comes - 0.14) / 0.72), away = Math.sin(PI * goes_), cradles = wristAt(hold('fore'), gunTo), lies = cradles.turn.clone().slerp(on.turn, goes_)
+        want = { at: cradles.at.clone().lerp(on.at, goes_).addScaledVector(v(0, -1, 0).applyQuaternion(lies), 0.05 * away).add(gunWay(v(-0.08, -0.03, 0).multiplyScalar(away))), turn: lies, pose: comes < 0.14 ? blend(cradles.pose, opened(cradles.pose), smooth(comes / 0.14)) : blend(blend(opened(cradles.pose), opened(M.pose), clamp(1.6 * goes_)), M.pose, smooth((comes - 0.84) / 0.16)) }
+        is = 'rifle'
       } else if (W !== null) {
-        const on = onWheel(W.left, -1, false, s, h.hurt), k = clamp(W.share)
+        const on = onWheel(W, -1, s, h.hurt), k = smooth(W.share)
         want = { at: DOWN.at.clone().lerp(on.at, k), turn: DOWN.turn.clone().slerp(on.turn, k), pose: blend(HAND.rest, on.pose, k) }
-        near = 0.09
-      } else if (h.reach !== null && h.reach.share > 0) want = h.reach.grip === 'arm' ? onHisArm(h.reach, gunned ? rightHand : null, s, smooth(h.low)) : reaching(h.reach, s, h.hurt)
+        is = 'wheel'
+      } else if (h.reach !== null && h.reach.share > 0) {
+        const r = h.reach
+        if (r.grip === 'arm') want = onHisArm(r, gunned ? rightHand : null, s, smooth(h.low))
+        else ({ wrist: want, strains } = reaching(r, s, h.hurt))
+        is = `${r.grip}${r.done === null && r.tries === undefined ? '' : ', works'}`
+        quick = 0.18
+      }
       else if (gunned && pistol && up > 0.05) {
-        // Over the right hand from the left, as the gun comes up.
-        const over = held(inGun(v(-0.032, -0.0665, 0.076)), gunWay(v(0.32, -0.02, -1)), gunWay(v(1, 0.1, 0.22)), HAND.over)
-        const k2 = between(h.raised, 0.15, 0.85)
-        want = { at: DOWN.at.clone().lerp(over.at, k2), turn: DOWN.turn.clone().slerp(over.turn, k2), pose: blend(HAND.rest, HAND.over, k2) }
-        near = up > 0.9 ? 0.02 : 0.05
+        // Over the right hand from the left, as the gun comes up: the way its fingers point, open, and shut on it when it is there.
+        const O = hold('over'), over = wristAt(O, gunTo), shuts = between(h.raised, 0.76, 0.86), k2 = between(h.raised, 0.12, 0.77), off = Math.sin(PI * k2 ** 1.5)
+        want = { at: DOWN.at.clone().lerp(over.at, k2).addScaledVector(v(0, -1, 0).applyQuaternion(over.turn), 0.11 * off), turn: DOWN.turn.clone().slerp(over.turn, k2), pose: blend(blend(HAND.rest, opened(O.pose), clamp(1.6 * k2)), O.pose, shuts) }
+        is = 'over'
       } else if (h.lamp !== undefined && gunned && ((h.lamp.on && pistol) || h.lamp.seconds < LAMP.handSeconds)) {
         // R381: the revolver leaves his left hand free for it while it burns; with the long gun it hangs at his coat, and the hand is at it only as he switches it.
         const swing = pistol ? lag.x * 0.8 : 0
-        want = { at: LAMP_OUT.at.clone().add(v(swing, breath * 1.4 - 0.05 * low, 0)), turn: LAMP_OUT.turn.clone().multiply(turnOf(0, 0, swing * 2)), pose: HAND.fist }
+        want = byStrap(LAMP_OUT.clone().add(v(swing, breath * 1.4 - 0.05 * low, 0)), turnOf(-0.05 + lag.y * 2, 0.06, -lag.x * 3))
+        is = 'lamp'
         lamped = true
-        near = 0.07
       } else if (gunned && !pistol) {
-        want = underFore()
-        near = 0.02
+        want = wristAt(hold('fore'), gunTo)
+        is = 'rifle'
       }
-      // R447: behind a terminal it stays where it is, however fast he turns his head.
-      if (h.torn === undefined && h.reach?.grip === 'behind' && h.reach.done !== null && h.reach.share > 0.98) near = 0
-      const to = want ?? DOWN
-      const from: Wrist = leftWas ?? to
-      const f = seconds <= 0 || near === 0 ? 1 : Math.min(1 - Math.exp(-seconds / near), (FREE_HAND * seconds) / Math.max(1e-6, from.at.distanceTo(to.at)))
-      const now: Wrist = { at: from.at.clone().lerp(to.at, f), turn: from.turn.clone().slerp(to.turn, f), pose: blend(from.pose, to.pose, f) }
-      leftWas = now
-      if (inHand === null) atWas = null
+      const now = moves.left(want === null ? 'nothing' : is, want ?? DOWN, seconds, quick, by, is === 'cylinder drum')
       const seen = want !== null || now.at.distanceTo(DOWN.at) > 0.05
       left.mesh.visible = cuffs[1].visible = seen
-      if (seen) {
-        left.write(now.pose)
-        place(left.mesh, now)
-        // R447: in behind a terminal it goes from his shoulder, near his eye, straight on past the lamp of whatever stands there.
-        dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share), h.reach?.grip === 'behind' && h.reach.done !== null ? v(-0.3, -0.46, 0.06) : null)
-      }
+      // R447: in behind a terminal it goes from his shoulder, near his eye, straight on past the lamp of whatever stands there.
+      if (seen) wear(left, cuffs[1], now, -1, h.reach?.grip === 'behind' && h.reach.done !== null ? v(-0.3, -0.46, 0.06) : null, strains)
+      const hand = new Matrix4().compose(now.at, now.turn, ONE), puts = (mesh: Object3D, its: Matrix4): void => { hand.clone().multiply(its).decompose(mesh.position, mesh.quaternion, mesh.scale) }
 
       // ---- the lamp under his fist, hanging as it is heavy, whichever way the hand is turned
       lamps.forEach((mesh, i) => {
         mesh.visible = seen && (lamped || (h.lamp !== undefined && lampWas && now.at.distanceTo(DOWN.at) > 0.08 && want === null)) && (h.lamp?.on === true) === (i === 1)
         if (!mesh.visible) return
-        mesh.position.set(...LAMP_HELD.strap).applyQuaternion(now.turn).add(now.at)
-        // Just found, its glass is toward him, and he turns it from him.
-        const faces = h.took?.what === 'lamp' ? 2.5 * (1 - between(h.took.seconds / tookFor('lamp'), 0.22, 0.52)) : 0
-        mesh.quaternion.copy(turnOf(-0.05 + lag.y * 2, 0.06 + faces, -lag.x * 3))
-        mesh.position.add(v(0, -LAMP_HELD.under, 0).applyQuaternion(mesh.quaternion))
+        puts(mesh, IN_HAND.lamp)
       })
       lampWas = lamped || (lampWas && want === null && seen)
 
@@ -654,8 +675,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       bottles.forEach((mesh, i) => {
         mesh.visible = seen && h.bottle?.parts === i
         if (!mesh.visible) return
-        mesh.quaternion.copy(now.turn).multiply(IN_HAND.turn)
-        mesh.position.copy(IN_HAND.at).applyQuaternion(now.turn).add(now.at).add(v(0, -BOTTLE.grip, 0).applyQuaternion(mesh.quaternion))
+        puts(mesh, IN_HAND.bottle)
       })
 
       // ---- the dressing itself, as far as it is wound
@@ -668,48 +688,45 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       coat.position.y = PUSHED * pushed
       coat.scale.set(1 + 0.05 * pushed, 1, 1 + 0.05 * pushed)
       wrap.strip.geometry.setDrawRange(0, Math.ceil((wound * wrapped) / 12) * 12)
-      wrap.roll.visible = winds !== null && winds.here > 0.5 && wound < 1
+      // Behind his arm it is not seen.
+      wrap.roll.visible = winds !== null && winds.here > 0 && wound < 1 && !winds.behind
       if (winds !== null) {
-        wrap.roll.position.copy(winds.at)
-        wrap.roll.quaternion.copy(cuffs[0].quaternion)
+        puts(wrap.roll, winds.its)
         wrap.roll.scale.set(1.05 - 0.6 * wound, 1, 1.05 - 0.6 * wound)
       }
 
       // ---- the small things: in the palm, between the fingers, falling
-      const hand = new Matrix4().compose(now.at, now.turn, v(1, 1, 1))
       const drops = h.torn === undefined ? 0 : Math.max(0, h.torn.seconds - TORN.lets)
       wires.visible = h.torn !== undefined && winds === null && drops < 0.6
       if (wires.visible) {
         const holds = drops > 0 ? tornShown(s) : now
-        wires.position.copy(holds.at).add(v(-0.05 * drops, -TORN.falls * drops * drops, 0))
-        wires.quaternion.copy(holds.turn).multiply(turnOf(1.7 * drops, 0, 2.3 * drops))
+        new Matrix4().compose(holds.at, holds.turn, ONE).multiply(IN_HAND.wires).decompose(wires.position, wires.quaternion, wires.scale)
+        wires.position.add(v(-0.05 * drops, -TORN.falls * drops * drops, 0))
+        wires.quaternion.multiply(turnOf(1.7 * drops, 0, 2.3 * drops))
       }
       if (rolled && seen) {
         wrap.roll.visible = true
-        hand.clone().multiply(new Matrix4().compose(v(0, 0.062, 0.045), new Quaternion().setFromEuler(new Euler(0, 0.15, 0.2)), v(1.5, 1.35, 1.35))).decompose(wrap.roll.position, wrap.roll.quaternion, wrap.roll.scale)
+        puts(wrap.roll, IN_HAND.roll)
+        wrap.roll.scale.setScalar(ROLL_SHOWN)
       }
       // The pen goes with the hand, wherever it has got to.
-      penned.put(writes === null || !seen ? [] : [hand.clone().multiply(new Matrix4().compose(writes.wrist.at, writes.wrist.turn, v(1, 1, 1)).invert()).multiply(writes.pen)])
+      penned.put(writes === null || !seen ? [] : [hand.clone().multiply(inHand(hold('pen')))])
       folded.put(writes === null || !seen ? [] : [writes.sheet])
-      const inPalm = (i: number): Matrix4 => {
-        const [x, y] = PALMED[i]!
-        // Lying across the palm, their points toward the fingers, each a little askew.
-        return hand.clone().multiply(new Matrix4().compose(v(-x, y, 0.0265), new Quaternion().setFromEuler(new Euler(PI / 2 + 0.12, 0, 0.12 * Math.sin(i * 2.6))), v(1.12, 1.12, 1.12)))
-      }
       const big = new Matrix4().makeScale(ROUND_SIZE, ROUND_SIZE, ROUND_SIZE)
-      if (inHand !== null) {
-        const { fingers } = inHand, at = fingers === null ? null : 'inHand' in fingers ? hand.clone().multiply(fingers.inHand) : gunTo.clone().multiply(fingers.inGun)
-        palmed.put(seen ? palmedRounds(inHand.n, inHand.shut, loads).map((m) => hand.clone().multiply(m)) : [])
+      if (inHand_ !== null) {
+        const { fingers } = inHand_, at = fingers === null ? null : 'inHand' in fingers ? hand.clone().multiply(fingers.inHand) : gunTo.clone().multiply(fingers.inGun)
+        palmed.put(seen ? palmedRounds(inHand_.n, inHand_.shut).map((m) => hand.clone().multiply(m)) : [])
         inFingers.put(at === null ? [] : [at.clone().multiply(big)])
-        took_ = { n: inHand.n, fingers: at === null ? null : hand.clone().invert().multiply(at) }
+        inHandWas = inHand_.n
+        took_ = { n: inHand_.n, fingers: at === null ? null : hand.clone().invert().multiply(at) }
       } else {
         // Shut on what he has in his hand, he takes it to the coat.
         const keeps = want === null && seen ? took_ : (took_ = { n: 0, fingers: null })
-        palmed.put(!seen ? [] : keeps.n > 0 ? palmedRounds(keeps.n, 1, loads).map((m) => hand.clone().multiply(m)) : Array.from({ length: Math.max(0, palmful) }, (_, i) => inPalm(i)))
+        palmed.put(!seen ? [] : palmedRounds(keeps.n > 0 ? keeps.n : Math.max(0, palmful), keeps.n > 0 ? 1 : 0).map((m) => hand.clone().multiply(m)))
         inFingers.put(seen && keeps.fingers !== null ? [hand.clone().multiply(keeps.fingers).multiply(big)] : [])
       }
-      cake.put(seen && ((h.reach?.grip === 'offer' && h.reach.share > 0.3) || (h.took?.what === 'treats' && h.took.seconds < 0.95 * tookFor('treats'))) ? [hand.clone().multiply(new Matrix4().compose(v(0, 0.066, 0.036), new Quaternion().setFromEuler(new Euler(0, 0.4, 0.2)), v(1, 1, 1)))] : [])
-      carton.put(seen && palmful < 0 ? [hand.clone().multiply(new Matrix4().compose(v(0, 0.062, 0.04), new Quaternion().setFromEuler(new Euler(0, 0, 0.2)), v(1, 1, 1)))] : [])
+      cake.put(seen && ((h.reach?.grip === 'offer' && h.reach.share > 0.3) || (h.took?.what === 'treats' && h.took.seconds < 0.95 * tookFor('treats'))) ? [hand.clone().multiply(IN_HAND.treat)] : [])
+      carton.put(seen && palmful < 0 ? [hand.clone().multiply(IN_HAND.carton)] : [])
       // Lifted by the star as the rod is struck; the live ones drop back into their chambers, the fired ones are let go of (the cases fall in the world: src/game/fp/ownHands.ts).
       const lifted = pistol ? rodAt(h) : 0
       for (let k = 0; k < 6; k++) starred[k]!.compose(inChamber(k, revolver.crane.rotation.z, h.turn, ROD.stroke * lifted), new Quaternion(), v(0.95, 0.95, 0.95)).premultiply(gunTo)
@@ -746,142 +763,43 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   }
 }
 
-/** R340: a hand on a jeep's wheel at the rim's point `at`, `side` -1 the left; or the right one at the key, between finger and thumb. */
-function onWheel(at: { readonly x: number; readonly y: number; readonly z: number }, side: 1 | -1, key: boolean, s: number, hurt: boolean): Wrist {
-  const shake = hurt ? 0.0022 : 0.0009, p = v(at.x + shake * Math.sin(s * 31 + side), at.y + shake * Math.sin(s * 37 + 2 * side), at.z)
-  if (key) return held(p.add(v(0.03, -0.045, 0.155)), v(-0.2, 0.18, -1), v(-0.75, -0.5, -0.2), HAND.pinch)
-  return held(p.add(v(side * 0.03, -0.062, 0.078)), v(side * -0.3, 0.66, -0.72), v(side * -0.22, -0.55, -0.8), HAND.fist)
-}
-
-/** R372: the free hand on his other forearm, where it bleeds: laid there while it only waits, shut on it as it presses. */
-function onHisArm(r: Reach, right: Wrist | null, s: number, low: number): Wrist {
-  const presses = r.done !== null
-  // Across before him to the right arm's wrist, over the top of it, all of the hand in the frame: it is the sign that E does something. The arm itself hangs below the frame.
-  // Beside the gun, which that arm holds: laid farther over, his fingers were in its cylinder (2026-12-27); and `low`, with the gun laid over to the left, farther from it.
-  const at = v(-0.045, -0.1 - (presses ? 0.012 : 0) + 0.002 * Math.sin(s * 5), -0.36).add(right === null ? v(0, 0, 0) : v(0, Math.min(0, right.at.y + 0.2) * 0.3, 0)).add(v(-0.085, -0.02, 0.035).multiplyScalar(right === null ? 0 : low)), out = held(at, v(0.9, -0.3, -0.3), v(-0.2, -0.86, -0.46), presses ? HAND.hook : HAND.open), k = clamp(r.share)
-  return { at: DOWN.at.clone().lerp(out.at, k), turn: DOWN.turn.clone().slerp(out.turn, k), pose: blend(HAND.rest, out.pose, k) }
-}
-
-/** How far under the look a waiting hand's wrist may lie, for each metre before the eye: its fingers are in the frame. */
-const SEEN_DOWN = 0.38
-/** The same for the hand he leans on: its back is seen, and his weight on it. */
-const LEAN_DOWN = 0.4
 /** R447: his fist with the wires in it before his eyes. */
-const tornShown = (s: number): Wrist => held(v(-0.12 + 0.002 * Math.sin(s * 31), -0.165 + 0.002 * Math.sin(s * 37), -0.4), v(0.42, 0.62, -0.62), v(0.2, -0.62, -0.72), HAND.fist)
-/** The free hand gone out to a thing it can use (OwnHands.reach): open and a little unsure while it waits; closed on it and straining while it works it. */
-function reaching(r: Reach, s: number, hurt: boolean): Wrist {
-  const at = v(r.at.x, r.at.y, r.at.z)
-  // Behind the eye or under the feet it is reached for only so far down. (R447: but an arm that is in behind something stays there, whichever way he looks.)
-  const stays = r.behind !== undefined && r.done !== null
-  if (at.z > -0.18 && !stays) at.z = -0.18
-  // 592: tapped at and not held, it has hold of it as when it works it, and slides off.
-  const working = r.done !== null || (r.tries !== undefined && r.grip !== 'wheel')
-  const shake = (hurt ? 1.6 : 1) * (r.tries !== undefined ? 0.002 + 0.0062 * r.strain : working ? 0.0016 + 0.0052 * r.strain : 0.0011)
-  const tremble = v(Math.sin(s * 41) + Math.sin(s * 27 + 2), Math.sin(s * 47 + 1) + Math.sin(s * 23), 0).multiplyScalar(shake)
-  const far = at.length()
-  const dir = at.clone().normalize()
-  let wrist: Vector3, along: Vector3, palm: Vector3, pose: HandPose
-  switch (r.grip) {
-    case 'lever':
-      // Over the bar from above, the fingers down its far side; leaning on it, the wrist high.
-      // While it only waits, the palm is held up and out to it, so that it is seen to be a hand.
-      along = working ? v(dir.x * 0.3 + 0.14, 0.16, -1) : v(dir.x * 0.4 + 0.2, 0.75, -0.8)
-      palm = working ? v(0.05, -1, -0.16) : v(0.1, -0.75, -0.75)
-      wrist = at.clone().add(working ? v(-0.02, 0.018, 0.085) : v(-0.035, -0.09, 0.13))
-      pose = working ? HAND.hook : HAND.open
-      break
-    case 'offer':
-      // R389: the open palm, up, held out low before him as far as his arm goes, and still.
-      along = v(dir.x * 0.5 + 0.12, 0.02, -1)
-      palm = v(0.06, 1, 0.1)
-      wrist = v(Math.max(-0.24, Math.min(0.02, at.x * 0.3 - 0.06)), working ? -0.2 : -0.27, working ? -0.5 : -0.36)
-      pose = HAND.cup
-      break
-    case 'lean': {
-      // 555: flat on the edge, its fingers over it, his weight behind it. Up against a thing its edge lies under the frame: the hand is then in the frame's foot, over where it lies.
-      along = v(dir.x * 0.3 + 0.2, 0.05, -1)
-      palm = v(0.05, -1, 0.05)
-      wrist = at.clone().add(v(-0.01, 0.03, 0.13))
-      wrist.z = Math.min(wrist.z, -0.4)
-      wrist.y = Math.max(wrist.y, LEAN_DOWN * wrist.z)
-      pose = HAND.hook
-      break
-    }
-    case 'wheel': {
-      // Its rim taken at two o'clock and brought round, a new hold every sixth of a turn.
-      // By himself (445) he has it, draws it round as far as it comes, and slides off it down and toward him, his fingers opening.
-      const turns = (r.done ?? 0) * 6, T = r.tries
-      const a = 0.9 - (turns % 1) * (tau / 6) * (working ? 1 : 0) - 0.5 * (T?.pull ?? 0)
-      const out = r.rim ?? 0.175, rim = at.clone().add(v(r.across?.x ?? 1, r.across?.y ?? 0, r.across?.z ?? 0).multiplyScalar(Math.sin(a) * out)).add(v(0, Math.cos(a) * out, 0))
-      along = v(dir.x * 0.3 + 0.32, 0.72, -0.7)
-      palm = v(0.25, -0.6, -0.75)
-      wrist = rim.add(v(-0.045, -0.075, 0.07))
-      if (T !== undefined) wrist.add(v(-0.03 * T.slip, -0.115 * T.slip + 0.012 * T.grip, 0.075 * T.slip - 0.02 * T.grip))
-      pose = T !== undefined ? blend(HAND.open, HAND.fist, T.grip) : working ? blend(HAND.fist, HAND.open, Math.max(0, Math.sin(((turns % 1) - 0.82) * PI * 5)) * ((turns % 1) > 0.82 ? 1 : 0)) : HAND.open
-      break
-    }
-    case 'crank':
-      if (r.across !== undefined) {
-        // A handle that lies along a line: the fist closed round that from over it, his forearm from below and the left, and round with it.
-        const line = v(r.across.x, r.across.y, r.across.z).normalize(), stands = Math.abs(line.y) > 0.8, from = stands ? v(0.3, 0, -0.95) : v(0.62, 0.4, -0.55)
-        along = from.addScaledVector(line, -from.dot(line)).normalize()
-        palm = v(0, 0, 0).crossVectors(along, line)
-        // Round a rail that stands up, his palm is on its left and his fingers come round it to him.
-        if (stands ? palm.x < 0 : palm.y > 0) palm.negate()
-        wrist = at.clone().addScaledVector(along, working ? -0.088 : -0.1).addScaledVector(palm, working ? -0.03 : -0.075)
-        pose = working ? HAND.fist : HAND.open
-        break
-      }
-      // Closed over the knob from above, and round with it.
-      along = v(dir.x * 0.3 + 0.24, 0.42, -0.95)
-      palm = v(0.12, -0.92, -0.36)
-      wrist = at.clone().add(v(-0.03, working ? 0.02 : 0.05, working ? 0.075 : 0.13))
-      pose = working ? HAND.fist : HAND.open
-      break
-    case 'push':
-      // R447: the flat of it on the plate, the fingers up, his arm behind it.
-      along = v(dir.x * 0.25 + 0.16, 1, -0.22)
-      palm = v(0.02, 0.18, -1)
-      wrist = at.clone().add(v(-0.015, -0.1, working ? 0.03 : 0.12))
-      pose = HAND.open
-      break
-    case 'behind': {
-      // R447: in along the casing's side, and round behind it, the fingers after whatever is there.
-      const B = r.behind ?? { in: 0, into: { x: 0, y: 0, z: -1 } }, into = v(B.into.x, B.into.y, B.into.z), across = v(r.across?.x ?? 1, r.across?.y ?? 0, r.across?.z ?? 0)
-      along = into.clone().multiplyScalar(1 - 0.8 * B.in).add(across.clone().multiplyScalar(0.18 + 0.85 * B.in)).add(v(0, working ? 0.05 : 0.2, 0))
-      palm = across.clone().multiplyScalar(0.95 - 0.7 * B.in).add(into.clone().multiplyScalar(-0.85 * B.in)).add(v(0, -0.25, 0))
-      wrist = at.clone()
-      pose = working ? blend(HAND.open, HAND.fist, clamp((r.strain - 0.15) / 0.5)) : HAND.open
-      break
-    }
-    case 'press':
-      along = dir.clone().add(v(0.2, 0.42, 0))
-      palm = v(0.35, -0.8, -0.35)
-      wrist = at.clone().addScaledVector(dir, working ? -0.178 : -0.225)
-      pose = HAND.point
-      break
-    default:
-      // Down and out to something small, the palm under, the fingers about to close.
-      along = dir.clone().add(v(0.18, 0.5, -0.1))
-      palm = v(0.35, -0.8, -0.4)
-      wrist = at.clone().addScaledVector(dir, -0.17).add(v(-0.03, 0.02, 0))
-      pose = working ? HAND.pinch : HAND.open
+const tornShown = (s: number): Wrist => held(v(-0.12 + 0.002 * Math.sin(s * 31), -0.165 + 0.002 * Math.sin(s * 37), -0.4), v(0.42, 0.62, -0.62), v(0.2, -0.62, -0.72), hold('bar13').pose)
+
+/** A shoulder, eye space; and how long the bones of his arm are, metres. */
+const shoulderOf = (side: 1 | -1): Vector3 => v(side * 0.19, -0.24, 0.05)
+const BONES = { upper: 0.3, fore: 0.28 } as const
+/** A sleeve is cut with its elbow up, and hangs on an arm that goes down from the hand. */
+export const HALF_ROUND = new Quaternion(0, 0, 1, 0)
+/** The most a wrist bends off the line of the hand, radians. */
+const BENDS = 1.05
+/** The way from a wrist to its elbow, a unit long: the elbow hangs down and out from the line to the shoulder, which comes forward for what is farther off than an arm. `elbow`: it is there. */
+function armOf(w: Wrist, side: 1 | -1, elbow: Vector3 | null): Vector3 {
+  const back = v(0, -1, 0).applyQuaternion(w.turn), arm = elbow === null ? v(0, 0, 0) : elbow.clone().sub(w.at)
+  if (elbow === null) {
+    const to = shoulderOf(side).sub(w.at), far = to.length(), d = Math.min(far, 0.985 * (BONES.upper + BONES.fore)), u = to.divideScalar(far), a = (BONES.fore ** 2 - BONES.upper ** 2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, BONES.fore ** 2 - a * a))
+    const pole = v(side * 0.55, -1, 0.1)
+    arm.copy(u).multiplyScalar(a).addScaledVector(pole.addScaledVector(u, -pole.dot(u)).normalize(), h)
   }
-  if (r.tries !== undefined && r.grip !== 'wheel') {
-    wrist.add(v(-0.03 * r.tries.slip, -0.115 * r.tries.slip, 0.09 * r.tries.slip))
-    pose = blend(HAND.open, pose, r.tries.grip)
-  }
-  const reach = wrist.length()
-  const most = working ? ARM + 0.16 : ARM + 0.16 * (r.tries?.grip ?? 0)
-  if (reach > most && !stays) wrist.multiplyScalar(most / reach)
-  // R369: the hand gone out is how he knows that E does something (far-5, 769 and 788), so it is seen to be out: to what lies at his feet it points down from the
-  // frame's lower edge, and is not itself below it.
-  if (!working && r.grip !== 'lean' && wrist.y < SEEN_DOWN * wrist.z) { wrist.z = Math.min(wrist.z, -0.42); wrist.y = SEEN_DOWN * wrist.z }
-  // Too near the eye it would fill the picture: a hand is never held against the face.
-  if (far < 0.35 && !stays) wrist.z = Math.min(wrist.z, -0.24)
-  wrist.add(tremble)
-  const out = held(wrist, along, palm, pose)
-  const k = clamp(r.share)
-  return { at: DOWN.at.clone().lerp(out.at, k), turn: DOWN.turn.clone().slerp(out.turn, k), pose: blend(HAND.rest, out.pose, k) }
+  arm.normalize()
+  const bent = arm.angleTo(back)
+  return bent <= BENDS ? arm : back.applyAxisAngle(back.clone().cross(arm).normalize(), BENDS)
 }
 
+/** A hand that goes from one thing it is at to another: `is` names the thing, `to` where that has the hand now; `by`: round what is between them, so far aside at the middle of a way of 8 cm and more; `open`: his fingers shut on it when he is there. */
+function createGoing(): (is: string, to: Wrist, seconds: number, quick?: number, by?: Vector3, open?: boolean) => Wrist {
+  let was: Wrist | null = null, at = '', since = 0, takes = 0, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest
+  return (is, to, seconds, quick = 0.24, by, open = false) => {
+    if (is !== at) {
+      if (was !== null) { offAt = was.at.clone().sub(to.at); offTurn = was.turn.clone().multiply(to.turn.clone().invert()); poseWas = was.pose }
+      // At its middle it goes half as fast again as on the whole.
+      takes = was === null ? 0 : Math.max(quick, (1.5 * offAt.length()) / FREE_HAND)
+      since = 0
+      at = is
+    }
+    since += seconds
+    const off = seconds <= 0 || takes === 0 ? 0 : 1 - smooth(since / takes)
+    was = off <= 0 ? to : { at: to.at.clone().addScaledVector(offAt, off).addScaledVector(by ?? offAt, by === undefined ? 0 : Math.sin(PI * off) * Math.min(1, offAt.length() / 0.08)), turn: new Quaternion().slerp(offTurn, off).multiply(to.turn), pose: open ? blend(to.pose, opened(to.pose), smooth(off * 8)) : blend(to.pose, poseWas, off) }
+    return was
+  }
+}

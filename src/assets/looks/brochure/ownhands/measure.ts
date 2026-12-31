@@ -1,106 +1,135 @@
 /**
- * What the eye cannot judge of the loading, measured on the skin as it is drawn: how far his thumb and fingers are off the round they hold, and how deep any part of his hand is in the gun. For the test beside
- * this (loading.test.ts) and for whoever is bending a hand (tools/look/grip.ts); the game has no use for it.
+ * For whoever measures how his hands have hold of what they hold (tools/look/holds.ts, tools/look/close.ts, holds.test.ts); the game has no use for it.
+ *
+ * A drawn thing as a solid: how far a point is from its skin, and whether it is inside. Asked of the facets as they are drawn, not of a shape somebody wrote down beside them. A thing of several shells that stand in one 
+ * another, or with a side left open, is a solid all the same: a point is inside where the facets go round it for more than half (the winding number).
  */
-import { Matrix4, Vector3 } from 'three'
-import type { OwnHands } from '../../../../contract/ownHands.ts'
-import { GRIP, RIM_TO_MIDDLE, ROUND_SIZE, type Grip } from './grip.ts'
-import { DIGITS, HAND, jointsOf, type HandMesh } from './hand.ts'
-import { frameOf, hangOpen, leftAtCylinder, rodAt, type AtCylinder } from './loading.ts'
-import { CRANE, CYLINDER, OPENS, ROD } from './revolver.ts'
+import { InstancedMesh, Matrix4, type Mesh, type Object3D, Vector3 } from 'three'
 
-export type Now = Pick<OwnHands, 'open' | 'loading' | 'palm' | 'turn' | 'shuts'>
-const v = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z)
-export interface At { readonly h: Now; readonly c: AtCylinder; readonly toGun: Matrix4; readonly swung: number }
-export function at(h: Now, after = false, swung = OPENS, grip: Grip = GRIP): At {
-  const hang = hangOpen(h), gun = new Matrix4().compose(hang.at, hang.turn, v(1, 1, 1))
-  return { h, c: leftAtCylinder(h, gun, hang.turn, swung, after, grip), toGun: gun.clone().invert(), swung }
-}
-export const rest: Now = { open: 1, loading: null, palm: 0, turn: 0 }
+/** Farther than this from every facet a point is only "far"; from a hand's, which are laid anew in every step, less. */
+export const NEAR = 0.012
+const NEAR_HAND = 0.005
+const CELL = 0.006
 
-// ---------------------------------------------------------------- the gun as solids, in its own frame: how far a point is outside each, metres
-type Solid = (p: Vector3) => number
-const rod = (x: number, y: number, a: number, z: number, r: number): Solid => (p) => { const out = Math.hypot(p.x - x, p.y - y) - r, end = Math.max(a - p.z, p.z - z); return out > 0 && end > 0 ? Math.hypot(out, end) : Math.max(out, end) }
-const box = (x: number, y: number, z: number, w: number, h: number, d: number): Solid => (p) => {
-  const [a, b, c] = [Math.abs(p.x - x) - w / 2, Math.abs(p.y - y) - h / 2, Math.abs(p.z - z) - d / 2]
-  return Math.max(a, b, c) > 0 ? Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) : Math.max(a, b, c)
-}
-/** The right hand round the grip (rig.ts RIGHT.pistol). */
-const rightBones = ((): readonly (readonly [Vector3, Vector3, number])[] => {
-  const turn = frameOf(v(-0.06, -0.12, -1), v(-1, 0.02, 0.1)), wrist = v(0.0245, -0.0405, 0.0925)
-  return jointsOf(HAND.grip, 1).slice(1, 4).flatMap(({ at: j, thick }) => [0, 1, 2].map((k) => [j[k]!.clone().applyQuaternion(turn).add(wrist), j[k + 1]!.clone().applyQuaternion(turn).add(wrist), thick[k + 1]!] as const))
-})()
-const bone = ([a, b, r]: readonly [Vector3, Vector3, number]): Solid => (p) => { const ab = b.clone().sub(a), k = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, k)) - r }
-export function gunAt(swung: number, push: number): Readonly<Record<string, Solid>> {
-  const middle = v(CYLINDER.at[0] - CRANE.x, CYLINDER.at[1] - CRANE.y, 0).applyAxisAngle(v(0, 0, 1), swung).add(v(CRANE.x, CRANE.y, 0)), [front, back] = [CYLINDER.at[2] - CYLINDER.half, CYLINDER.at[2] + CYLINDER.half]
-  return {
-    cylinder: rod(middle.x, middle.y, front, back, CYLINDER.radius), rod: rod(middle.x, middle.y, front - ROD.long + ROD.stroke * push, front, 0.0045),
-    barrel: rod(0, 0.063, -0.276, -0.09, 0.0148), shroud: rod(0, 0.0405, -0.183, -0.09, 0.0115), strap: box(0, 0.0795, -0.058, 0.0205, 0.0115, 0.086), belly: box(0, 0.0085, -0.05, 0.0265, 0.0125, 0.1),
-    shield: box(0, 0.04, -0.012, 0.05, 0.064, 0.025), guard: box(0, -0.012, -0.05, 0.0105, 0.034, 0.066),
-    'his right hand': (p) => Math.min(...rightBones.map((b) => bone(b)(p))),
-  }
+export interface Solid {
+  readonly name: string
+  /** Signed: below 0 inside; Infinity farther off than NEAR. In the space of `to`. */
+  distance(p: Vector3): number
+  /** How far off its skin, inside or out: much quicker, for whoever asks at a great many places. */
+  apart(p: Vector3): number
+  /** Whether a point is in it, however deep. */
+  inside(p: Vector3): boolean
+  /** Every corner of it once, in that space. */
+  readonly corners: readonly Vector3[]
 }
 
-/** The deepest any part of his left hand's skin is in any part of the gun or of his other hand, metres, and which. */
-export function deepest(hand: HandMesh, of: readonly At[]): { readonly metres: number; readonly what: string } {
-  const skin = hand.mesh.geometry.getAttribute('position'), p = new Vector3()
-  let worst = { metres: 0, what: 'none' }
-  for (const a of of) {
-    const gun = Object.entries(gunAt(a.swung, rodAt(a.h)))
-    hand.write(a.c.wrist.pose)
-    const to = new Matrix4().compose(a.c.wrist.at, a.c.wrist.turn, v(1, 1, 1)).premultiply(a.toGun)
-    for (let i = 0; i < skin.count; i++) {
-      p.fromBufferAttribute(skin, i).applyMatrix4(to)
-      for (const [part, solid] of gun) {
-        const deep = -solid(p)
-        if (deep > worst.metres) worst = { metres: deep, what: `${DIGITS.find((d) => i >= hand.digits[d][0] && i < hand.digits[d][1]) ?? 'palm'} in ${part}, ${JSON.stringify({ ...a.h.loading, open: a.h.open, turn: a.h.turn, palm: a.h.palm })}` }
+/** The facets of one geometry, sorted into cells. */
+export class Shell {
+  private readonly tris: Float64Array
+  private readonly cells = new Map<number, number[]>()
+  readonly corners: Vector3[] = []
+  readonly low = new Vector3(Infinity, Infinity, Infinity)
+  readonly high = new Vector3(-Infinity, -Infinity, -Infinity)
+  private readonly near: number
+  constructor(at: { readonly count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number }, from = 0, to = at.count, near = NEAR) {
+    this.near = near
+    const out: number[] = [], seen = new Set<string>(), a = new Vector3(), b = new Vector3(), c = new Vector3()
+    for (let i = from; i + 2 < to; i += 3) {
+      ;[a, b, c].forEach((v, k) => v.set(at.getX(i + k), at.getY(i + k), at.getZ(i + k)))
+      if (b.clone().sub(a).cross(c.clone().sub(a)).lengthSq() < 1e-20) continue
+      const n = out.length / 9
+      for (const v of [a, b, c]) {
+        out.push(v.x, v.y, v.z)
+        this.low.min(v)
+        this.high.max(v)
+        const key = `${Math.round(v.x * 2e5)},${Math.round(v.y * 2e5)},${Math.round(v.z * 2e5)}`
+        if (!seen.has(key)) { seen.add(key); this.corners.push(v.clone()) }
+      }
+      const lo = a.clone().min(b).min(c).subScalar(near), hi = a.clone().max(b).max(c).addScalar(near)
+      for (let x = Math.floor(lo.x / CELL); x <= Math.floor(hi.x / CELL); x++) for (let y = Math.floor(lo.y / CELL); y <= Math.floor(hi.y / CELL); y++) for (let z = Math.floor(lo.z / CELL); z <= Math.floor(hi.z / CELL); z++) {
+        const key = Shell.key(x, y, z), cell = this.cells.get(key)
+        if (cell === undefined) this.cells.set(key, [n])
+        else cell.push(n)
       }
     }
+    this.tris = Float64Array.from(out)
   }
-  return worst
-}
-
-// ---------------------------------------------------------------- skin against brass
-
-/** How thick a round is `behind` the back of its rim, metres, as it is drawn in the fingers (rounds.ts cutRound); null past its point. */
-export function thickAt(behind: number): number | null {
-  const z = 0.0211 - behind / ROUND_SIZE, rings = [[0.0072, 0.0211], [0.0072, 0.0178], [0.0059, 0.0175], [0.0058, 0.006], [0.0058, -0.0075], [0.0042, -0.0165], [0.0012, -0.0215]] as const
-  for (let i = 1; i < rings.length; i++) {
-    const [[r0, z0], [r1, z1]] = [rings[i - 1]!, rings[i]!]
-    if (z <= z0 && z >= z1) return (r0 + ((r1 - r0) * (z0 - z)) / Math.max(1e-9, z0 - z1)) * ROUND_SIZE
+  private static key(x: number, y: number, z: number): number { return ((x + 2048) * 4096 + (y + 2048)) * 4096 + (z + 2048) }
+  distance(x: number, y: number, z: number): number {
+    const d = this.off(x, y, z)
+    return d === Infinity ? d : d * (this.winds(x, y, z) > 0.5 ? -1 : 1)
   }
-  return null
-}
-
-/** One digit's skin against the brass: how far off it is at the nearest, metres (below 0: into it), so far behind the rim's back, and on which side of the round, radians about it. */
-export interface Touch { readonly gap: number; readonly behind: number; readonly side: number }
-/** The nearest of a digit's skin to the round's side, `from` to `to` behind the back of the rim. `hand` as it is bent now; `round` in the hand's frame. */
-export function touchOf(hand: HandMesh, digit: 'index' | 'middle' | 'ring' | 'little' | 'thumb', round: Matrix4, from: number, to: number): Touch {
-  const [a, z] = hand.digits[digit], at = hand.mesh.geometry.getAttribute('position'), back = round.clone().invert(), corner = [new Vector3(), new Vector3(), new Vector3()], p = new Vector3()
-  let best: Touch = { gap: Infinity, behind: 0, side: 0 }
-  const N = 8
-  for (let i = a; i < z; i += 3) {
-    corner.forEach((c, k) => c.fromBufferAttribute(at, i + k).applyMatrix4(back))
-    for (let u = 0; u <= N; u++) for (let w = 0; w <= N - u; w++) {
-      p.set(0, 0, 0).addScaledVector(corner[0]!, u / N).addScaledVector(corner[1]!, w / N).addScaledVector(corner[2]!, 1 - (u + w) / N)
-      const behind = RIM_TO_MIDDLE - p.z
-      if (behind < from || behind > to) continue
-      const gap = Math.hypot(p.x, p.y) - (thickAt(behind) ?? 0)
-      if (gap < best.gap) best = { gap, behind, side: Math.atan2(p.x, p.y) }
+  off(x: number, y: number, z: number): number {
+    const near = this.cells.get(Shell.key(Math.floor(x / CELL), Math.floor(y / CELL), Math.floor(z / CELL)))
+    if (near === undefined) return Infinity
+    let best = this.near * this.near
+    for (const n of near) best = Math.min(best, this.apart(n * 9, x, y, z))
+    if (best >= this.near * this.near) return Infinity
+    return Math.sqrt(best)
+  }
+  /** The square of how far a point is from one facet. */
+  private apart(o: number, x: number, y: number, z: number): number {
+    const t = this.tris, ax = t[o]!, ay = t[o + 1]!, az = t[o + 2]!
+    const abx = t[o + 3]! - ax, aby = t[o + 4]! - ay, abz = t[o + 5]! - az, acx = t[o + 6]! - ax, acy = t[o + 7]! - ay, acz = t[o + 8]! - az, apx = x - ax, apy = y - ay, apz = z - az
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz
+    const sq = (dx: number, dy: number, dz: number): number => dx * dx + dy * dy + dz * dz
+    if (d1 <= 0 && d2 <= 0) return sq(apx, apy, apz)
+    const bpx = apx - abx, bpy = apy - aby, bpz = apz - abz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz
+    if (d3 >= 0 && d4 <= d3) return sq(bpx, bpy, bpz)
+    const vc = d1 * d4 - d3 * d2
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); return sq(apx - abx * v, apy - aby * v, apz - abz * v) }
+    const cpx = apx - acx, cpy = apy - acy, cpz = apz - acz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz
+    if (d6 >= 0 && d5 <= d6) return sq(cpx, cpy, cpz)
+    const vb = d5 * d2 - d1 * d6
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); return sq(apx - acx * w, apy - acy * w, apz - acz * w) }
+    const va = d3 * d6 - d5 * d4
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + (d5 - d6)); return sq(apx - abx - (acx - abx) * w, apy - aby - (acy - aby) * w, apz - abz - (acz - abz) * w) }
+    const k = 1 / (va + vb + vc), v = vb * k, w = vc * k
+    return sq(apx - abx * v - acx * w, apy - aby * v - acy * w, apz - abz * v - acz * w)
+  }
+  /** How often the facets go round a point. */
+  winds(x: number, y: number, z: number): number {
+    if (x < this.low.x || y < this.low.y || z < this.low.z || x > this.high.x || y > this.high.y || z > this.high.z) return 0
+    const t = this.tris
+    let sum = 0
+    for (let o = 0; o < t.length; o += 9) {
+      const ax = t[o]! - x, ay = t[o + 1]! - y, az = t[o + 2]! - z, bx = t[o + 3]! - x, by = t[o + 4]! - y, bz = t[o + 5]! - z, cx = t[o + 6]! - x, cy = t[o + 7]! - y, cz = t[o + 8]! - z
+      const la = Math.sqrt(ax * ax + ay * ay + az * az), lb = Math.sqrt(bx * bx + by * by + bz * bz), lc = Math.sqrt(cx * cx + cy * cy + cz * cz)
+      const det = ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)
+      sum += Math.atan2(det, la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb)
     }
+    return sum / (2 * Math.PI)
   }
-  return best
 }
-/** How far the thumb's skin stands off the flat of the rim's back, metres (below 0: into it), within the rim. */
-export function pressOf(hand: HandMesh, round: Matrix4): number {
-  const [a, z] = hand.digits.thumb, at = hand.mesh.geometry.getAttribute('position'), back = round.clone().invert(), corner = [new Vector3(), new Vector3(), new Vector3()], p = new Vector3()
-  let off = Infinity
-  for (let i = a; i < z; i += 3) {
-    corner.forEach((c, k) => c.fromBufferAttribute(at, i + k).applyMatrix4(back))
-    for (let u = 0; u <= 8; u++) for (let w = 0; w <= 8 - u; w++) {
-      p.set(0, 0, 0).addScaledVector(corner[0]!, u / 8).addScaledVector(corner[1]!, w / 8).addScaledVector(corner[2]!, 1 - (u + w) / 8)
-      if (Math.hypot(p.x, p.y) < 0.0072 * ROUND_SIZE) off = Math.min(off, p.z - RIM_TO_MIDDLE)
+
+/** A hand as it is bent now, in the space of `to` (its mesh's matrix is taken as it stands). */
+export function handSolid(mesh: Mesh): Solid {
+  const shell = new Shell(mesh.geometry.getAttribute('position'), 0, undefined, NEAR_HAND), world = mesh.matrix, inverse = world.clone().invert(), q = new Vector3()
+  return { name: mesh.name, distance: (p) => { q.copy(p).applyMatrix4(inverse); return shell.distance(q.x, q.y, q.z) }, apart: (p) => { q.copy(p).applyMatrix4(inverse); return shell.off(q.x, q.y, q.z) }, inside: (p) => { q.copy(p).applyMatrix4(inverse); return shell.winds(q.x, q.y, q.z) > 0.5 }, corners: shell.corners.map((c) => c.clone().applyMatrix4(world)) }
+}
+
+const shells = new WeakMap<object, Shell>()
+/** Every visible mesh under `root`, a solid each (one for every copy of a piece laid many times), in the root's own space. `still`: its facets never move but as a whole. */
+export function solidsOf(root: Object3D, still: (m: Mesh) => boolean, skip: (m: Mesh) => boolean): Solid[] {
+  const out: Solid[] = [], back = root.matrixWorld.clone().invert(), at = new Matrix4()
+  root.traverseVisible((o) => {
+    const mesh = o as Mesh
+    if (!mesh.isMesh || skip(mesh)) return
+    const geometry = mesh.geometry, position = geometry.getAttribute('position'), from = geometry.drawRange.start, to = Math.min(position.count, geometry.drawRange.start + geometry.drawRange.count)
+    if (to - from < 3) return
+    const whole = from === 0 && to === position.count && still(mesh), shell = (whole ? shells.get(geometry) : undefined) ?? new Shell(position, from, to)
+    if (whole) shells.set(geometry, shell)
+    const copies = mesh instanceof InstancedMesh ? mesh.count : 1, name = named(mesh)
+    for (let k = 0; k < copies; k++) {
+      const world = back.clone().multiply(mesh.matrixWorld)
+      if (mesh instanceof InstancedMesh) { mesh.getMatrixAt(k, at); world.multiply(at) }
+      const inverse = world.clone().invert(), scale = Math.cbrt(Math.abs(world.determinant())), q = new Vector3()
+      out.push({ name: copies > 1 ? `${name} ${k + 1}` : name, distance: (p) => { q.copy(p).applyMatrix4(inverse); return shell.distance(q.x, q.y, q.z) * scale }, apart: (p) => { q.copy(p).applyMatrix4(inverse); return shell.off(q.x, q.y, q.z) * scale }, inside: (p) => { q.copy(p).applyMatrix4(inverse); return shell.winds(q.x, q.y, q.z) > 0.5 }, corners: shell.corners.map((c) => c.clone().applyMatrix4(world)) })
     }
-  }
-  return off
+  })
+  return out
+}
+function named(o: Object3D): string {
+  for (let x: Object3D | null = o; x !== null; x = x.parent) if (x.name !== '') return x === o ? x.name : `${x.name}/${o.name}`
+  return 'unnamed'
 }

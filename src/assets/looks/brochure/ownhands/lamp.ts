@@ -13,8 +13,9 @@ export function cutLamp(m: Cut, burns: boolean): void {
   for (const y of [0.006, 0.126]) m.box(TIN.edge, 0, y, 0, 0.094, 0.012, 0.064)
   m.box(TIN.worn, 0, 0.034, 0.0295, 0.05, 0.026, 0.002)
   // The strap and its two ears, and the switch before it.
-  for (const s of [-1, 1]) m.box(TIN.steel, s * 0.036, 0.15, 0, 0.007, 0.05, 0.016)
-  m.box(TIN.dark, 0, 0.178, 0, 0.08, 0.012, 0.022)
+  // As wide as four fingers and high enough over the tin for them to go under it.
+  for (const s of [-1, 1]) m.box(TIN.steel, s * 0.047, 0.153, 0, 0.007, 0.056, 0.016)
+  m.box(TIN.dark, 0, STRAP, 0, 0.101, 0.012, 0.022)
   m.box(TIN.steel, 0, 0.137, -0.018, 0.018, 0.012, 0.012)
   // The rim round the glass, and the glass.
   const ring = (r: number, z: number, i: number): V => [Math.sin((tau * i) / 10) * r, 0.086 + Math.cos((tau * i) / 10) * r, z]
@@ -27,5 +28,5 @@ export function cutLamp(m: Cut, burns: boolean): void {
   m.surface = was
 }
 
-/** Where the middle of its strap lies in a shut hand (hand.ts: fingers along +y, the palm out of +z), and how far under that its foot is. */
-export const LAMP_HELD = { strap: [0, 0.09, 0.036], under: 0.178 } as const satisfies { readonly strap: V; readonly under: number }
+/** How high over its foot the middle of its strap is. */
+export const STRAP = 0.183

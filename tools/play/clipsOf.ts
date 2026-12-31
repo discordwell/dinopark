@@ -7,7 +7,7 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { floorAt, worldOf } from '../../src/core/ground/world.ts'
 import { createLand } from '../../src/game/scene/land.ts'
 import { createOwnHandsLayer } from '../../src/game/fp/ownHands.ts'
-import { gunAt } from '../../src/assets/looks/brochure/ownhands/measure.ts'
+import { gunAt } from '../../src/assets/looks/brochure/ownhands/gunAt.ts'
 import { drawnNight, type Skin } from '../actors/drawnBody.ts'
 import { drawnStills, landSoup, placed, standsDrawn, type Soup } from './wallsOf.ts'
 

@@ -90,7 +90,7 @@ function wheelTurn(level: BreachLevel, n: NonNullable<BreachState['jeeps']>[numb
 }
 
 /** Where his hands are on its wheel, at ten and at two, going round a little with it; the right one at the key until it runs. Null: he sits in none, or it stands dead. */
-export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean } | null {
+export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean; readonly half: number; readonly ways: { readonly left: Vec3; readonly right: Vec3 } } | null {
   const sits = b.player.jeep
   if (sits === undefined || level.road === undefined) return null
   const n = b.jeeps![sits.id]!
@@ -102,11 +102,13 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
     const [r, u] = [WHEEL_AT.rim * exact.sin(a), WHEEL_AT.rim * exact.cos(a)], p = onJeep(n, { ahead: WHEEL_AT.z + u * exact.sin(lean), right: -WHEEL_AT.x + r })
     return v3(p.x, y + WHEEL_AT.y + u * exact.cos(lean), p.z)
   }
+  /** The way it runs there. */
+  const way = (a: number): Vec3 => { const p = on(a - 0.01), q = on(a + 0.01); return v3((q.x - p.x) * 50, (q.y - p.y) * 50, (q.z - p.z) * 50) }
   const key = !n.runs && (n.over === true || n.asks === true), at = onJeep(n, KEY_AT)
   // 568: to the gun at his side, and back.
   const wheel = on(1 + turn * 0.6), felt = sits.feels === undefined ? 0 : exact.sin(Math.PI * Math.min(1, (b.tick - sits.feels) / TICK_HZ / JEEP.feels)), gun = onJeep(n, { ahead: WHEEL_AT.z - 0.42, right: -WHEEL_AT.x + 0.3 })
   const right = { x: wheel.x + (gun.x - wheel.x) * felt, y: wheel.y - 0.34 * felt, z: wheel.z + (gun.z - wheel.z) * felt }
-  return { left: on(-1 + turn * 0.6), right: key ? v3(at.x, y + KEY_AT.high, at.z) : right, share: seatedShare(b, sits), key }
+  return { left: on(-1 + turn * 0.6), right: key ? v3(at.x, y + KEY_AT.high, at.z) : right, share: seatedShare(b, sits), key, half: 0.017, ways: { left: way(-1 + turn * 0.6), right: way(1 + turn * 0.6) } }
 }
 
 /** The jeep he is driven in, once he sits and it rolls. */
