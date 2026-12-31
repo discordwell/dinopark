@@ -15,7 +15,7 @@ import { coasterById, readCoasters, stirs, type CoasterReading } from '../../cor
 import { type Half, chalkGround, goalOf, headOf, homeward, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type CoasterStation, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { cheapestHome, homeNow, NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
+import { cheapestHome, homeNow, NO_COASTER, aimCoaster, asksHome, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
 import { createHomeSeek, saysLost } from './homeSeek.ts'
 import { glassSays } from '../../core/view/lineView.ts'
@@ -74,6 +74,8 @@ const NOTHING_DONE: LineDoes = { guests: 0, loses: [] }
 /** A test ride takes no longer than so many seconds, however long the track; and metres of half height its window shows. */
 const RIDE = { seconds: 26, half: 34, slow: 0.6 }
 const BOARDS_WITHIN = 240
+/** So many thousandths of a second of a picture go to where a coaster's station may stand, till all of it is known. */
+const HOMES_MS = 4
 /** Points of the track behind its end that the hand's lines keep off (day-3: they lay over the very piece he was drawing). */
 const TAIL = 90, NO_RINGS: readonly number[] = []
 /** Squares behind the front of a train its middle is. */
@@ -820,6 +822,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       tickWas = tick
       if (typeof card === 'number' && !openOne()) { card = null; test = null; picked = null }
       if (hold.of && coasterById(park, hold.of.id) !== hold.of) leave()
+      // Its ground is lit as it is worked out, place by place; what the hand says is asked anew with it.
+      if (inHand && !hold.station) for (const till = performance.now() + HOMES_MS; performance.now() < till && asksHome(park, hold); ) aimKey = ''
       const a = aimNow(), on = groundOf(park, hold)
       let drawn: DrawnTrack | null = null
       if (hold.station && on) {
