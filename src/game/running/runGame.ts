@@ -1840,7 +1840,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     screen.draw(drawnLast, seconds)
     hisView()
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
-    const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
+    // Over what he holds as well: it waits behind the Threat window and what is opened from it (`behind`).
+    const shownPen = free && inspecting !== null ? penById(park, inspecting) : undefined
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null, held !== null || garden.holding() !== null || rides.holding())
     // What it costs to move at the least, with the ways it has there.
     const leastM = shownPen ? leastKept.of(`move:${shownPen.id}`, [park.kind, park.pens, park.buildings, park.plots, park.decor], MOVE.priceM, () => placesOf(park, { moving: shownPen.id })) : null
