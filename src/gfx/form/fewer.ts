@@ -2,6 +2,7 @@
  * One body of flat faces with as few corners as its shape needs: edges are drawn together one after the other, always the one that moves the surface least, as long as no
  * corner comes to lie more than `off` metres from any of the faces it was a corner of (Ronfard and Rossignac, 1996). A border, and a line between two inks, are held like a face that stands on them.
  * By the worst of them and not by their mean: where all the leaves of a plant meet, the mean says nothing of the one that is lost.
+ * What is level stays at its height: things are laid in thin layers, a lid on a drum, paint and shadows on paving, and one that sinks by a finger's breadth is under the next.
  */
 export type V = readonly [number, number, number]
 export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -14,8 +15,8 @@ export interface Face { readonly at: readonly [number, number, number]; readonly
 
 /** Planes, each its way and how far along it. */
 type Planes = (readonly [number, number, number, number])[]
-const plane = (into: Planes, n: V, on: V): void => {
-  const d = -dot3(n, on)
+const plane = (into: Planes, along: V, on: V, weight = 1): void => {
+  const n: V = [along[0] * weight, along[1] * weight, along[2] * weight], d = -dot3(n, on)
   if (!into.some((p) => Math.abs(p[0] - n[0]) + Math.abs(p[1] - n[1]) + Math.abs(p[2] - n[2]) + Math.abs(p[3] - d) < 1e-4)) into.push([...n, d])
 }
 const offOf = (planes: Planes, q: V): number => planes.reduce((most, p) => Math.max(most, Math.abs(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3])), 0)
@@ -23,6 +24,8 @@ const offOf = (planes: Planes, q: V): number => planes.reduce((most, p) => Math.
 /** How far a face may turn from how it lay at first, as the cosine: its light goes by that; and the share of the surface round an edge that may be lost with it: a leaf's tip drawn to its foot lies in the leaf's own plane, and the leaf is gone. So for each ink there, and for
  * the body as a whole: a slat pressed flat is nothing any more from its side. */
 const TURNS = 0.9, LOST = 0.15, LOST_IN_ALL = 0.06
+/** How far a level face may rise or sink, metres; and how level that is, as the cosine. */
+const SINKS = 0.002, LEVEL = 0.9999
 
 export function fewer(points: readonly V[], faces: readonly Face[], inkOf: (was: number) => string, off: number): { readonly points: readonly V[]; readonly faces: readonly Face[] } {
   const at = [...points], q: Planes[] = at.map(() => []), live = faces.map((f) => ({ at: [...f.at] as [number, number, number], was: f.was, on: true }))
@@ -30,7 +33,8 @@ export function fewer(points: readonly V[], faces: readonly Face[], inkOf: (was:
   const lay = faces.map((f) => unit(normal(at[f.at[0]]!, at[f.at[1]]!, at[f.at[2]]!))), edges = new Map<string, number[]>(), key = (a: number, b: number): string => (a < b ? `${a},${b}` : `${b},${a}`)
   live.forEach((f, i) => {
     const [a, b, c] = f.at, n = unit(normal(at[a]!, at[b]!, at[c]!))
-    for (const v of f.at) { around[v]!.add(i); plane(q[v]!, n, at[v]!) }
+    const weight = Math.abs(n[1]) > LEVEL ? Math.max(1, off / SINKS) : 1
+    for (const v of f.at) { around[v]!.add(i); plane(q[v]!, n, at[v]!, weight) }
     for (const [u, v] of [[a, b], [b, c], [c, a]] as const) edges.set(key(u, v), [...(edges.get(key(u, v)) ?? []), i])
   })
   for (const [k, of] of edges) {

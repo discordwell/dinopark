@@ -10,7 +10,7 @@ import { PLAN_LOOK } from '../../../core/data/planLook.ts'
 import { getAsset } from '../../registry.ts'
 import { brochure, lookStock } from './index.ts'
 
-const MANY: readonly AssetName[] = ['fence.wire', 'fence.heavy', 'prop.lamp', 'prop.bench', 'prop.flowerbed', 'plant.rosette', 'plant.meadow', 'plant.areca', 'plant.sea-almond', 'platform.viewing', 'ground.exhibit', 'person.guest', 'building.yard', 'growth.clump']
+const MANY: readonly AssetName[] = ['fence.wire', 'fence.heavy', 'prop.lamp', 'prop.bench', 'prop.flowerbed', 'plant.rosette', 'plant.meadow', 'plant.areca', 'plant.sea-almond', 'platform.viewing', 'ground.exhibit', 'person.guest', 'building.yard', 'building.lab', 'growth.clump']
 const plain = plainOf(lookStock('builder').stock)!
 const cutsOf = (name: AssetName): readonly Lists[] => {
   const out: Lists[] = []
@@ -51,6 +51,22 @@ function met(p: Float32Array, to: V, lines: number, box: readonly number[]): rea
       best = Math.max(best, q[9 * t + 2]! + u * (q[9 * t + 5]! - q[9 * t + 2]!) + v * (q[9 * t + 8]! - q[9 * t + 2]!))
     }
     out.push(best)
+  }
+  return out
+}
+/** How high the topmost thing is over each of these places, x and z by turns; -Infinity over nothing. */
+function tops(p: Float32Array, places: readonly number[]): readonly number[] {
+  const out = Array.from({ length: places.length / 2 }, () => -Infinity)
+  for (let t = 0; t < p.length; t += 9) {
+    const ax = p[t]!, az = p[t + 2]!, bx = p[t + 3]!, bz = p[t + 5]!, cx = p[t + 6]!, cz = p[t + 8]!, d = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
+    if (Math.abs(d) < 1e-9) continue
+    const x0 = Math.min(ax, bx, cx), x1 = Math.max(ax, bx, cx), z0 = Math.min(az, bz, cz), z1 = Math.max(az, bz, cz)
+    for (let k = 0; k < out.length; k++) {
+      const x = places[2 * k]!, z = places[2 * k + 1]!
+      if (x < x0 || x > x1 || z < z0 || z > z1) continue
+      const u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / d, v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / d
+      if (u >= 0 && v >= 0 && u + v <= 1) out[k] = Math.max(out[k]!, p[t + 1]! + u * (p[t + 4]! - p[t + 1]!) + v * (p[t + 7]! - p[t + 1]!))
+    }
   }
   return out
 }
@@ -101,6 +117,26 @@ describe.each(MANY)('%s from ever farther off', (name) => {
   })
   it('reaches no farther than it did by more than a dot', () => {
     forms.forEach((all, i) => all.forEach((c, k) => { if (!c.position.length) return; const was = reach(cuts[k]!.position), is = reach(c.position); was.forEach((v, j) => expect((j % 2 ? 1 : -1) * (is[j]! - v), `${name} at ${STEPS[i]} m a dot`).toBeLessThan(STEPS[i]!)) }))
+  })
+  // A shadow came up through a yard's paving that lay some millimetres above it, and a gold drum through its black lid, as both sank to their own undersides (2026-12-30).
+  it('lets nothing sink that is level', () => {
+    const SIDE = 24, sunk: string[] = []
+    let held = 0
+    for (const [k, { position: p }] of cuts.entries()) {
+      const [x0, x1, , , z0, z1] = reach(p) as [number, number, number, number, number, number]
+      forms.forEach((all, i) => {
+        // Places with the same height half a dot round them: an edge may move, sideways.
+        const off = STEPS[i]! / 2, places = Array.from({ length: SIDE * SIDE }, (_, j) => [x0 + ((j % SIDE) + 0.5) * ((x1 - x0) / SIDE), z0 + (Math.floor(j / SIDE) + 0.5) * ((z1 - z0) / SIDE)] as const)
+        const round = tops(p, places.flatMap(([x, z]) => [x, z, x - off, z, x + off, z, x, z - off, x, z + off])), on = places.flatMap((at, j) => { const y = round.slice(5 * j, 5 * j + 5); return y[0]! > -Infinity && Math.max(...y) - Math.min(...y) < 1e-3 ? [{ at, y: y[0]! }] : [] })
+        // A few such places are a leaf or two that happen to lie level.
+        if (on.length < 30) return
+        const is = tops(all[k]!.position, on.flatMap(({ at }) => at)), lower = on.map(({ y }, j) => y - is[j]!).filter((by) => by > 0.003)
+        held += on.length
+        if (lower.length) sunk.push(`cut ${k} at ${STEPS[i]} m a dot: ${lower.length} of ${on.length}, by up to ${Math.max(...lower).toFixed(3)} m`)
+      })
+    }
+    expect(sunk).toEqual([])
+    if (name === 'building.yard' || name === 'building.lab') expect(held).toBeGreaterThan(300)
   })
   it('leaves what is printed or shines as it was', () => {
     const printed = ({ position, paint, uv }: Lists): string[] => Array.from({ length: position.length / 9 }, (_, t) => t).filter((t) => !plain.has(Math.round(paint[12 * t + 3]!))).map((t) => [...position.subarray(9 * t, 9 * t + 9), ...uv.subarray(6 * t, 6 * t + 6)].map((v) => v.toFixed(4)).join()).sort()
