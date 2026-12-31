@@ -145,9 +145,9 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   for (const a of ['stun', 'lethal'] as const) { arms[a].innerHTML = `${ICON[a]}${ARMS_WORD[a]}<b>${ARMS_SMALL[a]}</b><em></em>`; two.append(keyed(arms[a], ARMS_KEY[a])) }
   const clear = make('ctl-clear', `${ICON.clear}<span>${CLEAR.says}<b>${CLEAR.small}</b></span><u></u>`, 'button'), clears = keyed(clear, CLEAR.key), waits = clear.querySelector('u')!, whom = clear.querySelector('b')!
   bar.append(make('ctl-room'), two, clears)
-  const sum = make('ctl-sum'), bill = make('ctl-bill')
-  bill.style.display = 'none'
-  root.append(sum, bar, bill)
+  const sum = make('ctl-sum'), bill = make('ctl-bill'), shade = make('ctl-shade')
+  bill.style.display = shade.style.display = 'none'
+  root.append(sum, bar, shade, bill)
   const was = new Map<number, string>()
   const gunWas: Record<Arms, string> = { stun: '', lethal: '' }
   let sumWas = ''
@@ -170,7 +170,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     },
     sync(s, chosen, fires, near, queued, unsent, stops) {
       for (const u of teams) {
-        const card = cards.get(u.id)!, off = !armed(u), line = off ? null : cardLine(s, u, unsent.get(u.id) ?? null)
+        const card = cards.get(u.id)!, off = !armed(u), line = off || s.over ? null : cardLine(s, u, unsent.get(u.id) ?? null)
         // The men who are hurt are empty.
         const men = Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}>${MAN}</s>`).join(''), says = off ? (big ? TEAM_IS.gone : `${TEAM_IS.nobody}, ${TEAM_IS.till}`) : line?.says ?? '', number = secondsOf(line?.seconds ?? null)
         const key = `${off}|${chosen === u.id}|${u.arms}|${men}|${says}|${number}`
@@ -204,13 +204,13 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       if (text !== sumWas) { sum.innerHTML = sumWas = text; sum.style.visibility = text ? '' : 'hidden' }
     },
     refused() { clear.classList.remove('no'); void clear.offsetWidth; clear.classList.add('no') },
-    billRead() { bill.remove() },
+    billRead() { bill.remove(); shade.remove() },
     bill(r, told) {
       if (bill.style.display !== 'none') return
-      bill.style.display = ''
+      bill.style.display = shade.style.display = ''
       sum.style.visibility = 'hidden'
       fillEnding(bill, r, {
-        face(i) { const a = r.animals[i]!, b = e.beasts[i]!; return portrait(figures, b.species, a.fate === 'dead' ? 'dead' : a.fate === 'carried' ? 'sleep' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : 'asleep', 110, 88, 104, SIDE, figures.of(b.pen)) },
+        face(i) { const a = r.animals[i]!, b = e.beasts[i]!; return portrait(figures, b.species, a.fate === 'dead' ? 'dead' : a.fate === 'carried' ? 'sleep' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : 'asleep', 210, 124, 220, SIDE, figures.of(b.pen)) },
         team: (building) => ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === building)),
       }, told)
     },

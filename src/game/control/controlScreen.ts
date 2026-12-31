@@ -35,6 +35,7 @@ import { createChoice } from './choice.ts'
 import { createScout, type Gun } from './scout.ts'
 import { createPicture, tallOf, threatsOf, type Hand, type Picture, type Shown, type Threat } from './picture.ts'
 import { LOOK } from './look.ts'
+import { FETCH } from './fetching.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
 /** With this screen comes what the zoo's page knows of it before it is up: how soon guards are at whom, and the closing card. */
@@ -47,7 +48,8 @@ export interface ControlHost {
   readonly overlay: HTMLElement
 }
 
-export type Beat = 'there' | 'fight' | 'bill' | 'back'
+/** `fetch`: nothing is loose any more, and what sleeps is loaded and driven off. */
+export type Beat = 'there' | 'fight' | 'fetch' | 'bill' | 'back'
 
 export interface ControlHooks {
   beat(): Beat
@@ -381,6 +383,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (!holder.contains(ev.target as Node)) return
     // A click on the result has read it, and one more is back at the desk at once; not one that was meant for the map as the result came.
     if (beat === 'bill' && t >= REACTS && !(ev.target instanceof Element && ev.target.closest('.b-ask'))) { read = true; return }
+    // And one on the loading has seen it.
+    if (beat === 'fetch') return bills()
     if (beat === 'back' && !waiting && read) { t = TURN_SECONDS; return }
     // While the chair turns there is nothing under the hand: heard, and no more.
     if (!inside()) { if (beat === 'there' || beat === 'back') sound.play('ui.refuse', 0.35); return }
@@ -443,6 +447,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     sendTo(id, may.find((q) => beastNear(q) !== null) ?? may[0]!)
   }
   const onKey = (ev: KeyboardEvent): void => {
+    if (beat === 'fetch' && !ev.repeat && (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ')) return bills()
     if (beat === 'bill' && t >= REACTS && !ev.repeat && (ev.key === 'Escape' || ev.key === 'Enter')) read = true
     if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
     // The teams' own keys, from the left.
@@ -506,6 +511,10 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const it = inside() && !big && first && !onTheirWay() && calls() === null && mine.some((x) => usable(x.id)) ? e.beasts.find((b) => loose(b) && b.wild.nature !== 'grazer') : undefined
     return it ? { beast: it.id, text: CALLS.send(it.name) } : null
   }
+  /** Seconds of the loading that have been seen: under the closing card it stands as it was left. */
+  let fetched = 0
+  /** The closing card comes up. */
+  const bills = (): void => { beat = 'bill'; t = 0; sound.play('island.coin') }
   const paint = (): void => {
     // A play-test's step shows its last frame alone (tools/proof/stepClock.ts).
     if (beat === 'fight' && (window as { __handClock?: { readonly unseen?: boolean } }).__handClock?.unseen) return
@@ -513,8 +522,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     // From the moment it can be pressed (`inside`), and not only once it has stopped moving: "already leaving" had stood on CLEAR till then (2026-12-31).
-    const can = inside() && beat !== 'bill' && !big, to = can ? clearsNext() : null, out_ = e.beasts.filter(loose), harmless = out_.every((b) => b.wild.nature === 'runner') ? out_[0] : undefined
-    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), can ? ringNow() : null, wonNow(), asks())
+    const can = inside() && !big, to = can ? clearsNext() : null, out_ = e.beasts.filter(loose), harmless = out_.every((b) => b.wild.nature === 'runner') ? out_[0] : undefined
+    if ((beat === 'fetch' || beat === 'bill') && e.beasts.some((b) => b.fate === 'carried')) picture.fetch(k, e, (fetched = beat === 'fetch' ? Math.min(t, FETCH.all) : fetched), clock)
+    else picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), can ? ringNow() : null, wonNow(), asks())
     bar.sync(e, held ?? chosen(), armsNow(), to === null ? (!can || out_.some((b) => b.mood === 'wake') ? null : harmless ? { by: harmless.name, harmless: true } : ringNow() || e.guests.some((g) => about(g) && g.told >= 0 && g.mood !== 'stroll') ? 'leaving' : 'nobody') : { by: e.beasts[to.beast]!.name }, queued, new Map(unsent().map(([x, b]): readonly [number, Waits] => [x.id, { beast: b, ...scout.of(x, b) }])), stopsIn())
     bar.calls(calls())
   }
@@ -605,16 +615,18 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         if (big) {
           if (goes(big)) return 'open'
         } else if (e.over) {
-          beat = 'bill'
-          t = 0
           held = null
           choice.letGo()
           result = resultOf(e)
-          sound.play('island.coin')
+          if (e.beasts.some((b) => b.fate === 'carried')) { beat = 'fetch'; t = 0; sound.play('truck.arrive', 0.6) } else bills()
         }
         const wide = held === null ? widened(e, lens, box, NEAREST * u) : null
         if (wide) show(wide)
         paint()
+      } else if (beat === 'fetch') {
+        acc = 1
+        paint()
+        if (t >= FETCH.all) bills()
       } else if (beat === 'bill') {
         acc = 1
         paint()
