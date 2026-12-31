@@ -101,6 +101,12 @@ export const over = async (asked: Asked, id: HeartId, c: number, half = 170): Pr
   await asked.step(0.3)
 }
 
+/** Of the two ways the better one lies in the hand (core/frontback/serves.ts, 24 months): it may be the dearer one, but never for no more guests. */
+function twoWays(row: Asked['row'], what: string, ways: readonly { readonly on: boolean; readonly says: string }[]): void {
+  const guests = (w: { readonly says: string }): number => Number(/[+−-]\d+/.exec(w.says.replace(/\$[\d.]+M/, ''))?.[0].replace('−', '-') ?? 0), on = ways.find((w) => w.on)!, other = ways.find((w) => !w.on)!
+  row('hand, of two ways', what, sumIn(on.says)! > sumIn(other.says)! + 0.05 && guests(on) <= guests(other) ? 'dearer for nothing' : '', `holds "${on.says}" beside "${other.says}"`)
+}
+
 export async function islePrices(asked: Asked): Promise<void> {
   const { page, step, row, seed, only } = asked, wants = (k: string): boolean => !only || k.includes(only)
   const isle = await isleOf(page), zones = isle.areas.filter((a) => a.site.pens.length), first = zones[seed % zones.length]!, id = first.id, middle = first.site.pens[0]!.corner
@@ -142,7 +148,7 @@ export async function islePrices(asked: Asked): Promise<void> {
       if (here || (await press(asked, '.ar .just [data-a="showRoom"]'))) {
         await step(here ? 0.2 : 1.4)
         const ways = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .just .ways button')].map((b) => ({ on: b.classList.contains('on'), says: b.innerText.replace(/\s+/g, ' ') })))
-        if (ways.length > 1) { const on = ways.find((w) => w.on)!, least = Math.min(...ways.map((w) => sumIn(w.says)!)); row('hand, of two ways', name, sumIn(on.says)! > least + 0.05 ? 'dearer first' : '', `holds "${on.says}" beside $${least}M`) }
+        if (ways.length > 1) { twoWays(row, name, ways) }
         const sign = here || (await text(page, '.ar .chip.here.gold'))
         await press(asked, here ? '.ar .just [data-a="buildBest"]' : '.ar .chip.here[data-a="buildHere"]')
         await step(0.4)
@@ -380,7 +386,7 @@ export async function zooPrices(asked: Asked): Promise<void> {
       if (!p || p.x < 0 || p.y < 60 || p.x > 1280 || p.y > 700) { await clear(asked); continue }
       await page.mouse.move(p.x, p.y); await step(0.5)
       const says = await text(page, TIP), ways = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ways button')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => ({ on: b.classList.contains('on'), says: b.innerText.replace(/\s+/g, ' ') })))
-      if (ways.length > 1) { const on = ways.find((w) => w.on)!, least = Math.min(...ways.map((w) => sumIn(w.says)!)); row('hand, of two ways', species, sumIn(on.says)! > least + 0.05 ? 'dearer first' : '', `holds "${on.says}" beside $${least}M`) }
+      if (ways.length > 1) { twoWays(row, species, ways) }
       await clickAt(asked, p)
       const paid = before.cashM - (await stateOf(page)).cashM
       if (paid > 0.01) { row('hand, where it is held', species, sumIn(says) === null ? 'unsaid' : near(says, paid) ? '' : 'short', `"${says}", paid ${says$(paid)}`); await undone(asked, 'hand, had back', species, before) }

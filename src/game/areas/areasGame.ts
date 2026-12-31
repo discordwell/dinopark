@@ -83,7 +83,7 @@ import { showTunnels } from '../front/showTunnels.ts'
 import { platesOf, type WayPlate } from '../../core/view/wayPlates.ts'
 import type { Laid } from '../../core/frontback/actions.ts'
 import { servedBy, taken } from '../../core/frontback/serves.ts'
-import { choiceOn, handServed, laneDugOn, servedSo } from '../../core/areas/servedOn.ts'
+import { choiceOn, handServed, laneDugOn, servedSo, type IsleCosts } from '../../core/areas/servedOn.ts'
 import { createLaneCard } from '../running/laneCard.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
@@ -2579,6 +2579,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return { left: Math.min(...at.map((p) => p.x)), right: Math.max(...at.map((p) => p.x)), top: Math.min(...at.map((p) => p.y)), bottom: Math.max(...at.map((p) => p.y)) }
   }
 
+  /** The way it goes down where it stands so, and the two to choose from. */
+  const platesAt = (stands: AreaAct): { readonly way: ReturnType<typeof taken<IsleCosts>>; readonly plates: readonly WayPlate[] } => {
+    const choice = TUNNELS.offered ? choiceOn(r.isle, stands, true) : null, way = choice && taken(choice, wanted, r.isle.cashM)
+    return { way, plates: choice && way ? platesOf(choice, way === choice.first) : [] }
+  }
   /** What is in hand over the ground, worked out again only when something it stands on has changed. */
   const updateHand = (): void => {
     waysNow()
@@ -2712,6 +2717,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       pieces: 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : 'nursery' in p.part ? [nurseryPiece({ corner, turn }, 'held')] : [],
       coat: tool!.kind === 'pen' ? bornCoat('pen' in p.part ? p.part.genes : undefined) : tool!.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool!.kind === 'move' ? areaOf(r.isle, tool!.from)?.site.pens.find((q) => q.id === (tool as { id: number }).id)?.coat : undefined,
     })
+    // Before he points anywhere the ways are those at its best place: whoever pressed "Build here" at once would never have been offered the two (2026-12-31).
+    if (hover === null) ways = its ? platesAt(actOf(tool, its.corner, its.turn)!).plates : []
     if (hover === null) return done(out ? { ...out, held: { ...stood(0, false), ...('pen' in p.part ? {} : { look: 'whole' as const }) }, off: { x: (off!.x - ((side - 1) >> 1)) * M, z: (off!.y - ((side - 1) >> 1)) * M, side, high: heldM(p.part) } } : {})
     // On the marked ground it stands as it was marked.
     const onGold = gold && goldCells.includes(hover) ? gold : null
@@ -2726,8 +2733,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       turn = bestWay(waysOf(turns.filter((t) => (asked.length ? asked.includes(t) : fits!.at.get(t)!.includes(corner)))), turn)?.turn ?? turn
     }
     // All the way round or at the back, as he chose or as is usual there (core/frontback/serves.ts).
-    const stands = actOf(tool, corner)!, choice = TUNNELS.offered ? choiceOn(r.isle, stands, true) : null, way = choice && taken(choice, wanted, r.isle.cashM), act = way ? servedSo(stands, servedBy(way))! : stands
-    ways = choice && way ? platesOf(choice, way === choice.first) : []
+    const stands = actOf(tool, corner)!, { way, plates } = platesAt(stands), act = way ? servedSo(stands, servedBy(way))! : stands
+    ways = plates
     // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
     const asked = tryAct(r.isle, act), short = !asked.ok && asked.refusal.code === 'cash'
     const t = short ? tryAct({ ...r.isle, cashM: LENT_M }, act) : asked
