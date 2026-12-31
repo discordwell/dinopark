@@ -93,7 +93,9 @@ export function tunnelFeeds(park: FbPark, pen: number): boolean {
 }
 const hidesFor = new WeakMap<FbPark, Map<number, TunnelsHide | null>>()
 /** To which pens and houses tunnels go, one after the other, and what they cost together. */
-export interface TunnelsHide { readonly ids: readonly number[]; readonly priceM: number; /** Guests a month more, or fewer. */ readonly guests: number }
+export interface TunnelsHide { readonly ids: readonly number[]; readonly priceM: number }
+/** The same with the guests a month more, or fewer. */
+export interface LaneDug extends TunnelsHide { readonly guests: number }
 /**
  * The tunnels after which a pen's guests see no staff areas any more, whatever he has in hand for them: to everything whose staff path runs over a square they see, for as long as one of them has it the
  * path lies there. Null where they look at a yard, the lab or a station, which no tunnel hides. "Staff areas in view: move the pen." was all that was said, and every place she could go to lost $0.6M a
@@ -111,11 +113,11 @@ function dugOut(park: FbPark, pen: number): TunnelsHide | null {
   const seen = new Set(reading(park).pens.find((p) => p.pen.id === pen)?.spoiledBy)
   if (!seen.size || [...seen].some((c) => !isLane(park.kind[c]!))) return null
   const dug = digsUnder(park, seen)
-  return dug && reading(dug.then).pens.find((p) => p.pen.id === pen)?.lack === null ? { ids: dug.ids, priceM: dug.priceM, guests: dug.guests } : null
+  return dug && reading(dug.then).pens.find((p) => p.pen.id === pen)?.lack === null ? { ids: dug.ids, priceM: dug.priceM } : null
 }
-const lanesFor = new WeakMap<FbPark, Map<number, TunnelsHide | null>>()
+const lanesFor = new WeakMap<FbPark, Map<number, LaneDug | null>>()
 /** What puts the staff path on a square underground, all of it, from the yard to each gate it leads to over that square; null for any other square, and where somebody would go hungry for it. One click with the tile "Tunnel" on it had put a part of it under and left a stub at the gate, and the next cost $400K more (a newcomer, 2026-12-31). */
-export function laneDug(park: FbPark, cell: number): TunnelsHide | null {
+export function laneDug(park: FbPark, cell: number): LaneDug | null {
   if (!TUNNELS.offered || !hasKeepers(park) || cell < 0 || !isLane(park.kind[cell]!)) return null
   let of = lanesFor.get(park)
   if (!of) lanesFor.set(park, (of = new Map()))
@@ -124,7 +126,7 @@ export function laneDug(park: FbPark, cell: number): TunnelsHide | null {
   return out
 }
 /** Tunnels, one after the other, to everything whose staff path runs over these squares; null where there is none to dig, or fewer would be fed. */
-function digsUnder(park: FbPark, seen: ReadonlySet<number>): (TunnelsHide & { readonly then: FbPark }) | null {
+function digsUnder(park: FbPark, seen: ReadonlySet<number>): (LaneDug & { readonly then: FbPark }) | null {
   const fed = (p: FbPark): number => reading(p).pens.filter((x) => x.kept).length
   const over = (from: number): boolean => { for (let c = from; c >= 0; c = park.laneParent[c]!) if (seen.has(c)) return true; return false }
   const theirs = [...park.pens.filter((p) => !p.tunnel && over(penEnds(p).back)), ...park.buildings.filter((b) => !b.tunnel && over(doorOf(b)))].map((x) => x.id)
