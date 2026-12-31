@@ -15,6 +15,11 @@ export type Skin = Float64Array
 export interface DrawnNight {
   /** Draws one frame of `act` with `key` its only animal, the screen's clock at `seconds`; frames follow one another as on the screen. Returns its view. */
   frame(act: BreachAct, key: string | ((e: EntityView) => boolean), seconds: number, happened?: readonly GameEvent[]): FirstPersonView
+  /** The same of a view that is made already: his last two seconds are (src/core/view/takenView.ts). */
+  show(view: FirstPersonView, key: string | ((e: EntityView) => boolean), seconds: number): void
+  /** What the last frame drew, and where it was seen from. */
+  readonly root: T.Object3D
+  readonly camera: T.PerspectiveCamera
   /** R423: where the last frame has the dark places of the rounds that went into it, in the world. */
   marks(): readonly T.Vector3[]
   /** The skin of what the last frame drew, null where it drew nothing of it. */
@@ -68,6 +73,12 @@ export function drawnNight(first: BreachAct): DrawnNight {
     },
     frame(act, key, seconds, happened = []) {
       const view = breachView(act, happened)
+      this.show(view, key, seconds)
+      return view
+    },
+    root: moving.parent!,
+    camera,
+    show(view, key, seconds) {
       const { at, yaw, pitch } = view.camera
       camera.position.set(at.x, at.y, at.z)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -77,7 +88,6 @@ export function drawnNight(first: BreachAct): DrawnNight {
       layer.sync(view.entities.filter((e) => (typeof key === 'string' ? e.key === key : key(e))), Number.isNaN(last) ? 0 : seconds - last)
       last = seconds
       root.updateMatrixWorld(true)
-      return view
     },
     skin() {
       const all = this.parts()

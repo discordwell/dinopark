@@ -107,6 +107,8 @@ const euler = new T.Euler()
 const ONE = new T.Vector3(1, 1, 1)
 /** How far of its length a leg is ever stretched, and how far over the ground its long foot ends in its toes, a share of the hip's height over 0.88. */
 const REACHES = 0.985, BALL = 0.02
+/** The forebody is pitched by so much more than the back. */
+const CHEST = 0.35
 const X = new T.Vector3(1, 0, 0)
 const UP = new T.Vector3(0, 1, 0)
 
@@ -261,7 +263,17 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const slope = Math.atan2(step(hereX + Math.sin(yaw) * 0.6, hereZ + Math.cos(yaw) * 0.6) - step(hereX - Math.sin(yaw) * 0.6, hereZ - Math.cos(yaw) * 0.6), 1.2)
   const pitch = -0.55 * slope + H.pitch + 0.02 * held.drop - 0.03 * breath * 0.3 + 0.16 * shove
   const bank = clamp(-held.turn * 0.05, -0.16, 0.16) + 0.05 * held.roll * (1 - 0.5 * running) + 0.34 * shove * hitSide + 0.12 * buckle * hitSide - GRAZED_BODY.leans * held.gives * lameSide
-  const back = q[0]!.setFromEuler(euler.set(pitch, 0, bank, 'YXZ'))
+  let stoops = pitch
+  /** Over him who lies there its head is where the scene has it, and its body follows from that. */
+  const bends = over !== undefined && over.mouth !== true && over.foot === undefined ? smooth(over.bend / 0.6) : 0
+  if (bends > 0) {
+    headOver(over!, build.eye, root.scale, held)
+    const to = behindHead(body, v[5]!.copy(held.head).applyMatrix4(inverse), v[6]!.set(0, 0, -1).applyQuaternion(held.aim).applyQuaternion(q[0]!.setFromAxisAngle(UP, -yaw)))
+    hip.y += (to.high - hip.y) * bends
+    hip.z += (to.ahead - hip.z) * bends
+    stoops += (to.pitch - stoops) * bends
+  }
+  const back = q[0]!.setFromEuler(euler.set(stoops, 0, bank, 'YXZ'))
   if (e.clip === 'leap') {
     // The leap's length and time are the rules'. It goes flat and at the height of your chest, not over you.
     hip.y = Math.max(hip.y, build.hip * H.h + (puppet.hip.y - build.hip * H.h) * 0.55)
@@ -396,7 +408,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
 
   set(BONE.pelvis, hip, back)
   const chestTurn = q[4]!.copy(back)
-  if (f < 1) chestTurn.multiply(q[2]!.setFromEuler(euler.set((0.35 * pitch - 0.02) * (1 - f), clamp(held.turn * 0.05, -0.2, 0.2) * (1 - f), 0)))
+  if (f < 1) chestTurn.multiply(q[2]!.setFromEuler(euler.set((CHEST * stoops - 0.02) * (1 - f), clamp(held.turn * 0.05, -0.2, 0.2) * (1 - f), 0)))
   const chest = v[11]!.copy(span(BONE.pelvis, BONE.chest, v[12]!)).applyQuaternion(back).add(hip)
   set(BONE.chest, chest, chestTurn, v[13]!.set(1 + 0.022 * breath, 1 + 0.03 * breath, 1))
 
@@ -418,6 +430,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const bow = Math.sqrt(Math.max(0, l1 * l1 - along * along))
   const way = v[16]!.copy(reach).multiplyScalar(1 / Math.max(d, 1e-6))
   const up = v[17]!.set(0, 1, -0.6).applyQuaternion(chestTurn)
+  // Over him it comes to the skull from behind it, and not up from under the jaw.
+  if (bends > 0) up.lerp(v[12]!.set(0, 0, -1).applyQuaternion(skull), 0.8 * bends)
   up.addScaledVector(way, -up.dot(way)).normalize()
   const root2 = v[18]!.copy(root1).addScaledVector(way, along).addScaledVector(up, bow)
   const turnTo = (a: number, b: number, from: T.Vector3, to: T.Vector3, base: T.Quaternion, out: T.Quaternion): T.Quaternion => {
@@ -577,6 +591,26 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     }
   }
 }
+/**
+ * Where a body stands whose skull is hinged at `head` and has its back toward `behind` (a unit long), in the root's frame: its neck comes out from behind the skull, bowed a little, and its hips are as high and its back
+ * as steep as that asks of it, within what its legs do. Held down as it feeds, its chest was lower than its head: the neck climbed up into that from under the jaw, and opened wide the mouth stood in its own neck.
+ */
+function behindHead({ build, bind }: Body, head: T.Vector3, behind: T.Vector3): { readonly high: number; readonly ahead: number; readonly pitch: number } {
+  const long = 0.86 * (bind[BONE.neck1]!.distanceTo(bind[BONE.neck2]!) + bind[BONE.neck2]!.distanceTo(bind[BONE.head]!))
+  const [y, z] = [head.y + behind.y * long, head.z + behind.z * long]
+  const [a, b] = [bind[BONE.chest]!, bind[BONE.neck1]!].map((p, i) => [p.y - bind[[BONE.pelvis, BONE.chest][i]!]!.y, p.z - bind[[BONE.pelvis, BONE.chest][i]!]!.z] as const) as [readonly [number, number], readonly [number, number]]
+  let best = { high: build.hip, ahead: 0, pitch: 0 }, least = Infinity
+  for (let i = 0; i <= 30; i++) {
+    const pitch = -0.25 + i * 0.04, more = pitch * (1 + CHEST)
+    const [up, on] = [a[0] * Math.cos(pitch) - a[1] * Math.sin(pitch) + b[0] * Math.cos(more) - b[1] * Math.sin(more), a[1] * Math.cos(pitch) + a[0] * Math.sin(pitch) + b[1] * Math.cos(more) + b[0] * Math.sin(more)]
+    const high = clamp(y - up, 0.72 * build.hip, 1.04 * build.hip), ahead = clamp(z - on, -0.3 * build.hip, 0.3 * build.hip)
+    // Of the ways that do it the one that is least of a stoop.
+    const off = Math.hypot(y - up - high, z - on - ahead) + 0.03 * Math.abs(pitch - 0.2)
+    if (off < least) { least = off; best = { high, ahead, pitch } }
+  }
+  return best
+}
+
 const abed: readonly T.Bone[] = Array.from({ length: BONES }, () => new T.Bone())
 const bound = new T.Matrix4()
 

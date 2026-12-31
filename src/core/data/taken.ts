@@ -32,6 +32,8 @@ export interface OverAt { readonly t: number; readonly out: number; readonly up:
 export interface OverHim { readonly stands: number; readonly from: number; readonly path: readonly OverAt[] }
 
 export const OVER_HIM = {
+  /** So far round from over his feet its own feet are, radians. */
+  round: 0.6,
   /** One of a pack: low, near, in no hurry; it looks him over with one eye, as in the first room, and then with its mouth. */
   pack: {
     stands: 1.42,
@@ -58,7 +60,7 @@ export const OVER_HIM = {
       { t: 2, out: 0.16, up: 0.22, side: 0, bend: 1, face: 1, gape: 0.8, cock: 0 },
     ],
   },
-} as const satisfies Readonly<Record<string, OverHim>>
+} as const satisfies Readonly<Record<'pack' | 'frill', OverHim>> & { readonly round: number }
 
 /**
  * A great one shoves him over and a foot comes down. Over time: how high the foot is (0 on him to 1 as high as it goes), how far out over him it has

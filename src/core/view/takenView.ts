@@ -78,8 +78,10 @@ function overHim(e: EntityView, taken: TakenView, you: Vec3, t: number): { reado
   const side = e.key.length % 2 === 0 ? 1 : -1
   // The top of its head is away from its own feet: it bends over him from there.
   const over = headAt(place, lies, plus(v3(-u.x, 0, -u.z), high, 0.15), side, p.face, p.cock * side, p.gape, p.bend)
+  // A step round to the side the back of its head is on: so its neck is seen to come to it, and is not hidden behind it (look from outside, version 336: "hangs on black sky with no neck").
+  const round = -side * OVER_HIM.round, from = plus(v3(u.x * exact.cos(round), 0, u.z * exact.cos(round)), aside, exact.sin(round))
   // One no taller than a hand stands on him.
-  return { e: { ...own, at: stand(of.stands * size, taken.stands + (small ? 0.2 : 0)), over }, at: place }
+  return { e: { ...own, at: { ...plus(taken.head, from, of.stands * size), y: taken.stands + (small ? 0.2 : 0) }, facing: exact.atan2(-from.x, -from.z), over }, at: place }
 }
 
 /** Of the others none runs on where it stands: they stop, and look on. */

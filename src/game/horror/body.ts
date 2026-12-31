@@ -294,7 +294,7 @@ export function cutBody(of: Build, own?: Own): Body {
     const { upper, fore, claw } = build.arm
     const t = build.arm.thick
     for (const [U, F, side] of [[BONE.upperL, BONE.foreL, 1], [BONE.upperR, BONE.foreR, -1]] as const) {
-      c.limb(U, [[-0.2 * upper, 0, 0.8 * t, 1.25 * t], [0.45 * upper, 0, 0.72 * t, 0.95 * t], [1.04 * upper, 0, 0.46 * t, 0.55 * t]], 0, 5, [coat.flank, coat.flank, coat.back])
+      c.limb(U, [[-0.42 * upper, 0, 0.3 * t, 0.5 * t], [-0.2 * upper, 0, 0.8 * t, 1.25 * t], [0.45 * upper, 0, 0.72 * t, 0.95 * t], [1.04 * upper, 0, 0.46 * t, 0.55 * t]], 0, 5, [coat.flank, coat.flank, coat.flank, coat.back])
       c.limb(F, [[-0.05 * fore, 0, 0.5 * t, 0.6 * t], [0.6 * fore, 0, 0.38 * t, 0.45 * t], [1.02 * fore, 0, 0.3 * t, 0.42 * t]], 0, 5, [coat.back, coat.back, coat.back])
       for (const k of [-1, 0, 1])
         c.blade([[F, 1]], [side * -0.1 * t, -fore, k * 0.3 * t], [side * -0.5 * t, -fore - claw, k * 0.5 * t - claw * 0.35], [0, 0, 0.17 * t], [0.15, 0.13, 0.1])
