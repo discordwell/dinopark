@@ -18,10 +18,10 @@ import { groundsOf } from '../squares/ground.ts'
 import { isKind, mostly } from '../squares/zones.ts'
 
 export const isleWith = (has: (isle: Isle) => boolean, days = 14, from = 5, options: PlayOptions = {}): Isle => firstWith(from, (n) => { const { isle } = playIsle(n, landingZoo(n), 'sensible', days, options); return has(isle) ? isle : null })
-/** What the first number from this one on has of what is asked, whatever is played or laid by it: `from` is where it was found last and spares the time, no more; null: this one has it not. After 24 of them it says so. */
-export function firstWith<T>(from: number, on: (n: number) => T | null): T {
-  for (let n = from; n < from + 24; n++) { const got = on(n); if (got !== null) return got }
-  throw new Error(`none of the numbers ${from} to ${from + 23} has what this test needs`)
+/** What the first number from this one on has of what is asked, whatever is played or laid by it: `from` is where it was found last and spares the time, no more; null: this one has it not. After so many of them (`most`: more for what is rare) it says so. */
+export function firstWith<T>(from: number, on: (n: number) => T | null, most = 24): T {
+  for (let n = from; n < from + most; n++) { const got = on(n); if (got !== null) return got }
+  throw new Error(`none of the numbers ${from} to ${from + most - 1} has what this test needs`)
 }
 
 export interface ZoneThere { readonly isle: Isle; readonly id: HeartId; readonly area: Area }

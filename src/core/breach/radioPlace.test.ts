@@ -70,7 +70,8 @@ it('one whose airfield has its step on the town’s own gate', () => {
 }, 600_000)
 
 it('one whose night had to supply a hut near the room he wakes in: the dome of that is behind his door, and no hut in it', () => {
-  const cut = firstWith(70, (n) => { const act = zoo(n, 'careful', true), { level, park } = act; return level.stations.some((s) => !park.stations.includes(s.cell) && distance(cellCentreWorld(s.cell, level.cellWorldMetres), cellCentreWorld(level.bunker, level.cellWorldMetres)) < 60) ? act : null })
+  // One zoo in 45 or fewer has such a hut (2026-12-31).
+  const cut = firstWith(21, (n) => { const act = zoo(n, 'careful', true), { level, park } = act; return level.stations.some((s) => !park.stations.includes(s.cell) && distance(cellCentreWorld(s.cell, level.cellWorldMetres), cellCentreWorld(level.bunker, level.cellWorldMetres)) < 60) ? act : null }, 120)
   const dome = cut.level.geometry.colliders.find((c) => c.id === 'bunker:dome')!.shape as { readonly center: Vec2 }, { door, outward } = cut.level.opening, d = sub(dome.center, door), f = forward(outward)
   expect(d.x * f.x + d.z * f.z, 'metres before his door').toBeLessThan(-20)
   expect(Math.abs(d.x * f.z - d.z * f.x), 'metres off its line').toBeLessThan(1)

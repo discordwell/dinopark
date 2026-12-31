@@ -42,6 +42,8 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
     }
     return Math.max(WEIGHS.least, WEIGHS.tower + WEIGHS.square * long + WEIGHS.works * works - WEIGHS.sight * seen.size)
   }
+  /** The least that can weigh. */
+  const leastFor = (p: (typeof spots)[number], q: (typeof spots)[number]): number => Math.max(WEIGHS.least, WEIGHS.tower + WEIGHS.square * Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)) - WEIGHS.sight * animals.length)
   const cost = new Float64Array(spots.length).fill(Infinity), prev = new Int32Array(spots.length).fill(-1), done = new Uint8Array(spots.length)
   cost[0] = 0
   const last = spots.length - 1
@@ -53,6 +55,8 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
     done[at] = 1
     for (let i = 1; i < spots.length; i++) {
       if (done[i]) continue
+      // Not over whatever stands there where it would be no nearer with everything to see on its way: that is what takes the time.
+      if (cost[at]! + leastFor(spots[at]!, spots[i]!) + takes[i]! >= cost[i]! - 1e-9) continue
       const w = weigh(spots[at]!, spots[i]!) + takes[i]!
       if (cost[at]! + w < cost[i]! - 1e-9) { cost[i] = cost[at]! + w; prev[i] = at }
     }

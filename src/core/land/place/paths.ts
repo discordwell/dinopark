@@ -8,7 +8,7 @@ import { LAND } from '../../data/land.ts'
 import { distance, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import { hash, noise, outOfBox } from '../ground.ts'
-import { outOfCuts, point, type Cuts } from './cuts.ts'
+import { LEVEL_HALF, outOfCuts, point, type Cuts } from './cuts.ts'
 import { Net, resampled, rounded } from './net.ts'
 import { inside, pairKey, SIDES, type Site } from './site.ts'
 import { fromSegment, onto, route, smooth, type Tiles } from './route.ts'
@@ -354,6 +354,8 @@ export function rolled(site: Site, cuts: Cuts, streams: readonly LandWay[], cros
     let d = outOfCuts(cuts, p)
     for (const s of site.spots) d = min(d, distance(s.at, p) - s.radius)
     for (const b of site.pads) d = min(d, max(b.box.min.x - p.x, p.x - b.box.max.x, b.box.min.z - p.z, p.z - b.box.max.z))
+    // Nor by an iron grate and what else is kept level: a track went by one with its own roll, and the ground stood 0.4 m over the bars (2026-12-31).
+    for (const l of cuts.level) if (l.y === 0) d = min(d, max(Math.abs(l.x - p.x), Math.abs(l.z - p.z)) - LEVEL_HALF)
     for (const s of streams) for (let i = 0; i + 1 < s.at.length; i++) d = min(d, fromSegment(s.at[i]!, s.at[i + 1]!, p) - 6)
     for (const c of crossings) d = min(d, fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) - 1.5)
     const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))

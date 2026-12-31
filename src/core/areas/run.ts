@@ -148,7 +148,6 @@ export function tickIsle(r: IsleRun): void {
   for (const [line, m] of Object.entries(billsBy(r.isle)) as [BookLine, number][]) book(r, line, m / MONTH_TICKS)
   walked(r)
   const read = readIsle(r.isle), over = waysOver(r.isle, read), own = ofMonth(tick) >= FALLS ? ownDayNow(r.isle) : null, closed = (id: HeartId): boolean => closedFor(r.isle, id, tick)
-  let m = 0
   for (const a of read.areas) {
     const { run } = r.walks.get(a.area.id)!
     run.tick = tick
@@ -161,10 +160,13 @@ export function tickIsle(r: IsleRun): void {
     rideTick(run)
     walkTick(run)
     keepersTick(run)
-    if (run.flowM !== 0) { m += run.flowM; run.flowM = 0 }
   }
   if (over.size > 0) crossOver(r.walks, closed)
+  // Once all have walked, for whoever walks over pays in the zone he sets out from (crossOver.ts): taken zone by zone, his room stood among the lines a tick before it was in the sum, $1.8M at the most (2026-12-31).
+  let m = 0
+  for (const { run } of r.walks.values()) { m += run.flowM; run.flowM = 0 }
   if (m !== 0) moves(r, m)
+  if (isLast(tick)) written(r)
 }
 const PLANES: ReadonlySet<number> = new Set(ISLE_MONTH.planes.map(months))
 /** A brood's steps lie evenly in the month, none on its first. */
@@ -240,11 +242,14 @@ function plane(r: IsleRun): number {
   return n
 }
 
-/** The end of a month: what is due by it is judged, and it goes into the books. */
+/** The end of a month: what is due by it is judged. */
 function ends(r: IsleRun): void {
   take(r, letterDue(r.isle, r.tick))
   take(r, partyDusk(r.isle))
   r.isle = carersMet(ownDayDusk(r.isle))
+}
+/** And it goes into the books, with what its last tick brought and cost. */
+function written(r: IsleRun): void {
   r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: staying(r.isle), inM: r.inM, outM: r.outM, ...((by) => by && { by })(booksOf(r)) }].slice(-12) }
 }
 

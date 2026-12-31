@@ -8,6 +8,7 @@ import { landingZoo } from '../areas/zoo.ts'
 import { LAND } from '../data/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
+import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { below, feetOf, fitsAt, floorAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
@@ -22,8 +23,13 @@ import { netOf, nodeNear } from '../ground/ways.ts'
 
 interface Zone { readonly id: string; readonly level: BreachLevel; readonly dug: LandBelow; readonly squares: readonly number[] }
 const zones: Zone[] = []
+/** The grates a trodden way goes by, and the pieces of tunnel under a gate of a zone: what lay amiss till 2026-12-31. */
+const besideATrack = ({ level, dug }: Zone): number => dug.grates.filter((g) => level.land!.ways.some((w) => w.kind === 'track' && w.at.some((p, i) => i > 0 && fromSegment(w.at[i - 1]!, p, g.at) < 3))).length
+const underAGate = ({ level, dug }: Zone): number => dug.tunnels.filter((t) => t.id.includes(':to:') && level.geometry.colliders.some((c) => c.id.startsWith('way:gate:') && signedDistance(c.shape, mid(t.a, t.b, 0.5)).distance < 3)).length
+const all = (of: (z: Zone) => number): number => zones.reduce((n, z) => n + of(z), 0)
 beforeAll(() => {
-  for (const seed of [5, 8]) {
+  // Island after island till there is enough to ask, and both of those among it.
+  for (let seed = 5; seed < 29 && !(zones.length > 9 && all((z) => z.dug.doors.length) > 15 && all((z) => z.dug.grates.length) > 15 && all(besideATrack) > 0 && all(underAGate) > 0); seed++) {
     const isle = playIsle(seed, landingZoo(seed), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle)
     for (const [n, area] of j.areas.entries()) {
       const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area } }), dug = level.land?.below
@@ -116,8 +122,10 @@ describe('his tunnels by night', () => {
     expect(seen).toBeGreaterThan(5)
   })
 
+  // A track that went by one took its own roll over it: 6 of 157 lay under up to half a metre of earth (2026-12-31).
   it('have an iron grate where one lies by day, with the tunnel under it and the ground it lies in over that', () => {
     let grates = 0
+    expect(all(besideATrack), 'grates with a track beside them').toBeGreaterThan(0)
     for (const { id, level, dug } of zones) for (const g of dug.grates) {
       grates++
       expect(floorBelow(dug, g.at.x, g.at.z), id).toBeCloseTo(g.floor, 6)
@@ -185,7 +193,9 @@ describe('his tunnels by night', () => {
     }
   })
 
+  // The gate of a zone that stands over one shut the look along it (2026-12-31).
   it('let one look along them', () => {
+    expect(all(underAGate), 'tunnels under a gate').toBeGreaterThan(0)
     for (const { id, level, dug } of zones) for (const t of dug.tunnels.filter((q) => q.id.includes(':to:'))) {
       const [p, q] = [mid(t.a, t.b, 0.05), mid(t.a, t.b, 0.95)]
       expect(clear(level, { ...p, y: p.y + 1.6 }, { ...q, y: q.y + 1.2 }), `${id} ${t.id}`).toBe(true)

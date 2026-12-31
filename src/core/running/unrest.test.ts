@@ -176,12 +176,14 @@ describe('a fence he has paid for', () => {
 describe('on the island', () => {
   // The two of 2026-12-29 had such an island, on which nobody had been let out for twenty months: five fences for those it named one after another, Daisy "any time now. Electric fence already.", and then Louie.
   it('names everybody at once, the one that is owed among them, and with a fence round each nobody is left to get out', () => {
-    // Five and more that may go any day, and each of them fed: a fence does not hold whoever is hungry.
-    const r = startIsle(isleWith((i) => { const all = comingOn(i, i.day * MONTH_TICKS); return all.filter((g) => g.months <= 0).length > 4 && all.every((g) => g.why !== 'hungry') }, 20, 7))
+    // Five and more that may go any day, and each of them fed: a fence does not hold whoever is hungry. And the rail of the one that is owed is not shut just now: on island 7 it was, for a party, and nothing gets out of that (2026-12-31).
+    const r = startIsle(isleWith((i) => { const all = comingOn(i, i.day * MONTH_TICKS), { first } = i; return all.filter((g) => g.months <= 0).length > 4 && all.every((g) => g.why !== 'hungry') && first !== undefined && !i.shut.some((x) => x.area === first.area && x.pen === first.pen) }, 20, 7))
     r.isle = { ...r.isle, cashM: 60 }
     const all = comingOn(r.isle, r.tick)
     expect(all.filter((g) => g.months <= 0).length).toBeGreaterThan(4)
     expect(all.some((g) => g.area === r.isle.first!.area && g.pen === r.isle.first!.pen)).toBe(true)
+    const next = nextOn(r.isle, r.tick)!
+    expect(next.pens.every((pen) => all.some((g) => g.area === next.area && g.pen === pen)), 'who is next is named').toBe(true)
     for (const g of all) expect(actOn(r, { do: 'site', area: g.area, action: { type: 'fence', id: g.pen, fence: 'electric' } }).ok).toBe(true)
     expect(comingOn(r.isle, r.tick)).toEqual([])
     expect(nextOn(r.isle, r.tick)?.months ?? Infinity).toBeGreaterThan(UNREST.tells)

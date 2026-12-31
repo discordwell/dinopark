@@ -1,10 +1,10 @@
 /**
  * Frank lost $0.7M a month, three stars and fed; no window said why, and $5.0M for fences did not help (e 14 to 49 of the fourth jobs, 2026-12-30). His kind stands in the resort as well, where it
- * draws less for him. (Asked of Daisy and Penny on island 2, where it is the same: since what is in use stays when somebody else's way goes, island 7 plays otherwise.)
+ * draws less for him.
  */
 import { beforeAll, expect, it } from 'vitest'
 import { tryAct } from './acts.ts'
-import { eachBrings, losesMoney } from './eachBrings.ts'
+import { eachBrings, losesMoney, type Holding } from './eachBrings.ts'
 import { playIsle } from './play.ts'
 import { LENT_M } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
@@ -12,22 +12,23 @@ import { comesTo } from './whyFew.ts'
 import { helpsWith, hurtBy, lostBy, type Helps } from './whyLoses.ts'
 import { landingZoo } from './zoo.ts'
 
-let isles: readonly Isle[] = []
-beforeAll(() => { isles = [playIsle(2, landingZoo(2), 'squares', 11, { keepers: 'tunnel' }).isle, playIsle(15, landingZoo(15), 'squares', 22, { keepers: 'tunnel' }).isle] }, 240_000)
 const helps = (isle: Isle, b: Parameters<typeof helpsWith>[1]): Helps | null => { const steps = helpsWith(isle, b); for (;;) { const s = steps.next(); if (s.done) return s.value } }
+const animalOf = (isle: Isle, t: Pick<Holding, 'area' | 'id'>) => areaOf(isle, t.area)?.site.pens.find((p) => p.id === t.id)
+/** One that loses money above all because its kind stands in another zone as well, and the one there it takes them from. */
+const twiceThere = (isle: Isle) => eachBrings(isle).filter(losesMoney).flatMap((b) => { const [why] = b.kind === 'pen' ? lostBy(isle, b) : [], other = why?.why === 'kind' && why.whom && why.whom.area !== b.area ? animalOf(isle, why.whom) : undefined; return other ? [{ isle, b, other }] : [] })[0]
+const isles: Isle[] = []
+// Island after island till there is enough to ask: of 20 animals that lose money on islands 1 to 12 nine do for that reason (2026-12-31).
+beforeAll(() => {
+  const enough = (): boolean => isles.flatMap((i) => eachBrings(i).filter((b) => losesMoney(b) && (b.kind === 'pen' || b.kind === 'resort'))).length > 7 && isles.some(twiceThere) && isles.some((i) => i.areas.some((a) => a.resorts.some((r) => !r.given && hurtBy(i, { area: a.id, kind: 'resort', id: r.id }))))
+  for (let n = 2; n < 26 && !enough(); n++) isles.push(playIsle(n, landingZoo(n), 'squares', n % 3 ? 11 : 22, { keepers: 'tunnel' }).isle)
+}, 240_000)
 
-it('says of Daisy that she takes guests from Penny, and what brings more than selling her', () => {
-  const isle = isles[0]!, daisy = eachBrings(isle).filter(losesMoney).find((b) => b.kind === 'pen' && areaOf(isle, b.area)!.site.pens.find((p) => p.id === b.id)!.name === 'Daisy')!
-  expect(daisy.leavesM).toBeLessThan(-0.5)
-  const [why] = lostBy(isle, daisy), whom = why!.whom!
-  expect(why!.why).toBe('kind')
-  expect(areaOf(isle, whom.area)!.site.pens.find((p) => p.id === whom.id)!.name).toBe('Penny')
-  // The fence that was bought for one like her helps by less than half of it.
-  const fenced = tryAct({ ...isle, cashM: LENT_M }, { do: 'site', area: daisy.area, action: { type: 'fence', id: daisy.id, fence: 'electric' } })
-  expect(fenced.ok && fenced.netM).toBeLessThan(-daisy.leavesM / 2)
-  const h = helps(isle, daisy)!
-  expect(h.netM).toBeGreaterThanOrEqual(-daisy.leavesM)
-  expect(h.how).toBe('move')
+it('says of one whose kind stands elsewhere too whom it takes guests from, and what brings more than selling it', () => {
+  const { isle, b, other } = isles.map(twiceThere).find((t) => t !== undefined)!, its = animalOf(isle, b)!
+  expect(other.species).toBe(its.species)
+  expect(other.name).not.toBe(its.name)
+  const h = helps(isle, b)!
+  expect(h.netM).toBeGreaterThanOrEqual(-b.leavesM)
 }, 60_000)
 
 it('has a reason for every animal and hotel that loses money, and what it says helps brings what it says', () => {

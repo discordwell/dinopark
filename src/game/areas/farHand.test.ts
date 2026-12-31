@@ -44,7 +44,8 @@ it('a hotel in the hand has the zones with ground for it, and the best place amo
 
 it('a keeper yard for a hungry one has its zone alone, and the best place there feeds it; where no yard would, none is named', () => {
   const said = { feeds: 0, none: 0 }
-  for (const [seed, days, style] of [[1, 6, 'sensible'], [24, 11, 'squares'], [29, 6, 'sensible']] as const) {
+  // Island after island till three have been fed: of 100 animals two go hungry (2026-12-31).
+  for (let seed = 1; seed < 25 && said.feeds < 3; seed++) for (const [days, style] of [[6, 'sensible'], [11, 'squares']] as const) {
     const poor: Isle = { ...playIsle(seed, landingZoo(seed), style, days, { breeds: seed % 2 ? 'none' : 'goal' }).isle, cashM: 1e6 }
     const lacks = (on: Isle, id: HeartId): readonly number[] => readIsle(on).areas.find((a) => a.area.id === id)!.site.pens.filter((p) => !p.kept).map((p) => p.pen.id)
     for (const { id } of poor.areas) for (const pen of lacks(poor, id)) {

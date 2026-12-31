@@ -724,7 +724,7 @@ export const WAY_MEASURE = {
  * `built` built parks beside the three reference parks (the coordinator's "at least 60"); on each built park the check
  * of vague, never wrong reads `readSeconds` of night (the reference parks, a whole night). Undo: any; the instrument's.
  */
-export const WAY_PARKS = { built: 60, readSeconds: 60 } as const
+export const WAY_PARKS = { built: 60 } as const
 
 
 /**

@@ -4,6 +4,7 @@ import { lent } from '../areas/site.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { act } from '../frontback/actions.ts'
 import { drawingsLeft, setDown, stationCells, stood } from '../frontback/coasterAct.ts'
+import type { CoasterAction } from '../frontback/coasterAct.ts'
 import { readCoaster, readCoasters } from '../frontback/coasterRead.ts'
 import { comesHome, goalOf, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
@@ -142,7 +143,9 @@ it('offers no way home that cannot be built', () => {
 // Player d, 2026-12-30: "+0.4", "+0.3" and "+0.5" stood on the track, and "View 0.0/10" on its card; and with the pointer on the station $25.6M became $32.3M, by a second chain lift.
 describe('one thing has one number', () => {
   const park = { ...playRunning(2, 'careful', { days: 7 }).run.park, cashM: 1e6 }
-  const lays = [0, 1, 2].flatMap((k) => { const a = goodCoaster(park, createRng(20 + k), 25); return a?.type === 'coaster' && a.do === 'lay' ? [a] : [] })
+  // The first three that are built for it, and on till one has a dull stretch: of 7 on this zoo 5 have one (2026-12-31).
+  const lays: Extract<CoasterAction, { do: 'lay' }>[] = [], dullOf = ({ station, track }: (typeof lays)[number]): number => rideNotes(park, readCoaster(park, { station, track })!).filter((n) => !n.thrill && n.kind === 'dull').length
+  for (let k = 20; k < 44 && !(lays.length > 2 && lays.some((l) => dullOf(l) > 0)); k++) { const a = goodCoaster(park, createRng(k), 25); if (a?.type === 'coaster' && a.do === 'lay') lays.push(a) }
   it('the signs on the track come to the View on the card, those of a dull stretch among them', () => {
     let dull = 0
     for (const { station, track } of lays) {
