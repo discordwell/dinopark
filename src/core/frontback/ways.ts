@@ -228,25 +228,30 @@ export function roundWay(park: Pick<FbPark, 'kind' | 'terrain' | 'about' | 'pens
   if (from < 0 || !can(all[from]!)) return []
   const at = (i: number): number => all[(((from + i) % all.length) + all.length) % all.length]!
   const across = (i: number): boolean => (laneMask(park, at(i)) & ~joinMask(at(i), (c) => c === at(i - 1) || c === at(i + 1))) !== 0
-  /** The squares one way round until something stands there; `along`: over the top of whatever staff path there is. */
-  const goes = (by: 1 | -1, along: boolean): { readonly cells: readonly number[]; readonly whole: boolean } => {
+  /** The staff paths along the fence, as they are left out. */
+  const left: (readonly number[])[] = []
+  /** The squares one way round until something stands there; over the top of the staff path on the squares of `on` alone. */
+  const goes = (by: 1 | -1, on: readonly number[]): { readonly cells: readonly number[]; readonly whole: boolean } => {
     const cells: number[] = []
     let k = 1
     while (k < all.length && can(at(by * k))) {
       // A staff path as wide as it lies there: gone over where it comes across, and round where it runs along.
       let wide = 0
       while (k + wide < all.length && park.kind[at(by * (k + wide))] === KIND.lane && can(at(by * (k + wide)))) wide++
-      const run = Array.from({ length: Math.max(1, wide) }, (_, i) => by * (k + i))
-      if (along || wide < 2 || (wide <= WIDEST && run.every(across))) cells.push(...run.map(at))
+      const run = Array.from({ length: Math.max(1, wide) }, (_, i) => by * (k + i)), squares = run.map(at)
+      if (wide < 2 || (wide <= WIDEST && run.every(across)) || on.includes(squares[0]!)) cells.push(...squares)
+      else left.push(squares)
       k += run.length
     }
     return { cells, whole: k >= all.length }
   }
-  const ring = (along: boolean): readonly number[] => { const on = goes(1, along); return on.whole ? [all[from]!, ...on.cells] : [...[...goes(-1, along).cells].reverse(), all[from]!, ...on.cells] }
-  const beside = ring(false)
-  if (isRound(pen, beside)) return beside
-  const over = ring(true)
-  return isRound(pen, over) ? over : beside
+  const ring = (over: readonly number[]): readonly number[] => { const on = goes(1, over); return on.whole ? [all[from]!, ...on.cells] : [...[...goes(-1, over).cells].reverse(), all[from]!, ...on.cells] }
+  const beside = ring([])
+  if (isRound(pen, beside) || !left.length) return beside
+  // Along the shortest of them that is enough; else along all.
+  const paths = [...left].sort((p, q) => p.length - q.length)
+  for (const over of [...paths, paths.flat()]) { const way = ring(over); if (isRound(pen, way)) return way }
+  return beside
 }
 /** Whether that is enough of the fence to go all the way round: at least half of three of its sides. */
 const isRound = (pen: FbPen, way: readonly number[]): boolean => { const on = new Set(way); return TURNS.filter((t) => { const cells = sideSquares(pen, t); return 2 * cells.filter((c) => on.has(c)).length >= cells.length }).length >= 3 }
