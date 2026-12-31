@@ -19,7 +19,7 @@ import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2
 import { animalSeesYou, clear, eyeOf, topOfYou } from '../../ground/sight.ts'
 import { onwardInTunnel, tunnelMetres } from '../../ground/tunnelNet.ts'
 import { fitOf, HUNTER, wayBetween } from '../../ground/ways.ts'
-import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
+import { below, feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { floorBelow } from '../../land/place/below.ts'
 import { inATunnel } from '../aloft.ts'
@@ -56,16 +56,21 @@ const fits = (a: Pick<Actor, 'kind'>): boolean => a.kind !== 'compy' && HEIGHTS.
 // ---------------------------------------------------------------- what a pair knows
 
 type Input = Pick<AnimalTickInput, 'tick' | 'player' | 'rooms' | 'sounds'>
-/** The pair that was after him, now that he is in a tunnel by a way that stands open behind him: one of it follows. Null: there is none, or no way to it, or it was too long ago. */
+/**
+ * The pair that was after him, now that he is in a tunnel by a way that stands open behind him: one of it follows. Or one that looks for him, for it heard him in there near such a way: that goes in to where it heard him, and knows no more. Null: there is no such way, or none
+ * to it, or it was too long ago.
+ */
 export function followsIn(level: BreachLevel, input: Input, m: PairMind, pair: readonly Actor[]): PairMind | null {
   const { tick, player } = input
-  if (m.inside !== undefined || m.hadYou === undefined || ago(tick, m.hadYou) > ticks(C.lost.seconds) || (tick as number) % 5 !== 0 || !inATunnel(level, player) || pair.some((a) => a.mode === 'leap')) return null
-  const by = openWays(level, input.rooms).map((w) => ({ w, off: tunnelMetres(level, player.at, w.inside) })).filter((x) => x.off <= C.lost.metres).sort((x, y) => x.off - y.off)[0]?.w
+  if (m.inside !== undefined || (tick as number) % 5 !== 0 || !inATunnel(level, player) || pair.some((a) => a.mode === 'leap')) return null
+  const had = m.hadYou !== undefined && ago(tick, m.hadYou) <= ticks(C.lost.seconds), heard = !had && m.knows === 'searching' && m.sensed !== undefined && ago(tick, m.since) <= ticks(C.lost.heard) && below(level, m.sensed) !== null
+  if (!had && !heard) return null
+  const at = heard ? m.sensed! : spotOf(level, player), by = openWays(level, input.rooms).map((w) => ({ w, off: tunnelMetres(level, at, w.inside) })).filter((x) => x.off <= C.lost.metres).sort((x, y) => x.off - y.off)[0]?.w
   if (by === undefined) return null
   const near = pair.filter((a) => fits(a) && !inATunnel(level, a)).sort((a, b) => distance(a.at, by.at) - distance(b.at, by.at) || a.id - b.id)[0], way = near === undefined ? null : wayBetween(level, HUNTER(near.kind), spotOf(level, near), by.outside, PROWLERS.looksFor)
   if (near === undefined || way === null || !way.there || way.metres > C.far) return null
   const { until: _u, stands: _s, leads: _l, ends: _e, visits: _v, ...rest } = m, [least, most] = C.waits
-  return { ...rest, knows: 'coming', since: tick, sure: 1, senser: near.id, sensed: spotOf(level, player), hadYou: tick, inside: { by: by.key, who: near.id, since: tick, sets: tickOf((tick as number) + ticks(least + (most - least) * (((m.pack as number) * 0.618034) % 1))) } }
+  return { ...rest, knows: 'coming', since: tick, sure: had ? 1 : m.sure, senser: near.id, sensed: at, hadYou: had ? tick : m.since, inside: { by: by.key, who: near.id, since: tick, sets: tickOf((tick as number) + ticks(least + (most - least) * (((m.pack as number) * 0.618034) % 1))) } }
 }
 
 /** Whether one that is down there with him has him now: before its eyes, by his feet, or by its nose. */

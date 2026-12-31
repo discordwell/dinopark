@@ -33,7 +33,7 @@ import { coveredByWater } from '../ownScenery.ts'
 import { underGround, offTheGround, inATunnel } from '../aloft.ts'
 import { atGrate, hadEnough, looksDown, placeAbove, staysAbove, type AtGrate } from './atGrates.ts'
 import { AT_GRATE } from '../../data/atGrates.ts'
-import { followsIn, staysInside } from './comesIn.ts'
+import { followsIn, openWays, staysInside } from './comesIn.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
@@ -90,7 +90,7 @@ export const prowls = (b: Pick<BreachState, 'prowl'>, pack: PackId | null): bool
 const onHard = (level: BreachLevel, player: PlayerState): boolean => rings(footingOf(level, player.at, feetOf(level, player)))
 
 /** R232: what you did this tick that can be heard, and how far off: your feet (none crouched), a landing, what you walked into or got up on, a gate, a hatch's wheel and lid, a shot, a lever's horn. */
-export function soundsOf(level: BreachLevel, before: PlayerState, player: PlayerState, acts: NonNullable<RoomsNight['acts']>, events: readonly GameEvent[], shotFrom: Vec2 | null, horn: { readonly at: Vec2; readonly metres: number } | null): readonly MadeSound[] {
+export function soundsOf(level: BreachLevel, before: PlayerState, player: PlayerState, acts: NonNullable<RoomsNight['acts']>, events: readonly GameEvent[], shotFrom: Vec2 | null, horn: { readonly at: Vec2; readonly metres: number } | null, rooms?: Pick<RoomsNight, 'arches'>): readonly MadeSound[] {
   const out: MadeSound[] = []
   const E = P.ears
   if (player.underground === null) {
@@ -103,7 +103,7 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
     }
     if (droppedMetres(before, player) >= HEIGHTS.fall.loud) out.push({ kind: 'fall', at: player.at, metres: E.fall })
     if (shotFrom !== null) out.push({ kind: 'shot', at: shotFrom, metres: E.shot })
-    const left = inATunnel(level, player) ? throughTheGround(level, player.at) : 1
+    const left = inATunnel(level, player) ? throughTheGround(level, player.at, rooms) : 1
     if (left < 1) out.forEach((s, i) => { out[i] = { ...s, metres: s.metres * left } })
   }
   for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: 'arch', at: a.at, metres: KEEPER_EARS.arch.metres })
@@ -112,8 +112,8 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
   // Beside his fountain, still running, the water covers it.
   return hushed(out, level.own === undefined || out.length === 0 ? 1 : coveredByWater(level, player.at))
 }
-/** The share of it that comes up out of a tunnel: all by an iron grate, through the ground little (LAND.tunnel.heard). */
-const throughTheGround = (level: BreachLevel, at: Vec2): number => (level.land!.below!.grates.some((g) => distance(g.at, at) <= LAND.tunnel.heard.grate) ? 1 : LAND.tunnel.heard.share)
+/** The share of it that comes up out of a tunnel: all by an iron grate, and by a way in that stands open; through the ground little (LAND.tunnel.heard). */
+const throughTheGround = (level: BreachLevel, at: Vec2, rooms: Pick<RoomsNight, 'arches'> | undefined): number => ([...level.land!.below!.grates, ...openWays(level, rooms)].some((g) => distance(g.at, at) <= LAND.tunnel.heard.grate) ? 1 : LAND.tunnel.heard.share)
 /** The same with something louder beside him: each reaches but a share as far. A shot is a shot. */
 export const hushed = (sounds: readonly MadeSound[], left: number): readonly MadeSound[] => (left === 1 ? sounds : sounds.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * left })))
 
