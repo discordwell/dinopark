@@ -823,7 +823,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const by = broughtBy(huntToday(r.isle))
         line$ = { who: null, text: BACK_HOME(result, by), since: clock, until: clock + FB_VIEW.reactSeconds * 4 }
         // A press on it opens what came of it.
-        leads(line$.text, () => ending.open(r.isle.ended!))
+        leads(line$.text, () => endsAgain())
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)
         break
@@ -1856,7 +1856,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     lobby() {},
     move() {},
     other(what) {
-      if (what === 'acct') { ui.account(); askedCosts = true }
+      if (what === 'ended') endsAgain()
+      else if (what === 'acct') { ui.account(); askedCosts = true }
       else if (doAct({ do: 'loan', take: what === 'borrow' })) sound('island.coin')
     },
   }
@@ -2025,10 +2026,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     helps: (key, how) => takesUp(() => { const { area, pen } = goer(key); find(area, pen); if (how === 'feed') yardFor(area, pen) }),
     closes(shut) { if (doAct({ do: 'storm', shut })) sound('ui.click') },
     station: () => takesUp(() => { const s = stormTold(r); if (!s) return; enter(s.area); tab = 'build'; hold({ kind: 'building', what: 'station' }) }),
-    last() { if (r.isle.ended && !r.escape) { ending.open(r.isle.ended); sound('ui.card', 0.7) } },
+    last: () => endsAgain(),
   })
   /** The closing card of the last escape, over the page. */
   const ending = createEnding(overlay, () => sound('ui.click', 0.6))
+  const endsAgain = (): void => { if (r.isle.ended && !r.escape && !control) { ending.open(r.isle.ended); sound('ui.card', 0.7) } }
   const cardDoes: AnimalCardHandlers = {
     rename: (id, name) => void site$({ type: 'rename', id, name }),
     // One of two colours keeps its other parent's down its back (R278).
@@ -3689,7 +3691,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     if (!whole && inspect?.kind === 'nursery') breed.saw(active)
     hud.frame({
-      alarm: goesNow(), noneYet: isle.outs === 0, passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), coming: threat && threat.all.flatMap((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? []), threatOpen: threatens.isOpen(),
+      alarm: goesNow(), noneYet: isle.outs === 0, ended: isle.ended ? { n: Math.floor(isle.lastOver / MONTH_TICKS) + 1, says: lastSays(isle.ended)! } : null, passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), coming: threat && threat.all.flatMap((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? []), threatOpen: threatens.isOpen(),
       tunnels: anyTunnel() ? { on: tunnelView.on() } : null,
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       waits: alone ? null : eggNews(isle, breed.seen, toEggs),

@@ -1252,6 +1252,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       asked = null
       rides.close()
     },
+    other(what) { if (what === 'ended') endsAgain() },
     letter: letterAgain,
     tunnels() { tunnelView.turn(); sound?.play('ui.pick', 0.7) },
     lobby() {
@@ -1848,7 +1849,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.frame({
       // Who goes for its fence is asked first: that ends the pass.
       tunnels: hasTunnels(run.park) ? { on: tunnelView.on() } : null,
-      alarm: goesNow(), noneYet: run.met.length === 0, passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), coming: park.pens.length ? comingNow(run).flatMap((g) => penById(run.park, g.pen)?.name ?? []) : null, threatOpen: threatens.isOpen(),
+      alarm: goesNow(), noneYet: run.met.length === 0, ended: run.ended ? { n: Math.floor(run.lastOver / MONTH_TICKS) + 1, says: lastSays(run.ended)! } : null, passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), coming: park.pens.length ? comingNow(run).flatMap((g) => penById(run.park, g.pen)?.name ?? []) : null, threatOpen: threatens.isOpen(),
       comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, since: 0, why: whyToday(run), counted: run.came,
       cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], short: () => shortZoo(run), pens: () => pensZoo(run).map((p) => ({ ...p, why: p.stars < 3 ? whyLess(p.pen) : null, icon: glyph({ tool: 'pen', species: p.species }) ?? '' })), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, day: run.park.day + 1, speed: paused ? -1 : speed,
       closing, came: sums[0] ?? null,

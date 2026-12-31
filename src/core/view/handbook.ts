@@ -163,7 +163,8 @@ const BEASTS = [
     table(['', 'First', 'Each further', 'Gone after'],
       faultRow('Guards could have shot the animal in time', WEIGHT.hard), faultRow('Guards were too late or too few', WEIGHT.moderate), faultRow('No guards could have been in time', WEIGHT.little)),
     `A *Maneater* has killed somebody. It grows restless ${times(UNREST.maneater)} as fast, but ${percent(MANEATER.thrill.more)} more guests come and pay ${times(MANEATER.thrill.pays)} the price for it. After killing in ${inWords(MANEATER.putDownAfter)} escapes it is put down.`,
-    'A missing animal is gone for good.'),
+    'A missing animal is gone for good.',
+    '*Threat* keeps the last escape, and each animal its own on its card.'),
 
 ] as const
 

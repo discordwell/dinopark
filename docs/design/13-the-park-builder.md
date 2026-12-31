@@ -15,7 +15,7 @@ At rest one bar at the foot, 44 px, about 6 % of the picture (it was 22 to 39 %)
 - middle: one line of news, mostly empty; the inbox with its count;
 - right: money and guests with an arrow each, the rating, the shield, `June, year 2`, pause and three speeds, the menu.
 
-A sign opens one tray of tiles. A click on a thing opens one window beside it. Never more than 30 %. Letters and offers wait in the inbox for at least two months. Nothing slows the clock, covers the park or moves the view, but for an animal about to try its fence (its sign over the pen shakes red, first speed) and one that is out (the control screen).
+A sign opens one tray of tiles. A click on a thing opens one window beside it. Never more than 30 %. Letters and offers wait in the inbox for at least two months. Nothing slows the clock, covers the park or moves the view, but for an animal about to try its fence (its sign over the pen shakes, in amber, first speed) and one that is out (in red, and then the control screen).
 
 After five people who had never seen it (2026-12-29):
 
@@ -90,6 +90,19 @@ Home/all-round, 2026-12-30 (R460, R462):
 | on the island before the year is out | 13 of 72 (311: 1) | |
 
 - Taken as it is, nothing is balanced out for it (the coordinating session, 2026-12-30, of 22 %, 24 % and 11 of 72, before a yard dug to whoever went hungry): these players take every tunnel that pays, and a new player is far slower than they are.
+
+## The alarm
+
+Built 2026-12-31 (R440, R450), after two people who had seen nothing but this part: both got their animals back, and neither could say what it had cost, why it had happened, or how to do better. **Before, during and after an alarm he can know who, why, what he can do, how soon, and what came of it**, each where he looks. Asked by machine: `tools/areas/alarm.ts`.
+
+- **One number of seconds** (`src/core/control/soon.ts`): what the control screen opens with is what the day says before, by the same rules and the same road, to where the animal is found when it is missed (a hunter at its gate, a calm one and a runner some way off). A hunter moves on, so what it takes in the end can be more or less.
+- **A station never makes guards slower.** The truck that comes without one always comes: the command center's, or by road the nearest zone's that has men (`othersRoad`), the lab's in the zoo. Each station adds one.
+- **A station in the hand** has over each pen it changes "27 → 14 s", and the most of it as the hint's first line. Over a pen the road of the truck that is first there is drawn. "Best place" saves the most seconds over the zone's animals; those the Threat window names count three times.
+- **Going for its fence is amber, out is red**, on the line, over the pen, and each with the reason: "Archie breaks out in 12 s: storm.", "Archie is out: storm. Guards in 15 s." A press on the line, the shield or the animal brings the control screen at once; else it comes as before. The great night begins with the same red line, and a press hurries nothing there: that it is another one nobody is to notice.
+- **One wording a reason** (`CAUSE_IS`), before and after: storm, hungry, near a coaster, near a gondola, only a wire fence, maneater, the first escape always comes. It is kept with the escape as it begins.
+- **The closing card stands till he goes back**, and is opened again from the line ("Archie is home: nobody hurt.") and from the Threat window, which keeps the last escape; an animal keeps its own on its card, wherever it moves.
+- **Before the first escape nobody says that all fences hold**: it always comes.
+- **CLEAR** shows beside the red number how much later the animal attacks for it, and says why when it can do nothing. The keepers' cart says whom it goes to, and is nothing to press.
 
 ## From zone to zone
 

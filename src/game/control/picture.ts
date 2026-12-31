@@ -12,6 +12,7 @@ import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening,
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
 import { BEAST_IS, GATE_IS, KEEPERS_GO, NEEDS_DARTS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
+import { CAUSE_IS } from '../../core/view/outWords.ts'
 import { MANEATER_TAG } from '../../core/view/runWords.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
@@ -67,6 +68,8 @@ export interface Picture {
   gateAt(e: Escape, n: number): Point
 }
 
+/** Seconds for which its name says why it is out, as the screen comes up. */
+const WHY_FOR = 10
 /** Seconds ahead from which what an animal is about to do is shown. */
 const SHOWN = 60
 /** Seconds a dart is seen to fly, a live round's line stands, and the rest of the picture is dim round somebody who has died. */
@@ -346,7 +349,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // And over each animal its name, when it has them, and beside that when it is stopped.
       for (const { beast: b, danger: d, stop, late } of threats) {
         if (b.fate === 'gone' || b.fate === 'home' || b.fate === 'carried') continue
-        const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, ate = b.before.people + b.had, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : ''}`.toUpperCase()
+        const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, ate = b.before.people + b.had, why = e.tick < WHY_FOR * CONTROL_TICKS ? e.case.whys?.[b.id] : undefined, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : why ? `: ${CAUSE_IS[why]}` : ''}`.toUpperCase()
         if (b.fate === 'dead') { plate(c, name, { x: p.x, y }, ui, LOOK.dim, 0.9); continue }
         if (!loose(b)) { plate(c, name, { x: p.x, y }, ui, LOOK.asleep, 1); if (b.mood in BEAST_IS) plate(c, BEAST_IS[b.mood as keyof typeof BEAST_IS], { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95); continue }
         plate(c, name, { x: p.x, y }, ui, LOOK.out, 1)

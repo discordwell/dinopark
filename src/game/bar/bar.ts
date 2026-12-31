@@ -291,7 +291,7 @@ function createPage(overlay: HTMLElement): BarPage {
   const bookHtml = (b: Book, v: HudView, r: Reads): string => {
     switch (b) {
       case 'inbox': return `${box.list().filter((l) => !l.agreed).map(letterHtml).join('') || '<p>No letters</p>'}${agreedHtml(box.list())}${host?.books?.().length ? `<div class="acts foot">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
-      case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows foot">${v.foot}</div>` : '')
+      case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows foot">${v.foot}</div>` : '', v.ended ?? null)
       case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null,
         `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by the end of ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
         `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.kind === 'hurt' ? `<p class="low">${esc(v.why.text)}</p>` : ''}${r.rating === null ? '' : row('Park rating', `${r.rating}%`)}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`, v.short(), v.pens())

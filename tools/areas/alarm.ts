@@ -184,7 +184,7 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
   else console.log(JSON.stringify(played, null, 1))
 
   async function alarmOn(page: Page, frames: (n: number) => Promise<void>): Promise<Played> {
-    const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => [(e.innerText ?? '').trim(), ...[...e.querySelectorAll<HTMLElement>('[data-tip]')].filter((t) => t.getBoundingClientRect().width > 0).map((t) => `(${t.dataset.tip})`)].join(' ').replace(/\s+/g, ' ')).join(' || ').slice(0, 1200), q)
+    const words = (q: string): Promise<string> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getBoundingClientRect().width > 0).map((e) => [...[...e.querySelectorAll('input')].map((i) => i.value), (e.innerText ?? '').trim(), ...[...e.querySelectorAll<HTMLElement>('[data-tip]')].filter((t) => t.getBoundingClientRect().width > 0).map((t) => `(${t.dataset.tip})`)].join(' ').replace(/\s+/g, ' ')).join(' || ').slice(0, 1200), q)
     const tipOf = (q: string): Promise<string> => page.evaluate((s) => document.querySelector<HTMLElement>(s)?.dataset.tip ?? '', q)
     const click = (q: string): Promise<boolean> => page.evaluate((s) => { const e = [...document.querySelectorAll<HTMLElement>(s)].find((x) => x.getBoundingClientRect().width > 0); if (!e) return false; for (const k of ['pointerdown', 'pointerup'] as const) e.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, button: 0 })); e.click(); return true }, q)
     const read = (moment: Moment, place: Place, text: string): void => { reads.push({ moment, place, text }) }
@@ -212,16 +212,17 @@ async function one(cache: string, game: Game, seed: number, out: string | undefi
     const readsAll = async (moment: Moment): Promise<void> => {
       read(moment, 'line', await words('.b-news'))
       read(moment, 'shield', await tipOf('.b-shield'))
-      await click('.b-shield'); await frames(3)
+      await click('.b-shield'); await frames(14)
       read(moment, 'window', await words('.run-threatens'))
       await shot(`${moment}-window`)
-      await click(`.run-threatens [data-action="open"]`); await frames(12)
-      await shuts()
-      await onGround(at)
+      // Its card: by its name in the window, else by a click on its pen.
+      const named = await page.evaluate((name) => { const b = [...document.querySelectorAll<HTMLElement>('.run-threatens [data-action="open"]')].find((x) => x.innerText.trim() === name); b?.click(); return b !== undefined }, names[0]!)
+      await frames(14)
+      if (!named || (await words('.run-animal')) === '') { await shuts(); await onGround(at); await frames(10) }
       read(moment, 'card', await words('.run-animal'))
       await shot(`${moment}-card`)
       await shuts()
-      if (house) { await onGround(house); read(moment, 'house', await words('.ar .card,.run-animal,.run-place,[data-win]')); await shot(`${moment}-house`); await shuts() }
+      if (house) { await onGround(house); await frames(14); read(moment, 'house', await words('.ar .card,.run-animal,.run-place,[data-win]')); await shot(`${moment}-house`); await shuts() }
       await click('.b-purse'); await frames(3)
       read(moment, 'money', await words('.b-win'))
       await click('.b-key.post'); await frames(3)
@@ -335,9 +336,9 @@ type Question = (typeof QUESTIONS)[number]
 const ASKED: Readonly<Record<Moment, readonly Question[]>> = { warned: ['WHO', 'WHY', 'WHAT', 'SOON'], out: ['WHO', 'WHY', 'WHAT', 'SOON'], screen: ['WHO', 'WHY', 'WHAT', 'SOON'], home: ['WHO', 'WHY', 'CAME'], month: ['WHO', 'WHY', 'CAME'] }
 const WHY_SAYS: Readonly<Record<Cause, RegExp>> = { storm: /storm/i, wire: /wire gave way|only a wire|wire holds .*months/i, hungry: /hungry|not fed/i, first: /first (escape )?always/i, ride: /coaster|gondola/i }
 /** Whether a text answers a question; and, of the seconds, whether they are those it took. */
-function answers(p: Played, { text, place }: Read, q: Question): boolean {
+function answers(p: Played, { text }: Read, q: Question): boolean {
   // What every fence button says of itself, whoever it is, is no reason; nor that somebody is not hungry.
-  const own = (place === 'window' ? (text.split('Electric fence:')[0] ?? text) : text).replace(/Holds fed animals, but not in a storm\.?|is not hungry|are not hungry|Get eggs|Only a strong fence helps/g, '')
+  const own = text.replace(/Holds fed animals, but not in a storm\.?|is not hungry|are not hungry|Get eggs|Only a strong fence helps/g, '')
   switch (q) {
     case 'WHO': return p.names.every((n) => own.toLowerCase().includes(n.toLowerCase()))
     case 'WHY': return WHY_SAYS[p.cause].test(own)
