@@ -96,7 +96,7 @@ import { BACK_STUCK, MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
 import { NO_WHY } from '../../core/view/refusals.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { handNo, isleNo } from './isleNo.ts'
-import { handZone, keptIn, noneThere } from './handZone.ts'
+import { handZone, keptIn, noneThere, pricedIn } from './handZone.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks, meansIt } from '../running/dullClicks.ts'
@@ -3719,7 +3719,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, back: f.back, age: f.age } }),
       alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, land: land.on(), ways, busy: planting !== null || ropes?.holding() === true || toWalk || land.on(), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), paid: looking ? null : paidNow(), signs: looking ? [] : ownDay.isOpen() && !whole ? ownDay.signs() : signsNow(),
-      toScreen: scene.toScreen, settled, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), least: (t) => least.of(isle, active, t), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
+      toScreen: scene.toScreen, settled, shows: breed.shows, wishSign: breed.sign, goal: breed.goal, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, views: whole || looking ? [] : viewsNow(), least: (t) => least.of(isle, pricedIn(t, tool, active, handOn), t), loses: (t) => losing.of(isle, t), party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     wantsNow = model.wanted
     ui.draw(model)
