@@ -391,7 +391,8 @@ function createPage(overlay: HTMLElement): BarPage {
       // The fastest again, while it runs: the month to its end at once, and once more stops it.
       case 'handbook': openBook(null); reads(); break
       case 'clock': if (of === '0') on.pause(); else if (view.passing || (of === '3' && view.speed === 2)) on.pass(); else on.speed(Number(of) - 1); break
-      case 'news': if (alarmed) { openBook(null); if (!view.threatOpen) on.threat() } else newsNow()?.go?.(); break
+      // Whatever a line leads to stands before him, and not behind the inbox (2026-12-31: "Ruby is hungry: build a keeper yard nearby.", pressed with that open, and nothing to be seen).
+      case 'news': if (alarmed) { openBook(null); if (!view.threatOpen) on.threat() } else { const go = newsNow()?.go; if (go) { openBook(null); go() } } break
       case 'news-act': newsNow()?.act?.does(); break
       // The window first: what this opens is a card of the game's, and one would shut the other.
       case 'do': openBook(null); on.threat(); break

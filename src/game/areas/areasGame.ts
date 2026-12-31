@@ -631,7 +631,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'pen': {
         const { asks } = to
         if (!asks) return find(to.area, to.id)
-        if (to.area !== active) enter(to.area)
+        // From over the whole island down to that one's zone: the yard was in his hand there, and nothing on the page had changed (2026-12-31).
+        if (to.area !== active || looking || view.half > WHOLE_FROM) enter(to.area)
         return asks === 'station' ? opensTray('rides') : asks === 'yard' ? cardDoes.feeds(to.id, 'yard') : cardDoes.hides(to.id, asks)
       }
       case 'young': return findYoung(to.area, to.id)
@@ -647,7 +648,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The tray itself, open: that its page was turned to was not to be seen while it was shut. */
   const opensTray = (t: Tab): void => { putDown(); inspect = asked = null; if (tab !== t) uiDoes.tab(t); page.turns(t) }
   /** The same for what a reason puts in the hand; from over the whole island nothing is opened, for that would go down to the zone in the middle. */
-  const opensNear = (t: Tab): void => { if (view.half <= WHOLE_FROM) page.turns(t) }
+  const opensNear = (t: Tab): void => { if ((glide?.to ?? view).half <= WHOLE_FROM) page.turns(t) }
   /** To a field, with its window open. */
   const toField = (area: HeartId, range: number): void => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } }
   const wishSaid = new Map<HeartId, number>()
