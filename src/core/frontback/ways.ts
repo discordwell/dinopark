@@ -18,8 +18,9 @@ export interface Field {
   readonly prev: Int32Array
 }
 
-const heapD = new Float64Array(N * 4)
-const heapI = new Int32Array(N * 4)
+// A square is come to from beside it on four sides, and from as many straight over what lies there.
+const heapD = new Float64Array(N * 8)
+const heapI = new Int32Array(N * 8)
 
 /** Whether a tunnel can be dug through a square: not through water or rock. What stands there does not matter. */
 const digs = ({ terrain, about }: Dug, c: number): boolean => c >= 0 && (about?.undug ? !about.undug.has(c) : terrain[c] !== 'water' && terrain[c] !== 'ridge')
