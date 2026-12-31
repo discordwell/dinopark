@@ -11,7 +11,7 @@ import { stationSpots } from '../frontback/lineAct.ts'
 import { W, plotOnOffer, xOf, yOf, type CoasterStation, type TrackNode, type LinePost } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { playRunning } from '../running/play.ts'
-import { NO_COASTER, aimCoaster, cheapestHome, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, litForCoaster, misfitsOf, rideNotes, type CoasterHold } from './coasterView.ts'
+import { NO_COASTER, aimCoaster, asksHome, cheapestHome, coasterSays, coasterSentence, groundOf, halfOf, headsFor, laidPriceM, litForCoaster, misfitsOf, rideNotes, type CoasterHold } from './coasterView.ts'
 import { goodCoaster } from '../running/coasterBuilders.ts'
 import { stretchesOf } from '../frontback/coaster.ts'
 
@@ -138,6 +138,16 @@ it('offers no way home that cannot be built', () => {
     joined++
   }
   expect(joined).toBeGreaterThan(10)
+}, 120_000)
+
+// Two in five of the squares lit for a station were refused at the click, "no way home" (7,428 of 19,482 on 24 islands, 2026-12-31): the light had not asked that.
+it('lights for a station what takes one, and nothing before it is known', () => {
+  const { park } = playRunning(2, 'careful', { days: 7 }).run, hold = NO_COASTER
+  expect(litForCoaster(park, hold)).toEqual([])
+  while (asksHome(park, hold));
+  const lit = litForCoaster(park, hold)
+  expect(lit.length).toBeGreaterThan(20)
+  expect(lit.filter((c) => { const aim = aimCoaster(park, hold, { x: xOf(c) + 0.5, y: yOf(c) + 0.5 }); return !aim?.station || aim.fault !== null })).toEqual([])
 }, 120_000)
 
 // Player d, 2026-12-30: "+0.4", "+0.3" and "+0.5" stood on the track, and "View 0.0/10" on its card; and with the pointer on the station $25.6M became $32.3M, by a second chain lift.

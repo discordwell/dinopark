@@ -8,11 +8,11 @@ import { ifSent, meets, trackOf, type Track } from './ahead.ts'
 import { leadsOut } from './cases.ts'
 import { answeredBy, startEscape } from './escape.ts'
 import { TEAM } from '../data/control.ts'
-import { groundOf, footing, secondsToAll, wayTo, type Spot } from './ground.ts'
+import { groundOf, secondsToAll, truckTo, wayTo, type Spot } from './ground.ts'
 import type { Beast, Case, Escape, Unit } from './state.ts'
 
-/** Whose truck is there first, in how many seconds; Infinity where none can come. */
-export interface Soon { readonly seconds: number; readonly building: number }
+/** Whose truck is there first, in how many seconds; Infinity where none can come. `outruns`: a road leads there, but it runs, and is gone before any of them has it: "No road for guards" was said of such a one (6 of 194 that the Threat window named, 2026-12-31). */
+export interface Soon { readonly seconds: number; readonly building: number; readonly outruns?: true }
 /** What is known by day of the next alarm, whoever it is: the number it is played by (where the people are goes by it, and what hunts goes to them), a storm, in which darts reach less far, whether he has closed the place for it, and the road of the truck that always comes, which the zoo has none of. */
 export type Comes = Pick<Case, 'seed' | 'road' | 'enters' | 'empty'> & { readonly rain?: boolean; /** Once it is out: all that are. */ readonly pens?: readonly number[] }
 /** The one that is out. */
@@ -37,9 +37,15 @@ export const isKnown = (field: FbPark, pen: number, comes: Comes): boolean => kn
 const whole = (field: FbPark, pen: number, comes: Comes): Alarm => { const a = alarmOf(field, pen, comes); while (goesOn(a)); return a }
 const NONE: Soon = { seconds: Infinity, building: -1 }
 const first = (all: readonly Soon[]): Soon => all.reduce((p, q) => (q.seconds < p.seconds ? q : p), NONE)
-export const guardsIn = (field: FbPark, pen: number, comes: Comes): Soon => first(whole(field, pen, comes).soon)
+const firstOf = ({ e, b, teams, soon }: Alarm): Soon => {
+  const it = first(soon)
+  return it.building < 0 && b.wild.nature === 'runner' && teams.some((u) => wayTo(e.ground, 'truck', u.at, truckTo(e.ground, b.at, u.at)).length > 0) ? { ...it, outruns: true } : it
+}
+export const guardsIn = (field: FbPark, pen: number, comes: Comes): Soon => firstOf(whole(field, pen, comes))
 /** The same, or null while it is not worked out yet (`worksOut`): for whatever is drawn. */
-export const soonAt = (field: FbPark, pen: number, comes: Comes): Soon | null => { const a = known(field, pen, comes); return a && first(a.soon) }
+export const soonAt = (field: FbPark, pen: number, comes: Comes): Soon | null => { const a = known(field, pen, comes); return a && firstOf(a) }
+/** The seconds as they are said; null where there is nothing to say of them: they are not known yet, or it outruns whoever comes. */
+export const saysOf = (soon: Soon | null): number | null => (soon === null || soon.outruns ? null : soon.seconds)
 /** Works out a piece of the first of these that is not known yet: a tenth of a second at the most. False once all of them are. */
 export function worksOutAt(field: FbPark, pens: readonly number[], comes: (pen: number) => Comes): boolean {
   const next = pens.find((pen) => !isKnown(field, pen, comes(pen)) && field.pens.some((p) => p.id === pen) && leadsOut(field, pen))
@@ -76,5 +82,5 @@ const roads = new WeakMap<Escape, Float32Array>()
 /** The road a house's truck takes to an animal that is found as on `field`, on the ground as it is built on `after`: metres of the ground, the house's door first. */
 export function roadOf(field: FbPark, after: FbPark, pen: number, comes: Comes, building: number): readonly Spot[] {
   const { e, b } = alarmOf(field, pen, comes), u = answeredBy(after, b.out, e.case).find((x) => x.kind === 'team' && x.building === building), ground = groundOf(after)
-  return u ? [u.at, ...wayTo(ground, 'truck', u.at, footing(ground, 'truck', b.at))] : []
+  return u ? [u.at, ...wayTo(ground, 'truck', u.at, truckTo(ground, b.at, u.at))] : []
 }

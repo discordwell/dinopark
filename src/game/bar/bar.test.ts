@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
-import { linesOf, newsPages, pagesOf } from './bar.ts'
+import { goesOn, linesOf, newsPages, pagesOf } from './bar.ts'
 import { LOOK_A } from './lookA.ts'
 import { LOOK_B } from './lookB.ts'
 import { BAR_CSS } from './style.ts'
@@ -60,4 +60,13 @@ it('gives no part of the bar itself a name that stands for something inside a wi
   const parts = [...src.matchAll(/\bel\('([\w -]+)'/g)].flatMap((m) => m[1]!.split(' ')), inside = new Set([...books.matchAll(/class="([\w -]+)/g)].flatMap((m) => m[1]!.split(' ')))
   expect(parts.length).toBeGreaterThan(8)
   expect(parts.filter((name) => inside.has(name) && name !== 'b-key')).toEqual([])
+})
+
+// Opened over an alarm the inbox stood at its top again, and with every letter that came or went what he read in it went from under his eyes (2026-12-31).
+it('keeps what he looks at in a list where it is, whatever comes or goes over it', () => {
+  const seen = [{ b: 'letter:party', down: 10 }, { b: 'letter:eggs', down: 60 }]
+  expect(goesOn(seen, [{ b: 'letter:new', down: 5 }, { b: 'letter:party', down: 55 }, { b: 'letter:eggs', down: 105 }])).toBe(45)
+  // The one at the top is gone: by the next that he saw.
+  expect(goesOn(seen, [{ b: 'letter:new', down: 5 }, { b: 'letter:eggs', down: 55 }])).toBe(-5)
+  expect(goesOn(seen, [{ b: 'letter:new', down: 5 }])).toBe(0)
 })

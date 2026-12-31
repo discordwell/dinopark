@@ -112,8 +112,8 @@ export const TOWN_END = {
      * house (`door`), which opens as he comes to it; he stands `beside` it, `before` its wall, and looks back.
      */
     waits: 3, leads: { seconds: 6.2, beside: 1.05, before: 1, /** Where he goes on before that, it opens so long after. */ joins: 3.6 },
-    /** 471 ("I walked straight through the first of the four people ... At that moment of all moments"): none goes faster than `pace`; before one who walks at him, `ahead` metres, he steps aside till his way is `clear` by so much, and none comes nearer to him or, `apart`, to another. */
-    steps: { pace: 3, ahead: 1.8, clear: 0.9, apart: 0.62 },
+    /** 471 ("I walked straight through the first of the four people ... At that moment of all moments"): none goes faster than `pace`; before one who walks at him, `ahead` metres, he steps aside till his way is `clear` by so much, and none comes nearer to him or, `apart`, to another, but by what a step round one `shaves` off. */
+    steps: { pace: 3, ahead: 1.8, clear: 0.9, apart: 0.62, shaves: 0.01 },
   },
   /** To black over the first, and black for the rest, before the card. */
   fade: { black: 1.7, card: 3.1 },

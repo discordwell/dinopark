@@ -7,12 +7,12 @@ import { LISTS, clear, isleOf, open, parkOf, press, type List } from './page.ts'
 import { over } from './prices.ts'
 
 /** What is open on the page, and how far each is scrolled; with `sel` that one alone. */
-const seen = ({ page }: Asked, sel: string): Promise<{ readonly open: boolean; readonly left: number; readonly top: number; readonly most: number; readonly says: string }> => page.evaluate((q) => {
+const seen = ({ page }: Asked, sel: string): Promise<{ readonly open: boolean; readonly left: number; readonly top: number; readonly most: number; readonly says: string; /** What of it is in view, each so far down. */ readonly marks: readonly { readonly b: string; readonly down: number }[] }> => page.evaluate((q) => {
   const e = [...document.querySelectorAll<HTMLElement>(q)].find((x) => x.getBoundingClientRect().width > 0)
-  if (!e) return { open: false, left: 0, top: 0, most: 0, says: '' }
+  if (!e) return { open: false, left: 0, top: 0, most: 0, says: '', marks: [] }
   // The one inside it that scrolls.
   const s = [e, ...e.querySelectorAll<HTMLElement>('*')].filter((x) => { const c = getComputedStyle(x); return (/auto|scroll/.test(c.overflowY) && x.scrollHeight > x.clientHeight + 4) || (/auto|scroll/.test(c.overflowX) && x.scrollWidth > x.clientWidth + 4) })[0] ?? e
-  return { open: true, left: Math.round(s.scrollLeft), top: Math.round(s.scrollTop), most: Math.max(s.scrollHeight - s.clientHeight, s.scrollWidth - s.clientWidth), says: (e.querySelector('h2')?.textContent ?? e.className).slice(0, 30) }
+  return { open: true, left: Math.round(s.scrollLeft), top: Math.round(s.scrollTop), most: Math.max(s.scrollHeight - s.clientHeight, s.scrollWidth - s.clientWidth), says: (e.querySelector('h2')?.textContent ?? e.className).slice(0, 30), marks: ((r) => [...s.querySelectorAll<HTMLElement>('[data-b]')].map((x) => ({ b: x.dataset.b!, r: x.getBoundingClientRect() })).filter((x) => x.r.height > 0 && x.r.bottom > r.top && x.r.top < r.bottom).map((x) => ({ b: x.b, down: Math.round(x.r.top - r.top) })))(s.getBoundingClientRect()) }
 }, sel)
 async function wheels({ page, step }: Asked, sel: string, dy: number): Promise<void> {
   const at = await page.evaluate((q) => { const r = [...document.querySelectorAll<HTMLElement>(q)].map((x) => x.getBoundingClientRect()).find((b) => b.width > 0); return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.6 } : null }, sel)
@@ -23,6 +23,8 @@ async function wheels({ page, step }: Asked, sel: string, dy: number): Promise<v
   for (let k = 0; k < 20; k++) { await page.waitForTimeout(200); const now = await seen({ page } as Asked, sel); if (had.most < 8 || now.left !== had.left || now.top !== had.top) break }
   await page.waitForTimeout(250); await step(0.2)
 }
+/** What he looked at is where it was, though others have come over it. */
+const same = (his: Awaited<ReturnType<typeof seen>>, now: Awaited<ReturnType<typeof seen>>): boolean => { const m = his.marks.find((x) => now.marks.some((y) => y.b === x.b)); return m !== undefined && Math.abs(now.marks.find((y) => y.b === m.b)!.down - m.down) <= 24 }
 interface Opened { readonly kind: string; readonly what: string; readonly sel: string; readonly open: () => Promise<void> }
 
 async function asks(asked: Asked, all: readonly Opened[]): Promise<void> {
@@ -39,7 +41,7 @@ async function asks(asked: Asked, all: readonly Opened[]): Promise<void> {
     await page.mouse.move(900, 300); await step(0.2); await runs(2.5); await answers()
     const now = await seen(asked, o.sel)
     // A window that is as short as its rows has less to scroll as a row goes.
-    row(`${o.kind}, a week on`, o.what, now.open && off(his, now) > 24 && now.most >= Math.max(his.left, his.top) ? 'scrolled back' : '', `stood at ${his.left},${his.top} of ${his.most}, stands at ${now.left},${now.top} of ${now.most}`)
+    row(`${o.kind}, a week on`, o.what, now.open && !same(his, now) && off(his, now) > 24 && now.most >= Math.max(his.left, his.top) ? 'scrolled back' : '', `stood at ${his.left},${his.top} of ${his.most}, stands at ${now.left},${now.top} of ${now.most}`)
     if (o.kind !== 'tray') continue
     await clear(asked); await o.open(); await step(0.3); await wheels(asked, o.sel, 400); const before = await seen(asked, o.sel)
     // One in the middle of what is seen of the list.
@@ -71,7 +73,7 @@ async function asks(asked: Asked, all: readonly Opened[]): Promise<void> {
     // On the control screen he presses buttons, all of them outside of what had stood open.
     await step(0.5); await page.mouse.click(700, 420); await step(0.2); await answers(); await step(1.2)
     const now = await seen(asked, o.sel)
-    row(`${o.kind}, over an alarm`, o.what, !now.open ? 'shut' : off(his, now) > 24 && now.most >= Math.max(his.left, his.top) ? 'scrolled back' : '', `stood at ${his.top} of ${his.most}; ${now.open ? `stands at ${now.top} of ${now.most}` : 'is not open'}`)
+    row(`${o.kind}, over an alarm`, o.what, !now.open ? 'shut' : !same(his, now) && off(his, now) > 24 && now.most >= Math.max(his.left, his.top) ? 'scrolled back' : '', `stood at ${his.top} of ${his.most}; ${now.open ? `stands at ${now.top} of ${now.most}` : 'is not open'}; saw ${his.marks.slice(0, 3).map((m) => `${m.b} ${m.down}`).join(', ')}, sees ${now.marks.slice(0, 4).map((m) => `${m.b} ${m.down}`).join(', ')}`)
   }
 }
 

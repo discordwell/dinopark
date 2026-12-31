@@ -9,6 +9,7 @@ import { firstWith } from '../../core/testing/isleWith.ts'
 import { LANES_LAID } from '../../core/view/fbWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { PARTY_ENDS } from '../../core/view/partyWords.ts'
+import { THREAT_ALOUD } from '../../core/view/runWords.ts'
 import { SAY, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
 import { SAY_BREED, SAY_LAB, SAY_ORDER, WAY_SAYS } from './breedWords.ts'
 import { SAY_BROOD } from './broodWords.ts'
@@ -24,9 +25,11 @@ it('leads to the animal, the young one or the crate a message names, the first o
   const zone = isle.areas.find((a) => a.site.pens.length > 1)!, [one, two] = zone.site.pens as unknown as readonly { readonly id: number; readonly name: string }[]
   const pen = { to: 'pen', area: zone.id, id: one!.id }
   for (const text of [
-    SAY.mended(one!.name), THREAT_WARNS([one!.name, two!.name], 'fence'), PARTY_ENDS.gone('The opera house', one!.name), LOST_SAYS.home(one!.name, true),
+    SAY.mended(one!.name), PARTY_ENDS.gone('The opera house', one!.name), LOST_SAYS.home(one!.name, true),
     WAY_SAYS.apart(one!.name, two!.name), WAY_SAYS.watched(one!.name, two!.name), SAY_LAB.twin(one!.name, 2),
   ]) expect(lineGoes(isle, text), text).toEqual(pen)
+  // Who may escape: to the window that has for each what ends its danger; its card had it for some, and for the rest nothing (2026-12-31).
+  for (const text of [THREAT_WARNS([one!.name, two!.name], 'fence'), THREAT_WARNS([one!.name], 'station'), ...(['fence', 'soon'] as const).map((k) => THREAT_ALOUD[k]([one!.name]))]) expect(lineGoes(isle, text), text).toEqual({ to: 'threat' })
   // Whom it is about, and not who is well off: this one opened the card of the one that is fed (2026-12-31).
   expect(lineGoes(isle, LANES_LAID([one!.name], [two!.name]))).toEqual({ ...pen, id: two!.id })
   expect(lineGoes(isle, LANES_LAID([], [two!.name]))).toEqual({ ...pen, id: two!.id })

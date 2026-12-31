@@ -23,7 +23,7 @@ import { fieldOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { readIsle, viewCells } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
-import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
+import { actOn, enterIsle, isleRuns, monthsOf, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
 import { areaOf, type Area, type Isle, type ZooLeft } from './state.ts'
 import { wishNow } from './wishes.ts'
 
@@ -44,6 +44,20 @@ function does(r: IsleRun, act: AreaAct): void {
 const buys = (r: IsleRun, kind: Kind): HeartId => { const { isle, id } = withKind(r.isle, kind, 0, [6]); r.isle = isle; return id }
 const until = (r: IsleRun, tick: number): void => { while (r.tick < tick && isleRuns(r)) tickIsle(r) }
 const rich = (r: IsleRun): void => { r.isle = { ...r.isle, cashM: 900 } }
+
+// Paused on the very last tick of a month, the money window had that month twice (2026-12-31).
+it('has every month once in its window, whatever moment he looks at it', () => {
+  const r = landed(), last = 3 * MONTH_TICKS + 2
+  let twice = 0
+  while (r.tick < last) {
+    tickIsle(r)
+    const all = monthsOf(r, 5), closed = r.isle.nights.at(-1)?.day === r.isle.day + 1
+    if (closed) twice++
+    expect(all.map((m) => m.day), `tick ${r.tick}`).toEqual(Array.from({ length: Math.min(5, r.isle.day + 1) }, (_, i) => r.isle.day + 1 - Math.min(4, r.isle.day) + i))
+  }
+  // On the last tick of each of the three it stood in the books while it still ran.
+  expect(twice).toBe(3)
+}, 60_000)
 
 describe("the island's month", () => {
   it('has the length and the speeds of the zoo\'s', () => {

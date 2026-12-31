@@ -10,6 +10,7 @@ import { W, animalPriceM, openTo, sideOf, type FbPark } from '../frontback/park.
 import { unlockedSpecies } from '../frontback/players.ts'
 import { STAR_ROUND, hasKeepers, type Lack, type ParkReading } from '../frontback/rules.ts'
 import { LINE as GONDOLA } from '../data/gondola.ts'
+import { mayLeave } from '../frontback/move.ts'
 import { WORTH } from '../running/advice.ts'
 import { asksKind } from '../running/further.ts'
 import { staysOn } from '../running/guests.ts'
@@ -29,7 +30,7 @@ import { tunnelsHide } from '../frontback/serves.ts'
 import { WHY_FEW } from './whyWords.ts'
 
 /** What ends one of them, as its row has it: its price, or the least it can be (`from`), and the house that a press puts into his hand. */
-interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' }
+interface Ends { readonly priceM?: number; readonly from?: true; readonly house?: 'resort' | 'station' | 'planes'; /** He may go to the island: a press asks him that. */ readonly moves?: true }
 /** One thing that keeps guests away. `who`: the names of those it is about; `to`: what the game goes to at a press, `tray`: the sign it opens. */
 export interface Loss<K extends string = string> extends Ends { readonly why: K; readonly guests: number; readonly who?: string; readonly to?: string; readonly tray?: 'animals' | 'houses' | 'land' | 'rides'; /** Which animal a press puts into his hand. */ readonly species?: SpeciesId }
 /** The same as a row of the window: one for each reason, however many it is about. */
@@ -49,9 +50,9 @@ export function largest<K extends string>(all: readonly Loss<K>[], says: Readonl
   for (const l of all) if (l.guests > 0.5) by.set(l.why, [...(by.get(l.why) ?? []), l])
   const sorted = [...by].map(([key, of]): Short => {
     const [worst] = of.sort((a, b) => b.guests - a.guests), who = of.flatMap((l) => l.who ?? []), to = of.flatMap((l) => l.to ?? [])
-    const { priceM, from, house, tray, species } = worst!
+    const { priceM, from, house, tray, species, moves } = worst!
     // The price is that of the worst of them, which a press goes to.
-    return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(tray ? { tray } : {}), ...(species ? { species } : {}), ...(house ? { house } : {}), ...(priceM === undefined ? {} : { priceM, ...(from || of.length > 1 ? { from: true as const } : {}), ...(priceM > cashM + 1e-9 ? { dear: true as const } : {}) }) }
+    return { key, says: says[key](who), guests: Math.round(of.reduce((n, l) => n + l.guests, 0)), ...(to.length ? { to } : {}), ...(tray ? { tray } : {}), ...(species ? { species } : {}), ...(house ? { house } : {}), ...(moves ? { moves } : {}), ...(priceM === undefined ? {} : { priceM, ...(from || of.length > 1 ? { from: true as const } : {}), ...(priceM > cashM + 1e-9 ? { dear: true as const } : {}) }) }
   }).filter((s) => s.guests >= LEAST).sort((a, b) => b.guests - a.guests)
   const can = (s: Short): boolean => s.priceM !== undefined && !s.dear, rows = sorted.slice(0, ROWS), more = rows.some(can) ? undefined : sorted.slice(ROWS).find(can)
   // What he can pay, then what has no price, then what he has not the money for; each by its guests.
@@ -165,7 +166,7 @@ export function shortZoo(run: Run): readonly Short[] {
   if (next) all.push(next)
   const round = bestRound(pensZoo(run), (p) => zooRound(park, p.pen, Infinity))
   if (round) all.push({ why: 'round', guests: round.offer.guests, who: round.pen.name, to: round.pen.to, priceM: round.offer.priceM })
-  if (stays < 1) all.push({ why: 'leaving', guests: drawsOf(park) * (1 - stays) })
+  if (stays < 1) all.push({ why: 'leaving', guests: drawsOf(park) * (1 - stays), ...(run.move && mayLeave(run.move) ? { moves: true as const } : {}) })
   return largest(all, WHY_FEW, cashOf(run))
 }
 

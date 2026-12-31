@@ -87,16 +87,19 @@ function theirStep(town: TownEnd, b: BreachState, l: GateLeave, was: Vec2): NonN
     let to = meansToBe(town, now, member)
     if (way !== null && before > 0 && before < S.ahead && wide < S.clear) to = add(from, scale(wide < 1e-3 ? { x: -way.z, z: way.x } : scale(beside, 1 / wide), S.clear - wide))
     let at = toward(from, to, most)
+    let last: { readonly p: Vec2; readonly r: number; readonly side: 1 | -1 } | null = null
     for (const [p, r] of [...here.flatMap((o): [Vec2, number][] => (o.member === member ? [] : [[o.at, S.apart]])), [him, S.clear] as [Vec2, number]]) {
       const d = distance(p, at)
       if (d >= r) continue
-      // Round it, on the side his way lies; or, where he means to stand is taken, no nearer than that.
-      const o = sub(from, p), u = length(o) < 1e-6 ? { x: 1, z: 0 } : scale(o, 1 / length(o)), g = sub(to, p), side = u.x * g.z - u.z * g.x < 0 ? -1 : 1, turn = distance(p, to) < r ? 0 : (side * most) / r
+      // Round it, on the side his way lies; or, where he means to stand is taken, no nearer than that. Two with no room between them are gone round on one side: else he went into the gap, and stood in it for good (2026-12-31).
+      const o = sub(from, p), u = length(o) < 1e-6 ? { x: 1, z: 0 } : scale(o, 1 / length(o)), g = sub(to, p), side: 1 | -1 = last !== null && distance(p, last.p) < r + last.r ? last.side : u.x * g.z - u.z * g.x < 0 ? -1 : 1, turn = distance(p, to) < r ? 0 : (side * most) / r
+      last = { p, r, side }
       const spun = { x: u.x * exact.cos(turn) - u.z * exact.sin(turn), z: u.x * exact.sin(turn) + u.z * exact.cos(turn) }
       at = toward(from, add(p, scale(spun, r)), most)
     }
-    // Out of his way, but not into one of the others: he stays where he is before he comes nearer to one than they keep. (Two of them stood 0.31 m apart, 2026-12-28.)
-    if (stand.some((p, k) => k !== i && distance(p, at) < Math.min(S.apart, distance(p, from)) - 1e-6)) at = from
+    // Out of his way, but not into one of the others: he stays where he is before he comes nearer to one than they keep. (Two of them stood 0.31 m apart, 2026-12-28.) A step round one goes straight, and so by a hair inside
+    // the ring it goes round: held for that, two stood before each other for good and nobody went to the door (2026-12-31).
+    if (stand.some((p, k) => k !== i && distance(p, at) < Math.min(S.apart - S.shaves, distance(p, from) - 1e-6))) at = from
     stand[i] = at
     const step = sub(at, from), d = length(step)
     return { member, at, ...(d > 0.3 * TICK_SECONDS ? { goes: scale(step, 1 / d) } : {}) }

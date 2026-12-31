@@ -10,7 +10,7 @@ import { add, scale } from '../geom/vec2.ts'
 import { tunnelMetres } from '../ground/tunnelNet.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
-import { sillOf } from './roomPlace.ts'
+import { beforeDoor, sillOf } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 
 const zones = [5, 6].flatMap((seed) => {
@@ -20,11 +20,15 @@ const zones = [5, 6].flatMap((seed) => {
 
 describe('the round door he came by, once the wires are out', () => {
   it('is no dead end: every door of the hall leads to an arch, whose bars he can wind up', () => {
+    let asked = 0
     expect(zones.length).toBeGreaterThan(6)
     for (const { level } of zones) for (const w of level.rooms![0]!.ways) {
-      if (w.own !== undefined) continue
+      // One in a yard's own house lies over the ground.
+      if (w.own !== undefined || (beforeDoor(level, w) ?? 0) > -1) continue
+      asked++
       expect(Math.min(...level.land!.below!.mouths.map((m) => tunnelMetres(level, w.door.before, add(m.at, scale(m.out, -1))))), `the hall's door ${w.id}`).toBeLessThan(2000)
     }
+    expect(asked).toBeGreaterThan(6)
   })
 
   it('holds him from either side, and no other does, nor the small door in that pen\'s big gate', () => {

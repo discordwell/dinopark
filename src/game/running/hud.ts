@@ -79,7 +79,7 @@ export interface HudHandlers {
   /** An animal of this kind into the hand, where one more is what is missing. */
   takes(species: SpeciesId): void
   /** And a house, where that is what helps. */
-  builds?(house: 'resort' | 'station'): void
+  builds?(house: 'resort' | 'station' | 'planes'): void
   /** The shield clicked: which animal it means. */
   threat(): void
   walk?(): void

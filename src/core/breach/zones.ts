@@ -300,9 +300,10 @@ const TO = [{ x: 0, z: -1 }, { x: 1, z: 0 }, { x: 0, z: 1 }, { x: -1, z: 0 }] as
 /** In the wall of a square of his tunnels: on a side it neither goes on by nor has its ramp on, toward `want` if it can; else in the wall of the way it goes on by. */
 function inTunnel(laid: LaidByDay, s: TunnelSquare, m: number, want: Vec2, shut: (p: Vec2) => boolean): DoorPlace {
   const mid = cellCentreWorld(s.cell, m), ramp = s.mouth === true ? rampOf(laid, s, shut) : null, half = LAND.tunnel.half, toward = (o: Vec2): number => (want.x - mid.x) * o.x + (want.z - mid.z) * o.z
-  const free = TO.filter((o, i) => (s.joins & (1 << i)) === 0 && !(ramp !== null && ramp.x === o.x && ramp.z === o.z)).sort((a, b) => toward(b) - toward(a))[0]
+  const free = TO.filter((o, i) => (s.joins & (1 << i)) === 0 && !(ramp !== null && ramp.out.x === o.x && ramp.out.z === o.z)).sort((a, b) => toward(b) - toward(a))[0]
   if (free !== undefined) return { at: add(mid, scale(free, half)), into: free, before: add(mid, scale(free, half - 1.1)) }
-  const on = TO.find((_, i) => (s.joins & (1 << i)) !== 0)!, aside = [{ x: -on.z, z: on.x }, { x: on.z, z: -on.x }].sort((a, b) => toward(b) - toward(a))[0]!, by = add(mid, scale(on, m / 4))
+  // Where a ramp goes off from one of its ways, on the way across from that: clear of it.
+  const on = ramp?.on ? { x: 0 - ramp.on.x, z: 0 - ramp.on.z } : TO.find((_, i) => (s.joins & (1 << i)) !== 0)!, aside = [{ x: -on.z, z: on.x }, { x: on.z, z: -on.x }].sort((a, b) => toward(b) - toward(a))[0]!, by = add(mid, scale(on, m / 4))
   return { at: add(by, scale(aside, half)), into: aside, before: add(by, scale(aside, half - 1.1)) }
 }
 /** His tunnels by what hangs together: each pen's is dug to its nearest yard, and a zone with several has several nets of them. */

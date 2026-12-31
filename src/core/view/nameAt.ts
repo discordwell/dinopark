@@ -4,6 +4,8 @@ export const nameAt = (text: string, name: string): number => (name === '' ? -1 
 /** A tray that a line names, by its page: "New under Rides: a coaster." was one more line in the zoo that led nowhere (2026-12-30). */
 const TRAYS = [[/\b(under|[Ss]ee) Rides\b/, 'rides'], [/\bunder Garden\b/, 'garden']] as const
 export const trayNamed = (text: string): 'rides' | 'garden' | null => TRAYS.find(([says]) => says.test(text))?.[1] ?? null
+/** "Tracker may escape soon. Click the shield for a stronger fence." went to Tracker's card in the zoo, where nothing helped (2026-12-31): a line that names the shield, or says who may escape and no more, leads to its window, which has for each what ends its danger. */
+export const toShield = (text: string): boolean => /\bClick the shield\b|\bmay escape soon\b/.test(text)
 /** What a line that names one of his tells him to build for it: the same as its card's own line puts in the hand. "Bruno is hungry and may escape: build a keeper yard nearby." went to Bruno, and the yard was his to find (2026-12-30). */
 const BUILDS = [[/\bbuild a keeper yard\b/, 'yard'], [/\bput (a|\d+) hedges? between\b/, 'hedge'], [/\bput (a|\d+) walls? between\b/, 'wall'], [/\bput (a|\d+) trees? between\b/, 'trees'], [/\bput a gondola station\b/, 'station']] as const
 export type Asked = (typeof BUILDS)[number][1]
