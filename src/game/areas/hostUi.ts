@@ -60,7 +60,7 @@ export const hostBill = (isle: Isle): { readonly what: string; readonly m: numbe
 /** One more resort, as his row says it: a click on it goes there with the resort in hand. */
 export function offerRow(o: ResortOffer): string {
   const after = o.place.way.tried.after.areas.find((a) => a.area.id === o.area)!, own = after.resorts.at(-1)!
-  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(after.area, o.planes))}: <b class="n" style="color:var(--ink)">${money(o.priceM)}</b></u><small class="good" style="font:600 12px system-ui">${own.views.length ? `${VIEW_SAYS(after.area, own).replace(/\.$/, '')}. ` : ''}${SAY_HOST.brings(o.bringsM)}</small></span></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
+  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(after.area, o.planes))}: <b class="n" style="color:var(--ink)">${money(o.priceM)}</b></u><small class="good" style="font:600 12px var(--b-type)">${own.views.length ? `${VIEW_SAYS(after.area, own).replace(/\.$/, '')}. ` : ''}${SAY_HOST.brings(o.bringsM)}</small></span></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
 }
 
 /** What a resort in the hand would bring with larger planes, where the seats we have would leave it empty (D354: "Money figure on the label is nothing until the planes go with it"). */

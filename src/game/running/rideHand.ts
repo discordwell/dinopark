@@ -17,14 +17,18 @@ import { RIDE_GROUPS } from '../../core/view/lineWords.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { Placed } from '../builder/gondolaScene.ts'
 import { grouped, type Shelf } from '../builder/shelves.ts'
+import type { Signs } from '../builder/signs.ts'
 import { tuneSeconds } from '../sound/lineVoices.ts'
 import { createCoasterHand, type Snap, type TrainNow } from './coasterHand.ts'
 import type { GlassNow } from './atGlass.ts'
 import { createLineHand } from './lineHand.ts'
 import type { HandAsk } from './overheads.ts'
+import type { Rect } from '../builder/boxPlace.ts'
 
 export interface RideHost {
   readonly overlay: HTMLElement
+  /** Where the signs over the ground find their places (builder/signs.ts). */
+  readonly signs: Signs
   /** The park as the screen reads it, its cash the purse's as it last mattered; and the purse now. */
   park(): FbPark
   cashM(): number
@@ -129,7 +133,7 @@ export interface RideHand {
   open(id: number): void
   close(): void
   /** What stands under the hand this frame, and where. */
-  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** What of the page he works at, which the lines keep off: the track's end, and the rings it can go on to. */ readonly works?: readonly { x: number; y: number }[]; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[] } | null
+  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** What of the page he works at, which the lines keep off: the track's end, and the rings it can go on to. */ readonly works?: readonly { x: number; y: number }[]; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[]; /** And the whole of what is asked about. */ readonly about?: readonly Rect[] } | null
   marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
   /** Lays the rides for this frame: `tick` the run's with its fraction; `cabins`: the gondolas', where they go by a clock of their own (R444). */
   frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean, cabins?: number): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }

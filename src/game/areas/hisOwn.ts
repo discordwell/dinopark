@@ -78,14 +78,14 @@ export function createOwnMoment(): OwnMoment {
 }
 
 const CSS = `
-.own-moment{position:absolute;left:50%;bottom:64px;translate:-50% 0;z-index:7;pointer-events:auto;width:344px;background:#fff5d5;border:2.5px solid #123849;border-radius:14px;box-shadow:3px 6px 0 #0326334d;color:#123849;font:600 15px/1.35 system-ui,sans-serif;overflow:hidden;animation:own-comes .7s cubic-bezier(.2,.9,.3,1.15)}
+.own-moment{position:absolute;left:50%;bottom:64px;translate:-50% 0;z-index:7;pointer-events:auto;width:344px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade);font:600 var(--b-size)/1.35 var(--b-type);overflow:hidden;animation:own-comes .7s cubic-bezier(.2,.9,.3,1.15)}
 .own-moment[hidden]{display:none}
 @keyframes own-comes{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
-.own-moment .pic{height:176px;border-bottom:2.5px solid #123849;background:radial-gradient(circle at 50% 62%,#fffbe2 0,#ffe89a 30%,#d6edb0 66%,#a9d488);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.own-moment .pic{height:176px;border-bottom:1px solid var(--b-rule);background:radial-gradient(circle at 50% 62%,#fffbe2 0,#ffe89a 30%,#d6edb0 66%,#a9d488);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .own-moment .pic img{height:206px}.own-moment .pic svg{height:120px;width:120px}
-.own-moment .tx{padding:10px 16px 13px;text-align:center;text-wrap:balance}.own-moment .tx small{display:block;font:700 13px Georgia,serif;color:#136372}.own-moment .tx b{display:block;font:700 23px Georgia,serif;margin-bottom:2px}
-.own-moment .two{display:flex;gap:8px;margin-top:10px}.own-moment button{flex:1;font:700 15px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:7px 8px;cursor:pointer}
-.own-moment button.go{flex:2;background:#ffb928;border:2px solid #123849}.own-moment button:hover{border-color:#ffb928;background:#fff}.own-moment button.go:hover{border-color:#123849;background:#ffcb5c}
+.own-moment .tx{padding:10px 16px 13px;text-align:center;text-wrap:balance}.own-moment .tx small{display:block;font:700 13px var(--b-type);color:var(--b-dim)}.own-moment .tx b{display:block;font:700 23px var(--b-type);margin-bottom:2px}
+.own-moment .two{display:flex;gap:8px;margin-top:10px}.own-moment button{flex:1;font:600 var(--b-size)/1.2 var(--b-type);color:var(--b-act-ink);background:var(--b-act);border:0;border-radius:var(--b-round-key);box-shadow:var(--b-act-edge);cursor:pointer;min-height:34px;padding:6px 8px}
+.own-moment button.go{flex:2;background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge)}.own-moment button:hover{background:var(--b-act-over)}.own-moment button.go:hover{background:var(--b-act-on);filter:brightness(1.12)}
 @media (prefers-reduced-motion:reduce){.own-moment{animation:none}}
 `
 

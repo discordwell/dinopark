@@ -13,6 +13,7 @@ export const underPanel = (panels: readonly Rect[], x: number, y: number): boole
 const GAP = 10, EDGE = 6
 
 const over = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+export const overlaps = (a: Rect, b: Rect): boolean => over(a, b) > 0
 const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v))
 
 /**

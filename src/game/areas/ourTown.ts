@@ -80,12 +80,12 @@ export function createTown(parent: Group): TownScene {
 }
 
 const CSS = `
-.town-card{--foot:44px;--top:clamp(8px,calc(100cqh - 640px),62px);position:absolute;left:8px;top:var(--top);z-index:8;pointer-events:auto;width:258px;max-height:calc(100cqh - var(--top) - var(--foot) - 8px);overflow:hidden auto;scrollbar-width:thin;box-sizing:border-box;padding:10px 12px 12px;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.town-card{--foot:44px;--top:clamp(8px,calc(100cqh - 640px),62px);position:absolute;left:8px;top:var(--top);z-index:8;pointer-events:auto;width:258px;max-height:calc(100cqh - var(--top) - var(--foot) - 8px);overflow:hidden auto;scrollbar-width:thin;box-sizing:border-box;padding:10px 12px 12px;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);color:var(--b-ink);font:14px/1.35 var(--b-type);user-select:none;-webkit-user-select:none}
 .town-card[hidden]{display:none}
-.town-card .top{display:flex;align-items:center;gap:8px}.town-card .top input{flex:1;min-width:0;font:700 20px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:4px 8px}.town-card .top .x{flex:none;font-size:16px;padding:5px 9px}
+.town-card .top{display:flex;align-items:center;gap:8px}.town-card .top input{flex:1;min-width:0;font:700 20px var(--b-type);color:var(--b-ink);background:var(--b-sunk);border:0;border-radius:var(--b-round-key);padding:4px 8px}.town-card .top .x{flex:none;font-size:16px;padding:5px 9px}
 
-.town-card .ln{padding:9px 0 0}.town-card .ln>b{display:block;font:700 15px Georgia,serif;margin-bottom:5px}.town-card .opts{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.town-card button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:5px 11px;cursor:pointer}.town-card button:hover{border-color:#ffb928;background:#fff}.town-card button.on{background:#ffe7a8;border-color:#123849}
+.town-card .ln{padding:9px 0 0}.town-card .ln>b{display:block;font:700 15px var(--b-type);margin-bottom:5px}.town-card .opts{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.town-card button{font:700 14px var(--b-type);color:var(--b-ink);background:var(--b-sunk);border:0;border-radius:var(--b-round-key);padding:5px 11px;cursor:pointer}.town-card button:hover{border-color:#ffb928;background:#fff}.town-card button.on{background:#ffe7a8;border-color:#123849}
 .town-card .tin{width:32px;height:32px;padding:0;border:2px solid #123849;border-radius:50%}.town-card .tin.on{outline:3px solid #ffb928;outline-offset:1px}
 .town-card .who{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:73px;padding:2px 2px 3px;font-size:12px}.town-card .who svg{width:36px;height:36px}
 @container page (max-width:1180px){.town-card{--foot:86px}}

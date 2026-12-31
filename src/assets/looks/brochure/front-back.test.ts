@@ -218,6 +218,7 @@ it('certifies the existing station without changing the footprint, doorway, rost
       plain.dispose()
     }
     if (process.env.LOOK_COSTS) console.log(look, 'certified station', max)
-    expect(max).toBeLessThanOrEqual(look === 'builder' ? 1132 : 1035)
+    // By day twelve corners more than it had, for its words are in the page's own type (2026-12-31).
+    expect(max).toBeLessThanOrEqual(look === 'builder' ? 1144 : 1035)
   }
 })

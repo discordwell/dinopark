@@ -34,7 +34,7 @@ const CSS = `
 .run-pack .row button.crate{padding:2px 4px}
 .run-pack .row button.crate svg{width:30px;height:24px}
 .run-pack .more{display:flex;flex-direction:column;gap:5px}
-.run-pack .buy{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:5px 5px 5px 6px;border:1.5px dashed #12384966;border-radius:7px}
+.run-pack .buy{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:5px 5px 5px 6px;border:1.5px dashed #12384966;border-radius:var(--b-round-key)}
 .run-pack .buy svg{width:28px;height:23px;display:block}
 .run-pack .buy b{display:block;font-size:14px}
 .run-pack .buy small{display:block;font-size:12px;line-height:1.25;color:var(--b-dim)}

@@ -39,8 +39,8 @@ it('spares a pen that is told to move the staff areas, and it is fed there', () 
 }, 240_000)
 
 it('feeds a hungry one by the tunnel its line lays, at the price that stands there', () => {
-  const { run, park, p } = firstWith(2, (n) => { const run = playRunning(n, 'careless', { days: 6, keepers: 'back' }).run, park = richOf(run.park), p = reading(park).pens.find((x) => !x.kept && fedSays({ park, came: run.came }, x, false).digs); return p ? { run, park, p } : null })
-  const fed = fedSays({ park, came: run.came }, p, false), why = whyHungry({ fed })!, out = act(park, { type: 'tunnel', id: Number(why.press!.data.of) })
+  const { run, park, p } = firstWith(2, (n) => { const run = playRunning(n, 'careless', { days: 6, keepers: 'back' }).run, park = richOf(run.park), p = reading(park).pens.find((x) => !x.kept && fedSays({ park }, x, false).digs); return p ? { run, park, p } : null })
+  const fed = fedSays({ park }, p, false), why = whyHungry({ fed })!, out = act(park, { type: 'tunnel', id: Number(why.press!.data.of) })
   expect(why.press!.action).toBe('digs')
   expect(out.ok && lackOf(out.park, p.pen.id).kept).toBe(true)
   if (out.ok) expect(why.text).toContain(`$${out.priceM.toFixed(1)}M`)

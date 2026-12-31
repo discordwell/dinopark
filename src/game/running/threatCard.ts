@@ -26,7 +26,7 @@ const CSS = `
 .run-threatens .who .name.name.name{justify-self:start;min-height:0;padding:0;background:none;box-shadow:none;font-weight:700;text-decoration:underline;text-decoration-color:var(--b-faint);text-underline-offset:3px}
 .run-threatens .who .whose{grid-column:2/4;display:flex;align-items:center;gap:7px}
 .run-threatens .two>i{grid-row:1/3;display:flex;flex-direction:column}.run-threatens .two>i svg{width:30px;height:21px}.run-threatens .two .whose{flex-wrap:wrap}.run-threatens .two .whose .name{display:inline}
-.run-threatens .who .next{padding:0 6px;border-radius:3px;background:var(--b-low);color:#fff;font-size:.86em}
+.run-threatens .who .next{padding:0 6px;border-radius:var(--b-round-key);background:var(--b-low);color:#fff;font-size:.86em}
 .run-threatens .who .is{grid-column:2;align-self:start;display:flex;flex-wrap:wrap;column-gap:5px;color:var(--b-dim);min-height:1.3em}
 .run-threatens .who .whose .name{flex:none}.run-threatens .who .zone{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--b-dim)}
 .run-threatens .who .is .when{white-space:nowrap}

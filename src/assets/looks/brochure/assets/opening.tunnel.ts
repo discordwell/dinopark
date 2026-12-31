@@ -34,7 +34,7 @@ function poster(m: Cut, pip: boolean) {
   m.panel(paper, 0, 0, 0.016, 0.832, 1.156)
   m.panel(sea, 0, 0.151, 0.018, 0.78, 0.783)
   m.label(badge, 0, 0.169, 0.022, 0.725, 0.691, true)
-  lettering(m, 'SAFETY', 0, -0.346, 0.019, 0.755, 0.136, ink)
+  lettering(m, 'SAFETY', 0, -0.346, 0.019, 0.755, 0.136, ink, undefined, true)
   m.panel(red, 0, -0.481, 0.019, 0.684, 0.047)
   m.surface = tile.enamel
 }
@@ -138,7 +138,7 @@ export default define('opening.tunnel', (press) => {
             m.box(sea, 0, 0, 0, 0.88, 0.89, 0.069)
             m.surface = tile.leaflet
             m.panel(paper, 0, 0.013, 0.038, 0.72, 0.74)
-            lettering(m, 'STAFF', 0, 0.241, 0.041, 0.67, 0.128, ink)
+            lettering(m, 'STAFF', 0, 0.241, 0.041, 0.67, 0.128, ink, undefined, true)
             for (let k = 0; k < 5; k++)
               m.panel(ink, -0.017, 0.087 - 0.078 * k, 0.041, k % 2 ? 0.43 : 0.55, 0.022)
             m.surface = tile.enamel

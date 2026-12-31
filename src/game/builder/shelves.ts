@@ -75,9 +75,9 @@ export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWante
 }
 
 /** Letters of one word that stand on a tile at full size. */
-const NAME_FITS = 9
+const NAME_FITS = 13
 /** A name is broken between its words only: one long word is set smaller, and past that it ends in dots ("KEVMAGEDDO N", 09:05Z). */
-const nameOn = (name: string): string => { const long = Math.max(...name.split(' ').map((w) => w.length)); return `<b${long > NAME_FITS ? ` style="font-size:${Math.max(9.5, (13 * NAME_FITS) / long).toFixed(1)}px"` : ''}>${esc(name)}</b>` }
+const nameOn = (name: string): string => { const long = Math.max(...name.split(' ').map((w) => w.length)); return `<b${long > NAME_FITS ? ` style="font-size:${Math.max(9.5, (14 * NAME_FITS) / long).toFixed(1)}px"` : ''}>${esc(name)}</b>` }
 /** Path and tunnel out of the garden's shelf, to stand first among the houses too: of three who had to lay a path all three looked elsewhere first, two of them under the house, whose picture has one (2026-12-30). */
 export const waysOf = (garden: Shelf | null | undefined): Shelf | null => { const tiles = garden?.tiles.filter((t) => t.id === 'path' || t.id === 'tunnel').map(({ under: _, ...t }) => t) ?? []; return tiles.length ? { tab: 'garden', tiles, small: true } : null }
 /** `sort`: of which page of the bar's tray they are, where one list holds two. */
@@ -92,11 +92,10 @@ export const SHELF_CSS = `
 .fb-tabs button{position:relative;flex:1 1 0;min-width:0;padding:5px 0;font-size:12px;letter-spacing:-.02em}
 .fb-tabs button s{position:absolute;right:-3px;top:-4px;width:11px;height:11px;border-radius:50%;background:#ed4034;border:2px solid var(--ink)}
 .fb-pal .dp-tile{position:relative}
-.fb-pal .dp-tile em{position:absolute;right:-5px;top:-7px;padding:0 4px;border-radius:6px;background:#ed4034;color:#fff8e0;border:1.5px solid var(--ink);font:800 9px/11px system-ui,sans-serif}
 .fb-tabs button.wanted{box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
 .fb-pal .dp-tile svg{width:36px;height:36px;flex:none}
 .fb-pal .dp-tiles.small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.fb-pal .small>i{grid-column:1/-1;font:700 11px system-ui;color:var(--dim);margin-top:2px}
+.fb-pal .small>i{grid-column:1/-1;font:700 11px var(--b-type);color:var(--dim);margin-top:2px}
 .fb-pal .small .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .fb-pal .small .dp-tile svg{width:30px;height:28px}
 .fb-pal .small .dp-tile .nm{display:block;width:100%;line-height:1.1}

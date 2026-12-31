@@ -19,9 +19,9 @@ export type Cure = 'tunnel' | 'yard' | 'animal' | 'move'
 /** So many guests bring the keepers. */
 export const KEEPERS_AT = ROUNDS[STAR_ROUND.kept - 1]!.guests
 /** `house`: what food comes from is called a keeper yard there, the first one as well. */
-export function fedSays({ park, came }: Pick<Run, 'park' | 'came'>, r: PenReading, house: boolean, cashM = Infinity): Fed {
+export function fedSays({ park }: Pick<Run, 'park'>, r: PenReading, house: boolean, cashM = Infinity): Fed {
   if (r.kept) return { is: true, text: PEN_SAYS.fed }
-  if (!hasKeepers(park)) { const add = drawsOf(park) < KEEPERS_AT; return { is: false, waits: true, text: PEN_SAYS.notYet(KEEPERS_AT, came, add), ...(add ? { cure: 'animal' as const } : {}) } }
+  if (!hasKeepers(park)) { const add = drawsOf(park) < KEEPERS_AT; return { is: false, waits: true, text: PEN_SAYS.notYet(KEEPERS_AT, add), ...(add ? { cure: 'animal' as const } : {}) } }
   // Where no path reaches it the keepers count as not coming either (frontback/rules.ts `kept`).
   if (!r.seen) return { is: false, text: PEN_SAYS.noPath, cure: 'move' }
   // Before a yard: where one feeds it, it is always the cheaper.

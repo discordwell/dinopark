@@ -17,7 +17,7 @@ const CSS = `
 .run-leave[hidden]{display:none!important}
 .run-leave>b{margin-top:12px;font:700 18px/1.25 var(--b-type)}
 .run-leave .rows{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
-.run-leave .row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;border:2px solid var(--ink);border-radius:9px;padding:7px 9px;background:#fffaea}
+.run-leave .row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;border:2px solid var(--ink);border-radius:var(--b-round-key);padding:7px 9px;background:var(--b-paper)}
 .run-leave .row b{font-size:15px}
 .run-leave .row small{grid-column:1;font-size:12.5px;line-height:1.3;color:var(--b-dim)}
 .run-leave .row button{grid-column:2;grid-row:1/3;min-height:34px;min-width:118px}

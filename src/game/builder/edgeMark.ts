@@ -22,7 +22,7 @@ export function offWindow(window: { readonly width: number; readonly height: num
 }
 
 const CSS = `.dp-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(1px 2px 0 #03263355);z-index:3}
-.dp-edge b{position:absolute;top:50%;left:36px;transform:translateY(-50%);padding:2px 7px;border:2px solid #123849;border-radius:4px;background:#fff8e0;color:#123849;font:800 14px Arial,sans-serif;white-space:nowrap}.dp-edge.right b{left:auto;right:36px}.dp-edge.through{pointer-events:none}.dp-edge[hidden]{display:none}.dp-edge svg{display:block;width:100%;height:100%;overflow:visible}`
+.dp-edge b{position:absolute;top:50%;left:36px;transform:translateY(-50%);height:24px;box-sizing:border-box;padding:3px 9px 0;border-top:3px solid var(--b-sign-gold);white-space:nowrap;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase}.dp-edge.right b{left:auto;right:36px}.dp-edge.through{pointer-events:none}.dp-edge[hidden]{display:none}.dp-edge svg{display:block;width:100%;height:100%;overflow:visible}`
 /** Whether one of the page's marks points to ground that is off the window. */
 export const pointsOff = (page: ParentNode): boolean => page.querySelector('.dp-edge.off:not([hidden])') !== null
 /** A star, for the best ground there is. */

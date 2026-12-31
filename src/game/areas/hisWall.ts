@@ -15,11 +15,11 @@ export const PRINT = { wide: 560, shape: 1.6 } as const
 export const WALL_CSS = `
 .his-wall{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 16px;padding:6px 4px 10px}
 .his-wall figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:7px}
-.his-wall .fr{width:100%;box-sizing:border-box;aspect-ratio:1.6;padding:7px;background:#fffdf4;border:2px solid #123849;border-radius:3px;box-shadow:2px 4px 0 #0326333a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.his-wall .fr{width:100%;box-sizing:border-box;aspect-ratio:1.6;padding:7px;background:#fffdf4;border:2px solid #123849;border-radius:var(--b-round-key);box-shadow:2px 4px 0 #0326333a;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .his-wall .fr img{width:100%;height:100%;object-fit:cover}.his-wall .drawn .fr{background:radial-gradient(circle at 50% 62%,#fffbe2 0,#ffe89a 34%,#d6edb0 72%)}.his-wall .drawn .fr img{object-fit:contain}
 .his-wall button.fr{cursor:pointer}.his-wall button.fr:hover{border-color:#ffb928;background:#fffdf4}
 .his-wall .none{background:#e9e0c2;box-shadow:inset 0 2px 9px #12384933,2px 4px 0 #0326333a;border-style:solid}.his-wall .none:hover{background:#f3ebd0}
-.his-wall figcaption{font:italic 600 14.5px/1.3 Georgia,serif;text-align:center;min-height:19px;overflow-wrap:anywhere}
+.his-wall figcaption{font:600 14.5px/1.3 var(--b-type);text-align:center;min-height:19px;overflow-wrap:anywhere}
 .his-wall .big{grid-column:1/-1}.his-wall .big .fr{max-width:560px}.his-wall .two{display:flex;gap:8px}
 `
 /** What hangs there, in its order, and the empty frame. `drawn`: the animals he drew that are here, with their pictures; `shows`: the one he looks at from near; `frame`: there is one for him yet. */
@@ -33,13 +33,13 @@ export function wallHtml(drawn: readonly { readonly name: string; readonly pictu
 
 const CSS = `
 .his-view>*:not(.his-camera){visibility:hidden!important}
-.his-camera{position:absolute;inset:0;z-index:20;pointer-events:none;color:#123849;font:600 15px system-ui,sans-serif}.his-camera[hidden]{display:none}
+.his-camera{position:absolute;inset:0;z-index:20;pointer-events:none;color:#123849;font:600 15px var(--b-type)}.his-camera[hidden]{display:none}
 .his-camera .sight{position:absolute;left:50%;top:46%;translate:-50% -50%;width:min(74vw,calc((100vh - 170px)*1.6));aspect-ratio:1.6;box-sizing:border-box;border:3px solid #fffdf4;box-shadow:0 0 0 200vmax #03263380;border-radius:2px}
 .his-camera .bar{position:absolute;left:50%;bottom:22px;translate:-50% 0;display:flex;gap:10px;pointer-events:auto}
-.his-camera button{font:700 16px system-ui;color:#123849;background:#fffaea;border:2px solid #123849;border-radius:9px;padding:9px 16px;cursor:pointer}.his-camera button.go{background:#ffb928}.his-camera button:hover{background:#fff}.his-camera button.go:hover{background:#ffcb5c}
-.his-camera .print{position:absolute;left:50%;top:46%;translate:-50% -50%;width:min(600px,calc(100vw - 60px));box-sizing:border-box;padding:14px 14px 16px;background:#fffdf4;border-radius:4px;box-shadow:0 0 0 200vmax #03263399,3px 7px 0 #03263355;pointer-events:auto}
+.his-camera button{font:700 16px var(--b-type);color:#123849;background:var(--b-paper);border:2px solid #123849;border-radius:var(--b-round-key);padding:9px 16px;cursor:pointer}.his-camera button.go{background:#ffb928}.his-camera button:hover{background:#fff}.his-camera button.go:hover{background:#ffcb5c}
+.his-camera .print{position:absolute;left:50%;top:46%;translate:-50% -50%;width:min(600px,calc(100vw - 60px));box-sizing:border-box;padding:14px 14px 16px;background:#fffdf4;border-radius:var(--b-round-key);box-shadow:0 0 0 200vmax #03263399,3px 7px 0 #03263355;pointer-events:auto}
 .his-camera .print[hidden]{display:none}.his-camera .print img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover}
-.his-camera .print input{width:100%;box-sizing:border-box;margin:12px 0 0;font:italic 600 18px/1.35 Georgia,serif;color:#123849;background:none;border:0;border-bottom:1.5px solid #12384944;padding:3px 2px;text-align:center;outline-offset:3px}
+.his-camera .print input{width:100%;box-sizing:border-box;margin:12px 0 0;font:600 18px/1.35 var(--b-type);color:#123849;background:none;border:0;border-bottom:1.5px solid #12384944;padding:3px 2px;text-align:center;outline-offset:3px}
 .his-camera .print .two{display:flex;justify-content:center;gap:10px;margin-top:13px}.his-camera .no{margin-top:9px;text-align:center;color:#a5302c}
 `
 export interface HisCamera {

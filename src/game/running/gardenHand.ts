@@ -188,11 +188,11 @@ const CSS = `
 .gd-pick button{padding:3px 7px;font-size:12px;min-height:26px}
 .gd-pick button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .gd-pick button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
-.run-piece .gd-plate{font:600 13px Georgia,serif;padding:5px 8px;border:1.5px solid var(--ink);border-radius:5px;background:#fffdf4;color:var(--ink);width:100%;box-sizing:border-box}
+.run-piece .gd-plate{font:600 13px var(--b-type);padding:5px 8px;border:1.5px solid var(--ink);border-radius:var(--b-round-key);background:#fffdf4;color:var(--ink);width:100%;box-sizing:border-box}
 /* So wide that the words on a plate are read whole: they looked cut off, and he wrote others (day-4, 2026-12-26). */
 .run-piece:has(.gd-plate){width:352px;max-width:352px}
 .gd-plates{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.gd-plates div{position:absolute;left:0;top:0;max-width:210px;padding:1px 8px 2px;font:italic 600 12px/1.25 Georgia,serif;text-align:center;color:#3d2c08;background:linear-gradient(#f3d98a,#d8b04e);border:1.5px solid #7a5a16;border-radius:3px;box-shadow:1px 2px 0 #0326334d}
+.gd-plates div{position:absolute;left:0;top:0;max-width:210px;padding:1px 8px 2px;font:600 12px/1.25 var(--b-type);text-align:center;color:#3d2c08;background:linear-gradient(#f3d98a,#d8b04e);border:1.5px solid #7a5a16;border-radius:var(--b-round-key);box-shadow:1px 2px 0 #0326334d}
 .gd-plates div.bare{pointer-events:auto;cursor:pointer;border-style:dashed}
 .gd-lives{display:grid}.gd-lives>div{grid-area:1/1}.gd-lives .no{visibility:hidden}
 .gd-ask{font:700 12px var(--b-type);padding:3px 1px 0}
@@ -200,7 +200,7 @@ const CSS = `
 .gd-hint{font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px}
 /* What is not to be said now keeps its place: with it went a line, and the names over it moved under the hand (day-6, D281: the wrong animal picked). */
 .gd-hint span{white-space:nowrap}.gd-hint span.no{visibility:hidden}
-.gd-hint kbd{font:700 11px var(--b-type);border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;color:var(--ink)}
+.gd-hint kbd{font:700 11px var(--b-type);border:1.5px solid var(--ink);border-radius:var(--b-round-key);padding:0 5px;color:var(--ink)}
 `
 
 export function createGardenHand(overlay: HTMLElement, host: GardenHost): GardenHand {

@@ -36,7 +36,7 @@ export default define('opening.map', (press) => {
         m.label(badge, -0.082, 0.006, 0.004, 0.18, 0.17, true)
         m.label(title, 0.102, 0.036, 0.003, 0.16, 0.052, true)
         m.label(reserve, 0.102, -0.002, 0.003, 0.16, 0.023, true)
-        lettering(m, 'MAP', 0.103, -0.046, 0.003, 0.131, 0.043, ink)
+        lettering(m, 'MAP', 0.103, -0.046, 0.003, 0.131, 0.043, ink, undefined, true)
         m.panel(cream, 0.015, 0.007, 0.006, 0.003, 0.2)
         if (m.night) {
           m.tri(ink, [0.139, -0.111, 0.005], [0.19, -0.111, 0.005], [0.19, -0.059, 0.005])

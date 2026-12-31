@@ -166,6 +166,8 @@ export interface TopDownScene {
   glideBack(seconds: number): void
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
+  /** The same with how large it is drawn, by its key; null while it is not there. */
+  bodyAt(key: string): Body | null
   /** Draws the animal of a pen once more, close, in a box of the page (CSS pixels): after the frame, on the same canvas. */
   /** `signs`: the boards with it, as in a photograph of the whole. */
   closeUp(pen: string | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }, signs?: boolean): void
@@ -693,6 +695,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       return fedAt.get(pen.animal) ?? roam(pen, time)
     },
     boards: () => boardsOnPage(drawn, stage, camera),
+    bodyAt: (key) => animals.get(key) ?? null,
     closeUp(pen, box, signs = false) {
       const a = typeof pen === 'string' ? animals.get(pen) : pen
       if (!a || box.width < 8 || box.height < 8) return

@@ -37,14 +37,14 @@ const CSS = `
 .run-ride .strip{display:block;width:100%;height:46px;overflow:visible}
 .run-ride .strip g[data-action]{cursor:pointer}
 .run-ride .nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:5px}
-.run-ride .nums div{background:var(--b-paper);border:1.5px solid var(--rule);border-radius:7px;padding:3px 5px 4px 7px;white-space:nowrap}
+.run-ride .nums div{background:var(--b-paper);border:1.5px solid var(--rule);border-radius:var(--b-round-key);padding:3px 5px 4px 7px;white-space:nowrap}
 .run-ride .nums small{display:block;font-size:11px;font-weight:700;color:var(--b-dim);white-space:nowrap}
 .run-ride .nums b{font-size:20px;line-height:1.05;font-variant-numeric:tabular-nums}
 .run-ride .nums .of{display:inline;font-size:12px;font-weight:600}
 .run-ride .nums i{font:700 11.5px var(--b-type);margin-left:3px}
 .run-ride .nums i.up{color:#0b6b3a}.run-ride .nums i.down{color:#c0341f}
-.run-ride .said{font:italic 600 14px/1.3 var(--b-type);margin:0}
-.run-ride .set .swap{grid-column:1/-1;border:1.5px solid var(--rule);border-radius:8px;padding:6px 8px}.run-ride .swap .said{margin:0 0 6px}
+.run-ride .said{font:600 14px/1.3 var(--b-type);margin:0}
+.run-ride .set .swap{grid-column:1/-1;border:1.5px solid var(--rule);border-radius:var(--b-round-key);padding:6px 8px}.run-ride .swap .said{margin:0 0 6px}
 .run-ride .said.cuts{font:700 13px/1.3 var(--b-type);color:#c0341f}
 .run-ride .dim{font-size:12px;line-height:1.3;color:var(--b-dim)}
 .run-ride .do{display:flex;gap:6px}
