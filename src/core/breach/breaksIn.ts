@@ -25,9 +25,9 @@ import { holesIn, rimOf, roundHoles } from './holes.ts'
 /** One that the iron feels, where it is now. */
 interface Body { readonly who: Heavy; readonly tonnes: number; readonly at: Vec2; readonly facing: number }
 const weighs = (kind: Actor['kind']): number => B.tonnes[kind]
-/** So far past a grate's edge its middle is, and it is on the iron. */
-const FOOT = 0.3
-const onIt = (g: LandGrate, at: Vec2): boolean => { const h = halfOfGrate(g); return Math.abs(at.x - g.at.x) <= h.x + FOOT && Math.abs(at.z - g.at.z) <= h.z + FOOT }
+/** So far past a grate's edge its middle is, and it is on the iron; that of the large one that goes about stops farther off, a foot of it on the bars (bigOneNight.ts, `grate`). */
+const FOOT = { pens: 0.3, big: 1.3 } as const
+const onIt = (g: LandGrate, { who, at }: Body): boolean => { const h = halfOfGrate(g), by = who === 'headline' ? FOOT.big : FOOT.pens; return Math.abs(at.x - g.at.x) <= h.x + by && Math.abs(at.z - g.at.z) <= h.z + by }
 
 /** Everything heavy that is on its feet up there. */
 function heavies(level: BreachLevel, b: BreachState): readonly Body[] {
@@ -69,7 +69,7 @@ export function stepGrates(level: BreachLevel, before: Pick<BreachState, 'actors
   let b = goRound(level, before, given)
   const up = heavies(level, b), you = b.player, under = inATunnel(level, you), was = new Map(b.rooms!.grates?.map((g) => [g.cell, g]))
   for (const g of dug.grates) {
-    const s = was.get(g.cell), on = up.find((h) => onIt(g, h.at))
+    const s = was.get(g.cell), on = up.find((h) => onIt(g, h))
     if (s === undefined && on === undefined) continue
     const off = under && distance(g.at, you.at) < B.near ? tunnelMetres(level, you.at, g.at) : Infinity, next = one(level, b, g, s ?? { cell: g.cell, is: 'bears', borne: 0 }, on, up, off, events)
     b = next.b
@@ -111,15 +111,17 @@ function backFrom(g: LandGrate, at: Vec2, facing: number): Vec2 {
   return long < 1e-6 ? { x: exact.sin(facing), z: exact.cos(facing) } : scale(d, 1 / long)
 }
 
+/** Whoever is so near is shaken by it, as by a fall of so many metres (PlayerState.landed). */
+const JOLT = { metres: 9, near: 0.9, him: 2.2 } as const
 /** It comes down: on him, if he stands under it still. */
 function comesDown(level: BreachLevel, b: BreachState, g: LandGrate, by: Heavy, events: GameEvent[]): BreachState {
   const you = b.player, h = halfOfGrate(g), him = inATunnel(level, you) && Math.abs(you.at.x - g.at.x) <= h.x && Math.abs(you.at.z - g.at.z) <= h.z
-  const lamp = lampBy(level, g)
+  const lamp = lampBy(level, g), near = inATunnel(level, you) && distance(you.at, g.at) < JOLT.metres, felt = near ? { ...b, player: { ...you, landed: { at: b.tick, metres: him ? JOLT.him : JOLT.near } } } : b
   events.push({ kind: 'breaksIn', at: g.at, him, ...(lamp === null ? {} : { lamp: lamp.at }) })
-  if (!him || b.hurt !== undefined) return b
+  if (!him || b.hurt !== undefined) return felt
   const first = b.hurtTold === undefined
   events.push({ kind: 'hurt', by, at: g.at, ...(first ? { first: true as const } : {}) })
-  return { ...b, hurt: { at: b.tick, by }, ...(first ? { hurtTold: b.tick } : {}) }
+  return { ...felt, hurt: { at: b.tick, by }, ...(first ? { hurtTold: b.tick } : {}) }
 }
 
 /** The lamp that went out as it came down: the nearest under that ceiling, as far off as its cage is knocked from its hook. */

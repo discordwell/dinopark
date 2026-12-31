@@ -48,7 +48,7 @@ export function gratesIn(level: BreachLevel, pen: PenId): readonly LandGrate[] {
 /** The grate of a square. */
 export const grateOf = (level: BreachLevel, a: Pick<Above, 'cell'>): LandGrate | undefined => level.land?.below?.grates.find((g) => g.cell === a.cell)
 /** How near to its middle one stands that is at it: of one that is broken, at the edge of the hole. */
-const nearIt = (rooms: Pick<RoomsNight, 'grates'> | undefined, g: LandGrate, whole: number): number => (rooms?.grates?.some((x) => x.cell === g.cell && x.is === 'broken') === true ? BREAKS_IN.rim + 0.4 : whole)
+export const nearIt = (rooms: Pick<RoomsNight, 'grates'> | undefined, g: LandGrate, whole: number): number => (rooms?.grates?.some((x) => x.cell === g.cell && x.is === 'broken') === true ? BREAKS_IN.rim + 0.4 : whole)
 /** Whether one has him in its eyes through the bars. */
 export const seesUnder = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'kind'>, player: PlayerState, at: AtGrate | null): boolean => at?.lit === true && clear(level, eyeOf(level, a), topOfYou(level, player))
 /** Whether it lets the grate alone for now: it has stood on it lately. */
