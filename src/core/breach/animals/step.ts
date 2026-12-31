@@ -630,7 +630,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   if (mind?.inside !== undefined && given.mode !== 'leap') return insideOn(t.level, t.input, given, mind, {
     down: (x, way, pace) => down(t.level, x, way, pace, PROWLERS.turn.quick, t.input.tick), growls: (x) => told(t, x.id, x), growling: (x) => fresh(t, x), waits: t.resting || committedElse(t, given.id), ready: (x) => warned(t, x),
   }, t.events)
-  const out = given.mode === 'leap' || t.level.land?.below === undefined ? null : goesOut(t.level, t.input, given)
+  // Of a hunter alone: a compy that has got down there goes about it as it does anywhere.
+  const out = given.mode === 'leap' || mind === undefined || t.level.land?.below === undefined ? null : goesOut(t.level, t.input, given)
   if (out !== null) return out
   if (mind !== undefined && given.mode !== 'leap') {
     if (mind.knows !== 'coming') return prowlOn(t.level, given, mind, t.input.actors.filter((x) => x.pack === given.pack && x.mode !== 'dead' && x.id < given.id).length, t.input.tick, t.events)
@@ -1383,6 +1384,9 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     if (a.mode === 'crouch') return { ...shot, mode: 'stalk', timer: 0 }
     return a.pack === null ? shot : stepFodder(t, shot, alerted)
   }
+  // Hurt down in a tunnel it has screamed at him and goes out by the way it came: the ways over the ground (`awayOn`) begin at no place in there.
+  const crawls = a.grazed?.away === undefined || a.grazed.away.does === 'turns' ? null : goesOut(t.level, t.input, a)
+  if (crawls !== null) return crawls
   if (a.grazed?.away !== undefined) return awayOn(t.level, a, { tick: t.input.tick, player: t.player, shotFrom: t.input.shotFrom, down, turned })
   // R351: he is in the glass that goes through its pen, or it is in there itself.
   const mind = a.pack === null ? undefined : t.prowl?.byPack.get(a.pack)

@@ -199,3 +199,27 @@ it('one that is in there with him bites him at the winch of another arch within 
   expect(well.growled).toBeGreaterThanOrEqual(ANIMAL_UNSEEN.growlSeenSeconds)
   expect(last.after).toBeGreaterThan(well.after + 0.8)
 }, 120_000)
+
+// 2026-12-31: whatever was in a tunnel with nothing to hunt was sent out of it. Compies get in by themselves, and where every way was shut they stood there like posts in a hunter's pose, and he shot at them (96 nights: forty rounds more, and the roads after them the worse for it).
+it('a compy that is in a tunnel goes about it as anywhere, and is made no hunter of', () => {
+  const { act, compy } = firstWith(5, (n) => {
+    const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle)
+    for (const [k, area] of j.areas.entries()) {
+      const there = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } }), one = there.breach.actors.find((a) => a.kind === 'compy')
+      if (one !== undefined && (tunnelNet(there.level)?.at.length ?? 0) > 60) return { act: there, compy: one }
+    }
+    return null
+  })
+  const net = tunnelNet(act.level)!.at, at = net[net.length >> 1]!, by = net.reduce((p, q) => (Math.abs(tunnelMetres(act.level, q, at) - 6) < Math.abs(tunnelMetres(act.level, p, at) - 6) ? q : p)), b = act.breach
+  let now: BreachAct = { ...act, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(3000), headline: { ...b.headline, phase: 'away' }, actors: b.actors.map((a) => (a.id === compy.id ? { ...a, at: { x: at.x, z: at.z }, feet: at.y } : { ...a, mode: 'dead' as const })), player: { ...b.player, at: { x: by.x, z: by.z }, feet: by.y, yaw: 0, pitch: 0, underground: null, inside: null } } }
+  expect(inATunnel(act.level, now.breach.actors[compy.id]!)).toBe(true)
+  for (let k = 0; k < 5 * TICK_HZ; k++) { now = stepNight(now).act; expect(now.breach.actors[compy.id]!.mode, `${k}`).not.toBe('prowl') }
+}, 240_000)
+
+it('one he has only hurt down there goes out again by the way that stands open', () => {
+  const act = goes(chased(1), 7, 14).act, one = below(act)[0]!
+  let now: BreachAct = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => (a.id === one.id ? { ...a, pack: null, grazed: { where: 'tail' as const, at: act.breach.tick, times: 1, drops: [], away: { pack, does: 'runs' as const, since: act.breach.tick, gun: act.breach.player.at, back: tickOf(90000) } } } as Actor : a)) } }
+  for (let k = 0; k < 14 * TICK_HZ; k++) now = stepNight(now).act
+  expect(inATunnel(level, now.breach.actors[one.id]!)).toBe(false)
+  expect(now.breach.hurt).toBeUndefined()
+}, 120_000)
