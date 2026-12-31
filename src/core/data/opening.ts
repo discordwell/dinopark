@@ -142,7 +142,7 @@ export const OPENING_DOOR = { leastSeconds: 2.7, turns: 320, holdsShare: 0.6, fl
  * It comes `pull` of a turn round as he draws the leaf to by it; and shut, he winds it `turns` farther, which drives its bolts home: as long as he holds E in `seconds`, and once he has let go his own arm does it, in
  * `ownArmSeconds`. Nothing can reach him any more, and what followed him has its face at the little window meanwhile. `rim`: how far out from the hub his hand has it, metres.
  */
-export const DOGS = { pull: 1 / 6, turns: 0.5, seconds: 1.1, ownArmSeconds: 1.7, rim: 0.29 } as const
+export const DOGS = { pull: 1 / 6, turns: 0.5, seconds: 1.1, ownArmSeconds: 1.7, /** The middle of its rim from its hub, and before the leaf, and half as thick as it is, metres (assets/opening.door.ts): where his hand is on it. */ rim: 0.3065, out: 0.1365, half: 0.0245 } as const
 
 /**
  * 445 (2026-12-27, far-10: "my hand hangs frozen on the wheel 6 s like a glove", and "4 s not knowing the wheel waits for me"): while he stands at the open door and E is not held, his hand tries the

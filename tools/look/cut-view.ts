@@ -17,6 +17,8 @@ export interface View {
   readonly height?: number
   /** Lamps in the night's picture: where, and how strong (1 lights a wall three metres off). */
   readonly lamps?: readonly (readonly [number, number, number, number])[]
+  /** Light and ink run from corner to corner, by the corners' own normals and paint, as the game's shader has them; else every facet is flat and one ink. */
+  readonly round?: boolean
 }
 
 /** A PNG of `rgb`, three bytes a pixel. */
@@ -55,7 +57,7 @@ export function sheet(file: string, pictures: readonly Uint8Array[], width: numb
 
 /** The picture itself, three bytes a pixel. */
 export function picture(things: readonly Object3D[], view: View): Uint8Array {
-  const { width = 960, height = 600, fov = 55, light = 'night', lamps = [] } = view
+  const { width = 960, height = 600, fov = 55, light = 'night', lamps = [], round = false } = view
   const S = 2, W = width * S, H = height * S
   const camera = new PerspectiveCamera(fov, width / height, 0.05, 400)
   camera.position.set(...view.eye)
@@ -67,29 +69,33 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
   for (let i = 0; i < W * H; i++) colour.set(sky, i * 3)
   const sun = new Vector3(0.45, 0.8, 0.4).normalize(), moon = new Vector3(-0.5, 0.75, -0.45).normalize()
   const [a, b, c, n, m] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()]
-  const facet = (p: readonly Vector3[], ink: readonly [number, number, number], glows: boolean): void => {
+  type Three = readonly [number, number, number]
+  /** What falls on a place of a face that looks along `n`. */
+  const lightOn = (n: Vector3, at: Vector3, glows: boolean): Three => {
+    if (glows) return [1.15, 1.1, 0.95]
+    if (light === 'day') { const s = 0.5 + 0.6 * Math.max(0, n.dot(sun)); return [s, s, s * 0.97] }
+    const s = 0.1 + 0.16 * Math.max(0, n.dot(moon))
+    let warm = 0
+    for (const [x, y, z, power] of lamps) { const to = new Vector3(x, y, z).sub(at), d = to.length(); warm += (power * 3 * Math.max(0, n.dot(to.normalize()))) / (1 + d * d * 0.35) }
+    return [s * 0.86 + warm, s * 1.02 + warm * 0.8, s * 1.12 + warm * 0.55]
+  }
+  /** `inks` and, `round`, `normals` a corner. */
+  const facet = (p: readonly Vector3[], inks: readonly Three[], normals: readonly Vector3[] | null, glows: boolean): void => {
     n.copy(p[1]!).sub(p[0]!).cross(m.copy(p[2]!).sub(p[0]!)).normalize()
     const mid = new Vector3().add(p[0]!).add(p[1]!).add(p[2]!).divideScalar(3)
     // Every facet is seen from both sides: its normal is the one toward the eye.
-    if (n.dot(new Vector3(...view.eye).sub(mid)) < 0) n.negate()
-    let lit: readonly [number, number, number]
-    if (glows) lit = [1.15, 1.1, 0.95]
-    else if (light === 'day') { const s = 0.5 + 0.6 * Math.max(0, n.dot(sun)); lit = [s, s, s * 0.97] }
-    else {
-      const s = 0.1 + 0.16 * Math.max(0, n.dot(moon))
-      let warm = 0
-      for (const [x, y, z, power] of lamps) { const to = new Vector3(x, y, z).sub(mid), d = to.length(); warm += (power * 3 * Math.max(0, n.dot(to.normalize()))) / (1 + d * d * 0.35) }
-      lit = [s * 0.86 + warm, s * 1.02 + warm * 0.8, s * 1.12 + warm * 0.55]
-    }
+    const faces = n.dot(new Vector3(...view.eye).sub(mid)) < 0 ? -1 : 1
+    n.multiplyScalar(faces)
+    const flat = lightOn(n, mid, glows), shown = p.map((q, i): Three => { const l = normals === null ? flat : lightOn(m.copy(normals[i]!).multiplyScalar(faces), q, glows), ink = normals === null ? inks[0]! : inks[i]!; return [ink[0] * l[0], ink[1] * l[1], ink[2] * l[2]] })
     // Into the eye's own space, cut at the near plane, and on to the picture.
-    const e = p.map((q) => q.clone().applyMatrix4(toEye)), poly: Vector3[] = []
+    const e = p.map((q) => q.clone().applyMatrix4(toEye)), poly: { readonly at: Vector3; readonly c: Three }[] = []
     for (let i = 0; i < 3; i++) {
-      const [q, r] = [e[i]!, e[(i + 1) % 3]!], [qi, ri] = [q.z < -0.05, r.z < -0.05]
-      if (qi) poly.push(q)
-      if (qi !== ri) poly.push(q.clone().lerp(r, (-0.05 - q.z) / (r.z - q.z)))
+      const j = (i + 1) % 3, [q, r] = [e[i]!, e[j]!], [qi, ri] = [q.z < -0.05, r.z < -0.05]
+      if (qi) poly.push({ at: q, c: shown[i]! })
+      if (qi !== ri) { const k = (-0.05 - q.z) / (r.z - q.z); poly.push({ at: q.clone().lerp(r, k), c: [0, 1, 2].map((h) => shown[i]![h]! + (shown[j]![h]! - shown[i]![h]!) * k) as unknown as Three }) }
     }
     if (poly.length < 3) return
-    const s = poly.map((q) => { const w = -q.z, v = q.clone().applyMatrix4(clip); return { x: (v.x * 0.5 + 0.5) * W, y: (0.5 - v.y * 0.5) * H, k: 1 / w } })
+    const s = poly.map(({ at: q, c }) => { const w = -q.z, v = q.clone().applyMatrix4(clip); return { x: (v.x * 0.5 + 0.5) * W, y: (0.5 - v.y * 0.5) * H, k: 1 / w, c } })
     for (let i = 1; i + 1 < s.length; i++) {
       const [t0, t1, t2] = [s[0]!, s[i]!, s[i + 1]!], area = (t1.x - t0.x) * (t2.y - t0.y) - (t1.y - t0.y) * (t2.x - t0.x)
       if (Math.abs(area) < 1e-9) continue
@@ -103,7 +109,7 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
         if (z >= depth[at]!) continue
         depth[at] = z
         const fog = light === 'night' ? Math.min(1, Math.max(0, (z - 6) / 26)) : 0
-        for (let k = 0; k < 3; k++) colour[at * 3 + k] = Math.min(1.2, ink[k]! * lit[k]!) * (1 - fog) + sky[k]! * fog
+        for (let k = 0; k < 3; k++) colour[at * 3 + k] = Math.min(1.2, (u * t0.k * t0.c[k]! + v * t1.k * t1.c[k]! + w * t2.k * t2.c[k]!) * z) * (1 - fog) + sky[k]! * fog
       }
     }
   }
@@ -111,14 +117,14 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
     thing.updateMatrixWorld(true)
     thing.traverseVisible((o) => {
       if (!(o instanceof Mesh)) return
-      const at = o.geometry.getAttribute('position') as BufferAttribute, paint = o.geometry.getAttribute('paint') as BufferAttribute | undefined
+      const at = o.geometry.getAttribute('position') as BufferAttribute, paint = o.geometry.getAttribute('paint') as BufferAttribute | undefined, normal = round ? (o.geometry.getAttribute('normal') as BufferAttribute | undefined) : undefined
+      const inkAt = (i: number): Three => (paint === undefined ? [0.7, 0.7, 0.7] : [Math.abs(paint.getX(i)), paint.getY(i), paint.getZ(i)])
       // Arms and legs are one mesh laid twice.
       const laid = o instanceof InstancedMesh ? Array.from({ length: o.count }, (_, k) => { const m = new Matrix4(); o.getMatrixAt(k, m); return m.premultiply(o.matrixWorld) }) : [o.matrixWorld]
       for (const world of laid) for (let i = 0; i + 2 < at.count; i += 3) {
         a.fromBufferAttribute(at, i).applyMatrix4(world); b.fromBufferAttribute(at, i + 1).applyMatrix4(world); c.fromBufferAttribute(at, i + 2).applyMatrix4(world)
-        const ink = paint === undefined ? [0.7, 0.7, 0.7] as const : [Math.abs(paint.getX(i)), paint.getY(i), paint.getZ(i)] as const
         const surface = paint?.getW(i) ?? 0
-        facet([a, b, c], ink, surface === 5 || surface === 29 || surface === 60)
+        facet([a, b, c], normal === undefined ? [inkAt(i)] : [inkAt(i), inkAt(i + 1), inkAt(i + 2)], normal === undefined ? null : [0, 1, 2].map((k) => new Vector3().fromBufferAttribute(normal, i + k).transformDirection(world)), surface === 5 || surface === 29 || surface === 60)
       }
     })
   }

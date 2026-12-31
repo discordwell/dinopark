@@ -44,12 +44,15 @@ export function createPieces(press: Press, count: number, draw: (m: Cut) => void
   }
 }
 
+/** How bright each side of a round is, from +y on: it shines by itself, so its roundness is painted, bright on top and dark along the sides, and stands off the skin it lies on. */
+const SHINE = [0.86, 1.22, 0.86, 0.5, 0.4, 0.5] as const
+const lit = (hex: string, k: number): string => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`
 const turned = (m: Cut, colours: readonly string[], rings: readonly (readonly [number, number])[], n = 6): void => {
   const p = (r: number, z: number, i: number): V => [Math.sin((tau * i) / n) * r, Math.cos((tau * i) / n) * r, z]
   for (let j = 1; j < rings.length; j++) for (let i = 0; i < n; i++) {
     const [r0, z0] = rings[j - 1]!
     const [r1, z1] = rings[j]!
-    m.quad(colours[j - 1]!, p(r1, z1, i), p(r1, z1, i + 1), p(r0, z0, i + 1), p(r0, z0, i))
+    m.quad(lit(colours[j - 1]!, SHINE[i % SHINE.length]!), p(r1, z1, i), p(r1, z1, i + 1), p(r0, z0, i + 1), p(r0, z0, i))
   }
 }
 

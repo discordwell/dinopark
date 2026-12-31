@@ -68,7 +68,7 @@ export function railHand(level: BreachLevel, b: BreachState): WorldReach | null 
   const move = b.rooms?.move, way = move?.kind === 'down' || move?.kind === 'up' ? zoneBelow(level, b.player)?.ways[move.n] : undefined, t = downTheStair(level, b)
   if (way === undefined || way.own !== undefined || t < 0.04 || t > 0.74) return null
   const { radius, rail } = ROOM_ART.cage, on = tunnelWay(way), [s, c] = [exact.sin(rail), exact.cos(rail)]
-  return { grip: 'crank', at: v3(way.at.x + (on.x * c + on.z * s) * radius, eyeDrop(level, b) + PLAYER.eyeHeight - 0.14, way.at.z + (on.z * c - on.x * s) * radius), across: v3(0, 1, 0), done: 0, strain: 0.25 }
+  return { grip: 'crank', at: v3(way.at.x + (on.x * c + on.z * s) * radius, eyeDrop(level, b) + PLAYER.eyeHeight - 0.14, way.at.z + (on.z * c - on.x * s) * radius), across: v3(0, 1, 0), half: 0.0225, done: 0, strain: 0.25 }
 }
 
 /** Whether you are below ground under a zone's hall: in it, in its passages or most of the way down its stair. */
@@ -273,22 +273,26 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
 export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): WorldReach {
   if (u.kind === 'gate') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
   if (u.kind === 'way') return { grip: 'press', at: b.player.underground === null ? u.at : v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + 1.2, u.at.z), done: b.useHeld ? 1 : null, strain: 0 }
-  if (u.kind === 'arch') return { grip: 'crank', at: u.at, done: b.useHeld ? (b.rooms!.arches?.[u.n] ?? 0) : null, strain: b.useHeld ? 0.6 : 0 }
+  if (u.kind === 'arch') {
+    // On the rail across the bars, that lies a hand's breadth under the point the rules have him take (assets/gate.bars.ts).
+    const { out } = level.land!.below!.mouths[u.n]!
+    return { grip: 'crank', at: v3(u.at.x, u.at.y - 0.1, u.at.z), across: v3(out.z, 0, -out.x), half: 0.028, done: b.useHeld ? (b.rooms!.arches?.[u.n] ?? 0) : null, strain: b.useHeld ? 0.6 : 0 }
+  }
   // R433: to the bottle he looks at.
   if (u.kind === 'bottle') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   // R354: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.
   if (u.kind === 'own') {
     const own = b.rooms!.zones[u.zone]!.own?.share ?? 0, work = hallWorkOf(level, u.zone)!, at = workHand(level.rooms![u.zone]!, work, b.player.at)
-    return { grip: 'lever', at: v3(at.x, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!) + at.y - HALL_PULL[work.what] * own, at.z), done: b.useHeld ? own : null, strain: b.useHeld && work.what !== 'lamp' ? 0.35 : 0 }
+    return { grip: 'lever', at: v3(at.x, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!) + at.y - HALL_PULL[work.what] * own, at.z), done: b.useHeld ? own : null, strain: b.useHeld && work.what !== 'lamp' ? 0.35 : 0, half: work.what === 'lamp' ? 0.0375 : 0.079 }
   }
   // R384: to the trolley's bar.
   if (u.kind === 'chest') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, level.rooms![u.use.zone]!) + u.at.y, u.at.z), done: null, strain: 0 }
   if (u.kind === 'card') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, level.rooms![u.use.zone]!) + u.at.y, u.at.z), done: null, strain: 0 }
-  if (u.kind === 'trolley') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
+  if (u.kind === 'trolley') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0, half: 0.046 }
   // R435: to the bar of the other one, or its edge; and the lever of its lift, which goes down with the hand.
   if (u.kind === 'dinner') {
     const pull = u.part === 'lever' ? Math.min(1, (b.rooms!.dinner?.pull ?? 0) / DINNER.lift.pull) : 0
-    return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y - 0.42 * pull, u.at.z), done: b.useHeld && pull > 0 ? pull : null, strain: b.useHeld && pull > 0 ? 0.5 : 0 }
+    return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y - 0.42 * pull, u.at.z), done: b.useHeld && pull > 0 ? pull : null, strain: b.useHeld && pull > 0 ? 0.5 : 0, half: 0.028 }
   }
   const share = b.useHeld ? roomHoldShare(level, b) : null
   return terminalReach(level, b, u.zone, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!))

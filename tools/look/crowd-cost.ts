@@ -8,6 +8,7 @@ import { extname, join, resolve } from 'node:path'
 import { loadavg } from 'node:os'
 import { chromium } from 'playwright'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 const args = process.argv.slice(2), plain = args.filter((a) => !a.startsWith('--')), n = (name: string, or: number): number => Number(args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? or)
 const [isle, ...dists] = plain as [string, ...string[]], text = readFileSync(isle, 'utf8'), rounds = n('rounds', 24), frames = n('frames', 30)
@@ -20,6 +21,7 @@ const pages = await Promise.all(dists.map(async (d) => {
   const root = resolve(d), site = createServer(async (q, r) => { const p = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname); try { const b = await readFile(join(root, p === '/' ? 'index.html' : p)); r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'text/html' }); r.end(b) } catch { r.writeHead(404).end() } })
   await new Promise<void>((done) => site.listen(0, '127.0.0.1', done))
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage()
+  await page.addInitScript(keepPointerInPage)
   await page.addInitScript((t) => {
     localStorage.setItem('dinopark.areas', t)
     const w = window as unknown as Hooked, gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => unknown>

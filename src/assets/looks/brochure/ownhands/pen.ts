@@ -1,8 +1,8 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { Cut, tile } from '../ink.ts'
 import { PEN_OUT } from '../../../../core/data/ownHands.ts'
-import { HAND } from './hand.ts'
-import { between, frameOf, smooth, v, type Wrist } from './loading.ts'
+import { between, smooth, v, type Wrist } from './loading.ts'
+import { hold, inHand, turnedSo } from './hold.ts'
 
 /** His pen (R445), along Y with its point at the origin: blue, its cap on its end, as thick as it is in a hand. */
 export function cutPen(m: Cut): void {
@@ -37,15 +37,15 @@ export const penShare = (t: number): number => between(t, 0, PEN_OUT.up) * (1 - 
 const across = (t: number): number => { const k = Math.max(0, Math.min(1, (t - PEN_OUT.up) / (PEN_OUT.down - PEN_OUT.up))) * PEN_OUT.strokes, i = Math.floor(k), f = smooth(k - i); return i % 2 === 0 ? f : 1 - f }
 
 const SHEET = { at: v(-0.062, -0.118, -0.4), turn: new Quaternion().setFromUnitVectors(v(0, 1, 0), v(-0.06, 0.6, 0.8).normalize()) } as const
-/** Where between the ends of thumb and forefinger the pen is held, the left hand's frame, so far up from its point, and the way it goes back from there. */
-const GRIP = v(-0.032, 0.141, 0.046), UP = 0.034, BACK = v(-0.3, -0.45, -0.84).normalize()
+/** The way out of the paper as the pen stands on it, a unit long, the pen's own frame. */
+export const PAPER = [0.05, 0.8, 0.598] as const
+/** Its point, the left hand's frame. */
+const POINT = new Vector3().setFromMatrixPosition(inHand(hold('pen')))
 
-/** The hand at its strokes, `t` its share of PEN_OUT.seconds, and the pen and the sheet as they lie then, eye space. */
-export function atPaper(t: number): { readonly wrist: Wrist; readonly pen: Matrix4; readonly sheet: Matrix4 } {
-  const turn = frameOf(v(0.62, 0.3, -0.72), v(0.5, -0.8, 0.1)), s = across(t), lift = v(0, -0.2 * (1 - penShare(t)), 0.03 * (1 - penShare(t)))
-  const tip = GRIP.clone().addScaledVector(BACK, -UP)
+/** The hand at its strokes, `t` its share of PEN_OUT.seconds, and the sheet as it lies then, eye space. */
+export function atPaper(t: number): { readonly wrist: Wrist; readonly sheet: Matrix4 } {
+  const stands = turnedSo(new Vector3(...PAPER), v(0, 0, 1), v(0, 1, 0).applyQuaternion(SHEET.turn), v(-0.35, -0.2, 1)), turn = stands.multiply(hold('pen').turn), s = across(t), lift = v(0, -0.2 * (1 - penShare(t)), 0.03 * (1 - penShare(t)))
   // To and fro over the sheet, a little farther down it at every stroke.
-  const point = SHEET.at.clone().add(v(-0.025 + 0.055 * s, 0.004, -0.012 + 0.024 * t).applyQuaternion(SHEET.turn)), at = point.clone().sub(tip.clone().applyQuaternion(turn)).add(lift)
-  const pen = new Matrix4().compose(at, turn, new Vector3(1, 1, 1)).multiply(new Matrix4().compose(tip, new Quaternion().setFromUnitVectors(v(0, 1, 0), BACK), new Vector3(1, 1, 1)))
-  return { wrist: { at, turn, pose: HAND.hold }, pen, sheet: new Matrix4().compose(SHEET.at.clone().add(lift), SHEET.turn, new Vector3(1, 1, 1)) }
+  const point = SHEET.at.clone().add(v(-0.025 + 0.055 * s, 0.004, -0.012 + 0.024 * t).applyQuaternion(SHEET.turn)), at = point.clone().sub(POINT.clone().applyQuaternion(turn)).add(lift)
+  return { wrist: { at, turn, pose: hold('pen').pose }, sheet: new Matrix4().compose(SHEET.at.clone().add(lift), SHEET.turn, new Vector3(1, 1, 1)) }
 }

@@ -172,7 +172,8 @@ export function roadFor(isle: Isle, id: HeartId, pen: number): RoadIn {
   if (known) return known
   const field = fieldOf(areaOf(isle, id)!), ground = groundOf(field), next_ = crossingsOn(isle).flatMap(({ a, b }) => (a.id === id ? [{ here: a, there: b }] : b.id === id ? [{ here: b, there: a }] : [])).filter(({ there }) => mans(isle, there.id, 'station') || mans(isle, there.id, 'control'))
   const halt: RoadIn = { road: fromNext(isle, id) }
-  if (!next_.length) { of.set(`${id}:${pen}`, halt); return halt }
+  // One that has just been sold may still be asked for by whatever named it: the page threw in every frame (2026-12-31).
+  if (!next_.length || !field.pens.some((p) => p.id === pen)) { of.set(`${id}:${pen}`, halt); return halt }
   // To where they will meet: a quiet one is found on its way to the people and one that hunts goes to them, one that runs makes for the halt.
   const e = startEscape(field, { ...breakOf(field, [pen], 0), empty: true }), b = e.beasts[0]!, out = b.wild.nature === 'grazer' ? b.at : b.wild.nature === 'runner' ? e.exit : e.crowd
   const drive = (g: Ground, from: Spot, to: Spot): number => { const way = wayTo(g, 'truck', from, to); return way.length ? secondsOn(g, 'truck', from, way, TEAM.truck) : Infinity }

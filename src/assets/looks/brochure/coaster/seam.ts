@@ -35,8 +35,8 @@ export interface CoasterHand {
   brake(m: Cut, spots: readonly TrackSpot[]): void
   /** What holds the track up at a place, from under it to the ground at `ground`: across it, within 7 m to each side however high it is. */
   bent(m: Cut, style: CoasterStyle, spot: TrackSpot, ground: number, ink: CoasterInks): void
-  /** What carries the rails from one bent to the next where nothing may stand under them, along all those places, over ground at `ground`. */
-  girder(m: Cut, style: CoasterStyle, spots: readonly TrackSpot[], ground: number, ink: CoasterInks): void
+  /** What carries the rails from one bent to the next where nothing may stand under them, along all those places, over ground at `ground`. `free`: metres under its top at each place that no ride goes through. */
+  girder(m: Cut, style: CoasterStyle, spots: readonly TrackSpot[], ground: number, ink: CoasterInks, free: readonly number[]): void
   /** One car, its wheels on the rails at y 0, +Z ahead, 4.8 m long and 3 m wide, four seats in two rows. `front`: the first, which has a place for a head to stand on at `nose`. At most two meshes and 300 triangles. */
   car(press: Press, front: boolean, ink: CoasterInks): AssetInstance
   /** The front car as whoever sits in its front row sees it (R405): the same, its bow lower. */

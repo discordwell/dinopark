@@ -647,6 +647,10 @@ function printShop(night: boolean) {
           }
           vec3 axis=abs(n);
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
+          #ifdef LOOK_HELD
+          // The seams and rivets of a painted wall, fast to the world, went over his hands and his guns as he walked (2026-12-31).
+          float dirt=.8;
+          #else
           // Each thing is worn by itself, told by its ink and its stuff: one crack ran straight on through lintel, sign and door, one stain through a wall and the cabinet before it (outside look at 336, row 6).
           face+=${print.wear.every.toFixed(1)}*fract(sin(vec2(dot(floor(ink.rgb*255.+.5),vec3(.1271,.3117,.0747)),dot(floor(ink.rgb*255.+.5),vec3(.2695,.1833,.4219)))+float(kind)*vec2(.731,.417))*437.585);
           float dirt=markedOnce(patina,face/${print.wear.every}.,${box(MARKS.enamel[0])},${box(MARKS.enamel[1])},vec4(0.),vec2(0.),vec3(.2,.38,.38)).r;
@@ -656,6 +660,7 @@ function printShop(night: boolean) {
             float cut=texture2D(patina,face/.94).r;
             dirt*=1.+(cut-.80)*(1.-smoothstep(.9,2.3,distanceToEye));
           }
+          #endif
           bool pavingStone=kind==3;
           bool earth=kind==2||kind==${tile.paddock}||kind==${tile.land};
           bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat}||kind==${tile.brook};

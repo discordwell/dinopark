@@ -39,7 +39,7 @@ import { distance, forward } from '../geom/vec2.ts'
 import { feetOf } from '../ground/world.ts'
 import { bottleHand } from './bottleView.ts'
 import { jeepHands } from './jeepView.ts'
-import { onTheBar } from '../breach/ride.ts'
+import { linesOf, onTheBar } from '../breach/ride.ts'
 import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
 import { liftGrip } from './liftView.ts'
@@ -77,11 +77,19 @@ function inFrame({ player: { at, yaw } }: Pick<BreachState, 'player'>, to: Vec3)
 }
 const SIDE = { most: 0.56, metres: 0.62 } as const
 
+/** What he pulls down, by the point of it the rules have him take (usable.ts LEVER_BAR): how far under that and in from it the middle of the bar is as it is drawn, and half as thick as it is, metres. */
+const BARS = { box: { under: 0.11, in: 0.115, half: 0.125 }, brake: { under: 0.038, in: 0, half: 0.0375 } } as const
+const onBar = (at: Vec3, facing: number, bar: (typeof BARS)[keyof typeof BARS]): Pick<WorldReach, 'at' | 'across' | 'half'> => ({
+  at: { x: at.x - exact.sin(facing) * bar.in, y: at.y - bar.under, z: at.z - exact.cos(facing) * bar.in }, across: { x: exact.cos(facing), y: 0, z: -exact.sin(facing) }, half: bar.half,
+})
+/** The rim of the tunnel door's wheel, by its hub on the leaf. */
+const onDoorRim = (hub: Vec3, across: Vec3): Pick<WorldReach, 'at' | 'across' | 'half' | 'rim'> => ({ at: { x: hub.x - across.z * DOGS.out, y: hub.y, z: hub.z + across.x * DOGS.out }, across, rim: DOGS.rim, half: DOGS.half })
+
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
   const { breach: b, level } = act
   // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
-  if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw) }
+  if (winds(b.opening)) return { grip: 'wheel', ...onDoorRim(doorWheel(level, 1), doorAcross(level, b.opening, b.player.yaw)), done: wheelTurned(b.opening), strain: 0.6 }
   if (b.rooms?.move !== undefined) return railHand(level, b)
   const wheel = cardHand(level, b) ?? (b.useHeld ? null : doorHand(level, b))
   if (wheel !== null) return wheel
@@ -96,7 +104,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
         const pulling = b.holding !== null && 'relay' in b.holding.target && b.holding.target.relay === u.relay.id
         const seconds = b.relayProgress[u.relay.id] ?? 0
         const stuck = pulling && pulledBy(seconds, 1 / TICK_HZ).stuck
-        return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (stuck ? 1 : 0.3) : 0 }
+        return { grip: 'lever', ...onBar(u.at, u.relay.facing ?? 0, BARS.box), done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (stuck ? 1 : 0.3) : 0 }
       }
       case 'rack':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
@@ -113,12 +121,12 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       // R294: his gondola's lever, a ladder's rungs, the cable over a cabin that hangs dead.
       case 'cable': {
         const seconds = b.cables![u.line]!.pull?.seconds ?? 0, pulling = b.useHeld && seconds > 0
-        return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
+        return { grip: 'lever', ...onBar(u.at, linesOf(level)[u.line]!.stations[u.station]!.lever.facing, BARS.box), done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
       }
       // R326: his coaster's brake.
       case 'brake': {
         const seconds = b.coasters![u.coaster]!.pull ?? 0, pulling = b.useHeld && seconds > 0
-        return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
+        return { grip: 'lever', ...onBar(u.at, level.own!.coasters![u.coaster]!.station.brake.facing, BARS.brake), done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
       }
       // R438: the side of the front car; the bar, to put it up.
       case 'seat':
@@ -128,16 +136,16 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
         const x = b.cables![u.line]!.chair!
         if (u.part === 'lamp') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
         const grip = u.part === 'gate' ? null : liftGrip(level, b, u.part), at = grip?.at ?? u.at
-        if (u.part === 'crank') return { grip: 'crank', at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0, ...(grip === null ? {} : { across: grip.line }) }
+        if (u.part === 'crank') return { grip: 'crank', at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0, ...(grip === null ? {} : { across: grip.line, half: 0.039 }) }
         // Till he pulls it his hand is shown him before it, in the frame; pulling, it has hold of it.
-        return { grip: 'lever', at: x.does === 'stands' && !(b.useHeld && (x.pull ?? 0) > 0) ? inFrame(b, at) : at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
+        return { grip: 'lever', at: x.does === 'stands' && !(b.useHeld && (x.pull ?? 0) > 0) ? inFrame(b, at) : at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0, ...(grip === null ? {} : { across: grip.line, half: 0.028 }) }
       }
       // R389: what nobody asks of him.
       case 'unasked':
         return unaskedReach(level, b)
       // 570, 602, 560: to the cradle, round the tap's handle, round with the crank.
       case 'left':
-        return { grip: u.what === 'telephone' ? 'take' : 'crank', at: u.at, done: b.useHeld ? u.share : null, strain: b.useHeld ? 0.3 : 0 }
+        return { grip: u.what === 'telephone' ? 'take' : 'crank', at: u.at, done: b.useHeld ? u.share : null, strain: b.useHeld ? 0.3 : 0, half: u.what === 'tap' ? 0.0375 : 0.028 }
       case 'pipe':
       case 'scope':
       case 'phone':
@@ -166,7 +174,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
   if (cap === undefined || cap.at === null || b.opening === null) return null
   const done = b.useHeld || (shut !== null && shut > 0) ? (shut === null ? (hold ?? 0) : wheelTurned(b.opening)) : null
   const tries = done === null ? doorTry(b.opening) : null
-  return { grip: 'wheel', at: cap.at, done, rim: DOGS.rim, across: doorAcross(level, b.opening, b.player.yaw), strain: tries?.strain ?? (done === null ? 0 : 0.4), ...(tries === null ? {} : { tries: { grip: tries.grip, slip: tries.slip, pull: tries.leaf / DOOR_TRIES.leaf } }) }
+  return { grip: 'wheel', ...onDoorRim(cap.at, doorAcross(level, b.opening, b.player.yaw)), done, strain: tries?.strain ?? (done === null ? 0 : 0.4), ...(tries === null ? {} : { tries: { grip: tries.grip, slip: tries.slip, pull: tries.leaf / DOOR_TRIES.leaf } }) }
 }
 
 const secondsSince = (b: BreachState, tick: number | undefined): number | null => (tick === undefined ? null : (b.tick - tick) / TICK_HZ)

@@ -73,11 +73,11 @@ export function ridesSeat(level: BreachLevel, b: BreachState): { readonly entiti
 }
 
 /** Where his two hands are on the bar, coming to it as it comes down. */
-export function seatHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false } | null {
+export function seatHands(level: BreachLevel, b: BreachState): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: false; readonly half: number } | null {
   const s = seated(level, b), up = seatOf(b)
   if (s === null || up === null || up.does === 'open' || up.does === 'out') return null
   const down = barDown(b, s.coaster), on = (side: number): Vec3 => { const p = barAt(s.car, down, side); return v3(p.x, p.y, p.z) }
-  return { left: on(-S.barAt.hand), right: on(S.barAt.hand), share: up.does === 'in' ? 0 : down, key: false }
+  return { left: on(-S.barAt.hand), right: on(S.barAt.hand), share: up.does === 'in' ? 0 : down, key: false, half: 0.0375 }
 }
 
 /** How bright the sky stands over what he is about to go down into, 0 to 1. */
