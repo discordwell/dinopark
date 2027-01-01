@@ -98,10 +98,18 @@ export function gateCells(area: Pick<Area, 'id' | 'ride' | 'site'>): readonly nu
   return cells.filter((c) => area.site.kind[c] === KIND.free)
 }
 
-/** The site as the zoo's rules act on it: rich, a gate's cells as rock no way crosses, the loop's as water one crosses at a bridge's price. */
+const lents = new WeakMap<object, { readonly day: number; readonly cashM: number; readonly park: FbPark }>()
+/**
+ * The site as the zoo's rules act on it: rich, a gate's cells as rock no way crosses, the loop's as water one crosses at a bridge's price. The very same one for a zone as long as its day and that money are: what is
+ * worked out of a site (its ways, what is seen in it, the ground of an alarm) is kept by the site itself, and a new one each time had it all worked out again.
+ */
 export function lent(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>, day = area.site.day, cashM = LENT_M): FbPark {
+  const known = lents.get(area)
+  if (known?.day === day && known.cashM === cashM) return known.park
   const ride = new Set(area.ride ?? []), gates = new Set(gateCells(area))
-  return { ...area.site, day, cashM, about: aboutOf(area), terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
+  const park: FbPark = { ...area.site, day, cashM, about: aboutOf(area), terrain: !ride.size && !gates.size ? area.site.terrain : area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
+  lents.set(area, { day, cashM, park })
+  return park
 }
 /** Metres to the top of what is lower than that by the rules and yet stands in a cabin's way, as the plan draws it: a stable yard's arch, a road's halt with its mast, a gate's lintel. */
 const DRAWN_M: { readonly halt: number; readonly gate: number } & Readonly<Partial<Record<string, number>>> = { rideYard: 12, jeepYard: 20, nursery: 16.5, halt: 20, gate: 13.5 }
