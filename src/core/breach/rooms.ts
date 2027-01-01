@@ -155,7 +155,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       n = after
       if (move.kind === 'up') {
         const { lift: _down, ...out } = n
-        n = { ...out, outs: (n.outs ?? 0) + 1 }
+        n = { ...out, outs: (n.outs ?? 0) + 1, upBy: { ...n.upBy, [move.zone]: move.n } }
         const feet = beforeDoor(level, way!)
         go({ at: move.to, underground: null, inside: null, ...(feet === undefined ? {} : { feet }) })
         events.push({ kind: 'cameUp', way: move.n, at: way!.door.at })

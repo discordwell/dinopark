@@ -170,7 +170,7 @@ const drawn = (since: number): number => (since >= INKED.drawSeconds ? 1 : Math.
 
 /** What the marks' picture hangs on: drawn again only when this changes. */
 export function marksKey(night: MapNightView): string {
-  return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2)]), night.points, night.sighted, night.struck?.map((s) => [s.a, s.b, drawn(s.since).toFixed(2)])])
+  return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2), r.hall?.spent]), night.points, night.sighted, night.struck?.map((s) => [s.a, s.b, drawn(s.since).toFixed(2)])])
 }
 
 /** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. `keepOff`: where he is, which none of his words lies under. Gives back where he has written. */
@@ -192,6 +192,18 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     if (r.hall !== undefined) {
       for (const [k, h] of r.hall.hatches.entries()) { const [hx, hy] = at(h); paw(ctx, hx, hy, INKED.door, 31 + 7 * i + k, share, 1.5); mark(hx, hy, INKED.door + 1) }
       const big = INKED.stair
+      // A way down that is used up: his old mark at it, struck through.
+      if (r.hall.spent !== undefined) {
+        const [sx, sy] = at(r.hall.spent)
+        ctx.globalAlpha = INKED.doneShare
+        pen(ctx, loops(sx, sy, big + 2.5, 1.7, 11 + i * 7, upright), 2)
+        sketch(ctx, sx, sy, big * 0.66, r.hall.spent.way, 5 + i, true)
+        ctx.globalAlpha = 1
+        cross(ctx, sx, sy, big + 4, 91 + i)
+        mark(sx, sy, big + 4)
+        ctx.globalAlpha = 1 - (1 - INKED.doneShare) * c
+      }
+      if (r.hall.spent !== undefined && r.hall.way !== undefined) return
       if (r.hall.way === undefined) paw(ctx, x, y, big, 11 + i * 7, share, 2.2)
       else { pen(ctx, loops(x, y, big + 2.5, 1.7, 11 + i * 7, upright), 2, share); if (share === 1) sketch(ctx, x, y, big * 0.66, r.hall.way, 5 + i, r.crossed) }
       mark(x, y, big + 3)

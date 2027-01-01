@@ -25,6 +25,7 @@ import { handAt, isLift, type LiftLine } from './chair.ts'
 import { deckGate, gateShut } from './deckGate.ts'
 import { inTheRoom } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
+import { hallMarks } from '../paper/hallMarks.ts'
 import { wayMouth } from './wayPlaces.ts'
 
 /** An island with a zoo on high ground that has its cable by night (9 of 10 have, 2026-12-28) and on which a gondola of his can hang by day. */
@@ -330,4 +331,28 @@ describe("the high land's cable (R402)", () => {
     expect(seen.filter((x) => x > 1.5).length / TICK_HZ, 'seconds up in the clear').toBeGreaterThan(4)
     expect(seen.filter((x) => x > 4).length / TICK_HZ, 'seconds of lightning').toBeGreaterThanOrEqual(0.9)
   }, 60_000)
+})
+
+// 2027-01-01 (the night played by hand, A 866, s2492: the map had "Keepers' room" at the station whose cabin had gone down with him, 145 m from the room: 588 s, and 2,353 after them).
+describe('his mark for the hall once the cable is used up', () => {
+  const { level } = night, room = level.rooms![0]!, station = c.stations[lift.station]!.at
+  const as = (does: ChairNight['does'], upBy?: number, aboard_ = false): BreachAct => {
+    const a = noHunters(aboard_ ? aboard(night) : night), b = a.breach
+    return { ...a, breach: { ...b, cables: b.cables!.map((n, i) => (i === line ? { ...n, chair: { ...n.chair!, does } } : n)), rooms: { ...b.rooms!, ...(upBy === undefined ? {} : { upBy: { 0: upBy } }) } } }
+  }
+  it('stands at the station while its cabin hangs there and while he rides in it', () => {
+    for (const a of [as('stands'), as('goes', undefined, true)]) expect(hallMarks(level, room, a.breach)).toMatchObject({ stair: station, way: 'cable' })
+    expect(hallMarks(level, room, as('stands').breach).spent).toBeUndefined()
+  })
+  it('once it has gone down the station is struck out, and the mark stands at the door he came up by, which opens to him from outside', () => {
+    expect(hallMarks(level, room, as('gone').breach)).toMatchObject({ spent: { at: station, way: 'cable' } })
+    room.ways.forEach((w, n) => {
+      const a = as('gone', n), marks = hallMarks(level, room, a.breach)
+      expect(marks).toMatchObject({ stair: w.door.at, spent: { at: station } })
+      const { up: _u, ...you } = a.breach.player, at: BreachAct = { ...a, breach: { ...a.breach, player: { ...you, at: w.door.before, feet: groundAt(level, w.door.before), yaw: yawTo(w.door.before, marks.stair), underground: null, inside: null } } }
+      expect(usableOf(level, at.breach), `door ${n}`).toMatchObject({ kind: 'way' })
+      const rings = breachView({ ...at, breach: { ...at.breach, mapNight: { ...at.breach.mapNight!, rings: [{ kind: 'job', job: level.relays[0]!.id, cell: level.relays[0]!.cell, crossed: false, since: at.breach.tick }] } } }, []).hud.map!.way!.rings
+      expect(rings[0]).toMatchObject({ x: w.door.at.x / level.cellWorldMetres, y: w.door.at.z / level.cellWorldMetres, hall: { spent: { way: 'cable' } } })
+    })
+  })
 })
