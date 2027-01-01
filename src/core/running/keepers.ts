@@ -103,13 +103,16 @@ export function keepersTick(run: Run): void {
   const { park } = run
   if (!run.offers) { const { keepersM, fencesM, ridesM } = billsOf(park); spend(run, billsM(park) / MONTH_TICKS, { wages: keepersM / MONTH_TICKS, guards: fencesM / MONTH_TICKS, upkeep: ridesM / MONTH_TICKS }) }
   if (hasKeepers(park) && RUN_KEEPERS.rounds.some((share) => isAt(run.tick, share))) {
-    const fed = feeds(park)
+    const fed = feeds(park), whose = (id: number): number | undefined => penById(park, id)?.carer
+    const his = (yard: number, who: number): number => (fed.get(yard) ?? []).filter((id) => whose(id) === who).length
+    // Each is one man and sets out from one yard, the one that feeds most of his: of two at once the page drew first the one and then the other, 273 m off (zoo 8, 2027-01-01).
+    const from = (who: number): number => yardsOf(park).reduce((best, y) => (his(y.id, who) > his(best, who) ? y.id : best), -1)
     for (const y of yardsOf(park)) {
-      const door = doorOf(y), pens = fed.get(y.id) ?? [], whose = (id: number): number | undefined => penById(park, id)?.carer
+      const door = doorOf(y), pens = fed.get(y.id) ?? []
       // Each to his own, one after another out of the door (R410); as long as nobody has one of his own, one goes to all of them.
       for (const [n, who] of [...new Set(pens.map(whose))].entries()) {
         const route = roundOf(park, door, door, pens.filter((id) => whose(id) === who))
-        if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, ...(who === undefined ? {} : { who }), route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: n ? run.tick + n * RUN_KEEPERS.apart : 0 })
+        if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, ...(who === undefined || from(who) !== y.id ? {} : { who }), route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: n ? run.tick + n * RUN_KEEPERS.apart : 0 })
       }
     }
   }

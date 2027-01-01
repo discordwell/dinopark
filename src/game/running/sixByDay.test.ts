@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { KEEPER_SIX, SMALL_ONE } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
+import { penById } from '../../core/frontback/park.ts'
 import { MONTH_TICKS, isAt, ofMonth } from '../../core/running/clock.ts'
+import { feeds } from '../../core/running/keepers.ts'
 import { HURRIED, playRunning } from '../../core/running/play.ts'
 import { runs, tickRun } from '../../core/running/step.ts'
 import type { Run } from '../../core/running/state.ts'
+import { firstWith } from '../../core/testing/isleWith.ts'
 import { splitStill } from '../builder/still.ts'
 import { PARTS, bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visitAt, type Ground } from './sixByDay.ts'
 
@@ -14,8 +17,11 @@ import { PARTS, bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visi
 const partOf = (tick: number): number => ofMonth(tick) / MONTH_TICKS
 /** While two sit on the bench; before any of that, each by his own animal; while the two carry the bucket; while the small one is there. */
 const BENCH = (PARTS.bench[0] + PARTS.bench[1]) / 2, OWN = PARTS.visit[0] / 2, BUCKET = PARTS.bucket[0] + 0.05, VISIT = PARTS.visit[0] + 0.1
-/** A zoo in which each of the six has his own: they settle that late in the month in which they asked, and the one who hurries has opened the Ministry's letter by then. */
-const settledZoo = (): Run => { const { run } = playRunning(4, 'optimiser', { pace: HURRIED, days: 9 }); while (runs(run) && !run.carers?.over) tickRun(run); return run }
+/** One whose animals are fed from two yards. */
+const fromTwo = (run: Run): number | undefined => { const fed = [...feeds(run.park).values()], his = (pens: readonly number[], who: number): boolean => pens.some((id) => penById(run.park, id)?.carer === who); return [...ROSTER.keys()].find((who) => fed.filter((pens) => his(pens, who)).length > 1) }
+/** The zoo of these tests: each of the six has an animal of his own there, and one of them has his at two yards. They settle that late in the month in which they asked, and the one who hurries has opened the Ministry's letter by then. */
+const settled = firstWith(8, (n) => { const { run } = playRunning(n, 'optimiser', { pace: HURRIED, days: 9 }); while (runs(run) && !run.carers?.over) tickRun(run); return ROSTER.every((_, who) => run.park.pens.some((p) => p.carer === who)) && fromTwo(run) !== undefined ? run : null })
+const settledZoo = (): Run => structuredClone(settled)
 const run = settledZoo()
 const groundOf = (r: Run, more: Partial<Ground> = {}): Ground => ({ on: 'zoo', site: r.park, seed: r.seed, day: r.park.day, part: partOf(r.tick), lanes: lanesOf(r, 0), usual: true, out: new Set(), visit: false, away: null, ...more })
 const bare = groundOf(run, { lanes: [] }), [OKAFOR, DANA, ABARA, LINDQVIST] = [0, 2, 4, 5] as const
@@ -40,13 +46,13 @@ it('has each of them with what is his by his own animal, and all six are met so 
 describe('through the months, before the player\'s eyes', () => {
   /** Three months from the ninth on, a tenth of a second at a time; what was drawn each time. */
   const days = (() => {
-    const run = settledZoo(), six = createSixByDay(), out: { part: number; day: number; views: ReturnType<typeof six.views> }[] = []
+    const run = settledZoo(), six = createSixByDay(), out: { part: number; day: number; views: ReturnType<typeof six.views>; lanes: readonly number[] }[] = []
     const from = run.park.day
     for (let i = 0; runs(run) && run.park.day < from + 3 && i < 3 * 1100; i++) {
       tickRun(run)
       if (run.escape) break
       six.frame(groundOf(run), 0.1, 0.1, 30, () => true)
-      out.push({ part: partOf(run.tick), day: run.park.day, views: six.views(30, i / 10) })
+      out.push({ part: partOf(run.tick), day: run.park.day, views: six.views(30, i / 10), lanes: run.keepers.flatMap((k) => k.who ?? []) })
     }
     return out
   })()
@@ -67,6 +73,9 @@ describe('through the months, before the player\'s eyes', () => {
   })
   it('nobody is there twice, and nobody jumps', () => {
     expect(days.length).toBeGreaterThan(900)
+    // One whose animals two yards feed set out from both, and was drawn on the one way and then 273 m off on the other (2027-01-01).
+    for (const { lanes } of days) expect(new Set(lanes).size).toBe(lanes.length)
+    expect(days.some(({ lanes }) => lanes.includes(fromTwo(run)!))).toBe(true)
     const was = new Map<string, { x: number; z: number; i: number }>()
     days.forEach(({ views }, i) => {
       expect(new Set(views.map((v) => v.key)).size).toBe(views.length)
