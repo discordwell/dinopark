@@ -9,7 +9,7 @@
 import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
 import { FONT } from '../fonts/faces.ts'
-import { around, boxesOf, grown, overlap, placeWords, type Ground, type Wish } from './labels.ts'
+import { around, grown, overlap, placeWords, type Ground, type Wish } from './labels.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
 import { lie, onSheet, scatter, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'
 
@@ -29,12 +29,10 @@ export const INKED = {
   /** The least the guess's circle is drawn, sheet units to its edge, so a sure mark is still found at arm's length. */
   leastGuess: 19,
   /**
-   * 556 (playtest day-6, 2026-12-27: "it took me five looks to work out that the centre of the thin ring is me"): the pen set down in the middle of his ring, sheet units to its edge; paler as the ring widens, and
-   * gone where he shades the whole of where he may be, for there the middle is no better than the rest of it (R174).
+   * 2027-01-01: himself he marks with the lead pencil and the aims stay blue pen (his own ring, washed over and hatched in the aims' blue, was taken for the room he looked for, an animal, a place already
+   * searched, by four players of four): a cross in the middle of a loose ring, so large, sheet units to its ends; paler as the ring widens, for there the middle is no better than the rest of it (R174).
    */
-  dot: 4.3,
-  /** A pin stands in it, for the ring lies flat among all that is printed: its height, and its head's half width. */
-  pin: { high: 27, head: 6.2 },
+  cross: 15,
   /** What is left of a ring's ink once its place is done and crossed through. */
   doneShare: 0.42,
   /** How deep the facing's band lies outside the circle. */
@@ -68,6 +66,18 @@ function loops(cx: number, cy: number, r: number, turns: number, seed: number, l
 }
 
 /** The first `share` of a line, as the pen has got so far. */
+/** A line of the lead pencil he marks himself with: grey where the pen is blue, and rough at its edge, where the paper's grain shows through it. */
+function lead(ctx: Ctx, points: readonly Point[], width: number, dark: number): void {
+  for (const [w, k] of [[width, 0.62], [width * 0.55, 1]] as const) {
+    ctx.strokeStyle = `rgba(38,40,44,${(dark * k).toFixed(2)})`
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.lineWidth = w
+    ctx.beginPath()
+    points.forEach((p, i) => (i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p)))
+    ctx.stroke()
+  }
+}
 function pen(ctx: Ctx, points: readonly Point[], width: number, share = 1): void {
   const n = Math.max(1, Math.round((points.length - 1) * Math.min(1, share)))
   ctx.strokeStyle = BLUE
@@ -272,11 +282,9 @@ export interface Guess {
   readonly r: number
   readonly facing: number
   readonly half: number
-  /** How far the pin leans, radians to the right, so that it lies over no name (`leaning`). */
-  readonly lean?: number
   /** What he writes by it (R386: he is where the print has no word for). */
   readonly says?: string
-  /** His crosses near by, from its middle, sheet units: he looks at a thing as he strikes it out, so its cross lay under his own pointer. Ring, band and pointer leave each its place. Absent: none. */
+  /** His crosses near by, from its middle, sheet units: he looks at a thing as he strikes it out, so its cross lay under his own pointer. Ring, cross and pointer leave each its place. Absent: none. */
   readonly spares?: readonly Point[]
 }
 
@@ -295,31 +303,15 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
   }
 }
 
-/** Whether he knows well enough where he is for a pin to be set there. */
-const isSure = (g: Guess): boolean => g.r < 40
-const pinHead = (lean: number): Point => [Math.sin(lean) * INKED.pin.high * 1.2, -Math.cos(lean) * INKED.pin.high * 1.2]
-/** What his pin and his pointer take of the sheet: no word of his own lies under them. */
+/** How lost he is: 0 sure of himself, 1 from a ring of 40 on. */
+const lostBy = (g: Pick<Guess, 'r'>): number => Math.min(1, Math.max(0, (g.r - INKED.leastGuess) / (40 - INKED.leastGuess)))
+/** What his ring, his cross and his pointer take of the sheet: no word of his own lies under them. */
 export function guessTakes(g: Guess): readonly Box[] {
-  const { half, long } = INKED.pointer, tip = g.r + 4 + INKED.band + long, far = [g.r * 0.6, tip].map((out) => lie(Math.cos(g.facing) * out, Math.sin(g.facing) * out)), [hx, hy] = pinHead(g.lean ?? 0), head = INKED.pin.head + 1
-  return [
-    { x: g.x - g.r, y: g.y - g.r / 2, w: 2 * g.r, h: g.r },
-    ...far.map(([x, y]) => ({ x: g.x + x - half / 2, y: g.y + y - half / 2, w: half, h: half })),
-    ...(isSure(g) ? [boxesOf([{ x: g.x - 2, y: g.y - 2, w: 4, h: 4 }, { x: g.x + hx - head, y: g.y + hy - head, w: 2 * head, h: 2 * head }])] : []),
-  ]
-}
-/** The guess with its pin leaned so that its head lies over none of `words`, nor over his own pointer; upright where that can be. */
-export function leaning(g: Guess, words: readonly Box[]): Guess {
-  if (!isSure(g)) return g
-  const [ax, ay] = lie(Math.cos(g.facing), Math.sin(g.facing)), looks = Math.atan2(ax, -ay), head = INKED.pin.head + 1
-  const cost = (lean: number): number => {
-    const [x, y] = pinHead(lean), box = { x: g.x + x - head, y: g.y + y - head, w: 2 * head, h: 2 * head }
-    return Math.abs(lean) * 9 + words.reduce((n, w) => n + overlap(box, w), 0) + (Math.cos(looks - lean) > 0.72 ? 60 : 0)
-  }
-  const lean = [0, 0.45, -0.45, 0.85, -0.85, 1.2, -1.2].reduce((a, b) => (cost(b) < cost(a) - 1e-6 ? b : a))
-  return lean === 0 ? g : { ...g, lean }
+  const { half, long } = INKED.pointer, tip = g.r + 4 + INKED.band + long, far = [g.r * 0.6, tip].map((out) => lie(Math.cos(g.facing) * out, Math.sin(g.facing) * out)), c = INKED.cross
+  return [{ x: g.x - g.r, y: g.y - g.r / 2, w: 2 * g.r, h: g.r }, { x: g.x - c, y: g.y - c, w: 2 * c, h: 2 * c }, ...far.map(([x, y]) => ({ x: g.x + x - half / 2, y: g.y + y - half / 2, w: half, h: half }))]
 }
 /** Sheet units from the guess's middle to the edge of its picture. */
-export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, INKED.pin.high * 1.2 + 2 * INKED.pin.head + 3, g.says === undefined ? 0 : SAYS.halfWide)
+export const guessReach = (g: Guess): number => Math.max(g.r + INKED.band + INKED.pointer.long + 9, INKED.cross + 6, g.says === undefined ? 0 : SAYS.halfWide)
 /** What he writes by the guess: how large, how far off the ring its middle stands, and half the length of the longest of it, sheet units. */
 const SAYS = { size: 17, off: 13, halfWide: 66 } as const
 
@@ -341,44 +333,13 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   /** Round the middle on the ground, from one way out to another. */
   const arc = (out: number, a: number, b: number): Point[] => Array.from({ length: 49 }, (_, i): Point => { const t = a + ((b - a) * i) / 48; return lay(Math.cos(t) * out, Math.sin(t) * out) })
   const round = (points: readonly Point[]): void => { ctx.beginPath(); for (const [i, p] of points.entries()) i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p); ctx.closePath() }
-  // The circle: washed over with the side of the pen in strokes one way, inside an edge gone round twice.
-  ctx.save()
-  round(arc(r, 0, Math.PI * 2))
-  ctx.clip()
-  // Sure of himself he leaves the place he stands on to be read; lost, he shades the whole of where he may be.
-  const lost = Math.min(1, r / 40)
-  ctx.fillStyle = `rgba(70,120,255,${(0.1 + 0.15 * lost).toFixed(2)})`
-  ctx.fillRect(-r, -r, 2 * r, 2 * r)
-  ctx.strokeStyle = `rgba(36,86,255,${(0.28 + 0.34 * lost).toFixed(2)})`
-  ctx.lineWidth = 0.9
-  ctx.beginPath()
-  const gap = Math.max(3.4, r / 9)
-  for (let d = -2 * r; d < 2 * r; d += gap) {
-    ctx.moveTo(d - r, r)
-    ctx.lineTo(d + r, -r)
-  }
-  ctx.stroke()
-  ctx.restore()
-  sparing(() => pen(ctx, loops(0, 0, r, 2.1, 5), 2.4))
-  if (lost < 1) {
-    // Clear of the shading, so that at arm's length it is a dot and no darker patch.
-    const sure = Math.min(1, 2 * (1 - lost))
-    for (const [ink, out] of [[`rgba(255,255,255,${sure.toFixed(2)})`, INKED.dot + 2], [`rgba(24,62,230,${(0.95 * sure).toFixed(2)})`, INKED.dot]] as const) {
-      ctx.fillStyle = ink
-      ctx.beginPath()
-      ctx.arc(0, 0, out, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-  if (lost < 1) {
-    const { high, head } = INKED.pin, lean = g.lean ?? 0, [tx, ty] = [Math.sin(lean) * high, -Math.cos(lean) * high], [hx, hy] = pinHead(lean)
-    ctx.globalAlpha = Math.min(1, 2 * (1 - lost))
-    pen(ctx, [[0.4, -1], [tx * 0.45 - 0.7, ty * 0.45], [tx, ty]], 2.6)
-    ctx.fillStyle = 'rgba(24,62,230,.96)'
-    round(Array.from({ length: 20 }, (_, i): Point => [hx + Math.cos((i / 20) * Math.PI * 2) * head, hy + Math.sin((i / 20) * Math.PI * 2) * head * 1.06]))
-    ctx.fill()
-    ctx.globalAlpha = 1
-  }
+  // His ring: gone round loosely with the lead, and wide of its own line where he is lost; nothing is shaded, as an aim's is not.
+  const lost = lostBy(g)
+  sparing(() => { for (const [k, out] of [1, 1 + 0.03 + 0.05 * lost].entries()) lead(ctx, loops(0, 0, r * out, 1.6, 5 + 3 * k), 3.1, 0.92) })
+  // And he: a cross, set down hard where he is sure.
+  const c = INKED.cross * (1 + 0.5 * lost)
+  lead(ctx, [[-c, -c * 0.86], [-c * 0.12, 0.6], [c * 1.06, c * 0.94]], 5.2, 0.97 - 0.55 * lost)
+  lead(ctx, [[c * 0.96, -c], [c * 0.06, -0.4], [-c * 0.94, c]], 5.2, 0.97 - 0.55 * lost)
   // The way he faces: a band just off the circle, across all the ways it may be, and out of its middle a pointer as long again. The band alone was a
   // piece of a ring, and which way it looked "hard to read" (playtest two-2).
   const [near, far] = [r + 4, r + 4 + INKED.band]
@@ -387,12 +348,12 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   const { long, half } = INKED.pointer
   sparing(() => {
     round([...arc(near, from, wide), ...arc(far, wide, from)])
-    ctx.fillStyle = 'rgba(36,86,255,.42)'
+    ctx.fillStyle = 'rgba(52,54,58,.3)'
     ctx.fill()
     round([point(near - 1, -half), point(far + long, 0), point(near - 1, half)])
-    ctx.fillStyle = 'rgba(24,62,230,.95)'
+    ctx.fillStyle = 'rgba(38,40,44,.9)'
     ctx.fill()
-    pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5)
+    lead(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5, 0.8)
   })
   if (g.says === undefined) return
   // Under the ring, or over it where he looks down the sheet.
@@ -401,7 +362,7 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.font = `${SAYS.size}px ${WRITING}, "Comic Sans MS", cursive`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = BLUE
+  ctx.fillStyle = 'rgba(38,40,44,.95)'
   ctx.fillText(g.says, 0, (Math.sin(g.facing) > 0.2 ? -1 : 1) * (r + SAYS.off))
   ctx.restore()
 }
