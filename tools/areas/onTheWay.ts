@@ -3,13 +3,18 @@
 //   node tools/areas/onTheWay.ts rides zoos 1-4                  the coaster's "Build" from eight sides; a ride's card under the wheel; "Extend from here" and what its tray offers; the roof, the track and the towers, each pressed where it is drawn
 //   node tools/areas/onTheWay.ts names zoos 1-4                  with a viewing tower, a track and a pen in the hand: what lies under the pointer on each animal's name sign
 //   node tools/areas/onTheWay.ts first isles 1-4                 "Move to another zone" on a card: what its price says in every picture of its first four seconds
+//   node tools/areas/onTheWay.ts glass zoos 1-4                  a track half laid by a pen that its glass does not get into from there: what the hand says, a ring pressed, and the glass again
 //   The same flags as tools/areas/twoRules.ts (--dist=DIR: a build that lies there; --jobs=N; --list; --json=FILE). SHOTS=DIR: pictures of each, with the ground drawn.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { act } from '../../src/core/frontback/actions.ts'
 import { headM, postAt } from '../../src/core/frontback/line.ts'
 import { runFor } from '../../src/core/frontback/coaster.ts'
-import { xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { sideOf, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { stood } from '../../src/core/frontback/coasterAct.ts'
+import { goesOn, nextPieces, type Half } from '../../src/core/frontback/coasterWay.ts'
+import { stationSpots } from '../../src/core/frontback/lineAct.ts'
+import { glassTo, leadsIn } from '../../src/core/frontback/tunnelWay.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { createRng } from '../../src/core/rng.ts'
@@ -181,6 +186,50 @@ async function rides(asked: Asked): Promise<void> {
   await shot(asked, 'clicked')
 }
 
+// ---------------------------------------------------------------- glass that does not get in from there
+
+async function glass(asked: Asked): Promise<void> {
+  const { page, step, row, seed } = asked
+  await purse(asked, 900)
+  await page.evaluate(() => { const r = (window as Hooked).__run!.run() as { park: { round: number }; coaster?: number }; r.park = { ...r.park, round: Math.max(r.park.round, 3) }; r.coaster ??= 1 })
+  const park: FbPark = { ...(await parkOf(page)), cashM: 900 }, rng = createRng(seed), spots = stationSpots(park)
+  let found: { readonly station: Half['station']; readonly before: Half['before']; readonly at: At; readonly pen: string } | null = null
+  for (let k = 0; k < 900 && !found; k++) {
+    const pen = park.pens[k % park.pens.length]!, at = { x: xOf(pen.corner) + sideOf(pen) / 2, y: yOf(pen.corner) + sideOf(pen) / 2 }, { corner, turn, door } = spots[rng.int(spots.length)]!.post, station = { corner, turn, door, flip: k % 2 === 0 }
+    if (Math.hypot(xOf(corner) - at.x, yOf(corner) - at.y) > 9) continue
+    const on = stood(park, station)
+    if ('code' in on) continue
+    let h: Half = { station, before: [], after: [], of: on.id }
+    for (let i = 0; i < 1 + (k % 3); i++) { const next = nextPieces(on.park, h, 2).filter((n) => !n.closes); if (next.length) h = { ...h, before: [...h.before, next[rng.int(next.length)]!.to] } }
+    if (!h.before.length || !goesOn(on.park, h, 3)) continue
+    const no = glassTo(on.park, h, at)
+    if ('code' in no && no.code === 'glass' && no.why === 'reach') found = { station, before: h.before, at, pen: pen.name }
+  }
+  if (!found) return row('glass, no way in from there', 'a track', '', 'none found on this site')
+  await page.evaluate((chalk) => { const r = (window as Hooked).__run!.run() as { park: object }; r.park = { ...r.park, chalk } }, { station: found.station, before: found.before, after: [] })
+  await step(0.3)
+  await open(asked, LISTS.rides)
+  await press(asked, '[data-id="coaster:lay"]')
+  await step(0.3)
+  await press(asked, '[data-action="co-glass"]')
+  const into = async (): Promise<string> => { const p = (await onPage(asked))(found.at.x * M, found.at.y * M); await page.mouse.move(p.x - 8, p.y - 6); await step(0.05); await page.mouse.move(p.x, p.y); for (let i = 0; i < 60; i++) await step(0.017); return text(page, '.run-hand') }
+  const says = await into()
+  await shot(asked, 'glass-refused')
+  // The rings are the scene's: where they are is asked of the rules, by which the hand has them too.
+  const on = stood(park, found.station)
+  if ('code' in on) return
+  const steps = leadsIn(on.park, { station: found.station, before: found.before, after: [], of: on.id }, found.at, found.before.at(-1)!.up)
+  let cells: readonly number[] = []
+  for (;;) { const s = steps.next(); if (s.done) { cells = s.value; break } }
+  const ring = cells[0]
+  if (ring === undefined) return row('glass, no way in from there', found.pen, '', `${says}; and none from anywhere near`)
+  const p = (await onPage(asked))((xOf(ring) + 0.5) * M, (yOf(ring) + 0.5) * M)
+  await page.mouse.move(p.x - 8, p.y - 6); await step(0.05); await page.mouse.move(p.x, p.y); await step(0.1); await click(asked); await step(0.2)
+  const then = await into(), got = !/Cannot get in|cannot get in|Must go through/.test(then) && then !== ''
+  await shot(asked, 'glass-in')
+  row('glass, no way in from there', found.pen, got ? '' : 'shut', `"${says}"; the first ring pressed, and then "${then}"`)
+}
+
 // ---------------------------------------------------------------- with something in the hand, on a name
 
 async function names(asked: Asked): Promise<void> {
@@ -240,6 +289,7 @@ const ONE = { isles: [''], zoos: [''] } as const
 await runRules(import.meta.filename, {
   plates: { zoos: (a) => plates(a, LISTS.animals, '.fb-pal [data-action="hold"][data-sort="pen"]:not(.roomless)', '.ways-at [data-action="way"]'), isles: (a) => plates(a, LISTS.animals, '.ar .tools [data-a="hold"][data-v*=\'"kind":"pen"\']:not([data-in])', '.ar .just [data-a="way"]'), parts: ONE },
   rides: { zoos: rides, isles: none, parts: ONE },
+  glass: { zoos: glass, isles: none, parts: ONE },
   names: { zoos: names, isles: none, parts: ONE },
   first: { zoos: none, isles: first, parts: ONE },
 })
