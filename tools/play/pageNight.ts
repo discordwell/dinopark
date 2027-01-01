@@ -18,8 +18,9 @@
  * `--trace`: how it goes, each minute of the night. `--shots`: a picture of each leg. `--profile`: what the page's time went to, by function.
  * The scripted player is waysPlayer.ts, his hands and his errands pageNightHands.ts. The page's clock is the tool's (../proof/stepClock.ts); every frame is run and builds its scene, one in `--every` is drawn and looked at.
  * A line a night. A fault has the second, the place, his last twenty inputs and a game file from some seconds before it, which `again` plays on from, or a person by "put back" on the page of his games.
- * What is a fault: an error or a promise nobody caught, of the page or of a worker; a line in the console as an error; the page's own line that it has stopped; a picture that stays black, or stands still while he walks; a step
- * that holds the page for more than a second by itself, or for three in the dark between two zones (what it waits for its card is told apart: here that is software); a night that does not go on; a reload that comes back to another place; memory, or what lies on the card,
+ * What is a fault: an error or a promise nobody caught, of the page or of a worker; a line in the console as an error; the page's own line that it has stopped; a picture that stays black, or stands still while he walks; a step that
+ * holds the page for more than a second by itself, or for three in the dark between two zones, and does so again when it is played again (what it waits for its card is told apart: here that is software); a flood of sounds as he comes
+ * back from another tab; a night that does not go on; a reload that comes back to another place; memory, or what lies on the card,
  * that grows from zone to zone.
  */
 import { spawn } from 'node:child_process'
@@ -55,17 +56,18 @@ const EVERY = Number(flag('every', '45')), CHUNK = 300, MOST_MINUTES = Number(fl
 const WAYS: readonly Way[] = ['driver', 'clever', 'run', 'sneak']
 /** Mesa's own card in software reads a picture back four times as fast as the browser's; a Mac has only that one. */
 const GL = flag('gl', process.platform === 'linux' ? 'egl' : 'swiftshader')
-/** Seconds the page has for one answer; a step of its own may take, milliseconds; pictures in a row that may be black, or the same while he walks. */
-const ANSWERS = 180, STEP_MS = 1000, BLACK = 5, STILL = 4
-/** Seconds of the machine's it may be dark between two zones, where the next is laid and built; the lightest spot of a picture that is black; metres he walked meanwhile. */
+/** Seconds the page has for one answer. */
+const ANSWERS = 180
+/** Milliseconds a step may hold the page where he sees it; and behind a gate in the dark, where the next zone is built a piece at a time, or, with no worker to be had, laid whole. */
+const STEP_MS = 1000, DARK_STEP_MS = GONE ? 20_000 : 3000, HOLDS = 'a step holds the page for'
+/** Pictures in a row that may be black, or the same while he gets on by so many metres from each to the next; how light the lightest spot of a black one is, of 255. */
+const BLACK = 5, STILL = 4, WALKED = 1.5, DARKEST = 5
+/** Seconds of the machine's it may be dark between two zones. */
+const DARK_SECONDS = 75
 /** Seconds he looks at another tab, and how many sounds may begin as he comes back (an ordinary picture has some tens). */
 const AWAY = { seconds: 600, sounds: 1000 }
-const HOLDS = 'a step holds the page for'
 /** So many times faster than the clock on the wall the night goes here, about. */
 const QUICKER = args.includes('--pace') ? 1 : 8
-/** A piece of the next zone is built behind the gate in the dark, where nothing stands still before his eyes; with no worker to be had the page lays it whole. */
-const DARK_STEP_MS = GONE ? 20_000 : 3000
-const DARK_SECONDS = 75, DARKEST = 5, WALKED = 1.5
 
 // ---------------------------------------------------------------- the page
 
@@ -269,9 +271,8 @@ async function playOne(asked: Asked): Promise<Row> {
   async function writes(called: string, what: string): Promise<string | null> {
     if (lastKept === null) return null
     const file = join(dir, `${called}.json`)
-    // By the break the browser's own text is the island it was cut from; the address keeps none, and it is played again for it. A zoo that falls is no kept game: its night lies by itself.
     const fault = { what, night: name, tick: lastKept.tick, tape: lastKept.tape }
-    // As the page of his games takes one out and puts it back (src/game/app/gameSave.ts `file`).
+    // As the page of his games takes one out and puts it back (src/game/app/gameSave.ts `file`). A zoo that falls is no kept game: its night lies by itself.
     writeFileSync(file, JSON.stringify(asked.by === 'zoo' ? { night: lastKept.night, fault } : { dinopark: 1, game: await gameOf(asked, lastKept.night), fault }))
     return file
   }
@@ -330,12 +331,16 @@ async function playOne(asked: Asked): Promise<Row> {
     }
   }
   const shot = async (what: string): Promise<void> => { if (args.includes('--shots')) await page.screenshot({ path: join(dir, `${String(Math.round(ticks / 30)).padStart(5, '0')}-${what.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.jpg`), type: 'jpeg', quality: 70 }) }
-  const opened = async (): Promise<void> => { await until('the night', () => window.__dino?.ready === true, 300); await page.addScriptTag({ content: script }); await page.evaluate(() => {
-      // Each thing in the form its size asks for, made in their worker as for a person: with a tool the page makes them at once, or none (src/game/main.ts). Every picture is drawn: what the page leaves out on a slow machine (gfx/even) is off.
+  const opened = async (): Promise<void> => {
+    await until('the night', () => window.__dino?.ready === true, 300)
+    await page.addScriptTag({ content: script })
+    // Each thing in the form its size asks for, made in their worker as for a person: with a tool the page makes them at once, or none (src/game/main.ts). Every picture is drawn: what the page leaves out on a slow machine (gfx/even) is off.
+    await page.evaluate(() => {
       const w = window as unknown as { readonly __evenly?: { hold(at: object): void }; readonly __forms?: { atOnce: boolean } }
       w.__evenly?.hold({ page: 0, card: 0, form: 1 })
       if (w.__forms) w.__forms.atOnce = false
-    }) }
+    })
+  }
   /** The title stands before a kept game, and its first button goes on with it. */
   const goesOn = async (): Promise<void> => {
     await until('the title', () => document.querySelector('.plate button.go') !== null, 60)
@@ -391,10 +396,10 @@ async function playOne(asked: Asked): Promise<Row> {
       await page.goto(`${site.base}${addressOf(asked)}`)
       await goesOn()
       if (asked.by === 'break' || asked.by === 'begins') {
-      await until('the island by day', () => '__areas' in window && window.__areas !== undefined, 120)
-      await run(20, 33, true)
-      await page.keyboard.press('3')
-      say('by day, its evening comes')
+        await until('the island by day', () => '__areas' in window && window.__areas !== undefined, 120)
+        await run(20, 33, true)
+        await page.keyboard.press('3')
+        say('by day, its evening comes')
       }
     }
     await opened()
