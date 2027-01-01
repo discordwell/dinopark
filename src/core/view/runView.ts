@@ -76,7 +76,7 @@ import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { KEEPERS_AT, fedSays, type Fed } from './fedSays.ts'
 import { wayOut, type Way } from './penReason.ts'
-import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow } from './threatRows.ts'
+import { THREAT_WORDS, fenceLater, isAbout, stationWay, type ThreatRow, stormIn, type StormRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, PART_NAME, animalName } from './fbWords.ts'
 import { NOW_GONE, VISIT_LACKS, MANEATER_DANGER, MANEATER_TAG, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
@@ -689,9 +689,11 @@ function visitOffer(run: Run, p: FbPen, cashM: number): AnimalView['visit'] {
   return { text: VISIT_LACKS(listOf(lacks.map((k) => PIECE_NAME[k].toLowerCase()))), way: priceM === null ? null : wayOut('visit', CARD_WORDS.furnish, priceM, cashM) }
 }
 /** That it may escape with what ends that, and that no road leads to it with what brings guards there: each line with its own button, as its row in the Threat window has them. Hunger has its line over these, and is pressed there. */
-const mayGo = (goes: ThreatRow, when: string, cashM: number): NonNullable<AnimalView['mayGo']> => {
-  const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
-  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
+const mayGo = (goes: ThreatRow, when: string, cashM: number, storm: StormRow | null): NonNullable<AnimalView['mayGo']> => {
+  // In a storm before there are stations nothing else helps but that nobody is there: "May escape in the storm." had nothing to press (2027-01-01).
+  const closes: Way | null = when === THREAT_WORDS.inIt && storm && !storm.shut ? { action: 'closes', data: {}, says: THREAT_WORDS.close, brings: THREAT_WORDS.closing(storm.closingM), priceM: 0 } : null
+  const road = goes.guards !== Infinity, ends = goes.lacks ? (goes.lacks === 'feed' ? null : goes.way ?? closes) : goes.fence ? wayOut('fence', CARD_WORDS.fence, goes.fence.priceM, cashM) : null
+  return [{ text: THREAT_WORDS.may(when, goes.why, road ? goes.guards ?? null : null), way: ends, ...(goes.waits ? { room: { text: THREAT_WORDS.may(when, goes.why, Infinity), way: ends ? null : goes.lacks === 'station' && !goes.later && !goes.never ? stationWay(cashM) : null } } : closes && ends === closes ? { room: { text: THREAT_WORDS.may(when, goes.why, null), way: closes } } : {}) }, ...(road ? [] : [{ text: `${asHead(GUARDS_NEED(Infinity))}.`, way: goes.road?.action === ends?.action ? null : goes.road ?? null }])]
 }
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
@@ -726,7 +728,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', of: here }))(carerSays(p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere), ...((visit) => (visit ? { visit } : {}))(visitOffer(run, p, cash)),
     ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
-    ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
+    ...(goes?.when ? { mayGo: mayGo(goes, goes.when, cash, stormIn(run)) } : {}), ...(out ? { wasOut: OUT_WAS([p.name], out.when, out.came) } : {}),
   }
 }
 

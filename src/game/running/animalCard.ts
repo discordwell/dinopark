@@ -130,6 +130,8 @@ export interface AnimalCardHandlers {
   rooms?(): void
   /** A security station into the hand, for this one: guards are there sooner. */
   station?(pen: number): void
+  /** The zoo closed for the storm that is told. */
+  closes?(): void
   /** Shows the staff areas its guests see: nothing put between, dug or moved takes them out of sight, but what they are of can be moved (2026-12-31: "Staff areas in view." stood there with nothing to press). */
   sees?(pen: number): void
   /** Another of the six looks after it from now on (R410), by his place in ROSTER. */
@@ -209,6 +211,7 @@ export function takesWay(on: AnimalCardHandlers, pen: number, { action, data }: 
     case 'tower': return on.tower(pen)
     case 'sees': return on.sees?.(pen)
     case 'visit': return on.visit?.(pen)
+    case 'closes': return on.closes?.()
   }
 }
 

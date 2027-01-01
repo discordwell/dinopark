@@ -6,7 +6,7 @@ import { MENDS_IN } from './fbWords.ts'
 import type { AnimalView } from './runView.ts'
 
 /** A button of its card, by what that knows it by; `needsM`: more than he has. */
-export interface Pressed { readonly action: 'feeds' | 'hides' | 'digs' | 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'station' | 'rooms' | 'tower' | 'sees' | 'visit'; readonly data: Readonly<Record<string, string>>; readonly needsM?: number }
+export interface Pressed { readonly action: 'feeds' | 'hides' | 'digs' | 'fence' | 'sell' | 'crate' | 'move' | 'planes' | 'station' | 'rooms' | 'tower' | 'sees' | 'visit' | 'closes'; readonly data: Readonly<Record<string, string>>; readonly needsM?: number }
 /**
  * The way out of a trouble as a button of its own beside it: what it does, its name and its price; `from`: the least that can be, for what goes into the hand first. One shape wherever a trouble is named (2026-12-31:
  * seven newcomers read that something was wrong, and what they could press there did not help, or there was nothing to press).

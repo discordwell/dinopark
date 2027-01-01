@@ -889,6 +889,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // All of them that it takes, at one press: "put a hedge between" needed five, laid one by one (player e, 2026-12-30).
     hides(pen) { const row = betweenFor(parkNow(), pen)?.row; if (row && doAct(row)) sound?.play('ui.place') },
     feeds: (pen, by) => takesUp(() => { if (by === 'animal') { const next = nextAnimal(run); if (next) { page.turns('animals'); takes({ type: 'pen', species: next.species, fence: 'wire' }) } return } takesHouse('yard', pen) }),
+    closes: () => { if (take({ tick: run.tick, kind: 'storm', shut: true })) sound?.play('ui.click') },
     station: (pen) => takesUp(() => takesHouse('station', pen)),
     digs(to) { if (atOnce(to.map((id) => ({ type: 'tunnel', id })))) sound?.play('ui.place') },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
