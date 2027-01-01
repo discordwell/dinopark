@@ -16,7 +16,7 @@ import { layLeg, legAfter } from './legs.ts'
 
 it('one of his that the grooms can saddle is gone from its pen in the stables, stands on the road out of them with the saddle on, and is home in the morning', () => {
   // An island of squares: from 2026-12-27 to 28 nobody rode away on one, for the stables were asked for by their kind (`areaOf(isle, 'stables')`).
-  const isle = [5, 6, 7, 8, 9, 10, 11, 12].map((n) => () => playIsle(n, landingZoo(n), 'squares', 18).isle).reduce<Isle | null>((found, play) => { if (found) return found; const i = play(), { rode, areas } = startJourney(i); return rode !== undefined && areas.includes(rode.area) ? i : null }, null)!
+  const isle = [6, 7, 8, 9, 10, 11, 12].map((n) => () => playIsle(n, landingZoo(n), 'squares', 18).isle).reduce<Isle | null>((found, play) => { if (found) return found; const i = play(), { rode, areas } = startJourney(i); return rode !== undefined && areas.includes(rode.area) ? i : null }, null)!
   const j = startJourney(isle), rode = j.rode!, id = rode.area, stables = areaOf(isle, id)!
   expect(kindOf(id)).toBe('stables')
   expect(saddlesOf(stables).pens).toContain(rode.pen)

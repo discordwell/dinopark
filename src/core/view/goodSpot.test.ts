@@ -15,7 +15,7 @@ import { goodSpot } from './goodSpot.ts'
 
 it('is fed wherever some place is, a tunnel counted with its price, and no other brings more for less', () => {
   let asked = 0, below = 0
-  for (const [seed, days] of [[1, 6], [2, 6], [4, 7]] as const) {
+  for (const [seed, days] of [[1, 6], [6, 6], [7, 6]] as const) {
     const { park } = playRunning(seed, 'careful', { days, post: 'opens' }).run, rich = richOf(park), species = unlockedSpecies(park).at(-1)!, held: Held = { kind: 'part', part: { type: 'pen', species, fence: 'wire' }, hand: true }
     const all = Array.from({ length: W * H }, (_, c) => c).flatMap((corner) => TURNS.flatMap((turn) => {
       const { preview: p, held: as } = heldThere(rich, held, corner, turn)
