@@ -54,7 +54,7 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
   if (own === null || gate === undefined) return level
   const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) }), from = openNear(level, 'person', spot(gate), 14), to = openNear(level, 'person', spot(own.from), 6), way = from === null || to === null ? null : wayBetween(level, PERSON, from, to, 600_000)
   if (way === null || !way.there) return level
-  const world = worldOf(level), signs: { readonly at: Vec2; readonly facing: number }[] = [], wanted: number[] = []
+  const world = worldOf(level), signs: { readonly at: Vec2; readonly facing: number; readonly here?: true }[] = [], wanted: number[] = []
   for (let m = SIGNS.first as number; m < way.metres - SIGNS.last - SIGNS.every / 2; m += SIGNS.every) wanted.push(m)
   wanted.push(Math.max(SIGNS.first, way.metres - SIGNS.last))
   /** `far`: past the strip before the gate that is kept free, and then in plain sight of whoever comes along the way. */
@@ -81,7 +81,7 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
   if (own.way === 'cable') {
     const out = scale(sub(own.from, own.at), 1 / Math.max(1e-6, distance(own.from, own.at))), square = Math.abs(out.x) > Math.abs(out.z) ? { x: Math.sign(out.x), z: 0 } : { x: 0, z: Math.sign(out.z) }
     const by = [1, -1].flatMap((side) => [0.3, 1.1, 1.9].map((on) => add(own.from, add(scale(square, on), scale({ x: -square.z, z: square.x }, side * SIGNS.byStair))))).find((p) => signs.every((s) => distance(s.at, p) > 9) && [-SIGNS.half, 0, SIGNS.half].every((s) => { const q = add(p, scale({ x: -square.z, z: square.x }, s)); return fitsAt(world, q, groundAt(level, q), 0.3, HEIGHTS.you.stand) }) && readsFrom(level, add(p, scale(square, 7)), { at: p, facing: exact.atan2(square.x, square.z) }))
-    if (by !== undefined) signs.push({ at: by, facing: exact.atan2(square.x, square.z) })
+    if (by !== undefined) signs.push({ at: by, facing: exact.atan2(square.x, square.z), here: true })
   }
   if (signs.length === 0) return level
   const posts = signs.flatMap((s, i) => [-1, 1].map((side): Collider => {

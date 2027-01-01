@@ -211,7 +211,7 @@ export function hoistNow(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tic
 /** Its boards along the way from the gate, each on its two posts (journey/waySigns.ts lays them). */
 export const waySigns = (level: BreachLevel, near: (p: Vec2) => boolean): EntityView[] => {
   const { waySigns: signs } = level, own = signs === undefined ? null : wayMouth(level)
-  return own === null ? [] : signs!.filter((s) => near(s.at)).map((s, i) => entity(`way:sign:${i}`, 'keeper.way.sign', v3(s.at.x, groundAt(level, s.at), s.at.z), { facing: s.facing, scale: WAY_SIGN.scale, variant: variantOf(own.way, 0) }))
+  return own === null ? [] : signs!.filter((s) => near(s.at)).map((s, i) => entity(`way:sign:${i}`, 'keeper.way.sign', v3(s.at.x, groundAt(level, s.at), s.at.z), { facing: s.facing, scale: WAY_SIGN.scale, variant: variantOf(own.way, s.here === true ? 1 : 0) }))
 }
 /** Bays a way has; for the tools. */
 export const wayLong = (h: HallWay): number => tunnelMetres(h) / WAY_LAID.bay
