@@ -18,9 +18,12 @@ type Animal = Parameters<typeof figureOf>[0]
 const INK = '#123849', PAPER = '#fff5d5', WHITE = '#fffdf3'
 const WATER = '#22c5dc', GLASS = '#197892', RED = '#ed493a', PLUM = '#7346b6'
 const grass: Readonly<Record<HighPlan['kind'], string>> = {
-  landing: '#81d877', stables: '#ffaf63', safari: '#f7d56c', aviary: '#8dc4db', hatchery: '#dda8e2',
+  landing: '#81d877', stables: '#ffaf63', safari: '#f7d56c', aviary: '#a7b4d9', hatchery: '#dda8e2',
   resort: '#4bdfc2', high: '#88cc78', woods: '#66c88d', townroad: '#90d874',
 }
+/** A plain zoo is green; two that touch are two greens, for of thirteen zones one looker took two of them for one. */
+const ZOOS = ['#5fc27f', '#b5df63', '#85d27c'] as const
+const plateOf = ({ kind, nth }: HighPlan): string => (kind === 'townroad' ? ZOOS[nth % 3]! : kind === 'high' ? ZOOS[(nth + 1) % 3]! : kind === 'woods' ? ZOOS[(nth + 2) % 3]! : grass[kind])
 
 function rect(x: number, z: number, w: number, d: number, r = 0): P[] {
   const a = w / 2, b = d / 2
@@ -33,7 +36,7 @@ function shadow(m: HighCut, x: number, z: number, w: number, d: number, h: numbe
 }
 
 function garden(m: HighCut, p: HighPlan): void {
-  const green = grass[p.kind]
+  const green = plateOf(p)
   // Paper between neighbours, a darker lip on the near side. Keep any unowned squares open.
   for (const { line, holes } of outlines(p.ground, p.wide, p.cell)) {
     const fill = (ink: string, inset: number, y: number) =>
@@ -95,7 +98,7 @@ function meadows(m: HighCut, p: HighPlan, green: string): void {
 export function stones(m: HighCut, rocks: ReadonlySet<number>, wide: number, cell: number, ink?: string): void {
   const seen = new Set<number>()
   for (const c of rocks) {
-    if (seen.has(c)) continue
+    if (seen.has(c) || (c * 7) % 3 === 0 && !rocks.has(c + 1) && !rocks.has(c - 1)) continue
     const group = [-1, 0, 1, 2].flatMap(j => [-2, -1, 0, 1, 2].map(i => c + i + j * wide)).filter(q => rocks.has(q) && !seen.has(q) && Math.abs(q % wide - c % wide) <= 2)
     for (const q of group) seen.add(q)
     const n = group.length, x = (group.reduce((s, q) => s + q % wide, 0) / n + 0.5) * cell, z = (group.reduce((s, q) => s + Math.floor(q / wide), 0) / n + 0.5) * cell, r = 8 + 3.4 * Math.sqrt(n)
@@ -160,9 +163,18 @@ function pen(m: HighCut, { x, z, who, side, ink, hunts, long }: HighPlan['pens']
   m.flat(hunts ? '#b66532' : '#398452', bed(s + 4, 18), 3.9)
   m.flat(hunts ? '#ffcc6c' : '#cbef7a', bed(s - 5, 14), 4.1)
   if (!who) return
+  rails(m, x + 3, z + 3, side - 6)
   const footX = u + s * 0.15, footZ = v + s * 0.15
   const face = ((x + z) / p.cell) % 3 ? 1 : -1
   m.grows(footX, footZ, 1.37, () => animal(m, who, ink, footX, footZ, long * 0.58 + side * 0.43, face, 5, crowded))
+}
+
+/** The rail round a pen, on a post at each square: white, and high enough to be seen from the highest. */
+function rails(m: HighCut, x: number, z: number, side: number): void {
+  const n = Math.max(2, Math.round(side / 24)), at = (i: number, j: number): P => [x + (side * i) / n, z + (side * j) / n]
+  const run = (a: P, b: P): void => { m.quad(WHITE, [a[0], 5, a[1]], [b[0], 5, b[1]], [b[0], 8.4, b[1]], [a[0], 8.4, a[1]]) }
+  for (const [a, b] of [[at(0, 0), at(n, 0)], [at(n, 0), at(n, n)], [at(n, n), at(0, n)], [at(0, n), at(0, 0)]] as const) run(a, b)
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) if (i === 0 || j === 0 || i === n || j === n) { const [u, v] = at(i, j); m.block(WHITE, u, v, 2.8, 2.8, 10) }
 }
 
 /** Put each herd in the interior of its range. Favour room to either side on the page. */
@@ -243,7 +255,7 @@ const ROOFS = [RED, '#36aca9', '#8a5fd0', '#ff9a3c'] as const
 function house(m: HighCut, h: House, kind: HighPlan['kind']): void {
   const { x, z, what, w, d, high } = h
   if (what === 'yard' || what === 'shelter') {
-    m.block('#dbd69a', x, z, w * 0.52, d * 0.44, 9, 2, '#b1b487')
+    m.block('#cfd3a4', x, z, w * 0.4, d * 0.34, 8, 2, '#a9b48c')
     return
   }
   if (what === 'gate' && kind === 'landing') {

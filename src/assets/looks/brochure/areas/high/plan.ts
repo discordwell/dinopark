@@ -7,6 +7,8 @@ import type { P, V } from './cut.ts'
 export type HighHouse = Exclude<PieceKind, 'strip' | 'rideYard' | 'jeepYard' | 'gorge' | 'nursery'> | 'gate' | 'yard' | 'station' | 'control' | 'shelter' | 'resort' | 'lampHouse'
 export interface HighPlan {
   readonly kind: Kind
+  /** Its number among those of its kind. */
+  readonly nth: number
   /** Cells of the site in a row, and metres to a side of one; the sets below hold `x + z * wide`. */
   readonly wide: number
   readonly cell: number

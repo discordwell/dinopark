@@ -19,7 +19,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { crossingsOn } from '../../core/areas/crossings.ts'
 import { waysOn, zonesOn, type Area, type Isle } from '../../core/areas/state.ts'
-import { NURSERY, SQUARE_M, areaSpec, heartOf, kindOf, type HeartId } from '../../core/data/areas.ts'
+import { NURSERY, SQUARE_M, areaSpec, heartOf, kindOf, zoneOf, type HeartId } from '../../core/data/areas.ts'
 import { BUILDING_SIDE } from '../../core/data/frontBack.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import { isHunterKind } from '../../core/data/island.ts'
@@ -70,7 +70,7 @@ export function planOf(isle: Pick<Isle, 'areas'>, area: Area): HighPlan {
   const ways = waysOn(isle), gates = [ways.halt(id), ...crossingsOn(isle).flatMap((c) => (c.a.id === id || c.b.id === id ? [c.at] : []))].map((p): P => [p.x - s.x, p.z - s.z])
   for (const c of crossingsOn(isle)) { const end = c.a.id === id ? c.a : c.b.id === id ? c.b : null; if (end) walks.push([mid(end.cell), [c.at.x - s.x, c.at.z - s.z]]) }
   return {
-    kind: kindOf(id), wide: W, cell: M, ground: his, water: lies('water'), woods: lies('forest'), rocks: lies('ridge'), gates, walks, ride: (area.ride ?? []).map(mid),
+    kind: kindOf(id), nth: zoneOf(id).n, wide: W, cell: M, ground: his, water: lies('water'), woods: lies('forest'), rocks: lies('ridge'), gates, walks, ride: (area.ride ?? []).map(mid),
     pens: [...site.pens.map(penOf), ...site.grounds.flatMap((g) => (g.empty ? [{ ...penOf(g.empty.pen), who: null }] : []))],
     fields: area.ranges.map((r) => ({ cells: new Set(site.grounds.find((g) => g.id === r.id)?.cells ?? []), herds: [r.prey, r.pack].flatMap((h) => (h ? [{ who: h.kind, ink: natural[h.kind], n: h.n }] : [])) })),
     houses, floors, net: area.sky ? { masts: area.sky.masts.map(mid), flyers: area.sky.flyers.length } : null,
