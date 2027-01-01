@@ -14,7 +14,7 @@ import { PLAYER } from '../data/breach.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { lineStop, roundStops, yourEye } from '../ground/sight.ts'
+import { roundStop, yourEye } from '../ground/sight.ts'
 import { below, fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { goalsOf } from '../journey/areas.ts'
 import { cutJourney, layLeg, legAfter } from '../journey/legs.ts'
@@ -84,7 +84,7 @@ describe('what looks open is open, what looks shut is shut', () => {
     const foot = at(YARD.steps.x, YARD.steps.foot + 0.5), up = goes(put(act, foot, at(YARD.steps.x, 0)), 3.5, { moveZ: 1 }).breach.player
     expect(up.feet! - foot.y).toBeCloseTo(YARD.dock.high * YARD.scale, 1)
     // Out by its left side, where nothing stands before the rail; the rail itself holds him.
-    const inside = put(act, at(-10.9, 2), at(-14, 2)), { player } = inside.breach, eye = yourEye(level, player), stop = lineStop(level, eye, forward(player.yaw), 0, 4, roundStops(goneNow(level, inside.breach)))
+    const inside = put(act, at(-10.9, 2), at(-14, 2)), { player } = inside.breach, eye = yourEye(level, player), stop = roundStop(level, eye, forward(player.yaw), 0, 4, goneNow(level, inside.breach))
     expect(stop.by === null || stop.by === 'ground' || !stop.by.id.startsWith('yard')).toBe(true)
     expect(fitsAt(w, at(-11.82, 2), groundAt(level, at(-11.82, 2)), PLAYER.radius, HEIGHTS.you.stand)).toBe(false)
   }, 120_000)
@@ -154,7 +154,7 @@ describe('what looks open is open, what looks shut is shut', () => {
 
   it('the leaves of the great gate, once it stands open, stop no round', () => {
     const { act } = zoneWith(6, (a) => (a.level.byRoad === true && a.level.rooms !== undefined ? true : null)), { level } = act, { at: gate, yaw } = level.way!.town.gate, from = add(gate, scale(forward(yaw), 6))
-    const shot = (night: BreachAct): string | null => { const { player } = put(night, on(level, from), gate).breach, by = lineStop(level, yourEye(level, player), forward(player.yaw), 0, 9, roundStops(goneNow(level, night.breach))).by; return by === null || by === 'ground' ? null : by.id }
+    const shot = (night: BreachAct): string | null => { const { player } = put(night, on(level, from), gate).breach, by = roundStop(level, yourEye(level, player), forward(player.yaw), 0, 9, goneNow(level, night.breach)).by; return by === null || by === 'ground' ? null : by.id }
     const tick = 9000 as BreachAct['breach']['tick'], open = { ...act, breach: { ...act.breach, tick, mapNight: { ...act.breach.mapNight!, gateOpens: 8000 as typeof tick } } }
     expect(shot({ ...act, breach: { ...act.breach, tick } })).toMatch(/way:gate/)
     expect(shot(open)).toBe(null)
@@ -185,6 +185,13 @@ describe('what looks open is open, what looks shut is shut', () => {
     }
     expect(under).toEqual([])
   }, 120_000)
+
+  it('lets a round through over the earth of a flower bed, between its flowers, and ends it in the earth', () => {
+    const { act, it: bed } = zoneWith(6, (a) => a.level.land?.stands.find((s) => s.kind === 'bed' && s.look === undefined) ?? null)
+    const { level } = act, y = groundAt(level, bed.at), across = forward(bed.yaw), from = add(bed.at, scale(across, 2.5)), eye = { ...from, y: y + PLAYER.eyeHeight }
+    const ends = (high: number): string | null => { const by = roundStop(level, eye, scale(across, -1), (y + high - eye.y) / 2.5, 2.7, goneNow(level, act.breach)).by; return by === null || by === 'ground' ? by : by.id.replace(/#.*/, '') }
+    expect([ends(0.9), ends(0.2)]).toEqual([null, `land:${bed.id}`])
+  })
 
   it('hangs no leaf of a round door that stands open into the passage that climbs to it beside its stair', () => {
     const along = ({ a, b }: LandTunnel): readonly Spot[] => Array.from({ length: 21 }, (_, k) => ({ x: a[0] + ((b[0] - a[0]) * k) / 20, z: a[1] + ((b[1] - a[1]) * k) / 20, y: a[2] + ((b[2] - a[2]) * k) / 20 }))

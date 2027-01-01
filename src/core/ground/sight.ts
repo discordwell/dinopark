@@ -138,14 +138,18 @@ export function openBetween(level: BreachLevel, from: Vec2, to: Vec2, over = 1, 
 
 /** A round goes through what one walks through (leaves, a bed of flowers) and stops at anything solid that blocks sight. */
 const stopsARound = (c: Collider): boolean => c.blocksSight && c.blocksMove
-/** The same on a night where some of it is gone, or stands open (breach/tide.ts goneNow): three rounds rang on the leaves of the open gate (2027-01-01). */
-export const roundStops = (gone: ReadonlySet<string>): ((c: Collider) => boolean) => (gone.size === 0 ? stopsARound : (c) => stopsARound(c) && !gone.has(c.id))
+/**
+ * Where a round ends that goes off at `eye`, on a night where some of what stood there is gone or stands open (breach/tide.ts goneNow): three rounds rang on the leaves of the open gate (2027-01-01). Each thing is as high to it as it truly is: a bed of
+ * flowers hides who is behind it up to the highest of them, and till then a round ended in the air between them.
+ */
+export const roundStop = (level: BreachLevel, eye: Spot, dir: Vec2, slope: number, range: number, gone: ReadonlySet<string>): Stopped =>
+  lineStop(level, eye, dir, slope, range, gone.size === 0 ? stopsARound : (c) => stopsARound(c) && !gone.has(c.id), true, true)
 
 /** Where a straight line over the ground is stopped, metres along the ground, and by what: the ground (or a bridge's planks), a solid, or nothing within its range. */
 export interface Stopped { readonly metres: number; readonly by: Collider | 'ground' | null }
 
-/** What stops a straight line from `eye` along `dir` (a unit step), rising `slope` a metre: the ground (`ground`), or what `stops` it. */
-export function lineStop(level: BreachLevel, eye: Spot, dir: Vec2, slope: number, range: number, stops: (c: Collider) => boolean = stopsARound, ground = true): Stopped {
+/** What stops a straight line from `eye` along `dir` (a unit step), rising `slope` a metre: the ground (`ground`), or what `stops` it, as high as it hides or, `truly`, as it is. */
+export function lineStop(level: BreachLevel, eye: Spot, dir: Vec2, slope: number, range: number, stops: (c: Collider) => boolean = stopsARound, ground = true, truly = false): Stopped {
   const w = worldOf(level)
   const d = { x: dir.x * range, z: dir.z * range }
   const end: Spot = { x: eye.x + d.x, z: eye.z + d.z, y: eye.y + slope * range }
@@ -158,7 +162,7 @@ export function lineStop(level: BreachLevel, eye: Spot, dir: Vec2, slope: number
     if (span === null || (span[0] < up && !c.id.startsWith('below:'))) continue
     let [t0, t1] = [span[0] * range, span[1] * range]
     if (c.band !== undefined) {
-      const { from, to } = c.band
+      const { from } = c.band, to = truly && c.top !== undefined ? Math.min(c.top, c.band.to) : c.band.to
       if (Math.abs(slope) < 1e-9) {
         if (eye.y <= from || eye.y >= to) continue
       } else {

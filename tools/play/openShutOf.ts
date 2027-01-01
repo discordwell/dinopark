@@ -32,7 +32,7 @@ import { TICK_SECONDS } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { gapTo, shapeBounds, type Collider } from '../../src/core/geom/shapes.ts'
 import type { Spot, Vec2 } from '../../src/core/geom/vec2.ts'
-import { lineStop, roundStops } from '../../src/core/ground/sight.ts'
+import { roundStop } from '../../src/core/ground/sight.ts'
 import { tunnelNet } from '../../src/core/ground/tunnelNet.ts'
 import { netOf, nodeCentre, PERSON, reached } from '../../src/core/ground/ways.ts'
 import { fitsAt, floorAt, groundAt, isEdge, stopsAt, worldOf } from '../../src/core/ground/world.ts'
@@ -496,9 +496,9 @@ export function openShut(act: BreachAct, { only, say = () => {} }: Asked = {}): 
   function foreign(patch: Patch, k: number): boolean { return !/^(tunnel|lamp below|grate|arch|gate\.bars|keeper\.|plant\.|animal\.|person\.|prop\.)/.test(patch.names[patch.of[k]!]!) }
   /** From every second place: where a round ends though nothing is drawn there, and what his hand takes hold of through something drawn. */
   function shootsAndReaches(p: Spot, patch: Patch, night: BreachAct, things: readonly Thing[]): void {
-    const eye = { ...p, y: p.y + PLAYER.eyeHeight }, stopsRound = roundStops(goneNow(level, night.breach))
+    const eye = { ...p, y: p.y + PLAYER.eyeHeight }, gone = goneNow(level, night.breach)
     if (collidersIn(w.set, { min: { x: p.x - LOOK.round, z: p.z - LOOK.round }, max: { x: p.x + LOOK.round, z: p.z + LOOK.round } }, (c) => c.blocksMove && c.blocksSight).length > 0) for (const d of ROUNDS) for (const slope of SLOPES) {
-      const { metres, by } = lineStop(level, eye, d, slope, LOOK.round, stopsRound)
+      const { metres, by } = roundStop(level, eye, d, slope, LOOK.round, gone)
       if (by === null || by === 'ground' || metres < 0.3) continue
       const at = { x: eye.x + d.x * metres, z: eye.z + d.z * metres, y: eye.y + slope * metres }, to = { x: at.x + d.x * LOOK.short, z: at.z + d.z * LOOK.short, y: at.y + slope * LOOK.short }
       if (patch.ray(eye, to).k !== -1 || patch.inBox(at, d, LOOK.short, 0.3, at.y - 0.3, at.y + 0.3) !== null) continue
