@@ -2,7 +2,7 @@
 //   node tools/look/high.ts OUT DIST[,DIST...] [--isles=3,7,13] [--from=.audit/high] [--at=whole,high,low,zone or metres] [--also=plain,alarm,out,hand,evening,point,names] [--size=1280x720] [--ask=QUERY]
 // ISLES: files FROM/N.txt, and N-alarm.txt and N-evening.txt, an island as the browser keeps it (made by tools/look/high-isles.ts). Pictures go to OUT/<build>-<isle>-<at>[-<also>].jpg; <build> is the folder's own name.
 //   film    --film: ten seconds from the whole island down to one zone and up again, OUT/<build>-<isle>.mp4
-//   cost    --cost: draw calls, triangles and milliseconds of a picture at each height, nothing photographed, and the longest picture of the first ones after the island opens
+//   cost    --cost: at a height in metres he is on his way up or down, and both drawings are there. Draw calls, triangles and milliseconds of a picture at each height, nothing photographed, and the longest picture of the first ones after the island opens
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -135,13 +135,13 @@ const cost = async (page: Page, build: string, isle: string, first: readonly num
   for (const h of at) {
     const got = await page.evaluate((v) => {
       const w = window as unknown as Hooked, g = w.__areas; w.__blind = false; const gl = document.querySelector('canvas')!.getContext('webgl2')!, ms: number[] = []
-      g.look(v); for (let i = 0; i < 6; i++) g.step(1 / 60)
+      g.look(v); for (let i = 0; i < 14; i++) { w.__blind = i < 11; g.look({ ...v, half: v.half + (v.moves ? i % 2 : 0) }); g.step(1 / 30) }
       const dot = new Uint8Array(4)
       // Until the picture is there: the card, here the processor, has done all of it.
-      for (let i = 0; i < 24; i++) { const t = performance.now(); g.step(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); ms.push(performance.now() - t) }
+      for (let i = 0; i < 11; i++) { const t = performance.now(); if (v.moves) g.look({ ...v, half: v.half + (i % 2) }); g.step(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); ms.push(performance.now() - t) }
       ms.sort((a, b) => a - b)
-      return { ...g.cost(), ms: ms[12]!, least: ms[0]! }
-    }, h === 'whole' ? all : between(all, halfOf(h)))
+      return { ...g.cost(), ms: ms[5]!, least: ms[0]! }
+    }, { ...(h === 'whole' ? all : between(all, halfOf(h))), moves: !(h in HEIGHTS) })
     rows.push(`${h}: ${got.calls} calls, ${Math.round(got.triangles / 1000)}k triangles, ${got.ms.toFixed(1)} ms (least ${got.least.toFixed(1)}), ${got.pictures} pictures ${got.pictureMB.toFixed(0)} MB`)
   }
   console.log(`${build} ${isle} (load ${loadavg()[0]!.toFixed(1)} of ${availableParallelism()})\n  ${rows.join('\n  ')}`)

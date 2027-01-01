@@ -389,7 +389,7 @@ function span(m: HighCut, ink: string, a: V, b: V, width: number): void {
 function cliffs(m: HighCut, net: NonNullable<HighPlan['net']>): void {
   const { masts, flyers } = net
   for (const [x, z] of masts) {
-    rock(m, x, z, 32, '#8790aa')
+    rock(m, x, z, 25, '#8790aa')
     m.block(INK, x, z, 7, 7, 42, 36)
     m.block(RED, x, z, 11, 11, 10, 76)
   }
