@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
+import type { LandTunnel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
@@ -183,5 +184,16 @@ describe('what looks open is open, what looks shut is shut', () => {
       }
     }
     expect(under).toEqual([])
+  }, 120_000)
+
+  it('hangs no leaf of a round door that stands open into the passage that climbs to it beside its stair', () => {
+    const along = ({ a, b }: LandTunnel): readonly Spot[] => Array.from({ length: 21 }, (_, k) => ({ x: a[0] + ((b[0] - a[0]) * k) / 20, z: a[1] + ((b[1] - a[1]) * k) / 20, y: a[2] + ((b[2] - a[2]) * k) / 20 }))
+    // Where it is so high under the pen beside the door that his head is over its sill.
+    const { act, it: climbs } = zoneWith(9, (a) => {
+      const dug = a.level.land?.below, all = (dug?.doors ?? []).flatMap((d) => (d.open === true ? dug!.tunnels.filter((t) => t.cell === d.cell && t.id.endsWith(':climb') && along(t).some((p) => p.y + HEIGHTS.you.stand > d.y && distance(p, add(d.at, scale(d.out, 1))) < 2.3)) : []))
+      return all.length > 0 ? all : null
+    })
+    const w = worldOf(act.level)
+    for (const p of climbs.flatMap(along)) expect(fitsAt(w, p, p.y, PLAYER.radius, HEIGHTS.you.stand), `${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(true)
   }, 120_000)
 })

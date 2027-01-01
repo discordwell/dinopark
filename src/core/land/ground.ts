@@ -476,10 +476,10 @@ function build(land: LandLevel): Ground {
   // The ring a round door shuts in, to each side of it, as far out as it is drawn (game/scene/below.ts `ring`).
   below.push(...(land.below?.doors ?? []).flatMap((d) => [-1, 1].map((s): Collider => {
     const on = (v: number): Vec2 => ({ x: d.at.x - d.out.z * v * s - d.out.x * 0.04, z: d.at.z + d.out.x * v * s - d.out.z * 0.04 })
-    return { id: `below:ring:${d.pen}:${s < 0 ? 'a' : 'b'}`, shape: { kind: 'wall', a: on(d.half + 0.22), b: on(LAND.tunnel.high / 2 + LAND.tunnel.ring - 0.24), thickness: 0.4 }, blocksMove: true, blocksSight: true, band: { from: d.y - 0.5, to: d.y + LAND.tunnel.high - 0.2 } }
+    return { id: `below:ring:${d.pen}:${s < 0 ? 'a' : 'b'}`, shape: { kind: 'wall', a: on(d.half + 0.22), b: on(LAND.tunnel.high / 2 + LAND.tunnel.ring - 0.24), thickness: 0.4 }, blocksMove: true, blocksSight: true, band: { from: d.y, to: d.y + LAND.tunnel.high - 0.2 } }
   })))
-  // Its leaf where that stands open, swung out: gone once he has shut it (breach/tide.ts goneNow).
-  below.push(...(land.below?.doors ?? []).filter((d) => d.open === true).flatMap((d) => (FOOTPRINTS['gate.round:bent'] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], d.at, atan2(-d.out.x, -d.out.z), 1).map((shape, k): Collider => ({ id: `below:leaf:${d.pen}:${i}.${k}`, shape, blocksMove: true, blocksSight: true, band: { from: d.y - 0.5, to: d.y + LAND.tunnel.high } })))))
+  // Its leaf where that stands open, swung out: gone once he has shut it (breach/tide.ts goneNow). Neither goes into the ground: his tunnel runs on under them.
+  below.push(...(land.below?.doors ?? []).filter((d) => d.open === true).flatMap((d) => (FOOTPRINTS['gate.round:bent'] ?? []).flatMap(([x0, x1, z0, z1], i) => onRectangle([x0, x1, z0, z1], d.at, atan2(-d.out.x, -d.out.z), 1).map((shape, k): Collider => ({ id: `below:leaf:${d.pen}:${i}.${k}`, shape, blocksMove: true, blocksSight: true, band: { from: d.y, to: d.y + LAND.tunnel.high } })))))
   return { ...shape, edges, stops: [...walls, ...posts, ...below, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...underDeck(shape, c)]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
 }
 
