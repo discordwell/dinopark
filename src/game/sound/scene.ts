@@ -275,14 +275,14 @@ const breathOfYou = (level: BreachLevel, b: BreachState): { readonly breathing?:
 }
 
 /** What your steps sound on: over ground with heights its own footing, else the flat night's cell. */
-function underfoot(level: BreachLevel, you: BreachState['player']): Surface {
+function underfoot(level: BreachLevel, { player: you, rooms }: Pick<BreachState, 'player' | 'rooms'>): Surface {
   if (level.heights === undefined) {
     const cell = cellOfWorld(you.at, level.cellWorldMetres)
     return cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass'
   }
   if (inATunnel(level, you)) return 'paving'
   // His own boot on the bars over one rings as an animal's does.
-  if (onIron(level, you.at)) return 'grille'
+  if (onIron(level, rooms, you.at)) return 'grille'
   const on = footingOf(level, you.at, feetOf(level, you))
   return on === 'water' ? 'water' : rings(on) ? 'paving' : 'grass'
 }
@@ -392,7 +392,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     ...(tunnel === undefined ? {} : { tunnel }),
     player: p,
     // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
-    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : underfoot(level, b.player),
+    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : underfoot(level, b),
     animals,
     hunterMetres,
     ...(view?.screen === 'firstPerson' && view.view.room?.still === true ? { still: true as const } : {}),

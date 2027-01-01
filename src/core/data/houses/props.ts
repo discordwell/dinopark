@@ -65,7 +65,7 @@ export const PROPS: Readonly<Record<PropName, readonly PropSolid[]>> = {
   gunRack: [bar(-1.15, 0, 1.15, 0, 0.6, 0, 1.7)],
   /** Hung by its feet from the rail over it, clear of the floor by a hand. */
   carcass: [disc(0, 0, 0.42, 0.3, 2.5)],
-  lounger: [bar(-0.8, 0, 0.8, 0, 0.6, 0, 0.42, false)],
+  lounger: [bar(-0.8, 0, 0.8, 0, 0.6, 0, 0.42, false), bar(0.55, 0, 0.8, 0, 0.5, 0, 0.72, false)],
   palm: [disc(0, 0, 0.24, 0, 7)],
   mounting: [bar(-0.6, 0, 0.6, 0, 0.8, 0, 1.2)],
   /** Tyres in a stack. */

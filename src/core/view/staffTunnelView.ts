@@ -44,8 +44,9 @@ const SHUTS = { x: 6, z: 6 } as const
 
 /** So far past an iron grate's edge the middle of an animal is, and has a foot on its bars. */
 const FOOT = 0.25
-export const onIron = (level: BreachLevel, at: { readonly x: number; readonly z: number }): boolean =>
-  level.land?.below?.grates.some((g) => { const h = halfOfGrate(g); return Math.abs(at.x - g.at.x) < h.x + FOOT && Math.abs(at.z - g.at.z) < h.z + FOOT }) ?? false
+/** Whether a foot at a place is on an iron grate: not where that has come down, and there is a hole (2027-01-01: it rang there all the same). */
+export const onIron = (level: BreachLevel, rooms: BreachState['rooms'], at: { readonly x: number; readonly z: number }): boolean =>
+  level.land?.below?.grates.some((g) => { const h = halfOfGrate(g); return !holesIn(level, rooms).some((o) => o.g === g) && Math.abs(at.x - g.at.x) < h.x + FOOT && Math.abs(at.z - g.at.z) < h.z + FOOT }) ?? false
 
 /** The grates near him, the nearest first; from over the ground those he can look down into. */
 export function gratesNear(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>, bodies: readonly Lies[], rains: boolean): GrateView[] {

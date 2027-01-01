@@ -1,8 +1,9 @@
 import { Cut, clamp, define, instance, tile } from '../kit.ts'
 import { LAND } from '../../../../core/data/land.ts'
+import { ARCH } from '../../../../core/data/room.ts'
 
 // The bars in a yard's arch (R465): upright irons on three across, bare and old. They go up into the slot of its crown, and hang out of that a hand's breadth when they are up.
-const { half, high } = LAND.tunnel, LEFT = 0.06
+const { half, high } = LAND.tunnel, { left: LEFT } = ARCH
 export default define('gate.bars', (press) => {
   const m = new Cut(press)
   m.surface = tile.enamel

@@ -202,7 +202,8 @@ function holes(given: BreachAct): Found[] {
 }
 
 function tunnels(given: BreachAct): Found[] {
-  const act = allBroken(given), { level } = act, dug = level.land?.below
+  // With the zone's sensors out: till then the bars of an arch that leads past its shut gate are held (roomPlace.ts opensToHim), and he goes back by the door he came by.
+  const broken = allBroken(given), act: BreachAct = { ...broken, breach: { ...broken.breach, ...(broken.breach.mapNight === undefined ? {} : { mapNight: { ...broken.breach.mapNight, gateUnlocked: broken.breach.tick } }) } }, { level } = act, dug = level.land?.below
   if (dug === undefined) return []
   // A hall whose only door is in a tunnel is come to by a pen he can go into (six of ninety-six nights had one that was not, 2026-12-30).
   const shut = (level.rooms ?? []).flatMap((r, z) => (r.ways.some((w) => w.own !== undefined || (beforeDoor(level, w) ?? 0) > -1) || r.ways.some((w) => (level.rooms ?? []).flatMap((q) => q.pens).some((h) => h.comesUp === true && (h.front !== undefined || h.fence === 'broken') && tunnelMetres(level, h.gate.outside, w.door.before) < Infinity)) ? [] : [{ what: `no way in to the hall of zone ${z}`, at: r.ways[0]!.door.before, why: 'below', act }]))

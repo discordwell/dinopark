@@ -59,7 +59,8 @@ describe('where his keepers go below', () => {
       const plain = r.ways.filter((w) => w.own === undefined)
       expect(plain.length).toBeGreaterThan(0)
       for (const w of plain) expect(floorBelow(level.land!.below, w.door.before.x, w.door.before.z)).toBeDefined()
-      expect(r.pens.filter((h) => h.stall === undefined).map((h) => h.pen).sort()).toEqual(park.pens.filter((p) => !r.pens.some((h) => h.stall !== undefined && h.pen === p.id)).map((p) => p.id).sort())
+      // The pen of an animal that stands in the house tonight as well.
+      expect(r.pens.filter((h) => h.stall === undefined).map((h) => h.pen).sort()).toEqual(park.pens.map((p) => p.id).sort())
       // From a door of the hall by the tunnels to every round door, and to every arch: his yards may have a net each.
       const from = (p: { x: number; z: number }): number => Math.min(...plain.map((w) => tunnelMetres(level, w.door.before, p)))
       for (const d of level.land!.below!.doors) expect(from(add(d.at, scale(d.out, -1.3))), `pen ${d.pen}`).toBeLessThan(2000)

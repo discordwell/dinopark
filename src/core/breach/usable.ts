@@ -28,7 +28,7 @@ import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { boltedDoor, boltHolds, handOn, lockedOf, nearIt, secondRoll, shutBars } from './locked.ts'
-import { shutThings } from './shutThings.ts'
+import { shutThings, TOWN_LEAVES } from './shutThings.ts'
 import { archAt, beforeDoor, casingAt, gateAt, gateOf, inHisTunnel, openDoorAt, opensToHim, sillOf, stairAt, terminalAt, wayAt, wayOf, type PenAt, type WayAt } from './roomPlace.ts'
 import { offTheGround } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
@@ -437,7 +437,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   if (b.player.up !== undefined) return best()
-  if (b.player.jeep === undefined) for (const t of shutThings(level)) if (t.zone === undefined) shut(t, b.player.feet ?? groundAt(level, at))
+  if (b.player.jeep === undefined) for (const t of shutThings(level)) if (t.zone === undefined && !(t.id === TOWN_LEAVES.id && b.mapNight?.gateOpens !== undefined)) shut(t, b.player.feet ?? groundAt(level, at))
   // 2027-01-01: rounds first, wherever he stands: until then none came to his hand more than three metres up, not even those laid on a tower's platform for whoever climbs it (five presses 0.2 m from them).
   const feet = feetOf(level, b.player)
   if (b.player.jeep === undefined) for (const r of looseNow(level, b)) {

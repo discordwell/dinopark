@@ -9,6 +9,14 @@ import type { TideNight } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PairMind } from '../../contract/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { FOOTPRINTS } from '../data/footprints.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { LAND } from '../data/land.ts'
+import { TOWN_GATE } from '../data/mapNight.ts'
+import { ARCH } from '../data/room.ts'
+import { shapeBounds } from '../geom/shapes.ts'
+import type { PenId } from '../../contract/ids.ts'
+import { gateFrame, gateParted } from './gateWay.ts'
 import { TIDE } from '../data/tide.ts'
 import { distance, scale, add, sub, type Vec2 } from '../geom/vec2.ts'
 import { youSee } from '../ground/sight.ts'
@@ -36,12 +44,33 @@ export const outOf = (b: Pick<BreachState, 'tide'>): ReadonlySet<number> | undef
 }
 const sets = new WeakMap<readonly number[], ReadonlySet<number>>()
 
-/** What stood in his way and does not any more: the panes that have gone, the bay of wire they went over, and the bars of a yard's arch that he has wound up (`below:bars`, land/ground.ts). */
-export function goneNow(level: Pick<BreachLevel, 'tide' | 'land'>, b: Pick<BreachState, 'glass' | 'tide' | 'rooms'>): ReadonlySet<string> {
-  const panes = goneOf(b.glass), wire = b.tide === undefined ? undefined : level.tide?.wire, arches = b.rooms?.arches
-  const up = arches === undefined ? [] : level.land?.below?.mouths.flatMap((m, n) => ((arches[n] ?? 0) >= 1 ? [`below:bars:${m.cell}`] : [])) ?? []
-  return wire === undefined && up.length === 0 ? panes : new Set([...panes, ...up, ...(wire === undefined ? [] : [wireBay(wire.over)])])
+/** Whether the bars of an arch, wound up so far, hang over the head of whoever stands under them. At 88 % they were out of his sight and held him all the same (2027-01-01). */
+export const barsOverHim = (share: number): boolean => share * (1 - ARCH.left) * LAND.tunnel.high >= HEIGHTS.you.stand + 0.05
+
+const leaves = new WeakMap<object, readonly string[]>()
+/** The leaves of the town's gate, by their names among what is solid: all of it that lies in its gap. */
+function gateLeaves(level: Pick<BreachLevel, 'way' | 'geometry'>): readonly string[] {
+  const { way, geometry } = level
+  if (way === undefined) return []
+  let its = leaves.get(geometry.colliders)
+  if (its === undefined) leaves.set(geometry.colliders, (its = geometry.colliders.filter((c) => /^(seen:)?way:gate/.test(c.id)).filter((c) => { const { min, max } = shapeBounds(c.shape); return [min, max, { x: min.x, z: max.z }, { x: max.x, z: min.z }].every((p) => Math.abs(gateFrame(way, p).across) < TOWN_GATE.gap.half + 0.5) }).map((c) => c.id)))
+  return its
 }
+
+/**
+ * What stood in his way, and a round's, and does not any more: the panes that have gone, the bay of wire they went over, the bars of a yard's arch that he has wound up over his head (`below:bars`, land/ground.ts), the leaves of the town's gate once they stand open, and the open leaf of a round
+ * door that he has shut.
+ */
+export function goneNow(level: Pick<BreachLevel, 'tide' | 'land' | 'way' | 'geometry'>, b: Pick<BreachState, 'glass' | 'tide' | 'rooms' | 'mapNight' | 'tick'>): ReadonlySet<string> {
+  const panes = goneOf(b.glass), wire = b.tide === undefined ? undefined : level.tide?.wire, arches = b.rooms?.arches
+  const up = arches === undefined ? [] : level.land?.below?.mouths.flatMap((m, n) => (barsOverHim(arches[n] ?? 0) ? [`below:bars:${m.cell}`] : [])) ?? []
+  const parted = gateParted(b) >= 1 ? gateLeaves(level) : [], shut = b.rooms?.closed === undefined ? [] : closedLeaves(level, b.rooms.closed)
+  return wire === undefined && up.length + parted.length + shut.length === 0 ? panes : new Set([...panes, ...up, ...parted, ...shut, ...(wire === undefined ? [] : [wireBay(wire.over)])])
+}
+
+/** The leaves of the round doors that stood open and are shut: there they stand no longer. */
+const closedLeaves = (level: Pick<BreachLevel, 'land'>, closed: readonly PenId[]): readonly string[] =>
+  (FOOTPRINTS['gate.round:bent'] ?? []).flatMap((_, i) => [0, 1, 2, 3].flatMap((k) => (level.land?.below?.doors ?? []).flatMap((d) => (d.open === true && closed.includes(d.pen) ? [`below:leaf:${d.pen}:${i}.${k}`] : []))))
 
 /** The area as the last sensor leaves it. */
 function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {

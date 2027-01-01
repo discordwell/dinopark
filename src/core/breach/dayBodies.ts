@@ -2,6 +2,7 @@
 import type { ParkState } from '../../contract/park.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
 import { HEART_PIECES } from '../data/heartPieces.ts'
+import { YARD_STEPPED } from '../data/yard.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { onRectangle } from '../land/bodies.ts'
 
@@ -10,5 +11,5 @@ import { onRectangle } from '../land/bodies.ts'
  * their places, and one gate opened against a yard's wall (zones.ts; island 71 on squares, 2026-12-28).
  */
 export const dayHouseBodies = (park: Pick<ParkState, 'laid'>): Collider[] => (park.laid?.houses ?? []).flatMap((h) =>
-  (FOOTPRINTS[h.what === 'yard' ? 'building.yard' : `building.heart#${HEART_PIECES.indexOf(h.what)}`] ?? []).flatMap((r, i) =>
-    onRectangle(r, h.at, h.facing, h.scale).map((shape, n): Collider => ({ id: `day:${h.key}:${i}.${n}`, shape, blocksMove: true, blocksSight: false }))))
+  [...(FOOTPRINTS[h.what === 'yard' ? 'building.yard' : `building.heart#${HEART_PIECES.indexOf(h.what)}`] ?? []), ...(h.what === 'yard' ? YARD_STEPPED : [])].flatMap(([x0, x1, z0, z1], i) =>
+    onRectangle([x0, x1, z0, z1], h.at, h.facing, h.scale).map((shape, n): Collider => ({ id: `day:${h.key}:${i}.${n}`, shape, blocksMove: true, blocksSight: false }))))

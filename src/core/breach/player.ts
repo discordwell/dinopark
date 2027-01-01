@@ -11,7 +11,7 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
-import { feetOf, fitsAt, floorAt, isEdge, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
+import { climbedFrom, feetOf, fitsAt, floorAt, isEdge, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
 import { wadedStep, wades } from '../ground/wade.ts'
 import { borneBack, turnedInput, turnsBack } from './turnedBack.ts'
 import { footingOf } from '../ground/ways.ts'
@@ -182,9 +182,11 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const was = feetOf(level, player)
   // In a window as low as its head has him (555).
   const tall = Math.min(input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand, sillUnder(world, from, was, HEIGHTS.you.stand) ?? Infinity)
-  const stopped = stopsAt(world, from, was, tall), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
+  const inHisWay = stopsAt(world, from, was, tall)
+  // What he gets up on is before him till it bears him: a litter bin hides less than it is high, and was out of his way a hand before he was on it, and he sank back (2027-01-01).
+  const stopped: Blocks = (c) => inHisWay(c) || (c.blocksMove && c.top !== undefined && c.band !== undefined && c.band.to <= was + HEIGHTS.step && c.top > was + HEIGHTS.step && getsOver(world, c, ground)), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
   // What only stands about gives, is led round or squeezed past (pastThings.ts). A top no more than a step over his feet is a floor to him.
-  const ground = underFoot(world, from, was), R = PLAYER.radius, onRim = (c: Collider): boolean => isEdge(c) && was > ground + 0.03 && topOf(c) <= was + 0.05, meets: Blocks = (c) => stops(c) && !bearsHim(world, c, was) && !onRim(c)
+  const ground = player.fell === undefined ? climbedFrom(world, from, was) : underFoot(world, from, was), R = PLAYER.radius, onRim = (c: Collider): boolean => isEdge(c) && was > ground + 0.03 && topOf(c) <= was + 0.05, meets: Blocks = (c) => stops(c) && !bearsHim(world, c, was) && !onRim(c)
   const asked = length(delta), ahead = asked > 0 ? add(from, scale(delta, 0.12 / asked)) : from
   // On what is low he leans first, and is not led round it; then he is up on it before he goes on. Until 2026-12-25 he went on at half his pace while his feet came up, and so through whatever it was.
   const against = input.crouch || asked === 0 ? [] : collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, meets).filter((c) => signedDistance(c.shape, ahead).distance < R).filter((c, _, all) => !isBollard(c) || !all.some(isEdge))
@@ -204,7 +206,8 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   // On top of what he got over, as on ground of that height, until no part of him is over it; and then he lets himself down from it, and does not fall.
   const stands = player.fell === undefined && ground < was - HEIGHTS.step, off = (p: Vec2): boolean => stands && was - Math.max(underFoot(world, p, was), lowTop(world, p, was)) <= HEIGHTS.past.down.metres
   // 564: up at a cut's low edge, and going over it, he does not sink before a foot of his is on the ground there.
-  const rim = asked === 0 || was < ground + 0.03 ? -Infinity : Math.max(...collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => isEdge(c) && getsOver(world, c, ground) && topOf(c) > ground + 0.03 && was >= topOf(c) - HEIGHTS.step - 1e-6)
+  // And up there he is up: asked again how high it was, from the ground at its very foot, which lay lower than where he had begun to climb, he sank back, four times and with the sound of it; at a run he was over before (2027-01-01).
+  const rim = asked === 0 || was < ground + 0.03 ? -Infinity : Math.max(...collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => isEdge(c) && (player.fell === undefined || getsOver(world, c, ground)) && topOf(c) > ground + 0.03 && was >= topOf(c) - HEIGHTS.step - 1e-6)
     .filter((c) => signedDistance(c.shape, ahead).distance < Math.min(R, signedDistance(c.shape, from).distance + 1e-9)).map(topOf))
   const settles = (p: Vec2): number => {
     if (rim > underFoot(world, p, was) + 0.1) return Math.min(rim, was + HEIGHTS.clamber.speed * dt)
@@ -226,7 +229,8 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
       return { at: held, underground: null, feet: settles(held), lip }
     }
   }
-  const feet = settles(at), falling = !off(at) && feet > Math.max(lowTop(world, at, was), underFoot(world, at, feet)) + HEIGHTS.step
+  // On a rim he stands, however low the ground at its foot.
+  const feet = settles(at), falling = !off(at) && rim <= underFoot(world, at, was) + 0.1 && feet > Math.max(lowTop(world, at, was), underFoot(world, at, feet)) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}), leant }
 }
 
