@@ -145,6 +145,8 @@ export interface UiModel {
   readonly active: HeartId
   /** The whole island is in view, not one area's ground. */
   readonly whole: boolean
+  /** "Show names" is on (R469). */
+  readonly names: boolean
   /** The view is at the town, which is no area of his. */
   readonly looking: 'town' | null
   /** The grid is up, and he draws land. */
@@ -345,6 +347,7 @@ const CSS = `
 .ar .area .nm{border-top:3px solid var(--b-sign-gold);padding:3px 12px 4px;background:var(--b-sign);color:var(--b-sign-ink);font:var(--b-sign-type);letter-spacing:.03em;text-transform:uppercase;font-size:17px}
 .ar .area .nm small{display:block;font:600 13px/1.3 var(--b-type);letter-spacing:0;text-transform:none}.ar .area .nm small.dim{max-width:290px}
 .ar .area.wild .nm{border-top-color:#8fa3a8;background:#13272fb8;font-size:14px;padding:2px 9px 3px}
+.ar .area.plain{transform:translate(-50%,-50%)}.ar .area.plain .nm{border-top:0;font-size:11.5px;line-height:1.2;padding:2px 6px 3px;box-shadow:var(--b-shade-near)}
 .ar .area:hover .nm{outline:2px solid var(--b-sign-gold)}
 /* The name of one of ours keeps its place however many live there: with a second row of them it had gone up, and a press where it had been was an animal's (day-6, D348). */
 .ar .area.mine{transform:translate(-50%,-24px);padding-top:3px}.ar .area.mine>.nm{position:absolute;bottom:calc(100% - 3px);left:50%;translate:-50% 0;width:max-content;max-width:300px;box-sizing:border-box}
@@ -381,8 +384,6 @@ export function faceOf(t: Tool, isle: Isle): Face | null {
 /** Before its price in the hand: one of his own by its name, everything else by its tile's. */
 export const nameOfHeld = (t: Tool, isle: Isle): string =>
   t.kind === 'pen' ? names(t.species) : t.kind === 'crate' ? isle.crates.find((c) => c.key === t.key)?.name ?? '' : t.kind === 'range' ? 'Field' : (t.kind === 'move' && areaOf(isle, t.from)?.site.pens.find((p) => p.id === t.id)?.name) || (faceOf(t, isle)?.[1] ?? '')
-/** So many zones have their names on them from far; of more, only the one under the pointer. */
-const NAMED_FROM_FAR = 7
 /** Pixels from the window's top that a sign of two lines needs over its foot. */
 const SIGN_HIGH = 72
 export const HERO: Readonly<Record<Kind, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND, resort: buildIcon('resort') }
@@ -791,14 +792,14 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.opens) { /* nothing on it yet */ } else if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
       for (const l of m.isle.lost ?? []) if (l.seen) { const at = spotAt(l.seen.at); pin(`lost:${l.key}`, 'chip lost', `<div class="ic">${head(l.animal.species, l.animal.coat, l.animal.genes)}</div><span>${esc(l.animal.name)}</span>`, m.toScreen(at.x, at.z), { lost: 'letter', id: String(l.key) }) }
-      // A few zones have their names on them; of many, only the one under the pointer (docs/design/13, "The page"). None while he draws land.
+      // With "Show names" each zone has its bare name on it, and the one under the pointer its card; without it that one alone (R469). None while he draws land.
       // Nor while the zones that take the animal in his hand have theirs at their arches (carry.ts).
-      const few = m.reading.areas.length <= NAMED_FROM_FAR
       for (const ours of m.land || m.signs.length ? [] : m.reading.areas) {
         const { id } = ours.area, over = m.hoverArea === id || (live.get(`area:${id}`)?.matches(':hover') ?? false)
-        if (!few && !over) continue
+        if (!m.names && !over) continue
         // Below the middle of its ground: the words cover no house of it.
         const mid = placeOnIsle(waysOn(m.isle), id), at = m.toScreen(mid.x + 60, mid.z + 60), net = ours.takesM - ours.costsM
+        if (!over) { pin(`area:${id}`, 'area plain', `<div class="nm" data-a="enter" data-v="${id}">${esc(areaName(m.isle, id))}</div>`, at); continue }
         const far = over ? roadSays(ours) : '', text = `<small class="n ${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)} a month</small>${far ? `<small class="dim">${esc(far)}</small>` : ''}`
         pin(`area:${id}`, `area mine${over ? ' at' : ''}`,`<div class="nm" data-a="enter" data-v="${id}">${esc(areaName(m.isle, id))}${text}</div><div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${id}"` : `data-a="find" data-area="${id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat, h.genes)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>${kindOf(id) === 'hatchery' ? m.wishSign() : ''}`, { x: at.x, y: at.y + 30 }, { a: 'enter', v: id })
       }

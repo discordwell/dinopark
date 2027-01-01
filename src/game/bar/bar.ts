@@ -5,6 +5,7 @@
  */
 import { createWholeLines } from './wholeLines.ts'
 import { MORE_WIDE } from './style.ts'
+import { SHOW_NAMES } from '../../core/view/showNamesWords.ts'
 import { SHOW_TUNNELS } from '../../core/view/showTunnelsWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { CLICK } from '../../core/view/outWords.ts'
@@ -121,6 +122,8 @@ function createPage(overlay: HTMLElement): BarPage {
   let walks: HTMLButtonElement | null = null
   /** "Show tunnels": there with the first tunnel, beside what else changes the view. */
   let tunnels: HTMLButtonElement | null = null
+  /** "Show names": of the zones, from over the whole island. */
+  let names: HTMLButtonElement | null = null
   const hours = el('b-pages b-hours')
   hours.hidden = true
   root.append(hours)
@@ -397,6 +400,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'sign': { const s = of as Sign, shut = sign === s; openBook(null); if (!shut) host.clears(); openSign(shut ? null : s); play(shut ? 'shuts' : 'opens'); break }
       case 'walk': openBook(null); openSign(null); on.walk?.(); break
       case 'tunnels': on.tunnels?.(); break
+      case 'names': on.names?.(); break
       case 'hours': on.hours?.(of); play('press'); break
       case 'page': { const { book: opens } = host.pages(sign!).find((p) => p.id === of) ?? {}; if (opens) host.book?.(opens); else openSign(sign, of); play('press'); break }
       case 'more': { const list = listNow(); list?.scrollBy({ left: Number(of) * Math.max(120, list.clientWidth - 140), behavior: 'smooth' }); play('press'); break }
@@ -513,6 +517,8 @@ function createPage(overlay: HTMLElement): BarPage {
     if (walks) { walks.hidden = !v.walk; walks.classList.toggle('on', !!v.walk?.where); walks.setAttribute('aria-pressed', String(!!v.walk?.where)) }
     if (v.tunnels && !tunnels) { tunnels = key('b-sign', 'tunnels', SHOW_TUNNELS.name); tunnels.dataset.sign = 'tunnels'; tunnels.innerHTML = `<i>${art.tunnels}</i>`; bar.insertBefore(tunnels, news) }
     if (tunnels) { tunnels.hidden = !v.tunnels; tunnels.classList.toggle('on', !!v.tunnels?.on); tunnels.setAttribute('aria-pressed', String(!!v.tunnels?.on)); tunnels.dataset.tip = `${SHOW_TUNNELS.name} (${KEY.tunnels})` }
+    if (v.names && !names) { names = key('b-sign', 'names', SHOW_NAMES.name); names.dataset.sign = 'names'; names.innerHTML = `<i>${art.names}</i>`; bar.insertBefore(names, news) }
+    if (names) { names.hidden = !v.names; names.style.visibility = v.names?.here ? '' : 'hidden'; names.classList.toggle('on', !!v.names?.on); names.setAttribute('aria-pressed', String(!!v.names?.on)); names.dataset.tip = `${SHOW_NAMES.name} (${KEY.names})` }
     // Over its sign, while he looks for the place: when he goes.
     const when = v.walk?.where ? v.walk.hours ?? [] : []
     hours.hidden = when.length === 0

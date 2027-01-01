@@ -588,3 +588,11 @@ Of a line of the night's man, "There. A door. That is the way down.", which was 
 And a minute later:
 
 > we can make the door into the keeper's room a bit more obvious, like a sign that says "Keepers only beyond this point" and a light. Or just a subtle light over the door; that's what games usually do!
+
+---
+
+## Names from high up, 2027-01-01
+
+Asked whether, from over the whole island, every zone should show its name on a small plate or only the one under the mouse:
+
+> for names, they should be toggleable

@@ -46,6 +46,8 @@ export interface HudView {
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
   /** The switch "Show tunnels", from the first tunnel on; null or absent: there is none yet. */
   readonly tunnels?: { readonly on: boolean } | null
+  /** "Show names" (R469), on an island; `here`: he looks from over all of it, where they are. Nearer the key keeps its place and is not seen, so that nothing beside it moves. */
+  readonly names?: { readonly on: boolean; readonly here: boolean } | null
   readonly walk?: { readonly sign: string; readonly where: string | null; /** When he goes, to choose from while he looks. */ readonly hours?: readonly { readonly id: string; readonly name: string; readonly on: boolean }[] } | null
   /** Which month it is, from 1. */
   readonly day: number
@@ -93,6 +95,7 @@ export interface HudHandlers {
   walk?(): void
   /** "Show tunnels" on, or off again. */
   tunnels?(): void
+  names?(): void
   /** One of `HudView.walk.hours`. */
   hours?(id: string): void
   /** The closing year's letter: what goes with him. */

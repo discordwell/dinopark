@@ -181,7 +181,7 @@ async function rides(asked: Asked): Promise<void> {
     await clear(asked)
   }
   // ---- what is drawn of them, pressed
-  await page.evaluate(() => document.querySelector<HTMLElement>('.b-sign.on')?.click())
+  await page.evaluate(() => document.querySelector<HTMLElement>('.b-sign.on[data-b^="sign:"]')?.click())
   await step(0.2)
   // Asked anew for each: a card that opens has the map go aside for it.
   const places = drawnOf(park, c, l)

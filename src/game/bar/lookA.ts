@@ -47,7 +47,7 @@ export const LOOK_A: Look = {
 .b-key:not([aria-disabled=true]):active i{transform:translateY(1px) scale(.95);transition-duration:.03s}
 .b-key:active .ic{transform:scale(.88);transition-duration:.03s}
 .b-sign:not(.on,[aria-disabled=true]):hover,.b-tile:not(.on,[aria-disabled=true]):hover{background:color-mix(in srgb,var(--hue) 15%,var(--b-paper))}
-.b-sign.on{--c:var(--b-on-ink);--k:var(--b-on-ink);background:var(--hue)}
+.b-sign.on{--c:var(--b-on-ink);--k:var(--b-on-ink);background:var(--hue)}.b-sign.on[data-sign="names"] path[stroke]{stroke:var(--hue)}
 .b-tile.on{background:var(--hue);color:var(--b-on-ink)}
 /* B's: which speed runs is seen at once. */
 .b-time{color:#7d888b}.b-time.on{background:${GOLD};color:var(--b-ink);box-shadow:inset 0 -3px 0 ${ORANGE}}
@@ -73,6 +73,7 @@ export const LOOK_A: Look = {
     // The three stripes: the menu.
     walk: sign(`<circle ${C} cx="13.6" cy="3.4" r="2.6"/><path ${K} d="M10.4 7.2 14.6 6.8 16.6 11 20 12.6 19.2 14.6 15 12.9 14.2 11.4 13.2 14.6 16.6 18 17.6 22.8H15L14.2 19.2 10.8 16.2 9.4 19.4 5.6 22.9 3.9 21.2 7.2 18 9.6 10 7.8 11.2 7 14.4 4.8 13.9 6 9.8Z"/>`),
     tunnels: sign(`<path ${K} d="M2.4 21.6V12.4A9.6 9.6 0 0 1 21.6 12.4V21.6H17.4V12.6A5.4 5.4 0 0 0 6.6 12.6V21.6Z"/><path ${C} d="M8.6 21.6 10.8 16H13.2L15.4 21.6Z"/>`),
+    names: sign(`<path ${K} d="M10.9 13H13.1V22.6H10.9Z"/><path ${C} d="M1.2 3.4H22.8V13.8H1.2Z"/><path stroke="var(--b-paper)" stroke-width="1.9" fill="none" d="M4.6 7H19.4M4.6 10.4H14.6"/>`),
     menu: small(`<path fill="${RED}" d="M2 3.6H22V7.8H2Z"/><path fill="${ORANGE}" d="M2 9.9H22V14.1H2Z"/><path fill="${GOLD}" d="M2 16.2H22V20.4H2Z"/>`),
     shut: small('<path stroke="currentColor" stroke-width="3.4" d="M3 3 21 21M21 3 3 21"/>'),
     shield: [
