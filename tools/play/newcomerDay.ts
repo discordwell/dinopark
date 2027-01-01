@@ -296,7 +296,7 @@ for (let i = 0; i < 40 && !(await page.evaluate(() => !!(window.__run ?? window.
 await e.run(30);
 return JSON.stringify(await page.evaluate(() => window.__run?.photo?.()?.whole ?? '') || 'data:image/jpeg;base64,' + (await e.picture()).toString('base64'))`)
     writeFileSync(shot, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
-    cells.push('-label', `${l.truth.date}: ${l.truth.cash}, ${l.truth.guests} guests`, shot)
+    cells.push('-label', `${l.truth.date}: ${l.truth.cash.replace(/[+-].*/, '')}, ${l.truth.guests.replace(/goal.*/, '')} guests`, shot)
   }
   await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: '/*close*/' }).catch(() => undefined)
   const made = spawnSync('montage', ['-background', '#111', '-fill', '#ddd', '-pointsize', '15', ...cells, '-tile', '2x', '-geometry', '560x315+6+6', '-quality', '84', out])
