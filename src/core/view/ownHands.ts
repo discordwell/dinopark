@@ -20,7 +20,7 @@ import { doorAcross, doorTry, doorWheel, wheelTurned, winds } from './opening.ts
 import { JEEP } from '../data/journey.ts'
 import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SLIPS, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
-import { AMMO, JOB } from '../data/breach.ts'
+import { AMMO, JOB, PLAYER } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { inPalm, roundTakes } from '../breach/cylinder.ts'
@@ -51,6 +51,9 @@ import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
 import { liesAt, looseNow } from '../breach/looseRounds.ts'
+import { lampBurns } from '../breach/handLamp.ts'
+import type { LooseRounds } from '../../contract/ownHands.ts'
+import { clear, yourEye } from '../ground/sight.ts'
 
 /** How the hand takes what is shut. */
 const GRIPS = {
@@ -303,6 +306,20 @@ const shownAsItIs = (level: BreachLevel, { mapNight, racksSeen }: Pick<BreachSta
   return e.asset === 'station.security' && shown % STATION_ROOM.log >= 100 && rounds > 0 && rounds < STATION_HOLDS ? { ...e, variant: shown - rounds + STATION_HOLDS } : e
 }
 
+/**
+ * Rounds on the ground in the light of his hand lamp (2027-01-01; four players went by sixty-seven of them within three metres and wrote of hardly any, three of them long without a live one; of thirty looks from there none said what it was): their brass is
+ * bright, and a gleam runs over it every so many seconds and lasts so long, no smaller than it is from so far. Out of the lamp they are as they were. prop.rounds' variants for the two.
+ */
+const BRASS = { metres: 8, degrees: LAMP.beam.spread + 3, every: 1.3, lasts: 0.4, small: 2.2, lit: 20, gleam: 40 } as const
+/** Whether the lamp in his hand shines on a thing on the ground. */
+function inHisBeam({ level, breach: b }: BreachAct, r: LooseRounds): boolean {
+  if (!lampBurns(b)) return false
+  const eye = b.player.underground === null ? yourEye(level, b.player) : { ...b.player.at, y: eyeDrop(level, b) + PLAYER.eyeHeight }, to = { x: r.at.x - eye.x, y: liesAt(level, r) + 0.06 - eye.y, z: r.at.z - eye.z }, d = exact.hypot(to.x, to.y, to.z)
+  if (d > BRASS.metres) return false
+  const flat = exact.cos(b.player.pitch), look = { x: -exact.sin(b.player.yaw) * flat, y: exact.sin(b.player.pitch), z: -exact.cos(b.player.yaw) * flat }
+  return (to.x * look.x + to.y * look.y + to.z * look.z) / d >= exact.cos((BRASS.degrees * Math.PI) / 180) && (b.player.underground !== null || clear(level, eye, { x: r.at.x, y: liesAt(level, r) + 0.08, z: r.at.z }))
+}
+
 /** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
 export function withoutScreen(act: BreachAct, view: FirstPersonView, events: readonly GameEvent[]): FirstPersonView {
   const hands = ownHandsOf(act, view)
@@ -310,9 +327,15 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const { keycaps: _keys, foldedMap: _fold, mends: _mends, jobLights: _lights, ...rest } = view
   const taken = act.breach.hands!.taken
   const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfWay(level, breach.player.underground) : undefined
-  const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
-    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'treats' ? REVOLVER.chambers + 4 : r.what === 'lamp' ? REVOLVER.chambers + (r.on === undefined ? 3 : 5) : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
+  const lying = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room), shines = (r: (typeof lying)[number]): boolean => (r.what === 'rounds' || r.what === 'box') && inHisBeam(act, r)
+  const loose = lying.map((r): EntityView => ({
+    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'treats' ? REVOLVER.chambers + 4 : r.what === 'lamp' ? REVOLVER.chambers + (r.on === undefined ? 3 : 5) : r.what === 'roll' ? REVOLVER.chambers + 2 : (r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds) + (shines(r) ? BRASS.lit : 0),
   }))
+  // The gleam that runs over it now and then, each in its own time.
+  const gleams = lying.filter(shines).map((r): EntityView => {
+    const t = (breach.tick / TICK_HZ + r.id * 0.37) % BRASS.every, far = exact.hypot2(r.at.x - breach.player.at.x, r.at.z - breach.player.at.z)
+    return { key: `glint:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: exact.atan2(breach.player.at.x - r.at.x, breach.player.at.z - r.at.z), clip: null, clipTime: 0, scale: Math.max(0.001, (t < BRASS.lasts ? exact.sin((Math.PI * t) / BRASS.lasts) : 0) * Math.max(1, far / BRASS.small)), length: null, tint: 'none', variant: BRASS.gleam }
+  })
   // R372: where he bled as he went.
   const you = breach.player.at, bled = room !== undefined || breach.player.underground !== null ? [] : breach.trail.filter((p) => p.blood === true && distance(p.at, you) <= BINDING.drops.seenMetres).map((p): EntityView => ({
     key: `bled:${p.seq}`, asset: 'prop.drops', at: { x: p.at.x, y: liesAt(level, { at: p.at }) + 0.012, z: p.at.z }, facing: p.seq * 1.7, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: p.seq % 4,
@@ -322,5 +345,5 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
     const n = Math.abs(Math.round((p.x + p.z) * 10))
     return { key: `lost:${a.id}:${p.x.toFixed(1)}:${p.z.toFixed(1)}`, asset: 'prop.drops', at: { x: p.x, y: liesAt(level, { at: p }) + 0.012, z: p.z }, facing: n * 1.7, clip: null, clipTime: 0, scale, length: null, tint: 'none', variant: n % 4 }
   }))
-  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level, act.breach)), ...loose, ...bled, ...lost], sounds: spoken(act, events, view.sounds), hands }
+  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level, act.breach)), ...loose, ...gleams, ...bled, ...lost], sounds: spoken(act, events, view.sounds), hands }
 }

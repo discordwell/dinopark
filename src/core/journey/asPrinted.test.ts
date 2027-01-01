@@ -135,7 +135,9 @@ describe('a road of the night and the printed map', () => {
             const p = step(o, 0)
             if (o !== 0 && (Math.abs(s - parts) < 40 || lies.lines.some((l, k) => k !== i && offLine(l, p).d < 45))) continue
             const ring = headed(placeOnIsle(arms, step(o, -5)).at, placeOnIsle(arms, step(o, 5)).at), arrow = looksOnIsle(arms, p, along)
-            for (const a of [ring, arrow]) (o === 0 ? on : beside).push(off(a))
+            // Where the sheet has less than a metre for one of the ground's the ring all but stands still, at the least 34 metres wide, and which way it creeps says nothing; his arrow does (2027-01-01).
+            const k = Math.max(1, print.findIndex(([g]) => g >= s)), moves = (print[k]![1] - print[k - 1]![1]) / (print[k]![0] - print[k - 1]![0]) >= 1
+            for (const a of o === 0 && !moves ? [arrow] : [ring, arrow]) (o === 0 ? on : beside).push(off(a))
           }
         }
       })

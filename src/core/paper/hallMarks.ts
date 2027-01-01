@@ -8,7 +8,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import { cabinGone, isLift } from '../breach/chair.ts'
-import { waysDown } from '../breach/waysDown.ts'
+import { underGround } from '../breach/aloft.ts'
+import { hallDoorFrom, waysDown } from '../breach/waysDown.ts'
 import type { WayIn } from '../data/waysIn.ts'
 
 export interface HallMarks {
@@ -24,11 +25,29 @@ export interface HallMarks {
 /** What of the night a mark goes by. */
 export type MarksFrom = Pick<BreachState, 'cables' | 'player' | 'rooms'>
 
+/** The hall's own door he goes to, or has gone in by, once he is below: of the tunnels the first he comes to. Undefined: he is above the ground, no tunnel leads from where he is to one, or the wires are out. */
+function doorBelow(level: BreachLevel, room: ZoneRoom, b: MarksFrom): ZoneRoom['ways'][number] | undefined {
+  const zone = level.rooms?.indexOf(room) ?? -1, { at, underground } = b.player
+  if (b.rooms?.zones[zone]?.thrownAt !== undefined || !underGround(level, b.player)) return undefined
+  if (underground === null) return room.ways[hallDoorFrom(level, zone, at)?.way ?? -1]
+  // In the hall itself, or on the way down to it. By the cable he came by none of its doors.
+  return b.rooms?.lift === true ? undefined : [...room.ways].sort((v, w) => distance(v.door.at, at) - distance(w.door.at, at))[0]
+}
+
+/**
+ * The larger mark is where he has to go next (the coordinating session, 2027-01-01: once he was below it still stood at the round door he had come in by, and drew two of four back there): from then on it stands at the hall's own
+ * door, till the wires are out.
+ */
+export function hallMarks(level: BreachLevel, room: ZoneRoom, b?: MarksFrom): HallMarks {
+  const above = marksAbove(level, room, b), to = b === undefined ? undefined : doorBelow(level, room, b)
+  return to === undefined ? above : { stair: to.door.at, ...(to.own === undefined ? {} : { way: to.own }), hatches: above.hatches, ...(above.spent === undefined ? {} : { spent: above.spent }) }
+}
+
 /**
  * `b`: as the night stands. 2027-01-01 (one walked back to the cable station whose cabin had gone down with him, 145 m from the room, and looked 588 s for a door): that station is struck out, and the mark
  * stands at the door he came up by, which opens from outside as well.
  */
-export function hallMarks(level: BreachLevel, room: ZoneRoom, b?: MarksFrom): HallMarks {
+function marksAbove(level: BreachLevel, room: ZoneRoom, b?: MarksFrom): HallMarks {
   const own = room.ways.find((w) => w.own !== undefined), lift = (level.own?.lines ?? []).find(isLift), plain = room.ways.filter((w) => w.own === undefined), hatches = room.pens.filter((h) => h.comesUp === true).map((h) => h.gate.at)
   if (own !== undefined) return { stair: own.door.at, way: own.own!, hatches }
   if (lift !== undefined) {

@@ -2,7 +2,8 @@
  * Four players who knew nothing (2026-12-31): every door of a keepers' hall in his tunnels, fourteen of fourteen, stood behind the tunnel's wall, and a hand lay on concrete ("my hand reaching at a bare wall"). Two walked by and never knew.
  */
 import { describe, expect, it } from 'vitest'
-import type { BreachState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
+import { advanceBreach } from '../acts/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { HallWay } from '../../contract/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -14,6 +15,8 @@ import { firstWith, isleWith, legTo } from '../testing/isleWith.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { pickUpMap } from './map.ts'
 import { stepMapNight } from './mapNight.ts'
+import { moveSeconds, wellShares } from './rooms.ts'
+import { belowRoom } from '../view/roomView.ts'
 import { gateAt, inHisTunnel, opensToHim } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { waysDown } from './waysDown.ts'
@@ -50,6 +53,34 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
     const { stair } = hallMarks(level, level.rooms![0]!)
     expect(waysDown(level).filter((w) => w.is === 'round' && w.zone === 0).map((w) => w.at)).toContainEqual(stair)
   })
+  it('the large mark is where he goes next: in the tunnels at a door of the hall’s own, and with the wires out at the round door again (2027-01-01: below ground it drew two of four back to the door they had come in by)', () => {
+    const room = level.rooms![0]!, above = hallMarks(level, room).stair, at = room.ways.map((w) => w.door.at)
+    for (const w of doors) {
+      const b = stands(w.door.before, floorBelow(below, w.door.before.x, w.door.before.z)!, w.door.at), out_ = { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((z) => ({ ...z, thrownAt: 1 as never })) } }
+      expect(hallMarks(level, room, b).stair).toEqual(w.door.at)
+      expect(hallMarks(level, room, out_).stair).toEqual(above)
+      // In the hall itself it is at one of its doors.
+      expect(at).toContainEqual(hallMarks(level, room, { ...b, player: { ...b.player, at: room.lever.at, underground: w.id } } as BreachState).stair)
+    }
+    // And on the stair of the round door, from where the tunnel leads there.
+    const round = waysDown(level).find((w) => w.is === 'round' && w.at.x === above.x && w.at.z === above.z)!, p = add(round.at, scale(round.out, -3)), stood = stands(p, floorBelow(below, p.x, p.z)!, round.at)
+    expect(at).toContainEqual(hallMarks(level, room, stood).stair)
+    // Above the ground, where it was.
+    const over = add(round.at, scale(round.out, 12))
+    expect(hallMarks(level, room, stands(over, groundAt(level, over), round.at)).stair).toEqual(above)
+  })
+  it('from the door on, on its ladder up or down, he is inside: no night, no rain (2027-01-01: "I was outdoors in the dark")', () => {
+    for (const w of doors) for (const kind of ['up', 'down'] as const) {
+      const n = level.rooms![0]!.ways.indexOf(w), o = out(w), [from, to] = kind === 'down' ? [w.door.before, w.at] : [w.at, w.door.before], long = moveSeconds({ kind }) * TICK_HZ
+      let inside = 0
+      for (let t = 1; t < long; t++) {
+        const share = t / long, over = wellShares(level, { kind, zone: 0, n } as never, share).over, at = { x: from.x + (to.x - from.x) * over, z: from.z + (to.z - from.z) * over }, past = (at.x - w.door.at.x) * o.x + (at.z - w.door.at.z) * o.z
+        const b = { ...stands(at, 0, w.at), tick: 1000 + t, rooms: { ...night.breach.rooms!, move: { kind, zone: 0, n, since: 1000, from, to } } } as unknown as BreachState, seen = belowRoom(level, { ...b, player: { ...b.player, underground: w.id } })
+        if (past < -0.01) { expect(seen, `${kind}, ${share.toFixed(2)} of it`).toBe(true); inside++ }
+      }
+      expect(inside).toBeGreaterThan(long / 2)
+    }
+  })
   it('his hand never goes through a wall to a door behind it, nor between the bars of a ramp', () => {
     const pen = level.rooms![0]!.pens.find((h) => h.comesUp === true && h.hold !== 'out')!, d = below.doors.find((x) => x.pen === pen.pen)!, at = add(d.at, scale(d.out, -2)), b = stands(at, floorBelow(below, at.x, at.z)!, d.at), side = { x: -d.out.z, z: d.out.x }, mid = add(d.at, scale(d.out, -1))
     expect(gateAt(level, b.player, b.rooms)?.h.pen, 'from the stair behind it').toBe(pen.pen)
@@ -62,6 +93,16 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
 describe('the bars of a ramp', () => {
   /** That ramp as if it came up on the town's side of the gate: the gate put where its slope ends. */
   const pastTheGate = (m: (typeof below.mouths)[number]): typeof level => { const yaw = Math.atan2(m.out.x, m.out.z); return { ...level, way: { ...level.way!, town: { ...level.way!.town, gate: { ...level.way!.town.gate, at: add(m.at, scale(m.out, m.long - 1)), yaw } } } } }
+  it('have his hand from as far as the hall’s door beside them, and E held from there takes him up to them and winds them (2027-01-01: "no hand comes up", 1.9 metres off)', () => {
+    for (const m of below.mouths.filter((x) => opensToHim(level, stands(x.at, 0, x.at), x))) {
+      const from = add(m.at, scale(m.out, -2.8)), b = stands(from, m.y, m.at)
+      expect(usableOf(level, b)?.kind).toBe('arch')
+      let act: BreachAct = { ...night, breach: { ...b, useHeld: false } }
+      for (let i = 0; i < 6 * TICK_HZ; i++) { const r = advanceBreach(act, { ...IDLE_INPUT, use: true }); if (!r.ok || r.state.act !== 'breach') throw new Error('no step'); act = r.state }
+      expect(act.breach.rooms!.arches![below.mouths.indexOf(m)]).toBe(1)
+      expect(distance(act.breach.player.at, m.at)).toBeLessThan(2.8)
+    }
+  })
   it('are wound up from inside; from outside they rattle under his hand, and so they do from inside where they lead past the zone’s shut gate, till that opens', () => {
     for (const m of below.mouths) {
       const slope = add(m.at, scale(m.out, 0.9)), from = usableOf(level, stands(slope, groundAt(level, slope), m.at))

@@ -17,7 +17,7 @@ import { ARCH, DOOR_WATCH, ROOM, ROOM_MOVES, WELL } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import * as exact from '../geom/exactMath.ts'
-import { add, distance, forward, lerp, right, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, lerp, right, scale, type Vec2, sub } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { binds } from './aid.ts'
 import { mend } from './hits.ts'
@@ -71,8 +71,16 @@ export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInpu
 export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
   if (!input.use || b.rooms === undefined || input.moveX !== 0 || input.moveZ !== 0) return input
   const works = usableOf(level, b)
+  // Up to a ramp's bars, which he has in reach of his look from farther off than of his arm.
+  if (works?.kind === 'arch' && !windsAt(level, b.player, works.n)) {
+    const to = sub(level.land!.below!.mouths[works.n]!.at, b.player.at), long = exact.hypot2(to.x, to.z), [ahead, side] = [forward(b.player.yaw), right(b.player.yaw)]
+    return { ...input, sprint: false, moveX: (to.x * side.x + to.z * side.z) / long, moveZ: (to.x * ahead.x + to.z * ahead.z) / long }
+  }
   return works === null || onlyShut(works) ? lastStep(level, b, input) : input
 }
+
+/** Whether he stands near enough to a ramp's bars to wind them. */
+const windsAt = (level: BreachLevel, you: Pick<PlayerState, 'at'>, n: number): boolean => { const m = level.land!.below!.mouths[n]!; return Math.abs((you.at.x - m.at.x) * m.out.x + (you.at.z - m.at.z) * m.out.z) <= ARCH.windsMetres }
 
 /** Nothing his hands can work: what is only shut (shutThings.ts) neither draws him a step nor keeps him from one to what is not. */
 const onlyShut = (u: Usable): boolean => u.kind === 'locked' && triedAs(u.thing) !== u.thing.id
@@ -174,8 +182,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   // ---- a pen's gate, or its round door
   const gate = works?.kind === 'gate' && n.spent !== true ? works.x : null
   // ---- the bars of an arch that are not up yet
-  const arch = works?.kind === 'arch' ? works : null
-  if (pressed && works !== null && gate === null && arch === null && works.kind !== 'hole') n = { ...n, spent: true }
+  const arch = works?.kind === 'arch' && windsAt(level, s.player, works.n) ? works : null
+  if (pressed && works !== null && gate === null && works.kind !== 'arch' && works.kind !== 'hole') n = { ...n, spent: true }
   if (gate !== null) {
     const g = gateOf(gate), comesUp = gate.front === true ? undefined : gate.h.comesUp, inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside), to = inside ? g.outside : g.inside, sill = sillOf(level, gate.h)
     start('gate', gate.zone, gate.n, to, level.heights === undefined ? undefined : [feetOf(level, s.player), standsAt(level, to, comesUp === true ? sill : feetOf(level, s.player))], gate.front)

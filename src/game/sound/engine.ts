@@ -928,10 +928,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         stepOn(s, on, sprint ? 'sprint' : cue.sound === 'step.crouch' ? 'crouch' : 'walk')
         if (on === 'water') return { ...heard, as: on }
       } else {
-        VOICE[spoken](s, who?.kind ?? (cue.upon ? (cue.by as AnimalKind | undefined) : animalAt(scene, cue.at)?.kind) ?? null)
+        // One that is only to be seen and heard, and none of the night's own animals, says itself who it is: the raptor that runs beside the jeep had the feet of the largest there is (2027-01-01).
+        const its = who?.kind ?? (cue.by as AnimalKind | undefined) ?? (cue.upon ? undefined : animalAt(scene, cue.at)?.kind) ?? null
+        VOICE[spoken](s, its)
         if (spoken !== cue.sound) return { ...heard, as: spoken }
         // A raptor's feet are not a stegosaurus's, and are not told of as if they were (heardWords.ts).
-        if (cue.sound === 'animal.step' && who) return { ...heard, as: who.kind }
+        if (cue.sound === 'animal.step' && (who !== null || cue.by !== undefined) && its !== null) return { ...heard, as: its }
       }
       return count !== undefined ? { ...heard, as: String(count) } : heard
     },

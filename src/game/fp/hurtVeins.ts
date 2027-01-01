@@ -10,23 +10,21 @@
 const PERIOD = 120 / 104
 /** Seconds it takes to be gone once you are mended. */
 const MEND = 1
-/** So long it stands well into the picture, and so long it takes to draw back from there. */
-const STRONG = 9
-const DRAWS = 4
-/** Drawn back, its haze is only so far in from the edge, in shares of its depth (R372: a wound lasts till he has seen to it, for minutes). */
-const EDGE = [0.06, 0.34] as const
-/** R377 (far-6, 227: "fear for five minutes and a nuisance after that"): after so long, over so long, only a thin edge of it is left; it comes back as it was, with his heart, while he knows of something near him.
- * 479 (far-10, 2026-12-27: "red veins all round the picture 40 s, too much for me as a picture, but clear"): after half a minute, where it was two. */
-const THINS = [30, 38] as const
-const THIN = { edge: [0, 0.16], reach: 0.42, strength: 0.4 } as const
-/** How quickly it is back, and how slowly it goes again, seconds. */
-const COMES = 0.9
-const GOES = 5
+/** So long the blow itself stands well into the picture, and so long it takes to settle from there. */
+const STRONG = 2.5
+const SETTLES = 3.5
+/**
+ * What it settles to, and stays at till he is dressed: how far in from the edge its haze is, in shares of its depth, and how much its reach and its strength have gone back. It is the one sign that he is wounded and goes with the
+ * wound alone (the owner: "You can make it very clear that it's a health indicator"). 2027-01-01: it used to stand ten seconds, draw back, thin out again after half a minute, and come back while something was near him;
+ * three players of four wrote "waiting heals", and one lay still for it 106 seconds. So it settles once, with the blow, while he still runs from it, and from then on nothing about it changes but his heart.
+ * It is a narrow edge, for a wound may last minutes ("dramatic for ten seconds, then in the way", R371; "too much for me as a picture, but clear", 479).
+ */
+const REST = { edge: [0.04, 0.27], reach: 0.72, strength: 0.16 } as const
 
 export interface HurtVeins {
   readonly rgba: Uint8ClampedArray<ArrayBuffer>
-  /** Draws the frame, `passed` seconds after the last: `seconds` since the blow, `near`: he knows of something by him, `mend` seconds into its going. True when it is another picture than the last. */
-  step(frame: { readonly seconds: number; readonly near?: boolean; readonly passed?: number; readonly mend?: number; readonly reducedMotion: boolean }): boolean
+  /** Draws the frame: `seconds` since the blow, `mend` seconds into its going. True when it is another picture than the last. */
+  step(frame: { readonly seconds: number; readonly mend?: number; readonly reducedMotion: boolean }): boolean
 }
 
 const smooth = (a: number, b: number, x: number): number => {
@@ -107,28 +105,22 @@ export function createHurtVeins(width: number, height: number): HurtVeins {
 
   const rgba = new Uint8ClampedArray(new ArrayBuffer(n * 4))
   let drawn = ''
-  /** How far it has come back for what is near him, 0 to 1. */
-  let roused = 0
   return {
     rgba,
-    step({ seconds, near, passed = 0, mend, reducedMotion }) {
-      roused = near === true ? Math.min(1, roused + passed / COMES) : Math.max(0, roused - passed / GOES)
-      const thin = smooth(THINS[0], THINS[1], seconds) * (1 - smooth(0, 1, roused))
+    step({ seconds, mend, reducedMotion }) {
       const going = mend === undefined ? 1 : 1 - smooth(0, MEND, mend)
       const phase = (seconds / PERIOD) % 1
       // Lub, and a smaller dub; stopped half full for whoever asks for less motion.
       const beat = reducedMotion ? 0.5 : Math.max(Math.exp(-phase * 5), 0.62 * Math.exp(-Math.max(0, phase - 0.28) * 6) * Number(phase > 0.28))
       const blow = Math.exp(-seconds * 2.2)
-      // R371 (far-5, 155: "dramatic for ten seconds, then in the way"): then it draws back to the very edge, and beats there until he is mended.
-      const back = smooth(STRONG, STRONG + DRAWS, seconds)
-      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going * (1 - 0.66 * back) * (1 - THIN.reach * thin)
-      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going * (1 - 0.12 * back) * (1 - THIN.strength * thin)
-      const [from, to] = [EDGE[0] + (THIN.edge[0] - EDGE[0]) * thin, EDGE[1] + (THIN.edge[1] - EDGE[1]) * thin]
-      const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}|${Math.round(back * 30)}|${Math.round(thin * 30)}`
+      const back = smooth(STRONG, STRONG + SETTLES, seconds)
+      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going * (1 - REST.reach * back)
+      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going * (1 - REST.strength * back)
+      const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}|${Math.round(back * 30)}`
       if (key === drawn) return false
       drawn = key
       for (let i = 0; i < n; i++) {
-        const h = haze[i]! * strength * (1 - smooth(0.72, 1.12, deep[i]! / Math.max(reach, 1e-3))) * (1 - back * smooth(from, to, edge[i]!))
+        const h = haze[i]! * strength * (1 - smooth(0.72, 1.12, deep[i]! / Math.max(reach, 1e-3))) * (1 - back * smooth(REST.edge[0], REST.edge[1], edge[i]!))
         const v = vein[i]! * strength * (1 - smooth(0.7, 1.02, along[i]! / Math.max(reach, 1e-3)))
         const a = 1 - (1 - h) * (1 - 0.92 * v)
         const o = i * 4

@@ -30,17 +30,23 @@ export interface WayDown {
 }
 
 const SIDES = [{ bit: 1, x: 0, z: -1 }, { bit: 2, x: 1, z: 0 }, { bit: 4, x: 0, z: 1 }, { bit: 8, x: -1, z: 0 }] as const
-/** The squares of his tunnels one comes to from `from` without going up. */
-function netFrom(below: LandBelow, from: number): ReadonlySet<number> {
+/** From each square of his tunnels, those a tunnel goes on to. */
+function nextTo(below: LandBelow): ReadonlyMap<number, readonly number[]> {
   const to = new Map<number, number[]>()
   for (const t of below.tunnels) {
     const side = SIDES.find((s) => t.id.endsWith(`:to:${s.bit}`)), n = side === undefined ? null : cellAt(cellX(t.cell) + side.x, cellY(t.cell) + side.z)
     if (n !== null) { to.set(t.cell, [...(to.get(t.cell) ?? []), n]); to.set(n, [...(to.get(n) ?? []), t.cell]) }
   }
-  const seen = new Set([from]), left = [from]
+  return to
+}
+/** The squares of his tunnels one comes to from `from` without going up. */
+function netFrom(below: LandBelow, from: number): ReadonlySet<number> {
+  const to = nextTo(below), seen = new Set([from]), left = [from]
   for (let c = left.pop(); c !== undefined; c = left.pop()) for (const n of to.get(c) ?? []) if (!seen.has(n)) { seen.add(n); left.push(n) }
   return seen
 }
+/** The square of the site a place is in, or null. */
+const squareOf = (level: BreachLevel, p: Vec2): SiteCell | null => cellAt(Math.floor(p.x / level.cellWorldMetres), Math.floor(p.z / level.cellWorldMetres))
 const unit = (from: Vec2, to: Vec2): Vec2 => scale(sub(to, from), 1 / Math.max(1e-6, distance(from, to)))
 
 const known = new WeakMap<BreachLevel, readonly WayDown[]>()
@@ -53,7 +59,7 @@ export function waysDown(level: BreachLevel): readonly WayDown[] {
   level.rooms?.forEach((room, zone) => {
     const nets: ReadonlySet<number>[] = []
     room.ways.forEach((w, way) => {
-      const { at, before } = w.door, under = inHisTunnel(level, w), cell = cellAt(Math.floor(before.x / level.cellWorldMetres), Math.floor(before.z / level.cellWorldMetres))
+      const { at, before } = w.door, under = inHisTunnel(level, w), cell = squareOf(level, before)
       put({ zone, way, is: w.own ?? (under ? 'tunnel' : 'door'), at, floor: beforeDoor(level, w) ?? 0, out: unit(at, before) })
       if (under && cell !== null) nets.push(netFrom(dug!, cell))
     })
@@ -67,4 +73,22 @@ export function waysDown(level: BreachLevel): readonly WayDown[] {
   for (const c of level.own?.lines ?? []) if (isLift(c)) { const s = c.stations[c.lift.station]!; put({ zone: 0, is: 'station', at: s.stair.head, floor: s.deck, out: unit(s.stair.head, s.stair.foot) }) }
   known.set(level, (all = out))
   return all
+}
+
+const nearest = new WeakMap<BreachLevel, readonly ReadonlyMap<number, WayDown>[]>()
+/** The door of a zone's hall one comes to first through his tunnels, from where somebody stands in them: fewest squares to walk. Undefined: no tunnel leads from there to one. */
+export function hallDoorFrom(level: BreachLevel, zone: number, at: Vec2): WayDown | undefined {
+  let all = nearest.get(level)
+  if (all === undefined) {
+    const below = level.land?.below, to = below === undefined ? new Map<number, readonly number[]>() : nextTo(below)
+    nearest.set(level, (all = (level.rooms ?? []).map((room, z) => {
+      const first = new Map<number, WayDown>()
+      for (const w of waysDown(level)) { const cell = w.zone === z && w.is === 'tunnel' ? squareOf(level, room.ways[w.way!]!.door.before) : null; if (cell !== null && !first.has(cell)) first.set(cell, w) }
+      // A map goes on over what is put into it: square by square outward from every door at once.
+      for (const [cell, w] of first) for (const n of to.get(cell) ?? []) if (!first.has(n)) first.set(n, w)
+      return first
+    })))
+  }
+  const cell = squareOf(level, at)
+  return cell === null ? undefined : all[zone]?.get(cell)
 }

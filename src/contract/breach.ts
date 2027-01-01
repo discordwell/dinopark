@@ -756,6 +756,8 @@ export interface BreachState extends BreachSnapshot {
   readonly useHeld: boolean
   /** E went down with nothing in reach of the hand and is held yet: it takes the first thing that comes to hand (acts/breach.ts). Absent: no such press. */
   readonly useEarly?: true
+  /** What was shut and rattled under the hand in that press, the last of it. Absent: nothing. */
+  readonly useRattled?: string
   /** E is down yet from what it was held for and is done, a dressing tied or a stove opened: it does nothing more until it is let go (acts/breach.ts). Absent: it may. */
   readonly useDone?: true
   /** What E, held, has been put to since it went down (breach/usable.ts `handIsAt`): by the same press his hand begins nothing else that is worked by holding it. Absent: nothing yet, or it is not held. */

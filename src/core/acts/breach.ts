@@ -28,7 +28,7 @@ import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, minde
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { underGround, offTheGround } from '../breach/aloft.ts'
-import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usable.ts'
+import { armWants, handIsAt, heldFor, usableOf, wantsHold, type Usable } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
 import { punches } from '../breach/timeClock.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
@@ -84,6 +84,7 @@ import { lockedBehind, stepsInto, stepThrough, through, wentThrough } from '../j
 import { stoodBefore } from '../journey/stood.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
+import { goesOffTheRoad } from '../journey/inTheRoad.ts'
 import { stepCarScene } from '../journey/carScenes.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
 import { atTheWindow } from '../journey/jeepWindow.ts'
@@ -364,12 +365,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R95(d): nothing answers use with nothing (R116: no detail waits at a station's door to be called)
   // An early press counts: E pressed a step before a thing is in reach takes it as it comes to hand, while it is held (day-4, 2026-12-26, a rifle on its
-  // rack: "Holding E down did nothing, letting go and pressing again did; four seconds lost with raptors coming"). Only what is taken with one press.
-  const reach = input.use ? (usableOf(level, b)?.kind ?? null) : null
+  // rack: "Holding E down did nothing, letting go and pressing again did; four seconds lost with raptors coming"). Only what is taken with one press. And what is shut rattles as it comes under his hand, each thing once, and the press
+  // goes on for what comes after it (2027-01-01: a hall's shut gun rack on the way to a dressing had taken it, and nothing said so; a crate gave no sound for eight seconds with two hunters on him).
+  const there = input.use ? usableOf(level, b) : null, reach = there?.kind ?? null, shut = there?.kind === 'locked' ? String(there.thing.id).replace(/#\d+$/, '') : undefined
   // What E was pressed for it stays with: a lid left ajar over the foot of its ladder took it from his arm on the very next tick, and who had come down bitten held E there for
   // five seconds with a dressing in his pocket and believed he had none (far-9, 2026-12-27).
   const onArm = reach === 'arm'
-  const early = b.useEarly === true && (reach === 'rack' || reach === 'rounds' || reach === 'aid')
+  const early = b.useEarly === true && (reach !== null && TAKEN.has(reach) || (shut !== undefined && shut !== b.useRattled))
   // (The press that took a battery out of a wreck does not rattle the wreck as well.)
   if (input.use && (!b.useHeld || early) && b.partAt !== b.tick) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
@@ -378,9 +380,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
     if (input.use && !b.useHeld && step(player)) events.push({ kind: 'doorBarred' })
   }
-  const waits = input.use && b.hands !== undefined && reach === null && (!b.useHeld || b.useEarly === true)
-  const { useEarly: _was, ...rest } = b
-  b = { ...rest, useHeld: input.use, ...(waits ? { useEarly: true as const } : {}) }
+  const waits = input.use && b.hands !== undefined && (reach === null || shut !== undefined) && (!b.useHeld || b.useEarly === true)
+  const { useEarly: _was, useRattled: rattled, ...rest } = b, last = shut ?? rattled
+  b = { ...rest, useHeld: input.use, ...(waits ? { useEarly: true as const, ...(last === undefined ? {} : { useRattled: last }) } : {}) }
 
   // ---- R108: you do not see the detail. Nobody walks your trail and no companion clock runs: the
   // members with you (`withYou`) are lives that take a lethal hit for you (r84), seen only then.
@@ -489,7 +491,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...packEventsOf(unstepped, b))
 
   // R340: no blow lands on one who is driven; and what came to the jeep where it stands strikes that.
-  b = stepCarScene(level, crossing(level, b), events)
+  b = stepCarScene(level, goesOffTheRoad(level, crossing(level, b)), events)
   const his = b.player.jeep === undefined ? undefined : b.jeeps![b.player.jeep.id]!
   const driven = his !== undefined && (Math.abs(his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
   b = struckBy(b, atTheJeep(motorOf(level, b), b.prowl, b.actors), events)
@@ -649,6 +651,8 @@ function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null
   return out
 }
 
+/** What one press of E takes. */
+const TAKEN: ReadonlySet<Usable['kind']> = new Set(['rack', 'rounds', 'aid', 'card', 'chest'])
 /**
  * R95(d): use pressed where nothing it can do happens is answered all the same: at a relay already on
  * (`relayAlreadyOn`); inside a refuge with no power, or at its door (`stationDead`, with the relay it

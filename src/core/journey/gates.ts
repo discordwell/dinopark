@@ -30,6 +30,7 @@ import { distance } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { buildingCells } from '../park/footprint.ts'
 import { killedByHome } from '../breach/ending.ts'
+import { letsBe } from '../breach/hits.ts'
 import { offLook } from '../breach/usable.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { begunAgain, dinedIn, fedIn, leftDone, litFor, penOf } from './deeds.ts'
@@ -137,8 +138,10 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
     ...j, ...had, ...(did === undefined ? {} : { did }), ...(field.length === 0 ? {} : { field }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : { ...fellOn({ ...act, breach: b }, leg.road, j.fell), ...((shutRoads) => (shutRoads.length === 0 ? {} : { shutRoads }))(struckOut(j, act.level, b.mapNight)) }),
   }
+  // Whoever of theirs is out there already, before him, is not behind the gate: it goes about its own business (2027-01-01: two that stood 26 and 42 metres outside were put inside it behind him in one tick).
+  const actors = inward ? b.actors : b.actors.map((a) => (gateFrame(way, a.at).out <= -LEG_GATE.outside ? letsBe(a, LEG_GATE.letsBe) : a))
   const lies = leavesLying({ ...act, breach: b }), kept: Journey = lies.length ? { ...journey, litter: [...(j.litter ?? []), ...lies] } : journey
-  return { ...act, journey: kept, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
+  return { ...act, journey: kept, breach: { ...b, actors, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
 }
 
 /** The journey as his last road closes it, on which no gate shuts behind him: who fell there, and what lies there. */
@@ -178,9 +181,15 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
   // Nor does anything come out after him between the leaves (by hand, 2026-12-24: one stood on his side of it).
   // On the ground he came from they stand on his side too: it is dark, and nothing lands.
-  const behind = (p: Vec2, kind: Parameters<typeof reach>[0]): Vec2 => { if (inward) return p; const { across, out } = gateFrame(way, p), least = reach(kind); return out >= least || Math.abs(across) > LEG_GATE.wide ? p : fromGateFrame(way, across, least) }
-  const actors = animals.actors.map((a) => (a.mode === 'dead' ? a : { ...a, at: behind(a.at, a.kind) }))
-  const headline = level.bigOne === undefined ? animals.headline : { ...animals.headline, at: behind(animals.headline.at, level.bigOne.species) }
+  // And who stood outside already stays outside (`through`).
+  const behind = (p: Vec2, was: Vec2, kind: Parameters<typeof reach>[0]): Vec2 => {
+    if (inward) return p
+    const { across, out } = gateFrame(way, p), least = reach(kind)
+    if (gateFrame(way, was).out <= -LEG_GATE.outside) return out <= -LEG_GATE.outside ? p : fromGateFrame(way, across, -LEG_GATE.outside)
+    return out >= least || Math.abs(across) > LEG_GATE.wide ? p : fromGateFrame(way, across, least)
+  }
+  const actors = animals.actors.map((a, i) => (a.mode === 'dead' ? a : { ...a, at: behind(a.at, b.actors[i]!.at, a.kind) }))
+  const headline = level.bigOne === undefined ? animals.headline : { ...animals.headline, at: behind(animals.headline.at, b.headline.at, level.bigOne.species) }
   if (!inward && b.tick - gone.at === Math.round(GATE_WARNS.shuts * TICK_HZ)) events.push({ kind: 'gateCloses', at: way.town.gate.at })
   if (b.tick - gone.at === Math.round((inward ? LEG_GATE.darkens[1] * 0.8 : LEG_GATE.slams) * TICK_HZ)) events.push({ kind: 'gateSlams', at: way.town.gate.at })
   if (gone.after !== undefined && b.tick - gone.at === Math.round(LEG_GATE.hitSeconds * TICK_HZ)) {
@@ -188,8 +197,7 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
     events.push({ kind: 'gateStruck', at: fromGateFrame(way, 0, 0.4), by, heavy: heavy(b, by), from: fromGateFrame(way, 0, reach(kind)) })
   }
   // R369 (far-5, 1487 to 1492: "M does nothing for some steps just outside the gate, then shows the island"): the paper is his here too, and still up as the road begins.
-  const map = paperPast(b, input, events)
-  const his = handsPast({ ...b, player }, input, player.walkedMetres > before.walkedMetres, events)
+  const his = handsPast({ ...b, player }, input, player.walkedMetres > before.walkedMetres, events), paper = paperPast(his, input, events)
   // The road begins once the leaves are together, what had to hit them has, and he goes on along it, as he likes: it is the one quiet place there is, "lovely" (far-9, 2207), and nobody is taken on by looking about
   // (far-3, 889). Whoever does nothing about it is not left there (386, far-8: ten seconds before a shut gate with his ring gone from the map, "I thought I had come out on the wrong side"): after `stays` it begins by
   // itself, though not from under his hands (far-9 binds his arm there, handsPast.ts).
@@ -201,6 +209,6 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
     // The pairs stand where they were as he went through: the trail goes on, so that none is heard treading there (by hand, 2026-12-26: two steps a second from one spot for as long as he stood outside).
-    breach: { ...his, map, noises: [], actors, attention: animals.attention, headline, shotTrail: trailOn(b) },
+    breach: { ...his, ...paper, noises: [], actors, attention: animals.attention, headline, shotTrail: trailOn(b) },
   }
 }

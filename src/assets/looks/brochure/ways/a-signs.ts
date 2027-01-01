@@ -1,6 +1,6 @@
 import type { WayIn } from '../../../../core/data/waysIn.ts'
 import { Cut, PI, tile, type V } from '../ink.ts'
-import { K } from '../keeper.ts'
+import { K, keepersOnly } from '../keeper.ts'
 import { lamp, shine, sides } from './a-common.ts'
 
 type Point = [number, number]
@@ -99,7 +99,18 @@ export function badge(m: Cut, way: WayIn, double = false) {
   }, way === 'feed' ? [s, 1, 1] : 1)
 }
 
-export function sign(m: Cut, way: WayIn) {
+/**
+ * The owner's words, as they stand at the keepers' huts (keeper.ts KEEPERS_ONLY), under the picture of a way down where one stands before it: as large as there, on both faces of a board about `y`, `z`. The coordinating session, 2027-01-01: of four
+ * players one went by the nest for 1,064 seconds and one never took it, for the picture alone says nothing of a way down.
+ */
+function words(m: Cut, y: number, z: number, size = 1, /** Half its thickness: clear of what it hangs on. */ half = .04) {
+  const [w, h] = [3 * size, 1.02 * size]
+  m.box(K.soot, 0, y, z, w + .1, h + .1, 2 * half)
+  for (const s of sides) m.at([0, 0, z], s > 0 ? 0 : PI, () => keepersOnly(m, 0, y, half + .01, w, h))
+}
+/** `at`: it stands at the way itself (the foot of the cable's stair), drawn so large in the night. */
+export function sign(m: Cut, way: WayIn, at?: number) {
+  if (at !== undefined) words(m, 1.42, 0, 1 / at, .1)
   m.at([0, 3.6, 0], 0, () => badge(m, way, true))
   for (const s of sides) {
     m.box(way === 'feed' ? K.rust : K.iron, s * 1.056, 1.984, 0, .125, 3.232, .11)
@@ -137,6 +148,7 @@ export function lantern(m: Cut, way: WayIn) {
     shine(m, () => m.box(ink, s * PANE.half, 1.72, PANE.back, .115, .15, .135))
   }
   m.box(K.iron, 0, top + .04, PANE.back, 2 * PANE.half + .2, .09, 2 * PANE.deep + .16)
+  words(m, 1.66, PANE.back + PANE.deep + .1)
 }
 /** It lights the lid, whose hands are at it, and the ground about it. */
 export const lanternLamp = (way: WayIn) => lamp(0, 2.02, .1, way === 'nets' ? 'cold' : 'ember', way === 'nets' ? 1.2 : 2.3)

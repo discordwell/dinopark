@@ -630,6 +630,8 @@ export interface JeepNight {
   readonly dead?: Tick
   /** What it was held up by on the way has been: the animal across the road, in its lamps. */
   readonly met?: { readonly at: Tick; /** Which animal, and the hand it steps out from. */ readonly actor: ActorId | null; readonly hand: 1 | -1; readonly gone?: true; /** He has sounded the horn at it: it does not stay to look. */ readonly horn?: true }
+  /** A large one in its way, before which it stands (journey/inTheRoad.ts): since when, where that stood and looked, the side of the road it goes off to, and whether the horn has sounded at it. Absent: none. */
+  readonly before?: { readonly actor: ActorId; readonly at: Tick; readonly from: Vec2; readonly faced: number; readonly hand: 1 | -1; readonly horn?: true }
   /** One that runs beside has drawn in to his window on the `hand` side (1: the right), since when, and which way he has turned the wheel since; when the last one was there, and how many got their teeth in (journey/jeepWindow.ts). */
   readonly sill?: { readonly actor: ActorId; readonly hand: 1 | -1; readonly since: Tick; readonly turned?: 'into' | 'away'; /** R396: its first bite has shut on the frame of the window. */ readonly snapped?: true }
   readonly sillAt?: Tick

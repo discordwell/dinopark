@@ -56,7 +56,8 @@ describe('the ring on the island’s sheet, off the road', () => {
   it('goes off it about as fast as it does along it, and never jumps', () => {
     const fast = walks.map(({ road, step }) => {
       const went = (a: Vec2, b: Vec2): number => distance(metres(show(road, a)), metres(show(road, b)))
-      for (let m = 10; m < 50; m += 2) expect(went(step(m), step(m + 2))).toBeLessThan(40)
+      // On the road itself it goes up to 42 in two metres, where the sheet runs twenty to one of the ground's (40 here till 2027-01-01).
+      for (let m = 10; m < 50; m += 2) expect(went(step(m), step(m + 2))).toBeLessThan(50)
       return went(step(10), step(50)) / 40
     }).sort((a, b) => a - b)
     // A road of the night is a third to a half of the printed one. Until 2026-12-26 half of these walks went little faster on the paper than on the ground.
@@ -74,6 +75,23 @@ describe('the ring on the island’s sheet, off the road', () => {
     for (const { road, line } of walks) expect(show(road, pointAlong(line, 60).at).says).toBeUndefined()
     const said = walks.filter(({ road, step }) => show(road, step(50)).says !== undefined).length
     expect(said / walks.length).toBeGreaterThan(0.6)
+  })
+
+  // 2027-01-01, a player on the way from the gate to a side road: "he turns right and his arrow turns left". On 722 of 4,060 places one can walk on by that road the sheet lay mirrored under him.
+  it('lies the right way up under him wherever he walks within sixty-five metres of a road: who turns right sees his arrow turn right', () => {
+    let places = 0
+    for (const road of roads) {
+      const at = (x: number, z: number): Vec2 => metres(show(road, { x, z })), { min, max } = ROAD_GROUND
+      for (let x = min.x + 7; x < max.x; x += 21) for (let z = min.z + 7; z < max.z; z += 21) {
+        if (Math.min(...road.lies.lines.map((l) => offLine(l, { x, z }).d)) > 65) continue
+        places++
+        const [e, w, s, n] = [at(x + 0.1, z), at(x - 0.1, z), at(x, z + 0.1), at(x, z - 0.1)]
+        expect((e.x - w.x) * (s.z - n.z) - (e.z - w.z) * (s.x - n.x), `mirrored at ${x},${z} by a road from ${road.from}`).toBeGreaterThan(0)
+        const turns = (yaw: number): number => { const d = show(road, { x, z }, yaw - 0.3).facing - show(road, { x, z }, yaw).facing; return Math.atan2(Math.sin(d), Math.cos(d)) }
+        for (const yaw of [0, 2, 4]) expect(turns(yaw), `his arrow as he turns right at ${x},${z}`).toBeGreaterThan(0)
+      }
+    }
+    expect(places).toBeGreaterThan(2000)
   })
 
   // 616 (playtest far-11: "off the road the ring is wide: honest, but it cost me 40 s").

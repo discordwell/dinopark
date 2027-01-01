@@ -23,6 +23,7 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { carOf } from './carScenes.ts'
 import type { Motor } from './jeepCalls.ts'
+import { drivesInto, inTheWay, standsBefore } from './inTheRoad.ts'
 import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
 import { doorShare, goesNoMore, hidesHim, holdsOut, pullsDoor, startles, stepDoor } from './shutCar.ts'
@@ -212,6 +213,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   if (input.fire && n.flat === undefined && n.struck < J.smash.dark[0] && jeepHolds(b, input)) {
     say(s.id, 'horn', onJeep(n, { ahead: J.half.long, right: 0 }))
     if (n.met !== undefined && n.met.gone !== true) { n = { ...n, met: hornAt(n.met, b.tick) }; set(s.id, n) }
+    if (n.before !== undefined && n.before.horn !== true) { const looked = Math.round(J.horn.looks * TICK_HZ); n = { ...n, before: { ...n.before, horn: true, at: b.tick - n.before.at > looked ? tickOf(b.tick - looked) : n.before.at } }; set(s.id, n) }
   }
   // R430: the door beside him in one that does not go, and how still he sits behind it (shutCar.ts).
   const wasShut = doorShare(n) >= 1, door = stepDoor(b, n, s.id, input, say)
@@ -319,7 +321,9 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   const cruise = paceFor(road, was, n, input.sprint)
   const met = n.met, across = road.blocks[arm]!.crosses
   const heldAt = met?.actor != null && met.gone !== true ? across - J.across.short : Infinity
-  const stopsAt = was.back === true ? 6 : Math.min(block.along - J.stop.short, was.along <= heldAt + 1 ? heldAt : Infinity)
+  // And any other large one that stands in its way.
+  const inWay = was.goes === undefined ? inTheWay(b, road, n, was) : null
+  const stopsAt = was.back === true ? Math.max(6, inWay?.stop ?? 6) : Math.min(block.along - J.stop.short, was.along <= heldAt + 1 ? heldAt : Infinity, inWay?.stop ?? Infinity)
   const wants = input.moveZ > 0 ? cruise : input.moveZ < 0 ? (was.pace > 0.2 ? 0 : -P.back) : 0
   const leaps = input.sprint && was.pace < P.leapsTo, gather = wants > was.pace ? (was.pace < 0 ? P.brakes : leaps ? P.leaps : P.gathers) : input.moveZ === 0 ? P.coasts : P.brakes
   let pace = was.pace + Math.max(-P.brakes * TICK_SECONDS, Math.min(gather * TICK_SECONDS, wants - was.pace))
@@ -333,12 +337,15 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   // R371: the night's first draws to one side until he has the wheel.
   const D = J.draws, against = n.draws === undefined ? 0 : n.draws.against + (input.moveX * n.draws.hand < 0 ? TICK_SECONDS : 0), draws = n.draws === undefined || against >= D.seconds ? undefined : { ...n.draws, against }
   const drawn = draws !== undefined && pace > D.from && input.moveX === 0 ? draws.hand : 0, lean = leant(n, input.moveX + drawn * D.lean, J.wheel.rolls)
-  const { at, yaw, turn, road: now_ } = rolls(level, road, { ...n, road: was }, input, pace, lean, drawn, stopsAt), { along, off } = now_
+  const rolled = rolls(level, road, { ...n, road: was }, input, pace, lean, drawn, stopsAt), into = drivesInto(b, n, rolled.at, rolled.yaw)
+  const { at, yaw, turn, road: now_ } = into ? { at: n.at, yaw: n.yaw, turn: 0, road: { ...was, pace: 0 } } : rolled, { along, off } = now_
   if (drawn !== 0 && on) { const [left, rightmost] = asideRoom(level, road, arm, along); if ((off >= rightmost || off <= left) && was.off > left && was.off < rightmost) say(id, 'verge', onJeep(n, { ahead: 1.2, right: 1.6 * drawn })) }
   if (Math.abs(lean) >= J.bites.lean && Math.abs(n.lean ?? 0) < J.bites.lean && pace > J.bites.pace) say(id, 'bites', onJeep(n, { ahead: 1.5, right: lean > 0 ? 1.6 : -1.6 }))
   const { draws: _d, ...kept } = n
   let next: JeepNight = { ...kept, ...(draws === undefined ? {} : { draws }), turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean, road: now_ }
 
+  // ---- what stands in its way, or goes along it before him: as he comes up to it at a walk
+  if (n.before === undefined && inWay !== null && Math.abs(now_.pace) < J.inTheWay.slow && (inWay.stop - along) * (was.back === true ? -1 : 1) < J.inTheWay.at) { next = { ...next, before: standsBefore(b, road, arm, inWay.actor) }; say(id, 'held') }
   // ---- what stands across the road
   if (met === undefined && on && carOf(road) === 0 && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b) } }; say(id, 'held') }
   else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + looksFor(met) + J.across.goes) next = { ...next, met: { ...met, gone: true } }
@@ -399,7 +406,7 @@ export function motorOf(level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
   const id = b.jeeps?.findIndex((n) => n.runs || (n.dead !== undefined && seconds(b, n.dead as number) < J.calls.after)) ?? -1
   if (id < 0) return undefined
   const n = b.jeeps![id]!, pace = n.road?.pace ?? 0
-  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}), ...(level.road!.fork === null || n.road === undefined || n.road.back === true ? {} : { fork: offLine(level.road!.lines[0]!, level.road!.fork).along - n.road.along }), ...(n.sill === undefined ? {} : { sill: n.sill.actor }), ...(level.road !== undefined && carOf(level.road) !== 0 ? { quiet: true as const } : {}) }
+  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...((n.met !== undefined && n.met.gone !== true) || n.before !== undefined ? { held: true as const } : {}), ...(level.road!.fork === null || n.road === undefined || n.road.back === true ? {} : { fork: offLine(level.road!.lines[0]!, level.road!.fork).along - n.road.along }), ...(n.sill === undefined ? {} : { sill: n.sill.actor }), ...(level.road !== undefined && carOf(level.road) !== 0 ? { quiet: true as const } : {}) }
 }
 /** Metres to what stops it; going back the way it came, nothing does. */
 const ends = (level: Pick<BreachLevel, 'road'>, n: JeepNight): number => (n.road!.back === true ? Infinity : level.road!.blocks[n.road!.arm]!.along - n.road!.along)

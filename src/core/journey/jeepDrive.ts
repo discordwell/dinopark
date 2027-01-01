@@ -63,7 +63,8 @@ function byItself(road: RoadLevel, r: OnRoad, ways: readonly JeepWay[]): number 
 export function signals(road: RoadLevel, n: JeepNight): -1 | 0 | 1 | null {
   const r = n.road
   if (r === undefined || !n.runs) return null
-  if (r.goes !== undefined) return r.goes.hand
+  // Not where its nose only comes round to the way it is on already, as where the arms part.
+  if (r.goes !== undefined && (r.goes.by !== undefined || !same(r.goes, way(r.arm, r.back)))) return r.goes.hand
   const to = toFork(road, r)
   if (road.fork === null || to > asks(r) || to < -10) return null
   const ways = waysAt(road, r.arm, r.back), k = to < 0 ? ways.findIndex((w) => w.arm === r.arm) : r.to === undefined ? byItself(road, r, ways) : ways.findIndex((w) => same(w, r.to!))
@@ -140,6 +141,8 @@ function wayAhead(road: RoadLevel, r: OnRoad, at: Vec2, yaw: number): JeepWay {
   return waysHere(road, r, at).map((w) => ({ w, a: Math.abs(wrapAngle(yawTo(at, aimOf(road, w, at)) - yaw)) + (w.arm === r.arm ? 0 : 0.1) + 0.04 * offLine(road.lines[w.arm]!, at).d })).sort((a, b) => a.a - b.a || a.w.arm - b.w.arm)[0]!.w
 }
 
+/** No more than so far round in a tick, radians: on to the third arm of a fork its nose sprang 0.22 (2027-01-01). */
+const NOSE = 0.1
 export interface Rolled { readonly at: Vec2; readonly yaw: number; readonly turn: number; readonly road: OnRoad }
 
 /**
@@ -174,7 +177,7 @@ export function rolls(level: BreachLevel, road: RoadLevel, n: JeepNight, input: 
   const at = add(pointAlong(line, along).at, scale(asideOf(line, along), off)), { comes: byItself_, ...still } = r
   // Its nose goes round with the road, not at a step, and to the side it is turned to, as far as the wheel is over.
   const want = yawOn(road, way(r.arm, r.back), Math.max(0, Math.min(metresOf(line), along + 3 * s))) - lean * J.aside.nose * Math.min(1, Math.abs(pace) / 4)
-  const turn = wrapAngle(want - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * J.aside.comes), { goes: _g, ...rest } = still
+  const turn = Math.max(-NOSE, Math.min(NOSE, wrapAngle(want - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * J.aside.comes))), { goes: _g, ...rest } = still
   return { at, yaw: wrapAngle(n.yaw + turn), turn, road: { ...rest, ...(byItself_ === true && (off > m || off < l) ? { comes: true as const } : {}), along, off, pace } }
 }
 /** Where a place lies on the way it goes. */
@@ -196,8 +199,8 @@ export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input:
   if (answers) {
     const ways = waysAt(road, r.arm, r.back), k = asked === undefined ? byItself(road, r, ways) : Math.max(0, ways.findIndex((w) => same(w, asked)))
     if (press) next = ways[Math.max(0, Math.min(ways.length - 1, k + hand))]!
-    // Of four and five arms, held to the last on that hand.
-    else if (held >= T.lastSeconds && ways.length > 3 && r.back !== true) next = ways[hand < 0 ? 0 : ways.length - 1]!
+    // Held, to the last on that hand.
+    else if (held >= T.lastSeconds && ways.length > 2 && r.back !== true) next = ways[hand < 0 ? 0 : ways.length - 1]!
   }
   const kept: OnRoad = { ...rest, ...(hand === undefined ? {} : { hand, held, ...(slow ? { slow: true as const } : {}), ...(done === true && !press ? { done: true as const } : {}), ...(answers || (answered === true && !press) ? { answered: true as const } : {}) }), ...(next === undefined ? {} : { to: next }) }
   if (r.goes !== undefined) {
@@ -207,7 +210,8 @@ export function steers(level: BreachLevel, road: RoadLevel, n: JeepNight, input:
     if (input.moveZ < 0 || r.pace < -0.05) { const { goes: _g, ...off } = kept; return off }
     // A touch the other way is a correction: a car would straighten by it, and not come all the way round again.
     if (hand === r.goes.by || (hand !== undefined && held >= T.lastSeconds && hand === r.goes.hand)) return kept
-    if (hand !== undefined && held >= T.lastSeconds) return { ...kept, goes: { ...wayBy(road, r, n.at, n.yaw, hand), hand, by: hand } }
+    // Nor by the hand that has said which way at the fork and is there still: it came right round and drove back with whoever held the key on (2027-01-01).
+    if (hand !== undefined && held >= T.lastSeconds && kept.answered !== true) return { ...kept, goes: { ...wayBy(road, r, n.at, n.yaw, hand), hand, by: hand } }
     // Most of the way round in the road it goes on to where he turned it; else, and by a fork, to where its nose points now.
     if (r.goes.by !== undefined) return { ...kept, goes: towards(road, r, n, (road.fork === null || distance(n.at, road.fork) > T.late) && round(n.yaw, yawTo(n.at, aimOf(road, r.goes, n.at)), r.goes.hand) < T.most ? way(r.goes.arm, r.goes.back) : wayAhead(road, r, n.at, n.yaw)) }
     return kept

@@ -31,7 +31,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
-import { mapNightAtTheDoor } from './mapNight.ts'
+import { drawOther, mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
 import { youSee } from '../ground/sight.ts'
 import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
@@ -220,7 +220,7 @@ function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from
  * YOU_HURT.packLetsBeSeconds, SAVE.packLetsBeSeconds: a pack gives you up as a stand-off run out does (FODDER.standoffSeconds)
  * and goes back to its food for `seconds`.
  */
-function letsBe(a: Actor, seconds: number): Actor {
+export function letsBe(a: Actor, seconds: number): Actor {
   if (a.mode === 'dead' || a.busy !== undefined || seconds <= 0) return a
   const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, ...rest } = a
   return { ...rest, mode: 'feeding', timer: 0, standoff: -seconds }
@@ -396,8 +396,9 @@ export const playerDied = (before: BreachState, after: BreachState): boolean =>
  * (what you know). R30: the door's grace again. R436: or nearer, at the last thing he came to.
  */
 export function nightLost(died: BreachState, level: BreachLevel): BreachState {
-  const { reached: _reached, ...door } = atTheDoorAgain(died, level)
-  return { ...hadItsFill(died, atTheLastThing(died, level, door) ?? door), reloads: died.reloads + 1, lostNights: [...(died.lostNights ?? []), died.tick], wokeAt: died.tick }
+  const { reached: _reached, ...door } = atTheDoorAgain(died, level), again = hadItsFill(died, atTheLastThing(died, level, door) ?? door)
+  // The gun in his hand is the one that has rounds, if either has (2027-01-01: one woke with the empty rifle in his hand and six in the revolver slung behind it, and believed himself without a round for 484 seconds).
+  return { ...(again.armed ? (drawOther(again, []) ?? again) : again), reloads: died.reloads + 1, lostNights: [...(died.lostNights ?? []), died.tick], wokeAt: died.tick }
 }
 
 /**
