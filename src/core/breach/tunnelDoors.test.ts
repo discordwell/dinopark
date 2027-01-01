@@ -2,7 +2,8 @@
  * Four players who knew nothing (2026-12-31): every door of a keepers' hall in his tunnels, fourteen of fourteen, stood behind the tunnel's wall, and a hand lay on concrete ("my hand reaching at a bare wall"). Two walked by and never knew.
  */
 import { describe, expect, it } from 'vitest'
-import type { BreachState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
+import { advanceBreach } from '../acts/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { HallWay } from '../../contract/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -76,6 +77,16 @@ describe('the door of a keepers’ hall in the wall of a tunnel', () => {
 describe('the bars of a ramp', () => {
   /** That ramp as if it came up on the town's side of the gate: the gate put where its slope ends. */
   const pastTheGate = (m: (typeof below.mouths)[number]): typeof level => { const yaw = Math.atan2(m.out.x, m.out.z); return { ...level, way: { ...level.way!, town: { ...level.way!.town, gate: { ...level.way!.town.gate, at: add(m.at, scale(m.out, m.long - 1)), yaw } } } } }
+  it('have his hand from as far as the hall’s door beside them, and E held from there takes him up to them and winds them (2027-01-01: "no hand comes up", 1.9 metres off)', () => {
+    for (const m of below.mouths.filter((x) => opensToHim(level, stands(x.at, 0, x.at), x))) {
+      const from = add(m.at, scale(m.out, -2.8)), b = stands(from, m.y, m.at)
+      expect(usableOf(level, b)?.kind).toBe('arch')
+      let act: BreachAct = { ...night, breach: { ...b, useHeld: false } }
+      for (let i = 0; i < 6 * TICK_HZ; i++) { const r = advanceBreach(act, { ...IDLE_INPUT, use: true }); if (!r.ok || r.state.act !== 'breach') throw new Error('no step'); act = r.state }
+      expect(act.breach.rooms!.arches![below.mouths.indexOf(m)]).toBe(1)
+      expect(distance(act.breach.player.at, m.at)).toBeLessThan(2.8)
+    }
+  })
   it('are wound up from inside; from outside they rattle under his hand, and so they do from inside where they lead past the zone’s shut gate, till that opens', () => {
     for (const m of below.mouths) {
       const slope = add(m.at, scale(m.out, 0.9)), from = usableOf(level, stands(slope, groundAt(level, slope), m.at))
