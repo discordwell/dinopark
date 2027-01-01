@@ -43,7 +43,7 @@ const looks = ([sel, n]: readonly [string, number]): Seen => {
     if (root) for (const e of root.querySelectorAll<HTMLElement>('button')) {
       const r = e.getBoundingClientRect(), list = e.closest('.paper, .rows') ?? root, l = list.getBoundingClientRect()
       if (!r.height || getComputedStyle(e).visibility === 'hidden' || r.top > l.bottom - 8 || r.bottom < l.top + 8) continue
-      const key = `${e.dataset.action ?? e.dataset.a ?? e.dataset.b ?? ''} ${e.innerText.replace(/[\d.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 40)}`
+      const key = `${e.dataset.action ?? e.dataset.a ?? e.dataset.b ?? ''}${e.dataset.key ?? e.dataset.id ?? ''} ${e.innerText.replace(/[\d.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 40)}`
       if (strips.some((q) => r.top < q.bottom - 3 && r.bottom > q.top + 3)) { if (read.has(key)) covered ||= `picture ${k}: ${key}` } else seen.add(key)
     }
     read = seen
