@@ -11,6 +11,9 @@ import { availableParallelism, loadavg } from 'node:os'
 import { basename, extname, join, resolve } from 'node:path'
 import { chromium, type Page } from 'playwright'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import { areaName, waysOn } from '../../src/core/areas/state.ts'
+import { placeOnIsle } from '../../src/core/journey/place.ts'
+import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { AHEAD } from '../areas/goesSoon.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 
@@ -76,6 +79,19 @@ async function pictures(page: Page, build: string, isle: string): Promise<void> 
     await look('whole')
     const p = await page.evaluate(() => { const g = (window as unknown as Hooked).__areas, id = g.isle().areas[2]!.id, [, x, z] = /@(-?\d+),(-?\d+)/.exec(id)!; return g.pageOf((Number(x) + 0.7) * 240, (Number(z) + 0.7) * 240) })
     await point(p.x, p.y); await shot('whole-point'); await point(width - 8, 60)
+  }
+  if (also.includes('names')) {
+    // Every zone's name on a small plate: a picture for the choice, and nothing the game does (docs/design/13: from far the names are on the pointer).
+    const { isle: his } = openIsle(readFileSync(join(from, `${isle}.txt`), 'utf8'))!.run, plates = his.areas.map((a) => { const m = placeOnIsle(waysOn(his), a.id); return { name: areaName(his, a.id), x: m.x + 40, z: m.z + 40 } })
+    for (const h of at.filter((h) => h === 'whole' || h === 'high')) {
+      await look(h)
+      await page.evaluate((all) => {
+        document.querySelectorAll('.high-name').forEach((e) => e.remove())
+        for (const p of all) { const at = (window as unknown as Hooked).__areas.pageOf(p.x, p.z), e = Object.assign(document.createElement('div'), { className: 'high-name', textContent: p.name }); e.style.cssText = `position:fixed;left:${at.x}px;top:${at.y}px;transform:translate(-50%,-50%);z-index:3;background:var(--b-sign,#123849);color:var(--b-sign-ink,#fff5d5);font:600 11px/1 var(--b-type,sans-serif);letter-spacing:.03em;text-transform:uppercase;padding:3px 6px 2px;border-radius:3px;border-top:2px solid #6fb7e6;white-space:nowrap;pointer-events:none`; document.querySelector('.ar .chips')!.append(e) }
+      }, plates)
+      await shot(`${h}-names`)
+    }
+    await page.evaluate(() => document.querySelectorAll('.high-name').forEach((e) => e.remove()))
   }
   if (also.includes('hand')) {
     // An animal of the landing's on its way to another zone.
