@@ -151,12 +151,15 @@ const launch = (): Promise<Browser> => chromium.launch({
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
 /** What the page's time goes to from now on, by function: asked, it says so and begins anew, the most first, their own time and with all they called, and the same of its longest frame (a build with --minify=false has their names). */
-async function profiled(page: Page): Promise<(why: string) => Promise<void>> {
+async function profiled(page: Page): Promise<(why: string | null) => Promise<void>> {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.start')
   return async (why) => {
-    const { profile } = await cdp.send('Profiler.stop'), byId = new Map(profile.nodes.map((n) => [n.id, n])), up = new Map(profile.nodes.flatMap((n) => (n.children ?? []).map((c) => [c, n.id] as const)))
+    const { profile } = await cdp.send('Profiler.stop')
+    // Nothing to tell of it: from here on anew.
+    if (why === null) return void (await cdp.send('Profiler.start'))
+    const byId = new Map(profile.nodes.map((n) => [n.id, n])), up = new Map(profile.nodes.flatMap((n) => (n.children ?? []).map((c) => [c, n.id] as const)))
     const nameIs = (id: number): string => { const { functionName, url, lineNumber } = byId.get(id)!.callFrame; return `${functionName || '(no name)'} ${url.split('/').pop()}:${lineNumber}` }
     const ids = profile.samples ?? [], took = (profile.timeDeltas ?? []).map((us) => us / 1000)
     // One frame of the page is one call of the clock's (../proof/stepClock.ts `callFrame`).
@@ -413,7 +416,7 @@ async function playOne(asked: Asked): Promise<Row> {
       if (sounds) say(`${now} ${(legTicks / 30).toFixed(0)} s: ${await sounds()}`)
       // At the night's own pace, as it goes for a person.
       if (args.includes('--pace')) await sleep(Math.max(0, paceFrom + (ticks * 1000) / 30 - Date.now()))
-      if (spent && s.slow.some((x) => x.ms - x.card > STEP_MS / 2)) await spent(`where a step of ${s.slow.map((x) => x.ms).join(', ')} ms was`)
+      if (spent) await spent(s.slow.some((x) => x.ms - x.card > STEP_MS / 2) ? `where a step of ${s.slow.map((x) => x.ms).join(', ')} ms was` : null)
       await hears()
       if (s.act !== 'breach') { ended = s.out ?? s.act; fetched = [...site.asked]; break }
       lastKept = (await answer('the night in words', page.evaluate((whole) => window.Night.kept(whole), asked.by === 'zoo'))) ?? lastKept
