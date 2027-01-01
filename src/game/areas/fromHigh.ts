@@ -34,6 +34,8 @@ import { createWalkersFromHigh } from './walkersFromHigh.ts'
 const M = SQUARE_M / SQUARE_CELLS
 /** Half the view's height, metres: where it begins to come, where it is all there, and where what stands in it is as large as it gets. */
 const COMES = { from: 320, all: 420, top: 1000 } as const
+/** From here up a zone that has changed is drawn anew; nearer he builds, and each thing he sets down changes it. */
+const READIES = 220
 /** So long, seconds, he has not moved up or down, and it is all there or not at all, whichever is nearer: half of each is a stretch of the way and no picture to rest on. */
 const RESTS = 0.12
 /** Seconds it takes at the least from nothing to all of it: one notch of the wheel is a third of the way in height, and would be a jump. */
@@ -173,7 +175,7 @@ export function createFromHigh(renderer: WebGLRenderer): FromHigh {
       const beside = crossingsOn(isle).map((c) => `${c.at.x},${c.at.z}`).join('|')
       for (const a of isle.areas) {
         const z = zones.get(a.id)
-        if (z?.of === a && z.beside === beside) continue
+        if (z && (half < READIES || (z.of === a && z.beside === beside))) continue
         z?.is.dispose()
         const plan = planOf(isle, a), is = drawn((m) => zoneFromHigh(m, plan)), s = areaSpec(a.id)
         walkers.zone(a.id, plan.walks.map(([p, q]) => [[p[0] + s.x, p[1] + s.z], [q[0] + s.x, q[1] + s.z]]))

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Mesh, WebGLRenderer } from 'three'
+import type { WebGLRenderer } from 'three'
 import { HighCut } from '../../assets/looks/brochure/areas/high/cut.ts'
 import { zoneFromHigh } from '../../assets/looks/brochure/areas/high/zone.ts'
 import { zonesOn } from '../../core/areas/state.ts'
@@ -36,8 +36,13 @@ it('is all there or not at all where he rests, whatever height that is, and not 
   const way = Array.from({ length: 30 }, (_, i) => frame(450 - 5 * i, false, 1))
   expect(Math.max(...way.slice(1).map((v, i) => Math.abs(v - way[i]!)))).toBeLessThan(0.13)
   expect(frame(440, true)).toBe(0)
-  const meshes: Mesh[] = []
-  high.root.traverse((o) => { if ((o as Mesh).isMesh) meshes.push(o as Mesh) })
-  expect(meshes.length).toBeGreaterThan(isle.areas.length)
+  high.dispose()
+})
+
+it('leaves a zone he builds in from near as it is, and has it anew as he goes up', () => {
+  const high = createFromHigh({} as WebGLRenderer), ground = groundOf(isle.seed), frame = (areas: typeof isle.areas, half: number, n = 1): Set<string> => { for (let i = 0; i < n; i++) high.frame({ isle: { areas }, half, seconds: 1 / 30, near: false, ground, roads: roadsOn(isle), tin: undefined, key: '', alarm: null, time: 0, guests: new Map() }); return new Set(high.root.children.map((o) => o.uuid)) }
+  const first = frame(isle.areas, 120, 30), built = isle.areas.map((a, i) => (i ? a : { ...a, site: { ...a.site, pens: a.site.pens.slice(1) } }))
+  expect(frame(built, 120, 5)).toEqual(first)
+  expect([...frame(built, 260, 5)].filter((o) => !first.has(o)).length).toBe(1)
   high.dispose()
 })
