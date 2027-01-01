@@ -204,7 +204,6 @@ export function createLife(): Life {
         a.left = 6
         break
       }
-      case 'drinks': a.goal = place(p, places.water!.x, places.water!.z + 0.24, places.water); a.left = 5 + r.next() * 4; break
       case 'eats': a.goal = place(p, places.food.x, places.food.z + 0.22, places.food); a.left = MEAL; break
       case 'shows': {
         // To him who stands at its fence it comes right up.
@@ -250,8 +249,8 @@ export function createLife(): Life {
     if (temper > 0 && a.rng.next() < 0.28 * temper) return 'tramps'
     if (temper < 0 && looking > 0 && a.doing !== 'shows' && a.rng.next() < -0.3 * temper) return 'shows'
     // What the player set in its pen it uses more than what the ground came with.
-    const dice = a.rng.next(), pool = set(run.park, p, 'pool') !== null, water = pool || habitatPlaces(p.species, p.id).water !== null
-    if (dice < (pool ? 0.3 : 0.22) && water && a.doing !== 'drinks') return 'drinks'
+    const dice = a.rng.next()
+    if (dice < 0.3 && a.doing !== 'drinks' && set(run.park, p, 'pool')) return 'drinks'
     if (dice < (set(run.park, p, 'shade') ? 0.55 : 0.4) && a.doing !== 'rests') return 'rests'
     if (dice < 0.75 && a.doing !== 'scratches' && set(run.park, p, 'post')) return 'scratches'
     return hunts(p) ? 'prowls' : 'grazes'

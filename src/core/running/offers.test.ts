@@ -100,8 +100,8 @@ describe('the closing year', () => {
       if (i) expect(o.kind).not.toBe(run.offered[i - 1]!.kind)
       expect(o.pen).toBeGreaterThanOrEqual(0)
     }
-    // As long as there is somebody nobody has asked about, it is about them; but a sign and a statue are asked for where there is one.
-    const free = run.offered.slice(0, 5).filter((o) => o.kind !== 'sign' && o.kind !== 'museum')
+    // As long as there is somebody nobody has asked about, it is about them; but a sign and a statue are asked for where there is one, and a camp wants to sing to what hunts.
+    const free = run.offered.slice(0, 6).filter((o) => o.kind !== 'sign' && o.kind !== 'museum' && o.kind !== 'camp')
     expect(free.length).toBeGreaterThan(2)
     expect(new Set(free.map((o) => o.pen)).size).toBe(free.length)
     expect(run.sales.length).toBeGreaterThanOrEqual(4)
