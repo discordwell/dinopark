@@ -2,12 +2,13 @@
  * What a newcomer's night went on (newcomer.ts), from what lies in its folder: no page, no player, some seconds.
  *
  *   node tools/play/newcomerSpent.ts DIR ...            each night: a line a zone (to the way down, in the room till the wires are out, out to the gate, deaths), the shares of the time, each death with what he had, and how long he had no live round
+ *   node tools/play/newcomerSpent.ts --account DIR OUT.md  his account word for word: every note with its second and its place on the way, and what each helper wrote for the next
  *   node tools/play/newcomerSpent.ts --doors DIR [LEG]    of each zone, or the one LEG begins with (`2:`): every way down to its room, when it was before his eyes till he went down by one, and from how near
  *
  * A zone's time begins as its leg does, the landing's with his first step after the first scene. `down`: the first picture in which he is below by one of the hall's own ways. What is before his eyes: within 40 degrees of where he looks at the
  * end of a move, nothing between; the three small pictures of a move are not asked, so he may have seen more.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { BreachState } from '../../src/contract/breach.ts'
@@ -97,8 +98,27 @@ function doors(dir: string, want: string | undefined): void {
   }
 }
 
+/** All he said, in the order he said it. */
+function account(dir: string, out: string): void {
+  const rows = linesOf<Row>(dir), legAt = (n: number): string => rows.findLast((r) => r.n <= n)?.leg ?? '', text: string[] = [`# ${basename(dir)}, word for word`, '', 'What he wrote into his notebook, with the number of the picture and the second of the night, and after each helper what that one wrote for the next. Nothing is left out or mended.']
+  const notes = [...readFileSync(join(dir, 'notes.md'), 'utf8').matchAll(/\[helper (\d+), picture (\d+), second (\d+)\] (.*?)(?=\n\n\[helper|\n*$(?![\s\S]))/gs)].map(([, helper, n, second, words]) => ({ helper: Number(helper), n: Number(n), second: Number(second), words: words!.trim() }))
+  let leg = ''
+  for (let h = 1; h <= (rows.at(-1)?.helper ?? 0); h++) {
+    text.push('', `## Helper ${h}`)
+    for (const x of notes.filter((y) => y.helper === h)) {
+      if (legAt(x.n) !== leg) text.push('', `### ${(leg = legAt(x.n))}`)
+      text.push('', `**s${x.second}, picture ${x.n}.** ${x.words}`)
+    }
+    const said = join(dir, `said-${h}.md`)
+    if (existsSync(said)) text.push('', `**What helper ${h} wrote for the next:**`, '', ...readFileSync(said, 'utf8').trim().split('\n').map((l) => (l === '' ? '>' : `> ${l}`)))
+  }
+  writeFileSync(out, `${text.join('\n')}\n`)
+  console.log(`${out}: ${notes.length} notes of ${rows.at(-1)?.helper} helpers`)
+}
+
 if (process.argv[1] === import.meta.filename) {
   const args = process.argv.slice(2).filter((a) => !a.startsWith('--'))
   if (process.argv.includes('--doors')) doors(resolve(args[0]!), args[1])
+  else if (process.argv.includes('--account')) account(resolve(args[0]!), resolve(args[1]!))
   else for (const d of args) spent(resolve(d))
 }
