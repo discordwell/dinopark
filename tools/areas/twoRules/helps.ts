@@ -209,7 +209,7 @@ async function cards(asked: Asked, isle: boolean, pens: readonly Of[], names: re
     for (const l of lines) {
       // A pen that is closed for a visit or after an escape has nothing wrong with it.
       if (!l.says || /^★|private visit|^Closed/.test(l.says) || l.waits) continue
-      const works = WORKS(of), hungry = HUNGRY(of), rooms = /hotel rooms|plane seats|rooms for/i.test(l.says)
+      const works = WORKS(of), hungry = HUNGRY(of), rooms = /hotel rooms|plane seats|rooms for/i.test(l.says) && !/too far/i.test(l.says)
       const g: Bad = isle && /a month/.test(l.says) ? (x) => -net(x) : /Staff areas/.test(l.says) ? works : /Not fed/.test(l.says) ? hungry : rooms ? (x) => -stays(x) : FEWER(of)
       if (l.kind === 'goes') {
         // Each of the things it names, by its own button; hunger has its line over this one.
