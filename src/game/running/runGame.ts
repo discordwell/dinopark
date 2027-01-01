@@ -1892,7 +1892,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What it costs to move at the least, with the ways it has there.
     const leastM = shownPen ? leastKept.of(`move:${shownPen.id}`, [park.kind, park.pens, park.buildings, park.plots, park.decor], MOVE.priceM, () => placesOf(park, { moving: shownPen.id })) : null
     leastKept.step()
-    const its = shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, undefined, rowOf(run, shownPen.id, guardsAt, stationHelps)) : null
+    const its = shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, undefined, rowOf(run, shownPen.id, guardsAt, stationHelps, (pen, storm) => (controls?.soonAt(run.park, pen, comesHere(storm)) ?? null) === null)) : null
     card.frame(its && leastM !== null ? { ...its, moveM: leastM } : its, shownPen ? withWorks(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null

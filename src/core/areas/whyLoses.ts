@@ -79,7 +79,7 @@ export function lostBy(isle: Isle, thing: Holding): readonly Loses[] {
 export interface Helps { readonly how: 'fence' | 'planes' | 'move' | 'sell'; readonly to?: HeartId; readonly act: AreaAct; readonly netM: number; readonly priceM: number }
 /** What it leaves in the time within which whatever the game chooses for him has to pay (frontback/serves.ts). */
 const leaves = (h: Helps): number => h.netM * PAYS_IN - h.priceM
-/** $M a month under which nobody needs to be told; and the places looked at in its own zone. */
+/** $M a month under which nobody needs to be told; and the places looked at in its own zone. A sale is told from the first loss on that is written as one (eachBrings.ts losesMoney): a hotel stood there with -0.1, and no way out of it was named (2026-12-31). */
 const LEAST = 0.1, LOOKS = 40
 
 /** Whom a sale takes most guests from, and what share of his: a hotel sold for "+$0.4M a month", which was true, and an animal beside it lost 74% of its guests, of which nothing was said (e 38 of the fifth jobs, 2026-12-30). */
@@ -111,8 +111,8 @@ export function* helpsWith(poor: Isle, thing: Holding): Generator<unknown, Helps
   const why = lostBy(poor, thing)[0]?.why, ground = areaOf(poor, thing.area)?.site
   if (why === 'hungry' || (why === 'works' && ground && (screenKind(ground, thing.id) || tunnelsHide(ground, thing.id)))) return null
   const isle: Isle = { ...poor, cashM: LENT_M }, { area, kind, id } = thing
-  const done = (how: Helps['how'], act: AreaAct | null): Helps[] => { const t = act && tryAct(isle, act); return t && t.ok && t.netM >= LEAST ? [{ how, act, netM: t.netM, priceM: t.priceM }] : [] }
-  const sold = done('sell', sale(thing))[0] ?? null, all: Helps[] = []
+  const done = (how: Helps['how'], act: AreaAct | null, least = LEAST): Helps[] => { const t = act && tryAct(isle, act); return t && t.ok && t.netM >= least ? [{ how, act, netM: t.netM, priceM: t.priceM }] : [] }
+  const sold = done('sell', sale(thing), 0)[0] ?? null, all: Helps[] = []
   yield
   if (readIsle(isle).heldBy === 'seats') all.push(...done('planes', { do: 'planes' }))
   yield

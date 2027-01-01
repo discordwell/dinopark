@@ -46,7 +46,12 @@ it('gives a frame back to the page before what helps is found', () => {
   let t = 0
   const seek = createLosesSeek(() => (t += 3)), daisy = eachBrings(isle).find((b) => losesMoney(b) && b.kind === 'pen')!
   seek.frame()
-  expect(seek.of(isle, daisy)!.helps).toBeNull()
+  const first = seek.of(isle, daisy)!
+  expect(first.helps).toBeNull()
   for (let i = 0; i < 2000 && !seek.of(isle, daisy)!.helps; i++) seek.frame()
-  expect(seek.of(isle, daisy)!.helps).not.toBeNull()
+  const then = seek.of(isle, daisy)!
+  expect(then.helps).not.toBeNull()
+  // Its card had room for that from the first picture on, or the buttons under it would jump (2026-12-31).
+  expect(then.says.startsWith(first.says)).toBe(true)
+  expect(first.most.length).toBeGreaterThanOrEqual(then.says.length)
 })

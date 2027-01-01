@@ -45,7 +45,8 @@ it('has a reason for every animal and hotel that loses money, and what it says h
     if (!t.ok) throw new Error(`${h.how} ${b.id}: ${t.refusal.code}`)
     expect(t.netM).toBeCloseTo(h.netM, 9)
     expect(t.priceM).toBeCloseTo(h.priceM, 9)
-    expect(h.netM).toBeGreaterThan(0.09)
+    // A sale is told for every loss that is written as one, anything else from $0.1M on.
+    expect(h.netM).toBeGreaterThan(h.how === 'sell' ? 0 : 0.09)
   }
   expect(n).toBeGreaterThan(5)
   expect(helped).toBeGreaterThan(4)

@@ -51,6 +51,8 @@ export interface ThreatRow {
   readonly why: string | null
   /** Seconds till guards are at it once it is out, as the control screen will open with; null while that is not worked out. */
   readonly guards?: number | null
+  /** That is still being worked out: its card keeps room for it. Else a null says that it outruns whoever comes. */
+  readonly waits?: boolean
   /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
   readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly costs?: { readonly guests: number; readonly why: string } | null; /** The same for this one and the one that goes with it. */ readonly bothCost?: { readonly guests: number; readonly why: string } | null } | null
   readonly fenced: boolean
@@ -121,7 +123,7 @@ const toRoad = (way: Way | null): Way | null => way && { ...way, says: THREAT_WO
  * What the window says of an animal, and what can be done: `goes` is null for one that stays. That it is hungry stands there for as long as it is so, whatever its fence (2026-12-29: after "Fence all" the word
  * was gone, and nobody heard any more that she was not fed).
  */
-export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'next' | 'enough' | 'holds' | 'guards'>, ways: WaysOut): ThreatRow => {
+export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'next' | 'enough' | 'holds' | 'guards' | 'waits'>, ways: WaysOut): ThreatRow => {
   const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why, lacks = goes?.storm && why !== 'hungry' ? 'station' : why === undefined ? null : ENDS[why]
   return {
     ...own, lacks, way: lacks && ways(lacks), ...(own.guards === Infinity ? { road: ways('station') ?? toRoad(ways('move')) } : {}), ...(why === 'first' ? { first: true } : {}), ...(why === 'maneater' ? { tag: true } : {}), name: p.name, species: p.species, fenced: p.fence !== 'wire',
@@ -158,9 +160,9 @@ export const threatRows = (run: Run, guards?: GuardsAt, sooner?: (pen: number) =
 /** All of them, the weakest fence first: while nobody is named. */
 export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).flatMap((pen) => rowOf(run, pen) ?? [])
 /** `sooner`: whether a station has guards there a good deal sooner; false while none can be had. */
-export function rowOf(run: Run, pen: number, guards: GuardsAt = () => null, sooner: (pen: number) => boolean = () => false): ThreatRow | null {
+export function rowOf(run: Run, pen: number, guards: GuardsAt = () => null, sooner: (pen: number) => boolean = () => false, waits: (pen: number, storm: boolean) => boolean = () => false): ThreatRow | null {
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
   const goes = comingNow(run).find((g) => g.pen === pen) ?? null, unfenced = p ? fenceLater(run.park, p) : undefined, fence = p?.fence === 'wire' && !unfenced ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
   const later = goes?.why !== 'first' && !goes?.storm ? unfenced : openTo(run.park) < FB_BUILDING.station.round ? AFTER_GOAL(FB_BUILDING.station.round) : undefined
-  return p ? threatRow(run.park, p, goes, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, guards: guards(pen, comingNow(run).some((g) => g.pen === pen && g.storm)), enough: wireEnough(run, pen), holds: wireDoes(run.park, pen) }, zooWays(run, p, openTo(run.park) >= FB_BUILDING.station.round && sooner(pen))) : null
+  return p ? threatRow(run.park, p, goes, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, guards: guards(pen, goes?.storm === true), waits: waits(pen, goes?.storm === true), enough: wireEnough(run, pen), holds: wireDoes(run.park, pen) }, zooWays(run, p, openTo(run.park) >= FB_BUILDING.station.round && sooner(pen))) : null
 }

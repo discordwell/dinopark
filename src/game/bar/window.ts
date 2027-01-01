@@ -158,6 +158,8 @@ export const WINDOW_CSS = `
 [data-win] button:is(${STANDS_OUT}):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
 [data-win] button:is(${STANDS_OUT}):not(:disabled,[aria-disabled=true]):hover{filter:brightness(1.12)}
 [data-win] button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
+/* A price that is found anew in its place is as wide as the one before: the buttons beside it went two pixels aside. */
+[data-win]:is(.run-animal,.card,.fb-card),[data-win]:is(.run-animal,.card,.fb-card) button{font-variant-numeric:tabular-nums!important}
 [data-win=whole]:not([data-win=page]){overflow:hidden auto!important;scrollbar-width:thin;padding:0 10px 10px!important;gap:7px!important}
 [data-win=whole]>*{flex-shrink:0}[data-win=whole]>p{margin:0}
 [data-win=whole]>${HEAD}{position:sticky;top:0;z-index:2;margin:0 -10px}

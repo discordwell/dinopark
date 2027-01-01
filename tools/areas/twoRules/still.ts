@@ -22,10 +22,10 @@ interface Seen { readonly open: string; readonly moves: number; readonly first: 
 /** Runs in the page: draws the pictures, and holds each line and button against where it was. */
 const looks = ([sel, n]: readonly [string, number]): Seen => {
   const w = window as Hooked, g = (w.__areas ?? w.__run)!
-  let was = new Map<string, readonly [number, number]>(), moves = 0, first = -1, most = 0, who = '', came = '', name = ''
+  let was = new Map<string, readonly [number, number, number]>(), moves = 0, first = -1, most = 0, who = '', came = '', name = ''
   for (let k = 0; k < n; k++) {
     g.step(1 / 60)
-    const now = new Map<string, readonly [number, number]>(), root = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => !e.hidden && e.getBoundingClientRect().width > 0)
+    const now = new Map<string, readonly [number, number, number]>(), root = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => !e.hidden && e.getBoundingClientRect().width > 0)
     if (root) for (const e of root.querySelectorAll<HTMLElement>('button, input, p, span, b, i, small, h2, div')) {
       const own = [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim() !== ''), box = e.getBoundingClientRect()
       if (!box.width || !box.height || !(own || e instanceof HTMLButtonElement || e instanceof HTMLInputElement) || getComputedStyle(e).visibility === 'hidden') continue
@@ -33,10 +33,11 @@ const looks = ([sel, n]: readonly [string, number]): Seen => {
       const text = e.innerText.replace(/[\d.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 60), its = `${e.tagName} ${e.dataset.action ?? e.dataset.a ?? e.dataset.b ?? ''}${e.dataset.key ?? e.dataset.id ?? ''} ${text}`
       let key = its
       for (let i = 2; now.has(key); i++) key = `${its} ${i}`
-      now.set(key, [box.left, box.top])
+      now.set(key, [box.left, box.top, box.right])
     }
     if (root) name ||= root.className
-    const gone = [...was].filter(([key, [x, y]]) => { const at = now.get(key); return at !== undefined && Math.hypot(at[0] - x, at[1] - y) > 1 }).map(([key, [x, y]]) => ({ key, by: Math.hypot(now.get(key)![0] - x, now.get(key)![1] - y) }))
+    // A number that grows in its place stands there still: one of its two ends is where it was.
+    const gone = [...was].flatMap(([key, [x, y, r]]) => { const at = now.get(key), by = at ? Math.hypot(Math.min(Math.abs(at[0] - x), Math.abs(at[2] - r)), at[1] - y) : 0; return by > 1 ? [{ key, by }] : [] })
     if (gone.length) {
       moves++
       if (first < 0) { first = k; who = gone.slice(0, 2).map((m) => m.key.trim()).join(' | ').slice(0, 90); came = [...now.keys()].filter((key) => !was.has(key)).slice(0, 2).map((key) => `+${key}`).concat([...was.keys()].filter((key) => !now.has(key)).slice(0, 2).map((key) => `-${key}`)).join(' | ').slice(0, 200) }

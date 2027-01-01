@@ -57,6 +57,11 @@ const helpSays = (isle: Isle, t: Holding, h: Helps): string => {
   return (h.how === 'fence' ? CARD_WORDS.fence : h.how === 'planes' ? SAY.planes : h.how === 'sell' ? `${`${SAY.herd.sell} ${name}`.trim()} +${money(-h.priceM)}` : `${SAY.moves(name)}${h.to === t.area ? '' : ` to ${inWords(areaName(isle, h.to!))}`}`) + LOSES(h.netM) + (h.how === 'sell' ? ((x) => (x ? `, ${HURTS(x.name, x.share)}` : ''))(hurtBy(isle, t)) : '')
 }
 
+/** The longest that can come of it, by its words: to another zone, or sold with whom that hurts. */
+function mostSays(isle: Isle, t: Holding, why: string | null): string {
+  const far = t.kind !== 'pen' ? [] : isle.areas.map((a): Helps => ({ how: 'move', to: a.id, act: { do: 'planes' }, netM: 88.8, priceM: 0 })), all = [...far, { how: 'sell', act: { do: 'planes' }, netM: 88.8, priceM: -88.8 } satisfies Helps].map((h) => helpSays(isle, t, h))
+  return [...(why ? [why] : []), all.reduce((p, q) => (q.length > p.length ? q : p))].join('. ')
+}
 export interface LosesNow {
   /** The largest reason; null for none that is known. */
   readonly why: Loses['why'] | null
@@ -65,16 +70,18 @@ export interface LosesNow {
   readonly helps: Helps | null
   /** It helps in another zone than its own. */
   readonly away: boolean
-  /** All that could help has been looked at: till then its card says nothing of it, for the line and what a press on it does would be others a moment later. */
+  /** All that could help has been looked at: till then its card says why alone, with nothing to press, for what a press on it does would be another a moment later; and keeps room for the rest. */
   readonly known: boolean
+  /** The longest that `says` may be once that is known. */
+  readonly most: string
 }
 /** Its animal's card with it: on the line for what holds it back, and a press on that is a press on the button that helps. What feeds it stands over that line already, and what hides the staff areas on it. */
 export function withLoses(v: AnimalView | null, l: LosesNow | null): AnimalView | null {
   // Where nothing helps, its card has nothing of it: no trouble is named without the way out.
-  if (!v || !l || v.broken || !l.known || (!l.helps && l.why !== 'beds' && l.why !== 'seats') || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
+  if (!v || !l || v.broken || (l.known && !l.helps && l.why !== 'beds' && l.why !== 'seats') || l.why === 'hungry' || (l.why === 'works' && (v.held.hides || v.held.digs))) return v
   // Every one that names a way out does it at a press: "Sell Nell: +$0.3M a month" and "Not enough hotel rooms" had none (2026-12-31).
-  const does = l.helps ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : l.why === 'beds' ? { does: 'rooms' as const } : l.why === 'seats' ? { does: 'planes' as const } : {}
-  return { ...v, lacks: v.held, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: `${l.says}.`, ...does } }
+  const does = !l.known ? { room: `${l.most}.` } : l.helps ? { does: l.helps.how === 'move' ? (l.away ? 'crate' as const : 'move' as const) : l.helps.how } : l.why === 'beds' ? { does: 'rooms' as const } : l.why === 'seats' ? { does: 'planes' as const } : {}
+  return { ...v, lacks: v.held, held: { icon: l.why === 'works' ? 'eye' : l.why === 'far' || l.why === 'road' || l.why === 'loud' ? 'far' : l.why === 'kind' ? 'same' : null, text: l.says && `${l.says}.`, ...does } }
 }
 export interface LosesSeek {
   /** What is said of a thing that loses money; null of one that does not, and where nothing is known. Looks on for what helps, as long as `work` allows. */
@@ -84,8 +91,8 @@ export interface LosesSeek {
 }
 /** Milliseconds of a frame it may take. */
 const MS = 5
-/** Whether a move would spare an animal that (core/areas/moveHelps.ts), looked for while the page draws; false till that is known. */
-export function createMoveSeek(now: () => number = () => performance.now()): (isle: Isle, area: Holding['area'], pen: number, spares: Spared) => boolean {
+/** Whether a move would spare an animal that (core/areas/moveHelps.ts), looked for while the page draws; null till that is known. */
+export function createMoveSeek(now: () => number = () => performance.now()): (isle: Isle, area: Holding['area'], pen: number, spares: Spared) => boolean | null {
   let of: Isle['areas'] | null = null, key = '', steps: ReturnType<typeof moveHelps> | null = null
   const known = new Map<string, boolean>()
   return (isle, area, pen, spares) => {
@@ -93,7 +100,7 @@ export function createMoveSeek(now: () => number = () => performance.now()): (is
     const k = `${area}|${pen}|${spares}`
     if (!known.has(k) && (!steps || key !== k)) { key = k; steps = moveHelps(isle, area, pen, spares) }
     for (const end = now() + MS; steps && now() < end; ) { const s = steps.next(); if (s.done) { known.set(key, s.value); steps = null } }
-    return known.get(k) === true
+    return known.get(k) ?? null
   }
 }
 interface Known { readonly why: Loses | null; steps: ReturnType<typeof helpsWith> | null; helps: Helps | null }
@@ -116,7 +123,7 @@ export function createLosesSeek(now: () => number = () => performance.now()): Lo
       const why = reasonSays(isle, t, k.why), helps = k.helps
       // There are none larger than his: a press on it would lead nowhere.
       const none = k.why?.why === 'seats' && !PLANES.bigger[isle.planes]
-      return why === null && !helps ? null : { why: none ? null : k.why?.why ?? null, says: [...(why ? [why] : []), ...(helps ? [helpSays(isle, t, helps)] : [])].join('. '), helps, away: helps?.to !== undefined && helps.to !== t.area, known: k.steps === null }
+      return why === null && !helps && k.steps === null ? null : { why: none ? null : k.why?.why ?? null, says: [...(why ? [why] : []), ...(helps ? [helpSays(isle, t, helps)] : [])].join('. '), helps, away: helps?.to !== undefined && helps.to !== t.area, known: k.steps === null, most: k.steps ? mostSays(isle, t, why) : '' }
     },
   }
 }

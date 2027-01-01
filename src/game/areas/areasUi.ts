@@ -44,7 +44,7 @@ import type { Holding } from '../../core/areas/eachBrings.ts'
 import { hurtBy } from '../../core/areas/whyLoses.ts'
 import type { ViewHelp } from '../../core/areas/viewHelps.ts'
 import { stationSays } from './stationSays.ts'
-import { reachedBy } from '../../core/areas/soonOn.ts'
+import { canLeave, reachedBy, soonIn } from '../../core/areas/soonOn.ts'
 import { viewHelpsHtml } from './viewUi.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { BUTTON, PART_NAME, animalName } from '../../core/view/fbWords.ts'
@@ -883,13 +883,18 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   /** Whose card it is: another's opens at its top. */
   let cardOf = ''
   /** Why a hotel or a field loses money, and at a press what helps: sold, or larger planes, or more to see in the field; and for rooms that stand empty for want of guests, why not more of them come (2026-12-31: it was said, and nothing there could be pressed). */
-  const losesHtml = (l: LosesNow, id: number): string => { const does = l.helps?.how === 'sell' ? 'pullDown' : l.helps?.how === 'planes' || l.why === 'seats' ? 'toPlanes' : l.why === 'rooms' ? 'guests' : l.why === 'few' || l.why === 'bare' ? 'herd' : null; return does ? `<div class="r"><button class="bad helps" data-a="${does}" data-id="${id}">${esc(l.says)} &#9656;</button></div>` : `<div class="bad">${esc(l.says)}</div>` }
+  /** The room the lines of the card that is open were given while what they say was still worked out (bar/style.ts `.b-room`): it stays till another opens, whatever came of it. */
+  let roomsOf = '', rooms = new Map<string, string>()
+  const room = (line: string, most: string | null, html: string): string => { if (most && !rooms.has(line)) rooms.set(line, most); const its = rooms.get(line); return its ? `<span class="b-room" data-room="${esc(its)}"><span>${html}</span></span>` : html }
+  const losesHtml = (l: LosesNow, id: number): string => { if (!l.known) return `<div class="r"><button class="bad helps" disabled>${room('loses', `${l.most} \u25b8`, esc(l.says))}</button></div>`; const does = l.helps?.how === 'sell' ? 'pullDown' : l.helps?.how === 'planes' || l.why === 'seats' ? 'toPlanes' : l.why === 'rooms' ? 'guests' : l.why === 'few' || l.why === 'bare' ? 'herd' : null; return does ? `<div class="r"><button class="bad helps" data-a="${does}" data-id="${id}">${room('loses', null, `${esc(l.says)} &#9656;`)}</button></div>` : `<div class="bad">${esc(l.says)}</div>` }
   /** What a house costs to move at the least, with the ways it has there: by "$1M" he had paid $3.2M. */
   const moves = (m: UiModel, t: Tool): string => `Move ${LAND.from(money(m.least(t) ?? MOVE.priceM))}`
   const drawCard = (m: UiModel): void => {
     const a = m.reading.areas.find((x) => x.area.id === m.active), i = m.inspect
     const s = areaSpec(m.active)
     let html = '', at: Rect | null = null
+    const its = i ? `${m.active}|${JSON.stringify(i)}` : ''
+    if (its !== roomsOf) { roomsOf = its; rooms = new Map() }
     const x = '<button class="x" data-a="x" aria-label="Close">✕</button>'
     if (a && i && !m.whole && !m.looking) {
       const place = (corner: number, w: number, h = w): void => { const cx = corner % 30, cz = Math.floor(corner / 30); at = boxOf([[0, 0], [w, 0], [0, h], [w, h]].map(([i, j]) => m.toScreen(s.x + (cx + i!) * 24, s.z + (cz + j!) * 24))) }
@@ -910,7 +915,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (r) {
           place(r.resort.corner, r.resort.side)
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="Hotel" aria-label="Name" spellcheck="false">${x}</div><div class="n">${Math.round((r.rooms * m.reading.guests) / Math.max(1, m.reading.rooms))} of ${r.beds} rooms taken, $${r.roomM.toFixed(2)}M each</div>` +
-            roomsHtml(m.isle, a, r) + ((l, x) => `${l ? losesHtml(l, i.id) : ''}${x && l?.helps?.how !== 'sell' ? `<div class="dim">${esc(`${SAY.herd.sell}: ${HURTS(x.name, x.share)}`)}</div>` : ''}`)(m.loses({ area: a.area.id, kind: 'resort', id: i.id }), r.resort.given ? null : hurtBy(m.isle, { area: a.area.id, kind: 'resort', id: i.id })) +
+            roomsHtml(m.isle, a, r) + ((l, x) => `${l ? losesHtml(l, i.id) : ''}${x && (!l ? null : l.known ? l.helps?.how : l.why === 'seats' ? 'planes' : 'sell') !== 'sell' ? `<div class="dim">${esc(`${SAY.herd.sell}: ${HURTS(x.name, x.share)}`)}</div>` : ''}`)(m.loses({ area: a.area.id, kind: 'resort', id: i.id }), r.resort.given ? null : hurtBy(m.isle, { area: a.area.id, kind: 'resort', id: i.id })) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>` + viewHelpsHtml(m.views, m.isle.cashM) +
             (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">${moves(m, { kind: 'resort', moving: i.id })}</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
         }
@@ -968,7 +973,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {
           place(b.corner, 2)
-          const reaches = (id: number): string => { const all = reachedBy(m.isle, a.area.id, id).map((x) => ({ name: a.area.site.pens.find((p) => p.id === x.pen)!.name, seconds: x.seconds })); return all.length ? `<div>${esc(SAY.reaches(all))}</div>` : '' }
+          const reaches = (id: number): string => { const named = (pen: number): string => a.area.site.pens.find((p) => p.id === pen)!.name, all = reachedBy(m.isle, a.area.id, id).map((x) => ({ name: named(x.pen), seconds: x.seconds })), may = canLeave(a.area), most = may.some((pen) => soonIn(m.isle, a.area, pen) === null) ? SAY.reaches(may.map((pen) => ({ name: named(pen), seconds: 88 }))) : null; return all.length || most || rooms.has('reaches') ? `<div>${room('reaches', most, all.length ? esc(SAY.reaches(all)) : '')}</div>` : '' }
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals hall' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
           html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes}</div>${reaches(b.id)}${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${esc(yardFeeds(a.area.site, b.id) ?? SAY.yardDoes)}</div>` : b.kind === 'control' ? reaches(b.id) : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">${moves(m, { kind: 'move', id: i.id, from: m.active })}</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
