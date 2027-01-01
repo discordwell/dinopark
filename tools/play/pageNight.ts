@@ -113,7 +113,8 @@ function sparesCard(): void {
  */
 function quickSound(times: number): void {
   const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!.get!, contexts: BaseAudioContext[] = [], Made = window.AudioContext
-  window.AudioContext = class extends Made { constructor(...a: ConstructorParameters<typeof AudioContext>) { super(...a); contexts.push(this) } }
+  // Nobody hears it, and at a loudspeaker's own rate it takes as much of the machine as the night does.
+  window.AudioContext = class extends Made { constructor(how: AudioContextOptions = {}) { super({ ...how, sampleRate: 8000 }); contexts.push(this) } }
   const at = (t: number): number => (contexts.length === 0 ? t : (real.call(contexts[0]) as number) + Math.max(0, t - performance.now() / 1000) / times)
   const turns = (of: object, name: string, how: (a: number[]) => number[]): void => { const it = of as Record<string, (...a: unknown[]) => unknown>, was = it[name]!; it[name] = function (...a) { return was.apply(this, how(a as number[])) } }
   const P = AudioParam.prototype, S = AudioScheduledSourceNode.prototype, B = AudioBufferSourceNode.prototype
