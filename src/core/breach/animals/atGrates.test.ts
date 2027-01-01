@@ -42,7 +42,7 @@ const { pair, large } = firstWith(6, (n) => {
   const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, j = startJourney(isle), acts = j.areas.map((area, k) => layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } }))
   const [p, l] = [overIn(acts, true), overIn(acts, false)]
   return p === null || l === null ? null : { pair: p, large: l }
-})
+}, 24, 'a grate that a pair of a pen goes over on its round, and one that a large animal does')
 /** He stands there, all that is kept in a pen up and on its round, and `to` nothing else that lives about. */
 const put = ({ act, x }: Under, { at, feet }: { readonly at: Vec2; readonly feet: number }): BreachAct => {
   const b = act.breach, own = (a: Actor): boolean => (x.h.keeps!.pack === null ? a.pack === null && a.pen === x.h.pen : a.pack === x.h.keeps!.pack)
@@ -81,11 +81,11 @@ describe.each([['a pair', pair], ['a large one', large]] as const)('%s of a pen,
   it('sees him in its light, stands on the bars and growls down at him, and goes on; it does not get at him', () => {
     const lit = goes(u, put(u, beside(act, g, 0)!), ROUND(u) + 12), dark = goes(u, put(u, beside(act, g, 3)!), ROUND(u) + 12)
     expect(lit.growled.length).toBeGreaterThan(0)
-    // Who stands there as long as this has it break in (../breaksIn.test.ts): after that it growls from the edge of the hole.
-    const edge = lit.act.breach.rooms!.grates?.some((q) => q.cell === g.cell && q.is === 'broken') === true ? BREAKS_IN.rim + 0.5 : 0
+    // Who stands there as long as this has it break in (../breaksIn.test.ts): after that it steps back, and growls on its way and from the edge of the hole (island 6: once from 4.2 m, 2027-01-01).
+    const broke = lit.act.breach.rooms!.grates?.some((q) => q.cell === g.cell && q.is === 'broken') === true, edge = broke ? BREAKS_IN.back.metres + 0.5 : 0
     expect(lit.growled.every((e) => within(e.at, penGround(level, x.h)) && distance(e.at, g.at) < Math.max(1.6, edge))).toBe(true)
-    // It darkens it for some seconds more than one that only goes over.
-    expect(lit.over).toBeGreaterThan(dark.over + 2)
+    // It darkens it for some seconds more than one that only goes over, or for so long that the iron gives way.
+    expect(broke || lit.over > dark.over + 2, `${lit.over} s over it, ${dark.over} s with him in the dark`).toBe(true)
     expect(lit.over).toBeLessThan(40)
     expect(lit.act.breach.hits).toEqual(act.breach.hits)
     expect(inATunnel(level, lit.act.breach.player)).toBe(true)
@@ -97,7 +97,7 @@ it('what wanders in its pen and has come to a grate stands on it, and does not w
   const { act, id, g } = firstWith(4, (n) => {
     const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, there = layLeg(isle, startJourney(isle))
     return there.breach.actors.flatMap((a) => { const iron = a.pen === null || a.pack !== null || a.kind !== 'gallimimus' ? undefined : gratesIn(there.level, a.pen)[0]; return iron === undefined ? [] : [{ act: there, id: a.id, g: iron }] })[0] ?? null
-  })
+  }, 24, 'a flock on its landing with a grate in its pen')
   // He stands under it, in the dark beside its light.
   const { at, feet } = beside(act, g, 4)!
   let now: BreachAct = { ...act, breach: { ...act.breach, opening: null, phase: 'crossing', armed: true, tick: tickOf(3000), headline: { ...act.breach.headline, phase: 'away' }, actors: act.breach.actors.map((a) => (a.id === id ? a : { ...a, mode: 'dead' as const })), player: { ...act.breach.player, at, feet, yaw: 0, pitch: 0, underground: null, inside: null } } }

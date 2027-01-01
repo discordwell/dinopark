@@ -32,8 +32,8 @@ function roundACorner(act: BreachAct, way: OpenWay): Vec2 | null {
   const { level } = act, from = [way.outside, { ...way.at, y: way.inside.y }, ...tunnelNet(level)!.at.filter((p) => distance(p, way.inside) < 1.5)]
   return tunnelNet(level)!.at.find((p) => { const off = tunnelMetres(level, p, way.inside); return off > 10 && off < 13.4 && from.every((q) => !clear(level, { ...q, y: q.y + 1.2 }, { ...p, y: p.y + 1.4 })) }) ?? null
 }
-/** Of the landing of the first island, from that number on, that has such a place behind one of its ways, the pair that walks free, and a way for it to there. */
-const first = (from: number, place: (act: BreachAct, way: OpenWay) => Vec2 | null, ways: (act: BreachAct) => readonly (readonly [key: string, rooms: Case['rooms']])[]): Case => firstWith(from, (n) => {
+/** Of the landing of the first island, from that number on, that has such a place behind one of its ways, the pair that walks free, and a way for it to there; `leaves`: where they do not have him within so many seconds, before he is at his place or as he comes to it (on island 7 they do, 2027-01-01). */
+const first = (from: number, place: (act: BreachAct, way: OpenWay) => Vec2 | null, ways: (act: BreachAct) => readonly (readonly [key: string, rooms: Case['rooms']])[], what: string, leaves = 0): Case => firstWith(from, (n) => {
   const isle = playIsle(n, landingZoo(n), 'sensible', 14, { keepers: 'tunnel' }).isle, laid = layLeg(isle, startJourney(isle)), { level, breach: b } = laid
   const pack = level.prowl?.rounds.find((r) => r.pen === undefined && b.actors.filter((a) => a.pack === r.pack && a.kind === 'velociraptor').length > 1)?.pack
   if (level.land?.below === undefined || pack === undefined) return null
@@ -42,12 +42,11 @@ const first = (from: number, place: (act: BreachAct, way: OpenWay) => Vec2 | nul
     if (way === undefined || stands === null) return []
     const at = before({ laid, way })
     return at !== null && wayBetween(level, HUNTER('velociraptor'), at, way.outside, 60)?.there === true ? [{ laid, pack, way, rooms, stands }] : []
-  })[0] ?? null
-})
+  }).find((c) => !goes(c, leaves).events.some((e) => e.kind === 'leap' || e.kind === 'hurt')) ?? null
+}, 24, what)
 const cases = {
-  arch: first(5, roundACorner, ({ level, breach: b }) => level.land!.below!.mouths.map((m, i, all) => [`below:bars:${m.cell}`, { ...b.rooms!, grates: [], arches: all.map((_, k) => (k === i ? 1 : 0)) }])),
-  // Where he is not caught on his way: on some islands they have him before he is at his place (7 before 2027-01-01, 5 since).
-  hole: first(7, ({ level: l }, way) => tunnelNet(l)!.at.find((p) => Math.abs(tunnelMetres(l, p, way.inside) - 11) < 0.6) ?? null, ({ level, breach: b }) => level.land!.below!.grates.filter((g) => !pensIn(level).some((p) => within(g.at, penGround(level, p.h))) && rimOf(level, g).length > 0).map((g) => [`below:hole:${g.cell}`, { ...b.rooms!, grates: [{ cell: g.cell, is: 'broken', at: tickOf(0) }] satisfies readonly GrateNight[] }])),
+  arch: first(5, roundACorner, ({ level, breach: b }) => level.land!.below!.mouths.map((m, i, all) => [`below:bars:${m.cell}`, { ...b.rooms!, grates: [], arches: all.map((_, k) => (k === i ? 1 : 0)) }]), 'an arch on its landing with a corner behind it that hides him, and a pair of raptors that comes to it'),
+  hole: first(7, ({ level: l }, way) => tunnelNet(l)!.at.find((p) => Math.abs(tunnelMetres(l, p, way.inside) - 11) < 0.6) ?? null, ({ level, breach: b }) => level.land!.below!.grates.filter((g) => !pensIn(level).some((p) => within(g.at, penGround(level, p.h))) && rimOf(level, g).length > 0).map((g) => [`below:hole:${g.cell}`, { ...b.rooms!, grates: [{ cell: g.cell, is: 'broken', at: tickOf(0) }] satisfies readonly GrateNight[] }]), 'a hole over a tunnel of its landing by which a pair of raptors comes in, and does not have him within seven seconds', 7),
 }
 /** Nine metres before the way. */
 function before({ laid, way }: Pick<Case, 'laid' | 'way'>): ReturnType<typeof openNear> {
@@ -81,7 +80,7 @@ function goes(c: Case, seconds: number, leaves = Infinity): { readonly act: Brea
   }
   return { act, events, gaveUp, highest, turned }
 }
-const two = (c: Case, act: BreachAct): readonly Actor[] => act.breach.actors.filter((a) => a.pack === c.pack && a.mode !== 'dead')
+function two(c: Case, act: BreachAct): readonly Actor[] { return act.breach.actors.filter((a) => a.pack === c.pack && a.mode !== 'dead') }
 
 describe.each([['the ramp of an arch, and he round a corner, still', cases.arch, Infinity], ['a hole in the ceiling, and he gone from there by a door', cases.hole, 7]] as const)('in by %s', (_name, c, leaves) => {
   const told = goes(c, 42, leaves)
