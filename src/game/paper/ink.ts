@@ -8,7 +8,7 @@
  */
 import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
-import { FONT } from './fonts/faces.ts'
+import { FONT } from '../fonts/faces.ts'
 import { around, boxesOf, grown, overlap, placeWords, type Ground, type Wish } from './labels.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
 import { lie, onSheet, scatter, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'

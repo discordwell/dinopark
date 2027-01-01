@@ -1,5 +1,5 @@
 /** The brochure sheet's inks and type (brochure.ts): the kit's own navy, cream, red and gold, as the park prints its signs. */
-import { FONT } from '../fonts/faces.ts'
+import { FONT } from '../../fonts/faces.ts'
 import type { Box, Face } from '../sheet.ts'
 
 export const INK = {
