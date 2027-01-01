@@ -31,7 +31,7 @@ export async function drawn(looks: readonly Look[], out: string, seconds = 50): 
       const you = l.act.breach.player, at = l.at ?? { x: you.at.x, z: you.at.z, y: you.feet ?? 0 }, eye = { x: at.x, z: at.z, y: at.y + eyeHeightOf(you) }
       const yaw = l.to === undefined ? you.yaw : Math.atan2(-(l.to.x - at.x), -(l.to.z - at.z)), pitch = l.to === undefined ? you.pitch : Math.max(-0.7, Math.min(0.7, Math.atan2(l.to.y - eye.y, Math.max(0.6, Math.hypot(l.to.x - at.x, l.to.z - at.z)))))
       const stood = l.at === undefined ? l.act : stoodAt(l.act, at, yaw, at.y), file = `open-shut-${process.pid}-${l.name}.json`
-      writeFileSync(join(served, file), JSON.stringify({ ...stood, breach: { ...stood.breach, map: undefined, player: { ...stood.breach.player, yaw, pitch } } }))
+      writeFileSync(join(served, file), JSON.stringify({ ...stood, breach: { ...stood.breach, ...(stood.breach.map === undefined ? {} : { map: { ...stood.breach.map, raisedSeconds: 0 } }), player: { ...stood.breach.player, yaw, pitch } } }))
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file}`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
@@ -49,7 +49,10 @@ interface Asked { readonly name: string; readonly night: string; readonly lay?: 
 if (process.argv[1] === import.meta.filename) {
   const { nightOf } = await import('./openShut.ts'), [file, out] = [process.argv[2]!, process.argv[3]!], asked = JSON.parse(readFileSync(file, 'utf8')) as Asked[], said: string[] = [], looks: Look[] = []
   for (const a of asked) {
-    const night = await nightOf(a.night, a.lay === true), turn = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z)), you = night.breach.player
+    const night = await nightOf(a.night, a.lay === true)
+    // As he stands there, with everybody alive.
+    if (a.at === undefined && a.walks === undefined) { looks.push({ name: a.name, act: night }); continue }
+    const turn = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z)), you = night.breach.player
     const from = a.at === undefined ? night : stoodAt(night, a.at, a.to === undefined ? you.yaw : turn(a.at, a.to), a.at.y), went = a.walks === undefined ? from : goesOn(from, Math.round(a.walks * 30), () => ({ moveZ: 1, sprint: a.run === true })).act
     const [p, q] = [from.breach.player, went.breach.player]
     if (a.walks !== undefined) said.push(`${a.name}: ${a.walks} s straight on from ${p.at.x.toFixed(2)},${p.at.z.toFixed(2)} (${(p.feet ?? 0).toFixed(2)}): ${Math.hypot(q.at.x - p.at.x, q.at.z - p.at.z).toFixed(2)} m, to ${q.at.x.toFixed(2)},${q.at.z.toFixed(2)} (${(q.feet ?? 0).toFixed(2)})`)
