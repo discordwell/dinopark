@@ -10,7 +10,7 @@
  *   node tools/play/newcomerDay.ts spent DIR                           what his time went on, in seconds of the game, a line a month; and the longest stretches in which he decided nothing
  *   node tools/play/newcomerDay.ts from DIR N PORT                     the game as it was kept at picture N, opened on a page of its own, to look a fault up
  *   node tools/play/newcomerDay.ts sheet OUT.jpg 'DIR/137=the plate that is gone' ...      chosen pictures on one sheet, two in a row, each with its words under it
- *   node tools/play/newcomerDay.ts quarters DIR OUT.jpg                his whole park at the end of each quarter, from the games kept there
+ *   node tools/play/newcomerDay.ts quarters DIR OUT.jpg                his whole park at the end of each quarter, from the games kept there (--first=8: from the eighth on)
  *   node tools/play/newcomerDay.ts account DIR OUT.md 'Player C'        all he wrote, word for word: his notes with the picture and the month, and what each helper left for the next
  *
  * A move is what a hand does (the pointer goes to a place in the picture and rests there, clicks, drags, turns the wheel; a key) and then some seconds of the game at the speed he has set. Back come the picture at its end,
@@ -304,7 +304,7 @@ function spent(): void {
 async function quarters(out: string): Promise<void> {
   const all = rows(), cells: string[] = [], port = Number(flag('port', '4899'))
   await hold(dir, '', port)
-  for (let q = 1; q <= Math.ceil((1 + Math.max(...all.map((x) => x.truth.month))) / 3); q++) {
+  for (let q = Number(flag('first', '1')); q <= Math.ceil((1 + Math.max(...all.map((x) => x.truth.month))) / 3); q++) {
     const l = all.filter((x) => x.truth.month >= 0 && x.truth.month < q * 3).at(-1)
     if (!l || l.truth.month < (q - 1) * 3) continue
     const shot = join(dir, `quarter-${q}.jpg`)
@@ -312,6 +312,15 @@ async function quarters(out: string): Promise<void> {
     const url = await pieceOf<string>(port, String.raw`
 for (let i = 0; i < 40 && !(await page.evaluate(() => !!(window.__run ?? window.__areas))); i++) { const go = await e.find('Go on') ?? await e.find('Continue'); if (go) await e.click(go.x, go.y); await e.run(10) }
 await e.run(30);
+// The island takes no photograph of itself: from under the plate with the title, the view is set over all of his zones, near enough for the near drawing (up to 320 m of half its height).
+if (await page.evaluate(() => !!window.__areas)) {
+  const on = await e.find('Continue'); if (on) await e.click(on.x, on.y);
+  const at = [];
+  for (const id of await page.evaluate(() => window.__areas.isle().areas.map((a) => a.id))) { await page.evaluate((id) => window.__areas.enter(id), id); await page.evaluate(() => window.__handClock.run(60, 60)); at.push(await page.evaluate(() => window.__areas.view())) }
+  const xs = at.map((v) => v.x), zs = at.map((v) => v.z), mid = (l) => (Math.min(...l) + Math.max(...l)) / 2, wide = (l) => Math.max(...l) - Math.min(...l);
+  await page.evaluate((v) => window.__areas.look(v), { x: mid(xs), z: mid(zs), half: Math.min(310, 170 + 0.45 * Math.max(wide(xs), wide(zs))) });
+  await e.run(20);
+}
 return JSON.stringify(await page.evaluate(() => window.__run?.photo?.()?.whole ?? '') || 'data:image/jpeg;base64,' + (await e.picture()).toString('base64'))`)
     writeFileSync(shot, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
     cells.push('-label', `${l.truth.date}: ${l.truth.cash.replace(/[+-].*/, '')}, ${l.truth.guests.replace(/goal.*/, '')} guests`, shot)
