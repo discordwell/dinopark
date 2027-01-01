@@ -27,6 +27,7 @@ import { letDown } from './cylinder.ts'
 import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
 import { doorRelaysOf, rackAt, rackPoint, refugeDark } from './power.ts'
 import { atTheDoorAgain } from './hits.ts'
+import { shutThings } from './shutThings.ts'
 import { usableOf } from './usable.ts'
 import { looseNow } from './looseRounds.ts'
 import { clearBelow } from './roomPlace.ts'
@@ -621,4 +622,18 @@ it('an arm is an arm: nothing is reached from farther off than ARM says', () => 
     const u = usableOf(far.level, far.breach)
     expect(u === null || distance(far.breach.player.at, u.at) <= ARM.metres.rounds).toBe(true)
   }
+})
+
+// 2027-01-01: E held on the way to a dressing in a hall did not take it, for a shut gun rack he passed had used the press up, and a crate gave him no sound for eight seconds, two hunters on him.
+it('E held as he comes to what is shut rattles it once, and goes on for what he comes to after it', () => {
+  const { level } = out, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
+  const [thing, by] = shutThings(level).filter((t) => t.zone === undefined).flatMap((t) => SIDES.map((d) => [t, d] as const)).find(([t, [x, z]]) => { const a = stood(out, { x: t.at.x + 0.9 * x, z: t.at.z + 0.9 * z }, t.at); return usableOf(level, a.breach)?.kind === 'locked' })!
+  const open = stood(out, { x: thing.at.x + 6 * by[0], z: thing.at.z + 6 * by[1] }, { x: thing.at.x + 20 * by[0], z: thing.at.z + 20 * by[1] })
+  const pressed = step(open, { use: true })
+  expect(kinds(pressed.events, 'tried')).toEqual([])
+  const there = run(stood(pressed.act, { x: thing.at.x + 0.9 * by[0], z: thing.at.z + 0.9 * by[1] }, thing.at), { use: true }, 20)
+  expect(kinds(there.events, 'tried')).toHaveLength(1)
+  const lying = level.loose!.find((r) => r.zone === undefined)!, at = stood(there.act, { x: lying.at.x + 0.8, z: lying.at.z }, lying.at)
+  expect(usableOf(level, at.breach)?.kind).toBe('rounds')
+  expect(kinds(run(at, { use: true }, 10).events, 'roundsTaken')).toHaveLength(1)
 })
