@@ -120,7 +120,7 @@ const seenFrom = ({ level }: BreachAct): number => {
 
 // Decided 2026-12-30: he must see it. On 11 landings of 400 it stood in leaves higher than a man.
 it('one where a thicket higher than a man stands on it: it stands beside the leaves, in sight; a night left there before has it where it was', () => {
-  const leaves = landingWith(52, (one) => one.park.laid!.growth.flatMap(partsOfGrowth).some((p) => p.kind === 'thicket' && distance(p, blindly(one)) < p.radius - 1), 96, 'the step of its airfield in a thicket'), act = landing(leaves), before = landing(leaves, { laidBy: 6 })
+  const leaves = landingWith(4, (one) => one.park.laid!.growth.flatMap(partsOfGrowth).some((p) => p.kind === 'thicket' && distance(p, blindly(one)) < p.radius - 1), 96, 'the step of its airfield in a thicket'), act = landing(leaves), before = landing(leaves, { laidBy: 6 })
   expect(before.level.way!.airfield.radio).toEqual(blindly(before))
   expect(seenFrom(before)).toBe(0)
   expect(seenFrom(act)).toBeGreaterThan(4)
