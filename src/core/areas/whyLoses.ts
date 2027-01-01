@@ -3,7 +3,7 @@
  * went into fences that did not help it (e 14 to 49 of the fourth jobs, 2026-12-30). The reason is what is different on the island without it, in guests, the largest; what helps is tried on a copy,
  * by the acts the page has for it.
  */
-import { HOLD, type HeartId } from '../data/areas.ts'
+import { HOLD, LOTS, type HeartId } from '../data/areas.ts'
 import { screenKind } from '../frontback/screen.ts'
 import { PAYS_IN, tunnelsHide } from '../frontback/serves.ts'
 import { tryAct, type AreaAct } from './acts.ts'
@@ -76,10 +76,10 @@ export function lostBy(isle: Isle, thing: Holding): readonly Loses[] {
 }
 
 /** One thing that can be done about it, and $M a month the island has more by it; `to`: the zone it goes to. */
-export interface Helps { readonly how: 'fence' | 'planes' | 'move' | 'sell'; readonly to?: HeartId; readonly act: AreaAct; readonly netM: number; readonly priceM: number }
+export interface Helps { readonly how: 'fence' | 'planes' | 'move' | 'sell' | 'lot'; readonly to?: HeartId; readonly act: AreaAct; readonly netM: number; readonly priceM: number }
 /** What it leaves in the time within which whatever the game chooses for him has to pay (frontback/serves.ts). */
 const leaves = (h: Helps): number => h.netM * PAYS_IN - h.priceM
-/** $M a month under which nobody needs to be told; and the places looked at in its own zone. */
+/** $M a month under which nobody needs to be told; and the places looked at in its own zone. A sale is told from the first loss on that is written as one (eachBrings.ts losesMoney): a hotel stood there with -0.1, and no way out of it was named (2026-12-31). */
 const LEAST = 0.1, LOOKS = 40
 
 /** Whom a sale takes most guests from, and what share of his: a hotel sold for "+$0.4M a month", which was true, and an animal beside it lost 74% of its guests, of which nothing was said (e 38 of the fifth jobs, 2026-12-30). */
@@ -101,18 +101,19 @@ export function hurtBy(isle: Isle, t: Holding): Hurt | null {
 }
 
 const sale = ({ area, kind, id }: Holding): AreaAct | null =>
-  kind === 'pen' || kind === 'ride' ? { do: 'site', area, action: { type: 'sell', id } } : kind === 'resort' ? { do: 'pullDown', area, resort: id } : null
+  kind === 'pen' || kind === 'ride' || kind === 'station' ? { do: 'site', area, action: { type: 'sell', id } } : kind === 'resort' ? { do: 'pullDown', area, resort: id } : kind === 'range' ? { do: 'openUp', area, range: id } : null
 /**
  * What helps most, all the island's money told: an electric fence, larger planes, other ground for it here or in another zone; and that it is sold, where none of these brings as much. In small
  * steps, for a screen that draws meanwhile; the ground is looked over as the hand looks it over. Of one that goes hungry, or whose guests see staff areas, nothing is
- * looked for where its card says what feeds it or hides them.
+ * looked for where its card says what feeds it or hides them. While rooms or seats hold everybody back hardly
+ * another ground pays: there the likeliest places are asked first, and every one of them only where one of those does (600 places, some seconds in which a card named a trouble and had nothing to press: 2026-12-31).
  */
 export function* helpsWith(poor: Isle, thing: Holding): Generator<unknown, Helps | null> {
   const why = lostBy(poor, thing)[0]?.why, ground = areaOf(poor, thing.area)?.site
   if (why === 'hungry' || (why === 'works' && ground && (screenKind(ground, thing.id) || tunnelsHide(ground, thing.id)))) return null
   const isle: Isle = { ...poor, cashM: LENT_M }, { area, kind, id } = thing
-  const done = (how: Helps['how'], act: AreaAct | null): Helps[] => { const t = act && tryAct(isle, act); return t && t.ok && t.netM >= LEAST ? [{ how, act, netM: t.netM, priceM: t.priceM }] : [] }
-  const sold = done('sell', sale(thing))[0] ?? null, all: Helps[] = []
+  const done = (how: Helps['how'], act: AreaAct | null, least = LEAST): Helps[] => { const t = act && tryAct(isle, act); return t && t.ok && t.netM >= least ? [{ how, act, netM: t.netM, priceM: t.priceM }] : [] }
+  const sold = done('sell', sale(thing), 0)[0] ?? null, all: Helps[] = [], pays = (h: Helps): boolean => h.netM >= Math.max(LEAST, sold?.netM ?? 0) && leaves(h) > 0
   yield
   if (readIsle(isle).heldBy === 'seats') all.push(...done('planes', { do: 'planes' }))
   yield
@@ -123,9 +124,15 @@ export function* helpsWith(poor: Isle, thing: Holding): Generator<unknown, Helps
     const over = (to: HeartId) => handServed(isle, takenUp(isle, who, to)!.hand), moved = (to: HeartId, p: Place): Helps => ({ how: 'move', to, act: over(to).act(to, p.corner, p.turn), netM: p.way.tried.netM, priceM: p.way.tried.priceM })
     const here = yield* bestOf(isle, area, over(area), LOOKS, pen.corner)
     if (here && here.way.fed > 0) all.push(moved(area, here))
-    const { best } = yield* takersOf(isle, area, { over, field: () => null, empty: () => null })
-    if (best) all.push(moved(best.area, best.place))
+    const carried = { over, field: () => null, empty: () => null }, likely = readIsle(isle).heldBy === 'wanted' ? null : (yield* takersOf(isle, area, carried, false)).best
+    if (!likely ? readIsle(isle).heldBy === 'wanted' : pays(moved(likely.area, likely.place))) { const { best } = yield* takersOf(isle, area, carried); if (best) all.push(moved(best.area, best.place)) }
   }
-  const best = all.filter((h) => h.netM >= Math.max(LEAST, sold?.netM ?? 0) && leaves(h) > 0).sort((p, q) => leaves(q) - leaves(p))[0]
+  // More animals for a field that has too few: a herd that finds its food there, and no hunters that would starve.
+  if (kind === 'range') for (const { kind: of } of LOTS) {
+    const fed = done('lot', { do: 'lot', area, range: id, kind: of }).filter((h) => { const t = tryAct(isle, h.act), r = t.ok ? t.after.areas.find((a) => a.area.id === area)?.ranges.find((x) => x.range.id === id) : undefined; return r !== undefined && r.starvesIn === null && (r.range.prey?.n ?? 0) <= r.holds })
+    all.push(...fed)
+    yield
+  }
+  const best = all.filter(pays).sort((p, q) => leaves(q) - leaves(p))[0]
   return best ?? sold
 }

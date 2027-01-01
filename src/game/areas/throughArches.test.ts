@@ -13,7 +13,8 @@ import { archWays, type ArchWay } from '../../core/testing/archWays.ts'
 import { islandAfoot, type IslandAfoot } from '../../testing/islandAfoot.ts'
 import { zoneNow } from './nearby.ts'
 
-const ISLANDS = Array.from({ length: 20 }, (_, i) => i + 1), DAYS = 10, STEP = 1 / 60
+/** From the last to the first: throughStations.test.ts goes over the same twenty from the first on, and each finds half of them, and of the land under them, as the other has left it. */
+const ISLANDS = Array.from({ length: 20 }, (_, i) => 20 - i), DAYS = 10, STEP = 1 / 60
 /** Squares of paving he comes from and goes on over to each side of an arch: some 60 metres. What stands across a walk farther in is not the arch's. */
 const INSIDE = 2
 type Spot = { readonly x: number; readonly z: number }

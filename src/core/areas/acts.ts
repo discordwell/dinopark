@@ -958,3 +958,10 @@ export function tryAct(isle: Isle, a: AreaAct): Tried {
     netM: after.takesM - after.costsM - (before.takesM - before.costsM),
   }
 }
+
+const tries = new WeakMap<AreaAct, { readonly on: Isle; readonly tried: Tried }>()
+const sameIsle = (a: Isle, b: Isle): boolean => a === b || (Object.keys(a).length === Object.keys(b).length && (Object.keys(a) as (keyof Isle)[]).every((k) => a[k] === b[k]))
+/** What an act came to on an island, for whoever asks it of the same one next (`tryKnown`): each place in a search was tried both ways it can be served, and the better of them once more, a sixth of all its time (2026-12-31). */
+export function keepTry(on: Isle, a: AreaAct, tried: Tried): void { tries.set(a, { on, tried }) }
+/** The same as `tryAct`, and not worked out again where this very act has been tried on this very island. */
+export function tryKnown(isle: Isle, a: AreaAct): Tried { const known = tries.get(a); return known && sameIsle(known.on, isle) ? known.tried : tryAct(isle, a) }

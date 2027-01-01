@@ -43,11 +43,12 @@ export interface Ground {
   readonly groves: readonly Spot[]
 }
 
-export const squareAt = (s: Spot): number => {
-  const x = Math.min(FW - 1, Math.max(0, Math.floor(s.x / FINE)))
-  const y = Math.min(FH - 1, Math.max(0, Math.floor(s.y / FINE)))
+const squareOf = (sx: number, sy: number): number => {
+  const x = Math.min(FW - 1, Math.max(0, Math.floor(sx / FINE)))
+  const y = Math.min(FH - 1, Math.max(0, Math.floor(sy / FINE)))
   return y * FW + x
 }
+export const squareAt = (s: Spot): number => squareOf(s.x, s.y)
 export const middleOf = (i: number): Spot => ({ x: ((i % FW) + 0.5) * FINE, y: (Math.floor(i / FW) + 0.5) * FINE })
 export const cellMiddle = (c: number): Spot => ({ x: (xOf(c) + 0.5) * CELL_WORLD_METRES, y: (yOf(c) + 0.5) * CELL_WORLD_METRES })
 export const cellAtSpot = (s: Spot): number => Math.min(H - 1, Math.max(0, Math.floor(s.y / CELL_WORLD_METRES))) * W + Math.min(W - 1, Math.max(0, Math.floor(s.x / CELL_WORLD_METRES)))
@@ -151,7 +152,7 @@ export function clear(g: Ground, a: Spot, b: Spot, own = 0): boolean {
   const steps = Math.ceil(d / LOOK_STEP)
   let trees = 0
   for (let i = 1; i < steps; i++) {
-    const k = g.kind[squareAt({ x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps })]!
+    const k = g.kind[squareOf(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps)]!
     if (k === GROUND.building || k === GROUND.rock) return false
     if (k === GROUND.trees && (d * i) / steps > own && (trees += LOOK_STEP) > THROUGH_TREES) return false
   }
@@ -193,6 +194,13 @@ export const goes = (g: Ground, who: Walker, i: number, own = -1): boolean => CO
  */
 const YARD = 4
 const costOf = (g: Ground, who: Walker, i: number): number => (who === 'truck' && g.yard[i] ? YARD : COST[who][g.kind[i]!]! || 1)
+const prices = new WeakMap<Ground, Partial<Record<Walker, Float64Array>>>()
+/** The same of every square at once, 0 where who walks does not go: a ground is never changed once it is made. Asked square by square and by name it was two thirds of the search for a station's best place (2027-01-01). */
+function pricesOf(g: Ground, who: Walker): Float64Array {
+  let of = prices.get(g)
+  if (!of) prices.set(g, (of = {}))
+  return (of[who] ??= Float64Array.from({ length: FW * FH }, (_, i) => (goes(g, who, i) ? costOf(g, who, i) : 0)))
+}
 
 /** Places to keep away from: a square within `metres` of `at` costs `more` times as much. */
 export interface Shun {
@@ -288,21 +296,28 @@ export function truckTo(g: Ground, to: Spot, from?: Spot): Spot {
   if (its < 0) return footing(g, 'truck', to)
   if (part[squareAt(to)] === its) return to
   let best = -1, bestD = Infinity
-  for (let i = 0; i < part.length; i++) if (part[i] === its) { const d = far(to, middleOf(i)); if (d < bestD) { bestD = d; best = i } }
+  // From its own row outwards, till a row is farther off by itself than the best so far; of two as near the one that lies first on the site.
+  const from0 = Math.min(FH - 1, Math.max(0, Math.floor(to.y / FINE)))
+  for (let r = 0; r < FH; r++) {
+    let near = false
+    for (const y of r ? [from0 - r, from0 + r] : [from0]) {
+      const dy = to.y - (y + 0.5) * FINE
+      if (y < 0 || y >= FH || Math.abs(dy) > bestD) continue
+      near = true
+      for (let x = 0, i = y * FW; x < FW; x++, i++) if (part[i] === its) { const dx = to.x - (x + 0.5) * FINE; if (Math.abs(dx) > bestD) continue; const d = hypot2(dx, dy); if (d < bestD || (d === bestD && i < best)) { bestD = d; best = i } }
+    }
+    if (!near && best >= 0) break
+  }
   return best < 0 ? to : middleOf(best)
 }
 
 /** Whether `who` can go straight from `a` to `b` at no more than `most` a metre of its own costs. */
 function straight(g: Ground, who: Walker, a: Spot, b: Spot, own: number, most: number, shun: readonly Shun[]): boolean {
-  const d = far(a, b)
-  const steps = Math.ceil(d)
+  const steps = Math.ceil(far(a, b)), price = pricesOf(g, who)
   for (let i = 0; i <= steps; i++) {
-    const s = steps === 0 ? a : { x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps }
-    const at = squareAt(s)
-    if (!goes(g, who, at, own)) return false
-    const c = costOf(g, who, at)
-    if (c > most) return false
-    for (const z of shun) if (far(z.at, s) < z.metres) return false
+    const x = steps === 0 ? a.x : a.x + ((b.x - a.x) * i) / steps, y = steps === 0 ? a.y : a.y + ((b.y - a.y) * i) / steps, at = squareOf(x, y), c = price[at]! || (own >= 0 && g.pen[at] === own ? 1 : 0)
+    if (c === 0 || c > most) return false
+    for (const z of shun) if (hypot2(z.at.x - x, z.at.y - y) < z.metres) return false
   }
   return true
 }
@@ -321,7 +336,7 @@ export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, sh
   costTo[start] = 0
   cameFrom[start] = -1
   push(start, 0)
-  const gx = goal % FW, gy = Math.floor(goal / FW)
+  const gx = goal % FW, gy = Math.floor(goal / FW), price = pricesOf(g, who), { pen } = g
   const least = who === 'creep' ? 0.8 : 1
   let found = false
   let steps = 0
@@ -335,10 +350,11 @@ export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, sh
       const nx = x + dx, ny = y + dy
       if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue
       const n = ny * FW + nx
-      if (!goes(g, who, n, own)) continue
-      if (dx !== 0 && dy !== 0 && (!goes(g, who, y * FW + nx, own) || !goes(g, who, ny * FW + x, own))) continue
-      let c = costOf(g, who, n)
-      for (const z of shun) if (far(z.at, middleOf(n)) < z.metres) c *= z.more
+      let c = price[n]! || (own >= 0 && pen[n] === own ? 1 : 0)
+      if (c === 0) continue
+      // A step aslant wants both squares beside it.
+      if (dx !== 0 && dy !== 0) { const a = y * FW + nx, b = ny * FW + x; if (!(price[a]! > 0 || (own >= 0 && pen[a] === own)) || !(price[b]! > 0 || (own >= 0 && pen[b] === own))) continue }
+      for (const z of shun) if (hypot2(z.at.x - (nx + 0.5) * FINE, z.at.y - (ny + 0.5) * FINE) < z.metres) c *= z.more
       const total = so + c * (dx !== 0 && dy !== 0 ? 1.4142 : 1)
       if (seenBy[n] === stamp && costTo[n]! <= total) continue
       seenBy[n] = stamp

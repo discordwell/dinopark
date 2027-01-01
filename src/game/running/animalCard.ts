@@ -15,7 +15,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import { BUTTON, MEND_NOW, animalName } from '../../core/view/fbWords.ts'
-import { whyStars, whyHeld, whyHungry, type Pressed, type Reason } from '../../core/view/penReason.ts'
+import { whyStars, whyHeld, whyHungry, type Pressed, type Reason, type Way } from '../../core/view/penReason.ts'
 import type { Cure } from '../../core/view/fedSays.ts'
 import type { AnimalView } from '../../core/view/runView.ts'
 import type { Action } from '../../core/frontback/actions.ts'
@@ -67,7 +67,9 @@ export const CARD_CSS = `
 .run-animal .eater b{font-weight:700;font-size:var(--b-large)}
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines, whether it is fed and who comes, and what holds it back. */
 .run-animal .run-word{color:var(--b-dim);margin-bottom:-3px}.run-animal .run-fed{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:2px 7px;min-height:42px;align-content:start}.run-animal .run-fed svg{display:block;width:20px;height:20px}
-.run-animal .run-fed b{font-weight:700}.run-animal .run-fed em{font:inherit;font-weight:600;color:var(--b-low);margin-left:6px;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}.run-animal .run-fed .no{font-weight:600;color:var(--b-low)}.run-animal .run-fed .no.waits{color:inherit}.run-animal .run-fed>i:first-child{align-self:start}.run-animal .run-fed .no+.brings,.run-animal .run-fed b+.brings{align-self:start;font-weight:600}.run-animal .run-fed .brings svg{width:100%;height:100%}.run-animal .run-fed p,.run-animal .run-fed .run-hides{grid-column:2/4;margin:0}.run-animal .run-fed .run-hides,.run-animal .run-fed button.no{text-align:left}.run-animal .run-fed i.off{filter:grayscale(1);opacity:.55}
+.run-animal .run-fed b{font-weight:700}.run-animal .run-fed em{font:inherit;font-weight:600;color:var(--b-low);margin-left:6px;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}.run-animal .run-fed .no{font-weight:600;color:var(--b-low)}.run-animal .run-fed .no.waits{color:inherit}.run-animal .run-fed>i:first-child{align-self:start}.run-animal .run-fed .no+.brings,.run-animal .run-fed b+.brings{align-self:start;font-weight:600}.run-animal .run-fed .brings svg{width:100%;height:100%}.run-animal .run-fed p,.run-animal .run-fed .run-hides{grid-column:2/4;margin:0}.run-animal .run-fed .run-hides,.run-animal .run-fed button.no{text-align:left}.run-animal .run-fed p.mere{color:var(--b-dim)}
+/* As high as the button it may be in a moment. */
+.run-animal .run-fed p.soon{box-sizing:border-box;min-height:30px;padding:4px 10px;font:600 var(--b-size)/1.2 var(--b-type)}.run-animal .run-fed i.off{filter:grayscale(1);opacity:.55}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font-style:normal;color:var(--b-dim);flex:1 1 100%}
 .run-animal .run-by button{display:flex;align-items:center;gap:7px}
 .run-animal .run-by svg{display:block;width:26px;height:26px;flex:none}
@@ -180,6 +182,8 @@ function walkSwatches(piece: WalkPiece, species: SpeciesId, look: PenLook): read
   return [{ n: null, ink: pens }, { n: 0, ink: comes }, ...Array.from({ length: WALK_CHOICES[piece] }, (_, i) => ({ n: i + 1, ink: piece === 'paving' ? stone(i + 1) : GARDEN_INKS[i]! }))]
 }
 
+/** What stands on a line, with room for the longest it may say in a moment (AnimalView `room`). */
+const roomHtml = (html: string, room: string | undefined): string => (room ? `<span class="b-room" data-room="${esc(room)}"><span>${html}</span></span>` : html)
 /** Behind a line that can be pressed, as in the bar: in red it was taken for an error (a reader of 2026-12-31). */
 const GOES = ' &#9656;'
 /** A line that does something, as attributes of what it stands on. */
@@ -247,11 +251,17 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let shares = false
   /** What it has said of its escapes since this card opened: a line that goes keeps its place, or the button under the pointer would be another (he buys the fence, and "May escape" is no more). */
   let said: Pick<AnimalView, 'mayGo' | 'wasOut'> = {}
+  /** The room its lines were given as this card opened, while what they say was still worked out: it stays till the card closes, whatever came of it. */
+  let rooms: { held?: string; goes?: NonNullable<NonNullable<AnimalView['mayGo']>[number]['room']> } = {}
   const outs = (v: Pick<AnimalView, 'mayGo' | 'wasOut'>): string => {
     said = { ...said, ...(v.mayGo ? { mayGo: v.mayGo } : {}), ...(v.wasOut ? { wasOut: v.wasOut } : {}) }
     const hid = (is: unknown): string => (is ? '' : ' style="visibility:hidden"'), { mayGo, wasOut } = said
     // What it may do and why, with the button that ends it right under it: "May escape any time now: hungry." had stood there with nothing to press (2026-12-31).
-    const goes = !mayGo ? '' : `${mayGo.map(({ text, way }) => `<div class="run-out mayGo"${hid(v.mayGo)}><span>${esc(text)}</span>${way ? `<button data-action="helps" ${wayHtml(way)}</button>` : ''}</div>`).join('')}`
+    rooms.goes ??= mayGo?.[0]?.room
+    // That no road leads there comes into the room that was kept for the seconds.
+    const { goes: room } = rooms, [first, road] = mayGo ?? [], rows = room && first && road ? [{ text: `${first.text} ${road.text}`, way: first.way ?? road.way }, ...(first.way && road.way ? [{ text: '', way: road.way }] : [])] : mayGo ?? []
+    const button = (way: Way | null, kept: Way | null): string => ((w) => (w ? `<button data-action="helps" ${way ? '' : 'style="visibility:hidden" disabled '}${wayHtml(w)}</button>` : ''))(way ?? kept)
+    const goes = !mayGo ? '' : rows.map(({ text, way }, i) => `<div class="run-out mayGo"${hid(v.mayGo)}><span>${roomHtml(esc(text), i ? undefined : room?.text)}</span>${button(way, i ? null : room?.way ?? null)}</div>`).join('')
     return `${goes}${wasOut ? `<div class="run-out wasOut"${hid(v.wasOut)}>${esc(wasOut)}</div>` : ''}`
   }
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
@@ -345,6 +355,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         twice.letGo()
         shares = false
         said = {}
+        rooms = {}
         hadSet = false
         named = false
         // Each opens at the animal itself: at its pen's colours, as the last one was left, the fence was not to be found (day-3: "how to buy it took a minute").
@@ -377,7 +388,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       set(glass, `${about ? `<i>${esc(about)}</i>` : ''}${stars}`)
       // Whether it is fed stands first on every card, always; who comes for it beside that; and under it the one thing that keeps more away, with its sign.
       const wait = v.fed?.waits ? ' waits' : ''
-      const row = (holds: Reason | null): string => `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : hungry?.press ? `<button class="no${wait}" ${pressHtml(hungry.press)}>${esc(v.fed.text)}${GOES}${restless}</button>` : `<span class="no${wait}">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture((holds === lacks ? v.lacks ?? v.held : v.held).icon)}</i>${holds.press ? `<button class="run-hides" ${pressHtml(holds.press)}>${esc(holds.text)}${GOES}</button>` : `<p>${esc(holds.text)}</p>`}` : ''}</div>`
+      if ((v.held.room?.length ?? 0) > (rooms.held?.length ?? 0)) rooms.held = v.held.room
+      // Only the line of its first leaf: the other has what the pen itself lacks.
+      const row = (holds: Reason | null, room = holds === lacks && v.lacks ? undefined : rooms.held): string => `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : hungry?.press ? `<button class="no${wait}" ${pressHtml(hungry.press)}>${esc(v.fed.text)}${GOES}${restless}</button>` : `<span class="no${wait}">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture((holds === lacks ? v.lacks ?? v.held : v.held).icon)}</i>${holds.press ? `<button class="run-hides" ${pressHtml(holds.press)}>${roomHtml(`${esc(holds.text)}${GOES}`, room && `${room} ▸`)}</button>` : `<p${(holds === lacks ? v.lacks ?? v.held : v.held).note ? ` class="mere${room ? ' soon' : ''}"` : room ? ' class="soon"' : ''}>${roomHtml(esc(holds.text), room && `${room} ▸`)}</p>`}` : room ? `<i></i><p class="soon">${roomHtml('', `${room} ▸`)}</p>` : ''}</div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN

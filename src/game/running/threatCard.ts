@@ -7,7 +7,7 @@
  */
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
-import { THREAT_WORDS as SAYS, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
+import { THREAT_WORDS as SAYS, stationWay, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
 import type { Pressed } from '../../core/view/penReason.ts'
 import { wayHtml, wayOf } from './wayOut.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
@@ -110,7 +110,9 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
   let pair: readonly string[] = []
   /** What that button was pressed for. */
   let wired: readonly string[] = []
-  const shut = (): void => { if (open) shutFor = 0; open = listed = false; named = null; pair = []; all = false }
+  /** Those of whom it was not known yet how soon guards are there when their row was drawn: the line for that, and the button it may bring, have their place in it till the window is shut. Each that came in pushed every row under it down, up to 158 pixels (2026-12-31). */
+  const waited = new Set<string>()
+  const shut = (): void => { if (open) shutFor = 0; open = listed = false; named = null; pair = []; all = false; waited.clear() }
   const panel = createPanel(overlay, 'run-threatens', (action, data) => {
     if (action === 'x') shut()
     else if (action === 'open') { shut(); on.open(data.key!) }
@@ -134,10 +136,13 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
   /** Wire holds a fed one of its kind for good, as its card says: nothing is offered for it, and "Fence all" does not count it (the fifth jobs, 2026-12-30: "Fence $1.0M" beside each under "All fences hold."). */
   const fences = (r: ThreatRow): boolean => r.fence !== null && !r.enough && !r.lacks
   /** A button for what ends it where no fence does, and one for what brings guards where no road leads. `whose`: of two in one row. */
-  const ways = (r: ThreatRow, only: boolean, whose = ''): string[] => [r.way, r.road].flatMap((w, i, [first]) => (!w || (i > 0 && first?.action === w.action) ? [] : [`<button class="pay${only ? ' buy' : ''}" data-action="helps" data-key="${esc(r.key)}" ${wayHtml(w, whose)}</button>`]))
+  const ways = (r: ThreatRow, only: boolean, whose = ''): string[] => !r.way && !r.road && !r.later && r.lacks === 'station' && waited.has(r.key) ? [`<button class="pay" style="visibility:hidden" disabled data-action="helps" ${wayHtml(stationWay(cash), whose)}</button>`] : [r.way, r.road].flatMap((w, i, [first]) => (!w || (i > 0 && first?.action === w.action) ? [] : [`<button class="pay${only ? ' buy' : ''}" data-action="helps" data-key="${esc(r.key)}" ${wayHtml(w, whose)}</button>`]))
   const pays = (keys: readonly string[]): string => { const all = keys.filter(Boolean); return all.length > 1 ? `<div class="pays">${all.join('')}</div>` : all.join('') }
   /** How soon guards would be there, at every one of them. */
-  const soon = (r: ThreatRow): string => (r.guards === null || r.guards === undefined ? '' : `<span class="guards${r.guards === Infinity ? ' soon' : ''}">${esc(asHead(GUARDS_NEED(r.guards)))}</span>`)
+  const soon = (r: ThreatRow): string => {
+    const says = r.guards === null || r.guards === undefined ? '' : esc(asHead(GUARDS_NEED(r.guards))), room = waited.has(r.key)
+    return says || room ? `<span class="guards${r.guards === Infinity ? ' soon' : ''}${room ? ' b-room' : ''}" ${room ? `data-room="${esc(asHead(GUARDS_NEED(Infinity)))}"` : ''}>${room ? `<span>${says}</span>` : says}</span>` : ''
+  }
   /** Behind its name: "The landing any time now" was read as something that lands. */
   const zone = (r: ThreatRow): string => (r.where ? `<span class="zone">${esc(r.where)}</span>` : '')
   const lacksOf = (r: ThreatRow): string => (r.why ? `<span class="${r.tag || r.lacks ? 'eater' : 'because'}">${esc(r.why)}</span>` : '')
@@ -174,6 +179,7 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
       }
       const rows = named.flatMap((key) => v.rows.find((r) => r.key === key) ?? v.of(key) ?? []), wires = rows.flatMap((r) => (fences(r) ? [{ key: r.key, ...r.fence! }] : [])), priceM = wires.reduce((m, w) => m + w.priceM, 0)
       wired = wires.map((w) => w.key)
+      for (const r of rows) if (r.waits) waited.add(r.key)
       if (!rows.length && !v.storm && !listed) { const is = v.pens().map((r) => r.key); quiet = [...(quiet ?? []).filter((k) => is.includes(k)), ...is.filter((k) => !quiet?.includes(k))]; listed = true }
       const pens = rows.length || v.storm ? [] : quiet!.flatMap((key) => v.of(key) ?? [])
       const of = pair.flatMap((key) => rows.find((r) => r.key === key) ?? []), two = of.length === 2 ? rows.filter((r) => of.includes(r)) : null, rest = wires.some((w) => !pair.includes(w.key))

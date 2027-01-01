@@ -51,10 +51,10 @@ it('keeps every row in its place while it is open, whatever its number does, and
   const table = createMoneyTable(() => {}), names = (i: Isle): readonly string[] => lines(table.draw(i, readIsle(i))).map((l) => l.name), zone = isle.areas.find((a) => a.site.pens.length > 2)!
   table.opens()
   table.press({ money: 'open', area: zone.id })
-  const was = names(isle), worst = eachBrings(isle).filter((b) => b.area === zone.id && b.kind === 'pen').at(-1)!
-  // Behind a moat fewer look at the best of them, and it is the best no longer.
-  const then: Isle = { ...isle, areas: isle.areas.map((a) => (a === zone ? { ...a, site: { ...a.site, pens: a.site.pens.map((p) => (p.id === worst.id ? { ...p, fence: 'moat' as const } : p)) } } : a)) }
-  expect(eachBrings(then).filter((b) => b.area === zone.id).map((b) => b.id)).not.toEqual(eachBrings(isle).filter((b) => b.area === zone.id).map((b) => b.id))
+  const was = names(isle), order = (i: Isle): string => eachBrings(i).filter((b) => b.area === zone.id).map((b) => `${b.kind} ${b.id}`).join()
+  // Behind a moat fewer look at it: the first animal of them for which that changes who brings more than whom.
+  const then = zone.site.pens.map(({ id }): Isle => ({ ...isle, areas: isle.areas.map((a) => (a === zone ? { ...a, site: { ...a.site, pens: a.site.pens.map((p) => (p.id === id ? { ...p, fence: 'moat' as const } : p)) } } : a)) })).find((i) => order(i) !== order(isle))!
+  expect(then).toBeDefined()
   expect(names(then)).toEqual(was)
 })
 
